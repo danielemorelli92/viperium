@@ -1,5 +1,5 @@
 -- The pictures of the zone maps (MapArt): the ground and every place on it.
-local addon, equal, test = ...
+local addon, _, equal, test = ...
 local MapArt = addon.MapArt
 
 local reads = 0

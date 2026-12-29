@@ -1,7 +1,7 @@
 -- No class or build of a Horde member is left without support: every talent
 -- tree is recognized and scored with its own role, has a name and can be
 -- chosen by hand, and every class has its weapons, trainer list and quests.
-local addon, equal, test = ...
+local addon, _, equal, test = ...
 local Specs, Upgrade, L = addon.ClassSpecs, addon.Upgrade, addon.L
 local classes = { 1, 2, 3, 4, 5, 7, 8, 9, 11 }
 

@@ -1,271 +1,265 @@
-return function(addon, test, equal)
-    local Quests, Guide = addon.ClassGuideQuests, addon.ClassGuide
-    -- The races of the Horde that can be each class; 34 are the Skyborne.
-    local races = { 2, 5, 6, 8, 34 }
+local addon, _, equal, test = ...
+local Quests, Guide = addon.ClassGuideQuests, addon.ClassGuide
+-- The races of the Horde that can be each class; 34 are the Skyborne.
+local races = { 2, 5, 6, 8, 34 }
 
-    local function text(value, longest, where)
-        assert(type(value) == "string" and #value > 0, where .. " without a text")
-        assert(#value <= longest, where .. " too long: " .. #value)
+local function text(value, longest, where)
+    assert(type(value) == "string" and #value > 0, where .. " without a text")
+    assert(#value <= longest, where .. " too long: " .. #value)
+end
+
+local function known(quest)
+    return addon.QuestPlaces.start(quest) or addon.QuestPlaces.finish(quest)
+end
+
+local function checkGroup(group, where)
+    assert(group == nil or Quests.groups[group], where .. " group")
+end
+
+local function checkStep(classID, steps, index, where)
+    local step = steps[index]
+    for _, id in ipairs(Quests.ids(step)) do
+        assert(known(id), where .. " quest without a place " .. id)
     end
-
-    local function known(quest)
-        return addon.QuestPlaces.start(quest) or addon.QuestPlaces.finish(quest)
+    text(step[2], 80, where .. " name")
+    text(step[3], 320, where)
+    for _, line in ipairs({ step.warn or false, step.lost or false }) do
+        assert(not line or #line > 0 and #line <= 220, where .. " warn or lost too long")
     end
-
-    local function checkGroup(group, where)
-        assert(group == nil or Quests.groups[group], where .. " group")
-    end
-
-    local function checkStep(classID, steps, index, where)
-        local step = steps[index]
-        for _, id in ipairs(Quests.ids(step)) do
-            assert(known(id), where .. " quest without a place " .. id)
+    local function answers(row)
+        for _, key in ipairs(Quests.answers) do
+            if row[key] then
+                text(row[key], 170, where .. " " .. key)
+            end
         end
-        text(step[2], 80, where .. " name")
-        text(step[3], 320, where)
-        for _, line in ipairs({ step.warn or false, step.lost or false }) do
-            assert(not line or #line > 0 and #line <= 220, where .. " warn or lost too long")
-        end
-        local function answers(row)
-            for _, key in ipairs(Quests.answers) do
-                if row[key] then
-                    text(row[key], 170, where .. " " .. key)
+    end
+    answers(step)
+    for _, part in ipairs(Quests.parts(step)) do
+        text(part[1], 240, where .. " part")
+        answers(part)
+    end
+    checkGroup(step.group, where)
+    for _, item in ipairs(step.items or {}) do
+        assert(addon.isInteger(item[1], 1, 9999999) and addon.isInteger(item[2], 1, 1000), where)
+    end
+    for _, spell in ipairs(step.spells or {}) do
+        assert(Quests.spell({ api = {} }, classID, spell) ~= "", where .. " spell without a name " .. spell)
+    end
+    for _, pin in ipairs(step.pins or {}) do
+        assert(addon.isInteger(pin[1], 1, 99999), where .. " map")
+        assert(pin[2] >= 0 and pin[2] <= 100 and pin[3] >= 0 and pin[3] <= 100, where .. " pin")
+        text(pin[4], 60, where .. " pin")
+    end
+    for _, before in ipairs(step.after or {}) do
+        assert(before < index and steps[before], where .. " after " .. before)
+    end
+    assert(not step.dungeon or addon.DungeonData.instances[step.dungeon], where .. " dungeon")
+    assert(not step.boss or addon.DungeonData.bossPortraits[step.boss], where .. " boss")
+end
+
+test("The class quests follow the format of ClassGuideQuests.lua", function()
+    for _, classID in ipairs(Guide.classes()) do
+        local data, seen = assert(Quests.get(classID), "class " .. classID), {}
+        for _, chain in ipairs(data.chains) do
+            local where = classID .. " " .. tostring(chain.id)
+            assert(type(chain.id) == "string" and not seen[chain.id], where .. " id")
+            seen[chain.id] = true
+            text(chain.name, 40, where .. " name")
+            text(chain.about, 320, where .. " about")
+            assert(addon.isInteger(chain.level, 1, 60), where .. " level")
+            assert(chain.group, where .. " group")
+            checkGroup(chain.group, where)
+            assert(chain.icon.spell or chain.icon.item, where .. " icon")
+            assert(#chain.rewards > 0, where .. " rewards")
+            for _, reward in ipairs(chain.rewards) do
+                local kinds = (reward.spell and 1 or 0) + (reward.item and 1 or 0) + (reward.icon and 1 or 0)
+                equal(kinds, 1)
+                text(reward[1], 160, where .. " reward")
+                if reward.spell then
+                    local name = Quests.spell({ api = {} }, classID, reward.spell)
+                    assert(name ~= "", where .. " spell without a name " .. reward.spell)
+                end
+            end
+            for _, row in ipairs(chain.bring or {}) do
+                assert(addon.isInteger(row.item, 1, 9999999), where .. " bring")
+                text(row[1], 160, where .. " bring")
+            end
+            for _, tip in ipairs(chain.tips or {}) do
+                text(tip, 220, where .. " tip")
+            end
+            assert((chain.steps == nil) ~= (chain.paths == nil), where .. " steps or paths")
+            for number, path in ipairs(chain.paths or { chain }) do
+                local quests = {}
+                assert(not chain.paths or #path.races > 0, where .. " races of path " .. number)
+                for index, step in ipairs(path.steps) do
+                    local place = ("%s path %d step %d"):format(where, number, index)
+                    checkStep(classID, path.steps, index, place)
+                    for _, id in ipairs(Quests.ids(step)) do
+                        assert(not quests[id], place .. " twice " .. id)
+                        quests[id] = true
+                    end
                 end
             end
         end
-        answers(step)
-        for _, part in ipairs(Quests.parts(step)) do
-            text(part[1], 240, where .. " part")
-            answers(part)
+    end
+end)
+
+local function eachStep(run)
+    for _, classID in ipairs(addon.ClassGuide.classes()) do
+        for _, chain in ipairs(Quests.get(classID).chains) do
+            for _, path in ipairs(chain.paths or { chain }) do
+                for _, step in ipairs(path.steps) do
+                    run(step, chain.id .. " " .. Quests.ids(step)[1])
+                end
+            end
         end
-        checkGroup(step.group, where)
-        for _, item in ipairs(step.items or {}) do
-            assert(addon.isInteger(item[1], 1, 9999999) and addon.isInteger(item[2], 1, 1000), where)
-        end
-        for _, spell in ipairs(step.spells or {}) do
-            assert(
-                Quests.spell({ api = {} }, classID, spell) ~= "",
-                where .. " spell without a name " .. spell
-            )
+    end
+end
+
+test("The places of a class quest step are on the map once, with a name", function()
+    eachStep(function(step, where)
+        local seen, places = {}, Quests.places(step)
+        assert(#places <= 14, where .. " has too many places")
+        for _, place in ipairs(places) do
+            local key = table.concat({ place.map, place.x, place.y }, " ")
+            assert(not seen[key], where .. " twice " .. key)
+            seen[key] = true
+            assert(place.x >= 0 and place.x <= 100 and place.y >= 0 and place.y <= 100, where)
         end
         for _, pin in ipairs(step.pins or {}) do
-            assert(addon.isInteger(pin[1], 1, 99999), where .. " map")
-            assert(pin[2] >= 0 and pin[2] <= 100 and pin[3] >= 0 and pin[3] <= 100, where .. " pin")
-            text(pin[4], 60, where .. " pin")
-        end
-        for _, before in ipairs(step.after or {}) do
-            assert(before < index and steps[before], where .. " after " .. before)
-        end
-        assert(not step.dungeon or addon.DungeonData.instances[step.dungeon], where .. " dungeon")
-        assert(not step.boss or addon.DungeonData.bossPortraits[step.boss], where .. " boss")
-    end
-
-    test("The class quests follow the format of ClassGuideQuests.lua", function()
-        for _, classID in ipairs(Guide.classes()) do
-            local data, seen = assert(Quests.get(classID), "class " .. classID), {}
-            for _, chain in ipairs(data.chains) do
-                local where = classID .. " " .. tostring(chain.id)
-                assert(type(chain.id) == "string" and not seen[chain.id], where .. " id")
-                seen[chain.id] = true
-                text(chain.name, 40, where .. " name")
-                text(chain.about, 320, where .. " about")
-                assert(addon.isInteger(chain.level, 1, 60), where .. " level")
-                assert(chain.group, where .. " group")
-                checkGroup(chain.group, where)
-                assert(chain.icon.spell or chain.icon.item, where .. " icon")
-                assert(#chain.rewards > 0, where .. " rewards")
-                for _, reward in ipairs(chain.rewards) do
-                    local kinds = (reward.spell and 1 or 0)
-                        + (reward.item and 1 or 0)
-                        + (reward.icon and 1 or 0)
-                    equal(kinds, 1)
-                    text(reward[1], 160, where .. " reward")
-                    if reward.spell then
-                        local name = Quests.spell({ api = {} }, classID, reward.spell)
-                        assert(name ~= "", where .. " spell without a name " .. reward.spell)
-                    end
-                end
-                for _, row in ipairs(chain.bring or {}) do
-                    assert(addon.isInteger(row.item, 1, 9999999), where .. " bring")
-                    text(row[1], 160, where .. " bring")
-                end
-                for _, tip in ipairs(chain.tips or {}) do
-                    text(tip, 220, where .. " tip")
-                end
-                assert((chain.steps == nil) ~= (chain.paths == nil), where .. " steps or paths")
-                for number, path in ipairs(chain.paths or { chain }) do
-                    local quests = {}
-                    assert(not chain.paths or #path.races > 0, where .. " races of path " .. number)
-                    for index, step in ipairs(path.steps) do
-                        local place = ("%s path %d step %d"):format(where, number, index)
-                        checkStep(classID, path.steps, index, place)
-                        for _, id in ipairs(Quests.ids(step)) do
-                            assert(not quests[id], place .. " twice " .. id)
-                            quests[id] = true
-                        end
-                    end
-                end
-            end
+            assert(seen[table.concat({ pin[1], pin[2], pin[3] }, " ")], where .. " lost " .. pin[4])
         end
     end)
+end)
 
-    local function eachStep(run)
-        for _, classID in ipairs(addon.ClassGuide.classes()) do
-            for _, chain in ipairs(Quests.get(classID).chains) do
-                for _, path in ipairs(chain.paths or { chain }) do
-                    for _, step in ipairs(path.steps) do
-                        run(step, chain.id .. " " .. Quests.ids(step)[1])
-                    end
-                end
-            end
-        end
-    end
-
-    test("The places of a class quest step are on the map once, with a name", function()
-        eachStep(function(step, where)
-            local seen, places = {}, Quests.places(step)
-            assert(#places <= 14, where .. " has too many places")
-            for _, place in ipairs(places) do
-                local key = table.concat({ place.map, place.x, place.y }, " ")
-                assert(not seen[key], where .. " twice " .. key)
-                seen[key] = true
-                assert(place.x >= 0 and place.x <= 100 and place.y >= 0 and place.y <= 100, where)
-            end
-            for _, pin in ipairs(step.pins or {}) do
-                assert(seen[table.concat({ pin[1], pin[2], pin[3] }, " ")], where .. " lost " .. pin[4])
-            end
-        end)
-    end)
-
-    test("Every class answers the doubts of its quests", function()
-        for _, classID in ipairs(addon.ClassGuide.classes()) do
-            local found = { first = 0, where = 0, sign = 0 }
-            local function count(row)
-                for _, answer in ipairs(Quests.answers) do
-                    found[answer] = found[answer] + (row[answer] and 1 or 0)
-                end
-            end
-            for _, chain in ipairs(Quests.get(classID).chains) do
-                for _, path in ipairs(chain.paths or { chain }) do
-                    for _, step in ipairs(path.steps) do
-                        count(step)
-                        for _, part in ipairs(Quests.parts(step)) do
-                            count(part)
-                        end
-                    end
-                end
-            end
+test("Every class answers the doubts of its quests", function()
+    for _, classID in ipairs(addon.ClassGuide.classes()) do
+        local found = { first = 0, where = 0, sign = 0 }
+        local function count(row)
             for _, answer in ipairs(Quests.answers) do
-                assert(found[answer] > 0, classID .. " " .. answer)
+                found[answer] = found[answer] + (row[answer] and 1 or 0)
             end
         end
-    end)
-
-    test("The names of a sentence lead to their place", function()
-        local function read(step, sentence)
-            local names = {}
-            for index, row in ipairs(Quests.named(step, sentence)) do
-                equal(sentence:sub(row.first, row.last), row.name)
-                names[index] = row.name .. " " .. row.place.map
-            end
-            return table.concat(names, ", ")
-        end
-        local found = {}
-        eachStep(function(step)
-            found[Quests.ids(step)[1]] = step
-        end)
-        local step = found[81924]
-        equal(read(step, Quests.parts(step)[1][1]), "Shrine of the Warden 1444, Gordunni Warlock 1444")
-        equal(read(step, Quests.parts(step)[2][1]), "Zukk'ash Wasp 1444")
-        -- The answers under a sentence have links too.
-        equal(read(step, Quests.parts(step)[3].where), "Shrine of the Warden 1444")
-        -- A short name, a town and a kind of enemy.
-        equal(read(found[1824], found[1824][3]), "Camp Taurajo 1413, Ruga 1413")
-        equal(read(found[4783], found[4783][3]), "satiri Hatefury 1443, Lesser Infernal 1443, Menara 1413")
-        -- A longer word is not the name.
-        equal(read(step, "Tyrisiusa, Tyrisius"), "Tyrisius 1444")
-    end)
-
-    test("Marks too close on the map of a class quest move apart", function()
-        local spots = addon.ClassGuideQuestsMap.spread({
-            { x = 50, y = 50 },
-            { x = 50, y = 50 },
-            { x = 51, y = 51 },
-            { x = 90, y = 10 },
-        }, 640, 426)
-        for index = 1, #spots do
-            for other = index + 1, #spots do
-                local x, y = spots[index].x - spots[other].x, spots[index].y - spots[other].y
-                assert(math.sqrt(x * x + y * y) > 26, index .. " on " .. other)
-            end
-        end
-        equal(spots[4].x, 576)
-    end)
-
-    test("Each race sees its own way to a class quest", function()
-        local found = 0
-        for _, race in ipairs(races) do
-            for _, row in ipairs(Quests.list(1, race)) do
-                if row.chain.id == "defensive" then
-                    found = found + 1
-                    equal(#row.paths, 1)
-                    equal(row.paths[1].steps[1][1], race == 5 and 1818 or race == 34 and 94003 or 1505)
+        for _, chain in ipairs(Quests.get(classID).chains) do
+            for _, path in ipairs(chain.paths or { chain }) do
+                for _, step in ipairs(path.steps) do
+                    count(step)
+                    for _, part in ipairs(Quests.parts(step)) do
+                        count(part)
+                    end
                 end
             end
         end
-        equal(found, #races)
-    end)
-
-    test("The progress of a class quest follows the journal", function()
-        local done, active = { [1505] = true }, {}
-        local platform = {
-            api = {
-                C_QuestLog = {
-                    IsQuestFlaggedCompleted = function(id)
-                        return done[id] == true
-                    end,
-                    IsOnQuest = function(id)
-                        return active[id] ~= nil
-                    end,
-                    ReadyForTurnIn = function(id)
-                        return active[id] == "ready"
-                    end,
-                    IsComplete = function(id)
-                        return active[id] == "ready"
-                    end,
-                    GetQuestObjectives = function()
-                        return { {} }
-                    end,
-                },
-            },
-            read = function(_, call, ...)
-                return call and call(...)
-            end,
-        }
-        local row = Quests.find(1, 2, 1498)
-        local function states(level)
-            local rows, finished, current = Quests.progress(platform, row.chain, row.paths[1].steps, level)
-            local list = {}
-            for index = 1, 4 do
-                list[index] = rows[index].state
-            end
-            return table.concat(list, " "), finished, current
+        for _, answer in ipairs(Quests.answers) do
+            assert(found[answer] > 0, classID .. " " .. answer)
         end
-        local text1, finished, current = states(10)
-        equal(text1, "done offer waiting waiting")
-        equal(finished, 1)
-        equal(current, 2)
-        equal((states(9)), "done level waiting waiting")
-        active[1498] = "active"
-        equal((states(9)), "done active waiting waiting")
-        -- A later quest in the journal proves the ones before it.
-        done, active = {}, { [1503] = "ready" }
-        equal((states(12)), "done done done ready")
-        done = { [1503] = true }
-        active = {}
-        text1, finished, current = states(12)
-        equal(text1, "done done done done")
-        equal(finished, 4)
-        equal(current, nil)
+    end
+end)
+
+test("The names of a sentence lead to their place", function()
+    local function read(step, sentence)
+        local names = {}
+        for index, row in ipairs(Quests.named(step, sentence)) do
+            equal(sentence:sub(row.first, row.last), row.name)
+            names[index] = row.name .. " " .. row.place.map
+        end
+        return table.concat(names, ", ")
+    end
+    local found = {}
+    eachStep(function(step)
+        found[Quests.ids(step)[1]] = step
     end)
-end
+    local step = found[81924]
+    equal(read(step, Quests.parts(step)[1][1]), "Shrine of the Warden 1444, Gordunni Warlock 1444")
+    equal(read(step, Quests.parts(step)[2][1]), "Zukk'ash Wasp 1444")
+    -- The answers under a sentence have links too.
+    equal(read(step, Quests.parts(step)[3].where), "Shrine of the Warden 1444")
+    -- A short name, a town and a kind of enemy.
+    equal(read(found[1824], found[1824][3]), "Camp Taurajo 1413, Ruga 1413")
+    equal(read(found[4783], found[4783][3]), "satiri Hatefury 1443, Lesser Infernal 1443, Menara 1413")
+    -- A longer word is not the name.
+    equal(read(step, "Tyrisiusa, Tyrisius"), "Tyrisius 1444")
+end)
+
+test("Marks too close on the map of a class quest move apart", function()
+    local spots = addon.ClassGuideQuestsMap.spread({
+        { x = 50, y = 50 },
+        { x = 50, y = 50 },
+        { x = 51, y = 51 },
+        { x = 90, y = 10 },
+    }, 640, 426)
+    for index = 1, #spots do
+        for other = index + 1, #spots do
+            local x, y = spots[index].x - spots[other].x, spots[index].y - spots[other].y
+            assert(math.sqrt(x * x + y * y) > 26, index .. " on " .. other)
+        end
+    end
+    equal(spots[4].x, 576)
+end)
+
+test("Each race sees its own way to a class quest", function()
+    local found = 0
+    for _, race in ipairs(races) do
+        for _, row in ipairs(Quests.list(1, race)) do
+            if row.chain.id == "defensive" then
+                found = found + 1
+                equal(#row.paths, 1)
+                equal(row.paths[1].steps[1][1], race == 5 and 1818 or race == 34 and 94003 or 1505)
+            end
+        end
+    end
+    equal(found, #races)
+end)
+
+test("The progress of a class quest follows the journal", function()
+    local done, active = { [1505] = true }, {}
+    local platform = {
+        api = {
+            C_QuestLog = {
+                IsQuestFlaggedCompleted = function(id)
+                    return done[id] == true
+                end,
+                IsOnQuest = function(id)
+                    return active[id] ~= nil
+                end,
+                ReadyForTurnIn = function(id)
+                    return active[id] == "ready"
+                end,
+                IsComplete = function(id)
+                    return active[id] == "ready"
+                end,
+                GetQuestObjectives = function()
+                    return { {} }
+                end,
+            },
+        },
+        read = function(_, call, ...)
+            return call and call(...)
+        end,
+    }
+    local row = Quests.find(1, 2, 1498)
+    local function states(level)
+        local rows, finished, current = Quests.progress(platform, row.chain, row.paths[1].steps, level)
+        local list = {}
+        for index = 1, 4 do
+            list[index] = rows[index].state
+        end
+        return table.concat(list, " "), finished, current
+    end
+    local text1, finished, current = states(10)
+    equal(text1, "done offer waiting waiting")
+    equal(finished, 1)
+    equal(current, 2)
+    equal((states(9)), "done level waiting waiting")
+    active[1498] = "active"
+    equal((states(9)), "done active waiting waiting")
+    -- A later quest in the journal proves the ones before it.
+    done, active = {}, { [1503] = "ready" }
+    equal((states(12)), "done done done ready")
+    done = { [1503] = true }
+    active = {}
+    text1, finished, current = states(12)
+    equal(text1, "done done done done")
+    equal(finished, 4)
+    equal(current, nil)
+end)

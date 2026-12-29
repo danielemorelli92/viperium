@@ -1,4 +1,4 @@
-local addon, World, files, equal, personalEvidence = ...
+local addon, World, equal, _, _, files = ...
 
 local widgets = {}
 local function makeWidget()
@@ -1516,7 +1516,9 @@ do
     parent:Hide()
 end
 assert(loadfile("tests/comparison_views.lua"))(runtime, env, makeWidget, equal)
-personalEvidence(function(core, id, expected, partial)
+-- The comparisons of upgrade_evidence.lua again, drawn on the page.
+local evidence = assert(loadfile("tests/upgrade_evidence.lua"))(addon, World, equal, function() end)
+evidence(function(core, id, expected, partial)
     local host = makeWidget()
     local view = runtime.UpgradeView.new({
         platform = core.platform,

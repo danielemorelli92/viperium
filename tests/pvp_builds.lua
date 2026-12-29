@@ -1,6 +1,6 @@
 -- The builds against players: every one has a guide, weights that agree with
 -- it and a place in the menu of Equipaggiamento. Simulated: NOT RUN on Forever.
-local addon, equal, test = ...
+local addon, _, equal, test = ...
 local Upgrade, Pvp, Guide, L = addon.Upgrade, addon.PvpWeights, addon.ClassGuide, addon.L
 
 local function each(check)

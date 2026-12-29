@@ -292,6 +292,15 @@ for _, message in ipairs(client.errors) do
         .. message:match("^[^\n]*"):gsub("^.-([%w_]+%.lua:%d+:)", "%1")
 end
 local visited = {}
+-- A page opened by a link of another one is drawn under its own name.
+do
+    local refresh = runtime.UI.refresh
+    runtime.UI.refresh = function(self, ...)
+        currentView = pageViewNames[self.page] or currentView
+        client.tag = currentView
+        return refresh(self, ...)
+    end
+end
 ui:show()
 -- The lists of the frame grow with the longest one opened: never a page's.
 for _, name in ipairs({ "showFlyout", "showPathMenu" }) do
