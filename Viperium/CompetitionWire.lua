@@ -95,7 +95,8 @@ function Codec.entry(row, entry, request)
         request and "M" or "L",
         row.owner,
         row.id,
-        entry.sequence or 0,
+        -- The organizer gives the number.
+        request and 0 or entry.sequence,
         entry.id,
         entry.actor,
         entry.target,
@@ -490,7 +491,10 @@ end
 -- answer holds only the rest: the time of the last edit, the time of the seal
 -- once its outcome is stored, the digest of who takes part, the last result,
 -- a sum of the results and which ones are missing ("5-9,12-12" or "-").
--- Versions up to 3.42 ignore it and send everything.
+-- Versions up to 3.42 ignore it and send everything. Who has no race says so
+-- with the letter alone.
+Codec.holdsNothing = "C"
+
 function Codec.holding(row, held)
     local holes = {}
     for index, hole in ipairs(held.holes) do
@@ -542,8 +546,8 @@ function Codec.gain(row, entry)
 end
 
 function Codec.decodeAction(text, now)
-    if text == "Y" then
-        return "Y"
+    if text == "Y" or text == Codec.holdsNothing then
+        return text
     end
     if text == "K" then
         return "K"
