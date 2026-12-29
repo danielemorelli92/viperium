@@ -294,3 +294,17 @@ addon.DungeonWalkData.gnomeregan = {
         },
     },
 }
+
+-- After a wipe: from the Crowd Pummeler to the lift in the middle of his hall.
+addon.DungeonWalkData.gnomeregan.back = {
+    roads = {
+        { "gears", { 0.18, 0.5, 0.31, 0.81 } },
+        { "bay", { 0.166, 0.176, 0.236, 0.312, 0.236, 0.71, 0.283, 0.83, 0.358, 0.858 } },
+        { "bay", { 0.358, 0.858, 0.438, 0.81, 0.468, 0.67, 0.453, 0.582 } },
+        { "court", { 0.83, 0.758, 0.736, 0.833 } },
+    },
+    links = {
+        { "gears", 0.31, 0.81, "bay", 0.166, 0.176 },
+        { "bay", 0.453, 0.582, "court", 0.83, 0.758 },
+    },
+}

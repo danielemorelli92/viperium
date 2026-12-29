@@ -3491,6 +3491,19 @@ function Fixtures.views(ui, client)
         walk:choose("living")
         walk:arrive("stratholme", "The Crimson Throne")
     end)
+    for page = 1, 3 do
+        moment("wipe-shadowfang-" .. page, "", 0, function()
+            walk:arrive("shadowfangKeep", "")
+            for _ = 1, 7 do
+                walk:finish()
+            end
+            walk:leave()
+            walk:arrive("shadowfangKeep", "")
+            for _ = 2, page do
+                walk:turn(walk.run.back.page + 1)
+            end
+        end)
+    end
     key = "blackrockDepths"
     local function depths(name, room, route, steps, action)
         moment("roccianera-" .. name, "", 0, function()
@@ -3515,6 +3528,29 @@ function Fixtures.views(ui, client)
     end
     depths("porta-chiusa", "Shadowforge City", "key", 5, wheel("Shadowforge City"))
     depths("porta-chiusa-entrata", "Detention Block", "key", 5, wheel("Detention Block"))
+    -- After a wipe: out to the graveyard and back in, with the page of the way back.
+    local function wipe(page)
+        return function()
+            walk:leave()
+            walk:arrive("blackrockDepths", "")
+            for _ = 2, page do
+                walk:turn(walk.run.back.page + 1)
+            end
+        end
+    end
+    depths("finito-tappe", "The Imperial Seat", "emperor", 9, function()
+        walk.listing = true
+        walk:refresh()
+        walk.listing = nil
+    end)
+    depths("wipe-fineous-1", "Hall of Crafting", "key", 2, wipe(1))
+    depths("wipe-fineous-2", "Hall of Crafting", "key", 2, wipe(2))
+    depths("wipe-fineous-3", "Hall of Crafting", "key", 2, wipe(3))
+    depths("wipe-fineous-4", "Hall of Crafting", "key", 2, wipe(4))
+    depths("wipe-magmus-1", "The Iron Hall", "emperor", 7, wipe(1))
+    depths("wipe-magmus-2", "The Iron Hall", "emperor", 7, wipe(2))
+    depths("wipe-magmus-3", "The Iron Hall", "emperor", 7, wipe(3))
+    depths("wipe-magmus-4", "The Iron Hall", "emperor", 7, wipe(4))
     -- The journal of the client with these quests in it.
     local function diary(taken)
         return function()

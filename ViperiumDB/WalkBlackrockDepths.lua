@@ -103,6 +103,10 @@ local function join(...)
     return result
 end
 
+local arena = map(maps.arena, ring)
+-- It is not among the floors to choose from: its name shows on the way back.
+arena.name = "Arena"
+
 addon.DungeonWalkData.blackrockDepths = {
     known = {
         block,
@@ -463,7 +467,7 @@ addon.DungeonWalkData.blackrockDepths = {
                 "Due cancelli a sinistra, poi la Garrison",
                 [ring] = "Esci dal cancello ovest",
                 [road] = "Cancelli a sud, poi porta della Garrison",
-                [east] = "Scala a ovest: usa la grande ruota",
+                [east] = "Giù per la scala: usa la grande ruota",
             },
             path = {
                 gates,
@@ -550,6 +554,7 @@ addon.DungeonWalkData.blackrockDepths = {
         },
         {
             id = "ribbly",
+            at = tavern,
             title = "Ribbly Screwspigot",
             level = "garrison",
             floors = { [tavern] = "tavern" },
@@ -565,6 +570,7 @@ addon.DungeonWalkData.blackrockDepths = {
         },
         {
             id = "hurley",
+            at = tavern,
             title = "Hurley Blackbreath",
             level = "garrison",
             floors = { [tavern] = "tavern" },
@@ -657,9 +663,82 @@ addon.DungeonWalkData.blackrockDepths = {
         { "tavern", "Taverna" },
         { "throne", "Trono" },
     },
+    -- After a wipe. The key opens the two gates near the entrance: from there to the
+    -- garrison and to the highway. Without it, the west gate of the arena.
+    back = {
+        portal = { "prison", 330, 524 },
+        roads = {
+            { "prison", gates },
+            { "prison", { 366, 512, 416, 504, 440, 490 } },
+            { "prison", toRing },
+            { "arena", { 507, 632, 507, 600, 446, 601 } },
+            { "highway", { 357, 474, 353, 455, 355, 430, 350, 396, 340, 393 } },
+        },
+        links = {
+            {
+                "prison",
+                460,
+                430,
+                "garrison",
+                449,
+                601,
+                item = 11000,
+                gives = "shrine",
+                way = "Due cancelli a sinistra, poi la Garrison",
+            },
+            {
+                "prison",
+                460,
+                430,
+                "city",
+                449,
+                601,
+                item = 11000,
+                gives = "shrine",
+                way = "Due cancelli a sinistra, poi la Garrison",
+            },
+            {
+                "prison",
+                353,
+                455,
+                "highway",
+                353,
+                455,
+                item = 11000,
+                gives = "shrine",
+                way = "I due cancelli a sinistra",
+            },
+            { "prison", 513, 446, "arena", 507, 632, way = "Dalla sala grande a est, entrata a sud" },
+            {
+                "arena",
+                446,
+                601,
+                "garrison",
+                449,
+                601,
+                need = "arena",
+                way = "Attraversate l'arena: cancello ovest",
+            },
+            {
+                "arena",
+                446,
+                601,
+                "city",
+                438,
+                601,
+                need = "arena",
+                way = "Attraversate l'arena: cancello ovest",
+            },
+            { "city", 646, 392, "highway", 654, 201, way = "Anello, ponte, Domicile, porta a destra" },
+            { "garrison", 492, 430, "tavern", 456, 440, way = "Corridoio a nord, officina, ponte a est" },
+            { "tavern", 540, 410, "throne", 536, 404, way = "Esci dalla porta sul retro" },
+        },
+        -- The giant door of the highway.
+        walls = { { "highway", 450, 317, by = "lock" } },
+    },
     levels = {
         prison = map(maps.prison, block),
-        arena = map(maps.arena, ring),
+        arena = arena,
         highway = map(maps.highway, road),
         city = map(maps.city),
         garrison = map(maps.garrison),
@@ -684,4 +763,19 @@ for _, step in ipairs(data.steps) do
     if step.shut then
         place(step.shut, data.levels[step.level])
     end
+end
+local back = data.back
+local function put(entry, at)
+    entry[at + 1], entry[at + 2] = unpack(path(data.levels[entry[at]], { entry[at + 1], entry[at + 2] }))
+end
+put(back.portal, 1)
+for _, entry in ipairs(back.roads) do
+    entry[2] = path(data.levels[entry[1]], entry[2])
+end
+for _, link in ipairs(back.links) do
+    put(link, 1)
+    put(link, 4)
+end
+for _, wall in ipairs(back.walls) do
+    put(wall, 1)
 end

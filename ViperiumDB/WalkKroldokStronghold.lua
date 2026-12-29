@@ -187,3 +187,9 @@ addon.DungeonWalkData.kroldokStronghold = {
         top = map(maps.top),
     },
 }
+
+-- After a wipe: the gate beyond Zarmok.
+addon.DungeonWalkData.kroldokStronghold.back = {
+    roads = { { "quarry", { 0.77, 0.52, 0.93, 0.62 } } },
+    links = { { "quarry", 0.93, 0.62, "village", 0.25, 0.89 } },
+}

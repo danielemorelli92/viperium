@@ -212,6 +212,7 @@ WorldGear.lua
 ItemSources.lua
 DungeonGuide.lua
 DungeonWalk.lua
+DungeonWalkReturn.lua
 ClassGuide.lua
 ClassGuideQuests.lua
 ClassGuideQuestPlaces.lua

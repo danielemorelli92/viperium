@@ -333,3 +333,9 @@ addon.DungeonWalkData.lowerBlackrockSpire = {
         },
     },
 }
+
+-- After a wipe: the ramp down in the hall of the trolls.
+addon.DungeonWalkData.lowerBlackrockSpire.back = {
+    roads = { { "trollsUp", { 0.41, 0.39, 0.66, 0.39 } } },
+    links = { { "trollsUp", 0.66, 0.39, "trollsDown", 0.66, 0.39 } },
+}

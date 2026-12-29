@@ -427,3 +427,5 @@ walks.scarletCathedral = {
     },
     levels = { cathedral = cathedral },
 }
+
+addon.DungeonWalkData.scarletCathedral.back = { portal = { "cathedral", 0.84, 0.9 } }

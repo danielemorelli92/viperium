@@ -195,3 +195,15 @@ addon.DungeonWalkData.shadowfangKeep = {
         },
     },
 }
+
+-- After a wipe: the stairs behind the dining hall, then the door of the tower.
+addon.DungeonWalkData.shadowfangKeep.back = {
+    roads = {
+        { "ground", { 0.09, 0.46, 0.09, 0.84 } },
+        { "walls", { 0.74, 0.18, 0.42, 0.18 } },
+    },
+    links = {
+        { "ground", 0.09, 0.84, "walls", 0.08, 0.84 },
+        { "walls", 0.42, 0.18, "tower", 0.08, 0.74 },
+    },
+}

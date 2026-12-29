@@ -417,3 +417,15 @@ addon.DungeonWalkData.scholomance = {
         }),
     },
 }
+
+-- After a wipe: the stairs from the big hall and those in the study.
+addon.DungeonWalkData.scholomance.back = {
+    roads = {
+        { "entry", { 0.62, 0.37, 0.24, 0.4, 0.17, 0.44, 0.17, 0.58 } },
+        { "above", { 0.13, 0.62, 0.13, 0.46, 0.44, 0.46 } },
+    },
+    links = {
+        { "entry", 0.17, 0.58, "ossuary", 0.55, 0.27 },
+        { "above", 0.44, 0.46, "below", 0.34, 0.46 },
+    },
+}
