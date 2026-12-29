@@ -1729,9 +1729,12 @@ The owner asked for a page for each dungeon quest, as DungeonJournal has or bett
 ## The maps of the dungeons keep the real proportions (owner, 2026-12-28)
 
 - Owner, trying Blackrock Depths in the game: the map was not clear at all. "L'immagine va bene astratta ma le strade devono avere proporzioni e direzioni corrette."
-- **A plan instead of boxes.** `DungeonPlans` takes roads and rooms in pixels of the client's map of the floor and `DungeonGuideDiagram` draws them as strokes: north up, one scale for both directions, junctions open. Any dungeon can use it; so far only Blackrock Depths does.
+- **A plan instead of boxes.** `DungeonPlans` takes roads and rooms in pixels of the client's map of the floor and `DungeonGuideDiagram` draws them as strokes: north up, one scale for both directions, junctions open. Any dungeon can use it; Blackrock Depths was the first.
 - **Not the client's own picture**: the owner accepts an abstract image, and some languages of the client lack those files.
 - The room of the group is lit instead of a ring around a point, because the addon knows the room and not the exact place.
+- **Every dungeon** (owner, 2026-12-29: "cerca di rendere le varie immagini precise rispetto alla mappa che sennò faccio fatica a ritrovarmici"). The dungeons up to the Scarlet Monastery and City of Dalaran, Ruins of Lordaeron, Excavation Site and Hall of Thanes follow. The links between the rooms are compared with written guides too, after the wrong way out of the arena of Blackrock Depths.
+- **Where two ways cross at different heights** (Wailing Caverns, Razorfen Kraul) the upper one has another ground. Where whole rooms lie on one another, or one map would be too small to read, there are more maps: the top of the tower of Shadowfang Keep, the two halves of Razorfen Kraul.
+- A token may stand a little beside its boss when two would cover each other; roads and rooms never move.
 - Previews only, laid over the map of the client to compare them: **NOT RUN** on Forever.
 
 ## Seguimi leads to the merchant (owner, 2026-12-28)
