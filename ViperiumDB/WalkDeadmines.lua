@@ -80,7 +80,7 @@ addon.DungeonWalkData.deadmines = {
             level = "mine",
             rooms = { foundry },
             over = { cove },
-            bosses = { { 643, 2743, name = "Gilnid" } },
+            bosses = { { 1763, 2743, name = "Gilnid" } },
             way = {
                 "Porta in fondo, poi segui il corridoio",
                 [foundry] = "Pulite un lato della sala, poi lui",
@@ -255,7 +255,7 @@ addon.DungeonWalkData.deadmines = {
             { 644, 366, 406, text = "Rhahk'Zor" },
             { 3586, 532, 336, text = "Johnson" },
             { 642, 502, 580, text = "Sneed" },
-            { 643, 611, 400, text = "Gilnid" },
+            { 1763, 611, 400, text = "Gilnid" },
             { "stairs", 622, 322, text = "Cannone" },
         })),
         cove = Plans.map(Plans.drawing({ 50, 62, 730, 560 }, "water", {

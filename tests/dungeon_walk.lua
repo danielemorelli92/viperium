@@ -84,6 +84,13 @@ return function(addon, test, equal)
                     if type(boss[1]) == "number" then
                         assert(Guide.boss(name, boss[1]), step.id .. " " .. boss[1])
                         assert(boss.name or #boss > 1, step.id .. " has no sign of the kill")
+                        for index = 2, #boss do
+                            local fight, same = addon.EncounterData[boss[index]], false
+                            for _, creature in ipairs(fight or {}) do
+                                same = same or creature == boss[1]
+                            end
+                            assert(same or not fight, step.id .. " is not a boss of " .. boss[index])
+                        end
                     end
                 end
                 for _, quest in ipairs(step.quests or {}) do
