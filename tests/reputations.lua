@@ -379,6 +379,19 @@ test("the guide sorts quests by what can be done now and counts what is left", f
     equal(Journey.questId({ id = 7 }, 50), 7)
 end)
 
+test("the three quests of Dokimi follow the quest log", function()
+    local done = { [98248] = true }
+    local status = Guide.status(Guide.faction(2587), standing(4, 2000), {
+        level = 20,
+        skills = {},
+        completed = function(id)
+            return done[id] == true
+        end,
+    })
+    equal(status.steps[1].state, "done")
+    equal(status.step.index, 2)
+end)
+
 test("the step of the one-time quests follows the quest log", function()
     local faction, all = Guide.faction(59), false
     local context = {
