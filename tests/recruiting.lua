@@ -69,7 +69,7 @@ end
 local function join(world, services, ...)
     for _, index in ipairs({ ... }) do
         equal(services[index]:join(), "recruitJoined")
-        world:step(8)
+        world:step(11)
     end
 end
 
@@ -125,7 +125,12 @@ test("recruiting: packets keep what they carry and refuse the rest", function()
     for index = 1, 3 do
         person.sends[index] = { map = 999999, version = 5, at = 4294967295, wait = 7200 }
     end
-    local longest = Wire.beacon({ start = 4294967295, starter = "Player-4294967295-FFFFFFFFFFFFF" }, person, "abcdef", true)
+    local longest = Wire.beacon(
+        { start = 4294967295, starter = "Player-4294967295-FFFFFFFFFFFFF" },
+        person,
+        "abcdef",
+        true
+    )
     assert(#longest <= addon.Wire.maxBytes, #longest)
     assert(Wire.unpack(longest))
     equal(Wire.unpack("B|1|2"), nil)
@@ -194,7 +199,7 @@ test("recruiting: a message holds the zone for everybody, and the texts rotate i
     world:step(3)
     equal(kinds(services, 1, 3, 4), "wait wait mine")
     equal(services[1]:status().total, 300)
-    local version = services[1].campaign.zones[ORGRIMMAR].version
+    local version = services[1]:table("zones")[ORGRIMMAR].version
     equal(services[3]:nextText(ORGRIMMAR).version, version % 3 + 1)
     -- Who joins later learns it, and who had never written comes first.
     join(world, services, 5)
@@ -208,7 +213,7 @@ test("recruiting: a message holds the zone for everybody, and the texts rotate i
     equal(services[index]:own().sent, 1)
     -- Another zone is another wait.
     players[4].map = ORGRIMMAR
-    world:step(8)
+    world:step(11)
     services[1]:own().idle, services[3]:own().idle, services[5]:own().idle = false, false, false
     services[1].campaign.people[players[3].guid].idle = false
     services[1].campaign.people[players[5].guid].idle = false
@@ -238,16 +243,17 @@ test("recruiting: who is away or lets two turns go is skipped, and comes back mo
     local world, players, services = guild()
     join(world, services, 1, 3)
     players[1].afk = true
-    world:step(8)
+    world:step(11)
     equal(#services[3]:order(ORGRIMMAR), 1)
     equal(kinds(services, 3), "mine")
     players[1].afk = nil
     world:step(60)
     equal(services[1]:own().idle or services[3]:own().idle, true)
-    world:step(130)
+    world:step(150)
     players[1].speed, players[3].speed = 7, 7
-    world:step(8)
-    equal(services[1]:own().idle, false)
+    local idle = services[1]:own().idle and 1 or 3
+    world:step(2)
+    equal(services[idle]:own().idle, false)
 end)
 
 test("recruiting: a helper writes only while a recruiter can take who answers", function()
@@ -255,11 +261,11 @@ test("recruiting: a helper writes only while a recruiter can take who answers", 
     join(world, services, 1, 4)
     equal(kinds(services, 4), "mine")
     players[1].map = nil
-    world:step(8)
+    world:step(11)
     equal(kinds(services, 1, 4), "nowhere recruiter")
     players[1].map = ORGRIMMAR
     players[4].outside = true
-    world:step(8)
+    world:step(11)
     equal(kinds(services, 4), "channel")
 end)
 
@@ -319,6 +325,68 @@ test("recruiting: a reload goes on, a long absence closes the campaign", functio
     equal(services[4]:active(), false)
 end)
 
+test("recruiting: a recruiter alone holds the zones for the campaign, and the other way", function()
+    local world, players, services = guild({ BARRENS, ORGRIMMAR, ORGRIMMAR, ORGRIMMAR })
+    equal(services[4]:goAlone(), "unavailable")
+    services[1]:goAlone()
+    world:step(5)
+    equal(services[3]:invitation(), nil)
+    equal(services[1]:send(), nil)
+    world:step(3)
+    equal(kinds(services, 1), "wait")
+    join(world, services, 3, 4)
+    players[4].map = BARRENS
+    world:step(12)
+    equal(kinds(services, 4), "wait")
+    -- Where the campaign has somebody, it writes.
+    players[1].map = ORGRIMMAR
+    world:step(3)
+    equal(kinds(services, 1), "campaign")
+    for _ = 1, 20 do
+        world:step(1)
+        if services[3]:status().kind == "mine" then
+            services[3]:send()
+            break
+        end
+    end
+    world:step(3)
+    equal(kinds(services, 1), "wait")
+    -- One who starts later hears of the zones.
+    services[2]:table("zones", true)[ORGRIMMAR] = nil
+    services[2]:goAlone()
+    world:step(12)
+    equal(kinds(services, 2), "wait")
+    -- Who answers is a contact, and the register keeps it apart.
+    equal(answer(services[1], "Oren Dusk", "ciao"), true)
+    equal(services[1]:cards()[1].kind, "own")
+    services[1]:leave()
+    world:step(10)
+    equal(services[2]:pastList()[1].solo, true)
+    equal(services[2]:totals(services[2]:pastList()[1]).replies, 1)
+    services[2]:join()
+    equal(services[2].solo, nil)
+    equal(#services[2]:people(), 3)
+end)
+
+test("recruiting: alone, who enters a dungeon hands who answers over", function()
+    local world, _, services = guild()
+    services[3]:goAlone()
+    services[3]:send()
+    world:step(3)
+    answer(services[3], "Oren Dusk", "ciao")
+    local contact = services[3]:cards()[1].contact
+    equal(services[3]:pass(contact), "recruitPassed")
+    world:step(5)
+    equal(services[1]:cards()[1].kind, "offer")
+    equal(services[2]:cards()[1].contact.text, "ciao")
+    equal(#services[4]:cards(), 0)
+    equal(next(services[4]:contacts()), nil)
+    services[1]:take(services[1]:cards()[1].contact)
+    world:step(5)
+    equal(#services[2]:cards(), 0)
+    equal(contact.by, services[1].core.character)
+end)
+
 test("recruiting: a forgotten campaign asks once and then lets go", function()
     local world, _, services = guild()
     join(world, services, 1)
@@ -339,7 +407,8 @@ test("recruiting: only outsiders who answer soon are contacts", function()
     join(world, services, 1, 4)
     local helper = services[4]
     equal(answer(helper, "Oren Dusk", "ciao"), false)
-    helper.core.recruiting:own().sends[1] = { map = ORGRIMMAR, version = 2, at = helper.core.platform:serverTime(), wait = 300 }
+    helper.core.recruiting:own().sends[1] =
+        { map = ORGRIMMAR, version = 2, at = helper.core.platform:serverTime(), wait = 300 }
     equal(answer(helper, players[5].name, "ciao"), false)
     equal(helper:whispered("ciao", "Oren Dusk", "", nil, true), false)
     equal(helper:whispered("ciao", "Oren Dusk", "GM", nil, false), false)
@@ -435,7 +504,7 @@ test("recruiting: an invitation is refused, held by another guild or accepted", 
     local newcomer = world:player("Oren Dusk", 6)
     newcomer.classID, newcomer.level = 3, 34
     services[1].core:rosterChanged()
-    world:step(8)
+    world:step(11)
     equal(key(services[1]).state, "entered")
     equal(services[1]:totals(services[1]:pastList()[1]).entered, 1)
     equal(services[1]:totals(services[1]:pastList()[1]).stayed, 1)
@@ -461,7 +530,8 @@ test("recruiting: a deputy writes the texts, only the leader the waits, and the 
     equal(register[3].actor, players[2].guid)
     equal(register[3].before, addon.L.recruit.defaults["1"])
     -- A change in the name of another is not accepted from who cannot make it.
-    local forged = { key = "1", at = services[1].core.platform:serverTime(), actor = players[1].guid, text = "x" }
+    local forged =
+        { key = "1", at = services[1].core.platform:serverTime(), actor = players[1].guid, text = "x" }
     equal(services[4]:acceptEdit(forged, players[5].guid), false)
     forged.key, forged.text, forged.actor = "w", "1.1", players[2].guid
     equal(services[4]:acceptEdit(forged, players[2].guid), false)
@@ -493,8 +563,11 @@ end)
 test("recruiting: the past campaigns reach who leads, and only them", function()
     local world, players, services = guild()
     join(world, services, 3, 4)
-    services[4]:own().sends[1] = nil
-    local index = assert(turn(services))
+    local index
+    while not index do
+        world:step(1)
+        index = turn(services)
+    end
     services[index]:send()
     world:step(30)
     services[3]:leave()

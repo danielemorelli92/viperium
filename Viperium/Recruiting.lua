@@ -6,6 +6,9 @@ local _, addon = ...
 -- button goes from one to the next every few seconds: every client computes the
 -- same order from the clock of the server, so nobody has to hand it over.
 --
+-- A recruiter may also write alone, without a campaign, while they travel (owner,
+-- 2026-12-29): nobody is invited, and the waits of the zones hold all the same.
+--
 -- RecruitTexts.lua has the texts and who changed them, RecruitContacts.lua who
 -- answered, RecruitHistory.lua the campaigns that are over.
 local Wire = addon.RecruitWire
@@ -24,7 +27,7 @@ local Service = {
     rest = 120,
     still = 180,
     -- A zone just reached is told once the player stays there.
-    settle = 5,
+    settle = 8,
     -- The recruiters may come back this long after they vanished, and are asked
     -- whether they go on after this long.
     grace = 300,
@@ -42,10 +45,11 @@ function Service.new(core)
 end
 
 function Service:reset()
-    self.campaign, self.joined, self.pending, self.queue = nil, nil, nil, {}
+    self.campaign, self.joined, self.solo, self.pending, self.queue = nil, nil, nil, nil, {}
     self.beaconAt, self.nextLook, self.resumed, self.place = nil, nil, nil, nil
     self.outbox, self.fragments, self.registered = nil, nil, nil
     self.missed, self.held, self.idleAt, self.notice = nil, nil, nil, nil
+    self.askAt, self.askUntil = nil, nil
     self:resetTexts()
     self:resetContacts()
     self:watch()
@@ -94,16 +98,11 @@ end
 -- Where the player is ------------------------------------------------------
 
 --- The zone of a map, whose General is one: a cave belongs to its zone, and
---- there is none in a dungeon, and in flight they pass too fast. Returns the map and its name.
+--- there is none in a dungeon. Returns the map and its name.
 function Service.zone(platform)
     local api = platform.api
     local maps, types = api.C_Map, api.Enum and api.Enum.UIMapType
-    if
-        not maps
-        or not types
-        or platform:read(api.IsInInstance) == true
-        or platform:read(api.UnitOnTaxi, "player") == true
-    then
+    if not maps or not types or platform:read(api.IsInInstance) == true then
         return nil
     end
     local map = platform:read(maps.GetBestMapForUnit, "player")
@@ -117,6 +116,18 @@ function Service.zone(platform)
         end
         map = platform:plain(info.parentMapID)
     end
+end
+
+--- The cities of the player's faction.
+function Service.home(platform)
+    local alliance = platform:read(platform.api.UnitFactionGroup, "player") == "Alliance"
+    return alliance and { 1453, 1455, 1457 } or { 1454, 1456, 1458 }
+end
+
+--- Whether the page has something for this player: who takes part, who can
+--- start a campaign and who writes the texts. Nobody else sees it.
+function Service:visible()
+    return self:active() or self:recruits() or self.core.policy:displayDirects() == true
 end
 
 --- The name of a zone, in the language of the client.
@@ -165,8 +176,14 @@ end
 
 -- The campaign -------------------------------------------------------------
 
+--- What the player is in: the campaign, or their own recruiting alone.
+function Service:session()
+    return self.joined and self.campaign or self.solo
+end
+
 function Service:own()
-    return self.joined and self.campaign and self.campaign.people[self.core.character] or nil
+    local session = self:session()
+    return session and session.people[self.core.character] or nil
 end
 
 function Service:active()
@@ -178,8 +195,8 @@ function Service:announce(now)
     self.beaconAt = math.min(self.beaconAt or now, now)
 end
 
-local function person(self, guid)
-    local people = self.campaign.people
+local function person(self, guid, session)
+    local people = session.people
     people[guid] = people[guid]
         or {
             map = 0,
@@ -194,15 +211,25 @@ local function person(self, guid)
 end
 
 local function open(start, starter)
-    return { start = start, starter = starter, people = {}, zones = {}, heard = {}, maps = {} }
+    return { start = start, starter = starter, people = {}, heard = {}, maps = {} }
 end
 
--- A message in a zone: it holds the zone, and is counted once.
-local function count(campaign, guid, send)
-    local zone = campaign.zones[send.map]
+-- A message in a zone holds it for everybody, in the campaign or alone.
+local function hold(self, guid, send)
+    local zones = self:table("zones", true)
+    local zone = zones[send.map]
     if not zone or send.at > zone.at or send.at == zone.at and guid < zone.guid then
-        campaign.zones[send.map] = { at = send.at, wait = send.wait, version = send.version, guid = guid }
+        zones[send.map] = { at = send.at, wait = send.wait, version = send.version, guid = guid }
     end
+end
+
+local function heldZone(self, map)
+    local zones = self:table("zones")
+    return zones and zones[map] or nil
+end
+
+-- Counted once for its campaign.
+local function count(campaign, guid, send)
     local key = send.map .. ":" .. send.at .. ":" .. guid
     if not campaign.heard[key] then
         campaign.heard[key] = true
@@ -245,8 +272,8 @@ end
 
 --- Whether the campaign ends when this member leaves.
 function Service:last()
-    local me = self:own()
-    return me ~= nil and me.recruiter == true and self:recruiters() == 1
+    local me = self.joined and self:own()
+    return me and me.recruiter == true and self:recruiters() == 1 or false
 end
 
 -- The session outlives a reload: the saved table is the one in use.
@@ -254,7 +281,7 @@ local function keep(self)
     local sessions = self:table("sessions", true)
     if sessions then
         sessions[self.core.character] =
-            { at = self.core.platform:serverTime(), campaign = self.campaign, missed = self.missed }
+            { at = self.core.platform:serverTime(), campaign = self:session(), solo = self.solo ~= nil }
     end
 end
 
@@ -270,11 +297,15 @@ function Service:resumeSession(now)
     if not me or type(saved.at) ~= "number" then
         sessions[self.core.character] = nil
     elseif at - saved.at <= Service.resume then
-        self.campaign, self.joined, self.missed = campaign, true, saved.missed
+        self.askAt = now + Service.long
+        if saved.solo then
+            self.solo = campaign
+            return
+        end
+        self.campaign, self.joined, self.asks = campaign, true, true
         for _, other in pairs(campaign.people) do
             other.seen = now
         end
-        self.asks, self.askAt = true, now + Service.long
         self:announce(now + 2)
     else
         sessions[self.core.character] = nil
@@ -283,13 +314,17 @@ function Service:resumeSession(now)
     end
 end
 
-local function enter(self, now)
-    local at = self.core.platform:serverTime()
-    local me = person(self, self.core.character)
+local function own(self, session)
+    local at, me = self.core.platform:serverTime(), person(self, self.core.character, session)
     me.left, me.idle, me.recruiter = nil, false, self:recruits()
     me.joined = me.sent == 0 and at or me.joined
-    self.joined, self.missed, self.held, self.asks, self.notice = true, 0, nil, true, nil
-    self.askAt, self.askUntil = now + Service.long, nil
+    self.missed, self.held, self.notice = 0, nil, nil
+    self.askAt, self.askUntil = self.core.platform:time() + Service.long, nil
+end
+
+local function enter(self, now)
+    own(self, self.campaign)
+    self.joined, self.asks = true, true
     look(self, now)
     self:announce(now)
     keep(self)
@@ -301,15 +336,36 @@ function Service:join()
     local now, at = core.platform:time(), core.platform:serverTime()
     if not self.registered or not now or not at or not core:ready() then
         return "unavailable"
-    elseif self:active() then
+    elseif self.joined then
         return "recruitJoined"
-    elseif not self.campaign then
-        if not self:recruits() then
-            return "recruitNoCampaign"
-        end
+    elseif not self.campaign and not self:recruits() then
+        return "recruitNoCampaign"
+    end
+    if self.solo then
+        self:leave()
+    end
+    if not self.campaign then
         self.campaign = open(at, core.character)
     end
     enter(self, now)
+    return "recruitJoined"
+end
+
+--- A recruiter who writes on the way, without a campaign.
+function Service:goAlone()
+    local core = self.core
+    local now, at = core.platform:time(), core.platform:serverTime()
+    if not self.registered or not now or not at or not core:ready() or not self:recruits() then
+        return "unavailable"
+    elseif not self:active() then
+        self.solo = open(at, core.character)
+        self.solo.solo = true
+        own(self, self.solo)
+        look(self, now)
+        keep(self)
+        -- The others say which zones they hold.
+        self:whisper(Wire.single(nil, true))
+    end
     return "recruitJoined"
 end
 
@@ -318,6 +374,16 @@ function Service:leave()
     local me, at = self:own(), self.core.platform:serverTime()
     if not me or not at then
         return "unavailable"
+    end
+    if self.solo then
+        local solo = self.solo
+        me.left, self.solo, self.pending, self.awaiting = at, nil, nil, nil
+        self:watch()
+        self:table("sessions", true)[self.core.character] = nil
+        if me.sent > 0 then
+            self:archive(solo, at, true)
+        end
+        return "recruitLeft"
     end
     local last = self:last()
     local campaign = self.campaign
@@ -399,7 +465,7 @@ end
 
 --- When a zone can be written in again, and what held it.
 function Service:free(map)
-    local zone = self.campaign and self.campaign.zones[map]
+    local zone = heldZone(self, map)
     return zone and zone.at + zone.wait or 0, zone
 end
 
@@ -407,7 +473,7 @@ end
 --- the zones do not all start from the same.
 function Service:nextText(map)
     local texts = self:texts()
-    local zone = self.campaign and self.campaign.zones[map]
+    local zone = heldZone(self, map)
     if #texts == 0 then
         return nil
     elseif not zone then
@@ -427,6 +493,7 @@ end
 ---   recruiter  a helper, and no recruiter can take who answers
 ---   sending    waits for the message to appear
 ---   wait       the zone is held, with `left` of `total` seconds and `last`
+---   campaign   alone, where the campaign has somebody who writes
 ---   mine       `left` seconds of the turn, nil when nobody else is there
 ---   other      the turn is of `member`
 function Service:status()
@@ -448,6 +515,8 @@ function Service:status()
         state.last = zone.guid
     elseif not self.channel or not state.text then
         state.kind = "channel"
+    elseif self.solo then
+        state.kind = self.campaign and #self:order(place.map) > 0 and "campaign" or "mine"
     elseif not me.recruiter and recruiters == 0 then
         state.kind = "recruiter"
     else
@@ -523,7 +592,8 @@ function Service:send()
     end
     local chat = platform.api.C_ChatInfo
     local send = chat and chat.SendChatMessage or platform.api.SendChatMessage
-    self.pending = { map = state.map, version = state.text.version, text = state.text.text, at = at, now = now }
+    self.pending =
+        { map = state.map, version = state.text.version, text = state.text.text, at = at, now = now }
     self.held = nil
     self:watch()
     if type(send) ~= "function" or not pcall(send, state.text.text, "CHANNEL", nil, self.channel) then
@@ -550,9 +620,16 @@ local function sent(self)
     table.insert(me.sends, 1, send)
     me.sends[Wire.sends + 1] = nil
     me.sent, me.idle, self.missed = me.sent + 1, false, 0
-    count(self.campaign, self.core.character, send)
+    hold(self, self.core.character, send)
+    count(self:session(), self.core.character, send)
     keep(self)
     -- The others must know at once: it does not wait for the turn of the services.
+    if self.solo then
+        if self.core:sendAddon(Wire.single(send), nil, Wire.prefix) ~= "sent" then
+            self:whisper(Wire.single(send))
+        end
+        return
+    end
     self:announce(self.core.platform:time())
     self:beacon(self.core.platform:time())
 end
@@ -607,7 +684,7 @@ local function heardBeacon(self, packet, sender, now)
     local campaign = self.campaign
     local known = campaign.people[sender]
     local fresh = not known or known.left ~= nil
-    local entry = person(self, sender)
+    local entry = person(self, sender, campaign)
     for _, field in ipairs({ "recruiter", "away", "idle", "map", "joined", "sends", "stamp" }) do
         entry[field] = packet[field]
     end
@@ -620,6 +697,7 @@ local function heardBeacon(self, packet, sender, now)
     entry.seen, entry.left = now, nil
     for _, send in ipairs(packet.sends) do
         if send.at <= at + 5 then
+            hold(self, sender, send)
             count(campaign, sender, send)
         end
     end
@@ -630,6 +708,19 @@ local function heardBeacon(self, packet, sender, now)
         self:briefRecruiter(sender)
     end
     self:heardStamp(sender, packet.stamp, now)
+end
+
+-- Somebody wrote without a campaign, or is about to: who holds a zone says so.
+local function heardSingle(self, packet, sender, now)
+    local at, me = self.core.platform:serverTime(), self:own()
+    if packet.send and packet.send.at <= at + 5 then
+        hold(self, sender, packet.send)
+    end
+    if packet.asks and me and self.joined then
+        self:announce(now + 1 + self.core.platform.jitter())
+    elseif packet.asks and me and me.sends[1] then
+        self:whisper(Wire.single(me.sends[1]), sender)
+    end
 end
 
 local function gone(self, guid, at)
@@ -658,13 +749,15 @@ function Service:receive(message, channel, sender, now)
         return
     end
     local private = packet.kind == "C" or packet.kind == "M"
-    if packet.kind ~= "H" and private ~= (channel == "WHISPER") then
+    if packet.kind ~= "H" and packet.kind ~= "S" and private ~= (channel == "WHISPER") then
         return
     end
     if packet.kind == "B" then
         heardBeacon(self, packet, sender, now)
     elseif packet.kind == "X" then
         gone(self, sender, at)
+    elseif packet.kind == "S" then
+        heardSingle(self, packet, sender, now)
     elseif packet.kind == "H" then
         self:heardHello(sender, packet.stamp, now)
     elseif packet.kind == "C" then
@@ -740,7 +833,7 @@ end
 local function transmit(self, now)
     local core = self.core
     local first = self.queue[1]
-    if self.beaconAt and now >= self.beaconAt and self:own() then
+    if self.beaconAt and now >= self.beaconAt and self.joined and self:own() then
         self:beacon(now)
         return true
     elseif first then
@@ -765,6 +858,9 @@ function Service:tick(now, allowed)
             look(self, now)
             countTurns(self, now)
             self:askToGoOn(now)
+        end
+        if self.solo and not self:recruits() then
+            self:leave()
         end
         expire(self, now, at)
         self:tickContacts(at)

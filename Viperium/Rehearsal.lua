@@ -205,6 +205,9 @@ function Rehearsal.new(core)
     sandbox.calendar = addon.Calendar.new(sandbox)
     sandbox.competitions = addon.Competitions.new(sandbox)
     sandbox.awardLog = addon.AwardLog.new(sandbox)
+    -- The channel of the client is listened to for the real campaign alone.
+    function sandbox.recruitWatch() end
+    sandbox.recruiting = addon.Recruiting.new(sandbox)
     sandbox.announcements = addon.Announcements.new(sandbox)
     self.ui = addon.UI.new(sandbox)
     self:adaptUi()
@@ -230,7 +233,7 @@ function Rehearsal:adaptUi()
     end
 end
 
-local services = { "groups", "calendar", "competitions", "announcements" }
+local services = { "groups", "calendar", "competitions", "announcements", "recruiting" }
 
 -- Seconds between the main window closing and the notice, so that the player
 -- sees it arrive; and with nothing on screen before the strip offers the way
@@ -293,7 +296,7 @@ function Rehearsal:reset(count)
     core.outside:reset()
     self:invent({})
     -- A case may show what only the officers see.
-    core.policy.displayModerates = nil
+    core.policy.displayModerates, core.policy.displayDirects = nil, nil
     local needs = core.groups.needs
     needs.of = function(service, row, at)
         return self.needs or addon.GroupNeeds.of(service, row, at)
@@ -324,6 +327,9 @@ function Rehearsal:clear()
     if self.guests then
         add("members", #self.guests)
         add("notices", addon.count(core.settings.notices[core.character] or {}))
+        local recruiting = core.guild.recruiting or {}
+        add("campaigns", addon.count(recruiting.history or {}) + (core.recruiting.campaign and 1 or 0))
+        add("contacts", addon.count(recruiting.contacts or {}))
         for _, store in ipairs(stores) do
             add(store[1], addon.count(core.guild[store[2]] or {}))
         end
@@ -362,6 +368,9 @@ function Rehearsal:hide()
     if ui.raceHud then
         ui.raceHud:hide()
         ui.raceHud.dismissed = {}
+    end
+    if ui.recruitHud then
+        ui.recruitHud:clear()
     end
     if ui.gatheringMap then
         ui.gatheringMap.frame:Hide()
@@ -446,6 +455,7 @@ function Rehearsal:tick()
         core.groups:tick(now, false)
         core.competitions:prune(at, true)
         core.calendar:remind(at)
+        core.recruiting:tick(now, false)
     end
     self.ui:combatEnded()
     self.ui:refreshFloating()
@@ -474,6 +484,8 @@ function Rehearsal:visible()
         ui.groupHud and ui.groupHud.card,
         ui.raceHud and ui.raceHud.card,
         ui.raceHud and ui.raceHud.overtaking,
+        ui.recruitHud and ui.recruitHud.shown,
+        ui.recruitHud and ui.recruitHud.card.frame,
         ui.gatheringMap and ui.gatheringMap.frame,
         ui.linkWindow and ui.linkWindow.frame,
         self.suspended,

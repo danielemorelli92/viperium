@@ -91,7 +91,7 @@ Shell.groups = {
         section = "guild",
         icon = "guild",
         guild = true,
-        pages = { "members", "announcements", "treasury", "discord", "guildBoard" },
+        pages = { "members", "announcements", "recruiting", "treasury", "discord", "guildBoard" },
     },
     -- Opened from the bar: no entry in the menu.
     {
@@ -233,6 +233,7 @@ local function pageVisible(ui, page, group, memberAccess, adminVisible)
         and addon.pageAvailable(page)
         and (page ~= "publicCopies" or memberAccess)
         and (page ~= "guildBoard" or ui.core.policy:displayModerates())
+        and (page ~= "recruiting" or ui.core.recruiting:visible())
         and (page ~= "administration" and page ~= "awardLog" or adminVisible)
 end
 
@@ -259,6 +260,9 @@ function UI:menuCounts(memberAccess)
         end
     end
     values.calendar = events
+    if core.recruiting and core.recruiting:active() then
+        values.recruiting = #core.recruiting:lists().waiting
+    end
     if core.groups and core.groups:ready() then
         local signals = 0
         for _, entry in ipairs(core.groups:list(nil, at)) do

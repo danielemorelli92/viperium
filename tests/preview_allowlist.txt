@@ -3,3 +3,11 @@
 # with: bash scripts/preview.sh --update-allowlist
 gilda-membri-mio-profilo | empty | Button 40x40 in Frame (no text)
 gilda-membri-mio-profilo@min | empty | Button 29x29 in Frame (no text)
+reclutamento-stile | overlap | Button 'Esci' / Button (no text)
+reclutamento-stile | overlap | Button 'Invia' / Button (no text)
+reclutamento-stile | overlap | Button (no text) / Button (no text)
+reclutamento-stile | overlap | Button (no text) / Button [Stile del tasto]
+reclutamento-stile@min | overlap | Button 'Esci' / Button (no text)
+reclutamento-stile@min | overlap | Button 'Invia' / Button (no text)
+reclutamento-stile@min | overlap | Button (no text) / Button (no text)
+reclutamento-stile@min | overlap | Button (no text) / Button [Stile del tasto]

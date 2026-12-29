@@ -190,7 +190,10 @@ function Service:acceptEdit(edit, sender)
     local at = self.core.platform:serverTime()
     if not edit or not at or edit.at > at + 300 then
         return false
-    elseif edit.actor ~= sender and not self:directs(sender) or edit.actor == sender and not allowed(self, edit.key, sender) then
+    elseif
+        edit.actor ~= sender and not self:directs(sender)
+        or edit.actor == sender and not allowed(self, edit.key, sender)
+    then
         return false
     elseif edit.key == "w" and not addon.Permissions.adjusts(self.core.roster, edit.actor) then
         return false

@@ -516,6 +516,8 @@ function Fixtures.worldApi(api, level)
             [1443] = "Desolace",
             [1449] = "Un'Goro Crater",
             [1450] = "Moonglade",
+            [1454] = "Orgrimmar",
+            [1456] = "Thunder Bluff",
             [1458] = "Undercity",
             [1452] = "Winterspring",
         }
@@ -880,6 +882,37 @@ local function clicker(client, ui)
             end
         end
         error("preview: no visible control '" .. label .. "'", 0)
+    end
+end
+
+--- The recruiting rehearsals work on any core: here on that of the previews.
+function Fixtures.recruiting(core, recruiter)
+    local addon = Fixtures.context.addon
+    local guests = {}
+    for guid, member in pairs(core.roster.members) do
+        if guid ~= core.character and member.presence == "memberStatusOnline" then
+            guests[#guests + 1] = guid
+        end
+    end
+    table.sort(guests)
+    local stage = { core = core, guests = guests, cases = addon.RehearsalCases }
+    function stage.replace(_, target, name, value)
+        target[name] = value
+    end
+    Fixtures.recruitingOver({ core = core })()
+    addon.RehearsalCases.recruitingClient(stage, recruiter)
+    return stage
+end
+
+function Fixtures.recruitingOver(ui)
+    return function()
+        local service = ui.core.recruiting
+        ui.core.guild.recruiting = nil
+        service:reset()
+        service:start(ui.core.platform:time())
+        if ui.recruitHud then
+            ui.recruitHud:clear()
+        end
     end
 end
 
@@ -1980,6 +2013,51 @@ function Fixtures.views(ui, client)
             end
         end),
     })
+    -- The recruiting campaign, on the guild of the fixtures.
+    local function campaign(screen, change)
+        return function()
+            local stage = Fixtures.recruiting(ui.core, true)
+            stage.cases.recruitingPage(stage)
+            stage.cases.recruitingPast(stage)
+            if change then
+                change(ui.core.recruiting, stage)
+            end
+            local view = ui.recruiting
+            view.screen = screen
+            view:refresh()
+        end
+    end
+    local function recruitPage(name, screen, change)
+        page(name, "recruiting", { campaign(screen, change) })
+        list[#list].after = Fixtures.recruitingOver(ui)
+    end
+    recruitPage("reclutamento-persone", "people")
+    recruitPage("reclutamento-contatti", "contacts")
+    recruitPage("reclutamento-numeri", "numbers")
+    recruitPage("reclutamento-testi", "texts")
+    recruitPage("reclutamento-ferma", "contacts", function(service)
+        service.campaign, service.joined = nil, nil
+        service:table("contacts", true)["korvash"] = nil
+    end)
+    recruitPage("reclutamento-stile", "people", function(service)
+        service.joined = nil
+        ui.recruitHud.choosing = "join"
+    end)
+    local function pastCampaigns(open)
+        page(open and "quadro-campagna" or "quadro-campagne", "guildBoard", {
+            campaign("people"),
+            function()
+                ui.guildBoard.screen = "recruiting"
+                ui.guildBoard:draw()
+                local view = ui.guildBoard.recruit
+                view.open = open and ui.core.recruiting:pastList()[1] or nil
+                view:refresh()
+            end,
+        })
+        list[#list].after = Fixtures.recruitingOver(ui)
+    end
+    pastCampaigns(false)
+    pastCampaigns(true)
     local function cerca(text)
         return function()
             local view = ui.search
@@ -4216,6 +4294,41 @@ function Fixtures.views(ui, client)
         core.platform.api.C_QuestLog.SetSelectedQuest = function() end
         share:show()
     end)
+    -- The recruiting campaign over the game: the three looks and the cards.
+    for _, entry in ipairs({
+        { "barra", "bar", "recruitTurn" },
+        { "riquadro", "box", "recruitTurn" },
+        { "tondo", "round", "recruitTurn" },
+        { "attesa", "bar", "recruitTurn", 200 },
+        { "invito", "bar", "recruitInvite", false, false },
+        { "risposta", "bar", "recruitAnswer" },
+        { "aiutante", "bar", "recruitHelper", false, false },
+        { "ultimo", "bar", "recruitLast" },
+    }) do
+        local name, style, id, waits, recruiter = unpack(entry, 1, 5)
+        local addon = Fixtures.context.addon
+        floating("reclutamento-" .. name, function()
+            return id == "recruitTurn" and ui.recruitHud.shown or ui.recruitHud.card.frame
+        end, function()
+            local stage = Fixtures.recruiting(core, recruiter ~= false)
+            stage.ui = ui
+            stage.after = function() end
+            core.settings.recruiting = { style = style }
+            ui.recruitHud = ui.recruitHud or addon.RecruitHud.new(ui)
+            addon.Rehearsal.cases[id].run(stage)
+            if id == "recruitTurn" then
+                local zone = core.recruiting:table("zones", true)[1454]
+                zone.at = core.platform:serverTime() - (waits or 301)
+            end
+            ui.recruitHud:tick()
+        end)
+        list[#list].after = function()
+            core.settings.recruiting = nil
+            Fixtures.recruitingOver(ui)()
+            ui:show()
+            client.settle()
+        end
+    end
     floating("gruppo-riquadro", function()
         return ui.groupHud.card
     end, function()

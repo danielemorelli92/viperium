@@ -3,7 +3,8 @@ local Records = addon.RecordWire
 -- The packets of the recruiting campaign (Recruiting.lua).
 --
 -- To the guild: "B" says that a member takes part, where they are, what they
--- sent and what came of it; "X" that they leave; "H", from who may write the
+-- sent and what came of it; "X" that they leave; "S" that a recruiter wrote
+-- without a campaign; "H", from who may write the
 -- texts, asks the others who may for what changed meanwhile. By whisper: "C" is
 -- a player who answered, "M" the line they wrote. Texts and past campaigns are
 -- longer and travel in the fragments of RecordWire.
@@ -85,6 +86,15 @@ function Wire.beacon(campaign, person, stamp, asks)
     }, "|")
 end
 
+--- A message sent without a campaign, for the waits of the zones; nil only asks
+--- the others for theirs.
+function Wire.single(send, asks)
+    return ("S|%s|%s"):format(
+        send and ("%d.%d.%d.%d"):format(send.map, send.version, send.at, send.wait) or none,
+        asks and "Q" or none
+    )
+end
+
 local function unpackSends(text)
     local result = {}
     if text == none then
@@ -92,7 +102,8 @@ local function unpackSends(text)
     end
     for index, part in ipairs(split(text, nil, ",")) do
         local fields = split(part, 4, ".")
-        local map, version = whole(fields and fields[1], 1, 1000000), whole(fields and fields[2], 1, Wire.versions)
+        local map, version =
+            whole(fields and fields[1], 1, 1000000), whole(fields and fields[2], 1, Wire.versions)
         local at, wait = whole(fields and fields[3], 1), whole(fields and fields[4], 60, 7200)
         if index > Wire.sends or not (map and version and at and wait) then
             return nil
@@ -130,6 +141,11 @@ function readers.B(parts)
     record.idle = flags:find("I", 1, true) ~= nil
     record.asks = flags:find("Q", 1, true) ~= nil
     return record
+end
+
+function readers.S(parts)
+    local sends = #parts == 3 and unpackSends(parts[2])
+    return sends and #sends <= 1 and { kind = "S", send = sends[1], asks = parts[3] == "Q" } or nil
 end
 
 function Wire.leave(campaign)
@@ -282,7 +298,7 @@ end
 --- A campaign that is over: { start, starter, stop, maps = { [map] = messages },
 --- people = { [guid] = { recruiter, joined, left, sent, replies, invited,
 --- entered } }, joined = { [guid] = true } }: `joined` are the members who
---- came with it. People past the room are left out, who did least first.
+--- came with it, `solo` marks who recruited without a campaign. People past the room are left out, who did least first.
 function Wire.packPast(row)
     local maps, list = {}, {}
     for map, count in pairs(row.maps) do
@@ -306,7 +322,8 @@ function Wire.packPast(row)
         came[#came + 1] = who
     end
     table.sort(came)
-    local body = ("P|%d|%s|%d|%s|%s"):format(
+    local body = ("%s|%d|%s|%d|%s|%s"):format(
+        row.solo and "O" or "P",
         row.start,
         row.starter,
         row.stop,
@@ -343,9 +360,10 @@ function Wire.unpackPast(body)
         maps = {},
         people = {},
         joined = {},
+        solo = parts[1] == "O" or nil,
     }
     if
-        parts[1] ~= "P"
+        parts[1] ~= "P" and parts[1] ~= "O"
         or not (row.start and row.starter and row.stop)
         or #parts < 14
         or (#parts - 6) % 8 ~= 0

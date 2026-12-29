@@ -75,6 +75,8 @@ L.navigationSections = {
     together = "Collabora",
     guild = "Gilda",
 }
+-- Shorter still, for a window where the tabs do not fit (UI:layoutTabs).
+L.navigationTabsShort = { discord = "Discord", recruiting = "Recluta" }
 -- Short tab captions where the section name already says the rest.
 L.navigationTabs = {
     rewardRecipeMaterials = "Le mie professioni",

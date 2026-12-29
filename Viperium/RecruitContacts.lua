@@ -61,14 +61,42 @@ local function tellPerson(self, contact, guid, withLine)
     end
 end
 
--- Recruiters who hear of a contact, and who received it.
+--- Who can take a contact now: the recruiters of the campaign, or without one
+--- the members online of the same rank and above. Whoever cannot invite does
+--- not keep it.
+function Service:others(contact)
+    local core, list = self.core, {}
+    if self.joined then
+        for _, entry in ipairs(self:people()) do
+            if entry.person.recruiter and entry.guid ~= core.character then
+                list[#list + 1] = entry.guid
+            end
+        end
+        return list
+    end
+    local function role(guid)
+        return addon.Permissions.roleFor(core.roster, core.policy.record, guid)
+    end
+    -- Who handed it over told the ones above them: they all hear what follows.
+    local own = math.max(role(core.character), contact and role(contact.from) or 1)
+    for guid in pairs(core.sync and core.sync.peers or {}) do
+        local member = core.roster.members[guid]
+        if member and not addon.RosterReader.away(member) and role(guid) <= own then
+            list[#list + 1] = guid
+        end
+    end
+    table.sort(list)
+    list[13] = nil
+    return list
+end
+
+-- The recruiters hear of a contact, and who received it. Without a campaign only
+-- of one that was handed over.
 local function share(self, contact, withLine)
     local told = { [self.core.character] = true }
-    for _, entry in ipairs(self:people()) do
-        if entry.person.recruiter and not told[entry.guid] then
-            told[entry.guid] = true
-            tellPerson(self, contact, entry.guid, withLine)
-        end
+    for _, guid in ipairs((self.joined or contact.shared) and self:others(contact) or {}) do
+        told[guid] = true
+        tellPerson(self, contact, guid, withLine)
     end
     local member = self.core.roster.members[contact.from]
     if not told[contact.from] and member and not addon.RosterReader.away(member) then
@@ -84,7 +112,7 @@ end
 
 --- A recruiter who has just come hears of the open contacts, from one alone.
 function Service:briefRecruiter(guid)
-    local me = self:own()
+    local me = self.joined and self:own()
     if not me or not me.recruiter then
         return
     end
@@ -203,8 +231,9 @@ function Service:tell(contact, key)
     return "recruitTold"
 end
 
+--- Hands a contact over, with the line they wrote.
 function Service:pass(contact)
-    if self:recruiters() == 0 then
+    if #self:others() == 0 then
         return "recruitNobody"
     end
     contact.state, contact.by, contact.shared = "open", nil, true
@@ -223,8 +252,8 @@ end
 
 --- Leaves a contact to the others.
 function Service:release(contact)
-    contact.shared = true
-    set(self, contact, "open", nil)
+    self:pass(contact)
+    contact.state, contact.by = "open", nil
     self:hide(contact)
 end
 
@@ -408,6 +437,12 @@ function Service:leaveContacts()
     end
 end
 
+--- The line of a contact between quotes, or that they wrote.
+function Service.quote(contact)
+    local texts = addon.L.recruit
+    return contact.text and texts.quote:format(addon.Widgets.display(contact.text)) or texts.wroteYou
+end
+
 -- What to show --------------------------------------------------------------
 
 function Service:hide(contact)
@@ -455,7 +490,9 @@ function Service:cards()
     for key, contact in pairs(self:contacts()) do
         local kind = cardOf(self, contact, at, recruiter)
         local again = (contact.wrote or 0) > contact.changed
-        if kind and self.hidden[key] ~= (contact.wrote or contact.changed) and (own or again) then
+        -- Without a campaign: who writes again, or was just handed over.
+        local asked = own or again or kind == "offer" and at - contact.changed < Service.window
+        if kind and self.hidden[key] ~= (contact.wrote or contact.changed) and asked then
             result[#result + 1] = { kind = kind, contact = contact }
         end
     end

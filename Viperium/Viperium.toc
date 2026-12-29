@@ -443,6 +443,11 @@ GroupDetailView.lua
 GearRoad.lua
 GearRoadView.lua
 GoalsView.lua
+RecruitLooks.lua
+RecruitNumbers.lua
+RecruitTextsView.lua
+RecruitView.lua
+RecruitBoardView.lua
 GuildBoardView.lua
 SearchIndex.lua
 SearchView.lua
@@ -545,6 +550,8 @@ ClassGuideQuestsNow.lua
 ClassGuideQuestsSteps.lua
 WorldEventView.lua
 GuideWindow.lua
+RecruitCard.lua
+RecruitHud.lua
 Pointer.lua
 DungeonEntrance.lua
 DungeonEntranceCard.lua
@@ -566,6 +573,7 @@ RehearsalEvents.lua
 RehearsalRaces.lua
 RehearsalDungeons.lua
 RehearsalGuild.lua
+RehearsalRecruiting.lua
 RehearsalCharacter.lua
 RehearsalWindow.lua
 RehearsalView.lua

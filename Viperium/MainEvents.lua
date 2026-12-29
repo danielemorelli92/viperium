@@ -545,7 +545,14 @@ end
 function handlers.CHAT_MSG_WHISPER(event, text, name, ...)
     local claimed = ui:outsideEvent(event, text, name, ...)
     local flag, guid = select(4, ...), select(10, ...)
-    ui:recruitEvent("whispered", platform:plain(text), platform:plain(name), platform:plain(flag), platform:plain(guid), claimed)
+    ui:recruitEvent(
+        "whispered",
+        platform:plain(text),
+        platform:plain(name),
+        platform:plain(flag),
+        platform:plain(guid),
+        claimed
+    )
 end
 
 function handlers.CHAT_MSG_WHISPER_INFORM(event, text, name, ...)
@@ -554,7 +561,12 @@ function handlers.CHAT_MSG_WHISPER_INFORM(event, text, name, ...)
 end
 
 function handlers.CHAT_MSG_CHANNEL(_, text, name, ...)
-    ui:recruitEvent("channelLine", platform:plain(text), platform:plain(name), platform:plain((select(10, ...))))
+    ui:recruitEvent(
+        "channelLine",
+        platform:plain(text),
+        platform:plain(name),
+        platform:plain((select(10, ...)))
+    )
 end
 
 function handlers.CHAT_MSG_SYSTEM(_, text)

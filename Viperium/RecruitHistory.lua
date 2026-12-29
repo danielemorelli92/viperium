@@ -75,6 +75,7 @@ function Service:archive(campaign, at, tells)
         maps = campaign.maps,
         people = {},
         joined = {},
+        solo = campaign.solo,
     }
     for guid, person in pairs(campaign.people) do
         row.people[guid] = {
@@ -107,7 +108,12 @@ end
 function Service:lateEntry(contact, at)
     for _, row in pairs({ self:data().ended, unpack(self:pastList()) }) do
         local person = row.people[self.core.character]
-        if person and contact.at >= row.start and contact.at <= row.stop + 3600 and at - row.stop < Service.keep then
+        if
+            person
+            and contact.at >= row.start
+            and contact.at <= row.stop + 3600
+            and at - row.stop < Service.keep
+        then
             person.entered = person.entered + 1
             row.joined[contact.member] = true
             tell(self, row)

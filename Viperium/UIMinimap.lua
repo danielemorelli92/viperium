@@ -53,8 +53,8 @@ local function placeOnRim(self, map, control)
         local radius = math.min(map:GetWidth(), map:GetHeight()) / 2 + 5
         position(target, steps * math.min(math.pi / 2, 38 / radius), 1.5, 0.5)
     end
-    self.positionGuidamiMinimap = function(target)
-        beside(target, 1)
+    self.positionGuidamiMinimap = function(target, steps)
+        beside(target, steps or 1)
     end
     -- The guide of the dungeon takes the place after the group search, or its
     -- own while there is no search.
@@ -71,6 +71,9 @@ local function placeOnRim(self, map, control)
         end
         if self.guidamiMinimap then
             self.positionGuidamiMinimap(self.guidamiMinimap)
+        end
+        if self.recruitHud and self.recruitHud.minimap then
+            self.recruitHud:besideMinimap()
         end
     end
     place()
