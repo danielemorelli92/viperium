@@ -562,7 +562,7 @@ function Groups:interests()
 end
 
 -- At login the answers of the interested members can arrive before the search
--- they are for: the last ones wait for it.
+-- they are for, or when only its copy is known: the last ones wait for it.
 local maxEarly = 64
 
 function Groups:holdInterest(key, revision, active, sender)
@@ -589,13 +589,12 @@ end
 
 function Groups:acceptInterest(key, revision, active, sender)
     local row = self:get(key)
-    if not row then
+    if not row or row.copy then
         return self:holdInterest(key, revision, active, sender)
     end
     local member = self.core.roster.members[sender]
     if
-        row.copy
-        or not Model.joinable(row)
+        not Model.joinable(row)
         or row.owner == sender
         or not member
         or (active and not Model.fitsLevel(row, member.level))

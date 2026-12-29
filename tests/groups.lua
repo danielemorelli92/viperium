@@ -539,6 +539,32 @@ test("a late client can see a scheduled signal relayed from one peer while its a
     equal(c.groups:get(key).copy, nil)
 end)
 
+test("an answer to a search known only from a copy waits for its author", function()
+    local world = World.new()
+    local a, author = player(world, "Author", 1, 20)
+    local b = player(world, "Peer", 6, 20)
+    local c = player(world, "Late", 6, 20)
+    world:step(6)
+    local at = a.platform:serverTime()
+    local key = publish(a, { kind = "dungeon", activity = 81, start = at + 7200, xp = true, roles = 1 })
+    world:step(6)
+    local row = a.groups:get(key)
+    -- C logged in later and has the search from another member.
+    local copied = {}
+    for field, value in pairs(row) do
+        copied[field] = value
+    end
+    copied.copy = b.character
+    c.groups:data()[key], c.groups.copies.rows[key], c.groups.listCache = nil, copied, nil
+    equal(c.groups:get(key).copy, b.character)
+    equal(b.groups:setInterest(key, true, 4), "signalInterestAdded")
+    world:step(6)
+    equal(#c.groups:interestRoster(key), 0)
+    assert(c.groups:acceptSnapshot(row, author.guid, c.platform:serverTime(), "WHISPER"))
+    equal(#c.groups:interestRoster(key), 1)
+    equal(c.groups:people(key)[2].roles, 4)
+end)
+
 -- Recommendations as Activities:snapshot gives them, for activity 81.
 local function recommend(core, row)
     row.id, row.quests, row.preparation = 81, row.quests or {}, row.preparation or {}
