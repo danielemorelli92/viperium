@@ -27,6 +27,7 @@ function MemberProfiles:reset()
     self.announcementAt, self.nextAnnouncement = nil, 0
     self.equipmentAnnouncementAt, self.nextEquipmentAnnouncement = nil, 0
     self.equipmentSlots, self.equipmentChangedByPlayer, self.retryEquipmentAfterCombat = nil, nil, nil
+    self.equipmentRetries, self.equipmentRetryAt = 0, nil
     self.temporaryEquipmentPending, self.equipmentComparisonPending = nil, nil
     self.learnedForUpgrade, self.recipeNotices, self.nextRecipeNoticeAt = {}, {}, nil
 end
@@ -291,6 +292,17 @@ function MemberProfiles:equipmentCombatEnded()
     end
 end
 
+-- The comparisons wait for a complete reading of what changed, and no event may
+-- follow one that failed: it is tried again, less and less often, for six minutes.
+function MemberProfiles:retryEquipment(now)
+    if self.platform:inCombat() then
+        self.retryEquipmentAfterCombat = true
+    elseif self.equipmentRetries < 10 then
+        self.equipmentRetries = self.equipmentRetries + 1
+        self.equipmentRetryAt = now + math.min(2 ^ self.equipmentRetries, 60)
+    end
+end
+
 function MemberProfiles:recipeDataChanged()
     self:markProfileDirty("professions")
     if self.recipePaneOpen then
@@ -390,6 +402,10 @@ function MemberProfiles:readRecipes(at)
 end
 
 function MemberProfiles:refreshProfile(now)
+    if self.equipmentRetryAt and now >= self.equipmentRetryAt then
+        self.equipmentRetryAt = nil
+        self:equipmentChanged()
+    end
     if not next(self.due) or not self.core:ready() then
         return
     end
@@ -408,12 +424,10 @@ function MemberProfiles:refreshProfile(now)
                     if equipmentComplete or not self.equipmentComparisonPending then
                         self.equipmentSlots = nil
                     end
-                    if
-                        self.equipmentChangedByPlayer
-                        and not equipmentComplete
-                        and self.platform:inCombat()
-                    then
-                        self.retryEquipmentAfterCombat = true
+                    if equipmentComplete then
+                        self.equipmentRetries, self.equipmentRetryAt = 0, nil
+                    elseif self.equipmentChangedByPlayer then
+                        self:retryEquipment(now)
                     end
                 elseif category == "talents" or category == "combat" then
                     local paired = category == "combat" and "talents" or "combat"
