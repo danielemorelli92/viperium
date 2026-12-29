@@ -421,7 +421,7 @@ local function gatherCompetition(guild, key)
             }
         else
             local own = auto[entry.target] or { 0, 0 }
-            own[1], own[2] = own[1] + 1, own[2] + entry.delta
+            own[1], own[2] = own[1] + (entry.count or 1), own[2] + entry.delta
             auto[entry.target] = own
         end
     end

@@ -31,7 +31,7 @@ function Service:reset()
     self.blows = nil
     self.early, self.hints, self.recoveryCursor = {}, {}, {}
     self.holds, self.answers, self.heard, self.asked = {}, {}, {}, {}
-    self.resumed = {}
+    self.resumed, self.compacted = {}, nil
     self.lootWindow, self.gatherCast = nil, nil
     self.lootChatOrder, self.lootChatLines = {}, {}
 end
@@ -385,6 +385,15 @@ end
 
 function Service:prune(at, notifyParticipants)
     local core = self.core
+    if not self.compacted then
+        -- Once for each session: the races dropped by earlier versions.
+        self.compacted = true
+        for key in pairs(core.guild.pointLedger or {}) do
+            if not (self:data() or {})[key] then
+                self:compactPoints(key)
+            end
+        end
+    end
     for key, record in pairs(self:data() or {}) do
         local event = record.event
         local finish = Model.finish(event)
@@ -395,7 +404,8 @@ function Service:prune(at, notifyParticipants)
                 persisted = status
             end
             if persisted ~= false then
-                self.core.guild.competitions[key] = nil
+                core.guild.competitions[key] = nil
+                self:compactPoints(key)
             end
         elseif notifyParticipants and not record.cancelled then
             local player = record.players[core.character]
@@ -2190,6 +2200,55 @@ function Service:persistPointEvidence(record)
     return true
 end
 
+-- Joins the results of the game of a race that is no longer here: one row for
+-- each member, rule and battleground, with their sums and how many there are.
+-- The totals, their changes and the award log need nothing else.
+function Service:compactPoints(key)
+    local guild = self.core.guild
+    local rows = (guild.pointLedger or {})[key]
+    local history = (guild.pointRevisions or {})[key] or {}
+    local current, groups = history[#history], {}
+    for _, entry in pairs(rows or {}) do
+        if entry.source == "N" or entry.source == "D" then
+            local name = table.concat({ entry.target, entry.source, entry.rule, entry.match or 0 }, "|")
+            groups[name] = groups[name] or {}
+            table.insert(groups[name], entry)
+        end
+    end
+    for _, group in pairs(groups) do
+        table.sort(group, function(a, b)
+            return a.sequence < b.sequence
+        end)
+        local first, sums = group[1], { count = 0, amount = 0, delta = 0, originalDelta = 0 }
+        local worth = 0
+        for _, entry in ipairs(group) do
+            worth = worth + (current and current.deltas[entry.id] or entry.originalDelta)
+            sums.count = sums.count + (entry.count or 1)
+            for _, field in ipairs({ "amount", "delta", "originalDelta" }) do
+                sums[field] = sums[field] + entry[field]
+            end
+            if entry ~= first then
+                rows[entry.id] = nil
+                if current then
+                    current.deltas[entry.id] = nil
+                end
+            end
+        end
+        if #group > 1 then
+            for field, sum in pairs(sums) do
+                first[field] = sum
+            end
+            if current then
+                current.deltas[first.id] = worth
+            end
+        end
+    end
+    -- Only the last change says what the results are worth.
+    for index = 1, #history - 1 do
+        history[index].deltas = nil
+    end
+end
+
 function Service:pointRepriceOptions(key)
     if not self:ready() then
         return nil
@@ -2208,7 +2267,7 @@ function Service:pointRepriceOptions(key)
     for _, entry in pairs(rows) do
         if entry.source ~= "C" and not (entry.match and entry.rule == 0) then
             if
-                not addon.isInteger(entry.amount, 1, 1000)
+                not addon.isInteger(entry.amount, 1, 1000 * (entry.count or 1))
                 or not addon.isInteger(entry.rule, 1, 4294967295)
             then
                 return nil
