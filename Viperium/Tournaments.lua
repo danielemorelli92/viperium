@@ -123,67 +123,74 @@ function Service.verified(record, id, actor)
     return true
 end
 
+--- Takes a tournament (T) or one of its stages (U) from who may manage them.
+--- `copied` when a third member hands it over for its organizer.
 function Service:accept(row, actor, copied)
+    if not self.competitions:ready() or not self:manages(actor) then
+        return false
+    elseif row.packet == "T" then
+        return self:acceptHeader(row, actor, copied)
+    end
+    return self:acceptStage(row, actor, copied)
+end
+
+function Service:acceptHeader(row, actor, copied)
     local comp = self.competitions
-    if not comp:ready() or not self:manages(actor) then
+    local key = Model.key(row)
+    local data = self:data(true)
+    local record = data[key]
+    if copied and row.closed then
+        return false
+    elseif copied and record and not record.copied and not record.base then
+        if supersedes(row, record.header) then
+            record.base = { header = record.header, stages = copy(record.stages), editor = record.editor }
+        end
+    elseif record and actor == self.core.character then
+        -- This client now answers for the whole tournament.
+        record.copied, record.base = nil, nil
+    elseif record and not copied then
+        Service.unwrap(record, actor)
+        if not record.header then
+            record.header = row
+            record.editor = actor ~= row.owner and actor or nil
+            comp.adjustments:apply("T", key)
+            return true
+        end
+    end
+    if record then
+        local before = record.header
+        if row.placement ~= before.placement or not supersedes(row, before) then
+            return false
+        end
+        for id in pairs(before.stages) do
+            if not row.stages[id] then
+                record.stages[id] = nil
+            end
+        end
+        record.header = row
+        -- What this client was about to send belongs to the old header.
+        record.publication = nil
+        self:changed(record, before, actor)
+    elseif count(data) < Model.maximumTournaments then
+        record = { header = row, stages = {}, copied = copied or nil }
+        data[key] = record
+    else
         return false
     end
-    if row.packet == "T" then
-        local key = Model.key(row)
-        local data = self:data(true)
-        local record = data[key]
-        if copied and row.closed then
-            return false
-        elseif copied and record and not record.copied and not record.base then
-            if supersedes(row, record.header) then
-                record.base =
-                    { header = record.header, stages = addon.copy(record.stages), editor = record.editor }
-            end
-        elseif record and actor == self.core.character then
-            -- This client now answers for the whole tournament.
-            record.copied, record.base = nil, nil
-        elseif record and not copied then
-            Service.unwrap(record, actor)
-            if not record.header then
-                record.header = row
-                record.editor = actor ~= row.owner and actor or nil
-                comp.adjustments:apply("T", key)
-                return true
-            end
+    -- Who has the change besides the organizer, who may be offline.
+    record.editor = actor ~= row.owner and actor or nil
+    comp.adjustments:apply("T", key)
+    if row.closed then
+        if actor ~= self.core.character then
+            self:verify(record)
         end
-        if record then
-            local before = record.header
-            if row.placement ~= before.placement or not supersedes(row, before) then
-                return false
-            end
-            for id in pairs(before.stages) do
-                if not row.stages[id] then
-                    record.stages[id] = nil
-                end
-            end
-            record.header = row
-            -- What this client was about to send belongs to the old header.
-            record.publication = nil
-            self:changed(record, before, actor)
-        elseif count(data) < Model.maximumTournaments then
-            record = { header = row, stages = {}, copied = copied or nil }
-            data[key] = record
-        else
-            return false
-        end
-        -- Who has the change besides the organizer, who may be offline.
-        record.editor = actor ~= row.owner and actor or nil
-        comp.adjustments:apply("T", key)
-        if row.closed then
-            if actor ~= self.core.character then
-                self:verify(record)
-            end
-            addon.Scaglie.notify(self.core)
-            addon.AwardLog.touch(self.core)
-        end
-        return true
+        addon.Scaglie.notify(self.core)
+        addon.AwardLog.touch(self.core)
     end
+    return true
+end
 
+function Service:acceptStage(row, actor, copied)
     local record = self:get(row.owner .. ":" .. row.tournament)
     if copied and not (record and (record.copied or record.base)) then
         return false
@@ -212,9 +219,8 @@ function Service:accept(row, actor, copied)
             return false
         end
     end
-    local before = record.stages[row.id]
     record.stages[row.id] = row
-    self:moved(record, before, row)
+    self:moved(record, own, row)
     if record.header.closed then
         addon.Scaglie.notify(self.core)
         addon.AwardLog.touch(self.core)
