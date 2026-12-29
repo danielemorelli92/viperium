@@ -2192,6 +2192,13 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.45.0",
+            lines = {
+                "Nella lista degli addon del gioco restano solo Viperium e ViperiumDB: le altre cartelle le toglie l'app per PC.",
+                "Discord: l'elenco cambia quando un membro con l'app entra in gioco o scrive /reload. Non c'è più «Aggiorna».",
+            },
+        },
+        {
             version = "3.44.0",
             lines = {
                 "Seconda e ultima parte del controllo completo: altri errori corretti e meno lavoro per il PC. Le pagine non cambiano aspetto.",

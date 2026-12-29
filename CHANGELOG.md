@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.45.0
+
 - The list of addons of the game shows only **Viperium** and **ViperiumDB**. The 40 entries "Viperium: lista di Discord" are gone: the app 0.3.5 removes their folders by itself, and so does an older app once this version of the addon is installed.
 - **Gilda › Discord e Telegram**: the list of who is on Discord changes when a member with the app logs in or writes `/reload`. **Aggiorna** is gone.
 
