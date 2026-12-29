@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Seguimi**: the gear in the header holds only **Trasparenza**. The size is changed by dragging the lower right corner, as in the other windows (not tried in the game yet).
+
 ## 3.40.0
 
 - **Seguimi**: the window can be resized by dragging its lower right corner, and it starts narrower than before (264 units instead of 320); a double click on the corner gives the first size back. The gear in the header opens **Trasparenza**, up to 70%, and **Dimensione**. Both choices are kept for the character. Only the grounds fade: texts, roads, signs and buttons stay whole (not tried in the game yet).

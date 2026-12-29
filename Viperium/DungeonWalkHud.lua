@@ -15,7 +15,7 @@ addon.DungeonWalkHud = Hud
 local HEADER, PAD, FACE, ROW = Window.header, 12, 38, 28
 -- The width the player may give to the window, and how much of its grounds may
 -- go. WIDTH is the one in use, read again at each refresh.
-local size = { default = 264, least = 232, most = 420, step = 20 }
+local size = { default = 264, least = 232, most = 420 }
 local clear = { most = 70, step = 10 }
 local WIDTH = size.default
 local ABILITIES = 4
@@ -97,33 +97,27 @@ function Hud:fade(percent)
     self:refresh()
 end
 
--- The two lines under the header, opened by its sign.
+-- The line of the transparency under the header, opened by its sign. The width
+-- has none: it is dragged from the corner.
 function Hud:tuning(y)
     local card = self.card
-    local width, percent = self:measures()
-    if not card.sizeRow then
-        card.clearRow = Window.tuneRow(card, texts.clear, function(direction)
+    local _, percent = self:measures()
+    local row = card.clearRow
+    if not row then
+        row = Window.tuneRow(card, texts.clear, function(direction)
             local _, now = self:measures()
             self:fade(now + direction * clear.step)
         end)
-        card.sizeRow = Window.tuneRow(card, texts.width, function(direction)
-            local now = self:measures()
-            self:resize(now + direction * size.step)
-        end)
+        card.clearRow = row
     end
-    Theme.setText(card.clearRow.value, percent .. "%")
-    Theme.setText(card.sizeRow.value, math.floor(width / size.default * 100 + 0.5) .. "%")
-    card.clearRow.less:SetEnabled(percent > 0)
-    card.clearRow.more:SetEnabled(percent < clear.most)
-    card.sizeRow.less:SetEnabled(width > size.least)
-    card.sizeRow.more:SetEnabled(width < size.most)
-    for index, row in ipairs({ card.clearRow, card.sizeRow }) do
-        row:SetShown(self.tunes == true)
-        row:ClearAllPoints()
-        row:SetPoint("TOPLEFT", PAD, -(y + 5 + (index - 1) * 26))
-        row:SetWidth(WIDTH - 2 * PAD)
-    end
-    return self.tunes and y + 60 or y
+    Theme.setText(row.value, percent .. "%")
+    row.less:SetEnabled(percent > 0)
+    row.more:SetEnabled(percent < clear.most)
+    row:SetShown(self.tunes == true)
+    row:ClearAllPoints()
+    row:SetPoint("TOPLEFT", PAD, -(y + 5))
+    row:SetWidth(WIDTH - 2 * PAD)
+    return self.tunes and y + 34 or y
 end
 
 -- The window ----------------------------------------------------------------
