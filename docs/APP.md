@@ -25,7 +25,7 @@ Le pagine sono quattro: **Panoramica**, con novità, chi è in vocale, prossimo 
 
 I pulsanti **Server Discord** e **Gruppo Telegram** aprono i due canali. Se Muzio cambia o toglie un invito in gioco, l'app lo segue.
 
-L'elenco di Discord si aggiorna in gioco da solo ogni dieci minuti, oppure con **Aggiorna** in *Gilda › Discord e Telegram*. Funziona dalla volta dopo: la prima volta, chiudi e riapri il gioco. Calendario e inviti passano invece quando entri, esci o scrivi `/reload`.
+L'elenco di Discord passa al gioco quando entri o scrivi `/reload`, anche per i gildani che non hanno l'app. Calendario e inviti passano quando entri, esci o scrivi `/reload`.
 
 ## Farsi riconoscere in gioco
 

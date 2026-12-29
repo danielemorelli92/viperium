@@ -492,7 +492,7 @@ impl Engine {
             if waits || self.feed.is_empty() {
                 feed::remove(&addons)?;
             } else {
-                self.feed.save(&addons, self.playing)?;
+                self.feed.save(&addons)?;
             }
         }
         self.unsaved = waits;
