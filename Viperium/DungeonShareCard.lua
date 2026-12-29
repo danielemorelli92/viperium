@@ -15,28 +15,18 @@ function Card.new(ui, share)
     return setmetatable({ ui = ui, core = ui.core, share = share }, Card)
 end
 
-local function fraction(value)
-    return type(value) == "number" and value >= -0.5 and value <= 0.5 and value or nil
-end
-
-function Card:place()
-    local frame, settings = self.frame, self.core.settings
-    if frame.dragging then
-        return
+function Card:saved(create)
+    local settings = self.core.settings
+    if settings and create and type(settings.dungeonShareCard) ~= "table" then
+        settings.dungeonShareCard = {}
     end
-    local saved = settings and type(settings.dungeonShareCard) == "table" and settings.dungeonShareCard or {}
-    -- By default under the arrow, away from Seguimi on the left.
-    local x, y = fraction(saved.x) or 0, fraction(saved.y) or 0.26
-    frame:ClearAllPoints()
-    frame:SetPoint("TOP", UIParent, "CENTER", x * UIParent:GetWidth(), y * UIParent:GetHeight())
+    return settings and type(settings.dungeonShareCard) == "table" and settings.dungeonShareCard or nil
 end
 
 local function build(self)
     local frame = CreateFrame("Frame", nil, UIParent)
     frame:SetFrameStrata("MEDIUM")
     Theme.solid(frame)
-    frame:SetClampedToScreen(true)
-    frame:SetMovable(true)
     frame:SetWidth(WIDTH)
     Window.ground(frame)
     local header = Window.addHeader(frame, {
@@ -49,35 +39,14 @@ local function build(self)
     })
     frame.dismiss = frame.close
     Theme.setText(frame.heading, texts.title)
-    local function finishDrag()
-        if not frame.dragging then
-            return
-        end
-        frame:StopMovingOrSizing()
-        frame.dragging = false
-        local settings = self.core.settings
-        local x, top = frame:GetCenter(), frame:GetTop()
-        local cx, cy = UIParent:GetCenter()
-        if settings and x and top and cx then
-            settings.dungeonShareCard = {
-                x = math.max(-0.5, math.min(0.5, (x - cx) / UIParent:GetWidth())),
-                y = math.max(-0.5, math.min(0.5, (top - cy) / UIParent:GetHeight())),
-            }
-        end
-        self:place()
-    end
-    header:SetScript("OnDragStart", function()
-        Theme.hideTooltip()
-        frame.dragging = true
-        frame:StartMoving()
-    end)
-    header:SetScript("OnDragStop", finishDrag)
-    frame:SetScript("OnHide", finishDrag)
-    frame:RegisterEvent("DISPLAY_SIZE_CHANGED")
-    frame:RegisterEvent("UI_SCALE_CHANGED")
-    frame:SetScript("OnEvent", function()
-        self:place()
-    end)
+    -- By default under the arrow, away from Seguimi on the left.
+    frame.place = Window.movable(frame, header, {
+        saved = function(create)
+            return self:saved(create)
+        end,
+        x = 0,
+        y = 0.26,
+    })
     frame.rows = {}
     for index = 1, MAX_ROWS do
         local row = CreateFrame("Frame", nil, frame)
@@ -152,6 +121,6 @@ function Card:open(key, rows, sent)
         height = height + 22
     end
     frame:SetHeight(height)
-    self:place()
+    frame.place()
     frame:Show()
 end

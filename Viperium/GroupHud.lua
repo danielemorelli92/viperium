@@ -32,25 +32,6 @@ function Hud:saved()
     return record.groupHud
 end
 
-local function fraction(value)
-    return type(value) == "number" and value >= -0.5 and value <= 0.5 and value or nil
-end
-
-function Hud:place()
-    local card = self.card
-    if card.dragging then
-        return
-    end
-    local width, height = UIParent:GetWidth(), UIParent:GetHeight()
-    local saved = self:saved()
-    -- By default under the race window, below the minimap.
-    local x = fraction(saved and saved.x) or 0.5
-    local top = fraction(saved and saved.y) or 0.5 - 340 / math.max(680, height)
-    local limit = math.max(0, width / 2 - WIDTH / 2 - 16)
-    card:ClearAllPoints()
-    card:SetPoint("TOP", UIParent, "CENTER", math.max(-limit, math.min(limit, x * width)), top * height)
-end
-
 --- Opens the group page on a search.
 function Hud:open(key)
     self.ui:openFromOutside("groups", key)
@@ -59,8 +40,6 @@ end
 local function build(self)
     local card = CreateFrame("Frame", nil, UIParent)
     card:SetFrameStrata("MEDIUM")
-    card:SetClampedToScreen(true)
-    card:SetMovable(true)
     card:SetSize(WIDTH, 160)
     card:EnableMouse(true)
     Theme.rectangle(card, { 0.055, 0.078, 0.067, 0.94 }, "BACKGROUND"):SetAllPoints()
@@ -69,7 +48,6 @@ local function build(self)
     header:SetPoint("TOPLEFT", 1, -1)
     header:SetPoint("TOPRIGHT", -1, -1)
     header:SetHeight(HEADER)
-    header:RegisterForDrag("LeftButton")
     Theme.rectangle(header, colors.panelHeader, "BORDER"):SetAllPoints()
     Theme.line(header, "BOTTOM", colors.frame, 1, "ARTWORK")
     header:SetScript("OnEnter", function(control)
@@ -165,33 +143,15 @@ local function build(self)
     end, 24)
     card.details:SetPoint("BOTTOMRIGHT", -PAD, PAD)
 
-    local function finishDrag()
-        if not card.dragging then
-            return
-        end
-        card:StopMovingOrSizing()
-        card.dragging = false
-        local saved, x, y = self:saved(), card:GetCenter()
-        local cx, cy = UIParent:GetCenter()
-        local width, height = UIParent:GetWidth(), UIParent:GetHeight()
-        if saved and x and y and cx and cy and width > 0 and height > 0 then
-            saved.x = math.max(-0.5, math.min(0.5, (x - cx) / width))
-            saved.y = math.max(-0.5, math.min(0.5, (y + card:GetHeight() / 2 - cy) / height))
-        end
-        self:place()
-    end
-    header:SetScript("OnDragStart", function()
-        Theme.hideTooltip()
-        card.dragging = true
-        card:StartMoving()
-    end)
-    header:SetScript("OnDragStop", finishDrag)
-    card:SetScript("OnHide", finishDrag)
-    card:RegisterEvent("DISPLAY_SIZE_CHANGED")
-    card:RegisterEvent("UI_SCALE_CHANGED")
-    card:SetScript("OnEvent", function()
-        self:place()
-    end)
+    -- By default under the race window, below the minimap.
+    card.place = addon.GuideWindow.movable(card, header, {
+        saved = function()
+            return self:saved()
+        end,
+        x = 0.5,
+        below = 340,
+        side = 16,
+    })
     card:Hide()
     self.card = card
     return card
@@ -444,7 +404,7 @@ function Hud:tick()
             self.minimap:Hide()
         end
         if not self.card:IsShown() then
-            self:place()
+            self.card.place()
             self.card:Show()
         end
         return
@@ -479,7 +439,7 @@ function Hud:tick()
     self.card.next.tooltip = L.groupHudNext:format(self.page, #states)
     self:present(state)
     if not self.card:IsShown() then
-        self:place()
+        self.card.place()
         self.card:Show()
     end
 end
