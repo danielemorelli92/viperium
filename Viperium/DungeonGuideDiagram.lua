@@ -300,6 +300,8 @@ function Diagram.new(parent)
         discs = {},
         dots = {},
         phase = 0,
+        -- Of the floor only: the roads, the signs and the dots stay whole.
+        opacity = 1,
     }, Diagram)
 end
 
@@ -521,7 +523,7 @@ function Diagram:set(platform, drawing, width, group, resolve, choose)
     self.floor:SetTexCoord(0, 1, ground[1] / 2 + 0.002, ground[1] / 2 + 0.498)
     -- Darker around the roads of a plan.
     local shade = drawing.plan and 0.45 or 1
-    self.floor:SetVertexColor(ground[2] * shade, ground[3] * shade, ground[4] * shade, 1)
+    self.floor:SetVertexColor(ground[2] * shade, ground[3] * shade, ground[4] * shade, self.opacity)
     self:drawPlan(drawing.plan, drawing.room)
     for index, row in ipairs(drawing.shapes) do
         self:drawShape(index, row)
@@ -531,16 +533,23 @@ function Diagram:set(platform, drawing, width, group, resolve, choose)
     end
     self:drawTrail(drawing.trail)
     -- A small window has smaller tokens and only the labels of its own.
-    local small = self.scale < 0.8
+    local small, tiny = self.scale < 0.8, self.scale < 0.5
     local named = {}
     for _, row in ipairs(drawing.tokens) do
         local kind = row[1]
         if type(kind) == "number" then
-            self:drawBoss(platform, resolve(kind), row[2], row[3], small and 32 or 44, row.text, choose)
-                :SetAlpha(drawing.focus and not drawing.focus[kind] and 0.4 or 1)
+            self:drawBoss(
+                platform,
+                resolve(kind),
+                row[2],
+                row[3],
+                tiny and 28 or small and 32 or 44,
+                row.text,
+                choose
+            ):SetAlpha(drawing.focus and not drawing.focus[kind] and 0.4 or 1)
         else
             local look = tokens[kind] or { kind, tints[row.color] or colors.gold }
-            local token = self:take("token", small and 26 or 36, newToken)
+            local token = self:take("token", tiny and 23 or small and 26 or 36, newToken)
             token.ring:SetVertexColor(unpack(tints[row.color] or look[2]))
             token.glyph:SetShown(row.number == nil)
             if kind == "spell" then
@@ -562,7 +571,8 @@ function Diagram:set(platform, drawing, width, group, resolve, choose)
         end
     end
     if drawing.boss then
-        self:drawBoss(platform, group, drawing.boss, drawing.bossY or 0.5, small and 44 or 62):SetAlpha(1)
+        self:drawBoss(platform, group, drawing.boss, drawing.bossY or 0.5, tiny and 40 or small and 44 or 62)
+            :SetAlpha(1)
     end
     for key, pool in pairs(self.pools) do
         for index = (self.used[key] or 0) + 1, #pool do
