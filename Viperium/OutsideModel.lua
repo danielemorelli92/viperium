@@ -2,7 +2,7 @@ local _, addon = ...
 local Signal = addon.SignalModel
 -- Searching outside the guild for the places a dungeon group still has: what
 -- the game's group finder lists, filtered for one search. Pure logic; the
--- client is read by OutsideSearch.
+-- client is read by OutsideSearch and OutsideFinder.
 local Model = {}
 addon.OutsideModel = Model
 

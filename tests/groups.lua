@@ -572,6 +572,32 @@ test("members who log in together ask different members for the planned signals"
     assert(addon.count(asked) >= 5, "only " .. addon.count(asked) .. " members are asked")
 end)
 
+test("an answer to a search known only from a copy waits for its author", function()
+    local world = World.new()
+    local a, author = player(world, "Author", 1, 20)
+    local b = player(world, "Peer", 6, 20)
+    local c = player(world, "Late", 6, 20)
+    world:step(6)
+    local at = a.platform:serverTime()
+    local key = publish(a, { kind = "dungeon", activity = 81, start = at + 7200, xp = true, roles = 1 })
+    world:step(6)
+    local row = a.groups:get(key)
+    -- C logged in later and has the search from another member.
+    local copied = {}
+    for field, value in pairs(row) do
+        copied[field] = value
+    end
+    copied.copy = b.character
+    c.groups:data()[key], c.groups.copies.rows[key], c.groups.listCache = nil, copied, nil
+    equal(c.groups:get(key).copy, b.character)
+    equal(b.groups:setInterest(key, true, 4), "signalInterestAdded")
+    world:step(6)
+    equal(#c.groups:interestRoster(key), 0)
+    assert(c.groups:acceptSnapshot(row, author.guid, c.platform:serverTime(), "WHISPER"))
+    equal(#c.groups:interestRoster(key), 1)
+    equal(c.groups:people(key)[2].roles, 4)
+end)
+
 -- Recommendations as Activities:snapshot gives them, for activity 81.
 local function recommend(core, row)
     row.id, row.quests, row.preparation = 81, row.quests or {}, row.preparation or {}
@@ -866,6 +892,27 @@ test("the quest choice lists the dungeon first, then what to pick up, the rest o
     equal(sections[1].title, L.groupQuestsGroup)
     equal(#sections[1].rows, 2)
     assert(titles(sections):find("The Hinterlands=77", 1, true))
+end)
+
+test("the dungeon of an activity is looked for once, and again until it is found", function()
+    local core = player(World.new(), "Reader", 6, 58)
+    local Needs, Catalogue = addon.GroupNeeds, addon.DungeonCatalogue
+    local search, calls = Catalogue.forActivities, 0
+    Catalogue.forActivities = function(...)
+        calls = calls + 1
+        return search(...)
+    end
+    local known, unknown = { id = 990001, name = "Maraudon" }, { id = 990002, name = "Un altro posto" }
+    for _ = 1, 3 do
+        equal(Needs.dungeonKey(core, known), "maraudon")
+    end
+    equal(calls, 1)
+    for _ = 1, 3 do
+        equal(Needs.dungeonKey(core, unknown), nil)
+    end
+    equal(calls, 4)
+    equal(Needs.dungeonKey(core, nil), nil)
+    Catalogue.forActivities = search
 end)
 
 test("the places of a group are all taken when the roles allow it", function()

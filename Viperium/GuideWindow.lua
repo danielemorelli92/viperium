@@ -329,3 +329,65 @@ function Window.placeActions(card, controls, left, top, width, primary)
     end
     return top + 26
 end
+
+local function share(value)
+    return type(value) == "number" and value >= -0.5 and value <= 0.5 and value or nil
+end
+
+--- Lets the player drag a floating window by `handle` and keeps it where it was
+--- left, as shares of the screen: another resolution or scale finds it there.
+--- `options` = { saved(create), x, y or below, side }: `saved` returns the table
+--- that keeps { x, y }, or nil; `x` and `y` are the place by default from the
+--- middle of the screen, `below` one in units under its upper edge; `side` are
+--- the units to leave free on the left and on the right. Returns the function
+--- that puts the window in its place.
+function Window.movable(card, handle, options)
+    local function place()
+        if card.dragging then
+            return
+        end
+        local width, height = UIParent:GetWidth(), UIParent:GetHeight()
+        local saved = options.saved()
+        local x = (share(saved and saved.x) or options.x) * width
+        local top = share(saved and saved.y) or options.y
+        if not top then
+            top = 0.5 - options.below / math.max(2 * options.below, height)
+        end
+        if options.side then
+            local limit = math.max(0, width / 2 - card:GetWidth() / 2 - options.side)
+            x = math.max(-limit, math.min(limit, x))
+        end
+        card:ClearAllPoints()
+        card:SetPoint("TOP", UIParent, "CENTER", x, top * height)
+    end
+    local function stop()
+        if not card.dragging then
+            return
+        end
+        card:StopMovingOrSizing()
+        card.dragging = false
+        local x, y = card:GetCenter()
+        local cx, cy = UIParent:GetCenter()
+        local width, height = UIParent:GetWidth(), UIParent:GetHeight()
+        local saved = x and y and cx and cy and width > 0 and height > 0 and options.saved(true)
+        if saved then
+            saved.x = math.max(-0.5, math.min(0.5, (x - cx) / width))
+            saved.y = math.max(-0.5, math.min(0.5, (y + card:GetHeight() / 2 - cy) / height))
+        end
+        place()
+    end
+    card:SetClampedToScreen(true)
+    card:SetMovable(true)
+    handle:RegisterForDrag("LeftButton")
+    handle:SetScript("OnDragStart", function()
+        Theme.hideTooltip()
+        card.dragging = true
+        card:StartMoving()
+    end)
+    handle:SetScript("OnDragStop", stop)
+    card:SetScript("OnHide", stop)
+    card:RegisterEvent("DISPLAY_SIZE_CHANGED")
+    card:RegisterEvent("UI_SCALE_CHANGED")
+    card:SetScript("OnEvent", place)
+    return place
+end

@@ -356,7 +356,7 @@ The search window and cards use `C_PartyInfo.InviteUnit(name)` (a click of the p
 
 ## Search outside the guild
 
-`OutsideSearch.lua` uses the game's group finder. The calls were read in the code of two addons that work on Forever (REFERENCES.md, "Search outside the guild"), except `CreateListing`. **NOT RUN** on Forever by us.
+`OutsideFinder.lua` searches in the game's group finder, `OutsideSearch.lua` lists the group there, `OutsideChats.lua` whispers. The calls were read in the code of two addons that work on Forever (REFERENCES.md, "Search outside the guild"), except `CreateListing`. **NOT RUN** on Forever by us.
 
 - `C_LFGList.Search(2, 0, 0, languages, false, nil, { activityID })` only from a click; the answer is `LFG_LIST_SEARCH_RESULTS_RECEIVED` or `LFG_LIST_SEARCH_FAILED`. No answer within 15 seconds counts as a failure.
 - `GetFilteredSearchResults()` or `GetSearchResults()`, `GetSearchResultInfo(id)`, `GetSearchResultPlayerInfo(id, index)`, `GetSearchResultLeaderInfo(id)` and `GetSearchResultMemberCounts(id)`. Every field goes through `Platform:plain`: a secret value is a missing fact, and a listing without a readable name is left out.

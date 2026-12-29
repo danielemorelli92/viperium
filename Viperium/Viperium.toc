@@ -240,7 +240,10 @@ SignalCopies.lua
 GroupNeeds.lua
 GroupQuests.lua
 Groups.lua
+GroupInterests.lua
 OutsideSearch.lua
+OutsideFinder.lua
+OutsideChats.lua
 Scaglie.lua
 CompetitionModel.lua
 TournamentModel.lua
@@ -324,7 +327,11 @@ GuildRuns.lua
 GuildBoard.lua
 HelpView.lua
 OutsideView.lua
+OutsideListView.lua
+OutsideChatView.lua
 GroupsView.lua
+GroupFormView.lua
+GroupDetailView.lua
 GearRoad.lua
 GearRoadView.lua
 GoalsView.lua
