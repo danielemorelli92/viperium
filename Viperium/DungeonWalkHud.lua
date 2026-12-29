@@ -14,8 +14,6 @@ addon.DungeonWalkHud = Hud
 
 local WIDTH, HEADER, PAD, FACE, ROW = 320, Window.header, 12, 38, 28
 local ABILITIES = 4
--- The width of a drawing in its own units (DungeonGuideDiagram).
-local UNITS = 530
 
 function Hud.new(ui)
     return setmetatable({ ui = ui, core = ui.core, room = "" }, Hud)
@@ -299,23 +297,6 @@ function Hud:group(creature)
     end
 end
 
--- A dotted line through points x, y, x, y... of a drawing.
-local function dots(shapes, path, height, color)
-    local gap, left = 24, 0
-    for index = 1, #path - 3, 2 do
-        local x, y = path[index], path[index + 1]
-        local dx, dy = path[index + 2] - x, path[index + 3] - y
-        local length = math.sqrt((dx * UNITS) ^ 2 + (dy * height) ^ 2)
-        while left <= length do
-            local part = length > 0 and left / length or 0
-            shapes[#shapes + 1] =
-                { "wall", x + dx * part, y + dy * part, 11, 11, color or colors.successText, 1 }
-            left = left + gap
-        end
-        left = left - length
-    end
-end
-
 local function copy(list)
     local result = {}
     for index, entry in ipairs(list) do
@@ -336,10 +317,10 @@ local function hall(data, door, from)
     for _, value in ipairs(goal.path) do
         path[#path + 1] = value
     end
-    dots(shapes, path, data.height)
     shapes[#shapes + 1] = { "ring", start[2], start[3], 82, 82, "safe" }
     shapes[#shapes + 1] = { "ring", goal[2], goal[3], 82, 82, "gold" }
-    return { ground = data.ground, height = data.height, shapes = shapes, tokens = tokens }
+    local trail = { path = path, color = colors.successText }
+    return { ground = data.ground, height = data.height, shapes = shapes, tokens = tokens, trail = trail }
 end
 
 -- Puts a drawing in the window; `choose` answers a click on a boss.
@@ -404,16 +385,16 @@ function Hud:drawMap(plan, y)
         shapes[#shapes + 1] = { "ring", here[1], here[2], here[3], here[4], "safe" }
     end
     local paths, signs = step.path or {}, step.signs or {}
-    local page = plan.page
+    local page, way = plan.page, nil
     if page then
-        dots(shapes, page.path, level.height, level.plan and colors.goldBright)
+        way = page.path
         shapes[#shapes + 1] = { "ring", page.path[1], page.path[2], 58, 58, "safe" }
         if page.next then
             local path = page.path
             shapes[#shapes + 1] = { "ring", path[#path - 1], path[#path], 58, 58, "gold" }
         end
     elseif self:wayHere(plan) then
-        dots(shapes, paths[room or 1] or paths[1] or {}, level.height, level.plan and colors.goldBright)
+        way = paths[room or 1] or paths[1]
         for _, sign in ipairs(signs[room or 1] or signs[1] or {}) do
             shapes[#shapes + 1] = sign
         end
@@ -437,6 +418,7 @@ function Hud:drawMap(plan, y)
             room = plan.room,
             shapes = shapes,
             tokens = tokens,
+            trail = way and { path = way, color = level.plan and colors.goldBright or colors.successText },
         },
         y,
         nil,

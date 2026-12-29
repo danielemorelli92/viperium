@@ -1766,4 +1766,46 @@ return function(addon, test, equal)
         Walk.kill(state, step, boss[1], 1300)
         equal(state.back, nil)
     end)
+
+    test("The dots of a way flow to its end without a leap", function()
+        local function dot()
+            return {
+                SetPoint = function(self, _, _, _, x, y)
+                    self.x, self.y = x, y
+                end,
+                SetAlpha = function(self, alpha)
+                    self.alpha = alpha
+                end,
+            }
+        end
+        -- 30 to the right, then 20 down.
+        local drawn = {
+            left = 5,
+            phase = 0,
+            dots = { dot(), dot(), dot() },
+            trail = {
+                gap = 20,
+                length = 50,
+                count = 3,
+                legs = {
+                    { x = 0, y = 0, dx = 30, dy = 0, length = 30, till = 30 },
+                    { x = 30, y = 0, dx = 0, dy = 20, length = 20, till = 50 },
+                },
+            },
+        }
+        Diagram.layTrail(drawn)
+        equal(drawn.dots[1].alpha, 0, "born at the start")
+        equal(drawn.dots[2].x, 25)
+        equal(drawn.dots[3].x .. " " .. drawn.dots[3].y, "35 -10")
+        drawn.phase = 5
+        Diagram.layTrail(drawn)
+        equal(drawn.dots[1].x, 10)
+        equal(drawn.dots[1].alpha, 0.5)
+        equal(drawn.dots[3].y, -15)
+        equal(drawn.dots[3].alpha, 0.5)
+        drawn.phase = 19
+        Diagram.layTrail(drawn)
+        equal(drawn.dots[3].alpha, 0, "gone at the end")
+        equal(drawn.dots[3].y, -20)
+    end)
 end
