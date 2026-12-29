@@ -12,6 +12,26 @@ test("Every instance has a guide and every encounter a strategy", function()
     end
 end)
 
+test("A boss has the same number and the same neighbours in its guide and in its loot", function()
+    for _, entry in ipairs(Catalogue.journal()) do
+        local bosses, order = {}, Guide.get(entry.key).order or {}
+        for _, group in ipairs(Catalogue.lootGroups(entry.key).groups) do
+            if group.index then
+                bosses[#bosses + 1] = group
+                equal(group.index, #bosses, entry.key)
+                equal(group.id, order[#bosses] or group.id, entry.key .. ": the order of the way")
+            end
+        end
+        local stops, count = addon.DungeonRoute.stops(entry.key)
+        equal(count, #bosses, entry.key)
+        for _, stop in ipairs(stops) do
+            if stop.kind == "boss" then
+                equal(stop.group, bosses[stop.position], entry.key .. " " .. stop.name)
+            end
+        end
+    end
+end)
+
 test("Guides name only encounters, plans and actions that exist", function()
     local function check(card, where)
         assert(Guide.actions[card.action], where .. " action " .. tostring(card.action))

@@ -14,36 +14,27 @@ local cellMinimum, cellTight = 100, 82
 local chipTop = tokenSize - 10
 
 --- The stops of a dungeon: { kind, name, group, guide, position } and how
---- many of them are bosses. In the order of the way through, when known.
+--- many of them are bosses.
 function Route.stops(key)
     local guide, journal = Guide.get(key), Catalogue.lootGroups(key)
     local stops = { { kind = "overview", glyph = "arrow", name = L.dungeonGuideOverview } }
     if #guide.mobs > 0 then
         stops[2] = { kind = "mobs", glyph = "kill", name = L.dungeonGuideMobs }
     end
-    local rank, sources = {}, {}
-    for index, id in ipairs(guide.order or {}) do
-        rank[id] = index
-    end
+    local bosses = 0
     for _, source in ipairs(journal and journal.groups or {}) do
         if source.index then
-            sources[#sources + 1] = source
-            rank[source.id] = rank[source.id] or 100 + source.index
+            bosses = bosses + 1
+            stops[#stops + 1] = {
+                kind = "boss",
+                group = source,
+                name = Widgets.display(Catalogue.sourceName(source)),
+                guide = guide.bosses[source.id],
+                position = source.index,
+            }
         end
     end
-    table.sort(sources, function(a, b)
-        return rank[a.id] < rank[b.id]
-    end)
-    for index, source in ipairs(sources) do
-        stops[#stops + 1] = {
-            kind = "boss",
-            group = source,
-            name = Widgets.display(Catalogue.sourceName(source)),
-            guide = guide.bosses[source.id],
-            position = index,
-        }
-    end
-    return stops, #sources
+    return stops, bosses
 end
 
 --- What a stop is about, in a few words: the plan of a boss.

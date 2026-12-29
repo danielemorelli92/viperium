@@ -77,8 +77,10 @@ function Catalogue.lootGroups(key)
     end
     if not dropLists[key] then
         local entry, groups, sources = Data.instances[key], {}, {}
+        -- Its guide knows the order of the way through; without one, that of the data.
+        local guide = addon.DungeonGuide and addon.DungeonGuide.get(key)
         local position, rares = {}, {}
-        for index, id in ipairs(entry.encounters or {}) do
+        for index, id in ipairs(guide and guide.order or entry.encounters or {}) do
             position[id] = index
         end
         for _, id in ipairs(entry.rares or {}) do
