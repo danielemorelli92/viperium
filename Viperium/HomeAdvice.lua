@@ -87,7 +87,8 @@ local function leveling(input, add)
         if open > 0 then
             parts[#parts + 1] = open == 1 and L.homeZoneOpenOne or L.homeZoneOpen:format(open)
         elseif (zone.potential or 0) > 0 then
-            parts[#parts + 1] = L.homeZonePotential:format(zone.potential)
+            parts[#parts + 1] = zone.potential == 1 and L.homeZonePotentialOne
+                or L.homeZonePotential:format(zone.potential)
         end
         add({
             icon = "quest",

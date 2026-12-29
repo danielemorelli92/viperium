@@ -4,6 +4,8 @@
 --   overlap   visible text over other text or a control of another group
 --   outside   text or a control outside the window, or wider than its scroll clip
 --   empty     a visible button with no text and no icon
+--   wording   one thing with a plural ("1 missioni"), or a number that wants
+--             another article ("dal 8 febbraio", "al 83%")
 --   leftover  regions of another page's view while this page is shown
 local Lint = {}
 
@@ -15,6 +17,41 @@ local function short(text)
         text = text:sub(1, 40):gsub("[\128-\191]*$", ""):gsub("[\192-\255]$", "") .. "…"
     end
     return text
+end
+
+-- Plurals in -i are told from their ending, the others are named.
+local plurals = {
+    ricette = true,
+    ore = true,
+    volte = true,
+    ricompense = true,
+    squadre = true,
+    gare = true,
+    magie = true,
+    catture = true,
+    righe = true,
+    copie = true,
+    aree = true,
+    iarde = true,
+    monete = true,
+    migliorie = true,
+    differenze = true,
+}
+local articles = { il = true, dal = true, al = true, del = true, nel = true, sul = true, col = true }
+
+-- "1 missioni"; otto, ottanta, undici and uno want "l'", "dall'", "all'".
+local function miswritten(text)
+    text = " " .. text:lower()
+    for word, accent in text:gmatch("[%s(]1 (%l+)([\128-\255]?)") do
+        if accent == "" and (plurals[word] or #word > 3 and word:find("i$")) then
+            return "1 " .. word
+        end
+    end
+    for article, count in text:gmatch("%f[%a](%l+) (%d[%d%.]*)") do
+        if articles[article] and (count:find("^8") or count:find("^11?%.?$") or count:find("^11%.%d")) then
+            return article .. " " .. count
+        end
+    end
 end
 
 local function intersect(a, b)
@@ -264,6 +301,14 @@ function Lint.run(client, ui, regions, info)
                 local where = control._parent and describe(client, control._parent) or "?"
                 report("empty", ("%s %dx%d in %s"):format(control._kind, c.full[3], c.full[4], where))
             end
+        end
+    end
+
+    -- wording
+    for _, t in ipairs(texts) do
+        local wrong = miswritten(t.entry.text)
+        if wrong then
+            report("wording", "'" .. wrong .. "' in text '" .. short(t.entry.text) .. "'")
         end
     end
 

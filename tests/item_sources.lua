@@ -102,6 +102,8 @@ test("item sources: chests and named creatures come with their chance", function
     facts = read(core, 899)
     equal(facts[L.howTo.from], "Venom Web Spider")
     equal(facts[L.howTo.chance], "1%")
+    -- Two hundredths of a percent are not "0%".
+    equal(read(core, 7752)[L.howTo.chance], L.howToHardlyEver)
 end)
 
 test("item sources: nothing the Alliance alone gets, nor rank gear nobody sells", function()

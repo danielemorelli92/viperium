@@ -217,6 +217,10 @@ local function percent(chance)
     if chance == 0 then
         return nil
     end
+    -- 0.05% is the least that one decimal can show.
+    if chance < 5 then
+        return addon.L.howToHardlyEver
+    end
     local value = chance / 100
     return ((value < 10 and "%.1f%%" or "%.0f%%"):format(value):gsub("%.0%%", "%%"):gsub("%.", ","))
 end
