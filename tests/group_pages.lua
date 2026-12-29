@@ -1,93 +1,17 @@
--- The pages and the cards of the groups in the whole addon: the real window on
--- the simulated client (tests/preview_client.lua), inside the guild of the
--- previews. The addon starts once; every test leaves the board as it found it.
+-- The pages and the cards of the groups in the whole addon: the real window in
+-- the guild of the previews (tests/game.lua). The addon starts once; every test
+-- leaves the board as it found it.
 local addon, World, equal, test = ...
 
-local client, world, env, runtime, ui, core, page
-local previews = {}
-
--- Seconds of game time: the ticks of the addon and of the other members.
-local function tick(seconds)
-    for _ = 1, seconds * 2 do
-        world.now = world.now + 0.5
-        for _, ticker in ipairs(client.tickers) do
-            if not ticker.cancelled then
-                ticker.fn(ticker)
-            end
-        end
-        world:deliver()
-        for _, peer in ipairs(world.players) do
-            if peer.core and peer.core ~= core then
-                peer.core:tick()
-            end
-        end
-    end
-    client.settle()
-end
+local client, env, runtime, ui, core, page, tick, previews
 
 local function boot()
     if ui then
         return
     end
-    local Client = assert(loadfile("tests/preview_client.lua"))()
-    local fixtures = assert(loadfile("tests/preview_fixtures.lua"))()
-    client, world = Client.new({ width = 1600, height = 1000 }), World.new()
-    local player = world:administrator(world:player("Muzio Visconti", 1))
-    env = world:api(player)
-    for key, value in pairs(client.env) do
-        env[key] = value
-    end
-    setmetatable(env, { __index = _G })
-    env._G, env.SlashCmdList, env.ViperiumDB = env, {}, nil
-    env.print = function() end
-    env.Minimap = client.new("Frame", env.UIParent, { _name = "Minimap" })
-    env.GameTooltip = env.CreateFrame("GameTooltip", "GameTooltip", env.UIParent)
-    env.GetCursorPosition = function()
-        return 0, 0
-    end
-    local context = fixtures.prepare(world, player, env, addon)
-    runtime = {}
-    context.runtime = runtime
-    assert(loadfile("tests/database.lua"))()(env)
-    for file in io.lines("Viperium/Viperium.toc") do
-        if file:match("%.lua$") then
-            setfenv(assert(loadfile("Viperium/" .. file)), env)("Viperium", runtime)
-            if file == "Base.lua" then
-                runtime.configuredGuildHash = addon.Auth.nameDigest(world.guildName)
-                runtime.administratorName = player.name
-            elseif file == "UI.lua" then
-                local construct = runtime.UI.new
-                runtime.UI.new = function(...)
-                    local made = construct(...)
-                    ui = ui or made
-                    return made
-                end
-            end
-        end
-    end
-    local root
-    for _, object in ipairs(client.objects) do
-        root = object._events.PLAYER_ENTERING_WORLD and object or root
-    end
-    for _, event in ipairs({ "ADDON_LOADED", "PLAYER_ENTERING_WORLD", "GUILD_ROSTER_UPDATE" }) do
-        if event == "ADDON_LOADED" or root._events[event] then
-            root._scripts.OnEvent(root, event, event == "ADDON_LOADED" and "Viperium" or nil)
-        end
-    end
-    core = ui.core
-    player.core = core
-    tick(3)
-    fixtures.populate(context, core, tick)
-    for _ = 1, 120 do
-        if core.preload.finished then
-            break
-        end
-        tick(1)
-    end
-    assert(core:ready(), "the fixture guild is ready")
-    for _, view in ipairs(fixtures.views(ui, client)) do
-        previews[view.name] = view
-    end
+    local game = assert(loadfile("tests/game.lua"))().start(addon, World, { guild = true })
+    client, env, runtime, ui = game.client, game.env, game.runtime, game.ui
+    core, tick, previews = game.core, game.tick, game.views()
     ui:show()
     ui:navigate("groups")
     client.settle()

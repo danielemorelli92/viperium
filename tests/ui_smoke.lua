@@ -1,4 +1,4 @@
-local addon, World, equal, _, _, files = ...
+local addon, World, equal = ...
 
 local widgets = {}
 local function makeWidget()
@@ -338,24 +338,9 @@ env.print = function(line)
     lines[#lines + 1] = line
 end
 
-local runtime = {}
 assert(loadfile("tests/database.lua"))()(env)
-for _, file in ipairs(files) do
-    local chunk = assert(loadfile("Viperium/" .. file))
-    setfenv(chunk, env)("Viperium", runtime)
-    if file == "Base.lua" then
-        runtime.configuredGuildHash = addon.Auth.nameDigest(world.guildName)
-        runtime.administratorName = player.name
-    end
-    if file == "UI.lua" then
-        local new = runtime.UI.new
-        runtime.UI.new = function(...)
-            local constructed = new(...)
-            mainUi = mainUi or constructed
-            return constructed
-        end
-    end
-end
+local game = assert(loadfile("tests/game.lua"))().load({ env = env }, world.guildName, player.name)
+local runtime = game.runtime
 -- The equipment fixtures were written for the list by slot; the grouping by
 -- source has its own check.
 runtime.UpgradeView.grouping = "slot"
@@ -373,6 +358,7 @@ local function fire(event, ...)
     root.scripts.OnEvent(root, event, ...)
 end
 fire("ADDON_LOADED", "Viperium")
+mainUi = game.ui
 equal(env.SLASH_VIPERIUM1, "/viperium")
 equal(env.SLASH_VIPERIUM2, "/vm")
 env.ViperiumDB["local"].guildHash = string.rep("a", 64)

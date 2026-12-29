@@ -1,73 +1,12 @@
-local addon, World, equal, test, _, files = ...
 -- Guidami and the pages of the professions in the real addon, with its window,
 -- on the simulated client: what the player sees while time and events go by.
-local Client = assert(loadfile("tests/preview_client.lua"))()
-local Fixtures = assert(loadfile("tests/preview_fixtures.lua"))()
-
-local client, world = Client.new({ width = 1600, height = 1000 }), World.new()
-local player = world:administrator(world:player("Muzio Visconti", 1))
-local env = world:api(player)
-for key, value in pairs(client.env) do
-    env[key] = value
-end
-setmetatable(env, { __index = _G })
-env._G, env.SlashCmdList, env.print = env, {}, function() end
-env.Minimap = client.new("Frame", env.UIParent, { _name = "Minimap" })
-env.GameTooltip = env.CreateFrame("GameTooltip", "GameTooltip", env.UIParent)
-env.GetCursorPosition = function()
-    return 0, 0
-end
-env.ViperiumDB = nil
-Fixtures.prepare(world, player, env, addon)
-
-local runtime, ui, root = {}, nil, nil
-assert(loadfile("tests/database.lua"))()(env)
-for _, file in ipairs(files) do
-    setfenv(assert(loadfile("Viperium/" .. file)), env)("Viperium", runtime)
-    if file == "Base.lua" then
-        runtime.configuredGuildHash = addon.Auth.nameDigest(world.guildName)
-        runtime.administratorName = player.name
-    elseif file == "UI.lua" then
-        local construct = runtime.UI.new
-        runtime.UI.new = function(...)
-            local made = construct(...)
-            ui = ui or made
-            return made
-        end
-    end
-end
-for _, object in ipairs(client.objects) do
-    if object._events.PLAYER_ENTERING_WORLD then
-        root = object
-    end
-end
-
--- Half a second for each turn of the ticker, ten frames in it.
-local function wait(seconds)
-    for _ = 1, seconds * 2 do
-        world.now = world.now + 0.5
-        for _, ticker in ipairs(client.tickers or {}) do
-            if not ticker.cancelled then
-                ticker.fn(ticker)
-            end
-        end
-        world:deliver()
-        client.settle(10)
-    end
-end
-local function fire(event, ...)
-    root._scripts.OnEvent(root, event, ...)
-end
-fire("ADDON_LOADED", "Viperium")
-fire("PLAYER_ENTERING_WORLD")
-fire("GUILD_ROSTER_UPDATE")
-local core = ui.core
-for _ = 1, 60 do
-    wait(1)
-    if core.preload.finished then
-        break
-    end
-end
+local addon, World, equal, test = ...
+local game = assert(loadfile("tests/game.lua"))().start(addon, World, { frames = 1 })
+local client, world, player, runtime = game.client, game.world, game.player, game.runtime
+local ui, core, fire, wait = game.ui, game.core, game.fire, game.tick
+game.wait(function()
+    return core.preload.finished
+end, 60)
 assert(core:ready() and core.preload.finished, "the login of the test is over")
 
 local bags, api = {}, core.platform.api

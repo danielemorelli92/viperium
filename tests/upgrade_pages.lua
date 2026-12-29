@@ -1,34 +1,12 @@
 -- The pages Equipaggiamento and Obiettivi in the whole addon: the real window
--- on the geometry-aware client (tests/preview_client.lua) with the fixture
--- guild, driven as a player and the events of the game do. The addon starts
--- once; every test opens the page again.
+-- in the guild of the previews (tests/game.lua), driven as a player and the
+-- events of the game do. The addon starts once; every test opens the page
+-- again.
 local addon, World, equal, test = ...
 
-local client, world, env, runtime, ui, core, root, views
+local client, world, env, runtime, ui, core, views
+local fire, tick
 local L, view
-
-local function fire(event, ...)
-    root._scripts.OnEvent(root, event, ...)
-end
-
--- Seconds of game time: the ticks of the addon and the frames between them.
-local function tick(seconds)
-    for _ = 1, seconds * 2 do
-        world.now = world.now + 0.5
-        for _, ticker in ipairs(client.tickers) do
-            if not ticker.cancelled then
-                ticker.fn(ticker)
-            end
-        end
-        world:deliver()
-        for _, peer in ipairs(world.players) do
-            if peer.core and peer.core ~= core then
-                peer.core:tick()
-            end
-        end
-    end
-    client.settle()
-end
 
 local function settled()
     return (view.pending or 0) == 0 and view.inventory ~= nil and not view.inventory.worker
@@ -72,72 +50,11 @@ local function commitBuild()
 end
 
 local function boot()
-    local Client = assert(loadfile("tests/preview_client.lua"))()
-    local fixtures = assert(loadfile("tests/preview_fixtures.lua"))()
-    client, world = Client.new({ width = 1600, height = 1000 }), World.new()
-    local player = world:administrator(world:player("Muzio Visconti", 1))
-    env = world:api(player)
-    for key, value in pairs(client.env) do
-        env[key] = value
-    end
-    setmetatable(env, { __index = _G })
-    env._G, env.SlashCmdList, env.ViperiumDB = env, {}, nil
-    env.print = function() end
-    env.Minimap = client.new("Frame", env.UIParent, { _name = "Minimap" })
-    env.GameTooltip = env.CreateFrame("GameTooltip", "GameTooltip", env.UIParent)
-    env.GameTooltip:Hide()
-    function env.GameTooltip:SetOwner(owner)
-        self.owner = owner
-    end
-    function env.GameTooltip:IsOwned(owner)
-        return self.owner == owner
-    end
-    env.GetCursorPosition = function()
-        return 0, 0
-    end
-    local context = fixtures.prepare(world, player, env, addon)
-    runtime = {}
-    context.runtime = runtime
-    assert(loadfile("tests/database.lua"))()(env)
-    for file in io.lines("Viperium/Viperium.toc") do
-        if file:match("%.lua$") then
-            setfenv(assert(loadfile("Viperium/" .. file)), env)("Viperium", runtime)
-            if file == "Base.lua" then
-                runtime.configuredGuildHash = addon.Auth.nameDigest(world.guildName)
-                runtime.administratorName = player.name
-            elseif file == "UI.lua" then
-                local construct = runtime.UI.new
-                runtime.UI.new = function(...)
-                    local made = construct(...)
-                    ui = ui or made
-                    return made
-                end
-            end
-        end
-    end
-    L = runtime.L
-    for _, object in ipairs(client.objects) do
-        root = object._events.PLAYER_ENTERING_WORLD and object or root
-    end
-    fire("ADDON_LOADED", "Viperium")
-    fire("PLAYER_ENTERING_WORLD")
-    core = ui.core
-    player.core = core
-    fire("GUILD_ROSTER_UPDATE")
-    tick(3)
-    fixtures.populate(context, core, tick)
-    for _ = 1, 120 do
-        if core.preload.finished then
-            break
-        end
-        tick(1)
-    end
-    assert(core:ready(), "the fixture guild is not ready")
+    local game = assert(loadfile("tests/game.lua"))().start(addon, World, { guild = true })
+    client, world, env, runtime = game.client, game.world, game.env, game.runtime
+    ui, core, views = game.ui, game.core, game.views()
+    fire, tick, L = game.fire, game.tick, runtime.L
     commitBuild()
-    views = {}
-    for _, row in ipairs(fixtures.views(ui, client)) do
-        views[row.name] = row
-    end
 end
 
 -- Opens the page anew, on the worn pieces, with the list of the character. A
