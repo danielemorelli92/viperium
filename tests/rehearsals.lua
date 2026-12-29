@@ -388,6 +388,40 @@ do
     stage:finish(true)
 end
 
+-- Every page can be reached from the rail, also in the smallest window.
+do
+    local width, height = ui.frame:GetSize()
+    for _, size in ipairs({ runtime.Theme.sizes.window, runtime.Theme.sizes.minimumWindow }) do
+        ui.frame:SetSize(size[1], size[2])
+        list:start("emptyGuild")
+        local window = list.rehearsal.window
+        for page, item in pairs(window.items) do
+            assert(
+                item:GetBottom() > window:GetBottom(),
+                page .. " is outside a window " .. size[2] .. " high"
+            )
+        end
+        list.rehearsal:finish(true)
+    end
+    ui.frame:SetSize(width, height)
+end
+
+-- A rehearsal that stops with an error still ends with its window.
+do
+    local case, stage = Rehearsal.cases.emptyGuild, list.rehearsal
+    local real = case.run
+    function case.run()
+        stage:openPage("competitions")
+        error("stopped")
+    end
+    assert(not pcall(list.start, list, "emptyGuild"))
+    case.run = real
+    assert(stage.window:IsShown() and stage.case == case)
+    stage.window:Hide()
+    assert(stage.case == nil, "closed with its window")
+    ui:show()
+end
+
 -- Reputazioni stays behind its panel for the time of the rehearsal.
 list:start("reputationsLoading")
 local reputations = list.rehearsal.window.views.reputations
