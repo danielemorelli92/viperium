@@ -327,7 +327,10 @@ function Prices:soldPatterns()
     local store = self:store()
     local result = self:heardPatterns()
     for item, row in pairs(store and store.recipes or {}) do
-        result[item] = row
+        -- Up to 3.42.0 a pattern was kept without the rank while the item loaded.
+        if row.rank then
+            result[item] = row
+        end
     end
     return result
 end
@@ -828,11 +831,18 @@ function Prices:looked(item)
 end
 
 --- The client has loaded an item: its sell price may change the choice, or
---- its pattern be one to look for in the auction house.
+--- its pattern be one to look for in the auction house. The patterns of an open
+--- merchant are read once they are all there.
 function Prices:itemChanged(item)
     if self.awaited and self.awaited[item] then
         self.awaited[item] = nil
         self:changed()
+    end
+    if self.unread and self.unread[item] then
+        self.unread[item] = nil
+        if not next(self.unread) then
+            self:merchant()
+        end
     end
 end
 
@@ -1352,17 +1362,25 @@ function Prices:merchant()
     local rewards = addon.ReputationPrices.tracked()
     local reader = addon.RecipeItemReader
     local patterns = addon.RewardRecipeMaterials.vendorPatterns()
-    for id in pairs(store.recipes) do
-        patterns[id] = true
+    for id, row in pairs(store.recipes) do
+        patterns[id] = row.rank ~= nil or patterns[id]
     end
+    -- What somebody else of the guild saw is read again here.
+    local heard = self:heardPatterns()
+    self.unread = {}
     for index = 1, count do
         local id = self.platform:read(api.GetMerchantItemID, index)
         local recipe = id
             and reader
-            and not wanted[id]
+            and (not wanted[id] or heard[id])
             and not patterns[id]
             and reader.read(self.platform, id)
-        if recipe and not recipe.restricted then
+        if recipe and not recipe.rank then
+            -- The client is still loading it (itemChanged).
+            self.unread[id] = true
+        elseif recipe and recipe.restricted then
+            store.recipes[id] = nil
+        elseif recipe then
             local maps = api.C_Map
             local npc = self.platform:read(api.UnitName, "npc")
             local map = maps and self.platform:read(maps.GetBestMapForUnit, "player")

@@ -420,7 +420,8 @@ function Offers.list(prices, skill, saved, stock)
         local open = not soldByItem[item] and not (before and saved[before.spell])
         local owned = open and stock and stock(item)
         owned = addon.isInteger(owned, 1, 10000000)
-        local recipe = open and (owned or onSale(prices, item)) and reading(platform, item)
+        local price = open and (owned and 0 or onSale(prices, item))
+        local recipe = price and reading(platform, item)
         if
             recipe
             and recipe.profession == skill.id
@@ -429,7 +430,11 @@ function Offers.list(prices, skill, saved, stock)
             and (owned or recipe.transferable ~= false)
             and not (recipe.level and level and level < recipe.level)
         then
-            bySpell[recipe.spell] = { pattern = item, spell = recipe.spell, rank = recipe.rank }
+            local other = bySpell[recipe.spell]
+            if not other or price < other.price then
+                bySpell[recipe.spell] =
+                    { pattern = item, spell = recipe.spell, rank = recipe.rank, price = price }
+            end
         end
     end
     for _, row in ipairs(sold[skill.id] or {}) do
@@ -445,7 +450,7 @@ function Offers.list(prices, skill, saved, stock)
             buy({
                 pattern = item,
                 spell = row.spell,
-                rank = row.rank or 1,
+                rank = row.rank,
                 place = row.npc and { npc = row.npc, map = row.map } or nil,
             })
         end
