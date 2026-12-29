@@ -4,6 +4,60 @@ local _, addon = ...
 local L, Art, Theme, View = addon.L, addon.Art, addon.Theme, addon.RewardRecipeMaterialsView
 local skillName = View.ui.skillName
 
+-- A profession in the banner: its name, its rank and a bar.
+local function newBar(header, first)
+    local bar = CreateFrame("Frame", nil, header)
+    bar:SetSize(170, 26)
+    bar.name = Theme.text(bar, "meta", Theme.colors.text)
+    bar.name:SetPoint("TOPLEFT")
+    bar.value = Theme.text(bar, "meta", Theme.colors.secondary)
+    bar.value:SetPoint("TOPRIGHT")
+    bar.value:SetJustifyH("RIGHT")
+    bar.track = Theme.rectangle(bar, Theme.hex("#26342D"), "BORDER")
+    bar.track:SetPoint("BOTTOMLEFT")
+    bar.track:SetPoint("BOTTOMRIGHT")
+    bar.track:SetHeight(7)
+    bar.fill = Theme.rectangle(bar, first and Theme.colors.gold or Theme.colors.success, "ARTWORK")
+    bar.fill:SetPoint("BOTTOMLEFT")
+    bar.fill:SetHeight(7)
+    bar:Hide()
+    return bar
+end
+
+--- Makes the banner at the top of `guide`, on the picture of the profession.
+function View:createBanner(guide)
+    local header = Theme.plate(guide)
+    self.guideHeader = header
+    -- The picture is darkened where the texts and the bars are.
+    local picture = header:CreateTexture(nil, "BORDER")
+    picture:SetPoint("TOPLEFT", 1, -1)
+    picture:SetPoint("BOTTOMRIGHT", -1, 1)
+    self.guidePicture = picture
+    local shade = header:CreateTexture(nil, "BORDER", nil, 1)
+    shade:SetAllPoints(picture)
+    Theme.gradient(shade, Theme.hex("#0A0F0D", 0.96), Theme.hex("#0A0F0D", 0.2), "HORIZONTAL")
+    self.guideCaption = Theme.text(header, "label", Theme.colors.muted)
+    self.guideCaption:SetPoint("TOPLEFT", 14, -10)
+    self.guideName = Theme.text(header, "panel", Theme.colors.goldBright)
+    Theme.font(self.guideName, "panel")
+    self.guideName:SetPoint("TOPLEFT", 14, -26)
+    self.guideName:SetWordWrap(false)
+    self.bannerBars = { newBar(header, true), newBar(header, false) }
+    -- Guidami follows whatever profession the page shows.
+    self.guideToggle = Theme.button(header, L.farmToggleOff, 160, 34, function()
+        if self.farmingEnabled then
+            self:stopGuidami(true)
+        else
+            self:setGuidamiActive(true, true)
+        end
+    end, true)
+    if type(self.guideToggle.label) == "table" then
+        self.guideToggle.label:SetJustifyH("CENTER")
+    end
+    self.guideToggle:Hide()
+    self.follow = addon.FollowButton.new(header, self.core)
+end
+
 -- The banner of a guide: "Percorso condiviso" with two professions, else
 -- "Percorso"; each bar shows rank -> cap of the current rank.
 function View:presentBanner(selected)

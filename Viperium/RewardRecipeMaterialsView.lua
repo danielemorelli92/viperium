@@ -153,6 +153,97 @@ local function itemRow(parent)
     return row
 end
 
+-- The keys that choose a card (`chooseByKey`): never in combat, where an addon
+-- cannot let the other keys through.
+local function choiceKeys(view)
+    local keys = CreateFrame("Frame", nil, view.pane)
+    keys:Hide()
+    keys:SetScript("OnKeyDown", function(_, key)
+        view:chooseByKey(key)
+    end)
+    keys:SetScript("OnKeyUp", function()
+        local platform = view.core.platform
+        if platform:read(platform.api.InCombatLockdown) == false then
+            keys:SetPropagateKeyboardInput(true)
+        end
+    end)
+    keys:RegisterEvent("PLAYER_REGEN_DISABLED")
+    keys:RegisterEvent("PLAYER_REGEN_ENABLED")
+    keys:SetScript("OnEvent", function(_, event)
+        local enabled = event == "PLAYER_REGEN_ENABLED" and keys:IsShown()
+        keys:EnableKeyboard(enabled)
+        if enabled then
+            keys:SetPropagateKeyboardInput(true)
+        end
+    end)
+    return keys
+end
+
+-- The board of a path: its panels, the card of the step of now with its recipe,
+-- and the materials.
+local function createBoard(view, guide)
+    -- The panels first, below everything that lies on them.
+    local board = {
+        frame = guide,
+        pathBox = Board.box(guide, L.professionPathTitle),
+        materialsBox = Board.box(guide, L.farmMaterials),
+        action = Board.currentCard(guide),
+        steps = {},
+        routeRows = {},
+        materialRows = view.reagentRows,
+    }
+    local step = board.action
+    view.board, view.step, view.destination = board, step, step.place
+    view.body, view.stepFacts = step.remark, step.facts
+    board.priceNote = addon.Facts.new(board.materialsBox)
+    board.buyAll = Board.buyAll(guide, function()
+        view:buyAll(board.switchable)
+    end)
+    board.routeToggle = Theme.button(guide, L.farmRouteExpand, 234, 28, function()
+        board.routeExpanded = not board.routeExpanded
+        view:refresh(true)
+    end)
+    Board.button(board.routeToggle, "secondary")
+    view.recipeRow = itemRow(guide)
+    view.patternRow = itemRow(guide)
+    for index = 1, 6 do
+        view:materialRow(board, index):Hide()
+    end
+    local function height(row)
+        return math.max(row == view.recipeRow and 58 or 34, row.label:GetStringHeight() + 8)
+    end
+    board.extras = {
+        { widget = view.recipeRow, height = height },
+        { widget = view.patternRow, height = height },
+    }
+end
+
+-- The buttons of the step of now: where to gather, the map and the profession.
+local function createButtons(view, guide)
+    view.gather = Theme.button(guide, L.gatherMapOpen, 170, 28, function()
+        if view.pane:IsVisible() and view.gatherTarget and view.openGathering then
+            view.openGathering(view.gatherTarget)
+        end
+    end)
+    Board.button(view.gather, "primary")
+    view.gather:Hide()
+    view.openMap = Theme.button(guide, L.experienceZoneMap, 142, 28, function()
+        if view.pane:IsVisible() and view.mapID then
+            addon.WorldMap.open(view.core.platform, view.mapID)
+        end
+    end)
+    Board.button(view.openMap, "primary")
+    view.trainerMap = Theme.button(guide, L.experienceZoneMap, 170, 28, function()
+        if view.pane:IsVisible() then
+            showTrainer(view.core, view.trainerSource)
+        end
+    end)
+    Board.button(view.trainerMap, "primary")
+    view.trainerMap:Hide()
+    view.readProfession = view:openerButton(guide)
+    view.board.buttons = { view.gather, view.openMap, view.trainerMap, view.readProfession }
+end
+
 function View.new(core, frame, heading)
     local pane = CreateFrame("Frame", nil, frame)
     pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -12)
@@ -176,142 +267,17 @@ function View.new(core, frame, heading)
     }, View)
     self.choiceMessage = wrapped(content, "GameFontHighlight", Theme.colors.muted, 4)
     self.learning = addon.ProfessionLearning.new(content, core)
-    self.choiceKeys = CreateFrame("Frame", nil, pane)
-    self.choiceKeys:Hide()
-    self.choiceKeys:SetScript("OnKeyDown", function(_, key)
-        self:chooseByKey(key)
-    end)
-    self.choiceKeys:SetScript("OnKeyUp", function(keys)
-        local platform = self.core.platform
-        if platform:read(platform.api.InCombatLockdown) == false then
-            keys:SetPropagateKeyboardInput(true)
-        end
-    end)
-    self.choiceKeys:RegisterEvent("PLAYER_REGEN_DISABLED")
-    self.choiceKeys:RegisterEvent("PLAYER_REGEN_ENABLED")
-    self.choiceKeys:SetScript("OnEvent", function(keys, event)
-        local enabled = event == "PLAYER_REGEN_ENABLED" and keys:IsShown()
-        keys:EnableKeyboard(enabled)
-        if enabled then
-            keys:SetPropagateKeyboardInput(true)
-        end
-    end)
+    self.choiceKeys = choiceKeys(self)
 
-    local guide = CreateFrame("Frame", nil, content)
-    guide:SetAllPoints(content)
-    self.guide = guide
-    guide:Hide()
-    -- The path banner (board Professioni): caption, profession names, one
-    -- bar per profession and the way back to the cards.
-    local header = Theme.plate(guide)
-    self.guideHeader = header
-    -- The picture of the profession, darkened where the texts and bars are.
-    local picture = header:CreateTexture(nil, "BORDER")
-    picture:SetPoint("TOPLEFT", 1, -1)
-    picture:SetPoint("BOTTOMRIGHT", -1, 1)
-    self.guidePicture = picture
-    local shade = header:CreateTexture(nil, "BORDER", nil, 1)
-    shade:SetAllPoints(picture)
-    Theme.gradient(shade, Theme.hex("#0A0F0D", 0.96), Theme.hex("#0A0F0D", 0.2), "HORIZONTAL")
-    self.guideCaption = Theme.text(header, "label", Theme.colors.muted)
-    self.guideCaption:SetPoint("TOPLEFT", 14, -10)
-    self.guideName = Theme.text(header, "panel", Theme.colors.goldBright)
-    Theme.font(self.guideName, "panel")
-    self.guideName:SetPoint("TOPLEFT", 14, -26)
-    self.guideName:SetWordWrap(false)
-    self.bannerBars = {}
-    for index = 1, 2 do
-        local bar = CreateFrame("Frame", nil, header)
-        bar:SetSize(170, 26)
-        bar.name = Theme.text(bar, "meta", Theme.colors.text)
-        bar.name:SetPoint("TOPLEFT")
-        bar.value = Theme.text(bar, "meta", Theme.colors.secondary)
-        bar.value:SetPoint("TOPRIGHT")
-        bar.value:SetJustifyH("RIGHT")
-        bar.track = Theme.rectangle(bar, Theme.hex("#26342D"), "BORDER")
-        bar.track:SetPoint("BOTTOMLEFT")
-        bar.track:SetPoint("BOTTOMRIGHT")
-        bar.track:SetHeight(7)
-        bar.fill = Theme.rectangle(bar, index == 1 and Theme.colors.gold or Theme.colors.success, "ARTWORK")
-        bar.fill:SetPoint("BOTTOMLEFT")
-        bar.fill:SetHeight(7)
-        bar:Hide()
-        self.bannerBars[index] = bar
-    end
-    -- Guidami follows whatever profession the page shows.
-    self.guideToggle = Theme.button(header, L.farmToggleOff, 160, 34, function()
-        if self.farmingEnabled then
-            self:stopGuidami(true)
-        else
-            self:setGuidamiActive(true, true)
-        end
-    end, true)
-    if type(self.guideToggle.label) == "table" then
-        self.guideToggle.label:SetJustifyH("CENTER")
-    end
-    self.guideToggle:Hide()
-    self.follow = addon.FollowButton.new(header, core)
-    local legacyGuide = CreateFrame("Frame", nil, guide)
-    legacyGuide:SetAllPoints(guide)
-    self.legacyGuide = legacyGuide
-    guide = legacyGuide
-    -- The panels first, below everything that lies on them.
-    local board = {
-        frame = guide,
-        pathBox = Board.box(guide, L.professionPathTitle),
-        materialsBox = Board.box(guide, L.farmMaterials),
-        action = Board.currentCard(guide),
-        steps = {},
-        routeRows = {},
-        materialRows = self.reagentRows,
-    }
-    self.board = board
-    local step = board.action
-    self.step, self.stepCaption, self.destination = step, step.heading, step.place
-    self.body, self.stepFacts = step.remark, step.facts
-    board.priceNote = addon.Facts.new(board.materialsBox)
-    board.buyAll = Board.buyAll(guide, function()
-        self:buyAll(board.switchable)
-    end)
-    board.routeToggle = Theme.button(guide, L.farmRouteExpand, 234, 28, function()
-        board.routeExpanded = not board.routeExpanded
-        self:refresh(true)
-    end)
-    Board.button(board.routeToggle, "secondary")
-    self.recipeRow = itemRow(guide)
-    self.patternRow = itemRow(guide)
-    for index = 1, 6 do
-        self:materialRow(board, index):Hide()
-    end
-    self.gather = Theme.button(guide, L.gatherMapOpen, 170, 28, function()
-        if self.pane:IsVisible() and self.gatherTarget and self.openGathering then
-            self.openGathering(self.gatherTarget)
-        end
-    end)
-    Board.button(self.gather, "primary")
-    self.gather:Hide()
-    self.openMap = Theme.button(guide, L.experienceZoneMap, 142, 28, function()
-        if self.pane:IsVisible() and self.mapID then
-            addon.WorldMap.open(self.core.platform, self.mapID)
-        end
-    end)
-    Board.button(self.openMap, "primary")
-    self.trainerMap = Theme.button(guide, L.experienceZoneMap, 170, 28, function()
-        if self.pane:IsVisible() then
-            showTrainer(self.core, self.trainerSource)
-        end
-    end)
-    Board.button(self.trainerMap, "primary")
-    self.trainerMap:Hide()
-    self.readProfession = self:openerButton(guide)
-    board.buttons = { self.gather, self.openMap, self.trainerMap, self.readProfession }
-    local function item(row)
-        return math.max(row == self.recipeRow and 58 or 34, row.label:GetStringHeight() + 8)
-    end
-    board.extras = {
-        { widget = self.recipeRow, height = item },
-        { widget = self.patternRow, height = item },
-    }
+    self.guide = CreateFrame("Frame", nil, content)
+    self.guide:SetAllPoints(content)
+    self.guide:Hide()
+    self:createBanner(self.guide)
+    -- Everything of a guide but the banner and the guided Leatherworking batch.
+    self.legacyGuide = CreateFrame("Frame", nil, self.guide)
+    self.legacyGuide:SetAllPoints(self.guide)
+    createBoard(self, self.legacyGuide)
+    createButtons(self, self.legacyGuide)
     pane:HookScript("OnHide", function()
         self:closeFarmingMap()
     end)
