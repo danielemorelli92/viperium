@@ -46,6 +46,16 @@ local divided = {
         "UINotices",
         "DiagnosticsReport",
     },
+    CompetitionView = {
+        "CompetitionView",
+        "CompetitionBoardView",
+        "CompetitionDetailView",
+        "CompetitionStandingsView",
+        "CompetitionOrganizerView",
+        "CompetitionHistoryView",
+        "CompetitionFormView",
+        "CompetitionPointsView",
+    },
     RewardRecipeMaterialsView = {
         "ProfessionBoard",
         "RewardRecipeMaterialsView",

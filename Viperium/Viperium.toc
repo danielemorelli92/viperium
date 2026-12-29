@@ -350,6 +350,13 @@ TournamentView.lua
 CompetitionRuleDraft.lua
 FishingLootView.lua
 CompetitionView.lua
+CompetitionBoardView.lua
+CompetitionDetailView.lua
+CompetitionStandingsView.lua
+CompetitionOrganizerView.lua
+CompetitionHistoryView.lua
+CompetitionFormView.lua
+CompetitionPointsView.lua
 RewardEquipmentView.lua
 Navigation.lua
 PictureCard.lua
