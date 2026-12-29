@@ -1730,7 +1730,8 @@ The owner asked for a page for each dungeon quest, as DungeonJournal has or bett
 ## The maps of the dungeons keep the real proportions (owner, 2026-12-28)
 
 - Owner, trying Blackrock Depths in the game: the map was not clear at all. "L'immagine va bene astratta ma le strade devono avere proporzioni e direzioni corrette."
-- **A plan instead of boxes.** `DungeonPlans` takes roads and rooms in pixels of the client's map of the floor and `DungeonGuideDiagram` draws them as strokes: north up, one scale for both directions, junctions open. Any dungeon can use it.
+- **A plan instead of boxes.** `DungeonPlans` takes roads and rooms in pixels of the client's map of the floor and `DungeonGuideDiagram` draws them as strokes: north up, one scale for both directions, junctions open. Any dungeon can use it: Blackrock Depths first, then, for the owner's words of 2026-12-29 ("precise rispetto alla mappa che sennò faccio fatica a ritrovarmici"), the others one by one.
+- **One map for what is walked together.** A floor too big for the window is split where the group takes a door or a stair, and floors that share their coordinates and lie side by side are on one map (Lower Blackrock Spire). `Plans.place` turns the ways of a walk from pixels to its maps, `Plans.points` reads them from a text.
 - **Not the client's own picture**: the owner accepts an abstract image, and some languages of the client lack those files.
 - The room of the group is lit instead of a ring around a point, because the addon knows the room and not the exact place.
 - **Every dungeon** (owner, 2026-12-29: "cerca di rendere le varie immagini precise rispetto alla mappa che sennò faccio fatica a ritrovarmici"). The dungeons up to the Scarlet Monastery and City of Dalaran, Ruins of Lordaeron, Excavation Site and Hall of Thanes follow. The links between the rooms are compared with written guides too, after the wrong way out of the arena of Blackrock Depths.

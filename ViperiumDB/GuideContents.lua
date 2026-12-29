@@ -82,6 +82,16 @@ function Plans.path(drawing, points)
     return result
 end
 
+--- The points of a road written as "x,y x,y ...", to end a stroke or a way:
+--- { 14, points("344,519 366,514") }, with its named fields before it.
+function Plans.points(text)
+    local list = {}
+    for number in text:gmatch("%d+") do
+        list[#list + 1] = tonumber(number)
+    end
+    return unpack(list)
+end
+
 --- The map of a walk from such a drawing. `room` when that room stands for all of it.
 function Plans.map(drawing, room)
     return setmetatable({ rooms = {}, room = room }, { __index = drawing })

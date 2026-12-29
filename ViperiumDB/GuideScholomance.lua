@@ -2,130 +2,182 @@ local _, addon = ...
 local add = addon.DungeonGuideContent.add
 
 -- Complete guide of Scholomance. Format in GuideSunkenTemple.lua.
--- The maps keep the north at the top, as the minimap does; left and right in the
--- texts are those of who walks in from the portal. WalkScholomance.lua uses the
--- same five maps.
+-- The maps are floor plans (DungeonPlans in GuideContents.lua) in pixels of the
+-- client's maps 306-309. Left and right in the texts are those of who walks in from
+-- the portal. WalkScholomance.lua uses the same maps.
+local drawing, points = addon.DungeonPlans.drawing, addon.DungeonPlans.points
 
-local maps = {
-    -- The Reliquary and, past the stairs, the Chamber of Summoning.
-    entry = {
-        ground = "stone",
-        height = 370,
-        shapes = {
-            { "wall", 0.34, 0.75, 34, 60, "path" },
-            { "wall", 0.53, 0.7, 240, 32, "path" },
-            { "area", 0.8, 0.69, 150, 130, "stone" },
-            { "wall", 0.71, 0.5, 32, 150, "path" },
-            { "area", 0.45, 0.37, 200, 110, "stone" },
-            { "wall", 0.65, 0.37, 90, 30, "path" },
-            { "wall", 0.457, 0.22, 32, 70, "path" },
-            { "wall", 0.24, 0.4, 90, 30, "path" },
-            { "wall", 0.17, 0.52, 30, 100, "path" },
-        },
-        tokens = {
-            { "door", 0.34, 0.82, text = "Entrata" },
-            { 14861, 0.79, 0.68, text = "Blood Steward" },
-            { "watch", 0.9, 0.57, text = "Atto", task = "southshore" },
-            { "stairs", 0.71, 0.5, text = "Scale" },
-            { 10506, 0.457, 0.1, text = "Kirtonos" },
-            { "door", 0.17, 0.66, text = "Ossuary" },
-        },
-    },
-    -- The crossing, with the stairs to Jandice, and the Great Ossuary on two floors.
-    ossuary = {
-        ground = "stone",
-        height = 430,
-        shapes = {
-            { "wall", 0.42, 0.27, 140, 30, "path" },
-            { "wall", 0.29, 0.35, 34, 90, "path" },
-            { "wall", 0.2, 0.27, 90, 30, "path" },
-            { "wall", 0.13, 0.19, 30, 100, "path" },
-            { "wall", 0.46, 0.1, 350, 28, "path" },
-            { "area", 0.84, 0.1, 80, 76, "stone" },
-            { "corridor", 0.33, 0.66, 210, 210, "stone" },
-            { "pit", 0.33, 0.65, 116, 116, "dark" },
-            { "wall", 0.51, 0.47, 110, 28, "path" },
-        },
-        tokens = {
-            { "door", 0.57, 0.26, text = "Sala grande" },
-            { "stairs", 0.13, 0.26, text = "Scendi" },
-            { 10503, 0.84, 0.09, text = "Jandice" },
-            { "watch", 0.33, 0.45, text = "Atto", task = "tarren" },
-            { 11622, 0.33, 0.64, text = "Rattlegore" },
-            { "stairs", 0.26, 0.84, text = "Scendi" },
-            { "door", 0.63, 0.46, text = "Viewing Room" },
-        },
-    },
-    -- The Viewing Room and the Laboratory, below it.
-    classes = {
-        ground = "stone",
-        height = 440,
-        shapes = {
-            { "area", 0.58, 0.28, 270, 180, "stone" },
-            { "wall", 0.32, 0.13, 100, 28, "path" },
-            { "wall", 0.87, 0.18, 80, 28, "path" },
-            { "wall", 0.28, 0.46, 120, 28, "path" },
-            { "wall", 0.17, 0.57, 28, 130, "path" },
-            { "area", 0.33, 0.78, 260, 120, "water" },
-        },
-        tokens = {
-            { "door", 0.24, 0.12, text = "Ossuary" },
-            { 10433, 0.44, 0.17, text = "Marduk" },
-            { 10432, 0.67, 0.31, text = "Vectus" },
-            { "stairs", 0.93, 0.17, text = "Cripta" },
-            { "stairs", 0.17, 0.46, text = "Laboratorio" },
-            { 10508, 0.36, 0.76, text = "Ras" },
-            { "watch", 0.16, 0.84, text = "Atto", task = "brill" },
-        },
-    },
-    -- The Headmaster's Study and the rooms around it, above and below.
-    above = {
-        ground = "stone",
-        height = 390,
-        shapes = {
-            { "wall", 0.44, 0.27, 34, 110, "path" },
-            { "wall", 0.66, 0.46, 160, 34, "path" },
-            { "wall", 0.44, 0.67, 34, 110, "path" },
-            { "wall", 0.23, 0.46, 140, 30, "path" },
-            { "wall", 0.13, 0.56, 30, 100, "path" },
-            { "area", 0.44, 0.46, 130, 120, "gold" },
-            { "area", 0.44, 0.12, 110, 90, "stone" },
-            { "area", 0.87, 0.46, 110, 100, "stone" },
-            { "area", 0.44, 0.83, 130, 90, "stone" },
-        },
-        tokens = {
-            { "door", 0.13, 0.69, text = "Viewing Room" },
-            { "stairs", 0.44, 0.45, text = "Di sotto" },
-            { 10901, 0.44, 0.11, text = "Polkelt" },
-            { 11261, 0.88, 0.45, text = "Krastinov" },
-            { 10505, 0.44, 0.82, text = "Malicia" },
-        },
-    },
-    below = {
-        ground = "stone",
-        height = 390,
-        shapes = {
-            { "wall", 0.44, 0.27, 34, 110, "path" },
-            { "wall", 0.66, 0.46, 160, 34, "path" },
-            { "wall", 0.44, 0.67, 34, 110, "path" },
-            { "area", 0.44, 0.46, 200, 130, "gold" },
-            { "area", 0.44, 0.12, 120, 90, "stone" },
-            { "area", 0.86, 0.43, 130, 160, "stone" },
-            { "area", 0.44, 0.83, 130, 90, "stone" },
-        },
-        tokens = {
-            { "stairs", 0.33, 0.45, text = "Di sopra" },
-            { 1853, 0.53, 0.45, text = "Gandling" },
-            { 10502, 0.44, 0.11, text = "Illucia" },
-            { 10504, 0.84, 0.48, text = "Alexei" },
-            { "watch", 0.86, 0.28, text = "Atto", task = "caer" },
-            { 10507, 0.44, 0.82, text = "The Ravenian" },
-        },
-    },
+local reliquary, summoning = "The Reliquary", "Chamber of Summoning"
+local ossuary, viewing, laboratory = "The Great Ossuary", "The Viewing Room", "The Laboratory"
+local study = "Headmaster's Study"
+local secrets, damned, coven = "Hall of Secrets", "Hall of the Damned", "The Coven"
+local shadow, family, ravenian = "The Shadow Vault", "Barov Family Vault", "Vault of the Ravenian"
+
+-- The bridge and, down the stairs on both sides, the first hall (floor 306).
+local entry = drawing({ 368, 206, 512, 306 }, "stone", {
+    { room = reliquary, 22, points("391,432 391,380 400,368 450,366") },
+    { room = reliquary, 70, points("449,366 587,366") },
+    { room = reliquary, 26, points("587,365 620,365") },
+    { room = reliquary, 38, points("631,268 631,458") },
+    { room = reliquary, 44, points("630,220 630,272") },
+    { room = reliquary, 44, points("630,454 630,500") },
+    { room = reliquary, 150, points("727,220 727,500") },
+    { room = reliquary, 155, points("800,360 865,360") },
+    { tint = "dark", over = true, 4, points("651,274 651,452") },
+}, {
+    { "door", 391, 424, text = "Entrata" },
+    { "stairs", 631, 322, text = "Scendi" },
+    { 14861, 724, 374, text = "Blood Steward" },
+    { "watch", 816, 322, text = "Atto", task = "southshore" },
+    { "door", 676, 232, text = "Sala grande" },
+})
+
+-- The middle of the dungeon, floor 307, on two maps: the big hall with the
+-- crossing, then the Great Ossuary beside the Viewing Room. The crossing has no
+-- name in the client.
+local middle = {
+    { room = summoning, 46, points("600,176 640,176") },
+    { room = summoning, 30, points("558,172 604,172") },
+    { room = summoning, 110, points("400,173 561,173") },
+    { room = summoning, 24, points("489,120 489,88") },
+    { room = summoning, 36, points("489,94 489,80") },
+    { room = summoning, 40, points("489,58") },
+    { 26, points("404,177 386,177") },
+    { 66, points("358,128 358,244") },
+    { 122, points("361,240 361,388") },
+    { 22, points("304,313 290,313") },
+    { 40, points("265,333 265,200") },
+    { 24, points("264,313 294,313") },
+    { 18, points("420,312 468,312") },
+    { 116, points("465,310 563,310") },
+    { 16, points("540,366 540,412") },
+    { room = ossuary, 22, points("360,388 360,398") },
+    { room = ossuary, 126, points("329,396 329,549") },
+    { room = ossuary, 31, points("366,547 366,628 298,628 298,568") },
+    { room = viewing, 148, points("504,409 504,565") },
+    { room = viewing, 18, points("574,459 592,459") },
+    { room = viewing, 41, points("609,475 609,342") },
+    { room = viewing, 20, points("481,563 481,582") },
+    { room = viewing, 37, points("402,596 502,596") },
+    { tint = "dark", over = true, 4, points("456,455 502,455 502,409") },
 }
+local hall = drawing({ 236, 28, 424, 384 }, "stone", middle, {
+    { "door", 630, 174, text = "Ponte" },
+    { 10506, 489, 62, text = "Kirtonos" },
+    { "stairs", 264, 262, text = "Jandice" },
+    { "door", 360, 380, text = "Ossuary" },
+    { "door", 438, 312, text = "Chiusa" },
+    { "door", 540, 382, text = "Viewing Room" },
+})
+local classes = drawing({ 236, 376, 424, 276 }, "stone", middle, {
+    { "door", 360, 398, text = "Bivio" },
+    { "watch", 291, 420, text = "Atto", task = "tarren" },
+    { "stairs", 297, 590, text = "Rattlegore" },
+    { "door", 540, 394, text = "Entrata" },
+    { 10433, 446, 430, text = "Marduk" },
+    { 10432, 528, 505, text = "Vectus" },
+    { "stairs", 607, 416, text = "Cripta" },
+    { "stairs", 424, 594, text = "Ras" },
+})
+
+-- Down the stairs of the crossing (floor 308).
+local jandice = drawing({ 254, 50, 356, 170 }, "stone", {
+    { 137, points("282,128 526,128") },
+    { 24, points("524,94 580,94") },
+    { tint = "dark", over = true, 8, points("341,76 341,181") },
+    { tint = "dark", over = true, 8, points("404,76 404,181") },
+    { tint = "dark", over = true, 8, points("462,76 462,181") },
+}, {
+    { "stairs", 290, 137, text = "Bivio" },
+    { 10503, 548, 94, text = "Jandice" },
+})
+
+-- Under the Great Ossuary (floor 308).
+local rattlegore = drawing({ 150, 334, 340, 294 }, "stone", {
+    { room = ossuary, 183, points("316,346 316,520") },
+    { room = ossuary, 16, points("283,518 283,532") },
+    { room = ossuary, 34, points("355,537 355,602 282,602 282,528") },
+}, {
+    { "stairs", 355, 560, text = "Sali" },
+    { 11622, 318, 428, text = "Rattlegore" },
+})
+
+-- Down the stairs of the Viewing Room (floor 309).
+local lab = drawing({ 252, 360, 330, 296 }, "stone", {
+    { room = viewing, 28, points("389,400 501,400") },
+    { room = laboratory, 13, points("402,410 402,442") },
+    { room = laboratory, 83, points("405,440 405,497") },
+    { room = laboratory, 64, points("405,494 405,512") },
+    { room = laboratory, 83, points("405,509 405,565") },
+    { room = laboratory, 64, points("405,562 405,582") },
+    { room = laboratory, 83, points("405,579 405,647") },
+}, {
+    { "stairs", 462, 400, text = "Sali" },
+    { 10508, 405, 543, text = "Ras" },
+    { "watch", 380, 612, text = "Atto", task = "brill" },
+})
+
+-- The Headmaster's Study and the rooms around it, above and below (308 and 309).
+local above = drawing({ 578, 84, 404, 456 }, "stone", {
+    { room = viewing, 38, points("618,438 618,297") },
+    { room = viewing, 14, points("634,312 660,312") },
+    { room = study, 18, points("725,252 784,252 784,371 665,371 665,252 727,252") },
+    { room = study, 14, points("665,312 718,312") },
+    { room = secrets, 14, points("727,252 727,220") },
+    { room = secrets, 48, points("727,226 727,198") },
+    { room = secrets, 70, points("723,202 723,87") },
+    { room = secrets, 14, points("672,110 777,110") },
+    { room = secrets, 14, points("672,144 777,144") },
+    { room = secrets, 14, points("672,176 777,176") },
+    { room = damned, 14, points("784,310 815,310") },
+    { room = damned, 50, points("812,310 840,310") },
+    { room = damned, 90, points("836,307 953,307") },
+    { room = damned, 18, points("950,306 975,306") },
+    { room = coven, 14, points("727,371 727,398") },
+    { room = coven, 51, points("727,395 727,424") },
+    { room = coven, 64, points("727,420 727,534") },
+    { room = coven, 16, points("728,530 728,556") },
+}, {
+    { "door", 618, 420, text = "Viewing Room" },
+    { "stairs", 712, 312, text = "Di sotto" },
+    { 10901, 725, 150, text = "Polkelt" },
+    { 11261, 888, 307, text = "Krastinov" },
+    { 10505, 728, 470, text = "Malicia" },
+})
+local below = drawing({ 550, 22, 356, 358 }, "stone", {
+    { room = study, 98, points("623,203 727,203") },
+    { room = shadow, 14, points("674,156 674,140") },
+    { room = shadow, 55, points("674,146 674,119") },
+    { room = shadow, 22, points("674,122 674,108") },
+    { room = shadow, 55, points("674,111 674,67") },
+    { room = shadow, 14, points("674,70 674,54") },
+    { room = shadow, 26, points("673,57 673,28") },
+    { room = family, 14, points("724,201 742,201") },
+    { room = family, 57, points("739,200 850,200") },
+    { room = ravenian, 14, points("676,250 676,264") },
+    { room = ravenian, 61, points("676,260 676,308") },
+    { room = ravenian, 91, points("677,305 677,344") },
+    { room = ravenian, 37, points("678,342 678,372") },
+}, {
+    { "stairs", 647, 203, text = "Sali" },
+    { 1853, 700, 203, text = "Gandling" },
+    { 10502, 674, 100, text = "Illucia" },
+    { 10504, 790, 201, text = "Alexei" },
+    { "watch", 832, 184, text = "Atto", task = "caer" },
+    { 10507, 676, 325, text = "The Ravenian" },
+})
 
 -- WalkScholomance.lua takes them from here.
-addon.ScholomanceMaps = maps
+addon.ScholomanceMaps = {
+    entry = entry,
+    hall = hall,
+    jandice = jandice,
+    classes = classes,
+    rattlegore = rattlegore,
+    lab = lab,
+    above = above,
+    below = below,
+}
 
 add("scholomance", {
     about = "Una scuola di negromanti sotto Caer Darrow, piena di stanze strette. Si apre con la Skeleton Key. Per arrivare in fondo serve anche la Viewing Room Key, che lascia Rattlegore.",
@@ -150,40 +202,56 @@ add("scholomance", {
     parts = {
         {
             "1 · Il ponte e la prima sala",
-            "Dall'entrata vai dritto sul ponte, poi a sinistra giù per le scale fino alla sala grande.",
-            "Il Blood Steward of Kirtonos è nella prima parte, a destra: lascia il Blood of Innocents.",
+            "Dall'entrata vai dritto sul ponte, poi giù per le scale a sinistra. La porta è lì davanti.",
+            "Il Blood Steward of Kirtonos è nella sala ai piedi delle scale: lascia il Blood of Innocents.",
+            draw = entry,
+        },
+        {
+            "2 · La sala grande e il bivio",
             "Nella sala grande, a destra c'è il balcone. Metti il sangue nel braciere e appare Kirtonos: è facoltativo.",
             "Tira i gruppi uno alla volta verso l'entrata: gli incantatori ne chiamano altri.",
-            draw = maps.entry,
+            "Esci in fondo alla sala grande, poi a sinistra. Al bivio: a destra Jandice, dritto la Great Ossuary, a sinistra la porta chiusa.",
+            draw = hall,
         },
         {
-            "2 · Jandice e la Great Ossuary",
-            "Esci in fondo alla sala grande, poi a sinistra. Qui si divide la strada.",
-            "A destra le scale scendono da Jandice Barov, facoltativa.",
-            "Sempre dritto c'è la Great Ossuary. In fondo a sud le scale scendono da Rattlegore: lascia la Viewing Room Key.",
-            "Risali: la porta chiusa a est è la Viewing Room. Se hai già la chiave, puoi saltare Rattlegore.",
-            draw = maps.ossuary,
+            "3 · Jandice Barov",
+            "Le scale a destra del bivio scendono da lei. È facoltativa.",
+            "Attraversa la sala: Jandice è nella stanza dal lato opposto.",
+            draw = jandice,
         },
         {
-            "3 · Viewing Room e laboratorio",
-            "Marduk è vicino alla porta, Vectus più avanti. Sono facoltativi.",
-            "Gli studenti sono neutrali: niente danni ad area, o si rivolta tutta la sala.",
+            "4 · Great Ossuary e Viewing Room",
+            "Attraversa la Great Ossuary: in fondo a sud le scale scendono da Rattlegore.",
+            "Con la sua chiave torna al bivio e apri la porta chiusa a est: dopo la scalinata, a destra, c'è la Viewing Room.",
+            "Marduk e Vectus sono facoltativi. Gli studenti sono neutrali: niente danni ad area, o si rivolta tutta la sala.",
             "In fondo alla sala, a destra, si va da Ras Frostwhisper. Le scale per la cripta sono sul lato est.",
-            draw = maps.classes,
+            draw = classes,
         },
         {
-            "4 · La cripta, piano di sopra",
+            "5 · Rattlegore",
+            "È sotto la Great Ossuary. Lascia la Viewing Room Key: chi la prende apre la porta chiusa.",
+            "Se hai già la chiave, puoi saltarlo.",
+            draw = rattlegore,
+        },
+        {
+            "6 · Il laboratorio",
+            "Ras Frostwhisper, facoltativo, è al centro della sala lunga.",
+            "Per la cripta risali nella Viewing Room.",
+            draw = lab,
+        },
+        {
+            "7 · La cripta, piano di sopra",
             "Arrivando nello studio: a sinistra Polkelt, di fronte Krastinov, a destra Malicia.",
-            "Libera ogni stanza prima del suo boss. L'ordine è libero.",
+            "Il balcone gira tutto attorno. Libera ogni stanza prima del suo boss. L'ordine è libero.",
             "Nella stanza di Polkelt gli zombi esplodono: allontanatevi quando muoiono.",
-            draw = maps.above,
+            draw = above,
         },
         {
-            "5 · La cripta, piano di sotto",
+            "8 · La cripta, piano di sotto",
             "Scendi le scale dello studio: a sinistra Illucia, di fronte Alexei, a destra The Ravenian.",
             "Libera tutto prima di iniziare: The Ravenian spinge e Illucia fa scappare.",
             "Morto il sesto boss, Gandling appare al centro. Bevete prima di uscire dall'ultima stanza.",
-            draw = maps.below,
+            draw = below,
         },
     },
     tips = {

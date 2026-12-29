@@ -6,6 +6,7 @@
 - **Seguimi** and the guides of Zul'Farrak, Dire Maul, Blackmaw Hold, Shaper's Terrace, Uldaman, Krol'dok, Sunken Temple and Alcaz Prison: the maps are drawn again on the real plan, as in Blackrock Depths. Still simple drawings, but roads, bends, rooms and distances are the true ones, north at the top. The captions follow the new maps (not tried in the game yet).
 - **Seguimi** in Dire Maul West: two more steps, the north door towards Magister Kalendris and the door of the prison with the Crescent Key. In Blackmaw Hold too: the way to Bloodmane, by the fork after the Unbound Spirit, and the descent to the Behemoth, south-west of Bloodmane. They are ticked with **Fatto** (not tried in the game yet).
 - **Uldaman**: the way from the entrance goes around the blocks of the first hall, and Annora can also be reached from the Temple Hall. In Alcaz Prison the first map is no longer upside down (not tried in the game yet).
+- **Seguimi** and the guides of Maraudon, Stratholme, Scholomance, Lower and Upper Blackrock Spire: the maps are drawn again on the real plans of the dungeons, as in Blackrock Depths. Roads, bends, rooms and distances are the true ones, north at the top; the room where you are is lit. Big floors are split in more maps, and the seven rooms of the runes in Upper Blackrock Spire are in their true places. A few captions follow the plans too: the jump to Celebras is on the west edge, the way from Voone to the spiders goes around the hall (not tried in the game yet).
 
 ## 3.41.0
 

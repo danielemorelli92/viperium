@@ -1,6 +1,7 @@
 local _, addon = ...
 -- The way through Upper Blackrock Spire for the window that follows the group.
--- Format in WalkSunkenTemple.lua; the maps are those of the guide.
+-- Format in WalkSunkenTemple.lua; the maps are those of the guide, and the ways are in
+-- pixels of the client's floors.
 --
 -- The rooms are the names of the client's building data; none was seen in the
 -- game yet. "Hall of Blackhand" may also be the entrance hall of the whole Spire,
@@ -13,20 +14,14 @@ local dragonspire, binding, eggs = "Dragonspire Hall", "Hall of Binding", "The R
 local blackhand, stadium = "Hall of Blackhand", "Blackrock Stadium"
 local furnace, throne = "The Furnace", "Spire Throne"
 
-local function map(drawing, rooms, room)
-    return {
-        ground = drawing.ground,
-        height = drawing.height,
-        shapes = drawing.shapes,
-        tokens = drawing.tokens,
-        rooms = rooms,
-        room = room,
-    }
+local function way(text)
+    return { addon.DungeonPlans.points(text) }
 end
 
 -- Along the west wall of the Rookery to the ramp: no egg is touched.
-local ramp = { 0.33, 0.5, 0.28, 0.63, 0.19, 0.62, 0.17, 0.46 }
-local toEast = { 0.33, 0.5, 0.5, 0.56, 0.76, 0.58 }
+local toRamp = "305,216 305,240 301,254 290,270"
+local toJump = "298,272 283,272 283,225 304,225 304,186 320,170 371,170 394,186 456,186"
+local toBeast = "548,238 548,304 580,312 620,304 638,252 642,204"
 
 addon.DungeonWalkData.upperBlackrockSpire = {
     known = { dragonspire, binding, eggs, blackhand, stadium, furnace, throne },
@@ -43,8 +38,8 @@ addon.DungeonWalkData.upperBlackrockSpire = {
                 [dragonspire] = "Svuotate ogni stanza laterale",
             },
             path = {
-                { 0.61, 0.9, 0.61, 0.68 },
-                [dragonspire] = { 0.61, 0.72, 0.61, 0.5, 0.42, 0.34, 0.42, 0.2 },
+                way("373,222 373,160"),
+                [dragonspire] = way("373,222 373,150 352,118 334,112 333,96"),
             },
             quests = { { 6569, "20 Black Dragonspawn Eye: dai dragonspawn, da qui in poi" } },
             tip = "Senza orchi la runa della stanza si spegne. Spente tutte, si apre la porta in fondo.",
@@ -63,9 +58,9 @@ addon.DungeonWalkData.upperBlackrockSpire = {
                 [binding] = "Tutti all'altare, poi gli Incarcerator",
             },
             path = {
-                { 0.29, 0.05, 0.29, 0.2 },
-                [dragonspire] = { 0.42, 0.34, 0.42, 0.14, 0.15, 0.14, 0.15, 0.48 },
-                [binding] = { 0.29, 0.08, 0.29, 0.2 },
+                way("303,126 304,178"),
+                [dragonspire] = way("373,222 373,150 352,118 334,112 333,87 303,87 303,95"),
+                [binding] = way("303,126 304,178"),
             },
             tip = "Toccando l'altare insieme si svegliano gli Incarcerator. Morti tutti, si libera lui.",
         },
@@ -77,7 +72,7 @@ addon.DungeonWalkData.upperBlackrockSpire = {
             bosses = { { "tablet", item = 12358 } },
             rooms = { eggs },
             way = { "Nella Rookery, a terra fra le uova", [eggs] = "A terra fra le uova, a sud" },
-            path = { { 0.33, 0.5, 0.38, 0.62, 0.46, 0.67 } },
+            path = { way("305,216 305,240 318,260") },
             tip = "Chi rompe un uovo libera i draghetti: ci vada solo chi ha la missione.",
         },
         {
@@ -88,7 +83,7 @@ addon.DungeonWalkData.upperBlackrockSpire = {
             bosses = { { "eggs" } },
             rooms = { eggs },
             way = { "Nella Rookery", [eggs] = "Usa l'attrezzo di Tinkee sulle uova" },
-            path = { { 0.33, 0.5, 0.42, 0.6, 0.56, 0.62 } },
+            path = { way("305,216 305,240 334,238") },
             quests = {
                 { 4734, "usa l'Eggscilloscope Prototype su un uovo" },
                 { 4735, "8 uova con il Collectronic Module" },
@@ -104,7 +99,7 @@ addon.DungeonWalkData.upperBlackrockSpire = {
             during = { "rend" },
             bosses = { { 10264, name = "Solakar Flamewreath" } },
             way = { "In fondo a est: prendi la Father Flame" },
-            path = { toEast },
+            path = { way("305,216 305,240 340,256 384,254") },
             quests = {
                 { 9019, "prendi il Devout Mantle" },
                 { 84190, "prendi il Devout Mantle" },
@@ -124,7 +119,7 @@ addon.DungeonWalkData.upperBlackrockSpire = {
                 "Sala in cima alla rampa. Jed è raro",
                 [eggs] = "Parete a destra, poi su per la rampa",
             },
-            path = { { 0.1, 0.48, 0.1, 0.34, 0.24, 0.32 }, [eggs] = ramp },
+            path = { way("298,272 283,272 283,225 304,225 304,186 320,168"), [eggs] = way(toRamp) },
             quests = { { 5127, "usa la Blood Stained Pike sul corpo, poi la corazza" } },
             tip = "Combattete contro il muro: gli orchi spingono giù fra le uova.",
         },
@@ -145,10 +140,10 @@ addon.DungeonWalkData.upperBlackrockSpire = {
                 [stadium] = "7 o 8 ondate, poi Gyth con Rend in sella",
             },
             path = {
-                [stadium] = { 0.46, 0.35, 0.55, 0.3 },
-                { 0.1, 0.48, 0.1, 0.34, 0.33, 0.35, 0.47, 0.34 },
-                [binding] = { 0.29, 0.3, 0.33, 0.5, 0.28, 0.63, 0.19, 0.62, 0.17, 0.46 },
-                [eggs] = ramp,
+                way(toJump),
+                [stadium] = way("456,186 468,186 487,176"),
+                [binding] = way("304,178 " .. toRamp),
+                [eggs] = way(toRamp),
             },
             quests = {
                 { 4974, "prendi la testa di Rend" },
@@ -162,16 +157,19 @@ addon.DungeonWalkData.upperBlackrockSpire = {
         {
             id = "beast",
             title = "The Beast",
-            level = "arena",
+            level = "spire",
+            floors = { [stadium] = "arena" },
             bosses = { { 10430, 3068, name = "The Beast" } },
             rooms = { furnace },
             way = {
                 "Cancello sud, su per la rampa, poi a est",
+                [stadium] = "Cancello sud, a sinistra, poi a destra",
                 [furnace] = "A est, a sinistra entrando",
             },
             path = {
-                { 0.53, 0.4, 0.53, 0.57, 0.69, 0.57, 0.69, 0.77, 0.8, 0.77, 0.89, 0.6, 0.91, 0.5 },
-                [furnace] = { 0.69, 0.68, 0.69, 0.77, 0.8, 0.77, 0.89, 0.6, 0.91, 0.5 },
+                way(toBeast),
+                [stadium] = way("487,176 488,222 488,238 548,238 548,268"),
+                [furnace] = way("548,276 " .. toBeast:sub(9)),
             },
             quests = {
                 { 97413, "prendi i Lightforge Spaulders" },
@@ -181,23 +179,23 @@ addon.DungeonWalkData.upperBlackrockSpire = {
         {
             id = "valthalak",
             title = "Lord Valthalak",
-            level = "arena",
+            level = "spire",
             optional = true,
             aside = "Lord Valthalak",
             during = { "drakkisath" },
             bosses = { { 16042, 3070, name = "Lord Valthalak" } },
             way = { "Con il Brazier, nella sala di The Beast" },
-            path = { { 0.69, 0.77, 0.8, 0.77, 0.88, 0.64 } },
+            path = { way("548,304 580,312 620,304 632,266") },
         },
         {
             id = "drakkisath",
             title = "General Drakkisath",
-            level = "arena",
+            level = "spire",
             leaves = { "valthalak" },
             bosses = { { 10363, 3069, name = "General Drakkisath" } },
             rooms = { throne },
             way = { "Torna indietro e prosegui a ovest" },
-            path = { { 0.91, 0.5, 0.89, 0.64, 0.8, 0.77, 0.6, 0.79, 0.36, 0.79, 0.25, 0.81 } },
+            path = { way("642,204 638,252 620,304 580,312 548,304 498,304 430,304 400,306 347,332") },
             quests = {
                 { 6602, "prendi il Blood of the Black Dragon Champion" },
                 { 6569, "ultimi dragonspawn per i 20 Black Dragonspawn Eye" },
@@ -206,21 +204,26 @@ addon.DungeonWalkData.upperBlackrockSpire = {
         },
     },
     floors = {
-        { "hall", "Dragonspire" },
+        { "hall", "Rune" },
         { "rookery", "Rookery" },
-        { "arena", "Arena e trono" },
+        { "arena", "Arena" },
+        { "spire", "Trono" },
     },
     levels = {
-        hall = map(maps.hall, { [dragonspire] = { 0.61, 0.52, 250, 220 } }),
-        rookery = map(maps.rookery, {
-            [binding] = { 0.29, 0.24, 250, 150 },
-            [eggs] = { 0.55, 0.7, 450, 240 },
-        }),
-        arena = map(maps.arena, {
-            [blackhand] = { 0.21, 0.31, 190, 100 },
-            [stadium] = { 0.55, 0.24, 180, 180 },
-            [furnace] = { 0.8, 0.62, 230, 260 },
-            [throne] = { 0.21, 0.83, 180, 110 },
-        }),
+        hall = addon.DungeonPlans.map(maps.hall),
+        rookery = addon.DungeonPlans.map(maps.rookery),
+        arena = addon.DungeonPlans.map(maps.arena),
+        spire = addon.DungeonPlans.map(maps.spire),
     },
 }
+
+-- After a wipe: the ways down and up from a floor to the next one.
+local walk = addon.DungeonWalkData.upperBlackrockSpire
+walk.back = {
+    links = {
+        { "hall", 303, 95, "rookery", 303, 126 },
+        { "rookery", 290, 270, "arena", 298, 272 },
+        { "arena", 548, 268, "spire", 548, 276 },
+    },
+}
+addon.DungeonPlans.place(walk)

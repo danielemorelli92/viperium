@@ -1,79 +1,160 @@
 local _, addon = ...
 local add = addon.DungeonGuideContent.add
 
--- Complete guide of Maraudon. Format in GuideSunkenTemple.lua. The maps are
--- schemes with the north at the top; WalkMaraudon.lua uses the same two.
+-- Complete guide of Maraudon. Format in GuideSunkenTemple.lua. The maps are floor
+-- plans (DungeonPlans in GuideContents.lua) in pixels of the client's maps of the
+-- two floors, 280 and 281; WalkMaraudon.lua uses the same ones.
+local drawing, points = addon.DungeonPlans.drawing, addon.DungeonPlans.points
 
-local caves = {
-    ground = "cave",
-    height = 450,
-    shapes = {
-        -- The orange side: portal, cave to go around, Noxxion, Razorlash.
-        { "wall", 0.72, 0.18, 90, 28, "fire", 0.4 },
-        { "wall", 0.66, 0.22, 28, 50, "fire", 0.4 },
-        { "corridor", 0.6, 0.38, 150, 112, "fire" },
-        { "wall", 0.54, 0.21, 28, 60, "fire", 0.4 },
-        { "area", 0.43, 0.16, 140, 116, "acid" },
-        { "wall", 0.4, 0.31, 28, 100, "fire", 0.4 },
-        { "wall", 0.29, 0.37, 130, 28, "fire", 0.4 },
-        { "area", 0.17, 0.36, 90, 80, "fire" },
-        { "wall", 0.2, 0.46, 28, 40, "fire", 0.4 },
-        { "area", 0.33, 0.6, 210, 150, "acid" },
-        -- The purple side: portal, high paths, the seat, then the falls.
-        { "wall", 0.82, 0.71, 120, 28, "path" },
-        { "wall", 0.72, 0.655, 28, 78, "path" },
-        { "wall", 0.67, 0.6, 80, 28, "path" },
-        { "wall", 0.62, 0.77, 28, 178, "path" },
-        { "wall", 0.455, 0.935, 200, 28, "path" },
-        { "wall", 0.29, 0.86, 28, 95, "path" },
-        { "area", 0.47, 0.86, 120, 100, "stone" },
-        -- Below the jump.
-        { "area", 0.075, 0.72, 76, 100, "stone" },
-        { "wall", 0.075, 0.87, 28, 80, "path" },
-    },
-    tokens = {
-        { "door", 0.78, 0.17, text = "Arancione", color = "fire" },
-        { 13282, 0.42, 0.12, text = "Noxxion" },
-        { 12258, 0.16, 0.34, text = "Razorlash" },
-        { 12237, 0.36, 0.57, text = "Meshlok" },
-        { "door", 0.92, 0.7, text = "Viola" },
-        { 12236, 0.47, 0.82, text = "Vyletongue" },
-        { 12225, 0.075, 0.7, text = "Celebras" },
-        { "arrow", 0.075, 0.91, text = "In fondo" },
-    },
-}
+local cavern, hollow = "Foulspore Cavern", "The Noxious Hollow"
+local grotto, seat, poison = "The Wicked Grotto", "Vyletongue Seat", "Poison Falls"
+local earth, grave = "Earth Song Falls", "Zaetar's Grave"
 
--- The way to Gizlock passes over the others in the game: here it goes around.
-local falls = {
-    ground = "water",
-    height = 440,
-    shapes = {
-        { "area", 0.16, 0.26, 130, 150, "water" },
-        { "wall", 0.2, 0.46, 28, 60, "path" },
-        { "wall", 0.4, 0.5, 240, 28, "path" },
-        { "wall", 0.36, 0.29, 28, 190, "path" },
-        { "wall", 0.62, 0.1, 300, 28, "path" },
-        { "wall", 0.88, 0.22, 28, 130, "path" },
-        { "area", 0.88, 0.4, 90, 90, "stone" },
-        { "wall", 0.6, 0.55, 28, 250, "path" },
-        { "area", 0.6, 0.27, 90, 90, "stone" },
-        { "area", 0.42, 0.86, 280, 116, "water" },
-        { "wall", 0.42, 0.8, 216, 24, "path" },
-        { "area", 0.15, 0.8, 120, 110, "stone" },
-    },
-    tokens = {
-        { "arrow", 0.1, 0.1, text = "Arrivo" },
-        { "stairs", 0.3, 0.49, text = "Rampa 1" },
-        { "stairs", 0.47, 0.49, text = "Rampa 2" },
-        { 13601, 0.88, 0.38, text = "Gizlock" },
-        { 12203, 0.6, 0.25, text = "Landslide" },
-        { 12201, 0.15, 0.78, text = "Theradras" },
-        { 13596, 0.44, 0.9, text = "Rotgrip" },
-    },
+local caves = drawing({ 124, 26, 672, 604 }, "cave", {
+    -- The orange side: from the portal around the big cave, then the pool of Noxxion.
+    { room = cavern, 18, points("622,186 615,166 612,146") },
+    { room = cavern, 34, points("620,132 602,138 575,146") },
+    { room = cavern, 26, points("575,146 548,168 520,186 487,209 452,240 418,275 411,290 418,307 436,316") },
+    { room = cavern, 24, points("436,316 462,314 483,302") },
+    { room = cavern, 46, points("395,240 418,252") },
+    { room = cavern, 64, points("482,284 530,246") },
+    { room = cavern, 30, points("536,228 508,222 488,206 471,188 466,172 471,150") },
+    { room = cavern, 24, points("482,164 516,158 540,152") },
+    { room = hollow, 34, points("474,150 449,130 430,112") },
+    { room = hollow, 76, points("370,72 388,96 392,120") },
+    { room = hollow, 46, points("376,118 372,176") },
+    { room = hollow, 40, points("400,120 420,152 394,176") },
+    { tint = "slime", over = true, 52, points("362,66") },
+    -- Down to Razorlash in the far west.
+    { room = cavern, 24, points("364,180 354,204 338,239 326,262 305,264 259,244 215,238 180,228") },
+    { room = cavern, 48, points("163,226") },
+    { room = cavern, 24, points("200,238 213,254 216,274 214,296 226,308 260,296 290,294 338,294") },
+    -- Along the edge of the Poison Falls.
+    { tint = "slime", 40, points("158,392 214,392 246,374 270,360 326,364") },
+    { tint = "slime", 26, points("326,372 350,394 378,392") },
+    { tint = "slime", 62, points("228,428 254,436") },
+    { tint = "slime", 30, points("240,440 244,500 246,560") },
+    { tint = "slime", 38, points("254,602") },
+    { room = poison, 30, points("338,294 374,314 394,342 412,366 416,384 402,401 382,416 362,440") },
+    { room = poison, 24, points("362,440 346,446 314,437 292,444 270,464 250,493") },
+    { room = poison, 22, points("196,440 222,452") },
+    { room = poison, 20, points("216,419") },
+    { room = poison, 20, points("258,421") },
+    -- The purple side: always on the upper path.
+    { room = grotto, 26, points("768,438 762,420 750,418 719,432 708,430 692,412 672,400") },
+    { room = grotto, 50, points("660,412 652,440 680,470 700,440") },
+    { room = grotto, 22, points("672,400 638,392 620,383 604,364 590,354") },
+    { room = grotto, 38, points("582,328 556,326 530,332") },
+    { room = grotto, 50, points("508,342 508,372") },
+    { room = grotto, 26, points("508,372 501,410 496,436 492,507 487,544 478,562 454,575 384,578") },
+    { room = grotto, 40, points("576,400 552,416") },
+    { room = grotto, 30, points("552,416 558,446 590,450 606,478") },
+    { room = grotto, 52, points("514,520 516,556") },
+    { room = grotto, 32, points("520,570 534,596 560,622") },
+    -- Vyletongue Seat, over its pool.
+    { tint = "lake", 34, points("346,552 398,556") },
+    { tint = "lake", 32, points("358,560 362,604") },
+    { room = seat, 22, points("384,578 362,556 364,534 408,532 414,520 392,508 380,492") },
+    { room = seat, 32, points("378,472") },
+    { room = seat, 26, points("384,502 336,510 320,522 313,534 310,569 303,592 288,598") },
+    { room = grotto, 20, points("288,598 268,586 262,566 268,536 262,514 250,493") },
+}, {
+    { "door", 622, 184, text = "Arancione", color = "fire" },
+    { 13282, 362, 64, text = "Noxxion" },
+    { 12258, 163, 226, text = "Razorlash" },
+    { 12237, 258, 416, text = "Meshlok" },
+    { "door", 766, 438, text = "Viola" },
+    { 12236, 378, 468, text = "Vyletongue" },
+    { "stairs", 178, 396, text = "Celebras", task = 12225 },
+})
+
+local river = {
+    { 32, points("284,156 285,214") },
+    { 22, points("226,193 270,187") },
+    { room = earth, 38, points("250,252 262,238 306,238 318,254") },
+    { tint = "lake", over = true, 18, points("284,152 285,230") },
+    { tint = "lake", over = true, 12, points("224,193 280,186") },
+    { tint = "lake", over = true, 18, points("258,240 310,240") },
 }
+local pool = drawing({ 116, 8, 330, 256 }, "cave", {
+    { 18, points("292,28 275,36 256,54 248,70") },
+    { 42, points("246,80 246,118") },
+    { tint = "slime", over = true, 34, points("246,82 246,116") },
+    { 42, points("238,132 238,158") },
+    { 32, points("250,140 272,166") },
+    unpack(river),
+}, {
+    { "arrow", 292, 28, text = "Arrivo" },
+    { 12225, 246, 92, text = "Celebras" },
+    { "stairs", 280, 236, text = "Salto" },
+})
+
+-- Ramp 1 climbs back over itself: at its top the way down to Gizlock and, on the
+-- other side, the fork: up to Landslide or down to the princess.
+local ramps = {
+    { 22, points("320,406 338,406 352,391 364,384 382,387 408,400 424,404 442,401 454,390 455,376 444,372") },
+    { 20, points("444,372 430,383 416,390 409,416 400,421 384,417") },
+    { 22, points("384,417 368,397 366,382 379,365 398,355") },
+    { 42, points("413,336") },
+    { 24, points("384,417 409,434 432,453 456,448 461,466 456,484 441,498") },
+}
+local lake = {
+    { room = earth, 74, points("272,284 302,284") },
+    { room = earth, 78, points("264,316 322,318") },
+    { room = earth, 34, points("262,340 254,372") },
+    { room = earth, 62, points("290,346 322,344") },
+    { room = earth, 40, points("304,366 316,398") },
+    { tint = "lake", over = true, 46, points("286,270 284,290 300,318 306,344") },
+    { tint = "lake", over = true, 24, points("258,316 262,344") },
+}
+local gizlock = {
+    { 18, points("424,384 434,374 449,348 458,339") },
+    { 34, points("480,342 510,340 528,346") },
+    { 24, points("532,348 539,362 538,384 526,388 498,381 490,388 490,403 500,412 538,408 539,428") },
+    { 34, points("522,444 536,440") },
+}
+local island = {
+    { room = grave, 104, points("254,524") },
+    { room = grave, 46, points("250,484 232,502 222,524 230,556 256,574 286,560") },
+    { room = grave, 34, points("326,502 392,502") },
+    { room = grave, 38, points("334,554 372,560 424,546") },
+    { room = grave, 54, points("478,538 506,536") },
+    { room = grave, 24, points("506,544 556,546") },
+    { tint = "lake", over = true, 26, points("250,484 230,502 220,524 228,554 256,574 290,562 298,540") },
+    { tint = "lake", over = true, 22, points("324,500 392,500") },
+    { tint = "lake", over = true, 24, points("300,552 334,556 372,562 424,550") },
+    { tint = "lake", over = true, 38, points("480,538 506,536") },
+    { tint = "lake", over = true, 12, points("506,544 552,546") },
+    { room = grave, 26, points("284,522 318,520 361,526 392,520 421,507 446,500 490,498") },
+    { room = grave, 20, points("442,506 446,560 456,600") },
+}
+local function join(...)
+    local strokes = {}
+    for _, list in ipairs({ ... }) do
+        for _, stroke in ipairs(list) do
+            strokes[#strokes + 1] = stroke
+        end
+    end
+    return strokes
+end
+
+local falls = drawing({ 200, 222, 384, 266 }, "cave", join(river, lake, ramps, gizlock), {
+    { "stairs", 280, 246, text = "Cascata" },
+    { "stairs", 352, 391, text = "Rampa" },
+    { "move", 384, 417, text = "Bivio" },
+    { 13601, 536, 436, text = "Gizlock" },
+    { 12203, 413, 326, text = "Landslide" },
+    { "arrow", 460, 456, text = "In fondo", task = 12201 },
+})
+local princess = drawing({ 184, 300, 384, 296 }, "cave", join(ramps, island), {
+    { "move", 384, 417, text = "Bivio" },
+    { 12203, 413, 330, text = "Landslide" },
+    { 12201, 256, 520, text = "Theradras" },
+    { 13596, 413, 548, text = "Rotgrip" },
+})
 
 -- Before the walks are read.
-addon.MaraudonMaps = { caves = caves, falls = falls }
+addon.MaraudonMaps = { caves = caves, pool = pool, falls = falls, princess = princess }
 
 add("maraudon", {
     about = "Grotte grandi con due ingressi e una terza strada più breve. Il giro completo è lungo: con lo Scepter of Celebras si arriva direttamente alla parte finale. Seguimi, dentro il dungeon, vi chiede da che parte siete entrati.",
@@ -84,19 +165,30 @@ add("maraudon", {
             "Superate le grotte esterne la strada si divide: a destra i cristalli arancioni, per Noxxion; a sinistra quelli viola, per Vyletongue.",
             "Lato arancione: girate attorno alla grande grotta, poi la pozza di Noxxion a nord e Razorlash in fondo a ovest.",
             "Lato viola: restate in alto, senza scendere le rampe, fino a Vyletongue Seat.",
-            "I due lati si uniscono alle Poison Falls. Lì gira Meshlok, raro. Dal bordo a sud-ovest si salta giù, da Celebras.",
+            "I due lati si uniscono alle Poison Falls. Lì gira Meshlok, raro. Dal bordo a ovest si salta giù, da Celebras.",
             "Il salto è senza ritorno: prima finite l'altro lato, se vi serve.",
             "Morto Celebras fate la sua missione: lo Scepter of Celebras vi risparmia tutto questo la prossima volta.",
             draw = caves,
         },
         {
-            "2 · Earth Song Falls",
-            "Dopo Celebras si salta dalla cascata. Con lo scettro si arriva direttamente qui.",
-            "Dalla grotta di fronte salite la prima rampa. Da lì una strada scende a nord-est da Gizlock.",
-            "La seconda rampa porta al ponte: a destra Landslide, nel punto più alto, a sinistra Princess Theradras.",
-            "Rotgrip nuota sotto il ponte della principessa: morta lei, saltate in acqua. Prima uccidete le idre.",
-            "Da Rotgrip si arriva a Gizlock anche a nuoto: la pozza di fronte alla principessa, poi la rampa.",
+            "2 · Celebras",
+            "Si atterra nella sua grotta. Dopo di lui l'acqua porta alla cascata: si salta di nuovo.",
+            "Con lo scettro si arriva direttamente alla cascata.",
+            draw = pool,
+        },
+        {
+            "3 · Earth Song Falls",
+            "Dalla cascata andate a sud, nella grotta, e salite la prima rampa.",
+            "In cima una strada scende a est da Gizlock.",
+            "La seconda rampa porta al bivio, oltre il ponte: a destra Landslide, nel punto più alto, a sinistra Princess Theradras.",
             draw = falls,
+        },
+        {
+            "4 · Zaetar's Grave",
+            "Dal bivio scendete a sud, poi a ovest fino alla principessa.",
+            "Rotgrip nuota sotto il suo ponte: morta lei, saltate in acqua. Prima uccidete le idre.",
+            "Da Rotgrip si arriva a Gizlock anche a nuoto: la pozza di fronte alla principessa, poi la rampa.",
+            draw = princess,
         },
     },
     tips = {

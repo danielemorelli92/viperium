@@ -2,102 +2,140 @@ local _, addon = ...
 local add = addon.DungeonGuideContent.add
 
 -- Complete guide of Stratholme. Format in GuideSunkenTemple.lua.
--- The maps keep the north at the top, as the map of the game does.
--- WalkStratholme.lua uses the same three.
+-- The maps are floor plans (DungeonPlans in GuideContents.lua) in pixels of the
+-- client's maps: 317 for the living, 318 for the undead. WalkStratholme.lua uses the
+-- same ones.
+local drawing, points = addon.DungeonPlans.drawing, addon.DungeonPlans.points
+
+local king, market, festival = "King's Square", "Market Row", "Festival Lane"
+local crusaders, lights, scarlet = "Crusaders' Square", "The Hall of Lights", "The Scarlet Bastion"
+local hoard, throne = "The Hoard", "The Crimson Throne"
+local elders, chapel, gauntlet = "Elders' Square", "Alonsus Chapel", "The Gauntlet"
+local square, house = "Slaughter Square", "The Slaughter House"
 
 -- From the main gate to the door of the bastion.
-local city = {
-    ground = "stone",
-    height = 440,
-    shapes = {
-        { "wall", 0.55, 0.76, 50, 130, "path" },
-        { "area", 0.5, 0.54, 130, 100, "stone" },
-        { "wall", 0.423, 0.66, 40, 110, "path" },
-        { "wall", 0.46, 0.35, 34, 120, "path" },
-        { "wall", 0.36, 0.225, 260, 34, "path" },
-        { "wall", 0.62, 0.17, 80, 60, "path" },
-        { "wall", 0.72, 0.13, 90, 34, "path" },
-        { "wall", 0.784, 0.2, 36, 96, "path" },
-        { "wall", 0.83, 0.28, 90, 34, "path" },
-        { "area", 0.12, 0.25, 124, 130, "stone" },
-    },
-    tokens = {
-        { "door", 0.55, 0.88, text = "Entrata" },
-        { 10393, 0.423, 0.54, text = "Skul" },
-        { 11058, 0.423, 0.75, text = "Ezra Grimm" },
-        { 10558, 0.46, 0.34, text = "Forresten" },
-        { 11143, 0.605, 0.42, text = "Malown" },
-        { 10516, 0.636, 0.13, text = "Unforgiven" },
-        { "door", 0.9, 0.27, text = "Non morti" },
-        { 10808, 0.12, 0.17, text = "Timmy" },
-        { "door", 0.12, 0.34, text = "Bastione" },
-    },
-}
+local city = drawing({ 272, 84, 690, 540 }, "stone", {
+    { room = king, 26, points("667,590 666,440 668,392") },
+    { room = king, 50, points("622,360 668,374 708,368") },
+    { room = king, 32, points("606,372 584,408 570,440 562,468") },
+    { room = king, 28, points("608,352 602,296") },
+    { room = market, 16, points("602,296 605,212") },
+    { room = festival, 26, points("714,362 750,350 792,316 844,276") },
+    { room = festival, 70, points("838,222 850,262") },
+    { room = festival, 30, points("834,214 822,186 822,126 780,118 746,130") },
+    { room = festival, 24, points("868,212 926,208") },
+    { room = market, 26, points("746,130 690,162 640,186 606,204 580,198 552,186") },
+    { room = market, 36, points("544,182 466,174") },
+    { room = market, 34, points("494,108 494,166") },
+    { room = crusaders, 30, points("466,174 428,178 398,186") },
+    { room = crusaders, 62, points("334,180 384,190") },
+    { room = crusaders, 44, points("386,204 392,244") },
+    { room = crusaders, 20, points("396,250 410,306") },
+    { room = crusaders, 14, points("342,206 320,230") },
+}, {
+    { "door", 667, 574, text = "Entrata" },
+    { 10393, 592, 398, text = "Skul" },
+    { 11058, 564, 478, text = "Ezra Grimm" },
+    { 10558, 604, 246, text = "Forresten" },
+    { 11143, 642, 350, text = "Malown" },
+    { 10516, 732, 124, text = "Unforgiven" },
+    { "door", 760, 344, text = "Cancello" },
+    { "door", 916, 208, text = "Non morti" },
+    { 10808, 351, 168, text = "Timmy" },
+    { "door", 324, 228, text = "Bastione" },
+})
 
-local bastion = {
-    ground = "stone",
-    height = 440,
-    shapes = {
-        { "wall", 0.71, 0.13, 110, 28, "path" },
-        { "wall", 0.61, 0.15, 28, 60, "path" },
-        { "area", 0.625, 0.235, 110, 84, "stone" },
-        { "area", 0.74, 0.27, 60, 60, "stone" },
-        { "area", 0.589, 0.36, 66, 66, "stone" },
-        { "wall", 0.46, 0.45, 150, 30, "path" },
-        { "area", 0.29, 0.41, 130, 140, "stone" },
-        { "wall", 0.553, 0.56, 30, 130, "path" },
-        { "area", 0.573, 0.7, 90, 70, "stone" },
-        { "area", 0.7, 0.7, 60, 60, "stone" },
-        { "area", 0.525, 0.86, 92, 80, "gold" },
-    },
-    tokens = {
-        { "door", 0.8, 0.11, text = "Entrata" },
-        { 11032, 0.74, 0.255, text = "Malor" },
-        { 11120, 0.34, 0.28, text = "Hammersmith" },
-        { 10997, 0.17, 0.46, text = "Willey" },
-        { 10811, 0.7, 0.69, text = "Galford" },
-        { 10813, 0.525, 0.85, text = "Balnazzar" },
-    },
-}
+local bastion = drawing({ 8, 196, 356, 396 }, "stone", {
+    { room = crusaders, 26, points("356,170 350,200 342,210") },
+    { room = scarlet, 14, points("342,212 318,230 306,236 296,229 262,222") },
+    { room = scarlet, 20, points("324,226") },
+    { room = scarlet, 18, points("257,210 281,244") },
+    { room = lights, 26, points("236,230 262,276") },
+    { room = lights, 32, points("262,264 280,290") },
+    { room = lights, 12, points("276,276 296,274") },
+    { room = scarlet, 26, points("298,272") },
+    { room = scarlet, 12, points("270,292 254,306") },
+    { room = scarlet, 46, points("236,312 242,324") },
+    { room = scarlet, 12, points("222,326 206,336") },
+    { room = scarlet, 20, points("200,328 240,380") },
+    { room = scarlet, 13, points("204,340 170,361") },
+    { room = hoard, 26, points("168,364 152,372 136,354 118,330") },
+    { room = hoard, 34, points("112,328 118,328") },
+    { room = hoard, 30, points("90,334 100,364 104,376") },
+    { room = hoard, 34, points("80,392 58,372") },
+    { room = hoard, 24, points("54,366 40,338") },
+    { room = scarlet, 10, points("224,378 206,386") },
+    { room = scarlet, 20, points("194,386 246,456") },
+    { room = scarlet, 10, points("240,440 254,432") },
+    { room = scarlet, 18, points("258,430") },
+    { room = scarlet, 10, points("236,452 218,464") },
+    { room = scarlet, 30, points("208,462 228,488") },
+    { room = scarlet, 26, points("228,488 246,506 256,520") },
+    { room = scarlet, 10, points("250,503 268,499") },
+    { room = scarlet, 24, points("274,498") },
+    { room = throne, 12, points("240,518 224,532") },
+    { room = throne, 58, points("204,546") },
+}, {
+    { "door", 326, 226, text = "Entrata" },
+    { 11032, 298, 272, text = "Malor" },
+    { 11120, 98, 322, text = "Hammersmith" },
+    { 10997, 44, 344, text = "Willey" },
+    { 10811, 278, 496, text = "Galford" },
+    { 10813, 204, 546, text = "Balnazzar" },
+})
 
-local undead = {
-    ground = "stone",
-    height = 470,
-    shapes = {
-        { "wall", 0.69, 0.87, 34, 80, "path" },
-        { "area", 0.656, 0.74, 140, 100, "stone" },
-        { "area", 0.8, 0.745, 60, 60, "gold" },
-        { "wall", 0.53, 0.74, 60, 30, "path" },
-        { "wall", 0.617, 0.57, 34, 150, "path" },
-        { "wall", 0.67, 0.435, 220, 34, "path" },
-        { "wall", 0.79, 0.35, 90, 60, "path" },
-        { "wall", 0.723, 0.23, 34, 120, "path" },
-        { "wall", 0.6, 0.185, 150, 30, "path" },
-        { "wall", 0.51, 0.15, 34, 66, "path" },
-        { "wall", 0.42, 0.15, 70, 26, "path" },
-        { "area", 0.3, 0.15, 130, 120, "danger" },
-        { "area", 0.09, 0.15, 74, 74, "stone" },
-        { "pit", 0.4, 0.44, 60, 60, "acid" },
-        { "pit", 0.945, 0.44, 54, 60, "acid" },
-        { "pit", 0.8, 0.12, 60, 60, "acid" },
-    },
-    tokens = {
-        { "door", 0.69, 0.9, text = "Entrata" },
-        { "watch", 0.8, 0.735, text = "Aurius" },
-        { "door", 0.5, 0.735, text = "Dai vivi" },
-        { "door", 0.617, 0.6, text = "Cancello" },
-        { 10437, 0.48, 0.42, text = "Nerub'enkan" },
-        { 10809, 0.67, 0.42, text = "Raro" },
-        { 10436, 0.86, 0.42, text = "Anastari" },
-        { 11121, 0.83, 0.57, text = "Swordsmith" },
-        { 10438, 0.71, 0.16, text = "Maleki" },
-        { 10435, 0.51, 0.12, text = "Barthilas" },
-        { 10439, 0.3, 0.14, text = "Ramstein" },
-        { 10440, 0.09, 0.14, text = "Rivendare" },
-    },
+-- The streets of the undead make a ring: from the first ziggurat one also goes north.
+local streets = {
+    { room = elders, 14, points("661,612 661,592 664,586 684,574 688,562 677,530") },
+    { room = elders, 44, points("634,470 650,508") },
+    { room = elders, 40, points("610,508 664,520") },
+    { room = elders, 24, points("586,513 610,508") },
+    { room = elders, 12, points("660,506 676,492") },
+    { room = chapel, 26, points("678,490") },
+    { room = elders, 20, points("638,470 634,452 622,412") },
+    { room = gauntlet, 18, points("622,412 616,392 648,366") },
+    { room = gauntlet, 46, points("650,338 682,346") },
+    { room = gauntlet, 34, points("646,326 612,306") },
+    { room = gauntlet, 42, points("608,300 572,294") },
+    { room = gauntlet, 16, points("568,302 546,318") },
+    { room = gauntlet, 42, points("536,326") },
+    { room = gauntlet, 20, points("583,284 584,250 594,196") },
+    { room = gauntlet, 54, points("600,168 636,164") },
+    { room = gauntlet, 30, points("584,150 568,106") },
+    { room = gauntlet, 28, points("650,160 678,146") },
+    { room = gauntlet, 14, points("682,140 700,118") },
+    { room = gauntlet, 40, points("706,108") },
+    { room = gauntlet, 20, points("677,150 681,211 701,248 734,292") },
+    { room = gauntlet, 36, points("692,332 726,314") },
+    { room = gauntlet, 54, points("732,304 758,302") },
+    { room = gauntlet, 14, points("760,308 778,316") },
+    { room = gauntlet, 42, points("788,318") },
+    { room = square, 22, points("562,122 500,127") },
+    { room = square, 74, points("450,92 464,130 444,166") },
+    { room = square, 12, points("430,204 430,236 394,246 382,262 358,260") },
+    { room = square, 14, points("440,132 420,135") },
+    { room = house, 60, points("392,136") },
 }
+local undead = drawing({ 470, 268, 372, 350 }, "stone", streets, {
+    { "door", 661, 590, text = "Entrata" },
+    { "watch", 678, 488, text = "Aurius" },
+    { "door", 592, 511, text = "Dai vivi" },
+    { "door", 618, 400, text = "Cancello" },
+    { 10437, 562, 300, text = "Nerub'enkan" },
+    { 10809, 652, 330, text = "Raro" },
+    { 10436, 768, 298, text = "Anastari" },
+    { 11121, 714, 344, text = "Swordsmith" },
+})
+local slaughter = drawing({ 336, 48, 506, 304 }, "stone", streets, {
+    { 10437, 562, 300, text = "Nerub'enkan" },
+    { 10436, 768, 298, text = "Anastari" },
+    { 10438, 690, 132, text = "Maleki" },
+    { 10435, 568, 106, text = "Barthilas" },
+    { 10439, 462, 126, text = "Ramstein" },
+    { 10440, 390, 136, text = "Rivendare" },
+})
 
-addon.StratholmeMaps = { city = city, bastion = bastion, undead = undead }
+addon.StratholmeMaps = { city = city, bastion = bastion, undead = undead, slaughter = slaughter }
 
 add("stratholme", {
     about = "Due dungeon in uno. Dall'ingresso principale si va dai viventi, con Balnazzar in fondo. Dall'ingresso di servizio a est si va dai non morti, con Baron Rivendare. Decidete quale lato fare.",
@@ -126,7 +164,7 @@ add("stratholme", {
     parts = {
         {
             "1 · I viventi: la città",
-            "Dall'entrata a nord fino a King's Square, poi a ovest lungo Market Row.",
+            "Dall'entrata a nord oltre King's Square, su per la strada stretta, poi a ovest lungo Market Row.",
             "Facoltativi: Ezra Grimm nel vicolo cieco a ovest di King's Square, The Unforgiven all'incrocio a est di Market Row.",
             "Le sei cassette della posta si aprono con le chiavi dello Stratholme Courier: ognuna libera tre postini, la terza anche Postmaster Malown.",
             "Liberate la piazza davanti al bastione: arriva Timmy. Skul e Hearthsinger Forresten sono rari.",
@@ -144,10 +182,14 @@ add("stratholme", {
             "3 · I non morti",
             "Si entra dal cancello a est con la Key to the City, che lascia Barthilas. Chi arriva dal lato dei viventi lo trova subito, davanti alla cappella.",
             "Tre ziggurat: Nerub'enkan a sinistra, poi Anastari, poi Maleki. In ognuna uccidete il boss e tutti gli Acolyte dentro.",
-            "Finita la terza si apre la piazza del mattatoio.",
+            draw = undead,
+        },
+        {
+            "4 · Slaughter Square",
+            "Dal secondo ziggurat si sale a nord da Maleki, il terzo. Finito anche quello si apre la piazza del mattatoio, a ovest.",
             "Uccidete tutti gli abomini, uno alla volta: esce Ramstein, poi un'ondata di scheletri e le guardie del barone.",
             "Riposate prima di entrare: la porta del barone si chiude alle vostre spalle.",
-            draw = undead,
+            draw = slaughter,
         },
     },
     tips = {

@@ -65,6 +65,9 @@ local tints = {
     fire = Theme.hex("#E0763A"),
     lava = Theme.hex("#5E2A1B"),
     hall = Theme.hex("#5A5333"),
+    -- Water and poison to walk by on a floor plan, dark enough for its names.
+    lake = Theme.hex("#235062"),
+    slime = Theme.hex("#46622A"),
 }
 -- A floor plan: the border of its roads, their ground, the room of the group.
 local border, road, lit = Theme.hex("#A9B8A6"), Theme.hex("#3D4C44"), Theme.hex("#2C6148")

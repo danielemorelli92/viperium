@@ -2,99 +2,145 @@ local _, addon = ...
 local add = addon.DungeonGuideContent.add
 
 -- Complete guide of Upper Blackrock Spire. Format in GuideSunkenTemple.lua.
--- The maps keep the north at the top; left and right in the texts are those of
--- who walks. WalkUpperBlackrockSpire.lua uses the same three maps, one for each
--- floor.
+-- The maps are floor plans (DungeonPlans in GuideContents.lua) in pixels of the
+-- client's maps, which share the same coordinates: the first two floors are drawn on
+-- those of the lower part (254 and 255), the last one on 1002297. Left and right in
+-- the texts are those of who walks. WalkUpperBlackrockSpire.lua uses the same maps.
+local drawing, points = addon.DungeonPlans.drawing, addon.DungeonPlans.points
 
--- The side rooms are a scheme: the sources give their number, not their places.
-local hall = {
-    ground = "stone",
-    height = 380,
-    shapes = {
-        { "wall", 0.61, 0.86, 34, 70, "path" },
-        { "corridor", 0.61, 0.52, 230, 210, "stone" },
-        { "wall", 0.42, 0.24, 34, 70, "path" },
-        { "wall", 0.29, 0.14, 170, 30, "path" },
-        { "wall", 0.15, 0.32, 32, 160, "path" },
-        { "area", 0.33, 0.44, 70, 62, "stone" },
-        { "area", 0.33, 0.66, 70, 62, "stone" },
-        { "area", 0.89, 0.36, 70, 62, "stone" },
-        { "area", 0.89, 0.54, 70, 62, "stone" },
-        { "area", 0.89, 0.72, 70, 62, "stone" },
-        { "area", 0.58, 0.16, 70, 62, "stone" },
-        { "area", 0.74, 0.16, 70, 62, "stone" },
-    },
-    tokens = {
-        { "door", 0.61, 0.9, text = "Entrata" },
-        { "kill", 0.33, 0.43, text = "Runa", color = "danger", task = "runes" },
-        { "kill", 0.33, 0.65, text = "Runa", color = "danger", task = "runes" },
-        { "kill", 0.89, 0.35, text = "Runa", color = "danger", task = "runes" },
-        { "kill", 0.89, 0.53, text = "Runa", color = "danger", task = "runes" },
-        { "kill", 0.89, 0.71, text = "Runa", color = "danger", task = "runes" },
-        { "kill", 0.58, 0.15, text = "Runa", color = "danger", task = "runes" },
-        { "kill", 0.74, 0.15, text = "Runa", color = "danger", task = "runes" },
-        { "door", 0.42, 0.13, text = "Porta" },
-        { "stairs", 0.15, 0.52, text = "Emberseer" },
-    },
-}
+local dragonspire, binding, eggs = "Dragonspire Hall", "Hall of Binding", "The Rookery"
+local blackhand, stadium = "Hall of Blackhand", "Blackrock Stadium"
+local furnace, throne = "The Furnace", "Spire Throne"
 
-local rookery = {
-    ground = "stone",
-    height = 440,
-    shapes = {
-        { "wall", 0.29, 0.1, 34, 60, "path" },
-        { "corridor", 0.29, 0.24, 240, 140, "stone" },
-        { "wall", 0.32, 0.45, 32, 80, "path" },
-        { "area", 0.55, 0.7, 440, 230, "stone" },
-        { "wall", 0.17, 0.53, 32, 100, "path" },
-    },
-    tokens = {
-        { "stairs", 0.29, 0.05, text = "Entrata" },
-        { 9816, 0.29, 0.23, text = "Emberseer" },
-        { "egg", 0.4, 0.82, text = "", color = "danger", task = "eggs" },
-        { "egg", 0.58, 0.62, text = "", color = "danger", task = "eggs" },
-        { "egg", 0.58, 0.84, text = "Uova", color = "danger", task = "eggs" },
-        { "watch", 0.47, 0.68, text = "Tavoletta", task = "tablet" },
-        { "flame", 0.82, 0.59, text = "Father Flame", color = "fire" },
-        { 10264, 0.75, 0.76, text = "Solakar" },
-        { "stairs", 0.17, 0.42, text = "Sali" },
-    },
-}
+local function rune(x, y)
+    return { "kill", x, y, text = "", color = "danger", task = "runes" }
+end
 
-local arena = {
-    ground = "lava",
-    height = 420,
-    shapes = {
-        { "wall", 0.1, 0.41, 30, 80, "path" },
-        { "area", 0.21, 0.31, 180, 90, "stone" },
-        { "wall", 0.36, 0.35, 90, 28, "path" },
-        { "area", 0.55, 0.24, 170, 170, "gold" },
-        { "wall", 0.53, 0.5, 28, 100, "path" },
-        { "wall", 0.61, 0.57, 110, 28, "path" },
-        { "wall", 0.69, 0.66, 28, 100, "path" },
-        { "area", 0.69, 0.77, 90, 80, "stone" },
-        { "wall", 0.79, 0.77, 90, 28, "path" },
-        { "area", 0.9, 0.56, 105, 210, "fire" },
-        { "wall", 0.47, 0.79, 190, 28, "path" },
-        { "area", 0.21, 0.83, 170, 100, "stone" },
-    },
-    tokens = {
-        { "stairs", 0.1, 0.5, text = "Rookery" },
-        { 10899, 0.15, 0.28, text = "Goraluk" },
-        { 10509, 0.27, 0.28, text = "Jed" },
-        { "arrow", 0.44, 0.35, text = "Salta" },
-        { 10429, 0.61, 0.24, text = "Rend", with = 10339 },
-        { 10339, 0.49, 0.17, text = "Gyth" },
-        { "door", 0.53, 0.44, text = "Cancello" },
-        { "door", 0.69, 0.76, text = "Furnace" },
-        { 10430, 0.91, 0.43, text = "The Beast" },
-        { 16042, 0.9, 0.61, text = "Valthalak" },
-        { 10363, 0.19, 0.81, text = "Drakkisath" },
-    },
+-- The seven side rooms, and the door in the north-west corner.
+local hall = drawing({ 268, 66, 180, 170 }, "stone", {
+    { room = dragonspire, 14, points("373,232 373,192") },
+    { room = dragonspire, 44, points("372,196 372,130") },
+    { room = dragonspire, 50, points("372,180 372,157") },
+    { room = dragonspire, 35, points("317,118 392,118") },
+    { room = dragonspire, 21, points("342,84 362,84") },
+    { room = dragonspire, 6, points("353,92 353,103") },
+    { room = dragonspire, 19, points("385,93 398,106") },
+    { room = dragonspire, 9, points("389,101 379,111") },
+    { room = dragonspire, 19, points("401,168 420,168") },
+    { room = dragonspire, 6, points("393,167 404,167") },
+    { room = dragonspire, 19, points("390,209 403,196") },
+    { room = dragonspire, 9, points("395,202 387,193") },
+    { room = dragonspire, 19, points("342,197 355,209") },
+    { room = dragonspire, 9, points("350,202 358,193") },
+    { room = dragonspire, 19, points("326,168 344,168") },
+    { room = dragonspire, 6, points("342,167 352,167") },
+    { room = dragonspire, 21, points("294,125 314,125") },
+    { room = dragonspire, 5, points("312,125 320,125") },
+    { room = dragonspire, 7, points("333,103 333,87 303,87 303,108") },
+}, {
+    { "door", 373, 222, text = "Entrata" },
+    rune(352, 84),
+    rune(392, 99),
+    rune(411, 168),
+    rune(397, 203),
+    rune(348, 203),
+    rune(334, 168),
+    rune(303, 126),
+    { "door", 333, 96, text = "Porta" },
+    { "stairs", 303, 95, text = "Emberseer" },
+})
+
+local rookery = drawing({ 246, 114, 180, 198 }, "stone", {
+    { room = binding, 9, points("303,106 303,150") },
+    { room = binding, 54, points("304,147 304,214") },
+    { room = binding, 16, points("270,155 339,155") },
+    { room = binding, 14, points("270,180 339,180") },
+    { room = binding, 13, points("270,206 339,206") },
+    { room = eggs, 12, points("305,211 305,224") },
+    { room = eggs, 66, points("277,253 393,253") },
+    { room = eggs, 10, points("305,282 305,318") },
+    { room = eggs, 11, points("364,282 364,303") },
+    { tint = "dark", over = true, 8, points("293,227 293,240") },
+    { tint = "dark", over = true, 7, points("323,227 323,239") },
+    { tint = "dark", over = true, 7, points("347,227 347,239") },
+    { tint = "dark", over = true, 8, points("376,227 376,239") },
+    { tint = "dark", over = true, 7, points("347,269 347,281") },
+    { tint = "dark", over = true, 8, points("376,269 376,281") },
+}, {
+    { "stairs", 303, 126, text = "Entrata" },
+    { 9816, 304, 178, text = "Emberseer" },
+    { "egg", 333, 277, text = "", color = "danger", task = "eggs" },
+    { "egg", 334, 238, text = "", color = "danger", task = "eggs" },
+    { "egg", 362, 277, text = "Uova", color = "danger", task = "eggs" },
+    { "watch", 318, 260, text = "Tavoletta", task = "tablet" },
+    { "flame", 384, 254, text = "Father Flame", color = "fire" },
+    { 10264, 357, 254, text = "Solakar" },
+    { "stairs", 290, 270, text = "Sali" },
+})
+
+-- The top floor on two maps: the arena, then the furnace and the throne.
+local top = {
+    { room = blackhand, 18, points("300,258 300,284") },
+    { room = blackhand, 13, points("283,285 283,220") },
+    { room = blackhand, 11, points("277,225 393,225") },
+    { room = blackhand, 12, points("387,224 387,240") },
+    { room = blackhand, 12, points("304,184 304,224") },
+    { room = blackhand, 12, points("365,184 365,224") },
+    { room = blackhand, 35, points("283,170 398,170") },
+    { room = stadium, 44, points("394,170 463,170") },
+    { room = stadium, 9, points("425,152 425,125") },
+    { room = stadium, 9, points("425,188 425,272") },
+    { room = stadium, 20, points("413,238 438,238") },
+    { room = stadium, 8, points("434,238 545,238") },
+    { room = stadium, 24, points("477,238 499,238") },
+    { room = stadium, 24, points("537,238 560,238") },
+    { room = stadium, 7, points("488,210 488,232") },
+    { room = stadium, 8, points("460,186 470,186") },
+    { room = stadium, 42, points("487,122 487,216") },
+    { room = stadium, 58, points("487,129 487,145") },
+    { room = stadium, 58, points("487,196 487,214") },
+    { room = stadium, 6, points("450,129 525,129") },
+    { room = stadium, 6, points("450,213 520,213") },
+    { room = stadium, 24, points("487,112 487,128") },
+    { room = stadium, 23, points("455,104 518,104") },
+    { room = stadium, 42, points("513,170 555,170") },
+    { room = stadium, 8, points("548,188 548,230") },
+    { room = furnace, 6, points("548,246 548,294") },
+    { room = furnace, 27, points("511,304 572,304") },
+    { room = furnace, 26, points("523,326 572,326") },
+    { room = furnace, 13, points("498,287 498,322") },
+    { room = furnace, 12, points("502,304 514,304") },
+    { room = furnace, 22, points("569,312 594,312") },
+    { room = furnace, 57, points("619,241 619,338") },
+    { room = furnace, 34, points("645,244 645,186") },
+    { room = furnace, 9, points("428,304 494,304") },
+    { room = throne, 16, points("408,304 432,304") },
+    { room = throne, 72, points("292,330 412,330") },
+    { room = throne, 10, points("304,298 304,288") },
+    { room = throne, 9, points("365,298 365,288") },
+    { tint = "dark", over = true, 18, points("402,171 421,171") },
+    { tint = "dark", over = true, 18, points("433,171 452,171") },
+    { tint = "dark", over = true, 20, points("523,170 541,170") },
 }
+local arena = drawing({ 268, 84, 300, 212 }, "stone", top, {
+    { "stairs", 298, 272, text = "Rookery" },
+    { 10899, 320, 168, text = "Goraluk" },
+    { 10509, 371, 168, text = "Jed" },
+    { "arrow", 456, 186, text = "Salta" },
+    { 10429, 487, 176, text = "Rend", with = 10339 },
+    { 10339, 487, 134, text = "Gyth" },
+    { "door", 488, 222, text = "Cancello" },
+    { "door", 548, 268, text = "Furnace" },
+})
+local spire = drawing({ 286, 176, 382, 204 }, "stone", top, {
+    { "door", 548, 276, text = "Arena" },
+    { 10430, 642, 204, text = "The Beast" },
+    { 16042, 632, 266, text = "Valthalak" },
+    { 10363, 347, 332, text = "Drakkisath" },
+})
 
 -- WalkUpperBlackrockSpire.lua takes them from here.
-addon.UpperBlackrockSpireMaps = { hall = hall, rookery = rookery, arena = arena }
+addon.UpperBlackrockSpireMaps = { hall = hall, rookery = rookery, arena = arena, spire = spire }
 
 add("upperBlackrockSpire", {
     about = "Per dieci giocatori. La porta è a sinistra dell'ingresso della Spire, in cima alle scale: basta che uno di voi abbia il Seal of Ascension.",
@@ -104,7 +150,7 @@ add("upperBlackrockSpire", {
             "1 · Dragonspire Hall",
             "Dall'ingresso della Spire tenete la parete sinistra e salite: chi ha il Seal of Ascension apre la porta.",
             "Uccidete gli orchi in ognuna delle stanze laterali: ogni stanza vuota spegne la sua runa.",
-            "Spente tutte e sette, si apre la porta in fondo alla sala.",
+            "Spente tutte e sette, si apre la porta nell'angolo a nord-ovest.",
             draw = hall,
         },
         {
@@ -115,12 +161,16 @@ add("upperBlackrockSpire", {
             draw = rookery,
         },
         {
-            "3 · Dall'arena al trono",
+            "3 · Hall of Blackhand e arena",
             "Nella Hall of Blackhand tenete gli orchi contro il muro: le loro spinte fanno cadere fra le uova. Goraluk e il raro Jed sono facoltativi.",
             "Salite la rampa a est e saltate nell'arena tutti insieme: partono le ondate, 7 o 8, poi Rend arriva in sella a Gyth.",
-            "Dal cancello sud, a sinistra e su per la rampa, si arriva alla Furnace. Da lì The Beast è a est, il trono a ovest.",
-            "Uccidete prima The Beast: la sua sala e il corridoio liberi servono per Drakkisath.",
             draw = arena,
+        },
+        {
+            "4 · The Furnace e il trono",
+            "Dal cancello sud dell'arena andate a sinistra, poi a destra fino alla Furnace. Da lì The Beast è a est, il trono a ovest.",
+            "Uccidete prima The Beast: la sua sala e il corridoio liberi servono per Drakkisath.",
+            draw = spire,
         },
     },
     tips = { "Serve un gruppo più numeroso del solito e chi sappia bloccare i draconici." },

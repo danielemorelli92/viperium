@@ -1,10 +1,12 @@
 local _, addon = ...
 -- The ways through Scholomance for the window that follows the group. Format in
--- WalkSunkenTemple.lua; the maps are those of the guide.
+-- WalkSunkenTemple.lua; the maps are those of the guide, and the ways are in
+-- pixels of their floors.
 --
 -- The rooms are the names of the client's building data; none was seen in the
 -- game yet. "Headmaster's Study" is both floors of the crypt's hall, so there it
--- stands for all six bosses around it. Jandice's corridor seems to have no name.
+-- stands for all six bosses around it. The crossing and Jandice's hall seem to have
+-- no name.
 local maps = addon.ScholomanceMaps
 addon.ScholomanceMaps = nil
 
@@ -15,15 +17,8 @@ local secrets, damned, coven = "Hall of Secrets", "Hall of the Damned", "The Cov
 local shadow, family, ravenian = "The Shadow Vault", "Barov Family Vault", "Vault of the Ravenian"
 local beyond = { viewing, laboratory, study, secrets, damned, coven, shadow, family, ravenian }
 
-local function map(drawing, rooms, room)
-    return {
-        ground = drawing.ground,
-        height = drawing.height,
-        shapes = drawing.shapes,
-        tokens = drawing.tokens,
-        rooms = rooms,
-        room = room,
-    }
+local function way(text)
+    return { addon.DungeonPlans.points(text) }
 end
 
 -- Joins what a step says of some rooms with what every step like it says.
@@ -38,43 +33,65 @@ end
 
 -- From the portal to the crossing, for the steps after the first hall: a group
 -- that comes back after a death walks it again.
-local entryFloors = { [reliquary] = "entry", [summoning] = "entry" }
+local entryFloors = { [reliquary] = "entry", [summoning] = "hall" }
 local entryWay = {
     [reliquary] = "Dritto sul ponte, scale a sinistra",
     [summoning] = "In fondo alla sala, poi a sinistra",
 }
 local entryPath = {
-    [reliquary] = { 0.34, 0.75, 0.34, 0.7, 0.71, 0.7, 0.71, 0.37, 0.6, 0.37 },
-    [summoning] = { 0.62, 0.37, 0.24, 0.4, 0.17, 0.44, 0.17, 0.58 },
+    [reliquary] = way("391,428 391,380 400,368 480,366 630,366 631,293 640,262 676,246 676,232"),
+    [summoning] = way("630,175 408,177 370,177 358,190 358,250 360,290 360,386"),
 }
 
--- The same up to the door of the Viewing Room.
-local ossuaryFloors = join({ [ossuary] = "ossuary" }, entryFloors)
-local ossuaryWay = join({ [ossuary] = "Apri la porta chiusa a est" }, entryWay)
-local ossuaryPath = join({ [ossuary] = { 0.29, 0.32, 0.29, 0.47, 0.6, 0.47 } }, entryPath)
+-- The same up to the Viewing Room: from the crossing the locked door is on the east.
+local ossuaryFloors = join({ [ossuary] = "hall" }, entryFloors)
+local ossuaryWay = join({
+    [summoning] = "In fondo a sinistra, poi porta chiusa",
+    [ossuary] = "Esci a nord: porta chiusa a destra",
+}, entryWay)
+local ossuaryPath = join({
+    [summoning] = way(
+        "630,175 408,177 370,177 358,190 358,250 372,300 400,312 470,312 514,312 536,336 540,352 540,390"
+    ),
+    [ossuary] = way("360,386 360,340 372,318 400,312 470,312 514,312 536,336 540,352 540,390"),
+}, entryPath)
 
 -- And up to the stairs of the crypt.
-local cryptFloors = join({ [viewing] = "classes", [laboratory] = "classes" }, ossuaryFloors)
+local cryptFloors = join({ [viewing] = "classes", [laboratory] = "lab" }, ossuaryFloors)
 local cryptWay = join({
     [viewing] = "Attraversa la sala: scale a est",
     [laboratory] = "Risali, poi le scale a est della sala",
 }, ossuaryWay)
 local cryptPath = join({
-    [viewing] = { 0.33, 0.13, 0.46, 0.25, 0.7, 0.22, 0.9, 0.18 },
-    [laboratory] = { 0.25, 0.7, 0.17, 0.62, 0.17, 0.46, 0.4, 0.44, 0.7, 0.22, 0.9, 0.18 },
+    [viewing] = way("540,392 540,440 556,459 598,459 607,452 607,416"),
+    [laboratory] = way("405,543 402,480 402,450 402,410 412,400 462,400"),
 }, ossuaryPath)
 
--- One of the six rooms around the study. `spoke` goes from its middle to the
--- room; from another room of the same floor the way passes through the middle.
+-- One of the six rooms around the study: from the door of its balcony, or from its
+-- middle on the floor below, to the boss.
 local spokes = {
-    [secrets] = { 0.44, 0.38, 0.44, 0.2 },
-    [damned] = { 0.52, 0.46, 0.78, 0.46 },
-    [coven] = { 0.44, 0.56, 0.44, 0.74 },
-    [shadow] = { 0.44, 0.38, 0.44, 0.2 },
-    [family] = { 0.52, 0.46, 0.76, 0.46 },
-    [ravenian] = { 0.44, 0.56, 0.44, 0.74 },
+    [secrets] = way("665,312 665,252 727,252 727,205 725,150"),
+    [damned] = way("665,312 665,371 784,371 784,310 820,310 888,307"),
+    [coven] = way("665,312 665,371 727,371 727,410 728,470"),
+    [shadow] = way("675,202 674,170 674,140 674,100"),
+    [family] = way("675,202 720,201 790,201"),
+    [ravenian] = way("675,202 676,240 676,268 676,325"),
 }
 local upper, lower = { secrets, damned, coven }, { shadow, family, ravenian }
+-- On the balcony, between the two rooms on that side.
+local across = {
+    [secrets] = { [damned] = way("725,150 727,205 727,252 784,252 784,310 820,310 888,307") },
+    [damned] = { [secrets] = way("888,307 820,310 784,310 784,252 727,252 727,205 725,150") },
+}
+
+-- `points` followed by the way `spoke`, from one end or from the other.
+local function follow(points, spoke, back)
+    for index = 1, #spoke, 2 do
+        local at = back and #spoke - index or index
+        points[#points + 1], points[#points + 2] = spoke[at], spoke[at + 1]
+    end
+    return points
+end
 
 local function chamber(step, room, turn)
     local above = step.level == "above"
@@ -85,15 +102,12 @@ local function chamber(step, room, turn)
     step.floors = cryptFloors
     step.way = join({ (above and "Nello studio, " or "Studio, di sotto: ") .. turn }, cryptWay)
     step.way[study] = (above and "Piano di sopra, " or "Giù per le scale, ") .. turn
-    local first = above and { 0.13, 0.62, 0.13, 0.46, 0.4, 0.46 } or { 0.34, 0.46, 0.42, 0.46 }
-    for _, value in ipairs(spoke) do
-        first[#first + 1] = value
-    end
+    local first = follow(above and way("618,420 618,320 626,312") or {}, spoke)
     step.path = join({ first, [study] = above and spoke or first }, cryptPath)
     for _, other in ipairs(above and upper or lower) do
         if other ~= room then
-            local back = spokes[other]
-            step.path[other] = { back[3], back[4], back[1], back[2], spoke[1], spoke[2], spoke[3], spoke[4] }
+            local near = across[other] and across[other][room]
+            step.path[other] = near or follow(follow({}, spokes[other], true), spoke)
         end
     end
     return step
@@ -158,14 +172,15 @@ addon.DungeonWalkData.scholomance = {
             needs = { 5341 },
             bosses = { { "southshore", item = 13450 } },
             over = { ossuary, viewing, laboratory, study },
-            way = { "Prima delle scale, nella sala a destra" },
-            path = { { 0.34, 0.75, 0.34, 0.7, 0.8, 0.7, 0.9, 0.61 } },
+            way = { "Giù per le scale, poi la sala a destra" },
+            path = { way("391,428 391,380 400,368 480,366 630,366 631,293 640,262 690,275 745,300 816,322") },
             tip = "È un foglio da cliccare: serve a chi fa Barov Family Fortune.",
         },
         {
             id = "kirtonos",
             title = "Kirtonos the Herald",
-            level = "entry",
+            level = "hall",
+            floors = { [reliquary] = "entry" },
             optional = true,
             aside = "Kirtonos",
             during = { "southshore", "rattlegore" },
@@ -175,8 +190,8 @@ addon.DungeonWalkData.scholomance = {
                 [reliquary] = "Prima il Blood Steward: ha il sangue",
             },
             path = {
-                { 0.6, 0.37, 0.457, 0.35, 0.457, 0.19 },
-                [reliquary] = { 0.34, 0.75, 0.34, 0.7, 0.74, 0.7 },
+                way("630,175 489,173 489,84 489,62"),
+                [reliquary] = way("391,428 391,380 400,368 480,366 630,366 631,293 640,262 690,275 724,374"),
             },
             quests = { { 5384, "mettete il Blood of Innocents nel braciere" } },
             tip = "Si evoca al braciere con il Blood of Innocents, che lascia il Blood Steward.",
@@ -184,41 +199,49 @@ addon.DungeonWalkData.scholomance = {
         {
             id = "jandice",
             title = "Jandice Barov",
-            level = "ossuary",
+            level = "jandice",
             floors = entryFloors,
             aside = "Jandice Barov",
             during = { "tarren", "rattlegore" },
             bosses = { { 10503, 2804, name = "Jandice Barov" } },
-            way = join({ "Prima dell'Ossuary, scale a destra" }, entryWay),
-            path = join({ { 0.55, 0.27, 0.13, 0.27, 0.13, 0.1, 0.76, 0.1 } }, entryPath),
+            way = join({
+                "Attraversa la sala, in fondo a destra",
+                [summoning] = "In fondo a sinistra, poi scale a destra",
+            }, entryWay),
+            path = join({
+                way("290,137 380,130 490,130 520,94 548,94"),
+                [summoning] = way(
+                    "630,175 408,177 370,177 358,190 358,250 330,300 310,313 270,313 264,300 264,262"
+                ),
+            }, entryPath),
             quests = { { 5515, "prendi Krastinov's Bag of Horrors" } },
         },
         {
             id = "tarren",
             title = "The Deed to Tarren Mill",
-            level = "ossuary",
+            level = "classes",
             floors = entryFloors,
             needs = { 5341 },
             bosses = { { "tarren", item = 13451 } },
             over = { viewing, laboratory, study },
             way = join({ "Vicino all'ingresso della Great Ossuary" }, entryWay),
-            path = join({ { 0.55, 0.27, 0.29, 0.27, 0.32, 0.42 } }, entryPath),
+            path = join({ way("360,386 360,410 340,416 291,420") }, entryPath),
         },
         {
             id = "rattlegore",
             title = "Rattlegore",
-            level = "ossuary",
-            floors = entryFloors,
+            level = "rattlegore",
+            floors = join({ [ossuary] = "classes" }, entryFloors),
             leaves = { "jandice" },
             bosses = { { 11622, 2811, name = "Rattlegore" } },
             over = beyond,
             way = join({
-                "Sempre dritto, poi giù per le scale",
-                [ossuary] = "Scale a sud, poi in fondo sotto la sala",
+                "In fondo alle scale, nella sala",
+                [ossuary] = "Attraversa la sala: scale in fondo a sud",
             }, entryWay),
             path = join({
-                { 0.55, 0.27, 0.29, 0.27, 0.29, 0.47, 0.17, 0.6, 0.18, 0.76, 0.26, 0.84, 0.31, 0.72 },
-                [ossuary] = { 0.29, 0.47, 0.17, 0.6, 0.18, 0.76, 0.26, 0.84, 0.31, 0.72 },
+                way("355,558 355,602 282,602 282,540 283,500 300,456 318,428"),
+                [ossuary] = way("360,386 360,410 362,520 366,530 366,628 298,628 298,590"),
             }, entryPath),
             quests = { { 5529, "20 Plagued Hatchling: sono nella sala sopra di lui" } },
             tip = "Raccogliete la Viewing Room Key dal suo corpo: senza non si va avanti.",
@@ -226,12 +249,18 @@ addon.DungeonWalkData.scholomance = {
         {
             id = "darkreaver",
             title = "Death Knight Darkreaver",
-            level = "ossuary",
-            floors = entryFloors,
+            level = "rattlegore",
+            floors = join({ [ossuary] = "classes" }, entryFloors),
             needs = { 8258 },
             bosses = { { 14516, name = "Death Knight Darkreaver" } },
-            way = join({ "Nella sala di Rattlegore, dopo di lui" }, entryWay),
-            path = join({ { 0.29, 0.47, 0.17, 0.6, 0.18, 0.76, 0.26, 0.84, 0.31, 0.72 } }, entryPath),
+            way = join({
+                "Nella sala di Rattlegore, dopo di lui",
+                [ossuary] = "Scale in fondo a sud, da Rattlegore",
+            }, entryWay),
+            path = join({
+                way("355,558 355,602 282,602 282,540 283,500 300,456 318,428"),
+                [ossuary] = way("360,386 360,410 362,520 366,530 366,628 298,628 298,590"),
+            }, entryPath),
             quests = { { 8258, "usa qui il Divination Scryer" } },
             tip = "Arrivano ondate di spiriti: uccideteli tutti, poi appare lui.",
         },
@@ -248,16 +277,16 @@ addon.DungeonWalkData.scholomance = {
             },
             rooms = { viewing },
             proves = { "rattlegore" },
-            way = join({ "Viewing Room", [viewing] = "Vicino alla porta, poi al centro" }, ossuaryWay),
-            path = join({ { 0.3, 0.13, 0.41, 0.15, 0.6, 0.29 } }, ossuaryPath),
+            way = join({ "Viewing Room", [viewing] = "Marduk nell'angolo, Vectus al centro" }, ossuaryWay),
+            path = join({ way("540,392 540,440 528,470 505,490 442,470 446,430") }, ossuaryPath),
             quests = { { 4771, "piazzate Dawn's Gambit, poi uccidete Vectus" } },
             tip = "Gli studenti sono neutrali: niente danni ad area, o si rivolta la sala.",
         },
         {
             id = "ras",
             title = "Ras Frostwhisper",
-            level = "classes",
-            floors = ossuaryFloors,
+            level = "lab",
+            floors = join({ [viewing] = "classes" }, ossuaryFloors),
             leaves = { "classroom" },
             aside = "Ras Frostwhisper",
             during = { "classroom", "polkelt" },
@@ -269,7 +298,8 @@ addon.DungeonWalkData.scholomance = {
                 [viewing] = "In fondo alla sala, a destra e giù",
             }, ossuaryWay),
             path = join({
-                { 0.3, 0.13, 0.43, 0.24, 0.42, 0.45, 0.17, 0.46, 0.17, 0.66, 0.28, 0.75 },
+                way("462,400 412,400 402,410 402,450 405,543"),
+                [viewing] = way("540,392 540,440 520,500 481,544 481,594 424,594"),
             }, ossuaryPath),
             quests = {
                 { 5466, "usa il Soulbound Keepsake prima di ucciderlo" },
@@ -279,8 +309,8 @@ addon.DungeonWalkData.scholomance = {
         {
             id = "brill",
             title = "The Deed to Brill",
-            level = "classes",
-            floors = ossuaryFloors,
+            level = "lab",
+            floors = join({ [viewing] = "classes" }, ossuaryFloors),
             needs = { 5341 },
             bosses = { { "brill", item = 13471 } },
             rooms = { laboratory },
@@ -290,15 +320,16 @@ addon.DungeonWalkData.scholomance = {
                 [laboratory] = "Nella parte sud del laboratorio",
             }, ossuaryWay),
             path = join({
-                { 0.3, 0.13, 0.43, 0.24, 0.42, 0.45, 0.17, 0.46, 0.17, 0.78 },
-                [laboratory] = { 0.3, 0.76, 0.2, 0.82 },
+                way("462,400 412,400 402,410 402,450 404,560 380,612"),
+                [viewing] = way("540,392 540,440 520,500 481,544 481,594 424,594"),
+                [laboratory] = way("405,543 404,570 380,612"),
             }, ossuaryPath),
         },
         {
             id = "kormok",
             title = "Kormok",
-            level = "classes",
-            floors = ossuaryFloors,
+            level = "lab",
+            floors = join({ [viewing] = "classes" }, ossuaryFloors),
             needs = { 8969 },
             bosses = { { 16118, 3055, name = "Kormok" } },
             way = join({
@@ -306,7 +337,8 @@ addon.DungeonWalkData.scholomance = {
                 [viewing] = "In fondo alla sala, a destra e giù",
             }, ossuaryWay),
             path = join({
-                { 0.3, 0.13, 0.43, 0.24, 0.42, 0.45, 0.17, 0.46, 0.17, 0.66, 0.28, 0.75 },
+                way("462,400 412,400 402,410 402,450 405,543"),
+                [viewing] = way("540,392 540,440 520,500 481,544 481,594 424,594"),
             }, ossuaryPath),
             quests = { { 8969, "usa qui il Brazier of Beckoning" } },
             tip = "Prima uccidete Ras e liberate la sala.",
@@ -357,8 +389,8 @@ addon.DungeonWalkData.scholomance = {
                 [family] = "In fondo alla stanza",
             }, cryptWay),
             path = join({
-                { 0.34, 0.46, 0.76, 0.46, 0.86, 0.34 },
-                [family] = { 0.78, 0.46, 0.86, 0.34 },
+                way("675,202 720,201 790,201 832,184"),
+                [family] = way("790,201 832,184"),
             }, cryptPath),
         },
         chamber({
@@ -378,54 +410,51 @@ addon.DungeonWalkData.scholomance = {
             proves = { "rattlegore", "polkelt", "krastinov", "malicia", "illucia", "alexei", "ravenian" },
             way = join({ "Al centro dello studio, di sotto" }, cryptWay),
             path = join({
-                { 0.34, 0.46, 0.48, 0.46 },
-                [shadow] = { 0.44, 0.2, 0.44, 0.38 },
-                [family] = { 0.76, 0.46, 0.56, 0.46 },
-                [ravenian] = { 0.44, 0.74, 0.44, 0.56 },
+                way("647,203 700,203"),
+                [shadow] = way("674,100 674,140 674,170 700,203"),
+                [family] = way("790,201 720,201 700,203"),
+                [ravenian] = way("676,325 676,268 676,240 700,203"),
             }, cryptPath),
             tip = "Appare quando sono morti tutti e sei. Bevete prima di uscire dall'ultima stanza.",
         },
     },
     floors = {
-        { "entry", "Entrata" },
-        { "ossuary", "Ossuary" },
+        { "entry", "Ponte" },
+        { "hall", "Sala" },
+        { "jandice", "Jandice" },
         { "classes", "Aule" },
-        { "above", "Sopra" },
-        { "below", "Sotto" },
+        { "rattlegore", "Ossuary" },
+        { "lab", "Ras" },
+        { "above", "Cripta su" },
+        { "below", "Cripta giù" },
     },
     levels = {
-        entry = map(maps.entry, {
-            [reliquary] = { 0.62, 0.7, 330, 140 },
-            [summoning] = { 0.45, 0.37, 230, 130 },
-        }),
-        ossuary = map(maps.ossuary, { [ossuary] = { 0.33, 0.66, 230, 230 } }, ossuary),
-        classes = map(maps.classes, {
-            [viewing] = { 0.58, 0.28, 290, 200 },
-            [laboratory] = { 0.33, 0.78, 280, 140 },
-        }),
-        above = map(maps.above, {
-            [study] = { 0.44, 0.46, 150, 140 },
-            [secrets] = { 0.44, 0.12, 124, 100 },
-            [damned] = { 0.87, 0.46, 124, 116 },
-            [coven] = { 0.44, 0.83, 144, 104 },
-        }),
-        below = map(maps.below, {
-            [study] = { 0.44, 0.46, 220, 150 },
-            [shadow] = { 0.44, 0.12, 134, 100 },
-            [family] = { 0.86, 0.43, 142, 174 },
-            [ravenian] = { 0.44, 0.83, 144, 104 },
-        }),
+        entry = addon.DungeonPlans.map(maps.entry),
+        hall = addon.DungeonPlans.map(maps.hall),
+        jandice = addon.DungeonPlans.map(maps.jandice),
+        classes = addon.DungeonPlans.map(maps.classes),
+        rattlegore = addon.DungeonPlans.map(maps.rattlegore),
+        lab = addon.DungeonPlans.map(maps.lab),
+        above = addon.DungeonPlans.map(maps.above),
+        below = addon.DungeonPlans.map(maps.below),
     },
 }
 
--- After a wipe: the stairs from the big hall and those in the study.
-addon.DungeonWalkData.scholomance.back = {
-    roads = {
-        { "entry", { 0.62, 0.37, 0.24, 0.4, 0.17, 0.44, 0.17, 0.58 } },
-        { "above", { 0.13, 0.62, 0.13, 0.46, 0.44, 0.46 } },
-    },
+-- After a wipe: the doors and the stairs from a map to the next one.
+local walk = addon.DungeonWalkData.scholomance
+walk.back = {
     links = {
-        { "entry", 0.17, 0.58, "ossuary", 0.55, 0.27 },
-        { "above", 0.44, 0.46, "below", 0.34, 0.46 },
+        { "entry", 676, 232, "hall", 630, 175 },
+        { "hall", 264, 262, "jandice", 290, 137 },
+        { "hall", 360, 386, "classes", 360, 386, "Attraversa la sala: scale in fondo a sud" },
+        { "hall", 540, 390, "classes", 540, 392 },
+        { "classes", 298, 590, "rattlegore", 355, 558 },
+        { "classes", 424, 594, "lab", 462, 400 },
+        { "classes", 607, 416, "above", 618, 420 },
+        { "above", 665, 312, "below", 647, 203 },
+    },
+    roads = {
+        { "below", way("647,203 675,202") },
     },
 }
+addon.DungeonPlans.place(walk)
