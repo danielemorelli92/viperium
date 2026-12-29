@@ -92,7 +92,8 @@ function View:procurement(result, skillID)
             item = id,
             missing = units,
             total = total,
-            have = total - units,
+            -- In the bags: what waits in the mail is a step of its own.
+            have = total - units - (plan.mail[id] or 0),
             place = L.farmBank,
         })
     end

@@ -279,6 +279,21 @@ test("Guidami moves on to the next purchase, then to the mail, then to the craft
     equal(state().action, "craft")
 end)
 
+test("the stop at the bank does not count what waits in the mail as in the bags", function()
+    local core = { platform = fixture().platform, settings = {} }
+    core.prices = addon.AuctionPrices.new(core)
+    local view = setmetatable({ core = core }, { __index = addon.RewardRecipeMaterialsView })
+    -- Ten units: two in the bags, five in the bank, three in the mail.
+    local plan = { used = { [ITEM] = 10 }, bank = { [ITEM] = 5 }, mail = { [ITEM] = 3 } }
+    plan.missing, plan.made = {}, {}
+    local groups = view:procurement({ plan = plan }, 164)
+    equal(groups.withdraw[1].missing, 5)
+    equal(groups.withdraw[1].have, 2)
+    equal(groups.withdraw[1].total, 10)
+    -- The mail comes after the bank.
+    equal(groups.mail[1].have, 7)
+end)
+
 test("the Leatherworking batch counts purchases with the mail already read", function()
     local function plan(record, observation)
         local skill = { id = 165, rank = 210, maximum = 300 }
