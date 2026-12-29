@@ -651,3 +651,19 @@ fn the_disk_of_the_game_may_appear_after_the_app() {
     assert_eq!(bench.engine.view().installed.as_deref(), Some("3.5.0"));
     assert!(!bench.requests().is_empty());
 }
+
+#[test]
+fn another_game_folder_gets_what_the_app_knows() {
+    let mut bench = signed_in();
+    bench.save_calendar(bench.world.borrow().now + 40_000);
+    bench.later(30);
+    assert!(bench.engine.view().next.is_some());
+    let other = tempfile::tempdir().unwrap();
+    let addons = other.path().join("_forever_/Interface/AddOns");
+    release::install(&addon("3.5.0"), release::Version(3, 5, 0), &addons).unwrap();
+    bench.engine.command(Command::Folder(other.path().into())).unwrap();
+    bench.later(5);
+    let written = fs::read_to_string(addons.join("Viperium_Dati/Dati.lua")).unwrap_or_default();
+    assert!(written.contains("name = \"Alba\""), "{written}");
+    assert_eq!(bench.engine.view().next, None, "the calendar was of the other folder");
+}

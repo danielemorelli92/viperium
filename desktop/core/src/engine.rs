@@ -342,6 +342,9 @@ impl Engine {
         self.settings.folder = Some(client.root.clone());
         self.client = Some(client);
         self.exports.clear();
+        self.calendar = Export::default();
+        // The addon in the new folder knows nothing yet.
+        self.unsaved = true;
         self.wake();
         self.save_settings()
     }
