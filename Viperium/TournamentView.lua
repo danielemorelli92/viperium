@@ -39,6 +39,9 @@ local BANNER, LOW_BANNER, STAGE_ROW, FILTERS = 88, 62, 42, 460
 -- tournament has prizes.
 local PRIZE_COLUMN = 64
 local LIST_ROW = 44
+-- Room of the page controls: the height of their line, and their width beside
+-- the buttons that add a stage.
+local PAGES_LINE, PAGES_WIDTH = 34, 110
 local EDITOR_BAND = 66
 -- Width kept for the back link when the actions share its line.
 local BACK_LINK = 134
@@ -121,7 +124,13 @@ function View.new(core, parent, heading)
         -(sizes.padX + sizes.frame),
         sizes.padBottom + sizes.frame
     )
-    local self = setmetatable({ core = core, pane = pane, parent = parent }, View)
+    local self = setmetatable({
+        core = core,
+        pane = pane,
+        parent = parent,
+        stagePage = 1,
+        standingPage = 1,
+    }, View)
     self.dates = addon.DatePicker.new(pane, core.platform)
     self.content = panel(pane)
     self.status = Theme.text(pane, "meta", colors.goldTitle)
@@ -205,6 +214,7 @@ end
 
 function View:select(record)
     self.key = Model.key(record.header)
+    self.stagePage, self.standingPage = 1, 1
     self:showAllDates(record.header)
     self:open("board")
 end
@@ -222,7 +232,7 @@ function View:applyDates(clear)
         self:open("board", "tournamentInvalidFilter")
         return
     end
-    self.first, self.finish = first, finish
+    self.first, self.finish, self.standingPage = first, finish, 1
     self.filterFirst:set(first)
     self.filterFinish:set(finish - 1)
     self:open("board")
@@ -331,6 +341,15 @@ function View:buildFilters(frame)
     all:SetPoint("LEFT", apply, "RIGHT", 6, 0)
 end
 
+-- Page controls of a list of the board, whose page is `self[key]`.
+function View:boardPages(parent, key)
+    return PageParts.pager(parent, function(step)
+        self[key] = self[key] + step
+        self.lastDraw = nil
+        self:refresh()
+    end)
+end
+
 function View:buildStages(frame)
     local stages = Theme.panel(frame, L.tournamentStages)
     Theme.font(stages.title, "label")
@@ -377,8 +396,7 @@ function View:buildStages(frame)
         self:addEditor("newStage")
     end, 28)
     self.manualButton:SetWidth(math.ceil(Theme.textWidth(self.manualButton.label, 7)) + 24)
-    self.stagesMore = Theme.text(stages.body, "meta", colors.muted)
-    self.stagesMore:SetPoint("BOTTOMRIGHT", 0, 8)
+    self.stagePages = self:boardPages(stages.body, "stagePage")
 end
 
 function View:buildStandings(frame)
@@ -426,6 +444,7 @@ function View:buildStandings(frame)
         self.standingRows[index] = row
     end
     self.standingsEmpty = PageParts.notice(standings.body, "tournaments", 18)
+    self.standingPages = self:boardPages(standings.body, "standingPage")
 end
 
 function View:buildContent()
@@ -915,21 +934,33 @@ function View:refreshBoard(record, at, top, width, height)
     else
         self.manualButton:SetPoint("LEFT", self.linkButton, "RIGHT", 6, 0)
     end
-    local footer = canEdit and (stacked and 74 or 40) or 12
     self.linkButton:SetShown(canEdit == true)
     self.manualButton:SetShown(canEdit == true)
-    local stageSlots = math.max(
-        1,
-        math.min(#self.stageRows, math.floor((panelHeight - sizes.tableHeader - footer) / STAGE_ROW))
-    )
-    self.stageItems = {}
+    local footer = canEdit and (stacked and 74 or 40) or 12
+    local function stageSlots()
+        local room = panelHeight - sizes.tableHeader - footer
+        return math.max(1, math.min(#self.stageRows, math.floor(room / STAGE_ROW)))
+    end
+    if #all > stageSlots() then
+        -- The page controls end the line of the buttons, or stand over them.
+        local used = canEdit and self.linkButton:GetWidth() or 0
+        if canEdit and not stacked then
+            used = used + 6 + self.manualButton:GetWidth()
+        end
+        local over = canEdit and used + 8 + PAGES_WIDTH > stagesWidth - 2 * sizes.panelPadding
+        self.stagePages.next:SetPoint("BOTTOMRIGHT", 0, over and footer - 6 or canEdit and 2 or 0)
+        footer = over and footer + 30 or math.max(footer, PAGES_LINE)
+    end
+    local size = stageSlots()
+    local page, before = self.stagePages:set(self.stagePage, #all, size)
+    self.stagePage, self.stageItems = page, {}
     for index, control in ipairs(self.stageRows) do
-        local stage = index <= stageSlots and all[index] or nil
+        local stage = index <= size and all[before + index] or nil
         self.stageItems[index] = stage
         control:SetShown(stage ~= nil)
         if stage then
             -- A stage outside the period has no number in the series.
-            Theme.setText(control.number, stage.void == "outside" and "–" or tostring(index))
+            Theme.setText(control.number, stage.void == "outside" and "–" or tostring(before + index))
             Theme.setText(control.name, Widget.display(stage.title))
             local style, caption = stageState(stage)
             Theme.setChip(control.chip, style, caption)
@@ -947,7 +978,6 @@ function View:refreshBoard(record, at, top, width, height)
             Theme.stripeRow(control, index)
         end
     end
-    Theme.setText(self.stagesMore, #all > stageSlots and ("+%d"):format(#all - stageSlots) or "")
     self.stagesEmpty:SetPoint("BOTTOMRIGHT", -16, footer - 12)
     self.stagesEmpty:say(#all == 0 and L.tournamentNoStages or nil)
     -- Standings: the last stage columns that fit, then the total.
@@ -1004,16 +1034,15 @@ function View:refreshBoard(record, at, top, width, height)
     -- The points by place leave a narrow panel to its title.
     local titleWidth = Theme.textWidth(self.standingsPanel.title, 7)
     count:SetShown(titleWidth + Theme.textWidth(count, 6) + 40 < width - stagesWidth - sizes.gap)
-    local slots = math.max(
-        1,
-        math.min(
-            #self.standingRows,
-            math.floor((panelHeight - sizes.panelHeader - sizes.tableHeader) / sizes.row)
-        )
-    )
-    self.standingItems = {}
+    local room = panelHeight - sizes.panelHeader - sizes.tableHeader
+    if #points > math.min(#self.standingRows, math.floor(room / sizes.row)) then
+        room = room - PAGES_LINE
+    end
+    size = math.max(1, math.min(#self.standingRows, math.floor(room / sizes.row)))
+    page, before = self.standingPages:set(self.standingPage, #points, size)
+    self.standingPage, self.standingItems = page, {}
     for index, control in ipairs(self.standingRows) do
-        local score = index <= slots and points[index] or nil
+        local score = index <= size and points[before + index] or nil
         self.standingItems[index] = score
         control:SetShown(score ~= nil)
         if score then
@@ -1113,7 +1142,8 @@ function View:showStage(record, stage, rows, canEdit)
         local rank, meta, points = score.rank, nil, L.competitionPointsValue:format(score.total)
         if places then
             rank = places[score.guid]
-            meta = L.tournamentRacePoints:format(score.total)
+            meta = score.total == 1 and L.tournamentRacePointsOne
+                or L.tournamentRacePoints:format(score.total)
             points = ("+%d"):format(awarded[score.guid] or 0)
         end
         rows[index] = {
@@ -1168,7 +1198,9 @@ function View:showMember(record, rows)
         }
     end
     return self:member(self.memberID),
-        member and L.tournamentPoints:format(member.total) or L.competitionNoScores
+        not member and L.competitionNoScores
+            or member.total == 1 and L.tournamentPointsOne
+            or L.tournamentPoints:format(member.total)
 end
 
 --- Places one action button at the right of the banner, or more in a row under

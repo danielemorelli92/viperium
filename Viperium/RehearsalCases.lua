@@ -155,7 +155,9 @@ end
 
 local function points(stage, record, guid, amount, match, rule)
     local sequence = record.head + 1
+    local id = identifier(sequence)
     record.ledger[sequence] = {
+        id = id,
         target = guid,
         actor = guid,
         delta = amount,
@@ -166,7 +168,7 @@ local function points(stage, record, guid, amount, match, rule)
         at = math.max(record.event.start, math.min(clock(stage), Race.finish(record.event) - 1)),
         reason = "",
     }
-    record.index["prova" .. sequence], record.head = sequence, sequence
+    record.index[id], record.head = sequence, sequence
 end
 
 local function announce(stage, index, text, age)

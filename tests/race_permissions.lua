@@ -239,3 +239,72 @@ test("a Vicario closes the tournament a Capitano opened before the rule", functi
         equal(addon.Scaglie.balance(core, p.member.guid), 50)
     end
 end)
+
+test("a result seen before the enrolment is refused where it is written and never waits", function()
+    local world, p, c = setup()
+    local function begin(values)
+        local status, key = race(c.leader, values)
+        equal(status, "competitionSaved")
+        world:step(10)
+        return key, c.leader.competitions:get(key)
+    end
+    local function enrol(name, key)
+        equal(c[name].competitions:join(c[name].competitions:get(key), 0), "competitionJoined")
+        world:step(12)
+        return c.vice.competitions:get(key).players[p[name].guid].at
+    end
+    local function score(name, key, rule, observed, opponent)
+        local service = c[name].competitions
+        local record, target = service:get(key), p.member.guid
+        return service:score(
+            record,
+            target,
+            rule,
+            1,
+            "Visto dal vivo",
+            observed,
+            record.event.zone,
+            opponent and p[opponent].guid
+        ),
+            next(record.pending)
+    end
+    local key, record = begin()
+    setTime(world, c.leader, record.event.start + 300)
+    local at = enrol("member", key)
+    -- From the Vicario, who sends it to the organizer, and from the organizer.
+    for _, name in ipairs({ "vice", "leader" }) do
+        local status, waiting = score(name, key, 77, at - 60)
+        equal(status, "competitionBeforeEnrolment")
+        equal(waiting, nil)
+    end
+    equal(score("vice", key, 77, at + 1), "competitionSubmitted")
+    world:step(12)
+    equal(record.head, 1)
+    equal(next(c.vice.competitions:get(key).pending), nil)
+    -- A duel counts for both: the other one may have enrolled later.
+    key, record = begin({ kind = 4, rules = { { id = 1, points = 5 } } })
+    setTime(world, c.leader, record.event.start + 300)
+    enrol("member", key)
+    at = enrol("knight", key)
+    for _, name in ipairs({ "vice", "leader" }) do
+        local status, waiting = score(name, key, 1, at - 2, "knight")
+        equal(status, "competitionBeforeEnrolment")
+        equal(waiting, nil)
+    end
+    equal(score("vice", key, 1, at + 1, "knight"), "competitionSubmitted")
+    world:step(12)
+    equal(record.head, 1)
+    equal(next(c.vice.competitions:get(key).pending), nil)
+    -- Nobody scores against a member of the same team.
+    key, record = begin({ kind = 4, teams = 2, rules = { { id = 1, points = 5 } } })
+    for _, name in ipairs({ "member", "knight" }) do
+        equal(c[name].competitions:join(c[name].competitions:get(key), 1), "competitionJoined")
+    end
+    setTime(world, c.leader, record.event.start + 300)
+    world:step(12)
+    for _, name in ipairs({ "vice", "leader" }) do
+        local status, waiting = score(name, key, 1, record.event.start + 60, "knight")
+        equal(status, "competitionInvalidScore")
+        equal(waiting, nil)
+    end
+end)
