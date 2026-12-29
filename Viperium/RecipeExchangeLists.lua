@@ -45,18 +45,82 @@ function Exchange:checkMatches(at)
     self.matched = marked
 end
 
+-- The first moment when a list of the page changes by itself.
+local function sooner(expires, timestamp)
+    if timestamp and (not expires or timestamp < expires) then
+        return timestamp
+    end
+    return expires
+end
+
+-- Every recipe with a copy of this character, in one row with all its places.
+local function ownCopies(self, at, inventories)
+    local rows, bySpell, expires = {}, {}, nil
+    for _, place in ipairs({ "bags", "bank", "mailbox" }) do
+        local inventory = inventories[place]
+        for spell, entry in pairs(inventory.recipes) do
+            local row = bySpell[spell]
+            if not row then
+                local acquired = place == "bags" and self.recent[spell]
+                local recent = acquired and acquired > at - Model.day and acquired or nil
+                expires = sooner(expires, recent and recent + Model.day)
+                row = { recipe = entry.recipe, acquired = recent, places = {} }
+                bySpell[spell] = row
+                rows[#rows + 1] = row
+            end
+            row.places[#row.places + 1] = { place = place, count = entry.count, at = inventory.at }
+        end
+    end
+    return rows, expires
+end
+
+-- The open listings of the members, "W" the requests and "O" the offers; the
+-- closed ones too for this character.
+local function listings(self, at, kind)
+    local rows, expires = {}, nil
+    for guid, records in pairs(self.core.guild.recipeExchange or {}) do
+        local member = self.core.roster.members[guid]
+        for _, row in pairs(member and records or {}) do
+            local active = Model.active(row, at)
+            if row.kind == kind and (active or guid == self.core.character) then
+                local recipe = self:validated(row)
+                if recipe then
+                    expires = sooner(expires, active and row.expires > 0 and row.expires or nil)
+                    rows[#rows + 1] =
+                        { recipe = recipe, row = row, owner = guid, name = member.target, active = active }
+                end
+            end
+        end
+    end
+    return rows, expires
+end
+
+-- What was just found first, then the open listings, then by item.
+local function before(a, b)
+    if a.acquired ~= b.acquired then
+        return (a.acquired or 0) > (b.acquired or 0)
+    end
+    if a.active ~= b.active then
+        return a.active
+    end
+    if a.recipe.item ~= b.recipe.item then
+        return a.recipe.item < b.recipe.item
+    end
+    return (a.owner or "") < (b.owner or "")
+end
+
+--- The rows of a tab: "bags" for every copy that the character owns (bags, bank
+--- and inbox), "W" or "O" for the listings. The same table until one changes.
 function Exchange:find(kind)
-    local result = {}
     local at = self.platform:serverTime()
     if not kind or not at or not self.core:verified() then
-        return result
+        return {}
     end
-    -- "bags" lists every copy the character owns: bags, bank and inbox.
-    local bags = kind == "bags" and self:inventory("bags")
-    local bank = bags and self:inventory("bank")
-    local mailbox = bags and self:inventory("mailbox")
-    local roster = self.core.roster
-    local cached = self.findCache[kind]
+    local own = kind == "bags"
+    local bags = own and self:inventory("bags")
+    local bank = own and self:inventory("bank")
+    local mailbox = own and self:inventory("mailbox")
+    local roster, cached = self.core.roster, self.findCache[kind]
     if
         cached
         and cached.roster == roster
@@ -67,67 +131,16 @@ function Exchange:find(kind)
     then
         return cached.rows
     end
-    local expires
-    local function expire(timestamp)
-        if timestamp and (not expires or timestamp < expires) then
-            expires = timestamp
-        end
-    end
-    if bags then
-        local bySpell = {}
-        for _, source in ipairs({ { "bags", bags }, { "bank", bank }, { "mailbox", mailbox } }) do
-            local place, inventory = source[1], source[2]
-            for spell, entry in pairs(inventory.recipes) do
-                local row = bySpell[spell]
-                if not row then
-                    local acquired = place == "bags" and self.recent[spell]
-                    local recent = acquired and acquired > at - Model.day and acquired or nil
-                    expire(recent and recent + Model.day)
-                    row = { recipe = entry.recipe, acquired = recent, places = {} }
-                    bySpell[spell] = row
-                    result[#result + 1] = row
-                end
-                row.places[#row.places + 1] = { place = place, count = entry.count, at = inventory.at }
-            end
-        end
+    local rows, expires
+    if own then
+        rows, expires = ownCopies(self, at, { bags = bags, bank = bank, mailbox = mailbox })
     else
-        for guid, rows in pairs(self.core.guild.recipeExchange or {}) do
-            local member = self.core.roster.members[guid]
-            if member then
-                for _, row in pairs(rows) do
-                    local active = Model.active(row, at)
-                    if row.kind == kind and (active or guid == self.core.character) then
-                        local recipe = self:validated(row)
-                        if recipe then
-                            expire(active and row.expires > 0 and row.expires or nil)
-                            result[#result + 1] = {
-                                recipe = recipe,
-                                row = row,
-                                owner = guid,
-                                name = member.target,
-                                active = active,
-                            }
-                        end
-                    end
-                end
-            end
-        end
+        rows, expires = listings(self, at, kind)
     end
-    table.sort(result, function(a, b)
-        if a.acquired ~= b.acquired then
-            return (a.acquired or 0) > (b.acquired or 0)
-        end
-        if a.active ~= b.active then
-            return a.active
-        end
-        if a.recipe.item ~= b.recipe.item then
-            return a.recipe.item < b.recipe.item
-        end
-        return (a.owner or "") < (b.owner or "")
-    end)
+    table.sort(rows, before)
     self.findCache[kind] =
-        { rows = result, roster = roster, bags = bags, bank = bank, mailbox = mailbox, expires = expires }
-    return result
+        { rows = rows, roster = roster, bags = bags, bank = bank, mailbox = mailbox, expires = expires }
+    return rows
 end
 
 function Exchange:candidates(recipe)
