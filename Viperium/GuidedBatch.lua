@@ -482,7 +482,7 @@ end
 --- when they are fewer than the missing ones.
 function View:countText(id, total, have, missing)
     local prices = self.core.prices
-    local unit = prices and prices:unit(id)
+    local unit = prices and prices:purchase(id, missing or 0)
     local text = have and ("%d/%d"):format(math.min(have, total), total) or ("× %d"):format(total)
     text = unit and text .. " · " .. prices:money(unit.price) or text
     if unit and missing and unit.quantity and unit.quantity < missing then

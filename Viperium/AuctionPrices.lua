@@ -332,13 +332,29 @@ function Prices:soldPatterns()
     return result
 end
 
--- What one unit costs: the vendor when it asks no more than the auctions.
+-- What one unit costs: the vendor when it asks no more than the auctions, or
+-- when nobody sells the item there any more.
 function Prices:unit(id)
     local auction, vendor = self:auction(id), self:vendor(id)
-    if vendor and (not auction or vendor <= auction.price) then
+    if vendor and (not auction or auction.quantity == 0 or vendor <= auction.price) then
         return { price = vendor, source = "vendor" }
     end
     return auction
+end
+
+--- Where `quantity` units are bought, as `unit`: from the merchant, who has any
+--- number, when the auction house had fewer on sale. The second result is true
+--- when nobody has enough: the rest cannot be bought at that price.
+function Prices:purchase(id, quantity)
+    local unit = self:unit(id)
+    if not unit or not unit.quantity or unit.quantity >= quantity then
+        return unit, false
+    end
+    local vendor = self:vendor(id)
+    if vendor then
+        return { price = vendor, source = "vendor" }, false
+    end
+    return unit, true
 end
 
 for _, name in ipairs({ "clock", "server", "store", "worldOfToolsStore", "auctionatorAPI" }) do
@@ -359,7 +375,7 @@ function Prices:cost(reagents, crafts)
     for _, reagent in ipairs(reagents or {}) do
         local missing = math.max(0, reagent.need * crafts - (reagent.have or 0))
         if missing > 0 then
-            local unit = self:unit(reagent.id)
+            local unit = self:purchase(reagent.id, missing)
             if unit then
                 result.total = result.total + unit.price * missing
                 result.priced = result.priced + 1
@@ -385,14 +401,41 @@ local POINTS = 5
 local cooldowns = { [14342] = true } -- Mooncloth
 local ALCHEMY = 171 -- its intermediate products are transmutes, on a cooldown
 
--- The crafts of a missing material for which one of its materials is all owned:
--- they may pay where making every unit does not. Nil when that is none or all.
-local function partial(make, times, have, owned)
-    local most = 0
-    for _, row in ipairs(make.materials) do
-        most = math.max(most, math.floor(have(owned, row[1]) / row[2]))
+-- In how many crafts a missing material may be made best, the rest bought when
+-- it has a price (`unit`): all of them (`times`), those for which one of its
+-- materials is all owned, those that the units on sale do not cover (`onSale`,
+-- when they are too few) and those for which enough of its materials is owned
+-- or on sale. `have(owned, id)` is below zero for units bought already.
+local function splits(prices, make, times, unit, onSale, have, owned)
+    local result = { times }
+    if not unit then
+        return result
     end
-    return most > 0 and most < times and most or nil
+    local ready, enough = 0, times
+    for _, row in ipairs(make.materials) do
+        local count = have(owned, row[1])
+        ready = math.max(ready, math.floor(count / row[2]))
+        local material = prices:unit(row[1])
+        if material and material.quantity and not prices:vendor(row[1]) then
+            enough = math.min(enough, math.floor((count + material.quantity) / row[2]))
+        end
+    end
+    local rest = onSale and times - math.floor(onSale / make.quantity) or 0
+    for _, crafts in ipairs({ ready, rest, enough }) do
+        if crafts > 0 and crafts < times then
+            result[#result + 1] = crafts
+        end
+    end
+    return result
+end
+
+-- Whether to have a material in one way rather than in another: first the one
+-- for which everything is on sale (not `few`), then the cheaper one.
+local function preferred(cost, few, other, otherFew)
+    if not cost or not other or few ~= otherFew then
+        return cost ~= nil and (not other or otherFew)
+    end
+    return cost < other
 end
 
 --- What it takes to have `crafts` crafts of { { item, quantity } }: owned units
@@ -402,57 +445,58 @@ end
 --- The third result is true when the auction house had fewer units than needed:
 --- the rest cannot be bought at that price.
 function Prices:spend(materials, crafts, stock, makes)
-    local units = {}
     local take
+    -- The units left, below zero those bought: they are no longer on sale.
     local function have(owned, id)
         if owned[id] == nil then
             local count = stock and stock(id)
-            owned[id] = addon.isInteger(count, 0, 10000000) and count or 0
+            owned[id] = addon.isInteger(count, -10000000, 10000000) and count or 0
         end
         return owned[id]
     end
     -- The cost of `times` crafts of a material, and what is left after them.
+    -- What is swapped is not made of what it becomes.
     local function produce(make, times, owned, depth)
         local left, total, short = addon.copy(owned), 0, false
         for _, row in ipairs(make.materials) do
-            local part, few = take(row[1], row[2] * times, left, depth - 1)
+            local part, few = take(row[1], row[2] * times, left, make.swap and 0 or depth - 1)
             total, short = part and total and total + part or nil, short or few
         end
         return total, short, left
     end
     function take(id, quantity, owned, depth)
-        local used = math.min(have(owned, id), quantity)
-        owned[id], quantity = owned[id] - used, quantity - used
+        local held = have(owned, id)
+        local used = math.min(math.max(0, held), quantity)
+        held, quantity = held - used, quantity - used
+        owned[id] = held
         if quantity <= 0 then
             return 0, false
         end
-        if units[id] == nil then
-            units[id] = self:unit(id) or false
-        end
-        local unit = units[id]
-        local buy = unit and unit.price * quantity
+        local unit, short = self:purchase(id, quantity - held)
+        local cost, left = unit and unit.price * quantity, nil
         local make = depth > 0 and makes and makes[id]
         if make then
-            local times = quantity / make.quantity
-            local total, short, left = produce(make, times, owned, depth)
-            local some = buy and partial(make, times, have, owned)
-            if some then
-                local rest = quantity - some * make.quantity
-                local part, few, after = produce(make, some, owned, depth)
-                part = part and part + unit.price * rest
-                if part and part < (total or buy) and part < buy then
-                    total, left = part, after
-                    short = few or unit.quantity ~= nil and unit.quantity < rest
+            local all, onSale = quantity / make.quantity, short and unit.quantity + held
+            for _, times in ipairs(splits(self, make, all, unit, onSale, have, owned)) do
+                local total, few, after = produce(make, times, owned, depth)
+                if total and times < all then
+                    local rest = quantity - times * make.quantity
+                    total, after[id] = total + unit.price * rest, after[id] - rest
+                    few = few or unit.quantity ~= nil and unit.quantity < rest - held
                 end
-            end
-            if total and (not buy or total < buy) then
-                for item, count in pairs(left) do
-                    owned[item] = count
+                if preferred(total, few, cost, short) then
+                    cost, short, left = total, few, after
                 end
-                return total, short
             end
         end
-        return buy or nil, unit and unit.quantity ~= nil and unit.quantity < quantity or false
+        if left then
+            for item, count in pairs(left) do
+                owned[item] = count
+            end
+        else
+            owned[id] = held - quantity
+        end
+        return cost, short
     end
     local owned, total, known, scarce = {}, 0, true, false
     for _, row in ipairs(materials) do
@@ -474,8 +518,10 @@ end
 --- crafts for which every material is bought, if they save enough. The second
 --- result are the materials without a price, or not on sale, that stopped it.
 function Prices:worthMaking(id, make, crafts, owned, bought)
-    local unit = self:unit(id)
+    local unit, few = self:purchase(id, crafts * make.quantity)
     local limit = unit and unit.price * make.quantity
+    -- The first ones that what is on sale does not cover have nothing to compare.
+    local alone = few and crafts - math.floor(unit.quantity / make.quantity) or 0
     for craft = 1, crafts do
         local cost, whole, lacking = 0, false, {}
         for _, row in ipairs(make.materials) do
@@ -484,9 +530,9 @@ function Prices:worthMaking(id, make, crafts, owned, bought)
             local short, price = quantity - have, nil
             whole = whole or short == 0
             if short > 0 then
-                price = self:unit(item)
-                local needed = craft * quantity - owned(item)
-                if not price or price.source ~= "vendor" and (price.quantity or needed) < needed then
+                local lacks
+                price, lacks = self:purchase(item, craft * quantity - owned(item))
+                if not price or lacks then
                     lacking[#lacking + 1] = { id = item, quantity = short }
                     price = nil
                 end
@@ -497,7 +543,7 @@ function Prices:worthMaking(id, make, crafts, owned, bought)
             return craft - 1
         elseif lacking[1] then
             return craft - 1, whole and lacking or nil
-        elseif limit and cost >= (whole and limit or limit * (1 - Prices.trip)) then
+        elseif limit and craft > alone and cost >= (whole and limit or limit * (1 - Prices.trip)) then
             return craft - 1
         end
     end
@@ -512,7 +558,7 @@ end
 --- only with known prices.
 function Prices:plan(materials, crafts, stock, makes)
     local result = { used = {}, missing = {}, made = {} }
-    local owned, lacking = {}, {}
+    local owned, lacking, leftover = {}, {}, {}
     local function count(id)
         if owned[id] == nil then
             local units = stock and stock(id)
@@ -520,46 +566,60 @@ function Prices:plan(materials, crafts, stock, makes)
         end
         return owned[id]
     end
+    -- As in `spend`: below zero the units to buy already counted.
+    local function left(id)
+        return count(id) > 0 and count(id) or lacking[id] and -lacking[id][2] or 0
+    end
+    local function have(_, id)
+        return left(id)
+    end
+    -- The crafts of a missing material that come before buying it, if any.
+    local function making(id, quantity, make)
+        local times = math.ceil(quantity / make.quantity)
+        -- What the character gathers is not to be bought finished.
+        if make.own then
+            return times
+        end
+        local bought = lacking[id] and lacking[id][2] or 0
+        local unit, short = self:purchase(id, quantity + bought)
+        local cost, best = unit and unit.price * quantity, nil
+        local onSale = short and unit.quantity - bought
+        for _, tried in ipairs(splits(self, make, times, unit, onSale, have)) do
+            local total, known, few = self:spend(make.materials, tried, left, not make.swap and makes or nil)
+            local rest = quantity - tried * make.quantity
+            if known and rest > 0 then
+                total = total + unit.price * rest
+                few = few or unit.quantity ~= nil and unit.quantity < rest + bought
+            end
+            if known and preferred(total, few, cost, short) then
+                cost, short, best = total, few, tried
+            end
+        end
+        local sold = unit and unit.quantity ~= 0
+        return best or not sold and not make.swap and times or nil
+    end
     local function need(id, quantity, depth)
         local taken = math.min(count(id), quantity)
         owned[id], quantity = owned[id] - taken, quantity - taken
-        if taken > 0 then
+        if taken > 0 and not leftover[id] then
             result.used[id] = (result.used[id] or 0) + taken
         end
         if quantity <= 0 then
             return
         end
         local make = depth > 0 and makes and makes[id]
-        if make then
-            local times, unit = math.ceil(quantity / make.quantity), self:unit(id)
-            local cost, known = self:spend(make.materials, times, count, makes)
-            -- What the character gathers is not to be bought finished.
-            local worth = make.own
-                or known and (not unit or cost < unit.price * quantity)
-                or not unit and not make.swap
-            local some = unit
-                and not make.own
-                and partial(make, times, function(_, item)
-                    return count(item)
-                end)
-            if some then
-                local rest = unit.price * (quantity - some * make.quantity)
-                local part, sure = self:spend(make.materials, some, count, makes)
-                if sure and part + rest < (worth and cost or unit.price * quantity) then
-                    worth, times = true, some
-                end
+        local times = make and making(id, quantity, make)
+        if times then
+            for _, row in ipairs(make.materials) do
+                need(row[1], row[2] * times, make.swap and 0 or depth - 1)
             end
-            if worth then
-                for _, row in ipairs(make.materials) do
-                    need(row[1], row[2] * times, depth - 1)
-                end
-                local units = times * make.quantity
-                local spent = math.min(units, quantity)
-                owned[id], quantity = count(id) + units - spent, quantity - spent
-                result.made[#result.made + 1] = { item = id, quantity = units, crafts = times, make = make }
-                if quantity <= 0 then
-                    return
-                end
+            local units = times * make.quantity
+            local spent = math.min(units, quantity)
+            -- The owned units went first: from here on these are left over.
+            owned[id], quantity, leftover[id] = count(id) + units - spent, quantity - spent, true
+            result.made[#result.made + 1] = { item = id, quantity = units, crafts = times, make = make }
+            if quantity <= 0 then
+                return
             end
         end
         if not lacking[id] then

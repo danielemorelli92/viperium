@@ -571,13 +571,13 @@ function Choice.compare(prices, skill, capture, guide, stock, stations, ahead)
 end
 
 --- What the learned recipes can turn into the materials of the guided batch,
---- and where the others come from: { makes, worth(item, make), vendor(item),
+--- and where the others come from: { makes, worth(item, make), vendor(item, units),
 --- place(item) }. `worth` is false when selling the materials and buying the
 --- result costs less. A missing price refuses nothing. `part` says for how many
 --- crafts buying the materials that lack pays (AuctionPrices.worthMaking), `bank`
 --- counts what the client remembers of a bank never read. `vendor` is true for what
---- a merchant sells at the best price, `place` is the caller's: { map, text } of
---- a material to gather.
+--- a merchant sells at the best price, or alone in that number, `place` is the
+--- caller's: { map, text } of a material to gather.
 function Choice.conversion(prices, skillID, place)
     if not prices then
         return { place = place }
@@ -598,14 +598,15 @@ function Choice.conversion(prices, skillID, place)
                 return all - bags
             end
         end,
-        vendor = function(item)
-            local unit = prices:unit(item)
+        vendor = function(item, units)
+            local unit = prices:purchase(item, units)
             return unit and unit.source == "vendor" or false
         end,
         makes = prices.makes(skillID, savedRecipes(prices, skillID)),
         worth = function(item, make)
             local result, value = prices:unit(item), 0
-            if not result then
+            -- Nobody sells it: there is nothing to buy instead.
+            if not result or result.quantity == 0 then
                 return true
             end
             for _, row in ipairs(make.materials) do
@@ -900,7 +901,7 @@ function Choice.plan(prices, skillID, materials, crafts, stock, place, bought)
         end
     end
     for _, row in ipairs(plan.missing) do
-        local unit = prices:unit(row[1])
+        local unit = prices:purchase(row[1], row[2])
         plan.sources[row[1]] = unit and unit.source == "vendor" and "vendor"
             or not chosen[row[1]] and place(row[1]) and "gather"
             or "auction"
