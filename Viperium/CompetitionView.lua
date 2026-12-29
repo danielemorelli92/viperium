@@ -99,7 +99,6 @@ function View.new(core, parent, heading)
     return self
 end
 
---- The pane size, with a fallback from the window before the first layout.
 addon.PageParts.lazy(View, {
     form = "buildForm",
     lootRules = "buildLootRules",
@@ -125,6 +124,7 @@ function View:buildAdjustment()
     end)
 end
 
+--- The pane size, with a fallback from the window before the first layout.
 function View:size()
     local width, height = self.pane:GetWidth(), self.pane:GetHeight()
     if type(width) ~= "number" or width <= 0 then
@@ -1743,9 +1743,7 @@ function View:refreshHistory()
                 control.cup:SetShown(row.won == true)
                 control:set({
                     name = self:member(participant.guid),
-                    color = member and addon.TournamentView and addon.TournamentView.classColor(
-                        member.classID
-                    ) or nil,
+                    color = member and Theme.classColor(member.classID) or nil,
                     member = member or {},
                     meta = table.concat(meta, " · "),
                     points = row.won and L.competitionWinnerShort or "",
@@ -2566,8 +2564,7 @@ function View:drawStandings(rows, record, board, offset, size, inner)
             control:set({
                 rank = row.rank,
                 name = team and L.competitionTeam:format(row.key) or self:member(row.key),
-                color = member and addon.TournamentView and addon.TournamentView.classColor(member.classID)
-                    or nil,
+                color = member and Theme.classColor(member.classID) or nil,
                 member = member,
                 meta = table.concat(meta, " · "),
                 letters = letters,
