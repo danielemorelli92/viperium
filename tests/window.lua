@@ -365,3 +365,94 @@ test("a button that is enabled again keeps its color", function()
     ui:layoutPath({ { text = "Dungeon" }, { text = "Maraudon", menu = function() end } })
     equal(color(ui.crumbs[2].label), wanted)
 end)
+
+test("the first opening makes Home alone, the other pages when they are asked for", function()
+    local game = boot()
+    local ui = game.ui
+    ui:show()
+    game.tick(60)
+    equal(ui.activeView, ui.dashboard)
+    equal(ui.members, nil)
+    ui:navigate("members")
+    equal(ui.activeView, ui.members)
+    -- Losing the guild takes the open profile away, also before that page was made.
+    ui.members.memberGuid = game.player.guid
+    ui.core.state = "denied"
+    ui:refresh()
+    equal(ui.members.memberGuid, nil)
+    ui.members = nil
+    ui:refresh()
+end)
+
+test("the menu is laid out again only when something in it changes", function()
+    local game = boot()
+    local ui = game.ui
+    ui:show()
+    game.tick(60)
+    local home = ui.railItems.overview or ui.railItems.home
+    local item
+    for _, each in pairs(ui.railItems) do
+        item = each ~= home and each:IsShown() and each.group.section and each or item
+    end
+    local moved = 0
+    local set = item.SetPoint
+    function item.SetPoint(...)
+        moved = moved + 1
+        return set(...)
+    end
+    game.tick(3)
+    equal(moved, 0)
+    -- The page, the counts, the height and the width each draw it again.
+    ui:openGroup(item.group)
+    assert(moved > 0 and item.marker:IsShown())
+    moved = 0
+    ui.railCountCache = { expires = math.huge, character = ui.core.character, values = {} }
+    ui.railCountCache.values[item.group.pages[1]] = 7
+    game.tick(1)
+    assert(moved > 0 and item.badge:IsShown() and item.badge.label:GetText() == "7")
+    moved = 0
+    ui.frame:SetSize(900, 560)
+    game.tick(1)
+    assert(moved > 0)
+    moved = 0
+    ui.core.settings.railWide = true
+    ui:refresh()
+    assert(moved > 0 and item.label:IsShown())
+end)
+
+test("the one-pixel lines are sized again only when their scale or the screen changes", function()
+    local game = boot()
+    local env, Theme = game.env, game.runtime.Theme
+    local sized, height = 0, 1440
+    env.GetPhysicalScreenSize = function()
+        return 2560, height
+    end
+    env.PixelUtil = {
+        SetHeight = function(region)
+            sized = sized + 1
+            region:SetHeight(768 / height / region:GetEffectiveScale())
+        end,
+        SetWidth = function() end,
+    }
+    local frame = env.CreateFrame("Frame", nil, env.UIParent)
+    local line = Theme.line(frame, "TOP", Theme.colors.gold)
+    local other = Theme.line(frame, "BOTTOM", Theme.colors.gold)
+    local scale = 1
+    function line.GetEffectiveScale()
+        return scale
+    end
+    equal(line:GetHeight(), 768 / 1440)
+    Theme.refreshLines()
+    sized = 0
+    Theme.refreshLines()
+    equal(sized, 0)
+    scale = 2
+    Theme.refreshLines()
+    equal(sized, 1)
+    equal(line:GetHeight(), 768 / 1440 / 2)
+    equal(other:GetHeight(), 768 / 1440)
+    height = 1080
+    Theme.refreshLines()
+    equal(line:GetHeight(), 768 / 1080 / 2)
+    equal(other:GetHeight(), 768 / 1080)
+end)

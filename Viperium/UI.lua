@@ -1564,8 +1564,6 @@ function UI:build()
     local glow = loadingPane:CreateTexture(nil, "BORDER")
     glow:SetAllPoints()
     Theme.gradient(glow, Theme.hex("#0A0F0D", 0.6), Theme.hex("#2B5642", 0.35), "VERTICAL")
-    self.members = makePage(self, "members")
-
     local action = Theme.primaryButton(frame, L.liveChecksStart, 207, function()
         local status
         if self.page == "diagnostics" and addon.LiveChecks then
@@ -1741,7 +1739,7 @@ function UI:refresh(guidamiInputsChanged, quiet)
         self.page = "overview"
     end
     local memberAccess = core.state == "authorized"
-    if not memberAccess then
+    if not memberAccess and self.members then
         self.members:clearSelection()
     end
     self:refreshNavigation(memberAccess, adminVisible, authority)

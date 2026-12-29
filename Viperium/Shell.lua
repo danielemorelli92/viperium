@@ -446,7 +446,7 @@ function UI:applyRail()
     local sizes, settings = Theme.sizes, self.core.settings
     local room = (self.frame:GetWidth() or 0) >= wideMinimum
     local wide = room and type(settings) == "table" and settings.railWide == true
-    self.railCollapsed, self.railRoom = not wide, room
+    self.railCollapsed, self.railRoom, self.menuState = not wide, room, nil
     local width = wide and sizes.rail or sizes.railCollapsed
     self.rail:SetWidth(width)
     sizes.contentLeft = sizes.frame + width + sizes.padX
@@ -485,16 +485,26 @@ function UI:applyRail()
 end
 
 -- Entries and section titles from the top; in a low window the titles go
--- first, then the entries shrink.
+-- first, then the entries shrink. Asked every half second, so it draws again
+-- only when something it depends on has changed.
 function UI:layoutMenu(current, counts)
     local shown, blocks = 0, {}
+    local state =
+        { current.key, tostring(self.railCollapsed), tostring(self.railRoom), self.rail:GetHeight() or 0 }
     for _, group in ipairs(navigation) do
         local item = self.railItems[group.key]
-        if item and item:IsShown() and group.section then
+        local visible = item and item:IsShown()
+        if visible and group.section then
             shown = shown + 1
             blocks[group.section] = true
         end
+        state[#state + 1] = visible and (counts[group.key] or 0) or "-"
     end
+    state = table.concat(state, " ")
+    if self.menuState == state then
+        return
+    end
+    self.menuState = state
     local count = 0
     for _ in pairs(blocks) do
         count = count + 1
