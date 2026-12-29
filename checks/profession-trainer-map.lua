@@ -257,6 +257,7 @@ do
     local function plain()
         local widget = frame()
         widget.label, widget.remark, widget.facts, widget.lines = frame(), frame(), frame(), {}
+        widget.title, widget.meta = frame(), frame()
         widget.facts.list = {}
         widget.arrange, widget.facts.arrange = function() return 20 end, function() return 20 end
         return widget

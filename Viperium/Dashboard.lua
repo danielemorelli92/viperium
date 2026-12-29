@@ -582,7 +582,7 @@ function Dashboard:drawDiscoveries(width, top, at)
         -- With a full list there is no place for one more.
         if entry.follow and #self.cards < Guides.limit then
             entry.buttons[2] = {
-                L.guideFollow,
+                L.guideKeep,
                 function()
                     self.guides:follow(entry.follow, true)
                     self:refresh(true)

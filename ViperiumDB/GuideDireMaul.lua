@@ -244,7 +244,7 @@ add("direMaulEast", {
         {
             "Satiri invisibili",
             "watch",
-            "Attaccano di sorpresa: healer al centro del gruppo.",
+            "Attaccano di sorpresa: guaritore al centro del gruppo.",
             "Ability_Stealth",
         },
     },
@@ -276,7 +276,7 @@ add("direMaulEast", {
             { 22651, "Sacrifice", "heal", "Tutte le cure sul bersaglio." },
             { 22478, "Intense Pain", "heal", "Danno ad area." },
             steps = {
-                "Distanza e curatori alla massima portata.",
+                "Distanza e guaritori alla massima portata.",
                 "Quando porta un compagno sull'altare tutte le cure vanno su di lui. Divine Shield e Ice Block lo liberano.",
             },
         },

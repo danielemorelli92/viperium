@@ -58,9 +58,11 @@ test("a full list takes no more guides and one that is over leaves its place", f
     for index = 1, Guides.limit do
         equal(guides:follow("reputation:" .. index, true), true)
     end
+    equal(guides:full(), true)
     equal(guides:follow("access:ubrs", true), false)
     equal(#guides:ids(), Guides.limit)
     over["reputation:3"] = true
+    equal(guides:full(), false)
     equal(#guides:cards(), Guides.limit - 1)
     equal(guides:follow("access:ubrs", true), true)
     equal(guides:follows("reputation:3"), nil)

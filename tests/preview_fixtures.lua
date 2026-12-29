@@ -2380,7 +2380,7 @@ function Fixtures.views(ui, client)
     page("eventi-competizioni-dettaglio", "competitions", { "Gara di pesca d'inverno" })
     page("eventi-competizioni-storico", "competitions", { "Storico gare" })
     page("eventi-competizioni-nascosta", "competitions", { "Caccia nelle Paludi" })
-    page("eventi-competizioni-nuova", "competitions", { "Nuova competizione" })
+    page("eventi-competizioni-nuova", "competitions", { "Nuova gara" })
     -- The loot of a fishing race: Thunder Bluff before any choice, then the
     -- suggested points where more water means more fish.
     local function fishing(zone, suggested)
@@ -2401,18 +2401,18 @@ function Fixtures.views(ui, client)
     page(
         "eventi-competizioni-nuova-campi",
         "competitions",
-        { "?Indietro", "Nuova competizione", "Campi di battaglia" }
+        { "?Indietro", "Nuova gara", "Campi di battaglia" }
     )
     page("eventi-competizioni-nuova-zona", "competitions", {
         "?Indietro",
-        "Nuova competizione",
+        "Nuova gara",
         function()
             ui.competitions.zoneChoice:Click()
         end,
     })
     page("eventi-competizioni-nuova-punti", "competitions", {
         "?Indietro",
-        "Nuova competizione",
+        "Nuova gara",
         function()
             for index, id in ipairs({ 6291, 6303, 6308, 6361, 6358 }) do
                 ui.competitions.rules:change(1, id, index * 2)

@@ -67,10 +67,9 @@ end
 
 -- The categories table and the style panel in one scroll, side by side when
 -- there is room, from `top` on.
-function View:buildSettings(top)
+function View:buildSettings()
     local settingsPanel = CreateFrame("Frame", nil, self.pane)
-    settingsPanel:SetPoint("TOPLEFT", 0, -top)
-    settingsPanel:SetPoint("BOTTOMRIGHT")
+    settingsPanel:SetAllPoints()
     self.settingsPanel = settingsPanel
     local scroll = CreateFrame("ScrollFrame", nil, settingsPanel, "UIPanelScrollFrameTemplate")
     scroll:SetPoint("TOPLEFT")

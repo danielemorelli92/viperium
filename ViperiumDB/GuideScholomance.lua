@@ -276,7 +276,7 @@ add("scholomance", {
                 0,
                 "Maledizioni",
                 "dispel",
-                "Toglile in fretta da tank e healer.",
+                "Toglile in fretta da tank e guaritore.",
                 "Spell_Shadow_CurseOfTounges",
             },
         },
@@ -375,7 +375,7 @@ add("scholomance", {
             "Interrompi e tieni pronto un controllo per il compagno dominato.",
             "interrupt",
             { 14515, "Dominate Mind", "control", "Blocca il compagno, non ucciderlo." },
-            { 12528, "Silence", "watch", "Zittisce l'healer." },
+            { 12528, "Silence", "watch", "Zittisce il guaritore." },
             { 6215, "Fear", "watch", "Fa scappare un giocatore." },
         },
         [1853] = {
@@ -392,7 +392,7 @@ add("scholomance", {
             { 18702, "Curse of the Darkmaster", "dispel", "Togli la maledizione." },
             { 12040, "Shadow Shield", "watch", "Assorbe i danni." },
             steps = {
-                "Entrate con mana pieno e decidete chi cura se il curatore viene spedito via.",
+                "Entrate con mana pieno e decidete chi cura se il guaritore viene spedito via.",
                 "Tenete Gandling al centro, a uguale distanza dalle stanze.",
                 "Chi finisce in una stanza uccide i nemici deboli, apre la porta e torna.",
                 "Se parte il tank, fermate i danni finché ritorna.",

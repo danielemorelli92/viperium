@@ -26,10 +26,9 @@ local function dayName(at, now)
     return addon.CalendarWords.sentence(addon.CalendarWords.date(civil))
 end
 
--- The bell opens the inbox as a page of its own (fixed = "inbox", with a
--- button to the options); Impostazioni › Notifiche shows only the options
--- (fixed = "settings").
-function View.new(core, frame, heading, open, fixed, openSettings)
+-- The bell opens the list, with a button to the options; Opzioni › Avvisi shows
+-- only the options (mode = "settings").
+function View.new(core, frame, heading, open, mode, openSettings)
     local sizes = Theme.sizes
     local pane = CreateFrame("Frame", nil, frame)
     pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -sizes.gap)
@@ -38,26 +37,21 @@ function View.new(core, frame, heading, open, fixed, openSettings)
         core = core,
         frame = frame,
         pane = pane,
-        mode = fixed or "inbox",
-        fixed = fixed,
+        mode = mode or "inbox",
         preferences = {},
     }, View)
-    self.modes = Theme.segmented(pane, {
-        { "inbox", L.noticeInbox },
-        { "settings", L.noticeSettings },
-    }, function(mode)
-        self.mode = mode
+    -- What the list shows; what the buttons do is at the other end of the row.
+    self.tabs = Theme.segmented(pane, {
+        { "all", L.noticeAll },
+        { "unread", L.noticeUnread },
+    }, function(tab)
+        self.unreadOnly = tab == "unread"
         self:refresh()
     end)
-    self.modes:SetPoint("TOPLEFT")
-    self.modes:SetShown(not fixed)
-    if fixed == "inbox" and openSettings then
+    self.tabs:SetPoint("TOPLEFT")
+    if self.mode == "inbox" and openSettings then
         self.optionsButton = Theme.actionButton(pane, "secondary", L.noticeOptionsOpen, 180, openSettings, 32)
     end
-    self.filter = Theme.actionButton(pane, "secondary", "", 150, function()
-        self.unreadOnly = not self.unreadOnly
-        self:refresh()
-    end, 32)
     self.markRead = Theme.actionButton(pane, "secondary", L.noticeMarkRead, 160, function()
         self:refresh(true)
     end, 32)
@@ -67,14 +61,14 @@ function View.new(core, frame, heading, open, fixed, openSettings)
     end, 32)
 
     self:buildList(open)
-    self:buildSettings(fixed == "settings" and 0 or headHeight)
+    self:buildSettings()
     return self
 end
 
 -- The buttons from the right edge, as wide as their captions; a smaller font
 -- and shorter captions when the row is short of room.
 function View:layoutToolbar(width)
-    local buttons = { self.deleteRead, self.markRead, self.filter, self.optionsButton }
+    local buttons = { self.deleteRead, self.markRead, self.optionsButton }
     local function caption(control, text)
         if control then
             control:SetText(text)
@@ -86,18 +80,12 @@ function View:layoutToolbar(width)
     end
     caption(self.markRead, L.noticeMarkRead)
     caption(self.optionsButton, L.noticeOptionsOpen)
-    local room = width - 16
-    if self.fixed then
-        room = room - Theme.textWidth(self.title, 9) - 12
-    else
-        room = room - (self.modes:GetWidth() or 0)
-    end
+    local room = width - 16 - (self.tabs:GetWidth() or 0)
     for _, control in ipairs(buttons) do
         room = room - wide(control, 28) - 8
     end
-    -- What is still to read stands beside the title when it fits.
-    local summary = Theme.textWidth(self.summary, 7) + 16
-    self.summary:SetShown(self.fixed ~= nil and self.mode ~= "settings" and room > summary)
+    -- What came while the player was away stands beside the tabs when it fits.
+    self.summary:SetShown(self.mode ~= "settings" and room > Theme.textWidth(self.summary, 7) + 16)
     local style = room < 0 and "meta" or "button"
     if style == "meta" then
         caption(self.markRead, L.noticeMarkReadShort)
@@ -120,11 +108,8 @@ end
 -- The notices by day, the newest first.
 function View:buildList(open)
     local core, pane = self.core, self.pane
-    self.title = Theme.text(pane, "bar", colors.goldTitle)
-    self.title:SetPoint("LEFT", pane, "TOPLEFT", 0, -17)
-    self.title:SetText(L.notifications)
     self.summary = Theme.text(pane, "body", colors.muted)
-    self.summary:SetPoint("LEFT", self.title, "RIGHT", 12, -1)
+    self.summary:SetPoint("LEFT", self.tabs, "RIGHT", 12, 0)
     self.summary:SetWordWrap(false)
     self.table = addon.ListTable.new(pane, {
         headless = true,
@@ -197,10 +182,9 @@ function View:refresh(markRead)
         self.pane:SetHeight(math.max(200, height))
     end
     local inbox = self.mode ~= "settings"
-    self.modes.select(self.mode)
+    self.tabs.select(self.unreadOnly and "unread" or "all")
     self.list:SetShown(inbox)
-    self.title:SetShown(inbox and self.fixed ~= nil)
-    self.filter:SetShown(inbox)
+    self.tabs:SetShown(inbox)
     self.markRead:SetShown(inbox)
     self.deleteRead:SetShown(inbox)
     self.settingsPanel:SetShown(not inbox)
@@ -227,19 +211,13 @@ function View:refresh(markRead)
             end
         end
     end
-    self.modes.rename("inbox", unread > 0 and L.noticeInboxCount:format(unread) or L.noticeInbox)
-    local filterText = self.unreadOnly and L.noticeShowAll or L.noticeUnread:format(unread)
-    self.filter:SetText(filterText)
-    Theme.setText(self.filter.label, filterText)
+    self.tabs.rename("unread", unread > 0 and L.noticeUnreadCount:format(unread) or L.noticeUnread)
     Theme.allow(self.markRead, unread > 0, L.why.allRead)
     local deleteText = L.noticeDeleteRead:format(read)
     self.deleteRead:SetText(deleteText)
     Theme.setText(self.deleteRead.label, deleteText)
     Theme.allow(self.deleteRead, read > 0, L.why.noneRead)
-    Theme.setText(
-        self.summary,
-        offline > 0 and L.noticeOffline:format(offline) or unread > 0 and L.noticeToRead:format(unread) or ""
-    )
+    Theme.setText(self.summary, offline > 0 and L.noticeOffline:format(offline) or "")
     self:layoutToolbar(width)
     self.empty:say(#rows == 0 and (self.unreadOnly and L.noticeNoUnread or L.noNotifications) or nil)
     local entries, day = {}, nil

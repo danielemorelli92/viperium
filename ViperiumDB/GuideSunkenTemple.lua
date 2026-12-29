@@ -176,7 +176,7 @@ add("sunkenTemple", {
                 "Il tank lo porta subito contro la parete.",
                 "Dopo ogni colpo che lancia in aria ferma i danni un momento: il tank deve riprenderlo.",
             },
-            mistakes = { "Curatore vicino al boss: stordito lui, muore il tank." },
+            mistakes = { "Guaritore vicino al boss: stordito lui, muore il tank." },
             draw = {
                 ground = "water",
                 shapes = {
@@ -403,7 +403,7 @@ add("sunkenTemple", {
             steps = {
                 "Svuota il corridoio, poi tirali indietro verso una parete libera.",
                 "Il tank li tiene entrambi con il muso contro il muro.",
-                "Uccidete Morphaz, poi Hazzas. Il curatore si aspetti più danni del solito.",
+                "Uccidete Morphaz, poi Hazzas. Il guaritore si aspetti più danni del solito.",
             },
             mistakes = { "Dividere i danni fra i due: subite due soffi per tutto lo scontro." },
             draw = {
@@ -481,7 +481,7 @@ add("sunkenTemple", {
             },
             mistakes = {
                 "Tirarlo con draconici ancora vivi: è la causa più comune di sconfitta.",
-                "Nessuna riserva: quando il tank dorme, il drago va sul curatore.",
+                "Nessuna riserva: quando il tank dorme, il drago va sul guaritore.",
             },
             draw = {
                 ground = "temple",
@@ -564,7 +564,7 @@ add("sunkenTemple", {
                         12889,
                         "Curse of Tongues",
                         "dispel",
-                        "Rallenta i lanci: toglila per prima cosa dal curatore.",
+                        "Rallenta i lanci: toglila per prima cosa dal guaritore.",
                     },
                     { 10892, "Shadow Word: Pain", "dispel", "Danno nel tempo: dissolvilo." },
                     draw = {

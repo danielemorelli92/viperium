@@ -228,7 +228,7 @@ fn kind(id: &str) -> &'static str {
         "pvp" => "PvP",
         "progression" => "Progressione",
         "raid" => "Raid",
-        "competition" => "Competizione",
+        "competition" => "Gara",
         "social" => "Ritrovo",
         _ => "Evento",
     }

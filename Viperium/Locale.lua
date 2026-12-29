@@ -10,7 +10,7 @@ local L = addon.L
 -- Names of the pages, as the menu, the notices and the search write them.
 L.title = "Viperium"
 L.overview = "Panoramica"
-L.competitions = "Competizioni"
+L.competitions = "Gare"
 L.scaglie = "Scaglie"
 L.tournaments = "Tornei"
 L.adjust = "Assegna o togli"
@@ -47,7 +47,7 @@ L.navigationNames = {
     quests = "Missioni",
     dungeons = "Dungeon",
     discoveries = "Scoperte",
-    help = "Aiuto",
+    help = "Compagni",
     crafting = "Artigianato",
     goals = "Obiettivi",
     events = "Eventi",

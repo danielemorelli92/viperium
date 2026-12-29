@@ -180,11 +180,39 @@ function View:layoutOverview()
     blocks:text(L.dungeonGuideSource, true)
 end
 
+-- Key of the texts, glyph, color and bit of the role (SignalModel.hasRole).
 local roles = {
-    { "tank", "tank", "TANK" },
-    { "healer", "heal", "HEALER" },
-    { "damage", "melee", "DAMAGER" },
+    { "tank", "tank", "TANK", 1 },
+    { "healer", "heal", "HEALER", 2 },
+    { "damage", "melee", "DAMAGER", 4 },
 }
+
+--- What each role does against a boss: the player's own first and in evidence,
+--- the others under it. All alike when the role is not known.
+function View:layoutRoles(boss)
+    local blocks, mine, others = self.blocks, {}, {}
+    local offered = self.core.groups and self.core.groups:myRoles() or 0
+    for index, role in ipairs(roles) do
+        local own = addon.SignalModel.hasRole(offered, role[4])
+        local list = own and mine or others
+        list[#list + 1] = { role, boss.roles[role[1]] or L.dungeonGuidePlans[boss.plan][index + 1] }
+    end
+    local function list(entries, tone)
+        for _, entry in ipairs(entries) do
+            local role, text = entry[1], entry[2]
+            blocks:step(text, nil, role[2], Theme.roleColors[role[3]], L.dungeonGuideRoleNames[role[1]], tone)
+        end
+    end
+    local chosen = #mine > 0 and #others > 0
+    if #mine > 0 then
+        blocks:title(L.dungeonGuideRoleTitle)
+        list(mine, chosen and "own" or nil)
+    end
+    if #others > 0 then
+        blocks:title(chosen and L.dungeonGuideOtherRoles or L.dungeonGuideRoles)
+        list(others, chosen and "other" or nil)
+    end
+end
 
 function View:layoutBoss(entry)
     local boss = entry.guide
@@ -216,13 +244,6 @@ function View:layoutBoss(entry)
             end
         end
     end
-    local function own()
-        blocks:title(L.dungeonGuideRoleTitle)
-        for index, role in ipairs(roles) do
-            local text = boss.roles[role[1]] or L.dungeonGuidePlans[boss.plan][index + 1]
-            blocks:step(text, nil, role[2], Theme.roleColors[role[3]], L.dungeonGuideRoleNames[role[1]])
-        end
-    end
     if boss.phases then
         self:pair(boss.steps and steps, boss.mistakes and mistakes)
         -- Each phase has its drawing and its abilities together.
@@ -238,7 +259,7 @@ function View:layoutBoss(entry)
     else
         self:beside(function()
             steps()
-            own()
+            self:layoutRoles(boss)
             mistakes()
         end, function()
             blocks:title(L.dungeonGuidePositions)
@@ -250,7 +271,7 @@ function View:layoutBoss(entry)
         cards(boss.common, true)
     end
     if boss.phases then
-        own()
+        self:layoutRoles(boss)
     end
     blocks:text(L.dungeonGuideSource, true)
 end

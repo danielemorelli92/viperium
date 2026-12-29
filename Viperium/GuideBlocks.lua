@@ -117,6 +117,14 @@ end
 
 local function newStep(parent)
     local step = CreateFrame("Frame", nil, parent)
+    -- What is for the player stands on a panel (`tone` "own").
+    step.panel = Theme.rectangle(step, colors.surface)
+    step.panel:SetPoint("TOPLEFT", -12, 7)
+    step.panel:SetPoint("BOTTOMRIGHT", 12, -5)
+    step.bar = Theme.rectangle(step, colors.gold, "BORDER")
+    step.bar:SetPoint("TOPLEFT", step.panel)
+    step.bar:SetPoint("BOTTOMLEFT", step.panel)
+    step.bar:SetWidth(3)
     Theme.disc(step, 26, colors.frame, "BORDER", 0):SetPoint("TOPLEFT")
     Theme.disc(step, 22, Theme.hex("#0E1713"), "BORDER", 1):SetPoint("TOPLEFT", 2, -2)
     step.number = Theme.text(step, "meta", colors.goldTitle)
@@ -131,14 +139,22 @@ local function newStep(parent)
     return step
 end
 
--- A numbered step, or a line with a glyph and maybe a name before it.
-function Blocks:step(text, number, glyph, color, label)
+-- A numbered step, or a line with a glyph and maybe a name before it. The `tone`
+-- is "own" for what the player does, "other" for what somebody else does.
+function Blocks:step(text, number, glyph, color, label, tone)
+    local own = tone == "own"
+    self.y = self.y + (own and 7 or 0)
     local step = self:block("step", newStep)
-    local left = label and 98 or 36
-    step:SetWidth(self.width)
+    local left, width = label and 98 or 36, self.width - (own and 24 or 0)
+    step:SetPoint("TOPLEFT", self.x + (own and 12 or 0), -self.y)
+    step:SetWidth(width)
+    step.panel:SetShown(own)
+    step.bar:SetShown(own)
+    step.bar:SetColorTexture(unpack(color or colors.gold))
     step.text:ClearAllPoints()
     step.text:SetPoint("TOPLEFT", left, -5)
-    step.text:SetWidth(self.width - left)
+    step.text:SetWidth(width - left)
+    step.text:SetTextColor(unpack(tone == "other" and colors.secondary or colors.text))
     Theme.setText(step.text, text)
     Theme.setText(step.number, number and tostring(number) or "")
     Theme.setText(step.label, label or "")
@@ -148,8 +164,9 @@ function Blocks:step(text, number, glyph, color, label)
         step.label:SetTextColor(unpack(color or colors.goldTitle))
     end
     local height = Blocks.height(step.text, 18) + 10
+    height = math.max(28, height)
     step:SetHeight(height)
-    self.y = self.y + math.max(28, height) + 2
+    self.y = self.y + height + 2 + (own and 9 or 0)
 end
 
 local function newCard(parent)

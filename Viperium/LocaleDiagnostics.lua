@@ -78,7 +78,7 @@ L.capabilityCodes = {
     guildDiagnostics = "diagnostica",
     publishAnnouncement = "annunci",
     createEvent = "eventi",
-    createRestrictedEvent = "competizioni",
+    createRestrictedEvent = "gare",
     manageOwnEvent = "gestione",
     moderatePublic = "modera",
 }
@@ -295,8 +295,8 @@ L.relayKinds = {
     O = "Ordini pubblici",
     G = "Ricerche di compagni",
     R = "Ricette",
-    C = "Competizioni",
-    F = "Storico competizioni",
+    C = "Gare",
+    F = "Storico gare",
 }
 L.relayReadOnly = "Sola lettura"
 L.relayWaiting = "Chiedo le copie a un gildano online…"

@@ -525,7 +525,13 @@ add("blackrockDepths", {
                 "Uccidi ognuno prima che arrivi il successivo.",
                 "INV_Misc_PocketWatch_01",
             },
-            { 0, "Pausa", "heal", "L'healer beve mentre il gruppo finisce i più deboli.", "INV_Drink_17" },
+            {
+                0,
+                "Pausa",
+                "heal",
+                "Il guaritore beve mentre il gruppo finisce i più deboli.",
+                "INV_Drink_17",
+            },
             steps = {
                 "Bevete e mangiate prima di parlare con Doom'rel: dopo non c'è pausa.",
                 "Il tank prende ognuno appena si alza. Uccidete sempre quello più vicino a morire.",

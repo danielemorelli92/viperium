@@ -103,7 +103,7 @@ add("zulfarrak", {
     },
     tips = {
         "Per Gahz'rilla uno di voi deve avere il Mallet of Zul'Farrak.",
-        "Sulla scalinata servono attacchi ad area e un healer con il mana pieno.",
+        "Sulla scalinata servono attacchi ad area e un guaritore con il mana pieno.",
         "Portate chi interrompe le cure: le usano quasi tutti i boss.",
     },
     mobs = {
@@ -156,7 +156,7 @@ add("zulfarrak", {
         [7604] = {
             "Facoltativo, se gli parli dopo le scale. Uccidi prima i suoi compagni.",
             "adds",
-            { 0, "Murta Grimgut", "kill", "È l'healer: va per prima.", "Spell_Holy_FlashHeal" },
+            { 0, "Murta Grimgut", "kill", "Cura gli altri: va per prima.", "Spell_Holy_FlashHeal" },
             { 0, "Oro Eyegouge", "interrupt", "Danni ad area.", "Spell_Shadow_RainOfFire" },
             { 11972, "Shield Bash", "watch", "Interrompe i maghi." },
         },

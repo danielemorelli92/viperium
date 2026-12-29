@@ -112,7 +112,7 @@ function View:layoutBanner(width)
     -- Guidami is the page's main action: gold, at the right end of the banner.
     local toggle = self.guideToggle
     local guided = toggle:IsShown()
-    local actions = 104 + (guided and 160 + 8 or 0)
+    local actions = follow:GetWidth() + (guided and 160 + 8 or 0)
     local beside = 14 + title + 24 + #bars * (barWidth + 22) + actions + 12 <= width
     -- On a narrow page the actions take a row of their own under the bars.
     local below = not beside and 14 + title + 16 + actions + 12 > width

@@ -159,32 +159,33 @@ function List:draw(steps, width, left, top, chosen)
     return y
 end
 
---- The button that follows or leaves a guide; set(id) says which one.
+--- The button that puts a guide in Panoramica or takes it away, with a ring that
+--- becomes a check; set(id) says which one.
 local Follow = {}
 addon.FollowButton = Follow
 
 function Follow.new(parent, core, height)
     local button
-    button = Theme.actionButton(parent, "secondary", L.guideFollow, 104, function()
+    button = Theme.actionButton(parent, "secondary", L.guideFollow, 134, function()
         local guides = addon.Guides.of(core)
         if button.id and guides:follow(button.id, not guides:follows(button.id)) then
             Follow.set(button, button.id)
         end
     end, height or 34)
+    button.sign = Theme.icon(button, "ring", 14, colors.muted)
+    button.sign:SetPoint("LEFT", 12, 0)
+    button.label:ClearAllPoints()
+    button.label:SetPoint("LEFT", button.sign, "RIGHT", 6, 0)
+    button:SetWidth(math.ceil(Theme.textWidth(button.label, 7)) + 46)
     Theme.hint(button, function()
-        local guides = button.id and addon.Guides.of(core)
-        if guides then
-            local followed = guides:follows(button.id)
-            local full = not followed and #guides:cards() >= addon.Guides.limit
-            return button.label:GetText(),
-                {
-                    followed and L.guideFollowedHint
-                        or full and L.guideFullHint:format(addon.Guides.limit)
-                        or L.guideFollowHint,
-                }
-        end
+        local followed = button.id and addon.Guides.of(core):follows(button.id)
+        return button.id and L.guideFollow, { followed and L.guideFollowedHint or L.guideFollowHint }
     end)
     button.core = core
+    -- A guide taken away elsewhere may have made room for this one.
+    button:HookScript("OnShow", function()
+        Follow.set(button, button.id)
+    end)
     return button
 end
 
@@ -192,8 +193,17 @@ function Follow.set(button, id)
     button.id = id
     button:SetShown(id ~= nil)
     if id then
-        local followed = addon.Guides.of(button.core):follows(id)
-        Theme.setText(button.label, followed and L.guideFollowed or L.guideFollow)
-        button.label:SetTextColor(unpack(followed and colors.successText or colors.text))
+        local guides = addon.Guides.of(button.core)
+        local followed = guides:follows(id)
+        local full = not followed and guides:full()
+        Theme.allow(button, not full, L.guideFullHint:format(addon.Guides.limit))
+        Theme.setIcon(
+            button.sign,
+            followed and "check" or "ring",
+            followed and colors.successText or colors.muted
+        )
+        if not full then
+            button.label:SetTextColor(unpack(followed and colors.successText or colors.text))
+        end
     end
 end

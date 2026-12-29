@@ -4434,11 +4434,15 @@ equal(mainUi.page, "notifications")
 assert(shown(mainUi.noticeBadge))
 equal(mainUi.noticeBadge.label.text, "1")
 assert(mainUi.noticeButton.selected)
-local filterUnread = assert(findControl(runtime.L.noticeUnread:format(1)))
-filterUnread.scripts.OnClick(filterUnread)
-equal(filterUnread.text, runtime.L.noticeShowAll)
+-- "Da leggere" is a tab beside "Tutte", with its count while there is any.
+local noticeTabs = mainUi.notifications.tabs
+equal(noticeTabs.selected, "all")
+equal(noticeTabs.buttons.unread.text, runtime.L.noticeUnreadCount:format(1))
+noticeTabs.buttons.unread.scripts.OnClick(noticeTabs.buttons.unread)
+equal(noticeTabs.selected, "unread")
 local markRead = assert(mainUi.notifications.markRead)
 markRead.scripts.OnClick(markRead)
+equal(noticeTabs.buttons.unread.text, runtime.L.noticeUnread)
 equal(settings.notices[player.guid][2].read, true)
 equal(settings.notices[player.guid][4].read, nil)
 mainUi:refresh()
@@ -4460,11 +4464,11 @@ end
 do
     -- The notification preferences store per-category modes, a return to
     -- the tier default, toast position and duration.
-    local inbox = assert(mainUi.notifications)
+    local inbox = assert(mainUi.notificationSettings)
     local function click(control)
         control.scripts.OnClick(control)
     end
-    click(inbox.modes.buttons.settings)
+    click(optionsLink)
     assert(shown(inbox.settingsPanel) and not shown(inbox.list))
     local quests
     for _, row in ipairs(inbox.preferences) do
@@ -4515,8 +4519,8 @@ do
     click(inbox.duration.control.buttons[12])
     equal(settings.noticePreferences.duration, 12)
     equal(inbox.duration.control.selected, 12)
-    click(inbox.modes.buttons.inbox)
     settings.noticePreferences.duration = nil
+    minimap.scripts.OnClick(minimap, "RightButton")
 end
 settings.notices[player.guid] = previousNotices
 minimap.scripts.OnClick(minimap, "LeftButton")

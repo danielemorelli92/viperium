@@ -9,7 +9,6 @@ local View = addon.DungeonLootView
 local ui = View.ui
 
 local itemHeight, itemGap, sectionHeight = 52, 8, 28
-local softStyle, gainStyle = Theme.chipStyles.gold, Theme.chipStyles.green
 
 -- Positions of every section, boss and item; only the visible ones get a
 -- widget.
@@ -114,14 +113,8 @@ function View:itemRow(index)
     row.name:SetWordWrap(false)
     row.sub = Theme.text(row, "meta", colors.muted)
     row.sub:SetWordWrap(false)
-    row.gain = CreateFrame("Frame", nil, row)
-    row.gain:SetSize(24, 24)
+    row.gain = Theme.chip(row, "green")
     row.gain:SetPoint("RIGHT", -8, 0)
-    row.gain.fill = Theme.rectangle(row.gain, gainStyle[1])
-    row.gain.fill:SetAllPoints()
-    row.gain.edges = Theme.outline(row.gain, gainStyle[2])
-    row.gain.arrow = Theme.icon(row.gain, "upgrades", 16, gainStyle[3])
-    row.gain.arrow:SetPoint("CENTER")
     self.itemRows[index] = row
     return row
 end
@@ -245,15 +238,18 @@ function View:drawItem(row, line)
     local value = self.upgrades.values[item.id]
     row.gain:SetShown(value and true or false)
     if value then
-        local style = Loot.soft(value) and softStyle or gainStyle
-        row.gain.fill:SetColorTexture(unpack(style[1]))
-        Theme.setOutline(row.gain.edges, style[2])
-        row.gain.arrow:SetVertexColor(unpack(style[3]))
+        -- In gold what is not sure, as in the drawer.
+        Theme.setChip(
+            row.gain,
+            Loot.soft(value) and "gold" or "green",
+            addon.ComparisonPresentation.brief(value) or L.dungeonLootGains
+        )
     end
-    local right = value and -38 or -8
+    local right = value and -row.gain:GetWidth() - 14 or -8
     row.name:ClearAllPoints()
     row.name:SetPoint("TOPLEFT", 54, -9)
     row.name:SetPoint("RIGHT", right, 0)
+    Theme.fitText(row.name, row.name:GetText(), "body", line.width - 54 + right)
     row.sub:ClearAllPoints()
     row.sub:SetPoint("TOPLEFT", 54, -28)
     row.sub:SetPoint("RIGHT", right, 0)

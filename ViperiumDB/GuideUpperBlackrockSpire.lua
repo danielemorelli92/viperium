@@ -177,7 +177,7 @@ add("upperBlackrockSpire", {
     mobs = {
         { "Blackhand Summoner", "kill", "Evoca aiuti e brucia il gruppo: è il primo bersaglio.", 25306 },
         { "Blackhand Dreadweaver", "interrupt", "Lancia ombra: interrompi.", 25307 },
-        { "Blackhand Assassin", "watch", "Arriva invisibile, spesso sull'healer.", "Ability_Stealth" },
+        { "Blackhand Assassin", "watch", "Arriva invisibile, spesso sul guaritore.", "Ability_Stealth" },
         { "Rage Talon Fire Tongue", "interrupt", "Esplosioni di fuoco sul gruppo.", 11313 },
         { "Rage Talon Captain", "tank", "Lancia via il tank: spalle al muro.", 18945 },
     },

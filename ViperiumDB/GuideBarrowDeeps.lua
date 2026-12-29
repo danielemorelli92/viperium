@@ -158,13 +158,13 @@ add("barrowDeeps", {
         {
             "3 · The Shadow Expanse",
             "Sonya è sulla piattaforma rotonda, il Seat of the Raven.",
-            "Quando è morta un curatore la riporta in vita, come un giocatore. Poi parlatele e scegliete «Show me the path, Priestess».",
+            "Quando è morta un guaritore la riporta in vita, come un giocatore. Poi parlatele e scegliete «Show me the path, Priestess».",
             "Si apre il passaggio a nord: in fondo, nella Vault of Chains, c'è Umbrinoth.",
             draw = maps.expanse,
         },
     },
     tips = {
-        "Due tank, due o tre curatori, gli altri attaccano. Con Well of Sorrow e Umbrinoth un tank può cambiare ruolo.",
+        "Due tank, due o tre guaritori, gli altri attaccano. Con Well of Sorrow e Umbrinoth un tank può cambiare ruolo.",
         "Decidete prima chi toglie i veleni (Khalith) e le maledizioni (Umbrinoth).",
         "Quasi ogni boss punisce chi sta vicino agli altri: partite già larghi di almeno 5 metri.",
     },
@@ -234,7 +234,7 @@ add("barrowDeeps", {
             phases = {
                 {
                     "Fino al 30% · Due totem alla volta",
-                    "Ordine: chi è chiuso nella bolla se è un curatore o un corpo a corpo, poi fuoco, vento, acqua, terra. Il boss per ultimo.",
+                    "Ordine: chi è chiuso nella bolla se è un guaritore o un corpo a corpo, poi fuoco, vento, acqua, terra. Il boss per ultimo.",
                     {
                         1298801,
                         "Summon Totem",
@@ -490,7 +490,7 @@ add("barrowDeeps", {
             },
             { 1295651, "Runic Tempest", "spread", "Chi ce l'ha si allontana di 5 metri e usa una difesa." },
             steps = {
-                "Dividetevi in due gruppi uguali: un tank, un curatore e tre attaccanti ciascuno.",
+                "Dividetevi in due gruppi uguali: un tank, un guaritore e tre per i danni ciascuno.",
                 "Sfera 1 al gruppo A, sfera 2 al gruppo B. Il tank del gruppo di turno provoca il boss prima della sfera.",
                 "Dopo la seconda sfera tutti al lato opposto, poi si ricomincia.",
             },

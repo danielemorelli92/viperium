@@ -105,6 +105,11 @@ function Guides:follows(id)
     return nil
 end
 
+--- Whether there is no place for one more: a guide that is over leaves its own.
+function Guides:full()
+    return #self:ids() >= Guides.limit and #self:cards() >= Guides.limit
+end
+
 --- Follows or leaves a guide. False when the list is full.
 function Guides:follow(id, on)
     local owner = self.core.character

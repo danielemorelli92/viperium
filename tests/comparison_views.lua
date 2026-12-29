@@ -691,7 +691,7 @@ core.settings.notices = {
 inbox:refresh()
 equal(#inbox.table.entries, 0)
 equal(sent, 0)
-inbox.filter:SetText("")
+inbox.tabs.buttons.unread:SetText("")
 inbox.markRead:SetText("")
 inbox.deleteRead:SetText("")
 inbox.pane:Hide()

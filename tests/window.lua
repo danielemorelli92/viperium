@@ -369,6 +369,111 @@ test("a page that fits has no scroll bar from the start", function()
     equal(scrolling(300):IsShown(), true)
 end)
 
+test("the button of a guide says whether it is in Panoramica, and goes off when there is no place", function()
+    local game = boot()
+    local runtime, core = game.runtime, game.core
+    local guides, Theme, signs = runtime.Guides.of(core), runtime.Theme, {}
+    local setIcon = Theme.setIcon
+    function Theme.setIcon(texture, name, ...)
+        signs[texture] = name
+        return setIcon(texture, name, ...)
+    end
+    local button = runtime.FollowButton.new(game.env.UIParent, core)
+    local set = runtime.FollowButton.set
+    core.settings.followed = { [core.character] = {} }
+    local function look()
+        return button.label:GetText() .. " " .. signs[button.sign]
+    end
+    set(button, "access:ubrs")
+    equal(look(), "In Panoramica ring")
+    -- A press puts it there, another one takes it away.
+    button:Click()
+    assert(guides:follows("access:ubrs"))
+    equal(look(), "In Panoramica check")
+    button:Click()
+    equal(guides:follows("access:ubrs"), nil)
+    equal(look(), "In Panoramica ring")
+    -- With a full list the button is off, but not the one of a guide of the list.
+    local count = 0
+    function guides.full()
+        return count >= 8
+    end
+    count = 8
+    set(button, "access:ubrs")
+    equal(button:IsEnabled(), false)
+    core.settings.followed[core.character] = { "access:ubrs" }
+    set(button, "access:ubrs")
+    equal(button:IsEnabled(), true)
+    -- Coming back to its page finds the place made elsewhere.
+    core.settings.followed[core.character] = {}
+    set(button, "access:ubrs")
+    button:Hide()
+    count = 7
+    equal(button:IsEnabled(), false)
+    button:Show()
+    equal(button:IsEnabled(), true)
+end)
+
+test("the page of a boss begins with the player's own role", function()
+    local game = boot()
+    local core, ui = game.core, game.ui
+    ui:show()
+    ui:navigate("dungeonGuide", nil, { key = "maraudon" })
+    local view = ui.dungeonGuide
+    for _, stop in ipairs(view.stops) do
+        if stop.name == "Princess Theradras" then
+            view:choose(stop)
+        end
+    end
+    -- The roles from top to bottom, with a star on the panel.
+    local function roles(offered)
+        core.groups:chooseRoles(offered)
+        view:layoutPage()
+        game.client.settle()
+        local rows, names = {}, {}
+        for _, step in ipairs(view.blocks.pools.step) do
+            if step:IsVisible() and step.label:GetText() ~= "" then
+                rows[#rows + 1] = step
+            end
+        end
+        table.sort(rows, function(a, b)
+            return a:GetTop() > b:GetTop()
+        end)
+        for index, step in ipairs(rows) do
+            names[index] = step.label:GetText() .. (step.panel:IsShown() and "*" or "")
+        end
+        return table.concat(names, " ")
+    end
+    equal(roles(2), "Guaritore* Tank Danni")
+    equal(roles(5), "Tank* Danni* Guaritore")
+    -- Nothing stands out when the role can be any.
+    equal(roles(7), "Tank Guaritore Danni")
+end)
+
+test("a drop says on its card how much it improves the player", function()
+    local game = boot()
+    local ui = game.ui
+    ui:show()
+    ui:navigate("dungeonLoot", nil, { key = "maraudon" })
+    local view = ui.dungeonLoot
+    game.tick(1)
+    view.audience.buttons.all:Click()
+    game.tick(1)
+    local row = view.itemRows[1]
+    local id = assert(row and row.item.id)
+    local function card(value)
+        view.upgrades.values = { [id] = value }
+        view:draw()
+        return row.gain:IsShown() and row.gain.label:GetText() .. " " .. row.gain.style or nil
+    end
+    equal(card(false), nil)
+    equal(card({ kind = "gain", delta = 8.9, percent = 11.9 }), "+11,9% green")
+    equal(card({ kind = "estimate", delta = 8.9, percent = 11.9 }), "+11,9% gold")
+    equal(card({ kind = "gain", delta = 8.9 }), "+8,9 punti green")
+    -- The name ends before it.
+    assert(row.name:GetRight() <= row.gain:GetLeft())
+end)
+
 test("a button that is off has one look, whatever its kind, and says why", function()
     local game = boot()
     local Theme = game.runtime.Theme
