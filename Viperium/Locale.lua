@@ -2254,6 +2254,14 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.42.0",
+            lines = {
+                "Seguimi e le guide di Maraudon, Stratholme, Scholomance, Lower e Upper Blackrock Spire: mappe ridisegnate sulle piante vere, con il nord in alto.",
+                "Seguimi: mappe vere anche per Zul'Farrak, Dire Maul, Blackmaw Hold, Shaper's Terrace, Uldaman, Krol'dok, Sunken Temple e Alcaz Prison.",
+                "Seguimi: l'ingranaggio regola solo la trasparenza. Per la misura trascini l'angolo in basso a destra.",
+            },
+        },
+        {
             version = "3.41.0",
             lines = {
                 "Seguimi: le mappe di Hyjal Summit, The Barrow Deeps, Onyxia's Lair, The Drowned City, Gnomeregan, Blackfathom Deeps e Razorfen Downs hanno strade, curve e distanze vere, con il nord in alto.",
