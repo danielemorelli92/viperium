@@ -96,7 +96,7 @@ end
 -- Takes back a seal and the outcome made from it: other results follow.
 function Service:reopen(record)
     local key, guild = Model.key(record.event), self.core.guild
-    for _, field in ipairs({ "competitionResults", "pointLedger", "pointRevisions" }) do
+    for _, field in ipairs({ "competitionResults", "pointLedger" }) do
         if guild[field] then
             guild[field][key] = nil
         end

@@ -1114,6 +1114,16 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - **Cost**, on a PC outside the game with 200 races and 500 decisions: 1.3 ms instead of 0.5 for the Scaglie ledger, 13 instead of 6 for the administrator's log, only after a change. A member who logs in receives one short line, and the records only if some are missing. At most 2,000 are kept.
 - Simulated tests only: **NOT RUN** on Forever.
 
+## "Cambia i punti" counts for the guild (owner, 2026-12-29)
+
+- Owner: "yes, it must count for everybody. Only Muzio or the guild leader can do it". Before, a change stayed on the computer of who made it, and deputies could make one.
+- **Record**: the latest price of each rule of a closed race (`CompetitionPrices.lua`, `guild.pointPrices`), not the new points of each member. The points are worked out from the results every client already has, so a change is one small packet however many took part. The later change wins; in the same second, the same one for everybody.
+- **Who**: every client checks the sender given by the game, live and in the recovery. The recovery is the one of the decisions by hand, with letters of its own (`H`, `V`, `W`): earlier versions refuse a whole packet of decisions with something unknown in it.
+- **What does not change**: places, prizes, Scaglie and tournament scores, decided at the closing.
+- **Changes of earlier versions** (`guild.pointRevisions`) of the two become changes for the guild at their first login; the others are dropped, or that computer would go on showing other numbers.
+- **Limit**: who has only the outcome of a race, not its results, still reads that the points are not available. Earlier versions go on showing the old points until updated.
+- Simulated tests only: **NOT RUN** on Forever.
+
 ## Links to the guild's Discord and Telegram (owner request, 2026-12-25)
 
 - Owner: a simple way to reach the two guild channels from the addon; copying the link or opening it directly are both fine.

@@ -73,6 +73,7 @@ local suites = {
     "competition_recovery",
     "competition_crashes",
     "competition_points",
+    "competition_prices",
     "battleground_honor",
     "tournaments",
     "tournament_links",

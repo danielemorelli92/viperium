@@ -215,7 +215,7 @@ function View:saveHistoryReprice()
         return
     end
 
-    local saved = self.service:repricePoints(draft.key, selected.rule, draft.newPoints, draft.revision + 1)
+    local saved = self.service:repricePoints(draft.key, selected.rule, draft.newPoints, draft.revision)
 
     self.repriceDraft = nil
     self:show("history", saved and "competitionSaved" or "competitionRepriceStale")
@@ -267,7 +267,11 @@ end
 --- The buttons of a closed race from the right edge; the list has its own.
 function View:placeHistoryActions(entry)
     self.historyRefresh:SetShown(entry == nil)
-    self.historyRepriceAction:SetShown(entry ~= nil and self.service:pointRepriceOptions(entry.key) ~= nil)
+    self.historyRepriceAction:SetShown(
+        entry ~= nil
+            and self.service.prices:canAdjust()
+            and self.service:pointRepriceOptions(entry.key) ~= nil
+    )
     local removable = entry ~= nil and self.service.removals:canRemove("C", entry.key)
     self.historyRemove:SetShown(removable)
     local right = removable and -118 or 0

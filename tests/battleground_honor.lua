@@ -726,7 +726,7 @@ test("after its time the race waits, and closing it early leaves the missing one
     end
     local options = a.competitions:pointRepriceOptions(key)
     equal(#options, 1)
-    assert(a.competitions:repricePoints(key, 1, 2, 2))
+    assert(a.competitions:repricePoints(key, 1, 2, 0))
     equal(a.competitions:pointTotal(player.guid), 620)
     -- Nothing counts any more.
     play(world, c, rival, 5000)

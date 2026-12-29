@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Storico gare › Cambia i punti** counts for the whole guild: the points of everybody change at once, and who was away receives them at the next login. Only the guild leader and the administrator see the button; the deputies no longer do. Places, prizes and Scaglie stay as they were at the closing. **Tesoro › Registro** says who changed them and when. Changes made before by those two reach the guild too; those of others, which only their own computer showed, are dropped.
+
 ## 3.45.0
 
 - The list of addons of the game shows only **Viperium** and **ViperiumDB**. The 40 entries "Viperium: lista di Discord" are gone: the app 0.3.5 removes their folders by itself, and so does an older app once this version of the addon is installed.

@@ -122,6 +122,7 @@ function Removals:erase(kind, key, actor, at)
         core.awardLog:keep(kind, key, actor, at)
     end
     self.competitions.adjustments:erase(kind, key)
+    self.competitions.prices:erase(kind, key)
     if kind == "C" then
         local record, result = (guild.competitions or {})[key], (guild.competitionResults or {})[key]
         local players = record and not record.cancelled and record.players or {}
@@ -138,7 +139,7 @@ function Removals:erase(kind, key, actor, at)
             addon.Finalizations.competitionVoided(core, result, { at = at, actor = actor })
             guild.competitionResults[key] = nil
         end
-        for _, field in ipairs({ "pointLedger", "privatePointLedger", "pointRevisions" }) do
+        for _, field in ipairs({ "pointLedger", "privatePointLedger" }) do
             if type(guild[field]) == "table" then
                 guild[field][key] = nil
             end

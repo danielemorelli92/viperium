@@ -304,6 +304,7 @@ TournamentWire.lua
 CompetitionWire.lua
 Removals.lua
 Adjustments.lua
+CompetitionPrices.lua
 Tournaments.lua
 TournamentEdits.lua
 TournamentPackets.lua

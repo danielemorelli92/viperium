@@ -84,11 +84,11 @@ local function professions(core, profile, lines)
     lines[#lines + 1] = "PROF-01 | trace=" .. trace .. " " .. counts .. " current=unverified"
 end
 
--- Whether a visible result was corrected by a second revision. Nil when the
+-- Whether the points of a visible result were changed. Nil when the
 -- first results do not say it: an entry out of the rules, or too many.
 local function pointRevision(guild)
-    local results, ledger, history = guild.competitionResults, guild.pointLedger, guild.pointRevisions
-    if type(results) ~= "table" or type(ledger) ~= "table" or history ~= nil and type(history) ~= "table" then
+    local results, ledger, prices = guild.competitionResults, guild.pointLedger, guild.pointPrices
+    if type(results) ~= "table" or type(ledger) ~= "table" or prices ~= nil and type(prices) ~= "table" then
         return nil
     end
     local seen, recorded, count = false, false, 0
@@ -103,17 +103,7 @@ local function pointRevision(guild)
                 return nil
             end
             seen = true
-            local revisions = history and history[key]
-            if revisions ~= nil and type(revisions) ~= "table" then
-                return nil
-            end
-            if revisions and next(revisions) ~= nil then
-                local first = revisions[1]
-                if type(first) ~= "table" or first.eventKey ~= key or first.revision ~= 2 then
-                    return nil
-                end
-                recorded = true
-            end
+            recorded = recorded or addon.CompetitionPrices.of(guild, key) ~= nil
         end
     end
     return seen and (recorded and "recorded" or "none_observed") or nil

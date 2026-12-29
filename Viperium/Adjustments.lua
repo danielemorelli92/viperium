@@ -25,6 +25,9 @@ Adjustments.maximumPoints, Adjustments.maximumScaglie = 1000000, 100000
 -- again what there is when nothing changed.
 Adjustments.packetSize, Adjustments.replyEvery = 2400, 120
 
+-- Where the records are saved, and the letters of the recovery.
+Adjustments.field, Adjustments.summaryLead, Adjustments.requestLead = "adjustments", "S", "O"
+
 local int, max = addon.isInteger, 4294967295
 local noRace = ("0"):rep(16)
 
@@ -45,10 +48,10 @@ function Adjustments:data(create)
     if not guild then
         return nil
     end
-    if type(guild.adjustments) ~= "table" and create then
-        guild.adjustments = {}
+    if type(guild[self.field]) ~= "table" and create then
+        guild[self.field] = {}
     end
-    return type(guild.adjustments) == "table" and guild.adjustments or nil
+    return type(guild[self.field]) == "table" and guild[self.field] or nil
 end
 
 --- Whether `actor` may decide by hand: the administrator or the guild leader.
@@ -184,7 +187,7 @@ end
 -- Wire: "B" and 13 fields for each record; "-" for what a record has not.
 local fieldCount = 13
 
-local function encode(row)
+function Adjustments.encodeRow(row)
     return table.concat({
         row.kind,
         row.key,
@@ -205,7 +208,7 @@ end
 function Adjustments.encode(rows)
     local parts = { "B" }
     for index, row in ipairs(rows) do
-        parts[index + 1] = encode(row)
+        parts[index + 1] = Adjustments.encodeRow(row)
     end
     return Record.frames(table.concat(parts, "|"), addon.CompetitionWire.maxParts)
 end
@@ -363,9 +366,10 @@ end
 --- Drops the records of a race that was cancelled or deleted.
 function Adjustments:erase(kind, key)
     local rows = self:data() or {}
-    for _, row in ipairs(Adjustments.of(self.core.guild, kind, key)) do
-        rows[row.id] = nil
-        self.sum = nil
+    for id, row in pairs(rows) do
+        if row.kind == kind and row.key == key then
+            rows[id], self.sum = nil, nil
+        end
     end
 end
 
@@ -397,14 +401,14 @@ function Adjustments:recover(recipient, now)
     if last and last.summary == summary and now < last.untilAt then
         return
     end
-    if transport:enqueue({ "S|" .. summary }, recipient) then
+    if transport:enqueue({ self.summaryLead .. "|" .. summary }, recipient) then
         self.replies[recipient] = { summary = summary, untilAt = now + Adjustments.replyEvery }
     end
 end
 
 function Adjustments:request(actor)
     local pull = self.pulls[actor]
-    self.competitions.transport:enqueue({ "O|" .. pull.offset }, actor)
+    self.competitions.transport:enqueue({ self.requestLead .. "|" .. pull.offset }, actor)
 end
 
 --- A summary ("S") from who may adjust, or a request ("O") for the records.
@@ -412,7 +416,7 @@ function Adjustments:exchange(lead, row, actor, now, channel)
     if channel ~= "WHISPER" or not now or not self.competitions:ready() then
         return false
     end
-    if lead == "S" then
+    if lead == self.summaryLead then
         if not self:allows(actor) or row.count == 0 or row.summary == self:summary() then
             return false
         end
@@ -436,13 +440,13 @@ function Adjustments:exchange(lead, row, actor, now, channel)
         return older(b, a)
     end)
     for index = row.offset + 1, #rows do
-        bytes = bytes + #encode(rows[index]) + 1
+        bytes = bytes + #self.encodeRow(rows[index]) + 1
         if part[1] and bytes > Adjustments.packetSize then
             break
         end
         part[#part + 1] = rows[index]
     end
-    if #part == 0 or not transport:enqueue(Adjustments.encode(part), actor) then
+    if #part == 0 or not transport:enqueue(self.encode(part), actor) then
         return false
     end
     -- The same part is not sent again at once.
@@ -494,13 +498,12 @@ end
 --- Points of the members in a closed race, and whether they come from the
 --- entries; nil when this client never had them.
 function Adjustments.racePoints(guild, key, result)
-    local revisions = (guild.pointRevisions or {})[key]
-    local change = revisions and revisions[#revisions]
+    local prices, change = addon.CompetitionPrices.of(guild, key)
     local rows, points = (guild.pointLedger or {})[key], nil
     local entries = type(rows) == "table" and (change or not result.tournamentScores)
     if entries then
-        points = Model.tally(result, rows, function(id, entry)
-            return change and change.deltas[id] or entry.originalDelta
+        points = Model.tally(result, rows, function(_, entry)
+            return addon.CompetitionPrices.worth(prices, entry)
         end)
     else
         change = nil

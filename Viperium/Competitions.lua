@@ -21,6 +21,7 @@ function Service:reset()
     self.tournaments = addon.Tournaments.new(self)
     self.removals = addon.Removals.new(self)
     self.adjustments = addon.Adjustments.new(self)
+    self.prices = addon.CompetitionPrices.new(self)
     self.transport, self.guild, self.probe = nil, nil, nil
     self.nextProbe, self.nextReply, self.nextRetry = 0, 0, 0
     self.nextArchiveProbe, self.nextArchiveReply, self.archiveCursor = 0, 0, {}
@@ -229,8 +230,9 @@ end
 function Service:prune(at, notifyParticipants)
     local core = self.core
     if not self.compacted then
-        -- Once for each session: the races dropped by earlier versions.
+        -- Once for each session: what earlier versions left.
         self.compacted = true
+        self.prices:migrate()
         for key in pairs(core.guild.pointLedger or {}) do
             if not (self:data() or {})[key] then
                 self:compactPoints(key)

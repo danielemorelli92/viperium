@@ -2,7 +2,7 @@ local _, addon = ...
 -- The points that the closed races give in the guild: every result as
 -- evidence, what a rule is worth after a change, the total of each member.
 local Model = addon.CompetitionModel
-local Service, count = addon.Competitions, addon.count
+local Service, Prices, count = addon.Competitions, addon.CompetitionPrices, addon.count
 
 local function samePointRows(a, b)
     if type(a) ~= "table" or count(a) ~= count(b) then
@@ -116,9 +116,7 @@ end
 -- The totals, their changes and the award log need nothing else.
 function Service:compactPoints(key)
     local guild = self.core.guild
-    local rows = (guild.pointLedger or {})[key]
-    local history = (guild.pointRevisions or {})[key] or {}
-    local current, groups = history[#history], {}
+    local rows, groups = (guild.pointLedger or {})[key], {}
     for _, entry in pairs(rows or {}) do
         if entry.source == "N" or entry.source == "D" then
             local name = table.concat({ entry.target, entry.source, entry.rule, entry.match or 0 }, "|")
@@ -131,32 +129,20 @@ function Service:compactPoints(key)
             return a.sequence < b.sequence
         end)
         local first, sums = group[1], { count = 0, amount = 0, delta = 0, originalDelta = 0 }
-        local worth = 0
         for _, entry in ipairs(group) do
-            worth = worth + (current and current.deltas[entry.id] or entry.originalDelta)
             sums.count = sums.count + (entry.count or 1)
             for _, field in ipairs({ "amount", "delta", "originalDelta" }) do
                 sums[field] = sums[field] + entry[field]
             end
             if entry ~= first then
                 rows[entry.id] = nil
-                if current then
-                    current.deltas[entry.id] = nil
-                end
             end
         end
         if #group > 1 then
             for field, sum in pairs(sums) do
                 first[field] = sum
             end
-            if current then
-                current.deltas[first.id] = worth
-            end
         end
-    end
-    -- Only the last change says what the results are worth.
-    for index = 1, #history - 1 do
-        history[index].deltas = nil
     end
 end
 
@@ -174,11 +160,9 @@ function Service:pointTotal(target)
             local result = (guild.competitionResults or {})[key]
 
             if result and result.hidden == false then
-                local history = (guild.pointRevisions or {})[key]
-                local current = history and history[#history]
-
-                local points = Model.tally(result, rows, function(id, entry)
-                    return current and current.deltas[id] or entry.originalDelta
+                local prices = Prices.of(guild, key)
+                local points = Model.tally(result, rows, function(_, entry)
+                    return Prices.worth(prices, entry)
                 end)
 
                 for guid, own in pairs(points) do
@@ -227,6 +211,8 @@ function Service:pointHistoryAvailable()
     return available
 end
 
+--- What each rule of a closed race is worth, and a number that changes with
+--- every change; nil for who may not change it.
 function Service:pointRepriceOptions(key)
     if not self:ready() then
         return nil
@@ -236,7 +222,7 @@ function Service:pointRepriceOptions(key)
     local result = (guild.competitionResults or {})[key]
     local rows = (guild.pointLedger or {})[key]
 
-    if not result or result.hidden ~= false or type(rows) ~= "table" or not self:managesRaces(me) then
+    if not result or result.hidden ~= false or type(rows) ~= "table" or not self.prices:allows(me) then
         return nil
     end
 
@@ -264,20 +250,11 @@ function Service:pointRepriceOptions(key)
         end
     end
 
-    local history = (guild.pointRevisions or {})[key] or {}
-    local revision = 1
-
-    for _, change in ipairs(history) do
-        if
-            change.revision ~= revision + 1
-            or not rules[change.rule]
-            or not addon.isInteger(change.points, 1, Model.maximumRulePoints)
-        then
-            return nil
+    local prices, latest = Prices.of(guild, key)
+    for rule, points in pairs(prices or {}) do
+        if rules[rule] then
+            rules[rule] = points
         end
-
-        rules[change.rule] = change.points
-        revision = change.revision
     end
 
     local options = {}
@@ -297,79 +274,20 @@ function Service:pointRepriceOptions(key)
         return nil
     end
 
-    return options, revision
+    return options, latest and latest.at or 0
 end
 
+--- Changes for the guild what a rule is worth. `revision` is the one of the
+--- options that were shown: with another one somebody changed them meanwhile.
 function Service:repricePoints(key, rule, points, revision)
-    if
-        not self:ready()
-        or not addon.isInteger(rule, 1, 4294967295)
-        or not addon.isInteger(points, 1, Model.maximumRulePoints)
-        or not addon.isInteger(revision, 2, 4294967295)
-    then
+    local options, current = self:pointRepriceOptions(key)
+    if not options or revision ~= current or not addon.isInteger(points, 1, Model.maximumRulePoints) then
         return false
     end
-
-    local guild, me = self.core.guild, self.core.character
-    local result = (guild.competitionResults or {})[key]
-    local rows = (guild.pointLedger or {})[key]
-
-    if not result or result.hidden ~= false or not rows or not self:managesRaces(me) then
-        return false
-    end
-
-    local revisions = guild.pointRevisions or {}
-    local history = revisions[key] or {}
-    local previous = history[#history]
-    local current = previous and previous.revision or 1
-
-    if revision == current and previous then
-        return previous.rule == rule and previous.points == points and previous.actor == me
-    end
-
-    if revision ~= current + 1 then
-        return false
-    end
-
-    local at = self.platform:serverTime()
-    if not at then
-        return false
-    end
-
-    local deltas, matched = {}, false
-
-    for id, entry in pairs(rows) do
-        if entry.source ~= "C" and entry.rule == rule then
-            deltas[id] = entry.amount * points
-            matched = true
-        elseif entry.source == "C" then
-            deltas[id] = entry.originalDelta
-        elseif previous then
-            deltas[id] = previous.deltas[id]
-        else
-            deltas[id] = entry.originalDelta
+    for _, option in ipairs(options) do
+        if option.rule == rule then
+            return self.prices:change(key, rule, points)
         end
     end
-
-    if not matched then
-        return false
-    end
-
-    local change = {
-        eventKey = key,
-        revision = revision,
-        actor = me,
-        at = at,
-        rule = rule,
-        points = points,
-        deltas = deltas,
-    }
-
-    guild.pointTotals = nil
-    history[#history + 1] = change
-    revisions[key] = history
-    guild.pointRevisions = revisions
-    addon.AwardLog.touch(self.core)
-
-    return true
+    return false
 end

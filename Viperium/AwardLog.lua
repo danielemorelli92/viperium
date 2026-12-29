@@ -289,7 +289,7 @@ local function explain(guild, race, seen, now, restored)
         return { what = "withdrawn", at = now }
     elseif restored then
         return { what = "restored", at = now }
-    elseif seen.change and seen.change.revision ~= race.revision then
+    elseif seen.change and seen.change.at ~= race.revision then
         return { what = "repriced", at = seen.change.at, by = seen.change.actor }
     elseif seen.record and seen.record.header.revision ~= race.revision then
         return { what = "changed", at = now, by = seen.record.editor or seen.record.header.owner }
@@ -331,8 +331,7 @@ function AwardLog:sync()
                 step = explain(guild, race, seen, now, empty)
                 step.rows = rows
             end
-            race.revision = seen.change and seen.change.revision
-                or seen.record and seen.record.header.revision
+            race.revision = seen.change and seen.change.at or seen.record and seen.record.header.revision
             if step then
                 -- The places without a prize, read only for a new line.
                 local places = seen.points
