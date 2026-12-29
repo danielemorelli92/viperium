@@ -215,3 +215,35 @@ function Service:acceptAlts(data, row, actor)
     self:settle(actor)
     return true
 end
+
+--- Gives this player the name read by the app after the access with Discord.
+--- Returns whether nothing is left to do in this session.
+function Service:applyName(at)
+    local me = self:own(at).me
+    if not me then
+        return true
+    end
+    local data, own = self:data(true), self:ownName()
+    if me.name == "" then
+        -- Only what this PC gave: the app of another one may still have the access.
+        if
+            type(data.app) == "table"
+            and data.app.name == own
+            and own ~= ""
+            and self:setName("") == "unavailable"
+        then
+            return false
+        end
+        data.app = nil
+        return true
+    end
+    local status = own ~= me.name and self:setName(me.name) or nil
+    if status == "unavailable" then
+        return false
+    end
+    self.refused = status == "taken" and me.name or nil
+    if not self.refused then
+        data.app = { name = me.name }
+    end
+    return true
+end

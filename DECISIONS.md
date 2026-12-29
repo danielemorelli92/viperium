@@ -1779,7 +1779,7 @@ The owner asked for a page for each dungeon quest, as DungeonJournal has or bett
 - **The name, not the identity, reaches the addon.** An addon cannot prove to the others what a file on its PC says: who edits it by hand can still claim a name. The rules for a name claimed twice stay as they were.
 - The app gives the name that the public list shows (nickname on the server, display name or user name), because the list has no usable identifiers.
 - An expired access keeps the name in the game and asks to sign in again; "Scollega" removes it. Since 3.32 no name is chosen by hand ("Only the access with Discord gives the name").
-- **How the list arrives without `/reload`**: the game reads the file of an addon when it loads it, and one marked LoadOnDemand can wait. The app keeps 40 small copies current; each loads once in a session. Supersedes "Nothing else passes, by game rule" of "Desktop companion" for this direction only. Screen capture, sounds and key presses stay rejected.
+- Superseded on 2026-12-29 by "Only two entries in the list of addons": **how the list arrived without `/reload`**: the game reads the file of an addon when it loads it, and one marked LoadOnDemand can wait. The app keeps 40 small copies current; each loads once in a session. Supersedes "Nothing else passes, by game rule" of "Desktop companion" for this direction only. Screen capture, sounds and key presses stay rejected.
 - **The app creates the copies**, not the package: who has no app has no extra addons in the list, and an older addon does not ask for them.
 - **Blizzard's rules** (read 2026-12-28): the UI Add-On Development Policy has nothing against it. The EULA forbids in general to modify the game or to read its data with unauthorized software; read literally it also covers what the app already did. The owner was told and chose to go on.
 - **Traffic**: the first client that finds the list ten minutes old loads a copy and tells the guild. An unchanged list costs one message. A useless copy, with the app closed, doubles the wait up to an hour.
@@ -1846,3 +1846,9 @@ What the review of 3.43.0 and 3.44.0 decided, where a later change could undo it
 **Search and rehearsals**
 - Cerca reads the names that the client already has as fast as the budget of a frame allows. Only the ones asked to the server are waited for: a second for each round, ten rounds at most.
 - The rehearsals are in one file for each area; the page shows them in the order of `Rehearsal.order`.
+
+## Only two entries in the list of addons (owner request, 2026-12-29)
+
+- Owner: the list of addons of the game must show Viperium and ViperiumDB and nothing else; data that are not always current are fine.
+- The copies loaded on demand (`ViperiumLive01`…), the records `U` and `N` and the button **Aggiorna** are removed. The game reads what the app wrote at login and on `/reload`, and the guild gets it from there. Hiding the entries was possible in the game but not on the screen of the characters.
+- The app deletes the folders left by its versions 0.3.1 to 0.3.4. Those versions delete them too when the TOC of the addon no longer has `X-Viperium-Live`.

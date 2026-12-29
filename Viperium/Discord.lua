@@ -25,7 +25,7 @@ function Service:reset()
     self.transport, self.received, self.shareAt = nil, nil, nil
     self.shared, self.nextProbe, self.nextReply = nil, nil, nil
     self.linksAt, self.linksJoins, self.inherited = nil, nil, nil
-    self.answerAt, self.asked, self.nameAt = nil, nil, nil
+    self.nameAt = nil
 end
 
 --- What the app of this PC wrote, read once for each session.
@@ -130,10 +130,8 @@ function Service:acceptSnapshot(row, actor)
         if self.received and self.received.at >= row.at then
             return false
         end
-        self.received, self.answerAt = row, nil
+        self.received = row
         return true
-    elseif row.kind == "U" then
-        return self:confirm(row)
     end
     return self[accepters[row.kind]](self, self:data(true), row, actor)
 end
@@ -148,7 +146,7 @@ function Service:share(at)
     end
     local presence = own.presence
     if presence and at - presence.at <= Service.lifetime and self:presence(at) == presence then
-        self:spread(at, true)
+        transport:enqueue(Wire.frames(Codec.presence(presence), Codec.maxParts), nil, "presence")
     end
     if not self:mayAnswer(self.core.character) then
         return
@@ -232,7 +230,6 @@ function Service:tick(now, allowed)
     end
     local at = self.shared and core.platform:serverTime()
     if at then
-        self:keepCurrent(now, at)
         if not self:own(at).named and now >= (self.nameAt or 0) then
             self.nameAt = now + 5
             self:own(at).named = self:applyName(at)

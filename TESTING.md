@@ -1070,14 +1070,13 @@ Automated: `tests/outside.lua`, the rehearsal "Ricerca fuori gilda" and the prev
 3. In the Cathedral, Mograine and Whitemane close together, only at the end of the fight.
 4. In Ragefire and the Stockade the steps pass with the death of each boss, in any order.
 
-## Access with Discord and the live list (2026-12-28)
+## Access with Discord (2026-12-28, changed on 2026-12-29)
 
-Automated: `tests/desktop.lua` (reading of the copies, traffic, requests, the name of the access), `cargo test -p viperium-desktop-core` (OAuth2 flow against invented answers, the local page, the copies on disk). On Forever and against Discord: **NOT RUN**.
+Automated: `tests/desktop.lua` (what the app wrote, traffic, the name of the access), `cargo test -p viperium-desktop-core` (OAuth2 flow against invented answers, the local page, the old folders removed). On Forever and against Discord: **NOT RUN**.
 
-1. With the app 0.3.1 and the new addon installed, close the game and open it again. In the list of addons, under Viperium, there are "Viperium: lista di Discord 01" to 40.
-2. Gilda › Discord e Telegram: join or leave a voice channel, wait a little over a minute, press **Aggiorna**. The list changes with no `/reload` and the header says "Elenco aggiornato".
-3. Leave the page open for more than ten minutes: "aggiornato … fa" starts again by itself.
-4. A second member without the app sees the same list, and **Aggiorna** there says "Chiedo ai membri online…", then "Elenco aggiornato".
-5. In the app, Discord › **Accedi con Discord**: the browser opens, then the window says "Tu sei …". Within ten minutes, or after **Aggiorna**, the page in the game shows that name with "Dal tuo accesso con Discord".
-6. **Scollega** takes the name away in the same way.
-7. In the app, **Entra nel server** opens the invite in the Discord program, open or closed before the click, with no page of the browser. On a PC without Discord it opens the browser.
+1. With the app open and the new addon installed, close the game and open it again. The list of addons shows only Viperium and ViperiumDB, in the game and on the screen of the characters.
+2. Gilda › Discord e Telegram: join or leave a voice channel, wait a little over a minute, write `/reload`. After about twenty seconds the list is the new one.
+3. A second member without the app sees the same list.
+4. In the app, Discord › **Accedi con Discord**: the browser opens, then the window says "Tu sei …". After a `/reload` the page in the game shows that name with "Dal tuo accesso con Discord".
+5. **Scollega** takes the name away in the same way.
+6. In the app, **Entra nel server** opens the invite in the Discord program, open or closed before the click, with no page of the browser. On a PC without Discord it opens the browser.

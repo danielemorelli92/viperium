@@ -9,8 +9,6 @@ local View = {}
 View.__index = View
 addon.DiscordView = View
 
--- How long the header tells what the button did.
-local answerTime = 20
 local cardHeight, cardGap, stackWidth, nameHeight = 134, 24, 560, 50
 
 --- `openLink` shows the invite of a channel; `manages` tells whether the player
@@ -106,18 +104,8 @@ function View:buildPeople(pane)
     self.people = part
     self.when = part.count
     Theme.font(self.when, "meta")
-    self.update = Theme.actionButton(part.header, "secondary", L.discordUpdate, 100, function()
-        self.answer = self.core.discord:update()
-        self.answerUntil = (self.core.platform:time() or 0) + answerTime
-        self:refresh()
-    end, 26)
-    self.update:SetPoint("RIGHT", 0, 2)
-    self.update:SetWidth(math.ceil(Theme.textWidth(self.update.label, 7)) + 24)
-    Theme.hint(self.update, function()
-        return L.discordUpdate, self.how
-    end)
     self.when:ClearAllPoints()
-    self.when:SetPoint("RIGHT", self.update, "LEFT", -12, -1)
+    self.when:SetPoint("RIGHT", 0, -1)
     self.when:SetPoint("LEFT", part.title, "RIGHT", 12, -1)
     self.when:SetWordWrap(false)
     -- The name of the player on Discord, from the access in the app.
@@ -186,16 +174,8 @@ function View.lines(presence)
     return lines
 end
 
---- When the list was read, or for a while what the button did.
-function View:headline(presence, at)
-    local service = self.core.discord
-    local now = self.core.platform:time() or 0
-    if self.answer and now < self.answerUntil then
-        -- A request to the guild is answered later.
-        local answer = self.answer == "discordListAsked" and service:request() or self.answer
-        return L[answer]
-    end
-    self.answer = nil
+--- How many are there and when the list was read.
+local function headline(presence, at)
     return presence and L.discordWhen:format(presence.online, addon.CalendarDate.ago(presence.at, at)) or ""
 end
 
@@ -208,9 +188,7 @@ function View:refresh()
     end
     local presence = ready and service:presence(at) or nil
     local lines = View.lines(presence)
-    Theme.setText(self.when, self:headline(presence, at))
-    local app = ready and service:own(at).app
-    self.how = app and L.discordHowApp or L.discordHowNoApp
+    Theme.setText(self.when, headline(presence, at))
     self.empty:say(
         #lines == 0 and (presence and L.discordNobody or L.discordEmpty) or nil,
         L.discordEmptyHint

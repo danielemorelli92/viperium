@@ -8,7 +8,6 @@ local Codec = Service.codec
 --   I  the Discord name of the sender, from the access with Discord in the app
 --   M  the other characters of the sender's player, who have the same name
 --   A  the Discord answers to an event, from an officer
---   U  the last list is still true (DiscordLive.lua, with the live reading)
 -- L was a name chosen by hand in the versions before 3.32: nobody reads it.
 -- The addon administrator alone sends, and the others accept only from there:
 --   K  the invite to the guild's Discord (D) or Telegram (T), empty when removed
@@ -89,7 +88,7 @@ function Codec.answers(key, row)
 end
 
 function Codec.unpack(body, at)
-    local kind, moment, rest = body:match("^([PIMAKU])|(%d+)|(.*)$")
+    local kind, moment, rest = body:match("^([PIMAK])|(%d+)|(.*)$")
     moment = Wire.number(moment)
     if not moment or moment < 1 or moment > at + 120 then
         return nil
@@ -105,9 +104,6 @@ function Codec.unpack(body, at)
             end
         end
         return #alts <= Service.altLimit and { kind = kind, at = moment, alts = alts } or nil
-    elseif kind == "U" then
-        local base = Wire.number(rest)
-        return base and { kind = kind, at = moment, base = base } or nil
     elseif kind == "K" then
         local channel, code = rest:match("^([DT])|(.*)$")
         if channel and (code == "" or Links.valid(channel, code)) then
