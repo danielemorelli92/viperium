@@ -570,7 +570,7 @@ function Reader.leatherworkingSource(profile, platform)
     return {
         key = "craft:165:10507",
         kind = "craft",
-        name = "Leatherworking",
+        name = addon.L.professionNames[165],
         state = "unknown",
         detail = addon.L.rewardCraftRequirementsUnknown,
         hint = addon.RewardEvidence.profession(observed, learned, readable, name),

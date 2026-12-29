@@ -523,7 +523,7 @@ local function slotEntry(saved, slot)
             entry.item = item.id
             entry.link = type(item.link) == "string" and item.link or nil
             local title = entry.link and entry.link:match("|h%[(.-)%]|h")
-            entry.title = title and display(title) or L.profileItemID:format(item.id)
+            entry.title = title and display(addon.GameNames.item(title)) or L.profileItemID:format(item.id)
         end
     end
     return entry
