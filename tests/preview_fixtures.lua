@@ -1672,7 +1672,7 @@ function Fixtures.views(ui, client)
             )
         end
     end
-    for index, name in ipairs({ "entrata", "ossario", "aule", "sopra", "sotto" }) do
+    for index, name in ipairs({ "entrata", "sala", "jandice", "aule", "ossario", "ras", "sopra", "sotto" }) do
         page("avventure-guida-scholomance-" .. name, "dungeonGuide", { guide("scholomance"), drawing(index) })
     end
     page("avventure-guida-cratere", "dungeonGuide", { guide("shapersTerrace"), drawing(1) })

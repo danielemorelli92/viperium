@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Seguimi** and the guides of Maraudon, Stratholme, Scholomance, Lower and Upper Blackrock Spire: the maps are drawn again on the real plans of the dungeons, as in Blackrock Depths. Roads, bends, rooms and distances are the true ones, north at the top; the room where you are is lit. Big floors are split in more maps, and the seven rooms of the runes in Upper Blackrock Spire are in their true places. A few captions follow the plans too: the jump to Celebras is on the west edge, the way from Voone to the spiders goes around the hall (not tried in the game yet).
+
 ## 3.40.0
 
 - **Seguimi**: the window can be resized by dragging its lower right corner, and it starts narrower than before (264 units instead of 320); a double click on the corner gives the first size back. The gear in the header opens **Trasparenza**, up to 70%, and **Dimensione**. Both choices are kept for the character. Only the grounds fade: texts, roads, signs and buttons stay whole (not tried in the game yet).
