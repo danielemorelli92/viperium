@@ -5,9 +5,8 @@ local _, addon = ...
 local L, Theme, Art, Names, Choice = addon.L, addon.Theme, addon.Art, addon.GameNames, addon.ProfessionChoice
 local View = addon.RewardRecipeMaterialsView
 local ui = View.ui
-local bagCount, destinationName = ui.bagCount, ui.destinationName
-local professionCaptures, skillName, wrapped = ui.professionCaptures, ui.skillName, ui.wrapped
-
+local bagCount, destinationName, professionCaptures = ui.bagCount, ui.destinationName, ui.professionCaptures
+local recipeLabel, skillName, wrapped = ui.recipeLabel, ui.skillName, ui.wrapped
 -- Sends the rank steps of a Pesca e Cucina step to the player's city.
 local function localUnlocks(step, capital)
     local model = addon.RewardRecipeMaterials
@@ -36,14 +35,11 @@ local function nextStepLine(core, profile, faction, level, skill, capital, captu
             end)
         end
         if other then
-            return (other.learn and next.learn or next.craft):format(
-                addon.Widgets.display(Names.recipe(other.recipe.name))
-            ),
-                shared
+            return (other.learn and next.learn or next.craft):format(recipeLabel(other.recipe)), shared
         end
         local stage = step.stage
         if stage and stage.batch and stage.batch.name then
-            return next.craft:format(addon.Widgets.display(Names.recipe(stage.batch.name))), shared
+            return next.craft:format(recipeLabel(stage.batch)), shared
         elseif step.state == "cap" and step.unlock and step.unlock.trainer then
             return next.rank:format(Names.npc(step.unlock.trainer)), shared
         end
@@ -77,10 +73,7 @@ local function nextStepLine(core, profile, faction, level, skill, capital, captu
     elseif state == "disenchant" then
         return next.disenchant, chip
     elseif craft then
-        return (craft.learn and next.learn or next.craft):format(
-            addon.Widgets.display(Names.recipe(craft.name))
-        ),
-            chip
+        return (craft.learn and next.learn or next.craft):format(recipeLabel(craft)), chip
     elseif state == "gather" and progress.npc then
         local creature = Names.npc(progress.npc, true)
         return zone and next.gather:format(creature, zone) or creature, chip

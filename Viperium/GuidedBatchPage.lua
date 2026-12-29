@@ -5,11 +5,9 @@ local L, Theme, Names, Choice = addon.L, addon.Theme, addon.GameNames, addon.Pro
 local Board = addon.ProfessionBoard
 local View = addon.RewardRecipeMaterialsView
 local ui = View.ui
-local bagCount, destinationName, farmingArea, gatherRequest =
-    ui.bagCount, ui.destinationName, ui.farmingArea, ui.gatherRequest
-local itemLabel, procuring, professionArt, skillName =
-    ui.itemLabel, ui.procuring, ui.professionArt, ui.skillName
-
+local bagCount, destinationName, farmingArea = ui.bagCount, ui.destinationName, ui.farmingArea
+local gatherRequest, itemLabel, procuring = ui.gatherRequest, ui.itemLabel, ui.procuring
+local professionArt, recipeLabel, skillName = ui.professionArt, ui.recipeLabel, ui.skillName
 -- The material lines of a step: icon, name and source, bags/total.
 local function fillStepLines(view, card, entries)
     local platform = view.core.platform
@@ -314,7 +312,7 @@ local function presentLastReading(view, batch)
         local dateText = platform:read(platform.api.date, "%Y-%m-%d %H:%M", saved.at)
         history[1] = { title = L.farmLastReading, hint = dateText }
         history[2] = {
-            addon.Widgets.display(Names.recipe(batch.route.recipe.name)),
+            recipeLabel(batch.route.recipe),
             L.rewardCraftBatchCount:format(saved.target, saved.count),
         }
         for _, reagent in ipairs(saved.reagents) do
@@ -373,7 +371,7 @@ end
 -- The card of the step to do now, and the path below it.
 local function presentStep(view, batch, materialsMeta)
     local farm, current = batch.farm, batch.current
-    local recipeName = addon.Widgets.display(Names.recipe(batch.route.recipe.name))
+    local recipeName = recipeLabel(batch.route.recipe)
     view:chooseFarmingAction(batch)
     local step = view:farmingStep(batch, recipeName)
     presentSteps(view, batch, recipeName)

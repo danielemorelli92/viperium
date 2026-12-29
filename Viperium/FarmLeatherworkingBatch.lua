@@ -510,13 +510,7 @@ function Batch:findSources()
                 quantity = row.missing,
                 priceKnown = false,
             }
-            local place = not row.makes and self:gathering(row, known, vendor) or nil
-            row.actions[#row.actions + 1] = place
-            if row.makes then
-                row.gatheringSource = "price"
-            elseif id == THICK_LEATHER and not place then
-                row.gatheringSource = "unknown"
-            end
+            row.actions[#row.actions + 1] = not row.makes and self:gathering(row, known, vendor) or nil
         end
     end
 end

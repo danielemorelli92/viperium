@@ -1,12 +1,11 @@
 local _, addon = ...
 -- The cards of a path: the recipe, the materials and the map of the step of now
 -- (presentEvidence), and the later steps (presentStep).
-local L, Theme, Names, Board = addon.L, addon.Theme, addon.GameNames, addon.ProfessionBoard
-local View = addon.RewardRecipeMaterialsView
+local L, Theme, Board, View = addon.L, addon.Theme, addon.ProfessionBoard, addon.RewardRecipeMaterialsView
 local ui = View.ui
 local addGroup, destinationName, nameArrived = ui.addGroup, ui.destinationName, ui.nameArrived
-local professionArt, skillName, trainerSource = ui.professionArt, ui.skillName, ui.trainerSource
-
+local professionArt, recipeLabel, skillName = ui.professionArt, ui.recipeLabel, ui.skillName
+local trainerSource = ui.trainerSource
 -- A first recipe that the profession has read already: where it was sold does
 -- not matter any more.
 local function firstRecipeKnown(progress, observed)
@@ -26,8 +25,7 @@ local function presentPattern(view, progress, suggestion, observed)
         local name = addon.NameCatalog.itemName(view.core.platform, pattern)
         Theme.setText(
             row.label,
-            name and addon.Widgets.display(name)
-                or L.rewardProfessionPattern:format(addon.Widgets.display(Names.recipe(suggestion.name)))
+            name and addon.Widgets.display(name) or L.rewardProfessionPattern:format(recipeLabel(suggestion))
         )
     end
 end
@@ -49,7 +47,7 @@ local function presentRecipe(view, suggestion, output, saved)
         row.itemIcon:Show()
     end
     local caption = saved and L.rewardProfessionHistorical or L.rewardProfessionRecipe
-    Theme.setText(row.label, caption:format(addon.Widgets.display(Names.recipe(suggestion.name))))
+    Theme.setText(row.label, caption:format(recipeLabel(suggestion)))
 end
 
 -- How many items each craft gives, when it is more than one.

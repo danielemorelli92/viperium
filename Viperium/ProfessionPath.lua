@@ -5,8 +5,8 @@ local L, Theme, Names, Choice = addon.L, addon.Theme, addon.GameNames, addon.Pro
 local View = addon.RewardRecipeMaterialsView
 local ui = View.ui
 local addGroup, bagCount, destinationName = ui.addGroup, ui.bagCount, ui.destinationName
-local localUnlocks, routeLearning, skillName = ui.localUnlocks, ui.routeLearning, ui.skillName
-
+local localUnlocks, recipeLabel, routeLearning = ui.localUnlocks, ui.recipeLabel, ui.routeLearning
+local skillName = ui.skillName
 -- What the pieces of the page share (`path`):
 --   selected             the profession of the page (Cooking, of the pair with Fishing)
 --   recipes              the recipes read so far, by profession
@@ -120,7 +120,7 @@ function says.craft(path, view)
             progress.trainer and Names.npc(progress.trainer) or words.trainer:format(skillName(path.selected))
         )
     elseif recipe.pattern then
-        local name = addon.Widgets.display(Names.recipe(recipe.name))
+        local name = recipeLabel(recipe)
         local pattern = addon.NameCatalog.itemName(view.core.platform, recipe.pattern)
         pattern = pattern and addon.Widgets.display(pattern) or L.rewardProfessionPattern:format(name)
         local how = recipe.source == "vendor" and words.sellsFew or words.drops
@@ -185,7 +185,7 @@ local function sayAlternative(path)
     if other then
         path.facts[#path.facts + 1] = {
             words.instead,
-            addon.Widgets.display(Names.recipe(other.name)),
+            recipeLabel(other),
             detail = words.covered,
         }
     end

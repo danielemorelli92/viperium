@@ -1,14 +1,12 @@
 local _, addon = ...
 -- The guided Leatherworking batch: its actions, map and materials.
-local L, Theme, Names, Choice = addon.L, addon.Theme, addon.GameNames, addon.ProfessionChoice
-local Board = addon.ProfessionBoard
+local L, Theme, Choice, Board = addon.L, addon.Theme, addon.ProfessionChoice, addon.ProfessionBoard
 local View = addon.RewardRecipeMaterialsView
 local ui = View.ui
 local farmingArea, itemLabel, itemRow, leatherLearningSource =
     ui.farmingArea, ui.itemLabel, ui.itemRow, ui.leatherLearningSource
-local professionArt, professionCaptures, recipeLearned =
-    ui.professionArt, ui.professionCaptures, ui.recipeLearned
-
+local professionArt, professionCaptures, recipeLabel, recipeLearned =
+    ui.professionArt, ui.professionCaptures, ui.recipeLabel, ui.recipeLearned
 local function farmingAvailable(skill, faction)
     return addon.FarmLeatherworkingSlice
         and faction == "Horde"
@@ -304,7 +302,7 @@ function View:presentFarmingRoute(farm, coverage, skill, faction)
     for index = first, math.min(last, #coverage.bands) do
         local band = coverage.bands[index]
         local step = projection[band.from]
-        local name = addon.Widgets.display(Names.recipe(band.recipe.name))
+        local name = recipeLabel(band.recipe)
         local route = addon.RewardRecipeMaterials.leatherworkingRoute(
             { id = skill.id, rank = band.from, maximum = 300 },
             faction

@@ -4,8 +4,8 @@ local _, addon = ...
 local L, Names, Pairs, View = addon.L, addon.GameNames, addon.ProfessionPairs, addon.RewardRecipeMaterialsView
 local ui = View.ui
 local destinationName, gatherRequest, itemLabel = ui.destinationName, ui.gatherRequest, ui.itemLabel
-local nextStepLine, professionArt, skillName = ui.nextStepLine, ui.professionArt, ui.skillName
-
+local nextStepLine, professionArt, recipeLabel = ui.nextStepLine, ui.professionArt, ui.recipeLabel
+local skillName = ui.skillName
 --- The facts of the page for a step that has none of its own: a recipe nobody
 --- has read yet (where it is learned, what it takes), what to disenchant.
 function View:pageFacts()
@@ -48,10 +48,6 @@ local function craftCard(skill, title, target)
     }
 end
 
-local function recipeName(recipe)
-    return addon.Widgets.display(Names.recipe(recipe.name))
-end
-
 local function zoneOf(platform, map)
     local zone = destinationName(platform, map)
     return zone and addon.Widgets.display(zone) or nil
@@ -85,7 +81,7 @@ end
 -- The recipe of the fish of `stage` is still to learn.
 local function learnFish(work, stage)
     local state, labels, craft = work.state, L.guidamiFacts, L.professionNext.craft
-    local name = recipeName(stage.batch)
+    local name = recipeLabel(stage.batch)
     -- The map of the stage is where to fish: the merchant can be elsewhere.
     local seller = addon.ProfessionAdvice.merchant(stage.vendor)
     go(work, "trainer", L.professionNext.learn:format(name), seller and seller.map or stage.map, stage.vendor)
@@ -116,7 +112,7 @@ local function fishFirst(work, selected, shared)
         state.facts = { { L.guidamiFacts.orAuction, work.view:auctionText(stage.raw, state.left) } }
         line = { id = stage.raw, name = fish, count = ("%d/%d"):format(state.goal.have, state.goal.need) }
     end
-    state.next = { title = L.professionNext.craft:format(recipeName(stage.batch)), item = stage.batch.item }
+    state.next = { title = L.professionNext.craft:format(recipeLabel(stage.batch)), item = stage.batch.item }
     state.steps = {
         { lines = { line } },
         craftCard(selected.cooking, state.next.title, craft and craft.target),
@@ -251,7 +247,7 @@ local function craftNow(work, craft)
     local coming = work.evidence.steps and work.evidence.steps[2]
     state.next = coming
             and {
-                title = L.professionNext.craft:format(recipeName(coming.recipe)),
+                title = L.professionNext.craft:format(recipeLabel(coming.recipe)),
                 item = coming.recipe.item,
             }
         or nil
@@ -391,7 +387,7 @@ local function stepState(self, selected, character, evidence)
         evidence = evidence,
         result = result,
         recipe = recipe,
-        name = recipe and recipeName(recipe),
+        name = recipe and recipeLabel(recipe),
         character = character,
         state = { path = true, lines = {}, left = 1 },
     }

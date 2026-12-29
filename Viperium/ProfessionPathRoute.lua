@@ -1,12 +1,11 @@
 local _, addon = ...
 -- The page of a profession with a leveling route (ProfessionRoutes): its step
 -- of now and the stages that follow.
-local L, Names, Theme, Choice = addon.L, addon.GameNames, addon.Theme, addon.ProfessionChoice
-local View = addon.RewardRecipeMaterialsView
+local L, Theme, Choice, View = addon.L, addon.Theme, addon.ProfessionChoice, addon.RewardRecipeMaterialsView
 local ui = View.ui
 local addGroup, itemRow, learningPlace = ui.addGroup, ui.itemRow, ui.learningPlace
-local professionArt, recipeLearned, routeLearning = ui.professionArt, ui.recipeLearned, ui.routeLearning
-
+local professionArt, recipeLabel, recipeLearned = ui.professionArt, ui.recipeLabel, ui.recipeLearned
+local routeLearning = ui.routeLearning
 -- A step of the leveling routes (ProfessionRoutes): what to craft, the
 -- average materials still needed against the bags, where the recipe is
 -- learned and the steps that follow.
@@ -59,7 +58,7 @@ function View:presentRoute(skill, step, recipes, stock)
             addGroup(facts, L.professionGuide.meanwhile, {
                 {
                     L.professionGuide.make,
-                    addon.Widgets.display(Names.recipe(other.name)),
+                    recipeLabel(other),
                     detail = L.professionGuide.covered,
                 },
             })
@@ -131,8 +130,7 @@ function View:presentStages(skill, step, choice, recipes)
             row.itemIcon:SetTexture(texture or professionArt[skill.id])
             row.itemIcon:Show()
         end
-        local title = recipe and addon.Widgets.display(Names.recipe(recipe.name))
-            or L.professionRouteDisenchantStep
+        local title = recipe and recipeLabel(recipe) or L.professionRouteDisenchantStep
         local lines = {}
         if stage.from >= skill.maximum then
             lines[1] = L.farmProjectionLocked

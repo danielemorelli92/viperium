@@ -79,6 +79,11 @@ local function itemLabel(platform, id)
     return addon.Widgets.display(name or View.materialName(id) or "#" .. id)
 end
 
+-- The name of a recipe ({ name }) as shown, in the language of the player.
+local function recipeLabel(recipe)
+    return addon.Widgets.display(Names.recipe(recipe.name))
+end
+
 local professionArt = {
     [164] = 136241,
     [165] = 133611,
@@ -300,6 +305,7 @@ View.ui = {
     professionArt = professionArt,
     professionCaptures = professionCaptures,
     recipeLearned = addon.ProfessionChoice.learned,
+    recipeLabel = recipeLabel,
     requestName = requestName,
     showTrainer = showTrainer,
     skillName = skillName,
