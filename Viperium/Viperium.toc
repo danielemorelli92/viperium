@@ -303,6 +303,8 @@ CraftingBoardView.lua
 CraftingCatalogView.lua
 CraftingView.lua
 CraftingFormView.lua
+CraftingMaterialsView.lua
+CraftingRecipeView.lua
 CraftingDetailView.lua
 CraftingStepView.lua
 CraftingHistoryView.lua
