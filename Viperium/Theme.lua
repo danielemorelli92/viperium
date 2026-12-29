@@ -1675,6 +1675,15 @@ function Theme.hideTooltip()
     end
 end
 
+--- Shows this tooltip while the pointer is on a control. `lines` is the list of
+--- Theme.showTooltip, or a function that returns it.
+function Theme.hint(control, title, lines)
+    control:SetScript("OnEnter", function(self)
+        Theme.showTooltip(self, title, type(lines) == "function" and lines() or lines)
+    end)
+    control:SetScript("OnLeave", Theme.hideTooltip)
+end
+
 -- Gilda and Artigianato ------------------------------------------------------
 
 local discTexture = "Interface\\AddOns\\Viperium\\Disc.tga"

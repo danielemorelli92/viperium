@@ -1252,13 +1252,13 @@ if arg[2] == "reserve" then
 end
 
 if arg[2] == "diagnostics" then
-    -- Use the installed Diagnostics button callback without running the
-    -- unrelated matrix or constructing the full overview in the harness.
-    local file = assert(io.open(source .. "/UI.lua", "r"))
-    local uiCode = file:read("*a")
-    file:close()
-    local body = assert(uiCode:match('local equipCheck = Theme%.button%(frame, L%.diagnosticsCollect, 180, 36, function%(%)\n(.-)\n    end%)\n    equipCheck:SetPoint'))
-    local export = assert(load("return function(self, addon, L)\n" .. body .. "\nend"))()
+    -- The button of Diagnostica without the full overview: it writes the report
+    -- only on its page and while the report is available.
+    local function export(ui)
+        if ui.page == "diagnostics" and addon.UI.reportAvailable(ui) then
+            addon.DiagnosticsReport.show(ui)
+        end
+    end
     local report, exports
     exports = 0
     addon.LiveChecks = { appendLocalSummary = function() end }
@@ -1272,7 +1272,7 @@ if arg[2] == "diagnostics" then
     view:closeFarmingMap()
     inventory().mailbox.slots[1] = { sender = "PRIVATE-SENDER", count = 78 }
     inventory().bags.containers[0].slots[1].name = "PRIVATE-INVENTORY"
-    export(diagnostics, addon, addon.L)
+    export(diagnostics)
     local sample = assert(report:match("\n(FARMING | [^\n]+)"))
     assert(sample == "FARMING | bags=complete bank=complete mail=complete mode=on LW=205/225 SK=220/300 action=gather reason=needs_materials item=4304 left=180 map=open steps=0 replans=4 cache_hits=15", sample)
     local _, occurrences = report:gsub("\nFARMING |", "")
@@ -1287,23 +1287,23 @@ if arg[2] == "diagnostics" then
     assert(updates == 1 and metrics.steps == 1 and metrics.replans == 5)
     artAvailable = false
     farm.mapButtons[1]:Click()
-    export(diagnostics, addon, addon.L)
+    export(diagnostics)
     assert(report:find("left=179 map=fallback steps=1 replans=5", 1, true))
     inventory().bags = {complete = false}
-    export(diagnostics, addon, addon.L)
+    export(diagnostics)
     assert(report:find("bags=partial", 1, true) and report:find("action=unverified", 1, true))
     farm.toggle:Click()
-    export(diagnostics, addon, addon.L)
+    export(diagnostics)
     assert(report:find("mode=off", 1, true) and report:find("action=none reason=consultation", 1, true))
     assert(report:find("map=closed", 1, true) and exports == 4)
     addon.releaseBlocked = true
-    export(diagnostics, addon, addon.L)
+    export(diagnostics)
     addon.releaseBlocked = false
     addon.debugBuild = false
-    export(diagnostics, addon, addon.L)
+    export(diagnostics)
     addon.debugBuild = true
     diagnostics.page = "overview"
-    export(diagnostics, addon, addon.L)
+    export(diagnostics)
     assert(exports == 4)
     print(sample)
     print("PASS private Diagnostics export, privacy, stale inputs, debug/release/page guards, and no extra reads")

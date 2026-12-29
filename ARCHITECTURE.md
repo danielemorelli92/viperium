@@ -44,7 +44,8 @@ The debug package can request a bounded collation of observed counters using `Li
 | `Platform`, `RosterReader`, `ProfileReader`, `RecipeReader`, and `ContainerReader` | Read native Forever APIs and validate returned data. |
 | `Store` and `Private` | Keep the existing SavedVariables structure. Record personal containers and play time in the local partition. |
 | `Wire`, `Sync`, `ProfileCodec`, and `ProfileSync` | Encode packets, manage event-driven presence and policy discovery, and pace profile transfer. Profile synchronization uses callbacks for authorization checks, local data and receipt. |
-| `UI`, `MembersView`, `ProfileView`, `AdminView`, `MemberDirectory`, and `Commands` | Own navigation, filters, formatting and native widgets, and route player commands to the authorized services. The window shows and refreshes the active page and retains created page state for return navigation. |
+| `UI` | The main window and what the addon shows without it: creates them and keeps them up to date. One class in several files: `UIWindow` (the frame, its size and place), `UIPages` (builds, shows and refreshes the pages, which keep their state for a return), `UINavigation` (how a page is reached: menu, links, notices, chat), `UIMinimap` (the buttons on the minimap and by the mailbox), `UIGuidami` (Guidami outside the window), `UINotices` (the notices on the screen). `Shell` adds the menu, the bar and the flyout. |
+| `MembersView`, `ProfileView`, `AdminView`, `MemberDirectory`, and `Commands` | Filters, formatting and widgets of their pages, and the player commands routed to the authorized services. |
 | `Theme` | Hold the restyling design tokens (palette, chip and button kinds, text styles, shell sizes) and the shared widget helpers: panels, chips, badges, token buttons, tabs and table rows. `UI` builds the shell from them: banner, rail groups and page tabs above a content anchor that the page views hang below. |
 
 The client persists schema 2. Release 3.0.0 changed the presence and policy packets; the release envelope keeps other majors apart. Profile transport sends exclusively to resolved whisper recipients. The profile codec consumes a whitelist of known observation records. Private data readers feed only the local persistence path.
@@ -104,7 +105,7 @@ Presence is event driven and the guild is silent while idle. Measured in the 100
 | `Notifications`, `NoticeSession` | Per-character notice history with high, medium and low tiers, category preferences, combat deferral and the offline summary. |
 | `TechnicalLog` | Per-character log of technical faults, shown on the Diagnostics page (administrator or debug builds only). |
 | `Release`, `ReleaseView` | Release envelope, minimum floor and the "Novità di Viperium" notes of the current major. |
-| `DebugLog`, `LiveChecks`, `LiveSurfaceChecks`, `LiveCheckNetwork`, `DebugRole` | Debug builds only: local log, live-check report and the administrator's role preview. |
+| `DebugLog`, `DiagnosticsReport`, `LiveChecks`, `LiveSurfaceChecks`, `LiveCheckNetwork`, `DebugRole` | Debug builds only: local log, the report that Diagnostica copies, live-check report and the administrator's role preview. |
 
 ## Crafting runtime
 

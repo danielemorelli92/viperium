@@ -416,6 +416,13 @@ RehearsalWindow.lua
 RehearsalView.lua
 ForeverProbe.lua
 UI.lua
+UIWindow.lua
+UIPages.lua
+UINavigation.lua
+UIMinimap.lua
+UIGuidami.lua
+UINotices.lua
+DiagnosticsReport.lua
 Shell.lua
 QuestGuideButton.lua
 Commands.lua
