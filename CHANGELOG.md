@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- New **Gilda › Reclutamento**, a campaign that members run together in the General channel. Whoever can invite to the guild starts it, the members online get one invitation, and only who accepts sees anything. In the zone where you are a button says when it is your turn: a click sends the next text. A message holds the zone for everybody (5 minutes in the cities, 15 elsewhere); with more members in a zone the turn passes every ten seconds.
+- The button has three looks (**Riquadro**, **Barra**, **Tasto tondo**), chosen the first time and changed from its gear, always with **Esci**. While you take part there is also a button beside the minimap.
+- Who answers by whisper: a helper passes them to a recruiter with a click, a recruiter writes and invites. Whoever is still in another guild has a phrase of their own and can be invited again later.
+- The page shows who takes part, where and when they last wrote, and which zones are free; the recruiters also the contacts and the numbers of the campaign.
+- The leader, the deputies and the administrator write the texts, from one to five; the register says who changed what. Only the leader and the administrator change the waits.
+- **Recluta da solo**: a recruiter writes in the zones they cross, also in flight, without a campaign.
+- **Quadro › Reclutamento**, for the leader, the deputies and the administrator: the campaigns that are over with their length, who took part and what came of them. Who recruited alone is listed apart.
+- New files: close and open the game again. Everybody in the campaign needs this version.
+
 ## 3.49.0
 
 - **Equipaggiamento**: 90 pieces sold only from a rank of a reputation (Warsong Outriders, Frostwolf Clan and two more) looked open to everybody, as Rune of Perfection did. They now ask for the rank, count as a long effort until the character has it, and lead to the guide of that reputation. Another 67 pieces that already asked for a rank no longer show a second way without it.

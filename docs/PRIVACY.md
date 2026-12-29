@@ -1,6 +1,6 @@
 # Informativa sulla privacy dell'app Viperium
 
-Ultimo aggiornamento: 28 dicembre 2026 · [English version](#privacy-policy-of-the-viperium-app)
+Ultimo aggiornamento: 29 dicembre 2026 · [English version](#privacy-policy-of-the-viperium-app)
 
 Viperium è un'app gratuita per PC che installa e aggiorna l'addon Viperium per World of Warcraft: Forever. L'autore non ha server propri: non riceve, non conserva e non vende dati di chi usa l'app. Non ci sono pubblicità, statistiche d'uso o account di Viperium.
 
@@ -27,6 +27,10 @@ Le regole di questi servizi sono nelle informative di [GitHub](https://docs.gith
 
 «Chi è su Discord» legge i nomi mostrati dal widget pubblico del server: chi è online e in quale canale vocale. L'app li scrive in un file dell'addon e l'addon li mostra in gioco, anche agli altri membri della gilda. Nell'app del Microsoft Store «Chi è su Discord» è spenta finché non la attivi. Se accedi con Discord, l'addon dice alla gilda quale nome è il tuo. Chi non vuole comparire nel widget può risultare invisibile su Discord o chiedere a chi amministra il server di spegnerlo.
 
+## Reclutamento nell'addon
+
+Se in gioco partecipi a una campagna di reclutamento, l'addon tiene per sette giorni il nome del personaggio che ti risponde in privato, la classe, la zona e lo stato del contatto. Li vedono solo i gildani che possono invitare. Ciò che ha scritto passa a loro solo se premi **Passa a un reclutatore**. Le campagne finite conservano solo numeri e nomi dei gildani. L'app non manda questi dati a nessuno.
+
 ## Come controlli i dati
 
 - Ogni funzione ha un interruttore. Spegnendola, l'app smette di usare i suoi dati e toglie dal file dell'addon i nomi letti da Discord.
@@ -43,7 +47,7 @@ Per domande apri una [segnalazione su GitHub](https://github.com/danielemorelli9
 
 # Privacy policy of the Viperium app
 
-Last updated: 28 December 2026
+Last updated: 29 December 2026
 
 Viperium is a free PC app that installs and updates the Viperium addon for World of Warcraft: Forever. The author runs no servers and does not receive, keep or sell data about the people who use the app. There are no ads, analytics or Viperium accounts.
 
@@ -69,6 +73,10 @@ These services follow their own policies: [GitHub](https://docs.github.com/site-
 ## Names of other people
 
 "Chi è su Discord" reads the names shown by the public widget of the server: who is online and in which voice channel. The app writes them in a file of the addon, and the addon shows them in the game, also to the other members of the guild. In the Microsoft Store app "Chi è su Discord" is off until you turn it on. If you sign in with Discord, the addon tells the guild which name is yours. Whoever does not want to appear in the widget can be invisible on Discord or ask the server's administrators to turn it off.
+
+## Recruiting in the addon
+
+If you take part in a recruiting campaign in the game, the addon keeps for seven days the name of the character who answers you in private, the class, the zone and the state of the contact. Only the members who can invite see them. What they wrote reaches those members only if you press **Passa a un reclutatore**. The campaigns that are over keep only numbers and names of guild members. The app sends these data to nobody.
 
 ## Your controls
 

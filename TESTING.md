@@ -1080,3 +1080,16 @@ Automated: `tests/desktop.lua` (what the app wrote, traffic, the name of the acc
 4. In the app, Discord › **Accedi con Discord**: the browser opens, then the window says "Tu sei …". After a `/reload` the page in the game shows that name with "Dal tuo accesso con Discord".
 5. **Scollega** takes the name away in the same way.
 6. In the app, **Entra nel server** opens the invite in the Discord program, open or closed before the click, with no page of the browser. On a PC without Discord it opens the browser.
+
+## Recruiting campaigns (owner, 2026-12-29)
+
+Automated: `tests/recruiting.lua` (turns, waits, contacts, texts, history, traffic), `tests/rehearsals.lua`, the previews `reclutamento-*` and `quadro-campagn*`. On Forever: **NOT RUN**.
+
+1. After the update close and open the game again: there are new files. Dati e diagnostica › Prove: the seven of the recruiting, alone.
+2. A recruiter in a city: Gilda › Reclutamento › **Avvia la campagna**, choose the look, **Invia**. The text appears once in General and the button counts five minutes. If it says that it was not sent, note whether the line is in the channel.
+3. Fly over two zones: the button changes zone with the General channel. In a dungeon it says that General is not there.
+4. A second member online sees the invitation within a minute. Both in the same city, after the wait: the button is of one, then of the other. A message of one starts the wait on both.
+5. A character outside the guild whispers to the helper: **Passa a un reclutatore**, the recruiter takes them, **Invita**. Try also with one who is in another guild and one who declines: note the sentence of the game.
+6. `/reload` in the campaign: it goes on. The last recruiter leaves: it ends for everybody and is in Quadro › Reclutamento.
+7. **Recluta da solo** with a campaign off, then the same zones with a second recruiter.
+8. A deputy changes a text: the leader reads it in the register with the name of the deputy.
