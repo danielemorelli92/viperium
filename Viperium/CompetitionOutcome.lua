@@ -88,15 +88,21 @@ function Service:sealedBefore(record, row, actor)
         and row.at >= Model.finish(record.event)
         and self:canSeal(record, actor, row.at)
     then
-        for _, field in ipairs({ "competitionResults", "pointLedger", "pointRevisions" }) do
-            if guild[field] then
-                guild[field][key] = nil
-            end
-        end
-        guild.pointTotals, self.history = nil, nil
-        record.seal, record.sealedPlayers, record.publishing = nil, nil, nil
+        self:reopen(record)
     end
     return false
+end
+
+-- Takes back a seal and the outcome made from it: other results follow.
+function Service:reopen(record)
+    local key, guild = Model.key(record.event), self.core.guild
+    for _, field in ipairs({ "competitionResults", "pointLedger", "pointRevisions" }) do
+        if guild[field] then
+            guild[field][key] = nil
+        end
+    end
+    guild.pointTotals, self.history = nil, nil
+    record.seal, record.sealedPlayers, record.publishing = nil, nil, nil
 end
 
 -- Somebody closed the race of this organizer without its last results. Who

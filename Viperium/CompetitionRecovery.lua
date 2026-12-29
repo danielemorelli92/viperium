@@ -157,13 +157,20 @@ end
 
 -- Only the organizer adds results: when it does not have one that it dated
 -- before `held`, its game crashed and lost the last ones. Its ledger rules
--- for everybody.
-function Service:rewind(record, held)
-    if record.seal or record.event.hidden or record.head <= held.head then
+-- for everybody. `other` when it was said to this client alone, because what
+-- is here is not the same (see `recoverRace`): all of it comes again.
+function Service:rewind(record, held, other)
+    if other and record.seal and record.seal.at == held.sealed then
+        self:reopen(record)
+    end
+    if record.seal or record.event.hidden or (record.head < held.head and not other) then
         return
     end
-    local prefix = ledgerSum(record, { head = held.head, holes = {} })
-    local first, lost = prefix and prefix ~= held.sum and 1 or held.head + 1, false
+    local prefix = record.head >= held.head and ledgerSum(record, { head = held.head, holes = {} })
+    local first, lost = held.head + 1, false
+    if prefix ~= held.sum and (prefix or other) then
+        first = 1
+    end
     for sequence = first, record.head do
         local entry = record.ledger[sequence]
         lost = lost or (entry and entry.at < held.at)
@@ -243,6 +250,24 @@ function Service:missing(record, held, since, recipient)
     return sequences
 end
 
+-- Whether the ledger that `actor` told of takes the place of the one here. The
+-- organizer's always does. Who sealed the race for an organizer who is away
+-- says it to one member alone (`other`), and never with fewer results.
+function Service:rules(record, held, actor, other)
+    local owner, me = record.event.owner, self.core.character
+    if owner == me then
+        return false
+    elseif actor == owner then
+        return true
+    end
+    local organizer = self.core.roster.members[owner]
+    return other
+        and (not organizer or addon.RosterReader.away(organizer))
+        and held.sealed > 0
+        and held.head >= record.head
+        and self:managesRaces(actor)
+end
+
 -- What a member has of a race. On the guild channel it comes before its
 -- greeting, and is kept in memory until that is answered. The organizer says
 -- it of its own race, also to one member alone: see `recoverRace`.
@@ -252,14 +277,18 @@ function Service:hearHolding(row, actor, channel)
     if not record then
         return false
     end
-    local answers = self:answersFor(record)
+    local answers, other = self:answersFor(record), channel == "WHISPER"
     if channel == "GUILD" and (answers or record.event.owner == actor or record.editor) then
         self.holds[actor] = self.holds[actor] or {}
         self.holds[actor][key] = row
         row.missing = answers and self:missing(record, row, nil, actor)
     end
-    if actor == row.owner and actor ~= self.core.character then
-        self:rewind(record, row)
+    if self:rules(record, row, actor, other) then
+        self:rewind(record, row, other)
+        if not record.seal and not record.event.hidden then
+            -- The last results can be missing without a gap: see `incomplete`.
+            record.head = math.max(record.head, row.head)
+        end
     end
     return true
 end
@@ -318,22 +347,27 @@ function Service:recoverRace(key, record, recipient, since)
                 tell(Codec.revision(row))
             end
         end
+        -- Other results with the same numbers, as from before a crash of the
+        -- organizer: all of them again.
+        local other = held and held.sum ~= ledgerSum(record, held)
         -- Nobody takes more of a race it knows cancelled, and who already has
         -- the outcome of this seal needs nothing.
         if cancelled then
             return
-        elseif held and seal and held.sealed == seal.at then
+        elseif held and seal and held.sealed == seal.at and (row.owner ~= me or row.hidden or not other) then
             held.missing = {}
             return
         end
         if held then
             self.recoveryCursor[recipient .. ":" .. key] = nil
-            -- The results of before a crash of this client: all again.
-            if held.sum ~= ledgerSum(record, held) then
-                self.holds[recipient][key], held = nil, nil
-                if row.owner == me and not row.hidden then
-                    tell({ Codec.holding(row, self:holding(key, record)) })
-                end
+        end
+        if other then
+            self.holds[recipient][key], held = nil, nil
+            if not row.hidden then
+                local own = self:holding(key, record)
+                -- What the guild heard after the question stays.
+                own.at = since
+                tell({ Codec.holding(row, own) })
             end
         end
         if seal then
