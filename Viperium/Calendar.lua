@@ -917,17 +917,16 @@ end
 -- What this character wrote about the events, in the order in which it is
 -- told: the events first, then its answers and its choices of the lineup.
 function Calendar:statement(at)
-    local me = self.core.character
-    local rows = {}
+    local me, rows = self.core.character, {}
     local events = self:list(math.max(0, at - Event.retention), at + Event.horizon)
     for _, row in ipairs(events) do
         local record = row.record
         local authored = record.authored or record.origin
         if authored.actor == me then
-            rows[#rows + 1] = Codec.fragments(authored)
+            rows[#rows + 1] = { event = authored }
         end
         if record.current ~= authored and record.current.actor == me then
-            rows[#rows + 1] = Codec.fragments(record.current)
+            rows[#rows + 1] = { event = record.current }
         end
     end
     for _, row in ipairs(events) do
@@ -935,17 +934,29 @@ function Calendar:statement(at)
         if not record.current.cancelled then
             local event, response = record.current, record.responses[me]
             if response then
-                rows[#rows + 1] = { Codec.action("R", event, response) }
+                rows[#rows + 1] = { event = event, lead = "R", action = response }
             end
             for _, decision in pairs(record.decisions) do
                 if decision.actor == me then
-                    rows[#rows + 1] = { Codec.action("P", event, decision) }
+                    rows[#rows + 1] = { event = event, lead = "P", action = decision }
                 end
             end
         end
     end
     return rows
 end
+
+--- The packets of a row of the statement, written when its turn comes.
+function Calendar.packets(row)
+    if row.lead then
+        return { Codec.action(row.lead, row.event, row.action) }
+    end
+    return Codec.fragments(row.event)
+end
+
+-- An answer goes on every three seconds with a few packets more than the queue
+-- sends meanwhile: writing the ones of many events at once would stop the game.
+local answerPause, answerPackets = 3, 8
 
 --- Answers who has just come back, or opened the page, at the server time
 --- `since`. Returns false when it must be called again later: see ReplyTurns.
@@ -987,12 +998,14 @@ function Calendar:recover(recipient, now, at, since)
             addon.DebugLog.event("calendar_recovered")
         end
     end
-    self.nextRecovery = now + 3
-    while
-        answer.sent < #answer.rows
-        and transport:enqueue(answer.rows[answer.sent + 1], answer.recipient, false)
-    do
-        answer.sent = answer.sent + 1
+    self.nextRecovery = now + answerPause
+    local count = 0
+    while answer.sent < #answer.rows and count < answerPackets do
+        local packets = Calendar.packets(answer.rows[answer.sent + 1])
+        if not transport:enqueue(packets, answer.recipient, false) then
+            break
+        end
+        answer.sent, count = answer.sent + 1, count + #packets
     end
     if not finished() then
         return false

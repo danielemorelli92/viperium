@@ -483,10 +483,16 @@ function View:refreshBoard(at)
     self.table:set(entries)
 end
 
---- `quiet` marks the refresh of every half second.
+--- `quiet` marks the refresh of every half second: the form changes while the
+--- player types, the outside search looks at its own changes, the rest changes
+--- with the time.
 function View:refresh(quiet)
     local at = self.core.platform:serverTime()
     local ready = at and self.service:ready()
+    local timed = self.screen ~= "form" and self.screen ~= "outside"
+    if addon.PageParts.settled(self, ready and at, quiet and timed) then
+        return
+    end
     local record
     if ready and (self.screen == "details" or self.screen == "outside") then
         record = self.service:get(self.key)

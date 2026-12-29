@@ -300,11 +300,10 @@ function View:refreshOffline()
 end
 
 function View:entries(first, finish, everyKind)
-    local rows = {}
-    for _, row in ipairs(self.service:list(first, finish)) do
-        rows[#rows + 1] = row
-    end
-    for _, entry in ipairs(self.core.competitions:calendarRows(first, finish)) do
+    -- In order of time already: only the competitions have to find their place.
+    local rows = self.service:list(first, finish)
+    local races = self.core.competitions:calendarRows(first, finish)
+    for _, entry in ipairs(races) do
         rows[#rows + 1] = entry
     end
     if not everyKind then
@@ -316,10 +315,12 @@ function View:entries(first, finish, everyKind)
         end
         rows = kept
     end
-    table.sort(rows, function(a, b)
-        local left, right = a.record.current.start, b.record.current.start
-        return left < right or (left == right and a.key < b.key)
-    end)
+    if #races > 0 then
+        table.sort(rows, function(a, b)
+            local left, right = a.record.current.start, b.record.current.start
+            return left < right or (left == right and a.key < b.key)
+        end)
+    end
     return rows
 end
 

@@ -271,9 +271,14 @@ function View:move(direction)
     self:refresh()
 end
 
-function View:refresh()
+--- `quiet` marks the refresh of every half second: only the form changes while
+--- the player types, the rest of the page with the time.
+function View:refresh(quiet)
     local at = self.core.platform:serverTime()
     local ready = at and self.service:ready()
+    if addon.PageParts.settled(self, ready and at, quiet and self.screen ~= "form") then
+        return
+    end
     if self.character ~= self.core.character or self.core.state == "denied" then
         self.screen, self.key, self.message, self.character = "board", nil, nil, self.core.character
     end

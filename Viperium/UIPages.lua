@@ -533,7 +533,13 @@ function UI:refreshPage(quiet)
     end
     if name == "rewardAccess" or name == "rewardExperience" or name == "rewardRecipeMaterials" then
         view:refresh(changedView)
-    elseif name == "groups" or name == "competitions" or name == "treasury" or name == "awardLog" then
+    elseif
+        name == "groups"
+        or name == "calendar"
+        or name == "competitions"
+        or name == "treasury"
+        or name == "awardLog"
+    then
         view:refresh(quiet and not changedView)
     elseif view then
         view:refresh()

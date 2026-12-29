@@ -367,3 +367,36 @@ page("the seats of the form stop at the sizes of the event", function(_, _, view
     form.counts.capacity = 1
     equal(buttons(), "1 false true")
 end)
+
+page(
+    "a calendar that nobody touches is drawn once a second, and at once for the player",
+    function(core, _, view)
+        local drawn, draw = 0, view.refreshBoard
+        view.refreshBoard = function(...)
+            drawn = drawn + 1
+            return draw(...)
+        end
+        stage.tick(3)
+        equal(drawn, 3)
+        drawn = 0
+        view:refresh()
+        view:refresh()
+        equal(drawn, 2)
+        -- An event that arrives is there within the second.
+        create(core, { title = "Arrivata adesso" })
+        stage.tick(1)
+        assert(view.agendaEntries[1]:IsVisible())
+        equal(view.agendaEntries[1].title:GetText(), "Arrivata adesso")
+        -- The form follows what the player writes.
+        view:openForm()
+        local form = view.form
+        form.patternIndex, drawn = 1, 0
+        local preview = form.refreshPreview
+        form.refreshPreview = function(...)
+            drawn = drawn + 1
+            return preview(...)
+        end
+        stage.tick(3)
+        equal(drawn, 6)
+    end
+)

@@ -1414,8 +1414,8 @@ test("members who wait together are answered once, on the channel of the guild",
     end
     world:step(60)
     local once, notices = 0, noticeCount(present, "noticeEvent")
-    for _, packets in ipairs(owner.calendar:statement(owner.platform:serverTime())) do
-        once = once + #packets
+    for _, row in ipairs(owner.calendar:statement(owner.platform:serverTime())) do
+        once = once + #owner.calendar.packets(row)
     end
     local from = world.now
     for index = 3, #players do
@@ -1465,6 +1465,43 @@ test("an answer longer than the queue goes on until its end", function()
     end
     equal(events .. " " .. choices, "12 144")
     equal(next(owner.calendar.transport.turns.waiting), nil)
+end)
+
+test("the answer of a busy organizer is written a few packets at a time, and only once", function()
+    local world, players = guild({ { "Owner", 1 }, { "First", 5 }, { "Second", 5 } })
+    local owner = world:connect(players[1])
+    world:step(20)
+    create(owner, nil, 8, "daily")
+    create(owner, { kind = "custom" }, 8, "daily")
+    world:step(60)
+    -- As after a /reload: the events come from the disk.
+    for _, record in pairs(owner.calendar:data()) do
+        local event = addon.copy(record.current)
+        record.origin, record.current, record.authored = event, event, nil
+    end
+    local sha256, written, most = addon.sha256, 0, 0
+    addon.sha256 = function(text)
+        written = written + (text:find(players[1].guid, 1, true) == 1 and 1 or 0)
+        return sha256(text)
+    end
+    local function login(player)
+        local core, before = world:connect(player), written
+        for _ = 1, 160 do
+            local from = written
+            world:step(0.5)
+            most = math.max(most, written - from)
+        end
+        equal(addon.count(core.calendar:data()), 16)
+        return written - before
+    end
+    local ok, problem = pcall(function()
+        -- The members check what they receive: only the first login has to write.
+        local first, second = login(players[2]), login(players[3])
+        equal(first - second, 16)
+    end)
+    addon.sha256 = sha256
+    assert(ok, problem)
+    assert(most <= 8, most .. " events written or read in half a second")
 end)
 
 test("the board leaves out the raids of an organizer who left the guild", function()
