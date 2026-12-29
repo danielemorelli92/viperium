@@ -74,6 +74,7 @@ local divided = {
         "GuidedBatchState",
         "ProfessionPathFood",
         "ProfessionPathRoute",
+        "ProfessionPath",
         "GuidamiPathStops",
         "GuidamiPathState",
         "GuidamiPath",

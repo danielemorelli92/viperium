@@ -489,7 +489,6 @@ function View:presentFarmMaterials(farm, current, preview, choice)
     return switchable
 end
 
-ui.farmCacheMatches = farmCacheMatches
 ui.farmingAvailable = farmingAvailable
 ui.farmingMapButtons = farmingMapButtons
 ui.procuring = procuring

@@ -387,6 +387,7 @@ GuidedBatchPage.lua
 GuidedBatchState.lua
 ProfessionPathFood.lua
 ProfessionPathRoute.lua
+ProfessionPath.lua
 GuidamiPathStops.lua
 GuidamiPathState.lua
 GuidamiPath.lua
