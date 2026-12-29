@@ -102,6 +102,8 @@ local function guidePages(ui)
                 return place(target) ~= nil
             elseif name == "source" then
                 return target.zone ~= nil or target.letter ~= nil
+            elseif name == "reputation" then
+                return addon.ReputationGuide.faction(target) ~= nil
             end
             return true
         end,

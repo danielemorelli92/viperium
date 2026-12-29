@@ -362,6 +362,65 @@ test("item steps: every known piece has a way, with steps that end in wearing it
     assert(checked > 1400, checked)
 end)
 
+test("item steps: what a reputation sells asks for its rank before the merchant", function()
+    local core = connected(11)
+    local reaction
+    core.platform.api.C_Reputation = {
+        GetFactionDataByID = function()
+            return reaction and { name = "Warsong Outriders", reaction = reaction } or nil
+        end,
+    }
+    -- Rune of Perfection, sold by Kelm Hargunth from Friendly.
+    local id = 21565
+    local function read()
+        local guide = Steps.read(core, id)
+        equal(#guide.ways, 1)
+        equal(guide.way.kind, "reputation")
+        return guide
+    end
+    local standing = addon.HomeAdvice.standingName
+    local title = L.itemStepStanding:format(standing(5), "Warsong Outriders")
+    for _, known in ipairs({ false, 4 }) do
+        reaction = known or nil
+        local guide = read()
+        equal(guide.way.effort, "long")
+        equal(guide.next.title, title)
+        equal(guide.next.actions[1][1], "reputation")
+        equal(guide.next.actions[1][2], 889)
+    end
+    reaction = 5
+    local guide = read()
+    equal(guide.way.effort, "now")
+    assert(guide.next.title:find("Kelm Hargunth", 1, true), guide.next.title)
+end)
+
+test("item steps: no reward of a reputation is offered as open to everybody", function()
+    local ranks = {}
+    for _, faction in ipairs(addon.ReputationGuide.factions) do
+        for _, reward in ipairs(faction.rewards) do
+            ranks[reward.item] = true
+            for _, version in ipairs(reward.versions or {}) do
+                ranks[version[2]] = true
+            end
+        end
+    end
+    local checked = 0
+    for name in pairs(addon.WorldGearData.items) do
+        for _, row in ipairs(addon.WorldGear.list(name)) do
+            local sources = "," .. row.sources
+            local faction = sources:match(",r(%d+):")
+            if ranks[row.id] or faction then
+                assert(faction, row.id)
+                assert(not sources:find(",[vp]"), row.id .. sources)
+                -- Its guide opens from the piece.
+                assert(addon.ReputationGuide.faction(tonumber(faction)), faction)
+                checked = checked + 1
+            end
+        end
+    end
+    assert(checked > 200, checked)
+end)
+
 test("item steps: the reward of a quest says the level of the piece too", function()
     local core = connected(1)
     local function levels(id)

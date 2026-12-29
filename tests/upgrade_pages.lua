@@ -167,7 +167,7 @@ test("equipment pages: the source chosen in the lists does not empty the first l
     local before = choices()
     assert(before > 40, before)
     view:showLists()
-    choose(view.pilotSourceMenu, "vendor")
+    choose(view.pilotSourceMenu, "reputation")
     local listed = view.scrollRows
     view:showBoard()
     tick(1)
@@ -177,7 +177,7 @@ test("equipment pages: the source chosen in the lists does not empty the first l
     record.upgradeSnapshot = nil
     core.upgrades:dirty(true)
     settle()
-    equal(view.pilotKind, "vendor")
+    equal(view.pilotKind, "reputation")
     equal(#record.upgradeSnapshot.rows, before)
     -- The lists are where the player left them.
     view:showLists()

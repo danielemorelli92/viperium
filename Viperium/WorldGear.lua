@@ -167,7 +167,10 @@ local function source(core, id, code)
         local rank = type(native) == "table" and platform:plain(native.reaction)
         local needed = tonumber(second)
         result.rank = needed
-        result.name = addon.Profile.validText(name, 160) and name or L.upgradePilotSourceKinds.reputation
+        local guide = addon.ReputationGuide.faction(number)
+        result.name = addon.Profile.validText(name, 160) and name
+            or guide and guide.name
+            or L.upgradePilotSourceKinds.reputation
         result.standing = addon.isInteger(rank, 1, 8) and rank or nil
         result.detail = standing(needed)
         if addon.isInteger(rank, 1, 8) and needed then

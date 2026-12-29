@@ -19,6 +19,12 @@ L.releaseBlocked =
     "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo."
 L.releaseChanges = {
     {
+        version = "3.49.0",
+        lines = {
+            "Equipaggiamento: 90 pezzi venduti solo a chi ha una certa reputazione ora mostrano il grado richiesto e portano alla guida di quella reputazione.",
+        },
+    },
+    {
         version = "3.48.0",
         lines = {
             "Codice di Equipaggiamento, Opzioni e testi riordinato all'interno: sullo schermo non cambia nulla.",

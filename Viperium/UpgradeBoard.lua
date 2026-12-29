@@ -139,6 +139,14 @@ function View:addBoard()
                         go.group(data.dungeon)
                     end
             end
+            -- The merchant is of no use before the rank: first how to raise it.
+            local raise = way and way.kind == "reputation" and data.state ~= "ready"
+            if raise and go.can("reputation", data.number) then
+                return L.itemStepReputation,
+                    function()
+                        go.reputation(data.number)
+                    end
+            end
             local how = way and not way.who and addon.ItemSources.describe(core, choice.id, data)
             if how and how.place then
                 return L.howToMap,
