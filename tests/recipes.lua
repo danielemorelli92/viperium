@@ -650,6 +650,9 @@ test("recipe sources name the dungeon boss or the route vendor of a pattern", fu
     equal(Sources.of({ item = 1 }), nil)
     equal(#Sources.all({ item = 1 }), 0)
     equal(Sources.text(nil), nil)
+    -- 13485 is a recipe item and also the spell of an enchant.
+    equal(Sources.of({ item = 13485 }).name, "Magnus Frostwake")
+    equal(Sources.of({ spell = 13485 }), nil)
 end)
 
 test("recipe sources cover merchants, reputations, quests, random and raid drops", function()
