@@ -81,8 +81,19 @@ function Journey.quests(id, rank, context)
     return rows, totals
 end
 
+-- How much of a phase is behind, 0-1. A reputation that starts inside the
+-- first one, such as Barkskin Burrow, counts from there.
+local function phasePart(status, phase)
+    local floors, initial = addon.ReputationGuide.floors, status.faction.initial
+    local first, last = floors[phase.from], floors[phase.to]
+    if initial and initial.standing < last then
+        first = math.max(first, initial.standing)
+    end
+    return math.max(0, math.min(1, (status.standing - first) / (last - first)))
+end
+
 --- The phases with their state for a status of ReputationGuide.status:
---- "done", "now" or "ahead".
+--- "done", "now" (with the `part` of it already behind) or "ahead".
 function Journey.phases(status)
     local rows = {}
     local journey = journeys[status.faction.id]
@@ -93,6 +104,9 @@ function Journey.phases(status)
     -- A character below or beyond the listed stretches still has a next one.
     if rows[1] and rows[1].state == "ahead" then
         rows[1].state = "now"
+    end
+    for _, row in ipairs(rows) do
+        row.part = row.state == "now" and phasePart(status, row.phase) or nil
     end
     return rows
 end

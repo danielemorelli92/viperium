@@ -244,12 +244,12 @@ function readers.reputation(self, id)
                 finished = status.complete,
                 done = 0,
                 total = #phases,
-                part = status.progress,
                 level = context.level,
             }
             for _, row in ipairs(phases) do
                 guide.done = guide.done + (row.state == "done" and 1 or 0)
                 if row.state == "now" and not guide.next then
+                    guide.part = row.part
                     guide.next = texts and texts.phases[row.index][1]
                 end
             end
@@ -291,6 +291,7 @@ function readers.access(self, key)
             guide.started = guide.started or step.state == "current"
         end
         guide.next = route.next and L.accessKeyRoutes[key][route.next][1]
+        guide.step = route.next
     end
     if guide.finished then
         guide.done = guide.total
@@ -334,30 +335,34 @@ function readers.holiday(self, key)
             local members = core.roster and core.roster.members
             local member = members and members[core.character]
             local level = member and member.level
-            local left, total = Events.remaining(core.platform, event, level, at)
-            local guide = {
-                title = event.guide.name,
-                subject = { file = Art.picture(event.guide.cover) },
-                page = "worldEvents",
-                target = key,
-                done = total - left,
-                total = total,
-                finished = total > 0 and left == 0,
-                finish = event.finish,
-                next = event.guide.summary,
-            }
+            local done, ahead, first = 0, 0, nil
             for _, section in ipairs(event.guide.sections) do
                 for _, block in ipairs(section.blocks) do
+                    -- A quest that asks for a profession rank is optional.
                     if block.quest and not block.skill then
                         local status = Events.status(core.platform, event, block, level, at)
-                        if status == "active" or status == "todo" then
-                            guide.next = display(addon.GameNames.quest(block.quest, block.card))
-                            return guide
+                        local reached = not (level and block.level) or level >= block.level
+                        if status == "done" then
+                            done = done + 1
+                        elseif status == "active" or reached then
+                            -- One that waits for its day is still ahead.
+                            ahead = ahead + 1
+                            first = first or status ~= "soon" and block or nil
                         end
                     end
                 end
             end
-            return guide
+            return {
+                title = event.guide.name,
+                subject = { file = Art.picture(event.guide.cover) },
+                page = "worldEvents",
+                target = key,
+                done = done,
+                total = done + ahead,
+                finished = done > 0 and ahead == 0,
+                next = first and display(addon.GameNames.quest(first.quest, first.card))
+                    or event.guide.summary,
+            }
         end
     end
 end
@@ -465,7 +470,8 @@ function readers.item(self, id)
 end
 
 --- The summary of a guide: { id, kind, title, subject, page, target, done,
---- total, part, count, next, finished }. Nil when it is not there now.
+--- total, part (of the step under way, 0-1), step (when it is not the one
+--- after those done), count, next, finished }. Nil when it is not there now.
 function Guides:read(id)
     local kind, key = Guides.split(id)
     local guide = readers[kind] and readers[kind](self, key)
@@ -480,7 +486,8 @@ function Guides:read(id)
         guide.count = L.guideFinished
         guide.next = nil
     elseif not guide.count and guide.total > 0 then
-        guide.count = L.guideStep:format(math.min(guide.total, guide.done + 1), guide.total)
+        -- Some steps may be done before the next one, as the gems of a key.
+        guide.count = L.guideStep:format(guide.step or math.min(guide.total, guide.done + 1), guide.total)
     end
     return guide
 end

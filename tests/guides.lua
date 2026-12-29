@@ -79,18 +79,22 @@ test("a damaged list of guides falls back to the addon's choice", function()
 end)
 
 -- A character with quests and items of its own, to read the guides themselves.
-local function traveller(faction)
+local function traveller(level, at)
     local quests, carried = { done = {}, active = {} }, {}
     local core = {
         character = "Player-1-A",
         settings = {},
+        roster = { members = { ["Player-1-A"] = { level = level or 60 } } },
         platform = {
+            serverTime = function()
+                return at or 1000
+            end,
             api = {
                 UnitLevel = function()
-                    return 60
+                    return level or 60
                 end,
                 UnitFactionGroup = function()
-                    return faction or "Horde"
+                    return "Horde"
                 end,
                 C_Item = {
                     GetItemCount = function(id)
@@ -129,6 +133,13 @@ test("a dungeon key tells how many steps are behind and which one is next", func
     guide = guides:read("access:ubrs")
     equal(guide.done, 3)
     equal(guide.next, L.accessKeyRoutes.ubrs[4][1])
+    -- The three gems without the seal: a step is done, the next is the first.
+    quests.done[4742] = nil
+    carried[12335], carried[12336], carried[12337] = 1, 1, 1
+    guide = guides:read("access:ubrs")
+    equal(guide.done, 1)
+    equal(guide.count, L.guideStep:format(1, 5))
+    equal(guide.next, L.accessKeyRoutes.ubrs[1][1])
     carried[12344] = 1
     guide = guides:read("access:ubrs")
     equal(guide.finished, true)
@@ -168,4 +179,59 @@ test("the way to Onyxia counts the quests already done, also between two of them
     equal(fraction, 1)
     carried[16309] = 1
     equal(card(), L.guideFinished)
+end)
+
+test("the card of a feast counts what is done, not what waits for a day or a level", function()
+    local Date, Events = addon.CalendarDate, addon.WorldEvents
+    local at = Date.fromRome(Date.timestamp(2026, 12, 16, 12, 0))
+    local guides, quests = traveller(10, at)
+    local id, open, later = Guides.id("holiday", "winterVeil"), {}, {}
+    for _, event in ipairs(Events.active(at)) do
+        for _, section in ipairs(event.key == "winterVeil" and event.guide.sections or {}) do
+            for _, block in ipairs(section.blocks) do
+                if block.quest and not block.skill and (block.level or 0) <= 10 then
+                    table.insert(at < Events.opens(event, block) and later or open, block.quest)
+                end
+            end
+        end
+    end
+    assert(#open > 0 and #later > 0)
+    local guide = guides:read(id)
+    equal(guide.count, L.guideStep:format(1, #open + #later))
+    equal(guide.fraction, 0)
+    for _, quest in ipairs(open) do
+        quests.done[quest] = true
+    end
+    guide = guides:read(id)
+    equal(guide.done, #open)
+    equal(guide.finished, false)
+    for _, quest in ipairs(later) do
+        quests.done[quest] = true
+    end
+    equal(guides:read(id).finished, true)
+end)
+
+test("the bar of a followed reputation never goes back while the standing grows", function()
+    local Reputations = addon.ReputationGuide
+    local read = Reputations.read
+    local guides = traveller()
+    for _, faction in ipairs(Reputations.factions) do
+        local last, start = 0, faction.initial and faction.initial.standing or 0
+        for step = 0, 180 do
+            local standing, rank = start + math.floor((42000 - start) * step / 180), 1
+            for index, floor in ipairs(Reputations.floors) do
+                rank = standing >= floor and index or rank
+            end
+            local context = { level = 60, skills = {} }
+            local status = Reputations.status(faction, { rank = rank, standing = standing }, context)
+            function Reputations.read()
+                return { status }, context
+            end
+            local guide = guides:read(Guides.id("reputation", faction.id))
+            assert(guide.fraction >= last and guide.fraction <= 1, faction.name .. " " .. standing)
+            last = guide.fraction
+        end
+        equal(last, 1)
+    end
+    Reputations.read = read
 end)
