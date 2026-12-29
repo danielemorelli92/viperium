@@ -14,7 +14,7 @@ local redActions = { release = true, cancel = true, moderate = true }
 -- These record an amount: they go through the box of the next step.
 local countedActions = { sent = true, receive = true, material = true, refund = true, returned = true }
 
-function View:buildHistory(body)
+local function buildTimeline(self, body)
     self.timeline = {}
     for index = 1, timelineRows do
         local row = CreateFrame("Frame", nil, body)
@@ -42,14 +42,10 @@ function View:buildHistory(body)
         end
     end)
     self.historyRetry:SetPoint("TOPLEFT", 0, 0)
+end
 
-    -- Facts above the action buttons, bottom-aligned.
-    local actions = CreateFrame("Frame", nil, body)
-    actions:SetPoint("BOTTOMLEFT")
-    actions:SetPoint("BOTTOMRIGHT")
-    actions:SetHeight(30)
-    self.actionArea = actions
-    self.actionButtons = {}
+-- The deadline and the way of delivery are chosen from a menu.
+local function buildMenus(self, actions)
     self.extendMenu = CreateFrame("DropdownButton", nil, actions, "WowStyle1DropdownTemplate")
     self.extendMenu:SetSize(110, 26)
     self.extendMenu:SetDefaultText(L.craftActionNames.extend)
@@ -73,6 +69,11 @@ function View:buildHistory(body)
             end
         end
     end)
+end
+
+-- The reference for the mail: the button gives its place to a field to copy
+-- from, until the field loses the focus.
+local function buildReference(self, actions)
     self.copyReference = Theme.actionButton(actions, "secondary", L.craftCopyReference, 120, function()
         local order = self:selectedOrder()
         if order and self.canCopyReference then
@@ -93,6 +94,19 @@ function View:buildHistory(body)
     end)
     reference:Hide()
     self.reference = reference
+end
+
+function View:buildHistory(body)
+    buildTimeline(self, body)
+    -- Facts above the action buttons, bottom-aligned.
+    local actions = CreateFrame("Frame", nil, body)
+    actions:SetPoint("BOTTOMLEFT")
+    actions:SetPoint("BOTTOMRIGHT")
+    actions:SetHeight(30)
+    self.actionArea = actions
+    self.actionButtons = {}
+    buildMenus(self, actions)
+    buildReference(self, actions)
     self.contact = Theme.actionButton(actions, "secondary", L.profileContact, 96, function()
         local order = self:selectedOrder()
         if order then
@@ -131,17 +145,10 @@ local function actionButton(self, index)
     return control
 end
 
-local function timelineEntries(self, order)
+-- What happened to the order, the newest first; without the record of the
+-- actions, the last one that is known. The second value says why it is missing.
+local function eventsOf(self, order)
     local entries, status = Audit.entries(self.service, order)
-    if entries then
-        return entries, nil
-    end
-    return nil, status
-end
-
-function View:refreshHistory(order, primary)
-    local core = self.core
-    local entries, status = timelineEntries(self, order)
     local rows = {}
     if entries then
         for index = #entries, 1, -1 do
@@ -166,13 +173,11 @@ function View:refreshHistory(order, primary)
         title = L.craftTimelineCreated:format(display(self:name(order.owner))),
         when = formatRome(order.created),
     }
-    local retry = not core.rosterStaleAt
-        and order.owner ~= core.character
-        and (status == "craftAuditRetry" or status == "craftAuditRequested")
-    self.historyRetry:SetShown(retry and status == "craftAuditRetry")
-    local offset = retry and status == "craftAuditRetry" and 30 or 0
+    return rows, status
+end
 
-    -- Facts.
+-- Who takes part, how it is delivered, the notes: caption and value.
+local function factsOf(self, order)
     local facts = {
         { L.craftFactRequester, display(self:name(order.owner)) },
     }
@@ -186,16 +191,10 @@ function View:refreshHistory(order, primary)
     if order.notes ~= "" then
         facts[#facts + 1] = { L.craftFactNotes, L.craftQuoted:format(display(order.notes)) }
     end
+    return facts
+end
 
-    -- Other actions, wrapped from the bottom.
-    local actions, extend, method = self:otherActions(order, primary)
-    local width = self.historyWidth or 246
-    local controls = {}
-    local other = order.owner == core.character and order.assignee or order.owner
-    if other and other ~= core.character and core.platform.api.ChatFrameUtil then
-        controls[#controls + 1] = self.contact
-    end
-    self.contact:SetShown(controls[1] == self.contact)
+local function addActionButtons(self, order, actions, controls)
     for index, action in ipairs(actions) do
         local control = actionButton(self, index)
         control.action = action
@@ -203,23 +202,20 @@ function View:refreshHistory(order, primary)
         control:SetText(caption)
         Theme.setText(control.label, caption)
         Theme.styleButton(control, redActions[action] and "red" or "secondary")
-        control:SetWidth(math.min(width, math.ceil(Theme.textWidth(control.label, 7)) + 24))
+        control:SetWidth(
+            math.min(self.historyWidth or 246, math.ceil(Theme.textWidth(control.label, 7)) + 24)
+        )
         controls[#controls + 1] = control
     end
     for index = #actions + 1, #self.actionButtons do
         self.actionButtons[index]:Hide()
     end
-    self.extendMenu:SetShown(extend)
-    if extend then
-        controls[#controls + 1] = self.extendMenu
-    end
-    self.methodMenu:SetShown(method)
-    if method then
-        controls[#controls + 1] = self.methodMenu
-    end
-    self.canCopyReference = order.assignee
-            and (order.assignee == core.character or order.owner == core.character)
-        or order.materialHolder == core.character
+end
+
+local function addReference(self, order, controls)
+    local me = self.core.character
+    self.canCopyReference = order.assignee and (order.assignee == me or order.owner == me)
+        or order.materialHolder == me
     if not self.canCopyReference and self.copyingReference then
         self.reference:ClearFocus()
     end
@@ -228,6 +224,33 @@ function View:refreshHistory(order, primary)
     if self.canCopyReference then
         controls[#controls + 1] = self.copyingReference and self.reference or self.copyReference
     end
+end
+
+-- The controls for an order, in the order of the page: whom to write to, the
+-- actions but `primary`, which has its own button, the menus, the reference.
+local function controlsOf(self, order, primary)
+    local core, controls = self.core, {}
+    local actions, extend, method = self:otherActions(order, primary)
+    local other = order.owner == core.character and order.assignee or order.owner
+    if other and other ~= core.character and core.platform.api.ChatFrameUtil then
+        controls[#controls + 1] = self.contact
+    end
+    self.contact:SetShown(controls[1] == self.contact)
+    addActionButtons(self, order, actions, controls)
+    self.extendMenu:SetShown(extend)
+    if extend then
+        controls[#controls + 1] = self.extendMenu
+    end
+    self.methodMenu:SetShown(method)
+    if method then
+        controls[#controls + 1] = self.methodMenu
+    end
+    addReference(self, order, controls)
+    return controls
+end
+
+-- One beside the other, on more lines when they do not fit. Returns the height.
+local function wrapControls(controls, width)
     local x, line = 0, 0
     for _, control in ipairs(controls) do
         local w = control:GetWidth() or 100
@@ -239,15 +262,18 @@ function View:refreshHistory(order, primary)
         control:Show()
         x = x + w + 6
     end
-    local actionHeight = #controls > 0 and (line + 1) * 34 or 0
-    self.actionArea:SetHeight(math.max(1, actionHeight))
-    local factTop = actionHeight + #facts * 20 + 8
+    return #controls > 0 and (line + 1) * 34 or 0
+end
+
+-- The facts end above the actions; `top` is where the first one begins, from the
+-- bottom of the column.
+local function drawFacts(self, facts, top)
     for index, fact in ipairs(self.facts) do
         local row = facts[index]
         fact.key:SetShown(row ~= nil)
         fact.value:SetShown(row ~= nil)
         if row then
-            local y = factTop - (index - 1) * 20
+            local y = top - (index - 1) * 20
             fact.key:ClearAllPoints()
             fact.key:SetPoint("BOTTOMLEFT", self.actionArea, "BOTTOMLEFT", 0, y - 16)
             fact.value:ClearAllPoints()
@@ -257,6 +283,10 @@ function View:refreshHistory(order, primary)
             Theme.setText(fact.value, row[2])
         end
     end
+end
+
+-- As many events as fit between `offset`, from the top, and the facts.
+local function drawTimeline(self, rows, offset, factTop)
     local panelHeight = (self.historyPanel:GetHeight() or 300) - sizes.partHeader - sizes.partGap
     local fit = math.max(0, math.floor((panelHeight - factTop - offset - 10) / 38))
     for index, row in ipairs(self.timeline) do
@@ -270,4 +300,17 @@ function View:refreshHistory(order, primary)
             Theme.setText(row.when, entry.when)
         end
     end
+end
+
+function View:refreshHistory(order, primary)
+    local core = self.core
+    local rows, status = eventsOf(self, order)
+    local retry = not core.rosterStaleAt and order.owner ~= core.character and status == "craftAuditRetry"
+    self.historyRetry:SetShown(retry)
+    local facts = factsOf(self, order)
+    local height = wrapControls(controlsOf(self, order, primary), self.historyWidth or 246)
+    self.actionArea:SetHeight(math.max(1, height))
+    local factTop = height + #facts * 20 + 8
+    drawFacts(self, facts, factTop)
+    drawTimeline(self, rows, retry and 30 or 0, factTop)
 end

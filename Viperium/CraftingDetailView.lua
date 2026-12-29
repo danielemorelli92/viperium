@@ -89,8 +89,8 @@ local function setNode(circle, index, mode)
     Theme.setText(circle.mark, done and "|TInterface\\RaidFrame\\ReadyCheck-Ready:0|t" or tostring(index))
 end
 
-function View:buildDetail(detail)
-    -- What the order is about, on top; who asked it is in the path.
+-- What the order is about, on top; who asked it is in the path.
+local function buildHead(self, detail)
     local head = CreateFrame("Frame", nil, detail)
     head:SetPoint("TOPLEFT")
     head:SetPoint("TOPRIGHT")
@@ -110,10 +110,9 @@ function View:buildDetail(detail)
         self:refresh()
     end)
     self.detailSwitch:SetPoint("TOPRIGHT", 0, -8)
+end
 
-    local progress = Theme.part(detail, L.craftProgress)
-    self.progressPanel = progress
-    local body = progress.body
+local function buildNodes(self, body)
     self.connector = Theme.rectangle(body, Theme.hex("#3A463F"), "BACKGROUND")
     self.connector:SetHeight(2)
     self.connectorDone = Theme.rectangle(body, colors.successText, "BACKGROUND")
@@ -127,6 +126,9 @@ function View:buildDetail(detail)
     self.detailNote:SetPoint("TOPLEFT", 0, -50)
     self.detailNote:SetPoint("TOPRIGHT", 0, -50)
     self.detailNote:SetWordWrap(false)
+end
+
+local function buildNextBox(self, body)
     local nextBox = CreateFrame("Frame", nil, body)
     nextBox:SetPoint("TOPLEFT", 0, -68)
     nextBox:SetPoint("TOPRIGHT", 0, -68)
@@ -153,7 +155,35 @@ function View:buildDetail(detail)
     quantity:SetPoint("RIGHT", self.detailPrimary, "LEFT", -8, 0)
     self.quantity = quantity
     self.nextText:SetPoint("RIGHT", quantity, "LEFT", -10, 0)
+end
 
+local function buildMaterialRow(self, body, index)
+    local strip = self.materialStrip
+    local row = Theme.tableRow(body, function()
+        self.selectedMaterial = index
+        self:refresh()
+    end)
+    row:SetHeight(materialHeight)
+    row:SetPoint("TOPLEFT", strip, "BOTTOMLEFT", 0, -(index - 1) * materialHeight)
+    row:SetPoint("TOPRIGHT", strip, "BOTTOMRIGHT", 0, -(index - 1) * materialHeight)
+    row.slot = Theme.itemSlot(row, 24)
+    row.slot:SetPoint("LEFT", 4, 0)
+    row.name = ui.text(row, "body", colors.text)
+    row.name:SetPoint("LEFT", 36, 0)
+    row.name:SetWordWrap(false)
+    row.count = ui.text(row, "body", colors.mint)
+    row.count:SetPoint("RIGHT", -4, 0)
+    row.count:SetJustifyH("RIGHT")
+    row.count:SetWidth(60)
+    row.source = ui.text(row, "meta", colors.muted)
+    row.source:SetPoint("RIGHT", row.count, "LEFT", -10, 0)
+    row.source:SetJustifyH("RIGHT")
+    row.source:SetWordWrap(false)
+    row.name:SetPoint("RIGHT", row.source, "LEFT", -10, 0)
+    return row
+end
+
+local function buildMaterialList(self, body)
     local strip = CreateFrame("Frame", nil, body)
     strip:SetPoint("TOPLEFT", 0, -134)
     strip:SetPoint("TOPRIGHT", 0, -134)
@@ -166,30 +196,17 @@ function View:buildDetail(detail)
     self.materialStrip = strip
     self.materialRows = {}
     for index = 1, Order.maxMaterials do
-        local row = Theme.tableRow(body, function()
-            self.selectedMaterial = index
-            self:refresh()
-        end)
-        row:SetHeight(materialHeight)
-        row:SetPoint("TOPLEFT", strip, "BOTTOMLEFT", 0, -(index - 1) * materialHeight)
-        row:SetPoint("TOPRIGHT", strip, "BOTTOMRIGHT", 0, -(index - 1) * materialHeight)
-        row.slot = Theme.itemSlot(row, 24)
-        row.slot:SetPoint("LEFT", 4, 0)
-        row.name = ui.text(row, "body", colors.text)
-        row.name:SetPoint("LEFT", 36, 0)
-        row.name:SetWordWrap(false)
-        row.count = ui.text(row, "body", colors.mint)
-        row.count:SetPoint("RIGHT", -4, 0)
-        row.count:SetJustifyH("RIGHT")
-        row.count:SetWidth(60)
-        row.source = ui.text(row, "meta", colors.muted)
-        row.source:SetPoint("RIGHT", row.count, "LEFT", -10, 0)
-        row.source:SetJustifyH("RIGHT")
-        row.source:SetWordWrap(false)
-        row.name:SetPoint("RIGHT", row.source, "LEFT", -10, 0)
-        self.materialRows[index] = row
+        self.materialRows[index] = buildMaterialRow(self, body, index)
     end
+end
 
+function View:buildDetail(detail)
+    buildHead(self, detail)
+    local progress = Theme.part(detail, L.craftProgress)
+    self.progressPanel = progress
+    buildNodes(self, progress.body)
+    buildNextBox(self, progress.body)
+    buildMaterialList(self, progress.body)
     local history = Theme.part(detail, L.craftHistoryTitle)
     history:SetPoint("TOPRIGHT", 0, -headHeight)
     history:SetPoint("BOTTOMRIGHT", 0, 22)
@@ -228,18 +245,7 @@ function View:layoutDetail(width)
     self.historyWidth = wide and sideWidth or width
 end
 
-function View:refreshDetail()
-    local order = self:selectedOrder()
-    if not order or not self.core.roster.members[order.owner] then
-        self:show("board")
-        return
-    end
-    self:layoutDetail(self.width or 600)
-    local service, core = self.service, self.core
-    local now, me = core.platform:serverTime(), core.character
-    local state = Order.state(order, now)
-    local owner, artisan = order.owner == me, order.assignee == me
-    local ownerName = display(self:name(order.owner))
+local function drawHead(self, order, now)
     local color = Theme.setItemSlot(self.detailItem, order.item ~= 0 and order.item or nil, order.variant)
     local pictured = self.detailItem.itemLink ~= nil
     self.detailItem:SetShown(pictured)
@@ -272,10 +278,15 @@ function View:refreshDetail()
         self.detailDue,
         Order.open(order, now) and L.craftDueIn:format(self:remaining(Order.workUntil(order) - now)) or ""
     )
+end
 
-    -- Steps.
-    self.progressPanel.count:SetText(owner and L.craftYouRequester or artisan and L.craftYouArtisan or "")
-    local reached = Board.steps[state] or Board.steps[order.status] or 1
+-- The five steps of an order: those behind it and the one it waits for.
+local function drawNodes(self, order, now)
+    local me = self.core.character
+    self.progressPanel.count:SetText(
+        order.owner == me and L.craftYouRequester or order.assignee == me and L.craftYouArtisan or ""
+    )
+    local reached = Board.steps[Order.state(order, now)] or Board.steps[order.status] or 1
     local open = Order.open(order, now)
     for index, circle in ipairs(self.nodes) do
         setNode(
@@ -285,29 +296,34 @@ function View:refreshDetail()
         )
     end
     self.connectorDone:SetWidth(math.max(1, (self.stepWidth or 50) * (reached - 1)))
+end
 
-    -- One note line: what blocks or explains the current state.
-    local note
+-- One line on what blocks or explains the current state, or nil.
+local function noteOf(self, order, now)
+    local service, me = self.service, self.core.character
+    local owner, artisan = order.owner == me, order.assignee == me
     local candidate = owner and service:candidate(order)
-    local pending = service:pendingFor(order)
+    local open, pending = Order.open(order, now), service:pendingFor(order)
     if service:incompatible(order, now) then
-        note = L.craftIncompatible
+        return L.craftIncompatible
     elseif order.assignee and open and not service:eligible(order.assignee, order) then
-        note = L.craftNoEligibility
+        return L.craftNoEligibility
     elseif pending and pending.evidence then
-        note = L.craftEvidencePending
+        return L.craftEvidencePending
     elseif pending then
-        note = pending.action == "claim" and L.craftPendingClaim or L.craftAwaiting
+        return pending.action == "claim" and L.craftPendingClaim or L.craftAwaiting
     elseif service:deliveryOutcome(order) then
-        note = L.craftEvidenceOutcomes[service:deliveryOutcome(order)]
+        return L.craftEvidenceOutcomes[service:deliveryOutcome(order)]
     elseif order.service and open and (owner or artisan) and not candidate then
-        note = L.craftServiceHint
+        return L.craftServiceHint
     end
-    self.detailNote:SetShown(note ~= nil)
-    Theme.setText(self.detailNote, note or "")
+end
 
-    -- The next step, or the action chosen among the others.
-    local step = self.chosenAction and not pending and self:countedStep(order, self.chosenAction)
+-- The next step, or the action chosen among the others.
+local function drawStep(self, order)
+    local step = self.chosenAction
+        and not self.service:pendingFor(order)
+        and self:countedStep(order, self.chosenAction)
     if not step then
         self.chosenAction, step = nil, self:nextStep(order)
     end
@@ -327,12 +343,10 @@ function View:refreshDetail()
             self.quantity:SetText(tostring(step.quantity))
         end
     end
-    local top = step and 134 or 68
-    if note == nil and not step then
-        top = 54
-    end
+    return step
+end
 
-    -- Materials.
+local function drawMaterials(self, order, step, top)
     local materials = order.materials
     self.materialStrip:SetShown(#materials > 0)
     self.materialStrip:SetPoint("TOPLEFT", 0, -top)
@@ -345,6 +359,7 @@ function View:refreshDetail()
     )
     local panelHeight = (self.progressPanel:GetHeight() or 300) - sizes.partHeader - sizes.partGap
     local fit = math.max(0, math.floor((panelHeight - top - 26) / materialHeight))
+    local ownerName = display(self:name(order.owner))
     for index, row in ipairs(self.materialRows) do
         local material = index <= fit and materials[index]
         row:SetShown(not not material)
@@ -361,6 +376,22 @@ function View:refreshDetail()
             Theme.selectRow(row, (step and step.material or self.selectedMaterial) == index)
         end
     end
+end
 
+function View:refreshDetail()
+    local order = self:selectedOrder()
+    if not order or not self.core.roster.members[order.owner] then
+        self:show("board")
+        return
+    end
+    self:layoutDetail(self.width or 600)
+    local now = self.core.platform:serverTime()
+    drawHead(self, order, now)
+    drawNodes(self, order, now)
+    local note = noteOf(self, order, now)
+    self.detailNote:SetShown(note ~= nil)
+    Theme.setText(self.detailNote, note or "")
+    local step = drawStep(self, order)
+    drawMaterials(self, order, step, step and 134 or note and 68 or 54)
     self:refreshHistory(order, step and step.action)
 end
