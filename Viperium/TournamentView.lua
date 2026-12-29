@@ -46,32 +46,6 @@ local EDITOR_BAND = 66
 -- Width kept for the back link when the actions share its line.
 local BACK_LINK = 134
 
--- Standard class colors by class ID, with the readable Shaman blue. A
--- shared Theme.classColor takes over when the theme provides one.
-local classColors = {
-    "#C69B6D",
-    "#F48CBA",
-    "#AAD372",
-    "#FFF468",
-    "#FFFFFF",
-    "#C41E3A",
-    "#5AA9FF",
-    "#3FC7EB",
-    "#8788EE",
-    "#00FF98",
-    "#FF7C0A",
-    "#A330C9",
-    "#33937F",
-}
-for index, color in ipairs(classColors) do
-    classColors[index] = Theme.hex(color)
-end
-function View.classColor(classID)
-    if Theme.classColor then
-        return Theme.classColor(classID)
-    end
-    return classColors[classID] or colors.text
-end
 local rankColors = { colors.goldTitle, colors.secondary, Theme.hex("#C08A5A") }
 local totalColor = Theme.hex("#F1DDA8")
 
@@ -240,7 +214,7 @@ end
 
 function View:memberColor(guid)
     local member = self.core.roster.members[guid]
-    return View.classColor(member and member.classID)
+    return Theme.classColor(member and member.classID)
 end
 
 function View:member(guid)
