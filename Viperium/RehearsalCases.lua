@@ -153,20 +153,27 @@ local function enrol(record, guid)
     record.players[guid] = { at = record.event.created + 60, team = 0, revision = 1 }
 end
 
+-- A result as the organizer writes it: the service reads all its fields.
 local function points(stage, record, guid, amount, match, rule)
     local sequence = record.head + 1
+    local id = identifier(sequence)
+    local at = math.max(record.event.start, math.min(clock(stage), Race.finish(record.event) - 1))
     record.ledger[sequence] = {
+        id = id,
+        sequence = sequence,
         target = guid,
         actor = guid,
+        zone = record.event.zone,
         delta = amount,
         amount = amount,
         rule = rule or 1,
         match = match,
         source = "N",
-        at = math.max(record.event.start, math.min(clock(stage), Race.finish(record.event) - 1)),
+        observed = at,
+        at = at,
         reason = "",
     }
-    record.index["prova" .. sequence], record.head = sequence, sequence
+    record.index[id], record.head = sequence, sequence
 end
 
 local function announce(stage, index, text, age)
