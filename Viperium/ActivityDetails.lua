@@ -1,4 +1,7 @@
 local _, addon = ...
+-- What the advice says of an expedition or of a quest, in panels: whether it is time to
+-- look for a group, the quests in the order they are done, the loot worth getting. The
+-- second half of the file draws them.
 local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
 local Catalogue, Names = addon.DungeonCatalogue, addon.NameCatalog
 local colors = Theme.colors

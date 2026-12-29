@@ -1,4 +1,6 @@
 local _, addon = ...
+-- What the client and the catalogue know of a quest: whether the character can take it,
+-- where it is offered, what it gives or unlocks and which one follows it.
 local Catalogue = addon.DungeonCatalogue
 local Data = addon.QuestData
 local Reader = {}

@@ -1,4 +1,6 @@
 local _, addon = ...
+-- The dungeons and the raids: their names, the order of the journal, what drops from
+-- whom, their quests, the one that suits a level and the items for each slot.
 local Data = addon.DungeonData
 local Catalogue = {}
 addon.DungeonCatalogue = Catalogue

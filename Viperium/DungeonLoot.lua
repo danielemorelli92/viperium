@@ -1,4 +1,6 @@
 local _, addon = ...
+-- What the loot of a dungeon is worth for a character: for the build in play, for the
+-- second one or for the other role, the best first. DungeonUpgrades keeps the answers.
 local Loot = {}
 addon.DungeonLoot = Loot
 
