@@ -175,73 +175,39 @@ function Alert.reasons(needs)
     return lines
 end
 
---- Shows the card for a notice about a live signal. Returns false when the
---- signal is gone, so the plain notice can be used.
-function Alert:show(notice, entry)
-    local core = self.core
-    local service, at = core.groups, core.platform:serverTime()
-    local key = entry and entry.entity
-    local row = key and service:get(key)
-    if not row or not at then
-        return false
+-- Who wants to join, as the notice says; nobody when they withdrew.
+local function applicant(people, entry)
+    local guid = type(entry.scope) == "string" and entry.scope:match("/([^/]+)$")
+    local person
+    for _, each in ipairs(people) do
+        person = each.guid == guid and each or person
     end
-    local card = self.card or build(self)
-    local interest = notice == "noticeGroupInterest"
-    local people, person = service:people(key), nil
-    if interest then
-        local guid = type(entry.scope) == "string" and entry.scope:match("/([^/]+)$")
-        for _, each in ipairs(people) do
-            person = each.guid == guid and each or person
-        end
-        if not person then
-            return false
-        end
-    else
-        person = people[1]
-    end
-    self.notice, self.key, self.row, self.person = notice, key, row, person
-    local seats = row.kind == "dungeon" and Model.seat(people) or nil
-    card.slots:SetShown(seats ~= nil)
-    if seats then
-        card.slots:set(seats)
-    end
-    Theme.setText(card.places, seats and L.groupAlertPlaces or L.groupAlertNoPlaces)
-    local author = Parts.author(person.member, false)
+    return person
+end
+
+-- The line under the title: class, role and search of who wants to join, or
+-- the author with the departure.
+local function detail(service, row, person, interest, at)
     if interest then
         local role, class = Parts.roleNames(person.roles), person.member.className
-        author = Widgets.display(service:label(row))
+        local text = Widgets.display(service:label(row))
         if role ~= "" then
-            author = role .. " · " .. author
+            text = role .. " · " .. text
         end
         if class then
-            author = L.membersClassLevel:format(Widgets.display(class), person.member.level or 0)
+            text = L.membersClassLevel:format(Widgets.display(class), person.member.level or 0)
                 .. " · "
-                .. author
+                .. text
         end
-    elseif row.start > at then
-        author = author .. " · " .. service:timing(row, at)
+        return text
     end
-    local needs = not interest and service.needs:of(row, at)
-        or { quests = {}, pickup = {}, items = {}, recipes = {} }
-    local why = table.concat(not needs.shared and addon.GroupNeeds.phrases(needs, true) or {}, ", ")
-    if needs.shared then
-        why = L.groupNeedsShared
-    end
-    card:present({
-        kicker = L[titles[notice]],
-        title = Widgets.display(interest and person.name or service:label(row)),
-        detail = author,
-        accent = addon.Notifications.tier(notice) == "high" and colors.goldTitle or colors.mint,
-        icon = row.kind == "help" and "quest" or row.kind == "pvp" and "tournaments" or "groups",
-        picture = addon.NoticeCard.dungeonPicture(core, row),
-        seconds = SECONDS,
-        wrap = false,
-    })
-    card.why:SetShown(why ~= "")
-    Theme.setText(card.why, Widgets.display(why))
-    card:setCompact(card.compact + (why ~= "" and 14 or 0))
+    local author = Parts.author(person.member, false)
+    return row.start > at and author .. " · " .. service:timing(row, at) or author
+end
 
-    -- The details, measured from the top of their own part.
+-- The reasons and the items, measured from the top of their own part. Returns
+-- where they end.
+local function drawNeeds(card, needs)
     local y = 40
     local lines = Alert.reasons(needs)
     for index, line in ipairs(card.reasons) do
@@ -286,8 +252,14 @@ function Alert:show(notice, entry)
         Theme.setText(card.reasons[1].text, L.groupNeedsShared)
         y = y + 20
     end
+    return y
+end
+
+-- The buttons: the answer when the player can still give it, and the whisper.
+function Alert:drawAnswers(row, person, interest)
+    local core, card = self.core, self.card
     self.answerable = interest and Parts.canInvite(core) and not core.platform:inOwnGroup(person.guid)
-        or not interest and Model.joinable(row) and joinable(core, key)
+        or not interest and Model.joinable(row) and joinable(core, self.key)
     local answer = interest and L.groupsInvite or L.signalInterested
     card.answer.tooltip = answer
     card.primary:SetShown(self.answerable)
@@ -300,7 +272,57 @@ function Alert:show(notice, entry)
         card.second:SetPoint("BOTTOMLEFT", PAD, PAD)
     end
     card.second:SetShown(Parts.canWhisper(core))
-    self.extra = y + 8 + 26 + PAD
+end
+
+--- Shows the card for a notice about a live signal. Returns false when the
+--- signal is gone, so the plain notice can be used.
+function Alert:show(notice, entry)
+    local core = self.core
+    local service, at = core.groups, core.platform:serverTime()
+    local key = entry and entry.entity
+    local row = key and service:get(key)
+    if not row or not at then
+        return false
+    end
+    local card = self.card or build(self)
+    local interest = notice == "noticeGroupInterest"
+    local people = service:people(key)
+    local person = people[1]
+    if interest then
+        person = applicant(people, entry)
+        if not person then
+            return false
+        end
+    end
+    self.notice, self.key, self.row, self.person = notice, key, row, person
+    local seats = row.kind == "dungeon" and Model.seat(people) or nil
+    card.slots:SetShown(seats ~= nil)
+    if seats then
+        card.slots:set(seats)
+    end
+    Theme.setText(card.places, seats and L.groupAlertPlaces or L.groupAlertNoPlaces)
+    local needs = not interest and service.needs:of(row, at)
+        or { quests = {}, pickup = {}, items = {}, recipes = {} }
+    local why = table.concat(not needs.shared and addon.GroupNeeds.phrases(needs, true) or {}, ", ")
+    if needs.shared then
+        why = L.groupNeedsShared
+    end
+    card:present({
+        kicker = L[titles[notice]],
+        title = Widgets.display(interest and person.name or service:label(row)),
+        detail = detail(service, row, person, interest, at),
+        accent = addon.Notifications.tier(notice) == "high" and colors.goldTitle or colors.mint,
+        icon = row.kind == "help" and "quest" or row.kind == "pvp" and "tournaments" or "groups",
+        picture = addon.NoticeCard.dungeonPicture(core, row),
+        seconds = SECONDS,
+        wrap = false,
+    })
+    card.why:SetShown(why ~= "")
+    Theme.setText(card.why, Widgets.display(why))
+    card:setCompact(card.compact + (why ~= "" and 14 or 0))
+
+    self:drawAnswers(row, person, interest)
+    self.extra = drawNeeds(card, needs) + 8 + 26 + PAD
     card.more:SetHeight(self.extra)
     self:expand(false)
     return true
