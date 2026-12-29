@@ -319,6 +319,77 @@ function Groups:queue(row)
     return self.transport:enqueue(Codec.fragments(row), nil, Model.key(row))
 end
 
+-- What each kind of search adds to the row of the player. Each returns the text
+-- of what is missing, if anything.
+local fill = {}
+
+function fill.questing(self, row, _, at)
+    for _, existing in pairs(self:data()) do
+        if existing.owner == row.owner and existing.kind == "questing" and Model.active(existing, at) then
+            return "signalQuestingExists"
+        end
+    end
+    local context = Reader.context(self.platform, Model.maxQuests)
+    if not context.available or context.zone == 0 then
+        return "signalContextUnavailable"
+    end
+    row.zone, row.quests = context.zone, context.ids
+end
+
+function fill.help(self, row, input)
+    local chosen = input.quests and input.quests[1]
+    local name, minimum = Reader.helpQuest(self.platform, chosen, row.level)
+    if not name then
+        return "signalSelectHelpQuest"
+    end
+    row.questNames = { name }
+    row.quests, row.minimum, row.low, row.high = { chosen }, minimum, minimum, 100
+end
+
+function fill.pvp(_, row, input)
+    local activity = input.activity and Reader.pvpActivity(input.activity)
+    if not activity or activity.kind ~= row.kind then
+        return "signalSelectActivity"
+    end
+    row.activity = activity.id
+    local low, high = Model.bracket(row.activity, row.level)
+    if not low then
+        return "signalBracketInvalid"
+    end
+    row.minimum, row.low, row.high = low, low, high
+end
+
+function fill.dungeon(self, row, input)
+    local activity = input.activity and Reader.activity(self.platform, input.activity)
+    if not activity or activity.kind ~= row.kind then
+        return "signalSelectActivity"
+    end
+    row.activity, row.activityName = activity.id, activity.name
+    row.minimum, row.low, row.high = activity.minimum, activity.low, activity.high
+    row.roles = input.roles or 0
+    row.xp, row.loot = input.xp == true, input.loot == true
+    if input.quests and #input.quests > Model.maxSelected then
+        return "signalQuestLimit"
+    end
+    if input.quests and #input.quests > 0 then
+        local context = Reader.context(self.platform)
+        local seen = {}
+        for _, id in ipairs(input.quests) do
+            if not context.quests[id] or seen[id] then
+                return "signalQuestUnavailable"
+            end
+            row.quests[#row.quests + 1], seen[id] = id, true
+        end
+        table.sort(row.quests)
+        for _, id in ipairs(row.quests) do
+            row.questNames[#row.questNames + 1] = context.names[id]
+        end
+    end
+    if not row.xp and not row.loot and #row.quests == 0 then
+        return "signalChooseGoal"
+    end
+end
+
 function Groups:publish(input)
     local core, at = self.core, self.platform:serverTime()
     if not at or not core:verified() or not self:ready() then
@@ -360,67 +431,9 @@ function Groups:publish(input)
     if data[Model.key(row)] then
         return "signalRetry"
     end
-    if row.kind == "questing" then
-        for _, existing in pairs(data) do
-            if existing.owner == me and existing.kind == "questing" and Model.active(existing, at) then
-                return "signalQuestingExists"
-            end
-        end
-        local context = Reader.context(self.platform, Model.maxQuests)
-        if not context.available or context.zone == 0 then
-            return "signalContextUnavailable"
-        end
-        row.zone, row.quests = context.zone, context.ids
-    elseif row.kind == "help" then
-        local chosen = input.quests and input.quests[1]
-        local name, minimum = Reader.helpQuest(self.platform, chosen, level)
-        if not name then
-            return "signalSelectHelpQuest"
-        end
-        row.questNames = { name }
-        row.quests, row.minimum, row.low, row.high = { chosen }, minimum, minimum, 100
-    else
-        local activity = input.activity
-            and (
-                row.kind == "pvp" and Reader.pvpActivity(input.activity)
-                or Reader.activity(self.platform, input.activity)
-            )
-        if not activity or activity.kind ~= row.kind then
-            return "signalSelectActivity"
-        end
-        row.activity = activity.id
-        if row.kind == "pvp" then
-            local low, high = Model.bracket(row.activity, level)
-            if not low then
-                return "signalBracketInvalid"
-            end
-            row.minimum, row.low, row.high = low, low, high
-        else
-            row.activityName = activity.name
-            row.minimum, row.low, row.high = activity.minimum, activity.low, activity.high
-            row.roles = input.roles or 0
-            row.xp, row.loot = input.xp == true, input.loot == true
-            if input.quests and #input.quests > Model.maxSelected then
-                return "signalQuestLimit"
-            end
-            if input.quests and #input.quests > 0 then
-                local context = Reader.context(self.platform)
-                local seen = {}
-                for _, id in ipairs(input.quests) do
-                    if not context.quests[id] or seen[id] then
-                        return "signalQuestUnavailable"
-                    end
-                    row.quests[#row.quests + 1], seen[id] = id, true
-                end
-                table.sort(row.quests)
-                for _, id in ipairs(row.quests) do
-                    row.questNames[#row.questNames + 1] = context.names[id]
-                end
-            end
-            if not row.xp and not row.loot and #row.quests == 0 then
-                return "signalChooseGoal"
-            end
-        end
+    local missing = (fill[row.kind] or fill.dungeon)(self, row, input, at)
+    if missing then
+        return missing
     end
     if not Model.valid(row, at) then
         return "signalInvalid"
