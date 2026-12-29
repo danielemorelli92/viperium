@@ -477,6 +477,24 @@ page("Tesoro keeps its numbers and its form while the client reads the members a
     equal(view.adjustment.reason:GetText(), "Aiuto dato in banca")
 end)
 
+page("'Assegna Scaglie' reads the ledger of the guild once in a redraw", function(core, ui)
+    local key, result = outcome(core, "1", "Pesca di ieri", 1, { prizes = { 120, 60, 30 } })
+    result.standings = { { rank = 1, members = { core.character } } }
+    core.guild.competitionResults, core.guild.adjustments = { [key] = result }, nil
+    local view = open(ui, "treasury")
+    stage.press(view.give)
+    view.adjustment.target = core.character
+    local scaglie, read = stage.runtime.Scaglie, 0
+    local ledger = scaglie.ledger
+    replace(scaglie, "ledger", function(...)
+        read = read + 1
+        return ledger(...)
+    end)
+    view:refresh()
+    equal(read, 1)
+    equal(view.adjustment.held:GetText(), L.awardLogScaglieAmount:format("120"))
+end)
+
 page("'Termina ora' ends only the race it was asked for", function(core, ui)
     local first, asked = race(core, "a", { duration = 120 })
     local second, other = race(core, "b", { duration = 240 })

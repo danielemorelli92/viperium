@@ -516,10 +516,11 @@ function Adjustments.racePoints(guild, key, result)
 end
 
 --- What a member has: points in the race or tournament, nil when this client
---- cannot see them, and Scaglie in all.
-function Adjustments:held(kind, key, target)
+--- cannot see them, and Scaglie in all (`balances` of Scaglie.ledger, from who
+--- has just read them).
+function Adjustments:held(kind, key, target, balances)
     local guild, subject = self.core.guild, self:subject(kind, key)
-    local _, balances = addon.Scaglie.ledger(guild)
+    balances = balances or select(2, addon.Scaglie.ledger(guild))
     local points
     if subject and kind == "T" then
         points = 0

@@ -203,9 +203,14 @@ function View:refresh(width, height)
     self.held:ClearAllPoints()
     self.held:SetPoint("LEFT", self.member, "RIGHT", 12, 0)
     self.held:SetWidth(half)
+    -- One reading of the ledger, for the member and for the latest Scaglie.
+    local list, balances
+    if self.target or subject.direct then
+        list, balances = addon.Scaglie.ledger(self.core.guild)
+    end
     local held = ""
     if self.target then
-        local points, scaglie = service:held(self.kind, self.key, self.target)
+        local points, scaglie = service:held(self.kind, self.key, self.target, balances)
         held = subject.direct and L.awardLogScaglieAmount:format(addon.ScaglieUI.signed(scaglie))
             or L.awardLogHolds:format(
                 points and addon.ScaglieUI.signed(points) or "?",
@@ -252,14 +257,14 @@ function View:refresh(width, height)
     Theme.setText(self.save, captions[self.action])
     Theme.styleButton(self.save, (self.action == "take" or self.action == "expel") and "red" or "primary")
     Theme.setText(self.status, low and "" or message)
-    self:showStandings(subject)
+    self:showStandings(subject, list)
     return true
 end
 
--- The latest Scaglie given or taken outside the events, by either of the two.
-function View:showDirect()
+-- The latest Scaglie given or taken outside the events, by either of the two,
+-- from the ledger `list`.
+function View:showDirect(list)
     local rows = {}
-    local list = addon.Scaglie.ledger(self.core.guild)
     for index = #list, 1, -1 do
         local row = list[index].adjustment
         if row and addon.Adjustments.direct(row.kind, row.key) then
@@ -282,9 +287,9 @@ function View:showDirect()
     })
 end
 
-function View:showStandings(subject)
+function View:showStandings(subject, list)
     if subject.direct then
-        self:showDirect()
+        self:showDirect(list)
         return
     end
     local rows, record = {}, subject.record
