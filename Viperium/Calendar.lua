@@ -14,7 +14,7 @@ end
 
 function Calendar:reset()
     self.transport, self.guild = nil, nil
-    self.pending, self.reply, self.unfinished = {}, {}, {}
+    self.pending, self.reply, self.answer = {}, {}, nil
     self.requestAt, self.maintainAt, self.nextRecovery, self.startProbe = 0, 0, 0, nil
 end
 
@@ -134,12 +134,6 @@ function Calendar:prune(at)
     for guid, due in pairs(self.reply) do
         if due < at then
             self.reply[guid] = nil
-        end
-    end
-    -- Who went away before the end of its answer asks again when it is back.
-    for guid, answer in pairs(self.unfinished) do
-        if self.transport.turns.waiting[guid] ~= answer.since then
-            self.unfinished[guid] = nil
         end
     end
 end
@@ -953,32 +947,53 @@ end
 
 --- Answers who has just come back, or opened the page, at the server time
 --- `since`. Returns false when it must be called again later: see ReplyTurns.
+--- Members who wait together are answered once, on the channel of the guild.
 function Calendar:recover(recipient, now, at, since)
-    local answer = self.unfinished[recipient]
-    if answer and answer.since ~= since then
-        answer = nil
+    since = since or at
+    local transport, answer = self.transport, self.answer
+    local function finished()
+        return answer
+            and answer.sent == #answer.rows
+            and since <= answer.since
+            and (answer.recipient or recipient) == recipient
     end
-    -- An answer needs room in the queue: what does not fit goes on once it is
-    -- nearly empty again.
-    if
-        now < (self.nextRecovery or 0)
-        or #self.transport.queue > 12
-        or (not answer and (self.reply[recipient] or 0) >= at)
-    then
+    if finished() then
+        return
+    end
+    -- What does not fit in the queue goes on once it is nearly empty again.
+    if now < (self.nextRecovery or 0) or #transport.queue > 12 then
         return false
     end
-    self.nextRecovery, self.reply[recipient] = now + 3, at + 25
-    answer = answer or { since = since, rows = self:statement(at), sent = 0 }
-    self.unfinished[recipient] = answer
-    while answer.sent < #answer.rows do
-        if not self.transport:enqueue(answer.rows[answer.sent + 1], recipient) then
+    local waiting = transport.turns.waiting
+    if
+        not answer
+        or answer.sent == #answer.rows
+        or (answer.recipient and waiting[answer.recipient] ~= answer.since)
+    then
+        if (self.reply[recipient] or 0) >= at then
             return false
         end
+        answer = { recipient = recipient, since = since, rows = self:statement(at), sent = 0 }
+        for guid in pairs(waiting) do
+            if guid ~= recipient then
+                answer.recipient, answer.since = nil, at
+                break
+            end
+        end
+        self.answer, self.reply[recipient] = answer, at + 25
+        if addon.DebugLog and #answer.rows > 0 then
+            addon.DebugLog.event("calendar_recovered")
+        end
+    end
+    self.nextRecovery = now + 3
+    while
+        answer.sent < #answer.rows
+        and transport:enqueue(answer.rows[answer.sent + 1], answer.recipient, false)
+    do
         answer.sent = answer.sent + 1
     end
-    self.unfinished[recipient] = nil
-    if addon.DebugLog and answer.sent > 0 then
-        addon.DebugLog.event("calendar_recovered")
+    if not finished() then
+        return false
     end
 end
 

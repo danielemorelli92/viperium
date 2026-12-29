@@ -1383,6 +1383,44 @@ test("who organizes many events tells all of them to everybody who logs in", fun
     end
 end)
 
+test("members who wait together are answered once, on the channel of the guild", function()
+    local names = { { "Owner", 1 }, { "Present", 5 } }
+    for index = 1, 8 do
+        names[index + 2] = { "Member" .. string.char(64 + index), 5 }
+    end
+    local world, players = guild(names)
+    local owner, present = world:connect(players[1]), world:connect(players[2])
+    world:step(20)
+    create(owner, nil, 6, "daily")
+    for _, record in pairs(owner.calendar:data()) do
+        equal(owner.calendar:respond(record, "C", "D"), "calendarResponseSaved")
+    end
+    world:step(60)
+    local once, notices = 0, noticeCount(present, "noticeEvent")
+    for _, packets in ipairs(owner.calendar:statement(owner.platform:serverTime())) do
+        once = once + #packets
+    end
+    local from = world.now
+    for index = 3, #players do
+        world:connect(players[index])
+        world:step(0.5)
+    end
+    world:step(120)
+    for index = 3, #players do
+        local events, answers = 0, 0
+        for _, record in pairs(players[index].core.calendar:data() or {}) do
+            events, answers = events + 1, answers + addon.count(record.responses)
+        end
+        equal(names[index][1] .. " " .. events .. " " .. answers, names[index][1] .. " 6 6")
+    end
+    local sent = world:count(from, function(packet)
+        return packet.from == players[1] and packet.prefix == Codec.prefix
+    end)
+    -- The first one by whisper, then all the others.
+    assert(sent <= 3 * once, ("%d packets, one answer has %d"):format(sent, once))
+    equal(noticeCount(present, "noticeEvent"), notices)
+end)
+
 test("an answer longer than the queue goes on until its end", function()
     local names = { { "Owner", 1 }, { "Member", 5 } }
     for index = 1, 12 do
@@ -1409,7 +1447,7 @@ test("an answer longer than the queue goes on until its end", function()
         events, choices = events + 1, choices + addon.count(record.decisions)
     end
     equal(events .. " " .. choices, "12 144")
-    equal(next(owner.calendar.unfinished), nil)
+    equal(next(owner.calendar.transport.turns.waiting), nil)
 end)
 
 test("the board leaves out the raids of an organizer who left the guild", function()
