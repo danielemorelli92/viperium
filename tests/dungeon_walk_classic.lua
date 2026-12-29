@@ -6,19 +6,8 @@ local at, journey = tools.at, tools.journey
 
 local depths = "blackrockDepths"
 local function descent(route)
-    local state = Walk.run({}, depths, 1000)
-    Walk.choose(state, route)
     local active = {}
-    local function enter(room)
-        Walk.reach(state, room, 1000)
-        local plan = Walk.plan(state, room, active)
-        Walk.note(state, room, plan.step and plan.step.id)
-        return plan.step and plan.step.id, plan
-    end
-    local function dead(id)
-        local step, boss = Walk.encounter(depths, id)
-        Walk.kill(state, step, boss[1], 1000)
-    end
+    local enter, dead, state = journey(depths, route, active)
     return state, enter, dead, active
 end
 
@@ -157,20 +146,8 @@ test("A step chosen by hand stays in front until it is over", function()
 end)
 
 test("Scholomance puts in front the room of the crypt the group is in", function()
-    local school = "scholomance"
-    local state = Walk.run({}, school, 1000)
-    Walk.choose(state, "gandling")
     local active = {}
-    local function enter(room)
-        Walk.reach(state, room, 1000)
-        local plan = Walk.plan(state, room, active)
-        Walk.note(state, room, plan.step and plan.step.id)
-        return plan.step and plan.step.id, plan
-    end
-    local function dead(id)
-        local step, boss = Walk.encounter(school, id)
-        Walk.kill(state, step, boss[1], 1000)
-    end
+    local enter, dead = journey("scholomance", "gandling", active)
     local id, plan = enter("The Reliquary")
     equal(id, "rattlegore")
     equal(plan.total, 8)
@@ -205,39 +182,17 @@ test("Scholomance puts in front the room of the crypt the group is in", function
 end)
 
 test("Scholomance with every boss passes by Ras before the crypt", function()
-    local school = "scholomance"
-    local state = Walk.run({}, school, 1000)
-    Walk.choose(state, "all")
-    local function front(room)
-        Walk.reach(state, room, 1000)
-        return Walk.plan(state, room, {}).step.id
-    end
-    equal(front("The Reliquary"), "jandice")
-    equal(front("The Viewing Room"), "classroom")
+    local enter, dead, state = journey("scholomance", "all", {})
+    equal(enter("The Reliquary"), "jandice")
+    equal(enter("The Viewing Room"), "classroom")
     assert(state.done[11622], "with a key of theirs")
-    local step, boss = Walk.encounter(school, 2810)
-    Walk.kill(state, step, boss[1], 1000)
+    dead(2810)
     assert(state.skipped.classroom)
 end)
 
 test("Maraudon goes by the side the group came in from", function()
-    local cave, state = "maraudon", nil
-    local active = {}
-    local function start(route)
-        state = Walk.run({}, cave, 1000)
-        Walk.choose(state, route)
-    end
-    local function enter(room)
-        Walk.reach(state, room, 1000, active)
-        local plan = Walk.plan(state, room, active)
-        Walk.note(state, room, plan.step and plan.step.id)
-        return plan.step and plan.step.id, plan
-    end
-    local function dead(id)
-        local step, boss = Walk.encounter(cave, id)
-        Walk.kill(state, step, boss[1], 1000)
-    end
-    start("both")
+    local cave, active = "maraudon", {}
+    local enter, dead = journey(cave, "both", active)
     equal(enter("Foulspore Cavern"), "noxxion")
     dead(422)
     equal(enter("The Noxious Hollow"), "razorlash")
@@ -263,28 +218,23 @@ test("Maraudon goes by the side the group came in from", function()
     dead(428)
     equal(enter("Zaetar's Grave"), nil)
 
-    start("purple")
+    enter = journey(cave, "purple", active)
     equal(enter("The Wicked Grotto"), "vyletongue")
     equal(enter("Earth Song Falls"), "gizlock", "beyond the jump Celebras is over")
-    start("scepter")
+    enter = journey(cave, "scepter", active)
     id, plan = enter("Earth Song Falls")
     equal(id, "gizlock")
     equal(plan.total, 4)
 end)
 
 test("Lower Blackrock Spire goes by the kills and by the named rooms", function()
-    local spire = "lowerBlackrockSpire"
-    local state = Walk.run({}, spire, 1000)
+    local _, dead, state = journey("lowerBlackrockSpire")
     local function shown(room, id, level)
         local plan = Walk.plan(state, room)
         equal(plan.step.id, id)
         local step = plan.step
         equal(step.floors and step.floors[room] or step.level, level)
         return plan
-    end
-    local function dead(id)
-        local step, boss = Walk.encounter(spire, id)
-        Walk.kill(state, step, boss[1], 1000)
     end
     equal(shown("Blackrock Spire", "omokk", "ogres").total, 7)
     equal(shown("Mok'Doom", "omokk", "ogres").strategy, true)
@@ -367,17 +317,7 @@ end)
 
 test("Stratholme goes by one side, by the other or by both", function()
     local hall = "stratholme"
-    local state = Walk.run({}, hall, 1000)
-    local function enter(room)
-        Walk.reach(state, room, 1000)
-        local plan = Walk.plan(state, room, {})
-        Walk.note(state, room, plan.step and plan.step.id)
-        return plan.step and plan.step.id, plan
-    end
-    local function dead(id)
-        local step, boss = Walk.encounter(hall, id)
-        Walk.kill(state, step, boss[1], 1000)
-    end
+    local enter, dead, state = journey(hall, nil, {})
     equal(#select(2, enter("King's Square")).choose, 3)
     Walk.choose(state, "living")
     local id, plan = enter("King's Square")
@@ -413,8 +353,7 @@ test("Stratholme goes by one side, by the other or by both", function()
     equal(select(2, enter("The Slaughter House")).strategy, true)
     dead(484)
     equal(enter("The Slaughter House"), nil)
-    state = Walk.run({}, hall, 1000)
-    Walk.choose(state, "undead")
+    enter, dead = journey(hall, "undead", {})
     for _, fight in ipairs({
         { "nerubenkan", 480 },
         { "anastari", 479 },
@@ -429,18 +368,8 @@ test("Stratholme goes by one side, by the other or by both", function()
 end)
 
 test("Upper Blackrock Spire goes by its rooms, one encounter for Gyth and Rend", function()
-    local spire = "upperBlackrockSpire"
-    local state, active = Walk.run({}, spire, 1000), {}
-    local function enter(room)
-        Walk.reach(state, room, 1000)
-        local plan = Walk.plan(state, room, active)
-        Walk.note(state, room, plan.step and plan.step.id)
-        return plan.step and plan.step.id, plan
-    end
-    local function dead(id)
-        local step, boss = Walk.encounter(spire, id)
-        Walk.kill(state, step, boss[1], 1000)
-    end
+    local active = {}
+    local enter, dead, state = journey("upperBlackrockSpire", nil, active)
     local id, plan = enter("Hall of Blackhand")
     equal(id, "runes", "the entrance hall may have this name")
     equal(plan.total, 5)
@@ -474,17 +403,10 @@ test("Upper Blackrock Spire goes by its rooms, one encounter for Gyth and Rend",
 end)
 
 test("Zul'Farrak goes on by the kills, without rooms", function()
-    local city = "zulfarrak"
-    local state = Walk.run({}, city, 1000)
-    Walk.choose(state, "chief")
     local active = {}
+    local enter, dead, state = journey("zulfarrak", "chief", active)
     local function front()
-        local plan = Walk.plan(state, "Zul'Farrak", active)
-        return plan.step and plan.step.id, plan
-    end
-    local function dead(id)
-        local step, boss = Walk.encounter(city, id)
-        Walk.kill(state, step, boss[1], 1000)
+        return enter("Zul'Farrak")
     end
     local id, plan = front()
     equal(id, "theka")
@@ -562,19 +484,13 @@ end)
 
 -- One wing of Dire Maul: `shown` is the step in front, `dead` ends a fight.
 local function maul(wing, route)
-    local state, active = Walk.run({}, wing, 1000), {}
-    if route then
-        Walk.choose(state, route)
-    end
+    local active = {}
+    local _, dead, state = journey(wing, route, active)
     local function shown(id)
         local plan = Walk.plan(state, "", active)
         equal(plan.step and plan.step.id, id)
         assert(id == nil or plan.way and not plan.strategy, "the map, no room has a name")
         return plan
-    end
-    local function dead(id)
-        local step, boss = Walk.encounter(wing, id)
-        Walk.kill(state, step, boss[1], 1000)
     end
     local function done(id)
         local step = shown(id).step

@@ -6,16 +6,12 @@ local journey = tools.journey
 
 -- Seen in the game on 2026-12-28: after Katerina the room was the dungeon.
 test("After a kill below, Alcaz Prison stays on the floor below", function()
-    local prison, below, unnamed = "alcazPrison", "Maximum Security", "Alcaz Prison"
-    local state = Walk.run({}, prison, 1000)
+    local below, unnamed = "Maximum Security", "Alcaz Prison"
+    local _, dead, state = journey("alcazPrison")
     local function enter(room)
         local plan = Walk.plan(state, room)
         Walk.note(state, room, plan.step.id)
         return Walk.plan(state, room)
-    end
-    local function dead(id)
-        local step, boss = Walk.encounter(prison, id)
-        Walk.kill(state, step, boss[1], 1000)
     end
     dead(3410)
     dead(3403)
@@ -34,12 +30,8 @@ test("After a kill below, Alcaz Prison stays on the floor below", function()
 end)
 
 test("Alcaz Prison goes by the kills above and by the room below", function()
-    local prison, below = "alcazPrison", "Maximum Security"
-    local state = Walk.run({}, prison, 1000)
-    local function dead(id)
-        local step, boss = Walk.encounter(prison, id)
-        Walk.kill(state, step, boss[1], 1000)
-    end
+    local below = "Maximum Security"
+    local _, dead, state = journey("alcazPrison")
     local function shown(room, id)
         local plan = Walk.plan(state, room)
         equal(plan.step.id, id)
@@ -69,11 +61,10 @@ end)
 -- Checks what each room shows after the kills before it: { encounters..., }
 -- then { room, step, level, whether it is the strategy }.
 local function follow(dungeon, stages)
-    local state = Walk.run({}, dungeon, 1000)
+    local _, dead, state = journey(dungeon)
     for _, stage in ipairs(stages) do
         if type(stage) == "number" then
-            local step, boss = Walk.encounter(dungeon, stage)
-            Walk.kill(state, step, boss[1], 1000)
+            dead(stage)
         else
             local plan = Walk.plan(state, stage[1])
             equal(plan.step and plan.step.id, stage[2], stage[1])
@@ -168,25 +159,8 @@ test("In the City of Dalaran the room puts its boss in front", function()
 end)
 
 test("Shaper's Terrace follows the four panels and offers the rest", function()
-    local crater = "shapersTerrace"
-    local active = {}
-    local function start(route)
-        local state = Walk.run({}, crater, 1000)
-        Walk.choose(state, route)
-        return state,
-            function(room)
-                Walk.reach(state, room, 1000)
-                local plan = Walk.plan(state, room, active)
-                Walk.note(state, room, plan.step and plan.step.id)
-                return plan.step and plan.step.id, plan
-            end,
-            function(id)
-                local step, boss = Walk.encounter(crater, id)
-                Walk.kill(state, step, boss[1], 1000)
-            end
-    end
-    local plains = "The Verdant Plains"
-    local _, enter, dead = start("nanaya")
+    local crater, plains, active = "shapersTerrace", "The Verdant Plains", {}
+    local enter, dead = journey(crater, "nanaya", active)
     local id, plan = enter(plains)
     equal(id, "cinder")
     equal(plan.total, 6)
@@ -215,7 +189,7 @@ test("Shaper's Terrace follows the four panels and offers the rest", function()
     id, plan = enter("Pillar of Assimilation")
     equal(id, nil)
     equal(plan.done, plan.total)
-    _, enter, dead = start("all")
+    enter, dead = journey(crater, "all", active)
     dead(3503)
     equal(enter(plains), "titanosaur")
     for _, encounter in ipairs({ 3498, 3597, 3600, 3499 }) do
@@ -264,18 +238,7 @@ test("The key of Krol'dok leaves out Nar'gurk and the bridge", function()
 end)
 
 test("Blackmaw Hold goes by its rooms outside and by the kills inside", function()
-    local hold = "blackmawHold"
-    local state = Walk.run({}, hold, 1000)
-    Walk.choose(state, "all")
-    local function enter(room)
-        local plan = Walk.plan(state, room, {})
-        Walk.note(state, room, plan.step and plan.step.id)
-        return plan.step and plan.step.id, plan
-    end
-    local function dead(id)
-        local step, boss = Walk.encounter(hold, id)
-        Walk.kill(state, step, boss[1], 1000)
-    end
+    local enter, dead, state = journey("blackmawHold", "all", {})
     equal(enter(""), "impaan")
     local id, plan = enter("Festering Grotto")
     equal(id, "withermaw", "the cave first")
@@ -316,22 +279,8 @@ test("Straight to Varrox: the bridge, the jump and two fights", function()
 end)
 
 test("The Barrow Deeps goes in the order of the entrance, then through the prison", function()
-    local deeps, state = "barrowDeeps", nil
-    local function enter(room)
-        Walk.reach(state, room, 1000)
-        local plan = Walk.plan(state, room)
-        Walk.note(state, room, plan.step and plan.step.id)
-        return plan.step and plan.step.id, plan
-    end
-    local function dead(id)
-        local step, boss = Walk.encounter(deeps, id)
-        Walk.kill(state, step, boss[1], 1000)
-    end
-    local function start(route)
-        state = Walk.run({}, deeps, 1000)
-        Walk.choose(state, route)
-    end
-    start("north")
+    local deeps = "barrowDeeps"
+    local enter, dead = journey(deeps, "north")
     for _, stop in ipairs({
         { 3483, "well" },
         { 3489, "khalith" },
@@ -344,7 +293,8 @@ test("The Barrow Deeps goes in the order of the entrance, then through the priso
     equal(enter("Lair of the Seer"), "tangleclaw")
     dead(3486)
     equal(enter("Lair of the Seer"), nil)
-    start("south")
+    local state
+    enter, dead, state = journey(deeps, "south")
     for _, stop in ipairs({ { 3486, "tangleclaw" }, { 3491, "chillhowl" }, { 3484, "amethrax" } }) do
         equal(enter("Blackmaw Den"), stop[2])
         dead(stop[1])
@@ -392,32 +342,17 @@ test("Every room of the Barrow Deeps has its way and a line on the map it shows"
 end)
 
 test("The three wings of Hyjal Summit go in the order chosen", function()
-    local raid, state = "hyjalSummit", nil
-    local active = {}
-    local function start(route)
-        state = Walk.run({}, raid, 1000)
-        Walk.choose(state, route)
-    end
-    local function enter(room)
-        Walk.reach(state, room, 1000, active)
-        local plan = Walk.plan(state, room, active)
-        Walk.note(state, room, plan.step and plan.step.id)
-        return plan.step and plan.step.id, plan
-    end
-    local function dead(id)
-        local step, boss = Walk.encounter(raid, id)
-        Walk.kill(state, step, boss[1], 1000)
-    end
+    local raid = "hyjalSummit"
     local starts = { north = "gloomlurker", east = "decay", south = "anara" }
     for route, first in pairs(starts) do
-        start(route)
+        local enter, dead = journey(raid, route, {})
         local id, plan = enter("The Rootspire")
         equal(id, "bandalar")
         equal(plan.total, 13)
         dead(3337)
         equal(enter("Hyjal Summit"), first, "no room says the name of the raid")
     end
-    start("south")
+    local enter, dead, state = journey(raid, "south", {})
     dead(3337)
     equal(enter("Verdant Labyrinth"), "decay", "the wing the group is in goes first")
     equal(enter("Southern Peaks"), "anara")
@@ -456,7 +391,7 @@ test("The three wings of Hyjal Summit go in the order chosen", function()
     dead(3349)
     equal(enter("Pinnacle of the Dream"), nil)
 
-    start("last")
+    enter = journey(raid, "last", {})
     id, plan = enter("The Rootspire")
     equal(id, "council")
     equal(plan.total, 3)
