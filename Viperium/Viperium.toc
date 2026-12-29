@@ -190,6 +190,10 @@ GuildLinks.lua
 Discord.lua
 DiscordLive.lua
 Calendar.lua
+CalendarEdits.lua
+CalendarArrivals.lua
+CalendarSignups.lua
+CalendarNotices.lua
 GameNames.lua
 NameCatalog.lua
 DungeonCatalogue.lua

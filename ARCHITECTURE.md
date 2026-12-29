@@ -194,8 +194,14 @@ The recipe prefix keeps schema 2. The journal is scoped to the verified guild an
 | `CalendarDate` | Parse UTC inputs and compute calendar dates and browse ranges independently of the PC's zone. |
 | `CalendarEvent` | Validate full event snapshots and deterministically resolve seats from RSVP and organizer revisions. |
 | `CalendarWire` and `RecordTransport` | Carry bounded checksummed snapshots and direct actions on `VIPERIUMC1`, pace traffic, and recover missing data directly from verified sources. |
-| `Calendar` | Apply guild policy, persist events and enrollments, associate co-organizers, schedule reminders and request explicit party invites. |
-| `CalendarForm` and `CalendarView` | Provide Italian native views, editing, enrollment and composition controls. |
+| `Calendar` | The service, one class in several files: where the events of the guild are kept, who may do what with them, and the answer to who logs in, written a few packets at a time. |
+| `CalendarEdits`, `CalendarSignups` | What the player does: write, repeat, end, cancel or delete an event; answer it, choose the lineup, invite to the party. |
+| `CalendarArrivals` | What comes from the guild: events, answers and choices, also early ones and copies from a third member. |
+| `CalendarNotices` | What the player is told: changes made while offline, reminders, seats won or lost. |
+| `CalendarView` | The page Calendario, one class in several files: the frame, the shared helpers (`View.ui`) and the way between its screens. |
+| `CalendarBoardView`, `CalendarDayView` | The month, the week and the next events; the panel of the chosen day with the events of the game (`CalendarNative`). |
+| `CalendarDetailView`, `CalendarLineupView` | One event with the answer of the player and the actions of its organizer; who takes part, and the invites. |
+| `CalendarForm` | The form of a new or changed event, with the dates of a series. |
 
 Schema 2 persists calendar records in the verified guild partition and reminder preferences locally per character. The sender supplies its own versioned RSVP directly. Only the organizer, scoped co-organizer and officers with the relevant capability can update an event or select the lineup. Seat selections target one signup revision. No earlier module needs a protocol or data migration.
 
