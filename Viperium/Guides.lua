@@ -14,8 +14,9 @@ addon.Guides = Guides
 Guides.limit = 8
 local automatic = 4
 -- Comparing every recipe of a profession is most of the work here. The answer
--- is kept for a while; what changes it (bags, quests, equipment, a new
--- reading, the skill or the level) clears it at once. Only prices may wait.
+-- is kept for a while; what a profession reads (`Guides:stale`: bags, bank,
+-- mail, recipes, place), its rank or the level ends it before. Only prices may
+-- wait.
 local stepKept = 30
 -- Below this level a dungeon key is not advised yet.
 local accessLevel = 50
@@ -42,14 +43,31 @@ end
 --- The guides of a character: one for each core.
 function Guides.of(core)
     if not core.guides then
-        core.guides = setmetatable({ core = core, steps = {} }, Guides)
+        core.guides = setmetatable({ core = core, steps = {}, revision = 0 }, Guides)
     end
     return core.guides
 end
 
---- Forgets what depends on bags, quests, equipment and level.
+--- Forgets the choice of the addon: quests, bags, standings or the level are
+--- no longer what they were. The advice sees by itself whether it still holds.
 function Guides:dirty()
-    self.steps, self.chosen, self.advised = {}, nil, nil
+    self.chosen = nil
+    if self.owner ~= self.core.character then
+        self.owner, self.steps, self.advised = self.core.character, {}, nil
+    end
+end
+
+--- What the professions read has changed: every step is asked again, over a few
+--- frames on a page that nobody has just opened (`patient`).
+function Guides:stale()
+    for _, kept in pairs(self.steps) do
+        kept.til = 0
+    end
+    if self.patient and self.core.slices then
+        self:renew()
+    else
+        self.chosen, self.advised = nil, nil
+    end
 end
 
 function Guides:lists(create)
@@ -113,38 +131,101 @@ function Guides:reset()
     self:lists(true)[self.core.character] = nil
 end
 
---- What a profession asks for now (ProfessionStep), kept for a while.
+-- When a step is asked again.
+local function lasts(step, at)
+    -- The level of what it crafts may still be on its way from the server.
+    return at + (step and step.crafted and not step.requiredLevel and 5 or stepKept)
+end
+
+local function sameStep(first, second)
+    if not first or not second then
+        return first == second
+    end
+    for key, value in pairs(first) do
+        if second[key] ~= value then
+            return false
+        end
+    end
+    for key in pairs(second) do
+        if first[key] == nil then
+            return false
+        end
+    end
+    return true
+end
+
+--- What a profession asks for now (ProfessionStep), kept for a while. A page
+--- that is not in a hurry gets the last answer while the next one is made.
 function Guides:professionStep(id, context)
     local rank = context.skills and context.skills[id]
     local at = self.core.platform:serverTime()
     local kept = self.steps[id]
-    if not kept or kept.rank ~= rank or kept.level ~= context.level or at >= kept.til then
-        local step = addon.ProfessionStep.read(self.core, id, context.level)
-        -- The level of what it crafts may still be on its way from the server.
-        local waiting = step and step.crafted and not step.requiredLevel
-        kept = {
-            til = at + (waiting and 5 or stepKept),
-            rank = rank,
-            level = context.level,
-            step = step,
-        }
-        self.steps[id] = kept
+    if not kept or not self.patient or not self.core.slices then
+        if not kept or kept.rank ~= rank or kept.level ~= context.level or at >= kept.til then
+            local step = addon.ProfessionStep.read(self.core, id, context.level)
+            kept = { rank = rank, level = context.level, step = step, til = lasts(step, at) }
+            self.steps[id] = kept
+        end
+    elseif kept.rank ~= rank or kept.level ~= context.level or at >= kept.til then
+        kept.rank, kept.level, kept.til = rank, context.level, 0
+        self:renew()
     end
     return kept.step
 end
 
---- The suggestions for the character (HomeAdvice), all kinds in turn.
+-- Reads the steps that are too old in slices. The page changes only when one
+-- says something else (`revision`).
+function Guides:renew()
+    local core = self.core
+    core.slices:run("guides", function()
+        local ids, steps = {}, self.steps
+        for id in pairs(steps) do
+            ids[#ids + 1] = id
+        end
+        for _, id in ipairs(ids) do
+            local kept, at = steps[id], core.platform:serverTime()
+            if at >= kept.til then
+                -- Before reading: an error leaves the last answer for a while.
+                kept.til = at + stepKept
+                local step = addon.ProfessionStep.sliced(core, id, kept.level)
+                if not sameStep(kept.step, step) then
+                    kept.step, self.renewed = step, true
+                end
+                -- Unless something changed during the reading.
+                if kept.til ~= 0 then
+                    kept.til = lasts(step, at)
+                end
+                addon.breathe()
+            end
+        end
+    end, function()
+        if self.renewed then
+            self.renewed, self.chosen, self.advised = nil, nil, nil
+            self.revision = self.revision + 1
+        end
+    end)
+end
+
+--- The suggestions for the character (HomeAdvice), all kinds in turn, kept
+--- while nothing they are made from is read again.
 function Guides:advice()
     local core = self.core
     local snapshot, loading = core.activities:snapshot()
     local gains = core.reputationGains and core.reputationGains:current()
-    local kept = self.advised
-    if kept and kept.snapshot == snapshot and kept.gains == gains and kept.loading == loading then
-        return kept.rows
-    end
     local reputations, context = addon.ReputationGuide.read(core)
     if not context then
         return {}
+    end
+    local kept = self.advised
+    if
+        kept
+        and kept.snapshot == snapshot
+        and kept.gains == gains
+        and kept.reputations == reputations
+        -- A reading under way matters only while there is nothing to advise.
+        and (kept.loading == loading or not addon.HomeAdvice.bare(kept.rows))
+    then
+        return kept.rows
     end
     local members = core.roster and core.roster.members
     local member = members and members[core.character]
@@ -163,7 +244,8 @@ function Guides:advice()
             return self:professionStep(id, context)
         end,
     }, 10)
-    self.advised = { snapshot = snapshot, gains = gains, loading = loading, rows = rows }
+    self.advised =
+        { snapshot = snapshot, gains = gains, reputations = reputations, loading = loading, rows = rows }
     return rows
 end
 
@@ -184,8 +266,10 @@ end
 --- best reward (or the one already going), the profession left behind, the
 --- dungeon with most to offer and a key already started.
 function Guides:automatic()
-    if self.chosen then
-        return self.chosen
+    local chosen = self.chosen
+    -- Nothing read yet: the choice is made again at the next look.
+    if chosen and (chosen[1] or self.chosenAt == self.core.platform:time()) then
+        return chosen
     end
     local rows = self:advice()
     local list, seen = {}, {}
@@ -221,10 +305,7 @@ function Guides:automatic()
             add(guide.id)
         end
     end
-    -- Nothing read yet: the choice is made again at the next look.
-    if #list > 0 then
-        self.chosen = list
-    end
+    self.chosen, self.chosenAt = list, self.core.platform:time() or false
     return list
 end
 

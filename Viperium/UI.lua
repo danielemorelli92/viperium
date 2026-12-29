@@ -1678,6 +1678,10 @@ function UI:refresh(guidamiInputsChanged, quiet)
             end)
         end
     end
+    -- Home shows the next step of the professions from the same sources.
+    if guidamiInputsChanged and self.dashboard then
+        self.dashboard.stepsDirty = true
+    end
     for _, card in ipairs(self.toasts or {}) do
         local notice = card:IsShown() and card.notice
         if notice and (not core:ready() or not core.identity or notice.guild ~= core.identity.key) then
