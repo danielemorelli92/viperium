@@ -913,3 +913,21 @@ test("a deputy gives an edit back to the organizer who lost it, and nobody goes 
         equal(service(player):get(key).event.duration, 12)
     end
 end)
+
+test("an edit that a deputy lost in a crash, not heard by the organizer, is taken back", function()
+    local world, p = guild(4)
+    local key = create(world, p[1])
+    local deputy = copy(p[2].core.db)
+    local leader = away(world, p[1])
+    edit(p[2], key, { prizes = { 7, 5, 3 } })
+    world:step(4)
+    crash(world, p[2], deputy)
+    equal(prizes(p[3], key), "7/5/3")
+    back(world, p[1], leader)
+    world:step(20)
+    ask(world, p[3])
+    ask(world, p[4])
+    for _, player in ipairs(p) do
+        equal(prizes(player, key), "100/50/25")
+    end
+end)

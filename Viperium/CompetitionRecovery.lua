@@ -270,14 +270,17 @@ function Service:rules(record, held, actor, other)
         and self:managesRaces(actor)
 end
 
--- An edit that the organizer made, and does not have any more, was lost in a
--- crash of its game. A manager gives it back (see `recoverRace`); for the other
--- members the race is again as the organizer says: see `revise`.
-function Service:hearVersion(record, held)
+-- An edit that `actor` made, and does not have any more, was lost in a crash
+-- of its game. A manager who has it gives it back to the organizer (see
+-- `recoverRace`); for the other members the race is again as the organizer
+-- says: see `revise`.
+function Service:hearVersion(record, held, actor)
     local edited = record.event.edited or 0
-    if held.edited >= edited then
+    if actor ~= (record.editor or record.event.owner) then
+        return
+    elseif held.edited >= edited then
         record.lost = nil
-    elseif held.at > edited and not record.editor and not self:managesRaces(self.core.character) then
+    elseif held.at > edited and not self:managesRaces(self.core.character) then
         record.lost = true
     end
 end
@@ -297,9 +300,7 @@ function Service:hearHolding(row, actor, channel)
         self.holds[actor][key] = row
         row.missing = answers and self:missing(record, row, nil, actor)
     end
-    if actor == record.event.owner then
-        self:hearVersion(record, row)
-    end
+    self:hearVersion(record, row, actor)
     if self:rules(record, row, actor, other) then
         self:rewind(record, row, other)
         if not record.seal and not record.event.hidden then
