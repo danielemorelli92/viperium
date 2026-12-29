@@ -264,13 +264,11 @@ local function onyxiaSteps(self)
     local faction = platform:read(platform.api.UnitFactionGroup, "player")
     local route = addon.RewardAccessData.routes[faction] or {}
     local start = access.guide and L.accessGuideSteps[access.guide]
-    local result = { total = #route, done = 0, next = start and start[1] }
+    local result = { total = #route, done = access.passed, next = start and start[1] }
     for index, step in ipairs(route) do
         if access.step == step.title then
             result.done, result.started = index - 1, true
             result.next = (access.turnIn and L.accessTurnInStep or L.accessActiveStep):format(step.title)
-        elseif access.guide and step.guide == access.guide then
-            result.done = index - 1
         end
     end
     result.finished = access.amulets ~= nil and access.amulets > 0

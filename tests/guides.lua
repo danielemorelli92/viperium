@@ -78,15 +78,19 @@ test("a damaged list of guides falls back to the addon's choice", function()
     equal(#guides:own(), 2)
 end)
 
-test("a dungeon key tells how many steps are behind and which one is next", function()
-    local done, carried = {}, {}
+-- A character with quests and items of its own, to read the guides themselves.
+local function traveller(faction)
+    local quests, carried = { done = {}, active = {} }, {}
     local core = {
         character = "Player-1-A",
         settings = {},
         platform = {
             api = {
+                UnitLevel = function()
+                    return 60
+                end,
                 UnitFactionGroup = function()
-                    return "Horde"
+                    return faction or "Horde"
                 end,
                 C_Item = {
                     GetItemCount = function(id)
@@ -95,7 +99,10 @@ test("a dungeon key tells how many steps are behind and which one is next", func
                 },
                 C_QuestLog = {
                     IsQuestFlaggedCompleted = function(id)
-                        return done[id] == true
+                        return quests.done[id] == true
+                    end,
+                    IsOnQuest = function(id)
+                        return quests.active[id] == true
                     end,
                 },
             },
@@ -109,12 +116,16 @@ test("a dungeon key tells how many steps are behind and which one is next", func
             end,
         },
     }
-    local guides = Guides.of(core)
+    return Guides.of(core), quests, carried
+end
+
+test("a dungeon key tells how many steps are behind and which one is next", function()
+    local guides, quests, carried = traveller()
     local guide = guides:read("access:ubrs")
     equal(guide.count, L.guideStep:format(1, 5))
     equal(guide.next, L.accessKeyRoutes.ubrs[1][1])
     equal(guide.fraction, 0)
-    done[4742] = true
+    quests.done[4742] = true
     guide = guides:read("access:ubrs")
     equal(guide.done, 3)
     equal(guide.next, L.accessKeyRoutes.ubrs[4][1])
@@ -125,4 +136,36 @@ test("a dungeon key tells how many steps are behind and which one is next", func
     equal(guide.fraction, 1)
     equal(guides:read("access:nowhere"), nil)
     equal(guides:read("unknown:1"), nil)
+end)
+
+test("the way to Onyxia counts the quests already done, also between two of them", function()
+    local guides, quests, carried = traveller()
+    local function card()
+        local guide = guides:read("access:onyxia")
+        return guide.count, guide.next, guide.fraction
+    end
+    local count, next, fraction = card()
+    equal(count, L.guideStep:format(1, 4))
+    equal(next, L.accessGuideSteps.accessOnyxiaHordeStart[1])
+    equal(fraction, 0)
+    -- The next quest is not in the log yet: the ones behind still count, and
+    -- nothing sends back to the start, not even without the first one.
+    quests.done[4903] = true
+    count, next, fraction = card()
+    equal(count, L.guideStep:format(3, 4))
+    equal(next, nil)
+    equal(fraction, 0.5)
+    quests.active[6569] = true
+    count, next, fraction = card()
+    equal(count, L.guideStep:format(3, 4))
+    equal(next, L.accessActiveStep:format("Oculus Illusions"))
+    equal(fraction, 0.5)
+    -- Every quest done and the amulet in the bank.
+    quests.active[6569], quests.done[6602] = nil, true
+    count, next, fraction = card()
+    equal(count, L.guideStep:format(4, 4))
+    equal(next, L.accessGuideSteps.accessOnyxiaFindAmulet[1])
+    equal(fraction, 1)
+    carried[16309] = 1
+    equal(card(), L.guideFinished)
 end)
