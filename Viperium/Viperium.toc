@@ -325,6 +325,8 @@ UpgradeActions.lua
 UpgradeBoard.lua
 UpgradeView.lua
 RecipeExchangeView.lua
+RecipeExchangeListView.lua
+RecipeExchangeCardView.lua
 CalendarForm.lua
 CalendarView.lua
 DungeonDraftView.lua
