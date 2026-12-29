@@ -469,7 +469,7 @@ function Service:scan(member, level, now)
         local configured = Reader.configured(id)
         local dungeonEntry = DungeonCatalogue.quest(id)
         local offered = quest.source ~= nil
-        local ready = not offered and platform:read(log.ReadyForTurnIn, id) == true
+        local ready = not offered and addon.Navigation.questStage(platform, id) == "ready"
         local xp, reward, rewards, alternateReward, unlock, alreadyKnown, positiveRewards
         local rewardReady = platform:read(api.HaveQuestRewardData, id) ~= false
         if not rewardReady then
@@ -507,6 +507,9 @@ function Service:scan(member, level, now)
                 for _, key in ipairs(dungeonEntry.dungeons) do
                     trackQuest(turnIns, activityCache.byKey[key], entry)
                 end
+                -- Who takes it back is inside: a reason to go there all the same.
+                local place = addon.DungeonQuests.place({ id = id, stage = "ready" })
+                trackQuest(byDungeon, place and activityCache.byKey[place.inside], entry)
             else
                 trackQuest(turnIns, match(id, quest.detail or Reader.area(platform, id)), entry)
             end

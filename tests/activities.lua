@@ -822,6 +822,92 @@ test("the built-in catalogue connects eligible dungeon quests and rewards withou
     equal(offers[1048], nil)
 end)
 
+test("a quest that only asks to reach who takes it back is ready, inside a dungeon or out", function()
+    local world = World.new()
+    local player = world:player("Scout", 1)
+    player.classID, player.raceID, player.level = 1, 2, 22
+    local core = world:connect(player)
+    local api = core.platform.api
+    api.UnitLevel = function()
+        return player.level
+    end
+    api.UnitFactionGroup = function()
+        return "Horde"
+    end
+    local journal = {
+        { title = "Silverpine Forest", isHeader = true },
+        { title = "Deathstalkers in Shadowfang", questID = 1098 },
+        { title = "Ashenvale", isHeader = true },
+        { title = "Trouble in the Deeps", questID = 6562 },
+        { title = "Amongst the Ruins", questID = 6921 },
+    }
+    local objectives = { [1098] = {}, [6562] = {}, [6921] = { { text = "Fathom Core: 0/1" } } }
+    api.C_QuestLog = {
+        GetNumQuestLogEntries = function()
+            return #journal
+        end,
+        GetInfo = function(index)
+            return journal[index]
+        end,
+        IsOnQuest = function(id)
+            return objectives[id] ~= nil
+        end,
+        IsQuestFlaggedCompleted = function()
+            return false
+        end,
+        ReadyForTurnIn = function()
+            return false
+        end,
+        GetQuestObjectives = function(id)
+            return objectives[id]
+        end,
+    }
+    api.C_LFGList = {
+        GetAvailableActivities = function()
+            return { 31, 32 }
+        end,
+        GetAvailableActivityGroups = function()
+            return {}
+        end,
+        GetActivityInfoTable = function(id)
+            return id == 31 and activity("Shadowfang Keep", 18, 25) or activity("Blackfathom Deeps", 20, 27)
+        end,
+    }
+    world:step(2)
+    local result, loading
+    for _ = 1, 60 do
+        world:step(0.5)
+        result, loading = core.activities:snapshot()
+        if result and not loading then
+            break
+        end
+    end
+    local quests, dungeons = {}, {}
+    for _, row in ipairs(result.quests) do
+        quests[row.id] = row
+    end
+    for _, row in ipairs(result.dungeons) do
+        dungeons[row.dungeonKey] = row
+    end
+    equal(quests[1098].ready, true)
+    equal(quests[6562].ready, true)
+    equal(quests[6921].ready, false)
+    -- Deathstalker Vincent waits inside Shadowfang Keep: still a reason to go.
+    local keep, deeps = dungeons.shadowfangKeep, dungeons.blackfathomDeeps
+    equal(#keep.quests, 1)
+    equal(keep.quests[1].id, 1098)
+    equal(#keep.plan.deliver, 1)
+    equal(#keep.plan.inside, 0)
+    -- Handed in at Zoram'gar: nothing to do for it in the dungeon.
+    equal(#deeps.quests, 1)
+    equal(deeps.quests[1].id, 6921)
+    for _, quest in ipairs(deeps.preparation) do
+        assert(quest.id ~= 6562)
+    end
+    equal(#deeps.turnIn, 1)
+    equal(deeps.turnIn[1].id, 6562)
+end)
+
 test("the dungeon journal resolves named sources and prerequisite destinations", function()
     local catalogue = addon.DungeonCatalogue
     local source = catalogue.sources("razorfenDowns", 274385)[1]
