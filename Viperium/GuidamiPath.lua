@@ -68,6 +68,25 @@ function View:ownSkill(id)
     return { id = id, name = "" }
 end
 
+-- What stands for the step when it cannot be worked out: open the profession.
+local function faultState(skill)
+    return {
+        path = true,
+        fault = true,
+        action = "next",
+        kind = L.professionStepKinds.next,
+        title = L.farmReadProfession:format(skillName(skill)),
+        lines = {},
+        left = 1,
+        openProfession = true,
+        icon = professionArt[skill.id],
+        profession = skillName(skill),
+        skill = skill.id,
+        rank = skill.rank,
+        maximum = skill.maximum,
+    }
+end
+
 -- Keeps the step of now for the page and for the window that follows it.
 function View:presentGuidami(selected, profile, faction, level)
     self:presentSources(selected, self.evidence.result)
@@ -77,22 +96,7 @@ function View:presentGuidami(selected, profile, faction, level)
         if addon.DebugLog then
             addon.DebugLog.capture(state, true)
         end
-        local skill = selected.cooking or selected
-        state = {
-            path = true,
-            fault = true,
-            action = "next",
-            kind = L.professionStepKinds.next,
-            title = L.farmReadProfession:format(skillName(skill)),
-            lines = {},
-            left = 1,
-            openProfession = true,
-            icon = professionArt[skill.id],
-            profession = skillName(skill),
-            skill = skill.id,
-            rank = skill.rank,
-            maximum = skill.maximum,
-        }
+        state = faultState(selected.cooking or selected)
     end
     self:presentStep(state, selected.cooking or selected)
     self:presentOpener(self.readProfession, state)
