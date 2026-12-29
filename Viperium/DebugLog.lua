@@ -106,96 +106,6 @@ local categories = {
     restricted = true,
     arithmetic = true,
 }
-local sources = {
-    livesurfacechecks = true,
-    noticesession = true,
-    finalizations = true,
-    relayrecords = true,
-    publicrelay = true,
-    publicrelayview = true,
-    craftingboardview = true,
-    dungeoncatalogue = true,
-    livecheckshare = true,
-    base = true,
-    locale = true,
-    digest = true,
-    store = true,
-    auth = true,
-    wire = true,
-    permissions = true,
-    sync = true,
-    platform = true,
-    rosterreader = true,
-    profile = true,
-    profilereader = true,
-    recipereader = true,
-    profilecodec = true,
-    profilesync = true,
-    containerreader = true,
-    private = true,
-    notifications = true,
-    memberprofiles = true,
-    guildpolicy = true,
-    order = true,
-    orderwire = true,
-    ordertransport = true,
-    orderlifecycle = true,
-    orderreadiness = true,
-    orderaudit = true,
-    craftcatalog = true,
-    slicedsort = true,
-    questshare = true,
-    deliveryreader = true,
-    mailattachments = true,
-    lootevidence = true,
-    upgraderecipenotice = true,
-    deliveryobservations = true,
-    crafting = true,
-    upgrade = true,
-    bagupgrade = true,
-    upgradereader = true,
-    upgrades = true,
-    recipeitemreader = true,
-    recipeexchangemodel = true,
-    recipeexchange = true,
-    calendardate = true,
-    calendarevent = true,
-    calendarwire = true,
-    recordwire = true,
-    recordtransport = true,
-    groupmodel = true,
-    groupwire = true,
-    groups = true,
-    groupsview = true,
-    competitionmodel = true,
-    competitionwire = true,
-    competitions = true,
-    competitionevidence = true,
-    battlegroundhonor = true,
-    competitionview = true,
-    calendartransport = true,
-    calendar = true,
-    core = true,
-    widgets = true,
-    memberdirectory = true,
-    profileview = true,
-    membersview = true,
-    adminview = true,
-    craftingview = true,
-    upgradeview = true,
-    recipeexchangeview = true,
-    calendarform = true,
-    calendarview = true,
-    ui = true,
-    commands = true,
-    main = true,
-    debuglog = true,
-    livechecks = true,
-    livecheckmodels = true,
-    livechecknetwork = true,
-    outbox = true,
-}
-
 local function integer(value, high)
     return addon.isInteger(value, 0, high)
 end
@@ -204,14 +114,16 @@ local function plainString(value)
     return not (api.issecretvalue and api.issecretvalue(value)) and type(value) == "string"
 end
 
+-- Any file right in the folder of this addon: its name and its line say nothing
+-- private. A list of the files would be out of date with the next one.
 local function site(text)
     local path = text:lower():gsub("\\", "/"):gsub('^%s*%[string "@', "")
-    local file, line = path:match('^%s*@?interface/addons/viperium/(%a+)%.lua[%]" ]*:(%d+)')
+    local file, line = path:match('^%s*@?interface/addons/viperium/(%a%w*)%.lua[%]" ]*:(%d+)')
     if not file then
-        file, line = path:match('^%s*@?viperium/(%a+)%.lua[%]" ]*:(%d+)')
+        file, line = path:match('^%s*@?viperium/(%a%w*)%.lua[%]" ]*:(%d+)')
     end
     line = tonumber(line)
-    if sources[file] and integer(line, 999999) then
+    if file and #file <= 60 and integer(line, 999999) then
         return ("%s.lua:%d"):format(file, line)
     end
 end
@@ -223,8 +135,8 @@ local function validSite(value)
     if type(value) ~= "string" then
         return false
     end
-    local file, line = value:match("^(%a+)%.lua:(%d+)$")
-    return sources[file] == true and #line <= 6
+    local file, line = value:match("^(%a%w*)%.lua:(%d+)$")
+    return file ~= nil and #file <= 60 and #line <= 6
 end
 
 local function timestamp()
@@ -361,7 +273,7 @@ function Log.attach(saved)
                     })
                 elseif validSite(row.site) and categories[row.code] then
                     local stack = {}
-                    if type(row.stack) == "string" and #row.stack <= 200 then
+                    if type(row.stack) == "string" and #row.stack <= 440 then
                         for frame in row.stack:gmatch("[^,]+") do
                             if validSite(frame) and #stack < 6 then
                                 stack[#stack + 1] = frame

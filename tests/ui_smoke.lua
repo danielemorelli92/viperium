@@ -1811,6 +1811,18 @@ if runtime.LiveChecks then
             )
     end
     assert(visibleStatus)
+    -- Every page that the menu opens has its place in the report.
+    local report = { started = 1, pages = {} }
+    for key in pairs(mainUi.tabs) do
+        local page = key:match("^[^#]+")
+        runtime.LiveChecks.observePage(report, page, 700, 1)
+        assert(report.pages[page], page)
+    end
+    for page, layout in pairs(runtime.LiveChecks.restorePages(report.pages)) do
+        equal(report.pages[page], layout)
+        report.pages[page] = nil
+    end
+    equal(next(report.pages), nil)
 end
 local recipeExchange = assert(mainUi.tabs.recipeExchange)
 upgrades.scripts.OnClick(upgrades)
@@ -3967,6 +3979,32 @@ runtime.administratorName = nativeLeader.name
 fire("PLAYER_GUILD_UPDATE", "player")
 world.now = world.now + 2
 tick()
+do
+    -- After a loading screen the client can name no guild for a moment: the open page waits and comes back.
+    local page = mainUi.page
+    mainUi:navigate("calendar")
+    equal(mainUi.page, "calendar")
+    player.guild = nil
+    fire("PLAYER_ENTERING_WORLD")
+    tick()
+    equal(mainUi.page, "overview")
+    player.guild = 17
+    fire("PLAYER_GUILD_UPDATE", "player")
+    world.now = world.now + 1
+    tick()
+    equal(mainUi.page, "calendar")
+    -- Unless the player chooses Panoramica meanwhile.
+    player.guild = nil
+    fire("PLAYER_ENTERING_WORLD")
+    tick()
+    mainUi:navigate("overview")
+    player.guild = 17
+    fire("PLAYER_GUILD_UPDATE", "player")
+    world.now = world.now + 1
+    tick()
+    equal(mainUi.page, "overview")
+    mainUi:navigate(page)
+end
 local options = assert(settingsShortcut)
 options.scripts.OnClick(options)
 local changes
@@ -4298,6 +4336,23 @@ do
     equal(#shownCards(), 1)
     equal(shownCards()[1].title:GetText(), runtime.L.noticeCardTitles.noticeEvent)
     equal(#ui.pendingNotices, 0)
+    ui:hideNotices()
+    -- In a long fight an important notice is not pushed out by small ones, and the points add up.
+    combat = true
+    ui:notify("noticeCalendar15", "Prova")
+    for _ = 1, 8 do
+        ui:notify("noticeCompetitionPoints", "Gara", 10)
+    end
+    equal(#ui.pendingNotices, 2)
+    equal(ui.pendingNotices[2].points, 80)
+    for _ = 1, 6 do
+        ui:notify("noticeEvent", nil, nil, { key = "noticeEvent" })
+    end
+    equal(#ui.pendingNotices, 5)
+    equal(ui.pendingNotices[1].key, "noticeCalendar15")
+    combat = false
+    ui:combatEnded()
+    equal(shownCards()[1].detail:GetText(), "Prova")
     ui:hideNotices()
 end
 

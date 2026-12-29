@@ -114,7 +114,8 @@ function World:api(player)
             if player.membershipUnknown then
                 return nil
             end
-            return player.guild ~= nil
+            -- `unnamed`: only this client names no guild, as after a loading screen.
+            return player.guild ~= nil and not player.unnamed
         end,
         IsGuildLeader = function()
             return player.overrideLeader or player.order == 1
@@ -126,7 +127,7 @@ function World:api(player)
             return value == world.secret and world.secret ~= nil
         end,
         GetGuildInfo = function()
-            return player.guild and world.guildName
+            return player.guild and not player.unnamed and world.guildName or nil
         end,
         GuildControlGetRankName = function(order)
             return ranks[order]
@@ -267,7 +268,7 @@ function World:api(player)
                 return player.initialized or nil
             end,
             GetGuildClubId = function()
-                if player.initialized then
+                if player.initialized and not player.unnamed then
                     return player.guild
                 end
             end,

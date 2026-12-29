@@ -85,7 +85,7 @@ function Outbox:tick(now)
         if at - row.at > lifetime or (row.recipient and not member) then
             table.remove(self.rows, index)
         elseif
-            (not member or member.presence ~= "memberStatusOffline")
+            not (member and addon.RosterReader.away(member))
             and (not row.retryAt or at >= row.retryAt)
         then
             local result = self.core:sendAddon(row.packets[row.position], row.recipient, self.prefix)

@@ -361,6 +361,14 @@ test(
         equal(accessLogged(), false)
         world:step(5)
         equal(a.reason, "noGuild")
+        -- The departure is: once, whatever is read afterwards.
+        world:step(200)
+        local log = addon.TechnicalLog.list(a.settings, alice.guid, a.platform:serverTime())
+        equal(#log, 1)
+        equal(log[1].kind, "access")
+        equal(log[1].count or 1, 1)
+        local lines = addon.TechnicalLog.lines(a.settings, alice.guid, a.platform:serverTime())
+        equal(lines[1], addon.L.technicalLogHeadingOne)
         equal(a.db.guilds[key].members[alice.guid], nil)
         assert(a.db.guilds[key].members[alt.guid])
         equal(a.settings.statistics.minutes, 42)
@@ -427,6 +435,34 @@ test("a login that reports no guild keeps guild data until absence is confirmed"
     world:step(10)
     equal(late.reason, "noGuild")
     equal(late.db.guilds[key], nil)
+end)
+
+test("a loading screen after which the client names no guild for a while deletes nothing", function()
+    local world = World.new()
+    local alice = world:player("Alpha", 5)
+    local a = world:connect(alice)
+    a.clubsLoaded = true
+    world:step(20)
+    local key, guild = a.identity.key, a.guild
+    guild.competitionResults = { race = { points = 30 } }
+    alice.unnamed = true
+    a:enter()
+    world:step(12)
+    equal(a:ready(), false)
+    equal(a.db.guilds[key], guild)
+    alice.unnamed = nil
+    a:invalidate(true)
+    world:step(2)
+    equal(a:ready(), true)
+    equal(a.guild, guild)
+    equal(guild.competitionResults.race.points, 30)
+    assert(guild.members[alice.guid])
+    -- A departure seen while playing still counts after some seconds.
+    alice.guild = nil
+    a:invalidate(true)
+    world:step(12)
+    equal(a.reason, "noGuild")
+    equal(a.db.guilds[key], nil)
 end)
 
 test(
@@ -862,6 +898,35 @@ test("profile whispers retry lost chunks and relay original observations through
             assert(not packet.message:find("PRIVATE BANK MARKER", 1, true))
         end
     end
+end)
+
+test("the profile of who left while the player was away goes after a week", function()
+    local world = World.new()
+    local reader, member = world:player("Reader", 1), world:player("Member", 5)
+    reader.presence, member.presence, member.equipment = 1, 1, {}
+    local core = world:connect(reader)
+    world:connect(member)
+    world:step(20)
+    core.profiles:requestMemberProfile(member.guid)
+    world:step(60)
+    assert(core.guild.remoteProfiles[member.guid])
+    local function relog(days)
+        world:logout(reader)
+        world.now = world.now + days * 86400
+        reader.presence = 1
+        core = world:connect(reader, core.db, false)
+        world:step(20)
+        return core.guild.remoteProfiles[member.guid]
+    end
+    member.core, member.guild = nil, nil
+    -- One roster without a member proves nothing yet.
+    assert(relog(0))
+    member.guild = 17
+    equal(relog(2).missingAt, nil)
+    member.guild = nil
+    assert(relog(1))
+    assert(relog(5))
+    equal(relog(3), nil)
 end)
 
 test("profession replacement removes old recipes while a partial read preserves them", function()
@@ -1398,6 +1463,33 @@ test("only the administrator configures permissions and may widen or narrow them
     equal(member.policy:apply(pAdmin.guid, forged), "rejected")
 end)
 
+test(
+    "what the administrator decides after a new installation holds for who has the older decisions",
+    function()
+        local world = World.new()
+        local muzio = world:administrator(world:player("Muzio Visconti", 3))
+        local leader, member = world:player("Leader", 1), world:player("Member", 5)
+        local admin = world:connect(muzio)
+        world:connect(leader)
+        world:connect(member)
+        world:step(20)
+        for rank = 2, 5 do
+            equal(admin.policy:changeCapability("createEvent", rank), "policySaved")
+            world:step(6)
+        end
+        equal(member.core.policy.record.caps, admin.policy.record.caps)
+        world:logout(muzio)
+        world:step(60)
+        muzio.presence = 1
+        admin = world:connect(muzio)
+        world:step(60)
+        equal(admin.policy:changeCapability("createEvent", 3), "policySaved")
+        world:step(20)
+        equal(member.core.policy.record.caps, admin.policy.record.caps)
+        equal(member.core.policy:can("createEvent"), false)
+    end
+)
+
 test("the debug role picker is opt-in and never replaces native policy authorities", function()
     local world = World.new()
     local leader = world:connect(world:player("Leader", 1))
@@ -1824,6 +1916,7 @@ assert(loadfile("tests/profession_routes.lua"))(addon, equal, test)
 assert(loadfile("tests/profession_pairs.lua"))(addon, equal, test)
 assert(loadfile("tests/slices.lua"))(addon, equal, test)
 assert(loadfile("tests/reply_turns.lua"))(addon, World, equal, test)
+assert(loadfile("tests/saved_reads.lua"))(addon, World, equal, test)
 assert(loadfile("tests/auction_prices.lua"))(addon, equal, test)
 assert(loadfile("tests/auction_purchases.lua"))(addon, equal, test)
 assert(loadfile("tests/reputations.lua"))(addon, equal, test)

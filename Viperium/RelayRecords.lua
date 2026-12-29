@@ -12,7 +12,7 @@ Records.key = key
 
 function Records.offline(core, guid)
     local member = core.roster and core.roster.members[guid]
-    return member and member.presence == "memberStatusOffline"
+    return member and addon.RosterReader.away(member)
 end
 
 function Records.pack(row)

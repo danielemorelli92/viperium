@@ -590,10 +590,12 @@ function Calendar:acceptSnapshot(event, actor, at, channel)
     end
     local response = record.responses[self.core.character]
     local known = shown.revision == event.revision and shown.changed == event.changed
-    -- The other characters of this account were away: they find it in their box.
-    for guid in pairs(not known and self.core.guild.members or {}) do
+    -- The other characters of this account were away: they find it in their box,
+    -- unless one of them changed it (see Core:notifyCharacters).
+    local account = self.core.guild.members or {}
+    for guid in pairs(not (known or account[actor]) and account or {}) do
         local answer = guid ~= self.core.character and record.responses[guid]
-        if answer and answer.status ~= "N" and actor ~= guid then
+        if answer and answer.status ~= "N" then
             self:collectOffline(key, event, guid)
         end
     end

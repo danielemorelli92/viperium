@@ -87,7 +87,7 @@ end
 
 local function offline(core, guid)
     local member = core.roster.members[guid]
-    return member and member.presence == "memberStatusOffline"
+    return member and addon.RosterReader.away(member)
 end
 
 function Network:groupTick(now)

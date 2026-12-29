@@ -74,7 +74,7 @@ end
 function Log.lines(settings, guid, at, shown)
     local L = addon.L
     local entries = Log.list(settings, guid, at)
-    local lines = { L.technicalLogHeading:format(#entries) }
+    local lines = { #entries == 1 and L.technicalLogHeadingOne or L.technicalLogHeading:format(#entries) }
     if #entries == 0 then
         lines[2] = L.technicalLogEmpty
         return lines

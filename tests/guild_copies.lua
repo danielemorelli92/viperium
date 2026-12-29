@@ -103,6 +103,38 @@ test("a member who logs in with an empty store receives the live records without
     equal(#reader.announcements:list(reader.platform:serverTime()), 1)
 end)
 
+test("who is only in the companion app is away for the addon, like who is offline", function()
+    local world, p, author, witness = setup()
+    local key = event(author)
+    world:step(20)
+    local saved = author.db
+    world:logout(p.author)
+    world:setPresence(p.author, 2)
+    world:step(5)
+    -- What waits for the author does not leave until the author plays again.
+    witness.crafting:tick(world.now)
+    assert(witness.crafting.transport.outbox:enqueue({ "X" }, p.author.guid, "for the author"))
+    local mark = world.now
+    local function sent()
+        return world:count(mark, function(packet)
+            return packet.target ~= nil and packet.target:find("^Author") ~= nil
+        end)
+    end
+    world:step(60)
+    equal(sent(), 0)
+    -- Meanwhile the others hand over what the author published.
+    local reader = online(world, p.reader)
+    world:step(150)
+    equal(assert(reader.calendar:get(key)).unconfirmed[p.author.guid], true)
+    equal(sent(), 0)
+    online(world, p.author, saved)
+    world:step(20)
+    local waiting = world:count(mark, function(packet)
+        return packet.prefix == addon.OrderWire.prefix and packet.message == "X"
+    end)
+    equal(waiting, 1)
+end)
+
 test(
     "records of an author who is offline arrive as copies, can be used, and the author confirms them",
     function()
@@ -485,4 +517,93 @@ test("public orders and recipe requests of an offline member arrive, personal or
     equal(reader.crafting:get(p.author.guid, copy.id).copied, nil)
     assert(reader.crafting:pendingFor(copy))
     equal(reader.recipes:row(p.author.guid, "W:60").copied, nil)
+end)
+
+test(
+    "a changed answer and a changed recipe request reach who knew the earlier ones, when two agree",
+    function()
+        local world, p, author, witness = setup()
+        online(world, world:player("Second", 6))
+        local reader = online(world, p.reader)
+        world:step(60)
+        local key = event(author)
+        local at = witness.platform:serverTime()
+        local wish = { kind = "W", state = "open", item = 50, spell = 60, profession = 197 }
+        wish.revision, wish.changed, wish.expires = 1, at, 0
+        assert(witness.recipes:store(p.witness.guid, wish))
+        witness.recipes:enqueue(wish)
+        world:step(20)
+        equal(witness.calendar:respond(witness.calendar:get(key), "C", "D"), "calendarResponseSaved")
+        world:step(20)
+        equal(reader.recipes:row(p.witness.guid, "W:60").revision, 1)
+        local saved = reader.db
+        world:logout(p.reader)
+        world:step(100)
+        equal(witness.calendar:respond(witness.calendar:get(key), "N", "D"), "calendarResponseSaved")
+        wish = addon.copy(wish)
+        wish.revision, wish.changed = 2, witness.platform:serverTime()
+        assert(witness.recipes:store(p.witness.guid, wish))
+        witness.recipes:enqueue(wish)
+        world:step(20)
+        world:logout(p.witness)
+        world:step(5)
+        reader = online(world, p.reader, saved)
+        world:step(150)
+        local answers = reader.calendar:get(key).responses
+        local answer = answers[p.witness.guid]
+        equal(answer.status, "N")
+        equal(answer.copied, true)
+        equal(answer.base.status, "C")
+        equal(reader.recipes:row(p.witness.guid, "W:60").revision, 2)
+        equal(reader.recipes:row(p.witness.guid, "W:60").copied, true)
+        -- What the member does not confirm goes, and what was heard directly is back.
+        addon.GuildCopyRecords.forget(reader, p.witness.guid)
+        equal(answers[p.witness.guid].status, "C")
+        equal(reader.recipes:row(p.witness.guid, "W:60").revision, 1)
+        -- One member alone changes neither.
+        reader.guildCopies.held, reader.guildCopies.order = {}, {}
+        reader.guildCopies.expected[p.author.guid] = world.now + 200
+        local where = p.author.guid .. "," .. reader.calendar:get(key).current.id
+        local changed = ("R,%s,%d,%d,N,D"):format(p.witness.guid, answer.revision, answer.at)
+        forge(reader, p.author, "B", p.author.guid, where .. ";" .. changed)
+        forge(reader, p.author, "W", p.witness.guid, "W;" .. addon.RecipeExchangeModel.encode(wish))
+        equal(#reader.guildCopies.order, 2)
+        world:step(60)
+        equal(reader.guildCopies.unsettled, false)
+        equal(answers[p.witness.guid].status, "C")
+        equal(reader.recipes:row(p.witness.guid, "W:60").revision, 1)
+    end
+)
+
+test("a decision that its author never confirms is found among the direct ones", function()
+    local world, p, author = setup()
+    local reader = online(world, p.reader)
+    local members = {}
+    for index = 1, 6 do
+        members[index] = world:player("Member" .. string.char(64 + index), 6)
+        online(world, members[index])
+    end
+    world:step(60)
+    local key = event(author, { capacity = 7 })
+    world:step(20)
+    for _, player in ipairs(members) do
+        equal(player.core.calendar:respond(player.core.calendar:get(key), "C", "D"), "calendarResponseSaved")
+    end
+    world:step(20)
+    for _, player in ipairs(members) do
+        equal(author.calendar:decide(author.calendar:get(key), player.guid, "P"), "calendarLineupSaved")
+    end
+    world:step(20)
+    local decisions = reader.calendar:get(key).decisions
+    -- Whatever the order in which the table is read, one of them comes before the last.
+    for _, player in ipairs(members) do
+        local row = assert(decisions[player.guid])
+        row.copied = true
+        local found = false
+        addon.GuildCopyRecords.each(reader, reader.platform:serverTime(), nil, function(item)
+            found = found or item.kind == "B" and item.waiting[p.author.guid] or false
+        end)
+        equal(found, true)
+        row.copied = nil
+    end
 end)

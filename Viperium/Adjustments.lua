@@ -277,15 +277,19 @@ end
 function Adjustments:notify(row)
     local core = self.core
     local at = core.platform:serverTime() or row.at
-    if row.target ~= core.character or row.actor == core.character or row.at < at - addon.Scaglie.recent then
+    if row.at < at - addon.Scaglie.recent then
         return
+    end
+    local function concerns(guid)
+        return guid == row.target
     end
     local page = row.kind == "T" and "tournaments" or "competitions"
     if row.op then
         local key = row.op == "J" and "noticeCompetitionEnrolled" or "noticeCompetitionExpelled"
-        core:notify(key, false, row.title, row.id, page, row.key, row.at)
+        core:notifyCharacters(row.actor, concerns, key, row.title, row.id, page, row.key, row.at)
     elseif row.points > 0 then
-        core:notify("noticeCompetitionPoints", false, row.title, row.id, page, row.key, row.at, row.points)
+        local key = "noticeCompetitionPoints"
+        core:notifyCharacters(row.actor, concerns, key, row.title, row.id, page, row.key, row.at, row.points)
     end
 end
 

@@ -303,6 +303,93 @@ test("an empty tournament can be deleted and disappears for the guild", function
     end
 end)
 
+test("what happens to a character's races while the player is on another one waits in its center", function()
+    local world, p, c = setup()
+    local at = c.owner.platform:serverTime()
+    local moved = race(c.owner, { title = "Spostata", start = at + 7200 })
+    local deleted = race(c.owner, { title = "Cancellata", start = at + 7200 })
+    local played = race(c.owner, { title = "Giocata" })
+    world:step(8)
+    for _, key in ipairs({ moved, deleted, played }) do
+        equal(c.member.competitions:join(c.member.competitions:get(key), 0), "competitionJoined")
+    end
+    local tournaments = c.owner.competitions.tournaments
+    local changed, stages = tournament(c.owner, 1)
+    local removed, others = tournament(c.owner, 1)
+    for key, id in pairs({ [changed] = stages[1], [removed] = others[1] }) do
+        equal(tournaments:setScores(tournaments:get(key), id, { [p.member.guid] = 5 }), "tournamentSaved")
+        equal(tournaments:confirm(tournaments:get(key), id), "tournamentSaved")
+    end
+    world:step(100)
+    equal(notices(c.member, "noticeCompetitionPoints"), 0)
+
+    local saved = c.member.db
+    world:logout(p.member)
+    world:step(4)
+    local other = world:player("Other", 6)
+    c.other, c.member = reconnect(world, c, other, saved), nil
+    world:step(120)
+    local record, row = c.owner.competitions:get(moved), {}
+    for _, field in ipairs(Model.editable) do
+        row[field] = record.event[field]
+    end
+    row.start = row.start + 7200
+    equal(c.owner.competitions:edit(record, row), "competitionEdited")
+    equal(c.owner.competitions:remove(deleted), "competitionRemoved")
+    record = c.owner.competitions:get(played)
+    equal(
+        c.owner.competitions:score(
+            record,
+            p.member.guid,
+            77,
+            3,
+            "Conferma",
+            c.owner.platform:serverTime(),
+            41
+        ),
+        "competitionSaved"
+    )
+    equal(c.leader.competitions.adjustments:award("C", played, p.member.guid, 7, 0, "Deciso"), "adjustSaved")
+    local header = tournaments:get(changed).header
+    equal(
+        tournaments:edit(
+            tournaments:get(changed),
+            "Torneo d'inverno",
+            header.first,
+            header.finish,
+            header.prizes
+        ),
+        "tournamentSaved"
+    )
+    equal(tournaments:remove(removed), "tournamentRemoved")
+    world:step(20)
+    local told = {
+        noticeCompetitionChanged = 1,
+        noticeCompetitionRemoved = 2,
+        noticeCompetitionPoints = 2,
+        noticeTournamentChanged = 1,
+    }
+    for key in pairs(told) do
+        equal(notices(c.other, key), 0)
+    end
+
+    addon.NoticeSession.checkpoint(c.other, c.other.platform:serverTime(), true)
+    saved = c.other.db
+    world:logout(other)
+    world:step(4)
+    c.other = nil
+    c.member = reconnect(world, c, p.member, saved)
+    local popups = {}
+    c.member.toast = function(key)
+        popups[key] = true
+    end
+    world:step(40)
+    for key, amount in pairs(told) do
+        equal(notices(c.member, key), amount)
+        equal(popups[key], nil)
+    end
+end)
+
 test("an officer edits and closes a tournament early while its organizer is offline", function()
     local world, p, c = setup()
     local key, ids = tournament(c.owner, 2)
