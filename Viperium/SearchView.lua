@@ -64,10 +64,10 @@ function View.new(core, frame, heading, go)
     pane:SetScript("OnUpdate", function()
         local now = core.platform:time() or 0
         if now >= (self.nextStep or 0) and self.result and self.index:pending() then
-            self.nextStep = now + 0.1
             if self.index:advance() or not self.index:pending() then
                 self:draw()
             end
+            self.nextStep = now + self.index:wait()
         end
     end)
     return self

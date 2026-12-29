@@ -7,9 +7,13 @@ local Catalogue, Catalog, World = addon.DungeonCatalogue, addon.NameCatalog, add
 -- are read a batch at a time while the page is open.
 local Index = {
     shortest = 2,
-    -- Names read at each step, and how often one is tried.
+    -- Names read at each step, the seconds between two of them and how often a
+    -- name is tried. What was just asked needs a moment to arrive, so a round
+    -- over the missing names waits for a longer pause.
     batch = 100,
-    tries = 6,
+    pause = 0.1,
+    round = 1,
+    tries = 10,
     -- Pieces of the world are looked for near the level of the character.
     levelsBelow = 8,
     levelsAbove = 10,
@@ -123,9 +127,12 @@ function Index:advance()
     local platform = self.core.platform
     if not self.queue then
         self.queue, self.position, self.items = self:seeds(), 1, {}
+        self.roundEnd = #self.queue
+    elseif self.position > self.roundEnd then
+        self.roundEnd = #self.queue
     end
     local queue, api = self.queue, platform.api.C_Item
-    local last, news = math.min(#queue, self.position + Index.batch - 1), false
+    local last, news = math.min(self.roundEnd, self.position + Index.batch - 1), false
     for index = self.position, last do
         local row = queue[index]
         queue[index] = false
@@ -150,6 +157,11 @@ end
 
 function Index:pending()
     return not self.queue or self.position <= #self.queue
+end
+
+--- The seconds to let pass before the next step.
+function Index:wait()
+    return self.position > self.roundEnd and Index.round or Index.pause
 end
 
 -- Names that begin with the words first, bosses after the pages, then in order.
