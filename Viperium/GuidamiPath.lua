@@ -115,7 +115,7 @@ function View:procurement(result, skillID)
     end
     for _, entry in ipairs(plan.missing) do
         local id, missing = entry[1], entry[2]
-        local have, unit = plan.used[id] or 0, prices:unit(id)
+        local have, unit = plan.used[id] or 0, prices:purchase(id, missing)
         local row = { item = id, missing = missing, have = have, total = have + missing, kind = "purchase" }
         row.waiting = plan.mail[id]
         local source, place, labels = plan.sources[id], result.places[id], L.guidamiFacts

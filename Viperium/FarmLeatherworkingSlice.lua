@@ -745,7 +745,7 @@ local function routeBatch(
             local vendor = known.vendor
                 or vendorReagents[row.id]
                 or not tradeableReagents[row.id]
-                    and (sold and sold(row.id) or addon.ProfessionCosts.supply(row.id) ~= nil)
+                    and (sold and sold(row.id, row.missing) or addon.ProfessionCosts.supply(row.id) ~= nil)
             -- A recipe chosen by price may ask for any material. What no merchant
             -- sells is looked for at the auction house, also without a documented
             -- source: a missing material always has a step, or the guide would

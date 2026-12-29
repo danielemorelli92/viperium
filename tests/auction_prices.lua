@@ -1679,6 +1679,144 @@ test("the plan of a batch uses, makes and buys by the rule of the cost", functio
     equal(#prices:plan({ { 1, 1 } }, 2, none, makes).made, 0)
 end)
 
+test("a merchant sells what the auction house has not, or not enough of", function()
+    local prices = fixture()
+    local store = prices:store()
+    store.vendors[1], store.items[1] = 500, { p = 300, q = 0, t = NOW }
+    -- Nobody sells it there any more: the last price is no price to pay.
+    equal(prices:unit(1).source, "vendor")
+    equal(prices:unit(1).price, 500)
+    -- Two on sale and five to buy: all five from the merchant, who has them.
+    store.items[1].q = 2
+    equal(prices:unit(1).price, 300)
+    local total, priced, scarce = prices:spend({ { 1, 1 } }, 5, none)
+    equal(total, 2500)
+    equal(priced, true)
+    equal(scarce, false)
+    equal(prices:cost({ { id = 1, need = 1, have = 1 } }, 6).total, 2500)
+    local function nowhere() end
+    local function source(crafts)
+        return addon.ProfessionChoice.plan(prices, 164, { { 1, 1 } }, crafts, none, nowhere).sources[1]
+    end
+    equal(source(5), "vendor")
+    equal(source(2), "auction")
+    local conversion = addon.ProfessionChoice.conversion(prices, 165)
+    equal(conversion.vendor(1, 5), true)
+    equal(conversion.vendor(1, 2), false)
+    equal((prices:spend({ { 1, 1 } }, 2, none)), 600)
+    -- Without a merchant the recipe says that its materials are not all there.
+    store.vendors[1] = nil
+    equal(select(3, prices:spend({ { 1, 1 } }, 5, none)), true)
+    equal(source(5), "auction")
+end)
+
+test("what nobody sells any more is made, also when it was on sale once", function()
+    local prices = fixture()
+    local items = { [1] = { p = 900, q = 0, t = NOW }, [2] = { p = 1000, q = 900, t = NOW } }
+    prices:store().items = items
+    local makes = { [1] = { quantity = 1, materials = { { 2, 1 } } } }
+    local total, priced, scarce = prices:spend({ { 1, 1 } }, 3, none, makes)
+    equal(total, 3000)
+    equal(priced, true)
+    equal(scarce, false)
+    local plan = prices:plan({ { 1, 1 } }, 3, none, makes)
+    equal(plan.made[1].quantity, 3)
+    equal(plan.missing[1][1], 2)
+    equal(#plan.missing, 1)
+    equal(prices:worthMaking(1, makes[1], 3, none, true), 3)
+    local conversion = addon.ProfessionChoice.conversion(prices, 165)
+    equal(conversion.worth(1, makes[1]), true)
+    -- One is still on sale, for less: that one is bought, the others are made.
+    items[1].q = 1
+    equal((prices:spend({ { 1, 1 } }, 3, none, makes)), 900 + 2 * 1000)
+    plan = prices:plan({ { 1, 1 } }, 3, none, makes)
+    equal(plan.made[1].quantity, 2)
+    equal(plan.missing[2][1], 1)
+    equal(plan.missing[2][2], 1)
+    equal(prices:worthMaking(1, makes[1], 3, none, true), 2)
+    -- Without a price of its material it is made too, but essences are not swapped.
+    items[1].q, items[2] = 0, nil
+    equal(prices:plan({ { 1, 1 } }, 3, none, makes).made[1].quantity, 3)
+    makes[1].swap = true
+    equal(#prices:plan({ { 1, 1 } }, 3, none, makes).made, 0)
+end)
+
+test("a material is not made of what is not on sale while somebody sells it finished", function()
+    local prices = fixture()
+    -- Copper Bars at 100 and Copper Ore at 30, of which only five are on sale.
+    local items = { [1] = { p = 100, q = 900, t = NOW }, [2] = { p = 30, q = 5, t = NOW } }
+    prices:store().items = items
+    local makes = { [1] = { quantity = 1, materials = { { 2, 1 } } } }
+    local function ores(id)
+        return id == 2 and 3 or 0
+    end
+    local total, _, scarce = prices:spend({ { 1, 1 } }, 20, ores, makes)
+    equal(total, 5 * 30 + 12 * 100)
+    equal(scarce, false)
+    local plan = prices:plan({ { 1, 1 } }, 20, ores, makes)
+    equal(plan.used[2], 3)
+    equal(plan.made[1].quantity, 8)
+    equal(plan.missing[1][1], 2)
+    equal(plan.missing[1][2], 5)
+    equal(plan.missing[2][1], 1)
+    equal(plan.missing[2][2], 12)
+    -- None at all: every bar is bought.
+    items[2].q = 0
+    total, _, scarce = prices:spend({ { 1, 1 } }, 20, none, makes)
+    equal(total, 2000)
+    equal(scarce, false)
+    equal(#prices:plan({ { 1, 1 } }, 20, none, makes).made, 0)
+end)
+
+test("what a craft leaves over is not something the character owned", function()
+    local prices = fixture()
+    prices:store().items = {
+        [1] = { p = 100, q = 900, t = NOW },
+        [2] = { p = 20, q = 900, t = NOW },
+    }
+    -- Two bars a smelt: the second material takes the one left over.
+    local makes = {
+        [1] = { quantity = 2, materials = { { 2, 1 } } },
+        [3] = { quantity = 1, materials = { { 1, 1 } } },
+    }
+    local materials = { { 1, 1 }, { 3, 1 } }
+    local plan = prices:plan(materials, 1, none, makes)
+    equal(next(plan.used), nil)
+    equal(#plan.missing, 1)
+    equal(plan.missing[1][2], 1)
+    plan = prices:plan(materials, 1, function(id)
+        return id == 1 and 1 or 0
+    end, makes)
+    equal(plan.used[1], 1)
+end)
+
+test("essences are swapped one way only, and units on sale are counted once", function()
+    local prices = fixture()
+    local items = { [10938] = { p = 40, q = 900, t = NOW }, [10939] = { p = 90, q = 900, t = NOW } }
+    prices:store().items = items
+    -- Five lesser ones owned: three become a greater one and the others are
+    -- bought, not broken up to be put together again.
+    local plan = addon.ProfessionChoice.plan(prices, 333, { { 10939, 1 } }, 10, function(id)
+        return id == 10938 and 5 or 0
+    end, function() end)
+    equal(#plan.made, 1)
+    equal(plan.made[1].item, 10939)
+    equal(plan.made[1].quantity, 1)
+    equal(plan.used[10938], 3)
+    equal(plan.missing[1][1], 10939)
+    equal(plan.missing[1][2], 9)
+    -- Copper Bars for the recipe and for its bolts: eight are not twice eight.
+    items[1], items[2] = { p = 10, q = 8, t = NOW }, { p = 50, q = 900, t = NOW }
+    local makes = { [2] = { quantity = 1, materials = { { 1, 1 } } } }
+    local total, _, scarce = prices:spend({ { 1, 1 }, { 2, 1 } }, 8, none, makes)
+    equal(total, 8 * 10 + 8 * 50)
+    equal(scarce, false)
+    plan = prices:plan({ { 1, 1 }, { 2, 1 } }, 8, none, makes)
+    equal(#plan.made, 0)
+    equal(plan.missing[1][2], 8)
+    equal(plan.missing[2][2], 8)
+end)
+
 test("the steps up to the cap are worked out, with what they take", function()
     local Choice = addon.ProfessionChoice
     local prices = fixture()
