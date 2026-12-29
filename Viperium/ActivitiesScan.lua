@@ -68,7 +68,6 @@ function Scan.new(service, member, level, now)
         dungeons = {},
         offers = {},
         class = {},
-        all = {},
         rewardQuests = {},
         hasJournal = self.journal ~= nil,
     }
@@ -287,7 +286,6 @@ function Scan:readCandidates()
     local recent = npc and npc.zone == self.zoneID and now < npc.expires and npc.rows
     local followUp = service.followUp
     local continuation = followUp and now < followUp.expires and followUp.quest
-    self.result.hasOffers = mapOffers ~= nil or type(recent) == "table" or type(continuation) == "table"
     for _, rows in ipairs({ recent or {}, mapOffers or {}, continuation and { continuation } or {} }) do
         for _, offer in ipairs(rows) do
             if self:suggests(offer) then
@@ -298,7 +296,6 @@ function Scan:readCandidates()
     end
     if self.log and self.log.IsOnQuest and self.log.IsQuestFlaggedCompleted then
         self:readCatalogue()
-        self.result.hasOffers = true
     end
 end
 

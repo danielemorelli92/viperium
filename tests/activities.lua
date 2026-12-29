@@ -1050,7 +1050,6 @@ test("available activities distinguish map evidence, NPC offers and dungeon prep
     world:step(2)
     core.activities:observeNpc()
     local result = assert(read())
-    equal(result.hasOffers, true)
     equal(#result.offers, 3)
     equal(result.offers[1].source, "npc")
     equal(result.offers[1].name, "Offerta dalle Caverne")

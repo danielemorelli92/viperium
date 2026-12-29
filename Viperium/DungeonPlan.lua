@@ -1,5 +1,6 @@
 local _, addon = ...
 local Data = addon.DungeonData
+local contains = addon.contains
 
 -- What a character has to do for the quests of one dungeon, in the order it is
 -- done: the prequests outside, the quests to pick up, the ones to do inside
@@ -43,15 +44,6 @@ end
 
 local function facts(id)
     return Data.quests[id] or Data.steps[id]
-end
-
-local function contains(list, value)
-    for _, entry in ipairs(list or {}) do
-        if entry == value then
-            return true
-        end
-    end
-    return false
 end
 
 --- The character a plan is made for. A fact that is not known never hides a

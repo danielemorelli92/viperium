@@ -10,15 +10,7 @@ local Return = {}
 addon.DungeonWalkReturn = Return
 
 local Walk, Roads = addon.DungeonWalk, addon.DungeonWalkRoads
-
-local function contains(list, value)
-    for _, entry in ipairs(list or {}) do
-        if entry == value then
-            return true
-        end
-    end
-    return false
-end
+local contains = addon.contains
 
 -- The ways of a step: { level, points } for each room, everywhere else first.
 local function ways(step)

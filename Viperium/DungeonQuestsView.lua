@@ -481,7 +481,7 @@ function View:placeSteps(row, width, top)
             end
         end
     end
-    self.shown, self.shownEntry = steps, entry
+    self.shown = steps
     return self.steps:draw(steps, width, 0, top, current), left, entry
 end
 

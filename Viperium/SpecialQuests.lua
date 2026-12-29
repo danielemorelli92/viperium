@@ -5,15 +5,6 @@ addon.SpecialQuests = Special
 -- What the quests of SpecialQuestData mean for the character: to do now, for
 -- a later level or already obtained.
 
-local function contains(list, value)
-    for _, entry in ipairs(list) do
-        if entry == value then
-            return true
-        end
-    end
-    return false
-end
-
 -- The first quest still to do: nil once the last one is done, false while
 -- the client cannot tell. In a chain a finished quest stands for the earlier
 -- ones, which another faction's route may have skipped.
@@ -109,10 +100,6 @@ local function contradicted(platform, entry, step)
         end
     end
     return seen
-end
-
-local function raceAllowed(entry, race)
-    return not entry.races or contains(entry.races, race)
 end
 
 local function better(a, b)
@@ -242,7 +229,7 @@ function Special.list(platform, member, level, faction, title)
         return size
     end
     for _, entry in ipairs(addon.SpecialQuestData) do
-        if raceAllowed(entry, member.raceID) then
+        if not entry.races or addon.contains(entry.races, member.raceID) then
             rows[#rows + 1] = reward(platform, entry, level, smallest, title)
         end
     end

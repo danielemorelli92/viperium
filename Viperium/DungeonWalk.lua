@@ -13,17 +13,10 @@ local Walk = {
 }
 addon.DungeonWalk = Walk
 
+local contains = addon.contains
+
 function Walk.data(key)
     return key and addon.DungeonWalkData[key]
-end
-
-local function contains(list, value)
-    for _, entry in ipairs(list or {}) do
-        if entry == value then
-            return true
-        end
-    end
-    return false
 end
 
 --- The way chosen for a run, in a dungeon that has more than one.

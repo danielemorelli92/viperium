@@ -81,6 +81,16 @@ function addon.count(rows)
     return size
 end
 
+--- Whether a list has a value; no list has none.
+function addon.contains(list, value)
+    for _, entry in ipairs(list or {}) do
+        if entry == value then
+            return true
+        end
+    end
+    return false
+end
+
 --- The parts of `text` between one-character separators, the empty ones too.
 function addon.fields(text, separator)
     local result = {}
