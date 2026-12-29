@@ -305,6 +305,7 @@ EquipmentBoard.lua
 ItemGuideView.lua
 UpgradeBuilds.lua
 UpgradeRowText.lua
+UpgradeSaved.lua
 UpgradeView.lua
 RecipeExchangeView.lua
 CalendarForm.lua
