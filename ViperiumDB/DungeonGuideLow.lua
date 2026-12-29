@@ -4,6 +4,8 @@ local add = addon.DungeonGuideContent.add
 -- Strategy guide, dungeons up to level 40. Written for Viperium from the
 -- facts of published guides (REFERENCES.md); spells keep the client's names.
 -- Boss: { summary, plan, { spell ID, name, action, advice, icon }, ... }.
+-- `tank`, `healer`, `damage`: what that role does here, when the line of the plan
+-- (L.dungeonGuidePlans) would tell it something else.
 -- Enemy: { name, action, advice, icon }. The spell ID is 0 for a creature or
 -- an event, which has an icon instead: the ID of a spell with a fitting one
 -- or a file of Interface\Icons.
@@ -738,6 +740,7 @@ add("scarletLibrary", {
         [6487] = {
             "Tienilo al centro. Quando prepara Detonation correte tutti ai bordi.",
             "move",
+            tank = "Tienilo al centro. Quando prepara Detonation corri ai bordi o dietro un pilastro.",
             { 9435, "Detonation", "move", "Danno enorme al centro: corri ai bordi o dietro un pilastro." },
             { 13323, "Polymorph", "dispel", "Trasforma un compagno: liberalo." },
             { 8988, "Silence", "range", "Zittisce chi è vicino: l'healer resti ai bordi." },
@@ -801,6 +804,8 @@ add("scarletCathedral", {
         [3977] = {
             "Addormenta tutti e resuscita Mograine. Poi il tank tiene lui e il gruppo abbatte lei.",
             "adds",
+            tank = "Quando Mograine torna, tieni lui: il gruppo abbatte lei.",
+            damage = "Colpisci lei: a Mograine pensa il tank.",
             { 9256, "Deep Sleep", "watch", "Non si evita: preparati a riprendere subito." },
             { 9232, "Scarlet Resurrection", "watch", "Mograine torna a vita piena." },
             { 12039, "Heal", "interrupt", "Interrompi ogni cura." },

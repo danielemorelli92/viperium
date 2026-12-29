@@ -312,6 +312,7 @@ add("stratholme", {
                 "Quando sparisce è dentro un compagno: colpitelo piano fino al 50%.",
                 "Appena torna lei, curate subito chi era posseduto.",
             },
+            damage = "Quando è dentro un compagno colpisci piano e fermati al 50% della sua vita.",
             mistakes = { "Usare gli attacchi più forti sul compagno: muore prima di essere liberato." },
         },
         [11121] = { "Appare se tocchi i progetti del fabbro. Nessuna abilità da temere.", "simple" },
@@ -355,6 +356,7 @@ add("stratholme", {
                 "La mischia uccide gli scheletri appena compaiono, poi torna dietro al boss.",
                 "Quando colpisce con Mortal Strike usate le cure più forti.",
             },
+            tank = "Portalo in fondo a destra, spalle al muro: agli scheletri pensa la mischia.",
             mistakes = {
                 "Lasciare vivi gli scheletri: li consuma e recupera vita.",
                 "Curatore vicino: la sua aura lo ferisce di continuo.",

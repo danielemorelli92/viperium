@@ -457,6 +457,7 @@ add("blackrockDepths", {
         [9502] = {
             "Porta sei Dark Iron Ale Mug a Rocknot: Phalanx si attiva e la porta si apre.",
             "spread",
+            tank = "Mettiti con le spalle al muro: Mighty Blow non ti sposta.",
             { 15285, "Fireball Volley", "spread", "A vita bassa lancia fuoco su tutti." },
             { 15588, "Thunderclap", "range", "Rallenta chi è vicino." },
             { 14099, "Mighty Blow", "tank", "Spinge il tank: spalle al muro." },
@@ -486,6 +487,7 @@ add("blackrockDepths", {
                 "Gli spiriti nascono ai lati: ognuno copre una parte della sala e li uccide prima che arrivino.",
                 "Colpite il boss solo quando non ci sono spiriti in piedi.",
             },
+            tank = "Tienilo al centro, lontano dalle rune: agli spiriti pensano gli altri.",
             mistakes = { "Restare tutti sul boss: con troppi spiriti addosso uccide il tank in pochi colpi." },
             draw = {
                 ground = "lava",

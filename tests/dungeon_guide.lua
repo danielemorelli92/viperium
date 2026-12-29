@@ -62,6 +62,41 @@ test("Guides name only encounters, plans and actions that exist", function()
     end
 end)
 
+-- What the page of a boss can ask of a role against the line of its plan
+-- (L.dungeonGuidePlans): with these words that role has a line of its own.
+local against = {
+    tank = {
+        range = { "parete", "angolo", "muro", "fuori dalla" },
+        spread = { "parete", "angolo", "muro" },
+        move = { "Tienilo al centro" },
+        kite = { "tank tiene", "tank li tiene", "tank lo gira" },
+        adds = { "tank tiene", "tank porta", "tank lo porta" },
+        swap = { "primo tank" },
+    },
+    damage = {
+        control = { "colpitelo" },
+        adds = { "colpitelo fino", "abbatte lei", "Uccidi prima lui", "Uccidi prima %s" },
+    },
+}
+
+test("A role never reads the opposite of what the page of the boss says", function()
+    for _, entry in ipairs(Catalogue.journal()) do
+        for id, boss in pairs(Guide.get(entry.key).bosses) do
+            local texts = { boss.summary, unpack(boss.steps or {}) }
+            for _, ability in ipairs(boss.abilities) do
+                texts[#texts + 1] = ability.advice
+            end
+            local page, name = table.concat(texts, "\n"), Data.bossNames[id]
+            for role, plans in pairs(against) do
+                for _, words in ipairs(not boss.roles[role] and plans[boss.plan] or {}) do
+                    words = words:format(name)
+                    assert(not page:find(words, 1, true), name .. ", " .. role .. ": " .. words)
+                end
+            end
+        end
+    end
+end)
+
 test("The drawings of a complete guide use known shapes, grounds and encounters", function()
     local Diagram, drawn = addon.DungeonGuideDiagram, 0
     local function check(drawing, encounters, where)

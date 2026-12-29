@@ -143,6 +143,7 @@ add("zulfarrak", {
         [7796] = {
             "Arriva dopo le scale con Sezz'ziz. Uccidi prima lui.",
             "adds",
+            damage = "Prima Nekrum. Uno di voi resta su Sezz'ziz e ferma le cure.",
             { 0, "Sezz'ziz", "interrupt", "Uno di voi resta sul sacerdote e ferma le cure.", 12039 },
         },
         [7275] = {
