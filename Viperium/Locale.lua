@@ -2192,6 +2192,12 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.46.0",
+            lines = {
+                "Storico gare: «Cambia i punti» ora vale per tutta la gilda, e chi non c'era riceve i punti nuovi al prossimo accesso. Possono usarlo solo il capogilda e Muzio.",
+            },
+        },
+        {
             version = "3.45.0",
             lines = {
                 "Nella lista degli addon del gioco restano solo Viperium e ViperiumDB: le altre cartelle le toglie l'app per PC.",
