@@ -4,10 +4,200 @@ local _, addon = ...
 --
 -- "The Hall of Gears" is also the ledge above it, on the way to Grubbis: until
 -- he is dead the group is taken to be up there. The elevator joins two floors
--- called "Engineering Labs": the map is the upper one.
+-- called "Engineering Labs": the map is the upper one. The Clean Zone opens off the
+-- south-west of the ledge and goes down to The Dormitory, which has a door to the
+-- south of the hall.
 local run, gears, bay = "The Clockwerk Run", "The Hall of Gears", "Launch Bay"
 local clean, dorm = "The Clean Zone", "The Dormitory"
 local labs, court = "Engineering Labs", "Tinkers' Court"
+
+-- The maps are floor plans in the pixels of the client's own maps (uiMapID 226 to
+-- 229), and
+-- the ways are in the same pixels (DungeonPlans in GuideContents.lua).
+local drawing, map = addon.DungeonPlans.drawing, addon.DungeonPlans.map
+
+-- Points of a path one after the other.
+local function join(...)
+    local path = {}
+    for _, points in ipairs({ ... }) do
+        for _, value in ipairs(points) do
+            path[#path + 1] = value
+        end
+    end
+    return path
+end
+
+local top = drawing({ 285, 160, 580, 470 }, "stone", {
+    { 24, 643, 180, 628, 225, 585, 275, room = run },
+    { 24, 585, 275, 585, 385, 545, 422, 455, 422, 410, 380, 410, 300, room = gears },
+    { 20, 470, 246, 535, 246, room = gears },
+    { 12, 535, 246, 585, 285, room = gears },
+    { 9, 412, 322, 465, 330, room = gears },
+    { 16, 462, 330, 533, 330, room = gears },
+    { 20, 495, 300, 495, 372, room = gears },
+    { 32, 574, 395, 605, 442, 650, 472, 745, 462, room = gears },
+    { 52, 768, 452, 796, 440 },
+    { 52, 768, 452 },
+    { 52, 796, 440 },
+    { 16, 762, 440, 758, 402, 778, 384 },
+    { 16, 778, 470, 792, 508 },
+    { 17, 437, 400, 410, 426, 380, 398, 352, 404, 352, 430, room = clean },
+    { 17, 410, 426, 433, 455, 418, 492, 378, 455, 338, 500, 437, 590, room = clean },
+    { 40, 437, 588, 492, 588, room = dorm },
+}, {
+    { "door", 643, 185, text = "Entrata" },
+    { "watch", 566, 332, text = "Salto", number = 1 },
+    { "watch", 412, 480, text = "Clean Zone", number = 2 },
+    { 7361, 780, 446, text = "Grubbis" },
+})
+
+local hall = drawing({ 85, 190, 815, 425 }, "stone", {
+    { 206, 760, 307, room = gears },
+    { 38, 665, 308, 585, 310, 550, 335, 540, 400, 520, 440, 490, 458, 370, 458 },
+    { 68, 396, 456, 438, 456 },
+    { 38, ring = { 245, 450, 124 }, room = bay },
+    { 26, 130, 432, 220, 450, room = bay },
+    { 66, 245, 452, room = bay },
+    { 16, 332, 548, 350, 588, 428, 540 },
+    { 20, 757, 400, 757, 445, room = dorm },
+    { 124, 702, 491, 864, 491, room = dorm },
+    { 90, 622, 398, 672, 452, room = clean },
+    { 18, 680, 453, 715, 453, room = clean },
+}, {
+    { 7079, 760, 305, text = "Fallout" },
+    { "watch", 838, 303, text = "", number = 1 },
+    { 6235, 245, 450, text = "Electrocutioner" },
+    { "watch", 645, 422, text = "Clean Zone", number = 2 },
+    { "move", 826, 512, text = "Kernobee" },
+})
+
+local lower = drawing({ 170, 85, 730, 560 }, "stone", {
+    { 176, 277, 185, room = bay },
+    { 118, 277, 185, tint = "dark", over = true },
+    { 28, 322, 244, 372, 318 },
+    { 42, 338, 382, 412, 312 },
+    { 16, 405, 318, 455, 285 },
+    { 22, 345, 375, 376, 428 },
+    {
+        16,
+        376,
+        428,
+        525,
+        446,
+        520,
+        500,
+        512,
+        585,
+        500,
+        598,
+        372,
+        580,
+        358,
+        560,
+        366,
+        480,
+        376,
+        428,
+        room = labs,
+    },
+    { 30, 430, 434, 480, 440, room = labs },
+    { 30, 368, 480, 364, 528, room = labs },
+    { 32, 410, 585, 460, 592, room = labs },
+    { 30, 520, 500, 516, 548, room = labs },
+    { 20, 526, 454, 492, 476, room = labs },
+    { 17, 526, 446, 580, 406 },
+    { 34, 576, 400, 636, 482 },
+    { 17, 628, 490, 735, 490, 746, 470, 750, 436, 765, 430, 850, 430, 856, 415, 856, 318 },
+}, {
+    { "arrow", 277, 185, text = "Dal salto" },
+    { 6229, 434, 587, text = "Pummeler" },
+    { "stairs", 494, 474, text = "Ascensore" },
+    { "door", 562, 419, text = "Chiusa" },
+    { "door", 858, 320, text = "Retro" },
+})
+
+local tinkers = drawing({ 165, 88, 690, 540 }, "stone", {
+    { 142, 675, 548, room = labs },
+    { 18, 640, 572, 612, 585, 550, 527, 505, 545, 480, 520, 437, 472 },
+    { 30, 440, 470, 300, 434, 276, 420, 268, 388, 286, 300 },
+    { 30, 430, 468, 460, 432, 474, 358 },
+    { 196, 315, 200, room = court },
+    { 24, 288, 145, tint = "dark", over = true },
+    { 24, 341, 145, tint = "dark", over = true },
+    { 24, 258, 184, tint = "dark", over = true },
+    { 24, 371, 184, tint = "dark", over = true },
+    { 24, 268, 235, tint = "dark", over = true },
+    { 24, 361, 235, tint = "dark", over = true },
+}, {
+    { "stairs", 700, 528, text = "Ascensore" },
+    { 6228, 278, 418, text = "Ambassador" },
+    { 7800, 314, 197, text = "Thermaplugg" },
+    { "watch", 404, 122, text = "Cassaforte", number = 1 },
+})
+
+local fromPortal = { 643, 185, 628, 225, 585, 275 }
+local toGrubbis = { 585, 275, 583, 350, 574, 400, 605, 445, 650, 472, 735, 465, 770, 450 }
+-- West out of the hall, round the bay and along the way to the platform.
+local toBay = {
+    660,
+    311,
+    575,
+    312,
+    550,
+    335,
+    540,
+    400,
+    520,
+    440,
+    490,
+    458,
+    369,
+    455,
+    355,
+    397,
+    333,
+    362,
+    290,
+    335,
+    245,
+    326,
+    200,
+    335,
+    157,
+    362,
+    130,
+    405,
+    130,
+    432,
+    215,
+    448,
+}
+local toPummeler = {
+    277,
+    185,
+    310,
+    214,
+    326,
+    250,
+    366,
+    315,
+    366,
+    340,
+    345,
+    375,
+    376,
+    428,
+    366,
+    480,
+    358,
+    560,
+    372,
+    580,
+    425,
+    587,
+}
+local toLift = { 425, 587, 500, 598, 512, 585, 520, 500, 526, 455, 498, 473 }
+local toAmbassador = { 700, 528, 675, 548, 612, 585, 550, 527, 505, 545, 437, 472, 300, 434, 278, 418 }
 
 addon.DungeonWalkData.gnomeregan = {
     known = { run, gears, bay, clean, dorm, labs, court },
@@ -19,10 +209,7 @@ addon.DungeonWalkData.gnomeregan = {
             bosses = { { 7361, 2768, 2925, name = "Grubbis" } },
             tip = "Parlate con Emi per iniziare. Recuperate mana fra un'ondata e l'altra.",
             way = { "Non saltare: a sinistra, poi in fondo", [gears] = "Non saltare: prosegui fino a Emi" },
-            path = {
-                { 0.598, 0.188, 0.598, 0.353, 0.47, 0.353, 0.47, 0.891, 0.755, 0.891 },
-                [gears] = { 0.47, 0.353, 0.47, 0.891, 0.755, 0.891 },
-            },
+            path = { join(fromPortal, toGrubbis), [gears] = toGrubbis },
         },
         {
             id = "viscous",
@@ -38,8 +225,8 @@ addon.DungeonWalkData.gnomeregan = {
                 [run] = "A sinistra, poi salta sull'ingranaggio",
             },
             path = {
-                { 0.755, 0.891, 0.47, 0.891, 0.47, 0.512, 0.406, 0.512 },
-                [run] = { 0.598, 0.188, 0.598, 0.353, 0.47, 0.353, 0.47, 0.512, 0.406, 0.512 },
+                { 770, 450, 735, 465, 650, 472, 605, 445, 574, 400, 583, 350, 575, 330 },
+                [run] = join(fromPortal, { 583, 320, 575, 330 }),
             },
         },
         {
@@ -48,87 +235,23 @@ addon.DungeonWalkData.gnomeregan = {
             level = "gears",
             bosses = { { 6235, 2770, 2927, name = "Electrocutioner 6000" } },
             quests = {
-                { 2951, "Sparklematic 5200: nella Clean Zone, lungo la strada" },
-                { 4602, "Sparklematic 5200: nella Clean Zone, lungo la strada" },
-                { 2904, "Kernobee è nella Dormitory: va scortato all'uscita" },
+                { 2951, "Sparklematic 5200: Clean Zone, dalla Dormitory" },
+                { 4602, "Sparklematic 5200: Clean Zone, dalla Dormitory" },
+                { 2904, "Kernobee è nella Dormitory, a sud della sala: va scortato" },
             },
             tip = "Lascia la Workshop Key: apre l'entrata sul retro.",
             rooms = { bay },
             way = {
                 "Tunnel a ovest, piattaforma al centro",
                 [gears] = "Tunnel a ovest, piattaforma al centro",
-                [clean] = "Torna al tunnel, poi a ovest",
-                [dorm] = "Per la Clean Zone, poi a ovest",
+                [clean] = "Giù per la Dormitory, poi nella sala",
+                [dorm] = "Su nella sala, poi il tunnel a ovest",
             },
             path = {
-                {
-                    0.792,
-                    0.277,
-                    0.517,
-                    0.277,
-                    0.517,
-                    0.631,
-                    0.392,
-                    0.631,
-                    0.392,
-                    0.277,
-                    0.185,
-                    0.277,
-                    0.185,
-                    0.5,
-                },
-                [gears] = {
-                    0.792,
-                    0.277,
-                    0.517,
-                    0.277,
-                    0.517,
-                    0.631,
-                    0.392,
-                    0.631,
-                    0.392,
-                    0.277,
-                    0.185,
-                    0.277,
-                    0.185,
-                    0.5,
-                },
-                [clean] = {
-                    0.623,
-                    0.546,
-                    0.517,
-                    0.546,
-                    0.517,
-                    0.631,
-                    0.392,
-                    0.631,
-                    0.392,
-                    0.277,
-                    0.185,
-                    0.277,
-                    0.185,
-                    0.5,
-                },
-                [dorm] = {
-                    0.83,
-                    0.731,
-                    0.706,
-                    0.731,
-                    0.706,
-                    0.546,
-                    0.517,
-                    0.546,
-                    0.517,
-                    0.631,
-                    0.392,
-                    0.631,
-                    0.392,
-                    0.277,
-                    0.185,
-                    0.277,
-                    0.185,
-                    0.5,
-                },
+                join({ 841, 303, 760, 307 }, toBay),
+                [gears] = join({ 841, 303, 760, 307 }, toBay),
+                [clean] = join({ 640, 425, 700, 452, 757, 452, 757, 390, 720, 330 }, toBay),
+                [dorm] = join({ 840, 522, 780, 470, 757, 445, 757, 390, 720, 330 }, toBay),
             },
         },
         {
@@ -138,10 +261,7 @@ addon.DungeonWalkData.gnomeregan = {
             bosses = { { 6229, 2771, 2899, name = "Crowd Pummeler 9-60" } },
             rooms = { labs },
             way = { "Salta giù nella baia, poi a sud", [bay] = "Salta giù nella baia, poi a sud" },
-            path = {
-                { 0.166, 0.176, 0.236, 0.312, 0.236, 0.71, 0.283, 0.83, 0.34, 0.858 },
-                [bay] = { 0.166, 0.176, 0.236, 0.312, 0.236, 0.71, 0.283, 0.83, 0.34, 0.858 },
-            },
+            path = { toPummeler, [bay] = toPummeler },
         },
         {
             id = "ambassador",
@@ -153,7 +273,7 @@ addon.DungeonWalkData.gnomeregan = {
             bosses = { { 6228, name = "Dark Iron Ambassador" } },
             tip = "È raro: se non lo vedete, saltatelo.",
             way = { "Nel tunnel verso Thermaplugg" },
-            path = { { 0.736, 0.833, 0.409, 0.833, 0.409, 0.621, 0.321, 0.621 } },
+            path = { toAmbassador },
         },
         {
             id = "thermaplugg",
@@ -172,139 +292,19 @@ addon.DungeonWalkData.gnomeregan = {
                 [bay] = "A sud, poi ascensore in fondo",
             },
             path = {
-                { 0.83, 0.758, 0.736, 0.833, 0.409, 0.833, 0.409, 0.621, 0.202, 0.621, 0.202, 0.394 },
-                [labs] = { 0.358, 0.858, 0.438, 0.81, 0.468, 0.67, 0.453, 0.582 },
-                [bay] = {
-                    0.166,
-                    0.176,
-                    0.236,
-                    0.312,
-                    0.236,
-                    0.71,
-                    0.283,
-                    0.83,
-                    0.358,
-                    0.858,
-                    0.438,
-                    0.81,
-                    0.468,
-                    0.67,
-                    0.453,
-                    0.582,
-                },
+                join(toAmbassador, { 270, 388, 285, 310, 313, 212 }),
+                [labs] = toLift,
+                [bay] = join(toPummeler, toLift),
             },
         },
     },
     floors = { { "top", "Entrata" }, { "gears", "Sala" }, { "bay", "Baia" }, { "court", "Fine" } },
-    levels = {
-        top = {
-            ground = "stone",
-            height = 320,
-            shapes = {
-                { "wall", 0.598, 0.228, 34, 106, "path" },
-                { "wall", 0.538, 0.353, 98, 26, "path" },
-                { "wall", 0.47, 0.622, 26, 198, "path" },
-                { "wall", 0.628, 0.891, 194, 26, "path" },
-                { "area", 0.268, 0.512, 196, 196, "stone" },
-                { "area", 0.853, 0.819, 112, 112, "stone" },
-            },
-            tokens = {
-                { "door", 0.598, 0.094, text = "Entrata" },
-                { "watch", 0.389, 0.512, text = "Salto", number = 1 },
-                { 7361, 0.853, 0.819, text = "Grubbis" },
-            },
-            rooms = {
-                [run] = { 0.598, 0.222, 66, 114 },
-                [gears] = { 0.268, 0.512, 196, 196 },
-            },
-        },
-        gears = {
-            ground = "stone",
-            height = 260,
-            shapes = {
-                { "area", 0.823, 0.277, 128, 128, "stone" },
-                { "wall", 0.611, 0.277, 124, 24, "path" },
-                { "wall", 0.517, 0.454, 24, 116, "path" },
-                { "wall", 0.455, 0.631, 90, 24, "path" },
-                { "wall", 0.392, 0.454, 24, 116, "path" },
-                { "wall", 0.3, 0.277, 122, 24, "path" },
-                { "corridor", 0.185, 0.585, 156, 156, "stone" },
-                { "wall", 0.626, 0.546, 92, 48, "stone" },
-                { "wall", 0.706, 0.685, 24, 56, "path" },
-                { "wall", 0.826, 0.758, 104, 54, "stone" },
-            },
-            tokens = {
-                { 7079, 0.762, 0.277, text = "Fallout" },
-                { "watch", 0.894, 0.277, text = "Dal salto", number = 1 },
-                { 6235, 0.185, 0.585, text = "Electrocutioner" },
-                { "stairs", 0.313, 0.815, text = "Giù" },
-                { "watch", 0.623, 0.538, text = "Clean Zone", number = 2 },
-                { "move", 0.864, 0.746, text = "Kernobee" },
-            },
-            rooms = {
-                [gears] = { 0.823, 0.277, 128, 128 },
-                [bay] = { 0.185, 0.585, 160, 160 },
-                [clean] = { 0.626, 0.546, 96, 52 },
-                [dorm] = { 0.826, 0.758, 108, 58 },
-            },
-        },
-        bay = {
-            ground = "stone",
-            height = 352,
-            shapes = {
-                { "area", 0.166, 0.176, 116, 116, "stone" },
-                { "wall", 0.236, 0.486, 26, 150, "path" },
-                { "wall", 0.704, 0.489, 222, 24, "path" },
-                { "wall", 0.889, 0.369, 26, 108, "path" },
-                { "corridor", 0.358, 0.67, 158, 158, "stone" },
-            },
-            tokens = {
-                { "stairs", 0.166, 0.159, text = "Dal salto" },
-                { 6229, 0.358, 0.858, text = "Crowd Pummeler" },
-                { "stairs", 0.449, 0.557, text = "Ascensore" },
-                { "door", 0.66, 0.489, text = "Porta chiusa" },
-                { "door", 0.889, 0.25, text = "Retro" },
-            },
-            rooms = {
-                [bay] = { 0.166, 0.176, 120, 120 },
-                [labs] = { 0.358, 0.673, 160, 162 },
-            },
-        },
-        court = {
-            ground = "stone",
-            height = 330,
-            shapes = {
-                { "area", 0.83, 0.758, 126, 126, "stone" },
-                { "wall", 0.562, 0.833, 188, 26, "path" },
-                { "wall", 0.409, 0.727, 26, 96, "path" },
-                { "wall", 0.306, 0.621, 136, 26, "path" },
-                { "wall", 0.202, 0.542, 26, 78, "path" },
-                { "area", 0.202, 0.248, 156, 156, "stone" },
-            },
-            tokens = {
-                { "stairs", 0.83, 0.758, text = "Ascensore" },
-                { 6228, 0.283, 0.621, text = "Ambassador, raro" },
-                { 7800, 0.189, 0.303, text = "Thermaplugg" },
-                { "watch", 0.34, 0.121, text = "Cassaforte", number = 1 },
-            },
-            rooms = {
-                [labs] = { 0.83, 0.758, 128, 128 },
-                [court] = { 0.202, 0.245, 158, 158 },
-            },
-        },
+    levels = { top = map(top), gears = map(hall), bay = map(lower), court = map(tinkers) },
+    -- After a wipe: from the Crowd Pummeler to the lift in the corner of his hall.
+    back = {
+        roads = { { "gears", { 215, 448, 245, 452, 266, 470 } }, { "bay", join(toPummeler, toLift) } },
+        links = { { "gears", 266, 470, "bay", 277, 185 }, { "bay", 498, 473, "court", 700, 528 } },
     },
 }
 
--- After a wipe: from the Crowd Pummeler to the lift in the middle of his hall.
-addon.DungeonWalkData.gnomeregan.back = {
-    roads = {
-        { "gears", { 0.18, 0.5, 0.31, 0.81 } },
-        { "bay", { 0.166, 0.176, 0.236, 0.312, 0.236, 0.71, 0.283, 0.83, 0.358, 0.858 } },
-        { "bay", { 0.358, 0.858, 0.438, 0.81, 0.468, 0.67, 0.453, 0.582 } },
-        { "court", { 0.83, 0.758, 0.736, 0.833 } },
-    },
-    links = {
-        { "gears", 0.31, 0.81, "bay", 0.166, 0.176 },
-        { "bay", 0.453, 0.582, "court", 0.83, 0.758 },
-    },
-}
+addon.DungeonPlans.place(addon.DungeonWalkData.gnomeregan)

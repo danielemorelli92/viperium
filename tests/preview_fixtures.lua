@@ -3838,6 +3838,72 @@ function Fixtures.views(ui, client)
         walk:pulled(3502)
     end)
     terrace("finito", "Pillar of Assimilation", "nanaya", { 3503, 3597, 3600, 3501, 3505, 3502 })
+    key = "barrowDeeps"
+    local function deeps(name, room, route, steps)
+        moment("barrow-" .. name, "", 0, function()
+            walk:choose(route)
+            for _ = 1, steps do
+                walk:finish()
+            end
+            walk:arrive("barrowDeeps", room)
+        end)
+    end
+    deeps("well", "", "north", 0)
+    deeps("khalith", "Fungi Forest", "north", 1)
+    deeps("amethrax", "Silken Hollow", "north", 2)
+    deeps("chillhowl", "Lucent Grotto", "north", 3)
+    deeps("tangleclaw", "Shimmering Cavern", "north", 4)
+    deeps("dal-covo", "", "south", 0)
+    deeps("prigione", "Vor'danaar Prison", "prison", 1)
+    deeps("ravus", "Enfeeblement Chamber", "prison", 2)
+    deeps("sonya", "Prison of Desire", "prison", 3)
+    deeps("umbrinoth", "The Shadow Expanse", "prison", 5)
+    key = "onyxiasLair"
+    moment("onyxia-galleria", "", 0)
+    moment("onyxia-tana", "", 1)
+    key = "drownedCity"
+    moment("sommersa-entrata", "Sunken Hollow", 0)
+    moment("sommersa-vartaka", "Flooded Shrine", 1)
+    moment("sommersa-elemental", "Ataal'Byzal", 1)
+    moment("sommersa-dreadrise", "Deep Archives", 3)
+    moment("sommersa-minloth", "Eternal Amphitheater", 6)
+    key = "gnomeregan"
+    moment("gnomeregan-entrata", "The Clockwerk Run", 0)
+    moment("gnomeregan-sala", "The Hall of Gears", 2)
+    moment("gnomeregan-clean", "The Clean Zone", 2)
+    moment("gnomeregan-baia", "Launch Bay", 3)
+    moment("gnomeregan-ascensore", "Engineering Labs", 4)
+    moment("gnomeregan-corte", "", 4)
+    key = "blackfathomDeeps"
+    moment("blackfathom-entrata", "The Drowned Sacellum", 0)
+    moment("blackfathom-gelihast", "", 2)
+    moment("blackfathom-lorgus", "", 3)
+    moment("blackfathom-kelris", "Moonshrine Ruins", 4)
+    moment("blackfathom-serrakis", "The Forgotten Pool", 4)
+    moment("blackfathom-akumai", "", 6)
+    key = "razorfenDowns"
+    moment("downs-entrata", "", 0)
+    moment("downs-mordresh", "The Murder Pens", 1)
+    moment("downs-glutton", "The Bone Pile", 2)
+    moment("downs-amnennar", "Spiral of Thorns", 3)
+    -- After a wipe: the page of the way back, and the steps already over.
+    for _, wiped in ipairs({
+        { "hyjalSummit", 7, 1 },
+        { "hyjalSummit", 7, 2 },
+        { "gnomeregan", 4, 2 },
+        { "blackfathomDeeps", 6, 2 },
+        { "razorfenDowns", 2, 1 },
+    }) do
+        local dungeon, over, page = unpack(wiped)
+        key = dungeon
+        moment("wipe-" .. dungeon .. "-" .. page, "", over, function()
+            walk:leave()
+            walk:arrive(dungeon, "")
+            for _ = 2, page do
+                walk:turn(walk.run.back.page + 1)
+            end
+        end)
+    end
     key = "upperBlackrockSpire"
     moment("ubrs-rune", "Dragonspire Hall", 0, diary({ [6569] = "on" }))
     moment("ubrs-emberseer", "Dragonspire Hall", 1)
@@ -4028,6 +4094,31 @@ function Fixtures.views(ui, client)
     key = "onyxiasLair"
     moment("onyxia-galleria", "", 0)
     moment("onyxia-tana", "", 1)
+    key = "drownedCity"
+    moment("sommersa-entrata", "Sunken Hollow", 0)
+    moment("sommersa-vartaka", "Flooded Shrine", 1)
+    moment("sommersa-elemental", "Ataal'Byzal", 1)
+    moment("sommersa-dreadrise", "Deep Archives", 3)
+    moment("sommersa-minloth", "Eternal Amphitheater", 6)
+    key = "gnomeregan"
+    moment("gnomeregan-entrata", "The Clockwerk Run", 0)
+    moment("gnomeregan-sala", "The Hall of Gears", 2)
+    moment("gnomeregan-clean", "The Clean Zone", 2)
+    moment("gnomeregan-baia", "Launch Bay", 3)
+    moment("gnomeregan-ascensore", "Engineering Labs", 4)
+    moment("gnomeregan-corte", "", 4)
+    key = "blackfathomDeeps"
+    moment("blackfathom-entrata", "The Drowned Sacellum", 0)
+    moment("blackfathom-gelihast", "", 2)
+    moment("blackfathom-lorgus", "", 3)
+    moment("blackfathom-kelris", "Moonshrine Ruins", 4)
+    moment("blackfathom-serrakis", "The Forgotten Pool", 4)
+    moment("blackfathom-akumai", "", 6)
+    key = "razorfenDowns"
+    moment("downs-entrata", "", 0)
+    moment("downs-mordresh", "The Murder Pens", 1)
+    moment("downs-glutton", "The Bone Pile", 2)
+    moment("downs-amnennar", "Spiral of Thorns", 3)
     moment("onyxia-scontro", "", 1, function()
         walk:pulled(1084)
     end)

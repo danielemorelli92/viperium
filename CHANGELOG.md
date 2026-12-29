@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Seguimi** and the guides of Hyjal Summit, The Barrow Deeps and Onyxia's Lair, and **Seguimi** in The Drowned City, Gnomeregan, Blackfathom Deeps and Razorfen Downs: the maps are drawn again on the real plans, with the true roads, bends, rooms and distances, north at the top. The room where you are is lit. New maps for the platform of The Wild King and for the water below the temple of Blackfathom Deeps (not tried in the game yet).
+- **Seguimi** in Gnomeregan: The Clean Zone and The Dormitory are where they really are, south of the hall of Viscous Fallout, and the advice from there is corrected. In Razorfen Downs, after a wipe on Glutton or Amnennar, it takes the short way south of the entrance (not tried in the game yet).
+
 ## 3.39.0
 
 - **Seguimi**: the dots of the way flow towards the goal, so the map also tells the direction. They move only while the map is on screen (not tried in the game yet).
