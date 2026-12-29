@@ -46,6 +46,17 @@ local divided = {
         "UINotices",
         "DiagnosticsReport",
     },
+    Upgrade = {
+        "Upgrade",
+        "UpgradeWeights",
+        "UpgradeSlots",
+        "UpgradeCaps",
+        "UpgradeContext",
+        "UpgradeScore",
+        "UpgradeSets",
+        "UpgradeEvidence",
+        "UpgradeRecipients",
+    },
     RewardRecipeMaterialsView = {
         "ProfessionBoard",
         "RewardRecipeMaterialsView",

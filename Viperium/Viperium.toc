@@ -154,6 +154,14 @@ DruidUpgrade.lua
 PaladinUpgrade.lua
 PvpWeights.lua
 Upgrade.lua
+UpgradeWeights.lua
+UpgradeSlots.lua
+UpgradeCaps.lua
+UpgradeContext.lua
+UpgradeScore.lua
+UpgradeSets.lua
+UpgradeEvidence.lua
+UpgradeRecipients.lua
 BagUpgrade.lua
 ItemEffectSpells.lua
 ItemEffectEstimates.lua
