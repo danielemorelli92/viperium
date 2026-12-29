@@ -228,6 +228,23 @@ local function choiceOf(id)
     end
 end
 
+-- The first test: the page has just been made.
+test("equipment pages: the rows of the lists are made when they are first shown", function()
+    open()
+    equal(#view.rows, 0)
+    view:showLists()
+    tick(1)
+    equal(#view.rows, view.maxRows)
+    assert(listOnScreen())
+    local row = view.rows[1]
+    view:showBoard()
+    assert(not listOnScreen())
+    view:showLists()
+    equal(view.rows[1], row)
+    equal(#view.rows, view.maxRows)
+    noErrors()
+end)
+
 test("equipment pages: the source chosen in the lists does not empty the first look", function()
     open()
     local before = choices()

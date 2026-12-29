@@ -609,6 +609,45 @@ function View.new(core, parent, heading, order, openSource, activeSlotPilot, go)
     self.sourceButton:SetPoint("BOTTOMLEFT", 153, 2)
 
     self.rows = {}
+    -- The list scrolls instead of paging: these stay hidden and move the
+    -- list by one screen of rows (the views around use them as steps).
+    self.previous = Theme.iconButton(pane, "left", L.membersPrevious, 26, function()
+        self.page, self.topIdentity = self.page - (self.scrollSize or 1), nil
+        self:refresh()
+    end)
+    Theme.styleButton(self.previous, "secondary", true)
+    self.next = Theme.iconButton(pane, "right", L.membersNext, 26, function()
+        self.page, self.topIdentity = self.page + (self.scrollSize or 1), nil
+        self:refresh()
+    end)
+    Theme.styleButton(self.next, "secondary", true)
+    self.next:SetPoint("TOPRIGHT", 0, -43)
+    self.count = Theme.font(Theme.label(pane, "GameFontHighlightSmall", colors.secondary), "meta")
+    self.count:SetPoint("RIGHT", self.next, "LEFT", -8, 0)
+    self.previous:SetPoint("RIGHT", self.count, "LEFT", -8, 0)
+    if self.activeSlotPilot and go then
+        self:addBoard()
+    end
+    pane:HookScript("OnSizeChanged", function()
+        self.layoutWidth = nil
+        self:fitModeMenu()
+        if self.core:verified() and self.screen ~= "compare" then
+            self:redrawList()
+        end
+    end)
+    pane:HookScript("OnHide", function()
+        local service = self.core.upgrades
+        if service.requestRecipients then
+            service:requestRecipients(nil)
+        end
+    end)
+    return self
+end
+
+-- The rows of the long list, made the first time it is drawn: the page opens on
+-- the worn pieces, which do not need them.
+function View:buildRows()
+    local pane = self.pane
     for index = 1, self.maxRows do
         local control = Theme.tableRow(pane, function()
             self:openEntry(self.visible[index])
@@ -707,39 +746,6 @@ function View.new(core, parent, heading, order, openSource, activeSlotPilot, go)
             gain = gain,
         }
     end
-    -- The list scrolls instead of paging: these stay hidden and move the
-    -- list by one screen of rows (the views around use them as steps).
-    self.previous = Theme.iconButton(pane, "left", L.membersPrevious, 26, function()
-        self.page, self.topIdentity = self.page - (self.scrollSize or 1), nil
-        self:refresh()
-    end)
-    Theme.styleButton(self.previous, "secondary", true)
-    self.next = Theme.iconButton(pane, "right", L.membersNext, 26, function()
-        self.page, self.topIdentity = self.page + (self.scrollSize or 1), nil
-        self:refresh()
-    end)
-    Theme.styleButton(self.next, "secondary", true)
-    self.next:SetPoint("TOPRIGHT", 0, -43)
-    self.count = Theme.font(Theme.label(pane, "GameFontHighlightSmall", colors.secondary), "meta")
-    self.count:SetPoint("RIGHT", self.next, "LEFT", -8, 0)
-    self.previous:SetPoint("RIGHT", self.count, "LEFT", -8, 0)
-    if self.activeSlotPilot and go then
-        self:addBoard()
-    end
-    pane:HookScript("OnSizeChanged", function()
-        self.layoutWidth = nil
-        self:fitModeMenu()
-        if self.core:verified() and self.screen ~= "compare" then
-            self:redrawList()
-        end
-    end)
-    pane:HookScript("OnHide", function()
-        local service = self.core.upgrades
-        if service.requestRecipients then
-            service:requestRecipients(nil)
-        end
-    end)
-    return self
 end
 
 -- Out of a list or of a comparison: to the crafts for their recipients, to the
@@ -3425,6 +3431,9 @@ function View:visibleRows()
 end
 
 function View:refreshList()
+    if not self.rows[1] then
+        self:buildRows()
+    end
     local entries, size = self.entries or {}, self:visibleRows()
     local personal = self.screen == "personal"
     local buildPending = personal and self.activeSlotPilot and self.core.profiles.buildTransition
