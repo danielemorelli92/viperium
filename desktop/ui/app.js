@@ -159,7 +159,7 @@ function render(next) {
   const { check, missed, update } = page;
   $("#app-update").hidden = !update;
   fill("app-new", update?.version);
-  fill("app-notes", update?.notes.join(" · ") || "Pochi secondi e si riapre da sola.");
+  fill("app-notes", update?.notes.join(" · ") || "Pochi secondi e si riapre automaticamente.");
   $("[data-do=open_store]").hidden = !page.store;
   // The Store updates its own copy.
   for (const row of $$("[data-github]")) row.hidden = page.store;

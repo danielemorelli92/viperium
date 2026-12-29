@@ -171,7 +171,7 @@ local holyRotation = {
         { "focus", "Inner Focus: la prossima non costa nulla." },
         { "prayer", "Un’altra Prayer of Healing." },
         { "flash", "Uno sta morendo: Flash Heal.", phase = "Emergenza" },
-        { "mending", "Passa da un ferito all’altro da sola." },
+        { "mending", "Passa da un ferito all’altro automaticamente." },
         { "renew", "Renew, e aspetti che il mana torni.", phase = "Respira" },
     },
 }
@@ -555,7 +555,7 @@ local holy = {
         {
             spells.mending,
             "Prayer of Mending sempre",
-            "Ogni 10 secondi: salta da un ferito all’altro da sola.",
+            "Ogni 10 secondi: salta da un ferito all’altro automaticamente.",
         },
         { spells.greater, "Inizia prima del colpo", "Se la vita è piena, fermati prima che finisca." },
         { spells.prayer, "Solo se sono in tre feriti", "Per uno o due, cure singole." },
@@ -853,7 +853,7 @@ local pvpHolyBuild = {
     about = "Il miglior guaritore per gli scontri grandi: cura tutto il gruppo e libera chi è bloccato.",
     flow = {
         { spells.shield, "Prima dei colpi" },
-        { spells.mending, "Salta da sola" },
+        { spells.mending, "Salta automaticamente" },
         { spells.dispel, "Libera" },
         { spells.renew, "Chi può aspettare" },
         { spells.greater, "Se nessuno ti guarda" },

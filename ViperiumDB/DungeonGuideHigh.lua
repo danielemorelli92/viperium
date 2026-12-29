@@ -251,7 +251,7 @@ add("lowerBlackrockSpire", {
             { 3391, "Thrash", "tank", "Colpi multipli." },
         },
         [10268] = {
-            "Arriva da solo dopo Halycon: tenete del mana per lui.",
+            "Arriva automaticamente dopo Halycon: tenete del mana per lui.",
             "simple",
             { 20539, "Fatal Bite", "heal", "Morso pesante che lo cura." },
             { 16128, "Infected Bite", "dispel", "Togli la malattia." },

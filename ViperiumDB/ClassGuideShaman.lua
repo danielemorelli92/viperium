@@ -96,7 +96,7 @@ local soloRotation = {
     steps = {
         { "bolt", "Lightning Bolt da lontano, una volta sola.", phase = "Apertura" },
         { "flameShock", "Flame Shock mentre arriva." },
-        { "searing", "Searing Totem: colpisce da solo per 55 secondi.", phase = "In mischia" },
+        { "searing", "Searing Totem: colpisce automaticamente per 55 secondi.", phase = "In mischia" },
         { "storm", "Stormstrike appena è pronto, dal livello 25." },
         { "storm", "Stormstrike di nuovo." },
         { "earthShock", "Sta lanciando qualcosa? Earth Shock lo ferma.", phase = "Interrompi" },
