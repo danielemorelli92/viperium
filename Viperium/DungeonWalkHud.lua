@@ -1205,6 +1205,10 @@ function Hud:look()
         addon.DungeonLootModel.recall(platform, before.key)
     end
     self.inside = addon.DungeonLootModel.current(platform)
+    if self.pending and self.key and self.key == self.inside and self.core.state ~= "denied" then
+        -- The roster is only being read again: the group is still in here.
+        return
+    end
     local key = not self.pending and self.inside
     if not Walk.data(key) then
         if self.key then
@@ -1254,17 +1258,20 @@ function Hud:update()
     end
 end
 
--- A boss of another part of the same instance: the group is in that one.
+-- The step and the boss of a fight. A boss of another part of the same instance: the
+-- group is in that one. That part has no run while the roster is read again.
 function Hud:meet(id, name)
-    if Walk.encounter(self.key, id, name) then
-        return
-    end
-    for key in pairs(addon.DungeonWalkData) do
-        if addon.DungeonLootModel.together(self.key, key) and Walk.encounter(key, id, name) then
-            addon.DungeonLootModel.settle(key)
-            self:look()
-            return
+    if not Walk.encounter(self.key, id, name) then
+        for key in pairs(addon.DungeonWalkData) do
+            if addon.DungeonLootModel.together(self.key, key) and Walk.encounter(key, id, name) then
+                addon.DungeonLootModel.settle(key)
+                self:look()
+                break
+            end
         end
+    end
+    if self.run then
+        return Walk.encounter(self.key, id, name)
     end
 end
 
@@ -1272,8 +1279,7 @@ function Hud:pulled(id, name)
     if not self.run then
         return
     end
-    self:meet(id, name)
-    local step, boss = Walk.encounter(self.key, id, name)
+    local step, boss = self:meet(id, name)
     if step then
         Walk.pull(self.run, id, name, self:now())
         self.fight, self.listing, self.phaseOf = boss, nil, nil
@@ -1285,8 +1291,10 @@ function Hud:ended(id, name, won)
     if not self.run then
         return
     end
-    self:meet(id, name)
-    local step, boss = Walk.encounter(self.key, id, name)
+    local step, boss = self:meet(id, name)
+    if not self.run then
+        return
+    end
     self.fight = nil
     if step and won then
         Walk.kill(self.run, step, boss[1], self:now())

@@ -660,6 +660,56 @@ do
     walk:record().dungeonWalk = nil
 end
 
+-- While the roster is read again nothing is lost: a change of room is not a way out,
+-- and a boss of another part of the instance raises no error.
+do
+    local walk, api = ui.dungeonWalk, core.platform.api
+    local instance, zone = api.GetInstanceInfo, api.GetSubZoneText
+    local where, room = 429, ""
+    api.GetInstanceInfo = function()
+        return "", where and "party" or "none", 0, "", 5, 0, false, where or 1
+    end
+    api.GetSubZoneText = function()
+        return room
+    end
+    walk:record().dungeonWalk = nil
+    runtime.DungeonLootModel.settle("direMaulWest")
+    ui:refreshFloating()
+    walk:finish()
+    local step = walk.plan.step
+    core.ready = function()
+        return false
+    end
+    room = "Capital Gardens"
+    walk:look()
+    assert(walk.key == "direMaulWest" and walk.card:IsShown(), "still inside")
+    room = ""
+    walk:pulled(362)
+    walk:ended(362, nil, true)
+    assert(walk.run == nil, "a boss of North: that part waits for the roster")
+    core.ready = nil
+    runtime.DungeonLootModel.settle("direMaulWest")
+    walk:record().dungeonWalk = nil
+    ui:refreshFloating()
+    walk:finish()
+    core.ready = function()
+        return false
+    end
+    walk:look()
+    core.ready = nil
+    ui:refreshFloating()
+    assert(walk.plan.step == step and walk.run.back == nil, "no way back from the middle")
+    local state = core.state
+    core.state = "denied"
+    walk:look()
+    assert(walk.key == nil and not walk.card:IsShown(), "out of the guild it goes away")
+    core.state = state
+    where = nil
+    ui:refreshFloating()
+    walk:record().dungeonWalk = nil
+    api.GetInstanceInfo, api.GetSubZoneText = instance, zone
+end
+
 -- A step that an item closes goes on as soon as the item is in the bags.
 do
     local walk, api = ui.dungeonWalk, core.platform.api
