@@ -1661,8 +1661,20 @@ function UI:refresh(guidamiInputsChanged, quiet)
     local core = self.core
     local professions = self.rewardRecipeMaterials
     local inProfessions = self.frame and self.frame:IsShown() and self.page == "rewardRecipeMaterials"
+    local ready = core:ready()
     if professions then
         professions.quiet = quiet and core.slices ~= nil or nil
+    end
+    if professions and professions.guidamiStarted and not inProfessions then
+        self:refreshGuidamiMinimap(professions)
+        if not ready then
+            -- While the client reads the guild again after a loading screen the
+            -- window of Guidami waits, and comes back with the guild.
+            professions.guidamiDue = true
+            self:refreshGuidamiObjective(professions)
+        elseif professions:outgrown() then
+            guidamiInputsChanged = true
+        end
     end
     if guidamiInputsChanged and not inProfessions and professions and professions.guidamiStarted then
         if not professions.guided then
@@ -1677,7 +1689,7 @@ function UI:refresh(guidamiInputsChanged, quiet)
     if professions and professions.guidamiDue and quiet then
         if inProfessions or not professions.guided then
             professions.guidamiDue = nil
-        elseif not professions:settling() then
+        elseif ready and not professions:settling() then
             professions.guidamiDue = nil
             professions:refreshSoon(function()
                 self:refreshGuidamiObjective(professions)

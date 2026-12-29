@@ -42,6 +42,18 @@ function View:settling()
             and not core.platform:inCombat()
 end
 
+--- Whether the followed step was worked out for another level than the one in
+--- the guild list: the client updates the list some time after the level gained.
+function View:outgrown()
+    local core = self.core
+    local member = core.roster and core.roster.members[core.character]
+    return self.guided ~= nil
+        and self.guild == core.guild
+        and member ~= nil
+        and member.level ~= self.level
+        and not (core.slices and core.slices:busy("professions"))
+end
+
 -- The long part of a refresh, the choice of the recipe, for the profession
 -- `id`. ProfessionChoice keeps the answer and the refresh finds it.
 local function prepare(self, id)

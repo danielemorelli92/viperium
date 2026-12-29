@@ -22,6 +22,10 @@ function View:keepGuided(skills)
         local other = self.guided == "combined" and (ids[356] and 356 or 185) or joined[self.guided]
         self.guided = other and ids[other] and other or nil
         self.lastGuided = self.guided
+        if not self.guided then
+            -- Unlearned: nothing is left to resume from the minimap either.
+            self:stopGuidami()
+        end
     end
     self.farmingEnabled = self.guided ~= nil and self.guided == self.selectedSkill or nil
 end
