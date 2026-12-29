@@ -1864,6 +1864,17 @@ local function levels(pages)
     return table.concat(list, " ")
 end
 
+-- Thousands of instructions that something takes.
+local function cost(action)
+    local count = 0
+    debug.sethook(function()
+        count = count + 1
+    end, "", 1000)
+    local result = action()
+    debug.sethook()
+    return result, count
+end
+
 test("After a wipe every step has a way from the entrance", function()
     for name, data in pairs(addon.DungeonWalkData) do
         local active = {}
@@ -1881,7 +1892,11 @@ test("After a wipe every step has a way from the entrance", function()
             for _, entry in ipairs(Walk.steps(state, active)) do
                 local step = entry.step
                 local where = name .. " " .. (route.id or "") .. " " .. step.id
-                local pages = Return.pages(state, step, active, {})
+                local pages, spent = cost(function()
+                    return Return.pages(state, step, active, {})
+                end)
+                -- In one frame of the game: it was 44,000 in the Hyjal Summit, half a second.
+                assert(spent < 400, where .. " takes " .. spent)
                 if data.entrance then
                     equal(pages, nil, where)
                 else
@@ -1907,6 +1922,44 @@ test("After a wipe every step has a way from the entrance", function()
             end
         end
     end
+end)
+
+test("The way back goes along the roads as they are drawn", function()
+    local function pagesTo(name, route, id, done)
+        local state = Walk.run({}, name, 1000)
+        state.route = route
+        for _, creature in ipairs(done or {}) do
+            state.done[creature] = 1000
+        end
+        for _, step in ipairs(Walk.data(name).steps) do
+            if step.id == id then
+                return Return.pages(state, step, {}, {}), step
+            end
+        end
+    end
+    -- Whether a way passes by every point of a drawn one, in order.
+    local function follows(way, drawn)
+        local place = 1
+        for index = 1, #drawn, 2 do
+            local x, y = drawn[index], drawn[index + 1]
+            while place < #way and math.abs(way[place] - x) + math.abs(way[place + 1] - y) > 0.001 do
+                place = place + 2
+            end
+            if place >= #way then
+                return false
+            end
+        end
+        return true
+    end
+    -- The second ramp of Maraudon turns under the bridge, the web of Khalith goes down
+    -- in a spiral: near the road before, but not on it.
+    local pages, step = pagesTo("maraudon", "scepter", "landslide", { "ritual" })
+    assert(follows(pages[#pages].path, step.path[1]), "the bridge, not a jump onto it")
+    pages, step = pagesTo("barrowDeeps", "north", "khalith")
+    assert(follows(pages[1].path, step.path[1]), "down the spiral")
+    -- First the cell of Gor'shak, then out again to Kharan.
+    pages, step = pagesTo("blackrockDepths", "key", "prisoners", { 9018 })
+    assert(follows(pages[1].path, step.path[1]), "both cells")
 end)
 
 test("The way back in Blackrock Depths minds the key and the shut door", function()

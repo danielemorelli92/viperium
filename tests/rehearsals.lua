@@ -609,6 +609,21 @@ do
     assert(walk.plan.step.id == "lock" and card.map.pane:IsShown() and not card.routes[1]:IsShown())
     press(card.list)
     assert(card.steps[11]:IsShown() and not card.map.pane:IsShown())
+    local pages, asked = runtime.DungeonWalkReturn.pages, 0
+    runtime.DungeonWalkReturn.pages = function(...)
+        asked = asked + 1
+        return pages(...)
+    end
+    walk:refresh()
+    walk:fromEntrance()
+    assert(asked == 0 and walk.plan.page.level == "prison", "the way from the entrance is looked for once")
+    walk:finish()
+    assert(asked == 0)
+    walk:fromEntrance()
+    assert(asked == 1, "and again when something is over")
+    runtime.DungeonWalkReturn.pages = pages
+    walk:back()
+    press(card.list)
     press(card.steps[4])
     assert(walk.plan.step.id == "phalanx" and card.asides[2]:IsShown())
     press(card.asides[1])

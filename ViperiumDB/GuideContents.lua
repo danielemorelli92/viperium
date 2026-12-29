@@ -106,9 +106,16 @@ function Plans.place(data)
         local placed = Plans.path(levels[level], { entry[index], entry[index + 1] })
         entry[index], entry[index + 1] = placed[1], placed[2]
     end
+    -- Many steps share a way: it stays one table.
+    local placed = {}
+    local function shared(level, points)
+        placed[level] = placed[level] or {}
+        placed[level][points] = placed[level][points] or Plans.path(levels[level], points)
+        return placed[level][points]
+    end
     local function place(step, own)
         for room, points in pairs(step.path or {}) do
-            step.path[room] = Plans.path(levels[step.floors and step.floors[room] or own], points)
+            step.path[room] = shared(step.floors and step.floors[room] or own, points)
         end
         for room, signs in pairs(step.signs or {}) do
             for _, sign in ipairs(signs) do

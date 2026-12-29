@@ -695,6 +695,20 @@ function Hud:fromEntrance()
     self:update()
 end
 
+-- The pages of the way from the entrance to a step, kept until something that they
+-- depend on changes.
+function Hud:pagesTo(step)
+    local key = table.concat({ self.key, self.run.route or "", step.id, self.own }, "|")
+    for creature in pairs(self.run.done) do
+        key = key .. "|" .. creature
+    end
+    if self.pagesKey ~= key then
+        self.pagesKey = key
+        self.pages = Return.pages(self.run, step, self.active, self.held)
+    end
+    return self.pages
+end
+
 -- After a wipe: the pages of the way back and the one to show. Over once in the
 -- room of the step.
 function Hud:wayBack(plan)
@@ -702,27 +716,20 @@ function Hud:wayBack(plan)
     if not back or not plan.step then
         return
     end
-    local key = table.concat({ self.key, self.run.route or "", plan.step.id, self.own }, "|")
-    for creature in pairs(self.run.done) do
-        key = key .. "|" .. creature
-    end
-    if self.pagesKey ~= key then
-        self.pagesKey = key
-        self.pages = Return.pages(self.run, plan.step, self.active, self.held)
-    end
+    local pages = self:pagesTo(plan.step)
     -- The first room is that of the portal, even with the name of the boss's one.
     local moved = self.pagesRoom ~= nil and self.pagesRoom ~= self.room
-    if not self.pages or plan.arrived and moved then
+    if not pages or plan.arrived and moved then
         self.run.back = nil
         return
     end
     if self.pagesRoom ~= self.room then
         self.pagesRoom = self.room
-        back.page = Return.page(self.run, self.pages, back.page, self.room, plan.step)
+        back.page = Return.page(self.run, pages, back.page, self.room, plan.step)
     end
-    plan.pages = self.pages
-    plan.page = plan.pages[math.min(back.page, #plan.pages)]
-    plan.last = plan.page == plan.pages[#plan.pages]
+    plan.pages = pages
+    plan.page = pages[math.min(back.page, #pages)]
+    plan.last = plan.page == pages[#pages]
     plan.way = plan.page.way
         or plan.page.next and texts.onward:format(plan.page.next)
         or texts.upTo:format(plan.page.goal)
@@ -830,7 +837,7 @@ function Hud:stepList(plan, y)
     end
     y = y + 7
     local shown = { card.shut }
-    if plan.step and Return.pages(self.run, plan.step, self.active, self.held) then
+    if plan.step and self:pagesTo(plan.step) then
         shown[2] = card.whole
     end
     if Walk.data(self.key).routes then
