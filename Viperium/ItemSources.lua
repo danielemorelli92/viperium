@@ -79,17 +79,20 @@ local function thing(key)
     return name and { name = name, place = spot(map, x, y) }
 end
 
---- { level, before = { quests }, any, name } of a quest.
+local quests = {}
+--- { level, before = { quests }, any, name } of a quest. Kept once read: a chain
+--- is followed for each piece of the board.
 function Sources.quest(id)
-    local level, any, before, name = (line("quests", id) or ""):match("^(%d+);(|?)([%d%.]*);(.*)$")
-    if not level then
-        return nil
+    if quests[id] ~= nil then
+        return quests[id] or nil
     end
-    local quest = { level = tonumber(level), any = any ~= "", before = {}, name = name }
-    for value in before:gmatch("%d+") do
+    local level, any, before, name = (line("quests", id) or ""):match("^(%d+);(|?)([%d%.]*);(.*)$")
+    local quest = level and { level = tonumber(level), any = any ~= "", before = {}, name = name } or false
+    for value in (quest and before or ""):gmatch("%d+") do
         quest.before[#quest.before + 1] = tonumber(value)
     end
-    return quest
+    quests[id] = quest
+    return quest or nil
 end
 
 --- The quest to take now to reach `id`, and how many come before `id` from
@@ -212,9 +215,12 @@ local function levels(low, high)
     return low == high and L.howToLevel:format(low) or L.howToLevels:format(low, high)
 end
 
+-- Under this many hundredths of a percent a chance would be written as zero.
+local LEAST = 5
+
 local function percent(chance)
     chance = tonumber(chance) or 0
-    if chance == 0 then
+    if chance < LEAST then
         return nil
     end
     local value = chance / 100
@@ -357,16 +363,28 @@ function brief.world(core, _, source, entry)
     return dropName(row) .. (zone and ", " .. zone or "")
 end
 
--- The merchant of the piece: the one of this source, else the first.
-local function merchant(entry, source)
+-- The merchant of the piece, his ID and his price: the one of this source, else
+-- the first.
+local function offered(entry, source)
     local found
     for _, row in ipairs(entry and entry.facts or {}) do
         if row.letter == "v" and (not found or tonumber(row[1]) == source.number) then
             found = row
         end
     end
-    local npc = found and Sources.creature(found[1])
-    return npc, found and tonumber(found[2]) or 0
+    return found and found[1], found and tonumber(found[2]) or 0
+end
+
+local function merchant(entry, source)
+    local npc, price = offered(entry, source)
+    return npc and Sources.creature(npc), price
+end
+
+--- Whether a merchant has the piece and nobody knows for how much: it may be
+--- the end of a chain of quests, not something to buy.
+function Sources.unpriced(core, id, source)
+    local npc, price = offered(Sources.read(id), source)
+    return npc ~= nil and price == 0 and not (core.prices and core.prices:reward(id))
 end
 
 local function sold(core, id, source, entry, result)
@@ -379,8 +397,8 @@ local function sold(core, id, source, entry, result)
     add(result.facts, "where", zoneName(core, npc.place and npc.place.map) or source.zone)
     local seen = core.prices and core.prices:reward(id)
     price = seen or price
-    if price > 0 and core.prices then
-        add(result.facts, "price", core.prices:money(price))
+    if core.prices then
+        add(result.facts, "price", price > 0 and core.prices:money(price) or addon.L.howToPriceUnseen)
     end
     result.place = withName(npc.place, name)
 end
@@ -536,16 +554,35 @@ function Sources.craft(core, id, source)
     return craft
 end
 
+local artisans = {}
+-- The artisans of the guild with the recipes they share, gathered once for all
+-- the crafts asked about in the same frame.
+local function gather(core)
+    local now = core.platform:read(core.platform.api.GetTime)
+    if now and artisans.core == core and artisans.at == now then
+        return artisans
+    end
+    artisans = { core = core, at = now }
+    local crafting, members = core.crafting:data(false), core.roster and core.roster.members or {}
+    for guid in pairs(crafting and crafting.artisans or {}) do
+        local member = members[guid]
+        if member and guid ~= core.character and core.crafting:isArtisan(guid) then
+            local profile = core.profiles:memberProfile(guid)
+            if profile and profile.recipes then
+                artisans[#artisans + 1] = { name = member.target, recipes = profile.recipes }
+            end
+        end
+    end
+    return artisans
+end
+
 -- The members of the guild whose saved recipes hold it.
 local function makers(core, craft)
     local names = {}
-    for guid, member in pairs(core.roster and core.roster.members or {}) do
-        if guid ~= core.character and core.crafting:isArtisan(guid) then
-            local profile = core.profiles:memberProfile(guid)
-            local group = profile and profile.recipes and profile.recipes[craft.profession]
-            if group and group.values and group.values[craft.spell] then
-                names[#names + 1] = addon.Widgets.display(member.target)
-            end
+    for _, artisan in ipairs(gather(core)) do
+        local group = artisan.recipes[craft.profession]
+        if group and group.values and group.values[craft.spell] then
+            names[#names + 1] = addon.Widgets.display(artisan.name)
         end
     end
     table.sort(names)
@@ -622,21 +659,36 @@ function describe.recipe(core, id, source, entry, result)
     end
     if #craft.materials > 0 then
         facts[#facts + 1] = { title = L.howToMaterials }
-        local api, platform = core.platform.api, core.platform
-        local count = api.C_Item and api.C_Item.GetItemCount or api.GetItemCount
-        for _, material in ipairs(craft.materials) do
-            local name = addon.NameCatalog.itemName(platform, material.id) or thing("m" .. material.id).name
-            local held = count and platform:read(count, material.id, true)
-            held = addon.isInteger(held, 0, 10000000) and held or 0
+        for _, row in ipairs(Sources.materials(core, craft)) do
             add(
                 facts,
-                addon.Widgets.display(name),
-                math.min(held, material.count) .. "/" .. material.count,
+                row.name,
+                row.held .. "/" .. row.count,
                 nil,
-                held >= material.count and "success" or nil
+                row.held == row.count and "success" or nil
             )
         end
     end
+end
+
+--- The materials of a craft { name, count, held }: `held` counts what the
+--- character has, the bank included, up to `count`.
+function Sources.materials(core, craft)
+    local platform = core.platform
+    local api = platform.api
+    local count = api.C_Item and api.C_Item.GetItemCount or api.GetItemCount
+    local rows = {}
+    for index, material in ipairs(craft.materials) do
+        local name = addon.NameCatalog.itemName(platform, material.id) or thing("m" .. material.id).name
+        local held = count and platform:read(count, material.id, true)
+        held = addon.isInteger(held, 0, 10000000) and held or 0
+        rows[index] = {
+            name = addon.Widgets.display(name),
+            count = material.count,
+            held = math.min(held, material.count),
+        }
+    end
+    return rows
 end
 
 function brief.recipe(core, id, source)
@@ -736,10 +788,10 @@ Sources.makers, Sources.questName, Sources.creatureName = makers, questName, cre
 Sources.levels = levels
 
 --- How often a boss of the dungeon catalogue leaves the piece, in hundredths of
---- a percent; nil when nobody measured it.
+--- a percent; nil when nobody measured it or it is too little to tell.
 function Sources.dungeonChance(id, source)
     local npc = source.key and source.key:match(":(%d+)$")
     local chance = npc and ("," .. (line("dungeons", id) or "")):match("," .. npc .. ":(%d+)")
     chance = tonumber(chance)
-    return chance and chance > 0 and chance or nil
+    return chance and chance >= LEAST and chance or nil
 end

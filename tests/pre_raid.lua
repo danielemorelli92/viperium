@@ -56,6 +56,78 @@ test("pre-raid: every build the comparison knows has a list", function()
     equal(PreRaid.build(1, nil, nil), nil)
 end)
 
+test("pre-raid: the armor of a list is looked for whenever the comparison accepts it", function()
+    local world = World.new()
+    local player = world:player("ListArmor", 1)
+    player.level = 60
+    local core = world:connect(player)
+    world:step(4)
+    local member = core.roster.members[core.character]
+    local armor = {
+        HeadSlot = "INVTYPE_HEAD",
+        ShoulderSlot = "INVTYPE_SHOULDER",
+        ChestSlot = "INVTYPE_CHEST",
+        WristSlot = "INVTYPE_WRIST",
+        HandsSlot = "INVTYPE_HAND",
+        WaistSlot = "INVTYPE_WAIST",
+        LegsSlot = "INVTYPE_LEGS",
+        FeetSlot = "INVTYPE_FEET",
+    }
+    local free = {}
+    for name in pairs(addon.WorldGearData.items) do
+        for _, row in ipairs(addon.WorldGear.list(name)) do
+            free[row.id] = row.sources:sub(1, 1) ~= "b" or nil
+        end
+    end
+    local catalogue, reader = addon.DungeonCatalogue, addon.RewardEquipmentReader
+    local itemFacts, slotItems, facts, piece = catalogue.itemFacts, catalogue.slotItems, nil, nil
+    catalogue.itemFacts = function()
+        return facts
+    end
+    catalogue.slotItems = function()
+        return { { id = piece, dungeons = { "blackrockDepths" } } }
+    end
+    local function among(rows)
+        for _, row in ipairs(rows) do
+            if row.id == piece then
+                return true
+            end
+        end
+        return false
+    end
+    local lighter = 0
+    local ok, problem = pcall(function()
+        for classID in pairs(Data.roles) do
+            member.classID = classID
+            for _, profile in ipairs(addon.Upgrade.manualProfiles(member)) do
+                local list = profile.kind == "model" and Data.lists[profile.id] or {}
+                local context = addon.Upgrade.context(member, {}, nil, true, nil, profile.key)
+                for index, id in ipairs(list) do
+                    local slot, preferred = Data.slots[index], context.preferredArmor
+                    local kinds = id ~= 0
+                        and armor[slot]
+                        and { preferred, preferred > 1 and preferred - 1 or nil }
+                    for _, kind in ipairs(kinds or {}) do
+                        local item = { armor = true, invType = armor[slot], subclass = kind }
+                        local wanted = addon.Upgrade.recommendsArmor(item, context)
+                        local where = profile.id .. " " .. id .. " " .. kind
+                        piece, facts = id, { invType = armor[slot], class = 4, subclass = kind }
+                        equal(among(reader.dungeonCandidates(core, slot, { context })), wanted, where)
+                        if free[id] then
+                            local loadout = { context = context, equipment = {} }
+                            equal(among(addon.WorldGear.candidates(core, slot, loadout)), wanted, where)
+                            lighter = lighter + (wanted and kind < preferred and 1 or 0)
+                        end
+                    end
+                end
+            end
+        end
+    end)
+    catalogue.itemFacts, catalogue.slotItems = itemFacts, slotItems
+    assert(ok, problem)
+    assert(lighter > 20, lighter)
+end)
+
 local worth, types = {}, {}
 local function item(id)
     return {

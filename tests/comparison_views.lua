@@ -23,6 +23,10 @@ local function item(id, name, strength, level, slot)
         itemLevel = level,
     }
 end
+-- The stats of a piece are written like every other number of the page.
+for value, text in pairs({ [4.2] = "+4,2", [-0.75] = "-0,75", [7] = "+7", [120] = "+120" }) do
+    equal(addon.UpgradeItemDetailView.delta(value), text)
+end
 local old = item(11, "Corazza attuale", 20, 200)
 local function measured(delta, mode, empty, level)
     local candidate = item(13, "Corazza proposta", (empty and 0 or 20) + delta, level)

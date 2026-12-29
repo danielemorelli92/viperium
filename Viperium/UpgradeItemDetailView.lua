@@ -48,13 +48,13 @@ local function line(lines, value)
     end
 end
 
--- A stat delta without trailing zeros: +7, +0.5.
+-- A stat delta without trailing zeros: +7, +0,5.
 function Detail.delta(value)
     local formatted = P.number(value, 2, true)
     if formatted:find("%.") then
         formatted = formatted:gsub("0+$", ""):gsub("%.$", "")
     end
-    return formatted
+    return (formatted:gsub("%.", ","))
 end
 
 -- What changes: the stat deltas, largest first.

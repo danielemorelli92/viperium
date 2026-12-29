@@ -1296,8 +1296,8 @@ local function sourceChoice(route)
         if action.journalAlternative and action.comparisonResult then
             return { name = action.source.name, action = action }
         end
-        -- Only the catalogue quests with a verified choice and a turn-in veto
-        -- can take the guarded shortcut from the grouped equipment row.
+        -- Only a quest among the sources of the piece can take the shortcut
+        -- from the grouped equipment row, which a turn-in can veto.
         for _, evidence in ipairs(route.evidence) do
             if evidence.data and evidence.data.questID == action.source.id then
                 return { name = action.source.name, action = action, questID = action.source.id }
@@ -2352,8 +2352,8 @@ function View:personalPilotPages(saved)
             self.pilotKind = nil
         end
         local kind = not self:onBoard() and self.pilotKind or nil
-        -- The board chooses among more; a list shows the best three.
-        local limit = self:onBoard() and addon.EquipmentChoices.pool or 3
+        -- A list shows the best three; the board weighs how easy each is to get.
+        local limit = not self:onBoard() and 3 or math.huge
         local pieces = self:onBoard() and self:preRaidPieces() or nil
         local entries, notes, covered, artisanEmitted = {}, {}, {}, {}
         local diagnostic = addon.debugBuild and saved.inventory and saved.inventory.pilotDiagnostic and {}
@@ -2361,6 +2361,7 @@ function View:personalPilotPages(saved)
             local group = pilot[slot]
             if group then
                 local options, emitted = {}, {}
+                local sifted = self:onBoard() and addon.EquipmentChoices.sifter(self.core)
                 -- Every candidate of the slot first, then the best gains of
                 -- them all, however each was read or reached.
                 local candidates = {}
@@ -2386,7 +2387,11 @@ function View:personalPilotPages(saved)
                                 source = source or choice.action.source
                             end
                         end
-                        if not emitted[key] and (not additional or #choices > 0) then
+                        if
+                            not emitted[key]
+                            and (not additional or #choices > 0)
+                            and (not sifted or sifted(result.item.id, row.sources, choices))
+                        then
                             emitted[key] = true
                             if kind == "artisan" then
                                 artisanEmitted[key] = true
@@ -2436,6 +2441,7 @@ function View:personalPilotPages(saved)
                         and result.item
                         and not emitted[personalSourceKey(result)]
                         and listed(result)
+                        and (not sifted or sifted(result.item.id, routes))
                     then
                         emitted[personalSourceKey(result)] = true
                         options[#options + 1] = {

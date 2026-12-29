@@ -96,13 +96,16 @@ local function list(name)
 end
 World.list = list
 
+-- A bow or a gun is worth its own damage weight, not the one of a hand weapon.
+local function weightOf(weights, stat, ranged)
+    return stat == "weaponDps" and ranged and weights.rangedDps or weights[stat] or 0
+end
+
 --- What the stats of a row are worth to `weights`, with room for an effect.
 function World.value(row, weights, ranged)
     local sum = row.effect and row.level * World.effectPerLevel or 0
     for letter, amount in row.stats:gmatch("(%l)([%d%.]+)") do
-        local stat = letters[letter]
-        local weight = stat == "weaponDps" and ranged and weights.rangedDps or weights[stat]
-        sum = sum + (weight or 0) * tonumber(amount)
+        sum = sum + weightOf(weights, letters[letter], ranged) * tonumber(amount)
     end
     return sum
 end
@@ -130,8 +133,7 @@ local function standing(rank)
     return addon.Profile.validText(label, 80) and label or nil
 end
 
--- One source of a row as the slot lists show it, nil when it is no longer
--- open to the character.
+-- One source of a row as the slot lists show it, nil once its quest is done.
 local function source(core, id, code)
     local L, platform = addon.L, core.platform
     local letter, first, second = code:match("^(%l)(%d*):?(%d*)")
@@ -151,12 +153,11 @@ local function source(core, id, code)
         if log and platform:read(log.IsQuestFlaggedCompleted, number) == true then
             return nil
         end
+        -- The journal and the reviewed quests name the same way by this key.
+        result.key = ("quest:%d:%d"):format(number, id)
         result.questID, result.name = number, data.quests[number]
         result.detail = result.zone
     elseif letter == "c" or letter == "b" then
-        if letter == "b" and not World.profession(core, number) then
-            return nil
-        end
         result.name = L.worldGearProfessions[number]
         result.detail = letter == "b" and L.worldGearOwnRecipe or L.worldGearRecipe
     elseif letter == "r" then
@@ -185,6 +186,28 @@ local function source(core, id, code)
 end
 
 World.source = source
+
+-- Whether the character can use a source now: a recipe only its maker can wear
+-- asks for the profession, a quest for its level.
+local function open(core, code, level)
+    local letter, number = code:match("^(%l)(%d*)")
+    if letter == "b" then
+        return World.profession(core, tonumber(number)) ~= nil
+    elseif letter == "q" then
+        local quest = addon.ItemSources.quest(tonumber(number))
+        return not quest or quest.level <= level
+    end
+    return true
+end
+
+-- Which hands a weapon takes: its plain value says nothing against one that
+-- leaves room for a shield, so each kind competes for its own few places.
+local function handOf(slot, facts)
+    if facts.invType == "INVTYPE_2HWEAPON" then
+        return "both"
+    end
+    return slot == "SecondaryHandSlot" and facts.class == 2 and "other" or "one"
+end
 
 --- The items of a slot worth comparing for the character: the best of each
 --- kind of source by the weights of the build, above what is worn. `step`
@@ -218,14 +241,15 @@ function World.candidates(core, slot, loadout, step)
                     local fits = facts
                         and facts.invType
                         and addon.UpgradeSuggestions.fits(slot, facts.invType)
-                        and addon.DungeonLootModel.forClass(facts, classID, level)
+                        and addon.UpgradeSuggestions.wearable(facts, loadout.context, classID, level)
                         and addon.UpgradeSuggestions.proficient(facts, loadout.context.skills)
                     if fits then
+                        local hand = handOf(slot, facts)
                         for code in row.sources:gmatch("[^,]+") do
                             local kind = kinds[code:sub(1, 1)]
                             local group = best[kind] or {}
                             best[kind] = group
-                            group[#group + 1] = { row = row, code = code, value = value }
+                            group[#group + 1] = { row = row, code = code, value = value, hand = hand }
                         end
                     end
                 end
@@ -241,14 +265,14 @@ function World.candidates(core, slot, loadout, step)
             end
             return a.row.id < b.row.id
         end)
-        local count = 0
+        local count = {}
         for _, option in ipairs(group) do
-            local id = option.row.id
-            local full = count >= World.perKind and not kept[id] and not pieces[id]
-            local found = not full and source(core, id, option.code)
+            local id, hand = option.row.id, option.hand
+            local full = (count[hand] or 0) >= World.perKind and not kept[id] and not pieces[id]
+            local found = not full and open(core, option.code, level) and source(core, id, option.code)
             if found then
                 if not kept[id] then
-                    kept[id], count = true, count + 1
+                    kept[id], count[hand] = true, (count[hand] or 0) + 1
                 end
                 local entry = byID[id]
                 if not entry then
@@ -276,7 +300,7 @@ function World.wornValue(loadout, slot)
         local item, sum = loadout.equipment and loadout.equipment[name], 0
         if type(item) == "table" and type(item.stats) == "table" then
             for stat, amount in pairs(item.stats) do
-                sum = sum + (loadout.context.weights[stat] or 0) * amount
+                sum = sum + weightOf(loadout.context.weights, stat, name == "RangedSlot") * amount
             end
         end
         least = math.min(least or sum, sum)

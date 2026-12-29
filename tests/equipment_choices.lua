@@ -80,6 +80,130 @@ test("equipment choices: at most five, alone first and the guild always second",
     equal(model.bySlot.WristSlot.choices[1].effort, "guild")
 end)
 
+test("equipment choices: a craft is of the guild only when somebody there makes it", function()
+    local core, clock = connected(1), 100
+    core.platform.api.GetTime = function()
+        return clock
+    end
+    -- Whitesoul Helm: anybody can wear it, Blacksmithing makes it.
+    local id = 12633
+    local route = { kind = "recipe", data = addon.WorldGear.source(core, id, "c164") }
+    equal(Choices.effort(core, id, "recipe", route.data), "short")
+    local rows = {
+        entry("HeadSlot", 40, vendor),
+        entry("HeadSlot", 30, route, { id = id }),
+        entry("HeadSlot", 20, nil, crafted("Zulrin")),
+    }
+    local head = Choices.build(core, rows, {}, {}).bySlot.HeadSlot
+    -- The place of the guild is for the piece somebody really makes.
+    equal(head.choices[2].place, L.equipmentMakes:format("Zulrin"))
+    equal(head.choices[3].id, id)
+    equal(head.choices[3].effort, "short")
+    local maker = "Player-100-0000000A"
+    core.roster.members[maker] = { guid = maker, target = "Zulrin", level = 60, classID = 1 }
+    core.crafting:data(true).artisans[maker] = { { active = true } }
+    local memberProfile = core.profiles.memberProfile
+    core.profiles.memberProfile = function(self, guid)
+        if guid == maker then
+            return { recipes = { [164] = { values = { [16724] = {} } } } }
+        end
+        return memberProfile(self, guid)
+    end
+    clock = clock + 1
+    equal(Choices.effort(core, id, "recipe", route.data), "guild")
+    equal(Choices.build(core, rows, {}, {}).bySlot.HeadSlot.choices[2].id, id)
+end)
+
+test("equipment choices: no row left out of the pool would have been chosen", function()
+    local core = connected(11)
+    local raid
+    for key, instance in pairs(addon.DungeonData.instances) do
+        raid = raid or instance.raid and key
+    end
+    -- Mostly dungeons and raids, as in the slots with many rows.
+    local routes = { vendor, quest, pvp, false }
+    for index = 5, 20 do
+        routes[index] = dungeon(index % 3 == 0 and "blackrockDepths" or raid)
+    end
+    local seed, kept, left = 1, 0, 0
+    local function random(count)
+        seed = (seed * 1103515245 + 12345) % 2147483648
+        return math.floor(seed / 65536) % count + 1
+    end
+    for _ = 1, 60 do
+        local all, taken, value = {}, {}, 400
+        local wanted = Choices.sifter(core)
+        for index = 1, 40 do
+            local route = routes[random(#routes)]
+            value = value - random(6)
+            local row = entry("HeadSlot", value, route or nil, not route and crafted("Maker" .. index) or nil)
+            all[index] = row
+            if wanted(row.comparisonResult.item.id, row.pilotSources or {}, row.sourceChoices) then
+                taken[#taken + 1] = row
+            else
+                left = left + 1
+            end
+        end
+        assert(#taken >= Choices.pool)
+        kept = math.max(kept, #taken)
+        local function ids(rows)
+            local list = {}
+            for _, choice in ipairs(Choices.build(core, rows, {}, {}).bySlot.HeadSlot.choices) do
+                list[#list + 1] = choice.id
+            end
+            return table.concat(list, " ")
+        end
+        equal(ids(taken), ids(all))
+    end
+    assert(left > 1000 and kept < 24, left .. " " .. kept)
+end)
+
+test("equipment choices: the reward of a quest is at hand only to hand it in", function()
+    local core = connected(11)
+    local ready = {}
+    core.platform.api.C_QuestLog = {
+        ReadyForTurnIn = function(id)
+            return ready[id] == true
+        end,
+    }
+    local function effort(id)
+        return Choices.effort(core, 1, "quest", { questID = id })
+    end
+    -- Nothing comes before the first, three quests before the second (the
+    -- aquatic form), eight before the third.
+    for id, before in pairs({ [3379] = 0, [31] = 3, [5944] = 8 }) do
+        equal(select(2, addon.ItemSources.nextQuest(core.platform, id)), before)
+        equal(effort(id), before > 3 and "long" or "short")
+        ready[id] = true
+        equal(effort(id), "now")
+    end
+end)
+
+test("equipment choices: a merchant whose price nobody saw is not an errand", function()
+    local core = connected(11)
+    local id = 226773
+    local code = assert(addon.WorldGearData.items.Head:match("\n%s*" .. id .. ";[^\n]*;(v[%d@]+)"))
+    local source = addon.WorldGear.source(core, id, code)
+    local function price()
+        for _, fact in ipairs(addon.ItemSources.describe(core, id, source).facts) do
+            if fact[1] == L.howTo.price then
+                return fact[2]
+            end
+        end
+    end
+    equal(Choices.effort(core, id, "vendor", source), "long")
+    equal(price(), L.howToPriceUnseen)
+    core.prices.reward = function(_, item)
+        return item == id and 120000 or nil
+    end
+    local clock = 100
+    core.platform.api.GetTime = function()
+        return clock
+    end
+    equal(Choices.effort(core, id, "vendor", source), "now")
+    equal(price(), core.prices:money(120000))
+end)
+
 test("equipment choices: the worn pieces are counted by how much they gain", function()
     local core = connected(11)
     local worn = {
@@ -221,19 +345,54 @@ test("item steps: every known piece has a way, with steps that end in wearing it
                     assert(type(step.title) == "string" and step.title ~= "", row.id)
                     assert(not step.title:find("%%"), step.title)
                     assert(step.state == "done" or step.state == "todo", row.id)
+                    -- The client knows no material yet: the data names them.
+                    assert(not (step.meta or ""):find("?", 1, true), step.meta)
+                    assert(not (step.meta or ""):find(" 0%%"), step.meta)
                 end
                 equal(guide.steps[#guide.steps].title, L.itemStepWear)
-                if guide.way then
-                    assert(#guide.steps > 1, row.id .. " " .. guide.way.kind)
-                    assert(L.equipmentEffort[guide.way.effort], row.id)
-                    assert(L.itemGuideKinds[guide.way.kind], guide.way.kind)
-                    checked = checked + 1
-                end
+                -- Also what only its maker can wear: he has to learn it.
+                assert(#guide.steps > 1, row.id .. " " .. guide.way.kind)
+                assert(L.equipmentEffort[guide.way.effort], row.id)
+                assert(L.itemGuideKinds[guide.way.kind], guide.way.kind)
+                checked = checked + 1
                 assert(not guide.finished, row.id)
             end
         end
     end
-    assert(checked > 900, checked)
+    assert(checked > 1400, checked)
+end)
+
+test("item steps: the reward of a quest says the level of the piece too", function()
+    local core = connected(1)
+    local function levels(id)
+        local found = {}
+        for _, step in ipairs(Steps.read(core, id).steps) do
+            found[#found + 1] = step.title:match("livello (%d+)")
+        end
+        return table.concat(found, " ")
+    end
+    -- Fordring's Seal: the quest from 52, the ring from 58. Shadowy Bracers:
+    -- the quest comes after the level of the piece.
+    equal(levels(16058), "52 58")
+    equal(levels(10461), "46")
+end)
+
+test("item steps: the crafts reviewed by hand have a guide like the others", function()
+    local core = connected(1)
+    local reader = addon.RewardEquipmentReader
+    local profile = core.profiles:localProfile(core.character)
+    for id, source in pairs({
+        [7922] = reader.blacksmithSource(profile, core.platform),
+        [8176] = reader.leatherworkingSource(profile, core.platform),
+    }) do
+        local ways = Choices.ways(core, {
+            comparisonResult = { item = { id = id } },
+            pilotSources = { { kind = source.kind, data = source } },
+        })
+        equal(ways[1].effort, "short")
+        local steps = Steps.read(core, id, ways).steps
+        equal(steps[#steps - 1].title, L.itemStepAsk:format(L.worldGearProfessions[source.number]))
+    end
 end)
 
 test("item steps: a dungeon piece asks for the level, a group and its boss", function()

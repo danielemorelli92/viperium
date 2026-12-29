@@ -3,7 +3,9 @@ local Service = { prefix = "VIPERIUMG1" }
 Service.__index = Service
 addon.GearOffers = Service
 
-local duration, perOwner, globalLimit = 86400, 8, 384
+-- Of one member, eight offers at a time; the withdrawn ones are kept until they
+-- expire, so that nobody shows them again, up to `keptPerOwner` rows in all.
+local duration, perOwner, keptPerOwner, globalLimit = 86400, 8, 24, 384
 
 local function offerKey(owner, id)
     return owner .. "/" .. id
@@ -88,12 +90,15 @@ function Service:store(row, at)
     end
     if not previous then
         self:prune(at)
-        local count, own = 0, 0
+        local count, own, kept = 0, 0, 0
         for _, entry in pairs(data) do
             count = count + 1
-            own = own + (entry.owner == row.owner and 1 or 0)
+            if entry.owner == row.owner then
+                kept = kept + 1
+                own = own + (entry.state == "A" and 1 or 0)
+            end
         end
-        if count >= globalLimit or own >= perOwner then
+        if count >= globalLimit or own >= perOwner or kept >= keptPerOwner then
             return false
         end
     end

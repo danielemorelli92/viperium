@@ -47,8 +47,11 @@ end
 --- evening), "long" (days) or "guild" (somebody of the guild makes it).
 function Choices.effort(core, id, kind, data)
     data = type(data) == "table" and data or {}
-    if kind == "bags" or kind == "bank" or kind == "vendor" then
+    if kind == "bags" or kind == "bank" then
         return "now"
+    elseif kind == "vendor" then
+        -- Without a price it is not sold for money, or nobody saw it yet.
+        return addon.ItemSources.unpriced(core, id, data) and "long" or "now"
     elseif kind == "guild" or kind == "artisan" then
         return "guild"
     elseif kind == "dungeon" then
@@ -56,16 +59,23 @@ function Choices.effort(core, id, kind, data)
         return instance and instance.raid and "long" or "short"
     elseif kind == "quest" then
         if data.questID then
+            local log = core.platform.api.C_QuestLog
+            if core.platform:read(log and log.ReadyForTurnIn, data.questID) == true then
+                return "now"
+            end
             local _, count = addon.ItemSources.nextQuest(core.platform, data.questID)
-            return count > 3 and "long" or count > 0 and "short" or "now"
+            return count > 3 and "long" or "short"
         end
         return data.state == "ready" and "now" or "short"
     elseif kind == "recipe" or kind == "craft" then
-        local craft = data.letter and addon.ItemSources.craft(core, id, data)
+        local craft = data.number and addon.ItemSources.craft(core, id, data)
         if craft and craft.state == "yes" then
             return "now"
+        elseif not Choices.tradable(id) then
+            return "long"
         end
-        return Choices.tradable(id) and "guild" or "long"
+        -- Nobody there makes it: the auction house, or an order.
+        return craft and addon.ItemSources.makers(core, craft) == "" and "short" or "guild"
     elseif kind == "reputation" then
         return data.state == "ready" and "now" or "long"
     elseif kind == "world" then
@@ -78,6 +88,36 @@ end
 
 local function member(action)
     return action.offer and action.offer.member or action.gearListing and action.member
+end
+
+--- Which rows of a slot the board weighs, asked one by one from the largest
+--- gain down: the whole pool, then only what can still be among the choices.
+--- Everything taken before gains more, so that is a row for which fewer than
+--- `limit` are as easy to get, or the first one of the guild.
+function Choices.sifter(core)
+    local rows, held = 0, { now = 0, short = 0, long = 0, guild = 0 }
+    return function(id, sources, choices)
+        local effort
+        for _, source in ipairs(sources) do
+            local found = Choices.effort(core, id, source.kind, source.data)
+            effort = effort and order[effort] < order[found] and effort or found
+        end
+        for _, choice in ipairs(not effort and choices or {}) do
+            effort = member(choice.action) and "guild" or effort
+        end
+        effort = effort or "long"
+        local easy = held[effort]
+        if effort == "long" then
+            easy = easy + held.short + held.now
+        elseif effort == "short" then
+            easy = easy + held.now
+        end
+        if rows >= Choices.pool and easy >= (effort == "guild" and 1 or Choices.limit) then
+            return false
+        end
+        rows, held[effort] = rows + 1, held[effort] + 1
+        return true
+    end
 end
 
 --- Every way to get the piece of a row, the easiest first: { kind, effort,
