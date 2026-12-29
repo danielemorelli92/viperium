@@ -1,4 +1,6 @@
 local _, addon = ...
+-- The recipes of the open profession as the client describes them: what each one
+-- makes and asks for, and what it gives at the present rank.
 local RecipeReader = {}
 addon.RecipeReader = RecipeReader
 
@@ -50,6 +52,79 @@ function RecipeReader.professionOf(platform, id)
     return addon.TrainerRecipes[skill or 0] and skill or nil
 end
 
+local function readOptions(platform, reagents)
+    local options = {}
+    for _, raw in ipairs(reagents) do
+        local reagent = platform:plain(raw)
+        if type(reagent) == "table" then
+            local item = traitID(platform:plain(reagent.itemID))
+            local currency = traitID(platform:plain(reagent.currencyID))
+            if item or currency then
+                options[#options + 1] = { id = item or currency, currency = item == nil }
+            end
+        end
+    end
+    return options
+end
+
+-- What a craft uses up, and whether every slot could be read.
+local function readMaterials(platform, slots)
+    local materials = {}
+    if type(slots) ~= "table" or #slots > 20 then
+        return materials, false
+    end
+    local complete = true
+    for _, raw in ipairs(slots) do
+        local slot = platform:plain(raw)
+        local required = type(slot) == "table" and platform:plain(slot.required)
+        if required == true then
+            local quantity, reagents = platform:plain(slot.quantityRequired), platform:plain(slot.reagents)
+            local options = addon.isInteger(quantity, 1, 65535)
+                and type(reagents) == "table"
+                and #reagents <= 16
+                and readOptions(platform, reagents)
+            if options and #options > 0 then
+                materials[#materials + 1] = { quantity = quantity, options = options }
+            else
+                complete = false
+            end
+        elseif type(slot) ~= "table" or required ~= false then
+            complete = false
+        end
+    end
+    return materials, complete
+end
+
+-- What a craft needs at hand (a tool, an anvil), and whether the list was whole.
+-- The third result says for each one whether it is there now.
+local function readRequirements(platform, id)
+    local requirements, observed = {}, {}
+    local native = platform:read(platform.api.C_TradeSkillUI.GetRecipeRequirements, id)
+    if type(native) ~= "table" or #native > 16 then
+        return requirements, false, observed
+    end
+    local complete = true
+    for _, raw in ipairs(native) do
+        local requirement = platform:plain(raw)
+        requirement = type(requirement) == "table" and requirement or {}
+        local category, text = platform:plain(requirement.type), platform:plain(requirement.name)
+        if addon.isInteger(category, 0, 255) and textField(text, 96) then
+            local seen = { category = category, name = text }
+            local met = platform:plain(requirement.met)
+            if type(met) == "boolean" then
+                seen.met = met
+            end
+            requirements[#requirements + 1] = { category = category, name = text }
+            observed[#observed + 1] = seen
+        else
+            complete = false
+        end
+    end
+    return requirements, complete, observed
+end
+
+-- What a recipe makes and asks for, its materials when all are known, and its
+-- requirements as they are met now; nil when the client does not tell.
 local function recipeOutput(platform, id)
     local schematic = platform:read(platform.api.C_TradeSkillUI.GetRecipeSchematic, id, false)
     if type(schematic) ~= "table" or platform:plain(schematic.recipeID) ~= id then
@@ -60,65 +135,8 @@ local function recipeOutput(platform, id)
     if not addon.isInteger(minimum, 0, 65535) or not addon.isInteger(maximum, minimum, 65535) then
         return nil
     end
-    local materials, requirements = {}, {}
-    local observedRequirements = {}
-    local slots = platform:plain(schematic.reagentSlotSchematics)
-    local materialsKnown = type(slots) == "table" and #slots <= 20
-    if type(slots) == "table" and #slots <= 20 then
-        for _, raw in ipairs(slots) do
-            local slot = platform:plain(raw)
-            local required = type(slot) == "table" and platform:plain(slot.required)
-            if required == true then
-                local quantity, reagents =
-                    platform:plain(slot.quantityRequired), platform:plain(slot.reagents)
-                if addon.isInteger(quantity, 1, 65535) and type(reagents) == "table" and #reagents <= 16 then
-                    local options = {}
-                    for _, rawReagent in ipairs(reagents) do
-                        local reagent = platform:plain(rawReagent)
-                        if type(reagent) == "table" then
-                            local item = traitID(platform:plain(reagent.itemID))
-                            local currency = traitID(platform:plain(reagent.currencyID))
-                            if item or currency then
-                                options[#options + 1] = { id = item or currency, currency = item == nil }
-                            end
-                        end
-                    end
-                    if #options > 0 then
-                        materials[#materials + 1] = { quantity = quantity, options = options }
-                    else
-                        materialsKnown = false
-                    end
-                else
-                    materialsKnown = false
-                end
-            elseif type(slot) ~= "table" or required ~= false then
-                materialsKnown = false
-            end
-        end
-    end
-    local native = platform:read(platform.api.C_TradeSkillUI.GetRecipeRequirements, id)
-    local requirementsKnown = type(native) == "table" and #native <= 16
-    if requirementsKnown then
-        for _, raw in ipairs(native) do
-            local requirement = platform:plain(raw)
-            if type(requirement) == "table" then
-                local category, text = platform:plain(requirement.type), platform:plain(requirement.name)
-                if addon.isInteger(category, 0, 255) and textField(text, 96) then
-                    requirements[#requirements + 1] = { category = category, name = text }
-                    local met = platform:plain(requirement.met)
-                    local observed = { category = category, name = text }
-                    if type(met) == "boolean" then
-                        observed.met = met
-                    end
-                    observedRequirements[#observedRequirements + 1] = observed
-                else
-                    requirementsKnown = false
-                end
-            else
-                requirementsKnown = false
-            end
-        end
-    end
+    local materials, materialsKnown = readMaterials(platform, platform:plain(schematic.reagentSlotSchematics))
+    local requirements, requirementsKnown, observed = readRequirements(platform, id)
     -- Enchants target an item instead of producing one (TradeskillRecipeType.Enchant).
     local kinds = platform.api.Enum and platform.api.Enum.TradeskillRecipeType
     local enchant = platform:plain(schematic.recipeType) == (kinds and kinds.Enchant or 3)
@@ -133,10 +151,7 @@ local function recipeOutput(platform, id)
         requirementsKnown = requirementsKnown or nil,
     },
         materialsKnown and materials or nil,
-        {
-            listKnown = requirementsKnown,
-            values = observedRequirements,
-        }
+        { listKnown = requirementsKnown, values = observed }
 end
 
 -- A guard that the build does not export cannot describe a linked, guild or NPC
@@ -211,6 +226,115 @@ function RecipeReader.describe(platform, id)
     }
 end
 
+local function difficultyNames(platform)
+    local enum = platform.api.Enum and platform.api.Enum.TradeskillRelativeDifficulty
+    if enum then
+        return {
+            [enum.Optimal or 0] = "optimal",
+            [enum.Medium or 1] = "medium",
+            [enum.Easy or 2] = "easy",
+        }
+    end
+    return { [0] = "optimal", [1] = "medium", [2] = "easy" }
+end
+
+-- A recipe of the open profession that the character has learned.
+local function readLearned(platform, trades, skill, id)
+    local info = id and platform:read(trades.GetRecipeInfo, id)
+    if type(info) ~= "table" or platform:plain(info.learned) ~= true then
+        return nil
+    end
+    local owner = professionIdentity(platform, platform:read(trades.GetProfessionInfoByRecipeID, id))
+    local name = platform:plain(info.name)
+    if owner ~= skill or not textField(name, 160) then
+        return nil
+    end
+    local output, materials, observation = recipeOutput(platform, id)
+    if id == 7156 and not RecipeReader.guardianMaterials(materials) then
+        materials = nil
+    end
+    return {
+        id = id,
+        name = name,
+        info = info,
+        output = output,
+        materials = materials,
+        observation = observation,
+    }
+end
+
+-- The conversions of leather, which give no rank.
+local conversions = { [22331] = "ruggedConversion", [2881] = "lightConversion" }
+
+-- What the advice on the ranks asks of a recipe: `progression` has a list of
+-- those that give points and, apart, the conversions.
+local function observeProgress(platform, progression, recipe, skill, difficulties, observedAt)
+    local info, output, materials = recipe.info, recipe.output, recipe.materials
+    local difficulty = difficulties[platform:plain(info.relativeDifficulty)]
+    local canSkillUp, disabled = platform:plain(info.canSkillUp), platform:plain(info.disabled)
+    local conversion = skill == 165 and conversions[recipe.id]
+    if
+        conversion
+        and canSkillUp == false
+        and disabled == false
+        and output
+        and output.requirementsKnown
+        and not next(output.requirements or {})
+    then
+        progression[conversion] = {
+            id = recipe.id,
+            item = output.item,
+            outputMinimum = output.minimum,
+            outputMaximum = output.maximum,
+            materials = materials,
+            conversionOnly = true,
+        }
+    elseif difficulty and canSkillUp ~= false and disabled ~= true then
+        progression[#progression + 1] = {
+            id = recipe.id,
+            name = recipe.name,
+            difficulty = difficulty,
+            -- The rank that turns it grey, and the points of one successful craft.
+            grey = platform:plain(info.maxTrivialLevel),
+            gains = platform:plain(info.numSkillUps),
+            item = output and output.item,
+            outputMinimum = output and output.minimum,
+            outputMaximum = output and output.maximum,
+            materials = materials,
+            requirementObservation = recipe.observation,
+            requirementsObservedAt = recipe.observation and observedAt or nil,
+            -- Keep the stricter evidence separate from legacy suggestions.
+            skillUpConfirmed = canSkillUp == true and disabled == false,
+            gates = output
+                    and output.requirementsKnown
+                    and (next(output.requirements or {}) and "gated" or "clear")
+                or "unknown",
+        }
+    end
+end
+
+-- Keeps what an earlier reading knew of the schematic when this one is partial.
+-- The advice above only receives current, complete materials.
+local function completed(recipe, known)
+    local output, former = recipe.output, type(known) == "table" and known.output or nil
+    if not output or not former or output == former then
+        return output or former
+    end
+    if
+        (recipe.materials == nil or output.materials == nil)
+        and (not output.item or output.item == former.item)
+    then
+        output.materials = former.materials or output.materials
+    end
+    if not output.requirementsKnown then
+        output.requirements = output.requirements or former.requirements
+    end
+    return output
+end
+
+--- The recipes of the open profession, with those of the other professions in
+--- `previous`; nil when the window is not the character's or the list is not
+--- whole. `observe` receives the profession and what the rank advice needs.
 function RecipeReader.scan(platform, observedAt, previous, observe)
     local trades = platform.api.C_TradeSkillUI
     local skill, profession = ownedProfession(platform, trades)
@@ -218,110 +342,32 @@ function RecipeReader.scan(platform, observedAt, previous, observe)
     if type(ids) ~= "table" or #ids < 1 or #ids > 1024 then
         return nil
     end
-    local new, progression = {}, observe and {}
-    local enum = platform.api.Enum and platform.api.Enum.TradeskillRelativeDifficulty
-    local difficulties = enum
-            and {
-                [enum.Optimal or 0] = "optimal",
-                [enum.Medium or 1] = "medium",
-                [enum.Easy or 2] = "easy",
-            }
-        or { [0] = "optimal", [1] = "medium", [2] = "easy" }
     local older = type(previous) == "table" and previous[skill]
+    local known = type(older) == "table" and type(older.values) == "table" and older.values or {}
+    local new, progression = {}, observe and {}
+    local difficulties = difficultyNames(platform)
     for index = 1, #ids do
         addon.breathe()
-        local id = traitID(platform:plain(ids[index]))
-        local info = id and platform:read(trades.GetRecipeInfo, id)
-        if type(info) == "table" and platform:plain(info.learned) == true then
-            local owner = professionIdentity(platform, platform:read(trades.GetProfessionInfoByRecipeID, id))
-            local name = platform:plain(info.name)
-            if owner == skill and textField(name, 160) then
-                local known = type(older) == "table" and type(older.values) == "table" and older.values[id]
-                local output, materials, requirementObservation = recipeOutput(platform, id)
-                if id == 7156 and not RecipeReader.guardianMaterials(materials) then
-                    materials = nil
-                end
-                if progression then
-                    local difficulty = difficulties[platform:plain(info.relativeDifficulty)]
-                    local canSkillUp, disabled =
-                        platform:plain(info.canSkillUp), platform:plain(info.disabled)
-                    -- Capture learned, skill-neutral conversions separately from rank advice.
-                    local conversion = skill == 165
-                        and (id == 22331 and "ruggedConversion" or id == 2881 and "lightConversion")
-                    if
-                        conversion
-                        and canSkillUp == false
-                        and disabled == false
-                        and output
-                        and output.requirementsKnown
-                        and not next(output.requirements or {})
-                    then
-                        progression[conversion] = {
-                            id = id,
-                            item = output.item,
-                            outputMinimum = output.minimum,
-                            outputMaximum = output.maximum,
-                            materials = materials,
-                            conversionOnly = true,
-                        }
-                    elseif difficulty and canSkillUp ~= false and disabled ~= true then
-                        progression[#progression + 1] = {
-                            id = id,
-                            name = name,
-                            difficulty = difficulty,
-                            -- The rank that turns it grey, and the points of
-                            -- one successful craft.
-                            grey = platform:plain(info.maxTrivialLevel),
-                            gains = platform:plain(info.numSkillUps),
-                            item = output and output.item,
-                            outputMinimum = output and output.minimum,
-                            outputMaximum = output and output.maximum,
-                            materials = materials,
-                            requirementObservation = requirementObservation,
-                            requirementsObservedAt = requirementObservation and observedAt or nil,
-                            -- Keep the stricter evidence separate from legacy suggestions.
-                            skillUpConfirmed = canSkillUp == true and disabled == false,
-                            gates = output
-                                    and output.requirementsKnown
-                                    and (next(output.requirements or {}) and "gated" or "clear")
-                                or "unknown",
-                        }
-                    end
-                end
-                output = output or (type(known) == "table" and known.output) or nil
-                if output and type(known) == "table" and known.output and output ~= known.output then
-                    -- Keep the previous schematic when the current read is partial.
-                    -- The progression observer above only receives current, complete materials.
-                    if
-                        (materials == nil or output.materials == nil)
-                        and (not output.item or output.item == known.output.item)
-                    then
-                        output.materials = known.output.materials or output.materials
-                    end
-                    if not output.requirementsKnown then
-                        output.requirements = output.requirements or known.output.requirements
-                    end
-                end
-                new[id] = { name = name, observedAt = observedAt, output = output }
+        local recipe = readLearned(platform, trades, skill, traitID(platform:plain(ids[index])))
+        if recipe then
+            if progression then
+                observeProgress(platform, progression, recipe, skill, difficulties, observedAt)
             end
+            new[recipe.id] =
+                { name = recipe.name, observedAt = observedAt, output = completed(recipe, known[recipe.id]) }
         end
     end
     -- A filtered, empty, or partially loaded list cannot invalidate a previously learned recipe.
     if not next(new) then
         return nil
     end
-    local groups = {}
-    if type(previous) == "table" then
-        for id, group in pairs(previous) do
-            groups[id] = group
-        end
+    local groups, count = {}, 0
+    for id, group in pairs(type(previous) == "table" and previous or {}) do
+        groups[id] = group
     end
-    if type(older) == "table" and type(older.values) == "table" then
-        for id, item in pairs(older.values) do
-            new[id] = new[id] or item
-        end
+    for id, recipe in pairs(known) do
+        new[id] = new[id] or recipe
     end
-    local count = 0
     for _ in pairs(new) do
         count = count + 1
     end
