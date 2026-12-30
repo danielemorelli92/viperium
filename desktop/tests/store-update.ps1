@@ -7,7 +7,10 @@ $PSNativeCommandUseErrorActionPreference = $true
 . $PSScriptRoot/window.ps1
 
 $game = 'C:\World of Warcraft\_forever_'
-New-Item -ItemType Directory -Force $game | Out-Null
+$addon = "$game\Interface\AddOns\Viperium"
+New-Item -ItemType Directory -Force $addon | Out-Null
+# Newer than any other: GitHub often refuses the many requests of its own machines.
+Set-Content "$addon\Viperium.toc" '## Version: 9999.0.0'
 $signed = Protect-Package $Package
 function Get-Installed { (Get-AppxPackage $name).Version }
 
