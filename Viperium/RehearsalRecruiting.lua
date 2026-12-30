@@ -56,6 +56,10 @@ local function client(stage, recruiter)
     stage:replace(chat, "GetChannelInfoFromIdentifier", function(index)
         return index == "1" and { zoneChannelID = 1, localID = 1 } or nil
     end)
+    -- In brackets it is the name of nobody: pasted in the real chat it invites none.
+    stage:replace(stage.core.recruiting, "inviteLine", function(service, contact)
+        return (addon.Recruiting.inviteLine(service, contact):gsub(" (.+)$", " (%1)"))
+    end)
     -- What the player sends appears in the invented General.
     stage:replace(chat, "SendChatMessage", function(text, kind)
         if kind == "CHANNEL" then
@@ -254,6 +258,18 @@ add("notices", "recruitAnswer", function(stage)
     end)
     stage:after(30, function()
         only(3, { state = "otherGuild", by = me(stage) })
+    end)
+end)
+
+add("notices", "recruitBox", function(stage)
+    client(stage, true)
+    local service, api = campaign(stage, 3), stage.core.platform.api
+    service:join()
+    stage:replace(api, "ERR_GUILD_INVITE_S", "%s: invito di prova")
+    local answer = contact(stage, 1)
+    stage.ui.recruitHud:invite(answer)
+    stage:after(12, function()
+        service:systemLine(api.ERR_GUILD_INVITE_S:format(answer.name))
     end)
 end)
 

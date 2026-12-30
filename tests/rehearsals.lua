@@ -148,6 +148,9 @@ local function run(id)
             walk = stage.ui.dungeonWalk.card,
             recruit = stage.ui.recruitHud and stage.ui.recruitHud.shown,
             recruitCard = stage.ui.recruitHud and stage.ui.recruitHud.card.frame,
+            recruitLine = stage.ui.recruitHud
+                and stage.ui.recruitHud.lineWindow
+                and stage.ui.recruitHud.lineWindow.frame,
             entrance = stage.ui.entrance.card and stage.ui.entrance.card.frame,
             share = stage.ui.dungeonShare.card and stage.ui.dungeonShare.card.frame,
             wish = stage.ui.wishCard and stage.ui.wishCard.toast,
@@ -204,6 +207,7 @@ local wanted = {
     wishFull = { "wishFull" },
     guildLink = { "link" },
     recruitInvite = { "recruitCard" },
+    recruitBox = { "recruitLine" },
     recruitTurn = { "recruit" },
     recruitAnswer = { "recruit", "recruitCard" },
     recruitHelper = { "recruit", "recruitCard" },
@@ -498,6 +502,51 @@ do
     end)
     tick(10, stage.ticker)
     assert(card.lines[2]:GetText() == runtime.L.recruit.unwritten and card.lines[2]:IsShown())
+    list.rehearsal:finish(true)
+end
+
+-- "Invita" gives the line for the chat: Ctrl+C leaves the keys to the game, and the
+-- answer of the game closes the window.
+do
+    list:start("recruitBox")
+    local stage = list.rehearsal
+    tick(3, stage.ticker)
+    local hud, texts = stage.ui.recruitHud, runtime.L.recruit
+    local window, service = hud.lineWindow, stage.core.recruiting
+    local contact = hud.inviting.contact
+    local text = window.field:GetText()
+    assert(text == "/ginvite (" .. contact.name .. ")" and window.frame:IsShown())
+    assert(contact.state == "taken" and contact.by == stage.core.character)
+    assert(window.hint:GetText() == texts.inviteHint)
+    -- Enter before copying, and a key typed by mistake, leave the line as it is.
+    window.field:GetScript("OnEnterPressed")(window.field)
+    window.field:SetText("x")
+    assert(window.frame:IsShown() and window.field:GetText() == text)
+    env.IsControlKeyDown = function()
+        return true
+    end
+    window.field:GetScript("OnKeyDown")(window.field, "C")
+    tick(3, stage.ticker)
+    assert(window.frame:IsShown() and window.hint:GetText() == texts.inviteCopied)
+    assert(not window.field:HasFocus(), "Enter opens the chat")
+    tick(12, stage.ticker)
+    assert(contact.state == "invited" and hud.inviting == nil)
+    assert(not window.frame:IsShown())
+    -- The game says that they are in another guild.
+    stage:replace(stage.core.platform.api, "ERR_ALREADY_IN_GUILD_S", "%s: altra gilda")
+    hud:invite(contact)
+    tick(2, stage.ticker)
+    service:systemLine(contact.name .. ": altra gilda")
+    hud:tick()
+    assert(window.hint:GetText() == texts.states.otherGuild and window.frame:IsShown())
+    tick(2, stage.ticker)
+    assert(not window.frame:IsShown())
+    -- With the invites to Discord the same window works as before.
+    window:open("D", "https://discord.gg/esempio")
+    window.field:GetScript("OnKeyDown")(window.field, "C")
+    tick(2, stage.ticker)
+    assert(not window.frame:IsShown())
+    env.IsControlKeyDown = nil
     list.rehearsal:finish(true)
 end
 

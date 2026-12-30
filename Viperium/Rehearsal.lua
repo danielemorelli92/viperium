@@ -521,6 +521,7 @@ function Rehearsal:visible()
         ui.raceHud and ui.raceHud.overtaking,
         ui.recruitHud and ui.recruitHud.shown,
         ui.recruitHud and ui.recruitHud.card.frame,
+        ui.recruitHud and ui.recruitHud.lineWindow and ui.recruitHud.lineWindow.frame,
         ui.gatheringMap and ui.gatheringMap.frame,
         ui.linkWindow and ui.linkWindow.frame,
         ui.wishCard and ui.wishCard.toast,

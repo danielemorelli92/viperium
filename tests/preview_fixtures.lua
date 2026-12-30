@@ -4613,13 +4613,17 @@ function Fixtures.views(ui, client)
         { "attesa", "bar", "recruitTurn", 200 },
         { "invito", "bar", "recruitInvite", false, false },
         { "risposta", "bar", "recruitAnswer" },
+        { "invita", "bar", "recruitBox" },
         { "aiutante", "bar", "recruitHelper", false, false },
         { "ultimo", "bar", "recruitLast" },
     }) do
         local name, style, id, waits, recruiter = unpack(entry, 1, 5)
         local addon = Fixtures.context.addon
         floating("reclutamento-" .. name, function()
-            return id == "recruitTurn" and ui.recruitHud.shown or ui.recruitHud.card.frame
+            local hud = ui.recruitHud
+            return id == "recruitTurn" and hud.shown
+                or id == "recruitBox" and hud.lineWindow.frame
+                or hud.card.frame
         end, function()
             local stage = Fixtures.recruiting(core, recruiter ~= false)
             stage.ui = ui

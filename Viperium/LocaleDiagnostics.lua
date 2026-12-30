@@ -420,6 +420,10 @@ L.rehearsalCases = {
         "Qualcuno risponde, da reclutatore",
         "Un caso ogni 10 secondi: chi ha scritto a te, chi aspetta ancora un tuo messaggio, chi ti passa un compagno, chi è in un'altra gilda.",
     },
+    recruitBox = {
+        "Invitare un contatto in gilda",
+        "Il riquadro con la riga già selezionata. Premi Ctrl+C e leggi cosa fare. Dopo 12 secondi il gioco finto conferma e il riquadro si chiude.",
+    },
     recruitHelper = {
         "Qualcuno risponde, da aiutante",
         "Prova «Passa a un reclutatore». Dopo un po' un reclutatore se ne occupa e puoi avvisare chi ha scritto.",

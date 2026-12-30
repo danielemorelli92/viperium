@@ -79,6 +79,52 @@ function Hud:leave()
     self.ui:refresh()
 end
 
+--- Gives the line that invites a contact, ready to copy, and waits for what the game
+--- says of it.
+function Hud:invite(contact)
+    local texts = L.recruit
+    self.lineWindow = self.lineWindow or addon.LinkWindow.new(UIParent)
+    self.lineWindow:openLine({
+        title = texts.inviteTitle:format(Widgets.display(contact.name)),
+        text = self.core.recruiting:inviteLine(contact),
+        hint = texts.inviteHint,
+        copied = texts.inviteCopied,
+    })
+    self.inviting = { contact = contact, changed = contact.changed }
+    self:tick()
+end
+
+local outcomes =
+    { invited = "successText", entered = "successText", otherGuild = "goldTitle", refused = "goldTitle" }
+
+local function followInvitation(self)
+    local inviting = self.inviting
+    if not inviting then
+        return
+    elseif not self.lineWindow.frame:IsShown() then
+        self.inviting = nil
+        return
+    end
+    local contact, texts = inviting.contact, L.recruit
+    if contact.changed == inviting.changed then
+        return
+    end
+    inviting.changed = contact.changed
+    local absent = contact.state == "written" and texts.absent[contact.absent]
+    local color = absent and "goldTitle" or outcomes[contact.state]
+    if color then
+        self.inviting = nil
+        self.lineWindow:answer(absent or texts.states[contact.state], colors[color])
+    end
+end
+
+function Hud:closeInvitation()
+    self.inviting = nil
+    if self.lineWindow then
+        self.lineWindow.frame:Hide()
+    end
+end
+
 -- The gear -----------------------------------------------------------------
 
 function Hud:closeMenu()
@@ -295,6 +341,7 @@ function Hud:clear()
     self:hide()
     self.card.leaving = nil
     self.card:close()
+    self:closeInvitation()
     self.choosing, self.hidden, self.message, self.waiting = nil, nil, nil, nil
 end
 
@@ -305,8 +352,10 @@ function Hud:tick()
     if not core:ready() or not service.registered or not now then
         self:hide()
         self.card:close()
+        self:closeInvitation()
         return
     end
+    followInvitation(self)
     if service.notice then
         local notice = service.notice
         service.notice = nil

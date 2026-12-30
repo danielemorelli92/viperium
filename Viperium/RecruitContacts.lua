@@ -11,7 +11,7 @@ local Wire, Service, Model = addon.RecruitWire, addon.Recruiting, addon.OutsideM
 -- a week by who can invite, and by the others while they take part.
 --
 -- The client forbids addons to invite to the guild (seen on 2026-12-30): recruiters
--- do it by hand, and the sentences of the game say what becomes of it.
+-- paste the line of the chat (`inviteLine`), and the sentences of the game say what becomes of it.
 
 -- Seconds after the own message in which a whisper is an answer.
 Service.window = 900
@@ -311,6 +311,15 @@ local function count(self, contact)
         me.invited = me.invited + 1
         self:announce(self.core.platform:time() + 5)
     end
+end
+
+--- The line of the chat that invites a contact: the client takes it only from the
+--- hand of the player. Whoever asks for it takes care of the contact.
+function Service:inviteLine(contact)
+    if contact.state == "new" or contact.state == "open" then
+        set(self, contact, "taken", self.core.character)
+    end
+    return "/ginvite " .. contact.name
 end
 
 -- What the client says of an invitation, from its own sentences.

@@ -5,7 +5,8 @@ local colors = Theme.colors
 -- The small window with the invite to the guild's Discord or Telegram. The
 -- game lets no addon open an address or write the clipboard, so the address
 -- is already selected: Ctrl+C copies it and closes the window. The
--- administrator writes the invites here too.
+-- administrator writes the invites here too. It also gives a line of the chat that
+-- the client refuses from an addon, as the invitation to the guild.
 local Window = {}
 Window.__index = Window
 addon.LinkWindow = Window
@@ -53,6 +54,9 @@ function Window.new(parent, save)
     field:SetScript("OnEnterPressed", function()
         if self.editing then
             self:store()
+        elseif self.line then
+            -- Pressed before copying: the line is still to take.
+            self:select()
         else
             frame:Hide()
         end
@@ -98,8 +102,21 @@ function Window:select()
     self.field:HighlightText()
 end
 
---- The client copies on this same key press, so the window closes later.
+--- The client copies on this same key press, so the window closes later. For a line
+--- of the chat it stays with the keys to press, and leaves them to the game.
 function Window:copied()
+    if self.line then
+        Theme.setText(self.hint, self.line.copied)
+        self.hint:SetTextColor(unpack(colors.goldTitle))
+        local shown = self.shown
+        C_Timer.After(0.1, function()
+            if self.shown == shown then
+                self.field:HighlightText(0, 0)
+                self.field:ClearFocus()
+            end
+        end)
+        return
+    end
     Theme.setText(self.hint, L.guildLinkCopied)
     self.hint:SetTextColor(unpack(colors.goldTitle))
     local shown = self.shown
@@ -125,7 +142,7 @@ end
 --- `editing` opens the window ready to write it.
 function Window:open(channel, url, manages, editing)
     self.shown = (self.shown or 0) + 1
-    self.channel, self.url = channel, url
+    self.channel, self.url, self.line = channel, url, nil
     self.editing = manages and (editing or not url) or false
     Theme.setText(self.title, L.guildLinkTitles[channel])
     Theme.setText(self.hint, self.editing and L.guildLinkEditHint or L.guildLinkHint)
@@ -138,4 +155,32 @@ function Window:open(channel, url, manages, editing)
     self.field:SetText(url or "")
     self.field:SetFocus()
     self.field:HighlightText()
+end
+
+--- Shows a line to paste in the chat: { title, text, hint, copied }.
+function Window:openLine(line)
+    self.shown = (self.shown or 0) + 1
+    self.channel, self.url, self.line, self.editing = nil, line.text, line, false
+    Theme.setText(self.title, line.title)
+    Theme.setText(self.hint, line.hint)
+    self.hint:SetTextColor(unpack(colors.text))
+    self.primary:Hide()
+    self.change:Hide()
+    self.frame:SetHeight(132)
+    self.frame:Show()
+    self:select()
+end
+
+--- What came of the line, for a moment before it closes.
+function Window:answer(text, color)
+    self.shown = self.shown + 1
+    self.field:ClearFocus()
+    Theme.setText(self.hint, text)
+    self.hint:SetTextColor(unpack(color))
+    local shown = self.shown
+    C_Timer.After(CLOSE_AFTER, function()
+        if self.shown == shown then
+            self.frame:Hide()
+        end
+    end)
 end

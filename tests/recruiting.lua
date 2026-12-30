@@ -591,7 +591,8 @@ test("recruiting: an invitation is refused, held by another guild or accepted", 
     api.ERR_ALREADY_IN_GUILD_S = "%s is already in a guild."
     services[4]:pass(key(services[4]))
     world:step(5)
-    services[1]:take(key(services[1]))
+    equal(services[1]:inviteLine(key(services[1])), "/ginvite Oren Dusk")
+    equal(key(services[1]).state, "taken")
     world:step(2)
     equal(players[1].system, true)
     equal(players[4].system or false, false)

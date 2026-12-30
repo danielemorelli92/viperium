@@ -1090,7 +1090,7 @@ Automated: `tests/recruiting.lua` (turns, waits, contacts, texts, history, traff
 2. A recruiter in a city: Gilda › Reclutamento › **Avvia la campagna**, choose the look, **Invia**. The text appears once in General and the button counts five minutes. If it says that it was not sent, note whether the line is in the channel.
 3. Fly over two zones: the button changes zone with the General channel. In a dungeon it says that General is not there.
 4. A second member online sees the invitation within a minute. Both in the same city, after the wait: the button is of one, then of the other. A message of one starts the wait on both.
-5. A character outside the guild whispers to the helper: **Passa a un reclutatore**, the recruiter takes them and writes `/ginvite` with the name in the chat, as the card says. The contact turns to **Invito mandato** by itself. Try also with one who is in another guild and one who declines: note the sentence of the game.
+5. A character outside the guild whispers to the helper: **Passa a un reclutatore**, the recruiter takes them and presses **Invita**: a window has `/ginvite` with the name selected. Ctrl+C, then Enter, Ctrl+V, Enter without touching the mouse: the invitation leaves, the window says **Invito mandato** and closes, and so does the contact. Try also with one who is in another guild and one who declines: note the sentence of the game.
 6. `/reload` in the campaign: it goes on. The last recruiter leaves: it ends for everybody and is in Quadro › Reclutamento.
 7. **Recluta da solo** with a campaign off, then the same zones with a second recruiter.
 8. A deputy changes a text: the leader reads it in **Modifiche** with the name of the deputy, one line for each change; the pointer on the line shows the text before and after that change, also when the same text was changed again later.
@@ -1101,7 +1101,7 @@ Automated: `tests/recruiting.lua` (turns, waits, contacts, texts, history, traff
 13. A friend of Battle.net who is not in the guild whispers during the campaign: no card.
 14. The round button while the zone waits: the ring fills clockwise without jerks, starts again at a new message and pulses at your turn.
 15. Right click on the name of a stranger in the chat: note whether the menu has an entry to invite to the guild. If it has, the card can say so in place of `/ginvite`.
-16. After a `/reload` write `/ginvite` with a name by hand: it leaves. Then **Scrivi** on a contact, send a line, and write `/ginvite` by hand again: note whether the game blocks it until the next `/reload`.
+16. After a `/reload` write `/ginvite` with a name by hand: it leaves. Then **Scrivi** on a contact, send a line, and use **Invita** with its window: note whether the game blocks it until the next `/reload`.
 
 ## Wished pieces and their road (owner, 2026-12-29)
 
