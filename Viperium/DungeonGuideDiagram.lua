@@ -3,8 +3,9 @@ local L, Theme = addon.L, addon.Theme
 local colors = Theme.colors
 -- Drawings of the guides, seen from above: where to stand in an encounter
 -- (the scenes below, one per plan, or one of its own) and the maps of a way
--- through. Shapes and glyphs are white in GuideTokens.tga, the grounds grey
--- in GuideFloor.tga; both take their color here.
+-- through. Shapes and glyphs are white in GuideTokens.tga and take their color
+-- here. GuideFloor.tga is only the relief of the grounds, black and more or less
+-- see-through: it lies over the ground and the roads, which bring the color.
 local Diagram = {}
 Diagram.__index = Diagram
 addon.DungeonGuideDiagram = Diagram
@@ -73,8 +74,15 @@ local tints = {
     lake = Theme.hex("#235062"),
     slime = Theme.hex("#46622A"),
 }
--- A floor plan: the border of its roads, their ground, the room of the group.
-local border, road, lit = Theme.hex("#A9B8A6"), Theme.hex("#3D4C44"), Theme.hex("#2C6148")
+-- A floor plan: the edge of its roads, then their floor along the walls and in the
+-- middle, also for the room of the group.
+local border = Theme.hex("#A9B8A6")
+local road = { side = Theme.hex("#33413A"), middle = Theme.hex("#46574E") }
+local lit = { side = Theme.hex("#23503B"), middle = Theme.hex("#2F6B4F") }
+-- Water over the stones of a floor, darker than the water of the signs.
+local floors = setmetatable({ water = Theme.hex("#2E6E84") }, { __index = tints })
+-- The light that the relief takes away on average (LIGHT in generate_guide_floor.py).
+local relief = 0.33
 -- Grounds: half of the texture (0 flagstones, 1 rock) and tint.
 local grounds = {
     stone = { 0, 0.33, 0.40, 0.36 },
@@ -296,13 +304,18 @@ function Diagram.new(parent)
     if window.SetClipsChildren then
         window:SetClipsChildren(true)
     end
+    local ground = sheet(window, 1)
+    local stones = ground:CreateTexture(nil, "OVERLAY")
+    stones:SetTexture(floorTexture)
+    stones:SetAllPoints(pane)
     return setmetatable({
         pane = pane,
         window = window,
-        ground = sheet(window, 1),
+        ground = ground,
         middle = sheet(pane, 2),
         top = sheet(pane, 3),
         floor = floor,
+        relief = stones,
         shapes = {},
         pools = {},
         lines = {},
@@ -384,8 +397,19 @@ function Diagram:drawTrail(row)
     end)
 end
 
--- A piece of road between two points of the drawing.
-function Diagram:line(x1, y1, x2, y2, width, color, sublevel)
+-- A color under the relief, as much lighter as the relief darkens it.
+function Diagram:under(color)
+    local light = 1 / (1 - relief * self.opacity)
+    return {
+        math.min(1, color[1] * light),
+        math.min(1, color[2] * light),
+        math.min(1, color[3] * light),
+        1,
+    }
+end
+
+-- A piece of road between two points of the drawing, `drop` lower for its shadow.
+function Diagram:line(x1, y1, x2, y2, width, color, sublevel, drop)
     self.lineCount = self.lineCount + 1
     local line = self.lines[self.lineCount]
     if not line then
@@ -395,12 +419,12 @@ function Diagram:line(x1, y1, x2, y2, width, color, sublevel)
     line:SetDrawLayer("ARTWORK", sublevel)
     line:SetColorTexture(unpack(color))
     line:SetThickness(width)
-    line:SetStartPoint("TOPLEFT", self.ground, self.left + x1 * self.width, -y1 * self.height)
-    line:SetEndPoint("TOPLEFT", self.ground, self.left + x2 * self.width, -y2 * self.height)
+    line:SetStartPoint("TOPLEFT", self.ground, self.left + x1 * self.width, -y1 * self.height - drop)
+    line:SetEndPoint("TOPLEFT", self.ground, self.left + x2 * self.width, -y2 * self.height - drop)
     line:Show()
 end
 
-function Diagram:round(x, y, width, color, sublevel)
+function Diagram:round(x, y, width, color, sublevel, drop)
     self.discCount = self.discCount + 1
     local disc = self.discs[self.discCount]
     if not disc then
@@ -411,17 +435,18 @@ function Diagram:round(x, y, width, color, sublevel)
     disc:SetVertexColor(unpack(color))
     disc:SetSize(width, width)
     disc:ClearAllPoints()
-    disc:SetPoint("CENTER", self.ground, "TOPLEFT", self.left + x * self.width, -y * self.height)
+    disc:SetPoint("CENTER", self.ground, "TOPLEFT", self.left + x * self.width, -y * self.height - drop)
     disc:Show()
 end
 
-function Diagram:stroke(points, width, color, sublevel, wider)
+function Diagram:stroke(points, width, color, sublevel, wider, drop)
+    drop = drop or 0
     if #points == 2 then
-        return self:round(points[1], points[2], width + wider, color, sublevel)
+        return self:round(points[1], points[2], width + wider, color, sublevel, drop)
     end
     for index = 1, #points - 3, 2 do
         local x1, y1, x2, y2 = unpack(points, index, index + 3)
-        -- The border also closes the two ends.
+        -- The border also closes the two ends; the middle of a floor stays off them.
         local dx, dy = (x2 - x1) * self.width, (y2 - y1) * self.height
         local length = math.max(1, math.sqrt(dx * dx + dy * dy))
         local first = index == 1 and wider / 2 / length or 0
@@ -433,10 +458,11 @@ function Diagram:stroke(points, width, color, sublevel, wider)
             y2 + (y2 - y1) * last,
             width + wider,
             color,
-            sublevel
+            sublevel,
+            drop
         )
         if index > 1 then
-            self:round(x1, y1, width + wider, color, sublevel)
+            self:round(x1, y1, width + wider, color, sublevel, drop)
         end
     end
 end
@@ -454,27 +480,44 @@ function Diagram:drawGround(drawing)
             (top + height - 0.5) / pictureSize
         )
         floor:SetVertexColor(1, 1, 1, self.opacity)
+        self.relief:Hide()
         return
     end
     local ground = grounds[drawing.ground or "stone"]
     -- Darker around the roads of a plan.
-    local shade = drawing.plan and 0.45 or 1
-    floor:SetTexture(floorTexture)
-    floor:SetTexCoord(0, 1, ground[1] / 2 + 0.002, ground[1] / 2 + 0.498)
-    floor:SetVertexColor(ground[2] * shade, ground[3] * shade, ground[4] * shade, self.opacity)
+    local shade = drawing.plan and 0.42 or 0.66
+    floor:SetTexture(nil)
+    floor:SetTexCoord(0, 1, 0, 1)
+    floor:SetVertexColor(1, 1, 1, 1)
+    floor:SetColorTexture(ground[2] * shade, ground[3] * shade, ground[4] * shade, self.opacity)
+    -- A half of the texture is twice as wide as tall: as much of it as keeps the stones
+    -- in shape and of one size, on a small map too.
+    local aspect, part = self.width / self.height, math.min(1, self.scale)
+    local wide, tall = part * math.min(1, aspect / 2), part * math.min(1, 2 / aspect)
+    local top = ground[1] / 2 + 0.002
+    self.relief:SetTexCoord(0, wide, top, top + 0.496 * tall)
+    self.relief:SetAlpha(self.opacity)
+    self.relief:Show()
 end
 
--- All the borders first, then the grounds: a junction stays open.
-function Diagram:drawPlan(plan, room)
+-- All the shadows first, then the edges, the floors and their middles: a junction stays
+-- open. On a ground that lets the game through there is nothing to cast a shadow on.
+function Diagram:drawPlan(plan, room, ground)
     self.lineCount, self.discCount = 0, 0
+    local scale, edge = self.scale, self:under(border)
+    local shadow = self.opacity > 0.5 and { ground[2] * 0.13, ground[3] * 0.13, ground[4] * 0.13, 1 }
     for _, stroke in ipairs(plan or {}) do
-        local width = stroke.width * self.scale
+        local points, width = stroke.points, stroke.width * scale
         if stroke.tint then
-            self:stroke(stroke.points, width, tints[stroke.tint], stroke.over and 3 or 0, 0)
+            self:stroke(points, width, self:under(floors[stroke.tint]), stroke.over and 4 or -2, 0)
         else
-            self:stroke(stroke.points, width, border, 1, 3)
-            local here = room ~= nil and stroke.room == room
-            self:stroke(stroke.points, width, here and lit or road, 2, 0)
+            local floor = room ~= nil and stroke.room == room and lit or road
+            if shadow then
+                self:stroke(points, width, shadow, -1, 13 * scale, 4 * scale)
+            end
+            self:stroke(points, width, edge, 1, 3)
+            self:stroke(points, width, self:under(floor.side), 2, 0)
+            self:stroke(points, width, self:under(floor.middle), 3, -math.min(width * 0.45, 9 * scale))
         end
     end
     for index = self.lineCount + 1, #self.lines do
@@ -557,7 +600,7 @@ function Diagram:set(platform, drawing, width, group, resolve, choose)
     self.used = {}
     self.pane:SetSize(width, self.height)
     self:drawGround(drawing)
-    self:drawPlan(drawing.plan, drawing.room)
+    self:drawPlan(drawing.plan, drawing.room, grounds[drawing.ground or "stone"])
     for index, row in ipairs(drawing.shapes) do
         self:drawShape(index, row)
     end

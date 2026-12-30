@@ -1,4 +1,4 @@
-"""The icon cells named in Theme.lua match the order the generator draws them in."""
+"""The textures match what the addon reads in them: the cells of the icons and the relief of the grounds."""
 
 import ast
 import re
@@ -35,6 +35,16 @@ class InterfaceIconsTest(unittest.TestCase):
         for name, size in (("InterfaceIcons", (512, 512)), ("SectionIcons", (1024, 512))):
             header = (ROOT / f"Viperium/{name}.tga").read_bytes()[:18]
             self.assertEqual(struct.unpack("<HH", header[12:16]), size)
+
+    def test_the_drawings_make_up_for_the_relief(self):
+        source = (ROOT / "Viperium/DungeonGuideDiagram.lua").read_text(encoding="utf-8")
+        taken = float(re.search(r"^local relief = ([\d.]+)$", source, re.MULTILINE).group(1))
+        texture = (ROOT / "Viperium/GuideFloor.tga").read_bytes()
+        self.assertEqual(texture[16], 32)
+        opacity = texture[18 + 3 :: 4]
+        half = len(opacity) // 2
+        for ground in (opacity[:half], opacity[half:]):
+            self.assertAlmostEqual(sum(ground) / half / 255, taken, delta=0.02)
 
 
 if __name__ == "__main__":

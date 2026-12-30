@@ -2006,3 +2006,14 @@ Proposals 5 and 12. The owner first wanted them after a try in the game, then to
 - The choice is kept until something it comes from changes (`HomeFinds.current`): an open page that stands still costs nothing.
 - **"Sto leggendo…" only while a reading can still bring a guide** (`Guides:waiting`). A list the player emptied is an answer, not a wait: before, each new reading of the quests wrote it again.
 - Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## New pictures (owner, 2026-12-30)
+
+- Owner: the pictures are "still a bit ugly" and all of them should be put right for the next version; on whether to leave out maps and icons, "improve them all".
+- **Modelled, no longer drawn.** The 74 wide pictures are scenes modelled and lit in Blender, as the owner had liked in the app: `scripts/pictures/` holds the shapes, the materials and one function for each picture, `scripts/generate_pictures.py` renders them. Same subjects, same file names, the subject still at two thirds of the width and the left side quiet, for the titles.
+- **1024 x 256** in place of 1024 x 128, still shown 6 to 1: the texture was drawn at half its height, and looked soft on a card.
+- **Icons**: the same shapes, gold, emerald and meanings. `scripts/pictures/relief.py` gives each a bevel lit from the upper left; the cells are twice as large. The sign of the guidance has the same relief.
+- **Maps of Blackmaw Hold**: the same outlines, places and ways, north at the top, now modelled with heights, water, trees and light. The texture holds 2048 pixels a side and is still counted on 1024, so the data did not change.
+- **Maps of the other dungeons, drawings of the encounters, Seguimi**: still drawn from the data. A picture for each of the hundred would add about 70 MB to the folder of the addon. `GuideFloor.tga` is now only the relief of flagstones and rock, black with its darkness as opacity. It lies over the ground and the roads, and `Diagram:under` draws the colors as much lighter as it darkens them. Roads have a shadow outside and a lighter middle.
+- **No new file**, so `/reload` is enough after the update, and still uncompressed TGA: the apps installed until now refuse any other kind of picture.
+- Offline previews only: **NOT RUN** on Forever.

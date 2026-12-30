@@ -111,7 +111,9 @@ def settle(picture, step=4, seed=5):
 
 
 def write_tga(target, picture):
-    """An uncompressed TGA of 24 bits, rows from the bottom: the kind the client reads."""
+    """An uncompressed TGA of 24 bits, 32 with an opacity, rows from the bottom: the kinds the client reads."""
     wide, tall = picture.size
-    rows = picture.convert("RGB").transpose(Image.FLIP_TOP_BOTTOM).tobytes("raw", "BGR")
-    target.write_bytes(struct.pack("<BBBHHBHHHHBB", 0, 0, 2, 0, 0, 0, 0, 0, wide, tall, 24, 0) + rows)
+    clear = picture.mode == "RGBA"
+    rows = picture.convert("RGBA" if clear else "RGB").transpose(Image.FLIP_TOP_BOTTOM).tobytes("raw", "BGRA" if clear else "BGR")
+    bits, opacity = (32, 8) if clear else (24, 0)
+    target.write_bytes(struct.pack("<BBBHHBHHHHBB", 0, 0, 2, 0, 0, 0, 0, 0, wide, tall, bits, opacity) + rows)
