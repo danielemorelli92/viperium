@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- **Eight more painted pictures**, all of reputations: Timbermaw Hold, the Cenarion Circle, the Guardians of Hyjal, The Watchers, the Warsong Outriders, The Defilers, the Frostwolf Clan and the Darkspear Raiders.
+- **Sixteen more painted pictures**, all of reputations: Timbermaw Hold, the Cenarion Circle, the Guardians of Hyjal, The Watchers, the Warsong Outriders, The Defilers, the Frostwolf Clan, the Darkspear Raiders, the Earthen Ring, Durotar Supply and Logistics, Ratchet, Gadgetzan, Booty Bay, Powderfuse Port, Barkskin Burrow and the Nightclaw Druids.
 
 ## 3.78.0
 

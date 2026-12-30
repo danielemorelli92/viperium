@@ -62,4 +62,13 @@ PAINTED = {
     "RepDefilers": ("gruppo-6/6-the-defilers.png", 0.49),
     "RepFrostwolf": ("gruppo-6/7-frostwolf-clan.png", 0.53),
     "RepDarkspear": ("gruppo-6/8-darkspear.png", 0.535, 0.1),
+    # Seventh group: reputations and ports. A ship at Ratchet, a neutral port, had the sign of the Horde.
+    "RepEarthenRing": ("gruppo-7/1-earthen-ring.png", 0.52),
+    "RepSupply": ("gruppo-7/2-durotar-supply.png", 0.58),
+    "RepRatchet": ("gruppo-7/3-ratchet-ritoccata.png", 0.49, 0.12),
+    "RepGadgetzan": ("gruppo-7/4-gadgetzan.png", 0.555),
+    "RepBootyBay": ("gruppo-7/5-booty-bay.png", 0.55),
+    "RepPowderfuse": ("gruppo-7/6-powderfuse-port.png", 0.505),
+    "RepBarkskin": ("gruppo-7/7-barkskin-furbolg.png", 0.54, 0.12),
+    "RepNightclaw": ("gruppo-7/8-nightclaw-druids.png", 0.59),
 }
