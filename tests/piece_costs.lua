@@ -321,3 +321,16 @@ test("piece costs: the road counts the chain and the Real once", function()
     equal(cache[226773].pieces, nil)
     equal(cache[272437].need, nil)
 end)
+
+test("no list asks for two Undermine trinkets: only one can be worn", function()
+    local undermine = { [272437] = true, [272438] = true, [272439] = true, [272440] = true }
+    for _, lists in ipairs({ addon.PreRaidData.lists, addon.PreRaidData.raid }) do
+        for build, list in pairs(lists) do
+            local count = 0
+            for _, id in ipairs(list) do
+                count = count + (undermine[id] and 1 or 0)
+            end
+            assert(count <= 1, build)
+        end
+    end
+end)

@@ -319,6 +319,7 @@ Read on 2026-12-30 for `PieceCostData.lua`. Only facts were taken, no text. Noth
 - [Wowhead](https://www.wowhead.com/forever/guides), guide of the second dungeon set: the quests of the chain, what each part asks for and gives.
 - Conquest Capped, pages of the chain and of the Tarnished Undermine Real: the same chain, the prices of Pix Xizzix, about 10 Real in Blackrock Depths (that page alone: low certainty).
 - [Method](https://www.method.gg/wow-forever): currency 3469, at most 165 Real, the Real of each dungeon.
+- [warcraft.wiki.gg](https://warcraft.wiki.gg) and Method: only one Undermine trinket can be worn at a time.
 - The sources disagree on some dungeons: Stratholme 14 or 15, Blackrock Spire 12 or 16. Shaper's Terrace and Blackmaw Hold are only on Method. The 6 it gives to Sunken Temple were left out.
 - The quests with things to bring (class books, Darkmoon decks, tickets) were filled in by hand from what is known of the Classic quests; not checked on a Forever page: medium certainty.
 

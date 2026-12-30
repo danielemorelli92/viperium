@@ -7,6 +7,7 @@
   - **Pix Xizzix**: her pieces cost Tarnished Undermine Real. The guide says how many you have, how many are missing and what each dungeon gives.
   - **Reputation**: when a merchant asks for one, the guide of the piece says the points missing and how to earn them.
   - **Quests**: what has to be brought and the dungeon where it is found.
+  - Protection Paladin: the pre-raid list no longer has two Undermine trinkets, only one can be worn.
   - Random world drops count as a long effort. Pieces that only their maker can wear have a second choice for everybody else. A piece crafted and tradable can also be looked for at the auction.
 
 ## 3.90.0

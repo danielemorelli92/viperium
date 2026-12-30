@@ -92,8 +92,9 @@ function Choices.effort(core, id, kind, data)
             return "long"
         end
         -- A purple piece any enemy may drop is there to buy only when somebody
-        -- sells it: until then it is luck.
-        local rare = data.letter == "w" and (addon.Theme.itemQuality(id) or 0) >= EPIC
+        -- sells it: until then it is luck. So is one whose colour the client has
+        -- not loaded yet.
+        local rare = data.letter == "w" and (addon.Theme.itemQuality(id) or EPIC) >= EPIC
         return rare and not (core.prices and core.prices:auction(id)) and "long" or "short"
     elseif kind == "event" then
         return "short"
