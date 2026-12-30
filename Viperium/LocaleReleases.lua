@@ -19,6 +19,13 @@ L.releaseBlocked =
     "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo."
 L.releaseChanges = {
     {
+        version = "3.70.0",
+        lines = {
+            "App per PC: dopo un aggiornamento che aggiunge file ti dice di chiudere e riaprire il gioco, invece di scrivere /reload.",
+            "App per PC presa dal Microsoft Store: trova e installa le proprie nuove versioni.",
+        },
+    },
+    {
         version = "3.69.0",
         lines = {
             "Panoramica › Alla tua portata: pezzi, borse e oggetti utili che puoi avere ora, con cosa ti danno e dove si prendono.",
