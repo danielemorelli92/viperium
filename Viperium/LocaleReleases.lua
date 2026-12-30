@@ -19,6 +19,12 @@ L.releaseBlocked =
     "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo."
 L.releaseChanges = {
     {
+        version = "3.83.0",
+        lines = {
+            "Missioni: una missione consegnata o abbandonata sparisce subito dall'elenco.",
+        },
+    },
+    {
         version = "3.82.0",
         lines = {
             "Missioni: «Portami qui» c'è per tutte le missioni che hai nel diario, anche quelle da consegnare.",
