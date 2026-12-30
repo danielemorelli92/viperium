@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 3.65.0
+
+- The first stable version after 3.23.1. It is 3.64.0 with one change: **Novità** sums up what the trials brought, in place of their single notes.
+- Close and open the game after this update: from 3.23.1 many files are new.
+
 ## 3.64.0
 
 - **Recruiting**: **Invita** opens a small window with `/ginvite` and the name already selected, because Forever takes the invitation only from the chat: Ctrl+C, Enter, Ctrl+V, Enter. The window closes by itself with the answer of the game.
