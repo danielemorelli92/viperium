@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.64.0
+
 - **Recruiting**: **Invita** opens a small window with `/ginvite` and the name already selected, because Forever takes the invitation only from the chat: Ctrl+C, Enter, Ctrl+V, Enter. The window closes by itself with the answer of the game.
 - **Recruiting**: a contact is **Invito mandato** only when the game says so. Before, a click was enough even if the game had blocked it.
 

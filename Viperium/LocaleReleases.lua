@@ -19,6 +19,13 @@ L.releaseBlocked =
     "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo."
 L.releaseChanges = {
     {
+        version = "3.64.0",
+        lines = {
+            "Reclutamento: «Invita» apre un riquadro con il comando già pronto. Lo copi, lo incolli in chat e premi Invio: Forever accetta l'invito solo da lì.",
+            "Reclutamento: un contatto risulta «Invito mandato» solo quando il gioco lo conferma.",
+        },
+    },
+    {
         version = "3.63.0",
         lines = {
             "Reclutamento: «Modifiche» ha la sua scheda, con una riga per ogni cambio di testi e attese.",
