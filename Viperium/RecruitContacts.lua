@@ -9,6 +9,9 @@ local Wire, Service, Model = addon.RecruitWire, addon.Recruiting, addon.OutsideM
 -- others see who. A contact kept without writing or inviting goes back to
 -- everybody after five minutes: opening the chat is not writing. Contacts are kept
 -- a week by who can invite, and by the others while they take part.
+--
+-- The client forbids addons to invite to the guild (seen on 2026-12-30): recruiters
+-- do it by hand, and the sentences of the game say what becomes of it.
 
 -- Seconds after the own message in which a whisper is an answer.
 Service.window = 900
@@ -19,10 +22,6 @@ Service.untaken = 120
 Service.keep = 7 * 86400
 -- Two who take a contact at once: the first wins.
 local TOGETHER = 10
--- An invitation that the game does not refuse in this time was sent; its answer is
--- awaited for longer.
-Service.settled = 10
-Service.unanswered = 300
 local MAXIMUM = 200
 
 local classIDs = {
@@ -38,7 +37,7 @@ local classIDs = {
 }
 
 function Service:resetContacts()
-    self.hidden, self.awaiting, self.rosterSeen = {}, {}, nil
+    self.hidden, self.hearing, self.rosterSeen = {}, nil, nil
 end
 
 function Service:contacts(create)
@@ -303,8 +302,8 @@ function Service:discard(contact)
     self:contacts()[key] = nil
 end
 
--- One more invited, once for each contact and only when the game has sent it: who
--- is not in the game or has a guild was not invited.
+-- One more invited, once for each contact and only when the game says so: who is not
+-- in the game or has a guild was not invited.
 local function count(self, contact)
     local me = self:own()
     if me and not contact.counted then
@@ -312,26 +311,6 @@ local function count(self, contact)
         me.invited = me.invited + 1
         self:announce(self.core.platform:time() + 5)
     end
-end
-
-function Service:invite(contact)
-    local platform = self.core.platform
-    local api = platform.api
-    local guild = api.C_GuildInfo
-    local call = guild and guild.Invite or api.GuildInvite
-    if not self:recruits() or type(call) ~= "function" then
-        return "recruitCannotInvite"
-    end
-    local key = Model.nameKey(contact.name)
-    self.awaiting[key] = { now = platform:time() }
-    self:watch()
-    if not pcall(call, contact.name) then
-        self.awaiting[key] = nil
-        self:watch()
-        return "recruitCannotInvite"
-    end
-    set(self, contact, "invited", self.core.character)
-    return "recruitInvited"
 end
 
 -- What the client says of an invitation, from its own sentences.
@@ -356,7 +335,8 @@ local sentences = {
 -- Why who could not be invited has to wait.
 local delays = { ERR_GUILD_PLAYER_NOT_FOUND_S = "away", ERR_ALREADY_INVITED_TO_GUILD_S = "asked" }
 
---- A line of the system, heard only while an invitation is open.
+--- A line of the system, heard only while a contact is open: it says what became of
+--- an invitation the player made by hand.
 function Service:systemLine(text)
     local api = self.core.platform.api
     if type(text) ~= "string" then
@@ -365,17 +345,14 @@ function Service:systemLine(text)
     for global, state in pairs(sentences) do
         local name = matches(api[global], text)
         local key = name and Model.nameKey(name)
-        local contact = key and self.awaiting[key] and self:contacts()[key]
-        if contact then
+        local contact = key and self:contacts()[key]
+        if contact and contact.state ~= "entered" and contact.state ~= "refused" then
             if state == "invited" or state == "refused" then
                 count(self, contact)
             end
-            if state ~= "invited" then
-                self.awaiting[key], self.hidden[key] = nil, nil
-                self:watch()
-                contact.absent = delays[global]
-                set(self, contact, state, self.core.character)
-            end
+            self.hidden[key] = nil
+            contact.absent = delays[global]
+            set(self, contact, state, self.core.character)
             return
         end
     end
@@ -444,7 +421,9 @@ local function entered(self, contact, at)
         return
     end
     contact.state, contact.by, contact.changed = "entered", contact.by or self.core.character, at
-    if contact.by ~= self.core.character or before ~= "invited" then
+    -- Not every client may say that the invitation has left: who took care of them
+    -- until they came has invited them.
+    if contact.by ~= self.core.character or before == "refused" then
         return
     end
     local me = self:own()
@@ -457,27 +436,9 @@ local function entered(self, contact, at)
     end
 end
 
--- The invitations that are open: sent when nothing says otherwise, and forgotten
--- after a while.
-local function tickInvitations(self)
-    local now, open = self.core.platform:time(), next(self.awaiting) ~= nil
-    for key, invitation in pairs(self.awaiting) do
-        local waited, contact = now - invitation.now, self:contacts()[key]
-        if contact and waited >= Service.settled then
-            count(self, contact)
-        end
-        if not contact or waited > Service.unanswered then
-            self.awaiting[key] = nil
-        end
-    end
-    if open and next(self.awaiting) == nil then
-        self:watch()
-    end
-end
-
 function Service:tickContacts(at)
     local contacts, roster = self:contacts(), self.core.roster
-    local changed = roster ~= self.rosterSeen
+    local changed, open = roster ~= self.rosterSeen, false
     self.rosterSeen = roster
     for key, contact in pairs(contacts) do
         if type(contact) ~= "table" or not contact.at or at - contact.at > Service.keep then
@@ -491,9 +452,14 @@ function Service:tickContacts(at)
             if changed and contact.state ~= "entered" then
                 entered(self, contact, at)
             end
+            open = open or contact.state ~= "entered" and contact.state ~= "refused"
         end
     end
-    tickInvitations(self)
+    local hearing = open and recruiter(self)
+    if hearing ~= (self.hearing or false) then
+        self.hearing = hearing
+        self:watch()
+    end
 end
 
 --- Who took part as `me` keeps the contacts only if they can invite. The list is one

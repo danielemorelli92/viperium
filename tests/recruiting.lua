@@ -8,7 +8,7 @@ local ORGRIMMAR, BARRENS = 1454, 1413
 local function client(world, player, map, invites)
     local core = player.core
     local api = core.platform.api
-    player.map, player.said, player.whispers, player.guildInvites = map, {}, {}, {}
+    player.map, player.said, player.whispers = map, {}, {}
     api.Enum.UIMapType = { Zone = 3, Dungeon = 4, Micro = 5 }
     local names = { [ORGRIMMAR] = "Orgrimmar", [BARRENS] = "The Barrens" }
     api.C_Map = {
@@ -41,9 +41,6 @@ local function client(world, player, map, invites)
         if not player.muted then
             core.recruiting:channelLine(text, player.name, player.guid)
         end
-    end
-    api.C_GuildInfo.Invite = function(name)
-        player.guildInvites[#player.guildInvites + 1] = name
     end
     core.recruitWatch = function(channel, system)
         player.channel, player.system = channel, system
@@ -590,19 +587,18 @@ end)
 test("recruiting: an invitation is refused, held by another guild or accepted", function()
     local world, players, services = contacted()
     local api = players[1].core.platform.api
+    api.ERR_GUILD_INVITE_S = "You have invited %s to join your guild."
     api.ERR_ALREADY_IN_GUILD_S = "%s is already in a guild."
-    api.ERR_GUILD_DECLINE_S = "%s declines your guild invitation."
     services[4]:pass(key(services[4]))
     world:step(5)
     services[1]:take(key(services[1]))
-    services[1]:invite(key(services[1]))
-    equal(players[1].guildInvites[1], "Oren Dusk")
+    world:step(2)
     equal(players[1].system, true)
+    equal(players[4].system or false, false)
     services[1]:systemLine("Somebody is already in a guild.")
-    equal(key(services[1]).state, "invited")
+    equal(key(services[1]).state, "taken")
     services[1]:systemLine("Oren Dusk is already in a guild.")
     equal(key(services[1]).state, "otherGuild")
-    equal(players[1].system, false)
     equal(services[1]:cards()[1].kind, "otherGuild")
     services[1]:tell(key(services[1]), "g")
     equal(#services[1]:cards(), 0)
@@ -614,19 +610,21 @@ test("recruiting: an invitation is refused, held by another guild or accepted", 
     services[1]:leave()
     equal(answer(services[1], "Oren Dusk", "sono uscito!"), true)
     equal(services[1]:cards()[1].kind, "mine")
-    services[1]:invite(key(services[1]))
+    services[1]:systemLine("You have invited Oren Dusk to join your guild.")
     equal(key(services[1]).state, "invited")
+    equal(#services[1]:cards(), 0)
     local newcomer = world:player("Oren Dusk", 6)
     newcomer.classID, newcomer.level = 3, 34
     services[1].core:rosterChanged()
     world:step(11)
     equal(key(services[1]).state, "entered")
+    equal(players[1].system, false)
     equal(services[1]:totals(services[1]:pastList()[1]).entered, 1)
     equal(services[1]:totals(services[1]:pastList()[1]).invited, 1)
     equal(services[1]:totals(services[1]:pastList()[1]).stayed, 1)
 end)
 
-test("recruiting: each open invitation has its answer, and only who was invited counts", function()
+test("recruiting: each invitation by hand has its answer, and only what the game says counts", function()
     local world, players, services = guild()
     join(world, services, 1)
     local service, api = services[1], players[1].core.platform.api
@@ -637,11 +635,12 @@ test("recruiting: each open invitation has its answer, and only who was invited 
     api.ERR_GUILD_PLAYER_NOT_FOUND_S = '"%s" not found.'
     service:own().sends[1] =
         { map = ORGRIMMAR, version = 1, at = service.core.platform:serverTime(), wait = 300 }
-    local names = { "Oren Dusk", "Tobin Vale", "Mirra Fenn", "Halvar Stone", "Ysolde" }
+    local names = { "Oren Dusk", "Tobin Vale", "Mirra Fenn", "Halvar Stone", "Ysolde Marr" }
     for _, name in ipairs(names) do
         answer(service, name, "ciao")
-        services[1]:invite(key(service, name))
     end
+    world:step(2)
+    equal(players[1].system, true)
     equal(service:own().invited, 0)
     service:systemLine('"Tobin Vale" not found.')
     equal(key(service, "Tobin Vale").state, "written")
@@ -651,25 +650,32 @@ test("recruiting: each open invitation has its answer, and only who was invited 
     service:systemLine("You have invited Oren Dusk to join your guild.")
     equal(service:own().invited, 1)
     equal(key(service).state, "invited")
+    service:systemLine("You have invited Oren Dusk to join your guild.")
+    equal(service:own().invited, 1)
     service:systemLine("Mirra Fenn declines your guild invitation.")
     service:systemLine("Oren Dusk declines your guild invitation.")
     equal(key(service).state, "refused")
     equal(key(service, "Mirra Fenn").state, "refused")
     equal(service:own().invited, 2)
-    -- A client that says nothing: no refusal is a yes, and the wait ends.
-    equal(players[1].system, true)
-    world:step(9)
+    -- Without a word of the game nobody was invited, however long it takes.
+    world:step(30)
     equal(service:own().invited, 2)
-    world:step(3)
+    equal(key(service, "Ysolde Marr").state, "new")
+    -- Found at last: the reason to wait goes away.
+    service:systemLine("You have invited Tobin Vale to join your guild.")
+    equal(key(service, "Tobin Vale").state, "invited")
+    equal(key(service, "Tobin Vale").absent, nil)
     equal(service:own().invited, 3)
-    equal(key(service, "Ysolde").state, "invited")
-    world:step(300)
-    equal(players[1].system, false)
-    -- Invited again, they are not one more.
-    service:invite(key(service, "Tobin Vale"))
-    service:invite(key(service, "Ysolde"))
-    world:step(12)
+    -- A client that says nothing: who took care of them until they came invited them.
+    service:write(key(service, "Ysolde Marr"))
+    service:wroteTo("Ysolde Marr")
+    local newcomer = world:player("Ysolde Marr", 6)
+    newcomer.classID, newcomer.level = 3, 34
+    service.core:rosterChanged()
+    world:step(11)
+    equal(key(service, "Ysolde Marr").state, "entered")
     equal(service:own().invited, 4)
+    equal(service:own().entered, 1)
 end)
 
 test("recruiting: a deputy writes the texts, only the leader the waits, and the register says who", function()

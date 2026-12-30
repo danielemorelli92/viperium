@@ -579,7 +579,7 @@ function handlers.CHAT_MSG_SYSTEM(_, text)
     ui:recruitEvent("systemLine", platform:plain(text))
 end
 
---- Heard only while a message of the campaign or an invitation is awaited.
+--- Heard only while a message of the campaign is awaited or a contact is open.
 Events.recruit = { CHAT_MSG_CHANNEL = true, CHAT_MSG_SYSTEM = true }
 
 --- Deaths and counts change all the time: heard only while a hunt is open.

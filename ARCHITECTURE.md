@@ -249,9 +249,9 @@ The debug build includes a session-local guild role preview for the addon admini
 
 `guild.recruiting` in the SavedVariables: `sessions` (to resume after a reload, 5 minutes), `zones`, `edits`, `contacts` (7 days, at most 200), `history` (60). The rights are `Permissions.directs` (leader, deputies, administrator) for texts and history, `Permissions.adjusts` for the waits, `CanGuildInvite` for contacts.
 
-A contact goes through `new`, `open`, `taken`, `written`, `invited` and then `otherGuild`, `refused` or `entered`. `Service:write` opens the chat and takes the contact, `Service:wroteTo` hears the whisper that leaves. `awaiting` holds the open invitations by name: `systemLine` reads the answer of the game, `tickInvitations` counts the ones that nothing refused. `forgetContacts` empties the list of who cannot invite.
+A contact goes through `new`, `open`, `taken`, `written`, `invited` and then `otherGuild`, `refused` or `entered`. `Service:write` opens the chat and takes the contact, `Service:wroteTo` hears the whisper that leaves. The recruiter invites by hand: `systemLine` finds the contact in the sentences of the game and moves it on. `forgetContacts` empties the list of who cannot invite.
 
-`RecruitHud` is what is over the game: the button in one of the looks of `RecruitLooks`, the cards of `RecruitCard` (hidden while `Service:busy`, in a fight or in a dungeon) and the button beside the minimap. `CHAT_MSG_CHANNEL` and `CHAT_MSG_SYSTEM` are registered only while a sent message or an invitation waits for its answer. `RecruitView` is the page, with `RecruitNumbers` and `RecruitTextsView`; `RecruitBoardView` the history in Quadro.
+`RecruitHud` is what is over the game: the button in one of the looks of `RecruitLooks`, the cards of `RecruitCard` (hidden while `Service:busy`, in a fight or in a dungeon) and the button beside the minimap. `CHAT_MSG_CHANNEL` and `CHAT_MSG_SYSTEM` are registered only while a sent message waits for its line or a recruiter has an open contact. `RecruitView` is the page, with `RecruitNumbers` and `RecruitTextsView`; `RecruitBoardView` the history in Quadro.
 
 ## Window, pages and shared parts
 

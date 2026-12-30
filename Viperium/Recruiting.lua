@@ -586,12 +586,12 @@ end
 -- The message --------------------------------------------------------------
 
 --- Asks the client for the lines of the channels while a message is awaited,
---- and for its answers to an invitation: they come all the time, so nobody
---- hears them otherwise.
+--- and for its own while a recruiter has an open contact: they come all the time,
+--- so nobody hears them otherwise.
 function Service:watch()
     local heard = self.core.recruitWatch
     if heard then
-        heard(self.pending ~= nil, next(self.awaiting) ~= nil)
+        heard(self.pending ~= nil, self.hearing == true)
     end
 end
 

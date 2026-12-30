@@ -292,20 +292,19 @@ end
 local function stepsOf(service, contact)
     local mine = contact.by == service.core.character
     if service:unwritten(contact) then
-        return { "discard", "write", "invite" }
+        return { "discard", "write" }
     elseif contact.state == "open" then
         return { "take" }
     elseif mine and contact.state == "otherGuild" then
-        return { "release", "write", "retry" }
+        return { "release", "write" }
     elseif
         mine and (contact.state == "taken" or contact.state == "written" or contact.state == "invited")
     then
-        return { "refuse", "release", "write", "invite" }
+        return { "refuse", "release", "write" }
     end
     return {}
 end
 
-local stepMethods = { retry = "invite" }
 local stepNames = { discard = "discardShort", refuse = "refuseShort" }
 
 function View:contactsPanel()
@@ -318,20 +317,19 @@ function View:contactsPanel()
         },
         rowHeight = 50,
         lead = 44,
-        trail = 346,
+        trail = 288,
         build = function(row)
             row.avatar = Theme.roundAvatar(row, 32)
             row.avatar:SetPoint("LEFT", 2, 0)
             row.result = line(row, "body", colors.secondary)
             row.result:SetPoint("RIGHT", -4, 0)
-            row.result:SetWidth(336)
+            row.result:SetWidth(278)
             row.result:SetJustifyH("RIGHT")
             row.steps = {}
-            for index = 1, 4 do
+            for index = 1, 3 do
                 local button
                 button = Theme.actionButton(row, "secondary", "", 70, function()
-                    local step = stepMethods[button.step] or button.step
-                    local status = service[step](service, row.entry.contact)
+                    local status = service[button.step](service, row.entry.contact)
                     self:say(status)
                     hudOf(self):tick()
                 end, 28)
@@ -349,7 +347,7 @@ function View:contactsPanel()
                 button:SetShown(step ~= nil)
                 if step then
                     local caption = texts[stepNames[step] or step]
-                    local kind = index == 1 and step ~= "retry" and "primary" or "secondary"
+                    local kind = index == 1 and "primary" or "secondary"
                     if button:GetText() ~= caption or button.kind ~= kind then
                         button:SetText(caption)
                         Theme.setText(button.label, caption)

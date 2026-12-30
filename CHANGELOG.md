@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Recruiting**: the **Invita** button is gone, because Forever forbids addons to invite to the guild. The card says what to write in the chat, `/ginvite` with the name.
+- **Recruiting**: a contact is **Invito mandato** only when the game says so. Before, a click was enough even if the game had blocked it.
+
 ## 3.63.0
 
 - **Gilda › Reclutamento › Modifiche**: who changed the texts and the waits has its own tab, one line for each change. The pointer on a line shows the text before and after that change. **Testi** ends with its buttons.

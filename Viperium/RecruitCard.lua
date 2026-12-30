@@ -241,6 +241,11 @@ function contacts.helper(service, contact, act, texts)
     }, { { write, pass }, { { texts.discard, "secondary", act.discard } } }
 end
 
+-- The client keeps the invitation to the guild for its own chat.
+local function byHand(contact, texts)
+    return { texts.byHand:format(Widgets.display(contact.name)), colors.secondary, true }
+end
+
 function contacts.own(service, contact, act, texts)
     local below = { { texts.discardShort, "secondary", act.discard } }
     if #service:others() > 0 then
@@ -248,8 +253,11 @@ function contacts.own(service, contact, act, texts)
     end
     -- The chat was opened and nothing left: the others see them too by now.
     local late = contact.state == "open" and { texts.unwritten, colors.goldTitle, true } or nil
-    return { { service:quote(contact) }, late }, {
-        { { texts.write, "secondary", act.write }, { texts.invite, "primary", act.invite } },
+    local lines = { { service:quote(contact) } }
+    lines[#lines + 1] = late
+    lines[#lines + 1] = byHand(contact, texts)
+    return lines, {
+        { { texts.write, "primary", act.write } },
         below,
     }
 end
@@ -268,7 +276,8 @@ function contacts.mine(service, contact, act, texts)
     return {
         { service:quote(contact) },
         { texts.absent[contact.absent] or texts.takenByYou, colors.successText },
-    }, { { { texts.write, "secondary", act.write }, { texts.invite, "primary", act.invite } } }
+        byHand(contact, texts),
+    }, { { { texts.write, "primary", act.write } } }
 end
 
 function contacts.handed(service, contact, act, texts, name)
@@ -309,7 +318,7 @@ local function contactCard(self, entry)
             return service:tell(contact, "g")
         end,
     }
-    for _, step in ipairs({ "write", "pass", "discard", "take", "invite" }) do
+    for _, step in ipairs({ "write", "pass", "discard", "take" }) do
         act[step] = function()
             return service[step](service, contact)
         end

@@ -1090,12 +1090,12 @@ Automated: `tests/recruiting.lua` (turns, waits, contacts, texts, history, traff
 2. A recruiter in a city: Gilda › Reclutamento › **Avvia la campagna**, choose the look, **Invia**. The text appears once in General and the button counts five minutes. If it says that it was not sent, note whether the line is in the channel.
 3. Fly over two zones: the button changes zone with the General channel. In a dungeon it says that General is not there.
 4. A second member online sees the invitation within a minute. Both in the same city, after the wait: the button is of one, then of the other. A message of one starts the wait on both.
-5. A character outside the guild whispers to the helper: **Passa a un reclutatore**, the recruiter takes them, **Invita**. Try also with one who is in another guild and one who declines: note the sentence of the game.
+5. A character outside the guild whispers to the helper: **Passa a un reclutatore**, the recruiter takes them and writes `/ginvite` with the name in the chat, as the card says. The contact turns to **Invito mandato** by itself. Try also with one who is in another guild and one who declines: note the sentence of the game.
 6. `/reload` in the campaign: it goes on. The last recruiter leaves: it ends for everybody and is in Quadro › Reclutamento.
 7. **Recluta da solo** with a campaign off, then the same zones with a second recruiter.
 8. A deputy changes a text: the leader reads it in **Modifiche** with the name of the deputy, one line for each change; the pointer on the line shows the text before and after that change, also when the same text was changed again later.
 9. **Scrivi** on a contact, then close the chat without a word: five minutes later the card is back with **Non gli hai ancora scritto**. Write for real: the contact goes among **In corso**.
-10. Two invitations one after the other, one accepted and one declined: each contact has its own end, and Statistiche counts two invited and one who joined. Invite somebody who has just left the game: not counted, and the card says **Ora non è in gioco**. Note the sentences of the game.
+10. Two invitations by hand one after the other, one accepted and one declined: each contact has its own end, and Statistiche counts two invited and one who joined. Invite somebody who has just left the game: not counted, and the card says **Ora non è in gioco**. Note the sentences of the game.
 11. A whisper arrives in a fight, another in a dungeon: no card and no sound, the number on the minimap button goes up. The card comes at the end.
 12. A helper leaves the campaign and joins again: their contacts are gone, those of the recruiter are not.
 13. A friend of Battle.net who is not in the guild whispers during the campaign: no card.
