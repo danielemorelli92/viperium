@@ -2,8 +2,11 @@
 
 ## Unreleased
 
-- **Blackmaw Hold**: the maps inside the hold have the north at the top, as on the minimap. Before, those of the hold, of Bloodmane and of the Behemoth were turned by a quarter, that of Varrox by half. The directions in words follow.
 - **Alcaz Prison, Hyjal Summit and The Drowned City**: north at the top also for both maps of Alcaz Prison (you come in from the east; Overseer Wrex is to the south, the stairs to the north), for that of The Wild King and for the flooded halls of The Drowned City.
+
+## 3.62.0
+
+- **Blackmaw Hold**: the maps inside the hold have the north at the top, as on the minimap. Before, those of the hold, of Bloodmane and of the Behemoth were turned by a quarter, that of Varrox by half. The directions in words follow.
 
 ## 3.61.0
 
