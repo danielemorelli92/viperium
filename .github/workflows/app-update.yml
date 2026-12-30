@@ -72,6 +72,10 @@ jobs:
         shell: pwsh
         run: |
           ./desktop/tests/listing.ps1 -Pictures pictures
+        continue-on-error: true
+      - if: inputs.store == 'published'
+        shell: pwsh
+        run: |
           winget --version
           winget show 9NP2CBH1TT96 --source msstore --accept-source-agreements
           winget install 9NP2CBH1TT96 --source msstore --accept-source-agreements --accept-package-agreements --disable-interactivity

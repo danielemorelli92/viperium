@@ -3,7 +3,7 @@
 param([string]$Id = '9NP2CBH1TT96', [string]$Market = 'IT', [string]$Language = 'it-IT', [string]$Pictures)
 $ErrorActionPreference = 'Stop'
 
-$page = Invoke-RestMethod "https://storeedgefd.dsp.mp.microsoft.com/v9.0/products/${Id}?market=$Market&locale=$Language&deviceFamily=Windows.Desktop"
+$page = Invoke-RestMethod "https://storeedgefd.dsx.mp.microsoft.com/v9.0/products/${Id}?market=$Market&locale=$Language&deviceFamily=Windows.Desktop"
 $listing = $page.Payload
 $listing | Select-Object * -ExcludeProperty Skus, Images, Screenshots | ConvertTo-Json -Depth 6 | Write-Output
 $images = @($listing.Images) + @($listing.Screenshots) | Where-Object Url
