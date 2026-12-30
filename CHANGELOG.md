@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.78.0
+
 - **Sixteen more painted pictures**: Alcaz Prison, Maraudon, Zul'Farrak, Krol'dok Stronghold, Uldaman, Razorfen Downs, the City of Dalaran and the Ruins of Lordaeron, so all the dungeons from level 40 up; First Aid, Fishing, Herbalism, Leatherworking and Tailoring; Everlook, the Argent Dawn and the Thorium Brotherhood. The faces in the cards of the professions stand over the texts.
 
 ## 3.77.0

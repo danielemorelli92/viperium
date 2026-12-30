@@ -19,6 +19,12 @@ L.releaseBlocked =
     "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo."
 L.releaseChanges = {
     {
+        version = "3.78.0",
+        lines = {
+            "Altre sedici immagini dipinte: otto dungeon, cinque professioni e tre reputazioni.",
+        },
+    },
+    {
         version = "3.77.0",
         lines = {
             "Altre sedici immagini dipinte: gli altri dungeon dal 50 al 60, la gilda, gli eventi e tre professioni.",
