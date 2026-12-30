@@ -57,7 +57,7 @@ foreach ($way in 'click', 'alone', 'asked') {
             $all = [Windows.Automation.AutomationElement]::RootElement.FindAll('Descendants', [Windows.Automation.PropertyCondition]::new(
                 [Windows.Automation.AutomationElement]::ControlTypeProperty, [Windows.Automation.ControlType]::Button))
             if ($turn -eq 2) { Write-Host "buttons: $(($all | ForEach-Object { $_.Current.Name }) -join ' | ')" }
-            $yes = $all | Where-Object { $_.Current.Name -in 'Install', 'Update', 'Yes', 'OK', 'Installa', 'Aggiorna' } | Select-Object -First 1
+            $yes = $all | Where-Object { $_.Current.Name -in 'Okay', 'OK' } | Select-Object -First 1
             if ($yes) {
                 Write-Host "answered: $($yes.Current.Name)"
                 $yes.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
