@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.68.0
+
 - **After an update with the game open**: when the game does not see the new files, one line in the chat asks to close it and open it again, in place of a Lua error. The data stay as they are.
 - **Dungeon quests**: twenty quests of the shorter dungeons show where their boss is, on the map of Seguimi.
 
