@@ -1845,6 +1845,7 @@ function Fixtures.views(ui, client)
                     materials = { state = "some", id = 4304, count = 6, others = 2 },
                 },
                 { kind = "enchant", guid = guids[3], slots = { "ChestSlot", "BackSlot" }, count = 2 },
+                { kind = "bag", guid = guids[4], worn = 0, item = 10050, materials = { state = "all" } },
             }
             local function offer(slot, delta, id, index)
                 return {
@@ -1853,9 +1854,22 @@ function Fixtures.views(ui, client)
                     comparison = { slot = slot, delta = delta, item = { link = "item:" .. id .. ":0" } },
                 }
             end
-            service.offers = { offer("WristSlot", 14.5, 15077, 3), offer("HandsSlot", 9.9, 8347, 3) }
+            local bag = offer(nil, 4, 10050, 3)
+            bag.comparison.comparisonMetric, bag.comparison.deltaRaw = "capacity", 4
+            local crafted = bag.comparison.item
+            crafted.bagKind, crafted.family, crafted.transferable = "regular", 0, true
+            crafted.capacity, crafted.minLevel = 12, 0
+            service.offers = { offer("WristSlot", 14.5, 15077, 3), offer("HandsSlot", 9.9, 8347, 3), bag }
             help.alone = function()
-                return { WristSlot = { id = 35, value = 19, place = addon.L.upgradePilotSourceKinds.quest } }
+                return {
+                    WristSlot = { id = 35, value = 19, place = addon.L.upgradePilotSourceKinds.quest },
+                    bags = {
+                        id = 11845,
+                        special = "durotarBag",
+                        value = 2,
+                        place = addon.L.upgradePilotSourceKinds.quest,
+                    },
+                }
             end
             help:refresh()
         end,

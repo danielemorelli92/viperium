@@ -1,0 +1,118 @@
+local addon, World, equal, test = ...
+local tools = assert(loadfile("tests/competition_tools.lua"))(addon, World, equal)
+local calendar = assert(loadfile("tests/calendar_world.lua"))(addon, World, equal)
+local groups = assert(loadfile("tests/groups_world.lua"))(addon, equal)
+
+-- An event, a search, an announcement and a race of one member.
+local function publish(author)
+    local core = author.core
+    core.platform.api.C_LFGList = {
+        GetActivityInfoTable = function(id)
+            return id == 81
+                    and {
+                        categoryID = 2,
+                        fullName = "Spedizione",
+                        minLevel = 12,
+                        minLevelSuggestion = 15,
+                        maxLevelSuggestion = 60,
+                    }
+                or nil
+        end,
+    }
+    local start = tools.at(author) + 7200
+    local made = { event = calendar.create(core) }
+    made.search = groups.publish(core, { kind = "dungeon", activity = 81, start = start, xp = true })
+    equal(core.announcements:save("Stasera alle 21", 24), "announcementSaved")
+    made.race = tools.publish(core, { start = start })
+    return made
+end
+
+local function has(player, made)
+    local core = player.core
+    return core.calendar:get(made.event) ~= nil
+        and core.groups:get(made.search) ~= nil
+        and addon.count(core.announcements:data() or {}) > 0
+        and core.competitions:get(made.race) ~= nil
+end
+
+for _, seconds in ipairs({ 30, 300 }) do
+    test(
+        ("silence: who logs in during a boss of %d seconds gets everything after it"):format(seconds),
+        function()
+            local world, players = tools.guild(5)
+            local author, late = players[1], players[5]
+            local saved = tools.away(world, late)
+            world:step(60)
+            local made = publish(author)
+            world:step(60)
+            author.silenced = true
+            world:step(2)
+            tools.back(world, late, saved)
+            world:step(seconds)
+            equal(has(late, made), false)
+            equal(world.refused, nil)
+            author.silenced = nil
+            world:step(60)
+            equal(has(late, made), true)
+        end
+    )
+
+    test(
+        ("silence: who fights a boss of %d seconds asks for what was said meanwhile"):format(seconds),
+        function()
+            local world, players = tools.guild(5)
+            local author, fighter = players[1], players[3]
+            world:step(150)
+            local inside = true
+            fighter.core.platform.api.IsInInstance = function()
+                return inside, inside and "raid" or "none"
+            end
+            fighter.silenced = true
+            local made = publish(author)
+            world:step(seconds)
+            fighter.silenced = nil
+            -- Between two bosses nobody asks.
+            world.traffic = {}
+            world:step(120)
+            for _, packet in ipairs(world.traffic) do
+                assert(packet.from ~= fighter or packet.message ~= "H", packet.prefix .. " at " .. packet.at)
+            end
+            equal(has(fighter, made), false)
+            inside = false
+            world:step(120)
+            equal(has(fighter, made), true)
+            -- Once for each visit.
+            world.traffic = {}
+            world:step(600)
+            for _, packet in ipairs(world.traffic) do
+                assert(packet.from ~= fighter or packet.message ~= "H", packet.prefix .. " at " .. packet.at)
+            end
+        end
+    )
+end
+
+test("silence: what the player publishes meanwhile leaves when it ends", function()
+    local world, players = tools.guild(5)
+    local author, other = players[1], players[3]
+    world:step(60)
+    author.silenced = true
+    local made = publish(author)
+    world:step(900)
+    equal(world.refused, nil)
+    author.silenced = nil
+    world:step(60)
+    equal(has(other, made), true)
+end)
+
+test("silence: a refusal the client did not announce loses nothing", function()
+    local world, players = tools.guild(3)
+    local author, other = players[1], players[3]
+    world:step(60)
+    local untilAt = world.now + 20
+    world.sendResult = function(packet)
+        return packet.from == author and world.now < untilAt and 11 or 0
+    end
+    local made = publish(author)
+    world:step(80)
+    equal(has(other, made), true)
+end)

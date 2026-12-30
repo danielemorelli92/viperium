@@ -67,7 +67,7 @@ end
 function Dashboard:drawFinds(width, top, snapshot, quiet)
     self.finds = self.finds or {}
     local columns = width >= 800 and 3 or 2
-    local rows = addon.HomeFinds.list(self.core, snapshot, columns * (quiet and 2 or 1))
+    local rows = addon.HomeFinds.current(self.core, snapshot, columns * (quiet and 2 or 1))
     local cardWidth, shown = math.floor((width - (columns - 1) * cardGap) / columns), {}
     self.findsHead:SetShown(#rows > 0)
     if #rows > 0 then

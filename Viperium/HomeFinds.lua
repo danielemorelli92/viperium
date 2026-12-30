@@ -14,10 +14,20 @@ addon.HomeFinds = Finds
 local kinds = { "alone", "special", "dungeon", "guild" }
 -- A ring or a trinket is one place, whichever of the two it goes in.
 local places = { Finger1Slot = "Finger0Slot", Trinket1Slot = "Trinket0Slot" }
+-- The last list of each core, with what it was made from.
+local kept = setmetatable({}, { __mode = "k" })
+-- A name the client has still to load leaves the list open.
+local unnamed = false
 -- What is at hand is worth a little less gain.
 local weights = { now = 1.3, short = 1 }
 -- Below this share of the whole worn score a piece is not worth the trip.
 local least = 1
+
+local function nameOf(core, id)
+    local name = addon.NameCatalog.itemName(core.platform, id)
+    unnamed = unnamed or name == nil
+    return name
+end
 
 local function isDone(core, quest)
     local log = core.platform.api.C_QuestLog
@@ -67,7 +77,7 @@ local function piece(core, row)
         or (kind == "dungeon" or quest and addon.DungeonCatalogue.quest(quest)) and "dungeon"
         or row.slot == "bags" and "special"
         or "alone"
-    local name = addon.NameCatalog.itemName(core.platform, row.id) or row.name
+    local name = nameOf(core, row.id) or row.name
     if not name or not (weights[effort] or group == "guild") then
         return nil
     end
@@ -143,7 +153,7 @@ local function fromSpecials(core, snapshot, add)
     for index, row in ipairs(snapshot.extras or {}) do
         local special = row.special
         if (row.suited or row.active) and not isOwned(core, special.item) then
-            local name = addon.NameCatalog.itemName(core.platform, special.item)
+            local name = nameOf(core, special.item)
             local quest = display(row.name or "")
             add({
                 group = "special",
@@ -176,6 +186,35 @@ local function nextOf(rows, taken)
         end
     end
     return found and table.remove(rows, found)
+end
+
+--- The things to get (Finds.list), the same table while nothing they come from
+--- has changed: the advice and its events (a quest handed in), the list of
+--- Equipaggiamento, the worn pieces and the items read, the bags.
+function Finds.current(core, snapshot, limit)
+    local service, private = core.upgrades, core.private
+    local record = private and private:record()
+    local from = {
+        core.character or false,
+        snapshot or false,
+        limit,
+        core.activities.recommendationRevision or 0,
+        record and record.upgradeSnapshot or false,
+        service.revision or 0,
+        service.bagRevision or 0,
+    }
+    local last = kept[core]
+    local same = last ~= nil and not last.open
+    for index, value in ipairs(from) do
+        same = same and last.from[index] == value
+    end
+    if not same then
+        unnamed = false
+        last = { from = from, list = Finds.list(core, snapshot, limit) }
+        last.open = unnamed
+        kept[core] = last
+    end
+    return last.list
 end
 
 --- Up to `limit` things to get, one of each kind in turn, one for each place of

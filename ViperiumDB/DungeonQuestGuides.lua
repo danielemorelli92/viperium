@@ -68,6 +68,7 @@ addon.DungeonQuestGuides = {
     -- Dire Maul North
     [5518] = "Porta 4 Bolt of Runecloth, 8 Rugged Leather e 2 Rune Thread~Procuratele prima di entrare|Prendi l'Ogre Tannin~Nella cesta Ogre Tannin Basket|=Consegna a Knot Thimblejack~È dentro il dungeon, incatenato|#direMaulNorth:2",
     [5525] = "Trova la Gordok Shackle Key~La lasciano gli ogre dell'ala nord|=Libera Knot Thimblejack~È dentro il dungeon, incatenato|#direMaulNorth:2",
+    [5528] = "Sconfiggi *King Gordok* e lascia vivo Stomper Kreeg|=Parla con Stomper Kreeg~È vicino all'ingresso dell'ala nord|!Solo durante il tributo, finché siete i capi dei Gordok.",
     [7481] = "Trova i resti di Kariel Winthalus~Skeletal Remains, nell'Athenaeum, accanto a Lorekeeper Lydros|#direMaulWest:3",
     [7498] = "+Trova il libro Garona: A Study on Stealth and Treachery~Bottino raro dei boss di Dire Maul|Porta il libro nella biblioteca~Athenaeum, in Dire Maul",
     [7499] = "+Trova il libro Codex of Defense~Bottino raro dei boss di Dire Maul|Porta il libro nella biblioteca~Athenaeum, in Dire Maul",

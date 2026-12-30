@@ -212,6 +212,30 @@ local function reward(platform, entry, level, smallest, title)
     return row
 end
 
+--- The row of the largest bag a quest gives the player now, when it is larger than
+--- the smallest one worn.
+function Special.bag(core)
+    local platform, member = core.platform, core.roster.members[core.character]
+    local level = member and member.level
+    if not level or platform:read(platform.api.UnitFactionGroup, "player") ~= "Horde" then
+        return nil
+    end
+    local best
+    local function smallest()
+        return addon.BagUpgrade.smallest(platform)
+    end
+    for _, entry in ipairs(addon.SpecialQuestData) do
+        local open = entry.kind == "bag" and (not entry.races or addon.contains(entry.races, member.raceID))
+        if open and (not best or entry.slots > best.special.slots) then
+            local row = reward(platform, entry, level, smallest, function() end)
+            if row and row.state == "now" and row.suited and row.worn then
+                best = row
+            end
+        end
+    end
+    return best
+end
+
 --- What the collection holds for a character: every reward with its state
 --- (now, later, done), the quests to propose now, best first, and whether
 --- they depend on the bags worn. `title` returns the client's name of a

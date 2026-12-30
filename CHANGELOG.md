@@ -7,6 +7,20 @@
 - **Panoramica**: a column of the guild with nothing in it has a sign and the way to its page.
 - Close and open the game after this update: it adds two files.
 
+## 3.67.0
+
+- **Compagni › Chi puoi aiutare**: who can make bags sees the members with a free bag place or with small bags, and who needs one sees who can make it beside the bag that a quest gives them. The size follows the level (8 places at 10, 10 at 20, up to 18 at 60), and a bag is not offered when a quest already gives one as large. At most six bags are listed, after the pieces.
+- **Ready for Forever 1.60.2**: the addon declares both 1.60.1 and 1.60.2, so that the update of the game does not turn it off as out of date. The scores of talents and forms and the note of Guidami on the map go on working there.
+- **Bosses and battlegrounds**: the game lets no addon speak or hear there. Who logged in meanwhile gets events, searches, announcements and competitions as soon as the fight ends, and who comes out of the instance asks for what the guild said in the meantime. Before, both waited for the next login or for the page to be opened.
+
+## 3.66.0
+
+- **Class guides**: the Arcane Mage has the talents of today's best players, with **Fire Blast** and **Pyroblast**; the earlier ones stay for enemies immune to fire. Fury Warrior: Execute, then Bloodthirst, then Whirlwind. The three Warlocks say what to keep on the boss in the last minute.
+- **Reputations and vendors**: 23 prices corrected, among them the Filigree (200 gold) and the pieces of Zippie Fizzbolt. Six reputation quests ask for level 35, not 30.
+- **Quests**: places and minimum levels brought up to date, and **The Gordok Taste Test** added to Dire Maul North.
+- **Dungeon and Raid guides**: details checked again online for Hyjal Summit, Maraudon, Scholomance, Lower Blackrock Spire, City of Dalaran and Hall of Thanes. The way to the service entrance of Stratholme goes through its gate.
+- **BIS before the raids**: Lionheart Helm as the head of the Protection Warrior.
+
 ## 3.65.0
 
 - The first stable version after 3.23.1. It is 3.64.0 with one change: **Novità** sums up what the trials brought, in place of their single notes.

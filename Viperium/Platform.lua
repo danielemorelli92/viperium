@@ -157,6 +157,13 @@ function Platform:register(prefix)
         )
 end
 
+--- Whether the client keeps addons from talking, as during a boss or a
+--- battleground: what is sent is refused and what others send is not heard.
+function Platform:silenced()
+    local chat = self.api.C_ChatInfo
+    return chat ~= nil and self:read(chat.InChatMessagingLockdown) == true
+end
+
 function Platform:send(message, channel, target, prefix)
     local api = self.api
     local chat = api.C_ChatInfo
@@ -171,7 +178,15 @@ function Platform:send(message, channel, target, prefix)
     if code == result.Success then
         return "sent"
     end
-    if code ~= nil and (code == result.AddonMessageThrottle or code == result.ChannelThrottle) then
+    if
+        code ~= nil
+        and (
+            code == result.AddonMessageThrottle
+            or code == result.ChannelThrottle
+            -- Not lost, only early: see `silenced`.
+            or code == result.AddOnMessageLockdown
+        )
+    then
         return "throttled"
     end
     if addon.DebugLog then

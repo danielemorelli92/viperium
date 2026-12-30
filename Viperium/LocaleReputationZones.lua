@@ -426,7 +426,7 @@ journey[2819] = {
         },
         {
             "Unsullied Owl Statuette",
-            "Cade dai nemici comuni e si porta a Thera Duskwhisper. Una guida la dà ripetibile, un'altra una volta sola.",
+            "Cade dai nemici comuni e si porta a Thera Duskwhisper: 1500 punti, una volta per personaggio.",
         },
     },
     people = { "Ricompense e primo anello", "Statuette e chiave" },

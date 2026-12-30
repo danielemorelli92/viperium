@@ -18,6 +18,22 @@ L.releaseUpdate = "È disponibile Viperium %s. Stai usando la versione %s."
 L.releaseBlocked =
     "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo."
 L.releaseChanges = {
+    {
+        version = "3.67.0",
+        lines = {
+            "Compagni › Chi puoi aiutare: chi sa fare borse vede a chi servono. La gilda vede solo quanto è grande la tua borsa più piccola, mai cosa c'è dentro.",
+            "Dopo un boss o un campo di battaglia arrivano automaticamente eventi, ricerche, annunci e gare che il gioco aveva fermato.",
+            "Pronto per la prossima versione del gioco, la 1.60.2: l'addon non si spegne con l'aggiornamento.",
+        },
+    },
+    {
+        version = "3.66.0",
+        lines = {
+            "Guide di classe corrette: {Mago|Mage} {Arcano|Arcane}, {Guerriero|Warrior} {Furia|Fury} e {Stregone|Warlock}.",
+            "Reputazioni: 23 prezzi corretti. Missioni: luoghi e livelli aggiornati, con The Gordok Taste Test in Dire Maul North.",
+            "Guide ricontrollate per Hyjal Summit, Maraudon, Scholomance, Lower Blackrock Spire, City of Dalaran e Hall of Thanes.",
+        },
+    },
     -- The first stable version after 3.23.1: its notes sum up the trials between
     -- them, or the first update of a member would list more than forty versions.
     -- What each trial changed is in CHANGELOG.md.

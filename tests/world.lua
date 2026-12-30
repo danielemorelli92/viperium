@@ -113,7 +113,12 @@ function World:api(player)
                 Busy = 5,
             },
             RegisterAddonMessagePrefixResult = { Success = 0, DuplicatePrefix = 1 },
-            SendAddonMessageResult = { Success = 0, AddonMessageThrottle = 3, ChannelThrottle = 8 },
+            SendAddonMessageResult = {
+                Success = 0,
+                AddonMessageThrottle = 3,
+                ChannelThrottle = 8,
+                AddOnMessageLockdown = 11,
+            },
         },
         GetBuildInfo = function()
             return "1.60.1", "71139", "Nov 25 2026", 16001
@@ -342,7 +347,15 @@ function World:api(player)
             IsAddonMessagePrefixRegistered = function()
                 return player.alreadyRegistered == true
             end,
+            -- A boss or a battleground: `silenced` neither speaks nor hears.
+            InChatMessagingLockdown = function()
+                return player.silenced == true
+            end,
             SendAddonMessage = function(prefix, message, channel, target)
+                if player.silenced then
+                    world.refused = (world.refused or 0) + 1
+                    return 11
+                end
                 local body = addon.Release.unwrap(message)
                 local packet = {
                     from = player,
@@ -388,7 +401,12 @@ function World:deliver()
     self.messages = {}
     for _, packet in ipairs(messages) do
         for _, recipient in ipairs(self.players) do
-            if recipient.core and recipient ~= packet.from and recipient.guild == packet.from.guild then
+            if
+                recipient.core
+                and not recipient.silenced
+                and recipient ~= packet.from
+                and recipient.guild == packet.from.guild
+            then
                 local recipientName = recipient.name:gsub("-", " ")
                 if packet.channel == "GUILD" or packet.target == recipientName then
                     local sender = packet.from.name:gsub(" ", "-")

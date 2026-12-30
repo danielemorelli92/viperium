@@ -89,7 +89,7 @@ addon.QuestPlaceData = [==[
 370|S1420 60.6 51.8 Executor Zygand|E=|x1420 51.1 67.8|
 371|S1420 60.6 51.8 Executor Zygand|E=|x1420 78.8 56.1|
 372|S1420 60.6 51.8 Executor Zygand|E=|x1420 79.5 25.1|
-374|S1420 60.9 52 Deathguard Burgess|E=|i1420 12.9 63.3|
+374|S1420 60.9 52 Deathguard Burgess|E=|i1420 12.9 63.2|
 375|S1420 61.9 52.7 Gretchen Dedmar|E=|i1420 45.5 58.9|i1420 61 52.4|
 376|S1420 30.9 66 Novice Elreth|E=|x1420 34.6 62.5|
 379|S1446 52.5 28.5 Chief Engineer Bilgewhizzle|E=|i1446 62 35.5|
@@ -179,13 +179,13 @@ addon.QuestPlaceData = [==[
 545|S1424 61.6 20.9 Magus Wordeen Voidglare|E=|m1416 25.1 57.5|m1416 23.3 54.1|
 546|S1424 62.1 19.7 Deathguard Samsa|E=|i1424 33.8 41.6|
 547|S1424 62.8 20.2 Deathguard Humbert|E=|i1424 71.1 79|
-549|S1424 62.6 20.8|E1424 62.3 20.4 High Executor Darthalia|x1424 80.4 44.8|
+549|S1424 62.6 20.7|E1424 62.3 20.4 High Executor Darthalia|x1424 80.4 44.8|
 550|S1424 62.3 20.4 High Executor Darthalia|E1458 56.2 92.2 Varimathras|
 552|S1424 63.9 19.7 Novice Thaivand|E=|i1424 44.8 30|
 553|S1424 63.9 19.7 Novice Thaivand|E1424 52.8 53.4|o1424 43.9 28.1|o1424 44 26.6|o1416 37.5 66.2|
 556|S1424 61.5 20.9 Keeper Bel'varil|E=|i1416 19.2 88.4|
 557|S1424 61.5 20.9 Keeper Bel'varil|E=|i1416 23.3 54.1|
-566|S1424 62.6 20.8|E1424 62.3 20.4 High Executor Darthalia|i1416 56.3 26.7|
+566|S1424 62.6 20.7|E1424 62.3 20.4 High Executor Darthalia|i1416 56.3 26.7|
 567|S1424 62.5 19.7|E1424 62.3 20.4 High Executor Darthalia|m1424 29.5 42.4|m1424 32.6 39.8|m1424 31.8 52.7|m1424 35.9 46.6|
 568|S1434 32.2 28.9 Commander Aggro'gosh|E=|m1434 33.4 24.6|
 569|S1434 32.2 28.9 Commander Aggro'gosh|E=|x1434 37.2 30.6|
@@ -1036,7 +1036,7 @@ addon.QuestPlaceData = [==[
 3802|S1428 29 28.9 Franclorn Forgewright|E1427 34.8 85.3|i1427 34.8 85.3|
 3804|S1456 71.1 34.2 Bashana Runetotem|E=|
 3821|S1418 3.4 48.1 Thal'trak Proudtusk|E1428 80 45.4 Sha'ni Proudtusk|
-3822|S1428 80 45.4 Sha'ni Proudtusk|E1418 3.4 48.1 Thal'trak Proudtusk|i1428 79.7 47.4|
+3822|S1428 80 45.4 Sha'ni Proudtusk|E1418 3.4 48.1 Thal'trak Proudtusk|i1428 79.2 44.3|
 3844|S1449 63 68.6|E1449 63.1 69.1|
 3845|S1449 63.1 69.1|E1449 44.7 8.1 Linken|
 3881|S1449 44 7.1 Williden Marshal|E=|i1449 68.5 36.5|i1449 38.5 66.1|
@@ -1189,7 +1189,7 @@ addon.QuestPlaceData = [==[
 4726|S1428 65.2 24 Tinkee Steamboil|E=|i1428 87.8 33.5|
 4729|S1428 65.9 21.9 Kibler|E=|i1427 34.8 85.3|
 4734|S1428 65.2 24 Tinkee Steamboil|E=|o1427 34.8 85.3|
-4735|S1428 65.2 24 Tinkee Steamboil|E=|o1427 34.8 85.3|
+4735|S1428 65.2 24 Tinkee Steamboil|E=|i1427 34.8 85.3|
 4737|S1454 48.5 45.4 Zevrost|E1413 62.5 35.5 Menara Voidrender|
 4739|S1458 86.2 15.9 Kaal Soulreaper|E1413 62.5 35.5 Menara Voidrender|
 4741|S1448 34.7 52.8 Trull Failbane|E=|m1452 64.5 21.7|
@@ -1531,10 +1531,10 @@ addon.QuestPlaceData = [==[
 6142|S1443 22.6 72 Mai'Lahii|E=|i1443 33.2 30.4|
 6143|S1443 23.3 72.9 Drulzegar Skraghook|E=|m1443 31.4 17.7|m1443 36.2 23.1|m1443 36 24.8|
 6144|S1423 22.2 63.5 Nathanos Blightcaller|E1458 56.2 92.2 Varimathras|
-6145|S1458 56.2 92.2 Varimathras|E1423 22.2 63.5 Nathanos Blightcaller|i1423 51.4 30.6|
+6145|S1458 56.2 92.2 Varimathras|E1423 22.2 63.5 Nathanos Blightcaller|i1423 51.6 30.9|
 6146|S1423 22.2 63.5 Nathanos Blightcaller|E1423 75.2 71.2 Crusader Lord Valdelmar|e1423 75.2 71.2|
 6147|S1423 75.2 71.2 Crusader Lord Valdelmar|E1423 22.2 63.5 Nathanos Blightcaller|
-6148|S1423 22.2 63.5 Nathanos Blightcaller|E=|m1423 63.3 67.2|
+6148|S1423 22.2 63.5 Nathanos Blightcaller|E=|m1423 51.6 30.9|
 6161|S1443 36.1 30.4|E1443 30 8.7|i1443 21.9 79|i1443 30.7 11|
 6162|S1448 34.8 52.7 Dreka'Sur|E=|i1448 48.2 94.3|
 6163|S1423 22.2 63.5 Nathanos Blightcaller|E=|i1423 26.5 10.4|
@@ -1995,7 +1995,7 @@ addon.QuestPlaceData = [==[
 8231|S1447 42.4 42.6 Ogtinc|E=|i1447 88.2 32.1|
 8232|S1447 42.4 42.6 Ogtinc|E=|i1435 69.9 53.5|
 8233|S1454 43.9 54.6 Ormok|E1416 86 78.9 Lord Jorach Ravenholdt|A1458 85.2 71.6 Miles Dexter|
-8234|S1416 86 78.9 Lord Jorach Ravenholdt|E1447 29.2 40.2 Archmage Xylem|i1447 44.2 23.4|
+8234|S1416 86 78.9 Lord Jorach Ravenholdt|E1447 29.2 40.2 Archmage Xylem|i1447 44.1 23.7|
 8235|S1447 29.2 40.2 Archmage Xylem|E=|i1447 69.2 27.2|
 8236|S1447 29.2 40.2 Archmage Xylem|E1416 86 78.9 Lord Jorach Ravenholdt|i1435 69.9 53.5|
 8238|S1434 14.5 15.8 Vinchaxa|E=|x1434 53.9 17.6|
@@ -2463,7 +2463,7 @@ addon.QuestPlaceData = [==[
 8925|S1446 52.5 27.2 Mux Manascrambler|E=|i1428 35.4 57.8|
 8927|S1454 35 38.3 Mokvar|E=|i1422 69.7 73.2|i1427 34.8 85.3|
 8928|S1446 52.5 27.2 Mux Manascrambler|E=|i1452 58.9 78.4|
-8930|S1454 35 38.3 Mokvar|E1423 26.1 11.3 Anthion Harmon|
+8930|S1454 35 38.3 Mokvar|E1423 26.1 11.7 Anthion Harmon|
 8938|S1454 35 38.3 Mokvar|E=|x1427 34.8 85.3|
 8939|S1454 35 38.3 Mokvar|E=|i1423 26.5 10.4|i1422 69.7 73.2|
 8940|S1454 35 38.3 Mokvar|E=|i1427 34.8 85.3|i1423 26.5 10.4|
@@ -2471,15 +2471,15 @@ addon.QuestPlaceData = [==[
 8942|S1454 35 38.3 Mokvar|E=|x1427 34.8 85.3|
 8943|S1454 35 38.3 Mokvar|E=|i1423 26.5 10.4|i1422 69.7 73.2|
 8944|S1454 35 38.3 Mokvar|E=|x1423 26.5 10.4|
-8945|S1423 26.1 11.3 Anthion Harmon|E1423 26.5 10.4 Ysida Harmon|m1423 26.5 10.4|
-8946|S1423 26.5 10.4 Ysida Harmon|E1423 26.1 11.3 Anthion Harmon|
-8947|S1423 26.1 11.3 Anthion Harmon|E=|i|i1412 37.4 44.9|i|i|
-8948|S1423 26.1 11.3 Anthion Harmon|E1444 59.2 45.1 Falrin Treeshaper|
+8945|S1423 26.1 11.7 Anthion Harmon|E1423 26.5 10.4 Ysida Harmon|m1423 26.5 10.4|
+8946|S1423 26.5 10.4 Ysida Harmon|E1423 26.1 11.7 Anthion Harmon|
+8947|S1423 26.1 11.7 Anthion Harmon|E=|i|i1412 37.4 44.9|i|i|
+8948|S1423 26.1 11.7 Anthion Harmon|E1444 59.2 45.1 Falrin Treeshaper|
 8949|S1444 59.2 45.1 Falrin Treeshaper|E=|i1444 59.2 43.1|
 8950|S1444 59.2 45.1 Falrin Treeshaper|E=|i1444 59.2 45.1|i1422 69.7 73.2|i|
 8957|S1423 26.1 11.3 Anthion Harmon|E1454 35 38.3 Mokvar|i1427 34.8 85.3|i1423 26.5 10.4|i1427 34.8 85.3|
 8960|S1454 35 38.3 Mokvar|E1415 48.9 63.9 Bodley|
-8961|S1415 48.9 63.9 Bodley|E=|i1427 34.8 85.3|i1427 34.8 85.3|i1428 73.1 67.9|i1420 83.3 68.1|
+8961|S1415 48.9 63.9 Bodley|E=|i1427 34.8 85.3|i1427 34.8 85.3|i1428 72.5 69.1|i1420 83.3 68.1|
 8962|S1415 48.9 63.9 Bodley|E=|i1451 62 80.3|
 8963|S1415 48.9 63.9 Bodley|E=|i1452 61.9 68.5|
 8964|S1415 48.9 63.9 Bodley|E=|i1423 76.1 72.5|
@@ -2516,7 +2516,7 @@ addon.QuestPlaceData = [==[
 9012|S1454 35 38.3 Mokvar|E=|i1422 69.7 73.2|i1427 34.8 85.3|
 9013|S1454 35 38.3 Mokvar|E=|i1422 69.7 73.2|i1427 34.8 85.3|
 9014|S1454 35 38.3 Mokvar|E=|i1422 69.7 73.2|i1427 34.8 85.3|
-9015|S1444 59.2 45.1 Falrin Treeshaper|E1423 26.1 11.3 Anthion Harmon|x1427 34.8 85.3|
+9015|S1444 59.2 45.1 Falrin Treeshaper|E1423 26.1 11.7 Anthion Harmon|x1427 34.8 85.3|
 9016|S1423 26.1 11.3 Anthion Harmon|E1454 35 38.3 Mokvar|i1427 34.8 85.3|i1423 26.5 10.4|i1427 34.8 85.3|
 9017|S1423 26.1 11.3 Anthion Harmon|E1454 35 38.3 Mokvar|i1423 26.5 10.4|i1423 26.5 10.4|i1427 34.8 85.3|
 9018|S1423 26.1 11.3 Anthion Harmon|E1454 35 38.3 Mokvar|i1423 26.5 10.4|i1423 26.5 10.4|i|
@@ -2726,7 +2726,7 @@ addon.QuestPlaceData = [==[
 9665|S1423 70.4 47.9 Emmisary Gormok|E=|m1423 34.1 64.1|m1423 59 39.4|m1423 49.2 18.2|m1423 18.2 25.1|
 60870|S1434 28.1 75.9 Landro Longshot|E=|
 65593|S1458 84.8 14.8 Godrick Farsan|E1458 85.1 26 Carendin Halgar|i1421 62.2 64.3|i1413 61.9 38.5|
-65597|S1458 85.1 26 Carendin Halgar|E=|m1458 84.5 22.6|
+65597|S1458 85.1 26 Carendin Halgar|E=|m1458 84.4 23.1|
 65601|S1454 47.1 46.4 Cazul|E1454 63.6 49.9 Magar|
 65604|S1454 48.2 45.3 Gan'rul Bloodeye|E=|m1454 49.7 50.2|
 65610|S1454 63.6 49.9 Magar|E1454 48.2 45.3 Gan'rul Bloodeye|i1440 65.2 80.1|
@@ -2788,7 +2788,7 @@ addon.QuestPlaceData = [==[
 79950|S1443 55 26.2|E1458 73.4 33 Owen Thadd|i1443 55 26.2|A1458 73.4 33 Owen Thadd|
 79951|S1418 56.7 39.9|E1458 73.4 33 Owen Thadd|i1418 56.7 39.9|A1458 73.4 33 Owen Thadd|
 79952|S1445 57.2 20.8|E1458 73.4 33 Owen Thadd|i1445 57.2 20.8|A1458 73.4 33 Owen Thadd|
-79953|S1435 61.5 22.5|E1458 73.4 33 Owen Thadd|A1458 73.4 33 Owen Thadd|
+79953|S1435 61.5 22.5|E1458 73.4 33 Owen Thadd|i1435 61.5 22.5|A1458 73.4 33 Owen Thadd|
 79974|S1442 39.6 49.8|E1432 49.5 12.9|
 79975|S1432 49.5 12.9|E1417 22.5 24.1|
 79976|S1417 22.5 24.1|E=|
@@ -2822,7 +2822,7 @@ addon.QuestPlaceData = [==[
 81900|S1427 14.6 36.4|E1419 50.6 14.3 Bloodmage Lynnore|
 81917|S1419 50.6 14.3 Bloodmage Lynnore|E=|i1419 66 31.7|
 81919|S1419 50.6 14.3 Bloodmage Lynnore|E=|i1419 46.9 34.9|
-81924|S1444 57.2 68.9 Tyrisius|E=|m1444 58.3 51.9|m1425 65.9 53.9|m1447 34.3 48.6|
+81924|S1444 57.2 68.9 Tyrisius|E=|m1444 58.3 51.9|m1425 65.9 53.9|m1447 34.2 48.6|
 81947|S1435 70 51|E1458 73.4 33 Owen Thadd|i1435 70 51|A1458 73.4 33 Owen Thadd|
 81949|S1446 72.7 47.8|E1458 73.4 33 Owen Thadd|i1446 72.7 47.8|A1458 73.4 33 Owen Thadd|
 81951|S1444 50.6 15.7|i1444 50.6 15.7|A1458 73.4 33 Owen Thadd|
@@ -2858,14 +2858,14 @@ addon.QuestPlaceData = [==[
 84176|S1454 35 38.3 Mokvar|E=|x1427 34.8 85.3|
 84177|S1454 35 38.3 Mokvar|E=|i1423 26.5 10.4|i1422 69.7 73.2|
 84178|S1454 35 38.3 Mokvar|E=|x1423 26.5 10.4|
-84187|S1423 26.1 11.3 Anthion Harmon|E1454 35 38.3 Mokvar|i1427 34.8 85.3|i1423 26.5 10.4|i1427 34.8 85.3|
-84188|S1423 26.1 11.3 Anthion Harmon|E1454 35 38.3 Mokvar|i1423 26.5 10.4|i1423 26.5 10.4|i1427 34.8 85.3|
-84189|S1423 26.1 11.3 Anthion Harmon|E1454 35 38.3 Mokvar|i1423 26.5 10.4|i1423 26.5 10.4|i|
-84190|S1423 26.1 11.3 Anthion Harmon|E1454 35 38.3 Mokvar|i1423 26.5 10.4|i1423 26.5 10.4|i1427 34.8 85.3|
-84191|S1423 26.1 11.3 Anthion Harmon|E1454 35 38.3 Mokvar|i1422 69.7 73.2|i1423 26.5 10.4|i1423 26.5 10.4|
-84192|S1423 26.1 11.3 Anthion Harmon|E1454 35 38.3 Mokvar|i1427 34.8 85.3|i1423 26.5 10.4|i1427 34.8 85.3|
-84193|S1423 26.1 11.3 Anthion Harmon|E1454 35 38.3 Mokvar|i1423 26.5 10.4|i1423 26.5 10.4|i1422 69.7 73.2|
-84194|S1423 26.1 11.3 Anthion Harmon|E1454 35 38.3 Mokvar|i1422 69.7 73.2|i1423 26.5 10.4|i1427 34.8 85.3|
+84187|S1423 26.1 11.7 Anthion Harmon|E1454 35 38.3 Mokvar|i1427 34.8 85.3|i1423 26.5 10.4|i1427 34.8 85.3|
+84188|S1423 26.1 11.7 Anthion Harmon|E1454 35 38.3 Mokvar|i1423 26.5 10.4|i1423 26.5 10.4|i1427 34.8 85.3|
+84189|S1423 26.1 11.7 Anthion Harmon|E1454 35 38.3 Mokvar|i1423 26.5 10.4|i1423 26.5 10.4|i|
+84190|S1423 26.1 11.7 Anthion Harmon|E1454 35 38.3 Mokvar|i1423 26.5 10.4|i1423 26.5 10.4|i1427 34.8 85.3|
+84191|S1423 26.1 11.7 Anthion Harmon|E1454 35 38.3 Mokvar|i1422 69.7 73.2|i1423 26.5 10.4|i1423 26.5 10.4|
+84192|S1423 26.1 11.7 Anthion Harmon|E1454 35 38.3 Mokvar|i1427 34.8 85.3|i1423 26.5 10.4|i1427 34.8 85.3|
+84193|S1423 26.1 11.7 Anthion Harmon|E1454 35 38.3 Mokvar|i1423 26.5 10.4|i1423 26.5 10.4|i1422 69.7 73.2|
+84194|S1423 26.1 11.7 Anthion Harmon|E1454 35 38.3 Mokvar|i1422 69.7 73.2|i1423 26.5 10.4|i1427 34.8 85.3|
 84203|S1454 35 38.3 Mokvar|E=|i1422 69.7 73.2|i1427 34.8 85.3|
 84204|S1454 35 38.3 Mokvar|E=|i1422 69.7 73.2|i1427 34.8 85.3|
 84205|S1454 35 38.3 Mokvar|E=|i1422 69.7 73.2|i1427 34.8 85.3|
@@ -2874,7 +2874,7 @@ addon.QuestPlaceData = [==[
 84208|S1454 35 38.3 Mokvar|E=|i1422 69.7 73.2|i1427 34.8 85.3|
 84209|S1454 35 38.3 Mokvar|E=|i1422 69.7 73.2|i1427 34.8 85.3|
 84210|S1454 35 38.3 Mokvar|E=|i1422 69.7 73.2|i1427 34.8 85.3|
-84211|S1428 53 24.4 Red Bag|E1452 61.3 36.9 Nami|x1428 50.2 31.3|
+84211|S1428 53 24.4 Red Bag|E1452 61.3 36.9 Nami|x1428 50.3 31.3|
 84212|S1452 61.3 36.9 Nami|E1414 59.2 99.6 Sebastian Jurgens|
 84213|S1414 59.2 99.6 Sebastian Jurgens|E1420 53.6 57.2|x1420 53.6 57.2|B1436 53.5 40|
 84318|S1423 32.9 67.2 Orthas|E1423 53.4 58.5 Orthas|i1423 53.5 58.6|
@@ -2902,7 +2902,7 @@ addon.QuestPlaceData = [==[
 86777|S1447 63 21.4 Korsa|E=|i1447 61.7 25.4|
 86784|S1420 58.5 51.4 Deathguard Bartholomew|E1420 57.3 55.5 Eleanor Shackleton|i1420 56.3 53.5|
 86791|S1447 42.3 20.1 Gatekeeper Rageroar|E1447 63 21.4 Korsa|
-86792|S1447 63 21.4 Korsa|E=|x1447 65.7 17.9|
+86792|S1447 63 21.4 Korsa|E=|x1447 65.7 18|
 86796|S1447 66.6 14.6 Graal|E1447 63 21.4 Korsa|e1447 62.7 17.9|
 86797|S1447 63 21.4 Korsa|E1447 42.3 20.1 Gatekeeper Rageroar|
 86798|S1447 42.3 20.1 Gatekeeper Rageroar|E1448 65.2 2.7 Gorn One Eye|
@@ -2923,14 +2923,14 @@ addon.QuestPlaceData = [==[
 90789|S1447 29.2 40.2 Archmage Xylem|E=|i1447 53.2 48.5|
 90854|S2482 13.8 54.8 Zet'gan|E=|i1446 34.1 63.3|i|
 90865|S2482 18.8 62 Eluneth|E=|i2482 23.9 53.8|
-90902|S1420 31.1 66.4 Aramis Hammerhand|E=|m1420 31.9 64|
+90902|S1420 31.1 66.4 Aramis Hammerhand|E=|m1420 31.8 64|
 91208|S1420 31.1 66.4 Aramis Hammerhand|E=|m1420 27.7 63.8|
 91209|S1420 31.1 66.4 Aramis Hammerhand|E1420 60.2 52.7 Shari Stilwell|m1420 60.2 52.7|
 91282|S1420 60.2 52.7 Shari Stilwell|E1420 21.9 45.2 Breton Samuels|
 91285|S1420 21.9 45.2 Breton Samuels|E=|x1420 16.4 57.1|
 91294|S1420 21.9 45.2 Breton Samuels|E1420 22.1 44.7 Danitha Morr|m1420 22 47.2|m1420 22.7 44.7|m1420 25.4 50.4|m1420 22.1 44.7|
 91316|S1420 22.7 44.7 Jorin Croge|E=|i1420 9.9 66.4|
-91317|S1420 22.1 44.7 Danitha Morr|E=|x1420 13.1 64.1|
+91317|S1420 22.1 44.7 Danitha Morr|E=|x1420 12.9 63.1|
 91488|S1447 21.8 52.1 Kurll|E=|i1447 49.6 80.8|
 91497|S1447 59.5 31.3 Sin'dorei Tome of Summoning|E=|i1447 66.8 28.9|i1447 56.7 27.2|i1447 69.8 30.3|
 91500|S1447 59.5 31.3 Sin'dorei Tome of Summoning|E1447 22.3 51.5 Ag'tor Bloodfist|i1447 59.5 31.4|
@@ -2941,7 +2941,7 @@ addon.QuestPlaceData = [==[
 91568|S1447 22.5 51.9 Izvi Gildfizz|E=|i1447 46.8 53.9|
 91569|S1447 22.5 51.9 Izvi Gildfizz|E=|i1447 68.1 29.4|
 91607|S1447 54.1 81 Humongous Crystal|E1447 22.5 51.9 Izvi Gildfizz|i1447 54.1 81|
-91608|S1447 21.8 52.1 Kurll|E=|i1447 19.4 54.4|
+91608|S1447 21.8 52.1 Kurll|E=|i1447 19.3 54.4|
 91610|S1447 21.8 52.1 Kurll|E=|
 91611|S1447 21.8 52.1 Kurll|E=|i1447 79.6 91.5|
 91685|S1447 22.5 51.9 Izvi Gildfizz|E=|i1447 40.5 79.9|
@@ -2953,7 +2953,7 @@ addon.QuestPlaceData = [==[
 91736|S1429 24.6 58|E=|i1454 60.6 48.9|
 91737|S1456 69.8 30.9 Magatha Grimtotem|E1447 22.6 51.4 Jediga|
 91754|S2482 54 84.4 Hyacinth|E=|i2482 61.5 83.4|
-91755|S2482 54 84.4 Hyacinth|E=|i2482 63.4 69.7|
+91755|S2482 54 84.4 Hyacinth|E=|i2482 63.9 68.9|
 91770|S2482 54 84.4 Hyacinth|E2482 53.3 84.3 Fraxinus|m2482 53.3 84.3|
 91794|S2482 13.8 53.1 Kal'tinzan|E=|x2482 53.1 33.8|
 91858|S1420 22.1 44.7 Danitha Morr|E1421 43.4 41.1 Trevan Rol|
@@ -2980,7 +2980,7 @@ addon.QuestPlaceData = [==[
 92009|S1452 61.3 36.9 Nami|E2482 60.1 61.2 Kaylaena Springwhisper|e2482 60.6 61.8|
 92011|S2482 60.1 61.2 Kaylaena Springwhisper|E=|i2482 53.2 33|i2482 59.8 44|i2482 53.7 38.2|
 92016|S2482 68.3 46.7 Marn Euhorn|E=|e2482 74.1 36.3|
-92017|S2482 68.3 46.7 Marn Euhorn|E=|i2482 75.9 43.6|i2482 74.5 36.5|
+92017|S2482 68.3 46.7 Marn Euhorn|E=|i2482 76.7 44.1|i2482 74.5 36.5|
 92020|S1449 43.9 7.2 Hol'anyee Marshal|E2482 68.8 50.6 Tiala Whitemane|
 92065|S1447 42.3 20.1 Gatekeeper Rageroar|E=|i1447 38.6 33.2|
 92066|S1447 41.3 20.1 Lorekeeper Nok|E=|x1447 38.6 33.2|
@@ -2991,12 +2991,12 @@ addon.QuestPlaceData = [==[
 92101|S2482 8.8 46.5 Veteran of the Third War|E1441 31.9 24|e1441 31.9 24.1|
 92102|S1441 31.9 24.5 Veteran of the Third War|E2482 27.5 50.9 Veteran of the Third War|m2482 27.5 50.9|
 92111|S2482 20.6 71.7 Brerufa|E2482 21.1 80.2 Osi Mistpaw|
-92147|S2482 54.5 63.9 Phoebe Highfeather|E=|i2482 51.1 58.2|
+92147|S2482 54.5 63.9 Phoebe Highfeather|E=|i2482 51.2 58.3|
 92169|S2482 68.8 50.6 Tiala Whitemane|E=|
 92171|S2482 73.3 81.9 Ketharas|E2482 54.3 64 Skylord Omnuron|
 92317|S2482 27.1 50 Marrosis|E2482 73.3 81.9 Ketharas|i2482 24.6 53.9|
 92328|S2482 60.1 61.2 Kaylaena Springwhisper|E=|
-92329|S2482 60.1 61.2 Kaylaena Springwhisper|E=|m2482 60.8 63|
+92329|S2482 60.1 61.2 Kaylaena Springwhisper|E=|m2482 60.3 62.1|
 92335|S2482 60 49.4 Renalard|E2482 73.3 81.9 Ketharas|i2482 49.2 34.2|
 92343|S1456 75.7 31.6 Nara Wildmane|E=|i1447 38.6 33.2|
 92346|S1447 22.6 51.4 Jediga|E1456 75.7 31.6 Nara Wildmane|
@@ -3004,13 +3004,13 @@ addon.QuestPlaceData = [==[
 92421|S1458 58.1 89.5 Morbin Lightbane|E=|i1458 72.4 11.4|
 92422|S1420 65.2 60.2 Deathguard Kristof|E=|m1458 72.4 11.4|
 92434|S1424 61.6 20.9 Magus Wordeen Voidglare|E1421 68.6 45.1 Image of Archmage Modera|m1421 68.6 45.1|
-92446|S2482 13.8 54.8 Zet'gan|E=|i2482 35.3 71.2|
+92446|S2482 13.8 54.8 Zet'gan|E=|i2482 35.3 71.3|
 92460|S2521 42.8 23.4 Ailee Farheart|E2521 42 23.5 Rorian the Dayseeker|
-92461|S2521 42 23.5 Rorian the Dayseeker|E=|m2521 44.6 25.6|
+92461|S2521 42 23.5 Rorian the Dayseeker|E=|m2521 45 25.3|
 92462|S2521 43.4 24.8 Elatrell Featherlight|E=|m2521 45.3 26.9|
 92463|S2521 43.4 24.8 Elatrell Featherlight|E=|m2521 48.4 28.5|
 92464|S2521 42 23.5 Rorian the Dayseeker|E2521 47.2 22 Yala Windwatcher|
-92465|S2521 47.2 22 Yala Windwatcher|E=|x2521 47.3 19.9|
+92465|S2521 47.2 22 Yala Windwatcher|E=|x2521 47.2 20|
 92466|S2521 42.8 23.6 Windshaper Boro|E=|i2521 36.8 33.1|
 92467|S2521 42.8 23.6 Windshaper Boro|E2521 49.7 23.8 Minor Manifestation of Earth|
 92468|S2521 49.7 23.8 Minor Manifestation of Earth|E2521 42.8 23.6 Windshaper Boro|
@@ -3028,20 +3028,20 @@ addon.QuestPlaceData = [==[
 92500|S2482 54.3 64 Skylord Omnuron|E2482 73.3 81.9 Ketharas|i2482 47.7 59.4|
 92514|S2521 45.7 45.5 Constable Aonda|E=|x2521 43.5 44.8|
 92515|S2521 44.7 44.5 Indari Sunseam|E=|i2521 42.4 41.1|
-92516|S2521 44.5 45 Teeri Wellwind|E=|m2521 37.8 54.5|m2521 35.6 53.6|m2521 33 54.6|
+92516|S2521 44.5 45 Teeri Wellwind|E=|m2521 37.7 54.5|m2521 35.6 53.7|m2521 33 54.6|
 92517|S2521 45.7 45.5 Constable Aonda|E=|m2521 48.8 37.3|m2521 50.6 34.3|
 92519|S1417 73.4 36.9 Doctor Gregory Victor|E=|i1417 60.2 58.9|
 92528|S2521 46.9 56.2 Missionary Jasaan|E2521 45.7 45.5 Constable Aonda|m2521 48.8 53.9|
 92529|S2521 44.9 45.5 Sania Silverstream|E2521 46.9 56.2 Missionary Jasaan|
 92532|S2521 42 23.5 Rorian the Dayseeker|E2521 43.6 24.1 Blademaster Ren|
-92533|S2482 68.9 47.3 Toron Rockhoof|E=|x2482 74.4 29.9|
+92533|S2482 68.9 47.3 Toron Rockhoof|E=|x2482 74.2 31.1|
 92544|S2521 38.3 30.2 Hanaa Nightwind|E=|x2521 36.8 33.1|
 92550|S2521 45.7 45.5 Constable Aonda|E=|m2521 49 53.8|m2521 48.9 54|i2521 50.4 57|
-92551|S2521 45.2 45.2 Danarii Bellowveil|E=|i2521 65 65.2|
-92553|S2521 43.9 43.8 Zerril Softbreeze|E=|i2521 37.4 53.9|i2521 42.2 40.8|
+92551|S2521 45.2 45.2 Danarii Bellowveil|E=|i2521 64.6 65|
+92553|S2521 43.9 43.8 Zerril Softbreeze|E=|i2521 37.7 54.5|i2521 42.2 40.8|
 92579|S2521 45.7 45.5 Constable Aonda|E2521 66.1 76.7 Valennia Stormfist|
 92592|S2482 13.8 54.8 Zet'gan|E=|i2482 26.9 56.9|
-92594|S2482 60.1 61.2 Kaylaena Springwhisper|E=|m2482 63.4 69.7|
+92594|S2482 60.1 61.2 Kaylaena Springwhisper|E=|m2482 63.9 68.9|
 92595|S2521 43.5 44.8 Illaya Amberwind|E=|m2521 43.5 44.8|
 92598|S2521 42.6 24.4 Ventaari Brightwish|E=|o2521 48.3 20.6|
 92609|S2482 13.8 54.8 Zet'gan|E=|i2482 31.4 78.3|
@@ -3056,7 +3056,7 @@ addon.QuestPlaceData = [==[
 92682|S2521 46.7 82 Aamelia Windfield|E=|x2521 47.7 81|
 92683|S2521 46.7 82 Aamelia Windfield|E=|i2521 50.5 79.6|
 92684|S2521 46.7 82 Aamelia Windfield|E=|i2521 57.8 70.4|
-92685|S2521 46.7 82 Aamelia Windfield|E=|i2521 48.5 74.9|
+92685|S2521 46.7 82 Aamelia Windfield|E=|i2521 48.5 75|
 92693|S2521 46.7 82 Aamelia Windfield|E=|m2521 46.7 82|m2521 47.8 77.8|
 92698|S2521 48.9 78.2 Malfunctioning Cyclone Construct|E2521 46.7 82 Aamelia Windfield|
 92700|S2521 66.1 76.7 Valennia Stormfist|E2521 59.1 79.8 Ayessa Dawnsinger|
@@ -3084,11 +3084,11 @@ addon.QuestPlaceData = [==[
 92878|S1444 74.9 44 Blaise Montgomery|E=|i1444 66.6 38.2|
 92880|S2521 69.7 67.1 Yorana Windyreed|E2521 66.1 76.7 Valennia Stormfist|
 92881|S2521 66.1 76.7 Valennia Stormfist|E2521 66.2 76.5 Talaanis Shadowsong|
-92893|S2652 35.7 12.7 Orgrul|E=|m2652 48 28.4|A1443 65.4 84.2 Orgrul|B1443 65.4 84.2 Orgrul|
-92894|S2652 35.7 12.7 Orgrul|E=|m2652 45.4 32.3|A1443 65.4 84.2 Orgrul|B1443 65.4 84.2 Orgrul|
+92893|S2652 35.7 12.7 Orgrul|E=|m2652 48.3 30.2|A1443 65.4 84.2 Orgrul|B1443 65.4 84.2 Orgrul|
+92894|S2652 35.7 12.7 Orgrul|E=|m2652 47 31.7|A1443 65.4 84.2 Orgrul|B1443 65.4 84.2 Orgrul|
 92914|S2652 43.7 34.7|E2652 35.2 46.6 Mordent Evenshade|o2652 43.7 34.7|o2652 73.6 23.1|e2652 47.4 77.3|A2652 73.6 23.1|
 92947|S2521 61.1 70.9 Valennia Stormfist|E2521 63.8 50.5 Hyusaa Quickbreeze|x2521 61.8 50.5|
-92959|S2482 53.3 84.3 Fraxinus|E=|m2482 62.9 76|
+92959|S2482 53.3 84.3 Fraxinus|E=|m2482 62.9 75.9|
 92960|S2482 43.8 32.2 Elaena Moonwhisper|E=|i2482 54.6 39.7|
 93016|S2652 35.2 46.6 Mordent Evenshade|E=|m2652 35.2 46.6|
 93030|S1420 17.6 67.6 Knight of Mourning|E=|m1420 17.6 67.6|
@@ -3096,14 +3096,14 @@ addon.QuestPlaceData = [==[
 93035|S2652 20.9 22.7 Nerlokh|E=|m1443 63.9 88.8|
 93036|S2521 45.7 45.5 Constable Aonda|E2521 44.9 45.5 Sania Silverstream|
 93037|S2652 20.9 22.7 Nerlokh|E=|i1443 63.4 89.4|
-93041|S2652 20.9 22.7 Nerlokh|E1443 36.2 79.2 Uthek the Wise|i2652 31.7 23.8|
+93041|S2652 20.9 22.7 Nerlokh|E1443 36.2 79.2 Uthek the Wise|i2652 31.3 24.3|
 93044|S1443 36.2 79.2 Uthek the Wise|E=|x1443 38.9 95.6|
 93045|S1443 36.2 79.2 Uthek the Wise|E2652 20.9 22.7 Nerlokh|x1443 42.5 82|
-93058|S2652 20.9 22.7 Nerlokh|E=|m2652 48 28.4|
-93062|S2652 20.9 22.7 Nerlokh|E=|m2652 45.4 32.3|
+93058|S2652 20.9 22.7 Nerlokh|E=|m2652 48.3 30.2|
+93062|S2652 20.9 22.7 Nerlokh|E=|m2652 47 31.7|
 93065|S2521 66.1 76.7 Valennia Stormfist|E2521 61.1 70.9 Valennia Stormfist|m2521 61.1 70.9|
-93066|S2652 35.7 12.7 Orgrul|E2652 59.3 53.9 Hagiak|m2652 67.1 25.2|m2652 70.6 36.8|m2652 60.7 23.2|A1443 65.4 84.2 Orgrul|
-93072|S2652 59.3 53.9 Hagiak|E=|m2652 35.1 62.2|m2652 33.1 75.2|m1443 63.4 89.4|
+93066|S2652 35.7 12.7 Orgrul|E2652 59.3 53.9 Hagiak|m2652 68.4 24.3|m2652 69.3 36.9|m2652 62.4 21.9|A1443 65.4 84.2 Orgrul|
+93072|S2652 59.3 53.9 Hagiak|E=|m2652 36.8 52.3|m2652 33.1 75.1|m1443 63.4 89.4|
 93090|S2521 66.2 76.5 Talaanis Shadowsong|E2521 59.1 79.8 Ayessa Dawnsinger|
 93122|S2652 20.9 22.7 Nerlokh|E=|x2652 60.9 54.7|
 93125|S2652 34.1 77.9 Rokren|E2652 20.9 22.7 Nerlokh|e2652 48.6 47.6|
@@ -3130,12 +3130,12 @@ addon.QuestPlaceData = [==[
 93319|S2521 44.5 45 Teeri Wellwind|E=|i2521 48.8 37.3|
 93320|S2521 66.1 76.7 Valennia Stormfist|E2521 69.7 67.1 Yorana Windyreed|
 93341|S2652 53.3 76 Mithera|E=|e2652 70.3 79.7|
-93362|S2652 53.3 76 Mithera|E=|x2652 66.3 75.3|
+93362|S2652 53.3 76 Mithera|E=|x2652 67.7 75|
 93394|S2652 35.2 46.6 Mordent Evenshade|E2652 47.4 76.5 Magister Kirandis|
 93404|S2652 69.7 71.8 Woodwyrd|E=|m2652 69.7 71.8|i1443 29.1 62.5|
 93406|S1452 61.4 38.8 Innkeeper Vizzie|E=|i1452 67.5 41.8|
 93407|S2482 68.8 50.6 Tiala Whitemane|E=|i2482 74.6 39.8|
-93422|S2482 70.7 51.2 Rhylin Stonethorn|E=|x2482 76.1 30.8|
+93422|S2482 70.7 51.2 Rhylin Stonethorn|E=|x2482 75.5 31.5|
 93429|S1435 24.7 32.6 Karana|E=|m1435 60.9 23.9|
 93430|S1435 26.5 30.4 Pelluk|E=|i1435 53.7 30.6|
 93444|S2482 68.6 44.1 Fayran Elthas|E=|x2482 69.2 22.9|
@@ -3150,18 +3150,18 @@ addon.QuestPlaceData = [==[
 93551|S1433 30.5 57 Veteran of the Third War|E2482 27.5 50.9 Veteran of the Third War|m2482 27.5 50.9|
 93552|S2521 43.4 24 Dalia the Collector|E=|i2521 44.2 24.9|
 93567|S2482 27.5 50.9 Veteran of the Third War|E=|e2482 27.5 51|
-93568|S2652 50.9 57.1 Partially Digested Collar|E2652 47.5 65.6 Liranne|i2652 50.9 57.1|
+93568|S2652 46.6 52.2 Partially Digested Collar|E2652 47.5 65.6 Liranne|i2652 46.6 52.2|
 93572|S1419 52 35.6 Kum'isha the Collector|E=|e1419 52 35.6|
-93574|S2652 59.3 23.1 Corpsefeeder's Carapace|E2652 72.7 31.2 Kog'thug the Brave|i2652 59.3 23.1|
-93584|S2482 69 50 Thisalee Crow|E=|x2482 76.4 33.5|
+93574|S2652 59.8 23.3 Corpsefeeder's Carapace|E2652 72.7 31.2 Kog'thug the Brave|i2652 59.8 23.3|
+93584|S2482 69 50 Thisalee Crow|E=|x2482 75.1 32|
 93594|S2652 53.3 76 Mithera|E2652 69.7 71.8 Woodwyrd|
 93601|S2652 69.7 71.8 Woodwyrd|E2652 72.7 31.2 Kog'thug the Brave|
 93604|S2652 72.7 31.2 Kog'thug the Brave|E=|i1413 49.1 93.5|
-93606|S2652 72.7 31.2 Kog'thug the Brave|E2652 58.1 14.8 Quolga the Wise|i2652 66.3 75.3|
+93606|S2652 72.7 31.2 Kog'thug the Brave|E2652 58.1 14.8 Quolga the Wise|i2652 67.7 75|
 93609|E2652 53.3 76 Mithera|
 93615|S2482 31.3 50.3 Shalla'kal|E=|m2482 38.5 47.3|m2482 27.1 62|m2482 42 35.5|
-93617|S2482 28.7 43 Kala'th|E=|m2482 34.2 45.6|
-93644|S2652 33.4 25.9 Tattered Journal|E2652 35.2 46.6 Mordent Evenshade|i2652 33.4 25.9|
+93617|S2482 28.7 43 Kala'th|E=|m2482 34.1 45.7|
+93644|S2652 34.6 26.9 Tattered Journal|E2652 35.2 46.6 Mordent Evenshade|i2652 34.6 26.9|
 93663|S1435 44.7 57.2 Dar|E1435 26 31.4 Magtoor|i1435 30 54.3|
 93678|S1443 38.9 27.2 Azore Aldamort|E1435 26 31.4 Magtoor|
 93679|S1435 26 31.4 Magtoor|E=|e1435 24.7 31.5|
@@ -3177,20 +3177,20 @@ addon.QuestPlaceData = [==[
 93740|S2521 59.1 79.8 Ayessa Dawnsinger|E=|i2521 63.5 50.4|
 93746|S2521 59.1 79.8 Ayessa Dawnsinger|E=|m2521 59.9 56.9|
 93747|S2482 73.3 81.9 Ketharas|E=|
-93759|S2482 73.3 81.9 Ketharas|E=|i2482 34.2 45.6|i2482 71.6 73.9|
+93759|S2482 73.3 81.9 Ketharas|E=|i2482 34.1 45.7|i2482 71.6 73.9|
 93773|S1450 56.2 30.6 Dendrite Starblaze|E2482 73.3 81.9 Ketharas|
 93786|S2548 59.4 45.6 Krom'rosh|E=|m2548 45.9 80.7|
 93787|S2548 59.4 45.6 Krom'rosh|E=|i2548 46.3 81.8|
 93788|S2548 59.9 46 Kreza Darkthorn|E=|i2548 40.1 62.4|
 93825|S2482 20.8 79.8 Suma Mossmane|E=|i2482 30.8 79|
-93826|S2482 21.8 79 Elder Mistpaw|E2482 21.8 79.4 Elder Pinespeaker|x2482 35 70.9|
-93827|S2482 18.5 78.6 Thobon Sapclaw|E=|i2482 51.1 58.2|
+93826|S2482 21.8 79 Elder Mistpaw|E2482 21.8 79.4 Elder Pinespeaker|x2482 34.9 70.8|
+93827|S2482 18.5 78.6 Thobon Sapclaw|E=|i2482 51.2 58.3|
 93828|S2482 20.2 78 Fennar Mossmane|E=|
 93830|S2482 20.2 78 Fennar Mossmane|E=|
-93831|S2482 21.1 80.2 Osi Mistpaw|E=|i2482 30.9 78.9|
+93831|S2482 21.1 80.2 Osi Mistpaw|E=|i2482 30.9 79|
 93832|S2482 21.8 79 Elder Mistpaw|E=|m2482 23.9 53.8|
 93833|S2482 21.8 79.4 Elder Pinespeaker|E=|i2482 77.6 74.1|
-93834|S2482 21.1 78.5 Dala Fairmaw|E=|i2482 21.7 78.8|
+93834|S2482 21.1 78.5 Dala Fairmaw|E=|i2482 21.7 78.9|
 93836|S2521 59.1 79.8 Ayessa Dawnsinger|E2521 66.2 76.5 Talaanis Shadowsong|m2521 66.2 76.5|
 93848|S2482 68.8 50.6 Tiala Whitemane|E2482 73.3 81.9 Ketharas|
 93862|S1413 50.1 29.4 Dokimi|E=|
@@ -3200,9 +3200,9 @@ addon.QuestPlaceData = [==[
 93948|S2521 45.7 45.5 Constable Aonda|E2521 66.2 76.5 Talaanis Shadowsong|
 93949|S2521 66.1 76.7 Valennia Stormfist|E=|m2521 62 75.8|
 93951|S2521 44.9 44.2 Taleen Shimmerthread|E=|i2521 36 54.3|
-93952|S2482 20.6 71.7 Brerufa|E=|m2482 35 70.9|
+93952|S2482 20.6 71.7 Brerufa|E=|m2482 35 71|
 93958|S2521 63.8 50.5 Hyusaa Quickbreeze|E2521 65.2 50.4 Valennia Stormfist|
-93971|S2548 55.8 61.1 Farholde Scouting Report|E2548 59.4 45.6 Krom'rosh|
+93971|S2548 55.9 63.2 Farholde Scouting Report|E2548 59.4 45.6 Krom'rosh|
 93976|S2548 59.9 46 Kreza Darkthorn|E2548 77.1 52.9 Friz Frazzlespark|
 94003|S2521 59.9 72.9 Seena Skybreaker|E=|i2521 56.6 50.4|
 94004|E1416 38.4 61.1 Sos'mol|
@@ -3373,7 +3373,7 @@ addon.QuestPlaceData = [==[
 94441|S1420 21.9 44.5 Deathguard Billmuth|E1420 22.1 44.7 Danitha Morr|
 94479|S2482 66.2 83.3|E2482 73.3 81.9 Ketharas|
 94480|S2548 59.4 45.6 Krom'rosh|E2548 58.6 44.6 Gorg|
-94481|S2548 58.6 44.6 Gorg|E=|m2548 59.7 37.2|
+94481|S2548 58.6 44.6 Gorg|E=|m2548 59.6 37.2|
 94483|S2548 59.4 45.6 Krom'rosh|E=|x2548 47.5 67.2|
 94484|S2521 64 75.1 Lotheluum Starbreeze|E2521 61.8 39.1 Elegael Thornpaw|
 94485|S2521 61.8 39.1 Elegael Thornpaw|E=|i2521 60.7 38.7|
@@ -3385,7 +3385,7 @@ addon.QuestPlaceData = [==[
 94491|S2521 61.8 39.1 Elegael Thornpaw|E2521 64 75.1 Lotheluum Starbreeze|
 94493|S2521 61.8 39.1 Elegael Thornpaw|E=|
 94504|S2482 21.8 79 Elder Mistpaw|E=|
-94532|S2548 60.5 47.9 Neza Bloodsnout|E=|m2548 30.6 61.4|m2548 20.3 68.1|m2548 30.6 61.3|
+94532|S2548 60.5 47.9 Neza Bloodsnout|E=|m2548 30.6 61.4|m2548 20.3 68.1|m2548 30.6 61.4|
 94533|S2548 60.5 47.9 Neza Bloodsnout|E=|i2548 16 73.2|
 94535|S2548 59.9 46 Kreza Darkthorn|E=|i2548 30.6 61.3|
 94556|S2548 73.4 24.7 Jom-jom|E2548 64.5 14.7 Clugfist|e2548 64.6 14.8|
@@ -3395,7 +3395,7 @@ addon.QuestPlaceData = [==[
 94669|S2548 65.6 21.3 Jezap Jinglesprocket|E=|
 94670|S2548 65.6 21.3 Jezap Jinglesprocket|E=|m2548 65.4 19.7|
 94672|S2548 59.5 44 Tran'gul|E=|x2548 48.6 48.3|
-94680|S2548 59.5 44 Tran'gul|E=|i2548 47.1 48.3|
+94680|S2548 59.5 44 Tran'gul|E=|i2548 47.2 48.3|
 94727|S2548 59.5 44 Tran'gul|E2548 50 47 Clubtoe|m2548 50 47|
 94733|S2548 65.6 21.3 Jezap Jinglesprocket|E2548 67 17.2 Gobam|
 94734|S2548 67 17.2 Gobam|E=|i2548 79.3 37|i2548 59.2 41.7|
@@ -3414,9 +3414,9 @@ addon.QuestPlaceData = [==[
 94911|S1412 33.4 22.6 Muln Earthfury|E1456 76.5 27.2 Turak Runetotem|
 94913|S1456 76.5 27.2 Turak Runetotem|E1450 56.2 30.6 Dendrite Starblaze|
 94930|S1441 45.3 49.2|E2548 77.1 52.9 Friz Frazzlespark|
-94961|S2548 47.3 51.4 Fuzzle|E=|i2548 47.8 47.9|
+94961|S2548 47.3 51.4 Fuzzle|E=|i2548 47.9 48|
 94962|S2548 65.6 21.3 Jezap Jinglesprocket|E=|m2548 65.4 19.7|
-94963|S2548 47.3 51.4 Fuzzle|E2548 41.6 47.7|e2548 41.6 47.7|
+94963|S2548 47.3 51.4 Fuzzle|E2548 41.6 47.7|m2548 47.3 51.4|e2548 41.6 47.7|
 94964|S2548 65.6 21.3 Jezap Jinglesprocket|E=|m2548 65.4 19.7|
 94965|S2548 65.6 21.3 Jezap Jinglesprocket|E=|m2548 65.4 19.7|
 94968|S2548 59.4 45.6 Krom'rosh|E=|i2548 37.5 37.3|
@@ -3428,30 +3428,30 @@ addon.QuestPlaceData = [==[
 94978|S2521 59.6 72.6 Quel'ana Quickgale|E=|m2521 50.7 60.4|
 94979|S2521 59.6 72.6 Quel'ana Quickgale|E=|m2521 57.8 70.4|
 95006|S1450 41.5 43.6 Orokai|E1450 56.2 30.6 Dendrite Starblaze|e1450 41.1 43.3|
-95026|S2482 13.8 54.8 Zet'gan|E=|x2482 23.9 54.5|
+95026|S2482 13.8 54.8 Zet'gan|E=|x2482 24.5 55.1|
 95033|S2548 58.1 45.3 Tan'jani|E1444 74.4 43.4 Witch Doctor Uzer'i|
 95034|S1421 43.4 41 Lumina Windsinger|E=|m1421 43.4 41|
 95036|S1421 43.4 41 Lumina Windsinger|E1421 43.4 41.1 Trevan Rol|i|i1436 42.5 71.7|i1421 44.8 67.8|i|
 95042|S1440 11.8 34.5 Ulric Frostveil|E=|i1440 14.5 14.2|
 95062|S2548 77.1 52.9 Friz Frazzlespark|E2548 59.4 45.6 Krom'rosh|
 95063|S2548 65.6 21.3 Jezap Jinglesprocket|E2548 64.5 14.7 Clugfist|m2548 65.6 21.5|
-95107|S2482 21.8 79 Elder Mistpaw|E2482 21.8 79.4 Elder Pinespeaker|x2482 26.7 60.1|
+95107|S2482 21.8 79 Elder Mistpaw|E2482 21.8 79.4 Elder Pinespeaker|x2482 26.8 60.1|
 95108|S2482 21.8 79.4 Elder Pinespeaker|E2482 21.8 79 Elder Mistpaw|
 95111|S1421 43.4 41.1 Trevan Rol|E1424 60.4 26.2 Ott|
 95118|S2548 79.5 52.7 Wharfmaster Whizzbuzz|E=|x2548 73.4 68.8|
-95119|S2548 79.5 52.7 Wharfmaster Whizzbuzz|E=|x2548 86.6 37.5|
+95119|S2548 79.5 52.7 Wharfmaster Whizzbuzz|E=|x2548 86.1 39.2|
 95120|S2548 78.5 53.9|E2548 79.5 52.7 Wharfmaster Whizzbuzz|i2548 77.2 72.8|
-95121|S2548 79 54.2 Fimbo Greasemitz|E=|x2548 73.3 67|
-95122|S2548 79.5 52.7 Wharfmaster Whizzbuzz|E=|x2548 78.7 34|
+95121|S2548 79 54.2 Fimbo Greasemitz|E=|x2548 73.2 67|
+95122|S2548 79.5 52.7 Wharfmaster Whizzbuzz|E=|x2548 78.6 34|
 95123|S2548 79.5 52.7 Wharfmaster Whizzbuzz|E=|i2548 79.9 33|
 95124|S2548 79.5 52.7 Wharfmaster Whizzbuzz|E=|x2548 90.6 30.3|
 95125|S1424 60.4 26.2 Ott|E=|m1424 60.4 26.2|
 95126|S1424 60.4 26.2 Ott|E1421 43.4 41.1 Trevan Rol|
-95140|S1421 43.4 41 Lumina Windsinger|E=|m1421 50.1 86.2|i|
+95140|S1421 43.4 41 Lumina Windsinger|E=|m1421 49.6 85.9|i|
 95141|S1434 32.2 28.9 Commander Aggro'gosh|E2548 59.4 45.6 Krom'rosh|
 95143|S1417 74.7 36.3 Tor'gan|E2548 58.1 45.3 Tan'jani|
 95144|S1446 52.5 27.9 Innkeeper Fizzgrimble|E2548 77.1 52.9 Friz Frazzlespark|
-95162|S2548 70.7 28.1 Na'zok|E=|i2548 68.4 29.2|
+95162|S2548 70.7 28.1 Na'zok|E=|i2548 68.4 29.1|
 95163|S2548 70.7 28.1 Na'zok|E=|m2548 73 38.6|
 95165|S2548 79.5 52.7 Wharfmaster Whizzbuzz|E=|o2548 88.3 25.8|o2548 90.6 29.4|o2548 90.9 39.4|
 95183|S2548 69.6 25.9 Gorgegut|E2548 67.2 21.8 Hamur|i2548 67.1 29|A2548 67.2 21.8 Hamur|
@@ -3488,9 +3488,9 @@ addon.QuestPlaceData = [==[
 95328|S1420 8.7 60.1 Whispering Horror Residue|E1458 49.4 15.9 Father Lankester|i1420 8.7 60.1|
 95349|S2521 59.1 79.8 Ayessa Dawnsinger|E1412 33.4 22.5 Alaana Stormwalker|
 95350|S1412 33.4 22.5 Alaana Stormwalker|E1454 31.7 37.8 Thrall|
-95378|S2482 48.6 73.5 Felflick|E=|i2482 46.5 68.9|i2482 45.2 69.3|i2482 42.4 72.6|
-95379|S2482 48.6 73.5 Felflick|E=|m2482 49.2 70.6|
-95380|S2482 48.3 85.7 Curious Crow|E=|i2482 46.2 80.8|
+95378|S2482 48.6 73.5 Felflick|E=|i2482 46.9 68|i2482 45.2 69.3|i2482 42.4 72.6|
+95379|S2482 48.6 73.5 Felflick|E=|m2482 48.9 70.3|
+95380|S2482 48.3 85.7 Curious Crow|E=|i2482 46.3 80.6|
 95383|S1446 67.6 23.1 Wharfmaster Steamfizzle|E1446 67.3 24 Tazzik|
 95384|S1434 45.9 38 Partial Mystical Notes|E1434 28.4 76.2 Dudd Fizzlescroll|i1434 45.9 38|
 95385|S1434 45.9 38 Torn Mystical Scroll|E1434 28.4 76.2 Dudd Fizzlescroll|
@@ -3506,7 +3506,7 @@ addon.QuestPlaceData = [==[
 95433|S2548 27.3 37 Crag'rog|E2548 64.5 14.7 Clugfist|i2548 29.9 41.6|
 95454|S1445 75.3 14.1 Commander Folkar|E1445 75.3 14.1|x1445 75.3 14.1|
 95472|S1446 67.3 24 Tazzik|E2548 77.1 52.9 Friz Frazzlespark|
-95483|S1445 75.3 14.1 Commander Folkar|E1454 31.7 37.8 Thrall|A1445 70.4 19.1 Dead Orc|
+95483|S1445 74.2 15.9 Dead Orc|E1454 31.7 37.8 Thrall|
 95494|S1413 43.8 12.2 Vrang Wildgore|E=|i1413 61.7 33.1|
 95495|S1413 43.8 12.2 Vrang Wildgore|E1413 42 11.4 Walton|
 95507|S1413 43.8 12.2 Vrang Wildgore|E=|i1413 45.4 14|
@@ -3517,7 +3517,7 @@ addon.QuestPlaceData = [==[
 95599|S1444 76.6 48 Old Key|E1444 79.2 49.4|
 95601|S2548 47.2 49.2 Twilight Brute|E2548 50 47 Clubtoe|x2548 47.8 50.3|
 95602|S2548 50 47 Clubtoe|E=|m2548 48.2 49.9|
-95611|S2482 73.3 81.9 Ketharas|E=|e2482 66.6 84.1|
+95611|S2482 73.3 81.9 Ketharas|E=|e2482 66.7 84|
 95621|S1413 42 11.4 Walton|E=|i1413 41.8 15.8|
 95663|S1417 74.5 35.6 Zaruk|E1437 51.5 59.3 Deathstalker Agent|
 95664|S1437 47.8 56.2 Titan Relic|E1456 71.1 34.2 Bashana Runetotem|i1437 47.8 56.2|
@@ -3529,7 +3529,7 @@ addon.QuestPlaceData = [==[
 95769|S2482 13.8 53.1 Kal'tinzan|E=|
 95770|S1434 32.3 27.7 Kin'weelay|E=|e1434 22.1 27.5|
 95773|S1434 32.2 28.9 Commander Aggro'gosh|E=|i1434 23.4 26.6|
-95774|S1413 52 31.6 Mankrik|E=|i1413 49.6 51.7|
+95774|S1413 52 31.6 Mankrik|E=|i1413 49.6 51.6|
 95775|S1434 32.3 27.7 Kin'weelay|E=|x1434 21.2 27.8|
 95776|S1434 32.2 28.9 Commander Aggro'gosh|E=|m1434 21.2 27.8|
 95789|S1434 26.9 77.2 Krazek|E=|i1434 21.2 27.8|
@@ -3561,7 +3561,7 @@ addon.QuestPlaceData = [==[
 96026|S2548 67.2 21.8 Hamur|E=|
 96027|i2548 67.1 29|
 96028|m2548 73.2 38.6|
-96060|S2652 42 79 Vindael|E=|m2652 50.9 57.6|
+96060|S2652 42 79 Vindael|E=|m2652 50.5 56.7|
 96063|S2548 68.2 48.6 Sleebo Fizzlespout|E=|i2548 62.3 59|
 96067|S2548 68.2 48.6 Sleebo Fizzlespout|E=|m2548 68.2 48.7|
 96075|S1434 28.5 75.9 Pix Xizzix|E=|x1427 34.8 85.3|
@@ -3572,10 +3572,10 @@ addon.QuestPlaceData = [==[
 96101|S2521 41.7 44.8 Raan Wildwind|E=|x2521 41.7 44.8|
 96102|S1411 52 47.3 Brakk|E1454 62.9 49.2 Snang|m1454 62.9 49.2|
 96103|S2548 61.6 58.8 Picked Carcass|E2548 60.5 47.9 Neza Bloodsnout|
-96104|S2548 60.5 47.9 Neza Bloodsnout|E=|i2548 66.6 49.7|
+96104|S2548 60.5 47.9 Neza Bloodsnout|E=|i2548 64.9 60.7|
 96105|S2548 60.5 47.9 Neza Bloodsnout|E=|i2548 59.4 53.9|
-96107|S2548 60.5 47.9 Neza Bloodsnout|E=|i2548 65.3 55.7|
-96108|S2548 60.5 47.9 Neza Bloodsnout|E=|i2548 61.7 58.7|
+96107|S2548 60.5 47.9 Neza Bloodsnout|E=|i2548 65.3 55.8|
+96108|S2548 60.5 47.9 Neza Bloodsnout|E=|i2548 61.7 58.8|
 96109|S2548 60.5 47.9 Neza Bloodsnout|E=|i2548 59 53.6|
 96130|S1412 46.9 59.6 Yaw Sharpmane|E=|i1412 39.5 66.2|
 96131|S2482 48.3 85.7 Curious Crow|E2482 73.3 81.9 Ketharas|
@@ -3583,9 +3583,9 @@ addon.QuestPlaceData = [==[
 96145|S2482 42.1 52.1 Lisbael Highfeather|E2482 54.5 63.9 Phoebe Highfeather|
 96204|S1421 65.5 23.3 Lumina Windsinger|E1421 43.4 41 Lumina Windsinger|m1421 65.5 23.3|e1421 65.7 29.7|
 96209|S1450 56.2 30.6 Dendrite Starblaze|E1450 41.5 43.6 Orokai|
-96222|S1443 43.5 78.9 Umarak|E=|i1443 29.6 52|
+96222|S1443 39.7 61.4 Umarak|E=|i1443 29.6 52|
 96241|S1412 32.5 20.7 Mazu'kon|E=|i1412 33.8 10.2|
-96246|S1447 42 38.9 Ekkal|E=|i1447 36.6 29.3|
+96246|S1447 42 38.9 Ekkal|E=|i1447 36.5 29.3|
 96252|S2482 54.5 63.9 Phoebe Highfeather|E=|i2482 50.1 59.7|
 96255|S2482 40.8 80.2|E2482 48.6 73.5 Felflick|m2482 41.2 78.2|
 96259|S1412 33.4 22.6 Muln Earthfury|E=|x1412 33.5 11.1|
@@ -3596,9 +3596,9 @@ addon.QuestPlaceData = [==[
 96266|S1452 53 40.4 Thera Duskwhisper|E=|
 96294|S1412 33.7 6.8 Bloody Parchment|E1412 33.4 22.6 Muln Earthfury|
 96296|S2482 48.5 56.3|E2482 54.5 63.9 Phoebe Highfeather|o2482 48.5 56.3|
-96301|S2482 68.3 46.7 Marn Euhorn|E=|i|e2482 74.2 39|
+96301|S2482 68.3 46.7 Marn Euhorn|E=|i|e2482 74.3 38.8|
 96302|S2482 68.3 46.7 Marn Euhorn|E=|e2482 70.6 40.4|
-96303|S2482 69 50 Thisalee Crow|E=|m2482 73.4 30.9|
+96303|S2482 69 50 Thisalee Crow|E=|m2482 73.6 32.4|
 96321|S2482 36.7 78.3 Velician|E2482 48.3 85.7 Curious Crow|
 96322|S2482 48.6 73.5 Felflick|E2482 48.3 85.7 Curious Crow|m2482 48.6 73.5|
 96332|S1445 70.3 18.9 Sergeant Ulka|E=|x1445 75.3 14.1|
@@ -3640,14 +3640,14 @@ addon.QuestPlaceData = [==[
 96775|S1412 32.5 20.7 Mazu'kon|E=|i1446 38.7 20.1|
 96776|S1412 32.6 24.2 Olana Brighthoof|E=|i1443 29.1 62.5|
 96779|S1416 84.9 80.4 Myrokos Silentform|E=|m1424 80 45.8|
-96781|S1416 84.9 80.4 Myrokos Silentform|E=|i1416 62 45.6|
+96781|S1416 84.9 80.4 Myrokos Silentform|E=|i1416 62 45.5|
 96782|S1416 84.9 80.4 Myrokos Silentform|E=|i1416 38.5 58|i1416 41.4 40.2|
 96783|S1416 84.9 80.4 Myrokos Silentform|E1417 32.3 26.6|
 96784|S1417 32.3 26.6|E1417 26.8 64.4 Anastasia Miller|
 96785|S1417 26.8 64.4 Anastasia Miller|E=|i1417 29.5 65|
 96786|S1417 26.8 64.4 Anastasia Miller|E1416 84.9 80.4 Myrokos Silentform|i1417 15.5 42.9|
 96796|S2482 73.3 81.9 Ketharas|E2482 60.1 61.2 Kaylaena Springwhisper|
-96821|S1411 56 73.9 Vel'rin Fang|E1411 52 43.5 Gar'Thok|x1411 51.6 58.6|
+96821|S1411 56 73.9 Vel'rin Fang|E1411 52 43.5 Gar'Thok|x1411 51.6 58.5|
 96822|S1411 54 42.6 Turroc|E=|i1411 59.4 56.4|i1411 57.4 56.4|i1411 56.5 53|
 96825|S1411 51.1 42.5 Cook Torka|E=|i1411 46.9 49.6|
 96830|S2482 79.9 70.7 Thark Gorax|E2482 12.9 52.9 Ortak Lomgok|
@@ -3668,6 +3668,7 @@ addon.QuestPlaceData = [==[
 96916|S1446 51.9 27.2 Wizzik Dustfizz|E=|
 96917|S1446 51.9 27.2 Wizzik Dustfizz|E=|
 96918|S1446 51.9 27.2 Wizzik Dustfizz|E=|
+96919|S1446 51.9 27.2 Wizzik Dustfizz|E=|
 96930|S2482 73.3 81.9 Ketharas|E2482 48.3 85.7 Curious Crow|
 96931|S2482 48.3 85.7 Curious Crow|E2482 41.1 45.2 Jereman|
 96939|S2482 41.1 45.2 Jereman|E2482 27.1 50 Marrosis|
@@ -3696,7 +3697,7 @@ addon.QuestPlaceData = [==[
 97006|S1458 54.7 38.8 Abigail Sawyer|E1458 69.8 43.2 Royal Overseer Bauhaus|
 97007|S1458 69.8 43.2 Royal Overseer Bauhaus|E1458 54.7 38.8 Abigail Sawyer|
 97009|S2482 63.3 25.8 Maerion Thaelemaches|E=|i2482 54.6 39.7|
-97010|S2482 63.3 25.8 Maerion Thaelemaches|E=|e2482 53.3 33.4|
+97010|S2482 63.3 25.8 Maerion Thaelemaches|E=|e2482 53.1 33.4|
 97022|S1456 25.4 14.7 Alodan the Hopeful|E1420 22.1 44.7 Danitha Morr|A1458 47.5 15 Garen Largo|
 97029|S2521 66 74.3 Ealaane Nimbuswalker|E=|i2521 48.9 72.7|
 97047|S1434 44.3 7.9 Wendel Mathers|E=|x1434 49 5.9|
@@ -3736,6 +3737,7 @@ addon.QuestPlaceData = [==[
 97246|S1454 55.7 72.1 Thatog|E1454 57.2 53.3 Borstan|
 97249|S1454 57.2 53.3 Borstan|E1454 36.5 29.1 Migi|
 97250|S1413 44.6 59.3 Grunt Logmar|E=|x1413 49.1 77|
+97252|S1452 53 40.4 Thera Duskwhisper|E=|
 97253|S1413 63.1 36.3 Wrenix the Wretched|E=|i1413 61.9 45.9|
 97257|S2521 51.2 86.2 Olariaan Swiftburn|E2521 58.3 78.5 Sessaria Skystride|m2521 51.2 85.9|m2521 58.4 78.8|
 97264|S1452 58.3 12.8 Sarna Brownhorn|E=|m1452 57.6 19.5|
@@ -3756,8 +3758,8 @@ addon.QuestPlaceData = [==[
 97291|S1458 48.8 69.3 Master Apothecary Faranell|E=|i1458 65.2 49.8|i1458 54 49.3|i1459 51.3 7|
 97292|S1458 48.8 69.3 Master Apothecary Faranell|E=|o1458 46 61.9|
 97319|S1420 83.2 68.5 Argent Officer Garush|E2482 79.9 70.7 Thark Gorax|
-97326|S1454 36.5 28.5 Thra|E=|i1454 43.9 34.4|
-97327|S1447 42 38.9 Ekkal|E=|i1447 36.6 29.3|
+97326|S1454 36.5 28.5 Thra|E=|i1454 43.9 34.5|
+97327|S1447 42 38.9 Ekkal|E=|i1447 36.5 29.3|
 97328|S1434 31.5 12.9|E1434 26.4 73.6 Wharfmaster Lozgil|i1434 24.8 10.7|
 97329|S1434 23.5 12.8 Zimmix Sputterspark|E=|i1434 23.7 10.9|
 97331|S1434 23.5 12.8 Zimmix Sputterspark|E1434 26.4 73.6 Wharfmaster Lozgil|e1434 26.9 11.4|
@@ -3768,14 +3770,14 @@ addon.QuestPlaceData = [==[
 97404|S1452 58.3 12.8 Sarna Brownhorn|E=|x1452 59.5 9.9|
 97411|S1454 35 38.3 Mokvar|E=|i1451 29.4 78.6|i1422 69.7 73.2|
 97412|S1454 35 38.3 Mokvar|E=|x1423 26.5 10.4|
-97413|S1423 26.1 11.3 Anthion Harmon|E1454 35 38.3 Mokvar|i1423 26.5 10.4|i1423 26.5 10.4|i1427 34.8 85.3|
+97413|S1423 26.1 11.7 Anthion Harmon|E1454 35 38.3 Mokvar|i1423 26.5 10.4|i1423 26.5 10.4|i1427 34.8 85.3|
 97414|S1454 35 38.3 Mokvar|E=|i1422 69.7 73.2|i1427 34.8 85.3|
 97446|S1442 46.1 59.9 Tylana Clawhoof|E=|x1442 46.2 59.8|
 97453|S1434 32.8 28.4 Gemmil|E1434 32.7 29.2 Nerrist|m1434 34.3 28.4|
 97485|S1456 38 55.9 Eylah Sunhorn|E=|o1456 53 87.8|i1456 45 38.8|
 97490|S1452 61.9 38.2 Umaron Stragarelm|E=|i1452 68.3 58.5|
 97530|S1446 67.1 23.9 Security Chief Bilgewhizzle|E=|i1446 40 54.5|
-97534|S1446 51.1 27.9 Quinn|E=|i1446 51.3 29.9|
+97534|S1446 51.1 27.9 Quinn|E=|i1446 51.4 30.1|
 97538|S1456 54.1 47 Tah Winterhoof|E=|i1442 47.8 40.2|
 97539|S1417 73.4 36.9 Doctor Gregory Victor|E=|i1417 69 50.6|
 97540|S1446 30 65 Tooga|E=|
@@ -3819,14 +3821,14 @@ addon.QuestPlaceData = [==[
 97961|S1420 57.3 55.5 Eleanor Shackleton|E1420 52.6 55.5 Bowen Brisboise|m1420 52.6 55.5|
 97963|S2521 41.7 44.8 Raan Wildwind|E2521 43.7 43.4 Nyassa Swiftdraught|m2521 43.7 43.4|
 97964|S2521 41.7 44.8 Raan Wildwind|E2521 44.9 44.4 Aedi Thriceforged|m2521 44.9 44.4|
-97965|S2521 41.7 44.8 Raan Wildwind|E2521 43.1 46.3 Naleeia Tattermend|m2521 43.1 46.3|
-97967|S2521 41.7 44.8 Raan Wildwind|E2521 45 48.4 Fenn Fairweather|m2521 45 48.4|
+97965|S2521 41.7 44.8 Raan Wildwind|E2521 43.1 46.3 Naleeia Tattermend|x2521 43.1 46.3|
+97967|S2521 41.7 44.8 Raan Wildwind|E2521 45 48.4 Fenn Fairweather|m2521 45 48.4|e2521 41.7 44.8|
 97968|S2521 41.7 44.8 Raan Wildwind|E2521 43 43.5 Halassa Fernbreeze|m2521 57.9 75.5|
 97969|S2521 41.7 44.8 Raan Wildwind|E2521 44.7 44.5 Indari Sunseam|m2521 44.7 44.5|
 97970|S2521 41.7 44.8 Raan Wildwind|E2521 44.8 44.6 Messana Crestwind|m2521 44.8 44.6|
 97971|S2521 41.7 44.8 Raan Wildwind|E2521 43.3 43.4 Mendalass Tattermend|m2521 43.3 43.4|
 97972|S2521 41.7 44.8 Raan Wildwind|E2521 44.9 44.2 Taleen Shimmerthread|m2521 44.9 44.2|
-97985|S1458 49.1 70.1 Calder Gray|E=|i1441 58 55.5|
+97985|S1458 49.1 70.1 Calder Gray|E=|i1441 55.8 55.4|
 97986|S1423 70.9 48.2 Argent Medic|E1423 40.5 35.4 Argent Medic|
 97988|S1423 50.9 11.5 Adon|E1454 38.1 39 Corswyn Aseril|
 98024|S1454 31.7 37.8 Thrall|E1413 51.5 30.9 Thork|
@@ -3865,7 +3867,7 @@ addon.QuestPlaceData = [==[
 98476|S1412 33.5 22.6 Nuara Tremorhoof|E=|
 98477|S1412 33.5 22.6 Nuara Tremorhoof|E=|
 98512|S2521 56.8 61.1 Fendaal Windstone|E=|m2521 55.5 60.2|
-98517|S1411 54.4 42.6 Swart|E2521 58.3 78.5 Sessaria Skystride|A1454 38.8 36.4 Kardris Dreamseeker|
+98517|S1411 54.4 42.6 Swart|E2521 58.3 78.5 Sessaria Skystride|A1412 47.4 62.5 Narm Skychaser|A1454 38.8 36.4 Kardris Dreamseeker|
 98529|S1416 84.5 80.3 Fahrad|E=|
 98545|S1420 22 44.7 Leonid Barthalomew the Revered|E1458 70 47.3 Glix Xizzix|
 98575|S1411 42.1 68.3 Gornek|E1411 40.6 68.5 Nartok|
@@ -3897,15 +3899,15 @@ addon.QuestPlaceData = [==[
 98979|S2482 68.5 47.8 Loren Ravenlock|E=|i2482 89.7 32.6|i1423 26.5 10.4|i1423 26.5 10.4|
 98981|S2482 68.5 47.8 Loren Ravenlock|E=|i2482 89.7 32.6|i1423 26.5 10.4|i1423 26.5 10.4|
 99004|S2482 68.5 47.8 Loren Ravenlock|E=|i2482 89.7 32.6|i1423 26.5 10.4|i1423 26.5 10.4|
-99008|S2482 68.5 47.8 Loren Ravenlock|E=|i|i1444 59.2 45.1|
-99010|S2482 68.5 47.8 Loren Ravenlock|E=|i|i1444 59.2 45.1|
-99015|S2482 68.5 47.8 Loren Ravenlock|E=|i|i1444 59.2 45.1|
-99019|S2482 68.5 47.8 Loren Ravenlock|E=|
-99020|S2482 68.5 47.8 Loren Ravenlock|E=|i2482 89.7 32.6|i|i|
-99025|S2482 68.5 47.8 Loren Ravenlock|E=|i2482 89.7 32.6|i|i|
-99027|S2482 68.5 47.8 Loren Ravenlock|E=|
-99030|S2482 68.5 47.8 Loren Ravenlock|E=|
-99033|S2482 68.5 47.8 Loren Ravenlock|E=|
+99008|S2482 68.5 47.8 Loren Ravenlock|E=|i2482 68.9 62.4|i1444 59.2 45.1|
+99010|S2482 68.5 47.8 Loren Ravenlock|E=|i2482 68.9 62.4|i1444 59.2 45.1|
+99015|S2482 68.5 47.8 Loren Ravenlock|E=|i2482 68.9 62.4|i1444 59.2 45.1|
+99019|S2482 68.5 47.8 Loren Ravenlock|E=|i2482 89.7 32.6|i1449 48 6|i1449 48 6|
+99020|S2482 68.5 47.8 Loren Ravenlock|E=|i2482 89.7 32.6|i1449 48 6|i1449 48 6|
+99025|S2482 68.5 47.8 Loren Ravenlock|E=|i2482 89.7 32.6|i1449 48 6|i1449 48 6|
+99027|S2482 68.5 47.8 Loren Ravenlock|E=|i2482 68.9 62.4|i1444 59.2 45.1|
+99030|S2482 68.5 47.8 Loren Ravenlock|E=|i2482 68.9 62.4|i1444 59.2 45.1|
+99033|S2482 68.5 47.8 Loren Ravenlock|E=|i2482 68.9 62.4|i1444 59.2 45.1|
 99036|S2482 68.5 47.8 Loren Ravenlock|E=|i2482 89.7 32.6|i1422 69.7 73.2|i1422 69.7 73.2|
 99039|S2482 68.5 47.8 Loren Ravenlock|E=|i2482 89.7 32.6|i1422 69.7 73.2|i1422 69.7 73.2|
 99042|S2482 68.5 47.8 Loren Ravenlock|E=|i2482 89.7 32.6|i1422 69.7 73.2|i1422 69.7 73.2|
@@ -3926,7 +3928,7 @@ addon.QuestPlaceData = [==[
 99144|S1420 32 46.3 Bareth Dawnstone|E1420 60.2 52.7 Shari Stilwell|e1420 39 48.8|
 99152|S1420 22 47.2 Hilda the Breaker|E=|i1420 9.9 65.3|
 99153|S1420 20.2 46.5 Ephram Barbaro|E=|i1420 9.7 69.4|
-99156|S1420 65.5 60.2 Deathguard Linnea|E=|i1420 83.3 44.4|
+99156|S1420 65.5 60.2 Deathguard Linnea|E=|i1420 83.4 44.4|
 99187|S1420 17.6 67.6 Knight of Mourning|E=|i1447 38.6 33.2|
 99196|S1412 34.2 22.4 Oura Stormspinner|E=|i1413 61.9 45.2|
 99197|S1412 34.2 22.4 Oura Stormspinner|E=|i1440 74.4 73.4|
@@ -3945,8 +3947,8 @@ addon.QuestPlaceData = [==[
 99218|S1411 55.2 75.7 Zjolnir|E=|x1411 55.2 75.4|
 99233|S1444 62.8 28.6 Skarr's Broken Gauntlet|E1444 62 30.1 Griniblix the Spectator|
 99234|S1444 63 30.9 Mushgog's Crown of Thorns|E1444 62 30.1 Griniblix the Spectator|
-99257|S2652 46 78.2 Historian Biraxas|E=|i2652 44.9 33.4|
-99258|S2652 46 78.2 Historian Biraxas|E=|m2652 42.3 57.9|
+99257|S2652 46 78.2 Historian Biraxas|E=|i2652 44.1 34.7|
+99258|S2652 46 78.2 Historian Biraxas|E=|m2652 42.3 58|
 99411|S1412 47.3 57.6 Ahab Wheathoof|E=|m1412 46.3 62.3|
 99600|S2482 89.7 32.6 Jereman|E=|m2482 89.7 32.6|
 99602|S2482 89.7 32.6 Jereman|E=|m2482 89.7 32.6|

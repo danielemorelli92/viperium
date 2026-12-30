@@ -614,7 +614,7 @@ L.rehearsalCases = {
     },
     helpMates = {
         "Chi puoi aiutare",
-        "Tre compagni a cui serve qualcosa che sai fare e uno che può aiutare te. I pulsanti qui non scrivono a nessuno.",
+        "Quattro compagni a cui serve qualcosa che sai fare e uno che può aiutare te. I pulsanti qui non scrivono a nessuno.",
     },
     lateRace = {
         "Gara con ritardatari, vista da chi organizza",

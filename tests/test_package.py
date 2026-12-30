@@ -37,7 +37,7 @@ class PackagingTests(unittest.TestCase):
                 data = PACKAGE.data_manifest(root / PACKAGE.DATA, PACKAGE.manifest(runtime)[0])
                 facts = [name for name in data if name.endswith(".lua") and name != "App.lua"]
                 self.assertEqual([f"Viperium/{name}" for name in entries + facts], archive.namelist())
-                self.assertIn(b"## Interface: 16001", archive.read("Viperium/Viperium.toc"))
+                self.assertIn(b"## Interface: 16001, 16002\n", archive.read("Viperium/Viperium.toc"))
                 self.assertEqual(archive.read("Viperium/Emblem.tga"), (runtime / "Emblem.tga").read_bytes())
                 self.assertEqual(archive.read("Viperium/MinimapIcon.tga"), (runtime / "MinimapIcon.tga").read_bytes())
                 for texture in ("InterfaceIcons.tga", "SectionIcons.tga", "Disc.tga"):

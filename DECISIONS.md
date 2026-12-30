@@ -1661,6 +1661,7 @@ It replaces the shell of "Restyling phase 1", the Home and its settings, "Per me
 - **Few choices per piece** (`EquipmentChoices`): at most five. The effort weighs on the gain (now 1, short 0.9, long 0.6, guild 0.75), so a small gain at hand comes before a slightly larger one that takes weeks. The best piece of the guild is second and never left out; what one gets alone has priority over being helped.
 - **Confronta is inactive**, not deleted: the owner finds it useless as a page of its own. "Prova un oggetto" was refused.
 - **Who can be helped** (`HelpMatches`): computed on the client of the helper from what is already shared; nothing new travels and nobody is written to. Limits against expensive gifts at low level: green for anybody, blue from level 50, never epic, within 8 levels of the member, only for an empty slot or a gain of 2% or more for the member's build (`EquipmentChoices.much`). At first it was a piece 12 levels behind: the owner refused item level alone as a basis. A profile older than 14 days says nothing.
+- **Bags** (2026-12-30, the example of the owner of 2026-12-28: "gli manca ancora uno slot per la borsa o ha ancora borse piccole"). Two numbers travel with the profile (`combat.bags`, an extra `W` line): the size of the smallest ordinary bag worn and of the largest one a quest gives now. What is in the bags is never shared. A proposal is larger than both, so the quest has priority, and never over `BagUpgrade.fair` (6 places, 2 more every ten levels), so that no costly bag goes to a low level; blue ones from level 50, never an epic, as for the pieces. At most six rows, after the pieces, the smallest worn first: with many members short of a bag they filled the page. In "Può aiutare te" the bag is the last row, because places are no score. The first reading after the update waits for the next change of the profile.
 - **Page of who can be helped** (owner, 2026-12-28: "meno testo e più schematico"): icons and one or two words in each cell, no sentences. The rule of the list moved to the tooltip of its title. An empty list is a sign with two words, and the two stand side by side.
 - **Squad of a raid** (`Squads`): the calendar event is the squad, so there is no second list to keep. Only the equipment counts, against the pre-raid best in slot of the build (owner, 2026-12-28): not the item level alone, not the guide read; potions perhaps later, with a number the guild chooses, and raids will ask for different things. The first version shared four yes/no answers; it was never released and is gone from the wire: worn pieces and talents are already in the profile.
 - **Best lists** (`PreRaidData`, `PreRaid`): two for each build, before the raids (`lists`) and with the open ones (`raid`), from published guides and not computed by us, so that members find the same names there. A pre-raid piece changes only when two sources agree against it. Obiettivi measures the pre-raid list only: it says who is ready for a raid. The gain is measured by our comparison, so a piece the list prefers but our weights do not is no gap. The pieces are put on one after the other; rings and trinkets count as pairs and weapons as one choice. The hit cap is left out, because it is known only for the player. There is no "ready" threshold: the owner has not asked for one.
@@ -1974,6 +1975,19 @@ Proposals 5 and 12. The owner first wanted them after a try in the game, then to
 - Landing of the jump: in the water of the Behemoth's floor, from one source that says "subterranean water" and one that says "at the Behemoth". Which pool is our reading.
 - Simulated tests and offline previews only: **NOT RUN** on Forever.
 
+## Forever 1.60.2 (2026-12-30)
+
+- 1.60.2 is on the test realm with Interface 16002 ([API changes](https://warcraft.wiki.gg/wiki/Patch_1.60.2/API_changes)). Both TOC files declare `16001, 16002`: the client takes a list with commas since 10.2.7 ([TOC format](https://warcraft.wiki.gg/wiki/TOC_format)), and one that does not find its number turns the addon off as out of date.
+- **What was verified on a build is good for the later versions of the game** (`addon.buildAtLeast`), not only for the later builds of the same version: each patch would have switched off the talents and forms in the scores without a word. The changes of a patch are looked at in the regular review of the game.
+- **NOT RUN** on the test realm.
+
+## Silence of bosses and battlegrounds (2026-12-30)
+
+- While `C_ChatInfo.InChatMessagingLockdown()` is true the client refuses addon messages (code 11, `AddOnMessageLockdown`) and delivers none. `Core:tick` then sends nothing at all (`Silence`, in `ReplyTurns.lua`), so no queue spends its attempts; a code 11 that comes anyway counts as a throttle.
+- **Who logged in meanwhile** asked in vain, and asks only once: when the silence ends, the client answers them as if it had just heard the question, up to five seconds later so that a whole raid does not speak at once. Someone who logged in a few seconds before the pull may still have to open the page.
+- **Who was in the fight** asks the guild again as at login, once for each visit and only out of the instance, 5 to 60 seconds later. Never after each boss: twenty clients would ask together.
+- **NOT RUN** on Forever.
+
 ## Panoramica never bare (owner, 2026-12-30)
 
 - Owner: the old Panoramica was too full, but it was right that it proposed something; the new one looked empty. With no event of the guild it should show items of interest, such as a piece rather easy to get or a new bag from a quest.
@@ -1981,5 +1995,6 @@ Proposals 5 and 12. The owner first wanted them after a try in the game, then to
 - **What is left out**: what is owned, a quest already handed in, what takes days (`long`: Raids, reputations, honor) and a gain under 1% of the worn score.
 - **In turn**: what one gets alone, a bag or a useful item, a dungeon, what somebody of the guild makes. One piece for each slot, one bag at a time, another place before the same one. The guild comes last because the addon is not for being carried.
 - **Three cards, six while the guild has neither events nor groups** (two and four in the narrow window). Useful items are no longer in "Da scoprire".
+- The choice is kept until something it comes from changes (`HomeFinds.current`): an open page that stands still costs nothing.
 - **"Sto leggendo…" only while a reading can still bring a guide** (`Guides:waiting`). A list the player emptied is an answer, not a wait: before, each new reading of the quests wrote it again.
 - Simulated tests and offline previews only: **NOT RUN** on Forever.

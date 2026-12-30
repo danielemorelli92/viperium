@@ -8751,7 +8751,7 @@
       "npc": "Parqual Fintallas",
       "name": "Test of Lore",
       "map": 1458,
-      "minimum": 25,
+      "minimum": 28,
       "faction": "Horde",
       "races": [
         2,
@@ -9389,7 +9389,7 @@
       "npc": "Jarkal Mossmeld",
       "name": "Uldaman Reagent Run",
       "map": 1418,
-      "minimum": 36,
+      "minimum": 40,
       "faction": "Horde",
       "races": [
         2,
@@ -11390,7 +11390,7 @@
       "map": 1423,
       "minimum": 57,
       "any": [
-        5531
+        5522
       ],
       "choice": [
         15853,
@@ -11669,7 +11669,7 @@
       "npc": "Pip Quickwit",
       "name": "Pip Quickwit, At Your Service!",
       "map": 1427,
-      "minimum": 55,
+      "minimum": 57,
       "dungeons": [
         "upperBlackrockSpire"
       ],
@@ -12066,6 +12066,17 @@
       "id": 5525,
       "npc": "Knot Thimblejack",
       "name": "Free Knot!",
+      "map": 235,
+      "minimum": 57,
+      "dungeons": [
+        "direMaulNorth"
+      ],
+      "objective": true
+    },
+    {
+      "id": 5528,
+      "npc": "Stomper Kreeg",
+      "name": "The Gordok Taste Test",
       "map": 235,
       "minimum": 57,
       "dungeons": [
@@ -13148,7 +13159,7 @@
       "npc": "Shadowmage Vivian Lagrave",
       "name": "The Last Element",
       "map": 1418,
-      "minimum": 48,
+      "minimum": 50,
       "faction": "Horde",
       "races": [
         2,
@@ -13619,7 +13630,7 @@
       "npc": "Captain Kromcrush",
       "name": "Unfinished Gordok Business",
       "map": 1444,
-      "minimum": 56,
+      "minimum": 60,
       "choice": [
         18366,
         18367,
@@ -16573,7 +16584,7 @@
       "npc": "Theodore Griffs",
       "name": "The New Plague",
       "map": 1458,
-      "minimum": 15,
+      "minimum": 16,
       "faction": "Horde",
       "races": [
         2,
@@ -17661,7 +17672,7 @@
       "npc": "Abominable Head",
       "name": "Unending Torment",
       "map": 1420,
-      "minimum": 15,
+      "minimum": 16,
       "faction": "Horde",
       "races": [
         2,
@@ -17802,7 +17813,7 @@
       "npc": "Deathguard Linnea",
       "name": "Rear Guard Patrol",
       "map": 1420,
-      "minimum": 6,
+      "minimum": 10,
       "races": [
         2,
         5

@@ -479,11 +479,14 @@ test("U17 Arcane Mind changes Intellect advice without converting mana or spell 
     build = "71309"
     service:dirty(true)
     verify(nil, 71, 1207)
-    -- A later build of the verified 1.60.1 client keeps the talent; another client does not.
+    -- A later build or version of the verified 1.60.1 client keeps the talent; another client does not.
     build = "71619"
     service:dirty(true)
     verify(0.1, 78.1, 1207)
     version = "1.60.2"
+    service:dirty(true)
+    verify(0.1, 78.1, 1207)
+    version = "1.15.9"
     service:dirty(true)
     verify(nil, 71, 1207)
 end)

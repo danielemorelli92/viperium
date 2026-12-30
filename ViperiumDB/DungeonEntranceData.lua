@@ -229,7 +229,11 @@ addon.DungeonEntranceData = {
         flight = "Light's Hope Chapel",
         doors = {
             { { map = 1423, x = 26.4, y = 10.4 } },
-            { label = "Entrata di servizio", { map = 1423, x = 41.5, y = 17.7, need = needs.city } },
+            {
+                label = "Entrata di servizio",
+                { map = 1423, x = 43, y = 18.5, name = "Eastwall Gate" },
+                { map = 1423, x = 41.5, y = 17.7, need = needs.city },
+            },
         },
     },
     onyxiasLair = simple("Brackenwall Village", 1445, 52.4, 76.4, needs.amulet),

@@ -320,6 +320,9 @@ function makers.groups(ui, make)
         upgrades = function(id)
             ui:navigate("upgrades", nil, id and { guide = id })
         end,
+        special = function(key)
+            ui:navigate("collection", nil, { special = { key = key } })
+        end,
         recipe = function(row)
             local exchange = ui:goTo("recipeExchange")
             if exchange then

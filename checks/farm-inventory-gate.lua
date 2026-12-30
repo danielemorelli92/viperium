@@ -593,7 +593,7 @@ if arg[2] == "guidami-world-map" then
     assert(indicator:IsShown())
 
     -- Verified on 1.60.1.71542: an earlier build or another client hides
-    -- the layer, a later build of the same client keeps it.
+    -- the layer, a later build or version of the same game keeps it.
     core.build.build = "71541"
     ui:refreshGuidamiWorldMap(view)
     assert(not indicator:IsShown() and farm.mapButtons[1]:IsShown() and zone.frame:IsShown())
@@ -601,6 +601,9 @@ if arg[2] == "guidami-world-map" then
     ui:refreshGuidamiWorldMap(view)
     assert(indicator:IsShown())
     core.build.version = "1.60.2"
+    ui:refreshGuidamiWorldMap(view)
+    assert(indicator:IsShown())
+    core.build.version = "2.5.5"
     ui:refreshGuidamiWorldMap(view)
     assert(not indicator:IsShown())
     core.build.version, core.build.build = "1.60.1", "71542"

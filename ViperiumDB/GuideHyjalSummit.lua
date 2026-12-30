@@ -228,7 +228,7 @@ add("hyjalSummit", {
             "Si entra da ovest. Bandalar è il primo e chiude le altre strade. Morto lui, Jereman dà la missione The Gods of the Summit: prendetela tutti.",
             "A nord, The Undergrove: Old Gloomlurker è nel lago. Lì accanto, a sud-est, una voragine scende nella grotta.",
             "A est, Verdant Labyrinth: Ancient of Decay nella piazza fra le rovine, poi a nuoto oltre il fiume, dentro l'anello spezzato. Sulla riva, a sinistra, si sale da Time-Lost Battalion.",
-            "Sylvestris è in fondo a est: uscite dal cortile verso nord e giratevi attorno. Dritto, dal portone, non è confermato che si passi.",
+            "Sylvestris è in fondo a est: uscite dal cortile verso nord e giratevi attorno.",
             draw = summit,
         },
         {
@@ -872,7 +872,7 @@ add("hyjalSummit", {
                         1271352,
                         "Umbral Mark",
                         "dispel",
-                        "Chi ce l’ha esce dal gruppo, verso il bordo, poi si dissolve.",
+                        "Tre giocatori escono dal gruppo, verso il bordo, e solo lì si dissolvono.",
                     },
                     { 1270651, "Umbral Fire", "tank", "Come Lunar Fire: scambio e corsa al lato opposto." },
                     {
@@ -1120,7 +1120,7 @@ add("hyjalSummit", {
                 1281765,
                 "Force of Nature · Sendariel",
                 "kill",
-                "Alberi a ondate: attacchi ad area, il suo tank li raccoglie.",
+                "Circa sei alberi ogni 40 secondi: attacchi ad area, il suo tank li raccoglie.",
             },
             {
                 1289128,

@@ -155,3 +155,49 @@ test("a new bag from a quest is always among the first things to get", function(
         equal(list[3].id ~= 51 and again[2].id ~= 50, true)
     end)
 end)
+
+test("the things to get are chosen again only when what they come from changes", function()
+    world(function(core, given)
+        local record = { upgradeSnapshot = {} }
+        core.activities, core.upgrades = { recommendationRevision = 1 }, { revision = 1, bagRevision = 1 }
+        core.private = {
+            record = function()
+                return record
+            end,
+        }
+        given.saved[1] = { id = 1, slot = "HeadSlot", effort = "short", place = "A", percent = 5 }
+        local first = Finds.current(core, nil, 3)
+        equal(#first, 1)
+        equal(Finds.current(core, nil, 3), first)
+        local function changed(change)
+            local before = Finds.current(core, nil, 3)
+            change()
+            local after = Finds.current(core, nil, 3)
+            equal(after ~= before, true)
+            equal(Finds.current(core, nil, 3), after)
+            return after
+        end
+        given.owned[1] = 1
+        equal(#changed(function()
+            core.upgrades.bagRevision = 2
+        end), 0)
+        changed(function()
+            core.activities.recommendationRevision = 2
+        end)
+        changed(function()
+            core.upgrades.revision = 2
+        end)
+        changed(function()
+            record.upgradeSnapshot = {}
+        end)
+        equal(Finds.current(core, nil, 6) ~= Finds.current(core, nil, 3), true)
+        -- A name still to load: asked again until it is there.
+        given.owned[1] = nil
+        local itemName = addon.NameCatalog.itemName
+        addon.NameCatalog.itemName = function() end
+        core.upgrades.bagRevision = 3
+        equal(#Finds.current(core, nil, 3), 0)
+        addon.NameCatalog.itemName = itemName
+        equal(#Finds.current(core, nil, 3), 1)
+    end)
+end)

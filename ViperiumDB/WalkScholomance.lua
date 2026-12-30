@@ -205,7 +205,7 @@ addon.DungeonWalkData.scholomance = {
             during = { "tarren", "rattlegore" },
             bosses = { { 10503, 2804, name = "Jandice Barov" } },
             way = join({
-                "Attraversa la sala, in fondo a destra",
+                "Attraversa la sala, in fondo a sinistra",
                 [summoning] = "In fondo a sinistra, poi scale a destra",
             }, entryWay),
             path = join({
