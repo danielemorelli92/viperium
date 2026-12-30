@@ -20,6 +20,14 @@
 ## X-Viperium-Texture: Interface\AddOns\Viperium\MapBarrowDeeps1.blp
 ## X-Viperium-Texture: Interface\AddOns\Viperium\MapSunkenTemple3.blp
 ## X-Viperium-Texture: Interface\AddOns\Viperium\MapBlackmawHold2.blp
+## X-Viperium-Texture: Interface\AddOns\Viperium\MapBarrowDeeps2.blp
+## X-Viperium-Texture: Interface\AddOns\Viperium\MapBarrowDeeps3.blp
+## X-Viperium-Texture: Interface\AddOns\Viperium\MapOnyxiasLair1.blp
+## X-Viperium-Texture: Interface\AddOns\Viperium\MapHyjalSummit1.blp
+## X-Viperium-Texture: Interface\AddOns\Viperium\MapHyjalSummit2.blp
+## X-Viperium-Texture: Interface\AddOns\Viperium\MapHyjalSummit3.blp
+## X-Viperium-Texture: Interface\AddOns\Viperium\MapHyjalSummit4.blp
+## X-Viperium-Texture: Interface\AddOns\Viperium\MapHyjalSummit5.blp
 ## X-Viperium-Texture: Interface\AddOns\Viperium\BannerProgression.blp
 ## X-Viperium-Texture: Interface\AddOns\Viperium\BannerCrafting.blp
 ## X-Viperium-Texture: Interface\AddOns\Viperium\BannerTreasury.blp
