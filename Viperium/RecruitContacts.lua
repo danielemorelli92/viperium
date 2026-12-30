@@ -37,7 +37,7 @@ local classIDs = {
 }
 
 function Service:resetContacts()
-    self.hidden, self.hearing, self.rosterSeen = {}, nil, nil
+    self.hidden, self.hearing, self.rosterSeen, self.writing = {}, nil, nil, nil
 end
 
 function Service:contacts(create)
@@ -230,7 +230,8 @@ end
 -- What the player does ------------------------------------------------------
 
 --- Opens the whisper to a contact, for the player to write. Nothing has left yet:
---- the recruiter has the contact for a while, and `wroteTo` hears the message.
+--- the recruiter has the contact for a while, and `wroteTo` hears the message. The card
+--- stays, before the others, to invite them or to pass them on while they talk.
 function Service:write(contact)
     local platform, me = self.core.platform, self.core.character
     local chat = platform.api.ChatFrameUtil
@@ -238,8 +239,12 @@ function Service:write(contact)
         platform:read(chat.SendTell, contact.name)
     end
     local held = contact.state == "taken" and contact.by == me
+    self.writing = Model.nameKey(contact.name)
     if not recruiter(self) then
-        self:hide(contact)
+        -- Handed over and nobody came: there is nothing else to do with them.
+        if contact.shared then
+            self:hide(contact)
+        end
     elseif held or contact.state == "new" or contact.state == "open" then
         set(self, contact, "taken", me)
     end
@@ -514,7 +519,9 @@ local function cardOf(self, contact, at, invites)
         end
         return invites and "offer" or nil
     elseif contact.by == me then
-        if contact.state == "taken" or contact.state == "written" and contact.absent then
+        -- While they talk, "Invita" stays at hand.
+        local talking = contact.state == "written" and at - contact.changed < Service.window
+        if contact.state == "taken" or talking or contact.state == "written" and contact.absent then
             return "mine"
         elseif contact.state == "otherGuild" and not contact.toldg then
             return "otherGuild"
@@ -530,8 +537,8 @@ local function cardOf(self, contact, at, invites)
     end
 end
 
---- The contacts that ask something of the player now, { kind, contact }, the
---- most pressing first. Without a campaign only recruiters have any.
+--- The contacts that ask something of the player now, { kind, contact }, first the
+--- one they are writing to, then the most pressing. Without a campaign only recruiters have any.
 function Service:cards()
     local at, own, invites = self.core.platform:serverTime(), self:own(), recruiter(self)
     local result = {}
@@ -542,14 +549,16 @@ function Service:cards()
         local kind = cardOf(self, contact, at, invites)
         local again = (contact.wrote or 0) > contact.changed
         -- Without a campaign: who writes again, was just handed over or came back.
-        local asked = own or again or contact.state == "open" and at - contact.changed < Service.window
+        local recent = contact.state == "open" and at - contact.changed < Service.window
+        local asked = own or again or recent or key == self.writing
         if kind and self.hidden[key] ~= (contact.wrote or contact.changed) and asked then
-            result[#result + 1] = { kind = kind, contact = contact }
+            local first = key == self.writing and 0 or priority[kind]
+            result[#result + 1] = { kind = kind, contact = contact, priority = first }
         end
     end
     table.sort(result, function(left, right)
-        if priority[left.kind] ~= priority[right.kind] then
-            return priority[left.kind] < priority[right.kind]
+        if left.priority ~= right.priority then
+            return left.priority < right.priority
         end
         return left.contact.at < right.contact.at
     end)
