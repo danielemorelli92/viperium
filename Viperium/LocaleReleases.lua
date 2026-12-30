@@ -19,6 +19,12 @@ L.releaseBlocked =
     "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo."
 L.releaseChanges = {
     {
+        version = "3.76.0",
+        lines = {
+            "Otto immagini dipinte, tra cui Blackrock Depths, Onyxia's Lair e Hyjal Summit. Le altre arrivano un gruppo alla volta.",
+        },
+    },
+    {
         version = "3.75.0",
         lines = {
             "Reclutamento: quando cambi zona il tasto aspetta che cambi anche General, così il messaggio va nella zona giusta.",
