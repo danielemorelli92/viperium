@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 3.86.0
+
+- The stable version after 3.65.0. It is 3.85.0 with one change: **Novità** sums up what the trials brought, in place of their single notes.
+- Close and open the game after this update: from 3.65.0 some files are new.
+
 ## 3.85.0
 
 - **Recruiting**: the button to write in General comes on with the alarm of the clock of the game. The sound chosen before was not heard, and where the client plays nothing the next one is tried.
