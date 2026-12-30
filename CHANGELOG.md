@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.61.0
+
 - **Blackmaw Hold, new maps**: painted, with the lake, the hills, the ledges, the bridges and the color of every room, in place of the grey roads. The bosses are numbered in order, the names have a dark ground and the way to take is a line of dots on a dark road. Roads that lead nowhere useful are darker.
 - **Blackmaw Hold › Insieme**: the whole dungeon cut open and seen from the side, to see what lies over what and where the jump leads. It is there also while choosing the way.
 - **Blackmaw Hold**: who jumps from the ledge gets the way from the water to the Behemoth. The hole behind the Behemoth is a step of its own, with its map. Every boss says what tank, healer and damage dealers do, and the Legashi Plaguebringer is among the enemies.

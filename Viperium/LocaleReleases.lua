@@ -19,6 +19,14 @@ L.releaseBlocked =
     "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo."
 L.releaseChanges = {
     {
+        version = "3.61.0",
+        lines = {
+            "Blackmaw Hold: mappe nuove dipinte, con lago, alture, ponti e boss numerati. «Insieme» mostra tutto il dungeon visto di lato.",
+            "Blackmaw Hold: chi salta dalla sporgenza ha la strada dall'acqua al Behemoth, e ogni boss dice cosa fanno tank, curatore e chi fa danno.",
+            "Dopo questo aggiornamento chiudi e riapri il gioco: c'è un file nuovo.",
+        },
+    },
+    {
         version = "3.60.0",
         lines = {
             "Reclutamento: nel tasto tondo l'attesa è un anello che si riempie, al posto dei pallini.",
