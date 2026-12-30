@@ -2043,3 +2043,8 @@ Proposals 5 and 12. The owner first wanted them after a try in the game, then to
 - The button is never "Già tracciata" on this page: the client follows a quest by itself, and who closed the arrow must be able to have it back.
 - **Cerca aiuto in gilda** is not offered for a quest that is only to be handed in.
 - Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## Quests handed in leave at once (owner, 2026-12-30)
+
+- The owner saw a quest already handed in still "Da consegnare". A scan of the advice runs 2.5 ms at a time and is published at its end, after the loot of the dungeons; if the equipment changes meanwhile it is thrown away. Until then the old list stayed.
+- `QUEST_TURNED_IN` and `QUEST_LOG_UPDATE` now take the quests that left the journal out of the advice on screen, without a scan. A scan that had already read one drops it when it publishes. The scan itself is not faster, and nothing more runs per frame.

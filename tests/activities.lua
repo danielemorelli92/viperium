@@ -377,6 +377,79 @@ test("a loot restarts the advice only when it changes something the advice count
     assert(activities.nextRead == nil)
 end)
 
+test("a quest handed in leaves the advice at once, whatever a scan is doing", function()
+    local activities, state = looter()
+    local api, held = activities.core.platform.api, { [501] = true, [502] = true }
+    local names = { [501] = "The Heart of the Mountain", [502] = "Wasteland" }
+    local log = api.C_QuestLog
+    log.GetNumQuestLogEntries = function()
+        return 2
+    end
+    log.GetInfo = function(index)
+        return { title = names[500 + index], questID = 500 + index }
+    end
+    log.IsOnQuest = function(id)
+        return held[id] == true
+    end
+    log.ReadyForTurnIn = log.IsOnQuest
+    api.UnitXPMax = function()
+        return 100000
+    end
+    api.GetQuestLogRewardXP = function()
+        return 1000
+    end
+    local function ready()
+        local found = {}
+        for _, rows in ipairs({ state.result.quests, state.result.all }) do
+            for _, row in ipairs(rows) do
+                if row.ready then
+                    found[#found + 1] = row.id
+                end
+            end
+        end
+        table.sort(found)
+        return table.concat(found, " ")
+    end
+    activities:invalidate()
+    state.watch(60)
+    equal(ready(), "501 501 502 502")
+    equal(state.result.readyXP, 2000)
+
+    -- The event arrives while the client still lists the quest.
+    local before = state.result
+    activities:turnedIn(501)
+    equal(activities.result ~= before, true)
+    state.result = activities.result
+    equal(ready(), "502 502")
+    equal(state.result.readyXP, 1000)
+    held[501] = nil
+    state.watch(60)
+    equal(ready(), "502 502")
+
+    -- Without that event the change of the journal is enough, also when the scan
+    -- under way has already read the quest.
+    held[501] = true
+    activities:invalidate()
+    state.watch(60)
+    equal(ready(), "501 501 502 502")
+    activities:invalidate()
+    local judge = 0
+    while not (activities.job and judge > 6) do
+        state.watch(0.5)
+        judge = activities.job and judge + 1 or 0
+    end
+    held[501] = nil
+    activities:journalChanged()
+    state.watch(0.5)
+    equal(state.loading, true)
+    equal(ready(), "502 502")
+    for _ = 1, 120 do
+        state.watch(0.5)
+        equal(ready(), "502 502")
+    end
+    equal(state.loading, false)
+end)
+
 test("new advice arrives while the character keeps looting", function()
     local activities, state = looter()
     local result, scans = state.result, state.scans

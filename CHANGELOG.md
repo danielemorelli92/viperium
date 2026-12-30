@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Missioni, quests handed in**: a quest handed in, or abandoned, leaves **Missioni**, the zones, the dungeons and Panoramica at once. It stayed "Da consegnare" until the whole advice had been worked out again, dungeon loot included. Not tried in the game yet.
+
 ## 3.82.0
 
 - **Portami qui for every quest of the journal** in Missioni: it was missing where the client has no function to open a page of the journal, so on every quest already taken, also with a known place. It stays also when the quest is already tracked.

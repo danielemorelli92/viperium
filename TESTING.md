@@ -1231,3 +1231,11 @@ Automated: `tests/navigation.lua`, `tests/ui_smoke.lua`, the previews `progressi
 3. Operative Bijou to hand in: the gate and "Bijou · dentro Lower Blackrock Spire"; the arrow leads to Blackrock Mountain, then to the portal.
 4. Blackmaw Magic in progress: the gate and "dentro Blackmaw Hold"; the arrow leads to the entrance. Pressed inside, the chat says that you are already there.
 5. A quest whose items are bought or crafted: the button says in the chat how to go on.
+
+## Quests handed in leave at once (owner, 2026-12-30)
+
+Automated: `tests/activities.lua`. On Forever: **NOT RUN**.
+
+1. After the update `/reload` is enough. Open **Missioni** with a quest "Da consegnare" and hand it in: within a second it is no longer in the list, and "da consegnare" and "esperienza da ritirare" go down.
+2. Abandon a quest of the list: it leaves in the same way.
+3. The quests that the one handed in opens appear later, when the advice has been worked out again.
