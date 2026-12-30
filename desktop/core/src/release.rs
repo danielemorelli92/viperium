@@ -372,7 +372,7 @@ fn extract(archive: &[u8], expected: Version, addons: &Path) -> Result<()> {
             Some((DATA, name)) => (DATA, name),
             _ => (FOLDER, ""),
         };
-        let known = [".lua", ".tga", ".toc", ".xml"].iter().any(|end| name.ends_with(end));
+        let known = [".lua", ".tga", ".blp", ".toc", ".xml"].iter().any(|end| name.ends_with(end));
         let plain = name.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'.'));
         if !known || !plain || name.starts_with('.') || !entry.is_file() {
             return Err(format!("Pacchetto dell'addon con un file inatteso: {path}"));
@@ -417,7 +417,12 @@ pub(crate) mod tests {
 
     pub(crate) fn addon(version: &str) -> Vec<u8> {
         let toc = format!("## Interface: 16001\r\n## Version: {version}\r\nBase.lua\r\n");
-        package(&[("Viperium/Viperium.toc", &toc), ("Viperium/Base.lua", version)])
+        package(&[
+            ("Viperium/Viperium.toc", &toc),
+            ("Viperium/Base.lua", version),
+            ("Viperium/Emblem.tga", ""),
+            ("Viperium/GuildFire.blp", "BLP2"),
+        ])
     }
 
     /// The same addon with its data in ViperiumDB.
@@ -536,6 +541,7 @@ pub(crate) mod tests {
         fs::write(path.join("Viperium/Removed.lua"), "").unwrap();
         install(&addon("3.5.0"), Version(3, 5, 0), path).unwrap();
         assert_eq!(installed(path), Some(Version(3, 5, 0)));
+        assert!(path.join("Viperium/GuildFire.blp").exists());
         assert!(!path.join("Viperium/Removed.lua").exists());
         let toc = "## Version: 3.6.0";
         for (bad, version) in [
