@@ -187,8 +187,8 @@ L.recruit = {
     cancel = "Annulla",
     registerNone = "Ancora nessuna modifica",
     registerNoneAbout = "Valgono i testi e le attese di partenza.",
-    registerColumns = { who = "Chi", what = "Cosa", now = "Adesso", when = "Quando" },
-    registerNow = "Adesso: %s",
+    registerColumns = { who = "Chi", what = "Cosa", now = "Cambiato in", when = "Quando" },
+    registerNow = "Dopo: %s",
     registerNames = {
         ["1"] = "Testo 1",
         ["2"] = "Testo 2",

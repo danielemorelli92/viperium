@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Gilda › Reclutamento › Modifiche**: who changed the texts and the waits has its own tab, one line for each change. The pointer on a line shows the text before and after that change. **Testi** ends with its buttons.
+
 ## 3.63.0
 
 - **Gilda › Reclutamento › Modifiche**: who changed the texts and the waits has its own tab, one line for each change. The pointer on a line shows the text of now and the one before. **Testi** ends with its buttons.
