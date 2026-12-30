@@ -2045,6 +2045,14 @@ Proposals 5 and 12. The owner first wanted them after a try in the game, then to
 - North is up and the shapes are those of the plans. What the painter adds outside the walls (rocks, roots, water) is decoration.
 - Offline previews only: **NOT RUN** on Forever.
 
+## Green pictures after 3.88.0 (owner, 2026-12-30)
+
+- Owner: many green screens after the update to 3.88.0, with the game not yet opened again. Green is what the client shows for a picture it does not find.
+- **Why, by our reading**: the app replaces the folder also while the game runs. The 74 pictures changed name there (from `.tga` to `.blp`), so the old version, still running, asked for files that were gone. It ends when the game is opened again.
+- The published package was read again: 78 pictures, all whole, with the header, the sizes and the smaller copies that the BLP files of three addons for Forever have (Dungeon Maps Forever 1.2.2, OneForAll 6.21.0, World of Tools 1.3.9).
+- The one difference left was the path: those addons write it without the ending, and now `Art.painting` does too.
+- **NOT RUN** on Forever: whether the pictures are right after opening the game again is still to be seen.
+
 ## Painted icons and scenes of the app (owner, 2026-12-30)
 
 - The 25 icons in gold and emerald of the addon and the 13 of the app are paintings of the same shapes, with the same meaning: the painter was given our drawings on white sheets, four or six at a time. `scripts/pictures/painted_icons.py` says which icon is where, `scripts/cut_icons.py` cuts them off the white and makes both sets, so the addon and the app always have the same.
