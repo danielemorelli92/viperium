@@ -19,6 +19,13 @@ L.releaseBlocked =
     "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo."
 L.releaseChanges = {
     {
+        version = "3.82.0",
+        lines = {
+            "Missioni: «Portami qui» c'è per tutte le missioni che hai nel diario, anche quelle da consegnare.",
+            "Missioni: una riga dice chi dà la missione, dove si fa o a chi si consegna. Il simbolo del portale segna i posti dentro un Dungeon: «Portami qui» porta all'entrata.",
+        },
+    },
+    {
         version = "3.81.0",
         lines = {
             "Reclutamento: un suono quando avvii «Recluta da solo» e quando si accende il tasto per scrivere in General. Si spegne con «Suono degli avvisi».",

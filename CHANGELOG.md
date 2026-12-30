@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.82.0
+
 - **Portami qui for every quest of the journal** in Missioni: it was missing where the client has no function to open a page of the journal, so on every quest already taken, also with a known place. It stays also when the quest is already tracked.
 - **Where the quest leads** has its own line in the detail: who gives it, where it is done or who takes it back. A gate marks a place inside a dungeon: **Portami qui** then leads to the entrance. Blackmaw Magic is handed in to Muln Earthfury in Mulgore; Operative Bijou to Bijou, inside Lower Blackrock Spire. Not tried in the game yet.
 
