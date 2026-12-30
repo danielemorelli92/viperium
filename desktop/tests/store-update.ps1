@@ -43,6 +43,7 @@ foreach ($way in 'click', 'alone') {
         Get-Names | ForEach-Object { Write-Host "shown: $_" }
         throw 'The app did not update'
     }
+    Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | ForEach-Object { Write-Host "waiting: $($_.CommandLine)" }
     Wait-For 'the new version opens again' { Get-Store } 90 | Out-Null
     Start-Sleep 5
     Write-Host "window open: $([bool](Get-Window)), path: $((Get-Store).Path)"

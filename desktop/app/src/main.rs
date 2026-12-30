@@ -41,6 +41,9 @@ const TICK: Duration = Duration::from_secs(5);
 const CHECKING: Duration = Duration::from_secs(60);
 const DOWNLOADING: Duration = Duration::from_secs(600);
 
+/// How long an update of the Store takes to open the app again.
+const COMING_BACK: Duration = Duration::from_secs(300);
+
 struct Request {
     command: Command,
     answer: Sender<Result<()>>,
@@ -462,7 +465,6 @@ fn main() {
     let downloaded = context.config().identifier.clone();
     if store::packaged() {
         context.config_mut().identifier.push_str(APART);
-        store::come_back(HIDDEN);
     }
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| show(app)))
@@ -480,7 +482,11 @@ fn main() {
                 let _ = fs::remove_file(folder.join(mark));
                 version
             };
-            let (wanted, quiet) = (left(RENEWED), left(QUIET));
+            // When the app of the Store does not come back alone, the next start is
+            // of the user, who wants to see the window.
+            let recent = |mark: &str| fs::metadata(folder.join(mark)).and_then(|file| file.modified()).is_ok_and(|at| at.elapsed().is_ok_and(|age| age < COMING_BACK));
+            let alone = !store::packaged() || recent(QUIET);
+            let (wanted, quiet) = (left(RENEWED), left(QUIET).filter(|_| alone));
             // Older versions left the files empty.
             let failed = [&wanted, &quiet]
                 .into_iter()
@@ -516,9 +522,7 @@ fn main() {
             // The arguments of the start with the PC survive an update.
             let renewed = wanted.is_some();
             let hidden = store::started_by_windows() || std::env::args().any(|argument| argument == HIDDEN);
-            // Windows opens the copy of the Store again as hidden, when it does: a
-            // start without that is of the user.
-            if renewed || (quiet.is_none() || store::packaged()) && !hidden {
+            if renewed || quiet.is_none() && !hidden {
                 show(app.handle());
             }
             if quiet.as_deref() == Some(env!("CARGO_PKG_VERSION")) {
