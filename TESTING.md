@@ -1175,3 +1175,14 @@ Automated: `tests/item_clicks.lua`, the rule `item` of `tests/preview_lint.lua` 
 5. In a fight Ctrl+click writes in the chat that it can be done when the fight is over.
 6. With the auction house open, Ctrl+click on a piece: note where the dressing room is.
 7. **Guidami**: the pointer on the picture of the step and on the small one beside **Poi** reads the item.
+
+## Panoramica never bare (owner, 2026-12-30)
+
+Automated: `tests/home_finds.lua`, `tests/guides.lua`, `tests/rehearsals.lua`, the previews `home-vuota` and `home-in-lettura`. On Forever: **NOT RUN**.
+
+1. After the update close and open the game again: there are new files. With a character that follows no guide open **Panoramica**: "Non stai seguendo nessuna guida" with two buttons, also after some minutes and after a `/reload`. "Sto leggendo…" never shows.
+2. **Scegli le guide** opens the choice; **Usa quelle consigliate** brings the guides of the addon back.
+3. **Alla tua portata**: every item is one the character does not have, can wear or use, and comes from where the card says. A click opens its guide, its quest or Scoperte. The pointer on the picture reads the item.
+4. Get one of them, or hand in its quest: within a few seconds it is gone.
+5. With no event and no group of the guild there are two rows, otherwise one. The empty columns at the bottom lead to Cerca compagni, Chi puoi aiutare and Calendario.
+6. **Diagnostica › Prove › Panoramica: nessuna guida e gilda ferma** shows the same page in an invented guild.

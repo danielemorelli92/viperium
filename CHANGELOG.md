@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Panoramica › Alla tua portata**: things worth getting, each with what it gives and where it comes from: a piece from a quest or a dungeon, a bigger bag, a useful item. One row, two while the guild has nothing going on. A click opens the guide.
+- **Panoramica**: who follows no guide no longer reads "Sto leggendo missioni…" again and again. In its place an invitation with two buttons: choose the guides, or use the advised ones.
+- **Panoramica**: a column of the guild with nothing in it has a sign and the way to its page.
+- Close and open the game after this update: it adds two files.
+
 ## 3.65.0
 
 - The first stable version after 3.23.1. It is 3.64.0 with one change: **Novità** sums up what the trials brought, in place of their single notes.
