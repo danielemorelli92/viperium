@@ -3,6 +3,7 @@
 ## Unreleased
 
 - **Painted maps**: the caves of The Barrow Deeps, the lower floor of Sunken Temple and the valley of Blackmaw Hold are paintings, in the guide and in **Seguimi**. Names, bosses and the way to walk are drawn over them, where they were. The other maps follow.
+- **Drawings of the encounters**: five painted floors, stone, temple, water, cave and lava, in the guides and in **Seguimi**.
 - **Lighter pictures**: the 74 wide pictures weigh less than a quarter of before on the disk and look the same. This version needs the desktop app 0.3.9, already in the Store. Close and open the game after it: the files change name.
 - **Painted icons**: all the icons in gold and emerald, in the menu and on the pages, are paintings of the same shapes.
 - **App**: its icons and its scenes (the camp, the portal, the trophy and the window of the installation) are painted like the pictures of the addon.

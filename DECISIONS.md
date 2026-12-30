@@ -2040,6 +2040,7 @@ Proposals 5 and 12. The owner first wanted them after a try in the game, then to
 - **The painting is only the ground.** Tokens, names, roads and the way to walk are still drawn by the addon over it, in the coordinates of the plan: a boss is moved, or a way corrected, without a new painting. On a painting the way has a dark road under its dots, or it would be lost among the details, and a ring marks where it starts.
 - **The plan stays in the data**: it is what the painting was made from, what the tests check, and what a drawing shows when it has no painting.
 - `scripts/pictures/painted_maps.py` says which painting is for which drawing and where the drawing lies on it; `scripts/cut_maps.py` makes the textures and writes `ViperiumDB/GuideMapPictures.lua`. The guide and Seguimi show the same texture, each its own part.
+- The drawings of the encounters stand on five painted floors (stone, temple, water, cave, lava): dark and quiet, because the signs lie over them. A plan that has no painting keeps the drawn ground and its relief.
 - North is up and the shapes are those of the plans. What the painter adds outside the walls (rocks, roots, water) is decoration.
 - Offline previews only: **NOT RUN** on Forever.
 
