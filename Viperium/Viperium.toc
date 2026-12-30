@@ -524,8 +524,10 @@ ProfessionStep.lua
 HomeAdvice.lua
 HomeData.lua
 HomeWaiting.lua
+HomeFinds.lua
 Dashboard.lua
 DashboardWaiting.lua
+DashboardFinds.lua
 InboxView.lua
 InboxSettings.lua
 AnnouncementsView.lua

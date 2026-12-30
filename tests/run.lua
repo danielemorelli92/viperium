@@ -36,6 +36,7 @@ local suites = {
     "auction_purchases",
     "reputations",
     "home_advice",
+    "home_finds",
     "home_waiting",
     "guides",
     "special_quests",

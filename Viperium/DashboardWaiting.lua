@@ -1,7 +1,8 @@
 local _, addon = ...
 -- The lines on top of Panoramica: what waits for the player (HomeWaiting), each
--- with the button that takes care of it.
-local Theme = addon.Theme
+-- with the button that takes care of it. And what stands where there is
+-- nothing: no guide followed, nothing going on in the guild.
+local L, Theme = addon.L, addon.Theme
 local colors = Theme.colors
 local Dashboard = addon.Dashboard
 
@@ -84,4 +85,95 @@ function Dashboard:drawWaiting(width, top, at)
         end
     end
     return #entries > 0 and top + 8 or top
+end
+
+-- Where there is nothing ----------------------------------------------------------
+
+local panelHeight, tileHeight, loadingHeight = 132, 68, 108
+
+--- What a column of the guild shows without rows: a sign, a sentence and the
+--- way to its page. `none` = { icon, action, onClick }.
+function Dashboard.emptyTile(parent, none)
+    local tile = Theme.surface(parent, none[3])
+    tile:SetHeight(tileHeight)
+    tile.lip:Hide()
+    tile.edge:Hide()
+    local icon = Theme.icon(tile, none[1], 28, colors.gold)
+    icon:SetPoint("LEFT", 14, 0)
+    icon:SetAlpha(0.7)
+    tile.text = line(tile, colors.secondary)
+    tile.text:SetPoint("TOPLEFT", 56, -15)
+    tile.text:SetPoint("RIGHT", -8, 0)
+    local action = line(tile, colors.goldTitle)
+    action:SetPoint("BOTTOMLEFT", 56, 14)
+    action:SetPoint("RIGHT", -8, 0)
+    action:SetText(none[2])
+    return tile
+end
+
+local function panelButton(panel, caption, onClick)
+    local button = Theme.actionButton(panel.front, "secondary", caption, 100, onClick, 30)
+    button:SetWidth(math.ceil(Theme.textWidth(button.label, 7)) + 30)
+    return button
+end
+
+-- The invitation to choose the first guide, over a picture.
+function Dashboard:followPanel()
+    local panel = CreateFrame("Frame", nil, self.content)
+    panel:SetHeight(panelHeight)
+    panel.cover = addon.Art.banner(panel, self.core.platform, Theme.hex("#0A0F0D"), true, 0.2)
+    panel.cover:SetAllPoints()
+    local front = CreateFrame("Frame", nil, panel)
+    front:SetAllPoints()
+    front:SetFrameLevel((panel:GetFrameLevel() or 1) + 4)
+    panel.front = front
+    Theme.outline(front, colors.divider)
+    panel.title = Theme.text(front, "bar", colors.goldBright)
+    panel.title:SetPoint("TOPLEFT", 18, -16)
+    panel.title:SetText(L.homeFollowingNone)
+    panel.text = Theme.text(front, "body", colors.text)
+    panel.text:SetPoint("TOPLEFT", 18, -42)
+    panel.text:SetWordWrap(true)
+    panel.text:SetText(L.homeFollowingAbout)
+    panel.choose = panelButton(panel, L.homeFollowingChoose, function()
+        self:openSettings()
+    end)
+    panel.choose:SetPoint("BOTTOMLEFT", 18, 14)
+    panel.advised = panelButton(panel, L.homeFollowingAdvised, function()
+        self.guides:reset()
+        self:refresh(true)
+    end)
+    panel.advised:SetPoint("LEFT", panel.choose, "RIGHT", 10, 0)
+    panel.cover:set({ file = addon.Art.picture("GuildFire") })
+    return panel
+end
+
+--- In place of the followed guides when there are none (`shown`): the reading
+--- that may still bring some, or the invitation to choose them. Its height.
+function Dashboard:drawUnfollowed(shown, width, top, loading)
+    local invites, reads = shown and not loading, shown and loading
+    if reads and not self.followLoading then
+        self.followLoading = addon.LoadingView.new(self.content)
+    elseif invites and not self.followNone then
+        self.followNone = self:followPanel()
+    end
+    if self.followLoading then
+        self.followLoading:set(reads and L.activityReading or nil)
+    end
+    if self.followNone then
+        self.followNone:SetShown(invites)
+    end
+    if not shown then
+        return 0
+    end
+    local region = invites and self.followNone or self.followLoading.pane
+    region:ClearAllPoints()
+    region:SetPoint("TOPLEFT", 0, -top)
+    region:SetSize(width, invites and panelHeight or loadingHeight)
+    if invites then
+        self.followNone.text:SetWidth(math.min(width * 0.58, 560))
+        -- Only where the choice of the addon would bring something.
+        self.followNone.advised:SetShown(self.guides:own() ~= nil and self.guides:automatic()[1] ~= nil)
+    end
+    return region:GetHeight() + 12
 end

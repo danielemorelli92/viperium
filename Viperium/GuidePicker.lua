@@ -123,7 +123,7 @@ end
 
 function Picker:draw()
     local cards = self.guides:cards()
-    self.followed.fill(cards, L.homeFollowingNone)
+    self.followed.fill(cards, L.guidePickerNone)
     self.followed.meta:SetText(L.guideCount:format(#cards, addon.Guides.limit))
     self.others.fill(self.guides:others(), L.guideOthersNone)
     local full = #cards >= addon.Guides.limit

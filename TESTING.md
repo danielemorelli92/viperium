@@ -1197,3 +1197,14 @@ NOT RUN on Forever. A in a dungeon or battleground, B logged out; both with this
 
 1. A publishes an event before the fight. During a boss of A, or inside a battleground, B logs in. Expected: when the fight of A ends, within about 20 seconds B finds the event without opening the page or logging in again.
 2. While A fights, B publishes an announcement. Expected: A receives it about a minute after leaving the instance, not before.
+
+## Panoramica never bare (owner, 2026-12-30)
+
+Automated: `tests/home_finds.lua`, `tests/guides.lua`, `tests/rehearsals.lua`, the previews `home-vuota` and `home-in-lettura`. On Forever: **NOT RUN**.
+
+1. After the update close and open the game again: there are new files. With a character that follows no guide open **Panoramica**: "Non stai seguendo nessuna guida" with two buttons, also after some minutes and after a `/reload`. "Sto leggendo…" never shows.
+2. **Scegli le guide** opens the choice; **Usa quelle consigliate** brings the guides of the addon back.
+3. **Alla tua portata**: every item is one the character does not have, can wear or use, and comes from where the card says. A click opens its guide, its quest or Scoperte. The pointer on the picture reads the item.
+4. Get one of them, or hand in its quest: within a few seconds it is gone.
+5. With no event and no group of the guild there are two rows, otherwise one. The empty columns at the bottom lead to Cerca compagni, Chi puoi aiutare and Calendario.
+6. **Diagnostica › Prove › Panoramica: nessuna guida e gilda ferma** shows the same page in an invented guild.

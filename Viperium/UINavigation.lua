@@ -155,6 +155,8 @@ end
 function arriveByCard.groups(view, target, card)
     if target then
         view:select(target)
+    elseif card == "matches" then
+        view:openShellTab("help")
     else
         view.kind = card == "help" and "help" or nil
         view:open()

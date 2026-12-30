@@ -240,3 +240,22 @@ test("the bar of a followed reputation never goes back while the standing grows"
     end
     Reputations.read = read
 end)
+
+test("a list the player emptied waits for no reading", function()
+    local guides, core = world({})
+    local read, context = addon.ReputationGuide.read, nil
+    addon.ReputationGuide.read = function()
+        return nil, context
+    end
+    -- The addon still has to choose.
+    equal(guides:waiting(), true)
+    guides:follow("access:ubrs", true)
+    equal(guides:waiting(), true)
+    context = {}
+    equal(guides:waiting(), false)
+    guides:follow("access:ubrs", false)
+    context = nil
+    equal(#core.settings.followed["Player-1-A"], 0)
+    equal(guides:waiting(), false)
+    addon.ReputationGuide.read = read
+end)

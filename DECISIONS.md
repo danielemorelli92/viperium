@@ -1995,3 +1995,14 @@ Proposals 5 and 12. The owner first wanted them after a try in the game, then to
 - `Main.lua` looks first for what the start cannot do without (`addon.complete`, in `Base.lua`). One piece missing: no error, one line in the chat, nothing else runs and no saved data are touched. The list was found by starting the addon without each file in turn. A file of the debug builds never goes there, because the published package leaves them out (a test checks it).
 - A start that fails for another reason still reports its error, says so in the chat and stays off. A missing file that only one page needs still breaks that page.
 - **NOT RUN** on Forever.
+
+## Panoramica never bare (owner, 2026-12-30)
+
+- Owner: the old Panoramica was too full, but it was right that it proposed something; the new one looked empty. With no event of the guild it should show items of interest, such as a piece rather easy to get or a new bag from a quest.
+- **"Alla tua portata"** (`HomeFinds`) compares nothing. It takes the pieces that Equipaggiamento kept (`UpgradeView.savedChoices`) and, also before that page was ever opened, the rewards and the loot that the advice has measured. Bags and useful items are those of Scoperte for this level.
+- **What is left out**: what is owned, a quest already handed in, what takes days (`long`: Raids, reputations, honor) and a gain under 1% of the worn score.
+- **In turn**: what one gets alone, a bag or a useful item, a dungeon, what somebody of the guild makes. One piece for each slot, one bag at a time, another place before the same one. The guild comes last because the addon is not for being carried.
+- **Three cards, six while the guild has neither events nor groups** (two and four in the narrow window). Useful items are no longer in "Da scoprire".
+- The choice is kept until something it comes from changes (`HomeFinds.current`): an open page that stands still costs nothing.
+- **"Sto leggendo…" only while a reading can still bring a guide** (`Guides:waiting`). A list the player emptied is an answer, not a wait: before, each new reading of the quests wrote it again.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.

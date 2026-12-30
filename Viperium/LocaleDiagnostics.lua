@@ -592,6 +592,10 @@ L.rehearsalCases = {
         "Panoramica: ciò che aspetta te",
         "In cima un raid a cui non hai risposto, due pezzi migliori nelle borse e una versione nuova. «Rispondi» apre il raid: dopo la risposta la riga sparisce.",
     },
+    homeEmpty = {
+        "Panoramica: nessuna guida e gilda ferma",
+        "Al posto delle guide c'è un riquadro con due pulsanti: scegliere le guide o usare quelle consigliate. In basso tre riquadri portano a gruppi, richieste e calendario.",
+    },
     raidAnswer = {
         "Un raid che aspetta la tua risposta",
         "Rispondi con un clic, cambia ruolo e guarda chi manca. Torna poi al calendario: nell'Agenda c'è un evento per ogni risposta.",

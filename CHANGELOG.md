@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Panoramica › Alla tua portata**: things worth getting, each with what it gives and where it comes from: a piece from a quest or a dungeon, a bigger bag, a useful item. One row, two while the guild has nothing going on. A click opens the guide.
+- **Panoramica**: who follows no guide no longer reads "Sto leggendo missioni…" again and again. In its place an invitation with two buttons: choose the guides, or use the advised ones.
+- **Panoramica**: a column of the guild with nothing in it has a sign and the way to its page.
+- Close and open the game after this update: it adds two files.
+
 ## 3.68.0
 
 - **After an update with the game open**: when the game does not see the new files, one line in the chat asks to close it and open it again, in place of a Lua error. The data stay as they are.

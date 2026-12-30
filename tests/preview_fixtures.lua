@@ -2436,6 +2436,51 @@ function Fixtures.views(ui, client)
             finish()
         end),
     })
+    -- Panoramica of who follows nothing in a guild where nothing goes on, and
+    -- before the first reading has anything to propose.
+    local function bareHome(followed, reading)
+        return function()
+            local core, home = ui.core, ui.dashboard
+            local kept = {}
+            local function replace(object, key, value)
+                kept[#kept + 1] = { object, key, rawget(object, key) }
+                object[key] = value
+            end
+            replace(core.settings, "followed", { [core.character] = followed })
+            replace(home, "gather", function()
+                return { available = {}, working = 0, events = {}, signals = {}, groups = {}, crafted = {} }
+            end)
+            replace(core.announcements, "list", function()
+                return {}
+            end)
+            replace(home, "drawWaiting", function(_, _, top)
+                for _, row in ipairs(home.waiting or {}) do
+                    row:Hide()
+                end
+                return top
+            end)
+            if reading then
+                replace(home.guides, "advice", function()
+                    return {}
+                end)
+                replace(home.guides, "automatic", function()
+                    return {}
+                end)
+                replace(core.activities, "snapshot", function()
+                    return nil, true
+                end)
+            end
+            -- The view before may have stopped the page.
+            home.refresh = nil
+            home:refresh(true)
+            home.refresh = function() end
+            for _, entry in ipairs(kept) do
+                entry[1][entry[2]] = entry[3]
+            end
+        end
+    end
+    page("home-in-lettura", "overview", { bareHome(nil, true) })
+    page("home-vuota", "overview", { bareHome({}) })
     -- Competizioni and Tornei open the one race in progress first; the list
     -- is one "Indietro" away.
     page("eventi-competizioni", "competitions")
