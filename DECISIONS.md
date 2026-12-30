@@ -2027,5 +2027,6 @@ Proposals 5 and 12. The owner first wanted them after a try in the game, then to
 - **Close to the game** (owner): the descriptions name the real places, people and creatures, so that a player knows the place at a glance. They stay new illustrations: the painter is given no picture of the game and is told not to make one again, with no logo and no writing.
 - **Of a painting only half the height stays** (3 to 1 painted, 6 to 1 shown): what matters stands in the band of the middle, at two thirds of the width, with the left third quiet for the titles. `painted.py` moves the band up or down where a head or a point would be lost.
 - **The sign of the Horde only where the Horde is.** The painter puts it on any red banner; the orcs of Blackrock Spire fight the Horde ([Warcraft Wiki](https://warcraft.wiki.gg/wiki/Blackrock_Clan)), and there it was painted over. The same for the Gordok ogres of Dire Maul North.
+- **Buttons over a picture stand on its quiet side**: in the page of a dungeon the upper ones are at the left, over the name (`View:placeUpper`), and go to the right only where the name rises under them.
 - The paintings themselves (2 MB each) are kept by the owner, outside the repository.
 - Offline previews only: **NOT RUN** on Forever.

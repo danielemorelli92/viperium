@@ -75,9 +75,6 @@ function View.new(core, frame, heading, go)
     end)
     Theme.hint(self.walk, L.dungeonWalk.openTip)
     self.follow = addon.FollowButton.new(text, core, 30)
-    self.follow:SetPoint("TOPRIGHT", -16, -16)
-    self.map:SetPoint("RIGHT", self.follow, "LEFT", -10, 0)
-    self.otherDoor:SetPoint("RIGHT", self.map, "LEFT", -10, 0)
     for _, control in ipairs({ self.group, self.walk, self.map, self.lootButton, self.questsButton }) do
         control:SetWidth(math.max(90, math.ceil(Theme.textWidth(control.label, 7)) + 30))
     end
@@ -372,6 +369,22 @@ function View:show(row, snapshot, loading)
     self:arrange(self.pane:GetWidth())
 end
 
+-- The upper buttons stand on the quiet side of the picture, over the title. Where
+-- the title rises under them they go to the right, over the subject.
+function View:placeUpper(right)
+    local from, to = right and "RIGHT" or "LEFT", right and "LEFT" or "RIGHT"
+    local before
+    for _, control in ipairs({ self.follow, self.map, self.otherDoor }) do
+        control:ClearAllPoints()
+        if before then
+            control:SetPoint(from, before, to, right and -10 or 10, 0)
+        else
+            control:SetPoint("TOP" .. from, right and -16 or 20, -16)
+        end
+        before = control
+    end
+end
+
 function View:arrange(width)
     if not self.selected or not width or width < 2 or self.width == width then
         return
@@ -390,6 +403,7 @@ function View:arrange(width)
     end
     -- In a small window, or beside many buttons, the line of facts goes over them.
     local narrow = inner < 760 or Theme.textWidth(self.subtitle, 7) > inner - right - 40
+    self:placeUpper(narrow)
     self.title:SetPoint("BOTTOMLEFT", 20, narrow and 80 or 40)
     self.subtitle:SetPoint("BOTTOMLEFT", 20, narrow and 60 or 18)
     self.title:SetWidth(narrow and inner - 40 or inner - right - 40)

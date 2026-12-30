@@ -3,6 +3,7 @@
 ## Unreleased
 
 - **Eight more painted pictures**: Stratholme, Scholomance, Blackmaw Hold, Shaper's Terrace, the three wings of Dire Maul and Sunken Temple. All the dungeons of 50 to 60 are painted now.
+- **Page of a dungeon**: **In Panoramica**, **Portami qui** and the second entrance stand on the left, over the name, and no longer cover the subject of the picture. In a small window they stay on the right.
 
 ## 3.76.0
 
