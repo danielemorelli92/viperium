@@ -187,6 +187,35 @@ fn a_version_with_new_files_asks_to_open_the_game_again() {
 }
 
 #[test]
+fn the_pictures_of_the_running_version_stay_until_the_game_closes() {
+    let mut bench = Bench::new();
+    bench.publish(&[("3.5.0", "")]);
+    bench.engine.command(Command::Install).unwrap();
+    bench.world.borrow_mut().programs = vec!["WowForever.exe".into()];
+    // The copy in place has a picture with the name of before.
+    let (old, new) = (bench.file("Interface/AddOns/Viperium/GuildFire.tga"), bench.file("Interface/AddOns/Viperium/GuildFire.blp"));
+    fs::rename(&new, &old).unwrap();
+    bench.publish(&[("3.6.0", "")]);
+    bench.later(6 * 3600);
+    assert_eq!(bench.engine.view().installed.as_deref(), Some("3.6.0"));
+    assert!(bench.engine.view().update.unwrap().restart, "the game sees a new picture only when it starts");
+    // A second update without new files, in the same game.
+    bench.publish(&[("3.7.0", "")]);
+    bench.later(6 * 3600);
+    let update = bench.engine.view().update.unwrap();
+    assert!(update.version == "3.7.0" && update.restart);
+    assert!(old.exists() && new.exists());
+    bench.world.borrow_mut().programs.clear();
+    bench.later(60);
+    assert!(!old.exists() && new.exists());
+    assert!(!bench.engine.view().update.unwrap().reload, "the next start reads everything");
+    bench.world.borrow_mut().programs = vec!["WowForever.exe".into()];
+    bench.publish(&[("3.8.0", "")]);
+    bench.later(6 * 3600);
+    assert!(!bench.engine.view().update.unwrap().restart);
+}
+
+#[test]
 fn the_data_of_the_game_get_their_folder_when_the_game_is_closed() {
     let mut bench = Bench::new();
     bench.publish(&[("3.21.0", "SOSPESA: prova"), ("3.20.0", "")]);
@@ -224,7 +253,7 @@ fn the_data_of_the_game_get_their_folder_when_the_game_is_closed() {
 #[test]
 fn takes_over_an_addon_installed_by_hand_and_stops_when_asked() {
     let mut bench = Bench::new();
-    release::install(&addon("3.5.0"), release::Version(3, 5, 0), &bench.file("Interface/AddOns")).unwrap();
+    release::install(&addon("3.5.0"), release::Version(3, 5, 0), &bench.file("Interface/AddOns"), false).unwrap();
     bench.publish(&[("3.5.0", "")]);
     bench.engine.command(Command::Install).unwrap();
     assert!(!bench.requests().iter().any(|line| line.contains(".zip")));
@@ -674,7 +703,7 @@ fn another_game_folder_gets_what_the_app_knows() {
     assert!(bench.engine.view().next.is_some());
     let other = tempfile::tempdir().unwrap();
     let addons = other.path().join("_forever_/Interface/AddOns");
-    release::install(&addon("3.5.0"), release::Version(3, 5, 0), &addons).unwrap();
+    release::install(&addon("3.5.0"), release::Version(3, 5, 0), &addons, false).unwrap();
     bench.engine.command(Command::Folder(other.path().into())).unwrap();
     bench.later(5);
     let written = fs::read_to_string(addons.join("Viperium_Dati/Dati.lua")).unwrap_or_default();

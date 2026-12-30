@@ -118,7 +118,7 @@ pub struct Update {
     pub notes: Vec<String>,
     /// The game was open, so the new version waits for a reload.
     pub reload: bool,
-    /// It also added files: the game sees them only when it starts.
+    /// It also added files or pictures: the game sees them only when it starts.
     #[serde(default)]
     pub restart: bool,
 }
@@ -421,6 +421,14 @@ impl Engine {
             return;
         }
         let _ = release::recover(&addons);
+        if !self.playing {
+            let _ = release::tidy(&addons);
+            // The next start of the game reads everything.
+            if let Some(update) = self.memory.update.as_mut().filter(|update| update.reload) {
+                update.reload = false;
+                self.unsaved = true;
+            }
+        }
         if self.installed().is_none() {
             return;
         }

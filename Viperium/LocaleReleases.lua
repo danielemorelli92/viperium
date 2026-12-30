@@ -19,6 +19,28 @@ L.releaseBlocked =
     "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo."
 L.releaseChanges = {
     {
+        version = "3.90.0",
+        lines = {
+            "App per PC (0.3.11): se l'addon si aggiorna mentre giochi, le immagini restano al loro posto finché non chiudi il gioco.",
+        },
+    },
+    {
+        version = "3.89.0",
+        lines = {
+            "Illustrazioni: corretto il modo in cui l'addon le carica, dopo i riquadri verdi della 3.88.0.",
+            "Se arrivi dalla 3.87.0 o prima chiudi e riapri il gioco: finché resta aperto molte immagini sono verdi.",
+        },
+    },
+    {
+        version = "3.88.0",
+        lines = {
+            "Tre mappe dipinte: le grotte di The Barrow Deeps, il piano basso di Sunken Temple e la valle di Blackmaw Hold.",
+            "Icone dell'addon ridipinte e illustrazioni più leggere: il pacchetto da scaricare passa da 30 a 18,5 MB.",
+            "App per PC (0.3.10): icone e scene ridipinte nello stesso stile.",
+            "Serve l'app per PC 0.3.9. Dopo questo aggiornamento chiudi e riapri il gioco.",
+        },
+    },
+    {
         version = "3.87.0",
         lines = {
             "Equipaggiamento: non viene più consigliato un pezzo che hai già addosso.",

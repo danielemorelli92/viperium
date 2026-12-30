@@ -2,12 +2,23 @@
 
 ## Unreleased
 
-- **Pictures**: their path is written without the ending, as in the other addons for Forever. After an update with the game open many pictures can be green until the game is closed and opened again: the running version looks for the old files. Not tried in the game.
 - **Painted maps**: The Barrow Deeps, Onyxia's Lair, Hyjal Summit, Blackmaw Hold, Shaper's Terrace, Blackrock Depths, Lower and Upper Blackrock Spire, Zul'Farrak and the lower floor of Sunken Temple are paintings, in the guide and in **Seguimi**. Names, bosses and the way to walk are drawn over them, where they were. The other maps follow.
 - **Drawings of the encounters**: five painted floors, stone, temple, water, cave and lava, in the guides and in **Seguimi**.
+
+## 3.90.0
+
+- **App (0.3.11)**: when the addon is updated with the game open, the pictures of the running version stay until the game is closed. Before, those that had changed name were taken away at once and showed green squares.
+
+## 3.89.0
+
+- **Pictures**: their path is written without the ending, as in the other addons for Forever. After an update with the game open many pictures can be green until the game is closed and opened again: the running version looks for the old files. Not tried in the game.
+
+## 3.88.0
+
+- **Painted maps**: the caves of The Barrow Deeps, the lower floor of Sunken Temple and the valley of Blackmaw Hold are paintings, in the guide and in **Seguimi**. Names, bosses and the way to walk are drawn over them, where they were. The other maps follow.
 - **Lighter pictures**: the 74 wide pictures weigh less than a quarter of before on the disk and look the same. This version needs the desktop app 0.3.9, already in the Store. Close and open the game after it: the files change name.
 - **Painted icons**: all the icons in gold and emerald, in the menu and on the pages, are paintings of the same shapes.
-- **App**: its icons and its scenes (the camp, the portal, the trophy and the window of the installation) are painted like the pictures of the addon.
+- **App (0.3.10)**: its icons and its scenes (the camp, the portal, the trophy and the window of the installation) are painted like the pictures of the addon.
 
 ## 3.87.0
 

@@ -16,7 +16,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         if let Some(version) = name.strip_prefix("Viperium-").and_then(|name| name.strip_suffix(".zip")) {
             let version = version.strip_suffix("-split").unwrap_or(version);
             let addons = tempfile::tempdir()?;
-            install(&content, Version::parse(version).ok_or("a package without a version")?, addons.path())?;
+            install(&content, Version::parse(version).ok_or("a package without a version")?, addons.path(), false)?;
             println!("installs: {file}");
         }
     }

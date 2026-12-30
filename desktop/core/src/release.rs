@@ -12,6 +12,9 @@ use std::path::{Path, PathBuf};
 pub const FOLDER: &str = "Viperium";
 /// The addon with the data of the game. Until 3.20 they were inside Viperium.
 pub const DATA: &str = "ViperiumDB";
+/// Inside a folder of the addon: the pictures of the version before, kept
+/// because the game was open. The game ignores the file.
+const KEPT: &str = "Precedenti.txt";
 const LARGEST_FILE: u64 = 16 * 1024 * 1024;
 const LARGEST_ARCHIVE: u64 = 256 * 1024 * 1024;
 
@@ -152,15 +155,70 @@ fn folder_version(addons: &Path, name: &str) -> Option<Version> {
     toc_version(&toc)
 }
 
-/// The files that the game loads for the addon.
+/// The files that the game finds only when it starts: those in the lists of the
+/// addon and the pictures.
 pub fn listed(addons: &Path) -> BTreeSet<String> {
     let mut files = BTreeSet::new();
     for name in [FOLDER, DATA] {
         let toc = fs::read_to_string(addons.join(name).join(format!("{name}.toc"))).unwrap_or_default();
         let lines = toc.lines().map(str::trim).filter(|line| !line.is_empty() && !line.starts_with('#'));
         files.extend(lines.map(|line| format!("{name}/{line}")));
+        files.extend(pictures(&addons.join(name)).into_iter().map(|file| format!("{name}/{file}")));
     }
     files
+}
+
+fn picture(name: &str) -> bool {
+    [".tga", ".blp"].iter().any(|end| name.ends_with(end)) && plain(name)
+}
+
+/// A name that stays in its folder.
+fn plain(name: &str) -> bool {
+    !name.starts_with('.') && name.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'.'))
+}
+
+fn pictures(folder: &Path) -> Vec<String> {
+    let entries = fs::read_dir(folder).into_iter().flatten().flatten();
+    entries
+        .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_file()))
+        .filter_map(|entry| entry.file_name().into_string().ok())
+        .filter(|name| picture(name))
+        .collect()
+}
+
+/// The version that is running asks for its pictures until the next `/reload`:
+/// without them the game draws green squares. Those that the new version no
+/// longer has stay beside it until `tidy`.
+fn keep_pictures(addons: &Path, name: &str) -> Result<()> {
+    let (current, fresh) = (addons.join(name), fresh(addons, name));
+    let kept: Vec<_> = pictures(&current).into_iter().filter(|file| !fresh.join(file).exists()).collect();
+    if kept.is_empty() {
+        return Ok(());
+    }
+    for file in &kept {
+        fs::copy(current.join(file), fresh.join(file)).map_err(|e| io("Scrittura dell'addon", e))?;
+    }
+    fs::write(fresh.join(KEPT), kept.join("\n")).map_err(|e| io("Scrittura dell'addon", e))
+}
+
+/// Removes the pictures kept for a game that is now closed.
+pub fn tidy(addons: &Path) -> Result<()> {
+    let lists = [FOLDER, DATA].map(|name| addons.join(name).join(KEPT));
+    if !lists.iter().any(|list| list.exists()) || development(addons) {
+        return Ok(());
+    }
+    let _turn = Turn::take(addons)?;
+    for list in lists {
+        let Ok(kept) = fs::read_to_string(&list) else { continue };
+        for file in kept.lines().filter(|file| picture(file)) {
+            match fs::remove_file(list.with_file_name(file)) {
+                Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(io("Pulizia della cartella", e)),
+                _ => {}
+            }
+        }
+        fs::remove_file(&list).map_err(|e| io("Pulizia della cartella", e))?;
+    }
+    Ok(())
 }
 
 fn toc_version(toc: &str) -> Option<Version> {
@@ -294,8 +352,9 @@ fn put_back(addons: &Path) -> Result<()> {
 }
 
 /// Replaces the addon with a verified package, of one folder or two. The old
-/// folders come back if anything fails.
-pub fn install(archive: &[u8], expected: Version, addons: &Path) -> Result<()> {
+/// folders come back if anything fails. With the game open the pictures of the
+/// old version stay.
+pub fn install(archive: &[u8], expected: Version, addons: &Path, playing: bool) -> Result<()> {
     replaceable(addons)?;
     fs::create_dir_all(addons).map_err(|e| io("Cartella degli addon", e))?;
     let _turn = Turn::take(addons)?;
@@ -306,6 +365,11 @@ pub fn install(archive: &[u8], expected: Version, addons: &Path) -> Result<()> {
         let _ = clear(&gone(addons, name));
     }
     let result = extract(archive, expected, addons).and_then(|()| {
+        for name in [FOLDER, DATA] {
+            if playing && fresh(addons, name).exists() {
+                keep_pictures(addons, name)?;
+            }
+        }
         if fresh(addons, DATA).exists() {
             feed::carry(addons, &fresh(addons, DATA))?;
             // The data first: alone they do nothing.
@@ -373,8 +437,7 @@ fn extract(archive: &[u8], expected: Version, addons: &Path) -> Result<()> {
             _ => (FOLDER, ""),
         };
         let known = [".lua", ".tga", ".blp", ".toc", ".xml"].iter().any(|end| name.ends_with(end));
-        let plain = name.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'.'));
-        if !known || !plain || name.starts_with('.') || !entry.is_file() {
+        if !known || !plain(name) || !entry.is_file() {
             return Err(format!("Pacchetto dell'addon con un file inatteso: {path}"));
         }
         let mut content = Vec::new();
@@ -537,9 +600,9 @@ pub(crate) mod tests {
         let addons = tempfile::tempdir().unwrap();
         let path = addons.path();
         assert_eq!(installed(path), None);
-        install(&addon("3.4.1"), Version(3, 4, 1), path).unwrap();
+        install(&addon("3.4.1"), Version(3, 4, 1), path, false).unwrap();
         fs::write(path.join("Viperium/Removed.lua"), "").unwrap();
-        install(&addon("3.5.0"), Version(3, 5, 0), path).unwrap();
+        install(&addon("3.5.0"), Version(3, 5, 0), path, false).unwrap();
         assert_eq!(installed(path), Some(Version(3, 5, 0)));
         assert!(path.join("Viperium/GuildFire.blp").exists());
         assert!(!path.join("Viperium/Removed.lua").exists());
@@ -551,7 +614,7 @@ pub(crate) mod tests {
             (package(&[("Viperium/Viperium.toc", toc), ("Viperium/x.exe", "")]), Version(3, 6, 0)),
             (b"not a zip".to_vec(), Version(3, 6, 0)),
         ] {
-            assert!(install(&bad, version, path).is_err());
+            assert!(install(&bad, version, path, false).is_err());
             assert_eq!(installed(path), Some(Version(3, 5, 0)));
         }
         let names: Vec<_> = fs::read_dir(path).unwrap().map(|e| e.unwrap().file_name()).collect();
@@ -565,14 +628,14 @@ pub(crate) mod tests {
     fn installs_two_folders_together_or_none() {
         let addons = tempfile::tempdir().unwrap();
         let path = addons.path();
-        install(&addon("3.20.0"), Version(3, 20, 0), path).unwrap();
-        assert!(install(&split_addon("3.21.0", "3.20.0"), Version(3, 21, 0), path).is_err());
+        install(&addon("3.20.0"), Version(3, 20, 0), path, false).unwrap();
+        assert!(install(&split_addon("3.21.0", "3.20.0"), Version(3, 21, 0), path, false).is_err());
         assert_eq!((installed(path), data_installed(path)), (Some(Version(3, 20, 0)), None));
         // What the app wrote moves into ViperiumDB and stays through the updates.
         fs::create_dir(path.join("Viperium_Dati")).unwrap();
         fs::write(path.join("Viperium_Dati/Dati.lua"), "ViperiumDesktop = {}").unwrap();
         for version in [Version(3, 21, 0), Version(3, 22, 0)] {
-            install(&split_addon(&version.to_string(), &version.to_string()), version, path).unwrap();
+            install(&split_addon(&version.to_string(), &version.to_string()), version, path, false).unwrap();
             assert_eq!((installed(path), data_installed(path)), (Some(version), Some(version)));
             assert_eq!(fs::read_to_string(path.join("ViperiumDB/App.lua")).unwrap(), "ViperiumDesktop = {}");
         }
@@ -581,27 +644,66 @@ pub(crate) mod tests {
         assert_eq!(names, ["Viperium", "ViperiumDB"]);
         // An update that stopped between the two folders.
         fs::rename(path.join("ViperiumDB"), path.join("ViperiumDB.vecchio")).unwrap();
-        assert!(install(b"broken", Version(3, 23, 0), path).is_err());
+        assert!(install(b"broken", Version(3, 23, 0), path, false).is_err());
         assert_eq!(data_installed(path), Some(Version(3, 22, 0)));
         uninstall(path).unwrap();
         assert_eq!(fs::read_dir(path).unwrap().count(), 0);
     }
 
     #[test]
+    fn keeps_the_old_pictures_until_the_game_closes() {
+        let addons = tempfile::tempdir().unwrap();
+        let path = addons.path();
+        let version = |number: &str, picture: &str| {
+            let toc = format!("## Version: {number}\nBase.lua\n");
+            package(&[("Viperium/Viperium.toc", &toc), ("Viperium/Base.lua", number), (picture, number)])
+        };
+        let pictures = || {
+            let mut names = pictures(&path.join("Viperium"));
+            names.sort();
+            names
+        };
+        install(&version("3.1.0", "Viperium/A.tga"), Version(3, 1, 0), path, false).unwrap();
+        fs::write(path.join("Viperium/Old.lua"), "").unwrap();
+        let known = listed(path);
+        // Two updates in the same game: it still runs the first version.
+        install(&version("3.2.0", "Viperium/A.blp"), Version(3, 2, 0), path, true).unwrap();
+        assert!(!listed(path).is_subset(&known), "a new picture needs a new start of the game");
+        install(&version("3.3.0", "Viperium/B.blp"), Version(3, 3, 0), path, true).unwrap();
+        assert_eq!(pictures(), ["A.blp", "A.tga", "B.blp"]);
+        assert_eq!(fs::read_to_string(path.join("Viperium/A.tga")).unwrap(), "3.1.0");
+        assert!(!path.join("Viperium/Old.lua").exists());
+        // A picture that comes back belongs to the new version.
+        install(&version("3.4.0", "Viperium/A.tga"), Version(3, 4, 0), path, true).unwrap();
+        let list = path.join("Viperium").join(KEPT);
+        fs::write(&list, fs::read_to_string(&list).unwrap() + "\nBase.lua\n../x.tga").unwrap();
+        fs::write(path.join("x.tga"), "").unwrap();
+        tidy(path).unwrap();
+        tidy(path).unwrap();
+        assert_eq!(pictures(), ["A.tga"]);
+        assert_eq!(fs::read_to_string(path.join("Viperium/A.tga")).unwrap(), "3.4.0");
+        assert!(path.join("x.tga").exists() && path.join("Viperium/Base.lua").exists() && !list.exists());
+        // With the game closed nothing stays.
+        install(&version("3.5.0", "Viperium/B.blp"), Version(3, 5, 0), path, false).unwrap();
+        assert_eq!(pictures(), ["B.blp"]);
+        assert!(!list.exists());
+    }
+
+    #[test]
     fn two_copies_of_the_app_take_turns() {
         let addons = tempfile::tempdir().unwrap();
         let path = addons.path();
-        install(&addon("3.4.1"), Version(3, 4, 1), path).unwrap();
+        install(&addon("3.4.1"), Version(3, 4, 1), path, false).unwrap();
         // The other copy is between the two renames.
         let turn = Turn::take(path).unwrap();
         fs::rename(path.join("Viperium"), path.join("Viperium.vecchio")).unwrap();
         fs::create_dir(path.join("Viperium.nuovo")).unwrap();
-        for result in [install(&addon("3.5.0"), Version(3, 5, 0), path), uninstall(path), recover(path)] {
+        for result in [install(&addon("3.5.0"), Version(3, 5, 0), path, false), uninstall(path), recover(path)] {
             assert!(result.unwrap_err().contains("Un'altra copia"));
         }
         assert!(path.join("Viperium.vecchio").exists() && path.join("Viperium.nuovo").exists());
         drop(turn);
-        install(&addon("3.5.0"), Version(3, 5, 0), path).unwrap();
+        install(&addon("3.5.0"), Version(3, 5, 0), path, false).unwrap();
         let names: Vec<_> = fs::read_dir(path).unwrap().map(|e| e.unwrap().file_name()).collect();
         assert_eq!(names, ["Viperium"]);
     }
@@ -610,13 +712,13 @@ pub(crate) mod tests {
     fn recovers_an_interrupted_update_and_skips_a_development_copy() {
         let addons = tempfile::tempdir().unwrap();
         let path = addons.path();
-        install(&addon("3.4.1"), Version(3, 4, 1), path).unwrap();
+        install(&addon("3.4.1"), Version(3, 4, 1), path, false).unwrap();
         fs::rename(path.join("Viperium"), path.join("Viperium.vecchio")).unwrap();
-        assert!(install(b"broken", Version(3, 5, 0), path).is_err());
+        assert!(install(b"broken", Version(3, 5, 0), path, false).is_err());
         assert_eq!(installed(path), Some(Version(3, 4, 1)));
         fs::create_dir(path.join("Viperium/.git")).unwrap();
         assert!(uninstall(path).is_err());
-        assert!(install(&addon("3.5.0"), Version(3, 5, 0), path).is_err());
+        assert!(install(&addon("3.5.0"), Version(3, 5, 0), path, false).is_err());
         assert_eq!(installed(path), Some(Version(3, 4, 1)));
     }
 }

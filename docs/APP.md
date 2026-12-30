@@ -11,7 +11,7 @@ L'app installa Viperium e lo tiene aggiornato. Resta vicino all'orologio e non d
 
 Senza il Microsoft Store: scarica [Viperium-Installer.exe](https://github.com/danielemorelli92/viperium/releases/latest/download/Viperium-Installer.exe) e aprilo. Windows può mostrare «PC protetto da Windows» con **Editore sconosciuto**, perché questa copia non ha un certificato a pagamento. Se l'hai scaricata da questo link, premi **Ulteriori informazioni**, poi **Esegui comunque**.
 
-Se esce una versione nuova mentre giochi, l'app la installa e ti avvisa: scrivi `/reload` quando ti è comodo. Se ha aggiunto file nuovi, l'app ti dice di chiudere e riaprire il gioco.
+Se esce una versione nuova mentre giochi, l'app la installa e ti avvisa: scrivi `/reload` quando ti è comodo. Se ha aggiunto file o immagini, l'app ti dice di chiudere e riaprire il gioco.
 
 ## Che cosa fa
 
