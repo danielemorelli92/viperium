@@ -3,6 +3,7 @@
 A painting is 3 to 1 and the addon shows 6 to 1: of its height only half stays. For each texture, the
 file of the painting and where the middle of that band is, as a share of the height from the top.
 A third number is the share of the width cut away at the left, to bring closer a subject too far right.
+The cards of professions and reputations have texts and bars on their lower half: there faces stand high.
 """
 
 PAINTED = {
@@ -31,9 +32,9 @@ PAINTED = {
     "BannerTreasury": ("gruppo-3/3-tesoro-di-orgrimmar.png", 0.50),
     "EventDuel": ("gruppo-3/4-duello-a-orgrimmar.png", 0.55),
     "EventTrophy": ("gruppo-3/5-coppa-del-torneo.png", 0.44),
-    "ProfAlchemy": ("gruppo-3/6-alchimista-di-undercity.png", 0.45),
-    "ProfEnchanting": ("gruppo-3/7-incantatrice-troll.png", 0.45),
-    "ProfMining": ("gruppo-3/8-vena-di-thorium.png", 0.51, 0.12),
+    "ProfAlchemy": ("gruppo-3/6-alchimista-di-undercity.png", 0.51),
+    "ProfEnchanting": ("gruppo-3/7-incantatrice-troll.png", 0.53),
+    "ProfMining": ("gruppo-3/8-vena-di-thorium.png", 0.535, 0.12),
     # Fourth group: the dungeons of 40 to 55.
     "CoverAlcazPrison": ("gruppo-4/1-alcaz-prison.png", 0.52),
     "CoverMaraudon": ("gruppo-4/2-maraudon.png", 0.5),
@@ -43,4 +44,13 @@ PAINTED = {
     "CoverRazorfenDowns": ("gruppo-4/6-razorfen-downs.png", 0.465),
     "CoverCityOfDalaran": ("gruppo-4/7-city-of-dalaran.png", 0.49),
     "CoverRuinsOfLordaeron": ("gruppo-4/8-ruins-of-lordaeron.png", 0.315),
+    # Fifth group: professions and reputations. The ship of Booty Bay had the sign of the Horde.
+    "ProfFirstAid": ("gruppo-5/1-dottore-di-hammerfall.png", 0.56),
+    "ProfFishing": ("gruppo-5/2-pesca-a-stranglethorn-ritoccata.png", 0.585),
+    "ProfHerbalism": ("gruppo-5/3-black-lotus.png", 0.6, 0.08),
+    "ProfLeather": ("gruppo-5/4-conciatore-di-thunder-bluff.png", 0.575),
+    "ProfTailoring": ("gruppo-5/5-sartoria-di-orgrimmar.png", 0.51),
+    "RepEverlook": ("gruppo-5/6-everlook.png", 0.655),
+    "RepArgentDawn": ("gruppo-5/7-argent-dawn.png", 0.5, 0.14),
+    "RepThorium": ("gruppo-5/8-thorium-brotherhood.png", 0.54),
 }
