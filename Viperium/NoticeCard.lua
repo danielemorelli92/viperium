@@ -226,7 +226,8 @@ end
 function Card.new(core, onClose, onClick)
     local card = CreateFrame("Button", nil, UIParent)
     card.core, card.onClose = core, onClose
-    card:SetFrameStrata("DIALOG")
+    -- Before our window, whose parts would cover it.
+    card:SetFrameStrata("FULLSCREEN")
     Theme.solid(card)
     card:SetClampedToScreen(true)
     card:SetMovable(true)

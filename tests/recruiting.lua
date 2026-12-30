@@ -918,7 +918,7 @@ test("recruiting: after a border the button waits for General to change too", fu
     equal(service:own().sends[1].map, BARRENS)
     -- A General with another name is trusted after a while, and only in its zone.
     world:step(1000)
-    player.general = "Allgemein"
+    player.general = "General - Barrens"
     world:step(5)
     equal(service:status().kind, "arriving")
     world:step(30)
@@ -929,4 +929,13 @@ test("recruiting: after a border the button waits for General to change too", fu
     player.map = BARRENS
     world:step(2)
     equal(service:status().kind, "mine")
+    -- One without a zone tells nothing: the same wait at each border, then the button.
+    player.general = "General"
+    for _, map in ipairs({ ORGRIMMAR, BARRENS, ORGRIMMAR }) do
+        player.map = map
+        world:step(5)
+        equal(service:status().kind, "arriving")
+        world:step(30)
+        equal(service:status().kind, "mine")
+    end
 end)

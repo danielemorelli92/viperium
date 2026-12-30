@@ -3,7 +3,7 @@
 ## Unreleased
 
 - **Recruiting, from one zone to another**: the button stays off until General has changed too, so a message no longer goes to the channel of the zone just left nor starts the wait of the new one. It says **Aspetto il nuovo General**; the click checks once more.
-- **Chiudi campagna** asks in front of the window of the addon, no longer behind it. So do the cards of who answers, and the questions and the notices of **Lo voglio**.
+- **Chiudi campagna** asks in front of the window of the addon, no longer behind it. So do the cards of who answers, the questions of **Lo voglio** and every notice.
 
 ## 3.74.0
 

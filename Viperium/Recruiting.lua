@@ -161,10 +161,11 @@ function Service.general(platform)
 end
 
 -- Whether General is still the one of the zone just left, or already the next: the
--- client changes it some seconds after the map. Its name says whose it is. One that
--- never has the name of the map belongs to the zone where it was first trusted.
+-- client changes it some seconds after the map. Its name says whose it is. One with
+-- a zone that is never the name of the map belongs to where it was first trusted; one
+-- without any zone says nothing, and is waited for at each border.
 local function arriving(self, place, name, now)
-    local named = type(name) == "string" and name ~= ""
+    local named = type(name) == "string" and name:find(" - ", 1, true) ~= nil
     local zone = type(place.name) == "string" and place.name ~= "" and " - " .. place.name
     if named and zone and name:sub(-#zone) == zone then
         self.arriving, self.homes[name] = nil, place.map
