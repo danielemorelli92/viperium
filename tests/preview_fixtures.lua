@@ -1856,9 +1856,9 @@ function Fixtures.views(ui, client)
             end
             local bag = offer(nil, 4, 10050, 3)
             bag.comparison.comparisonMetric, bag.comparison.deltaRaw = "capacity", 4
-            local item = bag.comparison.item
-            item.bagKind, item.family, item.transferable = "regular", 0, true
-            item.capacity, item.minLevel = 12, 0
+            local crafted = bag.comparison.item
+            crafted.bagKind, crafted.family, crafted.transferable = "regular", 0, true
+            crafted.capacity, crafted.minLevel = 12, 0
             service.offers = { offer("WristSlot", 14.5, 15077, 3), offer("HandsSlot", 9.9, 8347, 3), bag }
             help.alone = function()
                 return {
