@@ -70,6 +70,12 @@ function Hud:wayHere(plan)
         or step.floors ~= nil and self.floor == (step.stay and step.floors[step.stay] or step.level)
 end
 
+-- The whole dungeon, over the ways to choose from.
+function Hud:overview(y)
+    local data = Walk.data(self.key)
+    return data.overview and y + self:draw(data.levels[data.overview], y) or y
+end
+
 -- The map of a level: the room in green, the way from it, the boss of the step
 -- with a gold ring, the dead ones faded. In the entrance hall, its doors.
 function Hud:drawMap(plan, y)
@@ -102,6 +108,10 @@ function Hud:drawMap(plan, y)
             shapes[#shapes + 1] = sign
         end
     end
+    -- A painted map has no lit room: a ring says where the way starts.
+    if level.picture and way and not page then
+        shapes[#shapes + 1] = { "ring", way[1], way[2], 58, 58, "safe" }
+    end
     local wanted = {}
     for _, boss in ipairs(not step.list and step.bosses or {}) do
         wanted[boss[1]] = not self.run.done[boss[1]]
@@ -117,11 +127,17 @@ function Hud:drawMap(plan, y)
         {
             ground = level.ground,
             height = level.height,
-            plan = level.plan,
+            -- On a painted map the dots lie on a dark road.
+            plan = level.picture and way and { { width = 20, points = way, tint = "dark", over = true } }
+                or level.plan,
+            picture = level.picture,
             room = plan.room,
             shapes = shapes,
             tokens = tokens,
-            trail = way and { path = way, color = level.plan and colors.goldBright or colors.successText },
+            trail = way and {
+                path = way,
+                color = (level.plan or level.picture) and colors.goldBright or colors.successText,
+            },
         },
         y,
         nil,

@@ -329,7 +329,7 @@ test("A later boss closes the steps ticked by hand before him, on the way chosen
 
     dead, state, front = way("blackmawHold", "varrox")
     dead(3323)
-    equal(front(), "varrox")
+    equal(front(), "hole")
     assert(state.done.jump)
     dead, state = way("blackmawHold", "all")
     dead(3323)

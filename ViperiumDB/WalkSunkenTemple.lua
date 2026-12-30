@@ -10,7 +10,8 @@ local _, addon = ...
 --
 -- Data: { entrance, landings, known, steps, levels, floors, ending }.
 -- `floors` are the levels to choose from under the map, { level, name }; a level
--- has `room` when that room stands for all of it. `ending` is what is
+-- has `room` when that room stands for all of it. `overview` is the level that shows the
+-- whole dungeon, over the ways to choose from. `ending` is what is
 -- left to do when every step is over.
 -- Step: { id, title, level, bosses, rooms, near, way, path, ... }
 --   bosses   { creature ID, encounter IDs...; name } in the order to fight them

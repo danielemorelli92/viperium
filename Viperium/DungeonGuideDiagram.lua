@@ -11,6 +11,9 @@ addon.DungeonGuideDiagram = Diagram
 
 local texture = "Interface\\AddOns\\Viperium\\GuideTokens.tga"
 local floorTexture = "Interface\\AddOns\\Viperium\\GuideFloor.tga"
+-- Painted maps, 1024 pixels wide (scripts/generate_dungeon_maps.py).
+local pictures = { blackmaw = "Interface\\AddOns\\Viperium\\MapBlackmaw.tga" }
+local pictureSize = 1024
 local glyphs = {
     tank = 0,
     heal = 1,
@@ -125,6 +128,8 @@ end
 -- `plan` is a floor plan below the shapes (DungeonPlans in GuideContents.lua),
 -- with the room to light in `room`. `number` replaces the glyph, `color` its ring. The kind "spell" shows the
 -- icon of the spell in `spell`.
+-- `picture` = { name, left, top, width, height } is a painted map in place of the
+-- ground, in pixels of its texture.
 local front = { "cone", 0.295, 0.5, 200, 130, danger, true }
 local party = { { "healer", 0.8, 0.28 }, { "ranged", 0.8, 0.72 } }
 local function scene(shapeList, tokenList, boss)
@@ -227,6 +232,7 @@ local vocabulary = {
     token = tokens,
     tint = tints,
     ground = grounds,
+    picture = pictures,
 }
 
 --- Whether a drawing may use a name; for the checks of the guide data.
@@ -434,6 +440,29 @@ function Diagram:stroke(points, width, color, sublevel, wider)
     end
 end
 
+function Diagram:drawGround(drawing)
+    local floor, picture = self.floor, drawing.picture
+    if picture then
+        local _, left, top, width, height = unpack(picture)
+        floor:SetTexture(pictures[picture[1]])
+        -- Half a pixel in: the next map does not bleed over the edge.
+        floor:SetTexCoord(
+            (left + 0.5) / pictureSize,
+            (left + width - 0.5) / pictureSize,
+            (top + 0.5) / pictureSize,
+            (top + height - 0.5) / pictureSize
+        )
+        floor:SetVertexColor(1, 1, 1, self.opacity)
+        return
+    end
+    local ground = grounds[drawing.ground or "stone"]
+    -- Darker around the roads of a plan.
+    local shade = drawing.plan and 0.45 or 1
+    floor:SetTexture(floorTexture)
+    floor:SetTexCoord(0, 1, ground[1] / 2 + 0.002, ground[1] / 2 + 0.498)
+    floor:SetVertexColor(ground[2] * shade, ground[3] * shade, ground[4] * shade, self.opacity)
+end
+
 -- All the borders first, then the grounds: a junction stays open.
 function Diagram:drawPlan(plan, room)
     self.lineCount, self.discCount = 0, 0
@@ -467,6 +496,11 @@ function Diagram:take(kind, size, create)
         token = create(self.top, size)
         token.label = Theme.text(token, "label", colors.text)
         token.label:SetPoint("TOP", token, "BOTTOM", 0, -1)
+        -- Behind the name on a painted map, to read it over any color.
+        token.plate = token:CreateTexture(nil, "BACKGROUND")
+        token.plate:SetColorTexture(0.03, 0.05, 0.04, 0.72)
+        token.plate:SetPoint("TOPLEFT", token.label, "TOPLEFT", -3, 1)
+        token.plate:SetPoint("BOTTOMRIGHT", token.label, "BOTTOMRIGHT", 3, -1)
         pool[index] = token
     end
     token:Show()
@@ -521,11 +555,7 @@ function Diagram:set(platform, drawing, width, group, resolve, choose)
     self.left = (width - self.width) / 2
     self.used = {}
     self.pane:SetSize(width, self.height)
-    local ground = grounds[drawing.ground or "stone"]
-    self.floor:SetTexCoord(0, 1, ground[1] / 2 + 0.002, ground[1] / 2 + 0.498)
-    -- Darker around the roads of a plan.
-    local shade = drawing.plan and 0.45 or 1
-    self.floor:SetVertexColor(ground[2] * shade, ground[3] * shade, ground[4] * shade, self.opacity)
+    self:drawGround(drawing)
     self:drawPlan(drawing.plan, drawing.room)
     for index, row in ipairs(drawing.shapes) do
         self:drawShape(index, row)
@@ -577,6 +607,9 @@ function Diagram:set(platform, drawing, width, group, resolve, choose)
             :SetAlpha(1)
     end
     for key, pool in pairs(self.pools) do
+        for _, token in ipairs(pool) do
+            token.plate:SetShown(drawing.picture ~= nil and (token.label:GetText() or "") ~= "")
+        end
         for index = (self.used[key] or 0) + 1, #pool do
             pool[index]:Hide()
         end

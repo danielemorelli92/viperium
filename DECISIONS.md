@@ -1959,3 +1959,13 @@ Proposals 5 and 12. The owner first wanted them after a try in the game, then to
 - The rule `item` of `tests/preview_lint.lua` tries every picture of every previewed page and floating window.
 - The picture in the notice of an order and the one of a class quest are not items to click: they stand for the notice and for the quest.
 - Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## Painted maps for Blackmaw Hold (owner report, 2026-12-30)
+
+- Owner: the maps of Blackmaw Hold are hard to understand. As roads of one grey (`DungeonPlans.drawing`) they did not say what is high, what is water, where a bridge passes over a wood, nor how the six floors lie over one another.
+- `MapBlackmaw.tga` (1024 by 1024, 24 bits, 3 MB, loaded only when shown) holds seven maps drawn by `scripts/generate_dungeon_maps.py` from outlines of ours. `DungeonPlans.painted` puts tokens and ways on them in the same pixels of the floor as before. The older decision that a dungeon needs no picture of its own stays for the others, until the owner judges this one.
+- The seventh map, "Insieme", is a cut from the side: a scheme, not a measure. `overview` in the data shows it over the ways to choose from.
+- A painted map has no lit room: a green ring marks where the way starts. The dots lie on a dark road and names on a dark plate, since the ground under them has any color.
+- The upper log of the first floor is drawn broken and off the way: the drawn maps show it so, while the plan before joined it to the corridor.
+- Landing of the jump: in the water of the Behemoth's floor, from one source that says "subterranean water" and one that says "at the Behemoth". Which pool is our reading.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.

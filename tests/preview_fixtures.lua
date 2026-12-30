@@ -1788,7 +1788,7 @@ function Fixtures.views(ui, client)
         guide("upperBlackrockSpire", "General Drakkisath"),
         drawing(1),
     })
-    for index, name in ipairs({ "valle", "grotta", "fortezza", "bloodmane", "behemoth", "fondo" }) do
+    for index, name in ipairs({ "insieme", "valle", "grotta", "fortezza", "bloodmane", "behemoth", "fondo" }) do
         page("avventure-guida-blackmaw-" .. name, "dungeonGuide", { guide("blackmawHold"), drawing(index) })
     end
     page("avventure-guida-blackmaw-varrox", "dungeonGuide", { guide("blackmawHold", "Varrox Bleakhoof") })
@@ -4361,12 +4361,18 @@ function Fixtures.views(ui, client)
         totem()
     end)
     hold("varrox", "Blackmaw Hold", "all", { 3336, 3327, 3323 }, diary({ [92065] = "on" }))
+    hold("fondo", "Blackmaw Hold", "all", { 3336, 3327, 3323 }, function()
+        walk:finish()
+    end)
     hold("scontro", "Blackmaw Hold", "all", { 3336, 3327, 3323 }, function()
         walk:pulled(3334)
     end)
     hold("finito", "Blackmaw Hold", "all", { 3336, 3327, 3323, 3334 })
     hold("corsa", "Blackmaw Grove", "varrox", {})
     hold("salto", "Blackmaw Hold", "varrox", {})
+    hold("atterraggio", "Blackmaw Hold", "varrox", {}, function()
+        walk:finish()
+    end)
     -- Every step of the ways of Dire Maul, with the quests it speaks of.
     for _, way in ipairs({
         { "direMaulEast", "all" },

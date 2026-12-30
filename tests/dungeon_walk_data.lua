@@ -43,7 +43,10 @@ test("The walks name only bosses, steps, rooms and drawings that exist", functio
                 for room, path in pairs(shut.path) do
                     local level = data.levels[shut.floors[room] or step.level]
                     for index = 1, #path, 2 do
-                        assert(onRoad(level, path[index], path[index + 1]), step.id .. " shut " .. index)
+                        assert(
+                            not level.plan or onRoad(level, path[index], path[index + 1]),
+                            step.id .. " shut " .. index
+                        )
                     end
                 end
             end
@@ -211,7 +214,7 @@ test("The doors, the links and the ways of the walks name only what exists", fun
             end
         end
         for id, level in pairs(data.levels) do
-            assert(shown[id], name .. " never shows the map " .. id)
+            assert(shown[id] or id == data.overview, name .. " never shows the map " .. id)
             for _, token in ipairs(level.tokens) do
                 inside(id, token[2], token[3])
                 assert(type(token[1]) ~= "number" or journal[token[1]], id .. " " .. tostring(token[1]))

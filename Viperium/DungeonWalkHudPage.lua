@@ -427,7 +427,7 @@ function Hud:refresh()
         self:writeTitle(title, y)
         Window.placeStep(card, top, y + 25, tone)
         y = y + 33
-        return self:settle(subject.choosing and self:choice(plan, y) or self:stepList(plan, y))
+        return self:settle(subject.choosing and self:choice(plan, self:overview(y)) or self:stepList(plan, y))
     end
     y = self:title(plan, subject, y)
     Window.placeStep(card, top, y + 3, tone)

@@ -2,192 +2,65 @@ local _, addon = ...
 local add = addon.DungeonGuideContent.add
 
 -- Complete guide of Blackmaw Hold. Format in GuideSunkenTemple.lua.
--- The maps are floor plans in pixels, in the frames of the drawn maps of the
--- dungeon that players use (REFERENCES.md): the client has none of its own. North is
--- at the top. The format is in GuideContents.lua. WalkBlackmawHold.lua uses the same
--- maps.
-local drawing = addon.DungeonPlans.drawing
+-- The maps are painted by scripts/generate_dungeon_maps.py, with the same parts of the
+-- floors and places in the texture. Their frames and proportions are those of the drawn maps
+-- of the dungeon that players use (REFERENCES.md): the client has none of its own. North is at
+-- the top. WalkBlackmawHold.lua uses the same maps.
+local painted = addon.DungeonPlans.painted
 
 local maps = {
-    -- The open valley in front of the hold.
-    outside = drawing({ 146, 150, 724, 470 }, "temple", {
-        { 60, 200, 462, 236, 400, 290, 355, 385, 335, 470, 340, 505, 370, room = "Blackmaw Grove" },
-        { 60, 400, 330, 432, 262, 482, 222, room = "Blackmaw Grove" },
-        { 176, 296, 172, 296, 314, room = "Blackmaw Stillwater" },
-        { 156, 296, 182, 296, 304, tint = "water", over = true },
-        { 34, 500, 360, 502, 430, 488, 515, 468, 535, 450, 515, room = "Blackmaw Grove" },
-        { 78, 322, 444, 428, 444, room = "Defiled Peak" },
-        { 44, 440, 440, 452, 520, room = "Defiled Peak" },
-        { 44, 500, 354, 584, 358, room = "Blackmaw Grove" },
-        { 40, 567, 360, 555, 420, 572, 478, 604, 498, 650, 490, room = "Blackmaw Grove" },
-        { 190, 706, 412, 706, 610, room = "Bonesnout's Thicket" },
-        { 60, 712, 215, 690, 248, 642, 292, 637, 420, room = "Bonesnout's Thicket" },
-        { 60, 700, 266, 775, 266, room = "Bonesnout's Thicket" },
-        { 60, 722, 344, 796, 326 },
-        { 16, 576, 366, 728, 368, tint = "gold", over = true },
-        { 16, 210, 442, 250, 390, 310, 352, 385, 337, 470, 346, 500, 372, tint = "path", over = true },
-        { 16, 410, 335, 432, 266, 482, 226, tint = "path", over = true },
-    }, {
-        { "door", 196, 458, text = "Entrata" },
-        { 247206, 418, 462, text = "Impaan" },
-        { "door", 492, 214, text = "Grotta" },
-        { "door", 712, 214, text = "Grotta" },
-        { 247198, 660, 420, text = "Bonesnout" },
-        { 269104, 720, 530, text = "Raro" },
-        { "door", 778, 336, text = "Fortezza" },
+    -- The dungeon cut open, from the side: what lies over what. In its own pixels.
+    whole = painted({ 0, 0, 530, 480 }, { "blackmaw", 412, 713, 335, 303 }, {
+        { "door", 44, 98, text = "Entrata" },
+        { 247206, 131, 44, text = "1" },
+        { 247195, 172, 188, text = "2" },
+        { 247198, 332, 150, text = "3" },
+        { 247231, 486, 190, text = "4" },
+        { 247209, 262, 262, text = "5" },
+        { 247207, 432, 344, text = "6" },
+        { 247234, 300, 428, text = "7" },
     }),
-    grotto = drawing({ 186, 84, 682, 508 }, "cave", {
-        { 96, 256, 296, 400, 300 },
-        { 56, 256, 344, 374, 344 },
-        { 90, 405, 300 },
-        { 38, 266, 348, 364, 348, tint = "water", over = true },
-        { 76, 410, 290, 450, 236, 540, 196, 640, 172, 760, 172 },
-        { 90, 560, 172, 752, 160 },
-        { 80, 762, 130, 762, 290 },
-        { 56, 395, 314, 440, 342, 600, 334, 640, 352, 678, 392, 692, 440, 672, 490, 636, 520, 580, 524 },
-        { 46, 598, 200, 598, 330 },
-        { 44, 600, 306, 760, 290 },
-        { 46, 760, 280, 772, 350, 806, 402, 808, 444 },
-    }, {
-        { "door", 580, 522, text = "Lago" },
-        { 247195, 264, 290, text = "Withermaw" },
-        { "door", 808, 444, text = "Boschetto" },
+    -- The open valley in front of the hold: the peak is the highest ground, the thicket
+    -- the lowest, under the bridge.
+    outside = painted({ 132, 60, 740, 560 }, { "blackmaw", 0, 0, 472, 357 }, {
+        { "door", 196, 448, text = "Entrata" },
+        { 247206, 418, 462, text = "1 · Impaan" },
+        { "door", 488, 206, text = "Grotta" },
+        { "door", 712, 200, text = "Dalla grotta" },
+        { 247198, 660, 440, text = "3 · Bonesnout" },
+        { 269104, 782, 545, text = "Raro" },
+        { "door", 790, 322, text = "Forte" },
+    }),
+    grotto = painted({ 150, 84, 740, 508 }, { "blackmaw", 474, 0, 480, 330 }, {
+        { "door", 580, 518, text = "Entrata" },
+        { 247195, 266, 286, text = "2 · Withermaw" },
+        { "door", 812, 436, text = "Boschetto" },
     }),
     -- From the bridge to the hut of the bound spirit.
-    hold = drawing({ 76, 92, 560, 592 }, "cave", {
-        { 26, 315, 648, 322, 570 },
-        { 56, 330, 540, 328, 592 },
-        { 26, 330, 566, 270, 576, 200, 584 },
-        { 56, 180, 544, 182, 592 },
-        {
-            22,
-            176,
-            560,
-            164,
-            500,
-            152,
-            466,
-            118,
-            418,
-            118,
-            396,
-            143,
-            382,
-            184,
-            392,
-            240,
-            438,
-            279,
-            448,
-            335,
-            442,
-            365,
-            412,
-            374,
-            375,
-            369,
-            344,
-        },
-        { 46, 103, 405 },
-        { 20, 186, 390, 226, 352, 276, 332, 304, 342, 369, 344 },
-        { 22, 369, 344, 357, 334, 348, 291, 354, 230, 345, 208, 315, 198 },
-        { 22, 369, 342, 394, 336, 471, 292, 514, 250, 526, 204 },
-        { 90, 556, 190 },
-        { 12, 262, 447, 312, 447, tint = "gold", over = true },
-        { 12, 226, 352, 276, 332, tint = "gold", over = true },
-    }, {
-        { "door", 315, 630, text = "Ponte" },
-        { "watch", 334, 556, text = "Sporgenza", task = "jump" },
-        { "watch", 288, 447, text = "Tronco" },
-        { 247231, 560, 184, text = "Unbound Spirit" },
-        { "stairs", 318, 200, text = "Bloodmane", task = "north" },
+    hold = painted({ 66, 84, 640, 610 }, { "blackmaw", 0, 359, 340, 324 }, {
+        { "door", 312, 638, text = "Ponte" },
+        { "watch", 336, 548, text = "Salto", task = "jump" },
+        { 247231, 588, 190, text = "4 · Unbound Spirit" },
+        { "stairs", 318, 200, text = "Giù: Bloodmane", task = "north" },
     }),
     -- From the passage under the first floor to Bloodmane and down.
-    elders = drawing({ 326, 74, 550, 576 }, "cave", {
-        { 22, 746, 260, 730, 225, 728, 196, 690, 150, 674, 116, 650, 102, 626, 114, 608, 150, 596, 200 },
-        { 18, 728, 200, 800, 166, 826, 168, 836, 206, 853, 220 },
-        { 18, 596, 195, 598, 214, 582, 238 },
-        { 22, 596, 203, 490, 210 },
-        { 104, 450, 238, 450, 256 },
-        { 104, 450, 238 },
-        { 104, 450, 256 },
-        { 72, 452, 248, tint = "acid", over = true },
-        { 20, 418, 290, 398, 360 },
-        { 44, 374, 390, 374, 424, 392, 448 },
-        { 22, 396, 356, 392, 400, 412, 450, 430, 490 },
-        { 92, 474, 504 },
-        { 36, 476, 486, 476, 536, tint = "water", over = true },
-        { 32, 434, 480, 434, 545, 450, 574, 485, 590, 524, 590 },
-        { 20, 515, 590, 574, 602 },
-        { 18, 526, 588, 572, 512, 625, 462, 674, 440 },
-    }, {
+    elders = painted({ 316, 74, 570, 588 }, { "blackmaw", 342, 359, 340, 351 }, {
         { "stairs", 746, 256, text = "Arrivo" },
-        { 247209, 434, 238, text = "Bloodmane" },
-        { "stairs", 566, 600, text = "Discesa", task = "descent" },
+        { 247209, 448, 244, text = "5 · Bloodmane" },
+        { "stairs", 566, 596, text = "Giù: Behemoth", task = "descent" },
     }),
     -- Down to the Behemoth and the hole behind him.
-    burrow = drawing({ 326, 128, 386, 476 }, "cave", {
-        {
-            26,
-            340,
-            508,
-            390,
-            508,
-            440,
-            480,
-            480,
-            467,
-            525,
-            465,
-            566,
-            445,
-            582,
-            405,
-            568,
-            370,
-            530,
-            340,
-            480,
-            310,
-            422,
-            275,
-            397,
-            230,
-            387,
-            190,
-            408,
-            146,
-        },
-        { 70, 530, 350, 530, 432 },
-        { 62, 510, 325, 506, 290, 530, 250 },
-        { 100, 556, 234, 594, 230 },
-        { 100, 556, 234 },
-        { 100, 594, 230 },
-        { 58, 656, 220 },
-        { 26, 655, 220, tint = "dark", over = true },
-        { 34, 566, 440, 558, 500 },
-        { 72, 555, 494, 558, 586 },
-        { 54, 555, 502, 558, 578, tint = "water", over = true },
-    }, {
+    burrow = painted({ 286, 128, 470, 490 }, { "blackmaw", 684, 359, 338, 352 }, {
         { "stairs", 344, 508, text = "Arrivo" },
         { 269111, 508, 300, text = "Raro" },
-        { 247207, 566, 230, text = "Behemoth" },
-        { "door", 655, 218, text = "Buco" },
+        { 247207, 566, 230, text = "6 · Behemoth" },
+        { "door", 656, 218, text = "Buco", task = "hole" },
     }),
     -- Under the hole: the pool and the last boss.
-    depths = drawing({ 326, 160, 478, 350 }, "cave", {
-        { 130, 404, 240, 478, 290 },
-        { 130, 404, 240 },
-        { 130, 478, 290 },
-        { 100, 376, 221, 502, 306, tint = "water", over = true },
-        { 74, 510, 330, 600, 350 },
-        { 186, 652, 400 },
-        { 40, 720, 436, 752, 458 },
-        { 100, 645, 392, tint = "hall", over = true },
-    }, {
-        { "watch", 428, 270, text = "Caduta" },
-        { 247234, 616, 382, text = "Varrox" },
-        { "door", 742, 452, text = "Barrow Deeps" },
+    depths = painted({ 316, 150, 540, 370 }, { "blackmaw", 0, 713, 410, 281 }, {
+        { "watch", 428, 268, text = "Caduta" },
+        { 247234, 640, 390, text = "7 · Varrox" },
+        { "door", 752, 452, text = "Barrow Deeps" },
     }),
 }
 
@@ -195,7 +68,7 @@ local maps = {
 addon.BlackmawHoldMaps = maps
 
 add("blackmawHold", {
-    about = "Una valle all'aperto e poi una fortezza di furbolg sotto terra, 55-60. Fuori i boss sono tre, dentro quattro. Il ponte sospeso porta dentro: chi lo prende subito salta Impaan, Withermaw e Bonesnout.",
+    about = "Una valle all'aperto e poi un forte di furbolg sotto terra, 55-60. Fuori i boss sono tre, dentro quattro. Il ponte sospeso porta dentro: chi lo prende subito salta Impaan, Withermaw e Bonesnout.",
     order = {
         247206,
         247412,
@@ -212,12 +85,19 @@ add("blackmawHold", {
     },
     parts = {
         {
+            "Com'è fatto",
+            "Fuori tre boss: Impaan in cima al Defiled Peak, Withermaw nella grotta, Bonesnout sotto il ponte.",
+            "Il ponte sospeso entra nel forte. Da lì si scende sempre: Unbound Spirit, Bloodmane, Behemoth, Varrox.",
+            "La linea verde è il salto dalla sporgenza: porta al Behemoth e lascia indietro Unbound Spirit e Bloodmane.",
+            draw = maps.whole,
+        },
+        {
             "1 · La valle",
             "Dall'entrata segui la strada verso est. Qui fuori si può andare a cavallo.",
             "Il sentiero a spirale a sud sale sul Defiled Peak, da Impaan. Morto lui può apparire Mopes, raro.",
             "Torna giù. La grotta di Withermaw è a nord, a est del lago.",
             "La grotta esce nel boschetto di Bonesnout, sotto il ponte. Il raro Moontouched Wanderer sta più a sud.",
-            "Per la fortezza risali la rampa sul lato ovest del boschetto e passa il ponte sospeso.",
+            "Per il forte risali la rampa sul lato ovest del boschetto e passa il ponte sospeso.",
             draw = maps.outside,
         },
         {
@@ -229,7 +109,7 @@ add("blackmawHold", {
             draw = maps.grotto,
         },
         {
-            "3 · La fortezza",
+            "3 · Il forte",
             "Passato il ponte, di fronte c'è una sporgenza. Con una caduta lenta si salta fino al Behemoth, ma si perdono due boss.",
             "Per farli tutti vai a sinistra, segui il corridoio e passa il ponte fatto con un tronco.",
             "Al bivio a destra c'è Unbound Spirit: si inizia parlando con Elder Bramblesnap.",
@@ -253,7 +133,8 @@ add("blackmawHold", {
         },
         {
             "6 · Varrox",
-            "La corrente nella pozza riporta su. Dietro Varrox c'è un ingresso di The Barrow Deeps.",
+            "Si esce dalla pozza e lui è davanti, nel cerchio viola.",
+            "Per tornare su salta nella corrente della pozza. Dietro Varrox c'è un ingresso di The Barrow Deeps.",
             draw = maps.depths,
         },
     },
@@ -264,6 +145,12 @@ add("blackmawHold", {
     },
     mobs = {
         {
+            "Legashi Plaguebringer",
+            "kill",
+            "Evoca sciami di ratti e non si può interrompere: stordiscilo o uccidilo in fretta.",
+            "Spell_Shadow_AbominationExplosion",
+        },
+        {
             "Blackmaw Champion",
             "kill",
             "Il suo urlo fa scappare tutti: è il primo bersaglio, lontano dagli altri gruppi.",
@@ -271,7 +158,12 @@ add("blackmawHold", {
         },
         { "Blackmaw Berserker", "control", "Quando si infuria, stordiscilo.", 8269 },
         { "Blackmaw Headhunter", "dispel", "Frecce avvelenate: togli il veleno.", 1323656 },
-        { "Bloated Grizzly", "move", "Esplode dopo la morte: allontanati.", 1302497 },
+        {
+            "Bloated Grizzly",
+            "move",
+            "Esplode quando muore e lascia una malattia: allontanati subito.",
+            1302497,
+        },
         {
             "Legashi Summoner",
             "interrupt",
@@ -296,6 +188,9 @@ add("blackmawHold", {
                 "Quando chiama i tre imp, tutti su di loro.",
                 "Tenete le abilità forti per quando gli imp sono morti.",
             },
+            tank = "Tieni il boss fermo e raccogli i tre imp quando li chiama.",
+            healer = "Il danno arriva dagli imp. Tieni pronti Fear Ward o Tremor Totem: può far scappare.",
+            damage = "Imp ad area appena arrivano, poi il boss. Tieni le abilità forti per dopo.",
             mistakes = { "Colpire il boss con gli imp vivi: sono danni sprecati." },
         },
         [247198] = {
@@ -319,6 +214,9 @@ add("blackmawHold", {
                 "Poi il tank prende il boss. Guaritore e tiratori restano lontani.",
                 "Quando sta per stordire, chi può si allontana.",
             },
+            tank = "Non ingaggiarlo finché i quattro Ritualist sono vivi.",
+            healer = "Resta lontano: il suo calpestio stordisce chi è vicino.",
+            damage = "Prima i quattro Ritualist, uno alla volta. Poi il boss, a distanza se puoi.",
             mistakes = { "Tirarlo con i quattro Ritualist vivi: non subisce nessun danno." },
         },
         [247195] = {
@@ -332,6 +230,9 @@ add("blackmawHold", {
                 "Il tank raccoglie le larve, gli altri le uccidono ad area appena escono.",
                 "Dopo l'urlo, liberate per primo il guaritore.",
             },
+            tank = "Raccogli le larve e tieni una difesa per Maul.",
+            healer = "Togli le malattie. Fear Ward su di te o sul tank prima dell'urlo.",
+            damage = "Larve ad area appena escono, poi il boss.",
             mistakes = { "Ignorare le larve: finiscono tutte sul guaritore." },
         },
         [247209] = {
@@ -344,6 +245,9 @@ add("blackmawHold", {
                 "Il tank tiene boss e lupi, gli altri restano distanti fra loro.",
                 "Prima lo sciamano, poi i lupi.",
             },
+            tank = "Prendi subito i due lupi: colpiscono forte e restano fino alla fine.",
+            healer = "Stai largo dagli altri. Il danno maggiore è sul tank, con i due lupi addosso.",
+            damage = "Interrompi Chain Lightning a turno. Prima lui, poi i lupi.",
             mistakes = { "Rilassarsi alla sua morte: i lupi continuano ad attaccare." },
         },
         [247207] = {
@@ -362,7 +266,8 @@ add("blackmawHold", {
                 "Quando gira, il tank lo porta in giro e chi è in mischia si stacca.",
             },
             tank = "Tienili entrambi. Quando il Behemoth gira su sé stesso, portalo in giro.",
-            damage = "Prima Clawbert, poi il Behemoth. In mischia staccati quando gira.",
+            healer = "Cura al massimo quando muore Clawbert: poi il Behemoth stordisce e gira.",
+            damage = "Prima Clawbert, poi il Behemoth. Interrompi i ruggiti e staccati quando gira.",
             mistakes = { "Dividere i danni fra i due: la vita persa dal Behemoth torna." },
         },
         [247231] = {
@@ -383,6 +288,9 @@ add("blackmawHold", {
                 "Appena un totem si può colpire, tutti su quello. Poi di nuovo le bestie.",
                 "Caduti i tre totem, tutti sullo spirito: è la parte facile.",
             },
+            tank = "Raccogli ragni, lupi e orsi. Sposta il gruppo di nemici da Fire Nova.",
+            healer = "Il momento duro sono le bestie, non lo spirito: risparmia mana per i totem.",
+            damage = "Colpisci il totem su cui lavora Bramblesnap, poi le bestie. Interrompi Fireball.",
             mistakes = { "Lasciare che le bestie si accumulino: travolgono il tank." },
         },
         [247234] = {
@@ -403,6 +311,9 @@ add("blackmawHold", {
                 "Dopo l'esplosione il tank sposta il boss lontano dalla pozza.",
                 "Dividetevi le interruzioni: prima la paura, poi i dardi.",
             },
+            tank = "Tienilo vicino al bordo e spostalo a ogni pozza.",
+            healer = "Tieni tutti a vita alta: chi viene attirato prende un colpo forte.",
+            damage = "Lontano da chi viene attirato. Interrompi Fear e Shadow Bolt Volley.",
             mistakes = {
                 "Restare vicino al compagno che cammina: l'esplosione colpisce tutti.",
                 "Combattere al centro: dopo due pozze non c'è più spazio.",

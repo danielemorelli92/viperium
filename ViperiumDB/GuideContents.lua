@@ -73,6 +73,14 @@ function Plans.drawing(area, ground, strokes, tokens)
     return drawing
 end
 
+--- A drawing over a painted map: `picture` as in DungeonGuideDiagram, which shows the
+--- part `area` of the floor.
+function Plans.painted(area, picture, tokens)
+    local drawing = Plans.drawing(area, "cave", {}, tokens)
+    drawing.plan, drawing.picture = nil, picture
+    return drawing
+end
+
 --- The points x, y, x, y... of a way on such a drawing.
 function Plans.path(drawing, points)
     local area, result = drawing.area, {}
