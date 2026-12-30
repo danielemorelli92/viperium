@@ -42,8 +42,10 @@ const CHECKING: Duration = Duration::from_secs(60);
 const DOWNLOADING: Duration = Duration::from_secs(600);
 
 const ASKING_STORE: Duration = Duration::from_secs(3600);
+/// After a search that failed.
+const ASKING_AGAIN: Duration = Duration::from_secs(600);
 /// How long an update of the Store takes to open the app again.
-const COMING_BACK: Duration = Duration::from_secs(300);
+const COMING_BACK: Duration = Duration::from_secs(900);
 
 struct Request {
     command: Command,
@@ -387,12 +389,15 @@ fn work(app: AppHandle, requests: std::sync::mpsc::Receiver<Request>, failed: Op
                 };
                 if let Some(manifest) = manifest {
                     let error = look_for_update(&app, &manifest).err().map(|e| e.to_string().chars().take(160).collect());
+                    if error.is_some() {
+                        ask_store = Instant::now() + ASKING_AGAIN;
+                    }
                     *shared.check.lock().unwrap() = Some(Check { at: now(), error });
                     try_app = true;
                     let _ = app.emit("page", page(&app));
                 }
                 // Once for each check, and never under the eyes of who is using the window.
-                if try_app && updates_itself(&shared) && app.get_webview_window("main").is_none() {
+                if try_app && app.get_webview_window("main").is_none() && updates_itself(&shared) {
                     try_app = false;
                     let found = shared.update.lock().unwrap().as_ref().map(|update| update.version().to_string());
                     // One that failed waits for a click, or it would start again forever.
@@ -463,7 +468,7 @@ fn renew(app: &AppHandle, shared: &Shared, mark: &str) -> Result<()> {
         let (answer, ended) = channel();
         let app = app.clone();
         std::thread::spawn(move || answer.send(store::update(&app)));
-        let result = ended.recv_timeout(DOWNLOADING).unwrap_or_else(|_| Err("Il Microsoft Store non risponde: riprova tra qualche minuto".into()));
+        let result = ended.recv_timeout(DOWNLOADING + 2 * CHECKING).unwrap_or_else(|_| Err("Il Microsoft Store non risponde: riprova tra qualche minuto".into()));
         let _ = fs::remove_file(&mark);
         return result;
     };

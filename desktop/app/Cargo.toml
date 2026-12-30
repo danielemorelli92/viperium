@@ -20,6 +20,7 @@ keyring = { version = "3", features = ["windows-native"] }
 winreg = "0.55"
 windows = { version = "0.62", features = ["ApplicationModel", "ApplicationModel_Activation", "Data_Xml_Dom", "Foundation", "Foundation_Collections", "Services_Store", "UI_Notifications", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 windows-collections = "0.3"
+windows-future = "0.3"
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }

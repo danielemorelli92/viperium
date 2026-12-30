@@ -20,6 +20,7 @@ mod windows_store {
     use windows::Services::Store::{StoreContext, StorePackageUpdate, StorePackageUpdateState};
     use windows::Win32::UI::Shell::IInitializeWithWindow;
     use windows_collections::IVectorView;
+    use windows_future::AsyncStatus;
     use windows::ApplicationModel::Activation::ActivationKind;
     use windows::ApplicationModel::{AppInstance, Package, StartupTask, StartupTaskState};
     use windows::UI::Notifications::{ToastNotification, ToastNotificationManager, ToastTemplateType};
@@ -97,18 +98,17 @@ mod windows_store {
     /// Windows closes the app to put a new version in place and leaves it closed.
     /// A small script outside the package waits for the new version and opens it.
     /// When nothing changes it ends by itself.
-    fn come_back() -> windows::core::Result<()> {
+    fn come_back() -> windows::core::Result<std::process::Child> {
         let package = Package::Current()?.Id()?;
         let (name, family, full) = (package.Name()?, package.FamilyName()?, package.FullName()?);
         let script = format!(
-            "foreach ($turn in 1..280) {{ Start-Sleep 1; $now = Get-AppxPackage '{name}'; \
+            "foreach ($turn in 1..720) {{ Start-Sleep 1; $now = Get-AppxPackage '{name}'; \
              if ($now -and $now.PackageFullName -ne '{full}' -and $now.Status -eq 'Ok') \
              {{ Start-Sleep 2; Start-Process 'shell:AppsFolder\\{family}!Viperium'; break }} }}"
         );
         // Windows starts it outside the package, so it stays when the app closes.
         let arguments = ["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", &script];
-        std::process::Command::new("powershell.exe").args(arguments).creation_flags(CREATE_NO_WINDOW).spawn()?;
-        Ok(())
+        Ok(std::process::Command::new("powershell.exe").args(arguments).creation_flags(CREATE_NO_WINDOW).spawn()?)
     }
 
     fn updates() -> windows::core::Result<(StoreContext, IVectorView<StorePackageUpdate>)> {
@@ -148,7 +148,15 @@ mod windows_store {
         if found.Size().map_err(failed)? == 0 {
             return Err("L'app è già aggiornata".into());
         }
-        come_back().map_err(failed)?;
+        let mut script = come_back().map_err(failed)?;
+        let result = install(app, context, found);
+        // Here the app was not closed, so nothing has to open it again.
+        let _ = script.kill();
+        Err(result.err().unwrap_or_else(|| "Chiudi l'app dall'icona vicino all'orologio e riaprila".into()))
+    }
+
+    fn install(app: &AppHandle, context: StoreContext, found: IVectorView<StorePackageUpdate>) -> Result<()> {
+        let failed = |_| "Il Microsoft Store non risponde: riprova tra qualche minuto".to_string();
         let work = if updates_itself() {
             context.TrySilentDownloadAndInstallStorePackageUpdatesAsync(&found).map_err(failed)?
         } else {
@@ -167,9 +175,16 @@ mod windows_store {
             app.run_on_main_thread(start).map_err(|e| e.to_string())?;
             started.recv().map_err(|e| e.to_string())?.map_err(failed)?
         };
-        let state = work.join().and_then(|result| result.OverallState()).map_err(failed)?;
-        Err(match state {
-            StorePackageUpdateState::Completed => "Chiudi l'app dall'icona vicino all'orologio e riaprila",
+        let limit = Instant::now() + crate::DOWNLOADING;
+        while work.Status().map_err(failed)? == AsyncStatus::Started {
+            if Instant::now() > limit {
+                let _ = work.Cancel();
+                return Err("Il Microsoft Store non risponde: riprova tra qualche minuto".into());
+            }
+            std::thread::sleep(Duration::from_millis(300));
+        }
+        Err(match work.GetResults().and_then(|result| result.OverallState()).map_err(failed)? {
+            StorePackageUpdateState::Completed => return Ok(()),
             StorePackageUpdateState::Canceled => "Aggiornamento annullato",
             StorePackageUpdateState::ErrorLowBattery => "Batteria scarica: collega il PC alla corrente e riprova",
             StorePackageUpdateState::ErrorWiFiRecommended | StorePackageUpdateState::ErrorWiFiRequired => "Per aggiornare l'app serve una rete Wi-Fi",
