@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Eight more painted pictures**, all of reputations: Timbermaw Hold, the Cenarion Circle, the Guardians of Hyjal, The Watchers, the Warsong Outriders, The Defilers, the Frostwolf Clan and the Darkspear Raiders.
+
 ## 3.78.0
 
 - **Sixteen more painted pictures**: Alcaz Prison, Maraudon, Zul'Farrak, Krol'dok Stronghold, Uldaman, Razorfen Downs, the City of Dalaran and the Ruins of Lordaeron, so all the dungeons from level 40 up; First Aid, Fishing, Herbalism, Leatherworking and Tailoring; Everlook, the Argent Dawn and the Thorium Brotherhood. The faces in the cards of the professions stand over the texts.

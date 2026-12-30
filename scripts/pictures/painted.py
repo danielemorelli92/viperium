@@ -53,4 +53,13 @@ PAINTED = {
     "RepEverlook": ("gruppo-5/6-everlook.png", 0.655),
     "RepArgentDawn": ("gruppo-5/7-argent-dawn.png", 0.5, 0.14),
     "RepThorium": ("gruppo-5/8-thorium-brotherhood.png", 0.54),
+    # Sixth group: reputations and battlegrounds.
+    "RepTimbermaw": ("gruppo-6/1-timbermaw-hold.png", 0.5),
+    "RepCenarion": ("gruppo-6/2-cenarion-circle.png", 0.515),
+    "RepHyjal": ("gruppo-6/3-guardians-of-hyjal.png", 0.55),
+    "RepWatchers": ("gruppo-6/4-the-watchers.png", 0.55),
+    "RepWarsong": ("gruppo-6/5-warsong-outriders.png", 0.49),
+    "RepDefilers": ("gruppo-6/6-the-defilers.png", 0.49),
+    "RepFrostwolf": ("gruppo-6/7-frostwolf-clan.png", 0.53),
+    "RepDarkspear": ("gruppo-6/8-darkspear.png", 0.535, 0.1),
 }
