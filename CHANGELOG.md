@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.74.0
+
 - **Scrivi** on the card of who answered the recruiting leaves the card open, so **Invita** (or **Passa a un reclutatore**) stays at hand while you talk. It goes away with the X, once the invitation has left, or a quarter of an hour after your first message.
 
 ## 3.73.0
