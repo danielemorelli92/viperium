@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Equipaggiamento, worn pieces**: a piece already worn is no longer advised. The scan knew it by its link, and the worn one has its enchant and where it dropped in it, so it could look like another item and better than itself. A second copy of a worn ring, trinket or one-hand weapon is not advised either, unless it is already in the bags or in the bank. The same for quests, dungeon loot, reputations, artisans and pieces of the guild. A piece just put on leaves the list at once. Not tried in the game yet.
+
 ## 3.86.0
 
 - The stable version after 3.65.0. It is 3.85.0 with one change: **Novità** sums up what the trials brought, in place of their single notes.

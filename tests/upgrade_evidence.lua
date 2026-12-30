@@ -654,6 +654,50 @@ local function seed(core, equipment, recipe)
     return profile
 end
 
+test("a worn ring is advised again only when a second one is in the bags", function()
+    local world = World.new()
+    local player = world:player("RingTwin", 1)
+    player.classID, player.level = 1, 40
+    local core = world:connect(player)
+    world:step(4)
+    local ring = { slot = "INVTYPE_FINGER", unique = false }
+    local enchanted = "item:60:1891:0:0:0:0:0:77"
+    local link = "|H" .. enchanted .. "|h[Ring]|h"
+    local twin = entry(60, 30, { STRENGTH = 12 }, { slot = "INVTYPE_FINGER", unique = false })
+    twin.link = link
+    itemAPI(core, {
+        [60] = entry(60, 30, { STRENGTH = 12 }, ring),
+        [enchanted] = twin,
+        [61] = entry(61, 30, { STRENGTH = 2 }, { slot = "INVTYPE_FINGER", unique = false }),
+    })
+    local service, at = core.upgrades, core.platform:serverTime()
+    local profile = seed(core, 50)
+    profile.equipment = {
+        Finger0Slot = { id = 60, link = link, observedAt = at, linkObservedAt = at },
+        Finger1Slot = { id = 61, link = World.itemLink(61), observedAt = at, linkObservedAt = at },
+    }
+    local member = core.roster.members[core.character]
+    local loadout = service:loadoutBoth(member)
+    assert(loadout.equipment.Finger0Slot, "the enchanted ring is not read")
+    -- A quest, a merchant, a dungeon: any source of another one.
+    local result, reason = service:measure(60, loadout)
+    equal(result, nil)
+    equal(reason, "upgradeNotComparable")
+    -- By hand it still answers, and so does a ring in the bags.
+    equal(assert(service:compare(60)).slot, "Finger1Slot")
+    core.private:record().bags = {
+        observedAt = at,
+        containers = { { slots = { { id = 60, link = World.itemLink(60) } } } },
+    }
+    local rows = addon.UpgradeSuggestions.inventory(service, nil, core.platform:time()).rows
+    equal(#rows, 1)
+    equal(rows[1].id, 60)
+    equal(rows[1].comparison.slot, "Finger1Slot")
+    -- The best owned set wears both: a third one is no advice.
+    loadout = service:loadoutBoth(member)
+    equal(service:measure(60, loadout), nil)
+end)
+
 test("same ID variants keep independent reader data and compare actual links", function()
     local world = World.new()
     local player = world:player("VariantReader", 1)
@@ -2894,7 +2938,9 @@ test("set membership counts an item ID once and leaves unknown slots and conflic
         equal(gain.setPartial, false)
         closeScore(gain.setDelta, 5 * context.weights.stamina)
     end)
-    local same = assert(Upgrade.compare(variant, equipment, context))
+    -- By hand: another copy of a worn piece is never a suggestion.
+    equal(Upgrade.compare(variant, equipment, context), nil)
+    local same = assert(Upgrade.compare(variant, equipment, context, true))
     equal(same.sets[1].before, 1)
     equal(same.sets[1].after, 1)
     equal(same.sets[1].state, "unchanged")
@@ -2914,13 +2960,13 @@ test("set membership counts an item ID once and leaves unknown slots and conflic
         assert(not Upgrade.isRecommendation(unknown))
         -- A genuine same-piece variant can retain its independent delta even if an
         -- unchanged slot was not read. A different set ID for that base item cannot.
-        local independent = assert(Upgrade.compare(variant, equipment, context))
+        local independent = assert(Upgrade.compare(variant, equipment, context, true))
         equal(independent.slot, "Finger0Slot")
         equal(independent.sets[1].state, "unchanged")
         equal(independent.setPartial, false)
         assert(Upgrade.isRecommendation(independent))
         variant.setID = syntheticSet + 1
-        local conflicting = assert(Upgrade.compare(variant, equipment, context))
+        local conflicting = assert(Upgrade.compare(variant, equipment, context, true))
         equal(conflicting.setPartial, true)
         equal(conflicting.setDelta, 0)
         assert(not Upgrade.isRecommendation(conflicting))

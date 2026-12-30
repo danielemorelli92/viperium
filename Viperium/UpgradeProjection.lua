@@ -68,10 +68,13 @@ end
 local Projection = {}
 Projection.__index = Projection
 
--- A row of the list: current, or kept as updating while it is refreshed.
+-- A row of the list: current, or kept as updating while it is refreshed, unless
+-- its piece has just been put on.
 function Projection:listed(result, selection)
     return self.service:currentPersonalResult(result, selection)
-        or self.refreshing and result.personalOwner == self.character
+        or self.refreshing
+            and result.personalOwner == self.character
+            and not (result.item and addon.Upgrade.isWorn(result.item, self.worn))
 end
 
 -- The copies the player has already, by the comparison they show.
@@ -375,6 +378,7 @@ function View:projectPilot(saved, pilot, refreshing, verified)
         refreshing = refreshing,
         verified = verified,
         board = board,
+        worn = self:wornPieces(),
         kinds = {},
         copies = {},
         choices = {},

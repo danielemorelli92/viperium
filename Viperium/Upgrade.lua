@@ -21,7 +21,9 @@ local _, addon = ...
 -- estimates creatures, healing, weaknesses of the target and class spells.
 -- Version 17 values the speed of a weapon, measures the off hand, lowers the
 -- hit and expertise caps below level 60 and knows the weapon type talents.
-local Upgrade = { version = 18 }
+-- Version 19 knows a worn piece by its item and not by its link, and does not
+-- advise another copy of it.
+local Upgrade = { version = 19 }
 addon.Upgrade = Upgrade
 
 -- The stats that are combat ratings on Forever.
@@ -99,8 +101,9 @@ end
 
 -- Starts the sum of a comparison with what the replaced pieces take away: their
 -- score, the oldest reading of them, their levels, the temporary enchants of
--- the hands. Nil when one of them is not known or is the item itself.
-local function takeAway(item, replace, equipment, context)
+-- the hands. Nil when one of them is not known or is the item itself: that very
+-- piece for a comparison asked by hand, any copy of it for a suggestion.
+local function takeAway(item, replace, equipment, context, manual)
     local sum = {
         baseline = 0,
         changes = {},
@@ -115,7 +118,11 @@ local function takeAway(item, replace, equipment, context)
     local levels, levelCount = 0, 0
     for _, key in ipairs(replace) do
         local equipped = equipment[key]
-        if equipped == nil or (equipped and equipped.identity == item.identity) then
+        if
+            equipped == nil
+            or equipped
+                and (equipped.identity == item.identity or not manual and Upgrade.sameItem(equipped, item))
+        then
             return nil
         end
         sum.removed[key] = true
@@ -248,7 +255,7 @@ end
 -- nothing of it counts.
 local function evaluate(item, slot, equipment, context, manual)
     local replace, combinationPartial = Upgrade.replacements(item, slot, equipment, context)
-    local sum = replace and takeAway(item, replace, equipment, context)
+    local sum = replace and takeAway(item, replace, equipment, context, manual)
     if not sum then
         return nil
     end

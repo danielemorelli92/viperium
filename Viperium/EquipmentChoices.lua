@@ -448,7 +448,8 @@ local function judgeStronger(model, worth)
 end
 
 -- The pieces to put on now, by slot, and whether a choice of the scan says
--- nothing new beside them: it is one of them, or it is already on.
+-- nothing new beside them: it is one of them, or it is already on. A row kept
+-- while the scan reads again may be the piece just put on.
 local function readyPieces(wear, worn, pieces)
     local ready = {}
     for _, row in ipairs(wear or {}) do
@@ -464,7 +465,8 @@ local function readyPieces(wear, worn, pieces)
                     return true
                 end
             end
-            return Choices.same(worn[choice.slot], choice)
+            return addon.Upgrade.sameItem(worn[choice.slot], choice)
+                or not choice.owned and addon.Upgrade.isWorn(choice, worn)
         end
 end
 

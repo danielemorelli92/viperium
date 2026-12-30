@@ -289,6 +289,14 @@ function Service:measure(input, loadout, manual)
     if not manual and not preferred then
         return nil, "upgradeArmorMismatch", candidate
     end
+    -- A second ring or weapon like the one worn is no advice, unless the player
+    -- has it already (`copies`) or asks for it.
+    local again = loadout.own and not manual and not loadout.copies
+    if
+        again and (Upgrade.isWorn(candidate, loadout.equipment) or Upgrade.isWorn(candidate, loadout.worn))
+    then
+        return nil, "upgradeNotComparable", candidate
+    end
     local slot = (Upgrade.slotOptions(candidate.invType) or {})[1]
     if slot == "MainHandSlot" or slot == "SecondaryHandSlot" then
         self:temporaryHands(loadout)
