@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **After an update with the game open**: when the game does not see the new files, one line in the chat asks to close it and open it again, in place of a Lua error. The data stay as they are.
+- **Dungeon quests**: twenty quests of the shorter dungeons show where their boss is, on the map of Seguimi.
+
 ## 3.67.0
 
 - **Compagni › Chi puoi aiutare**: who can make bags sees the members with a free bag place or with small bags, and who needs one sees who can make it beside the bag that a quest gives them. The size follows the level (8 places at 10, 10 at 20, up to 18 at 60), and a bag is not offered when a quest already gives one as large. At most six bags are listed, after the pieces.

@@ -1184,6 +1184,13 @@ NOT RUN on Forever. Two members, A with a profession that makes bags and B with 
 2. B wears a bag as large as that one. Expected: within a few minutes, with the page of A opened again, the row is gone.
 3. B, with A registered as an artisan, opens the same page. Expected: the last row of **Può aiutare te** is the bag. On its left, when there is one, the bag of a quest that B can do now; **Guida** opens it in **Oggetti speciali**.
 
+## Update with the game open (2026-12-30)
+
+NOT RUN on Forever.
+
+1. With the game open and the character in the world, install a version that has files the old one lacks, then `/reload`. Expected: either the new version works, or one line in the chat asks to close and open the game; never a Lua error.
+2. Close and open the game. Expected: Viperium starts, with races, wishes and settings as before.
+
 ## Silence of bosses and battlegrounds (2026-12-30)
 
 NOT RUN on Forever. A in a dungeon or battleground, B logged out; both with this version, nobody else of the guild online with the addon.
