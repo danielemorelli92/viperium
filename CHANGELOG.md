@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+
+
 ## 3.89.0
 
 - **Pictures**: their path is written without the ending, as in the other addons for Forever. After an update with the game open many pictures can be green until the game is closed and opened again: the running version looks for the old files. Not tried in the game.
