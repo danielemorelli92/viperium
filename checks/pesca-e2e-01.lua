@@ -121,6 +121,8 @@ local function boot(saved)
     local originalCreate = CreateFrame
     local eventFrame = frame()
     CreateFrame = function() return eventFrame end
+    -- Only some files are loaded here.
+    addon.complete = function() return true end
     assert(loadfile(source .. "/Main.lua"))("Viperium", addon)
     CreateFrame = originalCreate
     local onEvent = assert(eventFrame.scripts.OnEvent)

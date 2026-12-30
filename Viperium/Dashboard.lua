@@ -152,15 +152,15 @@ local function heading(parent, caption, action, onClick)
 end
 
 -- A column of the guild: its title and a few rows, each opening its page.
-local function column(parent, caption, action, onClick)
+-- `none` = { icon, action, onClick } is where to go when it has none.
+local function column(parent, caption, none, action, onClick)
     local frame = CreateFrame("Frame", nil, parent)
     frame.head = heading(frame, caption, action, onClick)
     frame.head:SetPoint("TOPLEFT")
     frame.head:SetPoint("TOPRIGHT")
-    frame.empty = Theme.text(frame, "body", colors.muted)
-    frame.empty:SetPoint("TOPLEFT", 0, -headHeight - 8)
+    frame.empty = Dashboard.emptyTile(frame, none)
+    frame.empty:SetPoint("TOPLEFT", 0, -headHeight - 4)
     frame.empty:SetPoint("RIGHT")
-    frame.empty:SetWordWrap(true)
     frame.rows = {}
     return frame
 end
@@ -224,8 +224,15 @@ local function fillColumn(frame, entries, empty, width, open)
         end
     end
     frame.empty:SetShown(#entries == 0)
-    Theme.setText(frame.empty, #entries == 0 and empty or "")
-    return headHeight + math.max(1, math.min(columnRows, #entries)) * rowHeight
+    if frame.head.link then
+        -- The tile has its own way to the page.
+        frame.head.link:SetShown(#entries > 0)
+    end
+    if #entries == 0 then
+        Theme.setText(frame.empty.text, empty)
+        return headHeight + 4 + frame.empty:GetHeight()
+    end
+    return headHeight + math.min(columnRows, #entries) * rowHeight
 end
 
 -- A window the addon still has to read, and what for.
@@ -277,17 +284,32 @@ function Dashboard.new(core, frame, title, open)
     self.followHead = heading(content, L.homeFollowing, L.homeEdit, function()
         self:openSettings()
     end)
-    self.followNote = Theme.text(content, "body", colors.muted)
-    self.followNote:SetWordWrap(true)
+    self.findsHead = heading(content, L.homeFinds)
+    Theme.setText(self.findsHead.meta, L.homeFindsMeta)
     self.discoverHead = heading(content, L.homeDiscover)
     Theme.setText(self.discoverHead.meta, L.homeDiscoverMeta)
-    self.guildColumn = column(content, L.homeInGuild, L.homeSeeGroups, function()
+    local function groups()
         self.open("groups", "groups")
-    end)
-    self.helpColumn = column(content, L.homeLendHand)
-    self.eventsColumn = column(content, L.homeUpcomingEvents, L.homeOpenCalendar, function()
+    end
+    local function calendar()
         self.open("calendar", "calendar")
-    end)
+    end
+    self.guildColumn =
+        column(content, L.homeInGuild, { "groups", L.homeSearchMates, groups }, L.homeSeeGroups, groups)
+    self.helpColumn = column(content, L.homeLendHand, {
+        "help",
+        L.homeSeeHelp,
+        function()
+            self.open("groups", "matches")
+        end,
+    })
+    self.eventsColumn = column(
+        content,
+        L.homeUpcomingEvents,
+        { "calendar", L.homeSeeCalendar, calendar },
+        L.homeOpenCalendar,
+        calendar
+    )
     self.columns = { self.guildColumn, self.helpColumn, self.eventsColumn }
     -- "Completa i dati di Viperium": shown only while a reading is missing.
     self.dataHead = heading(content, L.homeDataTitle)
@@ -451,7 +473,8 @@ end
 local discoverOrder = { gear = 1, holiday = 2, leveling = 3, extras = 4, reputations = 5, professions = 6 }
 
 --- What to propose besides the followed guides: one thing of each kind first.
-function Dashboard:discoveries(at, limit)
+--- `shown` are the items that the page already proposes to get.
+function Dashboard:discoveries(at, limit, shown)
     local guides, list, counts = self.guides, {}, {}
     local function add(kind, id, entry)
         if id and guides:follows(id) then
@@ -464,13 +487,18 @@ function Dashboard:discoveries(at, limit)
     local advice = guides:advice()
     self.bare = #self.cards == 0 or addon.HomeAdvice.bare(advice)
     for _, row in ipairs(advice) do
-        add(row.section, Guides.adviceID(row), {
-            title = row.title,
-            info = row.section == "gear" and row.target and dungeonLine(row) or row.meta,
-            subject = subjectOf(row),
-            page = row.page,
-            target = row.target,
-        })
+        -- The item of a dungeon is one of many there; what the special quests give
+        -- is among the things to get.
+        local known = row.section == "extras" or row.section ~= "gear" and shown and shown[row.item or 0]
+        if not known then
+            add(row.section, Guides.adviceID(row), {
+                title = row.title,
+                info = row.section == "gear" and row.target and dungeonLine(row) or row.meta,
+                subject = subjectOf(row),
+                page = row.page,
+                target = row.target,
+            })
+        end
     end
     for _, event in ipairs(addon.WorldEvents.active(at)) do
         local _, month, day, _, _, weekday = Date.parts(Date.toRome(event.finish))
@@ -526,12 +554,13 @@ function Dashboard:grid(list, entries, columns, width, height, top)
     return rows > 0 and rows * (height + cardGap) or 0
 end
 
-local function placeHead(strip, top)
+function Dashboard.placeHead(strip, top)
     strip:ClearAllPoints()
     strip:SetPoint("TOPLEFT", 0, -top)
     strip:SetPoint("RIGHT")
     return top + headHeight + 4
 end
+local placeHead = Dashboard.placeHead
 
 function Dashboard:drawFollowed(width, top, loading)
     local cards = self.guides:cards()
@@ -556,20 +585,14 @@ function Dashboard:drawFollowed(width, top, loading)
     )
     top = placeHead(self.followHead, top)
     local columns = width >= 800 and 4 or 2
-    self.followNote:SetShown(#cards == 0)
-    if #cards == 0 then
-        self.followNote:ClearAllPoints()
-        self.followNote:SetPoint("TOPLEFT", 0, -top - 4)
-        self.followNote:SetWidth(width)
-        Theme.setText(self.followNote, loading and L.activityReading or L.homeFollowingNone)
-        self:grid(self.followed, entries, columns, width, followHeight, top)
-        return top + 40
-    end
-    return top + self:grid(self.followed, entries, columns, width, followHeight, top)
+    self.followHead.link:SetShown(#cards > 0)
+    return top
+        + self:grid(self.followed, entries, columns, width, followHeight, top)
+        + self:drawUnfollowed(#cards == 0, width, top, loading)
 end
 
-function Dashboard:drawDiscoveries(width, top, at)
-    local entries = self:discoveries(at, discoverCards)
+function Dashboard:drawDiscoveries(width, top, at, shown)
+    local entries = self:discoveries(at, discoverCards, shown)
     for _, entry in ipairs(entries) do
         entry.buttons = {
             {
@@ -597,9 +620,7 @@ function Dashboard:drawDiscoveries(width, top, at)
     return top + self:grid(self.discovered, entries, discoverCards, width, discoverHeight, top)
 end
 
-function Dashboard:drawGuild(width, top, at)
-    local data = self:gather(at)
-    self.data = data
+function Dashboard:drawGuild(width, top, at, data)
     local lists = { self:guildRows(data, at), self:helpRows(data, at), eventRows(data, at) }
     local empty = { L.homeNoGroups, L.homeNoHelp, L.homeNoEvents }
     local across = width >= 600 and 3 or 1
@@ -675,6 +696,8 @@ function Dashboard:refresh(force)
     for index, entry in ipairs(missing) do
         keys[index] = entry.title
     end
+    -- An empty list of the player's own waits for no reading.
+    loading = loading and self.guides:waiting()
     local state = {
         character = core.character,
         guild = core.guild,
@@ -704,8 +727,12 @@ function Dashboard:refresh(force)
     self.content:SetWidth(width)
     local top = self:drawWaiting(width, 0, at)
     top = self:drawFollowed(width, top, loading)
-    top = self:drawDiscoveries(width, top, at)
-    top = self:drawGuild(width, top + 6, at)
+    local data = self:gather(at)
+    self.data = data
+    local shown
+    top, shown = self:drawFinds(width, top, snapshot, #data.events == 0 and #data.groups == 0)
+    top = self:drawDiscoveries(width, top, at, shown)
+    top = self:drawGuild(width, top + 6, at, data)
     top = self:drawData(missing, width, top)
     self.content:SetHeight(math.max(1, top))
     local bar = self.pane.ScrollBar

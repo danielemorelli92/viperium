@@ -91,6 +91,17 @@ function Guides:own()
     return type(list) == "table" and list or nil
 end
 
+--- Whether a reading under way can still bring guides to follow: the addon has
+--- yet to choose, or those of the player cannot be read yet.
+function Guides:waiting()
+    local own = self:own()
+    if not own then
+        return true
+    end
+    local _, context = addon.ReputationGuide.read(self.core)
+    return own[1] ~= nil and context == nil
+end
+
 --- The followed guides, chosen by the player or by the addon.
 function Guides:ids()
     return self:own() or self:automatic()

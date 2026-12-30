@@ -83,6 +83,11 @@ test("the drawings of the quests use known names and light their encounters", fu
     assert(drawings[1].drawing.focus and drawings[1].drawing.height, "focus")
     equal(Quests.drawings(3447)[1].drawing.focus, nil)
     equal(#Quests.drawings(1), 0)
+    -- The guide of a short dungeon draws no boss: the map of Seguimi does.
+    drawings = Quests.drawings(6922)
+    equal(#drawings, 1)
+    equal(drawings[1].key, "blackfathomDeeps")
+    assert(drawings[1].drawing.focus[12876] and drawings[1].drawing.ground)
     for id in pairs(addon.DungeonQuestGuides) do
         assert(#Quests.drawings(id) <= 3, id)
     end

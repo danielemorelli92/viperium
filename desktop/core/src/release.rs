@@ -4,7 +4,7 @@
 use crate::{feed, io, Result};
 use base64::Engine;
 use serde::Deserialize;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -150,6 +150,17 @@ pub fn data_installed(addons: &Path) -> Option<Version> {
 fn folder_version(addons: &Path, name: &str) -> Option<Version> {
     let toc = fs::read_to_string(addons.join(name).join(format!("{name}.toc"))).ok()?;
     toc_version(&toc)
+}
+
+/// The files that the game loads for the addon.
+pub fn listed(addons: &Path) -> BTreeSet<String> {
+    let mut files = BTreeSet::new();
+    for name in [FOLDER, DATA] {
+        let toc = fs::read_to_string(addons.join(name).join(format!("{name}.toc"))).unwrap_or_default();
+        let lines = toc.lines().map(str::trim).filter(|line| !line.is_empty() && !line.starts_with('#'));
+        files.extend(lines.map(|line| format!("{name}/{line}")));
+    }
+    files
 }
 
 fn toc_version(toc: &str) -> Option<Version> {
@@ -405,7 +416,7 @@ pub(crate) mod tests {
     }
 
     pub(crate) fn addon(version: &str) -> Vec<u8> {
-        let toc = format!("## Interface: 16001\r\n## Version: {version}\r\n");
+        let toc = format!("## Interface: 16001\r\n## Version: {version}\r\nBase.lua\r\n");
         package(&[("Viperium/Viperium.toc", &toc), ("Viperium/Base.lua", version)])
     }
 

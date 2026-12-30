@@ -1,6 +1,6 @@
 local _, addon = ...
 
-addon.version = "3.67.0"
+addon.version = "3.70.0"
 addon.minimumVersion = "3.0.0"
 addon.configuredGuildHash = nil
 -- The addon administrator configures permissions and the release floor. The
@@ -84,6 +84,30 @@ function addon.asciiLower(value)
     return (value:gsub("[A-Z]", function(letter)
         return string.char(letter:byte() + 32)
     end))
+end
+
+-- What the start cannot do without. The client lists the files when it opens: a
+-- version installed while it is open, with files that are new, comes in with a
+-- /reload but without those, and what needs them breaks in its turn.
+local essential = [[
+    AdminView Activities Adjustments AuctionPurchases BattlegroundHonor Commands CompetitionPrices
+    Competitions Core DeliveryObservations DesktopData DungeonLootModel DungeonWalk GroupNeeds
+    GuildPolicy GuildTransport L MainEvents MemberProfiles Notifications Platform PlayedTime Preload
+    Private Profile QuestGuideButton ReadCache RecipeChecklist RelayRecords Release Removals
+    ReplyTurns SignalCopies Slices Store Theme Tournaments UI Upgrade Upgrades Widgets WishCapture
+    WorldMap UI.attachMinimap UI.refreshGuidamiMinimap Theme.hint Private.farmPending
+    FarmLeatherworkingSlice.readStarterMap Competitions.maintainBattleground
+]]
+
+--- Whether every essential piece is there (Main.lua).
+function addon.complete()
+    for piece in essential:gmatch("%S+") do
+        local owner, part = piece:match("^(%w+)%.?(%w*)$")
+        if addon[owner] == nil or part ~= "" and addon[owner][part] == nil then
+            return false
+        end
+    end
+    return true
 end
 
 -- The client hears of a message once: a broken part can fail at every tick.

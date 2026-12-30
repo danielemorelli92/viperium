@@ -98,6 +98,19 @@ local function place(region, text, width, y, fallback)
     return math.ceil(region:GetStringHeight() or fallback)
 end
 
+-- A detail made of parts gives up the last ones rather than be cut in a word.
+local function whole(region, text, width)
+    while text do
+        Theme.fitText(region, text, region.style, width)
+        local shorter = Theme.textWidth(region) > width and text:match("^(.+) · ")
+        if not shorter then
+            break
+        end
+        text = shorter
+    end
+    return text
+end
+
 --- data = { kind, tone, title, info, count, fraction, text, subject, selected,
 --- buttons = { { caption, action } } }. `tone` is the color of `kind`. The size
 --- is set first.
@@ -144,7 +157,7 @@ function Card.set(card, data)
         Theme.setProgress(card.bar, data.fraction, room, data.finished and colors.success or colors.gold)
         y = y + 19
     end
-    height = place(card.info, data.info, width, y, 14)
+    height = place(card.info, whole(card.info, data.info, width), width, y, 14)
     y = y + (height > 0 and height + 3 or 0)
     y = y + place(card.title, data.title, width, y, 20) + 1
     card.kind:SetTextColor(unpack(data.tone or colors.successText))

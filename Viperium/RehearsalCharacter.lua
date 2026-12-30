@@ -164,6 +164,13 @@ add("scenes", "homeWaiting", function(stage)
     stage:openPage("overview")
 end)
 
+-- Panoramica of who took every guide away, in a guild where nothing goes on.
+add("scenes", "homeEmpty", function(stage)
+    local core = stage.core
+    core.settings.followed = { [core.character] = {} }
+    stage:openPage("overview")
+end)
+
 -- Herbalism at the character's level, with a few places the guild found.
 add("notices", "gathering", function(stage)
     local core = stage.core

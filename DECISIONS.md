@@ -1685,6 +1685,7 @@ The owner asked for a page for each dungeon quest, as DungeonJournal has or bett
 - **A list and a page.** The list keeps the order of `DungeonPlan`, so it never disagrees with the page of the dungeon.
 - **Steps, not prose.** Our texts are short lines written for the addon, not the text of the game or of another addon. Names stay as the game writes them.
 - **An objective belongs to the step that names it.** The order of the client's objectives is not trusted. What matches no step is listed apart under "Nel diario", so a count is never put on the wrong step.
+- **A boss no guide draws is on the map of Seguimi** (2026-12-30), the others faded. Kormok, and Jarien and Sothos, are called by the player and have no place there: their two quests show no map.
 - **The maps are those of the dungeon guides.** One drawing to correct, not two. A quest has a drawing of its own only where the guide has none (`DungeonQuestDrawings`).
 - **Experience only where it is known**: nothing is written for the others. What the client says wins.
 - **Party**: who has the quest is shown only if the client answers `C_QuestLog.IsUnitOnQuest`; the addon says that a quest can be shared but does not share it.
@@ -1987,3 +1988,21 @@ Proposals 5 and 12. The owner first wanted them after a try in the game, then to
 - **Who logged in meanwhile** asked in vain, and asks only once: when the silence ends, the client answers them as if it had just heard the question, up to five seconds later so that a whole raid does not speak at once. Someone who logged in a few seconds before the pull may still have to open the page.
 - **Who was in the fight** asks the guild again as at login, once for each visit and only out of the instance, 5 to 60 seconds later. Never after each boss: twenty clients would ask together.
 - **NOT RUN** on Forever.
+
+## Files that the client does not see (2026-12-30)
+
+- The client lists the files when it opens. After an update with the game open, a `/reload` runs the new text of the old files without the files that are new: from 3.23.1 to 3.65.0 those are 253 of `Viperium/`, and what remained was a Lua error and no window.
+- `Main.lua` looks first for what the start cannot do without (`addon.complete`, in `Base.lua`). One piece missing: no error, one line in the chat, nothing else runs and no saved data are touched. The list was found by starting the addon without each file in turn. A file of the debug builds never goes there, because the published package leaves them out (a test checks it).
+- A start that fails for another reason still reports its error, says so in the chat and stays off. A missing file that only one page needs still breaks that page.
+- **NOT RUN** on Forever.
+
+## Panoramica never bare (owner, 2026-12-30)
+
+- Owner: the old Panoramica was too full, but it was right that it proposed something; the new one looked empty. With no event of the guild it should show items of interest, such as a piece rather easy to get or a new bag from a quest.
+- **"Alla tua portata"** (`HomeFinds`) compares nothing. It takes the pieces that Equipaggiamento kept (`UpgradeView.savedChoices`) and, also before that page was ever opened, the rewards and the loot that the advice has measured. Bags and useful items are those of Scoperte for this level.
+- **What is left out**: what is owned, a quest already handed in, what takes days (`long`: Raids, reputations, honor) and a gain under 1% of the worn score.
+- **In turn**: what one gets alone, a bag or a useful item, a dungeon, what somebody of the guild makes. One piece for each slot, one bag at a time, another place before the same one. The guild comes last because the addon is not for being carried.
+- **Three cards, six while the guild has neither events nor groups** (two and four in the narrow window). Useful items are no longer in "Da scoprire".
+- The choice is kept until something it comes from changes (`HomeFinds.current`): an open page that stands still costs nothing.
+- **"Sto leggendo…" only while a reading can still bring a guide** (`Guides:waiting`). A list the player emptied is an answer, not a wait: before, each new reading of the quests wrote it again.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.

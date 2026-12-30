@@ -12,7 +12,7 @@ use std::path::PathBuf;
 use std::sync::mpsc::{channel, RecvTimeoutError, Sender};
 use std::sync::atomic::AtomicU32;
 use std::sync::Mutex;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindowBuilder, WindowEvent};
@@ -41,15 +41,46 @@ const TICK: Duration = Duration::from_secs(5);
 const CHECKING: Duration = Duration::from_secs(60);
 const DOWNLOADING: Duration = Duration::from_secs(600);
 
+const ASKING_STORE: Duration = Duration::from_secs(3600);
+/// After a search that failed.
+const ASKING_AGAIN: Duration = Duration::from_secs(600);
+/// How long an update of the Store takes to open the app again.
+const COMING_BACK: Duration = Duration::from_secs(900);
+
 struct Request {
     command: Command,
     answer: Sender<Result<()>>,
 }
 
+/// A newer version of the app, from where this copy came.
+#[derive(Clone)]
+enum Found {
+    Release(Box<Update>),
+    /// The Store gives no news of it.
+    Store(String),
+}
+
+impl Found {
+    fn version(&self) -> &str {
+        match self {
+            Found::Release(update) => &update.version,
+            Found::Store(version) => version,
+        }
+    }
+
+    fn notes(&self) -> Vec<String> {
+        let body = match self {
+            Found::Release(update) => update.body.as_deref(),
+            Found::Store(_) => None,
+        };
+        body.unwrap_or_default().lines().map(|line| line.trim_start_matches("- ").into()).collect()
+    }
+}
+
 struct Shared {
     requests: Mutex<Sender<Request>>,
     view: Mutex<Option<View>>,
-    update: Mutex<Option<Update>>,
+    update: Mutex<Option<Found>>,
     /// Counts the accesses with Discord: an older one stops waiting.
     attempt: AtomicU32,
     since: u64,
@@ -125,10 +156,7 @@ enum Action {
 
 fn page(app: &AppHandle) -> Page {
     let shared = app.state::<Shared>();
-    let update = shared.update.lock().unwrap().as_ref().map(|update| NewVersion {
-        version: update.version.clone(),
-        notes: update.body.iter().flat_map(|body| body.lines()).map(|line| line.trim_start_matches("- ").into()).collect(),
-    });
+    let update = shared.update.lock().unwrap().as_ref().map(|update| NewVersion { version: update.version().into(), notes: update.notes() });
     let view = shared.view.lock().unwrap().clone();
     let check = shared.check.lock().unwrap().clone();
     Page {
@@ -335,9 +363,13 @@ fn work(app: AppHandle, requests: std::sync::mpsc::Receiver<Request>, failed: Op
     engine.locate();
     publish(&engine);
     let mut try_app = false;
+    let mut ask_store = Instant::now();
     loop {
         match requests.recv_timeout(TICK) {
             Ok(Request { command, answer }) => {
+                if matches!(command, Command::Refresh) {
+                    ask_store = Instant::now();
+                }
                 let result = engine.command(command);
                 publish(&engine);
                 let _ = answer.send(result);
@@ -345,16 +377,29 @@ fn work(app: AppHandle, requests: std::sync::mpsc::Receiver<Request>, failed: Op
             Err(RecvTimeoutError::Timeout) => {
                 engine.tick();
                 publish(&engine);
-                if let Some(manifest) = engine.take_app_manifest().filter(|_| !store::packaged()) {
+                let manifest = if store::packaged() {
+                    // The Store answers also when GitHub does not.
+                    let due = Instant::now() >= ask_store && engine.view().settings.started;
+                    due.then(|| {
+                        ask_store = Instant::now() + ASKING_STORE;
+                        String::new()
+                    })
+                } else {
+                    engine.take_app_manifest()
+                };
+                if let Some(manifest) = manifest {
                     let error = look_for_update(&app, &manifest).err().map(|e| e.to_string().chars().take(160).collect());
+                    if error.is_some() {
+                        ask_store = Instant::now() + ASKING_AGAIN;
+                    }
                     *shared.check.lock().unwrap() = Some(Check { at: now(), error });
                     try_app = true;
                     let _ = app.emit("page", page(&app));
                 }
                 // Once for each check, and never under the eyes of who is using the window.
-                if try_app && updates_itself(&shared) && app.get_webview_window("main").is_none() {
+                if try_app && app.get_webview_window("main").is_none() && updates_itself(&shared) {
                     try_app = false;
-                    let found = shared.update.lock().unwrap().as_ref().map(|update| update.version.clone());
+                    let found = shared.update.lock().unwrap().as_ref().map(|update| update.version().to_string());
                     // One that failed waits for a click, or it would start again forever.
                     if found.is_some() && found != failed {
                         let _ = renew(&app, &shared, QUIET);
@@ -366,23 +411,31 @@ fn work(app: AppHandle, requests: std::sync::mpsc::Receiver<Request>, failed: Op
     }
 }
 
-/// Whether the user lets the app install its new versions without a click.
+/// Whether the user lets the app install its new versions without a click. For
+/// the copy of the Store the choice is in the Store.
 fn updates_itself(shared: &Shared) -> bool {
-    !store::packaged() && shared.view.lock().unwrap().as_ref().is_some_and(|view| view.settings.app_updates)
+    if store::packaged() {
+        return store::updates_itself();
+    }
+    shared.view.lock().unwrap().as_ref().is_some_and(|view| view.settings.app_updates)
 }
 
 /// Finds a newer version of the app. The user installs it from the window,
 /// unless the app may do it alone.
 fn look_for_update(app: &AppHandle, manifest: &str) -> std::result::Result<(), Box<dyn std::error::Error>> {
-    let updater = app
-        .updater_builder()
-        .pubkey(KEY.unwrap_or_default())
-        .endpoints(vec![manifest.parse()?])?
-        .timeout(CHECKING)
-        .build()?;
-    let found = tauri::async_runtime::block_on(updater.check())?;
+    let found = if store::packaged() {
+        store::look_for_update()?.map(Found::Store)
+    } else {
+        let updater = app
+            .updater_builder()
+            .pubkey(KEY.unwrap_or_default())
+            .endpoints(vec![manifest.parse()?])?
+            .timeout(CHECKING)
+            .build()?;
+        tauri::async_runtime::block_on(updater.check())?.map(|update| Found::Release(Box::new(update)))
+    };
     let shared = app.state::<Shared>();
-    let version = found.as_ref().map(|update| update.version.clone());
+    let version = found.as_ref().map(|update| update.version().to_string());
     *shared.update.lock().unwrap() = found;
     let mark = shared.folder.join("app-annunciata");
     if let Some(version) = version.filter(|version| fs::read_to_string(&mark).ok().as_ref() != Some(version)) {
@@ -407,12 +460,22 @@ where
 /// Installs the version found. `mark` tells the next start whether to open the
 /// window again.
 fn renew(app: &AppHandle, shared: &Shared, mark: &str) -> Result<()> {
-    let mut update = shared.update.lock().unwrap().clone().ok_or("L'app è già aggiornata")?;
+    let found = shared.update.lock().unwrap().clone().ok_or("L'app è già aggiornata")?;
+    let mark = shared.folder.join(mark);
+    let Found::Release(mut update) = found else {
+        fs::write(&mark, found.version()).map_err(|e| e.to_string())?;
+        // Without a limit a silent Store would stop the features forever.
+        let (answer, ended) = channel();
+        let app = app.clone();
+        std::thread::spawn(move || answer.send(store::update(&app)));
+        let result = ended.recv_timeout(DOWNLOADING + 2 * CHECKING).unwrap_or_else(|_| Err("Il Microsoft Store non risponde: riprova tra qualche minuto".into()));
+        let _ = fs::remove_file(&mark);
+        return result;
+    };
     update.timeout = Some(DOWNLOADING);
     let package = wait(update.download(|_, _| {}, || {}))
         .map_err(|_| "L'aggiornamento non si scarica: riprova tra qualche minuto")?;
     // On Windows the installer closes the app and opens it again.
-    let mark = shared.folder.join(mark);
     fs::write(&mark, &update.version).map_err(|e| e.to_string())?;
     if update.install(package).is_err() {
         let _ = fs::remove_file(&mark);
@@ -443,7 +506,11 @@ fn main() {
                 let _ = fs::remove_file(folder.join(mark));
                 version
             };
-            let (wanted, quiet) = (left(RENEWED), left(QUIET));
+            // When the app of the Store does not come back alone, the next start is
+            // of the user, who wants to see the window.
+            let recent = |mark: &str| fs::metadata(folder.join(mark)).and_then(|file| file.modified()).is_ok_and(|at| at.elapsed().is_ok_and(|age| age < COMING_BACK));
+            let alone = !store::packaged() || recent(QUIET);
+            let (wanted, quiet) = (left(RENEWED), left(QUIET).filter(|_| alone));
             // Older versions left the files empty.
             let failed = [&wanted, &quiet]
                 .into_iter()

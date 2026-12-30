@@ -63,6 +63,8 @@ function View.savedChoices(core)
                 effort = L.equipmentEffort[row.effort] and row.effort or nil,
                 place = snapshotText(row.place) or "",
                 value = row.value,
+                percent = type(row.percent) == "number" and row.percent or nil,
+                owned = (row.owned == "bags" or row.owned == "bank") and row.owned or nil,
             }
         end
     end

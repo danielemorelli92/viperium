@@ -2,6 +2,25 @@ local name, addon = ...
 -- Where the addon begins: at ADDON_LOADED it makes the core and the interface,
 -- hears the client's events (MainEvents) and starts the half-second beat.
 local frame = CreateFrame("Frame")
+
+-- In place of the addon, one line in the chat once the client shows it.
+local function giveUp(text)
+    frame:UnregisterAllEvents()
+    frame:RegisterEvent("PLAYER_ENTERING_WORLD")
+    frame:SetScript("OnUpdate", nil)
+    frame:SetScript("OnEvent", function()
+        frame:UnregisterAllEvents()
+        if addon.L then
+            print(addon.L[text])
+        end
+    end)
+end
+
+if not addon.complete() then
+    giveUp("updateNeedsRestart")
+    return
+end
+
 local platform = addon.Platform.new(_G)
 local Events = addon.MainEvents
 local handlers = Events.handlers
@@ -185,8 +204,16 @@ local function initialize(loadedName)
     if staysOff() then
         return
     end
-    makeCore()
-    makeInterface()
+    local ok = xpcall(function()
+        makeCore()
+        makeInterface()
+    end, addon.fault)
+    if not ok then
+        -- A smaller piece may be missing.
+        addon.releaseBlocked, core = true, nil
+        giveUp("startFailed")
+        return
+    end
     pumpPreload()
     local playedTime = addon.PlayedTime.new(platform)
     watchMailbox()

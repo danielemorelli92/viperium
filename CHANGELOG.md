@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+## 3.70.0
+
+- **App from the Microsoft Store (0.3.8)**: it looks for its own new versions in the Store, offers them with **Aggiorna ora** and opens again by itself after the update. Where the Store may update the apps without a question, it does so alone while the window is closed. Before, Windows could put it off for as long as the app stayed near the clock.
+- **App (0.3.8)**: after an update with the game open it says to close and open the game again when the new version adds files, and `/reload` when it does not.
+
+## 3.69.0
+
+- **Panoramica › Alla tua portata**: things worth getting, each with what it gives and where it comes from: a piece from a quest or a dungeon, a bigger bag, a useful item. One row, two while the guild has nothing going on. A click opens the guide.
+- **Panoramica**: who follows no guide no longer reads "Sto leggendo missioni…" again and again. In its place an invitation with two buttons: choose the guides, or use the advised ones.
+- **Panoramica**: a column of the guild with nothing in it has a sign and the way to its page.
+- Close and open the game after this update: it adds two files.
+
+## 3.68.0
+
+- **After an update with the game open**: when the game does not see the new files, one line in the chat asks to close it and open it again, in place of a Lua error. The data stay as they are.
+- **Dungeon quests**: twenty quests of the shorter dungeons show where their boss is, on the map of Seguimi.
+
 ## 3.67.0
 
 - **Compagni › Chi puoi aiutare**: who can make bags sees the members with a free bag place or with small bags, and who needs one sees who can make it beside the bag that a quest gives them. The size follows the level (8 places at 10, 10 at 20, up to 18 at 60), and a bag is not offered when a quest already gives one as large. At most six bags are listed, after the pieces.

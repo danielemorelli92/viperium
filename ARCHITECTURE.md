@@ -105,6 +105,7 @@ Presence is event driven and the guild is silent while idle. Measured in the 100
 | `AuctionPurchases` | What the character bought in the auction house and has not taken from the mail: follows confirmed purchases, and brings them in line with the reads of mail and bags. Saved with the character only (`auctionBought`, `mailTaken`); `Private:mailStock` answers for the guides. |
 | `HomeData` | The useful readings never made on this character (bank, profession windows, mailbox, auction house), for the box in Home. |
 | `HomeWaiting`, `DashboardWaiting` | What the player can close now (an event to answer, better pieces in the bags, a new version), and its lines on top of Panoramica. |
+| `HomeFinds`, `DashboardFinds` | What Panoramica proposes to get ("Alla tua portata"): the choice among pieces already compared by Equipaggiamento and by the advice, bags and useful items of quests, and its cards. |
 | `ProfessionRoutes` | The 1–300 leveling routes of the five crafting professions without a farm plan: data and pure step logic, shown by `RewardRecipeMaterialsView`. |
 | `RaceHud` | The race window over the game: reads the running joined competition from the local ledger and presents it; writes only its own place in the private record. |
 | `Rehearsal`, `RehearsalFinder`, `RehearsalWindow`, `RehearsalView` | Diagnostica › Prove: the real notices and pages on a sandbox core (invented guild, copied settings, a platform that cannot send). |

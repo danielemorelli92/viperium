@@ -136,7 +136,9 @@ function renderAddon(view) {
   const news = view.update?.version === view.installed ? view.update : undefined;
   $("#news").hidden = !news?.notes.length;
   list($("#news ul"), news?.notes ?? []);
-  $("#reload").hidden = !(news?.reload && view.playing);
+  const waits = news?.reload && view.playing;
+  $("#reload").hidden = !waits || news.restart;
+  $("#restart").hidden = !waits || !news.restart;
 }
 
 function render(next) {
@@ -165,7 +167,7 @@ function render(next) {
   for (const row of $$("[data-github]")) row.hidden = page.store;
   $("#remove-store").hidden = !page.store;
   const seen = check && !check.error ? ` · ${update ? `c'è la ${update.version}` : "aggiornata"}, controllato ${when(check.at)}` : "";
-  fill("app-state", `versione ${page.app}${page.store ? "" : seen}`);
+  fill("app-state", `versione ${page.app}${seen}`);
   $("#problem").hidden = !missed && !check?.error;
   $("#problem").textContent = missed ?? (check?.error ? `Ricerca non riuscita, riprovo tra poco. Dettaglio: ${check.error}` : "");
   fill("since", when(page.since));

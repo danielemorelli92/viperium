@@ -153,7 +153,8 @@ function Quests.guide(id)
 end
 
 --- The drawings that help with a quest: its own, the parts of the dungeon
---- guide it names and those with the encounters of its steps. Each is
+--- guide it names and those with the encounters of its steps; an encounter that
+--- the guide does not draw is on the map of Seguimi. Each is
 --- { drawing, title?, key }.
 function Quests.drawings(id)
     local own = addon.DungeonQuestDrawings[id]
@@ -197,16 +198,37 @@ function Quests.drawings(id)
             }
         end
     end
+    local function addLevel(boss)
+        local walk = addon.DungeonWalkData[boss.key]
+        for _, stop in ipairs(walk and walk.steps or {}) do
+            local level = walk.levels[stop.level]
+            local wanted = level and focus(level)
+            local name = boss.key .. ":" .. stop.level
+            if wanted and wanted[boss.group.id] and not seen[name] and #found < maximumDrawings then
+                seen[name] = true
+                found[#found + 1] = {
+                    drawing = setmetatable({ focus = wanted }, { __index = level }),
+                    title = level.name,
+                    key = boss.key,
+                }
+            end
+        end
+    end
     for _, part in ipairs(guide.parts) do
         local source = addon.DungeonGuide.get(part.key).parts[part.index]
         add(part.key, part.index, source and focus(source.draw))
     end
     for _, boss in ipairs(bosses) do
+        local drawn = false
         for index, part in ipairs(addon.DungeonGuide.get(boss.key).parts or {}) do
             local wanted = part.draw and focus(part.draw)
             if wanted and wanted[boss.group.id] then
+                drawn = true
                 add(boss.key, index, wanted)
             end
+        end
+        if not drawn then
+            addLevel(boss)
         end
     end
     return found
