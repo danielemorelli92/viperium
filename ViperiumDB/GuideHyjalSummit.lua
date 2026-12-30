@@ -194,12 +194,13 @@ local rootspire = drawing({ 420, 280, 500, 290 }, "temple", {
 })
 
 -- The last platform is far from the hall: a portal leads there.
-local pinnacle = drawing({ 100, 112, 832, 490 }, "temple", {
-    { 440, 516, 354, room = "Dreambound Pinnacle" },
-    { 110, 516, 354, tint = "stone", over = true },
+-- The drawn map has the south at the top: turned here.
+local pinnacle = drawing({ 70, 66, 832, 490 }, "temple", {
+    { 440, 486, 314, room = "Dreambound Pinnacle" },
+    { 110, 486, 314, tint = "stone", over = true },
 }, {
-    { "door", 516, 548, text = "Portale" },
-    { 250079, 517, 190, text = "Wild King" },
+    { "door", 486, 120, text = "Portale" },
+    { 250079, 485, 478, text = "Wild King" },
 })
 addon.HyjalSummitMaps =
     { summit = summit, undergrove = undergrove, peaks = peaks, rootspire = rootspire, pinnacle = pinnacle }
@@ -253,7 +254,7 @@ add("hyjalSummit", {
         },
         {
             "5 · Dreambound Pinnacle",
-            "Una sola piattaforma rotonda, sospesa. Si arriva da sud: The Wild King aspetta dalla parte opposta.",
+            "Una sola piattaforma rotonda, sospesa. Si arriva da nord: The Wild King aspetta dalla parte opposta.",
             draw = pinnacle,
         },
     },
