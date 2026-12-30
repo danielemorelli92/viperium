@@ -19,6 +19,12 @@ L.releaseBlocked =
     "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo."
 L.releaseChanges = {
     {
+        version = "3.81.0",
+        lines = {
+            "Reclutamento: un suono quando avvii «Recluta da solo» e quando si accende il tasto per scrivere in General. Si spegne con «Suono degli avvisi».",
+        },
+    },
+    {
         version = "3.80.0",
         lines = {
             "Le ultime diciotto immagini dipinte: ora tutte le illustrazioni dell'addon sono nello stesso stile.",

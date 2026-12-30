@@ -421,7 +421,7 @@ do
     assert(#played == 1, "already in")
     has = false
     assert(start() == "1,2", "the next one where the first is missing")
-    assert(start(true) == "", "alone there is no campaign")
+    assert(start(true) == "1,2", "alone too")
     local style = runtime.NoticeCard.style(stage.core, true)
     local chosen = style.sound
     style.sound = false
@@ -445,6 +445,29 @@ do
     answer = "recruitNotYourTurn"
     hud.shown.send:Click()
     assert(#played == 1, "nothing left")
+    -- The button that comes on is heard once for each time that the zone opens.
+    api.SOUNDKIT.UI_71_SOCIAL_QUEUEING_TOAST = 4
+    local kind, map = "wait", 1454
+    service.status = function(...)
+        local state = status(...)
+        state.kind, state.map, state.left, state.total = kind, map, 5, 10
+        state.last = stage.guests[1]
+        state.member = { guid = stage.guests[1] }
+        return state
+    end
+    local function heard(now, where)
+        kind, map, played = now, where or map, {}
+        hud:tick()
+        hud:tick()
+        return table.concat(played, ",")
+    end
+    assert(heard("wait") == "" and heard("mine") == "4", "the wait is over")
+    assert(heard("other") == "" and heard("mine") == "", "the turn comes back")
+    assert(heard("arriving", 1413) == "" and heard("mine") == "4", "another zone")
+    stage.combat = true
+    assert(heard("wait") == "" and heard("mine") == "", "a fight")
+    stage.combat = false
+    assert(heard("mine") == "4", "after the fight")
     service.send, service.status = nil, nil
     list.rehearsal:finish(true)
 end
