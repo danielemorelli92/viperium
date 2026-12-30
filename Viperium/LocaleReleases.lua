@@ -18,6 +18,12 @@ L.releaseUpdate = "È disponibile Viperium %s. Stai usando la versione %s."
 L.releaseBlocked =
     "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo."
 L.releaseChanges = {
+    {
+        version = "3.87.0",
+        lines = {
+            "Equipaggiamento: non viene più consigliato un pezzo che hai già addosso.",
+        },
+    },
     -- The stable version after 3.65.0: its notes sum up the trials between them.
     {
         version = "3.86.0",
