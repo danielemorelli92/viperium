@@ -395,6 +395,60 @@ quests:choose(nil)
 assert(quests.list:IsShown() and #quests.rows > 6)
 list.rehearsal:finish(true)
 
+-- The start of a campaign is heard once, by who starts it, and so is each message, unless
+-- the sounds are off.
+do
+    list:start("recruitTurn")
+    local stage = list.rehearsal
+    tick(3, stage.ticker)
+    local hud, service, api = stage.ui.recruitHud, stage.core.recruiting, stage.core.platform.api
+    local played, has = {}, true
+    stage:replace(api, "SOUNDKIT", { QUEST_SESSION_ACTIVATE = 1, PVP_ENTER_QUEUE = 2 })
+    stage:replace(api, "PlaySound", function(id)
+        played[#played + 1] = id
+        return id ~= 1 or has
+    end)
+    hud:setStyle("bar")
+    local function start(alone)
+        service:leave()
+        service.campaign, played = nil, {}
+        hud:join(alone)
+        assert(service:active())
+        return table.concat(played, ",")
+    end
+    assert(start() == "1")
+    hud:join()
+    assert(#played == 1, "already in")
+    has = false
+    assert(start() == "1,2", "the next one where the first is missing")
+    assert(start(true) == "", "alone there is no campaign")
+    local style = runtime.NoticeCard.style(stage.core, true)
+    local chosen = style.sound
+    style.sound = false
+    assert(start() == "", "sounds off")
+    style.sound = chosen
+    -- Another for each message, only when it leaves.
+    stage.core.platform.api.SOUNDKIT.UI_MAP_WAYPOINT_CHAT_SHARE = 3
+    local answer
+    service.send = function()
+        return answer
+    end
+    local status = service.status
+    service.status = function(...)
+        local state = status(...)
+        state.kind, state.left, state.total = "mine", 5, 10
+        return state
+    end
+    hud:tick()
+    hud.shown.send:Click()
+    assert(table.concat(played, ",") == "3")
+    answer = "recruitNotYourTurn"
+    hud.shown.send:Click()
+    assert(#played == 1, "nothing left")
+    service.send, service.status = nil, nil
+    list.rehearsal:finish(true)
+end
+
 -- The round button moves also while the zone waits, and moving it sends nothing.
 do
     list:start("recruitTurn")

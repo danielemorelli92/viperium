@@ -55,6 +55,28 @@ function Hud:say(status)
     self:tick()
 end
 
+-- The first of each list that the client has. The start of a shared session of quests
+-- for a campaign; a place shared in the chat for each message in General.
+local sounds = {
+    start = { "QUEST_SESSION_ACTIVATE", "PVP_ENTER_QUEUE", "IG_QUEST_LIST_COMPLETE" },
+    send = { "UI_MAP_WAYPOINT_CHAT_SHARE", "MAP_PING", "IG_CHAT_EMOTE_BUTTON" },
+}
+
+-- Answers a click of the player, unless they turned the sounds of the notices off.
+local function play(core, name)
+    local api = core.platform.api
+    if addon.NoticeCard.style(core).sound == false or type(api.SOUNDKIT) ~= "table" then
+        return
+    end
+    for _, kit in ipairs(sounds[name]) do
+        local id = api.SOUNDKIT[kit]
+        -- The client answers false for a sound it has not.
+        if type(id) == "number" and core.platform:read(api.PlaySound, id) ~= false then
+            return kit
+        end
+    end
+end
+
 --- Takes part, or recruits alone. The first time the page asks for the look.
 function Hud:join(alone)
     if not self:style() then
@@ -64,7 +86,11 @@ function Hud:join(alone)
     end
     self.choosing, self.hidden = nil, nil
     local service = self.core.recruiting
+    local before = service.campaign
     self:say(alone and service:goAlone() or service:join())
+    if not before and service.joined then
+        play(self.core, "start")
+    end
     self.ui:refresh()
 end
 
@@ -181,7 +207,11 @@ function Hud:frame(style)
     end
     frame = Looks[style](UIParent, {
         send = function()
-            self:say(self.core.recruiting:send())
+            local status = self.core.recruiting:send()
+            if not status then
+                play(self.core, "send")
+            end
+            self:say(status)
         end,
         leave = function()
             self:leave()

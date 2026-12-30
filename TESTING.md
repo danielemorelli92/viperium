@@ -1102,6 +1102,7 @@ Automated: `tests/recruiting.lua` (turns, waits, contacts, texts, history, traff
 14. The round button while the zone waits: the ring fills clockwise without jerks, starts again at a new message and pulses at your turn.
 15. Right click on the name of a stranger in the chat: note whether the menu has an entry to invite to the guild. If it has, the card can say so in place of `/ginvite`.
 16. After a `/reload` write `/ginvite` with a name by hand: it leaves. Then **Scrivi** on a contact, send a line, and use **Invita** with its window: note whether the game blocks it until the next `/reload`.
+17. **Avvia la campagna**: one sound, when it starts. Joining a campaign of another recruiter is silent. **Invia**: a smaller sound at each message, none when it is not your turn. Note whether they are pleasant and tell apart from the notices.
 
 ## Wished pieces and their road (owner, 2026-12-29)
 
