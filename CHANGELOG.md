@@ -4,6 +4,8 @@
 
 - **Compagni › Chi puoi aiutare**: who can make bags sees the members with a free bag place or with small bags, and who needs one sees who can make it beside the bag that a quest gives them. The size follows the level (8 places at 10, 10 at 20, up to 18 at 60), and a bag is not offered when a quest already gives one as large. At most six bags are listed, after the pieces.
 - **Ready for Forever 1.60.2**: the addon declares both 1.60.1 and 1.60.2, so that the update of the game does not turn it off as out of date. The scores of talents and forms and the note of Guidami on the map go on working there.
+- **After an update with the game open**: when the game does not see the new files, one line in the chat asks to close it and open it again, in place of a Lua error. The data stay as they are.
+- **Dungeon quests**: twenty quests of the shorter dungeons show where their boss is, on the map of Seguimi.
 - **Bosses and battlegrounds**: the game lets no addon speak or hear there. Who logged in meanwhile gets events, searches, announcements and competitions as soon as the fight ends, and who comes out of the instance asks for what the guild said in the meantime. Before, both waited for the next login or for the page to be opened.
 
 ## 3.65.0

@@ -109,6 +109,7 @@ local suites = {
     "releases",
     "presence",
     "silence",
+    "missing_files",
     "member_roles",
     "guild_copies",
     "field_data",

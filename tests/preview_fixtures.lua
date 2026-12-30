@@ -1675,6 +1675,8 @@ function Fixtures.views(ui, client)
         { "-zona", "maraudon", 7067, nil, 330 },
         { "-dentro", "blackrockDepths", 3982, { [3981] = "ready" }, 330 },
         { "-prequest-fuori", "maraudon", 93404 },
+        { "-seguimi", "blackfathomDeeps", 6922, nil, 330 },
+        { "-seguimi-due", "wailingCaverns", 914, nil, 560 },
     }) do
         list[#list + 1] = {
             name = "avventure-missioni" .. case[1],

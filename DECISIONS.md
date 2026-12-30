@@ -1685,6 +1685,7 @@ The owner asked for a page for each dungeon quest, as DungeonJournal has or bett
 - **A list and a page.** The list keeps the order of `DungeonPlan`, so it never disagrees with the page of the dungeon.
 - **Steps, not prose.** Our texts are short lines written for the addon, not the text of the game or of another addon. Names stay as the game writes them.
 - **An objective belongs to the step that names it.** The order of the client's objectives is not trusted. What matches no step is listed apart under "Nel diario", so a count is never put on the wrong step.
+- **A boss no guide draws is on the map of Seguimi** (2026-12-30), the others faded. Kormok, and Jarien and Sothos, are called by the player and have no place there: their two quests show no map.
 - **The maps are those of the dungeon guides.** One drawing to correct, not two. A quest has a drawing of its own only where the guide has none (`DungeonQuestDrawings`).
 - **Experience only where it is known**: nothing is written for the others. What the client says wins.
 - **Party**: who has the quest is shown only if the client answers `C_QuestLog.IsUnitOnQuest`; the addon says that a quest can be shared but does not share it.
@@ -1986,4 +1987,11 @@ Proposals 5 and 12. The owner first wanted them after a try in the game, then to
 - While `C_ChatInfo.InChatMessagingLockdown()` is true the client refuses addon messages (code 11, `AddOnMessageLockdown`) and delivers none. `Core:tick` then sends nothing at all (`Silence`, in `ReplyTurns.lua`), so no queue spends its attempts; a code 11 that comes anyway counts as a throttle.
 - **Who logged in meanwhile** asked in vain, and asks only once: when the silence ends, the client answers them as if it had just heard the question, up to five seconds later so that a whole raid does not speak at once. Someone who logged in a few seconds before the pull may still have to open the page.
 - **Who was in the fight** asks the guild again as at login, once for each visit and only out of the instance, 5 to 60 seconds later. Never after each boss: twenty clients would ask together.
+- **NOT RUN** on Forever.
+
+## Files that the client does not see (2026-12-30)
+
+- The client lists the files when it opens. After an update with the game open, a `/reload` runs the new text of the old files without the files that are new: from 3.23.1 to 3.65.0 those are 253 of `Viperium/`, and what remained was a Lua error and no window.
+- `Main.lua` looks first for what the start cannot do without (`addon.complete`, in `Base.lua`). One piece missing: no error, one line in the chat, nothing else runs and no saved data are touched. The list was found by starting the addon without each file in turn. A file of the debug builds never goes there, because the published package leaves them out (a test checks it).
+- A start that fails for another reason still reports its error, says so in the chat and stays off. A missing file that only one page needs still breaks that page.
 - **NOT RUN** on Forever.
