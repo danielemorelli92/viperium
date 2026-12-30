@@ -19,6 +19,14 @@ L.releaseBlocked =
     "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo."
 L.releaseChanges = {
     {
+        version = "3.88.0",
+        lines = {
+            "Tre mappe dipinte: le grotte di The Barrow Deeps, il piano basso di Sunken Temple e la valle di Blackmaw Hold.",
+            "Icone dell'addon ridipinte e illustrazioni più leggere: il pacchetto da scaricare passa da 30 a 18,5 MB.",
+            "Serve l'app per PC 0.3.9. Dopo questo aggiornamento chiudi e riapri il gioco.",
+        },
+    },
+    {
         version = "3.87.0",
         lines = {
             "Equipaggiamento: non viene più consigliato un pezzo che hai già addosso.",
