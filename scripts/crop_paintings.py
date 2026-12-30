@@ -35,12 +35,13 @@ def main():
     if unknown:
         parser.error(f"not painted: {', '.join(unknown)}; there are {', '.join(PAINTED)}")
     for name in options.names or PAINTED:
-        file, middle = PAINTED[name]
+        file, middle, away = (*PAINTED[name], 0)[:3]
         painting = Image.open(options.folder / file).convert("RGB")
         wide, tall = painting.size
-        band = wide / ASPECT
+        left = away * wide
+        band = (wide - left) / ASPECT
         top = min(max(0, middle * tall - band / 2), tall - band)
-        strip = painting.crop((0, round(top), wide, round(top + band)))
+        strip = painting.crop((round(left), round(top), wide, round(top + band)))
         picture = finish.fit(np.asarray(strip, np.float32) / 255, *TEXTURE)
         finish.write_tga(ROOT / "Viperium" / f"{name}.tga", finish.settle(picture))
         print(name, flush=True)

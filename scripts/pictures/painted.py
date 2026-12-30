@@ -2,6 +2,7 @@
 
 A painting is 3 to 1 and the addon shows 6 to 1: of its height only half stays. For each texture, the
 file of the painting and where the middle of that band is, as a share of the height from the top.
+A third number is the share of the width cut away at the left, to bring closer a subject too far right.
 """
 
 PAINTED = {
@@ -24,4 +25,13 @@ PAINTED = {
     "CoverDireMaulNorth": ("gruppo-2/6-dire-maul-north-ritoccata.png", 0.41),
     "CoverDireMaulWest": ("gruppo-2/7-dire-maul-west.png", 0.47),
     "CoverSunkenTemple": ("gruppo-2/8-sunken-temple.png", 0.37),
+    # Third group: guild, events and professions.
+    "GuildFire": ("gruppo-3/1-falo-dell-orda.png", 0.50),
+    "BannerProgression": ("gruppo-3/2-cima-di-alterac.png", 0.42),
+    "BannerTreasury": ("gruppo-3/3-tesoro-di-orgrimmar.png", 0.50),
+    "EventDuel": ("gruppo-3/4-duello-a-orgrimmar.png", 0.55),
+    "EventTrophy": ("gruppo-3/5-coppa-del-torneo.png", 0.44),
+    "ProfAlchemy": ("gruppo-3/6-alchimista-di-undercity.png", 0.45),
+    "ProfEnchanting": ("gruppo-3/7-incantatrice-troll.png", 0.45),
+    "ProfMining": ("gruppo-3/8-vena-di-thorium.png", 0.51, 0.12),
 }
