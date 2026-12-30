@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Gilda › Reclutamento › Modifiche**: who changed the texts and the waits has its own tab, one line for each change. The pointer on a line shows the text of now and the one before. **Testi** ends with its buttons.
+
 ## 3.62.0
 
 - **Blackmaw Hold**: the maps inside the hold have the north at the top, as on the minimap. Before, those of the hold, of Bloodmane and of the Behemoth were turned by a quarter, that of Varrox by half. The directions in words follow.

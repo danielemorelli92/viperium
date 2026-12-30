@@ -110,6 +110,7 @@ L.recruit = {
         contacts = "Contatti",
         numbers = "Statistiche",
         texts = "Testi",
+        changes = "Modifiche",
     },
     columns = {
         name = "Nome",
@@ -184,8 +185,10 @@ L.recruit = {
     guildNote = "Avviso a chi è in un'altra gilda",
     save = "Salva",
     cancel = "Annulla",
-    register = "Modifiche",
-    registerNone = "Ancora nessuna modifica: valgono i testi di partenza.",
+    registerNone = "Ancora nessuna modifica",
+    registerNoneAbout = "Valgono i testi e le attese di partenza.",
+    registerColumns = { who = "Chi", what = "Cosa", now = "Adesso", when = "Quando" },
+    registerNow = "Adesso: %s",
     registerNames = {
         ["1"] = "Testo 1",
         ["2"] = "Testo 2",

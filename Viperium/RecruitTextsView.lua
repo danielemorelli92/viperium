@@ -1,15 +1,14 @@
 local _, addon = ...
 local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
 local colors, Wire = Theme.colors, addon.RecruitWire
--- Reclutamento › Testi: the five texts, the two phrases and the waits, with the
--- register of who changed what. Nothing is sent to the guild before Salva.
+-- Reclutamento › Testi: the five texts, the two phrases and the waits. Nothing is
+-- sent to the guild before Salva. Who changed what is in its own tab, Modifiche.
 local View = {}
 View.__index = View
 addon.RecruitTextsView = View
 
 -- The least height of a field, and the room between two of them.
 local FIELD, GAP = 46, 14
-local SHOWN = 40
 
 local function line(parent, style, color)
     local text = Theme.text(parent, style, color)
@@ -44,7 +43,7 @@ local function field(self, changed)
 end
 
 function View.new(core, parent, say)
-    local self = setmetatable({ core = core, say = say, rows = {}, log = {}, draft = {} }, View)
+    local self = setmetatable({ core = core, say = say, rows = {}, draft = {} }, View)
     self.scroll = Widgets.scrollFrame(parent)
     self.scroll:ClearAllPoints()
     self.scroll:SetPoint("TOPLEFT")
@@ -53,7 +52,7 @@ function View.new(core, parent, say)
     self.who = line(content, "meta", colors.muted)
     self.who:SetText(texts.textsWho)
     self.titles = {}
-    for _, key in ipairs({ "waits", "texts", "handover", "guildNote", "register" }) do
+    for _, key in ipairs({ "waits", "texts", "handover", "guildNote" }) do
         self.titles[key] = Theme.section(content, texts[key])
     end
     -- What the numbers beside the texts are, at the end of each title.
@@ -127,8 +126,6 @@ function View.new(core, parent, say)
     self.measure = Theme.text(content, "body", colors.text)
     self.measure:SetWordWrap(true)
     self.measure:Hide()
-    self.none = Theme.text(content, "body", colors.muted)
-    self.none:SetText(texts.registerNone)
     self.scroll:HookScript("OnSizeChanged", function()
         if self.scroll:IsVisible() then
             self:arrange()
@@ -178,50 +175,6 @@ function View:load()
     self:refresh()
 end
 
-function View:drawLog()
-    local service, texts = self.core.recruiting, L.recruit
-    local log = service:register()
-    self.none:SetShown(#log == 0)
-    self.logCount = math.min(SHOWN, #log)
-    local function shown(entry, text)
-        if entry.key == "w" then
-            local waits = Wire.waits(text)
-            return texts.registerWaits:format(waits.city, waits.other)
-        end
-        return texts.quote:format(Widgets.display(text))
-    end
-    for index = 1, self.logCount do
-        local entry, row = log[index], self.log[index]
-        if not row then
-            row = CreateFrame("Frame", nil, self.scroll.content)
-            Theme.line(row, "BOTTOM", colors.divider)
-            row.who = line(row, "body", colors.text)
-            row.who:SetPoint("TOPLEFT", 0, -7)
-            row.when = line(row, "meta", colors.muted)
-            row.when:SetPoint("TOPRIGHT", 0, -9)
-            row.after = Theme.text(row, "meta", colors.text)
-            row.after:SetWordWrap(true)
-            row.before = Theme.text(row, "meta", colors.muted)
-            row.before:SetWordWrap(true)
-            self.log[index] = row
-        end
-        local member = self.core.roster and self.core.roster.members[entry.actor]
-        local name = member and Widgets.display(member.name or member.target) or texts.gone
-        Theme.setText(row.who, texts.counts:format(name, texts.registerNames[entry.key]))
-        Theme.setText(row.when, addon.CalendarWords.shortMoment(entry.at, self.core.platform:serverTime()))
-        Theme.setText(row.after, entry.after == "" and texts.registerRemoved or shown(entry, entry.after))
-        Theme.setText(
-            row.before,
-            entry.before == "" and texts.registerAdded
-                or texts.registerBefore:format(shown(entry, entry.before))
-        )
-        row:Show()
-    end
-    for index = self.logCount + 1, #self.log do
-        self.log[index]:Hide()
-    end
-end
-
 function View:refresh()
     local core, texts = self.core, L.recruit
     local service = core.recruiting
@@ -253,7 +206,6 @@ function View:refresh()
     local changed = next(self.draft) ~= nil
     Theme.allow(self.save, changed, L.why.unchanged)
     Theme.allow(self.cancel, changed, L.why.unchanged)
-    self:drawLog()
     self:arrange()
 end
 
@@ -267,7 +219,7 @@ end
 
 function View:arrange()
     local width = self.scroll:GetWidth() or 0
-    if width <= 0 or not self.logCount then
+    if width <= 0 then
         return
     end
     local content = self.scroll.content
@@ -328,25 +280,5 @@ function View:arrange()
     put(self.save, width - 110, y)
     put(self.cancel, width - 228, y)
     y = y + 44
-    put(self.titles.register, 0, y, width)
-    y = y + 34
-    put(self.none, 0, y + 4, width)
-    if self.logCount == 0 then
-        y = y + 26
-    end
-    for index = 1, self.logCount do
-        local row = self.log[index]
-        put(row, 0, y, width)
-        row.after:SetWidth(width)
-        row.before:SetWidth(width)
-        row.after:ClearAllPoints()
-        row.after:SetPoint("TOPLEFT", 0, -28)
-        local height = 28 + math.ceil(row.after:GetStringHeight() or 14) + 4
-        row.before:ClearAllPoints()
-        row.before:SetPoint("TOPLEFT", 0, -height)
-        height = height + math.ceil(row.before:GetStringHeight() or 14) + 9
-        row:SetHeight(height)
-        y = y + height
-    end
     Widgets.fitScroll(self.scroll, y + 10)
 end

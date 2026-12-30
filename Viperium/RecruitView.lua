@@ -4,7 +4,8 @@ local colors = Theme.colors
 local Looks, Numbers = addon.RecruitLooks, addon.RecruitNumbers
 -- Gilda › Reclutamento: the campaign for who takes part. Everybody sees who
 -- else is there, where and when they last wrote, and which zones are free; the
--- recruiters also who answered and the numbers; who leads the guild the texts.
+-- recruiters also who answered and the numbers; who leads the guild the texts
+-- and who changed them.
 -- The first time it asks for the look of the button.
 local View = {}
 View.__index = View
@@ -443,11 +444,70 @@ function View:textsPanel()
     }
 end
 
+-- What a change says in one line: the waits whole, a text as long as there is room.
+local function changed(entry, text)
+    if entry.key == "w" then
+        local waits = addon.RecruitWire.waits(text)
+        return L.recruit.registerWaits:format(waits.city, waits.other)
+    end
+    return Widgets.display(text)
+end
+
+-- One line for each change; the pointer on it shows the whole text and the one
+-- it took the place of.
+function View:changesPanel()
+    local texts, core = L.recruit, self.core
+    local columns = texts.registerColumns
+    local list = addon.ListTable.new(self.body, {
+        columns = {
+            { key = "who", caption = columns.who, share = 3 },
+            { key = "what", caption = columns.what, share = 3 },
+            { key = "now", caption = columns.now, share = 8, style = "meta", color = colors.secondary },
+            { key = "when", caption = columns.when, width = 110, right = true, color = colors.muted },
+        },
+        rowHeight = 32,
+        build = function(row)
+            row:SetScript("OnEnter", function()
+                local entry = row.entry
+                if not entry then
+                    return
+                end
+                Theme.showTooltip(row, texts.registerNames[entry.key], {
+                    entry.after == "" and texts.registerRemoved
+                        or texts.registerNow:format(changed(entry, entry.after)),
+                    entry.before == "" and texts.registerAdded
+                        or texts.registerBefore:format(changed(entry, entry.before)),
+                })
+            end)
+            row:SetScript("OnLeave", Theme.hideTooltip)
+        end,
+        draw = function(row, entry)
+            local member = core.roster and core.roster.members[entry.actor]
+            row:put("who", member and Widgets.display(member.name or member.target) or texts.gone)
+            row:put("what", texts.registerNames[entry.key])
+            row:put("now", entry.after == "" and texts.registerRemoved or changed(entry, entry.after))
+            row:put("when", addon.CalendarWords.shortMoment(entry.at, core.platform:serverTime()))
+        end,
+    })
+    list.frame:SetAllPoints()
+    return {
+        frame = list.frame,
+        draw = function()
+            local rows = core.recruiting:register()
+            list:set(rows)
+            if #rows == 0 then
+                return texts.registerNone, texts.registerNoneAbout
+            end
+        end,
+    }
+end
+
 local makers = {
     people = View.peoplePanel,
     contacts = View.contactsPanel,
     numbers = View.numbersPanel,
     texts = View.textsPanel,
+    changes = View.changesPanel,
 }
 
 -- The screens of this player now, in their order.
@@ -465,6 +525,7 @@ local function screens(self)
     end
     if self.core.policy:displayDirects() then
         list[#list + 1] = "texts"
+        list[#list + 1] = "changes"
     end
     return list
 end

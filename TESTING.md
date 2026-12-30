@@ -1093,12 +1093,13 @@ Automated: `tests/recruiting.lua` (turns, waits, contacts, texts, history, traff
 5. A character outside the guild whispers to the helper: **Passa a un reclutatore**, the recruiter takes them, **Invita**. Try also with one who is in another guild and one who declines: note the sentence of the game.
 6. `/reload` in the campaign: it goes on. The last recruiter leaves: it ends for everybody and is in Quadro › Reclutamento.
 7. **Recluta da solo** with a campaign off, then the same zones with a second recruiter.
-8. A deputy changes a text: the leader reads it in the register with the name of the deputy.
+8. A deputy changes a text: the leader reads it in **Modifiche** with the name of the deputy, one line for each change; the pointer on the line shows the text of now and the one before.
 9. **Scrivi** on a contact, then close the chat without a word: five minutes later the card is back with **Non gli hai ancora scritto**. Write for real: the contact goes among **In corso**.
 10. Two invitations one after the other, one accepted and one declined: each contact has its own end, and Statistiche counts two invited and one who joined. Invite somebody who has just left the game: not counted, and the card says **Ora non è in gioco**. Note the sentences of the game.
 11. A whisper arrives in a fight, another in a dungeon: no card and no sound, the number on the minimap button goes up. The card comes at the end.
 12. A helper leaves the campaign and joins again: their contacts are gone, those of the recruiter are not.
 13. A friend of Battle.net who is not in the guild whispers during the campaign: no card.
+14. The round button while the zone waits: the ring fills clockwise without jerks, starts again at a new message and pulses at your turn.
 
 ## Wished pieces and their road (owner, 2026-12-29)
 

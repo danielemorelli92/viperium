@@ -1881,6 +1881,7 @@ What the review of 3.43.0 and 3.44.0 decided, where a later change could undo it
 - **The outside search comes first**: a whisper to an open conversation of `OutsideSearch` is not an answer to the campaign.
 - **No ranking of who sends**: people are in order of name, and there are no points or Scaglie.
 - **Texts** are records with their author, the last one of each key in force. The name of the guild is `{gilda}` in the defaults, given by the client: it is never in the source. The defaults follow the message the guild used before the addon (owner, 2026-12-29), with an invitation to whisper at the end, since only whispers count.
+- **The register has its own tab, Modifiche** (owner, 2026-12-30): under the texts it was long and out of place. One line for each change, the whole texts under the pointer.
 - In a window where the tabs do not fit, "Reclutamento" and "Discord e Telegram" are "Recluta" and "Discord".
 
 ## Wished pieces and their road (owner, 2026-12-29)

@@ -2167,6 +2167,7 @@ function Fixtures.views(ui, client)
     recruitPage("reclutamento-contatti", "contacts")
     recruitPage("reclutamento-numeri", "numbers")
     recruitPage("reclutamento-testi", "texts")
+    recruitPage("reclutamento-modifiche", "changes")
     recruitPage("reclutamento-ferma", "contacts", function(service)
         service.campaign, service.joined = nil, nil
         service:table("contacts", true)["korvash"] = nil
