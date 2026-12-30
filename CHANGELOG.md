@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Eight more painted pictures**: Stratholme, Scholomance, Blackmaw Hold, Shaper's Terrace, the three wings of Dire Maul and Sunken Temple. All the dungeons of 50 to 60 are painted now.
+
 ## 3.76.0
 
 - **Eight painted pictures**: Blackrock Depths, Onyxia's Lair, The Barrow Deeps, Hyjal Summit, Upper and Lower Blackrock Spire, the hunts and the forge of **Artigianato**. They are illustrations in the manner of the game, in place of the lit scenes of 3.71.0. The others will follow, group by group.

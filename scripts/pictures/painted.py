@@ -15,4 +15,13 @@ PAINTED = {
     # The sign of the Horde painted over on the banners: these orcs fight it.
     "CoverUpperBlackrockSpire": ("gruppo-1/7-upper-blackrock-spire-ritoccata.png", 0.345),
     "CoverLowerBlackrockSpire": ("gruppo-1/8-lower-blackrock-spire-ritoccata.png", 0.37),
+    # Second group: the dungeons of 50 to 60. The banners of the ogres too had the sign of the Horde.
+    "CoverStratholme": ("gruppo-2/1-stratholme.png", 0.42),
+    "CoverScholomance": ("gruppo-2/2-scholomance.png", 0.365),
+    "CoverBlackmawHold": ("gruppo-2/3-blackmaw-hold.png", 0.455),
+    "CoverShapersTerrace": ("gruppo-2/4-shapers-terrace.png", 0.47),
+    "CoverDireMaulEast": ("gruppo-2/5-dire-maul-east.png", 0.53),
+    "CoverDireMaulNorth": ("gruppo-2/6-dire-maul-north-ritoccata.png", 0.41),
+    "CoverDireMaulWest": ("gruppo-2/7-dire-maul-west.png", 0.47),
+    "CoverSunkenTemple": ("gruppo-2/8-sunken-temple.png", 0.37),
 }
