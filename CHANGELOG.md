@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Eight painted pictures**: Blackrock Depths, Onyxia's Lair, The Barrow Deeps, Hyjal Summit, Upper and Lower Blackrock Spire, the hunts and the forge of **Artigianato**. They are illustrations in the manner of the game, in place of the lit scenes of 3.71.0. The others will follow, group by group.
+
 ## 3.75.0
 
 - **Recruiting, from one zone to another**: the button stays off until General has changed too, so a message no longer goes to the channel of the zone just left nor starts the wait of the new one. It says **Aspetto il nuovo General**; the click checks once more.

@@ -2020,3 +2020,12 @@ Proposals 5 and 12. The owner first wanted them after a try in the game, then to
 - **Text over a picture**: where a card is darkened as a whole (`dim` in `Art.banner`), the shade from the bottom now covers 72% of its height in place of 45%, because the new pictures are brighter (lava of Blackrock Depths). Headers with text only at the left keep the lower one.
 - **No new file**, so `/reload` is enough after the update, and still uncompressed TGA: the apps installed until now refuse any other kind of picture. The package to download goes from 14 to 26 MB, the folder of the addon from 45 to 89 MB; the textures keep fewer shades, with a grain only where a picture is smooth (`finish.settle`).
 - Offline previews only: **NOT RUN** on Forever.
+
+## Painted pictures (owner, 2026-12-30)
+
+- Owner, on the modelled scenes: "a bit fake and not very professional", and "I have ChatGPT". The owner has them painted there; we write the descriptions, cut the paintings and check them one by one. The 74 wide pictures go in ten groups; until a picture is painted its modelled scene stays. `scripts/pictures/painted.py` lists the painted ones, `scripts/crop_paintings.py` makes their textures.
+- **Close to the game** (owner): the descriptions name the real places, people and creatures, so that a player knows the place at a glance. They stay new illustrations: the painter is given no picture of the game and is told not to make one again, with no logo and no writing.
+- **Of a painting only half the height stays** (3 to 1 painted, 6 to 1 shown): what matters stands in the band of the middle, at two thirds of the width, with the left third quiet for the titles. `painted.py` moves the band up or down where a head or a point would be lost.
+- **The sign of the Horde only where the Horde is.** The painter puts it on any red banner; the orcs of Blackrock Spire fight the Horde ([Warcraft Wiki](https://warcraft.wiki.gg/wiki/Blackrock_Clan)), and there it was painted over.
+- The paintings themselves (2 MB each) are kept by the owner, outside the repository.
+- Offline previews only: **NOT RUN** on Forever.

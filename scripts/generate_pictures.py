@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Draw the wide pictures of the addon: Viperium/Cover*, Rep*, Prof*, Event*, Banner* and GuildFire.
 
-Every scene is modelled in scripts/pictures and drawn with Blender as a Python module
-(`pip install bpy numpy scipy pillow`): nothing comes from the game. All of them take
-about two hours on four cores. Usage:
+Those that are paintings by now (scripts/pictures/painted.py) come from scripts/crop_paintings.py
+and are left out here, unless named. Every other scene is modelled in scripts/pictures and
+drawn with Blender as a Python module (`pip install bpy numpy scipy pillow`): nothing comes
+from the game. All of them take about two hours on four cores. Usage:
 
-    python3 scripts/generate_pictures.py [NAME ...]             all the pictures, or some
+    python3 scripts/generate_pictures.py [NAME ...]             all the others, or some
     python3 scripts/generate_pictures.py --draft FOLDER NAME    a quick PNG, to look at a scene
     python3 scripts/generate_pictures.py --light FOLDER [NAME]  keep the light of the render there,
                                                                 and start from it when it is there
@@ -29,6 +30,7 @@ import numpy as np  # noqa: E402
 import dungeons  # noqa: E402
 import finish  # noqa: E402
 import kit  # noqa: E402
+import painted  # noqa: E402
 import professions  # noqa: E402
 import reputations  # noqa: E402
 
@@ -48,7 +50,7 @@ def main():
         parser.error(f"unknown: {', '.join(unknown)}; there are {', '.join(PICTURES)}")
     wide, tall, samples = (1290, 215, 20) if options.draft else (2304, 384, 48)
     with tempfile.TemporaryDirectory() as folder:
-        for name in options.names or PICTURES:
+        for name in options.names or [name for name in PICTURES if name not in painted.PAINTED]:
             kept = options.light and options.light / f"{name}.npy"
             kit.new_scene()
             look = PICTURES[name]() or {}
