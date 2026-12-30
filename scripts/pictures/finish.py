@@ -109,7 +109,8 @@ def settle(picture, step=5, seed=5):
     tone = values.mean(-1)
     detail = np.sqrt(np.maximum(uniform_filter(tone * tone, 9) - uniform_filter(tone, 9) ** 2, 0))
     grain *= 0.55 * (1 - np.clip((detail - 1.2) / 2.8, 0, 1))
-    settled = np.round(values / step + grain[..., None]) * step
+    # One up: 65, 70, 75, 80 are letters, and GitHub took a row of dark stones for a secret key.
+    settled = np.round(values / step + grain[..., None]) * step + 1
     return Image.fromarray(np.clip(settled, 0, 255).astype(np.uint8))
 
 

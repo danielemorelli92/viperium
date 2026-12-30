@@ -1208,3 +1208,13 @@ Automated: `tests/home_finds.lua`, `tests/guides.lua`, `tests/rehearsals.lua`, t
 4. Get one of them, or hand in its quest: within a few seconds it is gone.
 5. With no event and no group of the guild there are two rows, otherwise one. The empty columns at the bottom lead to Cerca compagni, Chi puoi aiutare and Calendario.
 6. **Diagnostica › Prove › Panoramica: nessuna guida e gilda ferma** shows the same page in an invented guild.
+
+## New pictures (owner, 2026-12-30)
+
+Automated: `tests/test_interface_icons.py`, the previews of the pages with pictures, of the guides and of Seguimi. On Forever: **NOT RUN**.
+
+1. After the update `/reload` is enough. Open **Panoramica**, **Dungeon e Raid › Tutti**, **Reputazioni**, **Professioni**, **Calendario** and **Artigianato**: every card has its picture, sharp, with title and buttons easy to read. A bright green square is a texture that the game could not read.
+2. The icons of the side menu and of the pages are in relief, none cut or shifted. The arrow of Guidami turns without a line at its edges.
+3. **Dungeon e Raid › Blackmaw Hold › Percorso**: seven maps, each with its bosses and names where the text says. No map shows a strip of the next one.
+4. The guide of another dungeon, such as Blackrock Depths: floors of stone, a shadow around the walls, stones of the same size on every map. The drawing of a boss stands on the same stone.
+5. **Seguimi** in a dungeon: the way of dots is easy to follow. With the transparency at 70% the ground lets the game through and the roads stay readable.
