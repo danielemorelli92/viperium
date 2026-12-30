@@ -29,10 +29,23 @@ function addon.isInteger(value, minimum, maximum)
     return type(value) == "number" and value >= minimum and value <= maximum and value % 1 == 0
 end
 
---- True on the same client version with a build at least `minimum`: data
---- verified on one build of a client stays valid on its later builds.
+-- "1.60.2" as its first number and one that grows with the other two.
+local function clientVersion(text)
+    local first, second, third = tostring(text):match("^(%d+)%.(%d+)%.(%d+)$")
+    if first then
+        return tonumber(first), tonumber(second) * 1000 + tonumber(third)
+    end
+end
+
+--- True on this client version or a later one of the same game, with a build at
+--- least `minimum`: data verified on one build stays valid on the later ones.
 function addon.buildAtLeast(client, version, minimum)
-    if type(client) ~= "table" or client.version ~= version then
+    if type(client) ~= "table" then
+        return false
+    end
+    local game, patch = clientVersion(client.version)
+    local wantedGame, wantedPatch = clientVersion(version)
+    if not game or game ~= wantedGame or patch < wantedPatch then
         return false
     end
     local build = client.build

@@ -162,7 +162,7 @@ local function stepOnMap(core, professions)
         or not core:ready()
         or not build
         or build.project ~= addon.project
-        -- Verified on 1.60.1.71542; later builds of the same client keep it.
+        -- Verified on 1.60.1.71542; later ones keep it.
         or not addon.buildAtLeast(build, "1.60.1", 71542)
         or not step
         or step.mode ~= "on"

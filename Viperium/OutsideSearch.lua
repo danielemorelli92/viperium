@@ -41,8 +41,7 @@ end
 --- Whether the client keeps chat and listings hidden from addons, as in some
 --- fights: names could not be read, so nothing is searched or sent.
 function Search:locked()
-    local chat = self.platform.api.C_ChatInfo
-    return chat ~= nil and self.platform:read(chat.InChatMessagingLockdown) == true
+    return self.platform:silenced()
 end
 
 --- Alone or leading a party: who may open the group to outsiders.

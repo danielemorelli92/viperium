@@ -133,6 +133,63 @@ function Bag.worn(platform)
     return table.concat(parts, ";")
 end
 
+--- The largest bag worth proposing at a level: 6 places at first, 2 more every
+--- ten levels. The largest ones cost too much for a character that grows.
+function Bag.fair(level)
+    return 6 + 2 * math.floor(level / 10)
+end
+
+--- An ordinary bag anybody can be given, that a character of `level` can wear and
+--- is not too much for it: like the pieces, a blue one from level 50, never an epic.
+function Bag.givable(item, level)
+    return item.bagKind == "regular"
+        and item.family == 0
+        and item.transferable == true
+        and (item.quality or 0) <= (level >= addon.HelpMatches.rareLevel and 3 or 2)
+        and integer(item.capacity, 1, Bag.fair(level))
+        and item.minLevel <= level
+end
+
+-- How often the bags are looked at again, and after how long the quests are.
+local lookEvery, questsEvery = 5, 600
+
+--- Keeps in the shared profile the size of the smallest bag worn and of the
+--- largest one a quest gives the character now: enough for who sews bags to
+--- know whom to help. What the bags hold is never shared.
+function Bag.share(core, now)
+    local state = core.bagShare
+    if not state or state.owner ~= core.character then
+        state = { owner = core.character, at = 0, questsAt = 0 }
+        core.bagShare = state
+    end
+    if now < state.at or core.platform:inCombat() then
+        return
+    end
+    state.at = now + lookEvery
+    local profile = core.profiles:localProfile(core.character)
+    local combat = profile and profile.combat
+    if type(combat) ~= "table" or not combat.observedAt then
+        return
+    end
+    local size = Bag.smallest(core.platform)
+    if not size or size == state.size and now < state.questsAt then
+        return
+    end
+    state.size, state.questsAt = size, now + questsEvery
+    local quest = addon.SpecialQuests.bag(core)
+    local bags = { size = size, quest = quest and quest.special.slots or 0 }
+    local known = combat.bags
+    if type(known) == "table" and known.size == bags.size and known.quest == bags.quest then
+        return
+    end
+    combat.bags = bags
+    -- The first time it leaves with the next change of the profile: after an
+    -- update the whole guild would speak at once.
+    if known then
+        core.profiles:publishCombat(combat, core.platform:serverTime())
+    end
+end
+
 function Bag.compare(platform, item, level)
     if not level or level < item.minLevel then
         return nil, "upgradeIneligible"

@@ -111,6 +111,9 @@ local rolesLine = 4294967295
 -- The same for the finished dungeons: `since`, then one line for each run with the
 -- guildmates in the group, the time and the key of the dungeon.
 local runsLine = rolesLine - 100
+-- And for the bags (BagUpgrade.share): the smallest one worn, and the largest one
+-- a quest gives now.
+local bagsLine = rolesLine - 200
 
 -- `write` puts one row together from its fields.
 local function writeCombat(write, combat)
@@ -126,6 +129,14 @@ local function writeCombat(write, combat)
             local run = runs[index]
             write("W", runsLine - index, run.mates, 40, run.at, field(run.key))
         end
+    end
+    local bags = combat.bags
+    if
+        type(bags) == "table"
+        and addon.isInteger(bags.size, 0, 128)
+        and addon.isInteger(bags.quest, 0, 128)
+    then
+        write("W", bagsLine, bags.size, bags.quest, combat.observedAt, "bags")
     end
     if combat.primary then
         write("S", combat.primary)
@@ -305,6 +316,12 @@ local function readWeapon(result, fields)
     if combat and id and id < runsLine and id >= runsLine - Profile.runLimit then
         if combat.runs and at and name and addon.isInteger(rank, 1, 40) then
             table.insert(combat.runs, { key = name, at = at, mates = rank })
+        end
+        return true
+    end
+    if combat and id == bagsLine then
+        if addon.isInteger(rank, 0, 128) and addon.isInteger(maximum, 0, 128) then
+            combat.bags = { size = rank, quest = maximum }
         end
         return true
     end

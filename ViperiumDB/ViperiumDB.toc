@@ -1,4 +1,4 @@
-## Interface: 16001
+## Interface: 16001, 16002
 ## Title: ViperiumDB
 ## Notes: I dati del gioco usati da Viperium
 ## Version: 3.66.0

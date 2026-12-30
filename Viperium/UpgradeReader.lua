@@ -140,7 +140,7 @@ local function readInfo(platform, query)
     if not items or type(items.GetItemInfo) ~= "function" then
         return nil
     end
-    local ok, name, link, _, itemLevel, level, _, _, _, slot, _, _, class, subclass, bind, _, setID =
+    local ok, name, link, quality, itemLevel, level, _, _, _, slot, _, _, class, subclass, bind, _, setID =
         pcall(items.GetItemInfo, query)
     name, link = platform:plain(name), platform:plain(link)
     if not ok or not name or not link then
@@ -149,6 +149,7 @@ local function readInfo(platform, query)
     return {
         name = name,
         link = link,
+        quality = platform:plain(quality),
         itemLevel = platform:plain(itemLevel),
         level = platform:plain(level),
         slot = platform:plain(slot),
@@ -748,6 +749,7 @@ function Reader.item(platform, input)
         class = info.class,
         subclass = info.subclass,
         minLevel = info.level,
+        quality = addon.isInteger(info.quality, 0, 8) and info.quality or nil,
         itemLevel = addon.isInteger(info.itemLevel, 0, 100000) and info.itemLevel or nil,
         stats = stats,
         statData = statData,
