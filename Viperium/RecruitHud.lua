@@ -56,13 +56,15 @@ function Hud:say(status)
 end
 
 -- The first of each list that the client has. The start of a shared session of quests
--- for a campaign; a place shared in the chat for each message in General.
+-- for a campaign or for who recruits alone; a place shared in the chat for each message
+-- in General; a friend who looks for a group for the button that comes on.
 local sounds = {
     start = { "QUEST_SESSION_ACTIVATE", "PVP_ENTER_QUEUE", "IG_QUEST_LIST_COMPLETE" },
     send = { "UI_MAP_WAYPOINT_CHAT_SHARE", "MAP_PING", "IG_CHAT_EMOTE_BUTTON" },
+    ready = { "UI_71_SOCIAL_QUEUEING_TOAST", "ALARM_CLOCK_WARNING_3", "IG_MAINMENU_OPTION_CHECKBOX_ON" },
 }
 
--- Answers a click of the player, unless they turned the sounds of the notices off.
+-- Plays one, unless the player turned the sounds of the notices off.
 local function play(core, name)
     local api = core.platform.api
     if addon.NoticeCard.style(core).sound == false or type(api.SOUNDKIT) ~= "table" then
@@ -77,6 +79,25 @@ local function play(core, name)
     end
 end
 
+-- What closes a zone: the next time that the button comes on is news again. A turn that
+-- goes to the others and back is not.
+local closing = { wait = true, nowhere = true, arriving = true }
+
+-- Tells who can write that the button is on, once for each time that the zone opens. In a
+-- fight it waits for the end; who hid the button or has just pressed "Avvia" knows.
+local function ring(self, state)
+    if closing[state.kind] or self.rung and self.rung ~= state.map then
+        self.rung = nil
+    end
+    if state.kind ~= "mine" or self.rung or self.core.platform:inCombat() then
+        return
+    end
+    self.rung = state.map
+    if not self.joining and not self.hidden then
+        play(self.core, "ready")
+    end
+end
+
 --- Takes part, or recruits alone. The first time the page asks for the look.
 function Hud:join(alone)
     if not self:style() then
@@ -86,9 +107,12 @@ function Hud:join(alone)
     end
     self.choosing, self.hidden = nil, nil
     local service = self.core.recruiting
-    local before = service.campaign
+    -- Who joins a campaign already on starts nothing.
+    local on = service:active() or not alone and service.campaign ~= nil
+    self.joining = true
     self:say(alone and service:goAlone() or service:join())
-    if not before and service.joined then
+    self.joining = nil
+    if not on and service:active() then
         play(self.core, "start")
     end
     self.ui:refresh()
@@ -397,11 +421,12 @@ function Hud:tick()
     end
     local state = service:status()
     if not state then
-        self.message, self.hidden = nil, nil
+        self.message, self.hidden, self.rung = nil, nil, nil
         self:hide()
     else
         self.mine = state.kind == "mine"
         present(self, state)
+        ring(self, state)
     end
     self.waiting = self.card:refresh()
     if state and self:button() then
