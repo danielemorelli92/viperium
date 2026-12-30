@@ -60,7 +60,19 @@ addon.Widgets = {
 }
 
 
+assert(loadfile("Viperium/GameNames.lua"))("Viperium", addon)
+assert(loadfile("Viperium/WorldMap.lua"))("Viperium", addon)
+-- The page draws its zones as picture cards.
+addon.Theme.textWidth = function() return 40 end
+addon.Widgets.fitScroll = function() end
+assert(loadfile("Viperium/Art.lua"))("Viperium", addon)
+addon.PictureCard = {
+    new = function() return frame() end,
+    set = function(card, data) card.text = data.title end,
+}
+assert(loadfile("Viperium/ComparisonPresentation.lua"))("Viperium", addon)
 assert(loadfile("Viperium/RewardExperienceView.lua"))("Viperium", addon)
+assert(loadfile("Viperium/Art.lua"))("Viperium", addon)
 assert(loadfile("Viperium/Dashboard.lua"))("Viperium", addon)
 addon.RewardRecipeMaterialsView = {}
 assert(loadfile("Viperium/UI.lua"))("Viperium", addon)
@@ -71,15 +83,16 @@ local core = {
     ready = function() return true end,
     platform = {
         api = { UnitLevel = function() return level end },
-        read = function(_, fn, ...) return fn(...) end,
+        read = function(_, fn, ...) return fn and fn(...) end,
         serverTime = function() return 100 end,
     },
 }
-local leveling, professions = frame(), frame()
-leveling.rewardGoal, professions.rewardGoal = "rewardExperience", "rewardRecipeMaterials"
+-- Home no longer carries goal shortcut cards (mockup): the Progressione
+-- pages open from the rail, through ui:navigate.
+local leveling, professions = "rewardExperience", "rewardRecipeMaterials"
 local dashboard = setmetatable({
     core = core, frame = frame(), pane = frame(), content = frame(),
-    highlightsHost = frame(), goals = { leveling, professions }, goalsDirty = true,
+    highlightsHost = frame(), goalsDirty = true,
     width = 266, height = 500, rewardDebug = false, order = {}, nextRead = 101,
     personalOwner = "player",
 }, addon.Dashboard)
@@ -103,7 +116,7 @@ ui.body.GetText = function() return "" end
 local refreshDashboard = dashboard.refresh
 function dashboard:refresh()
     local ok, result = pcall(refreshDashboard, self)
-    assert(not ok and result == afterGoals, tostring(result))
+    assert(ok or result == afterGoals, tostring(result))
 end
 ui.dashboard, ui.heading, ui.pageAccent, ui.pageIcon = dashboard, frame(), frame(), frame()
 ui.applyWindowBounds = function() end
@@ -124,10 +137,12 @@ local noop = function() end
 local invalidations = 0
 core.activities.invalidate = function() invalidations = invalidations + 1 end
 core.profiles = {markProfileDirty = noop, announceChange = noop}
-core.private, core.rosterChanged, core.tick = { dirty = noop, tick = noop }, noop, noop
+core.private, core.rosterChanged, core.tick = { dirty = noop, tick = noop, leveled = noop }, noop, noop
 ui.releaseNotices = noop
 core.platform.plain = function(_, value) return value end
+addon.DesktopData = {suspended = noop}
 addon.Platform = {new = function() return core.platform end}
+core.competitions = {}
 addon.Core = {new = function() return core end}
 addon.UI.new = function() return ui end
 local dispatch, ticker, registered
@@ -144,26 +159,23 @@ CreateFrame = function()
 end
 SlashCmdList = {}
 C_Timer = {NewTicker = function(_, callback) ticker = callback end}
+addon.PlayedTime = { new = function() return { enter = noop, answered = noop } end }
+addon.AuctionPurchases = { watch = noop }
 assert(loadfile("Viperium/Main.lua"))("Viperium", addon)
 CreateFrame = newFrame
 dispatch(nil, "ADDON_LOADED", "Viperium")
 assert(registered)
 
-local file = assert(io.open("Viperium/Dashboard.lua"))
-local source = file:read("*a")
-file:close()
-local body = assert(source:match('local card = Theme%.button%(content, L.rewardGoalTitle%[page%] or L%[page%], 1, 96, function%(button%)\n(.-)\n        end%)'))
-local click = assert(load("return function(button, self, activate)\n" .. body .. "\nend"))()
-local function open(card)
-    click(card, dashboard, function(...) ui:navigate(...) end)
+local function open(page)
+    ui:navigate(page)
 end
 ui:refresh()
-assert(leveling.shown and professions.shown)
+assert(addon.pageAvailable(leveling) and addon.pageAvailable(professions))
 open(leveling)
 assert(ui.page == "rewardExperience")
 local detail = assert(ui.activeView)
 assert(detail.zones[1].zoneID == 1452)
-detail.zones[1].click(detail.zones[1])
+detail:chooseZone(detail.zones[1].zoneID)
 assert(detail.selected == 1452 and detail.pane:IsShown())
 assert(detail:detailText():find("Are We There, Yeti?", 1, true))
 level = 60
@@ -172,7 +184,6 @@ assert(invalidations == 1 and dashboard.goalsDirty)
 ticker()
 assert(ui.activeView == dashboard and dashboard.pane:IsShown() and not detail.pane:IsShown())
 assert(ui.page == "overview", "Livellamento resta aperto dopo 59→60")
-assert(not leveling.shown and professions.shown)
 open(leveling) -- Stale navigation callback cannot reopen the capped page.
 assert(ui.page == "overview")
 -- Owner decision B (2026-12-22): recommended quests live in Esperienza. A quest

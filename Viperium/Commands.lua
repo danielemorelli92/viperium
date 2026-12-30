@@ -34,8 +34,6 @@ function Commands.run(self, input)
     elseif command == commands.hash then
         local digest = core:hash()
         printLine(digest and L.hashOutput:format(digest) or L.hashHelp)
-    elseif command == commands.authorize then
-        status = core:setHash(args)
     elseif command == commands.discover then
         status = core:discover()
     elseif command == commands.mapRank then

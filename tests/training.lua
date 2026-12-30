@@ -170,3 +170,255 @@ test(
         equal(profile and profile.reputation, nil)
     end
 )
+
+test("a profession trainer's prices are kept for the guided recipes only", function()
+    local world = World.new()
+    local core = world:connect(world:player("Tanner", 1))
+    local api, private = core.platform.api, core.private
+    local kind = 2
+    api.Enum.TrainerType = { General = 0, Tradeskills = 2 }
+    api.C_Trainer = {
+        GetTrainerType = function()
+            return kind
+        end,
+    }
+    local rows = {
+        { "Nightscape Pants", 4500 },
+        { "Swift Boots", 900 },
+        { "Kit pesante", 700 },
+        { "Dark Leather Pants", 0 },
+    }
+    api.C_Spell = {
+        GetSpellName = function(id)
+            return id == 3780 and "Kit pesante" or nil
+        end,
+    }
+    api.GetNumTrainerServices = function()
+        return #rows
+    end
+    api.GetTrainerServiceInfo = function(index)
+        return rows[index][1], "available"
+    end
+    api.GetTrainerServiceCost = function(index)
+        return rows[index][2]
+    end
+    local function visit()
+        private:trainer(true)
+        world:step(1)
+        private:tick()
+        private:trainer(false)
+    end
+    private:enter()
+    equal(private:recipeCost(10548), nil)
+    kind = 0
+    visit()
+    equal(private:recipeCost(10548), nil)
+    kind = 2
+    visit()
+    equal(private:recipeCost(10548), 4500)
+    -- Matched by the client's own name; a free or unknown price stays unknown.
+    equal(private:recipeCost(3780), 700)
+    equal(private:recipeCost(7135), nil)
+    -- The window's lines: the price only once seen.
+    local view = setmetatable({ core = core, farmLearnTrainer = { npc = "Hahrana Ironhide", map = 1444 } }, {
+        __index = addon.RewardRecipeMaterialsView,
+    })
+    local route = { recipe = { id = 10548, source = "trainer" }, preview = { map = 1444 } }
+    local labels = addon.L.guidamiFacts
+    local function value(facts, label)
+        for _, fact in ipairs(facts) do
+            if fact[1] == label then
+                return fact[2]
+            end
+        end
+    end
+    local facts = view:recipeFacts(route)
+    equal(value(facts, labels.trainer), "Hahrana Ironhide")
+    equal(value(facts, labels.cost), core.prices:money(4500))
+    -- Never seen in game: about the published price; unknown: no line.
+    route.recipe.id = 7135
+    facts = view:recipeFacts(route)
+    equal(value(facts, labels.cost), core.prices:money(400))
+    route.recipe.id = 999999
+    equal(value(view:recipeFacts(route), labels.cost), nil)
+    view.farmLearnTrainer = nil
+    route.recipe = { id = 19049, source = "vendor", pattern = 15725, npc = "Werg Thickblade" }
+    facts = view:recipeFacts(route)
+    equal(value(facts, labels.vendor), "Werg Thickblade")
+end)
+
+test("every merchant of a recipe has an exact place for Guidami", function()
+    local advice = addon.ProfessionAdvice
+    local count = 0
+    local function check(npc, map)
+        local spot = advice.located({ npc = npc, map = map })
+        assert(spot.x and spot.y, npc .. " has no place")
+        equal(spot.map, map)
+        count = count + 1
+    end
+    for _, row in ipairs(addon.RewardRecipeMaterials.leatherworkingPatterns()) do
+        if row.place then
+            check(row.place.npc, row.place.map)
+        end
+    end
+    for _, rows in pairs(addon.RecipeOffersData.patterns) do
+        for _, row in ipairs(rows) do
+            check(row[8], row[9])
+        end
+    end
+    for _, row in ipairs(addon.ProfessionRoutes.patterns()) do
+        if row.place and row.place.map and not row.place.x then
+            check(row.place.npc, row.place.map)
+        end
+    end
+    assert(count > 30)
+    -- A place already exact, a namesake elsewhere and somebody unknown stay.
+    local own = { npc = "Werg Thickblade", map = 1420, x = 1, y = 2 }
+    equal(advice.located(own), own)
+    equal(advice.located({ npc = "Werg Thickblade", map = 1454 }).x, nil)
+    equal(advice.located({ npc = "Nobody", map = 1454 }).x, nil)
+end)
+
+test("Guidami leads to the merchant of the recipe the guide asks for", function()
+    local core = World.new()
+    core = core:connect(core:player("Tanner", 1))
+    local skill = { id = 165, name = "Conciatura", rank = 239, maximum = 300 }
+    local route = addon.RewardRecipeMaterials.leatherworkingRoute(skill, "Horde")
+    equal(route.recipe.npc, "Werg Thickblade")
+    local view = setmetatable({ core = core, recipes = {}, capture = { recipes = {} } }, {
+        __index = addon.RewardRecipeMaterialsView,
+    })
+    view:recipeReadStep(skill, route, { status = "gated" }, "Wicked Leather Gauntlets")
+    local place = view.farmLearnTrainer
+    equal(place.npc, "Werg Thickblade")
+    equal(place.map, 1420)
+    equal(place.x, 83.2)
+    equal(place.y, 69.8)
+end)
+
+test("a rank without a trainer names its manual or its quest", function()
+    local core = World.new()
+    core = core:connect(core:player("Cook", 1))
+    local view = setmetatable({ core = core }, { __index = addon.RewardRecipeMaterialsView })
+    local words, labels = addon.L.professionGuide, addon.L.guidamiFacts
+    local facts = view:rankSource({ item = 16072, title = "Expert Cookbook", npc = "Wulan" })
+    equal(facts[1][1], words.book)
+    equal(facts[2][1], labels.vendor)
+    equal(facts[2][2], "Wulan")
+    facts = view:rankSource({ quest = 6610, title = "Clamlette Surprise", npc = "Dirge Quikcleave" })
+    equal(facts[1][1], words.quest)
+    equal(facts[1][2], "Clamlette Surprise")
+    equal(facts[2][2], "Dirge Quikcleave")
+end)
+
+test("a step without facts of its own takes those of the page", function()
+    local words = addon.L.professionGuide
+    local view = {
+        stepFacts = {
+            list = {
+                { words.before, "apri", detail = "la finestra" },
+                { title = "Intanto" },
+                { words.nextRank, "dal livello 10" },
+                "Una frase",
+            },
+        },
+    }
+    local facts = addon.RewardRecipeMaterialsView.pageFacts(view)
+    equal(#facts, 2)
+    equal(facts[1][2], "apri · la finestra")
+    equal(facts[2], "Una frase")
+end)
+
+test("the page opens the profession only when the step needs it", function()
+    local world = World.new()
+    local core = world:connect(world:player("Cook", 1))
+    core.platform.api.C_TradeSkillUI = { OpenTradeSkill = function() end }
+    local view = setmetatable({ core = core }, { __index = addon.RewardRecipeMaterialsView })
+    function view.ownSkill(_, id)
+        return { id = id, name = "Cucina" }
+    end
+    local shown, text
+    local button = {
+        label = {
+            GetText = function() end,
+            SetText = function(_, value)
+                text = value
+            end,
+        },
+        SetShown = function(_, value)
+            shown = value
+        end,
+    }
+    view:presentOpener(button, { skill = 185, openProfession = true })
+    equal(shown, true)
+    equal(text, addon.L.professionOpen:format("Cucina"))
+    view:presentOpener(button, { skill = 185 })
+    equal(shown, false)
+    view:presentOpener(button, nil)
+    equal(shown, false)
+    core.platform.api.C_TradeSkillUI = nil
+    view:presentOpener(button, { skill = 185, openProfession = true })
+    equal(shown, false)
+end)
+
+test("Guidami points out the next rank the trainer at hand teaches", function()
+    local world = World.new()
+    local core = world:connect(world:player("Tanner", 1))
+    local api, private = core.platform.api, core.private
+    local labels, L = addon.L.guidamiFacts, addon.L
+    api.Enum.TrainerType = { General = 0, Tradeskills = 2 }
+    api.C_Trainer = {
+        GetTrainerType = function()
+            return 2
+        end,
+    }
+    local state = "available"
+    api.GetNumTrainerServices = function()
+        return 1
+    end
+    api.GetTrainerServiceInfo = function()
+        return "Artisan Leatherworking", state
+    end
+    api.GetTrainerServiceCost = function()
+        return 45000
+    end
+    local view = setmetatable({ core = core, faction = "Horde", level = 50 }, {
+        __index = addon.RewardRecipeMaterialsView,
+    })
+    local skill = { id = 165, rank = 205, maximum = 225 }
+    local hahrana = { npc = "Hahrana Ironhide" }
+    private:enter()
+    -- Before the visit: the recipe's trainer also teaches the rank.
+    local function price(copper, seen)
+        local text = core.prices:money(copper)
+        return labels.rankCost:format(300, seen and text or L.learningListed:format(text))
+    end
+    equal(view:rankOffer(skill, hahrana), price(50000))
+    equal(view:rankOffer(skill, { npc = "Karolek" }), nil)
+    equal(view:rankOffer(skill, nil), nil)
+    view.level = 34
+    equal(view:rankOffer(skill, hahrana), nil)
+    view.level, skill.rank = 50, 199
+    equal(view:rankOffer(skill, hahrana), nil)
+    skill.rank = 205
+    -- At the open window: any step shows it, with the real price.
+    private:trainer(true)
+    world:step(1)
+    equal(private:tick(), true)
+    equal(view:rankOffer(skill, nil), price(45000, true))
+    private:dirty("trainer")
+    world:step(1)
+    equal(not private:tick(), true)
+    skill.maximum = 300
+    equal(view:rankOffer(skill, nil), nil)
+    skill.maximum = 225
+    state = "unavailable"
+    private:dirty("trainer")
+    world:step(1)
+    private:tick()
+    equal(view:rankOffer(skill, nil), nil)
+    private:trainer(false)
+    equal(private:tick(), true)
+    -- The price seen stays for the next visits.
+    equal(view:rankOffer(skill, hahrana), price(45000, true))
+end)

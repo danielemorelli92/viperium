@@ -1,0 +1,147 @@
+local _, addon = ...
+local L, Cases = addon.L, addon.RehearsalCases
+local texts = L.rehearsalTexts
+local add, clock, me = Cases.add, Cases.clock, Cases.me
+local announce, calendarEvent, profiles = Cases.announce, Cases.calendarEvent, Cases.profiles
+local answer = Cases.answer
+
+-- Rehearsals of the calendar: announcements, an event that comes near or
+-- changes, a raid with its members and the events of the game.
+
+add("notices", "announcement", function(stage)
+    announce(stage, 1, texts.announcement)
+end)
+
+add("notices", "eventReminder", function(stage)
+    calendarEvent(stage, 1, clock(stage) + 895)
+end)
+
+add("notices", "eventStart", function(stage)
+    calendarEvent(stage, 1, clock(stage) + 3)
+end)
+
+add("notices", "eventChanged", function(stage)
+    local calendar, at = stage.core.calendar, clock(stage)
+    local before = calendarEvent(stage, 1, at + 7200).current
+    local after = {}
+    for key, value in pairs(before) do
+        after[key] = value
+    end
+    after.revision, after.changed, after.start, after.cutoff = 2, at, at + 10800, at + 10800
+    calendar:acceptSnapshot(after, after.owner, at)
+end)
+
+-- A raid that waits for the player's answer; behind it the agenda, with an
+-- event for each thing its button may say.
+add("scenes", "raidAnswer", function(stage)
+    local at = clock(stage)
+    local _, key = Cases.openRaid(stage, 1)
+    calendarEvent(stage, 2, at - 1800)
+    calendarEvent(stage, 3, at + 2 * 86400, { cancelled = true })
+    local full = calendarEvent(stage, 4, at + 86400, {
+        kind = "dungeon",
+        title = "Blackrock Depths",
+        capacity = 5,
+        tanks = 1,
+        healers = 1,
+        damage = 3,
+    })
+    answer(stage, full, { "CT", "CH", "CD", "CD", "CD" })
+    full.responses[me(stage)].at = at - 60
+    Cases.race(stage, 5, { start = at + 5400 })
+    stage:openPage("calendar", key)
+end)
+
+-- A raid that fills up: seats by role, a queue and who is not sure.
+add("scenes", "raidEvent", function(stage)
+    local at = clock(stage)
+    local record = calendarEvent(stage, 1, at + 7200, {
+        kind = "raid",
+        title = "Barrow Deeps",
+        duration = 180,
+        capacity = addon.CalendarEvent.raidSizes[1],
+        tanks = 2,
+        healers = 3,
+        owner = me(stage),
+        actor = me(stage),
+    })
+    answer(stage, record, {
+        "CT",
+        "CT",
+        "CH",
+        "CH",
+        "CH",
+        "CD",
+        "UD",
+        "CD",
+        "CD",
+        "CD",
+        "CD",
+        "CD",
+        "CD",
+        "UD",
+    })
+    stage:openPage("calendar", addon.CalendarEvent.key(me(stage), record.current.id))
+end, 16)
+
+-- What a member misses from the pre-raid list: `lacks` places of the build, the
+-- weapon first.
+local missingOrder = { 15, 5, 1, 13, 9, 3, 7, 11, 2, 10, 4 }
+
+local function lacking(build, percent, lacks)
+    local gaps = {}
+    for index = 1, lacks do
+        local slot = addon.PreRaidData.slots[missingOrder[index]]
+        local share = (100 - percent) * (lacks - index + 1) * 2 / (lacks * (lacks + 1))
+        gaps[index] = {
+            slot = slot,
+            id = addon.PreRaid.piece(build, slot),
+            delta = share * 8,
+            percent = share,
+        }
+    end
+    return { state = "read", fit = { build = build, percent = percent, gaps = gaps } }
+end
+
+-- A squad seen by an officer: from who has the whole pre-raid list to who
+-- misses most of it, one still below 60 and one whose profile never arrived.
+add("scenes", "raidSquad", function(stage)
+    local at = clock(stage)
+    local percents = { 100, 91, 84, 77, 72, 88, 63, 95, 81, 69 }
+    local squads = addon.Squads.of(stage.core)
+    stage:replace(squads, "advance", function()
+        return false
+    end)
+    squads.fits[stage.core.character] = lacking("warriorFury", 79, 7)
+    for index = 1, 12 do
+        local percent = percents[index]
+        local member = stage.core.roster.members[stage.guests[index]]
+        local builds = addon.PreRaidData.roles[member and member.classID] or {}
+        local build = builds.physical or builds.caster or "warriorFury"
+        squads.fits[stage.guests[index]] = percent
+                and lacking(build, percent, percent == 100 and 0 or math.ceil((100 - percent) / 4))
+            or { state = index == 11 and "level" or "profile" }
+    end
+    profiles(stage, function()
+        return { combat = { observedAt = at }, equipment = {} }
+    end)
+    local record = calendarEvent(stage, 1, at + 4 * 86400, {
+        kind = "raid",
+        title = "Onyxia's Lair",
+        location = "Onyxia's Lair",
+        duration = 120,
+        capacity = addon.CalendarEvent.raidSizes[#addon.CalendarEvent.raidSizes],
+        tanks = 2,
+        healers = 5,
+    })
+    answer(stage, record, { "CT", "CT", "CH", "CH", "CH", "CD", "CD", "CD", "CD", "CD", "CD", "CD" })
+    function stage.core.policy.displayModerates()
+        return true
+    end
+    stage:openPage("goals", "onyxiasLair")
+end, 16)
+
+-- The guides of the game's events, also out of their season.
+add("scenes", "worldEvents", function(stage)
+    stage:openPage("worldEvents")
+end)

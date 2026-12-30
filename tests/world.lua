@@ -37,6 +37,64 @@ function World.administrator(_, player)
     return player
 end
 
+-- An item link as the client writes it: a field that is zero stays empty, the
+-- level is the one of who reads the link, and what a player made carries the
+-- maker (`World.maker`).
+World.maker = "Player-1-00000001"
+function World.itemLink(id, name, enchant, maker)
+    return ("|Hitem:%d:%s:::::::60:::::::::%s:|h[%s]|h"):format(
+        id,
+        enchant or "",
+        maker or "",
+        name or "Fixture"
+    )
+end
+
+-- A dungeon as the group finder of the client describes it.
+function World.activity(name, low, high)
+    return {
+        categoryID = 2,
+        shortName = name,
+        minLevel = low,
+        minLevelSuggestion = low,
+        maxLevelSuggestion = high,
+    }
+end
+
+-- What the correction form of versions before 3.10 did: an entry out of the
+-- rules in the ledger of the race. `honest` keeps the checks of this version.
+function World.correct(core, record, target, delta, reason, honest)
+    local service, me = core.competitions, core.character
+    local at = core.platform:serverTime()
+    local entry = {
+        id = service:id(),
+        actor = me,
+        target = target,
+        at = at,
+        observed = at,
+        zone = 0,
+        rule = 0,
+        amount = 0,
+        delta = delta,
+        reason = reason,
+        source = "C",
+    }
+    if record.event.owner ~= me then
+        record.pending[entry.id] =
+            { actor = me, frames = addon.CompetitionWire.entry(record.event, entry, true) }
+        service.nextRetry = 0
+        return true
+    end
+    if not honest then
+        service.adjustments.allows = function()
+            return true
+        end
+    end
+    local saved = service:commitEntry(record, entry, me)
+    service.adjustments.allows = nil
+    return saved
+end
+
 function World:api(player)
     local world = self
     local function talentConfig(configID)
@@ -80,7 +138,8 @@ function World:api(player)
             if player.membershipUnknown then
                 return nil
             end
-            return player.guild ~= nil
+            -- `unnamed`: only this client names no guild, as after a loading screen.
+            return player.guild ~= nil and not player.unnamed
         end,
         IsGuildLeader = function()
             return player.overrideLeader or player.order == 1
@@ -92,7 +151,7 @@ function World:api(player)
             return value == world.secret and world.secret ~= nil
         end,
         GetGuildInfo = function()
-            return player.guild and world.guildName
+            return player.guild and not player.unnamed and world.guildName or nil
         end,
         GuildControlGetRankName = function(order)
             return ranks[order]
@@ -123,7 +182,7 @@ function World:api(player)
                 return player.combatRole and 1
             end,
             GetSpecializationInfo = function()
-                return 1, "Specializzazione fixture", nil, nil, player.combatRole
+                return 1, "Specializzazione fixture", nil, nil, player.combatRole, player.primaryStat
             end,
             GetActiveSpecGroup = function()
                 return player.talentGroup
@@ -200,7 +259,8 @@ function World:api(player)
                 if player.equipment then
                     for index, name in ipairs(addon.Profile.slots) do
                         if name == slot then
-                            return index
+                            return index,
+                                "Interface\\PaperDoll\\UI-PaperDoll-Slot-" .. name:gsub("%d?Slot$", "")
                         end
                     end
                 end
@@ -232,7 +292,7 @@ function World:api(player)
                 return player.initialized or nil
             end,
             GetGuildClubId = function()
-                if player.initialized then
+                if player.initialized and not player.unnamed then
                     return player.guild
                 end
             end,
@@ -265,6 +325,7 @@ function World:api(player)
                     race = candidate.raceID,
                     level = candidate.level,
                     presence = candidate.presence,
+                    zone = candidate.zone,
                     lastOnlineYear = candidate.lastOnlineYear,
                     lastOnlineMonth = candidate.lastOnlineMonth,
                     lastOnlineDay = candidate.lastOnlineDay,
@@ -315,8 +376,8 @@ function World:connect(player, db, setHash)
     end
     local core = addon.Core.new(platform, db)
     player.core = core
-    if setHash ~= false then
-        core:setHash(addon.Auth.nameDigest(guildName))
+    if setHash ~= false and core.settings then
+        core.settings.guildHash = addon.Auth.nameDigest(guildName)
     end
     core:enter()
     return core

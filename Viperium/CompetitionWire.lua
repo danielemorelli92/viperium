@@ -7,19 +7,41 @@ local n, escape, unescape = Record.number, Record.escape, Record.unescape
 local max = 4294967295
 local Scaglie = addon.Scaglie
 
-local function fields(text, separator)
-    local values = {}
-    for value in (text .. separator):gmatch("([^" .. separator .. "]*)" .. separator) do
-        values[#values + 1] = value
+local fields = addon.fields
+
+-- The number of battlegrounds and their scoring, the last optional field of
+-- an event and of a revision: "B<matches>:<scoring>".
+local function encodeSeries(row)
+    return row.matches and ("B%d:%d"):format(row.matches, row.scoring) or nil
+end
+
+local function decodeSeries(text)
+    local matches, scoring = text:match("^B(%d%d?):(%d)$")
+    matches, scoring = n(matches), n(scoring)
+    if matches and Model.validSeries(matches, scoring) then
+        return matches, scoring
     end
-    return values
+end
+
+-- What gives points: "<id>:<points>,...".
+local function encodeRules(rules)
+    local parts = {}
+    for index, rule in ipairs(rules) do
+        parts[index] = rule.id .. ":" .. rule.points
+    end
+    return table.concat(parts, ",")
+end
+
+local function decodeRules(text)
+    local rules = {}
+    for index, rule in ipairs(fields(text, ",")) do
+        local id, points = rule:match("^(%d+):(%d+)$")
+        rules[index] = { id = n(id), points = n(points) }
+    end
+    return rules
 end
 
 function Codec.event(row)
-    local rules = {}
-    for index, rule in ipairs(row.rules) do
-        rules[index] = rule.id .. ":" .. rule.points
-    end
     local body = table.concat({
         "E",
         row.owner,
@@ -27,7 +49,9 @@ function Codec.event(row)
         row.kind,
         row.created,
         row.start,
-        row.duration,
+        -- A race ended in its first minutes: the revision that follows has
+        -- the real duration.
+        math.max(Model.minimumDuration, row.duration),
         row.zone,
         row.teams,
         row.minimum,
@@ -36,21 +60,22 @@ function Codec.event(row)
         escape(row.title),
         escape(row.description),
         escape(row.prize),
-        table.concat(rules, ","),
+        encodeRules(row.rules),
     }, "|")
     body = row.creatureDrops and body .. "|D" or body
     local prizes = Scaglie.encode(row.prizes)
-    return Record.frames(prizes and body .. "|" .. prizes or body, Codec.maxParts)
+    body = prizes and body .. "|" .. prizes or body
+    local series = encodeSeries(row)
+    body = series and body .. "|" .. series or body
+    -- Versions up to 3.11 refuse an event with this field: they could not
+    -- count its results.
+    return Record.frames(row.totals and body .. "|T" or body, Codec.maxParts)
 end
 
 -- An organizer revision ("V") carries only the editable fields and a revision
 -- number, with the teams and the level range at the end, followed by the
--- optional Scaglie prizes.
+-- optional Scaglie prizes and number of battlegrounds.
 function Codec.revision(row)
-    local rules = {}
-    for index, rule in ipairs(row.rules) do
-        rules[index] = rule.id .. ":" .. rule.points
-    end
     local parts = {
         "V",
         row.owner,
@@ -65,21 +90,23 @@ function Codec.revision(row)
         escape(row.title),
         escape(row.description),
         escape(row.prize),
-        table.concat(rules, ","),
+        encodeRules(row.rules),
         row.teams,
         row.minimum,
         row.maximum,
     }
     parts[#parts + 1] = Scaglie.encode(row.prizes)
+    parts[#parts + 1] = encodeSeries(row)
     return Record.frames(table.concat(parts, "|"), Codec.maxParts)
 end
 
 function Codec.entry(row, entry, request)
-    return Record.frames(table.concat({
+    local parts = {
         request and "M" or "L",
         row.owner,
         row.id,
-        entry.sequence or 0,
+        -- The organizer gives the number.
+        request and 0 or entry.sequence,
         entry.id,
         entry.actor,
         entry.target,
@@ -92,7 +119,10 @@ function Codec.entry(row, entry, request)
         entry.source,
         escape(entry.reason),
         entry.opponent or "-",
-    }, "|"))
+    }
+    -- The number of the battleground, only in a race that counts them.
+    parts[#parts + 1] = entry.match
+    return Record.frames(table.concat(parts, "|"))
 end
 
 function Codec.final(row, seal)
@@ -232,33 +262,39 @@ local function unpackArchive(f, now)
 end
 
 -- Optional trailing fields of an event after the rules: "D" (creature drops)
--- and then the Scaglie prizes. Returns the drop flag and the prizes, or false.
-local function eventTail(f)
-    local index, drops, prizes = 17, nil, nil
+-- the Scaglie prizes, the number of battlegrounds with their scoring and "T"
+-- (a hunt that sends totals). Returns true and the values found, or false.
+local function eventTail(f, index)
+    local drops, prizes, matches, scoring, totals
     if f[index] == "D" then
         drops, index = true, index + 1
     end
-    if f[index] then
+    if f[index] and f[index] ~= "T" and f[index]:sub(1, 1) ~= "B" then
         prizes, index = Scaglie.decode(f[index]), index + 1
         if not prizes then
             return false
         end
     end
+    if f[index] and f[index] ~= "T" then
+        matches, scoring = decodeSeries(f[index])
+        index = index + 1
+        if not matches then
+            return false
+        end
+    end
+    if f[index] == "T" then
+        totals, index = true, index + 1
+    end
     if f[index] then
         return false
     end
-    return true, drops, prizes
+    return true, drops, prizes, matches, scoring, totals
 end
 
 local function unpackEvent(f, now)
-    local ok, drops, prizes = eventTail(f)
+    local ok, drops, prizes, matches, scoring, totals = eventTail(f, 17)
     if #f < 16 or not ok or (f[12] ~= "0" and f[12] ~= "1") then
         return nil
-    end
-    local rules = {}
-    for _, rule in ipairs(fields(f[16], ",")) do
-        local id, points = rule:match("^(%d+):(%d+)$")
-        rules[#rules + 1] = { id = n(id), points = n(points) }
     end
     local row = {
         packet = "E",
@@ -278,7 +314,10 @@ local function unpackEvent(f, now)
         description = unescape(f[14]),
         prize = unescape(f[15]),
         prizes = prizes,
-        rules = rules,
+        matches = matches,
+        scoring = scoring,
+        totals = totals,
+        rules = decodeRules(f[16]),
     }
     return Model.valid(row, now) and row or nil
 end
@@ -287,10 +326,12 @@ local function unpackRevision(f, now)
     local int = addon.isInteger
     local revision, edited, start, duration, zone = n(f[4]), n(f[5]), n(f[6]), n(f[7]), n(f[8])
     local teams, minimum, maximum = n(f[15]), n(f[16]), n(f[17])
-    local prizes = f[18] and Scaglie.decode(f[18])
+    local ok, drops, prizes, matches, scoring, totals = eventTail(f, 18)
     if
-        (#f ~= 17 and #f ~= 18)
-        or prizes == false
+        #f < 17
+        or not ok
+        or drops
+        or totals
         or not int(teams, 0, 4)
         or teams == 1
         or not int(minimum, 0, 255)
@@ -299,17 +340,12 @@ local function unpackRevision(f, now)
         or not int(revision, 1, max)
         or not int(edited, 1, now + 120)
         or not int(start, 1, max)
-        or not int(duration, 5, 1440)
+        or not int(duration, 1, 1440)
         or not int(zone, 1, max)
         or (f[9] ~= "0" and f[9] ~= "1")
         or (f[10] ~= "0" and f[10] ~= "1")
     then
         return nil
-    end
-    local rules = {}
-    for _, rule in ipairs(fields(f[14], ",")) do
-        local id, points = rule:match("^(%d+):(%d+)$")
-        rules[#rules + 1] = { id = n(id), points = n(points) }
     end
     local row = {
         packet = "V",
@@ -325,18 +361,20 @@ local function unpackRevision(f, now)
         title = unescape(f[11]),
         description = unescape(f[12]),
         prize = unescape(f[13]),
-        rules = rules,
+        rules = decodeRules(f[14]),
         teams = teams,
         minimum = minimum,
         maximum = maximum,
-        prizes = prizes or nil,
+        prizes = prizes,
+        matches = matches,
+        scoring = scoring,
     }
     local text = addon.CalendarEvent.validText
     if
         not text(row.title, 1, 60)
         or not text(row.description, 0, 200)
         or not text(row.prize, 0, 80)
-        or not Model.validRules(rules, nil)
+        or not Model.validRules(row.rules, nil)
     then
         return nil
     end
@@ -344,10 +382,15 @@ local function unpackRevision(f, now)
 end
 
 local function unpackEntry(f, now)
-    if #f ~= 16 or (f[16] ~= "-" and not addon.isGUID(f[16])) then
+    local int = addon.isInteger
+    local match = f[17] and n(f[17])
+    if
+        (#f ~= 16 and #f ~= 17)
+        or (f[16] ~= "-" and not addon.isGUID(f[16]))
+        or (f[17] and not int(match, 1, Model.maximumMatches))
+    then
         return nil
     end
-    local int = addon.isInteger
     local seq, at, observed, zone, rule = n(f[4]), n(f[8]), n(f[9]), n(f[10]), n(f[11])
     local amount, delta = n(f[12]), #f[13] <= 9 and f[13]:match("^%-?%d+$") and tonumber(f[13])
     local reason = unescape(f[15])
@@ -358,7 +401,7 @@ local function unpackEntry(f, now)
         or not addon.isGUID(f[6])
         or not addon.isGUID(f[7])
         or not int(at, 1, now + 120)
-        or not int(observed, 1, at)
+        or not int(observed, 1, at + 120)
         or not int(zone, 0, max)
         or not int(rule, 0, max)
         or not int(amount, 0, 1000)
@@ -377,7 +420,8 @@ local function unpackEntry(f, now)
         actor = f[6],
         target = f[7],
         at = at,
-        observed = observed,
+        -- An organizer on an earlier version keeps the clock of the member.
+        observed = math.min(observed, at),
         zone = zone,
         rule = rule,
         amount = amount,
@@ -385,6 +429,7 @@ local function unpackEntry(f, now)
         source = f[14],
         reason = reason,
         opponent = f[16] ~= "-" and f[16] or nil,
+        match = match or nil,
     }
 end
 
@@ -395,6 +440,12 @@ function Codec.unpack(body, now)
     local marker = body:sub(1, 2)
     if marker == "T|" or marker == "U|" or marker == "I|" then
         return addon.TournamentWire.unpack(body, now)
+    elseif marker == "W|" then
+        return addon.Removals.decode(body, now)
+    elseif marker == "B|" then
+        return addon.Adjustments.decode(body, now)
+    elseif marker == "H|" then
+        return addon.CompetitionPrices.decode(body, now)
     end
     local f = fields(body, "|")
     if not addon.isGUID(f[2]) or not addon.isHex(f[3], 16) then
@@ -438,97 +489,194 @@ function Codec.action(lead, row, suffix)
     return lead .. "|" .. row.owner .. "|" .. row.id .. "|" .. suffix
 end
 
-function Codec.gain(row, entry)
-    return Codec.action("G", row, ("%s|%s|%d|%d"):format(entry.id, entry.target, entry.at, entry.delta))
+-- What this client already has of a race, told before a greeting so that the
+-- answer holds only the rest: the time of the last edit, the time of the seal
+-- once its outcome is stored, the digest of who takes part, the last result,
+-- a sum of the results and which ones are missing ("5-9,12-12" or "-").
+-- Earlier versions neither send nor read it.
+Codec.holdingSince = "3.43.0"
+
+function Codec.holding(row, held)
+    local holes = {}
+    for index, hole in ipairs(held.holes) do
+        holes[index] = hole.first .. "-" .. hole.last
+    end
+    return Codec.action(
+        "C",
+        row,
+        ("%d|%d|%d|%s|%d|%08x|%s"):format(
+            held.at,
+            held.edited,
+            held.sealed,
+            held.roster,
+            held.head,
+            held.sum,
+            holes[1] and table.concat(holes, ",") or "-"
+        )
+    )
 end
 
-function Codec.decodeAction(text, now)
-    if text == "Y" then
-        return "Y"
+local function decodeHolding(row, payload)
+    local at, edited, sealed, roster, head, sum, holes =
+        payload:match("^(%d+)|(%d+)|(%d+)|(%x+)|(%d+)|(%x+)|([%d,%-]+)$")
+    row.at, row.edited, row.sealed, row.head = n(at), n(edited), n(sealed), n(head)
+    if
+        not addon.isInteger(row.at, 1, max)
+        or not addon.isInteger(row.edited, 0, max)
+        or not addon.isInteger(row.sealed, 0, max)
+        or not addon.isInteger(row.head, 0, Model.maximumLedger)
+        or not addon.isHex(roster, 16)
+        or not addon.isHex(sum, 8)
+    then
+        return nil
     end
-    if text == "K" then
-        return "K"
-    elseif text:sub(1, 2) == "K|" or text:sub(1, 2) == "I|" then
-        local owner, id = addon.TournamentModel.source(text:sub(3))
-        if owner then
-            return text:sub(1, 1), { owner = owner, id = id }
+    row.roster, row.sum, row.holes = roster, tonumber(sum, 16), {}
+    for first, last in (holes == "-" and "" or holes):gmatch("(%d+)%-(%d+)") do
+        first, last = n(first), n(last)
+        if not addon.isInteger(first, 1, row.head) or not addon.isInteger(last, first, row.head) then
+            return nil
         end
-        return nil
+        row.holes[#row.holes + 1] = { first = first, last = last }
     end
-    local lead, owner, id, payload = text:match("^([JPNARXGQ])|([^|]+)|([^|]+)|(.+)$")
-    if not addon.isGUID(owner) or not addon.isHex(id, 16) then
-        return nil
+    return row
+end
+
+function Codec.gain(row, entry)
+    local suffix = ("%s|%s|%d|%d"):format(entry.id, entry.target, entry.at, entry.delta)
+    return Codec.action("G", row, entry.match and suffix .. "|B" .. entry.match or suffix)
+end
+
+-- Packets that are not about one race: a tournament (K) or the final points of
+-- a race for one (I), and what was decided by hand (S how much there is, O a
+-- request for it; V and W say the same of the changed points).
+local function readSource(text)
+    local owner, id = addon.TournamentModel.source(text)
+    return owner and { owner = owner, id = id }
+end
+
+local function readSummary(text)
+    local size, sum = text:match("^(%d+)|(%x+)$")
+    size = n(size)
+    return size and #sum == 16 and { count = size, summary = text }
+end
+
+local function readRequest(text)
+    local offset = n(text)
+    return offset and { offset = offset }
+end
+
+local questions = {
+    K = readSource,
+    I = readSource,
+    S = readSummary,
+    O = readRequest,
+    V = readSummary,
+    W = readRequest,
+}
+
+-- The packets of one race: each reader adds to `row` what follows the race,
+-- and says whether it is right.
+local function readPlayer(row, text, now)
+    local team, stamp, revision = text:match("^(%d)|(%d+)|(%d+)$")
+    row.team, row.at, row.revision = n(team), n(stamp), n(revision)
+    return addon.isInteger(row.team, 0, 4)
+        and addon.isInteger(row.at, 1, now + 120)
+        and addon.isInteger(row.revision, 1, max)
+end
+
+local function readReceipt(row, text)
+    row.entry = text
+    return addon.isHex(text, 16)
+end
+
+-- A result of the game. `match` is the battleground it belongs to.
+local function readObservation(row, text, now)
+    if text:sub(-2) == "|D" then
+        row.creatureDrop, text = true, text:sub(1, -3)
     end
-    local row = { owner = owner, id = id }
-    if lead == "J" or lead == "P" then
-        if lead == "P" then
-            row.target, payload = payload:match("^([^|]+)|(.+)$")
-            if not addon.isGUID(row.target) then
+    local key, rule, zone, stamp = text:match("^([^|]+)|(%d+)|(%d+)|(%d+)$")
+    local amount
+    if not key then
+        key, rule, zone, stamp, amount = text:match("^([^|]+)|(%d+)|(%d+)|(%d+)|(%d+)$")
+    end
+    row.entry, row.rule, row.zone, row.at = key, n(rule), n(zone), n(stamp)
+    row.amount = amount and n(amount)
+    -- Rule 0 with amount 0 is a battleground played without points.
+    local least, most = 1, 1000
+    if row.rule == 0 then
+        least, most = 0, 0
+    end
+    return addon.isHex(key, 16)
+        and addon.isInteger(row.rule, row.match and 0 or 1, max)
+        and addon.isInteger(row.zone, 1, max)
+        and addon.isInteger(row.at, 1, now + 120)
+        and (not amount or addon.isInteger(row.amount, least, most))
+        and (row.amount ~= nil or not (row.match or row.creatureDrop))
+end
+
+local readers = {
+    C = decodeHolding,
+    J = readPlayer,
+    P = function(row, text, now)
+        local target, rest = text:match("^([^|]+)|(.+)$")
+        row.target = target
+        return addon.isGUID(target) and readPlayer(row, rest, now)
+    end,
+    -- A departure: sent by the member, or relayed by the organizer, who can
+    -- also say the team that keeps the points of the member.
+    Q = function(row, text, now)
+        local head, team = text:match("^(.+|%d+|%d+)|([0-4])$")
+        local target, stamp, revision = (head or text):match("^([^|]+)|(%d+)|(%d+)$")
+        row.target, row.at, row.revision, row.team = target, n(stamp), n(revision), team and n(team)
+        return addon.isGUID(target)
+            and addon.isInteger(row.at, 1, now + 120)
+            and addon.isInteger(row.revision, 1, max)
+    end,
+    X = function(row, text, now)
+        row.at = n(text)
+        return addon.isInteger(row.at, 1, now + 120)
+    end,
+    A = readReceipt,
+    R = readReceipt,
+    G = function(row, text, now)
+        local entry, target, stamp, points = text:match("^([^|]+)|([^|]+)|(%d+)|(%d+)$")
+        row.entry, row.target, row.at, row.points = entry, target, n(stamp), n(points)
+        return addon.isHex(entry, 16)
+            and addon.isGUID(target)
+            and addon.isInteger(row.at, 1, now + 120)
+            and addon.isInteger(row.points, 1, 1000000)
+    end,
+    N = readObservation,
+}
+
+--- Reads a short packet: its letter and what it says, or nil.
+function Codec.decodeAction(text, now)
+    if text == "Y" or text == "K" then
+        return text
+    end
+    local lead, rest = text:match("^([KISOVW])|(.*)$")
+    if lead then
+        local row = questions[lead](rest)
+        return row and lead or nil, row or nil
+    end
+    -- A result of a race that counts its battlegrounds ends with the number.
+    local match
+    if text:match("^[NG]|") then
+        local head, number = text:match("^(.+)|B(%d%d?)$")
+        if head then
+            text, match = head, n(number)
+            if not addon.isInteger(match, 1, Model.maximumMatches) then
                 return nil
             end
         end
-        local team, stamp, revision = payload:match("^(%d)|(%d+)|(%d+)$")
-        row.team, row.at, row.revision = n(team), n(stamp), n(revision)
-        if
-            not addon.isInteger(row.team, 0, 4)
-            or not addon.isInteger(row.at, 1, now + 120)
-            or not addon.isInteger(row.revision, 1, max)
-        then
-            return nil
-        end
-    elseif lead == "Q" then
-        -- A departure: sent by the member, or relayed by the organizer.
-        local target, stamp, revision = payload:match("^([^|]+)|(%d+)|(%d+)$")
-        row.target, row.at, row.revision = target, n(stamp), n(revision)
-        if
-            not addon.isGUID(target)
-            or not addon.isInteger(row.at, 1, now + 120)
-            or not addon.isInteger(row.revision, 1, max)
-        then
-            return nil
-        end
-    elseif lead == "X" then
-        row.at = n(payload)
-        if not addon.isInteger(row.at, 1, now + 120) then
-            return nil
-        end
-    elseif lead == "A" or lead == "R" then
-        if not addon.isHex(payload, 16) then
-            return nil
-        end
-        row.entry = payload
-    elseif lead == "G" then
-        local entry, target, stamp, points = payload:match("^([^|]+)|([^|]+)|(%d+)|(%d+)$")
-        row.entry, row.target, row.at, row.points = entry, target, n(stamp), n(points)
-        if
-            not addon.isHex(entry, 16)
-            or not addon.isGUID(target)
-            or not addon.isInteger(row.at, 1, now + 120)
-            or not addon.isInteger(row.points, 1, 1000000)
-        then
-            return nil
-        end
-    elseif lead == "N" then
-        if payload:sub(-2) == "|D" then
-            row.creatureDrop, payload = true, payload:sub(1, -3)
-        end
-        local key, target, zone, stamp = payload:match("^([^|]+)|(%d+)|(%d+)|(%d+)$")
-        local amount
-        if not key then
-            key, target, zone, stamp, amount = payload:match("^([^|]+)|(%d+)|(%d+)|(%d+)|(%d+)$")
-        end
-        row.entry, row.rule, row.zone, row.at = key, n(target), n(zone), n(stamp)
-        row.amount = amount and n(amount)
-        if
-            not addon.isHex(key, 16)
-            or not addon.isInteger(row.rule, 1, max)
-            or not addon.isInteger(row.zone, 1, max)
-            or not addon.isInteger(row.at, 1, now + 120)
-            or (amount and not addon.isInteger(row.amount, 1, 1000))
-            or (row.creatureDrop and not row.amount)
-        then
-            return nil
-        end
     end
-    return lead, row
+    local owner, id, payload
+    lead, owner, id, payload = text:match("^([JPNARXGQC])|([^|]+)|([^|]+)|(.+)$")
+    if not addon.isGUID(owner) or not addon.isHex(id, 16) then
+        return nil
+    end
+    local row = { owner = owner, id = id, match = match }
+    if readers[lead](row, payload, now) then
+        return lead, row
+    end
 end

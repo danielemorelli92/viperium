@@ -178,13 +178,20 @@ function ProfileReader.professions(platform, observedAt, previous, allowEmpty)
     return { values = rows, observedAt = observedAt, removed = next(removed) and removed or nil }
 end
 
-local function readTalent(platform, configID, nodeID)
+-- `branches` (group ID -> ranks) collects the ranks spent in each talent
+-- tree. `inactive`: the configuration is not the one in play, whose purchased
+-- ranks the client may not report as active.
+local function readTalent(platform, configID, nodeID, branches, inactive)
     local traits = platform.api.C_Traits
     local node = platform:read(traits.GetNodeInfo, configID, nodeID)
     if type(node) ~= "table" or platform:plain(node.ID) ~= nodeID then
         return nil
     end
     local rank = platform:plain(node.activeRank)
+    if inactive then
+        local purchased = platform:plain(node.ranksPurchased)
+        rank = addon.isInteger(purchased, 0, 255) and purchased or rank
+    end
     if not addon.isInteger(rank, 0, 255) then
         return nil
     end
@@ -194,6 +201,9 @@ local function readTalent(platform, configID, nodeID)
     local activeEntry = platform:plain(node.activeEntry)
     local entryID = type(activeEntry) == "table" and traitID(platform:plain(activeEntry.entryID))
     local committed = platform:plain(node.entryIDsWithCommittedRanks)
+    if inactive and not entryID and type(committed) == "table" then
+        entryID = traitID(platform:plain(committed[1]))
+    end
     if
         not entryID
         or (
@@ -225,6 +235,13 @@ local function readTalent(platform, configID, nodeID)
         name = platform:plain(subtree.name)
     else
         return nil
+    end
+    local groups = branches and platform:plain(node.groupIDs)
+    for _, group in ipairs(type(groups) == "table" and groups or {}) do
+        group = platform:plain(group)
+        if traitID(group) then
+            branches[group] = (branches[group] or 0) + rank
+        end
     end
     return {
         nodeID = nodeID,
@@ -277,7 +294,7 @@ local function sameIdentity(a, b)
         and a.specialization == b.specialization
 end
 
-local function captureTalents(platform, configID)
+local function captureTalents(platform, configID, branches, inactive)
     local traits = platform.api.C_Traits
     local config = platform:read(traits.GetConfigInfo, configID)
     local treeIDs = type(config) == "table" and platform:plain(config.treeIDs)
@@ -298,7 +315,7 @@ local function captureTalents(platform, configID)
                 return nil
             end
             if not seen[nodeID] then
-                local talent = readTalent(platform, configID, nodeID)
+                local talent = readTalent(platform, configID, nodeID, branches, inactive)
                 if talent == nil then
                     return nil
                 end
@@ -313,6 +330,25 @@ local function captureTalents(platform, configID)
         return a.nodeID < b.nodeID
     end)
     return rows
+end
+
+-- Same nodes, entries and ranks in two captures of one configuration.
+local function sameTalents(rows, confirmed)
+    if not confirmed or #rows ~= #confirmed then
+        return false
+    end
+    for i, row in ipairs(rows) do
+        local other = confirmed[i]
+        if
+            row.nodeID ~= other.nodeID
+            or row.entryID ~= other.entryID
+            or row.rank ~= other.rank
+            or row.spellID ~= other.spellID
+        then
+            return false
+        end
+    end
+    return true
 end
 
 function ProfileReader.talents(platform, observedAt)
@@ -333,19 +369,8 @@ function ProfileReader.talents(platform, observedAt)
     if not confirmed or #rows ~= #confirmed then
         return nil, "incomplete"
     end
-    if not sameIdentity(identity, talentIdentity(platform)) then
+    if not sameIdentity(identity, talentIdentity(platform)) or not sameTalents(rows, confirmed) then
         return nil, "changed"
-    end
-    for i, row in ipairs(rows) do
-        local other = confirmed[i]
-        if
-            row.nodeID ~= other.nodeID
-            or row.entryID ~= other.entryID
-            or row.rank ~= other.rank
-            or row.spellID ~= other.spellID
-        then
-            return nil, "changed"
-        end
     end
     local status = identity.specialization and "committed" or "unknown-specialization"
     return {
@@ -356,202 +381,6 @@ function ProfileReader.talents(platform, observedAt)
         observedAt = observedAt,
     },
         status
-end
-
--- Local debug export only. Never feed these observations into Profile or scoring.
--- At most 46 native reads: 2 x 6 identity, 2 configs, 8 trees, 24 nodes.
-function ProfileReader.dualSpecDiagnostic(platform)
-    local api = platform.api
-    local specs, traits = api.C_SpecializationInfo or {}, api.C_Traits or {}
-    local groupCount = specs.GetNumSpecGroups or api.GetNumSpecGroups
-    local function read(fn, ...)
-        if type(fn) == "function" then
-            return platform:read(fn, ...)
-        end
-    end
-    local function staged(value)
-        return value == true and "staged" or value == false and "clear" or "unknown"
-    end
-    local function identity()
-        local count = read(groupCount)
-        local group = read(specs.GetActiveSpecGroup)
-        local state = {
-            count = addon.isInteger(count, 0, 32) and count or nil,
-            group = addon.isInteger(group, 1, 2) and group or nil,
-        }
-        if (state.count ~= 1 and state.count ~= 2) or not state.group or state.group > state.count then
-            return state
-        end
-        state.active = traitID(read(specs.GetCombatConfigIDForSpecGroup, state.group))
-        if state.count == 2 then
-            state.inactive = traitID(read(specs.GetCombatConfigIDForSpecGroup, 3 - state.group))
-        end
-        if state.active then
-            state.activeStaged = read(traits.ConfigHasStagedChanges, state.active)
-        end
-        if state.inactive and state.inactive ~= state.active then
-            state.inactiveStaged = read(traits.ConfigHasStagedChanges, state.inactive)
-        end
-        return state
-    end
-    local before = identity()
-    local activeRead, inactiveRead = "not_read", "not_read"
-    local activeEmpty, inactiveEmpty, comparison = "unknown", "unknown", "indeterminate"
-    local distinct = "unknown"
-    if before.count == 1 then
-        distinct, inactiveRead, inactiveEmpty = "na", "na", "na"
-    elseif before.active and before.inactive then
-        distinct = before.active ~= before.inactive and "yes" or "no"
-    end
-
-    -- Native arrays are sampled by index, never sorted or exhaustively walked.
-    -- For completeness, also reject holes/extra keys in small arrays (bounded next).
-    local function dense(array, limit)
-        if type(array) ~= "table" or #array < 1 or #array > limit then
-            return false
-        end
-        local key, count = nil, 0
-        repeat
-            key = next(array, key)
-            if key ~= nil then
-                count = count + 1
-                if count > limit or not addon.isInteger(key, 1, #array) then
-                    return false
-                end
-            end
-        until key == nil
-        return count == #array
-    end
-    local function trees(configID)
-        local config = read(traits.GetConfigInfo, configID)
-        local ids = type(config) == "table" and platform:plain(config.treeIDs)
-        if not dense(ids, 4) then
-            return nil
-        end
-        local result, seen = {}, {}
-        for i = 1, #ids do
-            local id = traitID(platform:plain(ids[i]))
-            if not id or seen[id] then
-                return nil
-            end
-            result[i], seen[id] = id, true
-        end
-        return result, seen
-    end
-    local function sample(configID, ownTrees, otherTrees)
-        local ranks, budget, complete, positive, valid = {}, 12, true, false, 0
-        local order = {}
-        -- Shared trees first, so even a truncated sample can compare nodes.
-        for _, shared in ipairs({ true, false }) do
-            for _, treeID in ipairs(ownTrees) do
-                if (otherTrees[treeID] == true) == shared then
-                    order[#order + 1] = treeID
-                end
-            end
-        end
-        for _, treeID in ipairs(order) do
-            if budget == 0 then
-                complete = false
-                break
-            end
-            local nodes = read(traits.GetTreeNodes, treeID)
-            if type(nodes) ~= "table" or #nodes == 0 then
-                complete = false
-            else
-                complete = dense(nodes, budget) and complete
-                local count = math.min(#nodes, budget)
-                for i = 1, count do
-                    budget = budget - 1
-                    local id = traitID(platform:plain(nodes[i]))
-                    if not id then
-                        complete = false
-                    elseif ranks[id] == nil then
-                        local node = read(traits.GetNodeInfo, configID, id)
-                        local rank = type(node) == "table" and platform:plain(node.ranksPurchased)
-                        if
-                            type(node) == "table"
-                            and platform:plain(node.ID) == id
-                            and addon.isInteger(rank, 0, 255)
-                        then
-                            ranks[id], valid = rank, valid + 1
-                            positive = positive or rank > 0
-                        else
-                            complete = false
-                        end
-                    end
-                end
-            end
-        end
-        local readState = valid == 0 and "not_read" or complete and "readable" or "partial"
-        local empty = positive and "no" or complete and valid > 0 and "yes" or "unknown"
-        return ranks, readState, empty
-    end
-    if
-        distinct == "yes"
-        and before.activeStaged == false
-        and before.inactiveStaged == false
-        and type(traits.GetConfigInfo) == "function"
-        and type(traits.GetTreeNodes) == "function"
-        and type(traits.GetNodeInfo) == "function"
-    then
-        local aTrees, aSet = trees(before.active)
-        local bTrees, bSet = trees(before.inactive)
-        if aTrees and bTrees then
-            local a, b
-            a, activeRead, activeEmpty = sample(before.active, aTrees, bSet)
-            b, inactiveRead, inactiveEmpty = sample(before.inactive, bTrees, aSet)
-            for id, rank in pairs(a) do
-                if b[id] ~= nil then
-                    if rank ~= b[id] then
-                        comparison = "different"
-                        break
-                    end
-                    comparison = "equal_sample"
-                end
-            end
-        end
-    end
-    local after = identity()
-    local unchanged = "unknown"
-    if before.group and after.group then
-        unchanged = before.group == after.group and "yes" or "no"
-    end
-    local stableIdentity = unchanged == "yes"
-        and before.count == after.count
-        and before.active == after.active
-        and before.inactive == after.inactive
-    local stable = stableIdentity
-        and before.activeStaged == after.activeStaged
-        and before.inactiveStaged == after.inactiveStaged
-    if not stable then
-        activeRead, inactiveRead = "not_read", "not_read"
-        activeEmpty, inactiveEmpty, comparison = "unknown", "unknown", "indeterminate"
-        if not stableIdentity then
-            distinct = "unknown"
-        end
-    end
-    local count = before.count == after.count and before.count or nil
-    local function stagedResult(first, last)
-        if first == true or last == true then
-            return "staged"
-        end
-        return stable and staged(first) or "unknown"
-    end
-    return (
-        "DUAL_SPEC | groups=%s distinct=%s active_read=%s inactive_read=%s "
-        .. "active_empty=%s inactive_empty=%s ranks=%s active_unchanged=%s active_staged=%s inactive_staged=%s"
-    ):format(
-        tostring(count or "unknown"),
-        distinct,
-        activeRead,
-        inactiveRead,
-        activeEmpty,
-        inactiveEmpty,
-        comparison,
-        unchanged,
-        stagedResult(before.activeStaged, after.activeStaged),
-        stagedResult(before.inactiveStaged, after.inactiveStaged)
-    )
 end
 
 function ProfileReader.talentName(platform, talent)
@@ -633,6 +462,8 @@ function ProfileReader.combat(platform, observedAt, previous)
         name = name or (sameBuild and previous.name) or nil,
         role = role,
         preferred = previous.preferred,
+        preferredRoles = previous.preferredRoles,
+        runs = previous.runs,
         primary = primary,
         specialization = specialization,
         professionSpecs = next(professionSpecs) and professionSpecs or nil,
@@ -664,4 +495,123 @@ function ProfileReader.build(platform, observedAt, previous)
         return talents, combat, status == "committed" and "incomplete-combat" or status
     end
     return talents, combat, "committed"
+end
+
+-- The talent tree with most ranks: its place among the trees of the class
+-- (the order of the talent window). Nil on a tie or without tree data.
+local function mainBranch(platform, configID, branches)
+    local traits = platform.api.C_Traits
+    if type(traits.GetGroupDisplayInfoByTreeID) ~= "function" then
+        return nil
+    end
+    local config = platform:read(traits.GetConfigInfo, configID)
+    local treeIDs = type(config) == "table" and platform:plain(config.treeIDs)
+    local trees = {}
+    for _, tree in ipairs(type(treeIDs) == "table" and treeIDs or {}) do
+        local infos = platform:read(traits.GetGroupDisplayInfoByTreeID, platform:plain(tree))
+        for _, info in ipairs(type(infos) == "table" and infos or {}) do
+            local group, order = platform:plain(info.groupID), platform:plain(info.orderIndex)
+            if traitID(group) and type(order) == "number" then
+                trees[#trees + 1] = { order = order, ranks = branches[group] or 0 }
+            end
+        end
+    end
+    table.sort(trees, function(a, b)
+        return a.order < b.order
+    end)
+    local best, tie
+    for index, tree in ipairs(trees) do
+        if not best or tree.ranks > trees[best].ranks then
+            best, tie = index, false
+        elseif tree.ranks == trees[best].ranks then
+            tie = true
+        end
+    end
+    return best and not tie and trees[best].ranks > 0 and best or nil
+end
+
+-- The specialization of the build not in play. The client takes the talent
+-- group as an argument, but no Forever client has confirmed that it answers
+-- for that group: where the talent trees can be read, they decide.
+local function otherSpecialization(platform, identity, group, configID, branches)
+    local index = platform:read(platform.api.C_SpecializationInfo.GetSpecialization, false, false, group)
+    index = addon.isInteger(index, 1, 32) and index or nil
+    local own = {}
+    local place = captureTalents(platform, identity.configID, own)
+        and mainBranch(platform, identity.configID, own)
+    local other = mainBranch(platform, configID, branches)
+    if place and other then
+        if other == place then
+            return identity.index
+        elseif place == identity.index then
+            return other
+        end
+    end
+    -- The same specialization as the active build is also what a client that
+    -- ignores the group would answer.
+    return index ~= identity.index and index or nil
+end
+
+--- The build of the second talent group (dual specialization): its committed
+--- talents and the role of its specialization, shaped as a scoring profile.
+--- `combat` is the reading of the active build, whose trained skills belong
+--- to the character. Returns nil and a reason when there is none or a part
+--- of it cannot be read. Local comparisons only: never shared.
+function ProfileReader.otherBuild(platform, observedAt, combat)
+    local api = platform.api
+    local identity, reason = talentIdentity(platform)
+    if not identity then
+        return nil, reason
+    end
+    local specs, traits = api.C_SpecializationInfo, api.C_Traits
+    if platform:read(specs.GetNumSpecGroups or api.GetNumSpecGroups) ~= 2 then
+        return nil, "single"
+    end
+    local group = 3 - identity.group
+    local configID = traitID(platform:read(specs.GetCombatConfigIDForSpecGroup, group))
+    if not configID or configID == identity.configID then
+        return nil, "unknown-config"
+    end
+    if platform:read(traits.ConfigHasStagedChanges, configID) ~= false then
+        return nil, "staged"
+    end
+    local branches = {}
+    local rows = captureTalents(platform, configID, branches, true)
+    if not rows or not sameTalents(rows, captureTalents(platform, configID, nil, true)) then
+        return nil, "incomplete"
+    elseif #rows == 0 then
+        return nil, "empty"
+    end
+    local index = otherSpecialization(platform, identity, group, configID, branches)
+    if not index then
+        return nil, "unknown-specialization"
+    end
+    local ok, specID, name, _, _, role, primary = pcall(specs.GetSpecializationInfo, index)
+    specID, name = ok and traitID(platform:plain(specID)), platform:plain(name)
+    role, primary = platform:plain(role), platform:plain(primary)
+    if not specID or not Profile.combatRoles[role] then
+        return nil, "unknown-role"
+    end
+    if not sameIdentity(identity, talentIdentity(platform)) then
+        return nil, "changed"
+    end
+    return {
+        buildStatus = "committed",
+        talents = {
+            group = group,
+            configID = configID,
+            specialization = specID,
+            values = rows,
+            observedAt = observedAt,
+        },
+        combat = {
+            name = textField(name, 128) and name or nil,
+            role = role,
+            primary = (primary == 1 or primary == 2 or primary == 4) and primary or nil,
+            specialization = specID,
+            skills = combat and combat.skills,
+            armor = combat and combat.armor,
+            observedAt = observedAt,
+        },
+    }
 end

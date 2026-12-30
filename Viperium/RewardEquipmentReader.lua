@@ -1,4 +1,7 @@
 local _, addon = ...
+-- The pieces that Equipaggiamento can propose for a slot and where each one comes
+-- from: the reviewed ones with what the client says of them now, and the loot of
+-- the dungeon catalogue.
 local Reader = {}
 addon.RewardEquipmentReader = Reader
 
@@ -27,12 +30,104 @@ function Reader.dungeonSources(key, id, state, ordinaryEntrance)
     return sources
 end
 
-local function extendCatalogueCandidates(slot, candidates)
-    local index = addon.DungeonData and addon.DungeonData.personalEquipmentSlots
-    local entries = index and index[slot]
-    if not entries then
-        return candidates
+-- Dungeons whose loot can still matter at a level: those the character can
+-- enter (a few levels of margin) and that are not far below it; raids at 60.
+local dungeonAbove, dungeonBelow = 3, 12
+function Reader.dungeonRelevant(key, level)
+    local entry = addon.DungeonData.instances[key]
+    local range = entry and entry.level
+    if not range or type(level) ~= "number" then
+        return false
     end
+    if entry.raid then
+        return level >= 60
+    end
+    return range[1] <= level + dungeonAbove and range[2] >= level - dungeonBelow
+end
+
+-- Required levels read in earlier sessions, so an item the character cannot
+-- wear yet is not requested from the server again. Kept in the character's
+-- private record under the engine version.
+function Reader.knownLevels(core)
+    local record = core.private and core.private:record()
+    if type(record) ~= "table" then
+        return nil
+    end
+    local cache = record.upgradeItemLevels
+    local build = addon.ReadCache.buildKey(core)
+    if
+        type(cache) ~= "table"
+        or cache.engine ~= addon.Upgrade.version
+        or cache.build ~= build
+        or type(cache.levels) ~= "table"
+    then
+        cache = { engine = addon.Upgrade.version, build = build, levels = {} }
+        record.upgradeItemLevels = cache
+    end
+    return cache.levels
+end
+
+-- Dungeon loot of the whole catalogue for a slot, for the active character:
+-- what the class wears, from dungeons that suit the level, without items
+-- already known to need a higher level. Higher dungeons come first, so
+-- their items are requested first. With `contexts`, the builds of the
+-- character, what one of them may be suggested.
+function Reader.dungeonCandidates(core, slot, contexts)
+    local member = core.roster and core.roster.members[core.character]
+    local level, classID = member and member.level, member and member.classID
+    if type(level) ~= "number" or not classID then
+        return {}
+    end
+    local platform = core.platform
+    local known = Reader.knownLevels(core) or {}
+    local function suits(facts)
+        for _, context in ipairs(contexts or {}) do
+            if addon.UpgradeSuggestions.wearable(facts, context, classID, level) then
+                return true
+            end
+        end
+        return not contexts and addon.DungeonLootModel.forClass(facts, classID, level)
+    end
+    local rows = {}
+    for _, row in ipairs(catalogue.slotItems(platform, slot)) do
+        local required = known[row.id]
+        if
+            not (type(required) == "number" and required > level)
+            and suits(catalogue.itemFacts(platform, row.id))
+        then
+            local top
+            for _, key in ipairs(row.dungeons) do
+                if Reader.dungeonRelevant(key, level) then
+                    local range = addon.DungeonData.instances[key].level
+                    top = math.max(top or 0, range[2])
+                end
+            end
+            if top then
+                rows[#rows + 1] = { row = row, top = top }
+            end
+        end
+    end
+    table.sort(rows, function(a, b)
+        if a.top ~= b.top then
+            return a.top > b.top
+        end
+        return a.row.id < b.row.id
+    end)
+    local entries = {}
+    for _, entry in ipairs(rows) do
+        local dungeons = {}
+        for _, key in ipairs(entry.row.dungeons) do
+            if Reader.dungeonRelevant(key, level) then
+                dungeons[#dungeons + 1] = key
+            end
+        end
+        entries[#entries + 1] = { id = entry.row.id, dungeons = dungeons }
+    end
+    return entries
+end
+
+local function extendCatalogueCandidates(slot, candidates, core, contexts)
+    local entries = core and Reader.dungeonCandidates(core, slot, contexts) or {}
     local byID = {}
     for _, candidate in ipairs(candidates) do
         byID[candidate.id] = candidate
@@ -59,132 +154,6 @@ local function extendCatalogueCandidates(slot, candidates)
         end
     end
     return candidates
-end
-
-local function slotComparison(core, candidates, slot, invType, strict, trace)
-    local service = core.upgrades
-    if not core:verified() then
-        return nil, "unavailable"
-    end
-    if core.profiles.equipmentComparisonPending then
-        return nil, "upgradeLoading"
-    end
-    local member = core.roster.members[core.character]
-    if trace and (slot == "ShoulderSlot" or slot == "NeckSlot") then
-        trace.slot = slot
-    end
-    local loadout = member and service:loadout(member, nil, nil, trace and trace.slot and trace)
-    if not loadout or not loadout.context or not loadout.equipment then
-        return nil, "upgradeNoEquipment"
-    end
-    local byLink
-    if trace then
-        byLink = {}
-        local equipped = loadout.equipment[slot]
-        trace.equipped = equipped == false and "empty"
-            or type(equipped) == "table" and "equipped"
-            or "unknown"
-    end
-    local function measure(link)
-        local comparison, problem, item = service:measure(link, loadout, false)
-        local eligibility = item and item.eligibility
-        local excluded = not comparison
-            and eligibility
-            and eligibility.state == "known"
-            and eligibility.value == false
-        local entry = byLink and byLink[link]
-        if entry then
-            if not comparison then
-                entry.outcome = excluded and "excluded" or (problem or "unknown")
-            elseif comparison.slot ~= slot or comparison.comparisonMetric ~= "score" then
-                entry.outcome = "other-slot"
-            elseif not service:currentPersonalResult(comparison) then
-                entry.outcome = "stale"
-            elseif
-                comparison.partial
-                or comparison.deltaPartial
-                or comparison.dataConfidence ~= "observed"
-            then
-                entry.outcome = "partial"
-            else
-                entry.outcome = addon.Upgrade.isRecommendation(comparison) and "positive" or "not-positive"
-            end
-        end
-        return comparison, excluded, problem
-    end
-    local function current(comparison)
-        return service:currentPersonalResult(comparison)
-    end
-    local rows, pending, scored, incomplete = {}, false, {}, nil
-    for _, candidate in ipairs(candidates) do
-        local entry
-        if trace then
-            entry = { id = candidate.id, outcome = "not-measured" }
-            trace[#trace + 1] = entry
-        end
-        if strict or #candidate.sources > 0 then
-            local item, problem = service:resolve(candidate.id, true)
-            if item and item.invType == invType and item.link and item.identity then
-                if entry then
-                    byLink[item.link] = entry
-                end
-                local sources = candidate.sources
-                if strict then
-                    sources = nil
-                    local comparison, notApplicable, measureProblem = measure(item.link)
-                    if not comparison then
-                        if
-                            measureProblem
-                            and not notApplicable
-                            and measureProblem ~= "upgradeArmorMismatch"
-                        then
-                            incomplete = true
-                        end
-                    elseif comparison.slot == slot and comparison.comparisonMetric == "score" then
-                        if
-                            not current(comparison)
-                            or comparison.partial
-                            or comparison.deltaPartial
-                            or comparison.dataConfidence ~= "observed"
-                        then
-                            incomplete = true
-                        elseif addon.Upgrade.isRecommendation(comparison) then
-                            scored[item.link] = comparison
-                            sources = candidate.sources or { candidate.readSource(core.platform) }
-                        end
-                    end
-                end
-                if entry and sources then
-                    entry.routes = #sources
-                end
-                for _, source in ipairs(sources or {}) do
-                    rows[#rows + 1] =
-                        { key = item.identity, item = item.link, name = item.name, source = source }
-                end
-            else
-                if entry then
-                    entry.outcome = problem or "item-unread"
-                end
-                if problem == "upgradeLoading" then
-                    pending = true
-                end
-            end
-        end
-    end
-    local rewards = addon.RewardEquipment
-    local cache = rewards.buildCache(rows, strict and function(link)
-        return scored[link]
-    end or measure, current)
-    local result = rewards.project(cache)
-    result.cache = cache
-    result.current = loadout.equipment[slot]
-    result.pending = pending
-    result.incomplete = incomplete
-    return result
-end
-
-function Reader.head(core, candidates, trace)
-    return slotComparison(core, candidates, "HeadSlot", "INVTYPE_HEAD", false, trace)
 end
 
 function Reader.darkmoonSource(platform)
@@ -222,6 +191,7 @@ function Reader.blacksmithSource(profile, platform)
     local source = {
         key = "craft:164:9935",
         kind = "craft",
+        number = 164,
         name = addon.L.rewardBlacksmithing,
         state = "unknown",
         hint = data.hint,
@@ -236,13 +206,6 @@ function Reader.blacksmithSource(profile, platform)
         source.detail = addon.L.rewardCraftRequirementsUnknown
     end
     return source
-end
-
-function Reader.drownedCityHead(core, state)
-    return Reader.head(
-        core,
-        { { id = 274609, sources = Reader.dungeonSources("drownedCity", 274609, state) } }
-    )
 end
 
 local function reputation(platform, key, factionID, minimumRank)
@@ -375,20 +338,9 @@ function Reader.neckCandidates(core, includeCatalogue)
         candidates[#candidates + 1] = { id = 279859, sources = { source } }
     end
     if includeCatalogue then
-        candidates = extendCatalogueCandidates("NeckSlot", candidates)
+        candidates = extendCatalogueCandidates("NeckSlot", candidates, core)
     end
     return candidates, { [94972] = source ~= nil }
-end
-
-function Reader.pilotNeck(core, trace)
-    if not core:verified() then
-        return nil, "unavailable"
-    end
-    if core.profiles.equipmentComparisonPending then
-        return nil, "upgradeLoading"
-    end
-    local candidates = Reader.neckCandidates(core)
-    return slotComparison(core, candidates, "NeckSlot", "INVTYPE_NECK", true, trace)
 end
 
 local function hermitSource(core)
@@ -405,12 +357,14 @@ local questSources = {
     [2904] = fairywingSource,
 }
 
+--- Whether a quest can still give its piece. Only the reviewed ones are read
+--- in the journal: nothing speaks against the others.
 function Reader.rewardQuestAvailable(core, id)
     local read = questSources[id]
-    return read ~= nil and read(core) ~= nil
+    return not read or read(core) ~= nil
 end
 
-function Reader.shoulderCandidates(core, observeChoices, includeCatalogue)
+function Reader.shoulderCandidates(core, observeChoices, includeCatalogue, contexts)
     -- Forever 71346: 14503 is an observed Ras Frostwhisper drop; 272105
     -- an observed Horde merchant offer. Neither proves current access.
     local candidates = {
@@ -446,20 +400,9 @@ function Reader.shoulderCandidates(core, observeChoices, includeCatalogue)
     appendQuest(93848, 275737)
     appendQuest(2904, 9536)
     if includeCatalogue then
-        candidates = extendCatalogueCandidates("ShoulderSlot", candidates)
+        candidates = extendCatalogueCandidates("ShoulderSlot", candidates, core, contexts)
     end
     return candidates, observed
-end
-
-function Reader.pilotShoulder(core, trace)
-    if not core:verified() then
-        return nil, "unavailable"
-    end
-    if core.profiles.equipmentComparisonPending then
-        return nil, "upgradeLoading"
-    end
-    local candidates = Reader.shoulderCandidates(core)
-    return slotComparison(core, candidates, "ShoulderSlot", "INVTYPE_SHOULDER", true, trace)
 end
 
 function Reader.leatherworkingSource(profile, platform)
@@ -494,14 +437,15 @@ function Reader.leatherworkingSource(profile, platform)
     return {
         key = "craft:165:10507",
         kind = "craft",
-        name = "Leatherworking",
+        number = 165,
+        name = addon.L.professionNames[165],
         state = "unknown",
         detail = addon.L.rewardCraftRequirementsUnknown,
         hint = addon.RewardEvidence.profession(observed, learned, readable, name),
     }
 end
 
-function Reader.headCandidates(core, includeCatalogue)
+function Reader.headCandidates(core, includeCatalogue, contexts)
     local profile = core.profiles:localProfile(core.character)
     local candidates = {
         { id = 274609, sources = Reader.dungeonSources("drownedCity", 274609, "unknown") },
@@ -510,19 +454,9 @@ function Reader.headCandidates(core, includeCatalogue)
         { id = 8176, sources = { Reader.leatherworkingSource(profile, core.platform) } },
     }
     if includeCatalogue then
-        candidates = extendCatalogueCandidates("HeadSlot", candidates)
+        candidates = extendCatalogueCandidates("HeadSlot", candidates, core, contexts)
     end
     return candidates
-end
-
-function Reader.pilotHead(core, trace)
-    if not core:verified() then
-        return nil, "unavailable"
-    end
-    if core.profiles.equipmentComparisonPending then
-        return nil, "upgradeLoading"
-    end
-    return Reader.head(core, Reader.headCandidates(core), trace)
 end
 
 local additionalSlots = {
@@ -535,27 +469,30 @@ local additionalSlots = {
     LegsSlot = { id = 10410, dungeon = "wailingCaverns", invType = "INVTYPE_LEGS" },
 }
 
-function Reader.catalogueCandidate(slot, includeCatalogue)
+-- Slots covered by the dungeon catalogue alone, without a reviewed baseline
+-- item: rings, trinkets, weapons and the ranged slot (relics included).
+local catalogueSlots = {
+    Finger0Slot = true,
+    Finger1Slot = true,
+    Trinket0Slot = true,
+    Trinket1Slot = true,
+    MainHandSlot = true,
+    SecondaryHandSlot = true,
+    RangedSlot = true,
+}
+
+function Reader.catalogueCandidate(slot, includeCatalogue, core, contexts)
+    if catalogueSlots[slot] then
+        return nil, nil, {}, includeCatalogue and extendCatalogueCandidates(slot, {}, core, contexts) or nil
+    end
     local candidate = additionalSlots[slot]
     if candidate then
         local sources = Reader.dungeonSources(candidate.dungeon, candidate.id, "unknown")
         local candidates
         if includeCatalogue then
             local baseline = #sources > 0 and { { id = candidate.id, sources = sources } } or {}
-            candidates = extendCatalogueCandidates(slot, baseline)
+            candidates = extendCatalogueCandidates(slot, baseline, core, contexts)
         end
         return candidate.id, candidate.invType, sources, candidates
     end
-end
-
-function Reader.supportsAdditionalSlot(slot)
-    return additionalSlots[slot] ~= nil
-end
-
-function Reader.readAdditionalSlot(core, slot, trace)
-    local id, invType, sources = Reader.catalogueCandidate(slot)
-    if not id then
-        return nil, "rewardSlotNotCovered"
-    end
-    return slotComparison(core, { { id = id, sources = sources } }, slot, invType, true, trace)
 end

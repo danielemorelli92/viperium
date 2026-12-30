@@ -23,7 +23,9 @@ local function listing(services)
         if service.minimum and service.minimum > 0 then
             details[#details + 1] = L.profileLevelShort:format(service.minimum)
         end
-        details[#details + 1] = service.cost and money(service.cost) or L.trainingPriceUnknown
+        if service.cost then
+            details[#details + 1] = money(service.cost)
+        end
         if service.blocked then
             details[#details + 1] = L.trainingBlocked
         end

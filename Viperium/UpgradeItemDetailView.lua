@@ -1,6 +1,9 @@
 local _, addon = ...
+-- The panel of one piece, beside the lists of Equipaggiamento or over them: what
+-- it gives, how to get it and what changes, as UpgradeItemDetail reads it.
 local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
-local P, colors = addon.ComparisonPresentation, Theme.colors
+local Reading, colors = addon.UpgradeItemDetail, Theme.colors
+local worseColor = Theme.hex("#F2A08F")
 local Detail = {}
 Detail.__index = Detail
 addon.UpgradeItemDetailView = Detail
@@ -12,124 +15,10 @@ local function text(parent, font, color)
     return label
 end
 
-local function nonempty(value)
-    return type(value) == "string" and value ~= ""
-end
-
-local function exact(item)
-    if type(item) ~= "table" or not nonempty(item.link) or not nonempty(item.identity) then
-        return
-    end
-    local id, variant = addon.Order.item(item.link)
-    local identityID, identity = addon.Order.item(item.identity)
-    if id and id == item.id and id == identityID and variant and variant == identity then
-        return item.link, identity
-    end
-end
-
-local function matches(a, b)
-    if not a or not b or a.slot ~= b.slot or a.comparisonMetric ~= b.comparisonMetric then
-        return false
-    end
-    local _, ai = exact(a.item)
-    local _, bi = exact(b.item)
-    return ai ~= nil and ai == bi and a.item.id == b.item.id
-end
-
 local function hideTooltip(self)
     if GameTooltip and GameTooltip:IsOwned(self.header) then
         GameTooltip:Hide()
     end
-end
-
-local function line(lines, value)
-    if nonempty(value) then
-        lines[#lines + 1] = value
-    end
-end
-
-local function fact(lines, caption, value, complete)
-    if nonempty(value) then
-        line(lines, caption .. ": " .. Widgets.display(value))
-    end
-    if complete ~= true or not nonempty(value) then
-        line(lines, caption .. ": " .. L.upgradeDetailUnknown)
-    end
-end
-
-local function whyText(result)
-    local lines = { P.gain(result), L.upgradeReplaces:format(P.replaced(result)) }
-    for _, value in ipairs(P.labels(result)) do
-        line(lines, value)
-    end
-    P.reasons(result, lines)
-    local breakdown = result.scoreBreakdown
-    if
-        P.metric(result) == "score"
-        and breakdown
-        and type(breakdown.item) == "number"
-        and type(breakdown.set) == "number"
-        and type(breakdown.effect) == "number"
-    then
-        line(
-            lines,
-            L.comparisonBreakdown:format(
-                P.number(breakdown.item, 2, true),
-                P.number(breakdown.set, 2, true),
-                (P.number(breakdown.effect, 2, true))
-            )
-        )
-    end
-    local keys = {}
-    for key, change in pairs(result.changes or {}) do
-        if
-            L.upgradeStats[key]
-            and type(change.delta) == "number"
-            and type(change.points) == "number"
-            and (change.delta ~= 0 or change.points ~= 0)
-        then
-            keys[#keys + 1] = key
-        end
-    end
-    table.sort(keys)
-    for _, key in ipairs(keys) do
-        local change = result.changes[key]
-        local points, sign = P.number(change.points, 2, true)
-        local format = sign ~= 0 and L.upgradeStat or L.upgradeRawStat
-        line(lines, format:format(L.upgradeStats[key], P.number(change.delta, 2, true), points))
-    end
-    return table.concat(lines, "\n")
-end
-
-local function routeText(route, facts, actionMatches)
-    local lines = {}
-    local state = L.rewardSourceState[route.state] or L.upgradeDetailUnknown
-    line(lines, L.upgradeDetailAvailability .. ": " .. state)
-    for _, evidence in ipairs(route.evidence or {}) do
-        if type(evidence.data) == "table" and evidence.data.kind then
-            for _, value in ipairs(addon.RewardEquipmentView.sourceLines(evidence)) do
-                line(lines, value)
-            end
-        end
-    end
-    local action = route.action
-    if action and actionMatches then
-        if action.source and nonempty(action.source.name) then
-            line(lines, Widgets.display(action.source.name))
-        end
-        if action.offer and nonempty(action.offer.member) then
-            line(lines, Widgets.display(action.offer.member))
-        end
-        if action.gearListing and nonempty(action.member) then
-            line(lines, Widgets.display(action.member))
-        end
-    end
-    facts = type(facts) == "table" and facts or {}
-    fact(lines, L.upgradeDetailRequirements, facts.requirements, facts.requirementsComplete)
-    if route.kind == "craft" or route.kind == "artisan" or facts.materials ~= nil then
-        fact(lines, L.upgradeDetailMaterials, facts.materials, facts.materialsComplete)
-    end
-    return table.concat(lines, "\n")
 end
 
 function Detail.new(platform, parent)
@@ -139,34 +28,45 @@ function Detail.new(platform, parent)
     pane:EnableMouse(true)
     Theme.rectangle(pane, colors.content):SetAllPoints()
     local self = setmetatable({ platform = platform, pane = pane, rows = {} }, Detail)
-    self.back = Theme.button(pane, L.upgradeDetailBack, 120, 26, function()
+    -- Header band: the item name in its quality color, with the real tooltip.
+    local band = CreateFrame("Frame", nil, pane)
+    band:SetPoint("TOPLEFT", 1, -1)
+    band:SetPoint("TOPRIGHT", -1, -1)
+    band:SetHeight(64)
+    Theme.line(band, "BOTTOM", colors.divider)
+    self.band = band
+    self.back = Theme.button(band, L.upgradeDetailBack, 150, 26, function()
         self:backToList()
     end, true)
     Theme.styleButton(self.back, "secondary")
-    self.back:SetPoint("TOPLEFT", 0, 0)
-    self.back:SetPoint("TOPRIGHT", 0, 0)
-    self.compare = Theme.button(pane, L.upgradeCompare, 120, 26, function()
-        self:dispatch()
-    end, true)
-    Theme.styleButton(self.compare, "primary")
-    self.compare:SetPoint("BOTTOMLEFT", 0, 0)
-    self.compare:SetPoint("BOTTOMRIGHT", 0, 0)
-    local scroll = CreateFrame("ScrollFrame", nil, pane, "UIPanelScrollFrameTemplate")
-    scroll:SetPoint("TOPLEFT", 0, -34)
-    scroll:SetPoint("BOTTOMRIGHT", -24, 34)
-    self.scroll = scroll
-    self.content = CreateFrame("Frame", nil, scroll)
-    self.content:SetSize(1, 1)
-    scroll:SetScrollChild(self.content)
-    self.header = CreateFrame("Button", nil, self.content)
+    Theme.buttonFont(self.back, "meta")
+    self.back:SetPoint("RIGHT", -8, 0)
+    self.header = CreateFrame("Button", nil, band)
     self.header:EnableMouse(true)
-    self.icon = self.header:CreateTexture(nil, "ARTWORK")
-    self.icon:SetSize(42, 42)
-    self.icon:SetPoint("TOPLEFT", 0, 0)
-    self.name = Theme.font(text(self.header, "GameFontNormalLarge", colors.text), "panel")
-    self.name:SetPoint("TOPLEFT", 50, 0)
-    self.name:SetPoint("TOPRIGHT", 0, 0)
-    self.quality = Theme.font(text(self.header, "GameFontHighlightSmall", colors.muted), "meta")
+    self.header:SetPoint("TOPLEFT", 0, 0)
+    self.header:SetPoint("BOTTOMRIGHT", self.back, "BOTTOMLEFT", -6, -7)
+    self.iconFrame = CreateFrame("Frame", nil, self.header)
+    self.iconFrame:SetSize(42, 42)
+    self.iconFrame:SetPoint("LEFT", 10, 0)
+    Theme.rectangle(self.iconFrame, colors.frameShadow, "BORDER"):SetAllPoints()
+    Theme.outline(self.iconFrame, colors.frame)
+    self.icon = self.iconFrame:CreateTexture(nil, "ARTWORK")
+    self.icon:SetPoint("TOPLEFT", 1, -1)
+    self.icon:SetPoint("BOTTOMRIGHT", -1, 1)
+    self.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+    -- Name, then slot and item level, then the item it replaces.
+    self.name = Theme.text(self.header, "panel", colors.goldTitle)
+    self.name:SetPoint("TOPLEFT", 62, -9)
+    self.name:SetPoint("RIGHT", 0, 0)
+    self.name:SetWordWrap(false)
+    self.meta = Theme.text(self.header, "meta", colors.muted)
+    self.meta:SetPoint("TOPLEFT", 62, -28)
+    self.meta:SetPoint("RIGHT", 0, 0)
+    self.meta:SetWordWrap(false)
+    self.why = Theme.text(self.header, "meta", colors.secondary)
+    self.why:SetPoint("TOPLEFT", 62, -43)
+    self.why:SetPoint("RIGHT", 0, 0)
+    self.why:SetWordWrap(false)
     self.header:SetScript("OnEnter", function()
         if self:refresh() and self.link and GameTooltip and GameTooltip.SetHyperlink then
             GameTooltip:SetOwner(self.header, "ANCHOR_RIGHT")
@@ -177,14 +77,34 @@ function Detail.new(platform, parent)
     self.header:SetScript("OnLeave", function()
         hideTooltip(self)
     end)
-    self.status = text(self.content, "GameFontHighlightSmall", colors.gold)
-    self.whyTitle = Theme.font(text(self.content, "GameFontNormalLarge", colors.muted), "label")
-    self.whyTitle:SetText(L.upgradeDetailWhy:upper())
-    self.why = Theme.font(text(self.content, "GameFontHighlight", colors.text), "body")
+    Widgets.setItemClick(self.header)
+    self.compare = Theme.button(pane, L.upgradeCompare, 120, 34, function()
+        self:dispatch()
+    end, true)
+    Theme.styleButton(self.compare, "primary")
+    self.compare:SetPoint("BOTTOMLEFT", 12, 12)
+    self.compare:SetPoint("BOTTOMRIGHT", -12, 12)
+    local scroll = CreateFrame("ScrollFrame", nil, pane, "UIPanelScrollFrameTemplate")
+    scroll:SetPoint("TOPLEFT", 12, -76)
+    scroll:SetPoint("BOTTOMRIGHT", -30, 56)
+    self.scroll = scroll
+    self.content = CreateFrame("Frame", nil, scroll)
+    self.content:SetSize(1, 1)
+    scroll:SetScrollChild(self.content)
+    -- The gain in large type, then one bar for each role of the class.
+    self.gain = Theme.text(self.content, "page", colors.mint)
+    if self.gain.SetFont then
+        self.gain:SetFont(Theme.fonts.body, 25, "")
+    end
+    self.gainCaption = Theme.text(self.content, "meta", colors.secondary)
+    self.status = text(self.content, "GameFontHighlightSmall", colors.muted)
+    Theme.font(self.status, "meta")
+    self.status:SetText(L.comparisonUpdating)
+    self.roleRows, self.statRows = {}, {}
+    self.statsTitle = Theme.font(text(self.content, "GameFontNormalLarge", colors.muted), "label")
+    self.statsTitle:SetText(L.upgradeDetailChanges)
     self.howTitle = Theme.font(text(self.content, "GameFontNormalLarge", colors.muted), "label")
-    self.howTitle:SetText(L.upgradeDetailHow:upper())
-    self.noRoutes = Theme.font(text(self.content, "GameFontHighlight", colors.muted), "body")
-    self.noRoutes:SetText(L.upgradeDetailNoRoutes)
+    self.howTitle:SetText(L.upgradeDetailHow)
     scroll:HookScript("OnSizeChanged", function(_, width)
         self:arrange(width)
     end)
@@ -198,24 +118,113 @@ function Detail.new(platform, parent)
     return self
 end
 
+-- Docked in the right column of the list the panel needs no way back.
+function Detail:setDocked(docked)
+    self.wide = docked
+    self.back:SetShown(not docked)
+    self.header:ClearAllPoints()
+    self.header:SetPoint("TOPLEFT", 0, 0)
+    if docked then
+        self.header:SetPoint("BOTTOMRIGHT", self.band, "BOTTOMRIGHT", -8, 0)
+    else
+        self.header:SetPoint("BOTTOMRIGHT", self.back, "BOTTOMLEFT", -6, -7)
+    end
+end
+
 function Detail:row(index)
     local row = self.rows[index]
     if row then
         return row
     end
-    local frame = Theme.plate(self.content)
+    local frame = CreateFrame("Frame", nil, self.content)
     row = { frame = frame }
-    Theme.line(frame, "LEFT", colors.gold, 3, "ARTWORK")
+    row.bullet = Theme.rectangle(frame, colors.gold, "ARTWORK")
+    row.bullet:SetSize(8, 8)
+    row.bullet:SetPoint("TOPLEFT", 0, -5)
     row.heading = Theme.font(text(frame, "GameFontNormal", colors.text), "body")
     row.body = Theme.font(text(frame, "GameFontHighlightSmall", colors.muted), "meta")
-    row.action = Theme.button(frame, L.upgradeDetailOpenRoute, 100, 26, function()
+    row.action = Theme.button(frame, L.upgradeDetailOpenRoute, 100, 28, function()
         if row.route then
             self:dispatch(row.route)
         end
     end, true)
     Theme.styleButton(row.action, "secondary")
     Theme.buttonFont(row.action, "meta")
+    -- How to get a piece found outside the dungeons (ItemSources).
+    row.facts = addon.Facts.new(frame)
+    local function openPlace()
+        if row.how and self.callbacks and self.callbacks.openPlace then
+            self.callbacks.openPlace(row.how, row.places.map)
+        end
+    end
+    row.map = Theme.button(frame, L.howToMap, 100, 28, openPlace, true)
+    row.places = addon.SourceMapView.new(frame, self.platform, function()
+        self:enlarge(row)
+    end)
+    Theme.styleButton(row.map, "secondary")
+    Theme.buttonFont(row.map, "meta")
+    row.map:Hide()
     self.rows[index] = row
+    return row
+end
+
+-- The map of a source in a window of its own.
+function Detail:enlarge(row)
+    local callbacks = self.callbacks
+    if not row.how or not callbacks or not row.places.map then
+        return
+    end
+    self.window = self.window
+        or addon.SourceMapView.window(self.platform, function(how, map)
+            self.window.openPlace(how, map)
+        end)
+    -- The panel may be closed by then.
+    self.window.openPlace = callbacks.openPlace
+    self.window.open(self.name:GetText() or "", row.how, row.places.places, row.places.map)
+end
+
+-- A role: its icon, name, a bar and the percentage.
+function Detail:roleRow(index)
+    local row = self.roleRows[index]
+    if row then
+        return row
+    end
+    local frame = CreateFrame("Frame", nil, self.content)
+    frame:SetHeight(20)
+    row = { frame = frame }
+    row.icon = frame:CreateTexture(nil, "ARTWORK")
+    row.icon:SetSize(18, 18)
+    row.icon:SetPoint("LEFT", 0, 0)
+    row.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+    row.label = Theme.text(frame, "meta", colors.secondary)
+    row.label:SetPoint("LEFT", 24, 0)
+    row.label:SetWidth(78)
+    row.label:SetWordWrap(false)
+    row.bar = Theme.progress(frame, 8, colors.success)
+    row.bar:SetPoint("LEFT", 106, 0)
+    row.value = Theme.text(frame, "meta", colors.mint)
+    row.value:SetPoint("RIGHT", 0, 0)
+    row.value:SetJustifyH("RIGHT")
+    self.roleRows[index] = row
+    return row
+end
+
+-- A stat line: its name on the left, the signed change on the right.
+function Detail:statRow(index)
+    local row = self.statRows[index]
+    if row then
+        return row
+    end
+    local frame = CreateFrame("Frame", nil, self.content)
+    frame:SetHeight(20)
+    row = { frame = frame }
+    Theme.line(frame, "BOTTOM", colors.divider)
+    row.label = Theme.text(frame, "body", colors.secondary)
+    row.label:SetPoint("LEFT", 0, 0)
+    row.value = Theme.text(frame, "body", colors.mint)
+    row.value:SetPoint("RIGHT", 0, 0)
+    row.value:SetJustifyH("RIGHT")
+    self.statRows[index] = row
     return row
 end
 
@@ -224,43 +233,88 @@ function Detail:arrange(width)
         return
     end
     self.content:SetWidth(width)
-    local top
-    local function place(region, parent, x, y)
+    local function place(region, parent, x, y, right)
         region:ClearAllPoints()
         region:SetPoint("TOPLEFT", parent, "TOPLEFT", x, -y)
-        region:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -x, -y)
+        region:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -(right or 0), -y)
         return region:GetStringHeight()
     end
-    self.header:SetPoint("TOPLEFT", 0, 0)
-    self.header:SetPoint("TOPRIGHT", 0, 0)
-    self.quality:ClearAllPoints()
-    self.quality:SetPoint("TOPLEFT", 50, -self.name:GetStringHeight() - 3)
-    self.quality:SetPoint("TOPRIGHT", 0, -self.name:GetStringHeight() - 3)
-    local headerHeight = math.max(42, self.name:GetStringHeight() + 3 + self.quality:GetStringHeight())
-    self.header:SetHeight(headerHeight)
-    top = headerHeight + 10
-    for _, region in ipairs({ self.status, self.whyTitle, self.why, self.howTitle, self.noRoutes }) do
-        if region:IsShown() then
-            top = top + place(region, self.content, 0, top) + 8
+    self.gain:ClearAllPoints()
+    self.gain:SetPoint("TOPLEFT", self.content, "TOPLEFT", 0, 0)
+    self.gainCaption:ClearAllPoints()
+    self.gainCaption:SetPoint("TOPLEFT", self.content, "TOPLEFT", 0, -32)
+    self.gainCaption:SetPoint("RIGHT", self.content, "RIGHT", 0, 0)
+    -- "In aggiornamento" takes the caption's place while it shows, so the
+    -- marker never moves the rest of the panel.
+    self.status:ClearAllPoints()
+    self.status:SetPoint("TOPLEFT", self.content, "TOPLEFT", 0, -32)
+    self.status:SetPoint("RIGHT", self.content, "RIGHT", 0, 0)
+    self.status:SetWordWrap(false)
+    local top = 38 + math.max(14, self.gainCaption:GetStringHeight() or 0)
+    for _, row in ipairs(self.roleRows) do
+        if row.frame:IsShown() then
+            row.frame:ClearAllPoints()
+            row.frame:SetPoint("TOPLEFT", self.content, "TOPLEFT", 0, -top)
+            row.frame:SetPoint("TOPRIGHT", self.content, "TOPRIGHT", 0, -top)
+            local barWidth = math.max(20, width - 24 - 82 - 52)
+            row.bar:SetWidth(barWidth)
+            Theme.setProgress(row.bar, row.fraction, barWidth)
+            top = top + 24
         end
+    end
+    top = top + 8
+    -- How to get it comes before the stats: it is what the panel is opened for.
+    if self.howTitle:IsShown() then
+        top = top + place(self.howTitle, self.content, 0, top) + 8
     end
     for _, row in ipairs(self.rows) do
         if row.frame:IsShown() then
             row.frame:ClearAllPoints()
             row.frame:SetPoint("TOPLEFT", self.content, "TOPLEFT", 0, -top)
             row.frame:SetPoint("TOPRIGHT", self.content, "TOPRIGHT", 0, -top)
-            local y = 8
-            y = y + place(row.heading, row.frame, 8, y) + 5
-            y = y + place(row.body, row.frame, 8, y) + 8
+            local y = 0
+            y = y + place(row.heading, row.frame, 16, y) + 3
+            if row.how then
+                row.facts:ClearAllPoints()
+                row.facts:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 16, -y - 2)
+                y = y + 2 + row.facts:arrange(math.max(40, width - 16)) + 8
+            else
+                y = y + place(row.body, row.frame, 16, y) + 6
+            end
             if row.action:IsShown() then
                 row.action:ClearAllPoints()
-                row.action:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 8, -y)
-                row.action:SetPoint("TOPRIGHT", row.frame, "TOPRIGHT", -8, -y)
+                row.action:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 16, -y)
+                row.action:SetWidth(
+                    math.min(width - 16, math.ceil(Theme.textWidth(row.action.label, 7)) + 28)
+                )
+                y = y + 34
+            end
+            if row.how and row.places.map then
+                row.places.frame:ClearAllPoints()
+                row.places.frame:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 16, -y)
+                y = y + row.places:arrange(math.max(40, width - 16)) + 8
+            end
+            if row.how and row.map:IsShown() then
+                row.map:ClearAllPoints()
+                row.map:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 16, -y)
+                row.map:SetWidth(math.min(width - 16, math.ceil(Theme.textWidth(row.map.label, 7)) + 28))
                 y = y + 34
             end
             row.frame:SetHeight(y)
             top = top + y + 8
         end
+    end
+    if self.statsTitle:IsShown() then
+        top = top + place(self.statsTitle, self.content, 0, top) + 4
+        for _, row in ipairs(self.statRows) do
+            if row.frame:IsShown() then
+                row.frame:ClearAllPoints()
+                row.frame:SetPoint("TOPLEFT", self.content, "TOPLEFT", 0, -top)
+                row.frame:SetPoint("TOPRIGHT", self.content, "TOPRIGHT", 0, -top)
+                top = top + 22
+            end
+        end
+        top = top + 10
     end
     self.content:SetHeight(math.max(1, top))
 end
@@ -268,8 +322,10 @@ end
 function Detail:clear()
     hideTooltip(self)
     self.entry, self.saved, self.result, self.callbacks, self.link, self.stale = nil, nil, nil, nil, nil, nil
+    self.header.itemLink = nil
+    self.shown = nil
     for _, row in ipairs(self.rows) do
-        row.route = nil
+        row.route, row.how = nil, nil
         row.action:SetEnabled(false)
         row.frame:Hide()
     end
@@ -299,24 +355,23 @@ function Detail:refresh()
         self.stale = true
         hideTooltip(self)
     end
+    -- "In aggiornamento" takes the line of the caption (no layout change).
     local current = not self.stale
-    local status = current and self.baseStatus or L.comparisonUpdating
-    local changed = self.status:GetText() ~= status
-    Theme.setText(self.status, status)
-    self.compare:SetEnabled(current and self.link ~= nil and cb.onCompare ~= nil)
+    self.status:SetShown(not current)
+    self.gainCaption:SetShown(current)
+    Theme.allow(self.compare, current and self.link ~= nil and cb.onCompare ~= nil, L.why.updating)
     for _, row in ipairs(self.rows) do
         if row.route then
-            row.action:SetEnabled(
+            Theme.allow(
+                row.action,
                 row.action:IsShown()
                     and current
                     and cb.onRoute ~= nil
                     and cb.canRoute ~= nil
-                    and cb.canRoute(row.route, self.entry, self.saved, self.result) == true
+                    and cb.canRoute(row.route, self.entry, self.saved, self.result) == true,
+                current and L.why.unknownWay or L.why.updating
             )
         end
-    end
-    if changed then
-        self:arrange(self.scroll:GetWidth())
     end
     return current
 end
@@ -337,108 +392,114 @@ function Detail:dispatch(route)
     end
 end
 
-function Detail:open(entry, saved, callbacks, appearance, routeFacts)
-    self:close()
-    local result = entry and (entry.comparisonResult or entry.comparison)
-    if
-        type(result) ~= "table"
-        or result.contractVersion ~= 1
-        or type(result.item) ~= "table"
-        or type(saved) ~= "table"
-        or type(callbacks) ~= "table"
-        or type(callbacks.isCurrent) ~= "function"
-    then
+-- What ItemSources says of a way, in place of its line of text.
+function Detail:showHow(row, how)
+    local places = how and self.callbacks.places and self.callbacks.places(how)
+    row.how = how
+    row.places:set(places, how and how.rare)
+    row.body:SetShown(not how)
+    row.facts:setFacts(how and how.facts or {})
+    row.map:SetShown(how ~= nil and (how.place ~= nil or row.places.map ~= nil))
+    if how then
+        Theme.setText(row.map, how.mapCaption or L.howToMap)
+    end
+end
+
+function Detail:showItem(shown)
+    self.icon:SetTexture(shown.icon)
+    self.name:SetText(shown.name)
+    self.name:SetTextColor(unpack(shown.quality and Theme.qualityColor(shown.quality) or colors.goldTitle))
+    Theme.setText(self.meta, shown.meta)
+    Theme.setText(self.why, shown.why)
+    Theme.setText(self.gain, shown.gain)
+    self.gain:SetTextColor(unpack(shown.worse and worseColor or colors.mint))
+    Theme.setText(self.gainCaption, shown.meaning)
+end
+
+function Detail:showRoles(roles)
+    for index, role in ipairs(roles) do
+        local row = self:roleRow(index)
+        row.icon:SetTexture(role.icon)
+        Theme.setText(row.label, role.label)
+        row.label:SetTextColor(unpack(role.own and colors.text or colors.muted))
+        row.value:SetText(role.value)
+        row.value:SetTextColor(unpack(role.worse and worseColor or colors.mint))
+        row.fraction = role.fraction
+        row.bar.fill:SetColorTexture(unpack(role.worse and colors.danger or colors.success))
+        row.frame:SetAlpha(role.own and 1 or 0.8)
+        row.frame:Show()
+    end
+    for index = #roles + 1, #self.roleRows do
+        self.roleRows[index].frame:Hide()
+    end
+end
+
+function Detail:showChanges(changes)
+    for index, change in ipairs(changes) do
+        local row = self:statRow(index)
+        Theme.setText(row.label, change.label)
+        row.value:SetText(addon.ComparisonPresentation.amount(change.value))
+        row.value:SetTextColor(unpack(change.value < 0 and worseColor or colors.mint))
+        row.frame:Show()
+    end
+    for index = #changes + 1, #self.statRows do
+        self.statRows[index].frame:Hide()
+    end
+    self.statsTitle:SetShown(#changes > 0)
+end
+
+function Detail:showSources(sources)
+    for index, source in ipairs(sources) do
+        local row = self:row(index)
+        row.route = source.route
+        row.heading:SetText(source.heading)
+        row.body:SetText(source.body)
+        self:showHow(row, source.how)
+        row.action:SetShown(source.button ~= nil)
+        Theme.setText(row.action, source.button or "")
+        row.bullet:SetColorTexture(unpack(source.faded and Theme.chipStyles.grey[2] or colors.gold))
+        row.frame:Show()
+    end
+    self.howTitle:SetShown(#sources > 0)
+end
+
+--- Shows an entry of the lists. The same piece from a list made again is drawn
+--- again only when something the panel shows has changed: otherwise the panel
+--- just takes the new entry and its routes. Closes the panel, and returns
+--- false, when the entry cannot be shown.
+function Detail:open(entry, saved, callbacks)
+    local result, link, current = Reading.check(entry, saved, callbacks)
+    if not result then
+        self:close()
         return false
     end
-    local item = result.item
-    local link, identity = exact(item)
-    local inputID, inputIdentity = addon.Order.item(entry.input)
-    if (inputID and inputID ~= item.id) or (inputIdentity and inputIdentity ~= identity) then
-        return false
-    end
-    if callbacks.isCurrent(entry, saved, result) ~= true then
-        return false
+    local shown = Reading.read(self.platform, entry, saved, callbacks)
+    local open = self.pane:IsShown()
+    local same = open and Reading.same(shown, self.shown)
+    -- The same piece keeps its place in the panel, and the pane is not hidden
+    -- in between.
+    local scroll = open and link and self.link == link and self.scroll:GetVerticalScroll() or 0
+    if not same then
+        self:clear()
     end
     self.entry, self.saved, self.result, self.callbacks, self.link = entry, saved, result, callbacks, link
-    local knownAppearance = link and type(appearance) == "table" and appearance.link == link
-    local icon = knownAppearance and appearance.icon
-    if type(icon) ~= "number" and type(icon) ~= "string" then
-        icon = nil
-    end
-    local baseIcon
-    if not icon and link and self.platform and self.platform.api and self.platform.api.C_Item then
-        local method = self.platform.api.C_Item.GetItemIconByID
-        if type(method) == "function" then
-            icon = self.platform:read(method, item.id)
-            baseIcon = icon ~= nil
+    self.header.itemLink = link
+    self.stale = not current or nil
+    if same then
+        for index, source in ipairs(shown.sources) do
+            self.rows[index].route = source.route
         end
+        self:refresh()
+        return true
     end
-    self.icon:SetTexture(icon or 134400)
-    self.name:SetText(nonempty(item.name) and Widgets.display(item.name) or L.pickerUnknownItem)
-    self.name:SetTextColor(unpack(colors.text))
-    local quality = knownAppearance and appearance.quality
-    local qualityText, qualityColor
-    if type(quality) == "number" and quality >= 0 and quality <= 8 and quality % 1 == 0 then
-        qualityText = _G["ITEM_QUALITY" .. quality .. "_DESC"]
-        qualityColor = _G.ITEM_QUALITY_COLORS and _G.ITEM_QUALITY_COLORS[quality]
-    end
-    if
-        qualityColor
-        and type(qualityColor.r) == "number"
-        and type(qualityColor.g) == "number"
-        and type(qualityColor.b) == "number"
-    then
-        self.name:SetTextColor(qualityColor.r, qualityColor.g, qualityColor.b, 1)
-    end
-    self.quality:SetText(
-        (qualityText or L.upgradeDetailQualityUnknown)
-            .. (baseIcon and (" · " .. L.upgradeDetailBaseIcon) or "")
-    )
-    self.baseStatus = result.simulation and L.upgradeDetailEstimate
-        or (
-            result.dataConfidence == "observed"
-                and not result.partial
-                and not result.deltaPartial
-                and L.comparisonDataObserved
-            or (result.partial or result.deltaPartial or result.dataConfidence == "partial") and L.comparisonDataPartial
-            or L.comparisonDataUnknown
-        )
-    if not link then
-        self.baseStatus = self.baseStatus .. " · " .. L.upgradeDetailVariantUnknown
-    end
-    self.why:SetText(whyText(result))
-    local count, seen = 0, {}
-    if link and not result.simulation then
-        for _, group in ipairs(saved.sourceGroups or {}) do
-            if matches(group.comparison, result) then
-                for _, route in ipairs(group.routes or {}) do
-                    local actionResult = route.action
-                        and (route.action.comparisonResult or route.action.comparison)
-                    local actionMatches = actionResult ~= nil and matches(actionResult, result)
-                    if
-                        type(route.key) == "string"
-                        and not seen[route.key]
-                        and (actionMatches or #(route.evidence or {}) > 0)
-                    then
-                        seen[route.key] = true
-                        count = count + 1
-                        local row = self:row(count)
-                        row.route = route
-                        row.heading:SetText(L.upgradePilotSourceKinds[route.kind] or L.upgradeDetailUnknown)
-                        row.body:SetText(routeText(route, routeFacts and routeFacts[route], actionMatches))
-                        row.action:SetShown(
-                            actionMatches and callbacks.onRoute ~= nil and callbacks.canRoute ~= nil
-                        )
-                        row.frame:Show()
-                    end
-                end
-            end
-        end
-    end
-    self.noRoutes:SetShown(count == 0)
+    self.shown = shown
+    self:showItem(shown)
+    self:showRoles(shown.roles)
+    self:showChanges(shown.changes)
+    self:showSources(shown.sources)
     self.pane:Show()
-    self.scroll:SetVerticalScroll(0)
     self:refresh()
     self:arrange(self.scroll:GetWidth())
+    self.scroll:SetVerticalScroll(scroll)
     return true
 end

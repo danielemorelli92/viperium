@@ -262,7 +262,7 @@ Use a lightweight guild board for opt-in quest matching, single-quest help, dung
 - A response keeps its original signup time on the wire (`at`) while the member stays signed up with any status other than unavailable. Role and status changes therefore keep the seat order, and a role change after the signup deadline keeps a seated member eligible. After the deadline only role changes and withdrawals are possible, and a new signup after it remains ineligible. Withdrawing and signing up again starts a new signup time. Receivers still accept a later signup time in a revision, because a peer that missed a withdrawal and a new signup must apply it; such a member is ordered by that later time.
 - Each client derives seat changes from its own lineup. Gaining a seat (from the waiting list or a promoted reserve) and moving from a seat back to the waiting list notify the member through the calendar notice preference. Lineups computed within 60 seconds of the member's own new revision only set the baseline, so a fresh signup that meets earlier signups does not raise a false notice. No new message is sent.
 - Competition cancellation is final. A seal never clears a cancellation. A valid cancellation always predates the seal because it must be issued before the event ends, so a client that sealed first accepts the later cancellation, removes the stored outcome and records linked `competitionAttendanceVoided` and `competitionWinVoided` finalizations. An archive reply is refused for a competition held locally as cancelled.
-- Hunting credits a killing blow from the player's own pet or guardian (combat log affiliation mine with pet or guardian type, or the current `UnitGUID("pet")`). `PARTY_KILL` is not reported for pet killing blows, so a companion damage event with a non-negative overkill must be followed by the creature's `UNIT_DIED` within three seconds. The creature GUID still deduplicates the credit.
+- Hunting credits a killing blow from the player's own pet or guardian. How it is recognized: see "Hunting without the combat log".
 - The guild plays Horde only. The dungeon and quest generators keep the reviewed JSON intact and omit, behind the `HORDE_ONLY` switch, every quest marked Alliance or limited to Alliance races (1, 3, 4, 7 and 33), plus quests that require one of them. References to omitted quests are removed from alternative and exclusion lists. Forever race 33 is the Alliance High Order Skyborne and 34 the Horde Windshaper Skyborne, so quests open to 34 stay. The zone quest snapshot already contains only Horde-startable quests.
 - The automatic overview weights follow S11 (action 30, frequency 25, recent 20, relevance 15, urgency 10). The previous 30/20/20/15/15 values came with the imported initial history and had no recorded decision. A registered artisan always sees the available orders card in automatic mode, with an empty-state label at zero, until the card's visibility is chosen or the manual layout is used.
 ## Competition departures and organizer edits
@@ -293,9 +293,9 @@ Use a lightweight guild board for opt-in quest matching, single-quest help, dung
 - The administrator is the exact character name in `Base.lua` (`Muzio Visconti`), resolved in the verified native roster. Alts hold no power. `VIPERIUM_ADMINISTRATOR` lets the packager build for another administrator; a new administrator means a new build. If the administrator is absent from the roster the policy in force stays and nobody changes it.
 - Replace the native leader and delegated deputy authority with administrator records. The administrator may widen as well as narrow capabilities, up to Novizio; the capability list stays closed and diagnostics and configuration cannot be granted. Signore and Vicario keep their rank capabilities from S12. The delegate command is removed.
 - Leader and deputy records are gone: the administrator's record is the only policy authority and the defaults apply until it exists (see "No legacy clients").
-- The release floor becomes a revisioned administrator record: the latest decision wins and can lower the floor, because the owner disliked an irreversible floor. The compiled floor remains a lower bound. A suspended client cannot hear a later rollback and needs an upgrade.
+- The release floor becomes a revisioned administrator record: the latest decision wins and can lower the floor, because the owner disliked an irreversible floor. The compiled floor remains a lower bound.
 - Only the administrator sees the administration page and its navigation entry; a debug role preview hides it too (owner, 2026-12-21). Members see their role in Overview and Diagnostics.
-- Muzio is not the native guild leader (owner). Open: whether blocked clients should keep a minimal listener to accept a rollback.
+- Muzio is not the native guild leader (owner). Blocked clients keep a minimal listener to accept a rollback (see "Completing the planned functions").
 ## Service orders and artisan incompatibility (S4, S5)
 
 - Forever's 1.60.1 export has no legacy Craft frame. Enchanting uses the Professions frame and `C_TradeSkillUI`, so the existing recipe scan already sees enchants. The local reader marks `recipeType == Enchant` as `output.enchant`. The profile wire format is unchanged, so remote clients treat a readable schematic without an output item as a service. [Research note](docs/research/professions/method/enchanting-services-71139.md).
@@ -379,7 +379,7 @@ Use a lightweight guild board for opt-in quest matching, single-quest help, dung
 - Navigation (owner choice, 21 December): the rail holds the mockup groups and each group's pages are tabs, as in the mockup; the tools sit behind the banner gear as the tabs of Impostazioni, as in the mockup's settings page. The gear opens Opzioni and the bell opens Notifiche. Visibility gates are unchanged: Diagnostica follows `pageAvailable`, Amministrazione only for the administrator, Copie condivise only with member access, and the guild groups only with member access.
 - Tesoro (the mockup's Scaglie shop, ways to earn them and their ranking) has no rail item: no feature behind it exists yet, and competition points stay in Competizioni. Superseded by "Scaglie, first version": Tesoro is a rail item with its Bottega tab.
 - No global search in the banner; searches stay inside the pages that need them.
-- Titles use the native serif (Morpheus) at the mockup sizes; body text uses the client standard font a step below the mockup's web sizes, where Friz Quadrata runs wider than the web font. The mockup's corner gems, stone grain, rail badges, character card and "Comprimi menu" are left out of this phase.
+- Titles use the native serif (Morpheus) at the mockup sizes (superseded on 2026-12-28: the owner found it hard to read, so titles use the client standard font too, a step smaller because it is wider); body text uses the client standard font a step below the mockup's web sizes, where Friz Quadrata runs wider than the web font. The mockup's corner gems, stone grain, rail badges, character card and "Comprimi menu" are left out of this phase.
 - Minimum window 724×542 keeps the old minimum content area; window sizes saved by the old shell are reset (the position is kept).
 
 ## Restyling phase 2: Home, Avventure and loading screen (ws/pa, 2026-12-21)
@@ -403,7 +403,7 @@ Use a lightweight guild board for opt-in quest matching, single-quest help, dung
   - The balance is the sum of a member's credits; Movimenti lists them (date, race, place, +N). Nothing is spent yet.
 - Notice: `noticeScaglieWon` ("+N Scaglie a fine gara", category `scaglie`, preference row "Vinci Scaglie a fine gara", tier medium) once per credit of the local player, remembered per character in `guild.scaglieNoticed`; credits older than seven days (a client that was away) are marked without a notice.
 - Tesoro: a rail item with one tab (Bottega): balance, prizes of the last seven days, the next race with prizes, Movimenti and the Bottega preview. The Bottega is not active: "Non ancora attiva" chip, "In arrivo" band, dimmed fixed placeholder items from the mockup (Runecloth Bag and Flask of the Titans with their real icons and tooltips, a gold conversion and a tournament entry, without stock counts) and a disabled Riscatta. "Come guadagnarle" and "Classifica" are left out (only races earn Scaglie, and there are no ranks). The banner balance chip of the mockup is left out of this change because the shell belongs to the restyling.
-- Race HUD: the mockup's in-race HUD (race points and the Scaglie at stake for the current place) is not implemented: no race HUD exists in the addon yet.
+- Race HUD: implemented as `RaceHud.lua` (see "Completing the planned functions").
 
 ## Scaglie ties (owner, 2026-12-22)
 
@@ -433,3 +433,1544 @@ Use a lightweight guild board for opt-in quest matching, single-quest help, dung
 - Dropped as duplicates (Professioni or Esperienza already show them): the Zone filter and its zone details (Esperienza's zone list and quest rows, from the same `QuestZones` plan); the profession rank-up rows (Professioni's rank routes from the same registry); the three craft options with material stock and the Leatherworking farm route (Professioni's next craft, shortages, material plan and farming route from the same recipe scan); the Tutte and Da accettare filters (Missioni lists offers with a "Da accettare" chip); the "Crea gruppo" action on a quest inside a dungeon (the dungeon's own card lists the quest and keeps the action).
 - Professioni restores the old map button for profession rank NPCs as a compact secondary "Mostra sulla mappa": in the guide under the destination for a step naming an NPC (rank trainer, book or quest giver, First Aid vendor and doctor; the Cooking rank at the Pesca e Cucina cap) in place of "Apri mappa", and beside or below the Guidami action for `skinning_trainer`, `skinning_skillup` and the Leatherworking rank trainer. It opens the world map on the NPC's zone; with registry coordinates (books and quests) on an actionable rank step it also places a user waypoint (`C_Map.CanSetUserWaypointOnMap`, `UiMapPoint.CreateFromCoordinates`, `C_Map.SetUserWaypoint`). Waypoint ownership: a user waypoint the player placed is never replaced (the map still opens); Viperium replaces only absent waypoints or the one it placed last in the session, and never sets super tracking, so World of Tools and native tracking keep ownership of tracking. Every API is guarded and the button does nothing in combat.
 - Links follow the content: `Activities.page(row)` routes Home recommendation tiles and Equipaggiamento sources (expeditions to Avventure, quests and zones to Esperienza, profession rows to Professioni). Data and logic modules (`Activities`, `QuestZones`, `ProfessionAdvice`, `ActivityReader`) are unchanged; `ActivityDetails` keeps only the quest and dungeon sections.
+
+## Maps and World of Tools (2026-12-22)
+
+- Owner: tighter World of Tools integration; map buttons must not open the client's map beside the addon's. Every map button goes through `WorldMap.open`.
+- The World of Tools license forbids using its code as a reference without written permission. The owner stated on 2026-12-22 that they hold permission from the authors of the reference addons, World of Tools included. No code is copied.
+- World of Tools 1.3.6 moves to its own map a place another addon marks on the client's map (`_fdjKey` and `target` on a canvas child). `WorldMap.open` marks the place that way, then opens the client's map: World of Tools closes it and centers its own there, also when already open. This relies on its internals, not on a documented interface; if they change, the client's map opens on the zone as without the addon.
+- Without coordinates the mark goes to the zone's center, named after the zone. "Apri nel diario" needs nothing: World of Tools already takes over the client's quest details.
+- Simulated tests only: **NOT RUN** on Forever.
+## Home suggestions, reputation guide and Home settings (owner request, 2026-12-22)
+
+- Owner: Home must never say there is nothing to do, at low level or at 60; it advises where to quest, which professions to raise and which reputations are useful, with an efficient guide. The overview configuration was left to us ("mano libera").
+- (Superseded by "New layout and navigation" and "What waits for the player".) Home has two strips: "In gilda oggi" (only when something concerns the character) and "Consigliati per te", always filled. `HomeAdvice` words and orders what the Progressione services already compute (`core.activities`) plus the reputation guide; it adds no second recommendation engine. Each subject gets one row before any gets a second. Below 60 the order is quests, professions, expeditions, reputations; at 60 expeditions, reputations, professions. When nothing can be read, the expedition finder is proposed. While data loads Home says so instead of guessing.
+- Progressione gets a "Reputazioni" tab, built like the profession guide. `ReputationGuide` holds data and pure logic, `LocaleReputations` the Italian texts, `ReputationView` the page. Data are static and reviewed by hand; sources and open points are in docs/FOREVER-REPUTATIONS.md.
+- "Personalizza la Home" replaces the nested card menus, manual mode, dragging, sizes, pins and "always show": one leading subject, eight switches, a per-character option, reset. Cards hidden with the old menu stay hidden (`visibility` and `hidden` are still read); manual order, sizes and pins are ignored. An artisan with no compatible order no longer gets an empty orders card.
+- `Mostra sulla mappa` in Reputazioni appears only when the shared `addon.WorldMap` module is present.
+
+## Equipaggiamento evidence, estimates and the saved list (in-game report, 2026-12-22)
+
+- Report (3.0.1, level 48 Feral): Per me showed only a "Da verificare · 8 migliorie" group of items worse than the worn ones, without icon, slot, replaced item, gain, tooltip or detail; Serpent Gloves were listed against Glyphed Mitts, which World of Tools' Gear+ rates −4.0% Bear and −6.6% Cat; and every first open of a session waited on the loading card.
+- Root cause of the empty list: `GetItemInfo` returns no setID for an item outside any set, and that nil counted as "set identity unverified", so no ordinary comparison reached observed data confidence and nothing was ever a confirmed recommendation. A complete tooltip read without a "Set name (n/m)" line now confirms the absence (`metadata.set` known, value `false`); a secret or invalid setID stays unverified. An "Equip:" line whose numbers are all values of known `GetItemStats` equip stats (spell power, attack power, ratings, block value, mana regeneration) is that stat and no longer an unknown effect; a percentage line or an unmatched amount still is.
+- The scoring itself was right in sign: the reproduction test gives Serpent Gloves −9.56 Cat and −17.8 Bear points against Glyphed Mitts. "Da verificare" rows were incomplete comparisons listed without checking their gain. Now only an incomplete comparison with a positive gain is kept, as an ordinary row of its slot and catalogue source marked "stima parziale" with its comparison (icon, slot, replaced item, gain, tooltip with the worn item, detail with where to find it). A replaced item whose new link is unread, a build change or an armor outside the preference still drop it. The "Da verificare" group is gone.
+- The gain is shown as a share of the whole worn score (`gainPercent = delta / equippedScore`, Gear+ style); the detail adds the gain per role the class can fill (Druid: Orso, Gatto, Equilibrio, Cura; Warrior, Paladin, Priest, Shaman: their roles), from role contexts the scan prepares, so opening the detail starts no service comparison. On a representative level-45 leather kit the Serpent case gives −3.1% Bear and −2.1% Cat: same sign as Gear+, Bear close, Cat smaller because the Cat weights value weapon DPS at 14 attack power (timesaver.gg Forever), which makes the weapon a large share of the Cat total.
+- Saved list: the last complete automatic Per me list of all sources (at most 60 rows: texts, item ID and link, gain, source group) is stored in the character's private record (`upgradeSnapshot`) under a key of addon version, engine version, level, class, worn item links, role and talents. When the key matches, the first open shows it at once as read-only rows (icon and tooltip, no detail) while the scan runs; the scan's list replaces it and is saved again. Any change of the key retires it. The scan itself still recomputes everything.
+## Progressione tracking and layout (lead brief, 2026-12-22)
+
+- Esperienza opens on the quest list ("Prossime tappe") instead of the zone list; the Zone/Missioni/Di classe strip is replaced by the three columns of the board, a zone click filters the list to that zone and "‹ Tutte" returns. Recommendation functions (`Activities`, `QuestZones`, `RewardExperience`, `ProfessionAdvice`) are unchanged.
+- "Traccia" and "Traccia la prossima tappa" go through `Navigation.track`: a journal quest is added to the objective tracker (`C_QuestLog.AddQuestWatch`, else `AddQuestWatch(GetQuestLogIndexByID)`), a quest already watched is left alone, nothing is removed or reordered. When coordinates are known a user waypoint follows the waypoint-ownership rule above (only absent or Viperium's own); super tracking is never set. The world map opens only when no quest was watched or a waypoint was placed. Nothing runs in combat.
+- Professioni overview cards never read live stock: the next step comes from the rank model (the Pesca e Cucina stage from ranks and recipes), so opening the page performs no item count query (FARM-03 gate).
+## Dungeon loot page (2026-12-22)
+
+- Owner: "i bottini dei dungeon vanno organizzati meglio", with AtlasLoot and dungeon journal addons as references. The flat picker of "Bottino" becomes a page, Avventure › Bottini, third tab next to Consigliate and Gruppi.
+- The class filter is on by default and hides what the class does not wear: its own armor type, plus the lighter one for warriors, paladins, hunters and shamans below level 40, the weapons it can train, its relics and shields. Recipes, quest items and items the client does not know always stay listed. "Tutti" shows everything.
+- Recipes appear on many sources, so the whole-dungeon list shows each once at the end with its sources; a single source lists its own.
+- Owner: the loot must be WoW Forever's, not Classic's. A pair stays in the catalogue only if a dataset describing Forever lists it; sources built on Classic tables do not count alone. Evidence levels are in REFERENCES.md.
+- Drop chances are left out: the available figures come from GPL or community data and are not verified for Forever.
+- Raids are in the catalogue with `raid = true` and form their own section in the dungeon list.
+- A search of three letters or more also covers every other dungeon, grouped by dungeon after the current one, for at most 200 items. It respects the class and slot filters.
+## Guidami window and profession reads (2026-12-22)
+
+- Owner, after testing 3.0.3: the Guidami label near the minimap could be neither moved nor resized and its behaviour had to be rethought; the step "Apri Conciatura e verifica Nightscape Pants…" stayed after he opened Leatherworking.
+- Guidami is a step window (`GuidamiFrame.lua`) in the manner of guide addons' step windows, written from scratch: header with the profession (client name) and rank bar, the current step (kind, place, icon, title, up to three material counts with bars, the detail line), the step after, and actions **Mappa** (`WorldMap.open` on the vendor, trainer or zone of the step), **Professione** (craft and read steps: `ProfessionsUtil.OpenProfessionFrameToRecipe`, else `C_TradeSkillUI.OpenTradeSkill`, pcall-guarded, never in combat) and **Percorso** (opens the page). The header drags it, the corner resizes it within 240–460 × 96–420 (the height is a cap: the step after, the detail line and extra material lines drop first), the header button collapses it to one line, × stops guiding (same as the minimap pause). Place (top-center as screen fractions), size and collapsed state are saved per character in the private record (`guidami`), no longer account-wide in settings. Default place: right side, left of the minimap and objective tracker column, below the buffs. It fades to 45% in combat instead of hiding (farming fights are constant). There is no skip/mark-done: every step completes from observed bags, bank, mail, skill and recipes, so a manual skip would only desynchronize the plan; the Raccogli/Asta switch on the page remains the way to change a source.
+- Gates: Guidami was debug-only until "Completing the planned functions"; the world map zone label keeps the exact build 71542 gate because it hooks the map canvas internals (`OnMapChanged`, canvas pan/scale). The window and its map button use only public APIs and need no build gate.
+- Profession reads (`ProfessionAdvice.capture` from the owned trade skill scan, keyed by the parent skill line, 165 for Leatherworking whatever the client language) are saved per character (`professionCaptures`, schema 1, validated copy) and restored once per session by `Activities:professionCaptures()`. They are dropped when a recipe is learned (`NEW_RECIPE_LEARNED`), a profession is dropped, or a tracked craft completes; a rank or cap change makes them stale through the planner's rank check. Home and Professioni consume the restored reads, so profession suggestions survive a relog.
+- Root cause of the stuck step: a read that lacked the route recipe (not yet learned from the trainer) produced the same "open and check" text as a missing read. The step now says, in order: read the window ("Apri Leatherworking per leggere ricette e colori"), learn the recipe (trainer name and zone, map button), meet unmet requirements, or check the recipe in the window when it is learned but gives no points.
+- While no batch is planned, the Materiali column previews the band's catalogue materials (totals with the bag count, or per craft) instead of staying empty.
+
+## Per me loading, dungeon pool and build menu (in-game report on 3.0.5, 2026-12-22)
+
+- Report (level 49 Feral Druid): Per me loaded slowly, showed the list for an instant and went back to the reading caption for several cycles; it suggested only two items from low dungeons; the build menu was full of notes.
+- Item arrivals never retire comparisons. `GET_ITEM_INFO_RECEIVED` fires for every request, also for items the client already knew, so a cached item is read again and kept when its read is unchanged (`Upgrades:itemChanged`, fingerprint of name, link, slot, levels, set, uniqueness, stats and tooltip state). A newly arrived or changed item only advances `arrivalRevision` (and `rereadAt` for a changed one); `personalRevision` no longer moves on arrivals, so the comparisons already on screen stay current. Measured with `tests/upgrade_loading.lua` (simulated client, items unknown at login, 0.3-1.5 s arrivals, another addon reading worn items every 1.5 s, a skill-up every 10 s): before, 66 scan restarts in 90 s and no list at all; after, the list at 1.8 s, settled at 5.4 s, 11 passes, no return to loading.
+- The Per me scan is never restarted for an arrival. When a pass ends with items still loading, the arrivals are read in a follow-up pass, coalesced (0.6 s of quiet, at most 2 s), that reuses every final comparison of the same character, level, gear, build and personal revision (`Suggestions.measure` memo; a bag change or a turn-in also keeps it, bag capacity results excepted); partial comparisons are measured again. The published rows stay until the pass replaces them. Unanswered requests get at most 3 more passes, 8 s apart. A changed read of an item the pass used compares everything again. Slices are bounded to 40 steps or 4 ms and run every frame while a pass works; item requests go out 16 at a time, at most four batches per second.
+- `SKILL_LINES_CHANGED` retires the build and the item reads only when the trained skills change (trained weapon skills, armor proficiencies, profession specializations); a skill-up refreshes the saved ranks 5 s later and keeps the build snapshot.
+- The first list waits for the first pass and at most 3 s (was 12) for the activity, offer and guild scans. The saved list is written only from a finished list.
+- Dungeon candidates come from `DungeonCatalogue.slotItems` over the whole catalogue instead of the reviewed `personalEquipmentSlots` list (now unused): items the class wears (`DungeonLootModel.forClass`), from dungeons whose level range starts at most 3 levels above the character and ends at most 12 below, raids only at 60, higher dungeons first. An item whose required level is above the character's is skipped without counting as missing data; required levels are kept in the private record (`upgradeItemLevels`, keyed on the engine version) so they are not requested again. Rings, trinkets and weapons stay outside the ten Per me slots, as before (superseded the same day, see "Per me rings, trinkets and weapons").
+- The build menu lists "Automatica (<role>)" and the class's role profiles: class models first named by role (Druid Orso and Gatto), then the generic profile of each role no model covers (Druid Equilibrio and Cura; Paladin Difesa and Cura beside Castigo; Warrior Difesa and Danni fisici; Priest Cura and Danni magici; Shaman their three roles); a class with no role table gets the generic profile of its damage kind. Keys (`model:*`, `generic:*`) are unchanged. Detected configuration, last observation, the verification note and the manual coverage notes are rows of Diagnostica.
+- Simulated tests only: **NOT RUN** on Forever.
+
+## Per me rings, trinkets and weapons (owner question on 3.0.6, 2026-12-22)
+
+- Owner (level 49 Feral Druid): many dungeon items are better than his gear but Per me showed few. Part of the answer: Per me covered ten slots; rings, trinkets, weapons and the ranged slot were never in its pool, and for a Feral the weapon is a large share of the score (timesaver.gg Forever Cat weights: 1 weapon DPS = 14 attack power, already in `DruidUpgrade`, which keeps weapon DPS in forms on Forever).
+- Per me now has seventeen slot groups: the ten armor slots plus `Finger0Slot`, `Finger1Slot`, `Trinket0Slot`, `Trinket1Slot`, `MainHandSlot`, `SecondaryHandSlot`, `RangedSlot`. These come from `DungeonCatalogue.slotItems` only (`RewardEquipmentReader.catalogueCandidate` without a reviewed baseline item), with the same level and dungeon filters and the same bounded requests.
+- An item that fits more than one slot (rings, trinkets, one-hand weapons) is in the catalogue of each slot but is measured once. `Upgrade.compare` already evaluates every slot it fits and keeps the best gain, which is the replacement of the weaker item (or the empty slot); the row joins the group of that slot. A ring, trinket or one-hander whose ID is already worn in one of its slots is skipped unless the client says it is not unique-equipped (`item.unique == false`); the engine's unique rule covers the rest.
+- Hands follow the engine's rules (`replacements`): a two-hander replaces main and off hand (their combined score), a one-hander against a worn two-hander replaces the main hand alone, a one-hand weapon goes to the off hand only with `CanDualWield`, shields and held items replace the off hand. While a two-hander is worn the off-hand catalogue is not read at all.
+- Weapon proficiency: the class filter of the loot page (`DungeonLootModel.forClass`) plus the trained weapon skills of the profile (`combat.skills`, read with `C_SkillInfo.GetSkillLineInfoByID`): a weapon kind whose skill line is not trained is left out before any item request. When no weapon skill has been read the class filter stands alone.
+- Trinkets: "Use:"/"Equip:" effects outside the offline fixture models stay unknown (`effectChanges`), which makes the comparison partial. A partial comparison is never a confirmed upgrade; it is listed as "stima parziale" only when the stats alone gain (existing rule), and a trinket with no valued stats has no gain and is not listed.
+- Bug found on the way: candidates were accepted only when their inventory type equalled one type per slot, so robes (`INVTYPE_ROBE`, 38 of the 137 chest items of the catalogue) were dropped as a mismatch. Acceptance now uses `Upgrade.slotOptions`.
+- Pool for a level-49 Druid over the real catalogue and the 1.60.1.71346 item export (offline count): ten armor slots 119 candidates (93 wearable at level 49), rings/trinkets/weapons 138 more (with Staves and one-hand Maces trained, 73 wearable and trained: 19 rings, 9 trinkets, 36 main-hand, 9 off-hand items; 111 with every druid weapon skill). No relic for druids in the catalogue range.
+- Simulated tests only: **NOT RUN** on Forever.
+
+## Per me with a build chosen by hand (owner report on 3.0.7, 2026-12-23)
+- Owner (level-50 Feral Druid): "Selezionando come build orso-difesa non c'è nulla di consigliato." Root cause: the manual path of `UpgradeSuggestions.inventory` compared only the bags and the bank (`manualEstimates`); the catalogue pass ran only for a committed automatic build, and Activities, artisan offers and guild listings are skipped for a manual selection. With nothing better in the bags the list was always empty, for every class and profile.
+- A manual selection now runs the same catalogue pass (`catalogueCandidates`, all Per me slots except main hand, off hand and ranged, which `Service:measure` still refuses for a hand-picked build) and scores each candidate with `scoreManualCandidate`: accepted when `Suggestions.manualEstimate` holds (simulation-only open points, known eligibility, positive delta) for that selection. Routes are built with `RewardEquipment.buildCache(..., accept)`. Activities quest rewards, artisan offers and guild listings stay automatic-only (their lists are pre-filtered by the automatic build).
+- Comparisons are per profile: the memo key carries the selection key, a finished manual estimate is kept in the memo, the view keeps one selection object per (character, class, key) and the last scan of each profile (`profileScans`), so switching back reuses comparisons and shows the list at once while the scan rechecks character, level, gear and build.
+- Item cache generation raised from 256 to 1024 entries: the catalogue of a level (each item under its ID and its link) overflowed two 256-entry generations, so every pass and every profile switch read items again.
+- The item detail shows the catalogue routes and bag/bank copies of an estimate too (no action buttons for a manual estimate).
+- Verified with a parametrized fixture (`tests/upgrade_profiles.lua`): Warrior, Paladin, Hunter, Rogue, Priest, Shaman, Mage, Warlock and Druid, automatic and every menu profile, each gets neck, cloak, chest, ring and trinket suggestions. Simulated tests only: **NOT RUN** on Forever.
+## Per me with a build chosen by hand: every source (owner request on 3.0.8, 2026-12-23)
+- Owner: manual builds should give the same kinds of suggestions as the automatic one. Four exclusions are removed. `Service:measure` refused main hand, off hand, ranged and bags for a manual selection; `UpgradeSuggestions.inventory` skipped those catalogue slots; `UpgradeView:readPersonal` skipped Activities, artisan offers and guild listings; and those three lists are filtered by the automatic build (Activities keeps a quest only when something about it is worth showing, `offerRows` and `GearOffers:options` keep only automatic gains).
+- Same rules as the automatic build, per selection. Proficiency is `C_PlayerInfo.CanUseItem` plus the trained weapon skills of the saved profile (a property of the character, not of the build). Dual wield is the observed `CanDualWield`. Hand rules, two-hander vs main+off and the weaker ring/trinket slot come from `Upgrade.compare` unchanged. Oils and stones: `temporaryHands` also samples the hands for a manual selection. An enchant whose share of the worn item is unverified (`enchantInclusionUnverified:*`) is accepted in a manual estimate, as `isRecommendation` accepts it in the automatic list. A catalogue item whose only open point is an unscored Use/Equip spell (`effectPartial`, items marked `effectPartialOnly` by the reader) is admitted as an estimate, as the automatic build lists such items among its estimates. Owned copies and the other sources still need a complete estimate. Bags are compared by capacity (`Bag.compare`), which no build changes; the automatic build lists them too.
+- Sources for a manual selection are scored inside the same inventory pass (one coroutine, the scan's memo keyed by selection, saved in `profileScans`). Inputs are `Activities.result.rewardQuests` (every candidate quest with item rewards, a new field; the existing quest lists and their priority are unchanged), `Service:offerRows(step, true, manual)` (an optional argument with the profile's loadout, the memoized measure and the manual test) and `GearOffers:list`. A finished pass runs a follow-up pass only when that data really changes: the reward quest/item key, the listing table, or the artisans and the identity of their recipe tables. Item arrivals keep using the existing follow-up passes. The automatic offer and guild scans are not run in manual mode; the activity scan keeps its schedule (manual mode calls `snapshot()` like the automatic one).
+- Rows: `Suggestions.manualRows` returns the owned estimates and one acquisition row per item (none for an item owned or already in a catalogue slot); the source menu lists their kinds. Manual results stay outside `sourceGroups` (simulation).
+- Fixed on the way: a loot (`BAG_UPDATE_DELAYED`) emptied a manual list for a moment because `retirePilotIfStale` dropped the projection for any manual selection that was not current. It now keeps a list that `refreshingList` admits, as the automatic path does.
+- Not changed: rating conversions, the hit/expertise cap state and talent-based attribute bonuses are still not applied to a manual selection. Below level 60, a rating change on a manual estimate therefore stays partial and is not listed. Superseded by "Rating conversions for hand-picked builds" (3.1.0).
+- Verified with fixtures (`tests/upgrade_profiles.lua` for every class and menu profile: catalogue, a proficient weapon, a quest reward, an artisan offer, a guild listing; `tests/equip_per_me_manual.lua`; `tests/upgrade_loading.lua` switch and event measurements). Simulated tests only: **NOT RUN** on Forever.
+
+## Tracking and trainers (in-game report on 3.0.7, 2026-12-23)
+
+- A press on "Traccia" or "Traccia la prossima tappa" may set `C_SuperTrack.SetSuperTrackedQuestID`: the press is the player's request, like Guidami's. It replaces the earlier "super tracking is never set" for journal quests only; user waypoints keep the ownership rule and are never super tracked.
+- Trainers: the capital of the hearthstone (`GetBindLocation`, city or English district name) when it teaches the needed cap, else the documented trainer. The player's position is not used: automatic refreshes make no map query. Silken Thread vendors keep their earlier order (current capital, hearthstone, Orgrimmar).
+- Recipes with one documented trainer keep it. Una's list (icy-veins NPC 3007) has no Nightscape Pants; Wowhead Forever comments place it with Hahrana Ironhide, Camp Mojache.
+## Login preload, loading screen and read cache (owner request, 2026-12-23)
+
+- Owner: "assicurati che la cache per salvare informazioni venga utilizzata in modo da non richiederle. Inoltre al login i caricamenti lunghi dovrebbero essere pre-caricati e l'addon dovrebbe mostrare la schermata di caricamento che c'è nel mockup fino a fine di questo caricamento".
+- **Preload** (`Preload.lua`): starts on the first `PLAYER_ENTERING_WORLD` of the session and runs six steps in order from an `OnUpdate` pump on the Main event frame: Roster di gilda (core ready), Ordini e calendario (guild channel started), Profili e professioni (committed build, saved profession reads, reputation plan), Catalogo dei bottini (dungeon slot index, 150 items per slice), Equipaggiamento consigliato (the automatic Per me scan, first pass and the follow-up passes while items arrive) and Attività consigliate (Activities snapshot, which includes the profession advice). One slice per step per frame, more steps in the same frame only while 6 ms remain; the Per me and Activities scans keep their own 4 ms / 2.5 ms slices. Nothing runs in combat (`InCombatLockdown` or `UnitAffectingCombat`), and only out-of-combat time counts towards the timeouts. Each step has a timeout (15, 5, 6, 5, 10, 12 s) after which it is marked `partial`; a character outside the authorized guild ends the guild steps as `skipped`. The whole preload is capped at 30 active seconds. `Preload:progress()` gives steps done, total and the current label; the Diagnostica export adds one `preload |` line.
+- Only the automatic build is preloaded: a hand-picked Per me build is a choice of the open page and is not saved across sessions. The page takes the preloaded scan over when it is built (`Service:takePreloadScan`); the scan checks itself that character, level, gear, bags and build are unchanged and starts again otherwise, so a stale preload cannot show wrong rows. Guild sync with other members is network traffic and is not waited for.
+- **Loading screen**: the existing `LoadingView.screen` board, now over the whole window under the banner (rail and title hidden, clicks taken) as on the "Caricamento" board, with the preload's six steps (✓ done, … under way, ! partial, – skipped) and a bar of finished steps. It shows only if the window is opened while the preload runs, for at most 20 s from its first display, then the requested page is built; it never shows again in that session, and a window opened after the preload never shows it. A deep link (a notice, a comparison, "Cerca aiuto in gilda", a navigation with a card or target) ends the screen at once. Pages are not built while the screen shows, so the page and the preload never run the same scan twice.
+- **Read cache** (`ReadCache.lua`):
+  - item reads of the active character (`record.itemReads` in the private record): the parsed `UpgradeReader.item` of a plain item ID (and the same read for its default link), keyed by addon version, upgrade engine, client build and level, because tooltip requirement lines are character and level dependent. Stored as one compact string per item with a per-store string table (about 1.1 KB per item; plain tables would take several KB in the SavedVariables file). At most 400 items, trimmed least recently used first when 440 are reached; reads unused for 14 days, or of another version or build, are pruned at login for every character. Dropped on an eligibility change (talents, trained skills, level: `Service:invalidateEligibility`) and when an arrival shows the client's data changed. A `CanUseItem` yes is saved with the read and used only for reads restored from the save (a no is always asked again: it may only mean the client had not loaded the item).
+  - quest titles and item names the client had to load (`settings.readNames`, account-wide): keyed by addon version, client build and locale, at most 800 of each kind; `NameCatalog.questName/itemName` fall back on them, so Activities no longer requests them again.
+  - `upgradeItemLevels` gains the build key and is pruned with the item reads.
+  - session caches: the reputation plan (`ReputationGuide.read`, again after a reputation, skill, quest or level event or after 60 s) and map names (`NameCatalog.zoneName`).
+  - not persisted, on purpose: the guild roster and access state (authorization must come from the live client), the Activities result and the Per me comparisons (quest log, zone, bags and gear change between sessions; the saved Per me list `upgradeSnapshot` already covers the first paint).
+
+## Rating conversions for hand-picked builds (owner report, 3.1.0, 2026-12-23)
+
+- Owner (level-50 Feral Druid, "Orso · difesa · scelta a mano"): items with dodge, hit, crit and other ratings were never suggested. Root cause: `Service:loadout` read the client conversions, the hit/expertise state and the talent-based attribute bonuses only for the automatic build (`own and not selection`), so below level 60 every rating change of a manual estimate was `ratingPartial` (or `capUnknown` for hit and expertise) and `Suggestions.manualEstimate` refused it.
+- **Rating conversions.** Rating per percent depends on the character's level, not on the build. `Service:ratingConversions(member)` (the former inline read: `UnitLevel` equal to the roster level, `UpgradeReader.ratingFactors` once per level) now feeds the automatic build and a build chosen by hand alike, for the stats the context weights per percent: the Bear, Cat and Retribution models and the generic `TANK` and non-Hunter `physical` tables, exactly the scope of the automatic build. Generic casters, healers and Hunters keep raw weights, as documented ("Fixes after the merge"). Another member is never compared with a hand-picked build (`Service:loadout` returns nil), and a client that gives no conversion leaves the estimate partial and unlisted below 60, as before.
+- **Hit and expertise cap state: applied.** The current percentage (`UpgradeReader.combatState`: the character pane's `GetCombatRatingBonus(CR_HIT_*)` plus `Get*HitModifier()`, and `GetExpertise()`) comes from the character's gear, race, weapon skill and committed talents, which a role chosen by hand does not change. What depends on the role is the target, and it already comes from the chosen context: `capRules` picks melee, ranged or spell hit by the chosen scale and gives a tank the second expertise band up to the parry cap (0.4), while a damage dealer stops at 6.5%. The dual-wield band past the hit cap uses the observed `CanDualWield`, now passed to `Upgrade.manualContext` (the cap bands were built before dual wield was set, so a manual melee had no past-cap value).
+- **Talent-based attribute bonuses: the character's committed ranks only.** For a hand-picked build `applyLocalAttributeTalent` reads the ranks from the committed scoring profile (`MemberProfiles:scoringProfile`, never a rank the chosen role would assume) and the observed primary stat (`combat.primary`), and the scale gate from the chosen context. So a Shaman with Ancestral Knowledge and Intellect as primary keeps the bonus in a hand-picked caster or healer profile, and does not get it in a physical one; a Druid's Heart of the Wild or Living Spirit applies only to the caster or healer scale it was sourced for. Nothing applies without a committed build. The ratios, nodes and the 1.60.1.71346 build check are unchanged. The older `mode` simulation of `Service:compare` keeps no talent bonus.
+- **Cache keys.** The cached conversions carry `Service.ratingRevision`, moved by `Service:setRatingFactors` whenever they change (a level, an eligibility change, a lagging level read). The loadout carries it; the Per me memo key appends it; a scan records it after its loadout (`itemObservation.ratings`) and restarts, without reusing its memo, when the service's revision differs. A level-up already restarted through `scan.level`; the revision also covers a conversion change at the same level and the per-profile scans kept in `profileScans`. ReadCache and Preload are unchanged (item reads stay keyed by level; the preload scans the automatic build only).
+- **Not available: defense, parry and block rating.** The reader measures `CR_DODGE`, `CR_HIT_MELEE`, `CR_CRIT_MELEE`, `CR_HASTE_MELEE` and `CR_EXPERTISE` only (`UpgradeReader.ratingFactors`), and no table weights defense, parry or block rating per percent (Bear `percentages`, Paladin `Paladin.weights`, `level60RatingsPerPercent`). Defense also has no sourced level-60 rating per skill point in `docs/research/gear/scoring/forever-stat-weights-71542.md` (parry 15 and block 5 per 1% are sourced, but are not read from the client). So below level 60 a defense, parry or block rating change stays partial for the automatic build and for a hand-picked build alike, and an item whose only gain is defense is not listed. Making it complete needs a client read of `CR_DEFENSE_SKILL`, `CR_PARRY` and `CR_BLOCK` through `GetCombatRatingBonusForCombatRatingValue` checked on Forever, and a sourced per-percent (or per-skill) weight for defense.
+- Verified with fixtures: `tests/upgrade_profiles.lua` at level 50 with a client that answers conversions (Bear, Cat, Warrior and Paladin `generic:TANK`, Rogue `generic:physical`: the rating items of neck, cloak and chest are listed, the neck estimate has no rating or cap mark; the same scan is kept with the same conversions and restarted after they change), without an answer (still partial, not listed), and defense (partial); `tests/upgrade_evidence.lua` U21 for Ancestral Knowledge in a manual profile; `tests/equip_per_me_manual.lua` now allows the level and conversion reads in manual mode and still forbids talent and specialization getters. Simulated tests only: **NOT RUN** on Forever.
+
+## Defense, parry and block readout (3.1.1)
+
+- Defense, parry and block rating stay unscored below level 60. No sourced weight for defense skill exists in the repo and the client conversions were never confirmed on Forever. `UpgradeReader.defenseReadout` only reports what the client answers (CR_DEFENSE_SKILL, CR_PARRY, CR_BLOCK through GetCombatRatingBonusForCombatRatingValue per 100 rating, GetCombatRating, GetCombatRatingBonus, UnitDefense and the dodge, parry and block chances) as a Diagnostica line. Scoring waits for the owner to confirm the numbers in game.
+
+## Completing the planned functions (2026-12-23)
+
+Owner: "Voglio un addon che contenga tutte le funzioni previste, funzionanti al 100%". The specification and the mockup were compared with the code; these were the gaps. The readings below are ours, and each can be changed by the owner.
+
+- **Leveling routes** (`ProfessionRoutes.lua`): Alchemy, Blacksmithing, Enchanting, Engineering and Tailoring get the steps of the Wowhead Forever leveling guides, for Horde characters like the other guides. The crafts of a step are the guide's average scaled to the points left, always labelled "stima"; materials per craft are exact. The live recipe read only adds the line about another craft already covered by the bags. A recipe not known to be learned names its source; the Enchanting trainer above 225 is Annora, inside Uldaman. The old Blacksmithing material check is no longer reachable below the cap.
+- **Guidami in production.** "All planned functions" is read as including Guidami, so its debug gates are gone. The world map zone label keeps the exact build 71542 gate and the diagnostics stay debug-only.
+- **Race window** (`RaceHud.lua`, `UI:refreshRace`): presents the local ledger only. The place and prize use `Scaglie.award`, tie rule included. Points arrive when the organizer confirms them, so the "+N pt" starts from the middle of the screen and not from the target. One race at a time, the first to end. Closing hides that race for the session. Sounds follow the notification sound preference.
+- **Suspended client**: `Release:listen` accepts only the administrator's release record in the guild channel, saves it and asks for `/reload`. It sends nothing and resumes nothing by itself, because a reload rebuilds every service safely. A client that is offline when the floor is lowered hears it at the administrator's next login or change.
+- **Played time** (`PlayedTime.lua`): one `RequestTimePlayed` 12 s after login. The chat windows that listen to `TIME_PLAYED_MSG` are unregistered for that answer only and registered again on the next frame, or after 10 s without an answer.
+- Left out on purpose: redeeming in the Bottega (owner: later version), auction prices and CurseForge publication.
+- Simulated tests only: **NOT RUN** on Forever.
+
+## Forever probe in the diagnostics report (3.2.1)
+
+- Goal: one in-game session of the guild technician (level-50 Feral Druid, 1.60.1.71619) confirms every assumption at once. `ForeverProbe.lua` (debug builds only, removed from production packages like the other debug files) appends compact `PROBE <section> | key=value` lines to "Raccogli diagnostica", after every existing line, so earlier report parsers and tests are unaffected.
+- Inventory of what the code assumes and the line that confirms it: the level-60 rating table and the client conversions (`PROBE cr`, `PROBE scoring`: every `CR_*` global the client defines, `GetCombatRatingBonusForCombatRatingValue` per 100, `GetCombatRating`, `GetCombatRatingBonus`, then `UpgradeReader.ratingFactors` and `combatState` as scored); the spell and ranged rating scope that keeps casters, healers and Hunters on raw weights (`CR_HIT_SPELL`, `CR_CRIT_SPELL`, `CR_HASTE_*` against melee); the character pane (`PROBE stats/physical/damage/crit/spell/defense/hit/power`, the Camelot PaperDollFrameStats calls); the Feral form assumptions of engine 7 (normalized 1.0 s Cat and 2.5 s Bear swings, Agility to AP in Cat, Strength in Bear: `UnitAttackSpeed`, `UnitAttackPower`, `UnitStat` read in each form, `PROBE forms`); the talent and role reads behind the Bear/Cat choice (`PROBE talents`: the live committed read and `MemberProfiles:scoringProfile`, Feral ranks, `DruidUpgrade.scale`); weapon skills (`PROBE skills`); temporary enchants (`PROBE enchant`: `C_Item.GetWeaponEnchantInfo` per `Enum.WeaponSlot`, the legacy `GetWeaponEnchantInfo`, and `UpgradeReader.temporary`); the shield block value of engine 7 (`PROBE shield`: stat 48 of item 1203 and the tooltip of 12602, `PROBE strings` for `SHIELD_BLOCK_TEMPLATE` and the other parsed templates); unmapped `GetItemStats` keys such as school damage (`PROBE itemstats`, `?` marks a key the reader does not map); the Interface number (`PROBE header`); and the existence of every guarded client function (`PROBE api`).
+- Build gates found by the inventory: talent-based attribute bonuses, the manual Druid form read and the Hunter, Rogue and Shaman notes were verified on 1.60.1.71346; the Guidami recipe opening and the world map farming layer (with its Guidami zone label) on 1.60.1.71542. They used to need exactly that build, so on the owner's 71619 all of them were off.
+- **Build gates: same client, verified build or later (3.2.1).** The owner confirmed that the live build is the latest one of the same 1.60.1 client, so data verified on an earlier build of that client stays valid. Every gate now reads `addon.buildAtLeast(client, "1.60.1", <verified build>)` (Base.lua): same version string, numeric build at least the verified one; a non-numeric or missing build, a lower build or another client version is off. The project checks stay where they were (UI world map layer, Guidami recipe opening), and each gate's comment names its verified build. This supersedes the exact-build wording of the Guidami world map label entries above. Tests cover lower → off, verified → on, newer → on and another version → off (`tests/forever_probe.lua`, the Arcane Mind test in `tests/upgrade_evidence.lua`, `checks/farm-inventory-gate.lua guidami-*`, `checks/guardian-gloves-relog.lua` with a native `ProfessionsUtil` source). `PROBE gates` prints each gate as `name[>=build]=on|off`.
+- Further probe sections asked by other threads: `PROBE played` (type of `RequestTimePlayed`, `NUM_CHAT_WINDOWS`, `ChatFrame1:IsEventRegistered("TIME_PLAYED_MSG")`, and whether the private record has `playedSeconds` and `playedByLevel[level]`, as set/unset only, never the values); `PROBE racehud` (`SOUNDKIT.LOOT_WINDOW_COIN_SOUND` and `LEVEL_UP`, `UIParent` centre and size); `PROBE professions` (the profession APIs and `WOW_PROJECT_ID`, then with a profession window open the route recipe of the current rank from `ProfessionRoutes.step(skill, "Horde")`: `GetRecipeInfo(id).learned` and the `GetRecipeSchematic` reagents next to the route's own materials, otherwise `no window`); `PROBE spellnames`, `PROBE itemnames` (an uncached item prints `loading` and is requested, so the next press names it) and `PROBE maps` (route vendor maps, a bounded search under Kalimdor 1414 for a map named Hyjal, `GetBestMapForUnit`). Spell, item and map names are game data, not personal data.
+- Every read goes through `pcall` and `Platform:plain`: a missing function prints `missing`, a failing call `error`, a secret value `secret`. Privacy: no character name (only class, race and level tokens), no guild name or hash, no GUID, no realm; equipped items by ID only, tooltip text only for the two catalogue shields. `tests/ui_smoke.lua` scans the whole report for the guild name, its digest, the stored hash, member names and GUIDs; `tests/forever_probe.lua` covers missing functions, a failing call and secret values.
+
+## Auction prices of the materials (owner request, 2026-12-23)
+
+Owner: World of Tools is used for auctions today; use our own algorithms when it is missing, reproduce what is missing, and connect Auctionator too. This supersedes "auction prices" in the list left out above.
+
+- **Sources** (`AuctionPrices.lua`): World of Tools, Auctionator, own readings. The most recent day wins, in that order on the same day. A merchant price replaces an auction price that is not lower.
+- **World of Tools** has no public price function, so its SavedVariables are read (`auctionData`, layout of 1.3.6). Its license and its AGENTS.md forbid use as a reference without written permission; the owner stated on 2026-12-22 that they hold the authors' permission. No code is copied. A changed layout gives no price, never an error.
+- **Auctionator** is used only through the public functions it offers to other addons. Its AGENTS.md forbids use as a reference: its scan code was not used.
+- **Own readings** follow the idea of a quick reading at every visit, with a different method: `C_AuctionHouse.SearchForItemKeys` for the tracked materials only (100 per request) instead of a scan of the whole house. A search by the player or another addon cancels it. It is skipped when Auctionator is loaded or World of Tools scanned in the last 7 days, because two searches replace each other's list. Browse results of any search are read too. The neutral houses are ignored: they are another market.
+- A lowest price under half of the median of at least three earlier days is taken for a bait: the median is used.
+- **Cheapest recipe**: cost of what is missing for 5 points, with 1 craft a point for orange, 1.5 for yellow and 4 for green (estimates), over learned recipes with every price known. It is a line next to the suggested step; it does not replace the step of the guide.
+- Simulated tests only: **NOT RUN** on Forever.
+
+## Per me after a timed-out preload (owner report, 3.2.1, 2026-12-23)
+
+- Owner (level-50 Feral Druid, about 400 catalogue reads): the login preload ended with `equipment=partial` (the 10 s step timeout), then Equipaggiamento › Per me kept loading. Diagnostica stayed at `snapshot=loading | generation=5` over three presses minutes apart: the fifth pass of the preload's scan was still unfinished and had never published a list.
+- **Root cause.** (1) The equipment step timed out mid-pass and the preload stopped, so nothing advanced the scan until the page was open: the page's own slices (a few milliseconds per frame, only while Per me is on screen) were the only thing moving it. (2) The page waited for the whole first pass before it showed anything (`blocking = worker and not rows`), with no bound. On slow reads that pass outlasts a short visit, so every visit showed loading and the generation never moved. (3) A restart before the first pass finished (new gear or bags: an oil, an auction house visit, `loadoutRevision 1/5 bagRevision 1/7`) dropped the unfinished pass and its rows, and the page went back to loading from nothing. (4) An item the client never sends, or knows with no stats (`GetItemStats` answers nil, as for 11122 and the ranged 263411 in the probe), stayed `upgradeLoading` forever: every pass was `pending`, and every unrelated `GET_ITEM_INFO_RECEIVED` for it started another follow-up pass, so the page never settled. The "wait while a worn piece is read" rule (`equipmentComparisonPending`) was not involved: the report has `pending=false`.
+- **Resumable scan.** A scan the equipment step leaves unfinished goes on after the preload (`Preload:continueScan`, one slice per frame out of combat, at most `Preload.backgroundCap` = 90 active seconds), until its first pass is over or the page takes it over. The page takes the same scan (`Service:takePreloadScan`) and continues it; it never starts from zero because the step timed out. The Main.lua frame stops its `OnUpdate` once `Preload:idle()`.
+- **Bounded first list.** The page shows a list at once when the preload handed over a scan, and otherwise after `firstListWait` = 2 s: past that, an unfinished pass shows its live list (`Suggestions.listRows`, the rows table the worker is filling) as a provisional list, made again at most once a second and when the pass ends. An empty provisional list reads "Nessuna miglioria per ora · N oggetti letti" instead of the loading message. A restart before any pass finished keeps that live list as `scan.provisional`, so a list on screen never goes back to loading.
+- **Bounded wait for items.** Inside the Per me scan, an item still `upgradeLoading` `Service.itemWait` = 10 s after the first read that found it loading is set aside for the session (`Service.unavailable`, reason `upgradeItemUnreadable`): the scan stops counting it as pending and stops asking for it. A worn piece set aside leaves its slot unknown (comparisons for that slot stay incomplete), a catalogue item is left out. An arrival that makes the item readable brings it back and its comparisons are made again (`rereadAt`). Confronta and the other callers keep their own waiting.
+- **Diagnostica.** After the `snapshot=` line, Equipaggiamento · Per me adds `scan | phase=… | worker=… | pass=… | elapsed=… | since_first=… | read=… | rows=… | provisional=… | waiting=N:ids | set_aside=N:ids | retry=… | from_preload=… | list=loading/provisional/saved_snapshot/published | loading_reason=… | reading_for=…`. The phase is the worker's (`loadout`, `catalogue`, `bags`, `score`, `sources`); the reason says why the page still loads (`first_pass`, `secondary_scans`, `build_transition`, `provisional_list`, `follow_up_pass`, `retry_due`, `equipment_reread`). Times are measured to the last slice and the last page read, so the line makes no client read. Waiting and set-aside items are printed by ID (at most 8) with their count; they are catalogue or equipped item IDs, as in the `Equip` lines. The preload line adds `background=running/done/capped/none` with its active seconds.
+- Verified with `tests/login_preload.lua` 6a–6c: data shaped like the owner's (347 catalogue reads, one in four never arrives, one in eight known with no stats, worn trinkets with nil and empty stats, slow reads, equipment step timed out mid-pass). On c9360fd: first list 5.6 s after the preload, 5.3 s even 30 s later (the scan had not moved), 6.7 s for a fresh scan, and the page never settled. Now: first list at once after the timed-out preload and after the background pass, 2.4 s for a fresh scan, no loading cycle across a gear and bag change mid-pass, settled with 110 items set aside. Simulated tests only: **NOT RUN** on Forever.
+
+## Scoring from the Forever probe (3.2.2)
+
+Input: the owner's 3.2.1 diagnostics report (client 1.60.1.71619, level-50 Feral Druid). Engine version 8.
+
+- **Rating conversions.** The client read the level-60 table at level 50, for melee, ranged and spell alike. `Upgrade.applyRatingFactors` sets a conversion for every stat a model weighs per percent: the player's own client reading first (for the scored attack kind: spell for casters and healers, ranged for Hunters, melee otherwise), else the level-60 table. Other members, a client that does not answer and levels below 60 no longer leave a rating change partial. The hit and expertise caps take the same fallback (`Upgrade.capFactors`); another member's current hit and expertise stay unknown, so a change of those stays `capUnknown`. A held loadout whose client conversions are retired falls back to the table and drops its cap state.
+- **Generic roles per percent.** The "spell or ranged ratings may convert differently" reason for raw weights is answered: they do not. Tank, physical (Hunters included), caster and healer tables now derive per-percent weights from their sourced per-rating weights and the table. No new weight was introduced.
+- **Unmapped keys.** Resistances (holy, fire, nature, frost, shadow, arcane, as `<SCHOOL>_RESISTANCE` and `RESISTANCE1..6_NAME`, with or without `ITEM_MOD_..._SHORT`) and `ATTACK_POWER_VS_<BEAST|DEMON|DRAGONKIN|ELEMENTAL|GIANT|HUMANOID|MECHANICAL|UNDEAD>` are known stats with zero weight; the repository has no rule for conditional attack power. They show in the comparison detail with 0 points. The repository's item catalogues carry item IDs only, no stat keys, so the probe keys were the only unmapped keys found. School spell damage (`ITEM_MOD_<SCHOOL>_DAMAGE_DONE_SHORT`) stays deliberately unknown (class-specific value, existing tests).
+- **Shield block value**: the tooltip fallback already parsed `SHIELD_BLOCK_TEMPLATE`; a test now covers the probe's `"%s Block"` form.
+- **Temporary enchants** are confirmed on 71619 (`docs/FOREVER-API.md`). No gate depended on the API being unconfirmed; an active oil or stone is named and does not count (owner, 2026-12-25).
+- **Defense.** One rating is one defense point (per100 = 100), but the probe read `GetCombatRating(CR_DEFENSE_SKILL)` = 0 with 9 rating worn and `UnitDefense` is missing. Tanks keep their sourced per-rating defense weight, now also below level 60. `Upgrade.defensePerPoint` stays nil (TODO: the owner's test removing 6 defense without Agility). Setting it to `{ miss = 0.04, dodge = 0.04, parry = 0.04, block = 0.04, critTaken = 0.04 }` replaces the tank defense weight with the avoidance a point gives: Bear miss and dodge (miss at the dodge weight before Natural Reaction), Warrior and Paladin miss, dodge, parry and block. No source values crit taken, so it adds nothing until one is sourced: enabling the flag today would lower a Bear's defense from 1.77 to 0.18 per point and raise a Warrior's from 1.0 to 2.24. Tests run with the flag on and off.
+- **Missing client functions on 71619**: `UnitDefense`, `GetItemIcon`, `C_SpecializationInfo.GetNumSpecGroups`, `CombatLogGetCurrentEventInfo`. Every use was already guarded; `Widgets.setItem` adds `GetItemInfoInstant` as the last icon source.
+- Simulated tests only: **NOT RUN** on Forever.
+
+## Defense confirmed in game (3.2.2)
+
+- Owner's test on 71619: removing the neck 274385 and the ring 274642 (6 defense, no Agility) moved dodge from 22.724% to 22.484%, exactly 0.04% per point; Agility stayed 127 and `GetCombatRating(CR_DEFENSE_SKILL)` stayed 0. `Upgrade.defensePerPoint` is now on: 0.04% miss, dodge, parry, block and crit taken per point, each tank model valuing only what it can use (Bear: miss, dodge, crit taken; Warrior and Paladin tanks: all five).
+- Crit taken is valued as a miss: a critical hit deals twice the damage, so 1% fewer crits saves one normal hit per hundred, as 1% more avoidance does. This replaces the per-rating defense weights (Bear 1.77, Warrior 1.0), which came from sources where defense also bought crit immunity at level 70.
+
+## Technical log: access pauses are not faults (3.2.3)
+
+- Owner report: the Diagnostica technical log listed "L'accesso ai dati condivisi è stato sospeso" (Errore) several times a day for several versions. Cause: every time the client briefly reported no guild (`IsInGuild` false, no guild club, no `GetGuildInfo` name: a loading screen, zoning or a reload), `Core:refresh` evaluated the state as `unknown/checking` and `clearSession` logged an access fault before the session came back on the next read.
+- Now only a real loss of access is logged: a denial (hash mismatch, another guild) or a change from one guild key to another. A pause is not logged. Entries already in the log stay until "Svuota" or the 30-day limit.
+## Per me steady list (3.2.3, owner report on 3.2.2)
+
+Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bursts and the docked detail disappears and reappears for a few seconds after opening.
+
+- **Cause.** The docked detail was tied to the row object and to a finished pass: `openPersonalDetail` refused any entry while `scan.worker` ran, so every follow-up pass (arrivals, retries, offer and activity scans coming back) made the open detail stale, the reopen failed, the wide pane closed it and showed the empty panel, and the end of the pass auto-picked an item again (often a different one). Each projection rebuild (every few seconds even when idle, because the offer scan hands back a new table) also reopened the detail from scratch, resetting its scroll. Provisional rebuilds ran once a second whatever they showed.
+- **Selection by identity.** The selection is the item (identity, else link, else ID) and its slot. After a rebuild the view looks for it on the visible page, then on every page, and hands the new entry to `UpgradeItemDetailView:rebind`, which only swaps entry, projection, callbacks and route objects when `Detail:signature` (everything the panel draws: gain, level, quality, icon, status inputs, replaced item, role percents, stat changes, routes, catalogue sources) is unchanged; otherwise it draws again without hiding the pane and keeps the scroll for the same item. An item no longer listed keeps its panel, stale, while `scan.worker` or a provisional list runs; once the pass is over a docked panel closes and the first item is picked as before.
+- **Updating rows.** A row picked during a pass opens through a `canShow` callback (entry in the current projection, owner's result current or kept by `refreshingList`): the panel shows as updating with its actions disabled; the strict `isCurrent` gate for actions is unchanged. The automatic pick of a wide pane still waits for a current list (strict), so nothing is auto-picked on a list that is about to change.
+- **Updating marker.** "In aggiornamento" takes the gain caption's line instead of inserting a line, so it never moves the panel.
+- **Refresh rate.** From one provisional list to the next (same pass table, no outdated build), the view builds the new projection but adopts it only if `View:listSignature` (row identities, order and every displayed cell) differs; otherwise it keeps the old one and takes the new offer, activity and guild tables. Rows have no action during a pass, and the publish always rebuilds.
+- **Rows in place.** Row, band and action frames are anchored again only when their position changes. The page is kept by the identity of its top row unless it is the first page or the player turned it.
+- Verified with `tests/login_preload.lua` section 7 (owner-shaped data, fresh scan, a row picked on the provisional list, 60 s of later passes): detail never hidden, drawn once for one change of its item, selection never lost, no page or scroll move, no provisional rebuild without a visible change (4 skipped). On cac9691 the same test fails: no detail on the pick, the auto-picked detail hidden for 125 frames, drawn 12 times, 3 no-change provisional rebuilds. Simulated tests only: **NOT RUN** on Forever.
+## Map buttons and recipe prices (owner request, 2026-12-23)
+
+- `WorldMap.makeRoom` runs before any map opens and closes the main window (`WorldMap.beforeOpen`, set by the UI). Quest maps go through `Navigation.openQuest` for the same reason. Closing the map does not reopen the window. Guidami's window is separate and stays.
+- Recipe prices are never estimated: no verified Forever source lists them. They are the last ones shown by a trainer (saved per character, as reputation can change them) or by a merchant for a route pattern (per realm and faction, limited stock included).
+## Sblocca accesso (owner request, 2026-12-23)
+
+- The tab "Attunement" is "Sblocca accesso" everywhere, old release notes included. Internal names (`rewardAccess`, preview views) stay.
+- Where one member's key opens for the group, the page says so first and then shows the personal route (`RewardKeys.lua`, texts in `L.accessKeyRoutes`). Progress comes from read-only item counts and quest flags of the current character and is never shared. A finished quest closes the steps before it; an unreadable fact leaves the step to do.
+- Routes checked for the Horde only are not shown to the Alliance. The Barrow Deeps quest IDs are not known, so its steps carry no progress.
+- Sources disagree on whether the Dalaran Sewer Key comes on accepting or completing Heart of Disruption: the step only says the quest gives it.
+## Reputation rewards page (owner feedback on 3.2.2, 2026-12-23)
+
+- Owner: make the rewards easier to reach, perhaps on a page of their own, with a filter for what the character can use by class; some lists looked incomplete.
+- The chosen reputation has two tabs, "Guida" and "Ricompense". The tab stays while browsing the list on the left, so comparing the rewards of several reputations takes one click each. The guide keeps up to six next rewards and a link to all of them.
+- "Ricompense" lists by reaction, consumables last, and opens on "Per me". The chosen reward shows the points left, the requirement, its level versions, the vendor, the map button and the client's own tooltip text. In a narrow window the reward replaces the list, with a link back.
+- One rule decides what a class uses: `DungeonLootModel.forClass`, shared with Avventure › Bottini. "Per me" does not hide what only needs a level, a skill rank or a standing.
+- A reward sold at several levels is one row (`versions`), shown at the best level the character can use. Consumables (`minor`) are listed but never become the next goal.
+- Next goals and Home suggestions now also skip rewards of other classes.
+- Rewards without a Forever source or item ID are left out and listed in docs/FOREVER-REPUTATIONS.md, not guessed.
+
+## Loading everything at login (owner request, 3.2.4, 2026-12-23)
+
+- Owner: Artigianato › Ricette › Ricette mancanti stayed on "Lettura delle ricette in corso…" on every open; "once inside the addon I want only local, fast updates". He also accepted keeping the loading screen until the preload is over, with visible progress and a button to enter at once.
+- **Root cause (Ricette mancanti).** `RecipeChecklist:read` checked 8 catalogue items every 0.5 s, whether or not the client had to be asked, and kept nothing across logins. Leatherworking has 433 candidate items: about 27 s for a pass, plus 8 s before the retry pass of unresolved items, on every session (53.5 s in `tests/page_loading.lua` on 5b3c785). A trade-skill event (`TRADE_SKILL_LIST_UPDATE`) restarted the pass from zero.
+- **Recipe reads saved** (`ReadCache.recipe`, `ReadCache.rememberRecipe`): the parsed recipe of `RecipeItemReader.read` (spell, profession, rank, level, name, bind, restriction, specialization) is kept in `settings.recipeReads`, account-wide, because nothing in it depends on the character (the requirement lines are parsed without their color). Key: addon version, client build and locale; schema checked; bounded to `recipeLimit` = 2000 entries, least recently used out; pruned at login like the other stores. Only complete reads are kept (a name and a known bind); a read still waiting for the server is never saved, and an item the client never resolves is read again next session (it is not stored as a negative). `Exchange:metadataFor` uses session memo, then the saved read, then the client, and says which (fourth return value).
+- **Checklist budget.** Items already read cost no client request and are checked at once (up to 600 per slice); only client reads are bounded (8 per 0.5 s on the page, 24 per frame in the preload); the retry pass waits 8 s on the page, 3 s in the preload. Learned/unlearned status is read live every time (it is local and cheap), so the missing list is never stale; it is not itself saved.
+- **Preload step 7, "Ricette delle professioni"** (timeout 20 s): reads the catalogue of each profession of the character, then warms bags, bank and the board lists (`find("bags"|"O"|"W")`). `done` when every item resolved, `partial` when some never answered (they stay "da verificare" on the page, which goes on with the same job). A warm login reads the 433 Leatherworking recipes from the save with zero client requests.
+- **Gear offers.** Equipaggiamento › In gilda sent its guild probe when the page opened and held an empty list on "Lettura delle offerte di gilda…" for 3 s for the replies. The Ordini step (and the recipes step, if the channel was not ready yet) now sends the probe; only the first probe of the session holds the empty list, later probes (every 90 s) update it in place.
+- **Avventure consigliate after a level-up.** A level change dropped the recommendations and showed the skeleton for the new scan (about 3 s); the last recommendations now stay on screen and are replaced in place.
+- **Loading screen until the end.** `Preload.screenCap` (20 s) is gone: the screen stays while the preload runs. What bounds it is unchanged in kind: per-step timeouts (15, 5, 6, 5, 10, 12, 20 s; a step that never answers ends `partial` and the preload moves on) and the global active-time cap, raised from 30 to 60 s because a seventh step was added and the screen now waits for it. Combat pause, the 6 ms frame budget and deep links ending the screen are unchanged. The screen shows "N/7 · current step" above the bar and an "Entra subito" button: it ends the screen and builds the requested page with what is ready, while the preload continues in the background (same path as a deep link). The button is hidden on the guild-check screen (no preload running).
+- **Audit** (`tests/page_loading.lua`, run by `scripts/check.sh`): the preview fixture guild plus the Leatherworking catalogue, real 0.1 s frames, the preload run to its end, then every view of `Fixtures.views` (98) opened in turn, counting the seconds until no skeleton (`LoadingView`) and no loading line (the Locale keys with "Lettura/Caricamento/Sto leggendo/in corso") is on screen. Before (5b3c785): Ricette mancanti 53.5 s, In gilda 3.5 s, Avventure consigliate 3.0 s (after a level change), every other view 0 s. After: every view 0 s; the check fails if any listed view opens on a loading state or any view stays loading past 30 s. Item arrivals are instant in this world; the server latency case is in `tests/login_preload.lua` (cold login with items that arrive in 0.3–1.5 s, warm login, items that never arrive).
+- Not moved to the preload: the game calendar events of Eventi › Calendario (an opt-in toggle that asks the server when pressed), per-row "Caricamento oggetto…" names in Bottini and the race window (rows update in place as names arrive), the artisans' recipes of Artigianato › Nuovo ordine (network replies from other members, shown only while the list is empty). Simulated tests only: **NOT RUN** on Forever.
+## Recommended expeditions: quests and loot (owner report on 3.2.3, 2026-12-23)
+
+- Owner (level-50 Feral Druid, active build Cat): Maraudon showed "Nel bottino noto non c'è niente che ti migliori" while useful items drop there, and quests to hand in could not be told from quests to do.
+- **Loot, causes found in the code.** `Loot.evaluate` kept only complete gains for the automatic build, while Per me also lists partial estimates; it ignored the profile chosen by hand in Per me; and it said nothing about items that serve the other role. Which of the three hid the owner's items is not confirmed: no in-game report names an item.
+- `Loot.useful` is a separate list for the page. `loot.upgrades` (complete gains, best per slot) keeps feeding the Home, the priority of an expedition and Per me, so their counts do not change. The estimate rule is shared with Per me (`Suggestions.likelyGain`). The companion role is tank with physical damage and caster with healer, which share armor. The chosen profile lives on the upgrade service (`chosenProfile`) for the session, as before in the view.
+- **Quests.** A quest ready to hand in goes to `turnIn` of its expedition and does not raise its priority: the dungeon has nothing left to do for it. Objectives come from `C_QuestLog.GetQuestObjectives`, in the game's own words; without an answer the row has only a hint.
+## Listed learning prices and procuring first (owner request, 2026-12-23)
+
+- `ProfessionCosts.lua` holds published prices, which supersedes "recipe prices are never estimated": they are always shown with "circa". Sources: classicwowforever.com and timesaver.gg, equal wherever both list a price. The owner's trainer asked 36 silver for Nightscape Pants (listed 40) and 4 gold 50 silver for Artisan (listed 5 gold), which fits a 10% discount. foreverwiki.net and wow-forever.gg carry other figures labelled Classic data and were not used. Missing prices stay missing.
+- The step order of the Leatherworking batch: gather or auction purchase of the missing quantity, then bank and mail, then crafts. Missing = total - bags - last stock read in bank and mail. An unread or stale reserve is checked first, because the missing quantity is unknown. When only vendor supplies are missing, the bank stays first.
+- Guidami titles the step "Procurati" while the source is not chosen on the page; the page card keeps "Raccogli" beside its Raccogli/Asta switch.
+- The rank notice uses the open trainer's list, matched by the English service name the Italian client shows ("Artisan Leatherworking"), or the documented cap of the recipe's trainer. It needs the rank's level and skill.
+## One recommended recipe, grouped Home, item-led reputations (owner request, 2026-12-23)
+
+- Owner: at Leatherworking 205 Home said Tough Scorpid Gloves, the guide Nightscape Pants and the materials box Nightscape Headband. Three separate choosers existed (`ProfessionAdvice.craftOptions`, the guide bands, `Prices:cheapest`). `ProfessionChoice` is now the only one for what the player reads; Home repeats the text of `RewardRecipeMaterialsView.nextStep`.
+- Rule: the guide's recipe, unless a learned recipe costs under 90% of it per point (owned materials free, both at the same prices, estimated crafts per point by colour). The cost of learning is not counted. The margin keeps small price changes from moving the advice. Without a reading of the current rank or a full price there is no comparison.
+- A recipe outside the guide is planned in lots of five (exact counts only inside a documented orange range), then the colour is read again.
+- Home suggestions are chosen as before (one for each subject in turn), then shown grouped by subject. The row chips naming the subject are gone: the caption says it.
+- Reputation rewards are compared by `ReputationGains`, a few for each refresh while Home is open. They start after Home has been open for a second and after the login search of Per me, so they never change the order in which Per me reads its items. Current level and class only, recipes and consumables excluded. What can be taken now comes first, then the fewest missing points; PvP reputations last. A reputation without an improvement is not proposed on Home.
+## Reputation items at login (owner request, 3.2.4, 2026-12-23)
+
+- Owner: no waiting once inside the addon. Since the grouped Home, its reputation items appeared a few seconds after opening it: `ReputationGains` compared the rewards only while Home was open, 12 per refresh (0.5 s), after Home had been open for a second and after the Per me scan of the login. Measured on the login test world with improving rewards: the first item 7.3 s after opening Home on a cold login, 4.4 s on a warm one; Ricompense "Per me" showed 115 (cold) and 97 (warm) of 245 names as "Caricamento…".
+- **One comparison per session.** `core.reputationGains` replaces the copy each Home kept. Preload step 8, "Ricompense delle reputazioni" (timeout 8 s, after every other step so Per me keeps its read order), asks the client for the names of every reward the Ricompense "Per me" list and the faction detail show (16 per frame, at most 5 s of waiting, saved in `ReadCache` names; a saved name asks nothing), and runs the comparison within what is left of the frame budget (up to 40 items per frame). Afterwards `Core:tick` runs a slice (12 items, 4 ms) every 0.5 s, out of combat, only when a pass is due. Home only reads the result and redraws when it or the standings change.
+- **Invalidation.** A new pass starts on a new character, a level (`context.level`), new gear or a new build (`Upgrades.personalRevision`, moved by `dirty(true)`; nothing runs while `equipmentComparisonPending`). The last complete result stays on screen until the pass ends: no loading state. A standing change (UPDATE_FACTION) compares nothing: which rewards are compared depends on level and class only; the pick of one item per reputation (`ReputationGuide.upgrades`) is made at each draw with the new standings.
+- **No double comparison.** Comparisons go through `Upgrades:measure`, whose item reads come from `ReadCache` when saved. The Per me scan memo is not shared: its keys are bag links and catalogue items, which barely overlap the reward IDs, and it lives only inside a scan resume. A client item still loading is asked again after 0.5 s, at most 20 times a pass (it was once per refresh).
+- **Item store bound 400 → 600.** Per me already keeps about 400 reads on the owner's character; the 70–170 wearable rewards would push the oldest catalogue reads out at every login and the next login would ask the client again. 600 reads are about 660 KB in the SavedVariables file.
+- Ricompense needs no comparison: its "Per me" filter is by class and profession data. Its names now come from the preload (saved for the next logins). The pages still call the client name function first, as before, and fall back to the saved name.
+- Cost: the cold preload of the test world takes 14.7 s instead of 12.7 s; a warm one 3.4 s with no client request. An item that never arrives ends the step `partial` by its timeout and the background slices go on.
+
+## Italian names from QuestIT (owner request, 2026-12-23)
+
+- `GameNames.lua` reads the names that come from the game. It covers items, recipes, characters and quests; zones, professions, factions and class spells are not included (those inside our texts: below).
+- QuestIT 1.0.5 publishes no interface for other addons. The module calls the functions its own compatibility files use (`Viewer.ItemNameIT`, `Viewer.ItalianTitle`, `Interface.SpellName`, `Npc.NameByName`, `Search.Find`, `Core.Enabled`, `Core.NameLevel`) and reads one table, `NpcNamesByIDIT`. Each call is guarded: after a QuestIT change the names go back to English instead of raising errors.
+- Names are read live, so the player's QuestIT settings apply. No QuestIT text or data is copied into Viperium (its translations have their own license).
+- Translate on the way to the screen only. Saved data, comparisons and everything sent to the guild keep the original name: group quest names go out in English, and each member reads them in their own language. `NameCatalog.itemName` and `questName` return the shown name and, if translated, the original; picker rows carry it as `original`.
+- A character name shared by creatures that QuestIT translates differently stays in English.
+
+### Names inside our own texts (owner request, 2026-12-28)
+
+- Owner: statistics are translated only with QuestIT active; without it, names stay in English everywhere, in the guides and in the rest of the addon.
+- A text writes the name in both languages, `{Tempra|Stamina}`, with article and preposition inside where they differ: `{l’Orso|il Bear}`. `Terms.lua` chooses once, at load, in every text of the `Locale*.lua` files and ViperiumDB. No later file sees the braces, and no page had to change. Rejected: two copies of the texts (they would drift apart) and a replacement on the way to the screen (Italian words such as "forza" or "difesa" are names only in some sentences).
+- Italian needs QuestIT loaded, its language on Italian and its interface area on. QuestIT is an optional dependency, so that it and its settings load first. A change of its settings shows after `/reload`.
+- **Monile.** The word of 2026-12-27 is the Italian name of a trinket, so it follows the same rule: "monile" with QuestIT, "Trinket" without.
+- Names: statistics, resources, classes, specializations and druid forms, professions, slots, reputation ranks, factions, battlegrounds, places, events of the game. Not names, always Italian: ordinary prose, what an ability is for ("Difesa", "Cura"), damage described in words ("danni di gelo"), kinds of enemies ("lo sciamano che lo accompagna"), activities of ours (Raccolta, Caccia). "Dungeon" and "Raid" do not change.
+- The tests run without QuestIT; `tests/preview.lua --italian` lints the pages with it. `tests/test_terms.py` refuses the commonest names written in Italian alone.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## Loot page redesign and instance pictures (owner request, 2026-12-23)
+
+- Owner: the loot page is confusing and needs pictures, with boss icons as in DungeonJournal; every dungeon needs a picture made for wide, low frames. The page follows the mockup the owner approved on the same day.
+- **One path instead of filters.** Dungeon, boss, item. The slot menu and the dungeon drop-down are gone: the search covers items and bosses of every instance, and the choice of a dungeon is a page of pictures.
+- **Portraits** come from the client (`SetPortraitTextureFromCreatureDisplayID`), so no game art ships with the addon. The client needs the model first, so the call is made off-screen and applied after three seconds; until then, or without the function, the boss shows its initial. That the function works this way on Forever is taken from DungeonJournal's behavior and is **not verified** in game.
+- **Gains** use the same builds and rules as Consigliate (`Loot.builds`, `Suggestions.likelyGain`), so an item has the same value in both pages.
+- **Pictures.** One per instance, dark, with few subjects at two thirds of the width and a calm left side for text. The owner chose this style on Maraudon. A crop of the sides keeps the subject at the same share of the frame, so titles stay clear in the narrower tiles too. They come before the client's own art, which stays as the icon source.
+- **Size.** 1024 x 128, 24 bits: about 393 KB each and 14 MB for 37. DXT1 would be six times smaller but shows bands in dark gradients.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## Recipes known at login (owner report on 3.3.0, 2026-12-23)
+
+- Owner: after login Ricette mancanti listed only three bank copies until he opened the profession window, and opening it showed "Lettura delle ricette in corso…" again. He asked whether Viperium could open and close a profession window by itself during the loading.
+- **Cause of the short list.** A catalogue recipe entered the list only when the client said `learned == false` (`RecipeItemReader.learned`: `C_TradeSkillUI.GetRecipeInfo`). The client answers that only while the window of that profession is open. With the window closed nearly every recipe was unknown and stayed out; the only recipes listed were the few the client answered for anyway. The saved set of the last window read (`profile.recipes[skill].values`, `RecipeReader.scan`) was used for "learned" only, never for "not learned".
+- **Cause of the second reading.** `TRADE_SKILL_LIST_UPDATE` and `TRADE_SKILL_DATA_SOURCE_CHANGED` (fired when the window opens) and `NEW_RECIPE_LEARNED` called `RecipeChecklist:invalidate()`, which dropped every job: the catalogue was read again from item one with the loading panel.
+- **Opening the window without a click is not possible.** `C_TradeSkillUI.OpenTradeSkill(skillLineID)` is restricted to a hardware event (warcraft.wiki.gg, `#hwevent`); Blizzard's own code calls it only from player actions (`OpenProfessionUIToSkillLine`, `ProfessionsUtil.OpenProfessionFrameToRecipe`). Calling it from the preload would fail or raise the "action blocked" message. `CastSpell`/`CastSpellByName` are protected. The reference addons (OneForAll, Altoholic for Forever) do the same as Viperium now: save the known recipes when the window is open and use them later. Sources: https://warcraft.wiki.gg/wiki/API_C_TradeSkillUI.OpenTradeSkill, https://github.com/Gethe/wow-ui-source/blob/forever/Interface/AddOns/Blizzard_Professions/Blizzard_Professions_Bootstrap.lua, https://wowinterface.com/forums/showthread.php?p=341898.
+- **What Viperium does instead.**
+  - The saved set decides: a recipe in it is known; with a saved set and no live answer, a recipe outside it is missing (`RecipeExchange:learning`). The live answer of an open window still wins. A recipe learned while Viperium was off shows as missing until the next open of the window, which corrects it.
+  - The checklist is updated in place (`RecipeChecklist:relearn` / `recheck`): the trade-skill events, a learned recipe and a new saved set bump a revision; each job rechecks only the recipes it already holds, with no client read and no loading state.
+  - First time (nothing saved): the unknown recipes stay out, as they cannot be told apart, and the page says "Ricette conosciute non ancora lette" with an "Apri <professione>" button. The click (a hardware event) opens the window; once the read is saved, or after 6 s, Viperium closes it with `C_TradeSkillUI.CloseTradeSkill`. Never in combat, never over a window the player has open. Listing the whole catalogue as "da verificare" was rejected: about 200 rows, most of them already known, would not be honest about what is missing.
+- Simulated tests and offline previews only: **NOT RUN** on Forever. To check in game: open Ricette mancanti right after login (full list, no reading), then open Leatherworking (no reading, the list updates), and `PROBE learned` in Diagnostica (`165=saved:N`).
+## Owned equipment and several sets (owner request, 2026-12-28)
+
+- Owner: he keeps a tank set and a healing set, and asked whether bags and bank count. They were listed as candidates, but every gain was measured against the worn pieces. Of the choices offered (share the sets with the guild, only for oneself, leave it) he chose **only for oneself**: the profile and the wire are unchanged.
+- **`OwnedGear`** puts the best owned pieces on a copy of the loadout, for each build: worn, bags, and bank as last seen. Rings and trinkets count as pairs, weapons as one choice. The candidates of a slot are ordered by their own score and only the first few are compared (`Upgrade.trial`, without evidence). Set bonuses count only as far as single swaps show them.
+- **What is compared with what.** A piece still to get: with the owned set (`Service:loadoutOwned`, `loadoutBoth`, `compare` with `recommended`). A piece in the bags: with the worn one of the active build only, because it just has to be put on; pieces of the other set are not improvements. The ones to put on now are those of the owned set (`OwnedGear.toWear`). Asked by hand: with the worn piece.
+- An owned piece counts whatever the age of the bank visit. The hit and expertise the client reads are those of the worn pieces, so the difference is added or taken.
+- Comparisons are retired only when the best owned set of a build changes (`OwnedGear.refresh`, at most every two seconds, never in combat): ordinary loot costs a look at the list.
+- **Obiettivi** takes the role of the sign-up for the next raid: the build in play, else the second specialization, else the role alone.
+- **A place without better pieces** (owner's screenshots, 2026-12-28): the worn piece compared with itself, a lighter armor and a piece that scores lower are answers. Only a piece the client has not answered for is missing data, and once the reading is over it does not hide the answer of the others. Rings and trinkets are compared with the weaker of the two, so the stronger one is judged by the second best choice (`EquipmentChoices.build`, `Suggestions.wornWorth`). Only a piece known in full enters the owned set.
+- Simulated tests only: **NOT RUN** on Forever.
+
+## Two builds of a dual specialization (owner request, 2026-12-23)
+
+- Owner: with two specializations the addon must consider both builds; an expedition shows the items that improve at least one of them.
+- `ProfileReader.otherBuild` reads the committed talents of the talent group not in play, twice like the active one, with `ranksPurchased` because the client may not report ranks of an inactive configuration as active. The result lives in `MemberProfiles.otherBuild` for the session: never saved, never shared.
+- **Role of the second build.** `GetSpecialization` takes a talent group, but no Forever client has confirmed that it answers for it. The talent trees decide instead: ranks per `TraitNodeInfo.groupIDs`, trees in the order of `C_Traits.GetGroupDisplayInfoByTreeID` (what the native talent window uses), accepted only when the same rule finds the active specialization. Without tree data the native answer counts only when it differs from the active one. Otherwise there is no second build and the page works as with one.
+- `DungeonLoot.builds` returns the active and the second build; `Loot.useful` rows carry `builds` (label, gain, comparison per build), used by Consigliate and Bottini, for the Home and Gruppi to reuse. Reputation rewards count for the build they improve most.
+- With two builds the profile chosen by hand in Per me does not filter the loot pages: it was the way to look at the other build. Two builds valued alike (two Feral groups) keep the companion role ("come Orso").
+- The hit and expertise caps of the second build use the character's current percentages, which include the active talents.
+- Everywhere else one comparison per item is kept (`Service:measureBoth`, `pairBuilds`): the one of the active build when it improves, otherwise the one of the second. `result.builds` names the builds that gain and `ComparisonPresentation.buildNote` words them. This covers the automatic list of Per me, quest rewards, artisan and guild offers and the recipe notices. A profile chosen by hand in Per me still shows that profile alone. The item detail and the comparison page show the comparison they are opened with.
+- Sources and mocks only: **NOT RUN** on Forever.
+
+## Per me ready at login (owner report on 3.3.0, 2026-12-23)
+
+- Owner: after the login preload, Per me (Gatto, by source, groups folded) showed its groups and still said "Cerco le migliorie per il tuo equipaggiamento…" under them. He wants no long loads after entering: the search must end during the loading screen.
+- **Cause of the caption.** `UpgradeView:refreshList` counted only item rows, not source group headers. With every group folded, a page has headers only, so `count == 0`, and any `pending` state (a follow-up pass, a retry due, the offers retry) chose `L.upgradePersonalReading`. The caption had nothing to do with a first load. With nothing pending, the same count showed "Nessuna miglioria trovata." under the folded groups.
+- **Cause of the late search** (measured on the owner-shaped fixture of `tests/login_preload.lua` section 9: about 400 slow catalogue reads, one in four never arrives, the recipe world and the reputation rewards in the preload):
+  - The equipment step had a 10 s timeout. The first pass alone took about 8.3 s. The follow-up pass for the items that arrived started at 11 s, the step timed out, and the pass then **stood still** while the recipe and reputation steps ran (16 s). `Preload:continueScan` ran only after the whole preload. It finished 10.4 s after the preload ended.
+  - Arrivals of items Per me never waited on started its follow-up passes. `Service:itemChanged` counted any item the service had requested, including reputation rewards that `ReputationGains` compared, in `arrivalRevision`. Every scan whose list still had a pending item (there always is one when items never arrive) took that as a reason for a new pass.
+- **Changes.**
+  - Per me follow-ups and retry counting use `Service.personalArrivals`. It counts only arrivals of items a Per me pass found loading (`personalWaits`, kept across passes), items it had set aside that became readable, and changed reads. `arrivalRevision` still counts every relevant arrival for the memo and the reread logic.
+  - The equipment step runs the first pass, then the follow-ups for the items that arrive. It is done when 2 s (`followUpLatest`) pass after the last pass with no awaited arrival. Items that never arrive stay pending, and the step is "done". Timeout 30 s (was 10 s).
+  - Once the equipment step is over, `Preload:continueScan` drives the scan on every frame during the later steps and after the preload, within the frame budget: an unfinished pass, a follow-up or a bounded retry (at most 3, 8 s apart). `Preload:idle` waits until the scan is settled, the page takes it over, or `backgroundCap` (90 active seconds) runs out.
+  - The global cap went from 60 to 75 active seconds (+15 s), so the longer equipment step still leaves time for the recipe and reputation steps when the client is slow. "Entra subito" is unchanged.
+  - Caption: source group headers count as rows. "Cerco le migliorie…" shows only when Per me has no list at all, neither its own nor the saved one (`upgradeSnapshot`). A pass over a list on screen shows no caption; rows whose comparison is out of date keep their own "In aggiornamento" title.
+- **Measured** (simulated, owner-shaped fixture, cold login):
+
+  | | before | after |
+  | --- | --- | --- |
+  | preload total | 27.4 s (equipment partial) | 36.6 s (equipment done) |
+  | equipment step | 10.1 s (timeout) | 19.4 s |
+  | last Per me pass ended | 10.4 s after the preload end | 4.1 s before the preload end |
+  | passes after the preload | 1 | 0 |
+  | reading caption on open, groups folded | yes | no |
+  | reading frames over 60 s with the page open | 57 of 600 | 0 of 600 |
+
+  The fixture with an item that never arrives now ends in 32.4 s instead of 39.7 s: the equipment step no longer waits out its timeout. The cold and warm logins of the plain fixture are unchanged (14.5 s and 3.3 s).
+- **Saved list.** On a warm login, opened through "Entra subito" before the equipment step, Per me shows the list the last session saved (`upgradeSnapshot`) at once. The new list replaces it in place, with no frame of reading and none without a list.
+- **Not changed.** The reputations step still ends partial on the owner-shaped fixture (8 s is not enough for its comparisons at that read cost; Core:tick finishes them). Raising it to 15 s was not enough either and lengthened the preload, so it stays at 8 s.
+- Simulated tests only: **NOT RUN** on Forever. To check in game: log in, wait for the loading screen to close, open Equipaggiamento › Per me, fold every group of "Per fonte". No "Cerco le migliorie…" should appear, and the Diagnostica scan line should show `worker=none`.
+## Guidami trusts the last stock read (owner report on 3.3.0, 2026-12-23)
+
+- Owner: rely on the last stock read, and do not say that the step depends on it. Supersedes "An unread or stale reserve is checked first" for a stock that was read earlier.
+- A bank or mail read earlier gives a normal `withdraw` action (`saved = true`) and lowers what is missing, as a live read does. `verify_reserve` stays only for a stock that changed after its read or cannot be read: counting it could count leather already withdrawn twice.
+- A bank or mail never read creates no step. Telling the player about data not read yet belongs to Home.
+- **Button.** The owner left the choice open. Guidami moved from below the steps to the guide banner, 160 x 34, gold while off and secondary while running, so the page has one clear start. "Professioni" sits to its left; on narrow pages both take their own row.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.
+- Objectives in Consigliate go through QuestIT (`Viewer.ObjectiveTextIT`) when the player runs it.
+## Home: next step by level, expeditions with names, missing readings (owner request, 2026-12-23)
+
+- Owner, on 3.3.0: Home still showed a wrong item, because it named the recipe of the craft step while the guide was at the bank. Home now never names a craft: every step that is not gathering reads "Prosegui la professione al prossimo passo" with the profession's own icon.
+- `ProfessionStep.read` gives Home the kind of the current step. For Leatherworking it plans the same batch as the guide (`FarmLeatherworkingSlice.coverage`) and asks the guide which action comes first (`RewardRecipeMaterialsView.currentAction`, taken out of `presentFarming` with no change of behaviour). The source chosen on the guide page (Raccogli/Asta) belongs to that page and is not known to Home, which assumes gathering.
+- Level rule: the item of the recommended recipe must ask for a level not above the character's. No required level counts as suitable, and so does an item the client has not loaded yet (it is requested, and Home reads it again within five seconds). A rank or a target that waits for a higher level is not suggested either. The guide itself hides nothing.
+- Expeditions read `loot.useful` (both builds of a dual specialization, from `DungeonLoot`) and split quests into to take (`source` set) and to complete (in the log). Quests ready to hand in are left out: they need no run. Rows useful only for a companion role (`kind = "role"`) are left out: they are not a build of the character.
+- `HomeData.missing` lists readings never made, not old ones: the owner wants the last reading trusted. The mailbox is asked only for Horde Leatherworking, the only guide that counts it; the auction house only for crafting professions with no price from any source. Nothing is asked until the character's professions are known.
+## Complete reputation guides (owner request, 2026-12-23)
+
+- Owner: the guides are squeezed into a small panel; each reputation needs a detail page with its complete guide and its own picture, with free choice of style.
+- **A page over the whole tab**, opened from the overview. The overview keeps one thing to do now, the quests left and the rewards. The page has six chapters instead of one long text, and each fact is a card of one or two lines.
+- **Data and texts apart.** `ReputationJourney` holds phases, sources, quests and people with numbers and places; `LocaleReputationTowns` and `LocaleReputationZones` hold the Italian texts in the same order; a test keeps them aligned. `ReputationGuide` keeps the short steps used by Home and the overview.
+- **Progress is calculated, never written in the texts**: completions left come from the standing, quests from the quest log. A quest whose ID is not known is listed as "Da controllare in gioco".
+- **Disagreements between guides are said in the text** where they change what to do, and listed in docs/FOREVER-REPUTATIONS.md.
+- **Pictures** follow the instance pictures the owner approved: dark, few subjects at two thirds of the width, 1024 x 128, 24 bits, about 7.5 MB for 19. The list shows the same file cropped to its subject.
+## Dungeon strategy guide (owner request, 2026-12-23)
+
+- Owner: a page with the guide of the selected dungeon, for enemies and bosses, based on guides found online, with pictures to make it clear; layout left to Viperium.
+- A tab of its own (Avventure › Guida) with the layout of Bottini, because the two pages answer questions about the same dungeon. One selection for both; a button switches page and keeps the boss.
+- Pictures: the instance cover, the client's boss portraits and spell icons, and a drawing of the positions made of original shapes. No screenshot or map of a guide is used.
+- Thirteen plans instead of a drawing for each of 322 encounters: the drawing shows the rule that matters most (stay at the sides, spread, adds first), and the cards the exceptions.
+- Unknown is said, not filled in: encounters without a published guide show a neutral text, Classic-only ones carry a note.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## Data completion (owner request, 2026-12-23)
+
+- Owner: complete what is missing, check the data, find what can be found online.
+- A value goes in only with a source: a missing boss level or recipe price stays missing. Where two sources disagree, docs/FOREVER-REPUTATIONS.md and REFERENCES.md say which one was taken.
+- Quest reputation follows QuestieDB's Forever data, checked on a sample against Wowhead Forever, instead of the older guides.
+- Only reputations with a reward worth buying get a guide. Gelkis and Magram are both listed, because their recipes serve different professions.
+- Riverglades is an ordinary zone now: the special case for one journal quest is gone.
+- Simulated tests only: **NOT RUN** on Forever.
+
+## Group search rethought (owner request, 2026-12-23)
+
+- Owner: a minimap button while searching, sounds, richer pages, a notice to everybody of the right level, more important and with the reason when the dungeon is useful to the reader; no open world PvP; clearer labels.
+- **Who is told.** The level rules of the signal decide, as before. A reader with something to do there gets `noticeSignalDungeonNeeded` or `noticeSignalHelpNeeded` (high) instead of the ordinary notice (medium), also outside the recommended range as long as the minimum level is met. One signal gives one notice.
+- **The reason is local.** `GroupNeeds` reads the recommendations already kept by Activities, DungeonLoot and RecipeChecklist. Nothing about quests, gear or recipes is sent. An item good only for the other role of the class does not raise the importance. While the recommendations are being read the notice waits, at most 20 seconds, then goes out as an ordinary one.
+- **Roles of who answers.** A second packet `R|owner|id|revision|roles` follows the interest packet `J` with the same revision. Versions without it ignore `R`: their members appear without a role, and nothing else changes. The role starts from the active build and the last choice is saved per character.
+- **Places.** `Model.seat` fills one tank, one healer and three damage dealers from the declared roles, single-role members first. It is a hint: nobody is assigned, and inviting stays a click of the author (`C_PartyInfo.InviteUnit`).
+- **Open world PvP** (activity 6) is not published and is refused from older versions.
+- **Hiding is not stopping.** The search window can be hidden; only "Ferma la ricerca" withdraws the signal.
+- Simulated tests and offline previews only: **NOT RUN** on Forever. The two-player session is in docs/TESTER.md.
+
+## The remaining pages (owner request, 2026-12-23)
+
+- Owner: improve the look of what was not redesigned yet. The pages chosen are the competitions, the tournaments, the event card, the professions, the member profile, the announcements, the orders and the administration page; Home, Bottini, the guides, the reputations and the group search stay as they are.
+- **Pictures.** Twelve original ones in the format of the reputation covers (1024 x 128, 24 bit, 393 KB each, 4.7 MB in all): dark, one subject each. Blacksmithing and Engineering reuse Blackrock Depths and Gnomeregan, battlegrounds the Warsong banner. An event without a dungeon shows one of them instead of a zone map.
+- **Shared parts.** `PageParts.lua` holds the picture band, the picture row and the notice of an empty list, so that every page says "nothing here" the same way: emblem, what is missing, how to start. A list too low for the emblem keeps the words; one too low for the words hides them rather than cover its buttons.
+- **Low windows.** Bands get shorter and buttons stack before a caption is cut. The picture of an announcement goes away under 340 units.
+- **Administration.** Versioni and Scaglie sit one above the other beside the table, so that ranks, permissions and values are readable; the page scrolls a little more.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## Desktop companion (owner request, 2026-12-23 and 2026-12-24)
+
+- Owner: build every feature of the study, then decide what to keep, remove or change. Each one is a separate module with its own switch. Those that talk to Discord or show notices start off.
+- Owner's flow: one screen that finds Forever and installs; updates on, with an advice when turned off; a tip on the window's X; start with the PC in the background; an uninstall button. Uninstalling asks about the saved data and the app itself.
+- **Updates while playing** (owner). Since patch 9.0.1 the client reads new files and TOC changes at `/reload` (warcraft.wiki.gg, TOC format), so the app replaces the folder at once and tells to reload. Deleting saved data still needs the game closed, because the game writes that file again at logout.
+- **Pictures of the running version** (after 3.88.0 the owner saw green squares: 74 pictures had changed name). With the game open the app keeps the `.tga` and `.blp` files that the new package no longer has, lists them in `Precedenti.txt` inside the folder and removes them once the game is closed; `.lua` files never stay. A version with new pictures asks to close and reopen the game, because nobody has verified on Forever that `/reload` finds them.
+- **No return to an older version** (owner). A faulty version is suspended instead: see RELEASE.md.
+- **No Windows certificate** (owner). Packages are still signed with a free key that the app verifies.
+- **No external server** stays true: the app reads the public Discord widget, posts through a webhook and reads reactions with a bot token kept on the officer's PC.
+- **Data in the game.** The app writes a file of a separate addon (`Viperium_Dati`, then `ViperiumDB/App.lua`: see "ViperiumDB"); the addon writes `ViperiumExport` at logout. Nothing else passes, by game rule. Rejected: memory or screen reading, key presses, traffic interception, sound or pixel channels.
+- **Sharing in guild.** Prefix `VIPERIUMDS1`: `P` who is on Discord (kept for the session, 6 hours at most), `L` the Discord name a member declares, `A` the answers, accepted only from who may publish announcements. A name declared by two members identifies nobody. Discord answers never enrol: enrolment is authored by each member's client.
+- **First trial** (owner, 2026-12-24): the app knows the Discord server from a repository secret and that list starts on; a new version of the app waits for the user's consent in the window, while addon updates stay automatic.
+- **Looking for new versions** (owner report, 2026-12-24): every 15 minutes, at the opening of the window and with "Controlla ora", for addon and app together. GitHub allows 60 requests an hour to an address. `desktop/tests/update.ps1` tries the update of published releases on a Windows machine of GitHub: 0.1.0 and 0.2.0 both reached 0.2.1.
+- **The app updating itself** (owner, 2026-12-25) is an option, off at the start: without it a new version still waits for a click. With it the app installs the version only while its window is closed, opens no window afterwards and says so in a notice. A version that did not install waits for a click or for the next start of the app. The copy from the Store does not show the option, because the Store updates its apps (support.microsoft.com, "Turn on automatic app updates"). `app-update.yml` with `alone` tries it on Windows from the current source.
+- **Starting with the PC** (owner, 2026-12-24) is on by default. The app keeps the choice in its own settings, because installing it again removes the entry of Windows; it puts the entry back at the next start only if the choice is on. An entry that the user disabled in Windows is left alone.
+- **No copies of the saved data** (owner, 2026-12-24): the app is a companion of the addon and holds nothing important to keep. It never writes the addon's saved data, and deletes it only on request while uninstalling.
+- Simulated tests, offline previews and a Windows build only: **NOT RUN** on Forever, on a member's PC or against a real Discord server.
+
+## Size handlers are set last (owner report on Gruppi, 2026-12-24)
+
+- **Cause.** The client lays out pending frames as soon as a size is read, and runs their `OnSizeChanged` at that point. `Blizzard_Menu` reads the button width while a menu is made, so the hour menu of the group form ran the form's handler before the controls it places existed. The simulated client ran these handlers only between frames and never saw it.
+- **Rule.** A page sets its size handlers after everything they use, then arranges itself once: a frame already laid out gets no event.
+- **Check.** While a view is built, the offline preview now runs the pending size handlers at every size read and at every new widget. `scripts/check.sh` fails on a handler that comes too early. On the old code it reports the owner's error, and a second one of the same kind in the board; no other page has it.
+
+## Races over a number of battlegrounds (owner request, 2026-12-24)
+
+- Owner: the guild starts together and plays a set number of battlegrounds, for example three; who has not finished is waited for; the score is the best of them. Offer the average and the sum as well. The race may be stopped if somebody does not want to play them all: the missing ones are worth 0. When the time is over the organizer can close it, after a warning that shows who has not finished and how many are left, and chooses whether to go on or to wait.
+- **Model.** `matches` (1 to 10) and `scoring` (1 best, 2 average, 3 sum) are optional fields of a battleground competition, editable before the start. Without them nothing changes. `Model.tally` is the only place that turns entries into points: standings, teams, Scaglie, tournaments, hidden totals and guild points all use it. The average always divides by `matches` and is rounded to a whole number. It therefore gives the same order as the sum, apart from rounding and corrections. A team adds up the scores of its members. Corrections belong to no battleground and are added to the result.
+- **Entries.** Each entry carries the number of its battleground (`match`). A battleground without points leaves one entry with rule 0, amount 0, so it counts as played.
+- **What is one battleground** (choices of the implementation, not of the owner). The first N of each member count and later ones are ignored. One left before its end counts with the points earned; one left without any Honor before its end does not count. A match that was already giving the player Honor before the start or the enrolment is not one of the N. A player seen outside for less than 20 seconds before the end is still in the same match. A loading screen after the end leads to another one.
+- **Waiting.** `Model.finish` stays the end of the time: nobody can enrol after it and the race can be closed from there. `Model.limit` is 24 hours later: until then results count and members may leave. Closing waits 30 seconds after the last result received, so that entries still travelling are not lost.
+- **Wire.** `B<matches>:<scoring>` is the last optional field of `E` and `V`; `L`, `M`, `N` and `G` end with the battleground number. Versions up to 3.4.1 drop such an event, so their members do not see the race. Other races keep the earlier format.
+- **Limits.** The 512 entries of a race (1024 since 3.5) still apply: with 512, about 40 members with three battlegrounds and all three rules. In a hidden race the member's own client keeps the count, so a client that crashes before saving may give two battlegrounds the same number.
+- **Hour and minute fields.** 54 units wide, they left 18 to the text, while two wide digits take up to 18.4 at 14 points. `Theme.dropdownInsets` narrows the margins of fields under 80 units, which leaves 28.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## The inner pages of competitions and tournaments (owner request, 2026-12-24)
+
+- Owner: improve the look of every screen of competitions and tournaments, not only the loot one. The loot chooser is a separate piece of work.
+- **Forms.** A form takes the page width with a panel beside it (`Parts.aside`): what the form is about, never a second set of controls. Under 620 units the panel goes away and the form keeps the width.
+- **One standings row.** `Parts.standing` draws every ranking: medal, avatar, name with a line under it, bar, points, Scaglie. The bar shrinks, then goes away, before the words are cut.
+- **Results.** The organizer picks the player among those enrolled; typing the full name still works, because a player may have left the list.
+- **Low windows.** The kinds of competition are plain buttons instead of pictures, "Annulla" leaves the form ("Indietro" does the same), a tournament table drops the Scaglie column, and more than two page actions get their own row under the band.
+- No new pictures. Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## Tournament points by place (owner, 2026-12-24)
+
+- Owner, from three options (place, proportion of the best score, organizer's choice): "Punti per piazzamento". Competitions have scales that cannot be compared (fish, Honor), so adding their points let one race decide a tournament.
+- A stage gives 10, 8, 6, 5, 4, 3, 2, 1 to the first eight places and 1 to every later member with more than 0 points. Equal scores share the place and the following places are skipped. No points, or a negative total, earn 0. Manual stages follow the same rule from the totals the organizer enters.
+- In a team competition every enrolled member takes the team's place, also a member who scored nothing. This replaces "each character's own accepted results" of RC.17. The place comes from the team standings, which include the points of members who left.
+- The organizer may mark a stage as double while the tournament is open, before or after its confirmation.
+- The stage record keeps the competition points; the tournament points are derived on every client (`TournamentModel.award`), so the table can change without rewriting records. Scaglie prizes follow the tournament points.
+- Header flag `placement`: tournaments created by earlier versions keep the sum, so closed standings and their Scaglie never change. Wire: the header ends with "P"; a stage that is double or by team has a 12th field (`1` or `2`, then one digit per scored member with the team's place); the source answer (`I`) has an optional 5th field with the same digits. Earlier clients refuse a header with "P" and do not show the tournament.
+- A team outcome sealed by an earlier version has no team places: linked to a new tournament it ranks its members by their own points.
+
+## Fishing loot, suggested points and long races (owner, 2026-12-24)
+
+- Owner: the list of fishable items was incomplete (Thunder Bluff showed only potions), the drop percentages are needed to choose points, and the addon should suggest them. A guild fishing race usually lasts 30 minutes. Points must not be exactly proportional: rare fish are worth much more, and the rarest catches have special scores.
+- **Percentages.** `FishingData.lua` replaces the curated lists of RC.7. This supersedes, for fishing only, the rule that leaves drop chances out. A zone uses Forever shares where they are published, else the Classic loot of its waters, labelled "da verificare su Forever". A percentage nobody publishes is shown as unknown, never estimated. Hyjal has its fish and no percentages.
+- **Waters.** One zone can have several waters (coast, inland, oasis). The zone share is shown first and the share in the water where the fish lives below it; the suggestion uses the higher one, since a race takes place at one spot.
+- **Own catches.** With 200 catches in a zone the shares measured by this client replace the published ones. They stay on this client.
+- **Suggested points.** `(best share / share) ^ 1.3`, rounded, where the best share counts for 60% at most. Trophies and catches expected less than once per angler in the race are special: 100, 125 or 150, 200 for The 1 Ring, 25 for trunks. The organizer can change every value.
+- **Pace.** 22.5 seconds per catch, 80 in 30 minutes: an assumption between two published figures, used only for the preview and the suggestion.
+- **Ledger.** Every catch was one entry of a ledger of 512, so ten anglers filled it in about 20 minutes and the rest was refused. Catches of fishing and gathering now accumulate per item in a run saved with the race and are submitted as totals every 30 seconds, with a budget per member, a last submission at the end and one when a member leaves. The wire format is the same. The ledger limit goes from 512 to 1024; earlier versions refuse entries over 512, and still send one entry per catch.
+- Hunting races still sent one entry per kill, until 3.12.0: see "Crowded hunts".
+- Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## Quests of a group search (owner request, 2026-12-24)
+
+- Owner: the quest choice of a dungeon search listed unrelated quests and did not point out the ones of the dungeon.
+- `GroupQuests` builds the sections, `GroupQuestsView` draws them. Dungeon: journal quests of the dungeon (chosen with the dungeon, up to eight), picks from elsewhere, quests to pick up, and the rest of the journal only by search.
+- **To pick up** comes from the dungeon catalogue with the same level, faction, race and prerequisite rules as Consigliate. These rows cannot be ticked: a search names only quests the author has.
+- **Matching.** A quest of the catalogue belongs to its dungeon whatever the journal section. For the others the section name is compared also with the known names of the instance ("The Temple of Atal'Hakkar" for Sunken Temple), unless two activities share the name.
+- "Aiuto per quest" keeps every quest, because help is asked anywhere. Quests of dungeons or with a suggested group come first. "Missioni in gruppo" has no choice: it shares the whole journal.
+- Titles go through `GameNames` (QuestIT) as before; without QuestIT, or where it has no translation, they stay in English.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## In-game rehearsals (owner, 2026-12-24)
+
+- Owner: a section to test notices in the game alone, such as a dungeon for the own level or a new announcement, and any other state that is useful to see.
+- It is the tab Prove of Diagnostica, so in published versions, trials included, only the administrator's character sees it.
+- A rehearsal never sends and never saves. It uses an invented guild and not the real members, so nobody can take a score or a request for a true one.
+- Owner: starting a notice closes the addon window, so the screen is what a player sees when the notice arrives. It comes two seconds later. The strip with Ripeti and Torna alle prove waits until the notice is gone; opening Viperium as usual ends the rehearsal and is back on Prove. A page state opens its page instead.
+- Owner: Cancella le prove removes everything the rehearsals made, and only that. It empties the invented guild; the real data is never involved. While a notice runs, a small sign at the top of the screen says that the data is invented.
+- It follows the player's notice options. A notice that the options turn off does not appear, and the strip says so.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## Editing, ending and deleting events (owner request, 2026-12-24)
+
+- Owner: a tournament could not be deleted, and the administrator and the high ranks must be able to edit, end or delete any event, also one in progress and also one made by others. Supersedes "only the organizer edits" and the administrator-only close of an abandoned race.
+- **Who.** `Permissions.moderates`: the ranks with "Gestione eventi altrui e moderazione" (`moderatePublic`, by default rank value 3 and up, editable in Amministrazione) and the addon administrator whatever the rank. The organizer manages their own events. Once a race is sealed or a tournament closed, only the high ranks and the administrator can delete it. Every receiver checks the same rule on the verified sender.
+- **Deleting is not cancelling.** `Removals` keeps a tombstone per event (kind, owner, id, time, author) in the guild partition, 512 at most. A tombstone refuses any later copy of the event, whoever sends it. Packet `W` on the competitions prefix, 40 events at most. Whoever is entitled and online hands the deletions to a client that logs in, and answers a stale copy of a deleted event with its deletion; both are throttled.
+- **Consequences.** Deleting a finished race or tournament withdraws its Scaglie, points and win. A deleted race leaves the open tournaments that hold it; closed standings never change. Deleting a tournament leaves its races.
+- **A race under way** keeps what makes its points: kind, zone, rules, teams, levels, start, visibility, number of battlegrounds. Title, description, prizes and duration can change until the time is over, then only the words. "Termina ora" shortens the duration to within two minutes and keeps the results; the race is then closed as usual.
+- **An open tournament** can change title, prizes and dates, as long as every stage stays inside them. "Concludi" before the end leaves out the stages without a confirmed result and names them. Two edits at the same time converge on every client: closed wins, then the higher revision, then the text order.
+- **Calendar.** "Cancella" asks whether to mark the event as cancelled or to make it disappear, for one date or for the rest of the series. "Termina ora" cuts the duration to now.
+- **Earlier versions** get a cancellation for races and calendar events. They do not know tournament deletions or the edits of a tournament by others, and keep showing the old state until they update.
+- The banner of a tournament keeps one action at most; more go in a row under it, or beside the back link in a low window, so the cup is never covered.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## Microsoft Store (owner, 2026-12-24)
+
+- Owner: members must not see the SmartScreen warning, at no cost. The Store signs the package for free; the GitHub installer stays for the trials.
+- One program for both. It recognises the package at run time, so nothing is built twice. Its data folder ends in `.store`, so it can open beside the GitHub copy and offer to replace it with its settings.
+- "Chi è su Discord" starts off in the Store copy, because it shows the names of other people and the Store policies ask for consent. The owner confirmed it. Who comes from the GitHub copy keeps what was on.
+- Proposed listing: free, reachable with the direct link only, because the addon serves one guild.
+- A Mac version is only a possibility for now: not started.
+- Owner: the section "Per gli ufficiali" of the app is hidden from everybody for now, in both copies. The code stays behind `OFFICERS` in `desktop/core/src/features/mod.rs`. Choices already made are forgotten, so posting on Discord cannot come back by itself. When the section returns, put its lines back in `docs/APP.md`, `docs/PRIVACY.md` and `desktop/store/SCHEDA.md`.
+
+## Notices over the game (owner, 2026-12-24)
+
+- Owner: the notices were ugly, the proposal card sat in the middle of the screen and could be neither moved nor made smaller; review every notice, much better in looks and in what it can do; a small sound that is not intrusive.
+- One card for all (`NoticeCard`): plain notices, group searches and the overtaking of a race. Three at most in a column, the oldest at the chosen place; the rest waits. This supersedes "a high popup is not replaced by a lower toast": nothing is replaced any more.
+- Place and size are saved with the notice preferences, for the whole account, as shares of the screen. The default is the left side over the chat. A card dragged during a rehearsal keeps its place afterwards: it is the only thing a rehearsal saves.
+- The proposal opens small. Its answer is one click away in both forms.
+- The notice sound is on by default. The race sounds followed the same switch and now have their own, off unless they were on.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## Cheapest recipe and conversions (owner request, 2026-12-24)
+
+- Owner: the crafting guide sometimes recommends pieces that are not the cheapest among those that still give points, and it does not propose converting owned materials when that pays (Leatherworking 210: 21 of 210 Thick Leather, 99 Heavy Leather, six for one).
+- **Supersedes the 90% margin** of "One recommended recipe": any lower cost per point wins, a tie keeps the guide's recipe, and a tie between learned ones takes the one whose materials are worth less. Materials already owned are free, which is what keeps the advice steady after a purchase.
+- **Expected crafts** are not rounded up any more (7.5 for five yellow points, not 8). An orange recipe with a documented yellow rank counts as yellow from there. The 1 / 1.5 / 4 crafts for a point stay estimates.
+- **Stations.** For the 1-300 routes a recipe whose only unmet requirement is a place (`Enum.RecipeRequirementType.SpellFocus`: anvil, forge) is compared. An unmet tool or area is not. Leatherworking, First Aid and Cooking still require `gates == "clear"`, because their planners do; so Cooking recipes that need a fire are not compared.
+- **Supplies.** `ProfessionCosts.supply` holds the base prices of unlimited merchant goods (sources in the file). A price seen at a merchant or known to Auctionator replaces them.
+- **Bank** counts as owned in the comparison (`GetItemCount` with the bank). The materials to buy shown on the page still follow the bags, and the Leatherworking plan its own bank and mail reads.
+- **Made materials.** `Prices:spend` buys or makes each missing unit, whichever costs less, from the saved recipes of the same profession, three levels deep. Alchemy (transmutes) and Mooncloth are left out for their cooldowns.
+- A guide recipe with a missing price is still replaced when its known part alone costs more. A learned guide recipe absent from the current reading gives no more points and is replaced.
+- **Conversions in the Leatherworking batch** come from every learned recipe, at its minimum yield, not only Light and Rugged Leather. They take what the bags hold beyond this batch and the later steps of the guide (one craft for each point, a floor). Rejected when the materials, sold at the auction house less 5%, are worth more than the result costs; with a price missing nothing is rejected. Skipped while a bank or mailbox read is outdated: that read comes first. Materials in the bank are not converted.
+- Not counted: learning a recipe, selling what is crafted, learnable recipes the character does not know.
+- Simulated tests only: **NOT RUN** on Forever.
+
+## Resale of the crafts (owner request, 2026-12-24)
+
+- Owner, asked whether the crafts are sold to a merchant: "it depends, if it pays I sell them at the auction house". The cost of a recipe is now net of the better income. Supersedes "selling what is crafted" in the list left out above.
+- **Merchant**: the sell price of `GetItemInfo`, for any number. An item not loaded yet counts zero; its arrival redraws the page.
+- **Auction house**: a lowest price read in the last 7 days, less the 5% cut. At most three pieces of the lot, or a tenth of the units on sale if that is more, minus the copies already in bags and bank. The rest goes to the merchant. The auction part never exceeds the cost of the lot's materials, so a lone absurd listing cannot decide. These limits are prudent guesses: the client shows what is on sale, not what sells. Deposits are not counted.
+- A guide recipe whose product cannot be read is compared without resale on both sides.
+- The products of the recipes shown in the profession window are now searched in the auction house with the materials.
+- Simulated tests only: **NOT RUN** on Forever.
+
+## Skill-up chance and green recipes (owner report, 2026-12-24)
+
+- Owner, Leatherworking 210: Guidami said "Crea 5 × Nightscape Tunic", green, while Nightscape Pants were orange and learned. Reproduced in a test with the leather prices of the owner's screenshots and example merchant prices: net of the resale, twenty green tunics "earned" more than five pants. The income grew with every failed craft. The version and the prices on the owner's client were not seen.
+- **Order** (`Prices.better`): green last; then a recipe that needs more units than the auction house has; then the lower cost for each point, where a gain counts as zero; then fewer crafts; then the larger gain, counting only what a merchant pays; then materials worth less.
+- **Chance**: 1 up to the yellow rank, then `(grey - rank) / (grey - yellow)`. Used by https://umbralmarket.com/forever/professions, https://foreveranvil.com/guides/profession-leveling, https://metabot.gg/en/wow-forever/profession-leveling-calculator and the addon at https://www.curseforge.com/wow/addons/skillup-probability-forever. Matches the 93%, 90% and 87% a player reports at 72, 73 and 74 for Embossed Leather Gloves (https://gitm.gg/guides/wow-forever-leatherworking-1-150/).
+- **Thresholds**: the grey rank is `maxTrivialLevel` of `GetRecipeInfo` (retail field, said to work in Forever by the addon above, **not checked by us**), else the documented Leatherworking one. A value not above the current rank is ignored, and then the old 1 / 1.5 / 4 crafts by colour apply. The yellow rank is not readable: the documented one, else bounded by the colour (green starts halfway) with a usual span of 30.
+- The lot of a recipe outside the guide is its average crafts for five points, no longer five crafts.
+- Compared with the online guides: they also buy or make each reagent, take the merchant's price into account (https://www.wow-professions.com/forever/leatherworking-leveling-guide picks Nightscape Pants from 205 to 235 for it) and cap auction income. Not done here: comparing recipes the character has not learned, other than the guide's; the Working Overtime perk (4% a rank), which favours no recipe much; the value of products a later step needs.
+- Simulated tests only: **NOT RUN** on Forever.
+
+## Recipes still to learn (owner request, 2026-12-24)
+
+- Owner: "add the trainers' recipes; a crafting step can also be the one that sends me to buy the recipes", for every profession. Supersedes "learnable recipes the character does not know" in the lists left out above.
+- **Data**: `TrainerRecipes.lua`, 319 recipes of eight professions with ranks and prices (sources in the file). Both sources estimate many learning ranks, and the spell IDs come from lists of another client version, matched by name and rank. Specialization, cooldown, drop-only and reputation recipes are left out. `RecipeOffers.lua` adds the documented patterns of the leveling routes, Cooking and First Aid, and any pattern seen at a visited merchant.
+- **Client first**: a recipe is offered only if `GetRecipeSchematic` describes it, so a wrong or removed spell ID offers nothing. Materials and product come from there, never from the data file. That Forever describes recipes not learned yet is **not verified**; if it does not, the advice stays among the learned recipes and the guide's.
+- **Price of learning**: divided by the points left before the recipe turns green, before the rank cap, at most 20. A pattern already owned costs nothing; else the cheaper of merchant and auction house. A guide recipe not learned carries it too.
+- **Margin**: a recipe to learn replaces the best learned one only from 10% cheaper, because travel is not priced. No margin when the best learned one is green, or for the guide's own recipe.
+- After learning, the saved profession is read again: the page asks to open it once.
+- The combined Cooking and Fishing page still follows its fish route and is not compared.
+- **Defect found with the preview**: `ProfessionChoice` asked for the character's profile without saying which character and always got nothing, so conversions and saved products never worked on a real client. The tests replaced that function; their stand-in now needs the character as the real one does, and two preview views cover the path.
+- Simulated tests only: **NOT RUN** on Forever.
+
+## Dropped recipes, Cooking with Fishing, gathering places (owner request, 2026-12-24)
+
+- Owner: look for the dropped recipes in the auction house and recommend them; include Cooking with Fishing and Cooking alone; when sending someone gathering, always say the zones and the creatures to kill. Supersedes "the combined Cooking and Fishing page is not compared", "drop-only recipes are left out" and "Cooking recipes that need a fire are not compared" above.
+- **Dropped recipes**: every recipe item of `RecipeItems` for the character's professions is searched when the auction house opens. One is offered only when on sale with a price at most two days old, or already in the bags, and never for a specialization or a cooldown. The two days are a guess: a single copy sells quickly.
+- **Ranks**: the documented ones, else `maxTrivialLevel` of the client, else an **estimate** from the five trainer recipes nearest in rank. The estimate is not used for spells that exist only in Forever.
+- **Cooking with Fishing**: the fish of the route costs nothing while Fishing is below its maximum and high enough to catch it, because it is caught for the points anyway. Otherwise it has its auction price. Time is not priced. Without a saved reading of Cooking the fish route stays.
+- **Places**: `GatheringPlaces.lua`, Horde, sources in the file. Creature levels and zones come from rankedboost and are not checked in game. A material without a documented Horde place has no line rather than a guess.
+- **Skinning**: if the creature of the rank is too strong, the strongest one within reach that still gives points. Light and Thick Leather have easier creatures added (Dire Mottled Boar, Fleeting Plainstrider, Starving Blisterpaw); two handoff fixtures changed their expectations for this.
+- Guidami still follows only Leatherworking.
+- Simulated tests only: **NOT RUN** on Forever.
+
+## Every class and build covered (owner request, 2026-12-24)
+
+- Owner: check that the addon handles every class, profession and build, with no holes. Professions are covered by the sections above; this one is classes and builds. The guild is Horde: nine classes, Paladins included (Undead).
+- **Specializations**: recognized from the committed talents (`ClassSpecs.lua`): the tree with the most ranks, at least three, no tie, and only when it fits the role chosen in the client. Otherwise the class table is used, as before. Engine version 9. Weights and their limits: `docs/research/gear/scoring/specialization-weights.md`.
+- **Shaman tank**: no published weights, so it uses the generic tank table. It can be chosen by hand.
+- **Class filter**: supersedes "below level 40" for Warriors and Paladins, who keep mail until 46. With the real catalogue and the 71346 item export, levels 40 to 46 had no item for the waist, and at times none for hands, shoulders and legs.
+- **Real-item check** (offline, same export): from level 30 every specialization has a dungeon item with a scored stat for each armor slot and weapon at levels 30, 40, 50 and 60, except the shoulders of Holy Paladins (30) and the wrist of Restoration Druids (40 and 50). 113 catalogue items are missing from that export and were not counted. Trinkets with stats for physical roles start after 30. Relics have no stats and are not ranked. At level 20 heads and some shoulders are missing. These are gaps of the game's loot, not of the addon.
+- **Training estimate**: later ranks of a talent count only when the character has the talent.
+- Still open: single-school damage has no verified stat key; Rogue poisons are read only at the trainer; other members' talents are not verified by the client, so they are compared with the class table.
+- Simulated tests only: **NOT RUN** on Forever.
+
+## The addon works out the step, the guides check it (owner, 2026-12-24)
+
+- Owner: "online guides should be a check more than a source; the cheapest step should be worked out by the addon from the context", and Guidami must follow every member, not only the owner's Leatherworking. Supersedes "a tie keeps the guide's recipe", "a guide recipe with a missing price stays" and "Guidami still follows only Leatherworking" above.
+- **Without a reading of this rank** the learned recipes come from the profile, with the ranks of the client first, then the documented ones, and for a reading at most five ranks old its colour. A recipe whose ranks nobody knows is left out.
+- **A guide recipe without a price** gives way to what can be compared, unless only green recipes can. The page counts the recipes left out.
+- **The 10% margin** of a recipe to learn now holds for the guide's own recipe too.
+- **Fallback**: the guide's recipe stays when nothing can be compared, and the page declares it. In the tests the guides are a control: every recipe of the five routes must still give points by the data of the calculation.
+- **Steps up to the cap**: the comparison runs again every five points with the colours of that rank, the recipes learnable by then and what the crafts before have used. That gives the number of crafts, the recipes to come and the materials later steps need, which conversions leave alone. A step also ends where its recipe turns green. Without the learned recipes only the first points are worked out. Crafts are averages, not promises. A forecast is kept for up to 30 seconds while rank, recipe and cost are the same, because it takes tens of milliseconds outside the game.
+- **Materials to make**: any learned recipe of the character's professions, except Alchemy (cooldowns), and essences three lesser to one greater and back, by the item pages of 10939, 11174 and 16202; the other pairs are assumed alike. Shards do not combine. The cost and the list of things to do share one rule.
+- **Fish**: every fish the character can catch by `GatheringPlaces` is free while Fishing can grow.
+- **What the guides still decide**: the disenchanting steps of Enchanting, unless a recipe costs nothing, because neither the price of the green items to buy nor what they turn into is known reliably; the steps beyond the rank cap; and everything while prices or recipes are missing. Trainers, zones and creatures stay documented facts.
+- **Guidami**: `View:pathState` builds the step from what the page just worked out, `View.guided` is the followed profession. "‹ Professioni" no longer stops it. Leatherworking keeps its own plan with bank and mail reads.
+- **Ranks**: the gates come from docs/FOREVER-PROFESSIONS.md, the trainers from the same tables. Annora teaches the last Enchanting rank inside Uldaman.
+- `Fixtures.sweep` in the preview lint walks the twelve professions, and Cooking with Fishing, through their ranks and caps at levels 5, 30 and 60: no error and no step without words or a destination. Horde only, as the guides of the addon.
+- Simulated tests only: **NOT RUN** on Forever.
+
+## Missing data, third pass (owner request, 2026-12-24)
+
+- The owner considers the defensive Shaman an experiment without substance for now. It is not a gap to fill, and the Tank choice stays as it is.
+- A share of catches without its number of catches is shown as Forever data with its own sentence ("Percentuali delle catture registrate su Forever"), because the count is what tells the player how far to trust it.
+- Owner, later the same day: uncertain or conflicting sources count as reliable and are corrected along the way; REFERENCES.md says what came from where. This supersedes leaving out a site that does not say where its catches come from, and the rule against showing reputation prices.
+- Of two sources the more complete one is taken for the whole zone, never a mix. A value that contradicts itself on its own page stays empty.
+- **Reputation prices** are published ones with "circa". The price a merchant shows is saved for the realm and faction and replaces them, without "circa". Prices between two published ends come from the sell price of the item, or from the closest reward of the same vendor (2026-12-26, below).
+- A raid boss without a published level shows "??", which is what the client shows for it. No number is guessed.
+- A recipe or reward is listed when the client has it with its standing and a Forever source names a seller that players can reach. Items that no source says anybody sells stay out, and docs/FOREVER-REPUTATIONS.md names them.
+- Simulated tests only: **NOT RUN** on Forever.
+
+## Stricter checks on what members send (owner, 2026-12-24)
+
+- Owner: more security for access and for the messages between clients, but nothing that makes the addon slower. The repository stays public; the addon is for the guild only.
+- **Trust**: the author of a packet is the sender given by the game, found in the verified roster. Whispers from outside the guild are dropped there. What a member may do is checked again by every receiver.
+- **Archive of results**: accepted only from who may organize a race, as for the race itself, and at most 500 results of one organizer. An organizer who lost the rank no longer hands out old results; who already has them keeps them.
+- **Races and tournaments** (owner, 2026-12-24): the only administrator is Muzio; only Signore and Vicario organize, so that nobody else can add points. This replaces "Cavaliere and above" for races and "Capitano and above" for the races of others.
+  - `createRestrictedEvent` has a ceiling of 2 in `Permissions.lua`. A record saved or received with a wider digit counts as 2, Amministrazione cannot choose a lower rank, and the next save writes 2. The administrator can still narrow it to Signore.
+  - `Permissions.managesRaces` (the same roles and the administrator) decides on races, tournaments, results and their deletion. "moderatePublic" stays for calendar events, announcements and orders.
+  - Races of other ranks already stored are not touched: they take the results of the game and the seal of their organizer, and give their Scaglie. That organizer no longer records results by hand, changes, corrects or deletes. Raised prizes are refused. A Vicario or the Signore closes such a tournament.
+  - Known effect: a member who never had a finished race of another rank, for example with a new installation, does not receive it any more, so their Tesoro lacks those Scaglie. Members on an earlier version still take races from other ranks until they update.
+- **Limits for one member**: 128 deletions for who can delete only their own events (512 in all), 64 of 96 records waiting for a race, 40 of 64 waiting for a calendar event.
+- **Received text**: `RecordWire.clean` removes the `|` before a letter or digit from names and notes. An equipment link with a texture or a second link is dropped, the item stays.
+- **Unconfigured copies** stay closed: no command sets the guild digest. Who edits the source can still remove the check; an addon cannot prevent it.
+- **Cost**, on a PC outside the game with 20 simulated clients: same traffic (82 messages, 2,040 bytes in two minutes), memory +3 KB on 9.6 MB, same time for each frame, profiles read about 5% faster. A record that waits for its race costs about 1 microsecond more, a deletion with more than 128 stored about 25.
+- **Left out**: signing messages (the key would be in every copy of the addon, so it proves nothing) and encryption (the guild channel reaches only the guild, whose members have the addon).
+- Compatible with 3.0.0 and later: no packet changed.
+- Simulated tests only: **NOT RUN** on Forever.
+
+## The addon corrects its data in play (owner request, 2026-12-24)
+
+- Owner: collect the information while the guild plays, as a correction of the preliminary data, so that the addon corrects itself. The preliminary data count as good until then.
+- **Collected**: merchant and trainer prices with the seller, catches by zone, materials by creature and zone, spell IDs of the boss abilities the guide only names. Only items the addon uses are recorded. Auction prices, purchases, money and inventory stay private.
+- **Prices**: a discount for reputation lowers what the client shows, and its size on Forever is not known. No percentage is assumed: the character's own reading comes first, else the reading with the lowest reaction, then the highest price. One seen 30 days later wins over any older one.
+- **Fishing**: the guild's catches replace the published shares from 200, or from as many as the published Forever sample has, at most 1,000. The older rule stays: 200 catches of one's own are enough for oneself. Fewer catches change nothing.
+- **Materials**: three loots before an undocumented creature is proposed. Ten in another zone, and none in the documented one, before the zone of a creature is moved. Ten before a zone is added to a herb or a vein. Counts say where the guild went, not the drop chance, so they never rank creatures.
+- **Trust**: the author of a row is the sender the roster verifies. For the others a member weighs at most 500 catches in a zone and 5 loots of a material in a place; the shares of a zone need two members. From three readings, a price more than twice or under half the middle one is ignored. A lone reading of a price still counts, or a small guild would never correct anything.
+- **Alts**: catches are counted for each character. Those from before this version have no character, so the first one to log in shares them.
+- **Not covered**: a client that is not in English does not match creature and spell names with the guide. A discount that is not from reputation shows as a plain price. A member who is always offline when the others play is not heard, because rows are not relayed.
+- Simulated tests only: **NOT RUN** on Forever.
+
+## Award log for the administrator (owner, 2026-12-24)
+
+- Owner: "a log that lets me understand how a given character got their points and Scaglie, to check and avoid abuse". Only Muzio is administrator.
+- **Who reads it**: the administrator only, a default until the owner says otherwise. The page is a tab of Tesoro, hidden from everybody else.
+- **Derived results, saved history.** Balances stay derived from the races. The log appends the difference between what the races give now and what it had written, so its sum is the balance by construction, and a deletion, a cancellation, a new price of the points, a changed tournament or a recounted tie each leave a line with their cause.
+- **Where it is written**: only on an installation where the administrator has signed in, from any of its characters. The other members pay nothing. It starts from the races still in the guild data; what was deleted before is not recoverable, nor is a race made and deleted while the administrator was away.
+- **Authors**: an organizer passes on to who was offline also a seal made by somebody else, with no field that says so. A closing that arrives from the organizer more than ten minutes later is therefore shown as "risultato ricevuto da", and a late deletion as "notizia ricevuta da". A new field would not reach earlier versions.
+- **Limits**: a race received long after its end carries only the podium, so its points are missing and the line says so. Whoever organizes a race can still write a false result; the log shows that it was written by hand, by whom and why.
+- **Cost**, on a PC outside the game with 200 races of 20 members: about 10 ms and 0.9 MB on the administrator's client, 8 ms once after a race changes, nothing in between.
+- Simulated tests only: **NOT RUN** on Forever.
+
+## Where to gather (owner request, 2026-12-25)
+
+- Owner: extract what exists to say more precisely where to farm, "maybe maps with marked zones", for fishing, herbalism, mining and skinning; then put it in the version after 3.8.0.
+- **Only on request**: places are drawn in Viperium's own window, never on the game's maps. World of Tools already tracks nodes all the time.
+- **Data**: 137 KB, packed in strings and opened only for the zone being looked at. Sources in REFERENCES.md.
+- **Order of the zones**: what a lap of the zone gives for each second. To raise, a place counts for its chance of a point; to earn, for the auction or merchant price; for a material, only its own places. Respawn (10 minutes), share of places taken and seconds for each are assumptions, so no yield is shown, only the number of known places and a rounded duration. A zone with fewer than 12 places counts less, the current zone and continent a little more, Duskwood less. Zephras Isle needs a paid pack, so it is listed only for who is there.
+- **Level**: zones and creatures up to two levels above the character. If no zone fits, those beyond are listed and marked.
+- **Fallback**: without known places the documented zone of the rank (`ProfessionAdvice`, `GatheringPlaces`) stays. Fish keep the waters with the largest share of catches, because schools are only a part of them.
+- **Places of the guild**: a loot more than 1.5% of the map away from every known place (4% for creatures) is told once, on a grid of 128 by 128, at most 300 for each member. It travels as a material row with a creature number from 90,000,000: earlier versions take it for an unnamed creature and ignore it, so no packet changed. A published place where nothing grows is not removed: not finding it once proves nothing.
+- **Pin**: the client's own, moved to the next area when the player leaves the one reached. A pin the player set stays, and none moves in combat.
+- Simulated tests only: **NOT RUN** on Forever.
+
+## Points, Scaglie and enrolments by hand (owner, 2026-12-25)
+
+- Owner: "the guild leader and I can freely give Scaglie or points in a race or tournament", "or take them", "and enrol or remove a member by force".
+- **Who**: the administrator and the guild leader, in any race or tournament, also of others and also closed. Every client checks the verified sender. Deputies keep organizing and recording results, but the old free correction is gone for them: a new organizer refuses it. One already in a ledger, or accepted by an organizer on an earlier version, stays, or the seal of that race would no longer match.
+- **Records beside the ledger**: a seal closes the ledger of a race and only its organizer writes it. A separate record works in every case and changes no packet that exists. It is never edited: the opposite one undoes it.
+- **Before and after the closing**: earlier points decide places and prizes, later ones only totals, like a new price of the points. Tournament points count in its standings only, not in the balance of points.
+- **Taking more than there is** is refused. A balance can still end below zero if the race that gave the Scaglie is deleted later or the two take at the same moment; it is shown as negative, not hidden.
+- **Put out**: no standings, points or prizes; results stay in the ledger and count again if a responsible enrols the member again. In a team race what was done stays with the team, as for who leaves. For a tournament it also applies to its races still open; in a team race an enrolled member goes to the smallest team.
+- **A cancelled or deleted race** takes these records with it. The log keeps their lines and adds the withdrawal.
+- **Earlier versions** ignore the new packets: they show the old numbers until updated, then recover. An organizer on an earlier version seals the race with its own roster, which wins, and the others receive that result when they next log in. The guild leader and the deputies should update first.
+- **Cost**, on a PC outside the game with 200 races and 500 decisions: 1.3 ms instead of 0.5 for the Scaglie ledger, 13 instead of 6 for the administrator's log, only after a change. A member who logs in receives one short line, and the records only if some are missing. At most 2,000 are kept.
+- Simulated tests only: **NOT RUN** on Forever.
+
+## "Cambia i punti" counts for the guild (owner, 2026-12-29)
+
+- Owner: "yes, it must count for everybody. Only Muzio or the guild leader can do it". Before, a change stayed on the computer of who made it, and deputies could make one.
+- **Record**: the latest price of each rule of a closed race (`CompetitionPrices.lua`, `guild.pointPrices`), not the new points of each member. The points are worked out from the results every client already has, so a change is one small packet however many took part. The later change wins; in the same second, the same one for everybody.
+- **Who**: every client checks the sender given by the game, live and in the recovery. The recovery is the one of the decisions by hand, with letters of its own (`H`, `V`, `W`): earlier versions refuse a whole packet of decisions with something unknown in it.
+- **What does not change**: places, prizes, Scaglie and tournament scores, decided at the closing.
+- **Changes of earlier versions** (`guild.pointRevisions`) of the two become changes for the guild at their first login; the others are dropped, or that computer would go on showing other numbers.
+- **Limit**: who has only the outcome of a race, not its results, still reads that the points are not available. Earlier versions go on showing the old points until updated.
+- Simulated tests only: **NOT RUN** on Forever.
+
+## Links to the guild's Discord and Telegram (owner request, 2026-12-25)
+
+- Owner: a simple way to reach the two guild channels from the addon; copying the link or opening it directly are both fine.
+- **Copy, not open.** The client has `LaunchURL`, but it is protected and takes only Blizzard's own sites; `CopyToClipboard` is protected too (sources in REFERENCES.md). So the address is shown already selected and Ctrl+C is the only step. The window closes by itself afterwards.
+- **Where**: at the foot of the menu, on every page. In a low window they share the line of "Comprimi menu". With the menu collapsed they show as D and T; if the window is also at its lowest, there is no room and they are hidden.
+- **In the source** (owner, later the same day): the invites may be public, so they are the defaults in `GuildLinks.lua` and every member has the buttons at once. An invite the administrator saves in the game comes first, and an empty one removes the button. A damaged saved one falls back to the default.
+- **Transport**: record `K` of `VIPERIUMDS1`, one for each channel with its own time, so that a second installation cannot erase the other link. The newest wins, an empty one removes the button. Earlier versions ignore it.
+- **Trust**: accepted only when the sender given by the game is the administrator of the verified roster; nobody relays it, so a member gets a changed link the first time they are online together with the administrator. Only the part after `discord.gg/` or `t.me/` travels and each client writes the site itself: a received record can never point elsewhere.
+- **Cost**: two small messages when the administrator logs in and, if somebody came online, at most every five minutes. The other members send nothing.
+- Simulated tests only: **NOT RUN** on Forever.
+
+## No "incomplete data" or "partial estimate" (owner request, 2026-12-25)
+
+- Owner: never show "Dati incompleti"; say how to get the missing data or show nothing. Do not call an estimate partial, and improve it where possible.
+- **Labels gone**: the comparison, Per me, the loot lists and the detail panel show the value alone. `partial` and `deltaPartial` stay inside: they still sort a gain with open evidence after the others and keep it out of recommendations. Diagnostica still names them for the administrator.
+- **Missing data**: a text names the action that recovers it, or the line is not written.
+- **Better values** (engine version 10): `ItemEffects` gives "Use:", "Equip:" and "Chance on hit:" lines an average value in stats when the item is read. The read is cached, so a comparison costs the same as before. Weapon procs with no published rate count at one per minute. What no rule describes gets no number.
+- **Enchants do not count** (owner, 2026-12-25), on the worn item or on the other: the same enchant can go on either. The reader takes the stats from the item link without the enchant, so an enchanted item gives the same score and the same evidence as the bare one. Weapon oils and stones follow the same rule. They are still named in the details.
+- Coverage and sources: docs/research/gear/scoring/item-effects.md. Item set bonuses are not valued yet.
+- Simulated tests only: **NOT RUN** on Forever.
+
+## Guidami stood still on a material without a source (owner report, 2026-12-25)
+
+- Owner: at Leatherworking 216 Guidami stayed on "Controlla Turtle Scale Helm in Leatherworking" with the recipe open. The batch of Leatherworking knew merchants and places only for the materials of the online guides. A recipe chosen by price can ask for any other: the missing Turtle Scale and Heavy Silken Thread had no action, and the page fell back to the check of the recipe.
+- **Every missing material has a step**: a merchant when one sells it (`ProfessionCosts.supply` or the best price known), else the auction house, and besides that the place of `GatheringPlaces` when there is one. The other professions use `Prices:plan`, which always names a source.
+- **Units on sale**: a recipe that needs more units than the last reading found is compared after the others, not dropped: its price holds only for the units on sale. Auctionator does not tell the quantity, so there nothing changes.
+- **Auction income**: it is capped at what the materials are worth, so it favoured recipes with dear materials. It still lowers the cost, but no longer decides between recipes that pay for themselves.
+- **No gaps, no estimates** (owner, same day): "either it tells me how to get the missing data or it shows nothing", and a calculated number is not marked as partial. In Professioni, Guidami and "Dove farmare" the counts and prices carry no "stima" or "circa", what was not read has no column, and every other missing reading names the window to open. A test refuses those words in the texts of these pages. A recipe just read whose number of crafts is unknown is shown one craft at a time.
+- Simulated tests only: **NOT RUN** on Forever.
+
+## Discord and Telegram in the app (owner request, 2026-12-25)
+
+- Owner: the two links in the app too, "so that we have more control there". The app can open them, which the game does not allow.
+- **Same invites**: the app starts from the same defaults (`links.rs`, compared with `GuildLinks.lua` by a test) and follows what the administrator saved in the game, read from `ViperiumExport.links`. Of several game accounts the newest one counts. An addon up to 3.10.0 does not export them: the app then keeps the defaults.
+- **Only the two sites**: the window asks for a channel, never for an address. The app checks the invite with the rules of the addon and writes the site itself.
+- The Store copy gets the buttons with the first submission after the one in certification.
+
+## One version with the missing corrections (owner request, 2026-12-25)
+
+- Owner: make all the corrections that are still missing, then converge on a single version. Read as known defects, not postponed features: the shop of Scaglie stays postponed.
+- **Open pull requests.** #5, #38, #40, #41, #42, #43 and #47 were compared with the release branch: everything they change is already in it.
+- **Crowded hunts.** A hunt sent one result per kill: a race holds 1024 and a client keeps 64 waiting, so a crowded or long hunt refused kills. Kills now add up like catches (`Competitions.addCatch`) and travel as totals every 30 seconds, with a last one at the end. The event carries the mark `T` (`totals`), its last optional field. Versions up to 3.11 refuse such an event, so their members do not see the hunt: showing it to them would give wrong standings. A hunt created by an earlier version keeps one result per kill for everybody.
+- **Item effects.** What spells, attacks and blocks set off has an average value: see docs/research/gear/scoring/item-effects.md. Damage to who strikes counts for tanks only, mana from attacks not for healers, damage added in melee only in melee.
+- **Texts.** The pages the earlier pass left out (calendar, reputations, dungeon access, dungeon guide, profile) no longer say that something is unknown or to be checked without saying what to do.
+- **Left out, with the reason** (estimated later, see "Item effects that are hard to estimate"). 81 dungeon items keep an effect without a number: summons, heals, absorbs, bonuses of one class spell and effects on the target have no sourced value. Set bonuses are not valued: that is a new part of the score, not a correction.
+- Simulated tests only: **NOT RUN** on Forever.
+
+## Item effects that are hard to estimate (owner request, 2026-12-25)
+
+- Owner: estimate the items with effects that are hard to estimate too. Every dungeon item now has a value or a reason to be worth nothing (engine version 12).
+- **Measured first**: `ItemEffectRates.lua` holds how often an effect goes off, its cooldown and the damage of a summon, by item ID, from the WoWSims Forever logs. It replaces the flat "one proc per minute" of the weapons; a weapon nobody measured gets two, the most common rate.
+- **Estimated where nothing is measured**: `ItemEffectEstimates.lua`, one rule for each kind of line, with every assumption named at the top so that it can be corrected with what members see.
+- **`survival`**: healing, absorption and damage avoided share one unit, points of Stamina, so tanks weigh them most and the others a little.
+- **Only who uses it**: healer mana, bear and cat bonuses, pet damage and the off hand count only for the classes and roles that have them.
+- Costs are subtracted: a slower swing, the Intellect or the health an effect takes.
+- The items of raids, player versus player, crafts and quests, and the set bonuses, follow in the next sections.
+- Simulated tests only: **NOT RUN** on Forever.
+
+## Raid, crafted and player-versus-player item effects (owner request, 2026-12-25)
+
+- Owner: optimize and improve. After the dungeon items, the others: 1,161 of the 1,228 equippable items with an effect are settled (engine version 13); the 67 left are old or unused.
+- **One spell of a class** has its own file, `ItemEffectSpells.lua`: cost, amount, cooldown and duration of 31 spells at level 60, read from the WoWSims Forever spell data, and nine kinds of bonus. A line that names a spell not listed there stays open instead of getting a guess.
+- **Light in game**: lines are still read once and cached, and the rules are now found by the first word of the line instead of trying them all. With four times the rules, reading a line takes no longer than before on the development machine.
+- **`physicalCrit`**: a critical strike bonus "with melee and ranged attacks" counts for who fights that way, not for casters.
+- Bonuses that serve only against players, in one place, one school of magic or to travel are known and worth nothing.
+- Simulated tests only: **NOT RUN** on Forever.
+
+## Guides to the game's events (owner request, 2026-12-25)
+
+- Owner: in-depth guides to world events, shown only while the event runs. "World events" is read as the events of the game calendar, not the guild's races and tournaments.
+- The tab **Nel mondo** and the Home row exist only between the start and the end of an event; there is no list of future events. Several events at once are chosen from a bar.
+- The dates are in `WorldEvents.lua`, not read from the native calendar, which the client loads only when opened. A feast with moving dates needs a line for each year.
+- Quest cards show done, in the journal, to do, or the level or day needed, from the client's own quest flags. A quest that needs a profession rank is not counted in what is left.
+- The text column of the dungeon guides moved to `GuideBlocks.lua`, shared by both pages.
+- Out-of-season guides can be read in Diagnostica › Prove. Simulated tests only: **NOT RUN** on Forever.
+
+## Item set bonuses (owner request, 2026-12-25)
+
+- **Found on the way**: a comparison that touched any set was marked as unverified, so pieces of a set were never suggested. The bonuses now have a value (engine version 14) and those pieces compete like the others.
+- **A table, not the tooltip**: `ItemSetBonuses.lua` holds what 209 sets are worth at each number of pieces, in the stats the score weighs. The tooltip hides the threshold of an active bonus and would have to be parsed for every piece; the table costs one lookup.
+- The values come from the client texts, with the rules of the item effects and, for the texts those do not read, the estimates described in docs/research/gear/scoring/item-effects.md.
+- Hit and expertise of a bonus stop at the cap, like those of an item.
+- One replacement at a time: the comparison does not plan two or three pieces together, so a set that pays only when complete is not suggested from its first piece.
+- A set missing from the table keeps the earlier behaviour: its bonus is unknown and its pieces are not suggested.
+- Simulated tests only: **NOT RUN** on Forever.
+
+## Special quest rewards (owner request, 2026-12-25)
+
+- The addon also proposes quests that give neither experience nor gear upgrades: sleeping bag, Duskwood torch, bags, tools, toys, companions.
+- **Their own page, not Esperienza** (owner, 2026-12-25): these rewards are for collectors and do not help leveling. Progressione › Collezione works at every level, also at 60 where Esperienza is hidden.
+- A bag is proposed only when it is bigger than the smallest one worn, or a bag slot is free. Bags are not in the count of the rewards obtained, because they are replaced.
+- Quests that exist only during a world event belong to the event guides.
+- The list is a small fixed table from public guides. The game corrects it: a quest done, a reward owned or a final quest whose journal shows another reward changes or removes the row.
+- Horde quests only, like the guild.
+- Simulated tests only: **NOT RUN** on Forever.
+
+## Complete dungeon guides (owner request, 2026-12-25)
+
+- Owner: better descriptions and guides for dungeons and raids, with pictures that help to understand, most of all for complex dungeons above level 50 such as Sunken Temple. Two examples first (Sunken Temple, Onyxia's Lair), approved the same day.
+- Owner, after the examples: long dungeons and raids first, little time on small dungeons, which often need no guide. Complete guides: the three raids, Sunken Temple, Blackrock Depths, both Blackrock Spires, the three wings of Dire Maul, Scholomance, Stratholme and Maraudon. The others keep the short guide.
+- Bosses show their face, never a letter: a skull stands in while the client loads the portrait.
+- A complete guide adds to the format an introduction, the way in parts with a map each, the order of the encounters, and for an encounter its steps, phases and mistakes. The other guides keep the short format and the drawing of their plan.
+- Maps are schemes made of the same shapes as the encounter drawings, written as data: nothing is loaded for a guide that is not open. They show order and connections, not distances. The map of the six defenders shows the order of the round, because sources give no compass points.
+- `GuideTokens.tga` and `GuideFloor.tga` are twice as tall: 0.9 MB more, for all guides together. The grounds are grey and tinted, so a dungeon needs no picture of its own.
+- Sources disagree on whether Onyxia can be taunted: the guide says not to count on it.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## Curiosità & Mondo and the first page of an event (owner request, 2026-12-25)
+
+- Owner: a first page for world events with a very short description and the items one can get and use; the owner is thinking of moving world events and the collection away from progression.
+- **Curiosità & Mondo**, after Avventure, holds Eventi mondiali and Collezione. This supersedes "Eventi › Nel mondo" and "Progressione › Collezione" in the sections above. Eventi is left to what the guild organizes. The owner chose the name on 2026-12-25.
+- Owner, 2026-12-26: Collezione is the first tab and the one the section opens on. The rail opens it every time, also after a visit to Eventi mondiali; the link on Home still opens the event.
+- "Can get and use" is read as class, level and professions of the character being played. Fishing and Cooking do not hide a reward, because anyone can learn them; a recipe of a profession the character lacks is hidden, one above their rank is shown with the rank.
+- The level the client reads on an item wins over the guide's when higher.
+- A reward counts as owned by its quest flag, the item in bags or bank, or a learned toy. A learned companion or recipe without a quest of its own is not recognized.
+- Eight rail entries do not fit the smallest window at full height: they shrink there.
+
+## Equipment upgrades: more sources, new weights, limits (owner reports, 2026-12-25)
+
+- **World equipment**: `WorldGearData.lua` lists 4,474 items the dungeon catalogue lacks. Its stats only choose which items to ask the client for (the best four of each kind of source and slot, above what is worn); the comparison always reads the real item.
+- **Weights** (engine version 15): the WoWSims Forever simulations of each build. Where they measure nothing, the median of the other published simulations, of the earlier weights and of those other addons share. One source alone never decides. An item reported as undervalued is not a reason to raise a weight.
+- **Healers**: the published simulations disagree by up to five times, because they differ in when mana runs out. The median keeps the values near those of the other addons.
+- **Limit of the estimates**: an effect nobody measured is worth at most 0.5 points of stats for each item level, and at most 30% of the weapon's own damage. Measured rates are not limited.
+- **Known effects without text**: the client can give an effect line without its text. `ItemEffectValues.lua` keeps what our own rules give for 911 items, used only then. That this happened to the worn items of the report is deduced from the numbers on screen, not observed in the client.
+- **Order**: the list trusted the order of the scan. Rows and groups are now always sorted by the chosen column, and each slot keeps the three best of all candidates.
+- **Percentage**: it stays a share of the whole gear, which makes the slots comparable. The detail says so and adds the same gain as an amount of the build's main attribute.
+- Weapon procs in Cat and Bear Form keep counting: they work on Forever.
+- Simulated tests only: **NOT RUN** on Forever.
+
+## Where a quest leads (owner report, 2026-12-25)
+
+- Owner's rule: not taken, a quest leads to where it is taken; in progress, to where it is done; finished, to where it is handed in. For every quest and on every page.
+- A member with the first sleeping bag quest in the journal was sent back to where it had been taken. The catalogue knew only the starters.
+- **One function for every page**: `Navigation.questPlace` answers from the state of the quest: starter, objective or turn-in. A map button of a quest never decides by itself.
+- **The client first**: its own quest mark wins over our table, so a wrong row of `QuestPlaceData` does not matter where the game knows better.
+- **In progress without a mark**: the first unfinished objective, from `QuestPlaceData`. A creature or item found in many spots leads to the thickest group, in the quest's own zone when it has a fair share; what is inside a dungeon leads to its entrance.
+- What is bought, crafted or earned has no place: the journal opens and the chat says how to get it. Never the giver: no place is better than the wrong one.
+- **Started by an item** (2026-12-26): not taken, the quest leads to where that item is found, with its name.
+- **Regenerating the table** keeps the place of a giver the new archive names but no longer places: an archive can lose a character that is still there. Quests the game withdrew are dropped.
+- All Horde quests are in the table, not only those of our pages, because Esperienza tracks whatever is in the journal. It is one string, so it costs its 230 KB and no tables.
+- A quest without objectives counts as ready even when the client does not say so.
+- Simulated tests only: **NOT RUN** on Forever.
+
+## Automatic build and armor kinds (owner report, 2026-12-25)
+
+- A tester's Paladin was shown as "Magico" and was advised cloth. The addon took the caster table whenever the client named Intellect as the primary stat and no build was recognized. The client's stat no longer overrides what the class can play: Warrior, Paladin, Hunter and Rogue are physical, Priest, Mage and Warlock are casters.
+- Shaman and Druid play both. The tree with most points decides from the first point; only without talents, or on a tie, the client's primary stat does. A build still needs three points to be named.
+- All Retribution talents count to recognize Castigo, not only those that change a weight.
+- **Armor**: a suggestion is the preferred kind or one kind lighter. This narrows the earlier rule, which let any lighter piece through on its score. Cloth stays possible for Druid and Shaman (below 40) casters and healers, whose leather is scarce; not for a healing Paladin. A comparison opened by hand still answers, with the note on the armor kind.
+- Engine version 16, so saved estimates are made again.
+- The tester's level, talents and version are unknown: the cause is deduced from the code. Simulated tests only: **NOT RUN** on Forever.
+
+## Class guides (owner request, 2026-12-25)
+
+- Owner: guides to play one's class better (builds, statistics, rotation), condensed from online guides, clear, with images and animations; "not for the next version but for the one after". The Druid was the example; approved the same day ("molto meglio, implementa pure"), the other eight classes follow its format.
+- **Second round (owner, same day)**: every build has a guide of its own and play against players is included; the rotation must be clearer, with a way back to the phases of the fight; the rest must explain more with images. Hence the PvE/PvP switch, the phases and the strip of abilities in `RotationPlayer`, and `GuidePictures`. Tests require phases in every rotation and a picture for every situation.
+- **Pace**: an ability stays on screen for the time its note takes to read, not for its time in the fight; the meters follow the computed time.
+- **Against players** the statistics are an order with reasons, taken from the guides (since 2026-12-26 with weights too, see "Builds against players"). The build is never proposed as the player's own, only chosen.
+- **Place (owner, 2026-12-26 Rome time)**: a section of its own in the side menu, "Guida di classe", instead of a tab of Progressione. It follows Progressione, with the open book as icon; the dungeon guides stay in Avventure › Guida. Same frame and `GuideBlocks` column as the dungeon guides, whose style the owner liked.
+- **No GIF**: the client loads textures only, so a GIF cannot be shown by an addon. `RotationPlayer` draws the animation with the client's icons and adds no files. It does work only while visible.
+- **The rotation is computed** by `ClassGuide.timeline` from costs, cooldowns and durations, not drawn by hand, and a test checks that it never spends what it lacks. Rage income is illustrative. The Cat keeps the thresholds of the WoWSims Forever rotation: Ferocious Bite with 4 seconds of Rip left, and 70 energy at 5 points or 75 at 4.
+- **Review against the client's data (2026-12-26)**: ranks, levels, costs, cooldowns, durations and the talents each build takes were compared with build 1.60.1.71427. Corrected, among others: Death Mark lasts 6 seconds, so the Subtlety rotation follows the WoWSims order (Death Mark at 4 points, then Rupture when it is over); Improved Scorch stacks to 5; Illumination returns 70% of the mana; Entrapment holds for 3 seconds; weapon imbues last an hour; Wizard Oil is item 20750. Advice still rests on online guides and simulations.
+- **Statistics** come from the weights of `Upgrade`, so the two pages cannot disagree. Shares under 5% are not listed.
+- **Talents**: `ClassTalents.lua` is generated from the client's talents (1.60.1.71427) by `scripts/generate_class_talents.py`. Tests check rows, requirements and ranks, at each level for the levelling order.
+- **Texts** live in the class file, like the dungeon guides. Names of abilities and talents come from the client; the English name is only a fallback.
+- **Only the player's class is built**: every class file starts with `Guide.wanted(classID)` and returns at once for the others, so nine guides cost the memory of one. Tests and preview load all of them.
+- **What to fear from each class** (`Guide.threats`) is written once and shared by the eight later classes; each adds only its own answer. Names are the English ones of the client.
+- Simulated tests only: **NOT RUN** on Forever.
+
+## Differences between the data and the game (owner request, 2026-12-26)
+
+- Owner: a missing datum is never left to be found in the game. First a value from an online source, even if not surely of Forever; the game then corrects it. Data that does not match is reported, gathered with Muzio and extracted for the correction.
+- **Automatic only** (owner, the same day): "una sorta di controllo automatico, non manuale da parte degli utenti". A first version with a form on the pages was removed before any release. What the client hides (abilities of enemies) is therefore not checked.
+- **Only the administrator receives** what a single client sees; no other client keeps or relays it. The rest is compared from what the guild already shares.
+- **Only real differences, and none twice** (owner, the same day): "Le differenze devono essere mandate solo se sono, effettivamente, differenze" and what is already known must not be sent again and again. A member asks with a short id before sending, also after a `/reload` or another login, and one member alone sends each difference. The rows of `FieldData` are another exchange: they share what is seen, equal or not, because the addon corrects itself by comparing the members.
+- **Lightness before speed** (owner, the same day): "Assicurati che non ci sia troppo traffico. Questa è una feature secondaria, non deve diventare pesante per questo motivo."
+- **A text to paste**, because an addon cannot write files or open addresses. It holds IDs and no member's name, since it ends up outside the game.
+- **A price** differs when most of the members who saw it are outside 80–100% of the published one: reputation and rank discounts lower it. A real price up to a fifth lower is therefore not noticed.
+- **A share of fish** differs from 200 catches on, by at least 5 points and 3 standard errors.
+- **A quest giver** differs beyond 4 hundredths of the map; a quest that the table lacks is reported too.
+- **Loot of a boss** comes from the window of its body, whose creature ID stays readable in instances, and from the client's loot history by encounter when the group rolls. An item that no boss has in the data counts only if it is rare or better and bound when picked up: the rest falls anywhere. Items of a chest or shared by the dungeon agree. An item the data gives and nobody saw is not a difference, because loot is chance; how often an item falls is not compared either.
+- **Reputation of a quest** is the change of the standing between the quest's last page and 3 seconds after it. Up to a fifth more is a race or an event; less is ignored for a character more than 5 levels above the quest, and at Exalted. Two quests at once are skipped.
+- **First export from the game (2026-12-28).** None of the 15 rows was news to our sources: five merchants and two quest givers had been cut from the generated tables, which kept three merchants and one giver; two came from a walking giver and a cave shown on the continent; two from Ogom, who falls with Jammal'an; one from plans that fall from about 35 bosses; three from the lists of gathering places. So the tables that compare must be whole, even when the pages show a few. What stays out on purpose: which boss gives a plan or a jewel that falls everywhere.
+- **The merchant of a recipe** differs when the data names others or none. A member shares one merchant for each recipe, so a second one appears when somebody else sees it.
+- `GetLootSourceInfo` in a dungeon, `C_LootHistory` and `ENCOUNTER_LOOT_RECEIVED` on Forever rest on other addons' reports (REFERENCES.md).
+- Simulated tests only: **NOT RUN** on Forever. `GetQuestID`, `QUEST_DETAIL` and `QUEST_COMPLETE` are taken from the Classic API; if Forever lacks them, quests are not checked.
+
+## Where to find every recipe (owner request, 2026-12-26)
+
+- Owner: every recipe gets a published source first, even an uncertain one, and what the guild sees in game corrects it. The correction uses the merchants `FieldData` already records; no new packet.
+- Order of the sources: merchant seen by the guild, merchant, reputation, quest, dungeon journal, common enemies, random drop, creature, chest, container, maker, fishing. Trainer, Alliance merchant or quest and "nobody found it yet" show only when nothing else is known.
+- A recipe dropped by more than eight creatures is a random drop: the page gives the range of their levels, without the lowest and highest tenth, and one creature seen dropping it.
+- The list column is narrow, so it shows kind and place; names are in the recipe's own panel.
+
+## Dungeon guide: icons, Forever data and raid maps (owner request, 2026-12-26)
+
+- Owner's rule: a missing datum is taken online first, even when it is not certain that it is of Forever; the game corrects it later. `REFERENCES.md` gives source and certainty.
+- **Icons**: a card without a spell of its own names a creature or an event and has `icon`, a spell ID or a file of the client's icons. A test refuses a card without either.
+- **Enemies** keep their own name: their spell only gives the picture.
+- **Raid maps** use the places published by other addons, drawn as schemes of our own.
+- `classic` stays on seven encounters, whose abilities on Forever nobody has published. The entries keep the Classic data.
+- Simulated tests only: **NOT RUN** on Forever.
+
+## Reputation quests and prices completed (owner request, 2026-12-26)
+
+- Owner: a missing figure is never left to be learned in the game. It is taken online first, even when it is not certain that it is of Forever, and the game corrects it.
+- Every reputation reward has a price, a token, a currency or the quest that gives it; a test requires it. How each was derived: docs/FOREVER-REPUTATIONS.md.
+- **Powderfuse** follows the game logs collected by QuestieDB against the guides: the quests of the other goblin towns give it half their points. A step can name other reputations with `quests = { ids }` and their `share`.
+- Quests of raids that are not open (Ahn'Qiraj, Naxxramas) stay out of the lists.
+- Simulated tests only: **NOT RUN** on Forever.
+
+## Item scores checked against the class guides (owner request, 2026-12-26)
+
+Owner: "in base alle informazioni che abbiamo raccolto sulle classi vedi se bisogna migliorare i punteggi sugli oggetti". Rotations, talents, advice and sources of the guides were compared with the weights; the statistic bars were not, because they come from the weights. Engine version 17.
+
+- **Weapon speed.** The guides ask for slow weapons; the score ignored speed outside Seal of Command. The share of a weapon's value that follows its average blow is now fitted on the item runs of WoWSims Forever. This replaces the earlier rule that speed alone never ranks weapons, which held for lack of evidence; it still holds for a character whose build is not recognized. The total weight of a weapon at the usual speed does not change.
+- **Seal of Command** no longer has a value of its own: the measured share includes the strikes, and both together counted them twice.
+- **Off hand.** Half the main hand before talents was the damage of the swing, not its value: strikes use the main hand. The simulated weights replace it, from the same sets as the main hand.
+- **Weapon type talents** follow the main hand only, and only ranks observed in committed talents.
+- **Caps below 60** are those of an enemy two levels above. A dungeon boss can be three levels above for a character at the low end of the dungeon: then some more hit would still help.
+- **Not changed**: the other statistics, on which guides and weights agree; Hunter bows, where simulations give speed no clear value; healers, whose guides give no numbers. The builds against players had an order and no weights; superseded the same day by "Builds against players".
+- Simulated tests only: **NOT RUN** on Forever.
+
+## Hunting without the combat log (2026-12-26)
+
+- `CombatLogGetCurrentEventInfo` is missing on Forever and `COMBAT_LOG_EVENT_UNFILTERED` is refused, so hunting races counted no kill. The reader is removed, not kept as a fallback.
+- **Own killing blows**: the `PARTY_KILL(attackerGUID, targetGUID)` event, only when the attacker is the player. It is also told for the other members of the group, whose own clients count theirs.
+- **Pets**: `PARTY_KILL` does not fire when a pet lands the blow. Statistic 1487, "Total Killing Blows", includes creatures and the pet's blows and rises in the frame of the death, just before `UNIT_DIED(unitGUID)`. A death counts when a rise at most 0.2 seconds old is still unused; the player's own kills use theirs too, and each creature counts once. A stranger's creature dying in the very frame of an own kill could be taken for it; accepted as rare.
+- **Cost**: `UNIT_DIED` and `CRITERIA_UPDATE` are registered only from about the start to the end of a hunt the character joined. Otherwise hunting costs one rare event.
+- **Instances**: the client hides creature GUIDs there, so nothing counts inside a dungeon. The organizer can still enter points by hand.
+- **Boss ability icons** cannot be learned in game: the spell ID of an enemy's cast is a secret value too, and so is who casts it. `FieldData` no longer has the row kind `A`, which no client can ever have written; missing icons need published data.
+- The signals were seen in game by the authors of other addons (REFERENCES.md); warlock demons and guardians were not. In Viperium simulated tests only: **NOT RUN** on Forever.
+
+## Public records whoever is online (completeness review, 2026-12-26)
+
+Owner: every built-in feature must be complete. Until now a record came only from its author, so an event was invisible to who never met its organizer online, and an author who came back told nobody.
+
+- **Announcement at login**: a member sends short marks of its own live records (`VIPERIUMK1`, one or two packets). Who lacks one asks at a random moment, and the author publishes it again to everybody, once.
+- **Copies**: a member asks up to three others for the records of authors who are offline. This replaces, only for these copies, the alpha rule that nobody else may carry a record. A copy is provisional: it goes through the same permission checks as the author's packet, is marked in the store with what was known directly before it, and the author's own packet replaces it whatever its revision.
+- **Limits**: nobody speaks for a member who is online; a copy is taken only from a member who was asked. Results, seals, points, Scaglie, deletions, permissions and personal orders never travel this way. A copy that its author, present for seven minutes, does not confirm is dropped.
+- **Agreement**: who hands a record over must not be able to change it. Only members who heard the author pass it on, a copy never travels a second time, and it is stored when two members sent exactly the same text. One member is enough only for something new, when nobody else can answer and nobody told a different version. So a single member can never change, move or cancel what a client already holds. The price: a change made while only one other member was online reaches the rest when the author, or a second member who heard it, is there.
+- **Known limit**: addons cannot sign what they send. A modified client could still invent a new record of an offline member where nobody contradicts it, and two that agree could change one, until that member comes back. The owner accepted that what cannot be prevented is not a problem; nothing with a value depends on it.
+- **Traffic**: nothing in a quiet guild; at most 120 packets answer one member in five minutes. Simulated evening of four hours, 40 members, 60 to 69 logins, about 30 online at the peak, 5 events, 2 races, 1 tournament, 1 announcement and 10 orders: 1150 to 1420 packets of this kind in total, about 20 for each login, at most 230 sent by one member and 127 in the busiest minute for the whole guild. All the traffic of the addon went from about 5500 to 7500-8000 packets, partly because records that used to be missing now arrive and are answered. Versions up to 3.17 ignore the prefix and keep working as before.
+- **Raids** in the calendar follow the moderation capability (Capitano and above, and the administrator): they give no points, so the rule on races does not apply. Earlier versions refuse them.
+- The page "Dati di chi è offline" stays for finished races and planned signals.
+- Simulated tests only: **NOT RUN** on Forever.
+
+## Pages of a new character (2026-12-26)
+
+Found by opening every personal page with characters from level 1 to 60, with an empty log and no profession, in both window sizes.
+
+- **Professions to learn** (`ProfessionLearning.lua`): the advised pair follows the armor of the class, and the partner of a known profession is the one that feeds it. An advice, not a rule: all nine stay listed. A character without professions has no saved reading, so the page reads the client directly.
+- **Dungeon to aim at**: the last one opened to the level, else the first to come. Raids and the dungeons inside Alliance lands are never proposed. It is a row of the page only: Home, notices and groups do not use it.
+- **Zone names** come from the client, which has no Italian version on Forever; the fallback names are now the same English ones.
+- Simulated tests only: **NOT RUN** on Forever.
+
+## Builds against players (owner request, 2026-12-26)
+
+Owner, before the official release: check that every class and build is treated completely, and fill what is missing. The nine classes were checked build by build in recognition, choice by hand, weights, guides and names. Missing were the item scores of every build against players and seven of its guides.
+
+- **Weights** in `PvpWeights.lua`, one set for each guide with the same `id`, replacing all the weights of the base build. No simulation measures play against players: they are editorial estimates, by the owner's rule that an uncertain figure found online is better than none.
+- **Agreement**: a test requires that every guide against players has weights and that its order of the primary statistics is the order of the weights.
+- **Caps**: 5% hit in melee and at range, 4% for spells, 5% expertise. Dual wielding keeps a quarter of the value past the cap, because plain blows still miss.
+- **Never automatic**: talents do not say whether someone is about to fight players, so the build is only chosen by hand and has its own part of the menu.
+- **Survival from afar** has no guide of its own at 60: the sources know no such build against monsters. `also` in the Mischia guide sends that Hunter there; below 60 Per salire stays.
+- The weights of play against monsters do not change, so the engine version stays 17.
+- Bonuses that serve only against players (shorter stuns, for example) still have no value.
+- Shaman tank stays an experiment of the owner, not a gap.
+- Simulated tests only: **NOT RUN** on Forever.
+
+## Refactoring and performance before the release (owner request, 2026-12-26)
+
+Owner: after the completeness check, a refactoring and optimizations where they serve, never at the cost of performance. Everything was measured first and only what gave a real gain was changed.
+
+- **Measured and left alone**: loading (about 170 ms of compilation and 13 MB for the whole addon), the client with the window closed (about 0.1 ms every half second), the open pages once settled (about 300 views: 0.8 ms every half second for the median one, under 2 ms for all, 3 while Bottini compares its items), the login preload and its budgets, the traffic (nothing in a quiet guild; a login costs about 9 packets and 160 bytes more than 3.17.0, for the public records of offline members).
+- **Screens on demand** (`PageParts.lazy`, `CraftingView:need`): five pages built every screen when they opened. Widgets created on the first opening: Competizioni 3,748 to 945, Ordini 2,419 to 1,037, Calendario 3,806 to 2,495, Tornei 1,784 to 1,262, Gruppi 2,215 to 1,741. The month grid and the lists need theirs.
+- **Home**: `ProfessionStep.read` was about 85% of the redraw every five seconds. The answer is kept 30 seconds, 5 while an item is loading, and dropped by every event that redraws Home.
+- **Events of the game**: `WorldEvents.window` keeps what it found for the hour, since every event begins and ends on the hour.
+- **Professions page**: `RewardRecipeMaterialsView.lua` (4,648 lines) is now seven files; no line of logic changed.
+- **Guides**: the dungeon guides weigh about 1 MB in memory, mostly text that is read. Loading them later would keep the same text in the compiled code, so nothing was gained by it.
+- **Pictures** stay uncompressed TGA (39 MB on disk, loaded only when shown): lighter formats show bands in the dark gradients, as already noted.
+- **Check**: the 736 page dumps of the offline preview, both window sizes, are identical element by element before and after. Times are from a PC outside the game: **NOT RUN** on Forever.
+
+## Stutters with Seguimi, and what it advises (owner report, 2026-12-26)
+
+The owner saw Viperium jump from 0.2% to 30–70% of the CPU for an instant while crafting and buying materials.
+
+- **Cause**: with Seguimi on, every change of the bags, zone or skill compared all the recipes and worked out the steps to the cap in one frame, often twice: 73 ms and 8.7 MB of garbage for a craft with data like the owner's. With the profession window open the whole profession was read again too, also with Seguimi off.
+- **Cure**: the prices are read once for each comparison, the answers are kept while nothing they depend on changes, and what is left runs in slices (`Slices`) of 2 ms a frame. The page on the screen stays as it is until the new one is ready. A craft now takes 2–5 ms of a frame. A click still gets its answer at once.
+- **A step begun is finished** (owner): the advised recipe stays until its last rank once a craft is done, something is paid or its materials are in the bags, unless it turns green or cannot be made. Saved with the character for a day (`professionSteps`).
+- **The number advised is a promise** (owner, 2026-12-29; replaces the rule above): ten trousers became another recipe after six or seven, because the number is an average and the step ended at the rank it aimed at. The step now ends when its crafts are made (`count`, `made`, counted from the player's own casts), whatever the points; a green recipe, a cheaper one or a missing price do not end it. What ends it early: no more points, or materials that nobody sells and nobody has. At the cap of the profession extra crafts would give nothing, so there the least number is advised and more follow if needed. Always advising the least number was left out: it means several trips for the materials.
+- **Make or buy** (owner): `Prices:worthMaking` compares, unit by unit, the finished material with its own ones at auction prices. Owned units count at what they would sell for, so prices moving a little while buying do not turn the advice around. Making out of bought materials only has to save a tenth. What the player gathers is never replaced by bought materials. A material without a price, or not on sale, never blocks the guide: the finished one is bought.
+- Left as they are: a change of level, talents or equipment (4–9 ms once, then spread over five seconds) and a guild list of 600 members (5–8 ms at each change).
+- Times are from the simulator: **NOT RUN** on Forever.
+
+## Interface icons in the style of the emblem (owner request, 2026-12-26)
+
+Owner: redo the icons of the menu and the similar ones elsewhere, nicer and closer to the style of the addon.
+
+- One script, `scripts/generate_interface_icons.py`, draws both textures from the same shapes: `SectionIcons.tga` (64-pixel cells, gold and emerald) and `InterfaceIcons.tga` (32-pixel cells, white, tinted in game).
+- `Theme.setIcon` chooses: a gold icon of 18 units or more is the painted picture; a smaller one, or one whose color has a meaning (green, muted, the text of a button), is the plain sign. Pages keep asking for an icon by name.
+- New names: `guild`, `discoveries` and `classGuide` for the menu. `quest` is now a quest mark, no longer the book it shared with the class guides.
+- The owner approved the preview. Offline preview only: **NOT RUN** on Forever.
+
+## First page after an update (owner request, 2026-12-26)
+
+- The first opening after an update is Home, no longer Opzioni. The "Novità" window opens over Home, once, and only while "Mostra le novità dopo un aggiornamento" is on. The notes stay available from Opzioni, "Novità".
+- Simulated tests only: **NOT RUN** on Forever.
+
+## Several roles for one character (owner request, 2026-12-26)
+
+Owner: he is both tank and healer, and wants to choose more than one role.
+
+- **Saved** as `combat.preferredRoles`, a mask with the bits of `SignalModel.roles`, next to `combat.preferred`, one valid role. The mask exists only with two or more roles.
+- **On the wire** the mask is a skill line with a reserved ID (4294967295). The decoder of every version since 3.0.0 refuses a profile with an unknown record, but skips an unknown skill line, so earlier versions still read the profile, with one role.
+- **Equipment** needs one role: the one of the active build when it was chosen, else the first chosen in the order Tank, Guaritore, Danni (`Profile.playedRole`).
+- **Gruppi**: choosing roles in the profile replaces the last ones offered there. **Calendario** keeps one role for each answer, since a member takes one seat.
+- **Members list** (owner): when only one profession is shown it is a main one. If only a secondary one is registered as artisan, the highest main one is shown. With too little room the tags of several roles become their initials.
+
+## Reputazioni opens complete (owner request, 2026-12-26)
+
+- Owner: the first time it opens the page looks out of shape while it loads, with nothing that says so. Load it ahead at the start, and show a loading state.
+- **Likely cause** (read in the code, not reproduced in the game): the page was made, measured and shown in one frame, before the client had laid it out and loaded its pictures, and it was drawn again only after five seconds.
+- **Ahead of time.** The reputations step of the login preload also asks for the pictures, one a frame (`Art.keep`, about 8.6 MB for 22 pictures kept loaded). Once the window is open and the preload is over, `UI:prepareReputations` makes the page in `Slices` of 2 ms, never starting in combat. In the simulator it takes four frames.
+- **Loading state.** The page stays invisible behind the loading panel until two frames in a row measure the same. Missing pictures and names on screen hold it for 1.5 seconds at most. The panel appears after 0.15 seconds, so a page that is ready does not flash it.
+- A resize, a change of tab and the opening of the complete guide draw once more at the next frame, for the same reason.
+- Simulated tests only: **NOT RUN** on Forever.
+
+## Avventure becomes Dungeon & Raid (owner request, 2026-12-26)
+
+- The side menu section Avventure is called "Dungeon & Raid": the old name did not say what is inside. Gruppi stays there, although it also serves quests and battlegrounds, because it is used mostly for dungeons.
+- Texts and the in-game "Novità" use the new name, so that they point to a section that exists. Internal keys and preview view names (`adventures`, `avventure-*`) stay. Earlier entries of this log and of the changelog keep the old name.
+- Checked in the offline preview only: **NOT RUN** on Forever.
+
+## The faces of the bosses load at login (owner request, 2026-12-26)
+
+- Owner: the pictures are fine, but for a couple of seconds the skulls show instead of the faces. Load them ahead.
+- **Cause**: a portrait was asked for when its row was first drawn, then waited three seconds off-screen for the model. The choice of a boss waited again, because the title needs a portrait of its own.
+- **Ahead of time.** From the catalogue step of the login preload `BossPortrait.prepare` makes one portrait of every boss, one every 0.2 seconds and never in combat: first the dungeon that suits the level, then the other suited ones, the raids and the rest. About 390 portraits in 80 seconds in the simulator. It holds no step of the loading screen.
+- **The open dungeon goes first**: `stock` asks for two more of each of its bosses, for the title and for the drawings of Guida.
+- **Shared.** A token off the screen gives its portrait back, so Bottini and Guida use the same ones.
+- The three-second wait stays: the client does not say when a model has loaded, and a portrait shown too early is a black square.
+- Opened in the first seconds after the login, or on a boss chosen at once in a dungeon just opened, the skull can still show for a moment.
+- The memory of the portraits is the client's and is not measured. Simulated tests only: **NOT RUN** on Forever.
+
+## Prequests first in Dungeon & Raid (owner request, 2026-12-26)
+
+- Owner: give the prequests more weight. The page must say what to do before looking for a group, and the dungeon quests not done yet need a redesign that makes them easier to understand and to complete.
+- **`DungeonPlan`** works it out without widgets. Its answer has the chains (prequests in order, with the quests they unlock), the quests to take, the ones to do inside, the ones to hand in and the ones that wait for a level or for another quest of the dungeon. `ActivityDetails` only draws it. It replaces "Da accettare" and "Catene da iniziare o proseguire", which showed one step and the name of the next.
+- **Whole chains.** The catalogue kept up to three steps beyond the dungeon. The others are in `DungeonData.steps`, apart from the dungeon quests, so that the group search and the scan of offers do not grow.
+- Chains that share a step are one card. Of alternative prerequisites the one finished or in the journal counts, else the shortest way. A step of another class, race or profession is never shown.
+- **Given inside** (`within`): a quest whose giver, object or item is only in the dungeon cannot be taken before, so it does not count among what is missing.
+- A chain longer than four steps shows three and opens with a click. **Mappa** is only on what can be done now and goes through `Navigation.openQuestPlace`, by the rule of "Where a quest leads".
+- Anthion's Parting Words now asks for The Challenge, and Blackmaw Counter-Offensive for the Timbermaw chain, as in QuestieDB 1.1.17: they were offered too early.
+- Rehearsal "Prequest di un dungeon". Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## Deleting notices, and found recipes (owner request, 2026-12-26)
+
+- "Cancella lette (N)" in Notifiche deletes the read notices of the character in the current guild, without a confirmation. "Vecchie" was taken as "already read". Notices that stop a repeat (an unchanged opportunity, a change recovered at login) stay saved as `deleted`, unseen, until the 30 days pass: without them the same notice would come back.
+- `noticeRecipeFound` is not sent when the finder can use the recipe (has the profession at any skill and is not known to have learned it) and nobody in the guild asked for it. When the learned recipes were never read, the finder counts as able to use it. A recipe of another specialization than the finder's is not theirs to use.
+
+## The own Discord name from the list (owner request, 2026-12-26)
+
+Replaced on 2026-12-28 by "Only the access with Discord gives the name".
+
+- Owner: instead of typing the name, select one of those online and say "that is me"; all the alts inherit it. The text field is gone. Who is not in the list chooses when they are; a name chosen earlier stays.
+- **Which characters are one player's**: those that logged in with the addon in this guild from the same saved data (`guild.members`, account-wide). The game gives no other evidence, so characters of a second game account choose for themselves. The last choice made on any of them counts for all, also for a character created later, from its first login.
+- **In guild**: record `M` lists the other characters of the sender. Two characters are one player only when each names the other. Of the characters that have a name, one is believed only if all the others name it: a stranger who claims a name together with its owner's characters is not believed, and the owner still is. A new alt is shown to the others once a character that they already know has been online again. Earlier versions ignore `M`.
+- One character is shown for each player: the one online, else the highest level.
+- A name that another member already has is refused, with that member's name.
+- Simulated tests only: **NOT RUN** on Forever.
+
+## Scaglie with no event (owner request, 2026-12-26)
+
+- Owner: only Muzio or the guild leader can give them, also without any kind of event. Tesoro has "Assegna o togli Scaglie" for those two. Every client checks the sender, as for the decisions in a race.
+- **Scaglie only.** Points stay tied to a race or a tournament, where they mean a place.
+- **Same record, no new packet.** The record is of kind `C` on the key of who decides with an id of all zeros, which no race has. Versions from 3.10 accept it and count the Scaglie; they only show "gara" beside it. A new kind would have been refused by them, together with the other records of the same packet.
+- They cannot be deleted as a race: a removal of that key is refused. The opposite decision undoes one.
+- The form stays open after a decision, to give Scaglie to several members, and lists the latest ones: the guild leader does not see the Registro.
+- Simulated tests only: **NOT RUN** on Forever.
+
+## Auction purchases still in the mail (owner request, 2026-12-26)
+
+- Owner: with four materials to buy, each one bought in the auction house counts as bought and the next is shown; with all four bought the next step is the mail, then the rest.
+- **What is a purchase**: `ConfirmCommoditiesPurchase` followed by `COMMODITY_PURCHASE_SUCCEEDED`, or `PlaceBid` of at least the buyout followed by `AUCTION_HOUSE_PURCHASE_COMPLETED` (one item). A lower bid is not one: once won, the item is found when the mail is read.
+- **Never twice**: a purchase leaves `auctionBought` when a complete read of the mail shows it. What the bags gain at the mailbox (up to 3 seconds after it closes) is taken off the mail read last, then off the purchases not seen there. A purchase that a complete read does not show is kept for 10 minutes, because the client's list can be late, then dropped. Mail and purchases older than 30 days do not count.
+- **Order**: the mail comes after the last auction purchase or material to gather, so one visit takes everything, and before what only merchants sell. This is the order Leatherworking already had.
+- **Cost**: event-driven. The mail is counted again only when it is read or something is bought, and pages plan again only when a count changed.
+- Simulated tests only: **NOT RUN** on Forever.
+
+## Guides of the class quests (owner request, 2026-12-26)
+
+- Owner: a guide for the class quests, "ben articolata e spiegata per tutte le classi" and illustrated wherever possible. Approved place: Guida di classe, a tab "Missioni" next to the builds; Home opens the guide of the quest it advises.
+- **A chain is one goal**, not one quest: the list has the reward as its name ("Forma di orso"), because that is what a player looks for. Only the chains the character's race can do are shown; with two ways for the same race the page offers both and starts from the one under way.
+- **Progress is read from the journal**, never saved. A quest taken or finished proves the ones before it, so an optional letter that was skipped does not hold the page back.
+- **Pictures**: icons of rewards, items and abilities, the face of the bosses whose portrait is known, and the client's own map of the zone with the steps on it. Without the map picture the points stay on a plain ground, still in the right position. The other creatures have no known display ID, so they have no face.
+- Who gives a quest and where it is done come from `QuestPlaces`, as for every map button. What was wrong there was corrected in `catalogues/quest_place_supplement.json`, not in the guide.
+- **Left out**: Zul'Gurub, Ahn'Qiraj, Naxxramas and what starts in Molten Core (Benediction, Rhok'delar); the equipment sets every class has (Mokvar, Loren Ravenlock); the letters of level 1; quests that only give experience.
+- **Sunken Temple gives all three rewards** (Icy Veins, Conquest Capped, comments on Wowhead); ForeverDB still lists a choice. The dungeon catalogue follows the first.
+- Simulated tests only: **NOT RUN** on Forever.
+
+### Names and map (owner request, 2026-12-27)
+
+- Owner, trying Wisdom of the Guardians in game: the page led to the shrine but not to the enemy that shrinks the druid; "metti i nomi dei mob e dei luoghi cliccabili che ti mandano alla posizione stimata"; the map "è da rendere più chiara", for every class.
+- **Every name with a known place is a link** in the sentences of a step, and in "Prendi da" and "Consegna a". It opens the map on the most crowded spot, in the zone of the step when the enemy lives in several. What is inside a dungeon leads to its entrance. Zones and capitals are not links: they have no single spot.
+- **The map shows one step**, the one to do now, with buttons for the others. A number is a place, not a step, and the list under the map says what each one is. Marks too close move apart; the list and the links keep the true place.
+- The links are the client's own inside a font string, so they wrap with the text. If a client does not hear them, the list under the map opens the same places.
+- Simulated tests only: **NOT RUN** on Forever.
+
+### What to do first, where, and how to tell (owner request, 2026-12-27)
+
+- Owner, on the curse and poison of Wisdom of the Guardians: "basta che rimuovo le alterazioni di stato indicate e basta? In qualsiasi punto della mappa o vicino da qualche parte specifico?", then "fallo con tutte le missioni di classe di tutte le classi".
+- **Three rows, always in this order**: "Prima" (done, worn or active before), "Dove" (anywhere, or the exact spot), "Riuscito se" (what the player sees). They stand under the sentence they explain: under the step, or under one of its parts.
+- **Only where a doubt can arise**: using an item, an emote, an effect, an escort, a disguise, a ritual. A step that says to talk to someone, or to kill and collect, has none, and a row without an answer is left out.
+- The names in the rows are links; they do not add places to the map of the step.
+- Simulated tests only: **NOT RUN** on Forever.
+
+## Crafting and gathering professions followed together (owner request, 2026-12-26)
+
+- Owner: Blacksmithing had no Seguimi button and was not joined with Mining as Leatherworking is with Skinning; "stessa cosa per alchemy e herbalism, da convergere insieme quando hai entrambi".
+- **Cause of the missing button**: the step that smelts named Mining through the rank catalogue, which has no label for it. The error stopped the page before the button was shown, only once the Mining recipes had been read. The sweep of the offline preview now covers the pairs with those recipes read.
+- **Joined list** (`ProfessionPairs.lua`): the crafting row carries `gathering`, the other row leaves the list. Only for the Horde, below 300 in the crafting profession and with both ranks readable. At 300 the gathering one is a row of its own again and Seguimi passes to it.
+- **Order**: what is owned, then the gathering trainer when its rank is full or must rise, raising the rank a missing material asks for, digging, buying, smelting, crafting. The auction price stays beside a rank to raise.
+- **Ore instead of bars**: for a miner a bar whose ore can be dug is always smelted, also when the finished one costs less. The common smelts are written in the addon, so the Mining window need not be read first; a reading replaces them.
+- **Gather or buy, always both** (owner, same day): "Poni sempre la scelta tra farmare e comprare, indicando dove farmare come scelta principale ma fornendo anche i costi stimati dall'asta", as with Skinning. Every gathering step has the auction cost of what is missing, and that of the finished bars when known; a rank to raise has it too. `farmSource` holds the choice for each material until the interface reloads, as in Leatherworking; `Choice.plan` receives it as `bought`. Fish raised with Cooking has the price without the switch: catching it is what raises Fishing.
+- Engineering and Mining stay two cards: not asked.
+- Simulated tests only: **NOT RUN** on Forever.
+
+## One look for the windows that follow step by step (owner approval, 2026-12-28)
+
+- Owner: "Aggiorniamo la grafica della guida dinamica in tutto l'addon migliorando dove possibile". He saw the images before and after and chose to put the new look in the trial.
+- `GuideWindow.lua` holds the parts for Guidami, Seguimi in a dungeon, the arrow and the card outside a dungeon: the header with the picture of the place or the profession, the progress (a piece for each step), the ground of the step with a strip in the color of its kind, one row of actions. A new window uses them.
+- **Gold is the main action only**: floors and phases are tabs, green when chosen. Back, skip and the full guide are signs with a tooltip, so that the actions fit in one row.
+- Owner, the same day: "nell'addon cerca di non mettere troppo testo quando sarebbe più chiaro aggiungendo delle immagini". Guidami draws an exact place on the map of its zone (`GuideWindow.drawMap`) and drops the written zone. In a low window the map goes first and the name comes back.
+
+## One look for every guide (owner request, 2026-12-26)
+
+- Owner: "Assicurati che tutte le guide di tutte le professioni siano allineati graficamente. Le differenze di stile devono essere giustificate da esigenze documentate di UX", and to organise long texts and make them schematic wherever possible.
+- **Reference**: the two panels Leatherworking already had. `ProfessionBoard.lua` holds the parts and `View:layoutBoard` is the only layout, for single and joined professions, gathering and secondary ones. A new guide uses them; a part that changes, changes for all.
+- **Same step everywhere**: the cards are drawn from the state Seguimi uses, so page and window cannot disagree.
+- **Texts**: a short name and a value, one title for each subject (`Facts.lua`). A sentence stays only where it is a single remark on the step, such as why a recipe cannot be confirmed. A place is said once, in the title or in the corner of the card.
+
+A guide may differ only in these points. Anything else is a defect.
+
+| Difference | Where | Reason for the player |
+|---|---|---|
+| No "Materiali", the path takes the whole width | Gathering, a rank to learn, disenchanting, recipes never read | There is nothing to buy or count: an empty panel would look like missing data. |
+| "Materiali" below the path | Every guide, page narrower than 620 points | Side by side the names of the materials would be cut. |
+| Two rank bars and "Percorso condiviso" | Joined professions | Two ranks grow together, and one explains why the other waits. |
+| No "Mostra tutte le tappe" | Cooking, Fishing, First Aid, gathering | They have no fixed route: the next recipe or zone depends on the rank and on what the character knows. A list would promise steps that change. |
+| Map of the zone and counts of bank and mail in the step | Leatherworking | Its batch is planned on bank, mail and bags together, and its leather comes from one zone chosen for it. |
+| Strip "Precedente / Attuale / Successiva" | Leatherworking without the guided batch | Only there can another stage be opened to read how its recipe is learned. |
+| "Venditore" instead of Raccogli/Asta | What a merchant sells | There is no choice to make. |
+| No Raccogli/Asta for the fish | Fishing with Cooking | Catching it is what raises Fishing. |
+| Icon and picture in the heading | Each profession | It tells at a glance which guide is open. |
+
+- Simulated tests only: **NOT RUN** on Forever.
+
+## ViperiumDB (owner request, 2026-12-27)
+
+- Owner: give the module of the app's data an emblem, call it simply ViperiumDB, and move into it all the external data of the game that were inside Viperium.
+- **What it was.** `Viperium_Dati` held no game data, only what the app writes: who is on Discord, the answers to events and suspended versions. That is now `App.lua` inside ViperiumDB.
+- **What goes in.** Facts taken from outside: catalogues, places, loot, recipes, prices, and the guides. A new file of this kind goes there. A module with both facts and code is split: `<Module>Data.lua` in ViperiumDB, the code in Viperium.
+- **What stays.** Rules and interface: weights of the scores, texts of the interface, event dates computed by code, pictures.
+- **How they meet.** Addons share only globals. ViperiumDB leaves its table in `ViperiumData`; `Database.lua` moves the fields into the private table of Viperium and clears the global. Nothing is copied.
+- **Same version only.** With ViperiumDB missing or different, Viperium opens only a notice: a page on wrong data would be worse than none. Saved data are not read or written.
+- **Two packages.** The app up to 0.2.9 refuses any folder but `Viperium`, so one package alone would stop updates for everybody. See RELEASE.md.
+- **Rejected.** Load on demand: Home, tooltips and Seguimi need the data from the first minute, and a load in play is a visible stop.
+- **Emblem.** Three gold and emerald discs, the usual sign of a database, with the V of Viperium, drawn by `scripts/generate_interface_icons.py`.
+- Simulated tests only: **NOT RUN** on Forever, and the new app not run on a member's PC.
+
+## World of Tools 1.3.9: arrow and quest details (owner request, 2026-12-27)
+
+- Owner: review the updates of World of Tools, update the links and integrate better. Viperium never depends on it: **each integration has an equivalent of ours, used when World of Tools is missing**.
+- Checked 1.3.6 against 1.3.9 (2026-12-26). The layout of the prices, their server keys and the hand-over of a map place are unchanged. No code is copied.
+- **Defect found**: World of Tools keeps the client's pin on the target of its arrow, for tracked quests too. `WorldMap.placePin` took that pin for the player's and kept it, so the place never reached the arrow. The pin noted in `WorldOfToolsCharDB.arrowWorldPin` now gives way, unless it is `claimed` (put there by the player).
+- **One arrow** (`Pointer.lua`), in this order: TomTom's public functions (World of Tools answers to them when its option is on); World of Tools' arrow, which follows the client's pin, checked one second later in its list of places; our own window. An unknown layout ends in our window.
+- This supersedes "no arrow of our own" in the older coexistence notes and, for the TomTom interface only, the ban on writing to its list: places are temporary, named, and only those Viperium added are removed.
+- **Seguimi** moves the arrow with its steps only after the player asked for it from its window.
+- **Quest details**: `WorldOfToolsAPI` version 1 offers the open quest and a corner of its page. The client's details have the same button through `QuestMapFrame_ShowQuestDetails`. World of Tools hides that corner while its CodexIT button is on.
+- Left out: Professions +, GPS +, Stat +, Journey + and Gear + have no public functions, and Viperium has its own professions, gathering and equipment pages.
+- Simulated tests only: **NOT RUN** on Forever.
+
+## How to get a piece of equipment (owner request, 2026-12-27)
+
+- Owner: the pieces "Nel mondo" could not be opened to see how to get them, nor was it written anywhere. For those to craft: can I make it, and if not, what do I do to get the recipe, when I have the profession.
+- **Defect found**: the section existed, below the stats and out of sight, with only the kind of source and a name. It now comes before **Cosa cambia**: it is what the panel is opened for.
+- `ItemSources` turns a source into rows of `Facts` and one place for the map; `ItemSourceData.lua` holds the facts, read only for the item that is opened. A description is kept for three seconds, because the page asks again at every refresh.
+- **Random drops** name no creature. The databases list hundreds with an unknown chance, and sending somebody to one of them would be false: the level of the enemies, the three zones with most of them and the auction house instead.
+- **Recipes** reuse `RecipeSources` and the learned recipes the addon already saves. Without the profession the recipe is not explained, as the owner asked; who can make it in the guild is.
+- **Quests** lead to the first of the chain still to do.
+- **Rank gear**: only what a Horde merchant of Forever sells. The epic pieces are the rare ones improved with a seal, so they show both prices.
+- Owner, same day: also a map, or marks on the map, of where the enemies that drop the piece are. `SourceMapView` draws them on the client's picture of the zone, in the panel and larger in a window. It draws nothing on the game's maps, as "Dove farmare": the client's map gives way to the one of World of Tools when that is installed. The button still leads to the game's map with the pin.
+- For random drops the points are the enemies of the item's levels that the database lists as dropping it, on a grid of 50 by 50. The zones are now counted on those alone: before, friendly creatures and other levels counted too, and some items named a zone with no enemy of their level.
+- Rare enemies often had only a point in the game's coordinates, inside the squares of more than one zone: the nearest creature with a known zone decides. It agrees with the zone of the item database for all the 219 pairs that have one.
+- Simulated tests only: **NOT RUN** on Forever.
+
+## Zone maps with every place (owner request, 2026-12-27)
+
+- Owner: nearly all the maps of the addon look empty, as if never explored; they must be fully detailed.
+- **Defect found**: the client keeps the picture of a zone in two parts. `C_Map.GetMapArtLayerTextures` gives only the ground; the places are separate pictures that the client's own map adds once discovered. Viperium drew the ground alone, so even discovered places were missing.
+- `MapOverlayData.lua` (ViperiumDB) lists those pictures for the 45 zones of Forever that have them, by map art. They are file IDs of textures already in the client: no image is added to the packages. Cities, continents and dungeon floors have none and were already complete.
+- `MapArt` is now the only drawer of zone pictures, in place of three copies of the same code. An art that is not in the list, after a change of the client, shows the places the character has discovered.
+- A picture already drawn at the same size is not drawn again.
+- The game's own world map is untouched: there the undiscovered places stay hidden, as the game wants.
+- Simulated tests only: **NOT RUN** on Forever.
+
+## Seguimi in a dungeon, trial (owner request, 2026-12-27)
+
+- Owner: a guide that says what to do from where you are, and sums up the strategy before each boss. Sunken Temple first; other dungeons only if it proves useful there. On 2026-12-27 the owner asked to have it in a trial version that the app installs, not in a package to install by hand.
+- **Rooms, not coordinates.** `UnitPosition`, `C_Map.GetPlayerMapPosition` and `GetPlayerFacing` give nothing in instances. The name of the room does not need the camera or the player's tracked quest.
+- **Estimated position: studied, left out of the trial.** Other addons track flight masters one after the other and solve the camera from where the client draws each marker. The distance they used before closed with build 71309 (5 December). It hides the tracked quest's marker, pauses in combat, and needs the camera at certain angles; a patch can close it.
+- **The room never ticks a boss.** Only an encounter, a body or the player does. Jammal'an's death proves the six defenders dead, because his door opens after them.
+- **Detours** (Atal'alarion, Avatar of Hakkar) are offered in one line and come in front only when the group goes there.
+- **The entrance hall has no name**, so a place without one is taken for it: unless the last named room is on the floor of the step in front. Coming in, also after a death, always starts from it. Owner: which of the four corridors, and in what order, is what is missing most.
+- Owner, on the first pictures: less text, more images. Captions stay under 40 characters (a test checks it), the way is a dotted line, the summary became the drawing of the positions, and the defenders are clicked on the map.
+- **Balconies have the name of the hall they face** (seen in the game by the owner, 2026-12-27: "The Pit of Refuse" beside a statue). `landings` ties them to their ring while its step is open. Seven places read by the owner the same day (3.23.1): the balcony of Mijan is "The Pit of Sacrifice" and can be reached without passing "Hall of the Cursed"; the entrance hall, the stairs above and the passages below all have no name, and the client gives no map number. So with the defenders alive that name means a balcony, unless the group comes from the rooms of that floor: whoever jumps down too early sees the ring. A place without a name belongs to the ring only for `passage` seconds, 45 by the statues and 180 by the defenders, fights left out (our estimates): after that it is the entrance hall, which the owner saw taken for the ring on 2026-12-27. Going out of the instance forgets the last room.
+- **Only inside** (owner, 2026-12-28): the window opens by itself on every way in, also after it was closed, and goes on the way out with its minimap button; no page opens it from outside. The place is read again every half second, because the events of a zone may come before the client knows the new one.
+- The optional first detour is proposed first, with "Salta", so that the order is the one numbered on the map.
+- **After a wipe, from the entrance** (owner, 2026-12-29: "dovrebbe mostrare la strada dall'inizio fino al boss in cui ti trovi ora"). Going out with something already done starts it, because the client does not tell a wipe from another reason to leave: the way in is the same. The step where the group was stays in front until the end of the way, whatever rooms it passes. The way is computed from those drawn for the steps (`DungeonWalkReturn`), so it follows every correction of them; `back` in a Walk file adds only what no step draws: passages between maps, doors with a key, roads that shut. Computed once for each step, not every second.
+- **The dots of the way flow** (owner, 2026-12-29). One script on the drawing (`Diagram:drawTrail`), 30 moves a second on the same textures, about 15 to 40 of them; no script without a way, and the client stops it with the window closed, reduced or on the strategy.
+- **Width and transparency of the window** (owner, 2026-12-29: it "occupava troppo spazio"). The width is dragged from the corner, with no line of its own under the gear (owner, same day: "non serve Dimensione"). The player chooses the width only: the height follows from the step, so nothing is cut and nothing scrolls. The texts keep their size, because a scaled window would make the names on the map unreadable; tokens get smaller instead, and a narrow window puts the signs in a second row. The transparency stops at 70% and the grounds under the header and the step at 40%, so words stay readable over a bright place.
+- **The target cannot open the strategy**: creature names and GUIDs are secret in instances.
+
+## New layout and navigation (owner request, 2026-12-28)
+
+It replaces the shell of "Restyling phase 1", the Home and its settings, "Per me" and the picture bands. Older sections keep the names of the pages of their time; docs/TESTER.md has the table from old to new.
+
+- Owner: the content was squeezed by a header of fixed height and by side bars, sometimes two. Prototype first, approved the same day; approval to develop is not approval to publish a version.
+- **Menu of symbols, narrow by default.** The owner refused a navigation that lives only in the home page, and also six generic verbs ("fa confondere"): twelve entries with concrete names. `settings.railWide` widens it; under 880 units it stays narrow.
+- **One bar.** `Shell.lua` draws the menu, the flyout and the bar. A view gives its path with `shellPath`; the sub-pages of Eventi keep their own "Indietro" line, because the way back there depends on where the player came from.
+- **No boxes around sections, tables and lists.** `Theme.panel` is a section without box, `Theme.area` an invisible frame, `Theme.dialog` the box of a true dialog, `Theme.plate` the fill of a true card.
+- **Shared parts**: `ListTable` (one table: columns that drop when narrow, rows built only in sight, a row that opens in place), `PictureCard` (dungeons, zones, competitions), `StepList` (numbered steps), `Theme.part`. A new page uses these before drawing its own.
+- **Guides followed** (`Guides`): one rule for everybody chooses four, the player edits them per character, at most eight, and can go back to the choice of the addon. The owner did not want an order such as "the next thing to do".
+- **Few choices per piece** (`EquipmentChoices`): at most five. The effort weighs on the gain (now 1, short 0.9, long 0.6, guild 0.75), so a small gain at hand comes before a slightly larger one that takes weeks. The best piece of the guild is second and never left out; what one gets alone has priority over being helped.
+- **Confronta is inactive**, not deleted: the owner finds it useless as a page of its own. "Prova un oggetto" was refused.
+- **Who can be helped** (`HelpMatches`): computed on the client of the helper from what is already shared; nothing new travels and nobody is written to. Limits against expensive gifts at low level: green for anybody, blue from level 50, never epic, within 8 levels of the member, only for an empty slot or a gain of 2% or more for the member's build (`EquipmentChoices.much`). At first it was a piece 12 levels behind: the owner refused item level alone as a basis. A profile older than 14 days says nothing.
+- **Page of who can be helped** (owner, 2026-12-28: "meno testo e più schematico"): icons and one or two words in each cell, no sentences. The rule of the list moved to the tooltip of its title. An empty list is a sign with two words, and the two stand side by side.
+- **Squad of a raid** (`Squads`): the calendar event is the squad, so there is no second list to keep. Only the equipment counts, against the pre-raid best in slot of the build (owner, 2026-12-28): not the item level alone, not the guide read; potions perhaps later, with a number the guild chooses, and raids will ask for different things. The first version shared four yes/no answers; it was never released and is gone from the wire: worn pieces and talents are already in the profile.
+- **Best lists** (`PreRaidData`, `PreRaid`): two for each build, before the raids (`lists`) and with the open ones (`raid`), from published guides and not computed by us, so that members find the same names there. A pre-raid piece changes only when two sources agree against it. Obiettivi measures the pre-raid list only: it says who is ready for a raid. The gain is measured by our comparison, so a piece the list prefers but our weights do not is no gap. The pieces are put on one after the other; rings and trinkets count as pairs and weapons as one choice. The hit cap is left out, because it is known only for the player. There is no "ready" threshold: the owner has not asked for one.
+- **Obiettivi, road to the raids** (2026-12-28; the owner left the choice to us after seeing the picture): the page is icons first. `GearRoad` puts for each place the worn piece, the pre-raid one and the one with the raids side by side; bags and bank count as owned, only for the player. A worn piece our comparison finds better than the pre-raid one counts as reached (`fit.beaten`). What can be had without a raid comes first. The percentage and the squad still measure the pre-raid list.
+- **Bar under a piece** (owner, 2026-12-28, first try of 3.24.0): full and green when there is practically nothing better, almost empty and red when far behind, one bar for each piece. It was full and gold for "much to gain" and read the other way round. Its length is the score of the worn piece over the score of the best choice shown for that place, both for the build; the color goes from red to gold to green with it. The counts on top keep saying how much of the whole equipment a change is worth.
+- **Tank or healer** (`ClassSpecs.playedRole`): the committed talents come before the declared role and the one of the client when these say tank and the tree heals, or the reverse. A Balance Druid never tanks. The owner has a set for each and was measured as a Bear with healing talents; whether the declaration or the client said tank was not read. Fury, Feral and a declared damage role keep the old rule.
+- **Mark in Equipaggiamento**: a piece says "Bis pre-raid", "Bis raid" or "Bis" (in both lists) and is never cut from the five choices.
+- **Finished dungeons** (`GuildRuns`): key, time and number of guildmates of the newest 16 runs of 30 days. Never names, loot or failed attempts. Two members who report the same dungeon within two minutes were together. The owner tells the guild in person, so the addon shows no notice about it.
+- **Board of the guild** (`GuildBoard`): only for who may moderate. Gear is set against members within three levels. Personal orders are left out. It lists, it does not act.
+- **Wire**: runs travel as extra `W` lines of the profile, with numbers versions without them ignore. No new message kind.
+- **One switch for artisans.** The profile of an artisan says once whether orders are welcome, instead of once for each profession.
+- **Banner pictures** of Home, Gilda, Avventure and Eventi are gone with the banner; the others are still used by the cards.
+- Rehearsals in Diagnostica › Prove cover the squad, the board and who can be helped.
+- Still open: rules of the Bottega, a cap on the Scaglie of artisans, notes inside an order, whether the menu opens wide the first time.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## Page of a dungeon quest (owner request, 2026-12-28)
+
+The owner asked for a page for each dungeon quest, as DungeonJournal has or better, and approved the development on the two pictures shown to him: every quest with the data at hand, steps and drawings starting from the long dungeons.
+
+- **A list and a page.** The list keeps the order of `DungeonPlan`, so it never disagrees with the page of the dungeon.
+- **Steps, not prose.** Our texts are short lines written for the addon, not the text of the game or of another addon. Names stay as the game writes them.
+- **An objective belongs to the step that names it.** The order of the client's objectives is not trusted. What matches no step is listed apart under "Nel diario", so a count is never put on the wrong step.
+- **The maps are those of the dungeon guides.** One drawing to correct, not two. A quest has a drawing of its own only where the guide has none (`DungeonQuestDrawings`).
+- **Experience only where it is known**: nothing is written for the others. What the client says wins.
+- **Party**: who has the quest is shown only if the client answers `C_QuestLog.IsUnitOnQuest`; the addon says that a quest can be shared but does not share it.
+- **The zone is in the page** (owner request, 2026-12-28): a quest still to take shows the map of the zone of its giver without leaving the addon, drawn by the map of the class quests. Only what comes next is marked, with the number of its step; a quest under way in the dungeon has no zone map, the drawings of the guide are enough.
+- **Inside a dungeon is not the zone outside.** `QuestPlaceData` puts who is inside at the entrance. `DungeonEntrances` recognizes those points, so the text says the dungeon and the mark says "Ingresso".
+- Rehearsal in Diagnostica › Prove: "Una missione di dungeon".
+
+## The way to a dungeon (owner request, 2026-12-28)
+
+- Owner: one button that leads to the entrance; what is needed to get in appears just outside, only if the button was used, with "Non mostrare più"; nothing at all where nothing is needed. The caption is his: "Portami qui".
+- **Seguimi stays inside.** The card outside is another window with one fact in it; it goes away on the way in.
+- **Optional keys are not mentioned** (Shadowforge Key, Workshop Key, Scepter of Celebras, Mallet of Zul'Farrak, Brooch of the Wardens): one enters without them. Who already carries their own Drakefire Amulet sees nothing.
+- **"Non mostrare più" is for one dungeon and the whole account**: it is the player who knows, not the character.
+- **The way ends** inside, after two hours, when the arrow is closed or when another place is chosen. It survives a `/reload`.
+- **Two doors of Stratholme, one button each**; where two ways are as good (Blackrock Mountain, Barrow Deeps) the nearest is taken without asking.
+- Rehearsal in Diagnostica › Prove: "Davanti a un dungeon con la chiave".
+
+## Quests to share in the dungeon (owner request, 2026-12-28)
+
+- Owner: check and tell which quests of the dungeon one is in can be shared with one person or more. One companion is enough for a quest to be listed.
+- **A window of its own**, not part of Seguimi: it matters for a moment, also in the dungeons and for the players without Seguimi.
+- **The addon shares, on a click only.** This replaces "does not share it" of the page of a dungeon quest: a list with no button would send the player to look for each quest in the journal.
+- **Only quests done in the dungeon**, by the data or by their section in the journal; the other wings of the same instance count. A prequest done outside is left out.
+- **Only who says it can take the quest is named** (owner report from the game, 2026-12-28: the window named members who had the quest, had finished it or could not take it). `IsUnitOnQuest` called missing quests that were there, and nothing in the client tells about finished ones. Every Viperium now reads its own journal, with the prerequisites of `DungeonPlan`, and whispers the list to the guildmates of its party. A missing alert is better than a false one: who does not answer (not in the guild, no addon, older version) is never named. An affirmative `IsUnitOnQuest` still excludes.
+- **Whispers in one's own party only**, quest IDs and nothing else, on a change of the list. A list is accepted only from who is in the party.
+- Each member is proposed once for each quest: 30 seconds after the click, or once the window is closed, that pair is not shown again until `/reload`. A new member or a new quest brings the window back.
+- **Party only.** In a raid group the members of one's own party are read.
+- Rehearsal in Diagnostica › Prove: "Missioni da condividere nel dungeon". Simulated tests and previews only: **NOT RUN** on Forever.
+
+## Search outside the guild (owner request, 2026-12-28)
+
+- Owner: fill the places left once the guild has been asked, after a look at "LFG - How It Should Be" and "LFG Forever". Rules and pictures were approved the same day before development; the rules are in SPECIFICATION.md.
+- **Guild first.** The outside search never starts by itself: it is put in front after ten minutes or when nobody else in the guild fits. Interested members count as seated, so only the places really free are looked for, and an invite is refused when there are none.
+- **The game's group finder is the only source.** Chat channels are not read: it would be constant work and the names of the dungeons are localized. Nobody is found who did not list themselves.
+- **Every action is a click.** The client asks for one to search and to list a group, and no automatic invite or whisper is wanted. Two seconds between contacts, also against double clicks.
+- **Listing is an attempt.** Neither addon we read calls `CreateListing`; when the client refuses or stays silent for six seconds, the button opens the game's own window.
+- **No paid carry.** The fourth style of the game (carry) is not offered.
+- **Outsiders are never named to the guild or stored** (the recruiting campaigns have their own rule, 2026-12-29). The author sends three counts (`X|owner|id|revision|tank|healer|damage`), taken only from the author of the search and with a growing revision. Versions without it ignore the line. Listings and conversations live in memory until `/reload`.
+- **A member the client hides is neither guild nor outsider**: nothing is told until the identity can be read.
+- **Conversations** open only for who was found, asked or invited, or for whoever writes while the group is listed. Whispers of guildmates stay in the chat. At most 20 conversations of 40 lines.
+- **Full group**: only when the last place is taken while the search is open, so a search started with a full party is not closed.
+- Only five-man dungeons for now; quests, battlegrounds and raids after the first tries.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## Long dungeons in the window that follows the group (2026-12-28)
+
+- Owner: prepare Blackrock Depths with great care, study how to improve the window, for the other dungeons too; sooner or later every dungeon and raid gets one.
+- **The way first.** No group does all of Blackrock Depths, so a dungeon may have `routes`. The window asks before the first step and marks the ways that suit the player (key held, quest active). It never chooses alone. Our choice, to be judged in the game.
+- **Steps without a boss.** The lock or the braziers are ticked by hand or by the first room beyond them, because the client gives no event for them.
+- **Any order.** Being in the room of a step puts it in front; "Tappe" goes to any step by hand. No separate notion of free groups: it would do the same with more rules.
+- **What cannot be undone waits** (2026-12-28, after the owner lost the way to Bael'Gar): a step that shuts the way to others (`after`) is not put in front by its room while they are open, and a step whose way is shut says how to reach it now (`shut`).
+- **Quests.** Only the player's own, read from the journal, a caption each. A detour they need stops being a detour.
+- **Opening by itself** (owner, 2026-12-28): an option turns it off. Our reading: on by default, and with it off the button beside the minimap stays.
+
+## The maps of the dungeons keep the real proportions (owner, 2026-12-28)
+
+- Owner, trying Blackrock Depths in the game: the map was not clear at all. "L'immagine va bene astratta ma le strade devono avere proporzioni e direzioni corrette."
+- **A plan instead of boxes.** `DungeonPlans` takes roads and rooms in pixels of the client's map of the floor and `DungeonGuideDiagram` draws them as strokes: north up, one scale for both directions, junctions open. Any dungeon can use it: Blackrock Depths first, then, for the owner's words of 2026-12-29 ("precise rispetto alla mappa che sennò faccio fatica a ritrovarmici"), the others one by one.
+- **One map for what is walked together.** A floor too big for the window is split where the group takes a door or a stair, and floors that share their coordinates and lie side by side are on one map (Lower Blackrock Spire). `Plans.place` turns the ways of a walk from pixels to its maps, `Plans.points` reads them from a text.
+- **Not the client's own picture**: the owner accepts an abstract image, and some languages of the client lack those files.
+- The room of the group is lit instead of a ring around a point, because the addon knows the room and not the exact place.
+- **Every dungeon** (owner, 2026-12-29: "cerca di rendere le varie immagini precise rispetto alla mappa che sennò faccio fatica a ritrovarmici"). The dungeons up to the Scarlet Monastery and City of Dalaran, Ruins of Lordaeron, Excavation Site and Hall of Thanes follow. The links between the rooms are compared with written guides too, after the wrong way out of the arena of Blackrock Depths.
+- **Where two ways cross at different heights** (Wailing Caverns, Razorfen Kraul) the upper one has another ground. Where whole rooms lie on one another, or one map would be too small to read, there are more maps: the top of the tower of Shadowfang Keep, the two halves of Razorfen Kraul.
+- A token may stand a little beside its boss when two would cover each other; roads and rooms never move.
+- Previews only, laid over the map of the client to compare them: **NOT RUN** on Forever.
+- **The raids and four dungeons below 44** (2026-12-29, owner: "cerca di rendere le varie immagini precise rispetto alla mappa che sennò faccio fatica a ritrovarmici"): Hyjal Summit, The Barrow Deeps, Onyxia's Lair, The Drowned City, Gnomeregan, Blackfathom Deeps and Razorfen Downs. Every floor of the client is a map of its own, so the platform of The Wild King and The Forgotten Pool have one too. Labels are short, because the window is getting narrower.
+- Where the map and our captions disagreed, the written guides decided (REFERENCES.md): Gnomeregan was wrong. In The Barrow Deeps the map also has a tunnel from Blackmaw Den up to Amethrax, which no guide names: it is drawn and mentioned, but no way uses it.
+
+## Eight more dungeons on their real plans (owner, 2026-12-29)
+
+- Owner: the pictures of every dungeon must be precise against the map, otherwise it is hard to find one's way. Zul'Farrak, the three wings of Dire Maul, Blackmaw Hold, Shaper's Terrace, Uldaman, Krol'dok, Sunken Temple and Alcaz Prison now use `DungeonPlans`.
+- **One floor, one map, unless levels overlap.** Dire Maul West has the corridor of the ghosts on its own, North its throne; Blackmaw Hold has six maps. Shaper's Terrace is one wide map cut in three, otherwise it would be too small.
+- **Sunken Temple**: only the floor of the dragons changed, because its rooms were in the wrong places. Entrance, statues and ring stay as the owner tried and approved them, and so does that floor without names.
+- **Captions follow the drawing**: with north up, "left" and "right" became compass points where a turn could be misread.
+- **Steps ticked by hand** were added where one way crosses two maps and nothing dies in between: `portico` and `cell` in Dire Maul West, `north` and `descent` in Blackmaw Hold.
+- Uncertain places, drawn as the sources say: the Krol'dok Gate, the cell of Mason, Katerina and Folkar in Alcaz Prison.
+- Links between rooms checked on written guides as well as on the pictures (REFERENCES.md). Previews laid over the maps only: **NOT RUN** on Forever.
+
+## Seguimi leads to the merchant (owner, 2026-12-28)
+
+- Owner, on a step that named a merchant with only "Percorso" below: a button that takes him there. He chose the captions **Portami qui** and **Torna alla guida** (it was "Percorso").
+- Read as valid for every step with an exact place: merchants, trainers, quest givers. A step that names only a zone keeps **Mappa**. Both use `WorldMap.open`, the one way to lead to a place.
+- `ProfessionAdvice.located` adds the spot of a merchant to a place that has only its map; it never moves somebody to another map.
+- When the captions do not fit on one row, **Torna alla guida** goes below.
+
+## The three wings of Dire Maul in the window that follows the group (2026-12-28)
+
+- The client gives one instance for the three wings and names hardly any room, so the room alone cannot tell them apart as in Blackrock Spire. In order: the nearest door seen just before coming in, the room name if there is one, a boss of another wing, the wing of a saved run. **Apri Seguimi** on the page of a wing always wins: the player knows better.
+- **East** asks between the whole wing and the jump, **North** between the tribute and every boss; **West** has one way, because every pylon is needed.
+- The guide pages and the window share the same maps (`addon.DireMaulMaps`), drawn once.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## New window of the app for PC (owner request, 2026-12-28)
+
+- Owner: wider than tall, in the current style of the addon, with the automatic updates in the first page and a line that says what they do: with both off, one switch turns on the addon and the app together; then each has its own, as always in Opzioni. Pictures shown first, approved the same day.
+- **960 x 560**, at least 760 x 480: it fits a laptop with the screen enlarged by Windows. Four pages in a menu with names, because there is room for them.
+- Colors from `Theme.lua`, icons from the same shapes and materials as the addon, drawn by `scripts/generate_desktop_images.py`. The pictures cut from its textures were small and blurred: the owner asked for better ones, now three scenes of ours modelled and rendered with Blender (`scripts/generate_desktop_scenes.py`).
+- The page Discord shows the boxes of the sign in only when `View` carries `discord_me`.
+
+## Access with Discord and a live list (owner request, 2026-12-28)
+
+- Owner: the list of who is on Discord in the app too, a way to say who one is there, passed to the addon by itself; "Accedi con Discord" instead of a choice from the list; in the game the list renews itself or with a button that touches nothing else. Rules and pictures approved the same day before development.
+- **No secret**: the source is public, so the app is a public client with PKCE. It asks for `identify` and `guilds.members.read` only and never for the email. The token stays in the Windows Credential Manager.
+- **The name, not the identity, reaches the addon.** An addon cannot prove to the others what a file on its PC says: who edits it by hand can still claim a name. The rules for a name claimed twice stay as they were.
+- The app gives the name that the public list shows (nickname on the server, display name or user name), because the list has no usable identifiers.
+- An expired access keeps the name in the game and asks to sign in again; "Scollega" removes it. Since 3.32 no name is chosen by hand ("Only the access with Discord gives the name").
+- Superseded on 2026-12-29 by "Only two entries in the list of addons": **how the list arrived without `/reload`**: the game reads the file of an addon when it loads it, and one marked LoadOnDemand can wait. The app keeps 40 small copies current; each loads once in a session. Supersedes "Nothing else passes, by game rule" of "Desktop companion" for this direction only. Screen capture, sounds and key presses stay rejected.
+- **The app creates the copies**, not the package: who has no app has no extra addons in the list, and an older addon does not ask for them.
+- **Blizzard's rules** (read 2026-12-28): the UI Add-On Development Policy has nothing against it. The EULA forbids in general to modify the game or to read its data with unauthorized software; read literally it also covers what the app already did. The owner was told and chose to go on.
+- **Traffic**: the first client that finds the list ten minutes old loads a copy and tells the guild. An unchanged list costs one message. A useless copy, with the app closed, doubles the wait up to an hour.
+- Simulated tests, offline previews and builds only: **NOT RUN** on Forever nor against Discord.
+
+## Only the access with Discord gives the name (owner request, 2026-12-28)
+
+- Owner: with the access in the app, "Sono io" in the game is redundant and less safe. The page no longer lets anyone pick a name; without one it says to sign in from the app.
+- **Names chosen by hand are dropped**, here and in the guild: they cannot be told from the others, so the names now have a record of their own (`I`, saved in `identities`). `L` and the saved `names` are ignored. Who signed in with the app has the name again at the next login.
+- Cost accepted: a member without the app, or with an addon older than 3.32, is in the list but not matched to a character.
+- An addon still cannot prove what a file on its PC says: this removes the easy way to claim a name, not every way.
+
+## Complete review of the code (owner request, 2026-12-29)
+
+What the review of 3.43.0 and 3.44.0 decided, where a later change could undo it. Where a section above says something else, this one holds.
+
+**Whole addon**
+- A caught error goes to the client's own error handler, also in the published package (`addon.fault`): once for each text, at most 50 in a session, never in the chat. A debug build also writes it in its log. In the automated tests such an error fails the test.
+- `Theme.hint` is the only way to give a control its tooltip. The files of a family begin alike (`CompetitionX.lua`), the first one makes the table; each file begins with a comment that says what it holds.
+- What is read only for the test report is in files named `Diagnostics...`, which the published package leaves out.
+- The order of the TOC is tested (`tests/load_order.lua`): no file may take a name of the addon, while it loads, before the file that makes it.
+- What a character of the player did for everybody stays when it leaves the guild: tournaments it closed, prices and places it told. Everything else of that character goes (`StoreDeparture`).
+- Only a new rank of a profession, or a skill learned for the first time, starts the advice again: the points of weapons and defense change none of it.
+- A large profile is written and read in one frame (300 recipes: about 4 and 9 ms, once in a transfer of 80 seconds).
+
+**Races**
+- A departure is told also after the closing, by the organizer or by who closed the race, with the team that keeps the points: `Q|owner|id|member|at|revision|team`. Versions up to 3.42 read only the form without the team, which goes first to who does not say what it holds.
+- An edit made now is judged by its time, one that is told again by the results already made. Of two edits of the organizer the later one wins, whatever its number; an edit that its author lost in a crash of the game is given back by a manager who has it.
+- The seal with more results wins, and the results of the organizer always replace others with the same numbers (no longer "the first seal a client accepts"). Who closed a race repeats its seal at login.
+- Every greeting is preceded, for each race, by what the client has of it (`C`, at most 233 bytes): only the rest is told. What the organizer no longer has after a crash leaves the others too, and who made it sends it again: its game is the only one that adds results, so its numbers rule.
+- 14 days after its end the results of a race are joined, one row for each member and rule. Only the points and their correction are needed after that.
+
+**Calendar and groups**
+- The answer to a login goes on in pieces: 8 packets every 3 seconds, written when their turn comes.
+- Calendario and Gruppi are drawn once in a second of the server when nobody touches them; a click, a message or a change draws them at once. The forms and Fuori gilda follow what is typed and what the game answers.
+- The listing of a search that expired, or that a moderator closed, is left to the game (to verify on Forever). Only **Ferma la ricerca** takes it away at once, and says when it could not.
+
+**Crafting and recipes**
+- An answer about the recipes begins when the one before has left the queue, and goes to the whole guild once when three or more members wait, as for the orders and the registrations.
+- "Senza artigiano" counts from the day the order was made (7 and 14 days), not from its deadline. The saved field `order.reminderWeeks` stands beside `reminderPhase`, which is still read; neither is sent.
+- An order archived as expired is not closed for ever: a later version that is open takes it out of the archive. A completed or cancelled one stays there.
+- A claim that cannot be confirmed any more is forgotten by the requester; an artisan still there repeats its own every 12 seconds.
+- The catalogue is read once (256 recipes in a slice) and kept until a registration, a profile or the roster changes; the search works on these rows.
+
+**Professions**
+- The first page of Leatherworking and the sample recipe of Blacksmithing are gone: nothing showed them any more. The gate 71542 of the button that opened Guardian Gloves went with them.
+- Recipes on a cooldown of days are never compared, learned or not (`RecipeOffers.cooldowns`): a profession is not raised with one craft in some days.
+- A comparison is given again for 30 seconds only with the same key (`question` in ProfessionChoiceCompare.lua): what a comparison begins to depend on goes there.
+- `stock` may know of more than the client counts: the fish that the player catches is worth any number, so it is always asked.
+
+**Dungeons**
+- A way does not touch itself (way back after a wipe): each way is followed as it is drawn, and only different ways join where they touch. A Walk file where a way can be left at its own crossing gives the short cut as a way of its own.
+- The way back is worked out in one frame (1 to 3 ms) and kept until a kill, the route, the quests or the bags change.
+- One order of the bosses on every page: the one of the guide. A dungeon without a guide keeps the order of its data.
+- The line of a role in a guide (`tank`, `healer`, `damage` of a boss) is written when the one of its plan would say something else than the steps; `tests/dungeon_guide.lua` fails for a guide that forgets it.
+- Every small window is dragged and put back by `GuideWindow.movable`.
+
+**Equipment and reputations**
+- `ReadCache` keeps at most 1,500 items for a character (trimmed at 1,650), about 0.4 KB each: what a level 60 with two builds looks for. A store smaller than one pass is emptied while it fills. The text of a read is written at logout only. When the fields of an item change, `ReadCache.itemSchema` goes up.
+- A comparison has one shape: it is never saved or sent. The list kept for the first look (`upgradeSnapshot`) holds texts and numbers, under a key with the version of the addon.
+- Item effects: the first rule that matches a line answers, in the order of the files in Viperium.toc (Attack, Defense, Class, Neutral). Before moving a rule check that no line matches two rules whose order changes.
+- "Per me", the next rewards and Panoramica take what the class uses or what `UpgradeSuggestions.wearable` admits for one of the two builds, so a piece that Equipaggiamento proposes is never "Non per la tua classe". Dungeon › Bottini keeps `forClass`.
+
+**Search and rehearsals**
+- Cerca reads the names that the client already has as fast as the budget of a frame allows. Only the ones asked to the server are waited for: a second for each round, ten rounds at most.
+- The rehearsals are in one file for each area; the page shows them in the order of `Rehearsal.order`.
+
+## Only two entries in the list of addons (owner request, 2026-12-29)
+
+- Owner: the list of addons of the game must show Viperium and ViperiumDB and nothing else; data that are not always current are fine.
+- The copies loaded on demand (`ViperiumLive01`…), the records `U` and `N` and the button **Aggiorna** are removed. The game reads what the app wrote at login and on `/reload`, and the guild gets it from there. Hiding the entries was possible in the game but not on the screen of the characters.
+- The app deletes the folders left by its versions 0.3.1 to 0.3.4. Those versions delete them too when the TOC of the addon no longer has `X-Viperium-Live`.
+
+## Recruiting campaigns (owner, 2026-12-29)
+
+- Owner: only the General channel, one message for each zone and a wait valid for all the clients; the waits are set by hand and never depend on how many texts there are. Only whispers count as answers. A campaign starts with at least one recruiter, is seen only by who accepted it and is left at any time with a visible button. The three looks are all kept. Deputies write the texts too, and every change is recorded. A recruiter can also recruit alone while they travel.
+- **A click for each message.** The client asks for a key or a click to write in a channel, and no automatic message is wanted.
+- **The turn is computed, not handed over.** Every client sorts the members of the zone by their last message and reads the turn from the clock of the server: ten seconds each, two of pause. Two turns let go skip a member for two minutes; who is away, idle or in a dungeon has none.
+- **The copies of a zone are not told apart**: since November 20 addons cannot read the layer. One wait counts for the whole zone.
+- **A recruiter** is whoever the client lets invite (`CanGuildInvite`), not a rank of ours. The campaign ends with the last one; five minutes of grace cover a reload, and after three hours it asks whether to go on.
+- **Contacts are the exception to "outsiders are never stored"** (Search outside the guild). Kept: name, class, zone, state and who takes care of them, for seven days, on the clients of the recruiters. What they wrote leaves the client that received it only with "Passa a un reclutatore", and only for recruiters. The past campaigns hold numbers and members, never the name of who did not join.
+- **A contact taken without a word** goes back to everybody after five minutes, on every client by itself. When two take one together, the first wins.
+- **Written means that a message has left** (`CHAT_MSG_WHISPER_INFORM`). "Scrivi" only opens the chat, so until then the contact is taken and the five minutes run. The ready phrases and an invitation are words too.
+- **"Invita" gives the line to paste in the chat** (owner, 2026-12-30): Forever forbids addons to invite to the guild, also from a click. The window of the Discord invites opens with `/ginvite` and the name selected; Ctrl+C leaves the keyboard to the game and shows the next keys, the answer of the game closes it. Who opens it takes care of the contact. Left out because other addons found them blocked too: a macro on a protected button and the line put in the chat by the addon.
+- **Who cannot invite keeps no contacts**: the ones they received go away when they leave, when the campaign ends and when they come back too late to resume it. The list is one for the characters of an account, so nothing else is touched.
+- **An invitation counts once, when the game says so**: "Invito mandato" is written only by the sentence of the client, never by a click. If the client says nothing, who took care of the contact until they came into the guild counts as the one who invited; for a contact still new, the recruiter who received it. Of one that nobody took, nobody. Who declined can be invited again: the sentences are heard for a quarter of an hour more.
+- **Friends are not an answer**: of the character, of Battle.net and the companions of the group, like the members of the guild.
+- **The cards wait for the end of a fight and of a dungeon**, with their sound and the question on going on. What stays is the number on the button beside the minimap.
+- **The outside search comes first**: a whisper to an open conversation of `OutsideSearch` is not an answer to the campaign.
+- **No ranking of who sends**: people are in order of name, and there are no points or Scaglie.
+- **Texts** are records with their author, the last one of each key in force. The name of the guild is `{gilda}` in the defaults, given by the client: it is never in the source. The defaults follow the message the guild used before the addon (owner, 2026-12-29), with an invitation to whisper at the end, since only whispers count.
+- **The register has its own tab, Modifiche** (owner, 2026-12-30): under the texts it was long and out of place. One line for each change, the whole texts before and after it under the pointer.
+- In a window where the tabs do not fit, "Reclutamento" and "Discord e Telegram" are "Recluta" and "Discord".
+
+## Wished pieces and their road (owner, 2026-12-29)
+
+- Owner: a piece is saved when it is met, also only for its look, and the guide begins when the player wants. The list is free, twelve pieces are followed together. The addon never compares nor advises against a piece saved by hand. The others see whether you look for a piece, and an option decides it. The three choices are called Personalizzato, Pre-raid BIS and BIS. A piece that asks for a reputation leads to its guide.
+- **The best pieces do not count among the twelve**: they come from the build and change with it.
+- **Order of the steps**: first what the level allows, dungeons before Raids; then the place with most pieces, where one that opens another place still closed counts the pieces of both; then the lowest effort. A place never comes before the one that opens it.
+- **"Intanto"**: what needs no trip of its own (orders, reputations, honor, the auction house) does not hold the road.
+- **Skipped**: among the best pieces, one from before the Raids that takes days is left out only when its replacement is in a Raid already open to the character. "Lo voglio lo stesso" puts it in the list.
+- **Shared by default, only the list of "Lo voglio"**: never the best pieces, nor what is in the bags or in the bank. It says what a player would like, not what they have.
+- **The key is given once for each character and only when free**, outside a fight. Who takes it away does not get it again. Clicks with Shift and Ctrl belong to the game: no new click.
+- "In Panoramica" (once "Segui") in the guide of a piece stays: it puts the guide on Panoramica, "Lo voglio" puts the piece in the list.
+- **The row on the descriptions can be taken away** (`settings.wishRow`), not the key. A piece of the list still says "in lista": that is news, the row is a reminder.
+
+## What waits for the player (owner choice on the design proposals, 2026-12-29)
+
+The design review proposed sixteen changes with pictures. Owner: the four about raids first in trial versions, then the others; the buttons that wear a piece and the zone of who is online only after a try in the game. Later the same day he let these two go on without it: see "Wearing a piece and the zone of who is online".
+
+- **An event has one set of words** (`CalendarWords`): date, length, levels, who is missing, the answer. A page asks for them and never writes its own. An hour alone is always two digits; a date is never without its month.
+- **The question before the data.** The page of an event says who is missing, then asks for the answer. One click answers with the role in play; another role or another answer replaces it at once, without a second confirmation. What cannot be chosen is off and a line says why.
+- **Free seats have a place each** (page of an event, Obiettivi): an empty square says more than "7/10". Over three free seats of a role the page of the event counts them on one line.
+- **On top of Panoramica only what the player can close** (`HomeWaiting`): at most one event, the next within 14 days that no character of the player answered, so that who comes with another character is not asked; the pieces in the bags that Equipaggiamento would put on (`OwnedGear.toWear`, the same solution, so the numbers agree); a newer version, without a button because the app installs it. The line of the pieces goes away once looked at (`settings.shownPieces`) and only another piece brings it back. Pieces in the bank are not asked for: they are not at hand.
+- **One gold button**: on Panoramica the answer to the event, on the page of an event "Ci sono". The buttons of the cards are plain.
+- **Calendario opens on the agenda** and then as it was last looked at (`settings.calendarMode`, for the account). The events of the game are beside the month alone, so their switch is there only.
+- A narrow day of the month has the hour alone: half a title said nothing.
+- The rehearsals have Panoramica too. The invented guild has its own orders and followed guides: `Guides.of` keeps one list for each core, so that "In Panoramica" in a rehearsal does not touch the real one.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## The rest of the design proposals (owner choice, 2026-12-29)
+
+Second group of the proposals above, from 6 to 16 without 5 and 12, which have a section of their own below.
+
+- **A button that is off has one look**, whatever its kind: `Theme.styleButton` paints by kind and by state, and paints again when the state changes, so the order of the calls no longer matters. `Theme.allow` gives the reason, one sentence that says what is missing. No page dims a button by hand. Arrows of a list that ends and answers already explained by a line beside them have no reason of their own.
+- **One gold button in Cerca compagni**: the search with something the player needs, a dungeon before the rest, among those they can join. Once answered no other takes the gold: the main thing is done. With nothing to join the gold is on "Crea un gruppo".
+- The places of a group are no longer drawn on the board: "Manca: Tank, 2 Danni" already said it in words, and the squares are on the page of the search. The room goes to what the player finds there.
+- The small notice of a group has the answer beside the title, so the line under it is short: name and level, or the hour of a group that leaves later before the name. Who wants to join has role and dungeon on the whole line below.
+- To write to somebody is "Scrivi" everywhere.
+- **The chapters of a class guide are tabs in one row**, never two: the names with their signs, the names alone when they do not fit, then a smaller font in the narrow window. A new chapter needs a name of one word. The class quests keep the list on the left: those are things to do, each with its state, not chapters.
+- **The options of the notices say the effect**, not the name of a mode, and a line under the title says what "Consigliato" does. Twelve kinds in three groups; the saved values are the same as before.
+- **"Gestisci la gara" holds what only an organizer does**, always in the same order and with the deletion last, in the menu of the game. What a member does (enter, leave, record, close) is a button, each on its line. An entry acts on the race for which the menu was opened, also when the page has moved to another one meanwhile. To leave a race is red only at the step that cannot be undone.
+- **A race leaves the board when it is closed, not when its time is over**: whoever took part waits for the points. In progress first, then the ones the player has to close, the ones to come, the ones that somebody else closes. With nobody enrolled it leaves at the end.
+- **A wrong line is named and selected** ("Inserisci punti" of a tournament): its number, what is wrong, and that no point has changed. The box has no colours of its own, the selection of the client does it.
+- **One list to order from.** "Nuovo ordine" and "Cambia" open the tab "Cosa si può ordinare", which had a twin with another title and another button. An order that waits for its new recipe (`changing`) is forgotten as soon as the player goes elsewhere.
+- **"Aiuto" is "Compagni"**: in a menu "Aiuto" reads as the manual of the addon. Supersedes the name chosen in the redesign.
+- **"Segui" is "In Panoramica"**: "Segui", "Seguimi", "Guidami" and "Portami qui" looked alike and this one only puts a guide on Panoramica. A ring becomes a check, the words stay the same: the state is the sign, not another verb. In Percorso and "Lo voglio" to follow a piece is still "seguire", because there it does give the way.
+- **A competition is always "gara"** on screen and in the message of the app on Discord. Code, records and older release notes keep "competition".
+- **The role of the player first** on the page of a boss: what the character can do (`Groups:myRoles`) on a panel with the color of the role, the others below in a quieter text. With a character that can do all, or none known, the three are alike.
+- **One number for a gain**: the percentage, with the points beside it where there is room and alone only when there is no percentage (`ComparisonPresentation.brief` and `worth`). Gold is an estimate, green is sure.
+- **Dates, roles and big numbers have one form**: "sabato 23 gennaio, 21:02"; Tank, Guaritore and Danni, also in the prose of the guides; the dot of the thousands (`addon.grouped`).
+- **A name gets smaller before it is cut** (`Theme.fitText`), one style at a time and only when it does not fit. What is cut all the same is whole under the pointer. Diagnostics and the announcement rows were left as they are.
+- **No empty scroll bar**: the bar is there only when the page is longer than its window (`Theme.styleScrollBar`, for every page).
+- The experience written on top of Missioni is the one of every finished quest, in any zone: before, it was of the zone shown and read as if it were all.
+
+## Wearing a piece and the zone of who is online (owner, 2026-12-29)
+
+Proposals 5 and 12. The owner first wanted them after a try in the game, then told us to go on, choose what seems right, look online and publish a trial that he checks himself. Other addons already use both calls on Forever (REFERENCES.md). If the game refuses one, the page stays in order.
+
+- **What the character has needs no guide** (owner, 2026-12-30: "Non serve una guida per prenderlo dalla banca"). A piece in the bank says "Ce l'hai già: è nella tua banca", without effort and without a button, and still counts as a choice. "Banca osservata" is gone; the lists say "In banca", with the last visit where it matters.
+- **"In borsa" says the same as Panoramica** (`OwnedGear.toWear`): the pieces of the best owned set that are in the bags, never those in the bank. One list feeds the line of Panoramica, the tags, the count and the button, so the numbers agree. A slot counts once: with something to put on it is no longer among those to improve.
+- **What is at hand comes first** in its slot, also when a piece still to get is worth more: it costs nothing. The page opens on one of these slots.
+- **One click, one piece.** No "wear all": a piece may bind, and the game asks for each. Viperium never puts anything on without a click.
+- **Two weapons** better only together say so on both, with the gain of the pair. With one of the two in the bank neither is offered.
+- **Nothing is asked in a fight**: there the game would pick the piece up instead of putting it on. The button is off and says why.
+- **The button never claims a success.** Once pressed it waits for the worn piece to change. After 3 seconds it says what to do and can be pressed again, this time with the ID of the item in place of its link. When the piece is on, the next one opens.
+- **While the game is read again the former rows stay**, or the other tags would go off for a moment at every piece.
+- **The zone comes from the guild list of the game**, so everybody online has one, not only who shares their quests: `ClubMemberInfo.zone`, else the sixth value of `GetGuildRosterInfo`. The zone that the addon of a member sends with its quests is used only when the game gives none. Who is in the list has not changed: a member sees those with Viperium, the administrator everybody. "Vicino a me" compares the two zones as the game writes them.
+- **The list is asked for again every 30 seconds, only while Membri is open** (`Core:askRoster`): the game ignores who asks more than once in ten. A member who moves is not a changed roster: only the zones are taken, nothing else is worked out again.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## Clicks on the pictures of the items (owner, 2026-12-30)
+
+- Owner: Shift+click links an item in the chat and Ctrl+click shows it worn, on every picture of an item, as in the game. The link goes only in a chat line that is already open: with none open nothing happens.
+- **One place knows the clicks** (`Widgets.itemClick`): `Widgets.itemIcon` gives them to a picture together with its tooltip. The game is asked for the action (`CHATLINK`, `DRESSUP`), not for the key, so who changed the keys finds their own.
+- **A page sets its click with `Widgets.setItemClick`**, never with `SetScript("OnClick")` on a picture, which would take the clicks of the game away. A picture without a click of its own passes it to the button it stands on, so a row answers everywhere in the same way.
+- **The dressing room comes in front of our window** until it is closed: the window covers the middle of the screen and the panel would open under it. In a fight a panel of the game does not open from an addon, and a line in the chat says to wait.
+- The rule `item` of `tests/preview_lint.lua` tries every picture of every previewed page and floating window.
+- The picture in the notice of an order and the one of a class quest are not items to click: they stand for the notice and for the quest.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## Painted maps for Blackmaw Hold (owner report, 2026-12-30)
+
+- Owner: the maps of Blackmaw Hold are hard to understand. As roads of one grey (`DungeonPlans.drawing`) they did not say what is high, what is water, where a bridge passes over a wood, nor how the six floors lie over one another.
+- `MapBlackmaw.tga` (1024 by 1024, 24 bits, 3 MB, loaded only when shown) holds seven maps drawn by `scripts/generate_dungeon_maps.py` from outlines of ours. `DungeonPlans.painted` puts tokens and ways on them in the same pixels of the floor as before. The older decision that a dungeon needs no picture of its own stays for the others, until the owner judges this one.
+- The seventh map, "Insieme", is a cut from the side: a scheme, not a measure. `overview` in the data shows it over the ways to choose from.
+- A painted map has no lit room: a green ring marks where the way starts. The dots lie on a dark road and names on a dark plate, since the ground under them has any color.
+- **North at the top** (owner, 2026-12-30: "orientare le mappe come si vedono sulla minimappa"). The drawn maps have it on the left for three floors of the hold and at the bottom for the last one; `TURNS` in the script turns them, by the `frame` that Forever Dungeon Routes gives for each picture. The turned maps agree with the written guides: Unbound Spirit to the south-east, the hole south of the Behemoth. The cut from the side stays.
+- All the other maps were compared with the places of the bosses in the coordinates of the game. Turned: both of Alcaz Prison by a quarter, the last of Hyjal Summit (Dreambound Pinnacle) by half. The flooded halls of The Drowned City, with one boss and so nothing to compare, by 52 degrees, from the `frame` of the picture. The hall of Sunken Temple stays as one sees it coming in, from the north: the owner has tried that guide in the game.
+- The upper log of the first floor is drawn broken and off the way: the drawn maps show it so, while the plan before joined it to the corridor.
+- Landing of the jump: in the water of the Behemoth's floor, from one source that says "subterranean water" and one that says "at the Behemoth". Which pool is our reading.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.

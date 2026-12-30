@@ -195,9 +195,7 @@ function Final.tick(core, now)
             -- Saved maps may change between slices. A retry is safe because event IDs are stable.
             core.finalizationBackfill = nil
             core.nextBackfill = now + 10
-            if addon.DebugLog then
-                addon.DebugLog.capture(issue, true)
-            end
+            addon.fault(issue)
             return
         end
         if coroutine.status(worker) == "dead" then

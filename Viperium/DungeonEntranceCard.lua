@@ -1,0 +1,156 @@
+local _, addon = ...
+local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
+local colors, texts = Theme.colors, L.entrance
+-- The card outside a dungeon: the key or whatever else opens it, whether the
+-- player has it and how to do without. DungeonEntrance decides when.
+local Card = {}
+Card.__index = Card
+addon.DungeonEntranceCard = Card
+
+local Window = addon.GuideWindow
+local WIDTH, HEADER, PAD, ICON = 320, Window.header, 12, 32
+
+function Card.new(ui, entrance)
+    return setmetatable({ ui = ui, core = ui.core, entrance = entrance }, Card)
+end
+
+function Card:saved()
+    local record = self.entrance:record()
+    if not record then
+        return nil
+    end
+    if type(record.entranceCard) ~= "table" then
+        record.entranceCard = {}
+    end
+    return record.entranceCard
+end
+
+local function build(self)
+    local frame = CreateFrame("Frame", nil, UIParent)
+    frame:SetFrameStrata("MEDIUM")
+    Theme.solid(frame)
+    frame:SetWidth(WIDTH)
+    Window.ground(frame)
+    local header = Window.addHeader(frame, {
+        icon = "dungeon",
+        move = L.dungeonWalk.move,
+        closeTip = texts.close,
+        close = function()
+            self.entrance:dismiss()
+        end,
+    })
+    frame.dismiss = frame.close
+    -- The longest title of the windows, and nothing to count beside it.
+    Theme.font(frame.heading, "panel")
+    frame.heading:SetPoint("RIGHT", frame.close, "LEFT", -6, 0)
+    Window.addStep(frame)
+    -- By default under the arrow.
+    frame.place = Window.movable(frame, header, {
+        saved = function()
+            return self:saved()
+        end,
+        x = 0,
+        y = 0.26,
+    })
+    frame.item = CreateFrame("Button", nil, frame)
+    frame.item:SetSize(ICON, ICON)
+    frame.item:SetPoint("TOPLEFT", PAD, -(HEADER + PAD))
+    Widgets.itemIcon(frame.item, ICON)
+    frame.item.itemIcon:SetPoint("CENTER")
+    Theme.outline(frame.item, colors.gold)
+    frame.chip = Theme.chip(frame, "grey", "")
+    frame.title = Theme.text(frame, "body", colors.goldBright)
+    frame.title:SetWordWrap(false)
+    frame.open = Theme.text(frame, "body", colors.text)
+    frame.open:SetWordWrap(true)
+    frame.facts = addon.Facts.new(frame)
+    frame.how = Theme.button(frame, texts.how, 120, 24, function()
+        self.ui:openFromOutside("rewardAccess", self.need.access)
+    end, true)
+    frame.known = Theme.button(frame, texts.known, 120, 24, function()
+        self.entrance:hide(self.key)
+    end, true)
+    for _, control in ipairs({ frame.how, frame.known }) do
+        Theme.buttonFont(control, "meta")
+        Theme.styleButton(control, "secondary", true)
+    end
+    Theme.hint(frame.known, texts.known, texts.knownTip)
+    frame:Hide()
+    self.frame = frame
+    return frame
+end
+
+function Card:shown()
+    return self.frame ~= nil and self.frame:IsShown()
+end
+
+function Card:close()
+    if self.frame then
+        self.frame:Hide()
+    end
+end
+
+--- Shows the need of a dungeon; drawn again only when something changed.
+function Card:open(key, need)
+    local frame = self.frame or build(self)
+    local carried = need.item and addon.DungeonEntrance.carried(self.core.platform, need) or false
+    if frame:IsShown() and self.key == key and self.need == need and self.carried == carried then
+        return
+    end
+    self.key, self.need, self.carried = key, need, carried
+    local name = Widgets.display(addon.DungeonCatalogue.name(self.core.platform, key))
+    Theme.setText(frame.heading, texts.title:format(name))
+    Window.setPicture(frame, addon.Art.dungeonFiles(self.core.platform, key, nil, "wide"), WIDTH)
+    local left, y = PAD, HEADER + PAD
+    frame.item:SetShown(need.item ~= nil)
+    frame.chip:SetShown(need.item ~= nil)
+    frame.title:ClearAllPoints()
+    if need.item then
+        Widgets.setItem(frame.item, need.item)
+        Theme.setChip(frame.chip, carried and "green" or "grey", carried and texts.carried or texts.missing)
+        left = PAD + ICON + 10
+        frame.title:SetPoint("TOPLEFT", left, -(y + 9))
+        frame.chip:ClearAllPoints()
+        frame.chip:SetPoint("TOPRIGHT", -PAD, -(y + 7))
+        frame.title:SetPoint("RIGHT", frame.chip, "LEFT", -8, 0)
+        y = y + ICON + 10
+    else
+        frame.title:SetPoint("TOPLEFT", left, -y)
+        frame.title:SetPoint("RIGHT", -PAD, 0)
+        y = y + 20
+    end
+    Theme.setText(frame.title, need.title)
+    Theme.setText(frame.open, need.open)
+    frame.open:ClearAllPoints()
+    frame.open:SetPoint("TOPLEFT", PAD, -y)
+    frame.open:SetWidth(WIDTH - 2 * PAD)
+    y = y + math.max(14, math.ceil(frame.open:GetStringHeight() or 0)) + 10
+    Window.placeStep(frame, HEADER + 1, y, carried and colors.success or colors.gold)
+    y = y + 10
+    -- Who has the item needs neither.
+    local facts = {}
+    if not carried and need.without then
+        facts[#facts + 1] = { texts.without, need.without }
+    end
+    if not carried and need.get then
+        facts[#facts + 1] = { texts.get, need.get }
+    end
+    frame.facts:setFacts(facts)
+    if #facts > 0 then
+        frame.facts:ClearAllPoints()
+        frame.facts:SetPoint("TOPLEFT", PAD, -y)
+        y = y + frame.facts:arrange(WIDTH - 2 * PAD) + 12
+    end
+    local how = not carried and need.access ~= nil
+    local width = how and (WIDTH - 2 * PAD - 8) / 2 or WIDTH - 2 * PAD
+    frame.how:SetShown(how)
+    frame.how:ClearAllPoints()
+    frame.how:SetPoint("TOPLEFT", PAD, -y)
+    frame.how:SetWidth(width)
+    frame.known:ClearAllPoints()
+    frame.known:SetPoint("TOPRIGHT", -PAD, -y)
+    frame.known:SetWidth(width)
+    frame:SetHeight(y + 24 + PAD)
+    frame.place()
+    frame:Show()
+end

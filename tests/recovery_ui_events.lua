@@ -8,7 +8,10 @@ local function openView(page, View, ctx, group)
         local rail = assert(ctx.activeControl(group))
         rail.scripts.OnClick(rail)
     end
-    local button = assert(ctx.activeControl(page))
+    -- `page` names a tab of the bar, or the menu entry of a single page.
+    local tabs = ctx.ui and ctx.ui.tabs
+    local button = tabs and tabs[page] and ctx.shown(tabs[page]) and tabs[page]
+    button = button or assert(ctx.activeControl(page))
     local refresh, view = View.refresh
     View.refresh = function(self, ...)
         view = self
@@ -40,6 +43,13 @@ local function radios(widget)
     return entries, count
 end
 
+-- The wheel down by one screen of the list, two rows for each notch.
+local function nextScreen(view)
+    for _ = 1, math.floor(view.scrollSize / 2) do
+        view.table.scripts.OnMouseWheel(view.table, -1)
+    end
+end
+
 local function activeHands(ctx)
     local r, equal = ctx.runtime, ctx.equal
     local upgrade, oldRefresh = r.UpgradeView, r.UpgradeView.refresh
@@ -51,6 +61,8 @@ local function activeHands(ctx)
     local equipment = assert(ctx.activeControl(r.L.upgrades))
     equipment.scripts.OnClick(equipment)
     assert(view and ctx.shown(view.pane))
+    -- The rows below are those of the full list.
+    view:showLists()
     local core, service = view.core, view.core.upgrades
     local loadout, measure, resolve, record =
         service.loadout, service.measure, service.resolve, core.private.record
@@ -191,12 +203,24 @@ local function activeHands(ctx)
         end
         return count
     end
-    -- The 2.31 list keeps an unverified result as a "Da verificare" row; only
-    -- a row without that mark is a suggestion.
+    -- An incomplete comparison with a likely gain is listed after the others,
+    -- and a row kept while its comparison is made again is marked as
+    -- updating; only a row that is neither is a confirmed suggestion.
+    local function estimated(widget)
+        for index, shown in ipairs(view.rows) do
+            local entry = shown == widget and view.visible[index]
+            local result = entry and (entry.comparisonResult or entry.comparison)
+            if entry and (entry.estimate or result and result.dataConfidence ~= "observed") then
+                return true
+            end
+        end
+        return false
+    end
     local function suggestedGloves(widget)
         local title = ctx.shown(widget.control) and widget.title:GetText() or ""
         return title:find("Serpent Gloves", 1, true) ~= nil
-            and title:sub(1, #r.L.rewardVerify) ~= r.L.rewardVerify
+            and not title:find(r.L.comparisonUpdating, 1, true)
+            and not estimated(widget)
     end
     local function checkBuildMenu()
         assert(ctx.shown(view.pilotBuildMenu))
@@ -226,6 +250,12 @@ local function activeHands(ctx)
         elseif member.classID == r.PaladinUpgrade.classID then
             specific("retribution")
         end
+        for _, spec in ipairs(r.ClassSpecs.list[member.classID] or {}) do
+            specific(spec.id)
+        end
+        for _, pvp in ipairs(r.PvpWeights.list[member.classID] or {}) do
+            specific(pvp.id)
+        end
         for _, id in ipairs({ "TANK", "HEALER", "physical", "caster" }) do
             expected["generic:" .. id] = L.upgradeManualGeneric:format(L.upgradeModes[id])
         end
@@ -234,15 +264,7 @@ local function activeHands(ctx)
             assert(not titleSet[title], "duplicate build menu title: " .. title)
             titleSet[title] = true
         end
-        for _, title in ipairs({
-            L.upgradeDetectedBuilds,
-            L.upgradePreviousBuildUnavailable,
-            L.upgradePreviousBuildLiveChecks,
-            L.upgradeManualProfiles,
-            L.upgradeManualGenericProfiles,
-            L.upgradeManualCoverage,
-            L.upgradeManualEligibility,
-        }) do
+        for _, title in ipairs({ L.upgradeChooseRole }) do
             assert(titleSet[title], title)
         end
         for title in pairs(unavailable) do
@@ -257,7 +279,10 @@ local function activeHands(ctx)
                 equal(option.label, view:automaticCaption())
                 assert(option.selected(option.value))
             else
-                equal(option.label, assert(expected[option.value], "unexpected profile: " .. option.value))
+                equal(
+                    option.label:gsub("^|T.-|t ", ""),
+                    assert(expected[option.value], "unexpected profile: " .. option.value)
+                )
                 assert(not option.selected(option.value))
                 expected[option.value] = nil
             end
@@ -367,7 +392,9 @@ local function activeHands(ctx)
     equal(#sources, 1)
     equal(sources[1].kind, "dungeon")
     equal(counters.measures, 5)
-    equal(visibleGloves(), 2)
+    -- The source filter chosen earlier stays while the rows are refreshed.
+    equal(view.pilotKind, "dungeon")
+    equal(visibleGloves(), 1)
     local idOnlyMenu = radios(view.pilotSourceMenu)
     idOnlyMenu[false].click()
     equal(visibleGloves(), 2)
@@ -383,8 +410,9 @@ local function activeHands(ctx)
     ctx.fire("ACTIVE_TALENT_GROUP_CHANGED")
     view:refresh()
     equal(visibleGloves(), 1)
-    -- 2.31 line: the partial bag copy is listed to verify, not suggested.
-    assert(view.visible[2].verification and not view.visible[2].pilotSources and not suggestedGloves(row))
+    -- A partial comparison with a gain is an estimate of its catalogue
+    -- source, never a confirmed suggestion.
+    assert(view.visible[2].estimate and view.visible[2].pilotSources and not suggestedGloves(row))
     equal(counters.measures, 6)
 
     phase = "loading"
@@ -410,7 +438,9 @@ local function activeHands(ctx)
     ctx.fire("BAG_UPDATE_DELAYED")
     view:refresh()
     equal(visibleGloves(), 2)
-    equal(counters.measures, 10)
+    -- Only the new bag copy is measured: a bag change keeps the catalogue
+    -- comparisons made for the same gear and build.
+    equal(counters.measures, 9)
 
     twoSlots, phase = true, "normal"
     bags = { containers = { { slots = { { id = 5970, link = link }, { id = back.id } } } } }
@@ -441,31 +471,41 @@ local function activeHands(ctx)
         return count
     end
     equal(visibleGloves(), 1)
-    equal(visibleCloaks(), 1)
+    -- The list scrolls instead of paging, so the bag copy of the cloak under
+    -- "Disponibili ora" is on screen too.
+    equal(visibleCloaks(), 2)
     equal(counters.loadouts, 1)
-    equal(counters.reads, 2)
-    equal(counters.measures, 2)
+    -- The cloak of the bags is read once more for the owned set.
+    equal(counters.reads, 3)
+    -- The gloves keep their comparison across the bag change.
+    equal(counters.measures, 1)
     both.bags.click()
     equal(visibleCloaks(), 1)
     equal(visibleGloves(), 1)
     both[false].click()
-    equal(visibleCloaks(), 1)
+    equal(visibleCloaks(), 2)
     equal(visibleGloves(), 1)
     equal(counters.loadouts, 1)
-    equal(counters.reads, 2)
-    equal(counters.measures, 2)
+    equal(counters.reads, 3)
+    equal(counters.measures, 1)
     phase = "back-partial"
     ctx.fire("ACTIVE_TALENT_GROUP_CHANGED")
-    equal(visibleGloves(), 0)
-    assert(not ctx.shown(view.rows[4].control))
+    -- The rows stay, marked as updating, until the new comparisons replace
+    -- them: none is a suggestion meanwhile.
+    for _, widget in ipairs(view.rows) do
+        local title = ctx.shown(widget.control) and widget.title:GetText() or ""
+        if title:find("Serpent Gloves", 1, true) or title:find(back.name, 1, true) then
+            assert(title:find(r.L.comparisonUpdating, 1, true), title)
+        end
+    end
     view:refresh()
     equal(visibleGloves(), 1)
     equal(visibleCloaks(), 1)
-    -- 2.31 line: the partial cloak copy is listed to verify, not suggested.
-    assert(view.visible[4] and view.visible[4].verification and not view.visible[4].pilotSources)
+    -- The partial cloak is an estimate, not a confirmed suggestion.
+    assert(view.visible[4] and view.visible[4].estimate and not suggestedGloves(view.rows[4]))
     equal(counters.loadouts, 2)
-    equal(counters.reads, 4)
-    equal(counters.measures, 4)
+    equal(counters.reads, 6)
+    equal(counters.measures, 3)
 
     sevenSlots, phase = true, "seven"
     bags = { containers = { { slots = { { id = item.id, link = item.link } } } } }
@@ -482,53 +522,45 @@ local function activeHands(ctx)
         view:refreshList()
         return blocks
     end
-    assert(finishBlocks(core.platform:time()) > 0)
+    -- A slice holds up to 40 steps, so this small scan may end in the first.
+    finishBlocks(core.platform:time())
     local sevenRetry = assert(view.inventory.retry)
     equal(counters.loadouts, 1)
     equal(counters.reads, 7)
-    equal(counters.measures, 7)
-    assert(ctx.shown(view.next) and view.next.enabled)
-    view.next.scripts.OnClick(view.next)
-    equal(
-        view.rows[1].heading:GetText(),
-        r.L.upgradePilotCurrent:format(r.L.equipmentSlots.WaistSlot, r.L.rewardEmptySlot)
-    )
-    equal(
-        view.rows[3].heading:GetText(),
-        r.L.upgradePilotCurrent:format(r.L.equipmentSlots.LegsSlot, r.L.rewardEmptySlot)
-    )
-    view.next.scripts.OnClick(view.next)
-    equal(
-        view.rows[1].heading:GetText(),
-        r.L.upgradePilotCurrent:format(r.L.equipmentSlots.FeetSlot, r.L.rewardEmptySlot)
-    )
-    local wristNote = r.L.upgradePilotCurrent:format(r.L.equipmentSlots.WristSlot, r.L.rewardEmptySlot)
-        .. " · "
-        .. r.L.rewardComparisonIncomplete
-    local chestNote = r.L.upgradePilotCurrent:format(r.L.equipmentSlots.ChestSlot, r.L.rewardEmptySlot)
-        .. " · "
-        .. r.L.upgradePilotNoGain
-    local seenNotes = {}
-    while true do
-        for _, row in ipairs(view.rows) do
-            if ctx.shown(row.heading) then
-                local label = row.heading:GetText()
-                if label == wristNote or label == chestNote then
-                    seenNotes[label] = (seenNotes[label] or 0) + 1
-                end
+    -- The gloves comparison of the same gear and build is kept.
+    equal(counters.measures, 6)
+    -- The slots follow one another in one scrolling list.
+    assert(view.scrollRows > view.scrollSize)
+    local function listed()
+        return view.flatProjection and view.flatProjection.rows or {}
+    end
+    local function headingAt(label)
+        for index, entry in ipairs(listed()) do
+            if entry.section == label then
+                return index
             end
         end
-        if not (ctx.shown(view.next) and view.next.enabled) then
-            break
+    end
+    local waist =
+        assert(headingAt(r.L.upgradePilotCurrent:format(r.L.equipmentSlots.WaistSlot, r.L.rewardEmptySlot)))
+    local legs =
+        assert(headingAt(r.L.upgradePilotCurrent:format(r.L.equipmentSlots.LegsSlot, r.L.rewardEmptySlot)))
+    local feet =
+        assert(headingAt(r.L.upgradePilotCurrent:format(r.L.equipmentSlots.FeetSlot, r.L.rewardEmptySlot)))
+    assert(waist < legs and legs < feet)
+    local wristNote = r.L.upgradePilotCurrent:format(r.L.equipmentSlots.WristSlot, r.L.rewardEmptySlot)
+    local chestNote = r.L.equipmentSlots.ChestSlot .. " · " .. r.L.upgradePilotNoGain
+    local seenNotes = {}
+    for _, entry in ipairs(listed()) do
+        if entry.section == wristNote or entry.section == chestNote then
+            seenNotes[entry.section] = (seenNotes[entry.section] or 0) + 1
         end
-        assert(view.page < 8, "pagination failed to advance")
-        view.next.scripts.OnClick(view.next)
     end
-    equal(seenNotes[wristNote], 1)
+    -- A slot still being read shows no empty heading.
+    equal(seenNotes[wristNote], nil)
     equal(seenNotes[chestNote], 1)
-    while view.page > 1 do
-        view.previous.scripts.OnClick(view.previous)
-    end
+    view.page = 1
+    view:refreshList()
     equal(visibleGloves(), 1)
     equal(visibleCloaks(), 1)
     local fullMenu = radios(view.pilotSourceMenu)
@@ -539,23 +571,22 @@ local function activeHands(ctx)
     equal(visibleCloaks(), 1)
     equal(counters.loadouts, 1)
     equal(counters.reads, 7)
-    equal(counters.measures, 7)
+    equal(counters.measures, 6)
 
     phase = "normal"
     view:readPersonal(service, sevenRetry - 1)
-    equal(counters.measures, 7)
+    equal(counters.measures, 6)
     view:readPersonal(service, sevenRetry)
-    assert(finishBlocks(sevenRetry) > 0)
+    finishBlocks(sevenRetry)
     equal(view.inventory.retry, nil)
     equal(counters.loadouts, 2)
     equal(counters.reads, 14)
-    equal(counters.measures, 14)
-    view.next.scripts.OnClick(view.next)
-    equal(
-        view.rows[1].heading:GetText(),
-        r.L.upgradePilotCurrent:format(r.L.equipmentSlots.WristSlot, r.L.rewardEmptySlot)
-    )
-    assert(ctx.shown(view.rows[2].control))
+    -- The retry pass measures again only the comparison that was waiting
+    -- for item data; final comparisons of the same gear are kept.
+    equal(counters.measures, 7)
+    local wrist =
+        assert(headingAt(r.L.upgradePilotCurrent:format(r.L.equipmentSlots.WristSlot, r.L.rewardEmptySlot)))
+    assert(listed()[wrist + 1] and not listed()[wrist + 1].section)
     r.RewardEquipmentReader.catalogueCandidate = catalogue
 
     reader.neckCandidates = neckCatalogue
@@ -728,10 +759,11 @@ local function activeHands(ctx)
         equal(exactQuest.mode, "quests")
         equal(exactQuest.selectedQuest, legacyQuest)
         equal(exactQuest.selectedQuest.reward.id, 99302)
-        assert(ctx.shown(exactQuest.questPanel) and not ctx.shown(exactQuest.zonePanel))
+        assert(ctx.shown(exactQuest.questPanel) and not ctx.shown(exactQuest.trackNext))
         -- Esperienza shares the Progressione group: its tab leads back.
         local questBack = assert(ctx.activeControl(r.L.upgrades))
         questBack.scripts.OnClick(questBack)
+        view:showLists()
         assert(ctx.shown(view.pane))
         equal(view.pilotKind, "quest")
         view.openSource, r.RewardExperienceView.refresh = interceptQuest, refreshQuest
@@ -849,7 +881,7 @@ local function activeHands(ctx)
                 end
             end
             if page < #pages then
-                view.next.scripts.OnClick(view.next)
+                nextScreen(view)
             end
         end
         equal(#dungeonRows(), 2)
@@ -950,15 +982,18 @@ local function activeHands(ctx)
     equal(counters.measures, beforeMeasures)
 
     local function openDungeonChoices()
-        view.page = 1
-        view:refreshList()
-        for index, entry in pairs(view.visible) do
-            if entry.pilotSources and entry.comparisonResult == dungeonResult then
-                local button = view.rows[index].action
-                assert(ctx.shown(button))
-                button.scripts.OnClick(button)
-                assert(ctx.shown(view.picker.pane))
-                return
+        -- The list follows the gain, so the row may be further down.
+        for page = 1, 8 do
+            view.page, view.topIdentity = page, nil
+            view:refreshList()
+            for index, entry in pairs(view.visible) do
+                if entry.pilotSources and entry.comparisonResult == dungeonResult then
+                    local button = view.rows[index].action
+                    assert(ctx.shown(button))
+                    button.scripts.OnClick(button)
+                    assert(ctx.shown(view.picker.pane))
+                    return
+                end
             end
         end
         error("Grouped dungeon row is missing")
@@ -1117,9 +1152,10 @@ local function activeHands(ctx)
     openedActivity:refresh()
     equal(openedActivity.selected, nil)
     activity = withDestination
-    local equipmentTab = assert(ctx.activeControl(r.L.navigationProgression))
+    local equipmentTab = assert(ctx.activeControl(r.L.navigationNames.equipment))
     equipmentTab.scripts.OnClick(equipmentTab)
     assert(ctx.shown(view.pane))
+    view:showLists()
     equal(view.pilotKind, "dungeon")
     openDungeonChoices()
     core.activities:invalidate()
@@ -1154,7 +1190,7 @@ local function activeHands(ctx)
                 end
             end
             if page < #pages then
-                view.next.scripts.OnClick(view.next)
+                nextScreen(view)
             end
         end
         error("Legacy action without coverage was suppressed")
@@ -1230,7 +1266,9 @@ local function activeHands(ctx)
     equal(visibleItem("Fixture dungeon neck"), 1)
     equal(counters.loadouts, 2)
     equal(counters.reads, 5)
-    equal(counters.measures, 5)
+    -- The dungeon neck keeps its comparison: a turn-in changes the sources.
+    -- The partial comparison is kept as well, as no item arrived since.
+    equal(counters.measures, 3)
 
     local questItem = extra[279859]
     bags = { containers = { { slots = { { id = questItem.id, link = questItem.link } } } } }
@@ -1260,7 +1298,13 @@ local function activeHands(ctx)
     equal(visibleItem("Fixture Darkmoon neck"), 1)
     for _, widget in ipairs(view.rows) do
         if ctx.shown(widget.control) and widget.title:GetText():find("Fixture Darkmoon neck", 1, true) then
-            assert(widget.replaces:GetText():find(r.L.rewardSourceState.unknown, 1, true))
+            -- The source state is a tooltip line of the row, not a cell.
+            local found = false
+            for _, line in ipairs(widget.control.sourceDetails or {}) do
+                local text = type(line) == "table" and line[2] or line
+                found = found or text:find(r.L.rewardSourceState.unknown, 1, true) ~= nil
+            end
+            assert(found)
         end
     end
     equal(counters.measures, beforeFilter)
@@ -1331,11 +1375,13 @@ local function activeHands(ctx)
     finishBlocks(core.platform:time())
     equal(visibleItem("Fixture Hermit shoulders"), 1)
     equal(visibleItem("Fixture Fairywing shoulders"), 1)
-    view.next.scripts.OnClick(view.next)
+    nextScreen(view)
     equal(visibleItem("Fixture dungeon shoulders"), 1)
     equal(counters.loadouts, 2)
     equal(counters.reads, 7)
-    equal(counters.measures, 7)
+    -- The second pass measures only the Hermit shoulders, whose rewards
+    -- became readable; the other comparisons of the same gear are kept.
+    equal(counters.measures, 4)
     local choicesBeforeFilter = shoulderChoiceReads
     local shoulderMenu = radios(view.pilotSourceMenu)
     shoulderMenu.quest.click()
@@ -1343,7 +1389,7 @@ local function activeHands(ctx)
     equal(visibleItem("Fixture Fairywing shoulders"), 1)
     equal(visibleItem("Fixture dungeon shoulders"), 0)
     shoulderMenu[false].click()
-    equal(counters.measures, 7)
+    equal(counters.measures, 4)
     equal(shoulderChoiceReads, choicesBeforeFilter)
 
     ctx.fire("QUEST_TURNED_IN", 93848, 0, 0)
@@ -1362,7 +1408,8 @@ local function activeHands(ctx)
     equal(visibleItem("Fixture Fairywing shoulders"), 0)
     equal(visibleItem("Fixture dungeon shoulders"), 1)
     equal(counters.loadouts, 4)
-    equal(counters.measures, 12)
+    -- Turn-ins change the sources, not the comparisons: nothing is measured again.
+    equal(counters.measures, 4)
     shoulderQuests[93848], shoulderQuests[2904] = false, false
     ctx.fire("QUEST_LOG_UPDATE")
     equal(core.rewardTurnIns[93848], nil)
@@ -1411,18 +1458,20 @@ local function activeHands(ctx)
         local lines = {}
         view.page = 1
         view:refreshList()
-        local pages = view:personalPilotPages(view.personalProjection)
+        local pages, seen = view:personalPilotPages(view.personalProjection), {}
         for page = 1, #pages do
             for index, entry in pairs(view.visible) do
                 local result = entry.comparisonResult or entry.comparison
-                if result and result.item.id == necklace.id then
+                -- The last screen of the scrolling list can show rows again.
+                if result and result.item.id == necklace.id and not seen[entry] then
+                    seen[entry] = true
                     local widget = view.rows[index]
                     assert(ctx.shown(widget.control))
                     lines[#lines + 1] = { entry = entry, text = widget.detail:GetText() }
                 end
             end
             if page < #pages then
-                view.next.scripts.OnClick(view.next)
+                nextScreen(view)
             end
         end
         return lines
@@ -1437,7 +1486,7 @@ local function activeHands(ctx)
         end
         return assert(match, "An inventory observation disappeared at the three-result cap")
     end
-    local bankCaption = r.L.upgradeBankCopy:format(r.CalendarDate.formatRome(bankAt))
+    local bankCaption = r.L.upgradeBankCopy:format(r.CalendarWords.shortMoment(bankAt))
     local lines = inventoryLines()
     equal(#lines, 2)
     equal(legacyInventory(lines, "bags").entry.input, necklace.link)
@@ -1451,12 +1500,15 @@ local function activeHands(ctx)
     inventoryMenu.bank.click()
     lines = inventoryLines()
     equal(#lines, 1)
-    assert(lines[1].entry.pilotSources and lines[1].text:find(bankCaption, 1, true))
+    -- Three better necklaces fill the slot: this one stays as the bank's copy.
+    equal(legacyInventory(lines, "bank").entry.observedAt, bankAt)
+    assert(lines[1].text:find(bankCaption, 1, true))
     inventoryMenu[false].click()
     equal(#inventoryLines(), 2)
     equal(counters.loadouts, 1)
     equal(counters.reads, 4)
-    equal(counters.measures, 4)
+    -- The Scarlet Cathedral necklace was already compared with this gear.
+    equal(counters.measures, 3)
 
     local function grouped(lines)
         local match
@@ -1483,7 +1535,7 @@ local function activeHands(ctx)
     assert(grouped(lines).text:find(bankCaption, 1, true))
     equal(counters.loadouts, 1)
     equal(counters.reads, 1)
-    equal(counters.measures, 1)
+    equal(counters.measures, 0)
 
     bags = {
         containers = {
@@ -1517,7 +1569,7 @@ local function activeHands(ctx)
     inventoryMenu[false].click()
     equal(#inventoryLines(), 3)
     equal(counters.loadouts, 1)
-    equal(counters.reads, 1)
+    equal(counters.reads, 2)
     equal(counters.measures, 2)
 
     do
@@ -1680,12 +1732,9 @@ local function activeHands(ctx)
         finishBlocks(core.platform:time())
         equal(view.pilotBuildMenu:GetText(), r.L.upgradeAutomaticBuildUnknown)
         checkBuildMenu()
-        equal(
-            view.rows[2].title:GetText(),
-            r.ComparisonPresentation.gain(view.inventory.rows.pilot.HandsSlot.cache[1].comparison)
-                .. " · "
-                .. item.name
-        )
+        equal(view.rows[2].title:GetText(), item.name)
+        local measured = view.inventory.rows.pilot.HandsSlot.cache[1].comparison
+        equal(view.rows[2].gain:GetText(), r.ComparisonPresentation.brief(measured))
         return assert(view.inventory.rows.pilot.HandsSlot.cache[1].comparison)
     end
     local function checkBuildPending()
@@ -1840,10 +1889,11 @@ local function accessExperience(ctx)
         ctx.world.now = ctx.world.now + 1
         ctx.tick()
     end
-    local function goal(page)
-        for _, w in ipairs(ctx.widgets) do
-            if w.rewardGoal == page and ctx.shown(w) then
-                return w
+    -- A key already started is among the guides the addon follows by itself.
+    local function goal(key)
+        for _, card in ipairs(ctx.ui.dashboard.followed) do
+            if card.data and card.data.target == key and ctx.shown(card) then
+                return card
             end
         end
     end
@@ -1851,14 +1901,14 @@ local function accessExperience(ctx)
         return view:detailText():find(text, 1, true) ~= nil
     end
     step("QUEST_LOG_UPDATE")
-    assert(not goal("rewardAccess") and goal("rewardExperience"))
+    assert(not goal("onyxia"))
     onyxia = true
     step("QUEST_LOG_UPDATE")
-    assert(goal("rewardAccess"))
+    assert(goal("onyxia"))
     onyxia = false
     step("QUEST_LOG_UPDATE")
-    assert(not goal("rewardAccess"))
-    local view = openView(r.L.rewardAccess, r.RewardAccessView, ctx, r.L.navigationProgression)
+    assert(not goal("onyxia"))
+    local view = openView("rewardAccess", r.RewardAccessView, ctx, r.L.navigationNames.dungeons)
     view.dalaran.scripts.OnClick(view.dalaran)
     assert(view.target == "dalaran" and ctx.shown(view.pane))
     assert(includes(view, r.L.accessDalaranGate) and includes(view, r.L.accessDalaranGateAlternatives))
@@ -1884,12 +1934,10 @@ local function accessExperience(ctx)
     step("BAG_UPDATE_DELAYED")
     assert(includes(view, r.L.accessDalaranKeyUnknown) and not includes(view, r.L.accessDalaranKeyMissing))
     ctx.overview.scripts.OnClick(ctx.overview)
-    assert(not goal("rewardAccess") and goal("rewardExperience"))
+    assert(not goal("onyxia"))
     level = 60
     step("PLAYER_LEVEL_UP")
-    assert(not goal("rewardExperience"))
-    assert(ctx.ui.tabs.rewardAccess.available and ctx.ui.tabs.rewardExperience.available)
-    assert(goal("rewardEquipment") and goal("rewardRecipeMaterials"))
+    assert(ctx.ui.tabs.rewardAccess.available and not ctx.ui.tabs.rewardExperience.available)
     env.UnitLevel, env.UnitFactionGroup, env.C_QuestLog, env.C_Item = oldLevel, oldFaction, oldLog, oldItems
     step("QUEST_LOG_UPDATE")
 end

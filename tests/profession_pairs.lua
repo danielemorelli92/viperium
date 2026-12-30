@@ -1,0 +1,116 @@
+local addon, _, equal, test = ...
+local Pairs, Choice = addon.ProfessionPairs, addon.ProfessionChoice
+
+local function skill(id, rank, maximum)
+    return { id = id, name = "Fixture", rank = rank, maximum = maximum or 300 }
+end
+
+local function ids(skills)
+    local result = {}
+    for index, row in ipairs(skills) do
+        result[index] = row.gathering and row.id .. "+" .. row.gathering.id or tostring(row.id)
+    end
+    return table.concat(result, ",")
+end
+
+local function joined(...)
+    local skills = { ... }
+    Pairs.join(skills, "Horde")
+    return ids(skills)
+end
+
+test("Blacksmithing joins Mining and Alchemy joins Herbalism, in any order", function()
+    equal(joined(skill(164, 80), skill(186, 40), skill(185, 10)), "164+186,185")
+    equal(joined(skill(182, 40), skill(185, 10), skill(171, 80)), "185,171+182")
+    -- A finished gathering profession still gathers for the other one.
+    equal(joined(skill(164, 80), skill(186, 300)), "164+186")
+end)
+
+test("a pair stays apart when a half is missing, finished or unreadable", function()
+    equal(joined(skill(164, 80), skill(182, 40)), "164,182")
+    equal(joined(skill(202, 80), skill(186, 40)), "202,186")
+    equal(joined(skill(164, 300), skill(186, 40)), "164,186")
+    equal(joined({ id = 164 }, skill(186, 40)), "164,186")
+    local alliance = { skill(164, 80), skill(186, 40) }
+    Pairs.join(alliance, "Alliance")
+    equal(ids(alliance), "164,186")
+end)
+
+test("joining leaves the saved professions alone and Mining goes on after Blacksmithing", function()
+    local smith = skill(164, 80)
+    local skills = { smith, skill(186, 40) }
+    Pairs.join(skills, "Horde")
+    equal(smith.gathering, nil)
+    equal(Pairs.successor({ skill(164, 300), skill(186, 40) }, 164), 186)
+    equal(Pairs.successor({ skill(164, 299), skill(186, 40) }, 164), nil)
+    equal(Pairs.successor({ skill(164, 300), skill(186, 300) }, 164), nil)
+end)
+
+local function fixture(miner, prices)
+    local core = {
+        character = "Fixture",
+        profiles = {
+            localProfile = function()
+                return { professions = { values = { { id = 164, rank = 80 }, miner } }, recipes = {} }
+            end,
+        },
+    }
+    local result = setmetatable({ core = core }, { __index = addon.AuctionPrices })
+    function result.unit(_, item)
+        return prices[item] and { price = prices[item], source = "auction" } or nil
+    end
+    return result
+end
+
+local function none()
+    return 0
+end
+
+test("a miner digs and smelts the bars, also when they cost less at the auction", function()
+    local prices = fixture({ id = 186, rank = 70 }, { [2841] = 1, [2770] = 500, [2771] = 500 })
+    local function place(item)
+        return (item == 2770 or item == 2771 or item == 2841) and {} or nil
+    end
+    local plan = Choice.plan(prices, 164, { { 2841, 6 } }, 10, none, place)
+    equal(#plan.missing, 2)
+    equal(plan.missing[1][1], 2770)
+    equal(plan.missing[1][2], 30)
+    equal(plan.missing[2][1], 2771)
+    equal(plan.sources[2770], "gather")
+    equal(plan.made[#plan.made].item, 2841)
+    equal(plan.made[#plan.made].make.own, true)
+end)
+
+test("a material chosen from the auction is bought finished, whatever it costs", function()
+    local miner = { id = 186, rank = 70, maximum = 75 }
+    local prices = fixture(miner, { [2841] = 900, [2770] = 1, [2771] = 1 })
+    local function place()
+        return {}
+    end
+    local plan = Choice.plan(prices, 164, { { 2841, 6 }, { 2840, 1 } }, 10, none, place, function(item)
+        return item == 2841
+    end)
+    equal(plan.missing[1][1], 2841)
+    equal(plan.missing[1][2], 60)
+    equal(plan.sources[2841], "auction")
+    equal(plan.chosen[2841], true)
+    -- The other material is still dug and smelted.
+    equal(plan.missing[2][1], 2770)
+    equal(plan.sources[2770], "gather")
+    -- What was chosen from the auction asks for no higher Mining.
+    plan = Choice.plan(prices, 164, { { 2841, 6 } }, 10, none, function() end, function()
+        return true
+    end)
+    equal(Pairs.need({ id = 186, rank = 1 }, plan), nil)
+end)
+
+test("a low Mining names the rank that the missing bar asks for", function()
+    local miner = { id = 186, rank = 40, maximum = 75 }
+    local plan = Choice.plan(fixture(miner, {}), 164, { { 2841, 6 } }, 10, none, function() end)
+    local need = Pairs.need(miner, plan)
+    equal(need.rank, 65)
+    equal(need.item, 2841)
+    equal(need.missing, 60)
+    equal(Pairs.need({ id = 186, rank = 65 }, plan), nil)
+    equal(Pairs.need({ id = 182, rank = 1 }, plan), nil)
+end)

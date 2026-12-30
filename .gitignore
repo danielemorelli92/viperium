@@ -5,3 +5,4 @@
 **/SavedVariables/
 *.bak
 __pycache__/
+/build/

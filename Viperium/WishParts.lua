@@ -1,0 +1,236 @@
+local _, addon = ...
+local L, Theme = addon.L, addon.Theme
+local colors, display = Theme.colors, addon.Widgets.display
+-- What the pages of "Lo voglio" have in common: the card of a piece, its icon
+-- with the number of the step and the words that say where it comes from.
+local Parts = {}
+addon.WishParts = Parts
+
+local dark = Theme.hex("#10150F")
+Parts.ground = Theme.hex("#0E1411")
+Parts.cardHeight = 62
+
+function Parts.line(parent, style, color)
+    local text = Theme.text(parent, style, color)
+    text:SetWordWrap(false)
+    return text
+end
+
+function Parts.title(parent, text)
+    local label = Parts.line(parent, "bar", colors.goldTitle)
+    Theme.setText(label, text)
+    return label
+end
+
+--- The key that saves the item under the pointer, as the game writes it; nil
+--- when the player took it away.
+function Parts.key()
+    local getKey, getText = _G.GetBindingKey, _G.GetBindingText
+    local key = type(getKey) == "function" and getKey("VIPERIUM_WISH")
+    if type(key) ~= "string" then
+        return nil
+    end
+    return type(getText) == "function" and getText(key) or key
+end
+
+function Parts.name(core, id)
+    return display(addon.NameCatalog.itemName(core.platform, id) or L.pickerUnknownItem)
+end
+
+function Parts.quality(id)
+    return Theme.qualityColor(Theme.itemQuality(id))
+end
+
+--- The name of the place of a step: a dungeon or a zone.
+function Parts.place(core, step)
+    if step.dungeon then
+        return display(addon.DungeonCatalogue.name(core.platform, step.dungeon) or "")
+    end
+    return display(addon.ItemSources.zoneName(core, step.zone) or "")
+end
+
+--- Who gives a piece, in a few words: the boss, the artisan, the reputation.
+function Parts.source(core, fact)
+    local way, id = fact.way, fact.id
+    if not way then
+        local slot = addon.ItemSteps.slot(core, id)
+        return L.goalsPlaces[addon.PreRaidData.places[id]]
+            or slot and (L.goalsSlots[slot] or L.equipmentSlots[slot])
+            or ""
+    end
+    local data = type(way.data) == "table" and way.data or {}
+    if fact.dungeon and data.dungeon and data.name then
+        return display(addon.GameNames.source(data))
+    elseif way.kind == "recipe" or way.kind == "craft" then
+        local craft = addon.ItemSources.craft(core, id, data)
+        local makers = craft and addon.ItemSources.makers(core, craft) or ""
+        if makers ~= "" then
+            return L.wish.makes:format(makers)
+        elseif craft then
+            return craft.name .. " " .. craft.rank
+        end
+    elseif way.kind == "quest" and data.questID then
+        return display(addon.ItemSources.questName(data.questID, data.name))
+    elseif way.kind == "reputation" and data.rank then
+        local rank = addon.HomeAdvice.standingName(data.rank)
+        return rank and L.wish.standing:format(display(data.name or ""), rank) or display(data.name or "")
+    end
+    return addon.EquipmentChoices.place(core, id, way)
+end
+
+--- A round badge with a number.
+function Parts.badge(parent, size)
+    local badge = CreateFrame("Frame", nil, parent)
+    badge:SetSize(size, size)
+    Theme.disc(badge, size, dark, "ARTWORK", 0):SetPoint("CENTER")
+    badge.fill = Theme.disc(badge, size - 3, colors.gold, "ARTWORK", 1)
+    badge.fill:SetPoint("CENTER")
+    badge.number = Theme.text(badge, size > 24 and "panel" or "meta", dark)
+    badge.number:SetDrawLayer("OVERLAY")
+    badge.number:SetPoint("CENTER", 0, 0)
+    badge.number:SetShadowOffset(0, 0)
+    function badge.set(_, number)
+        badge:SetShown(number ~= nil)
+        if number then
+            badge.fill:SetVertexColor(unpack(number == 1 and colors.success or colors.gold))
+            Theme.setText(badge.number, tostring(number))
+        end
+    end
+    return badge
+end
+
+--- The icon of a piece; `slot:set(id, number)` shows its step in the corner.
+function Parts.icon(parent, size, onClick)
+    local slot = Theme.itemSlot(parent, size)
+    slot.compareTooltip = true
+    slot.badge = Parts.badge(slot, 20)
+    slot.badge:SetPoint("CENTER", slot, "BOTTOMRIGHT", -2, 2)
+    slot.badge:Hide()
+    addon.Widgets.setItemClick(slot, onClick and function()
+        if slot.id then
+            onClick(slot.id)
+        end
+    end)
+    function slot.set(_, id, number)
+        slot.id = id
+        Theme.setItemSlot(slot, id)
+        slot.badge:set(number)
+        if number == 1 then
+            Theme.setOutline(slot.edges, colors.success)
+        end
+    end
+    function slot.resize(_, value)
+        slot:SetSize(value, value)
+        slot.itemIcon:SetSize(value - 2, value - 2)
+    end
+    return slot
+end
+
+local function fitButton(button, margin)
+    button:SetWidth(math.ceil(Theme.textWidth(button.label, 7)) + margin)
+end
+
+--- A card with the icon, the name, where it is and what can be done. card:set{
+--- id, text, button = { caption, onClick }, followed, onPause, onDrop }.
+function Parts.card(parent, core, open)
+    local card = CreateFrame("Frame", nil, parent)
+    card:SetHeight(Parts.cardHeight)
+    Theme.rectangle(card, Parts.ground):SetAllPoints()
+    Theme.outline(card, colors.panelEdge)
+    card.icon = Parts.icon(card, 42, open)
+    card.icon:SetPoint("LEFT", 10, 0)
+    card.name = Parts.line(card, "body", colors.text)
+    card.text = Parts.line(card, "meta", colors.secondary)
+    card.button = Theme.actionButton(card, "secondary", "", 90, function()
+        card.run()
+    end, 28)
+    card.follow = Theme.link(card, L.wish.following, function()
+        card.data.onPause()
+    end)
+    card.follow.label:SetTextColor(unpack(colors.successText))
+    Theme.hint(card.follow, L.wish.pause, { L.wish.pauseHint })
+    card.sign = Theme.icon(card, "check", 14, colors.successText)
+    card.sign:SetPoint("RIGHT", card.follow, "LEFT", -4, 0)
+    card.drop = Theme.iconButton(card, "close", L.wish.dropHint, 15, function()
+        card.data.onDrop()
+    end)
+    card.drop:SetPoint("TOPRIGHT", -2, -2)
+    function card.set(_, data)
+        card.data = data
+        card.icon:set(data.id)
+        Theme.setText(card.name, Parts.name(core, data.id))
+        card.name:SetTextColor(unpack(Parts.quality(data.id)))
+        Theme.setText(card.text, data.text or "")
+        local edge = 12
+        card.drop:SetShown(data.onDrop ~= nil)
+        card.follow:SetShown(data.followed == true)
+        card.sign:SetShown(data.followed == true)
+        card.button:SetShown(data.button ~= nil)
+        local side
+        if data.button then
+            card.run = data.button[2]
+            Theme.setText(card.button, data.button[1])
+            fitButton(card.button, 28)
+            side = card.button
+        elseif data.followed then
+            fitButton(card.follow, 2)
+            side = card.follow
+        end
+        local taken = edge
+        if side then
+            side:ClearAllPoints()
+            side:SetPoint("RIGHT", -edge, 0)
+            taken = edge + side:GetWidth() + (data.followed and 24 or 10)
+        end
+        for text, y in pairs({ [card.name] = 9, [card.text] = -10 }) do
+            text:ClearAllPoints()
+            text:SetPoint("LEFT", 62, y)
+            text:SetPoint("RIGHT", -taken, y)
+        end
+        card.taken = taken
+        card:fit()
+    end
+    --- Once more when the card changes width.
+    function card.fit()
+        local room = (card:GetWidth() or 0) - 62 - card.taken
+        Theme.fitText(card.name, card.name:GetText(), "body", room)
+        Theme.fitText(card.text, card.text:GetText(), "meta", room)
+    end
+    return card
+end
+
+--- Keeps as many `make(index)` in `list` as asked and hides the others.
+function Parts.pool(list, count, make)
+    for index = 1, math.max(count, #list) do
+        list[index] = list[index] or make(index)
+        list[index]:SetShown(index <= count)
+    end
+end
+
+--- One line for each member that looks for something in a place.
+function Parts.seekerLines(core, seekers)
+    local lines = {}
+    for index = 1, math.min(8, #seekers) do
+        local row, names = seekers[index], {}
+        for place, id in ipairs(row.items) do
+            names[place] = Parts.name(core, id)
+        end
+        lines[index] = { display(row.name), table.concat(names, ", ") }
+    end
+    return lines
+end
+
+--- "2 gildani cercano pezzi qui".
+function Parts.seeking(seekers)
+    return #seekers == 1 and L.wish.seekingOne or L.wish.seekingMany:format(#seekers)
+end
+
+--- "Tharok, Gromka e altri 2"; who is online comes first.
+function Parts.names(rows, limit)
+    local names = {}
+    for index = 1, math.min(limit, #rows) do
+        names[index] = display(rows[index].name)
+    end
+    local text = table.concat(names, ", ")
+    return #rows > limit and L.wish.more:format(text, #rows - limit) or text
+end

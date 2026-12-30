@@ -1,4 +1,6 @@
 local _, addon = ...
+-- The rules of an order: its states, who may do what to it and when, what is
+-- received, handed over and given back, and the record of it all. No client calls.
 local Order = {}
 addon.Order = Order
 
@@ -38,7 +40,16 @@ function Order.item(value)
     if type(value) ~= "string" then
         return nil
     end
+    -- The link of a crafted item carries the GUID of who made it: it says
+    -- nothing about the item.
+    if value:find(":Player-", 1, true) then
+        value = value:gsub(":Player%-%d+%-%x+", ":")
+    end
     local variant = value:match("|H(item:[%d:%-]+)|h") or value:match("^(item:[%d:%-]+)$")
+    if variant then
+        -- Level and specialization (9th and 10th field) are those of who writes the link.
+        variant = variant:gsub("^(item:%d+:[^:]*:[^:]*:[^:]*:[^:]*:[^:]*:[^:]*:[^:]*:)%d*(:?)%d*", "%1%2")
+    end
     if variant and #variant > 120 then
         return nil
     end
@@ -162,10 +173,15 @@ function Order.boardVisible(order, viewer, now)
     return true
 end
 
+--- What the artisan holds of a material: what arrived and was not given back.
+function Order.held(material)
+    return material.received - material.returned
+end
+
 function Order.materialBalance(order)
     local pending = 0
     for _, material in ipairs(order.materials) do
-        pending = pending + material.received - material.returned
+        pending = pending + Order.held(material)
     end
     return pending
 end
@@ -196,13 +212,13 @@ function Order.offerMatches(group, recipe, item, service, profession)
     return false
 end
 
--- The issuer applies participant intents to one revision at a time.
--- Receiver-authored confirmations are explicit manual evidence.
 function Order.receivable(order, now)
     return order.assignee
         and (Order.open(order, now) or order.status ~= "cancelled" and order.sent > order.received)
 end
 
+-- The issuer applies participant intents to one revision at a time.
+-- Receiver-authored confirmations are explicit manual evidence.
 function Order.apply(order, actor, action, argument, now, canModerate, reportedAt)
     local owner = actor == order.owner
     local artisan = actor == order.assignee
@@ -287,7 +303,7 @@ function Order.apply(order, actor, action, argument, now, canModerate, reportedA
         and artisan
         and material
         and count
-        and quantity <= material.needed - (material.received - material.returned)
+        and quantity <= material.needed - Order.held(material)
         and material.received + quantity <= Order.maxQuantity
     then
         material.received = material.received + quantity
@@ -298,7 +314,7 @@ function Order.apply(order, actor, action, argument, now, canModerate, reportedA
         and order.materialHolder
         and material
         and count
-        and quantity <= material.received - material.returned
+        and quantity <= Order.held(material)
     then
         material.returned = material.returned + quantity
     elseif

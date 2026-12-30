@@ -25,6 +25,7 @@ local function frame()
         IsShown = function(self) return self.shown end,
         SetEnabled = function(self, enabled) self.enabled = enabled end,
         SetText = function(self, value) self.text = value end,
+        GetText = function(self) return self.text end,
         SetWidth = function(self, value) self.width = value end,
         GetWidth = function() return 500 end,
         GetHeight = function() return 500 end,
@@ -32,7 +33,7 @@ local function frame()
         GetVerticalScroll = function() return 0 end,
     }
     methods.CreateTexture = frame
-    return setmetatable({ shown = true }, { __index = function(_, key) if key ~= "batchColumns" then return methods[key] or function() end end end })
+    return setmetatable({ shown = true }, { __index = function(_, key) return methods[key] or function() end end })
 end
 
 CreateFrame = frame
@@ -69,10 +70,16 @@ addon.Widgets = {
     setItem = function() end,
 }
 addon.NameCatalog = { zoneName = function() end, itemName = function() end }
+assert(loadfile(source .. "/GameNames.lua"))("Viperium", addon)
+assert(loadfile(source .. "/WorldMap.lua"))("Viperium", addon)
+assert(loadfile(source .. "/ProfessionPairs.lua"))("Viperium", addon)
+assert(loadfile(source .. "/ProfessionChoice.lua"))("Viperium", addon)
+assert(loadfile(source .. "/Art.lua"))("Viperium", addon)
+assert(loadfile(source .. "/PageParts.lua"))("Viperium", addon)
 assert(loadfile(source .. "/RewardRecipeMaterialsView.lua"))("Viperium", addon)
 local faction, verified = "Horde", true
 local core = {
-    private = { farmMissing = function() return "" end },
+    private = {},
     character = "player",
     profiles = { localProfile = function() return profile end },
     platform = {
@@ -83,7 +90,7 @@ local core = {
     verified = function() return verified end,
 }
 addon.Theme.colors.gold = {}
-for _, name in ipairs({"DruidUpgrade","PaladinUpgrade","Upgrade","Upgrades","Activities","UI"}) do
+for _, name in ipairs({"ClassSpecs", "DruidUpgrade","PaladinUpgrade","Upgrade","Upgrades","Activities","UI"}) do
     assert(loadfile(source .. "/" .. name .. ".lua"))("Viperium", addon)
 end
 addon.Theme.setIcon = function() end
@@ -108,19 +115,18 @@ local view = assert(ui.activeView)
 view.tabs[1].click(view.tabs[1])
 local capture = core.activities.professionRecipes[129]
 local function check(total, have, missing)
-    local columns = view.reagentRows[1].batchColumns
-    for index, value in ipairs({total, have, missing}) do
-        assert(columns[index].shown and columns[index].text:match("\n(.+)$") == tostring(value))
-    end
+    checkMaterial(view, 1, total, have)
+    -- What is missing is what the bags do not cover.
+    assert(missing == (have and math.max(0, total - have) or false))
 end
-assert(view.recipeRow.label.text:find("45 da creare (stima)", 1, true))
+assert(pathText(view):find("Crea 45 × ", 1, true))
 check(45, 12, 33)
 for _, have in ipairs({0, false}) do
     bags[2589] = have or nil
     core.upgrades:bagChanged()
     ui:refresh()
     assert(ui.activeView == view)
-    check(45, have or "—", have == 0 and 45 or "—")
+    check(45, have or false, have == 0 and 45 or false)
 end
 local function rank(value)
     skill.rank, capture.rank = value, value
@@ -128,12 +134,12 @@ local function rank(value)
     ui:refresh()
 end
 rank(2)
-assert(not view.batch and not view.reagentRows[1].batchColumns[1].shown)
+assert(not view.batch and not pathText(view):find("creazioni", 1, true))
 rank(1)
 assert(view.batch)
 rank(75)
-assert(not view.recipeRow.shown and not view.reagentRows[1].shown)
-assert(not view.reagentRows[1].batchColumns[1].shown and view.step.shown)
+assert(not craftShown(view) and not view.reagentRows[1].shown)
+assert(not pathText(view):find("creazioni", 1, true) and view.step.shown)
 print("PASS First Aid batch: 45/12/33, 45/0/45, 45/—/—, other ranks and cap")
 
 local function stage(value, cap, spell, name, item, perCraft, stock)
@@ -161,10 +167,10 @@ local bands = {
 for _, band in ipairs(bands) do
     local value, cap, spell, name, item, perCraft, crafts, total = unpack(band)
     stage(value, cap, spell, name, item, perCraft, 12)
-    assert(view.recipeRow.label.text:find(("%d da creare (stima)"):format(crafts), 1, true))
+    assert(pathText(view):find(("Crea %d × "):format(crafts), 1, true))
     check(total, 12, total - 12)
     rank(value + 1)
-    assert(not view.batch and not view.reagentRows[1].batchColumns[1].shown)
+    assert(not view.batch and not pathText(view):find("creazioni", 1, true))
 end
 
 stage(39, 150, 3275, "Linen Bandage", 2589, 1, 12)
@@ -176,22 +182,22 @@ assert(not view.batch)
 stage(210, 225, 10840, "Mageweave Bandage", 4338, 1, 12)
 check(20, 12, 8)
 rank(225)
-assert(not view.recipeRow.shown and not view.reagentRows[1].shown)
-stage(225, 300, 10840, "Mageweave Bandage", 4338, 1, 12)
-check(30, 12, 18)
-assert(view.step:IsShown() and view.stepCaption.text == "Prossimo passo")
-assert(view.body.text == "Procurati 18 × Mageweave Cloth.", view.body.text)
-assert(not view.openMap:IsShown() and not view.details:IsShown() and not view.farmingPanel)
+assert(not craftShown(view) and not view.reagentRows[1].shown)
+usePrices(core) -- What is missing comes from the plan of the batch.
+stage(225, 300, 10840, "Mageweave Bandage", 4338, 1, 2)
+check(30, 2, 28)
+assert(view.step:IsShown())
+assert(pathText(view):find("Compra 28 × #4338", 1, true) == 1, pathText(view))
+assert(not view.openMap:IsShown() and not view.farmingPanel)
 stage(225, 300, 10840, "Mageweave Bandage", 4338, 1, nil)
-assert(view.body.text == "Verifica le scorte di Mageweave Cloth.", view.body.text)
-check(30, "—", "—")
+check(30, false, false)
 stage(225, 300, 10840, "Mageweave Bandage", 4338, 1, 30)
-assert(view.body.text == "Crea 30 × Mageweave Bandage (stima)", view.body.text)
-check(30, 30, 0)
+assert(pathText(view):find("Crea 5 × Mageweave Bandage", 1, true) == 1, pathText(view))
+check(5, 30, 0)
 print("PASS First Aid 225/300: one actionable step, stock distinct from missing, unknown or covered")
 
 stage(290, 300, 18630, "Heavy Runecloth Bandage", 14047, 2, nil)
-check(30, "—", "—")
+check(30, false, false)
 rank(300)
-assert(not view.recipeRow.shown and not view.reagentRows[1].shown)
+assert(not craftShown(view) and not view.reagentRows[1].shown)
 print("PASS 10 First Aid bands, partial intervals, cap 225 and Artisan 300")

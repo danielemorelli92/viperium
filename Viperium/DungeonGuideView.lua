@@ -1,0 +1,317 @@
+local _, addon = ...
+local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
+local colors = Theme.colors
+local Catalogue, Model, Guide = addon.DungeonCatalogue, addon.DungeonLootModel, addon.DungeonGuide
+local Portrait, Head, Route = addon.BossPortrait, addon.DungeonHead, addon.DungeonRoute
+local Diagram = addon.DungeonGuideDiagram
+-- Dungeon › a dungeon › a boss: how to clear it. One stop of the way through
+-- at a time over the whole page: what to do on the left, the positions drawn
+-- from above on the right, then the abilities, each with what to do.
+local View = {}
+View.__index = View
+addon.DungeonGuideView = View
+
+local wideWidth = 760
+
+--- go: the navigation between the pages of a dungeon (UI.dungeonPages).
+function View.new(core, frame, heading, go)
+    local pane = CreateFrame("Frame", nil, frame)
+    pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -Theme.sizes.gap)
+    pane:SetPoint("BOTTOMRIGHT", -22, 18)
+    local self = setmetatable({ core = core, pane = pane, go = go }, View)
+    self.head = Head.new(pane, "guide", function()
+        go.loot(self.key, self.chosen.group)
+    end, function(step)
+        self:choose(self:neighbour(step))
+    end)
+    self.walk = Theme.actionButton(self.head.frame, "primary", L.dungeonWalk.open, 130, function()
+        go.walk(self.key)
+    end, 34)
+    Theme.hint(self.walk, L.dungeonWalk.openTip)
+    local body = CreateFrame("Frame", nil, pane)
+    body:SetPoint("TOPLEFT", 0, -Head.height)
+    body:SetPoint("BOTTOMRIGHT", 0, 0)
+    self.scroll = Widgets.scrollFrame(body)
+    self.blocks = addon.GuideBlocks.new(core, self.scroll.content)
+    pane:HookScript("OnSizeChanged", function(_, width, height)
+        self:arrange(width, height)
+    end)
+    return self
+end
+
+--- The path shown in the bar: the dungeon and the stop on screen.
+function View:shellPath()
+    if not self.key then
+        return nil
+    end
+    return Head.path(self.core.platform, self.go, self.key, {
+        text = self.chosen.name,
+        menu = function()
+            local rows = {}
+            for _, stop in ipairs(self.stops) do
+                rows[#rows + 1] = {
+                    text = stop.name,
+                    info = stop.kind == "boss" and Route.about(stop) or nil,
+                    selected = stop == self.chosen,
+                    open = function()
+                        self:choose(stop)
+                    end,
+                }
+            end
+            return rows
+        end,
+    })
+end
+
+--- Opens a dungeon on one of its encounters, on its enemies ("mobs") or on
+--- the way through.
+function View:open(key, group)
+    if not Catalogue.lootGroups(key) then
+        return
+    end
+    self.key, Catalogue.chosen = key, key
+    Portrait.stock(self.core, key)
+    self.guide = Guide.get(key)
+    self.stops, self.count = Route.stops(key)
+    self.chosen = self.stops[1]
+    for _, stop in ipairs(self.stops) do
+        if group and (stop.group == group or stop.kind == group) then
+            self.chosen = stop
+        end
+    end
+    self:choose(self.chosen)
+end
+
+function View:neighbour(step)
+    for index, stop in ipairs(self.stops) do
+        if stop == self.chosen then
+            return self.stops[(index + step - 1) % #self.stops + 1]
+        end
+    end
+end
+
+function View:choose(stop)
+    self.chosen = stop
+    self.scroll:SetVerticalScroll(0)
+    self:layoutPage()
+    if self.onTab then
+        self.onTab()
+    end
+end
+
+function View:arrange(width, height)
+    width, height = width or self.pane:GetWidth() or 0, height or self.pane:GetHeight() or 0
+    if width <= 0 or (self.width == width and self.height == height) then
+        return
+    end
+    self.width, self.height = width, height
+    self:layoutPage()
+end
+
+-- The encounter with this ID, for the drawings.
+function View:source(id)
+    for _, stop in ipairs(self.stops) do
+        if stop.group and stop.group.id == id then
+            return stop.group, stop
+        end
+    end
+end
+
+function View:drawing(drawing, group)
+    self.blocks:drawing(drawing, group, function(id)
+        return (self:source(id))
+    end, group == nil and function(source)
+        self:choose(select(2, self:source(source.id)))
+    end or nil)
+end
+
+-- Words on the left and the drawing on the right; a small window puts the
+-- drawing after the words.
+function View:beside(words, picture, share)
+    if self.wide then
+        self.blocks:split(share or 0.46, 28, words, picture)
+    else
+        words()
+        picture()
+    end
+end
+
+-- Two lists side by side when both have something to say.
+function View:pair(first, second)
+    if first and second and self.wide then
+        self.blocks:split(0.5, 28, first, second)
+    else
+        for _, part in ipairs({ first or false, second or false }) do
+            if part then
+                part()
+            end
+        end
+    end
+end
+
+function View:layoutOverview()
+    local blocks, guide = self.blocks, self.guide
+    if guide.about then
+        blocks:text(guide.about)
+    end
+    for _, part in ipairs(guide.parts or {}) do
+        blocks:title(part[1])
+        self:beside(function()
+            for index, step in ipairs(part) do
+                if index > 1 then
+                    blocks:step(step, index - 1)
+                end
+            end
+        end, function()
+            self:drawing(part.draw)
+        end)
+    end
+    self:pair(#guide.route > 0 and function()
+        blocks:title(L.dungeonGuideRoute)
+        for index, step in ipairs(guide.route) do
+            blocks:step(step, index)
+        end
+    end, #guide.tips > 0 and function()
+        blocks:title(L.dungeonGuideTips)
+        for _, tip in ipairs(guide.tips) do
+            blocks:step(tip, nil, "watch")
+        end
+    end)
+    blocks:text(L.dungeonGuideSource, true)
+end
+
+-- Key of the texts, glyph, color and bit of the role (SignalModel.hasRole).
+local roles = {
+    { "tank", "tank", "TANK", 1 },
+    { "healer", "heal", "HEALER", 2 },
+    { "damage", "melee", "DAMAGER", 4 },
+}
+
+--- What each role does against a boss: the player's own first and in evidence,
+--- the others under it. All alike when the role is not known.
+function View:layoutRoles(boss)
+    local blocks, mine, others = self.blocks, {}, {}
+    local offered = self.core.groups and self.core.groups:myRoles() or 0
+    for index, role in ipairs(roles) do
+        local own = addon.SignalModel.hasRole(offered, role[4])
+        local list = own and mine or others
+        list[#list + 1] = { role, boss.roles[role[1]] or L.dungeonGuidePlans[boss.plan][index + 1] }
+    end
+    local function list(entries, tone)
+        for _, entry in ipairs(entries) do
+            local role, text = entry[1], entry[2]
+            blocks:step(text, nil, role[2], Theme.roleColors[role[3]], L.dungeonGuideRoleNames[role[1]], tone)
+        end
+    end
+    local chosen = #mine > 0 and #others > 0
+    if #mine > 0 then
+        blocks:title(L.dungeonGuideRoleTitle)
+        list(mine, chosen and "own" or nil)
+    end
+    if #others > 0 then
+        blocks:title(chosen and L.dungeonGuideOtherRoles or L.dungeonGuideRoles)
+        list(others, chosen and "other" or nil)
+    end
+end
+
+function View:layoutBoss(entry)
+    local boss = entry.guide
+    if not boss then
+        self.blocks:text(L.dungeonGuideMissingText)
+        return
+    end
+    local blocks = self.blocks
+    blocks:text(boss.summary)
+    local columns = self.wide and (self.bodyWidth >= 960 and 3 or 2) or 1
+    local function cards(list, wide)
+        blocks:grid(list, wide and columns or 1, 12, function(ability)
+            blocks:card(ability)
+        end)
+    end
+    local function steps()
+        if boss.steps then
+            blocks:title(L.dungeonGuideSteps)
+            for index, step in ipairs(boss.steps) do
+                blocks:step(step, index)
+            end
+        end
+    end
+    local function mistakes()
+        if boss.mistakes then
+            blocks:title(L.dungeonGuideMistakes)
+            for _, mistake in ipairs(boss.mistakes) do
+                blocks:step(mistake, nil, "watch", colors.danger)
+            end
+        end
+    end
+    if boss.phases then
+        self:pair(boss.steps and steps, boss.mistakes and mistakes)
+        -- Each phase has its drawing and its abilities together.
+        for _, phase in ipairs(boss.phases) do
+            blocks:title(phase.title)
+            self:beside(function()
+                blocks:text(phase.text)
+                cards(phase.abilities)
+            end, function()
+                self:drawing(phase.draw, entry.group)
+            end)
+        end
+    else
+        self:beside(function()
+            steps()
+            self:layoutRoles(boss)
+            mistakes()
+        end, function()
+            blocks:title(L.dungeonGuidePositions)
+            self:drawing(boss.draw or Diagram.scenes[boss.plan], entry.group)
+        end)
+    end
+    if #boss.common > 0 then
+        blocks:title(boss.phases and L.dungeonGuideAlways or L.dungeonGuideAbilities)
+        cards(boss.common, true)
+    end
+    if boss.phases then
+        self:layoutRoles(boss)
+    end
+    blocks:text(L.dungeonGuideSource, true)
+end
+
+function View:layoutPage()
+    if not self.width or not self.key then
+        return
+    end
+    local stop = self.chosen
+    self.bodyWidth, self.wide = self.width - 26, self.width >= wideWidth
+    local meta = Route.about(stop)
+    if stop.group then
+        meta = L.dungeonLootPosition:format(stop.position, self.count)
+            .. (stop.group.rare and " · " .. L.dungeonLootRare or "")
+            .. " · "
+            .. meta
+    end
+    self.head:setStop(self.core.platform, stop, meta)
+    local walk = stop.kind == "overview" and addon.DungeonWalkHud.offered(self.core.platform, self.key)
+    self.walk:SetShown(walk)
+    self.head:arrange(self.width, walk and self.walk or nil)
+    self.blocks:begin(self.bodyWidth, 0)
+    if stop.kind == "overview" then
+        self:layoutOverview()
+    elseif stop.kind == "mobs" then
+        local columns = self.wide and (self.bodyWidth >= 960 and 3 or 2) or 1
+        self.blocks:grid(self.guide.mobs, columns, 12, function(mob)
+            self.blocks:card(mob)
+        end)
+        self.blocks:text(L.dungeonGuideSource, true)
+    else
+        self:layoutBoss(stop)
+    end
+    self.blocks:finish()
+end
+
+function View:refresh()
+    if not self.key then
+        self:open(Catalogue.chosen or Model.start(self.core, addon.DungeonUpgrades.of(self.core):member()))
+    end
+    self:arrange()
+    Portrait.settle(self.core.platform)
+end

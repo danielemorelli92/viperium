@@ -1,4 +1,6 @@
 local _, addon = ...
+-- The bags: what a new one gives over the smallest worn of its kind, in places.
+-- Reads the containers of the character playing, never those of others.
 local Bag = {}
 addon.BagUpgrade = Bag
 
@@ -100,6 +102,37 @@ local function equippedBag(platform, bagIndex, ordinal)
     }
 end
 
+--- The smallest ordinary bag worn, 0 with a free bag slot; nil while a slot
+--- cannot be read. Quivers and profession bags are not to be replaced.
+function Bag.smallest(platform)
+    local ids = platform.api.Enum and platform.api.Enum.BagIndex
+    local smallest
+    for index, key in ipairs(bagKeys) do
+        local bag = ids and equippedBag(platform, ids[key], index)
+        if not bag then
+            return nil
+        elseif (not bag.id or bag.family == 0) and (not smallest or bag.size < smallest) then
+            smallest = bag.size
+        end
+    end
+    return smallest
+end
+
+--- The bags worn as one text, to tell when one is swapped: "?" stands for a
+--- slot the client does not tell. Nil when it tells of none.
+function Bag.worn(platform)
+    local ids = platform.api.Enum and platform.api.Enum.BagIndex
+    if not ids then
+        return nil
+    end
+    local parts = {}
+    for index, key in ipairs({ "Bag_1", "Bag_2", "Bag_3", "Bag_4", "ReagentBag" }) do
+        local bag = equippedBag(platform, ids[key], index)
+        parts[index] = bag and ("%s:%d"):format(tostring(bag.id), bag.size) or "?"
+    end
+    return table.concat(parts, ";")
+end
+
 function Bag.compare(platform, item, level)
     if not level or level < item.minLevel then
         return nil, "upgradeIneligible"
@@ -117,14 +150,11 @@ function Bag.compare(platform, item, level)
     if not ids then
         return nil, "upgradeBagUnknown"
     end
-    local best, unknown, observations = nil, false, {}
+    local best, unknown = nil, false
     for _, kind in ipairs({ "regular", "reagent" }) do
         local keys = kind == "reagent" and { "ReagentBag" } or bagKeys
         for index, key in ipairs(keys) do
             local old = equippedBag(platform, ids[key], index)
-            if old then
-                observations[key] = { id = old.id, link = old.link, size = old.size, family = old.family }
-            end
             if item.unique and old and old.id == item.id then
                 return nil, "upgradeIneligible"
             end
@@ -154,5 +184,5 @@ function Bag.compare(platform, item, level)
         metric = "capacity",
         deltaPartial = false,
         partial = unknown,
-    }, { level = level, bagKind = item.bagKind, family = item.family, bagSlots = observations })
+    }, { level = level })
 end

@@ -48,6 +48,7 @@ function Relay:visible(row, at)
         and self.core.roster.members[row.relay]
         and Records.allowed(self.core, row.kind, row.owner)
         and not Records.direct(self.core, row)
+        and not Records.removed(self.core, row)
 end
 
 function Relay:list(kind, at)
@@ -75,13 +76,7 @@ function Relay:query(kind)
     local peers = {}
     for guid, expires in pairs(core.sync.peers) do
         local member = core.roster.members[guid]
-        if
-            expires > now
-            and member
-            and member.target
-            and member.presence ~= "memberStatusOffline"
-            and member.presence ~= "memberStatusMobile"
-        then
+        if expires > now and member and member.target and not addon.RosterReader.away(member) then
             peers[#peers + 1] = guid
         end
     end
@@ -201,7 +196,12 @@ function Relay:store(request, body)
     local core = self.core
     local at = core.platform:serverTime()
     local row = at and Records.unpack(request.kind, body, at)
-    if not row or row.owner == request.peer or not Records.allowed(core, row.kind, row.owner) then
+    if
+        not row
+        or row.owner == request.peer
+        or not Records.allowed(core, row.kind, row.owner)
+        or Records.removed(core, row)
+    then
         return
     end
     local rows = self.rows[row.kind] or {}
@@ -281,6 +281,7 @@ function Relay:prepare(response)
     for _ = 1, 64 do
         local ok, cursor, withdrawal = coroutine.resume(response.worker)
         if not ok then
+            addon.fault(cursor)
             self.response = nil
             return
         end

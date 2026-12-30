@@ -1,0 +1,500 @@
+local _, addon = ...
+local add = addon.DungeonGuideContent.add
+
+-- Strategy guide, dungeons from level 26 to 55. Format in DungeonGuideLow.lua.
+
+add("excavationWetlands", {
+    route = {
+        "Scendi nella palude: Saltspine è vicino al lago.",
+        "Attraversa la palude fino al bosco dei raptor, dove caccia Shadetooth.",
+        "Supera lo scavo degli orchi Dragonmaw. Highland Horror è a nord ed è facoltativo.",
+        "A sud, usa l'Archival Panel accanto alla colonna per svegliare il Relic Guardian.",
+    },
+    tips = {
+        "Le malattie sono il pericolo costante: porta chi sa curarle.",
+        "Molti nemici chiamano aiuto: tira gruppi piccoli.",
+    },
+    mobs = {
+        {
+            "Thicket Stalker",
+            "watch",
+            "Raptor nascosti nell'erba alta: avanza piano e libera i cespugli.",
+            "Ability_Hunter_Pet_Raptor",
+        },
+        { "Dragonmaw Warder", "tank", "Blocca con la rete e riduce le cure sul tank.", 12294 },
+        { "Dragonmaw Saboteur", "move", "Lancia bombe ad area: spostati.", "INV_Misc_Bomb_05" },
+        { "Highland Spider", "dispel", "Il suo veleno si accumula: toglilo presto.", 1316489 },
+    },
+    bosses = {
+        [260322] = {
+            "Tiralo su un punto asciutto e già libero.",
+            "range",
+            {
+                1316382,
+                "Dust Storm",
+                "range",
+                "Fa mancare i colpi a chi è vicino: guaritore e distanza lontani.",
+            },
+            { 3604, "Tendon Rip", "watch", "Rallenta il tank." },
+        },
+        [260325] = {
+            "Il più difficile. Uccidi i due Thicket Hunter e conserva gli stordimenti per il finale.",
+            "adds",
+            { 17230, "Infected Wound", "dispel", "Il tank riceve meno cure: togli la malattia." },
+            { 14100, "Terrifying Roar", "watch", "Combatti al margine del bosco, a zona libera." },
+            { 1284435, "Enrage", "interrupt", "Stordiscilo più volte mentre è infuriato." },
+        },
+        [260326] = {
+            "Boss finale. Spinge e stordisce il tank di continuo.",
+            "wall",
+            {
+                8078,
+                "Thunderclap",
+                "range",
+                "Rallenta chi è vicino: resta fuori se non devi colpirlo da vicino.",
+            },
+            { 10101, "Knock Away", "tank", "Stai lontano dai bordi, con le spalle a una parete." },
+        },
+        [260808] = {
+            "Facoltativo. Tiralo senza gli slime vicini.",
+            "interrupt",
+            { 7948, "Wild Regeneration", "interrupt", "Si cura: interrompilo." },
+            { 339, "Entangling Roots", "dispel", "Radici su tutto il gruppo, durano a lungo." },
+        },
+    },
+})
+
+add("cityOfDalaran", {
+    route = {
+        "Parti dalle fogne, lato sud, e raggiungi il centro: Atrexis.",
+        "Nella stanza più a nord puoi evocare Lyn con il Tome of Dalaran.",
+        "In fondo al canale a est sali in città: Arcane Anomaly a destra, Mana Devourer a ovest.",
+        "In piazza Magus Fansy Goodbringer abbassa la barriera di Fel Ancient.",
+        "Segui la strada a nord: Unstable Sentinel, poi Arcanic Enigma a est del pozzo.",
+        "Sui gradini della Violet Citadel, Archmage Modera apre il portale per lo Shade of the Archmage.",
+    },
+    tips = {
+        "Quasi tutti i nemici ignorano i danni arcani e resistono ai sanguinamenti.",
+        "Nell'ultima sala non uscire mai: il boss si azzera e può non tornare.",
+    },
+    mobs = {
+        { "Mana Phantom", "interrupt", "Brucia il mana: interrompilo e uccidilo per primo.", 20817 },
+        {
+            "Saturated Remnant",
+            "stack",
+            "Morendo lascia un campo che ridà mana: restaci dentro.",
+            "Spell_Nature_ManaRegenTotem",
+        },
+        { "Angry Tome", "kill", "Eliminali prima di tirare Unstable Sentinel.", "INV_Misc_Book_09" },
+    },
+    bosses = {
+        [247126] = {
+            "Facile. Uccidi gli scheletri e lascia al tank il tempo di prenderli.",
+            "adds",
+            { 1303266, "Raise Dead", "kill", "Evoca scheletri: colpiscili insieme al boss." },
+            { 6713, "Disarm", "tank", "Il tank perde l'arma: uno scudo aiuta." },
+        },
+        [245999] = {
+            "Un raggio ruota attorno al boss: giragli intorno senza farti toccare.",
+            "move",
+            { 1241501, "Focal Blast", "move", "Uccide chi resta fermo. Guarda da che parte gira." },
+            { 15230, "Arcane Bolt", "heal", "Danno su un giocatore." },
+            {
+                0,
+                "Nemici ai bordi",
+                "watch",
+                "Resta sulla piattaforma, o ne tiri altri.",
+                "INV_Misc_GroupNeedMore",
+            },
+        },
+        [246003] = {
+            "Lascia pozze velenose a terra: spostati di continuo.",
+            "move",
+            { 1240706, "Fel Timbers", "move", "Pozze verdi: esci subito." },
+            { 22994, "Entangle", "dispel", "Blocca due giocatori: liberali se sono in una pozza." },
+        },
+        [246017] = {
+            "Quando si carica, chi è vicino scappa.",
+            "range",
+            { 1241329, "Malfunction", "move", "Esplode entro 25 metri: allontanati mentre lancia." },
+        },
+        [246008] = {
+            "Prosciuga il mana di tutti: è una corsa contro il tempo.",
+            "simple",
+            { 1240750, "Debilitate", "heal", "Danno e 200 mana in meno a tutti." },
+            { 1240738, "Drain Vitality", "heal", "Danno nel tempo sul tank." },
+            {
+                0,
+                "Nemici vicini",
+                "tank",
+                "Libera la zona: altrimenti si uniscono allo scontro.",
+                "INV_Misc_GroupNeedMore",
+            },
+        },
+        [246016] = {
+            "Uccidi i due Mana Phantom, poi il boss.",
+            "adds",
+            { 1240869, "Manamorph", "dispel", "Trasforma un compagno per 8 secondi: liberalo." },
+            { 1224125, "Silence", "range", "Zittisce vicino al boss: guaritore lontano." },
+            { 1304455, "Manaling", "kill", "Piccoli nemici: colpiscili insieme al boss." },
+        },
+        [247032] = {
+            "Boss segreto, evocato con il Tome of Dalaran. State molto lontani.",
+            "range",
+            { 17228, "Shadow Bolt Volley", "range", "Danno forte a tutti. Oltre 30 metri pare non arrivi." },
+            { 1304473, "Curse of Thorns", "dispel", "Chi attacca si ferisce: toglila ai corpo a corpo." },
+            { 1303266, "Raise Dead", "kill", "Due scheletri da abbattere." },
+        },
+        [246020] = {
+            "Boss finale. State larghi e lontani, poi colpite forte quando finisce il mana.",
+            "spread",
+            { 28450, "Arcane Explosion", "range", "Colpisce entro 20 metri: distanza massima." },
+            { 1241515, "Bounding Mana", "spread", "Rimbalza su un giocatore e chi ha vicino." },
+            { 1303598, "Mass Polymorph", "watch", "Trasforma il gruppo quando finisce il mana." },
+            { 1303599, "Evocation", "watch", "Recupera il mana: è il momento di usare tutto." },
+        },
+    },
+})
+
+add("gnomeregan", {
+    route = {
+        "L'{Orda|Horde} arriva con il teletrasporto, vicino all'ascensore.",
+        "Hall of Gears: Viscous Fallout, fra i nemici irradiati.",
+        "Nella grotta parla con Emi Shortfuse per l'evento di Grubbis.",
+        "Launch Bay: Electrocutioner 6000. Engineering Labs: Crowd Pummeler.",
+        "Nell'ultimo corridoio resta sempre sul lato sinistro, fino a Thermaplugg.",
+    },
+    tips = {
+        "Nel corridoio finale basta un passo di troppo per attirare tutta la sala: tieni a freno i famigli.",
+        "La porta sul retro si apre con la Workshop Key o con un {ladro|Rogue}.",
+    },
+    mobs = {
+        {
+            "Mobile Alert System",
+            "kill",
+            "Se l'allarme suona a lungo chiama rinforzi: distruggilo subito.",
+            "INV_Misc_Bell_01",
+        },
+        { "Dark Iron Agent", "move", "Piazza mine: allontanati o distruggile.", 11802 },
+        { "Arcane Nullifier X-21", "watch", "Riflette la magia: i maghi si fermano.", 10831 },
+        { "Irradiated Pillager", "dispel", "Le sue scariche possono lasciare una malattia.", 9771 },
+        { "Holdout Medic", "kill", "Cura gli altri: uccidilo per primo.", "INV_Misc_Bandage_12" },
+    },
+    bosses = {
+        [7361] = {
+            "Evento a ondate: difendi Emi finché non fa saltare le due grotte.",
+            "adds",
+            {
+                0,
+                "Ondate",
+                "kill",
+                "Recupera mana fra un'ondata e l'altra. Grubbis arriva alla fine.",
+                "INV_Misc_GroupNeedMore",
+            },
+        },
+        [7079] = {
+            "Libera tutta la zona attorno, poi tiralo da solo.",
+            "simple",
+        },
+        [6235] = {
+            "Fulmini che rimbalzano: state larghi.",
+            "spread",
+            { 11085, "Chain Bolt", "spread", "Rimbalza fra chi è vicino." },
+            { 11082, "Megavolt", "heal", "Scarica su chi lo circonda." },
+        },
+        [6229] = {
+            "Spinge e colpisce davanti a sé: spalle al muro.",
+            "wall",
+            { 8374, "Arcing Smash", "face", "Colpo frontale: davanti solo il tank." },
+            { 10887, "Crowd Pummel", "tank", "Lancia via chi è vicino." },
+            { 5568, "Trample", "range", "Danno a chi gli sta attorno." },
+        },
+        [7800] = {
+            "Le bombe che camminano sono il vero nemico: ferma i sei distributori.",
+            "adds",
+            {
+                0,
+                "Walking Bomb",
+                "kill",
+                "Un giocatore preme i pulsanti dei distributori, gli altri abbattono le bombe.",
+                "INV_Misc_Bomb_04",
+            },
+            { 11130, "Knock Away", "tank", "Allontana il tank: tienilo con le spalle al muro." },
+        },
+        [6228] = {
+            "Raro, nel tunnel verso Thermaplugg.",
+            "adds",
+            { 10870, "Summon Burning Servant", "kill", "Uccidi il servitore di fuoco." },
+            { 9053, "Fireball", "interrupt", "Interrompi le palle di fuoco." },
+        },
+    },
+})
+
+add("razorfenKraul", {
+    order = { 4428, 4424, 4420, 4842, 6168, 4422, 4425, 4421 },
+    route = {
+        "Il labirinto di rovi passa sopra e sotto sé stesso: segui l'ordine dei boss.",
+        "Jargba e Aggem ai due lati del canyon, poi Ramtusk. Halmgar, raro, è sul pianoro dopo il ponte.",
+        "Subito oltre, a sinistra prima del ponte lungo, c'è Roogug: non sta più vicino all'entrata.",
+        "Uccidi il Seer e i due Ward Guardian per liberare Agathelos.",
+        "Nella grotta può esserci Blind Hunter. Charlga è in fondo, nella sua capanna.",
+    },
+    tips = { "Quasi ogni boss arriva con due aiutanti: porta un modo sicuro per bloccarne uno." },
+    mobs = {
+        {
+            "Razorfen Spearhide",
+            "move",
+            "Quando inizia a girare su sé stesso allontanati.",
+            "Ability_Whirlwind",
+        },
+        { "Death's Head Priest", "interrupt", "Cura i compagni: uccidilo per primo.", "Spell_Holy_Heal" },
+    },
+    bosses = {
+        [6168] = {
+            "Facoltativo. Uccidi il Seer, blocca l'elementale di pietra.",
+            "control",
+            {
+                0,
+                "Stone Rumbler",
+                "control",
+                "Bloccalo per proteggere il tank.",
+                "Spell_Nature_EarthElemental_Totem",
+            },
+        },
+        [4424] = {
+            "Evoca di continuo spiriti di cinghiale con poca vita.",
+            "adds",
+            {
+                0,
+                "Boar Spirit",
+                "kill",
+                "Uccidili subito, prima che arrivino al guaritore.",
+                "Ability_Hunter_Pet_Boar",
+            },
+        },
+        [4428] = {
+            "Uccidi prima l'Acolyte, poi il Groundshaker, infine Jargba.",
+            "adds",
+            { 14515, "Dominate Mind", "dispel", "Controlla un compagno: dissolvi, non ucciderlo." },
+            { 14033, "Mana Burn", "interrupt", "L'Acolyte brucia il mana: interrompilo." },
+            { 9613, "Shadow Bolt", "tank", "È più forte se nessuno gli sta vicino." },
+        },
+        [4420] = {
+            "Uccidi o blocca i due Spearhide, poi Ramtusk.",
+            "adds",
+            { 8259, "Whirling Barrage", "move", "Gli Spearhide girano: allontanati." },
+            { 15548, "Thunderclap", "heal", "Colpisce forte il tank: aiutate il guaritore." },
+        },
+        [4422] = {
+            "Fa molti danni. Restate tutti vicini per evitare la carica.",
+            "stack",
+            { 8260, "Rushing Charge", "stack", "Carica chi è lontano, poi colpisce più forte." },
+            {
+                0,
+                "Finta morte",
+                "watch",
+                "Continua a colpirlo, o si rialza più forte.",
+                "Ability_Rogue_FeignDeath",
+            },
+        },
+        [4421] = {
+            "Boss finale. Tienila a metà rampa, fuori dalla capanna, e state larghi.",
+            "interrupt",
+            { 8292, "Chain Bolt", "spread", "Rimbalza fra chi è vicino." },
+            { 0, "Cura", "interrupt", "Interrompi più lanci che puoi.", "Spell_Holy_Heal" },
+            { 8361, "Purity", "watch", "Per pochi secondi è immune e si pulisce dai malus." },
+        },
+        [4425] = {
+            "Raro. Uccidi prima i pipistrelli vicini.",
+            "range",
+            { 8281, "Sonic Burst", "range", "Zittisce per 10 secondi: maghi lontani, o fermatevi." },
+        },
+        [4842] = {
+            "Raro. Libera la sua piattaforma, poi uccidi l'elementale e i totem.",
+            "adds",
+            { 9532, "Lightning Bolt", "interrupt", "Interrompi i fulmini." },
+            { 2484, "Earthbind Totem", "kill", "Distruggi i totem: rallentano." },
+        },
+    },
+})
+
+add("drownedCity", {
+    route = {
+        "Entra dalla grotta sommersa: Zul'Alai sbarra la strada.",
+        "Scendi le scale a sinistra, nella zona dei naga: Var'Taka e la prima Glowing Pearl.",
+        "Sott'acqua, facoltativo: uccidi tutti gli Undying Offering per evocare Primeval Elemental.",
+        "Ala nord dei pirati: Captain Dreadrise e la seconda perla, sotto la sua nave.",
+        "Con le due perle attive cade la barriera a ovest: Deathless Marrow, poi Min'loth.",
+    },
+    tips = {
+        "Porta qualcosa per respirare sott'acqua.",
+        "I cristalli instabili esplodono e spingono chi è vicino: non colpirli.",
+    },
+    mobs = {
+        {
+            "Brinescale Priestess",
+            "interrupt",
+            "Cura i naga: interrompila e uccidila per prima.",
+            "Spell_Holy_Heal",
+        },
+        {
+            "Deathless Guardian",
+            "kill",
+            "Stordisce con lo scudo: è il primo da abbattere.",
+            "INV_Shield_05",
+        },
+        {
+            "Undying Offering",
+            "watch",
+            "Uccidili tutti solo se volete Primeval Elemental.",
+            "Spell_Shadow_AnimateDead",
+        },
+    },
+    bosses = {
+        [258905] = {
+            "Al 30% si infuria e si cura: tenete i colpi più forti per quel momento.",
+            "range",
+            {
+                1282504,
+                "Monstrous Slam",
+                "move",
+                "Stordisce chi è vicino per 3 secondi: esci mentre lancia.",
+            },
+            { 1282519, "Rotted Strike", "dispel", "Rallenta il tank: toglilo per primo." },
+            {
+                1282511,
+                "Undying Oath",
+                "watch",
+                "Dal 30% attacca più in fretta e si cura: abbattilo subito.",
+            },
+        },
+        [258924] = {
+            "Uccidi le due Priestess che lo curano, poi lui.",
+            "adds",
+            { 15284, "Cleave", "face", "Davanti resta solo il tank." },
+            { 1282615, "Harpoon", "move", "Ti tira a sé: togliti subito da davanti." },
+        },
+        [260042] = {
+            "Libera la ronda attorno. Chi finisce nella bolla va liberato subito.",
+            "interrupt",
+            { 1282842, "Embrine", "kill", "Chiude un compagno in una bolla: rompetela prima che anneghi." },
+            { 1282860, "Waterbolt Volley", "interrupt", "Colpisce tutto il gruppo: interrompila." },
+        },
+        [260202] = {
+            "Arrivano ondate di naga. Uccidine alcuni, poi concentratevi sul boss.",
+            "adds",
+            {
+                0,
+                "Deathless Guardian",
+                "kill",
+                "Ogni aiutante ucciso aumenta i danni del boss del 20%.",
+                "INV_Shield_05",
+            },
+            { 1283034, "Bloodbolt", "heal", "Danno a tutto il gruppo." },
+        },
+        [263886] = {
+            "Facoltativo. La difficoltà è arrivarci: nella sua stanza puoi risalire a respirare.",
+            "interrupt",
+            { 1290980, "Freeze Water", "range", "Rallenta chi è vicino." },
+            { 1290978, "Waterbolt", "interrupt", "Interrompi i colpi sul tank." },
+        },
+        [264177] = {
+            "Raro e semplice, se non attiri altri nemici.",
+            "spread",
+            { 1291692, "Throw Dynamite", "spread", "Dinamite ad area sul tank: state larghi." },
+        },
+        [264172] = {
+            "Raro. I cinque murloc che lo accompagnano sono la parte difficile.",
+            "adds",
+            {
+                0,
+                "Saltscale Murloc",
+                "kill",
+                "Fanno sanguinare: uccidili prima del boss.",
+                "INV_Misc_MonsterScales_14",
+            },
+        },
+        [260468] = {
+            "Raro, nella zona dei pirati.",
+            "simple",
+            { 1291712, "Head Smash", "tank", "Stordisce il tank per un momento." },
+        },
+        [260243] = {
+            "Due fasi: a vita zero torna intero e diventa un serpente.",
+            "interrupt",
+            { 1283250, "Drench", "interrupt", "Prima fase: danno ad area da interrompere." },
+            { 1283233, "Deluge", "tank", "Prima fase: colpo pesante sul tank." },
+            {
+                1283313,
+                "Poison Bolt Volley",
+                "dispel",
+                "Seconda fase: veleno su tutti, da togliere o curare.",
+            },
+            { 12096, "Fear", "watch", "Seconda fase: fa scappare. Un Tremor Totem aiuta." },
+        },
+    },
+})
+
+add("razorfenDowns", {
+    route = {
+        "Scendi la spirale: suona il gong tre volte, un'ondata alla volta, per Tuten'kash.",
+        "Mordresh è fra gli scheletri attorno al fuoco, Glutton più avanti.",
+        "Plaguemaw compare se scorti Belnistrasz e difendi il suo rito.",
+        "Amnennar è in cima alla spirale, nella sua tenda.",
+    },
+    tips = { "Porta chi toglie veleni e malattie: qui servono quasi sempre." },
+    mobs = {
+        {
+            "Death's Head Geomancer",
+            "interrupt",
+            "Lancia ombra ed evoca scheletri: uccidilo per primo.",
+            9613,
+        },
+        { "Tomb Reaver", "dispel", "Blocca con le ragnatele e avvelena.", 745 },
+        { "Splinterbone Captain", "heal", "Stordisce il tank per 3 secondi.", 8208 },
+        { "Skeletal Frostweaver", "interrupt", "Dardi di gelo continui.", 15043 },
+        { "Withered Spearhide", "dispel", "Le sue frecce lasciano una malattia.", 11397 },
+    },
+    bosses = {
+        [7355] = {
+            "Libera ogni ondata prima di suonare di nuovo. Poi gira il ragno verso il muro.",
+            "cleave",
+            { 12252, "Web Spray", "face", "Ragnatele davanti a lui: solo il tank." },
+            { 12254, "Virulent Poison", "dispel", "Togli il veleno." },
+            { 12255, "Curse of Tuten'kash", "dispel", "Togli la maledizione." },
+        },
+        [7356] = {
+            "Mentre Belnistrasz compie il rito, un giocatore tiene lontani i nemici che arrivano.",
+            "adds",
+            { 12946, "Putrid Stench", "heal", "Danno a chi è vicino." },
+            { 12947, "Withered Touch", "dispel", "Malattia sul tank." },
+        },
+        [7357] = {
+            "Libera gli scheletri: l'ultimo gruppo lo attira. Ha poca {armatura|Armor}.",
+            "interrupt",
+            { 12466, "Fireball", "interrupt", "Interrompi le palle di fuoco." },
+            { 12470, "Fire Nova", "range", "Esplode su chi è vicino." },
+        },
+        [8567] = {
+            "Semplice: uscite dalle nubi e curate il finale.",
+            "move",
+            { 12627, "Disease Cloud", "move", "Nube infetta attorno a lui." },
+            { 12795, "Enrage", "tank", "A vita bassa colpisce più in fretta." },
+        },
+        [7354] = {
+            "Raro. Può controllare il tank o il guaritore.",
+            "interrupt",
+            { 12039, "Heal", "interrupt", "Interrompi la cura per prima." },
+            { 11659, "Shadow Bolt", "interrupt", "Poi i dardi d'ombra." },
+            { 7645, "Dominate Mind", "control", "Blocca il compagno controllato, non ucciderlo." },
+        },
+        [7358] = {
+            "Restate vicini al tank e colpite subito ogni spettro evocato.",
+            "stack",
+            { 12642, "Summon Frost Spectres", "kill", "Cambia bersaglio appena compaiono." },
+            { 15530, "Frostbolt", "interrupt", "Interrompi i dardi di gelo." },
+            { 15531, "Frost Nova", "stack", "Congela: vicini al tank nessuno resta scoperto." },
+            { 13009, "Amnennar's Wrath", "heal", "Danno di gelo a tutto il gruppo." },
+        },
+    },
+})

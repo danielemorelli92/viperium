@@ -1,7 +1,7 @@
 local source = assert(arg[1])
 local addon = {}
 for _, name in ipairs({ "Base", "Locale", "Profile", "SignalModel", "ProfessionAdvice",
-    "RewardRecipeMaterials", "FarmSlicePlanner", "FarmLeatherworkingSlice" }) do
+    "RewardRecipeMaterials", "AuctionPurchases", "FarmLeatherworkingSlice" }) do
     assert(loadfile(source .. "/" .. name .. ".lua"))("Viperium", addon)
 end
 local adapter = addon.FarmLeatherworkingSlice
@@ -63,7 +63,7 @@ for rank = 1, 299 do
         local recipe = { id = first.recipe.id, materials = rows, difficulty = "medium",
             skillUpConfirmed = true, gates = "clear" }
         local capture = { rank = rank, maximum = 300, recipes = { recipe } }
-        local lot = adapter.plan(skill, capture, emptyInventory, "Horde")
+        local lot = adapter.plan(skill, "Horde", nil, { capture = capture, record = emptyInventory })
         if rank == 195 then
             assert(lot.evidence == "estimate" and lot.target == 205 and lot.craftCount == 15)
         else
@@ -72,7 +72,7 @@ for rank = 1, 299 do
         end
         conditionalVerified = conditionalVerified + 1
         capture.recipes = {}
-        local missing = adapter.plan(skill, capture, emptyInventory, "Horde")
+        local missing = adapter.plan(skill, "Horde", nil, { capture = capture, record = emptyInventory })
         assert(missing.status == "await_eligible_attempt_recipe" and not missing.materials)
         conditionalAbsent = conditionalAbsent + 1
     end
@@ -118,17 +118,17 @@ assert(consulted.current.craftCount == 20 and consulted.current.materials[1].tot
 assert(consulted.current.materials[1].inBags == 70 and consulted.current.materials[1].uncovered == 30)
 assert(consulted.bands[2].from == 235 and not consulted.bands[2].materials[1].inBags)
 skill.rank, capture.rank = 226, 226
-local one = adapter.plan(skill, capture, record, "Horde")
+local one = adapter.plan(skill, "Horde", nil, { capture = capture, record = record })
 assert(one.evidence == "conditional" and one.materials[1].total == 5 and one.target == nil)
 rug.difficulty = "trivial"
-assert(adapter.plan(skill, capture, record, "Horde").status == "await_eligible_attempt_recipe")
+assert(adapter.plan(skill, "Horde", nil, { capture = capture, record = record }).status == "await_eligible_attempt_recipe")
 local scraps = { id = 2881, difficulty = "optimal", skillUpConfirmed = true, gates = "clear",
     materials = { { quantity = 3, options = { { id = 2934 } } } } }
 skill.rank, capture.rank, capture.recipes = 1, 1, { scraps }
-local early = adapter.plan(skill, capture, record, "Horde")
+local early = adapter.plan(skill, "Horde", nil, { capture = capture, record = record })
 assert(early.target == 30 and early.craftCount == 35 and early.materials[1].total == 105)
 skill.rank, capture.rank, scraps.difficulty = 20, 20, "medium"
-assert(adapter.plan(skill, capture, record, "Horde").materials[1].total == 3)
+assert(adapter.plan(skill, "Horde", nil, { capture = capture, record = record }).materials[1].total == 3)
 capture.recipes = {}
-assert(adapter.plan(skill, capture, record, "Horde").status == "await_eligible_attempt_recipe")
+assert(adapter.plan(skill, "Horde", nil, { capture = capture, record = record }).status == "await_eligible_attempt_recipe")
 print("PASS observed estimate allocates current stock once and leaves future batches unallocated")

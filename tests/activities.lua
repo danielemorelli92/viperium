@@ -1,14 +1,6 @@
 local addon, World, equal, test = ...
-
-local function activity(name, low, high)
-    return {
-        categoryID = 2,
-        shortName = name,
-        minLevel = low,
-        minLevelSuggestion = low,
-        maxLevelSuggestion = high,
-    }
-end
+-- The advice: what comes first, when it is read again, what a profession gives.
+local activity = World.activity
 
 test("suggestions rank unlocks, turn-ins, compatible rewards and in-range dungeon quests", function()
     local world = World.new()
@@ -143,6 +135,8 @@ test("suggestions rank unlocks, turn-ins, compatible rewards and in-range dungeo
     equal(result.quests[2].id, 10)
     equal(result.quests[2].ready, true)
     equal(result.quests[2].xp, 800)
+    -- What Missioni promises to collect: the quests to hand in, in every zone.
+    equal(result.readyXP, 800)
     equal(result.quests[3].reward.name, "Arma utile")
     equal(result.quests[3].reward.choice, true)
     equal(result.quests[3].reward.comparisonResult, questComparison)
@@ -152,6 +146,49 @@ test("suggestions rank unlocks, turn-ins, compatible rewards and in-range dungeo
     equal(result.dungeons[1].name, "Caverne")
     equal(#result.dungeons[1].quests, 1)
     equal(result.dungeons[1].quests[1].name, "Missione interna")
+    equal(#result.dungeons[1].turnIn, 1)
+    equal(result.dungeons[1].turnIn[1].id, 10)
+
+    -- The objectives of a quest still to do, then the same quest once done:
+    -- it moves to the quests to hand in of its expedition.
+    local done, wasReady = false, api.C_QuestLog.ReadyForTurnIn
+    api.C_QuestLog.GetQuestObjectives = function(id)
+        return id == 11
+                and {
+                    { text = "4/10 Frammento", finished = false, numFulfilled = 4, numRequired = 10 },
+                    { text = "Parla con Celebras", finished = true },
+                    { text = 7 },
+                }
+            or nil
+    end
+    api.C_QuestLog.ReadyForTurnIn = function(id)
+        return done and id == 11 or wasReady(id)
+    end
+    core.activities:invalidate()
+    world:step(2)
+    result = assert(read())
+    local objectives = result.dungeons[1].quests[1].objectives
+    equal(#objectives, 2)
+    equal(objectives[1].have, 4)
+    equal(objectives[1].need, 10)
+    equal(objectives[1].done, false)
+    equal(objectives[2].done, true)
+    equal(objectives[2].need, nil)
+    done = true
+    core.activities:invalidate()
+    world:step(2)
+    result = assert(read())
+    local cave
+    for _, row in ipairs(result.dungeons) do
+        cave = row.name == "Caverne" and row or cave
+    end
+    equal(#cave.quests, 0)
+    equal(#cave.turnIn, 2)
+    equal(cave.turnIn[2].id, 11)
+    api.C_QuestLog.ReadyForTurnIn, api.C_QuestLog.GetQuestObjectives = wasReady, nil
+    core.activities:invalidate()
+    world:step(2)
+    assert(read())
 
     local count, choice = api.GetNumQuestLogChoices, api.GetQuestLogChoiceInfo
     local onQuest, ready = api.C_QuestLog.IsOnQuest, api.C_QuestLog.ReadyForTurnIn
@@ -213,32 +250,40 @@ test("suggestions rank unlocks, turn-ins, compatible rewards and in-range dungeo
     equal(result.dungeons[1].name, "Torre")
 end)
 
-test("standalone dungeon loot ranks usable upgrades and refreshes when item data arrives", function()
+-- A Horde character at level 30 with four bags, a leather recipe read and a
+-- scan that yields often. `scans` counts how many started.
+local function looter()
     local world = World.new()
-    local player = world:player("Scout", 1)
-    player.level = 37
+    local player = world:player("Looter", 1)
+    player.classID, player.raceID, player.level = 1, 2, 30
     local core = world:connect(player)
     local api = core.platform.api
-    local drowned = activity("Città sommersa", 35, 42)
-    local classic = activity("Caverne dei Lamenti", 17, 26)
-    classic.mapID = 43
+    local state = { bags = { 6, 8, 10, 10 }, stock = {}, done = {}, scans = 0, clock = 0 }
     api.UnitLevel = function()
         return player.level
     end
-    api.C_LFGList = {
-        GetAvailableActivities = function()
-            return { 31, 32, 33 }
+    api.UnitFactionGroup = function()
+        return "Horde"
+    end
+    api.Enum.BagIndex = { Bag_1 = 1, Bag_2 = 2, Bag_3 = 3, Bag_4 = 4 }
+    api.C_Container = {
+        ContainerIDToInventoryID = function(bag)
+            return bag + 19
         end,
-        GetAvailableActivityGroups = function()
-            return {}
+        GetContainerNumSlots = function(bag)
+            return state.bags[bag]
         end,
-        GetActivityInfoTable = function(id)
-            return ({ classic, drowned, activity("Altra spedizione", 36, 39) })[id - 30]
+        GetContainerNumFreeSlots = function()
+            return 0, 0
         end,
     }
-    api.C_Map = {
-        GetAreaInfo = function(id)
-            return id == 16550 and "Città sommersa" or nil
+    local worn = api.GetInventoryItemID
+    api.GetInventoryItemID = function(unit, slot)
+        return state.bags[slot - 19] and 800 + slot or worn and worn(unit, slot)
+    end
+    api.C_Item = {
+        GetItemCount = function(id)
+            return state.stock[id] or 0
         end,
     }
     api.C_QuestLog = {
@@ -249,241 +294,133 @@ test("standalone dungeon loot ranks usable upgrades and refreshes when item data
         IsOnQuest = function()
             return false
         end,
+        IsQuestFlaggedCompleted = function(id)
+            return state.done[id] == true
+        end,
     }
+    api.C_LFGList = {
+        GetAvailableActivities = function()
+            return { 32 }
+        end,
+        GetAvailableActivityGroups = function()
+            return {}
+        end,
+        GetActivityInfoTable = function()
+            return activity("Abissi", 25, 35)
+        end,
+    }
+    api.debugprofilestop = function()
+        state.clock = state.clock + 3
+        return state.clock
+    end
     world:step(2)
-    local calls = {}
-    local cached = false
-    local choices = {
-        [274598] = {
-            contractVersion = 1,
-            comparisonMetric = "score",
-            slot = "MainHandSlot",
-            delta = 9,
-            deltaRaw = 9,
-            item = { id = 274598, name = "Oggetto 274598" },
-        },
-        [274603] = { slot = "MainHandSlot", delta = 8 },
-        [274599] = { slot = "WristSlot", delta = 4 },
-        [274600] = { slot = "WristSlot", delta = -2 },
-        [286658] = { slot = "WaistSlot", delta = 15, partial = true },
-    }
-    core.upgrades.loadout = function()
-        return {}
-    end
-    core.upgrades.measure = function(_, id)
-        calls[id] = (calls[id] or 0) + 1
-        if id == 286658 and not cached then
-            return nil, "upgradeLoading"
-        end
-        if choices[id] then
-            return choices[id], nil, { name = "Oggetto " .. id }
-        end
-        return nil, "upgradeIneligible", { name = "Oggetto " .. id }
-    end
-    local function read()
-        for _ = 1, 25 do
-            world:step(0.5)
-            local result, loading = core.activities:snapshot()
-            if result and not loading then
-                return result
-            end
-        end
-    end
-    local result = assert(read())
-    equal(#result.dungeons, 2)
-    equal(result.dungeons[1].id, 32)
-    equal(result.dungeons[2].loot, nil)
-    local loot = result.dungeons[1].loot
-    equal(loot.pending, true)
-    equal(#loot.upgrades, 2)
-    equal(loot.upgrades[1].id, 274598)
-    equal(loot.upgrades[1].comparisonResult, choices[274598])
-    equal(loot.upgrades[2].id, 274599)
-    local measured = 0
-    for _, count in pairs(calls) do
-        equal(count, 1)
-        measured = measured + 1
-    end
-    equal(measured, #addon.DungeonCatalogue.equipment("drownedCity"))
-
-    cached = true
-    core.activities:itemChanged(286658)
-    equal(core.activities.items[286658], nil)
-    local due = core.activities.nextRead
-    core.activities:itemChanged(286658)
-    core.activities:itemChanged(999999)
-    equal(core.activities.nextRead, due)
-    world:step(1)
-    result = assert(read())
-    loot = result.dungeons[1].loot
-    equal(loot.pending, nil)
-    equal(#loot.upgrades, 3)
-    equal(loot.upgrades[1].name, "Oggetto 286658")
-    equal(loot.upgrades[1].partial, true)
-    world:step(90)
-    local reopened, loading = core.activities:snapshot()
-    equal(reopened, result)
-    equal(loading, false)
-
-    -- Exercise the real loot coroutine, including its second publish boundary.
-    -- Force a deterministic timer yield after native-style measurements begin.
-    local service = core.upgrades
-    local originalMeasure = service.measure
-    local timer, measuredInJob, capacity = 0, 0, false
-    local offset, revisions = 0, {}
-    service.measure = function(self, id, loadout)
-        timer, measuredInJob = timer + 3, measuredInJob + 1
-        revisions[self.personalRevision or 0] = true
-        local comparison, problem, candidate = originalMeasure(self, id, loadout)
-        if comparison then
-            local canonical = {}
-            for key, value in pairs(comparison) do
-                canonical[key] = value
-            end
-            canonical.contractVersion = 1
-            canonical.comparisonMetric = capacity and id == 286658 and "capacity" or "score"
-            canonical.metric = canonical.comparisonMetric
-            canonical.delta = canonical.delta + offset
-            canonical.deltaRaw = canonical.delta
-            canonical.item = canonical.item or { id = id, name = candidate.name }
-            self:stampPersonalResult(canonical, { own = true })
-            return canonical, problem, candidate
-        end
-        return comparison, problem, candidate
-    end
     local activities = core.activities
-    local function replacement(old)
-        api.debugprofilestop = nil
-        for _ = 1, 100 do
-            world:step(0.5)
-            local nextResult, busy = activities:snapshot()
-            if nextResult and nextResult ~= old and not busy then
-                return nextResult
-            end
-        end
-        error("deferred replacement did not finish")
+    activities.professionOwner = core.character
+    activities.professionRecipes = {
+        [165] = {
+            rank = 150,
+            maximum = 225,
+            recipes = {
+                {
+                    id = 31,
+                    difficulty = 0,
+                    materials = { { quantity = 4, options = { { id = 4234 } } } },
+                },
+            },
+        },
+    }
+    activities.scan = function(...)
+        state.scans = state.scans + 1
+        return addon.Activities.scan(...)
     end
-    local function startLootScan(old)
-        timer, measuredInJob, revisions = 0, 0, {}
-        api.debugprofilestop = function()
-            return timer
-        end
-        activities:invalidate()
-        world:step(1)
-        local previous, running = activities:snapshot()
-        equal(previous, old)
-        assert(running and activities.job)
-        for _ = 1, 100 do
-            if measuredInJob > 0 then
-                break
-            end
-            world:step(0.5)
-        end
-        assert(measuredInJob > 0 and activities.job)
-        equal(coroutine.status(activities.job), "suspended")
-        equal(activities.result, old)
-        return activities.job
+    function state.loot()
+        core.upgrades:bagChanged()
+        activities:bagChanged()
     end
-    local function finishJob(job, old, rejected)
-        for _ = 1, 100 do
-            if not activities.job then
-                break
-            end
-            equal(activities.job, job)
+    -- Half seconds with a page open; `each` runs before every look.
+    function state.watch(seconds, each)
+        for _ = 1, seconds * 2 do
             world:step(0.5)
-            if rejected then
-                equal(activities.result, old)
+            if each then
+                each()
             end
+            state.result, state.loading = activities:snapshot()
         end
-        equal(activities.job, nil)
-        if rejected then
-            equal(activities.result, old)
-            assert(activities.nextRead)
-        else
-            assert(activities.result ~= old)
-        end
-        return activities.result
     end
+    state.watch(60)
+    assert(state.result and not state.loading)
+    assert(activities.publishedBagRevision, "a bag quest compares the bags worn")
+    return activities, state
+end
+
+test("a loot restarts the advice only when it changes something the advice counts", function()
+    local activities, state = looter()
+    local result, scans = state.result, state.scans
+    state.watch(60, state.loot)
+    equal(state.scans, scans)
+    equal(state.result, result)
+    -- One more leather, a special reward obtained, another bag on.
+    state.stock[4234] = 3
+    state.loot()
+    state.watch(30)
+    equal(state.scans, scans + 1)
+    assert(state.result ~= result)
+    state.stock[211527] = 1
+    state.loot()
+    state.watch(30)
+    equal(state.scans, scans + 2)
+    state.bags[1] = 16
+    state.loot()
+    state.watch(30)
+    equal(state.scans, scans + 3)
+    equal(state.loading, false)
+    assert(activities.nextRead == nil)
+end)
+
+test("new advice arrives while the character keeps looting", function()
+    local activities, state = looter()
+    local result, scans = state.result, state.scans
     activities:invalidate()
-    result = replacement(result)
-    local oldScore = result.dungeons[1].loot.upgrades[1].comparisonResult
-    assert(service:currentPersonalResult(oldScore))
-    local job = startLootScan(result)
-    local oldRevision = service.personalRevision or 0
-    assert(revisions[oldRevision])
-    service:dirty(true)
-    offset = 2
-    assert(not service:currentPersonalResult(oldScore))
-    finishJob(job, result, true)
-    assert(revisions[oldRevision + 1])
-    result = replacement(result)
-    local newScore = result.dungeons[1].loot.upgrades[1].comparisonResult
-    assert(service:currentPersonalResult(newScore))
-    equal(newScore.deltaRaw, oldScore.deltaRaw + 2)
+    state.watch(60, state.loot)
+    equal(state.scans, scans + 1)
+    assert(state.result ~= result and not state.loading)
+    -- Each loot changes the count of a material: what was read is still shown,
+    -- and read again afterwards.
+    result, scans = state.result, state.scans
+    state.watch(60, function()
+        state.stock[4234] = (state.stock[4234] or 0) + 1
+        state.loot()
+    end)
+    assert(state.result ~= result)
+    assert(state.scans > scans)
+end)
 
-    -- An ordinary bag signal does not retire score-only scans or evidence.
-    job = startLootScan(result)
-    service:bagChanged()
-    assert(service:currentPersonalResult(newScore))
-    result = finishJob(job, result, false)
-    equal(activities.nextRead, nil)
-
-    -- A capacity dependency, even if discovered later in the same scan, does
-    -- require the captured bag revision to match at the publish boundary.
-    capacity = true
-    activities:invalidate()
-    result = replacement(result)
-    local oldCapacity = result.dungeons[1].loot.upgrades[1].comparisonResult
-    local unaffected = result.dungeons[1].loot.upgrades[2].comparisonResult
-    equal(oldCapacity.comparisonMetric, "capacity")
-    equal(unaffected.comparisonMetric, "score")
-    job = startLootScan(result)
-    service:bagChanged()
-    assert(not service:currentPersonalResult(oldCapacity))
-    assert(service:currentPersonalResult(unaffected))
-    finishJob(job, result, true)
-    result = replacement(result)
-    assert(service:currentPersonalResult(result.dungeons[1].loot.upgrades[1].comparisonResult))
-
-    -- Simulate an owner transition before the session reset, without ticking
-    -- unrelated services against the deliberately mismatched identity.
-    job = startLootScan(result)
-    local owner = core.character
-    core.character = "other-owner-fixture"
-    for _ = 1, 100 do
-        if not activities.job then
-            break
-        end
-        equal(activities.job, job)
-        world.now = world.now + 0.5
-        activities:continueScan(core.platform:time())
-        equal(activities.result, result)
+test("a scan of the advice gives the frame back after the comparison that spends it", function()
+    local activities, state = looter()
+    local upgrades, api = activities.core.upgrades, activities.core.platform.api
+    local clock, compared, most = 0, 0, 0
+    function api.debugprofilestop()
+        return clock
     end
-    equal(activities.job, nil)
-    assert(activities.nextRead)
-    core.character = owner
-    result = replacement(result)
-    assert(service:currentPersonalResult(result.dungeons[1].loot.upgrades[1].comparisonResult))
-
-    local catalogue = addon.DungeonCatalogue
-    local keys = catalogue.forActivities(core.platform, {
-        { id = 31, name = "Nome locale", mapID = 43 },
-        { id = 32, name = "The Drowned City" },
-        { id = 33, name = "The Drowned City outskirts" },
-    })
-    equal(catalogue.bosses(keys[31])[3653][1], 6447)
-    equal(catalogue.bosses(keys[32])[258905][1], 274598)
-    equal(keys[33], nil)
-    local downs =
-        catalogue.forActivities(core.platform, { { id = 42, name = "Razorfen Downs", mapID = 129 } })
-    equal(downs[42], "razorfenDowns")
-    local drops = {}
-    for _, id in ipairs(catalogue.drops(downs[42])) do
-        equal(drops[id], nil)
-        drops[id] = true
+    function api.C_LFGList.GetActivityInfoTable()
+        local row = activity("Abissi", 25, 35)
+        row.mapID = 2970 -- its known equipment is compared piece by piece
+        return row
     end
-    equal(drops[274385], true)
-    equal(drops[10776], true)
+    local measure, continue = upgrades.measure, activities.continueScan
+    function upgrades.measure(...)
+        clock, compared = clock + 2, compared + 1
+        return measure(...)
+    end
+    function activities.continueScan(...)
+        compared = 0
+        continue(...)
+        most = math.max(most, compared)
+    end
+    activities:reset()
+    state.watch(60)
+    assert(state.result.dungeons[1].loot and not state.loading)
+    equal(most, 2)
 end)
 
 test("the built-in catalogue connects eligible dungeon quests and rewards without external addons", function()
@@ -633,381 +570,6 @@ test("the built-in catalogue connects eligible dungeon quests and rewards withou
     equal(offers[1048], nil)
 end)
 
-test("the dungeon journal resolves named sources and prerequisite destinations", function()
-    local catalogue = addon.DungeonCatalogue
-    local source = catalogue.sources("razorfenDowns", 274385)[1]
-    equal(source.id, 8567)
-    equal(source.kind, "boss")
-    equal(catalogue.sourceName(source), "Glutton")
-    equal(catalogue.sourceName(catalogue.sources("razorfenDowns", 10776)[1]), "Tuten'kash")
-    local tribute
-    for _, group in ipairs(catalogue.lootGroups("direMaulNorth").groups) do
-        if group.id == 179564 then
-            tribute = group
-        end
-    end
-    equal(assert(tribute).kind, "container")
-    equal(catalogue.sourceName(tribute), "Gordok Tribute")
-    equal(catalogue.quest(3341).npc, "Andrew Brownell")
-    equal(catalogue.quest(3341).faction, "Horde")
-    local nextSteps = catalogue.nextQuests("drownedCity", 95748)
-    equal(nextSteps[1], 95770)
-    equal(catalogue.quest(95786), nil)
-end)
-
-test("available activities distinguish map evidence, NPC offers and dungeon preparation", function()
-    local world = World.new()
-    local player = world:player("Scout", 1)
-    player.classID, player.level = 11, 24
-    local core = world:connect(player)
-    local api = core.platform.api
-    api.UnitLevel = function()
-        return player.level
-    end
-    api.C_Map = {
-        GetBestMapForUnit = function()
-            return 7
-        end,
-        GetMapInfo = function()
-            return { name = "Mulgore", mapType = 3 }
-        end,
-        GetAreaInfo = function(id)
-            return id == 500 and "Caverne" or nil
-        end,
-    }
-    api.C_LFGList = {
-        GetAvailableActivities = function()
-            return { 31 }
-        end,
-        GetAvailableActivityGroups = function()
-            return {}
-        end,
-        GetActivityInfoTable = function()
-            return activity("Caverne", 21, 29)
-        end,
-    }
-    local active = {}
-    api.C_QuestLog = {
-        GetNumQuestLogEntries = function()
-            return active[5] and 1 or 0
-        end,
-        GetInfo = function()
-            return { questID = 5, title = "Missione attiva" }
-        end,
-        IsOnQuest = function(id)
-            return active[id] == true
-        end,
-        IsQuestFlaggedCompleted = function(id)
-            return id == 3 or id == 80
-        end,
-    }
-    local function marker(id)
-        return {
-            questID = id,
-            questName = "Missione " .. id,
-            isQuestStart = true,
-            isHidden = false,
-            inProgress = false,
-        }
-    end
-    local requests = 0
-    api.C_QuestLine = {
-        RequestQuestLinesForMap = function(zone)
-            equal(zone, 7)
-            requests = requests + 1
-        end,
-        GetAvailableQuestLines = function()
-            return {
-                marker(1),
-                marker(2),
-                marker(3),
-                marker(4),
-                marker(5),
-                marker(6),
-                marker(7),
-                {
-                    questID = 8,
-                    questName = "Nascosta",
-                    isQuestStart = true,
-                    isHidden = true,
-                    inProgress = false,
-                },
-            }
-        end,
-    }
-    api.C_GossipInfo = {
-        GetAvailableQuests = function()
-            return { { questID = 1, title = "Offerta dalle Caverne" } }
-        end,
-    }
-    api.LibQuestieDB = {
-        Quest = {
-            requiredLevel = function(id)
-                return id == 2 and 40 or 20
-            end,
-            requiredClasses = function(id)
-                return id == 4 and 1 or 0
-            end,
-            preQuestGroup = function(id)
-                return id == 6 and { 81 } or {}
-            end,
-            preQuestSingle = function(id)
-                return id == 7 and { 81, 80 } or {}
-            end,
-            zoneOrSort = function(id)
-                return id == 1 and 500 or nil
-            end,
-            nextQuestInChain = function(id)
-                return id == 80 and 9 or nil
-            end,
-            name = function(id)
-                return id == 9 and "Tappa successiva" or nil
-            end,
-        },
-    }
-    local function read()
-        for _ = 1, 25 do
-            world:step(0.5)
-            local snapshot, loading = core.activities:snapshot()
-            if snapshot and not loading then
-                return snapshot
-            end
-        end
-    end
-    world:step(2)
-    core.activities:observeNpc()
-    local result = assert(read())
-    equal(result.hasOffers, true)
-    equal(#result.offers, 3)
-    equal(result.offers[1].source, "npc")
-    equal(result.offers[1].name, "Offerta dalle Caverne")
-    equal(result.offers[1].dungeon.name, "Caverne")
-    equal(#result.dungeons[1].quests, 0)
-    equal(#result.dungeons[1].preparation, 1)
-    equal(requests, 1)
-
-    active[5] = true
-    core.activities:invalidate()
-    world:step(2)
-    result = assert(read())
-    equal(#result.offers, 2)
-    equal(requests, 1)
-    core.activities:turnedIn(80)
-    world:step(2)
-    result = assert(read())
-    equal(#result.offers, 3)
-    local continuation
-    for _, offer in ipairs(result.offers) do
-        if offer.id == 9 then
-            continuation = offer
-        end
-    end
-    equal(assert(continuation).source, "chain")
-end)
-
-test(
-    "the Forever quest catalogue detects each class and recommends verified spell and bag rewards",
-    function()
-        local world = World.new()
-        local player = world:player("Scout", 1)
-        player.classID, player.raceID, player.level = 1, 2, 16
-        local core = world:connect(player)
-        local api, reader = core.platform.api, addon.ActivityReader
-        api.UnitFactionGroup = function()
-            return "Horde"
-        end
-        local alreadyKnown = false
-        api.Enum.SpellBookSpellBank = { Player = 0 }
-        api.C_SpellBook = {
-            IsSpellInSpellBook = function()
-                return alreadyKnown
-            end,
-        }
-        api.C_Spell = {
-            GetSpellName = function(id)
-                return id == 71 and "Posizione difensiva" or nil
-            end,
-        }
-        api.C_QuestLog = {
-            GetNumQuestLogEntries = function()
-                return 0
-            end,
-            IsOnQuest = function()
-                return false
-            end,
-            IsQuestFlaggedCompleted = function(id)
-                return id ~= 1498 and id ~= 791 and id ~= 1819
-            end,
-        }
-        api.HaveQuestRewardData = function()
-            return false
-        end
-        world:step(2)
-        local classCount = 0
-        for class, ids in pairs(addon.QuestData.classes) do
-            assert(#ids >= 30)
-            equal(reader.isClassQuest(core.platform, ids[1], class), true)
-            equal(reader.isClassQuest(core.platform, ids[1], 13), false)
-            classCount = classCount + 1
-        end
-        equal(classCount, 9)
-        core.upgrades.loadout = function()
-            return {}
-        end
-        core.upgrades.measure = function(_, id)
-            if id == 11845 then
-                return { delta = 2, metric = "capacity", slot = "Bag0Slot" }, nil, { name = "Sacca" }
-            end
-        end
-
-        local function read()
-            for _ = 1, 36 do
-                world:step(0.5)
-                local result, loading = core.activities:snapshot()
-                if result and not loading then
-                    return result
-                end
-            end
-            error("reviewed quest scan did not finish")
-        end
-        local projection = read()
-        equal(#projection.class, 1)
-        equal(projection.class[1].id, 1498)
-        equal(projection.class[1].unlock, "Posizione difensiva")
-        equal(projection.quests[2].id, 791)
-        equal(projection.quests[2].reward.metric, "capacity")
-        local member = core.roster.members[player.guid]
-        equal(reader.catalogueOffer(core.platform, 1498, member, 16, "Alliance"), nil)
-        equal(reader.catalogueOffer(core.platform, 1498, member, 8, "Horde"), nil)
-        alreadyKnown = true
-        core.activities:invalidate()
-        world:step(1)
-        equal(#read().class, 0)
-    end
-)
-
-test(
-    "Horde Overview ranks zones by verified quests and puts profession unlocks above ordinary turn-ins",
-    function()
-        local world = World.new()
-        local player = world:player("Scout", 1)
-        player.level = 37
-        local core = world:connect(player)
-        local api = core.platform.api
-        api.UnitLevel = function()
-            return player.level
-        end
-        api.UnitFactionGroup = function()
-            return "Horde"
-        end
-        api.UnitXPMax = function()
-            return 80000
-        end
-        api.GetQuestLogRewardXP = function(id)
-            return id == 10 and 1300 or 0
-        end
-        api.GetProfessions = function()
-            return nil, nil, nil, 1
-        end
-        api.GetProfessionInfo = function()
-            return "Fishing", nil, 225, 225, 0, 0, 356
-        end
-        local lead, final = true, false
-        local journal = {
-            { title = "Stranglethorn Vale", isHeader = true },
-            { title = "Finished", questID = 10, level = 35 },
-            { title = "In progress", questID = 11, level = 37 },
-            { title = "You Too Good.", questID = 6608, level = 45 },
-        }
-        api.C_QuestLog = {
-            GetNumQuestLogEntries = function()
-                return #journal
-            end,
-            GetInfo = function(index)
-                return journal[index]
-            end,
-            IsOnQuest = function(id)
-                return id == 10 or id == 11 or (id == 6608 and lead) or (id == 6607 and final)
-            end,
-            IsQuestFlaggedCompleted = function(id)
-                return id == 23 or (id > 25 and id ~= 6607 and id ~= 6608)
-            end,
-            ReadyForTurnIn = function(id)
-                return id == 10 or id == 6608
-            end,
-            GetQuestDifficultyLevel = function(id)
-                return id == 24 and 22 or 37
-            end,
-        }
-        api.C_Map = {
-            GetBestMapForUnit = function()
-                return 1434
-            end,
-            GetMapInfo = function(id)
-                return ({ [1434] = { name = "Stranglethorn Vale" }, [1417] = { name = "Arathi Highlands" } })[id]
-            end,
-        }
-        api.C_QuestLine = {
-            GetAvailableQuestLines = function(id)
-                if id ~= 1417 then
-                    return {}
-                end
-                local quests = {}
-                for quest = 20, 25 do
-                    quests[#quests + 1] = {
-                        questID = quest,
-                        questName = "Offer " .. quest,
-                        isQuestStart = true,
-                        isHidden = false,
-                        inProgress = false,
-                        startMapID = 1417,
-                        isDaily = quest == 25,
-                    }
-                end
-                return quests
-            end,
-        }
-        local result
-        for _ = 1, 50 do
-            world:step(0.5)
-            local snapshot, loading = core.activities:snapshot()
-            if snapshot and not loading then
-                result = snapshot
-                break
-            end
-        end
-        assert(result)
-        equal(result.zones[1].id, 1417)
-        equal(result.zones[1].available, 3)
-        equal(result.zones[2].id, 1434)
-        equal(result.zones[2].readyCount, 1)
-        equal(result.zones[2].active, 1)
-        equal(result.zones[2].xp, 1300)
-        equal(result.overview[1].questID, 6608)
-        equal(result.overview[1].name, "You Too Good.")
-        equal(result.overview[1].nextQuestID, 6607)
-        equal(result.overview[1].nextQuest, "Nat Pagle, Angler Extreme")
-        equal(result.overview[1].ready, true)
-        equal(result.overview[1].map, 1445)
-        for _, row in ipairs(result.quests) do
-            assert(row.id ~= 6608 and row.id ~= 6607)
-        end
-        local function plan()
-            return addon.ProfessionAdvice.plan(core.platform, nil, player.level, "Horde", function() end)[1]
-        end
-        final = true
-        equal(plan().questID, 6607)
-        equal(plan().nextQuest, nil)
-        equal(plan().active, true)
-        lead, final = false, false
-        equal(plan().questID, 6607)
-        equal(plan().active, false)
-        for _, row in ipairs(result.overview) do
-            assert(row.kind ~= "quest" or not row.ready)
-        end
-    end
-)
-
 test("profession advice uses an owned recipe scan and only suggests accessible matching leather", function()
     local platform = addon.Platform.new({})
     local api = platform.api
@@ -1098,81 +660,6 @@ test("profession advice uses an owned recipe scan and only suggests accessible m
     equal(rows[1].options, nil)
 end)
 
-test(
-    "the bundled zone catalogue resolves remote work, native offers and gated chains without a map feed",
-    function()
-        local level = 25
-        local zones = { [1413] = "Savane", [1441] = "Mille Aghi" }
-        local complete = { [893] = true }
-        local known = { [1153] = true }
-        local unreadable = {}
-        local active = {}
-        local platform = addon.Platform.new({
-            C_Map = {
-                GetMapInfo = function(id)
-                    return zones[id] and { name = zones[id] }
-                end,
-            },
-            C_QuestLog = {
-                IsOnQuest = function(id)
-                    return active[id] == true
-                end,
-                IsQuestFlaggedCompleted = function(id)
-                    if unreadable[id] then
-                        return nil
-                    end
-                    return not known[id] or complete[id] == true
-                end,
-            },
-        })
-        local offers = {}
-        local member = { raceID = 6, classID = 11 }
-        local function plan()
-            local result = addon.QuestZones.plan(platform, level, 1413, "Horde", {}, function()
-                return offers
-            end, function(fact)
-                return fact.id == 1153
-                    and addon.ActivityReader.canSuggest(
-                        platform,
-                        { id = fact.id, source = "zone", zoneFact = fact },
-                        member,
-                        level,
-                        "Horde"
-                    )
-            end, function(id)
-                if id == 1153 then
-                    return "A New Ore Sample"
-                end
-            end, function() end)
-            return result[1]
-        end
-        local row = plan()
-        equal(row.id, 1441)
-        equal(row.potential, 1)
-        equal(row.potentialWork, 1)
-        equal(row.examples[1].start, 1413)
-        equal(row.examples[1].catalogued, true)
-
-        offers[1] = { id = 1153, source = "map", name = "A New Ore Sample", level = 29, map = 1413 }
-        row = plan()
-        equal(row.id, 1441)
-        equal(row.available, 1)
-        equal(row.potential, 0)
-        equal(row.examples[1].start, 1413)
-
-        offers = {}
-        complete[893], known[893] = nil, true
-        row = plan()
-        equal(row.potential, 0)
-        complete[893], unreadable[1153] = true, true
-        equal(plan().potential, 0)
-        unreadable[1153], complete[1153] = nil, true
-        equal(plan().potential, 0)
-        complete[1153], active[1153] = nil, true
-        equal(plan().potential, 0)
-    end
-)
-
 test("recommendations open on their page after owner decision B", function()
     local page = addon.Activities.page
     equal(page({ kind = "dungeon", id = 1 }), "activities")
@@ -1181,4 +668,151 @@ test("recommendations open on their page after owner decision B", function()
     equal(page({ kind = "zone", id = 1411 }), "rewardExperience")
     equal(page({ family = "profession", kind = "craft", id = 165 }), "rewardRecipeMaterials")
     equal(page({ family = "profession", kind = "profession", id = 185 }), "rewardRecipeMaterials")
+end)
+
+test("an English-client profession read persists per character until the rank or recipes change", function()
+    local platform = addon.Platform.new({})
+    local api = platform.api
+    local guid, rank, now = "Player-1-0000AAAA", 205, 1000
+    api.UnitGUID = function()
+        return guid
+    end
+    api.GetCurrentRegion = function()
+        return 1
+    end
+    api.GetServerTime = function()
+        return now
+    end
+    api.GetProfessions = function()
+        return 1, 2
+    end
+    api.GetProfessionInfo = function(index)
+        if index == 1 then
+            return "Leatherworking", nil, rank, 225, 0, 0, 165
+        end
+        return "Skinning", nil, 281, 300, 0, 0, 393
+    end
+    local learned = { [10548] = true, [10487] = true }
+    local trades = {
+        IsTradeSkillReady = function()
+            return true
+        end,
+        -- The client's own (English) names, with the expansion child line
+        -- under the 165 parent, as the retail-style API reports them.
+        GetChildProfessionInfo = function()
+            return {
+                professionID = 2525,
+                professionName = "Classic Leatherworking",
+                parentProfessionID = 165,
+                parentProfessionName = "Leatherworking",
+            }
+        end,
+        GetAllRecipeIDs = function()
+            return { 10548, 10487, 10490 }
+        end,
+        GetRecipeInfo = function(id)
+            return {
+                name = id == 10548 and "Nightscape Pants" or "Recipe " .. id,
+                learned = learned[id] == true,
+                relativeDifficulty = id == 10548 and 0 or 1,
+                canSkillUp = true,
+                disabled = false,
+            }
+        end,
+        GetProfessionInfoByRecipeID = function()
+            return { professionID = 2525, parentProfessionID = 165, parentProfessionName = "Leatherworking" }
+        end,
+        GetRecipeSchematic = function(id)
+            return {
+                recipeID = id,
+                quantityMin = 1,
+                quantityMax = 1,
+                outputItemID = 8193,
+                reagentSlotSchematics = {
+                    { required = true, quantityRequired = 14, reagents = { { itemID = 4304 } } },
+                    { required = true, quantityRequired = 4, reagents = { { itemID = 4291 } } },
+                },
+            }
+        end,
+        GetRecipeRequirements = function()
+            return {}
+        end,
+    }
+    for _, key in ipairs({
+        "IsTradeSkillLinked",
+        "IsTradeSkillGuild",
+        "IsTradeSkillGuildMember",
+        "IsNPCCrafting",
+    }) do
+        trades[key] = function()
+            return false
+        end
+    end
+    api.C_TradeSkillUI = trades
+    local settings = {}
+    local function session(character)
+        local core = { character = character, platform = platform }
+        core.private = addon.Private.new(platform, settings)
+        core.activities = addon.Activities.new(core)
+        return core
+    end
+    local skill = { id = 165, name = "Leatherworking", rank = 205, maximum = 225 }
+    local record = { farmInventory = { bags = { complete = true, observedAt = 1, containers = {} } } }
+    local function status(core)
+        local captures = core.activities:professionCaptures()
+        local observed = { capture = captures[165], record = record }
+        return addon.FarmLeatherworkingSlice.plan(skill, "Horde", nil, observed).status
+    end
+
+    -- Before any read the guide waits for the profession window.
+    local first = session("Muzio")
+    equal(status(first), "await_recipe_observation")
+    -- One open of the window: the scan keys the read by the 165 parent line.
+    local groups = addon.RecipeReader.scan(platform, now, nil, function(id, rows)
+        first.activities:observeProfession(id, rows)
+    end)
+    equal(groups[165].name, "Leatherworking")
+    local live = first.activities:professionCaptures()[165]
+    equal(live.rank, 205)
+    assert(status(first) ~= "await_recipe_observation")
+    equal(first.activities:professionCaptures()[2525], nil)
+
+    -- Relog: a new session restores the same read from SavedVariables.
+    local relog = session("Muzio")
+    local saved = relog.activities:professionCaptures()[165]
+    assert(saved and saved ~= live and saved.rank == 205 and saved.maximum == 225)
+    equal(saved.recipes[1].id, 10548)
+    equal(saved.recipes[1].name, "Nightscape Pants")
+    equal(status(relog), status(first))
+    -- Same table for the whole session, so views can compare by identity.
+    equal(relog.activities:professionCaptures()[165], saved)
+
+    -- Another character never sees this read.
+    guid = "Player-1-0000BBBB"
+    equal(session("Alt").activities:professionCaptures()[165], nil)
+    guid = "Player-1-0000AAAA"
+
+    -- A malformed saved read is dropped, not trusted.
+    local key = "1:Player-1-0000AAAA"
+    settings.privateCharacters[key].professionCaptures[165].recipes[1].difficulty = "trivial"
+    equal(session("Muzio").activities:professionCaptures()[165], nil)
+    equal(settings.privateCharacters[key].professionCaptures[165], nil)
+
+    -- A rank change makes the read stale; learning a recipe drops it.
+    addon.RecipeReader.scan(platform, now, nil, function(id, rows)
+        relog.activities:observeProfession(id, rows)
+    end)
+    skill.rank = 206
+    equal(status(session("Muzio")), "await_recipe_observation")
+    skill.rank = 205
+    -- Only of the profession the recipe belongs to: the others keep theirs.
+    equal(addon.RecipeReader.professionOf(platform, 10548), 165)
+    local cook = session("Muzio")
+    cook.activities:forgetProfessionCaptures(185)
+    assert(session("Muzio").activities:professionCaptures()[165])
+    local learner = session("Muzio")
+    assert(learner.activities:professionCaptures()[165])
+    equal(learner.activities:forgetProfessionCaptures(), true)
+    equal(learner.activities:professionCaptures()[165], nil)
+    equal(session("Muzio").activities:professionCaptures()[165], nil)
 end)

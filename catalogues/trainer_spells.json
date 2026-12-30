@@ -1,6 +1,7 @@
 {
   "1": {
     "sources": [5480, 3354],
+    "talents": {"Bloodthirst": 23881, "Mortal Strike": 12294, "Shield Slam": 23922},
     "rows": [
       ["Battle Shout", 1, 1, 10, [6673]],
       ["Charge", 1, 4, 100, [100, 1240287]],
@@ -108,6 +109,7 @@
   },
   "2": {
     "sources": [928, 246344],
+    "talents": {"Holy Shield": 20925, "Holy Shock": 1311606, "Light's Vigil": 1310911, "Seal of Command": 20375},
     "rows": [
       ["Devotion Aura", 1, 1, 10, [465]],
       ["Blessing of Might", 1, 4, 100, [19740]],
@@ -261,6 +263,7 @@
   },
   "3": {
     "sources": [5116, 3352],
+    "talents": {"Counterattack": 19306, "Sniper Shot": 1310687, "Summon Hawk": 1293241, "Trueshot Aura": 1299346},
     "rows": [
       ["Track Beasts", 0, 1, 10, [1494]],
       ["Aspect of the Monkey", 0, 4, 100, [13163]],
@@ -390,6 +393,7 @@
   },
   "4": {
     "sources": [918, 3327],
+    "talents": {"Death Mark": 1316709, "Mutilate": 399956},
     "rows": [
       ["Stealth", 1, 1, 10, [1784]],
       ["Backstab", 1, 4, 100, [53]],
@@ -439,6 +443,7 @@
       ["Eviscerate", 5, 32, 13000, [8623]],
       ["Gouge", 3, 32, 13000, [8629]],
       ["Ambush", 3, 34, 14000, [8725]],
+      ["Blind", 0, 34, 14000, [2094]],
       ["Sprint", 2, 34, 14000, [8696]],
       ["Backstab", 5, 36, 15000, [8721]],
       ["Expose Armor", 3, 36, 15000, [8650]],
@@ -487,6 +492,7 @@
   },
   "5": {
     "sources": [376, 4606],
+    "talents": {"Holy Nova": 15237, "Mind Flay": 15407, "Penance": 402174, "Prayer of Mending": 401859},
     "rows": [
       ["Power Word: Fortitude", 1, 1, 10, [1243]],
       ["Lesser Heal", 2, 4, 100, [2052]],
@@ -646,6 +652,7 @@
   },
   "7": {
     "sources": [258098, 3344],
+    "talents": {"Mana Tide Totem": 16190, "Riptide": 408521},
     "rows": [
       ["Rockbiter Weapon", 1, 1, 10, [8017]],
       ["Earth Shock", 1, 4, 100, [8042]],
@@ -816,6 +823,7 @@
   },
   "8": {
     "sources": [5144, 7311],
+    "talents": {"Arcane Blast": 400574, "Arcane Wrath": 1326079, "Blast Wave": 11113, "Ice Barrier": 11426, "Ice Lance": 1312002, "Pyroblast": 11366},
     "rows": [
       ["Arcane Intellect", 1, 1, 10, [1459]],
       ["Conjure Water", 1, 4, 100, [5504]],
@@ -982,6 +990,7 @@
   },
   "9": {
     "sources": [5495, 3324],
+    "talents": {"Conflagrate": 1293817, "Incinerate": 412758, "Shadowburn": 17877, "Siphon Life": 18265},
     "rows": [
       ["Immolate", 1, 1, 10, [348]],
       ["Corruption", 1, 4, 100, [172]],
@@ -1134,6 +1143,7 @@
   },
   "11": {
     "sources": [4217, 3033],
+    "talents": {"Insect Swarm": 5570, "Lacerate": 1328617, "Primal Bite": 407995, "Wild Growth": 408120},
     "rows": [
       ["Mark of the Wild", 1, 1, 10, [1126]],
       ["Moonfire", 1, 4, 100, [8921]],

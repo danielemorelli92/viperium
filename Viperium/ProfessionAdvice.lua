@@ -1,362 +1,104 @@
 local _, addon = ...
+-- What the documents say of the professions: where a rank and a recipe are
+-- learned, the zone that raises a gathering one; and the plan of Home, one row
+-- for each profession of the character (`Advice.plan`).
 local Advice = {}
 addon.ProfessionAdvice = Advice
 
--- Skill line -> rank cap -> requirement, location and source. See docs/FOREVER-PROFESSIONS.md.
-local ranks = {
-    [185] = {
-        [150] = { map = 1443, x = 26.2, y = 69.7, npc = "Wulan", item = 16072, title = "Expert Cookbook" },
-        [225] = {
-            map = 1446,
-            x = 52.6,
-            y = 28.1,
-            npc = "Dirge Quikcleave",
-            quest = 6610,
-            title = "Clamlette Surprise",
-            lead = 6611,
-            leadTitle = "To Gadgetzan You Go!",
-            level = 35,
-            materials = { { 12207, 12 }, { 7974, 10 }, { 8932, 20 } },
-        },
-    },
-    [129] = {
-        [150] = {
-            map = 1445,
-            x = 36.5,
-            y = 30.4,
-            npc = "Balai Lok'Wein",
-            item = 16084,
-            title = "Expert First Aid – Under Wraps",
-        },
-        [225] = {
-            map = 1417,
-            x = 73.4,
-            y = 36.8,
-            npc = "Doctor Gregory Victor",
-            quest = 6622,
-            title = "Triage",
-            lead = 6623,
-            leadTitle = "Horde Trauma",
-            level = 35,
-        },
-    },
-    [356] = {
-        [150] = {
-            map = 1434,
-            x = 27.4,
-            y = 77.1,
-            npc = "Old Man Heming",
-            item = 16083,
-            title = "Expert Fishing – The Bass and You",
-            level = 20,
-        },
-        [225] = {
-            map = 1445,
-            x = 58.5,
-            y = 60.0,
-            npc = "Nat Pagle",
-            quest = 6607,
-            title = "Nat Pagle, Angler Extreme",
-            lead = 6608,
-            leadTitle = "You Too Good.",
-            level = 35,
-        },
-    },
-}
+-- The facts are in ViperiumDB/ProfessionAdviceData.lua.
+local Data = addon.ProfessionAdviceData
+local ranks = Data.ranks
+local trainers = Data.trainers
+local cityTrainers = Data.cityTrainers
+local rankRegistry = Data.rankRegistry
+local leather = Data.leather
+local gathering = Data.gathering
 
-local trainers = {
-    [171] = { { 1454, "Yelmak" }, { 1458, "Doctor Herbert Halsey" }, { 1435, "Rogvar" } },
-    [164] = { { 1454, "Snarl" }, { 1454, "Saru Steelfury" }, { 1434, "Brikk Keencraft" } },
-    [333] = { { 1454, "Godan" }, { 1442, "Hgarth" }, { 1418, "Annora" } },
-    [202] = { { 1454, "Nogg" }, { 1454, "Roxxik" }, { 1446, "Buzzek Bracketswing" } },
-    [182] = { { 1454, "Jandi" } },
-    [165] = { { 1454, "Karolek" }, { 1456, "Una" }, { 1444, "Hahrana Ironhide" } },
-    [186] = { { 1454, "Makaru" } },
-    [393] = { { 1454, "Thuwd" } },
-    [197] = { { 1454, "Magar" }, { 1458, "Josef Gregorian" }, { 1424, "Daryl Stack" } },
-    [185] = { { 1454, "Zamja" } },
-    [129] = { { 1454, "Arnok" } },
-    [356] = { { 1454, "Lumak" } },
-}
-
-local function trainerRow(trainer, minimum, level, target)
-    return {
-        action = "trainer",
-        minimum = minimum,
-        level = level,
-        target = target,
-        source = { map = trainer[1], npc = trainer[2] },
-    }
+-- A documented trainer as a map source, with the spot when it is known.
+local function trainerPoint(row)
+    return { npc = row[1], map = row[2], x = row[3], y = row[4] }
 end
 
--- Cohort registry: skill ID -> optional locale label, final cap and routes
--- grouped by faction/current cap. Only documented rank unlocks go here.
--- Gates: docs/FOREVER-PROFESSIONS.md. Alliance Expert:
--- https://www.foreverdb.app/en/forever/spells/3538/blacksmithing
-local rankRegistry = {
-    -- Two bounded, source-backed Forever cohorts. Unknown gates do not imply eligibility.
-    -- Alchimia; https://db.icy-veins.com/wow-forever/npcs/4611
-    [171] = {
-        cap = 300,
-        ranks = {
-            Horde = {
-                [150] = {
-                    action = "trainer",
-                    minimum = 125,
-                    level = 20,
-                    target = 225,
-                    source = { map = 1458, npc = "Doctor Herbert Halsey", npcID = 4611 },
-                },
-            },
-        },
-    },
-    -- Sartoria; https://db.icy-veins.com/wow-forever/npcs/2399
-    [197] = {
-        cap = 300,
-        ranks = {
-            Horde = {
-                [150] = {
-                    action = "trainer",
-                    minimum = 125,
-                    level = 20,
-                    target = 225,
-                    source = { map = 1424, npc = "Daryl Stack", npcID = 2399 },
-                },
-            },
-        },
-    },
-    -- Conciatura; https://db.icy-veins.com/wow-forever/npcs/3007
-    [165] = {
-        cap = 300,
-        ranks = {
-            Horde = {
-                -- Journeyman 3104: https://db.icy-veins.com/wow-forever/npcs/3365
-                [75] = {
-                    action = "trainer",
-                    minimum = 50,
-                    level = 10,
-                    target = 150,
-                    source = { map = 1454, npc = "Karolek", npcID = 3365 },
-                },
-                [150] = {
-                    action = "trainer",
-                    minimum = 125,
-                    level = 20,
-                    target = 225,
-                    source = { map = 1456, npc = "Una", npcID = 3007 },
-                },
-                -- Artisan 10662: https://db.icy-veins.com/wow-forever/npcs/11098
-                [225] = {
-                    action = "trainer",
-                    minimum = 200,
-                    level = 35,
-                    target = 300,
-                    source = { map = 1444, npc = "Hahrana Ironhide", npcID = 11098 },
-                },
-            },
-        },
-    },
-    -- Ingegneria; https://db.icy-veins.com/wow-forever/npcs/11017
-    [202] = {
-        cap = 300,
-        ranks = {
-            Horde = {
-                [150] = {
-                    action = "trainer",
-                    minimum = 125,
-                    level = 20,
-                    target = 225,
-                    source = { map = 1454, npc = "Roxxik", npcID = 11017 },
-                },
-            },
-        },
-    },
-    -- Incantamento; https://db.icy-veins.com/wow-forever/npcs/11074
-    [333] = {
-        cap = 300,
-        ranks = {
-            Horde = {
-                [150] = {
-                    action = "trainer",
-                    minimum = 125,
-                    level = 20,
-                    target = 225,
-                    source = { map = 1442, npc = "Hgarth", npcID = 11074 },
-                },
-            },
-        },
-    },
-    -- Erboristeria; https://db.icy-veins.com/wow-forever/npcs/3404
-    [182] = {
-        cap = 300,
-        ranks = {
-            Horde = {
-                [225] = {
-                    action = "trainer",
-                    minimum = 200,
-                    levelUnverified = true,
-                    target = 300,
-                    source = { map = 1454, npc = "Jandi", npcID = 3404 },
-                },
-            },
-        },
-    },
-    -- Estrazione; https://db.icy-veins.com/wow-forever/npcs/3357
-    [186] = {
-        cap = 300,
-        ranks = {
-            Horde = {
-                [225] = {
-                    action = "trainer",
-                    minimum = 200,
-                    levelUnverified = true,
-                    target = 300,
-                    source = { map = 1454, npc = "Makaru", npcID = 3357 },
-                },
-            },
-        },
-    },
-    -- Scuoiatura; https://db.icy-veins.com/wow-forever/npcs/7088
-    -- Expert cap in 1.60.1.71346: https://foreverdiff.com/spells/skinning-1240974/
-    [393] = {
-        cap = 300,
-        ranks = {
-            Horde = {
-                -- Tradebook 2.0.3 observed skill 50; character level is unverified.
-                [75] = {
-                    action = "trainer",
-                    minimum = 50,
-                    levelUnverified = true,
-                    target = 150,
-                    source = { map = 1454, npc = "Thuwd", npcID = 7088 },
-                },
-                [150] = {
-                    action = "trainer",
-                    minimum = 125,
-                    levelUnverified = true,
-                    target = 225,
-                    source = { map = 1454, npc = "Thuwd", npcID = 7088 },
-                },
-                [225] = {
-                    action = "trainer",
-                    minimum = 200,
-                    levelUnverified = true,
-                    target = 300,
-                    source = { map = 1454, npc = "Thuwd", npcID = 7088 },
-                },
-            },
-        },
-    },
-    -- Cucina; https://questing.wiki/wow-forever/quests/6610/
-    [185] = {
-        cap = 300,
-        ranks = {
-            Horde = {
-                -- https://www.wowhead.com/forever/npc=3026/aska-mistrunner
-                [75] = {
-                    action = "trainer",
-                    minimum = 50,
-                    target = 150,
-                    levelUnverified = true,
-                    source = { map = 1456, npc = "Aska Mistrunner", npcID = 3026 },
-                },
-                [150] = {
-                    action = "book",
-                    minimum = 125,
-                    target = 225,
-                    source = ranks[185][150],
-                },
-            },
-            neutral = {
-                [225] = {
-                    action = "quest",
-                    minimum = 225,
-                    level = 35,
-                    target = 300,
-                    source = {
-                        map = 1446,
-                        npc = "Dirge Quikcleave",
-                        npcID = 8125,
-                        quest = 6610,
-                        title = "Clamlette Surprise",
-                    },
-                },
-            },
-        },
-    },
-    -- Pesca; https://questing.wiki/wow-forever/quests/6607/
-    [356] = {
-        cap = 300,
-        ranks = {
-            Horde = {
-                -- https://www.wowhead.com/forever/npc=3332/lumak
-                [75] = {
-                    action = "trainer",
-                    minimum = 50,
-                    target = 150,
-                    levelUnverified = true,
-                    source = { map = 1454, npc = "Lumak", npcID = 3332 },
-                },
-            },
-            neutral = {
-                [150] = {
-                    action = "book",
-                    minimum = 125,
-                    level = ranks[356][150].level,
-                    target = 225,
-                    source = ranks[356][150],
-                },
-                [225] = {
-                    action = "quest",
-                    minimum = 225,
-                    level = 35,
-                    target = 300,
-                    source = {
-                        map = 1445,
-                        npc = "Nat Pagle",
-                        npcID = 12919,
-                        quest = 6607,
-                        title = "Nat Pagle, Angler Extreme",
-                    },
-                },
-            },
-        },
-    },
-    [164] = {
-        cap = 300,
-        ranks = {
-            Horde = {
-                [75] = trainerRow(trainers[164][1], 50, 10, 150),
-                [150] = trainerRow(trainers[164][2], 125, 20, 225),
-                [225] = trainerRow(trainers[164][3], 200, 35, 300),
-            },
-            Alliance = { [150] = trainerRow({ 1455, "Bengus Deepforge" }, 125, 20, 225) },
-        },
-    },
-    [129] = {
-        cap = 300,
-        ranks = {
-            Horde = {
-                -- https://www.wowhead.com/forever/npc=3373/arnok
-                [75] = {
-                    action = "trainer",
-                    minimum = 50,
-                    target = 150,
-                    levelUnverified = true,
-                    source = { map = 1454, npc = "Arnok", npcID = 3373 },
-                },
-                [150] = { action = "book", minimum = 125, target = 225, source = ranks[129][150] },
-                [225] = {
-                    action = "quest",
-                    minimum = 225,
-                    level = ranks[129][225].level,
-                    target = 300,
-                    source = ranks[129][225],
-                },
-            },
-        },
-    },
-}
+local merchants
+--- The place of a recipe's merchant by name, nil when it is not known.
+function Advice.merchant(npc)
+    if not merchants then
+        merchants = {}
+        for _, row in ipairs(Data.merchants) do
+            merchants[row[1]] = row
+        end
+    end
+    local row = npc and merchants[npc]
+    return row and trainerPoint(row) or nil
+end
+
+--- `source` { map, npc, x?, y? } with the exact spot of its merchant, when it
+--- has none of its own and the merchant is known to stand on that map.
+function Advice.located(source)
+    local spot = type(source) == "table" and not source.x and not source.quest and Advice.merchant(source.npc)
+    if not spot or source.map and source.map ~= spot.map then
+        return source
+    end
+    local placed = addon.copy(source)
+    placed.map, placed.x, placed.y = spot.map, spot.x, spot.y
+    return placed
+end
+
+-- The trainer to send the player to for a cap: the one in their city (see
+-- RewardRecipeMaterials.preferredCapital) when it teaches that cap, else the
+-- documented source, with its coordinates. Books and quest givers have one
+-- place only and are returned as they are.
+function Advice.localTrainer(id, source, cap, capital)
+    if type(source) ~= "table" or source.quest or source.item then
+        return source
+    end
+    local documented
+    for _, row in ipairs(cityTrainers[id] or {}) do
+        documented = row[1] == source.npc and row or documented
+    end
+    for _, row in ipairs(cityTrainers[id] or {}) do
+        if documented and row[2] == capital and addon.isInteger(cap, 1, row[5]) then
+            return trainerPoint(row)
+        end
+    end
+    return documented and trainerPoint(documented) or source
+end
+
+-- Where a trainer recipe is learned: its documented NPC when it has one,
+-- else a trainer of its rank in the player's city, in Orgrimmar, or the
+-- first that teaches the rank.
+function Advice.recipeTrainer(id, skill, npc, capital)
+    local cap = skill < 75 and 75 or skill < 150 and 150 or skill < 225 and 225 or 300
+    local choice, weight
+    for _, row in ipairs(cityTrainers[id] or {}) do
+        local value
+        if npc then
+            value = row[1] == npc and 1
+        elseif row[5] >= cap then
+            value = row[2] == capital and 3 or row[2] == 1454 and 2 or 1
+        end
+        if value and (not weight or value > weight) then
+            choice, weight = row, value
+        end
+    end
+    return choice and trainerPoint(choice)
+end
+
+-- The trainer of the last rank, which no capital teaches for some
+-- professions (Enchanting: Annora, inside Uldaman).
+function Advice.seniorTrainer(id)
+    local row = trainers[id] and trainers[id][3]
+    return row and { map = row[1], npc = row[2] }
+end
+
+-- The highest cap a documented trainer teaches, nil when unknown.
+function Advice.trainerCap(id, npc)
+    for _, row in ipairs(cityTrainers[id] or {}) do
+        if row[1] == npc then
+            return row[5]
+        end
+    end
+end
 
 function Advice.rankEntry(id)
     return rankRegistry[id]
@@ -371,19 +113,6 @@ function Advice.rankRoute(id, maximum, faction)
     end
 end
 
--- Material -> minimum practical Skinning and level, then representative farming maps.
-local leather = {
-    [2318] = { 1, 5, 1411, 1412 },
-    [2319] = { 100, 18, 1413, 1424 },
-    [4234] = { 150, 30, 1434, 1445 },
-    [4304] = { 200, 40, 1444, 1446 },
-    [8170] = { 250, 50, 1449, 1452 },
-}
-local gathering = {
-    [393] = { { 1, 1411 }, { 100, 1413 }, { 150, 1434 }, { 200, 1444 }, { 250, 1449 } },
-    [186] = { { 1, 1411 }, { 65, 1413 }, { 125, 1417 }, { 175, 1418 }, { 245, 1449 } },
-    [182] = { { 1, 1411 }, { 70, 1413 }, { 125, 1417 }, { 185, 1434 }, { 230, 1444 }, { 270, 1449 } },
-}
 -- EG Link 71427 loot.json, blob 5045189f0e000f35f8fa700ad91e8424e359883a.
 -- Observed node locations only; existing rank thresholds are unchanged.
 local function gatheringRoute(id, rank)
@@ -446,7 +175,8 @@ local function rankPlan(platform, profession, level)
         row.source, row.map, row.questID = source, source.map, source.quest
         row.name = (source.quest and addon.NameCatalog.questName(platform, source.quest))
             or (source.item and addon.NameCatalog.itemName(platform, source.item))
-            or source.title
+            or (source.quest and addon.GameNames.quest(source.quest, source.title))
+            or addon.GameNames.item(source.title)
             or row.name
         row.requiredLevel = source.level
         local log = platform.api.C_QuestLog
@@ -460,7 +190,8 @@ local function rankPlan(platform, profession, level)
             if not row.active and source.lead and platform:read(log.IsOnQuest, source.lead) == true then
                 row.nextQuestID, row.nextQuest = source.quest, row.name
                 row.questID, row.active = source.lead, true
-                row.name = addon.NameCatalog.questName(platform, source.lead) or source.leadTitle
+                row.name = addon.NameCatalog.questName(platform, source.lead)
+                    or addon.GameNames.quest(source.lead, source.leadTitle)
             end
             row.ready = row.active and platform:read(log.ReadyForTurnIn, row.questID) == true
         end
@@ -471,8 +202,15 @@ local function rankPlan(platform, profession, level)
         if not trainer then
             return
         end
-        row.source = { map = trainer[1], npc = trainer[2], estimate = id == 333 and maximum == 225 }
-        row.map = trainer[1]
+        local materials = addon.RewardRecipeMaterials
+        row.source = Advice.localTrainer(
+            id,
+            { map = trainer[1], npc = trainer[2] },
+            maximum + 75,
+            materials and materials.preferredCapital(platform)
+        )
+        row.source.estimate = id == 333 and maximum == 225
+        row.map = row.source.map
         local isGatherer = gathering[id] ~= nil
         if id ~= 185 and id ~= 129 then
             row.requiredLevel = isGatherer and ({ 1, 10, 25 })[index] or ({ 10, 20, 35 })[index]

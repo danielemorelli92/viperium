@@ -22,6 +22,7 @@ local function frame()
         IsShown = function(self) return self.shown end,
         SetEnabled = function(self, enabled) self.enabled = enabled end,
         SetText = function(self, value) self.text = value end,
+        GetText = function(self) return self.text end,
         GetWidth = function() return 500 end,
         GetHeight = function() return 500 end,
         GetStringHeight = function() return 20 end,
@@ -65,10 +66,16 @@ addon.Widgets = {
     setItem = function() end,
 }
 addon.NameCatalog = { zoneName = function() end, itemName = function() end }
+assert(loadfile(source .. "/GameNames.lua"))("Viperium", addon)
+assert(loadfile(source .. "/WorldMap.lua"))("Viperium", addon)
+assert(loadfile(source .. "/ProfessionPairs.lua"))("Viperium", addon)
+assert(loadfile(source .. "/ProfessionChoice.lua"))("Viperium", addon)
+assert(loadfile(source .. "/Art.lua"))("Viperium", addon)
+assert(loadfile(source .. "/PageParts.lua"))("Viperium", addon)
 assert(loadfile(source .. "/RewardRecipeMaterialsView.lua"))("Viperium", addon)
 local faction, verified = "Horde", true
 local core = {
-    private = { farmMissing = function() return "" end },
+    private = {},
     character = "player",
     profiles = { localProfile = function() return profile end },
     platform = {
@@ -96,15 +103,17 @@ local function check(rank, cap, hint, state, text)
     local step = model.progress(profile, faction, 35, 356)
     assert(step.fishingHint == hint and step.state == state, ("Pesca %d/%d"):format(rank, cap))
     refreshGuide()
-    assert(view.selectedSkill == 356 and #view.skills == 1 and not view.recipeRow.shown)
+    assert(view.selectedSkill == 356 and #view.skills == 1 and not craftShown(view))
     if hint then
-        assert(view.body.text:find(addon.L[hint], 1, true))
+        for _, fact in ipairs(addon.L[hint]) do
+            assert(pathText(view):find(fact[1] .. ": " .. fact[2], 1, true), pathText(view))
+        end
     else
         for _, key in ipairs({ "rewardFishingStarterPractice", "rewardFishingCityPractice", "rewardFishingExpertPractice" }) do
-            assert(not view.body.text:find(addon.L[key], 1, true))
+            assert(not pathText(view):find(addon.L[key][1][2], 1, true))
         end
     end
-    assert(view.body.text:find(text, 1, true))
+    assert(pathText(view):find(text, 1, true))
 end
 
 local starter, city, expert = "rewardFishingStarterPractice", "rewardFishingCityPractice", "rewardFishingExpertPractice"
@@ -121,13 +130,13 @@ check(150, 150, nil, "book", "Old Man Heming")
 check(150, 225, expert, "skill", "225")
 check(224, 225, expert, "skill", "225")
 check(225, 225, nil, "quest", "Nat Pagle")
-check(225, 300, nil, "fishingPractice", "alternativa a Tanaris")
+check(225, 300, nil, "fishingPractice", "Oppure: Tanaris")
 
 profile.professions.values = { fishing, cooking }
 combinedSelected = true
 refreshGuide()
 assert(view.combined and view.selectedSkill == "combined")
-assert(view.body.text:find("Sewa", 1, true) and not view.body.text:find(addon.L[expert], 1, true))
+assert(pathText(view):find("Sewa", 1, true) and not pathText(view):find(addon.L[expert][1][2], 1, true))
 combinedSelected = false
 profile.professions.values = { fishing }
 refreshGuide()

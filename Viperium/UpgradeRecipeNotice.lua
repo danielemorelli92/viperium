@@ -1,4 +1,6 @@
 local _, addon = ...
+-- "An artisan has learned a recipe that improves you": the packet with the IDs of
+-- the recipe, and the notice to whom its item helps.
 local Notice = {}
 addon.UpgradeRecipeNotice = Notice
 
@@ -10,6 +12,11 @@ end
 
 function Notice.isPacket(message)
     return type(message) == "string" and #message <= 45 and message:match("^U|%d+|%d+|%d+|%d+$") ~= nil
+end
+
+--- The server time a notice of a recipe carries; nil for any other message.
+function Notice.learnedAt(message)
+    return tonumber(message:match("^U|%d+|%d+|%d+|(%d+)$"))
 end
 
 local function signal(key)

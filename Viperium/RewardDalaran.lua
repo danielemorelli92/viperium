@@ -2,27 +2,9 @@ local _, addon = ...
 local Dalaran = {}
 addon.RewardDalaran = Dalaran
 
--- Blizzard's dungeon overview documents the starters. QuestV2 (71346)
--- confirms the candidate IDs, not edges, key timing, or party eligibility.
-local routes = {
-    Alliance = {
-        guide = "accessDalaranAllianceStart",
-        quests = {
-            { id = 92432, title = "An Alarming Request" },
-            { id = 92458, title = "Heart of Disruption" },
-        },
-    },
-    Horde = {
-        guide = "accessDalaranHordeStart",
-        quests = {
-            { id = 544, title = "Prison Break In" },
-            { id = 93680, title = "Key to the City" },
-            { id = 545, title = "Dalaran Patrols" },
-            { id = 92434, title = "Blood in the Streets" },
-            { id = 96984, title = "Heart of Disruption" },
-        },
-    },
-}
+-- The facts are in ViperiumDB/RewardDalaranData.lua.
+local Data = addon.RewardDalaranData
+local routes = Data.routes
 
 local keyID = 277507
 

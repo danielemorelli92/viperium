@@ -17,8 +17,10 @@ local function frame()
         IsVisible = function(self) return self.shown end,
         SetEnabled = function(self, enabled) self.enabled = enabled end,
         SetText = function(self, value) self.text = value end,
+        GetText = function(self) return self.text end,
         ClearAllPoints = function(self) self.points = {} end,
         SetPoint = function(self, point, relative, _, x, y)
+            if type(relative) == "number" then x, y, relative = relative, _, nil end
             self.points = rawget(self, "points") or {}
             self.points[point] = { relative = relative, x = x, y = y }
         end,
@@ -76,6 +78,12 @@ addon.NameCatalog = {
     itemName = function() end,
     questName = function() end,
 }
+assert(loadfile(source .. "/GameNames.lua"))("Viperium", addon)
+assert(loadfile(source .. "/WorldMap.lua"))("Viperium", addon)
+assert(loadfile(source .. "/ProfessionPairs.lua"))("Viperium", addon)
+assert(loadfile(source .. "/ProfessionChoice.lua"))("Viperium", addon)
+assert(loadfile(source .. "/Art.lua"))("Viperium", addon)
+assert(loadfile(source .. "/PageParts.lua"))("Viperium", addon)
 assert(loadfile(source .. "/RewardRecipeMaterialsView.lua"))("Viperium", addon)
 
 -- Map APIs: every call is recorded.
@@ -106,10 +114,14 @@ local api = {
     },
 }
 local core = {
-    private = { farmMissing = function() return "" end },
+    private = {},
     character = "player",
     profiles = { localProfile = function() return profile end },
-    platform = { read = function(_, fn, ...) return fn and fn(...) end, api = api },
+    platform = {
+        read = function(_, fn, ...) return fn and fn(...) end,
+        inCombat = function() return combat end,
+        api = api,
+    },
     upgrades = {}, activities = {},
     verified = function() return true end,
     roster = { members = { player = { level = 35 } } },
@@ -146,53 +158,130 @@ combat = true
 view.trainerMap.click()
 assert(#calls == 0, "no map action in combat")
 
--- Layout: the compact button sits below the destination, without overlaps.
-local function placed()
-    local rows = {}
-    local function collect(widget)
-        local points = rawget(widget, "points")
-        local top = points and points.TOPLEFT
-        if widget.shown and top and top.relative == view.guide and rawget(widget, "height") then
-            rows[#rows + 1] = { widget = widget, top = -top.y, bottom = -top.y + widget.height }
-        end
-    end
-    for _, widget in pairs(view) do
-        if type(widget) == "table" and getmetatable(widget) and rawget(widget, "points") then
-            collect(widget)
-        end
-    end
-    for _, row in ipairs(view.reagentRows) do
-        collect(row)
-    end
-    return rows
-end
+-- Layout: the button of the place sits inside the card of the step, and
+-- nothing in the two panels overlaps at any width.
 for _, width in ipairs({ 360, 460, 620 }) do
     view:layout(width)
-    local rows = placed()
-    local destination, button
-    for _, row in ipairs(rows) do
-        destination = row.widget == view.destination and row or destination
-        button = row.widget == view.trainerMap and row or button
+    local board, rows = view.board, {}
+    local function collect(widget)
+        local top = widget.shown and (rawget(widget, "points") or {}).TOPLEFT
+        if not top or top.relative ~= view.guide then return end
+        rows[#rows + 1] = {
+            widget = widget, top = -top.y, bottom = -top.y + widget.height,
+            left = top.x, right = top.x + widget.width,
+        }
+        return rows[#rows]
     end
-    assert(destination and button and button.top >= destination.bottom, "button below the destination")
-    assert(view.trainerMap.width <= width and view.trainerMap.width == math.min(width, 170))
+    local action = assert(collect(board.action), "the step has a card")
+    local button = assert(collect(view.trainerMap), "the button of the place is on the page")
+    rows[#rows] = nil
+    assert(button.top >= action.top and button.bottom <= action.bottom, "button inside the card, above and below")
+    assert(button.left >= action.left and button.right <= action.right, "button inside the card, on the sides")
+    for _, list in ipairs({ board.steps, board.routeRows, board.materialRows }) do
+        for _, widget in ipairs(list) do collect(widget) end
+    end
+    for _, extra in ipairs(board.extras) do collect(extra.widget) end
+    collect(board.routeToggle)
     for i = 1, #rows do
+        assert(rows[i].right <= width, ("too wide at %d"):format(width))
         for j = i + 1, #rows do
             local a, b = rows[i], rows[j]
-            assert(a.bottom <= b.top or b.bottom <= a.top, ("overlap at width %d"):format(width))
+            assert(a.bottom <= b.top or b.bottom <= a.top or a.right <= b.left or b.right <= a.left,
+                ("overlap at width %d"):format(width))
         end
     end
 end
 
--- Skinning at 75: Thuwd has no coordinates, so only the map opens.
+-- Skinning at 75: Thuwd in Orgrimmar, or the trainer of the hearthstone's city.
 reset()
 view:showSkill(393)
 assert(view.trainerMap.shown and not view.openMap.shown)
 view.trainerMap.click()
-assert(table.concat(calls, ",") == "open:1454", table.concat(calls, ","))
+assert(table.concat(calls, ",") == "open:1454,point:1454:0.632:0.453,waypoint", table.concat(calls, ","))
+zones[1456] = "Picco del Tuono"
+for _, bind in ipairs({ "Picco del Tuono", "Lower Rise" }) do
+    reset()
+    api.GetBindLocation = function() return bind end
+    view:refresh()
+    view.trainerMap.click()
+    assert(table.concat(calls, ",") == "open:1456,point:1456:0.446:0.429,waypoint", table.concat(calls, ","))
+end
+-- An inn outside the capitals leaves the documented trainer.
+api.GetBindLocation = function() return "Camp Mojache" end
+view:refresh()
+assert(view.trainerSource.npc == "Thuwd")
+api.GetBindLocation = nil
+zones[1456] = nil
 
 -- Without a map API neither button shows.
 api.OpenWorldMap = nil
 view:showSkill(129)
 assert(not view.trainerMap.shown and not view.openMap.shown)
+-- World of Tools: the place is marked on the client's map before it opens,
+-- with a fresh target each time; without the addon nothing is marked.
+do
+    local seen, timers = {}, {}
+    local platform = { api = api, read = core.platform.read, inCombat = core.platform.inCombat }
+    local canvas = frame()
+    api.C_Timer = { After = function(_, fn) timers[#timers + 1] = fn end }
+    api.WorldMapFrame = { GetCanvas = function() return canvas end }
+    api.OpenWorldMap = function(map)
+        local marker = addon.WorldMap.marker
+        seen[#seen + 1] = { map = map, target = marker and marker.target }
+    end
+    combat = false
+    assert(addon.WorldMap.open(platform, 1445))
+    assert(seen[1].map == 1445 and not seen[1].target and not addon.WorldMap.marker)
+
+    api.WorldOfToolsAPI = {}
+    assert(addon.WorldMap.open(platform, 1445, 36.5, 30.4))
+    local first = seen[2].target
+    assert(addon.WorldMap.marker._fdjKey and first.mapID == 1445 and first.label == zones[1445])
+    assert(math.abs(first.x - 0.365) < 1e-9 and math.abs(first.y - 0.304) < 1e-9)
+    assert(addon.WorldMap.open(platform, 1454, nil, nil, "Maestro"))
+    local second = seen[3].target
+    assert(second ~= first and second.x == 0.5 and second.y == 0.5 and second.label == "Maestro")
+    -- An older timer leaves the newer target alone; its own clears it.
+    timers[1]()
+    assert(addon.WorldMap.marker.target == second)
+    timers[2]()
+    assert(rawget(addon.WorldMap.marker, "target") == nil and not addon.WorldMap.marker:IsShown())
+    combat = true
+    assert(not addon.WorldMap.open(platform, 1445) and #seen == 3)
+end
+
+-- The step card takes the mouse for its item tooltip: its map buttons must
+-- stand above it, or the clicks never reach them.
+do
+    -- Every guide is laid out by layoutBoard, the Leatherworking batch too.
+    local function plain()
+        local widget = frame()
+        widget.label, widget.remark, widget.facts, widget.lines = frame(), frame(), frame(), {}
+        widget.title, widget.meta = frame(), frame()
+        widget.facts.list = {}
+        widget.arrange, widget.facts.arrange = function() return 20 end, function() return 20 end
+        return widget
+    end
+    local buttons = { frame(), frame(), frame() }
+    local board = setmetatable({ buttons = buttons, extras = {}, steps = {}, routeRows = {}, materialRows = {} }, {
+        __index = function(self, key)
+            rawset(self, key, plain())
+            return rawget(self, key)
+        end,
+    })
+    board.zone = { frame = frame(), layout = function() return 20 end }
+    board.action.GetFrameLevel = function() return 7 end
+    for _, button in ipairs(buttons) do
+        button.SetFrameLevel = function(self, level) self.level = level end
+    end
+    local owner = setmetatable({ guide = frame(), scroll = frame(), finishLayout = function() end }, {
+        __index = addon.RewardRecipeMaterialsView,
+    })
+    owner.scroll.GetHeight = function() return 400 end
+    owner:layoutBoard(board, 500, 0)
+    for _, button in ipairs(buttons) do
+        assert(button.level and button.level > 7, "map button above the step card")
+    end
+end
+
 print("PASS Professioni: Mostra sulla mappa apre la zona del maestro e mette il segnalino senza toccare quello del giocatore")

@@ -1,4 +1,7 @@
 local _, addon = ...
+-- A profile on its way to another member: one row for each thing known, in pages
+-- when the recipes are many. What is received is checked field by field.
+local Profile = addon.Profile
 local Codec = { maxBytes = 65536 }
 addon.ProfileCodec = Codec
 
@@ -11,6 +14,9 @@ local function field(value)
 end
 
 local function unfield(raw, size)
+    if not raw:find("%", 1, true) then
+        return #raw <= size and not raw:find("%c") and raw or nil
+    end
     if #raw > size * 3 or raw:gsub("%%%x%x", ""):find("%%") then
         return nil
     end
@@ -18,6 +24,11 @@ local function unfield(raw, size)
         return string.char(tonumber(hex, 16))
     end)
     return #decoded <= size and not decoded:find("%c") and decoded or nil
+end
+
+-- A name written by another client: see RecordWire.clean.
+local function label(raw, size)
+    return addon.RecordWire.clean(unfield(raw, size))
 end
 
 local function number(value, low, high)
@@ -75,7 +86,7 @@ local function decodeRequirements(value)
     for raw in (value .. ","):gmatch("([^,]*),") do
         local category, name = raw:match("^(%d+):(.+)$")
         category = category and number(category, 0, 255)
-        name = name and unfield(name, 96)
+        name = name and label(name, 96)
         if not category or not name or name == "" or #rows >= 16 then
             return nil
         end
@@ -93,104 +104,136 @@ local function sortedKeys(map)
     return keys
 end
 
-function Codec.encode(profile, owners, offset, link)
-    offset = offset or 0
-    local rows = {}
-    local function add(...)
-        rows[#rows + 1] = table.concat({ ... }, "|")
+-- Several declared roles travel as a skill line of their own (rank = mask).
+-- Earlier versions refuse a profile with an unknown record, but skip an
+-- unknown skill line: they read the one role of the B record.
+local rolesLine = 4294967295
+-- The same for the finished dungeons: `since`, then one line for each run with the
+-- guildmates in the group, the time and the key of the dungeon.
+local runsLine = rolesLine - 100
+
+-- `write` puts one row together from its fields.
+local function writeCombat(write, combat)
+    write("B", combat.observedAt, combat.role or "-", Profile.playedRole(combat) or "-", field(combat.name))
+    local declared = Profile.declaredRoles(combat)
+    if #Profile.rolesOf(declared) > 1 then
+        write("W", rolesLine, declared, 7, combat.observedAt, "roles")
     end
-    if offset == 0 then
-        if profile.lastLogoutAt then
-            add("L", profile.lastLogoutAt)
-        end
-        local combat = profile.combat
-        if combat then
-            add("B", combat.observedAt, combat.role or "-", combat.preferred or "-", field(combat.name))
-            if combat.primary then
-                add("S", combat.primary)
-            end
-            for _, id in ipairs(sortedKeys(combat.armor or {})) do
-                add("A", id)
-            end
-            if combat.specialization then
-                add("s", combat.specialization)
-            end
-            for _, id in ipairs(sortedKeys(combat.professionSpecs or {})) do
-                add("x", id)
-            end
-            for _, id in ipairs(addon.Profile.weaponSkillIDs) do
-                local skill = combat.skills and combat.skills[id]
-                if skill then
-                    add("W", id, skill.rank, skill.maximum, skill.observedAt, field(skill.name))
-                end
-            end
-        end
-        if link then
-            add("M", link.observedAt, link.main or "-")
-        end
-        for _, guid in ipairs(owners or {}) do
-            add("I", guid)
-        end
-        for index, slot in ipairs(addon.Profile.slots) do
-            local item = profile.equipment and profile.equipment[slot]
-            if item then
-                add("E", index, item.observedAt, item.id or 0, item.linkObservedAt or 0, field(item.link))
-            end
-        end
-        local skills = profile.professions
-        if skills then
-            add("P", skills.observedAt)
-            for index, id in ipairs(sortedKeys(skills.removed or {})) do
-                if index > 8 then
-                    break
-                end
-                add("X", id)
-            end
-            for _, skill in ipairs(skills.values) do
-                add("p", skill.slot, skill.id, skill.rank, skill.maximum, skill.observedAt, field(skill.name))
-            end
-        end
-        local talents = profile.talents
-        if talents then
-            add("T", talents.observedAt, talents.group)
-            for _, item in ipairs(talents.values) do
-                add("t", item.nodeID, item.entryID, item.rank, item.spellID or 0, field(item.name))
-            end
+    local runs = combat.runs
+    if type(runs) == "table" and addon.isInteger(runs.since, 1, combat.observedAt) then
+        write("W", runsLine, 0, 0, runs.since, "runs")
+        for index = 1, math.min(#runs, Profile.runLimit) do
+            local run = runs[index]
+            write("W", runsLine - index, run.mates, 40, run.at, field(run.key))
         end
     end
+    if combat.primary then
+        write("S", combat.primary)
+    end
+    for _, id in ipairs(sortedKeys(combat.armor or {})) do
+        write("A", id)
+    end
+    if combat.specialization then
+        write("s", combat.specialization)
+    end
+    for _, id in ipairs(sortedKeys(combat.professionSpecs or {})) do
+        write("x", id)
+    end
+    for _, id in ipairs(Profile.weaponSkillIDs) do
+        local skill = combat.skills and combat.skills[id]
+        if skill then
+            write("W", id, skill.rank, skill.maximum, skill.observedAt, field(skill.name))
+        end
+    end
+end
+
+local function writeProfessions(write, professions)
+    write("P", professions.observedAt)
+    for index, id in ipairs(sortedKeys(professions.removed or {})) do
+        if index > 8 then
+            break
+        end
+        write("X", id)
+    end
+    for _, skill in ipairs(professions.values) do
+        write("p", skill.slot, skill.id, skill.rank, skill.maximum, skill.observedAt, field(skill.name))
+    end
+end
+
+local function writeTalents(write, talents)
+    write("T", talents.observedAt, talents.group)
+    for _, item in ipairs(talents.values) do
+        write("t", item.nodeID, item.entryID, item.rank, item.spellID or 0, field(item.name))
+    end
+end
+
+-- All but the recipes, on the first page.
+local function writeHead(write, profile, owners, link)
+    if profile.lastLogoutAt then
+        write("L", profile.lastLogoutAt)
+    end
+    if profile.combat then
+        writeCombat(write, profile.combat)
+    end
+    if link then
+        write("M", link.observedAt, link.main or "-")
+    end
+    for _, guid in ipairs(owners or {}) do
+        write("I", guid)
+    end
+    for index, slot in ipairs(Profile.slots) do
+        local item = profile.equipment and profile.equipment[slot]
+        if item then
+            write("E", index, item.observedAt, item.id or 0, item.linkObservedAt or 0, field(item.link))
+        end
+    end
+    if profile.professions then
+        writeProfessions(write, profile.professions)
+    end
+    if profile.talents then
+        writeTalents(write, profile.talents)
+    end
+end
+
+-- A recipe read when its group was says no date of its own.
+local function recipeRow(id, recipe, groupAt)
+    local output = recipe.output
+    local stamp = recipe.observedAt == groupAt and "" or recipe.observedAt
+    local row = table.concat({ "r", id, stamp, field(recipe.name) }, "|")
+    if not output then
+        return row
+    end
+    return row
+        .. "|"
+        .. table.concat({
+            output.item or 0,
+            output.minimum or 0,
+            output.maximum or 0,
+            encodeMaterials(output.materials),
+            encodeRequirements(output.requirements),
+            output.requirementsKnown and "1" or "0",
+        }, "|")
+end
+
+-- The recipes after the first `offset`, as many as fit. Returns how many were
+-- passed when some are left for the next page.
+local function writeRecipes(rows, recipes, offset)
     local bytes, index, added = #table.concat(rows, "~"), 0, 0
-    local recipes = profile.recipes or {}
     for _, skill in ipairs(sortedKeys(recipes)) do
         local group = recipes[skill]
         local groupName, groupAt = field(group.name), nil
         for _, id in ipairs(sortedKeys(group.values)) do
             index = index + 1
             if index > offset then
-                local recipe = group.values[id]
-                local output = recipe.output
-                local header
+                local recipe, header = group.values[id], nil
                 if not groupAt then
                     groupAt = recipe.observedAt
                     header = table.concat({ "g", skill, groupAt, groupName }, "|")
                 end
-                local stamp = recipe.observedAt == groupAt and "" or recipe.observedAt
-                local row = table.concat({ "r", id, stamp, field(recipe.name) }, "|")
-                if output then
-                    row = row
-                        .. "|"
-                        .. table.concat({
-                            output and output.item or 0,
-                            output and output.minimum or 0,
-                            output and output.maximum or 0,
-                            encodeMaterials(output and output.materials),
-                            encodeRequirements(output and output.requirements),
-                            output and output.requirementsKnown and "1" or "0",
-                        }, "|")
-                end
+                local row = recipeRow(id, recipe, groupAt)
                 local size = #row + 1 + (header and #header + 1 or 0)
                 if bytes + size > Codec.maxBytes - 16 or added >= 1900 then
-                    add("N", index - 1)
-                    return table.concat(rows, "~")
+                    return index - 1
                 end
                 if header then
                     rows[#rows + 1] = header
@@ -200,6 +243,24 @@ function Codec.encode(profile, owners, offset, link)
             end
         end
     end
+end
+
+--- One page of a profile. The first (`offset` 0 or nil) begins with all that is
+--- not a recipe; a page that leaves recipes out names the offset of the next.
+function Codec.encode(profile, owners, offset, link)
+    offset = offset or 0
+    local rows = {}
+    local function write(...)
+        rows[#rows + 1] = table.concat({ ... }, "|")
+    end
+    if offset == 0 then
+        writeHead(write, profile, owners, link)
+    end
+    local left = writeRecipes(rows, profile.recipes or {}, offset)
+    if left then
+        write("N", left)
+        return table.concat(rows, "~")
+    end
     local body = table.concat(rows, "~")
     if #body > 0 and #body <= Codec.maxBytes then
         return body
@@ -208,8 +269,8 @@ end
 
 local function readCombat(result, fields, state)
     local at, role, preferred, name =
-        number(fields[2], 1, state.now + 300), fields[3], fields[4], unfield(fields[5], 128)
-    local roles = addon.Profile.combatRoles
+        number(fields[2], 1, state.now + 300), fields[3], fields[4], label(fields[5], 128)
+    local roles = Profile.combatRoles
     if
         not at
         or not name
@@ -232,8 +293,22 @@ local function readWeapon(result, fields)
     local combat = result.combat
     local id, rank, maximum =
         number(fields[2], 1, 4294967295), number(fields[3], 0, 65535), number(fields[4], 0, 65535)
-    local at, name = number(fields[5], 1, combat and combat.observedAt or 0), unfield(fields[6], 96)
-    if combat and id and not addon.Profile.weaponSkills[id] then
+    local at, name = number(fields[5], 1, combat and combat.observedAt or 0), label(fields[6], 96)
+    if combat and id == rolesLine then
+        combat.preferredRoles = combat.preferred and addon.isInteger(rank, 1, 7) and rank or nil
+        return true
+    end
+    if combat and id == runsLine then
+        combat.runs = at and { since = at } or nil
+        return true
+    end
+    if combat and id and id < runsLine and id >= runsLine - Profile.runLimit then
+        if combat.runs and at and name and addon.isInteger(rank, 1, 40) then
+            table.insert(combat.runs, { key = name, at = at, mates = rank })
+        end
+        return true
+    end
+    if combat and id and not Profile.weaponSkills[id] then
         -- A newer client may report skill lines this version does not know.
         return true
     end
@@ -291,7 +366,7 @@ local function readLogout(result, fields, state)
 end
 
 local function readEquipment(result, fields, state)
-    local slot = addon.Profile.slots[number(fields[2], 1, #addon.Profile.slots)]
+    local slot = Profile.slots[number(fields[2], 1, #Profile.slots)]
     local at, id = number(fields[3], 1, state.now + 300), number(fields[4], 0, 4294967295)
     local linkAt, link = number(fields[5], 0, at or 0), unfield(fields[6], 1024)
     if
@@ -311,6 +386,10 @@ local function readEquipment(result, fields, state)
         )
     then
         return nil
+    end
+    -- One link and no texture: anything else is not a link of the game.
+    if link:find("|T", 1, true) or select(2, link:gsub("|H", "")) > 1 then
+        link = ""
     end
     result.equipment = result.equipment or {}
     if result.equipment[slot] then
@@ -338,7 +417,7 @@ local function readProfession(result, fields, state)
     local profile = result.professions
     local slot, id = number(fields[2], 1, 7), number(fields[3], 1, 4294967295)
     local rank, maximum = number(fields[4], 0, 65535), number(fields[5], 1, 65535)
-    local at, name = number(fields[6], 1, profile and profile.observedAt or 0), unfield(fields[7], 128)
+    local at, name = number(fields[6], 1, profile and profile.observedAt or 0), label(fields[7], 128)
     if
         not profile
         or not slot
@@ -372,7 +451,7 @@ local function readTalent(result, fields, state)
     local profile = result.talents
     local node, id = number(fields[2], 1, 4294967295), number(fields[3], 1, 4294967295)
     local rank, spell, name =
-        number(fields[4], 1, 255), number(fields[5], 0, 4294967295), unfield(fields[6], 128)
+        number(fields[4], 1, 255), number(fields[5], 0, 4294967295), label(fields[6], 128)
     if
         not profile
         or not node
@@ -401,7 +480,7 @@ local function readRecipe(result, fields, state)
         number(fields[2], 1, 4294967295),
         number(fields[3], 1, 4294967295),
         number(fields[4], 1, state.now + 300)
-    local profession, name = unfield(fields[5], 128), unfield(fields[6], 160)
+    local profession, name = label(fields[5], 128), label(fields[6], 160)
     local output, minimum = number(fields[7], 0, 4294967295), number(fields[8], 0, 65535)
     local maximum = minimum and number(fields[9], minimum, 65535)
     local materials = fields[10] ~= "" and decodeMaterials(fields[10]) or nil
@@ -453,7 +532,7 @@ end
 local function readCompactGroup(_, fields, state)
     local skill = number(fields[2], 1, 4294967295)
     local at = number(fields[3], 1, state.now + 300)
-    local name = unfield(fields[4], 128)
+    local name = label(fields[4], 128)
     if not skill or not at or not name or name == "" then
         return false
     end
@@ -496,7 +575,7 @@ local function readArmor(result, fields)
     if not combat then
         return
     end
-    for _, known in pairs(addon.Profile.armorProficiencies) do
+    for _, known in pairs(Profile.armorProficiencies) do
         if known == id then
             combat.armor = combat.armor or {}
             combat.armor[id] = true
@@ -517,7 +596,7 @@ end
 local function readProfessionSpec(result, fields)
     local combat = result.combat
     local id = number(fields[2], 1, 4294967295)
-    if combat and id and addon.Profile.professionSpecializations[id] then
+    if combat and id and Profile.professionSpecializations[id] then
         combat.professionSpecs = combat.professionSpecs or {}
         if not combat.professionSpecs[id] then
             combat.professionSpecs[id] = true

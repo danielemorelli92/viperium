@@ -29,10 +29,17 @@ function View.prizeLine(prizes)
     return #parts > 0 and table.concat(parts, "   ") or nil
 end
 
---- Thousands with a dot, as the mockup writes them (1.240).
-function View.amount(value)
-    local text = tostring(math.floor(value)):reverse():gsub("(%d%d%d)", "%1."):reverse()
-    return (text:gsub("^%.", ""))
+--- Thousands with a dot (1.240).
+View.amount = addon.grouped
+
+--- The same for an amount that can be less than nothing.
+function View.signed(value)
+    return (value < 0 and "-" or "") .. View.amount(math.abs(value))
+end
+
+--- The points of a race, short: "1.240 pt".
+function View.points(value)
+    return L.competitionPointsValue:format(View.signed(value))
 end
 
 --- The Scaglie mark: the scale icon of the atlas.
@@ -65,8 +72,25 @@ function View.prizeInputs(parent, vertical)
         input:SetScript("OnTextChanged", function(control)
             hint:SetShown((control:GetText() or "") == "")
         end)
-        input.hint, input.place = hint, place
+        input.hint, input.place, input.label = hint, place, label
         group.inputs[place] = input
+    end
+    --- Lays the places out within `width`: in a row when they fit, one per
+    --- line otherwise. Returns the height used.
+    function group:arrange(width)
+        local row = not vertical and (not width or width >= 3 * 108 - 14)
+        for place, input in ipairs(self.inputs) do
+            input.label:ClearAllPoints()
+            if row then
+                input.label:SetPoint("LEFT", self, "TOPLEFT", (place - 1) * 108, -15)
+            else
+                input.label:SetPoint("LEFT", self, "TOPLEFT", 0, -(place - 1) * 38 - 15)
+            end
+            input:SetWidth(row and 66 or math.max(66, math.min(110, (width or 160) - 40)))
+        end
+        local height = row and 30 or 3 * 38 - 8
+        self:SetSize(row and 3 * 108 - 14 or math.min(width or 160, 150), height)
+        return height
     end
     function group:set(prizes)
         for place, input in ipairs(self.inputs) do

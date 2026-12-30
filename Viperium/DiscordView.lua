@@ -1,0 +1,213 @@
+local _, addon = ...
+local L = addon.L
+local Theme, colors = addon.Theme, addon.Theme.colors
+local display = addon.Widgets.display
+
+-- Gilda › Discord e Telegram: the invites, ready to copy, and below them who
+-- is on Discord with the name the player has there.
+local View = {}
+View.__index = View
+addon.DiscordView = View
+
+local cardHeight, cardGap, stackWidth, nameHeight = 134, 24, 560, 50
+
+--- `openLink` shows the invite of a channel; `manages` tells whether the player
+--- may write a missing one.
+function View.new(core, frame, heading, openLink, manages)
+    local sizes = Theme.sizes
+    local pane = CreateFrame("Frame", nil, frame)
+    pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -sizes.gap)
+    pane:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -sizes.padX, sizes.frame + sizes.padBottom)
+    local self = setmetatable({ core = core, frame = frame, pane = pane }, View)
+    self.openLink, self.manages = openLink, manages or function() end
+    self:buildLinks(pane)
+    self:buildPeople(pane)
+    return self
+end
+
+--- The invites to Discord and Telegram, ready to copy.
+function View:buildLinks(pane)
+    self.links = {}
+    for index, channel in ipairs(addon.GuildLinks.order) do
+        local card = CreateFrame("Frame", nil, pane)
+        card:SetHeight(cardHeight)
+        Theme.rectangle(card, colors.surface):SetAllPoints()
+        card.channel = channel
+        local title = Theme.text(card, "bar", colors.goldTitle)
+        title:SetPoint("TOPLEFT", 16, -14)
+        title:SetText(L.guildLinkNames[channel])
+        local about = Theme.text(card, "body", colors.text)
+        about:SetPoint("TOPLEFT", 16, -40)
+        about:SetPoint("RIGHT", -12, 0)
+        about:SetWordWrap(false)
+        about:SetText(L.guildLinkUses[channel])
+        card.copy = Theme.actionButton(card, "primary", L.guildLinkCopy, 120, function()
+            self.openLink(channel)
+        end, 34)
+        card.copy:SetPoint("TOPRIGHT", -16, -64)
+        local field = CreateFrame("Frame", nil, card)
+        field:SetPoint("TOPLEFT", 16, -64)
+        field:SetPoint("RIGHT", card.copy, "LEFT", -10, 0)
+        field:SetHeight(34)
+        Theme.rectangle(field, colors.content):SetAllPoints()
+        Theme.outline(field, Theme.hex("#6B5A36"))
+        card.address = Theme.text(field, "body", colors.text)
+        card.address:SetPoint("LEFT", 10, 0)
+        card.address:SetPoint("RIGHT", -8, 0)
+        card.address:SetWordWrap(false)
+        card.note = Theme.text(card, "meta", colors.muted)
+        card.note:SetPoint("TOPLEFT", 16, -108)
+        card.note:SetPoint("RIGHT", -12, 0)
+        card.note:SetWordWrap(false)
+        self.links[index] = card
+    end
+end
+
+--- The channels with an invite, side by side; one without shows only to the
+--- administrator, who can write it. Returns the height the cards take.
+function View:refreshLinks(ready, width)
+    local shown = {}
+    for _, card in ipairs(self.links) do
+        local link = ready and self.core.discord:link(card.channel) or nil
+        local visible = link ~= nil or ready and self.manages() == true
+        card:SetShown(visible)
+        if visible then
+            shown[#shown + 1] = card
+            Theme.setText(card.address, link and display((link:gsub("^https?://", ""))) or L.guildLinkNone)
+            card.address:SetTextColor(unpack(link and colors.text or colors.muted))
+            local caption = link and L.guildLinkCopy or L.guildLinkWrite
+            card.copy:SetText(caption)
+            card.copy:SetWidth(math.ceil(Theme.textWidth(card.copy.label, 8)) + 32)
+            Theme.setText(card.note, link and L.guildLinkAbout or L.guildLinkMissing)
+        end
+    end
+    if #shown == 0 then
+        return 0
+    end
+    local beside = #shown > 1 and width >= stackWidth
+    local columns = beside and #shown or 1
+    local size = math.floor((width - (columns - 1) * cardGap) / columns)
+    for index, card in ipairs(shown) do
+        card:SetWidth(size)
+        card:SetPoint(
+            "TOPLEFT",
+            beside and (index - 1) * (size + cardGap) or 0,
+            beside and 0 or -(index - 1) * (cardHeight + 10)
+        )
+    end
+    return (beside and cardHeight or #shown * (cardHeight + 10) - 10) + 14
+end
+
+function View:buildPeople(pane)
+    local part = Theme.part(pane, L.discordSideTitle)
+    part:SetPoint("BOTTOMRIGHT")
+    self.people = part
+    self.when = part.count
+    Theme.font(self.when, "meta")
+    self.when:ClearAllPoints()
+    self.when:SetPoint("RIGHT", 0, -1)
+    self.when:SetPoint("LEFT", part.title, "RIGHT", 12, -1)
+    self.when:SetWordWrap(false)
+    -- The name of the player on Discord, from the access in the app.
+    local own = CreateFrame("Frame", nil, part.body)
+    own:SetPoint("TOPLEFT")
+    own:SetPoint("TOPRIGHT")
+    own:SetHeight(nameHeight - 8)
+    Theme.rectangle(own, colors.surface):SetAllPoints()
+    self.name = Theme.text(own, "body", colors.text)
+    self.name:SetPoint("TOPLEFT", 12, -5)
+    self.name:SetPoint("RIGHT", -12, 0)
+    self.name:SetWordWrap(false)
+    self.status = Theme.text(own, "meta", colors.muted)
+    self.status:SetPoint("TOPLEFT", 12, -23)
+    self.status:SetPoint("RIGHT", -12, 0)
+    self.status:SetWordWrap(false)
+    self.table = addon.ListTable.new(part.body, {
+        columns = {
+            { key = "name", share = 1 },
+            { key = "member", share = 1 },
+        },
+        headless = true,
+        rowHeight = 34,
+        lead = 40,
+        build = function(row)
+            row.avatar = Theme.roundAvatar(row, 24)
+            row.avatar:SetPoint("LEFT", 4, 0)
+        end,
+        draw = function(row, line)
+            self:drawPerson(row, line)
+        end,
+    })
+    self.table.frame:SetPoint("TOPLEFT", 0, -nameHeight)
+    self.table.frame:SetPoint("BOTTOMRIGHT")
+    self.empty = addon.PageParts.notice(self.table.frame, "groups", 0)
+end
+
+--- The player's own name, or how to have it.
+function View:refreshName(ready)
+    local service = self.core.discord
+    local own = ready and service:ownName() or ""
+    local other = ready and service.refused and service:takenBy(service.refused)
+    Theme.setText(self.name, own ~= "" and L.discordOwnName:format(display(own)) or L.discordNameNone)
+    local status = own ~= "" and L.discordNameApp or L.discordNameHint
+    if other then
+        status = L.discordNameAppTaken:format(display(service.refused), display(other.target or ""))
+    end
+    Theme.setText(self.status, status)
+end
+
+--- One line for each channel and each person, channels in the server's order.
+function View.lines(presence)
+    local lines = {}
+    local function group(caption, names)
+        if #names > 0 then
+            lines[#lines + 1] = { heading = L.discordChannel:format(display(caption), #names) }
+            for _, name in ipairs(names) do
+                lines[#lines + 1] = { name = name }
+            end
+        end
+    end
+    for _, channel in ipairs(presence and presence.voice or {}) do
+        group(channel.name, channel.members)
+    end
+    group(L.discordOthers, presence and presence.others or {})
+    return lines
+end
+
+--- How many are there and when the list was read.
+local function headline(presence, at)
+    return presence and L.discordWhen:format(presence.online, addon.CalendarDate.ago(presence.at, at)) or ""
+end
+
+function View:refresh()
+    local core, service = self.core, self.core.discord
+    local at = core.platform:serverTime()
+    local ready = at and core:verified()
+    if ready then
+        service:touch()
+    end
+    local presence = ready and service:presence(at) or nil
+    local lines = View.lines(presence)
+    Theme.setText(self.when, headline(presence, at))
+    self.empty:say(
+        #lines == 0 and (presence and L.discordNobody or L.discordEmpty) or nil,
+        L.discordEmptyHint
+    )
+    self:refreshName(ready)
+    local width = math.floor(self.pane:GetWidth() or 0)
+    self.people:SetPoint("TOPLEFT", 0, -self:refreshLinks(ready, width))
+    self.holders = #lines > 0 and service:holders() or nil
+    self.table:set(lines)
+end
+
+function View:drawPerson(row, line)
+    row.avatar:SetShown(line.name ~= nil)
+    if not line.name then
+        return
+    end
+    local member = self.core.discord:member(line.name, nil, self.holders)
+    local color = member and Theme.classColor(member.classID) or colors.muted
+    Theme.setRoundAvatar(row.avatar, line.name, color)
+    row:put("name", display(line.name))
+    row:put("member", member and display(member.target or "") or "", color)
+end

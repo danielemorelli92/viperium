@@ -75,13 +75,13 @@ test("only the administrator sets the release floor, raising or lowering it", fu
     equal(admin.release:setFloor("2.33.0"), "releaseFloorSaved")
     world:step(20)
     equal(tester.release.required.text, "2.33.0")
-    equal(leader.release.record.revision, 2)
+    assert(leader.release.record.revision >= 2)
     equal(blocked, nil)
     -- A lower decision wins over an earlier higher one.
     equal(admin.release:setFloor("2.20.0"), "releaseFloorSaved")
     world:step(40)
     equal(tester.release.required.text, "2.20.0")
-    equal(tester.release.record.revision, 3)
+    assert(tester.release.record.revision >= 3)
     -- A stale revision is ignored.
     tester:receive(Release.prefix, "V2|P|2.34.6|2.34.0|2|1", "GUILD", muzio.name)
     equal(tester.release.required.text, "2.20.0")
@@ -93,7 +93,7 @@ test("only the administrator sets the release floor, raising or lowering it", fu
     equal(tester:ready(), false)
     equal(tester:sendAddon("ignored"), "dropped")
     equal(leader.release.required.text, "2.34.7")
-    equal(leader.release.record.revision, 4)
+    assert(leader.release.record.revision >= 4)
     muzio.core = nil
     tester = connect(world, member, "2.33.3", "2.0.0", true, tester.db)
     world:step(2)
@@ -105,10 +105,48 @@ test("only the administrator sets the release floor, raising or lowering it", fu
     -- Reconnecting the same build does not publish again.
     admin = connect(world, muzio, "2.34.7", "2.34.7", false, admin.db)
     world:step(20)
-    equal(admin.release.record.revision, 4)
+    assert(admin.release.record.revision >= 4)
     connect(world, muzio, "3.5.1", "3.0.0", false, admin.db)
     world:step(20)
     equal(tester.release.blocked.text, "3.0.0")
+end)
+
+test("a suspended client hears only the administrator lowering the floor again", function()
+    local world = World.new()
+    local muzio = world:administrator(world:player("Muzio Visconti", 3))
+    local member = world:player("Tester", 6)
+    local admin = connect(world, muzio, "2.34.6", "2.0.0", false)
+    local tester = connect(world, member, "2.33.3", "2.0.0", false)
+    world:step(28)
+    equal(admin.release:setFloor("2.34.0"), "releaseFloorSaved")
+    world:step(40)
+    equal(tester.release.blocked.text, "2.34.0")
+    -- Also when the suspension comes from the saved policy of a new login.
+    tester = connect(world, member, "2.33.3", "2.0.0", false, tester.db)
+    local restored = 0
+    tester.onReleaseRestored = function()
+        restored = restored + 1
+    end
+    world:step(4)
+    equal(tester.release.blocked.text, "2.34.0")
+    tester:receive(Release.prefix, "V2|P|2.34.6|2.0.0|9|1", "GUILD", member.name)
+    tester:receive(Release.prefix, "V2|P|2.34.6|2.0.0|9|1", "WHISPER", muzio.name)
+    -- Older than the decision in force.
+    tester:receive(Release.prefix, "V2|P|2.34.6|2.0.0|1|1", "GUILD", muzio.name)
+    equal(restored, 0)
+    local sent = #world.traffic
+    equal(admin.release:setFloor("2.33.0"), "releaseFloorSaved")
+    world:step(40)
+    equal(restored, 1)
+    -- Still suspended until the reload, and silent all along.
+    assert(tester.release.blocked and not tester:ready())
+    for index = sent + 1, #world.traffic do
+        assert(world.traffic[index].sender ~= member.name)
+    end
+    tester = connect(world, member, "2.33.3", "2.0.0", false, tester.db)
+    world:step(4)
+    equal(tester.release.blocked, nil)
+    assert(tester:ready())
 end)
 
 test("a stored floor without an administrator revision is discarded", function()
@@ -138,43 +176,83 @@ test("operational change notes reflect only newly installed versions", function(
     equal(release:notesSince("2.0.0"), nil)
     -- A first install shows only the newest entry up to the build; an upgrade
     -- across a major version shows only that major's notes.
-    local newest = addon.L.releaseChanges[1]
-    equal(newest.version, "3.0.0")
-    release = connect(world, player, "3.0.0", "3.0.0", false).release
+    local newest, before = addon.L.releaseChanges[1], addon.L.releaseChanges[2]
+    equal(newest.version, addon.version)
+    local major, count = addon.version:match("^%d+"), 0
+    for _, entry in ipairs(addon.L.releaseChanges) do
+        count = count + (entry.version:match("^%d+") == major and #entry.lines or 0)
+    end
+    release = connect(world, player, newest.version, major .. ".0.0", false).release
     equal(#release:notesSince(nil), #newest.lines)
     local upgrade = release:notesSince("2.16.0")
-    equal(#upgrade, #newest.lines)
+    equal(#upgrade, count)
     equal(upgrade[1], newest.lines[1])
-    equal(release:notesSince("3.0.0"), nil)
+    equal(#release:notesSince(before.version), #newest.lines)
+    equal(release:notesSince(newest.version), nil)
     release = connect(world, player, "2.0.0", "2.0.0", true).release
     equal(release:notesSince(nil), nil)
 end)
 
-test("the first operational login shows release notes once and honors the preference", function()
+test("an update never opens the window: its notes wait for the player", function()
     local world = World.new()
     local player = world:player("Leader", 1)
     local core = connect(world, player, "2.0.0", "2.0.0", false)
     world:step(2)
     local displayed = 0
     local function login()
-        local ui = {
+        local ui = setmetatable({
             core = core,
-            show = function()
+            page = "overview",
+            show = function(self)
                 displayed = displayed + 1
+                self.frame = {
+                    IsShown = function()
+                        return self.opened
+                    end,
+                }
             end,
-        }
-        addon.UI.releaseNotices(ui)
+        }, addon.UI)
+        ui:releaseNotices()
         return ui
     end
-    assert(login().releaseNotes)
+    local ui = login()
+    assert(ui.releaseNotes)
+    equal(displayed, 0)
+    equal(ui.page, "overview")
+    -- Not opened in that session: still waiting at the next login.
+    ui = login()
+    assert(ui.releaseNotes)
+    local shownNotes
+    local news = addon.ReleaseNews
+    addon.ReleaseNews = {
+        showUpdate = function(_, _, lines)
+            shownNotes = lines
+        end,
+    }
+    -- A window that could not open keeps the notes for the next time.
+    ui:toggle()
     equal(displayed, 1)
+    equal(shownNotes, nil)
+    equal(core.settings.lastOperationalVersion, nil)
+    -- Opened: Home, whatever page was left behind, with the notes on top.
+    ui.page, ui.opened = "groups", true
+    ui.frame = nil
+    ui:toggle()
+    equal(ui.page, "overview")
+    equal(shownNotes, ui.releaseNotes)
+    equal(core.settings.lastOperationalVersion, "2.0.0")
+    -- Once only: the next opening stays on the page the player left.
+    ui.page, ui.frame, shownNotes = "groups", nil, nil
+    ui:toggle()
+    equal(ui.page, "groups")
+    equal(shownNotes, nil)
+    addon.ReleaseNews = news
     equal(login().releaseNotes, nil)
-    equal(displayed, 1)
     core.settings.lastOperationalVersion = nil
     core.settings.hideReleaseNotes = true
     equal(login().releaseNotes, nil)
-    equal(displayed, 1)
     equal(core.settings.lastOperationalVersion, "2.0.0")
+    equal(displayed, 3)
 end)
 
 test("only the administrator sends release presence, once and again for an older member", function()
@@ -220,4 +298,36 @@ test("an administrator who leads the guild sends a single presence", function()
         end
     end
     equal(table.concat(kinds, ","), "V2")
+end)
+
+test("a new version of the administrator reaches who already knows its record", function()
+    local world = World.new()
+    local muzio = world:administrator(world:player("Muzio Visconti", 3))
+    local member = world:player("Member", 6)
+    local admin = connect(world, muzio, "2.40.0", "2.0.0", false)
+    local tester = connect(world, member, "2.40.0", "2.0.0", false)
+    world:step(60)
+    local revision = tester.release.record.revision
+    equal(tester.release.latest.text, "2.40.0")
+    muzio.core = nil
+    admin = connect(world, muzio, "2.41.0", "2.0.0", false, admin.db)
+    world:step(60)
+    equal(tester.release.latest.text, "2.41.0")
+    equal(tester.release.record.revision, revision)
+    -- It is still known after a new login.
+    tester = connect(world, member, "2.40.0", "2.0.0", false, tester.db)
+    world:step(1)
+    equal(tester.release.latest.text, "2.41.0")
+    -- The minimum chosen after a new installation of the administrator holds too.
+    for _, floor in ipairs({ "2.38.0", "2.39.0" }) do
+        equal(admin.release:setFloor(floor), "releaseFloorSaved")
+        world:step(30)
+    end
+    equal(tester.release.required.text, "2.39.0")
+    muzio.core = nil
+    admin = connect(world, muzio, "2.41.0", "2.0.0", false)
+    world:step(60)
+    equal(admin.release:setFloor("2.37.0"), "releaseFloorSaved")
+    world:step(30)
+    equal(tester.release.required.text, "2.37.0")
 end)

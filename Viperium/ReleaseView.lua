@@ -1,4 +1,5 @@
 local _, addon = ...
+-- "Opzioni": the window, the first page, what helps while playing, the version.
 local L, Theme = addon.L, addon.Theme
 local colors = Theme.colors
 local View = {}
@@ -12,142 +13,119 @@ View.windowPresets = {
     { "large", 1320, 840 },
 }
 
--- Notes of the newest release of the running major version.
-local function currentNotes(release)
-    local current, parse = release.current, addon.Release and addon.Release.parse
-    for _, entry in ipairs(parse and L.releaseChanges or {}) do
-        local version = parse(entry.version)
-        if version and current and version.code <= current.code and version.major == current.major then
-            return entry.lines, entry.version
-        end
+-- The rows scroll inside the panel when the window is short.
+local function addScroll(self)
+    local plate = CreateFrame("Frame", nil, self.pane)
+    plate:SetAllPoints()
+    local scroll = CreateFrame("ScrollFrame", nil, plate, "UIPanelScrollFrameTemplate")
+    scroll:SetPoint("TOPLEFT")
+    scroll:SetPoint("BOTTOMRIGHT")
+    Theme.styleScrollBar(scroll)
+    local panel = CreateFrame("Frame", nil, scroll)
+    panel:SetSize(1, 1)
+    scroll:SetScrollChild(panel)
+    -- The bar sits inside the scroll area, over the room arrange() leaves for
+    -- it: the scroll frame itself is anchored once and never moved. Anchoring
+    -- it again from its own size event blanked the page after a resize.
+    if scroll.ScrollBar then
+        scroll.ScrollBar:ClearAllPoints()
+        scroll.ScrollBar:SetPoint("TOPRIGHT", plate, "TOPRIGHT", 0, -1)
+        scroll.ScrollBar:SetPoint("BOTTOMRIGHT", plate, "BOTTOMRIGHT", 0, 1)
     end
-end
-
-local function versionTitle(version)
-    local short = type(version) == "string" and version:match("^(%d+%.%d+)")
-    return short and L.releaseWhatsNewTitle:format(short) or L.releaseWhatsNew
-end
-
--- The "Novità" window: one row per note over a dimmed page.
-local function buildNews(frame)
-    local shade = CreateFrame("Frame", nil, frame)
-    shade:SetAllPoints()
-    shade:SetFrameStrata("FULLSCREEN_DIALOG")
-    shade:EnableMouse(true)
-    Theme.rectangle(shade, { 0.02, 0.031, 0.027, 0.72 }):SetAllPoints()
-    local card = CreateFrame("Frame", nil, shade)
-    card:SetPoint("CENTER")
-    card:SetWidth(460)
-    local fill = card:CreateTexture(nil, "BACKGROUND")
-    fill:SetAllPoints()
-    Theme.gradient(fill, colors.window, Theme.hex("#1E3128"))
-    Theme.outline(card, colors.selectedEdge)
-    local title = Theme.text(card, "page", colors.goldBright)
-    title:SetPoint("TOPLEFT", 20, -18)
-    title:SetPoint("TOPRIGHT", -48, -18)
-    local close = Theme.iconButton(card, "close", L.releaseNewsClose, 26, function()
-        shade:Hide()
+    scroll:HookScript("OnSizeChanged", function()
+        self:arrange()
     end)
-    close:SetPoint("TOPRIGHT", -14, -14)
-    local done = Theme.actionButton(card, "primary", L.releaseGotIt, 120, function()
-        shade:Hide()
-    end, 34)
-    done:SetPoint("BOTTOMRIGHT", -20, 18)
-    shade.card, shade.title, shade.rows = card, title, {}
-    function shade.set(lines, caption)
-        Theme.setText(title, caption)
-        local y = -60
-        for index, line in ipairs(lines) do
-            local row = shade.rows[index]
-            if not row then
-                row = CreateFrame("Frame", nil, card)
-                row.badge = CreateFrame("Frame", nil, row)
-                row.badge:SetSize(30, 30)
-                row.badge:SetPoint("TOPLEFT")
-                Theme.rectangle(row.badge, colors.content):SetAllPoints()
-                Theme.outline(row.badge, colors.frame)
-                row.badge.icon = Theme.icon(row.badge, "options", 18)
-                row.badge.icon:SetPoint("CENTER")
-                row.text = Theme.text(row, "body", colors.text)
-                row.text:SetPoint("TOPLEFT", 42, -1)
-                row.text:SetPoint("TOPRIGHT")
-                row.text:SetWordWrap(true)
-                shade.rows[index] = row
-            end
-            row:ClearAllPoints()
-            row:SetPoint("TOPLEFT", 20, y)
-            row:SetPoint("TOPRIGHT", -20, y)
-            Theme.setText(row.text, line)
-            local height = math.max(30, (row.text:GetStringHeight() or 14) + 4)
-            row:SetHeight(height)
-            row:Show()
-            y = y - height - 12
-        end
-        for index = #lines + 1, #shade.rows do
-            shade.rows[index]:Hide()
-        end
-        card:SetHeight(-y + 62)
-        shade:Show()
-    end
-    shade:Hide()
-    return shade
+    self.panel, self.plate, self.scroll = panel, plate, scroll
 end
 
-function View.new(core, frame, heading, dashboardMenu, onGuidamiPreference, window)
-    local sizes = Theme.sizes
-    local pane = CreateFrame("Frame", nil, frame)
-    pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -sizes.gap)
-    pane:SetPoint("BOTTOMRIGHT", -sizes.padX, 18)
-    local self = setmetatable({ core = core, pane = pane, frame = frame, window = window, rows = {} }, View)
-    local panel = Theme.plate(pane)
-    panel:SetAllPoints()
-    self.panel = panel
+function View:addSection(caption)
+    local strip = CreateFrame("Frame", nil, self.panel)
+    strip:SetHeight(#self.rows == 0 and 32 or 46)
+    local title = Theme.text(strip, "bar", colors.goldTitle)
+    title:SetPoint("BOTTOMLEFT", 0, 6)
+    title:SetText(caption)
+    self.rows[#self.rows + 1] = strip
+    return strip
+end
 
-    local function section(caption)
-        local strip = Theme.section(panel, caption)
-        self.rows[#self.rows + 1] = { strip = strip }
-        return strip
+--- A name, the control that `make` gives and, when the name does not say it,
+--- what the control changes.
+function View:addRow(caption, make, hint)
+    local line = CreateFrame("Frame", nil, self.panel)
+    line:SetHeight(hint and 54 or 46)
+    Theme.divider(line)
+    line.caption = Theme.text(line, "body", colors.text)
+    line.caption:SetPoint("LEFT", 12, hint and 9 or 0)
+    line.caption:SetText(caption)
+    local control = make(line)
+    control:ClearAllPoints()
+    control:SetPoint("RIGHT", -12, 0)
+    line.caption:SetPoint("RIGHT", control, "LEFT", -12, hint and 9 or 0)
+    if hint then
+        line.hint = Theme.text(line, "meta", colors.muted)
+        line.hint:SetPoint("LEFT", 12, -10)
+        line.hint:SetPoint("RIGHT", control, "LEFT", -12, -10)
+        line.hint:SetWordWrap(false)
+        line.hint:SetText(hint)
     end
-    local function row(caption, make)
-        local line = CreateFrame("Frame", nil, panel)
-        line:SetHeight(46)
-        Theme.divider(line)
-        line.caption = Theme.text(line, "body", colors.text)
-        line.caption:SetPoint("LEFT", sizes.panelPadding + 2, 0)
-        line.caption:SetText(caption)
-        local control = make and make(line)
-        if control then
-            control:ClearAllPoints()
-            control:SetPoint("RIGHT", -sizes.panelPadding, 0)
-            line.caption:SetPoint("RIGHT", control, "LEFT", -12, 0)
-        end
-        line.control = control
-        self.rows[#self.rows + 1] = { line = line }
-        return line
-    end
+    line.control = control
+    self.rows[#self.rows + 1] = line
+    return line
+end
 
-    section(L.optionsWindow)
+-- A preference of the player, on until it is switched off.
+local function addPreference(self, setting, caption, hint, changed)
+    local toggle
+    self:addRow(caption, function(line)
+        toggle = Theme.toggle(line, function(checked)
+            self.core.settings[setting] = checked and true or false
+            if changed then
+                changed(checked and true or false)
+            end
+        end)
+        return toggle
+    end, hint)
+    self.preferences[#self.preferences + 1] = { setting = setting, toggle = toggle }
+    return toggle
+end
+
+local function addSizes(self, line)
     local presets = {}
     for _, preset in ipairs(View.windowPresets) do
         presets[#presets + 1] = { preset[1], L.optionsWindowSizes[preset[1]] }
     end
-    self.windowRow = row(L.optionsWindowSize, function(line)
-        self.windowSize = Theme.segmented(line, presets, function(key)
-            for _, preset in ipairs(View.windowPresets) do
-                if preset[1] == key and self.window then
-                    self.window.resize(preset[2], preset[3])
-                end
+    self.windowSize = Theme.segmented(line, presets, function(key)
+        for _, preset in ipairs(View.windowPresets) do
+            if preset[1] == key and self.window then
+                self.window.resize(preset[2], preset[3])
             end
-            self:refresh(self.lastNotes)
-        end, 32)
-        return self.windowSize
-    end)
-    self.bindingRow = row(L.optionsShortcut, function(line)
+        end
+        self:refresh()
+    end, 32)
+    return self.windowSize
+end
+
+local function addWindowRows(self)
+    local core = self.core
+    self:addSection(L.optionsWindow)
+    self.menuRow = self:addRow(L.optionsMenu, function(line)
+        self.menuToggle = Theme.toggle(line, function(checked)
+            if core.settings and self.window then
+                core.settings.railWide = checked and true or nil
+                self.window.menu()
+            end
+        end)
+        return self.menuToggle
+    end, L.optionsMenuHint)
+    self.windowRow = self:addRow(L.optionsWindowSize, function(line)
+        return addSizes(self, line)
+    end, L.optionsWindowHint)
+    self:addRow(L.optionsShortcut, function(line)
         self.binding = Theme.text(line, "body", colors.goldTitle)
         self.binding:SetJustifyH("RIGHT")
         return self.binding
     end)
-    self.minimapRow = row(L.optionsMinimap, function(line)
+    self.minimapRow = self:addRow(L.optionsMinimap, function(line)
         self.minimapToggle = Theme.toggle(line, function(checked)
             if core.settings then
                 core.settings.minimapHidden = not checked or nil
@@ -158,74 +136,122 @@ function View.new(core, frame, heading, dashboardMenu, onGuidamiPreference, wind
         end)
         return self.minimapToggle
     end)
+end
 
-    self.homeSection = section(L.optionsHome)
-    self.layoutRow = row(L.optionsHomeCards, function(line)
-        local layout = CreateFrame("DropdownButton", nil, line, "WowStyle1DropdownTemplate")
-        layout:SetSize(200, 24)
-        layout:SetDefaultText(L.dashboardLayout)
-        layout:SetSelectionText(function()
-            return L.dashboardLayout
-        end)
-        layout:SetupMenu(function(_, menu)
-            if core:ready() then
-                dashboardMenu(menu)
-            end
-        end)
-        self.layout = layout
-        return layout
+-- What helps while playing: windows and arrows outside the addon.
+local function addPlayRows(self, onGuidamiPreference)
+    self:addSection(L.optionsPlay)
+    addPreference(self, "raceHud", L.raceHudPreference, L.raceHudHint)
+    addPreference(self, "pointer", L.pointerPreference, L.pointerHint, function(shown)
+        local pointer = addon.WorldMap.pointer
+        if pointer and not shown then
+            pointer:clear()
+        end
     end)
+    self.entranceRow = self:addRow(L.entrance.option, function(line)
+        return Theme.actionButton(line, "secondary", L.entrance.optionReset, 130, function()
+            self.core.settings.entranceHidden = nil
+            self:refresh()
+        end, 30)
+    end, L.entrance.optionHint)
+    self.guidamiPreference =
+        addPreference(self, "guidamiEnabled", L.guidamiPreference, L.guidamiHint, onGuidamiPreference)
+    addPreference(self, "dungeonWalk", L.dungeonWalk.preference, L.dungeonWalk.preferenceHint)
+    addPreference(self, "dungeonShare", L.dungeonShare.preference, L.dungeonShare.preferenceHint)
+    addPreference(self, "wishRow", L.wish.row, L.wish.rowHint)
+    addPreference(self, "wishesShared", L.wish.share, L.wish.shareHint, function(shown)
+        self.core.wishes:setVisible(shown)
+    end)
+end
 
-    if addon.debugBuild and core.settings then
-        section(L.optionsGuidami)
-        row(L.guidamiPreference, function(line)
-            self.guidamiPreference = Theme.toggle(line, function(checked)
-                core.settings.guidamiEnabled = not not checked
-                onGuidamiPreference(core.settings.guidamiEnabled)
-            end)
-            return self.guidamiPreference
-        end)
-    end
-
-    section(L.optionsVersion)
-    self.versionRow = row("", function(line)
+local function addVersionRows(self)
+    local core = self.core
+    self:addSection(L.optionsVersion)
+    local version = self:addRow("", function(line)
         self.news = Theme.actionButton(line, "secondary", L.releaseNews, 96, function()
-            local lines, version = currentNotes(core.release)
+            local lines, running = addon.ReleaseNews.current(core.release)
             if lines then
-                self:showNews(lines, version)
+                addon.ReleaseNews.show(self.frame, lines, running)
             end
         end, 30)
         return self.news
     end)
-    self.summary = self.versionRow.caption
-    self.preferenceRow = row(L.releaseShowChanges, function(line)
+    self.summary = version.caption
+    self.preferenceRow = self:addRow(L.releaseShowChanges, function(line)
         self.preference = Theme.toggle(line, function(checked)
             core.settings.hideReleaseNotes = not checked
         end)
         return self.preference
     end)
-    return self
 end
 
-function View:showNews(lines, version)
-    self.newsWindow = self.newsWindow or buildNews(self.frame)
-    self.newsWindow.set(lines, versionTitle(version))
+function View.new(core, frame, heading, openHomeSettings, onGuidamiPreference, window)
+    local pane = CreateFrame("Frame", nil, frame)
+    pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -Theme.sizes.gap)
+    pane:SetPoint("BOTTOMRIGHT", -Theme.sizes.padX, 18)
+    local self = setmetatable(
+        { core = core, pane = pane, frame = frame, window = window, rows = {}, preferences = {} },
+        View
+    )
+    addScroll(self)
+    addWindowRows(self)
+    self.homeSection = self:addSection(L.optionsHome)
+    self.layoutRow = self:addRow(L.optionsHomeCards, function(line)
+        self.layout = Theme.actionButton(line, "secondary", L.optionsHomeCustomize, 120, openHomeSettings, 30)
+        return self.layout
+    end, L.optionsHomeHint)
+    if core.settings then
+        addPlayRows(self, onGuidamiPreference)
+    end
+    addVersionRows(self)
+    return self
 end
 
 function View:arrange()
     local y = 0
-    for _, entry in ipairs(self.rows) do
-        local region = entry.strip or entry.line
+    for _, region in ipairs(self.rows) do
         if region:IsShown() then
             region:ClearAllPoints()
-            region:SetPoint("TOPLEFT", 1, -1 - y)
-            region:SetPoint("TOPRIGHT", -1, -1 - y)
+            region:SetPoint("TOPLEFT", 0, -y)
+            region:SetPoint("TOPRIGHT", 0, -y)
             y = y + region:GetHeight()
         end
     end
+    local scroll = self.scroll
+    local visible = scroll:GetHeight() or 0
+    local overflow = visible > 0 and y > visible + 1
+    local width = (self.plate:GetWidth() or 0) - (overflow and 19 or 2)
+    self.panel:SetSize(math.max(1, width), math.max(1, y))
+    if scroll.ScrollBar then
+        scroll.ScrollBar:SetShown(overflow)
+    end
+    if not overflow and scroll:GetVerticalScroll() > 0 then
+        scroll:SetVerticalScroll(0)
+    end
 end
 
-function View:refresh(notes)
+-- Which of the presets the window has now, if any.
+local function currentPreset(window)
+    local width, height = window.size()
+    for _, preset in ipairs(View.windowPresets) do
+        if preset[2] == width and preset[3] == height then
+            return preset[1]
+        end
+    end
+    return nil
+end
+
+-- The key that opens the window, as the client writes it.
+local function shortcut()
+    local getKey, getText = _G.GetBindingKey, _G.GetBindingText
+    local key = type(getKey) == "function" and getKey("VIPERIUM_TOGGLE")
+    if type(key) ~= "string" then
+        return nil
+    end
+    return type(getText) == "function" and getText(key, "KEY_") or key
+end
+
+function View:refresh()
     local core, release = self.core, self.core.release
     Theme.setText(
         self.summary,
@@ -234,42 +260,30 @@ function View:refresh(notes)
             release.mode == "D" and L.releaseDebug or L.releaseOperational
         )
     )
-    self.news:SetShown(currentNotes(release) ~= nil)
+    self.news:SetShown(addon.ReleaseNews.current(release) ~= nil)
     local settings = core.settings
     self.preferenceRow:SetShown(settings ~= nil)
     self.preference:SetChecked(settings and settings.hideReleaseNotes ~= true)
-    if self.guidamiPreference then
-        self.guidamiPreference:SetChecked(settings.guidamiEnabled ~= false)
+    for _, row in ipairs(self.preferences) do
+        row.toggle:SetChecked(settings[row.setting] ~= false)
+    end
+    if self.entranceRow then
+        self.entranceRow:SetShown(type(settings.entranceHidden) == "table")
     end
     local ready = core:ready()
     self.layout:SetShown(ready)
     self.layoutRow:SetShown(ready)
     self.homeSection:SetShown(ready)
     self.windowRow:SetShown(self.window ~= nil)
+    self.menuRow:SetShown(self.window ~= nil and settings ~= nil)
+    self.menuToggle:SetChecked(settings and settings.railWide == true)
     if self.window then
-        local width, height = self.window.size()
-        local selected
-        for _, preset in ipairs(View.windowPresets) do
-            if preset[2] == width and preset[3] == height then
-                selected = preset[1]
-            end
-        end
-        self.windowSize.select(selected)
+        self.windowSize.select(currentPreset(self.window))
     end
-    local getKey = _G.GetBindingKey
-    local key = type(getKey) == "function" and getKey("VIPERIUM_TOGGLE")
-    local getText = _G.GetBindingText
-    if type(key) == "string" and type(getText) == "function" then
-        key = getText(key, "KEY_") or key
-    end
-    Theme.setText(self.binding, type(key) == "string" and key or L.optionsShortcutNone)
-    self.binding:SetTextColor(unpack(type(key) == "string" and colors.goldTitle or colors.muted))
+    local key = shortcut()
+    Theme.setText(self.binding, key or L.optionsShortcutNone)
+    self.binding:SetTextColor(unpack(key and colors.goldTitle or colors.muted))
     self.minimapRow:SetShown(self.window ~= nil and self.window.hasMinimap())
     self.minimapToggle:SetChecked(not (settings and settings.minimapHidden))
     self:arrange()
-    if notes and self.lastNotes ~= notes then
-        local _, version = currentNotes(release)
-        self:showNews(notes, version)
-    end
-    self.lastNotes = notes
 end

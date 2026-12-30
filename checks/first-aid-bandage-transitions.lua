@@ -17,6 +17,7 @@ local function frame()
         IsShown = function(self) return self.shown end,
         SetEnabled = function(self, enabled) self.enabled = enabled end,
         SetText = function(self, value) self.text = value end,
+        GetText = function(self) return self.text end,
         GetWidth = function() return 500 end,
         GetHeight = function() return 500 end,
         GetStringHeight = function() return 20 end,
@@ -60,10 +61,16 @@ addon.Widgets = {
     setItem = function() end,
 }
 addon.NameCatalog = { zoneName = function() end, itemName = function() end }
+assert(loadfile(source .. "/GameNames.lua"))("Viperium", addon)
+assert(loadfile(source .. "/WorldMap.lua"))("Viperium", addon)
+assert(loadfile(source .. "/ProfessionPairs.lua"))("Viperium", addon)
+assert(loadfile(source .. "/ProfessionChoice.lua"))("Viperium", addon)
+assert(loadfile(source .. "/Art.lua"))("Viperium", addon)
+assert(loadfile(source .. "/PageParts.lua"))("Viperium", addon)
 assert(loadfile(source .. "/RewardRecipeMaterialsView.lua"))("Viperium", addon)
 local faction, verified = "Horde", true
 local core = {
-    private = { farmMissing = function() return "" end },
+    private = {},
     character = "player",
     profiles = { localProfile = function() return profile end },
     platform = {
@@ -105,11 +112,11 @@ for _, band in ipairs(bands) do
         assert(step.recipe and step.recipe.id == spell, ("missing bandage at %d/%d"):format(rank, skill.maximum))
         assert(step.recipe.pattern == manual)
         refreshGuide()
-        assert(view.recipeRow.shown and view.body.text:find(name, 1, true) and view.body.text:find(cloth, 1, true))
+        assert(craftShown(view) and pathText(view):find(name, 1, true) and pathText(view):find(cloth, 1, true))
         if manual then
-            assert(view.patternRow.shown and view.mapID == 1445 and view.body.text:find("Balai", 1, true))
+            assert(view.patternRow.shown and view.mapID == 1445 and pathText(view):find("Balai", 1, true))
         else
-            assert(not view.patternRow.shown and view.body.text:find("istruttore", 1, true))
+            assert(not view.patternRow.shown and pathText(view):find("istruttore", 1, true))
         end
     end
 end
@@ -121,10 +128,10 @@ for _, row in ipairs({ {75, "trainer"}, {150, "book"}, {225, "quest"} }) do
     local step = progress()
     assert(step.state == row[2] and not step.recipe)
     refreshGuide()
-    assert(not view.recipeRow.shown)
+    assert(not craftShown(view))
 end
 skill.rank, skill.maximum = 180, 225
 profile.recipes = { [129] = { values = { [7929] = { name = "Heavy Silk Bandage" } } } }
 refreshGuide()
-assert(not view.patternRow.shown and view.mapID == nil and not view.body.text:find("Balai", 1, true))
+assert(not view.patternRow.shown and view.mapID == nil and not pathText(view):find("Balai", 1, true))
 print("PASS sei fasce 40–224, manuali Orda, ricetta osservata e cap 75/150/225")

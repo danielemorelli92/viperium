@@ -61,6 +61,15 @@ function Outbox:enqueue(packets, recipient, key)
     return true
 end
 
+--- Keeps queued packets from leaving before the server time `at`.
+function Outbox:hold(packets, at)
+    for _, row in ipairs(self.rows or {}) do
+        if row.packets == packets then
+            row.retryAt = at
+        end
+    end
+end
+
 function Outbox:tick(now)
     if not self.rows or #self.rows == 0 or (self.checkAt and now < self.checkAt) then
         return false
@@ -76,7 +85,7 @@ function Outbox:tick(now)
         if at - row.at > lifetime or (row.recipient and not member) then
             table.remove(self.rows, index)
         elseif
-            (not member or member.presence ~= "memberStatusOffline")
+            not (member and addon.RosterReader.away(member))
             and (not row.retryAt or at >= row.retryAt)
         then
             local result = self.core:sendAddon(row.packets[row.position], row.recipient, self.prefix)

@@ -1,4 +1,5 @@
 local _, addon = ...
+-- The game's own calendar: the events of its days, read only.
 local Native = {}
 addon.CalendarNative = Native
 

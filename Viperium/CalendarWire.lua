@@ -1,4 +1,5 @@
 local _, addon = ...
+-- How an event, an answer and a choice of the lineup travel (VIPERIUMC1).
 local Event, Records = addon.CalendarEvent, addon.RecordWire
 local Codec = { prefix = "VIPERIUMC1" }
 Codec.appliedEvent = "calendar_sync_applied"
@@ -71,8 +72,17 @@ function Codec.unpack(body, at)
     return Event.valid(event, at) and event or nil
 end
 
+-- An edit makes a new event, so the packets of one hold for everybody who logs
+-- in: their digest is the most expensive part of an answer.
+local written = setmetatable({}, { __mode = "k" })
+
 function Codec.fragments(event)
-    return Records.frames(Codec.pack(event))
+    local packets = written[event]
+    if not packets then
+        packets = Records.frames(Codec.pack(event))
+        written[event] = packets
+    end
+    return packets
 end
 
 function Codec.action(lead, event, action)

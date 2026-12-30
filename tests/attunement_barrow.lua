@@ -1,9 +1,15 @@
 -- Standalone: lua tests/attunement_barrow.lua (run by scripts/check.sh).
 -- luacheck: globals CreateFrame
 local addon = {}
-assert(loadfile("Viperium/Locale.lua"))("Viperium", addon)
+for _, file in ipairs({ "Locale", "LocaleDungeons" }) do
+    assert(loadfile("Viperium/" .. file .. ".lua"))("Viperium", addon)
+end
+for _, file in ipairs({ "RewardAccessData", "RewardDalaranData", "RewardKeysData" }) do
+    assert(loadfile("ViperiumDB/" .. file .. ".lua"))("ViperiumDB", addon)
+end
 assert(loadfile("Viperium/RewardAccess.lua"))("Viperium", addon)
 assert(loadfile("Viperium/RewardDalaran.lua"))("Viperium", addon)
+assert(loadfile("Viperium/RewardKeys.lua"))("Viperium", addon)
 
 local function widget()
     local self = { scripts = {}, shown = true }
@@ -49,17 +55,23 @@ local function widget()
     }
     return setmetatable(self, {
         __index = function(_, key)
-            return methods[key] or function() end
+            -- Widget methods are capitalized; fields such as edges stay nil.
+            if methods[key] or key:match("^%u") then
+                return methods[key] or function() end
+            end
         end,
     })
 end
 
 CreateFrame = widget
-assert(loadfile("Viperium/Theme.lua"))("Viperium", addon)
+for _, name in ipairs({ "Theme", "ThemeControls", "ThemeParts", "ThemeSkins", "ThemeTooltip" }) do
+    assert(loadfile("Viperium/" .. name .. ".lua"))("Viperium", addon)
+end
 addon.isInteger = function(value, minimum, maximum)
     return type(value) == "number" and value % 1 == 0 and value >= minimum and value <= maximum
 end
 local reads, verified, amulets, level = 0, true, 0, 60
+local faction, carried, completed, active, ready = "Horde", {}, {}, {}, {}
 local core = {
     character = "fixture",
     verified = function()
@@ -71,11 +83,22 @@ local core = {
                 return level
             end,
             UnitFactionGroup = function()
-                return "Horde"
+                return faction
             end,
             C_Item = {
                 GetItemCount = function(id)
-                    return id == 16309 and amulets or 0
+                    return id == 16309 and amulets or carried[id] or 0
+                end,
+            },
+            C_QuestLog = {
+                IsOnQuest = function(id)
+                    return active[id] == true
+                end,
+                IsQuestFlaggedCompleted = function(id)
+                    return completed[id] == true
+                end,
+                ReadyForTurnIn = function(id)
+                    return ready[id] == true
                 end,
             },
         },
@@ -87,6 +110,36 @@ local core = {
         end,
     },
 }
+-- The cards on top are drawn elsewhere: here only what the page says.
+addon.Widgets = {
+    display = function(text)
+        return text
+    end,
+    scrollFrame = function()
+        local scroll = widget()
+        scroll.content = widget()
+        return scroll
+    end,
+    fitScroll = function() end,
+}
+assert(loadfile("Viperium/Art.lua"))("Viperium", addon)
+addon.PictureCard = {
+    new = function(_, _, click)
+        local card = widget()
+        card.scripts.OnClick = click
+        return card
+    end,
+    set = function(card, data)
+        card.data, card.selected = data, data.selected
+    end,
+    mark = function(card, selected)
+        card.selected = selected
+    end,
+}
+assert(loadfile("Viperium/Guides.lua"))("Viperium", addon)
+assert(loadfile("Viperium/StepList.lua"))("Viperium", addon)
+addon.Guides.read = function() end
+addon.Guides.follows = function() end
 assert(loadfile("Viperium/RewardAccessView.lua"))("Viperium", addon)
 local L = addon.L
 local view = addon.RewardAccessView.new(core, widget(), widget())
@@ -94,24 +147,24 @@ local function includes(text)
     assert(view:detailText():find(text, 1, true), text)
 end
 local function click(control)
-    assert(control and control.enabled ~= false, "Barrow Deeps entry missing or disabled")
+    assert(control, "Barrow Deeps entry missing")
     control.scripts.OnClick(control)
 end
 view:refresh(true)
+view:choose("onyxia")
 includes(L.accessAmuletMissing)
 local before = reads
 click(view.barrow)
-assert(view.target == "barrow" and view.barrow.enabled == false)
-assert(view.onyxia.enabled and view.dalaran.enabled)
+assert(view.target == "barrow" and view.barrow.selected)
+assert(not view.onyxia.selected and not view.dalaran.selected)
 includes(L.accessBarrowEntrance)
 includes(L.accessBarrowFinalGate)
-includes(L.accessBarrowBroochGuide)
-includes(L.accessBarrowGateUnknown)
+includes("Thera Duskwhisper")
+includes("Nelanna Keeneye")
 assert(not view:detailText():find(L.accessState.locked, 1, true))
 assert(not view:detailText():find(L.accessState.ready, 1, true))
-assert(reads == before)
-view:refresh(true)
-assert(reads == before)
+-- The Brooch, the two quests, the two items and the quest the Gemstone starts.
+assert(reads - before <= 8)
 verified = false
 view:refresh(true)
 assert(view:detailText() == L.unavailable)
@@ -129,41 +182,30 @@ includes(L.accessAmuletFound)
 includes(L.accessState.ready)
 print("PASS attunement Barrow Deeps")
 
--- Shared gates are guides only; no personal-key or level checks.
--- The attunements stack in one column beside the detail panel.
-assert(
-    view.dalaran.points[1][3] == 0
-        and view.scholomance.points[1][3] == -66
-        and view.barrow.points[1][3] == -264
-)
-assert(view.detail.points[1][2] == view.column)
+-- One member is enough: the page never judges the character's readiness.
 for _, case in ipairs({
     { view.ubrs, "ubrs", L.accessUBRSGate, L.accessUBRSAlternative },
     { view.scholomance, "scholomance", L.accessScholomanceGate, L.accessScholomanceAlternatives },
 }) do
-    local start = reads
     click(case[1])
-    assert(view.target == case[2] and case[1].enabled == false)
-    for _, control in ipairs({ view.onyxia, view.dalaran, view.barrow, view.ubrs, view.scholomance }) do
-        assert(control.enabled == (control ~= case[1]))
+    assert(view.target == case[2])
+    for _, card in ipairs({ view.onyxia, view.dalaran, view.barrow, view.ubrs, view.scholomance }) do
+        assert(card.selected == (card == case[1]))
     end
     includes(L.accessDungeonLevels)
     includes(case[3])
     includes(case[4])
-    includes(L.accessDungeonGateUnknown)
     assert(not view:detailText():find(L.accessState.locked, 1, true))
     assert(not view:detailText():find(L.accessState.ready, 1, true))
     level = 1
     view:refresh(true)
     includes(case[3])
-    assert(reads == start)
     verified = false
     view:refresh(true)
     assert(view:detailText() == L.unavailable)
     verified = true
     view:refresh(true)
     includes(case[3])
-    assert(reads == start)
 end
 level = 60
 click(view.barrow)
@@ -173,3 +215,80 @@ includes(L.accessDalaranGateAlternatives)
 click(view.onyxia)
 includes(L.accessState.ready)
 print("PASS attunement UBRS and Scholomance")
+
+-- Every step of a route has its text, and its place when it has a map.
+for target, route in pairs(addon.RewardKeys.routes) do
+    local copy = L.accessKeyRoutes[target]
+    assert(#copy == #route.steps, target)
+    for index, step in ipairs(route.steps) do
+        assert(
+            copy[index][1] and copy[index][2] and (step.map == nil) == (copy[index][3] == nil),
+            target .. index
+        )
+    end
+end
+local function states(target)
+    local list, route = {}, addon.RewardKeys.read(core.platform, target)
+    for index, step in ipairs(route.steps) do
+        list[index] = step.state
+    end
+    return table.concat(list, " "), route
+end
+-- A finished quest closes the steps before it; the log marks the current one.
+completed[838], completed[964], active[5514] = true, true, true
+local list, route = states("scholomance")
+assert(list == "done done done current todo todo todo" and route.next == 4)
+-- The next step leads to its place on the map.
+local places, opened = addon.Navigation, nil
+local maps = addon.WorldMap
+addon.Navigation = {
+    canOpenMap = function()
+        return true
+    end,
+    questPlace = function() end,
+}
+addon.WorldMap = {
+    open = function(_, map)
+        opened = map
+    end,
+}
+click(view.scholomance)
+assert(view.steps.next == 4)
+local onward = view.steps.rows[4].buttons[1]
+assert(onward.label:GetText() == L.accessMapOf:format("Gadgetzan"))
+onward.action()
+assert(opened == 1446)
+addon.Navigation, addon.WorldMap = places, maps
+-- The key in the bags ends the route and shows on the card.
+carried[13704] = 1
+view:refresh(true)
+includes(L.accessKeyChip)
+includes(L.accessPlaces.caerDarrow)
+assert(select(2, states("scholomance")).next == nil)
+-- Gems in the bags do not vouch for the seal, nor the other way round.
+carried[12335], carried[12336], carried[12337] = 1, 1, 1
+assert(states("ubrs") == "todo done todo todo todo")
+completed[4742], active[4743] = true, true
+assert(states("ubrs") == "done done done current todo")
+ready[4743] = true
+assert(states("ubrs") == "done done done done current")
+-- The Gemstone starts the first Barrow Deeps quest; the Filigree is bought.
+assert(states("barrow") == "todo todo todo todo")
+carried[277154] = 1
+assert(states("barrow") == "done todo todo todo")
+carried[277154], active[96265] = nil, true
+assert(states("barrow") == "done current todo todo")
+completed[96265], carried[277153] = true, 1
+assert(states("barrow") == "done done done todo")
+completed[96266] = true
+assert(states("barrow") == "done done done done")
+completed[96265], completed[96266], active[96265] = nil, nil, nil
+-- Chains checked for the Horde are not shown to the Alliance.
+carried, faction = {}, "Alliance"
+assert(states("scholomance") == "" and states("dalaran") == "")
+click(view.barrow)
+click(view.scholomance)
+includes(L.accessHordeOnly)
+click(view.barrow)
+includes("Winterspring")
+print("PASS key routes")

@@ -1,4 +1,7 @@
 local _, addon = ...
+-- The service of the orders: what is saved of them, the registrations of the
+-- artisans, who can make what, a new order. It goes on in CraftingSync,
+-- CraftingActions and CraftingDelivery.
 local Order, Codec = addon.Order, addon.OrderWire
 local Crafting = {}
 Crafting.__index = Crafting
@@ -28,9 +31,10 @@ end
 
 function Crafting:reset()
     self.transport, self.pingAt, self.registerAt, self.maintenanceAt = nil, nil, nil, nil
+    self.probeAt = nil
     self.pending, self.claims, self.replies, self.queries, self.retries = {}, {}, {}, {}, {}
     self.outcomes, self.nextCompaction, self.reconcileAt = {}, nil, nil
-    self.publicClaims, self.served = {}, {}
+    self.publicClaims, self.served, self.sharedAt = {}, {}, nil
     self.audit, self.auditReplies = nil, nil
     self.preparedBags, self.preparedCounts = nil, nil
     self.deliveries = addon.DeliveryObservations.new(self.core)
@@ -45,6 +49,14 @@ function Crafting:start(now)
                 data.intents = data.intents or {}
                 self.pending = data.intents[self.core.character] or {}
                 self:touch()
+                -- Who was away when they were made refuses the claims of this
+                -- artisan until it knows them.
+                local registrations = self:registrationPackets()
+                if #registrations > 0 then
+                    self.transport:enqueue(registrations)
+                end
+            else
+                self.probeAt = now + self.core.platform:probeDelay()
             end
         else
             self.registerAt = now + 30
@@ -113,14 +125,29 @@ function Crafting:get(owner, id)
     return data and (data.shared[key] or (personal and personal[key]))
 end
 
+-- The archive with the closed copy of an order.
+function Crafting:archiveOf(data, key)
+    for _, personal in ipairs({ true, false }) do
+        local archive = self:closedOrders(data, personal, false)
+        if archive and archive[key] then
+            return archive
+        end
+    end
+end
+
+-- An archived order stays closed, but for the one that had expired and that its
+-- customer has extended since.
+local function extended(closed, order, at)
+    return closed.state == "expired" and at and order.changed > closed.at and Order.open(order, at)
+end
+
 function Crafting:save(order)
     local data = self:data(true)
     local key = Order.key(order.owner, order.id)
     local personal = self:personal(data, order.target ~= nil)
     local storage = order.target and personal or data.shared
-    local closed = self:closedOrders(data, true, false)
-    local closedPublic = self:closedOrders(data, false, false)
-    if (closed and closed[key]) or (closedPublic and closedPublic[key]) then
+    local archive = self:archiveOf(data, key)
+    if archive and not extended(archive[key], order, self.core.platform:serverTime()) then
         return false
     end
     if not storage[key] then
@@ -144,6 +171,9 @@ function Crafting:save(order)
     end
     storage[key] = order
     self.listCache = nil
+    if archive then
+        archive[key] = nil
+    end
     if not order.target and personal then
         personal[key] = nil
     end
@@ -198,6 +228,24 @@ function Crafting:acceptRegistration(guid, profession, revision, active)
         rows[profession] = { revision = revision, active = active }
         self:invalidateCatalogue()
         self.core.upgrades:dirty()
+        if active and guid ~= self.core.character then
+            self.core.profiles:invalidateRemote(guid, revision)
+        end
+    end
+end
+
+-- The revision of a registration is its date.
+local function laterRevision(core, row)
+    return math.max(core.platform:serverTime() or 0, (row and row.revision or 0) + 1)
+end
+
+--- The recipes of a profession changed: who is online hears it from the profile,
+--- who is not from the newer date of the registration, asked for at every login.
+function Crafting:renewRegistration(profession)
+    local data, guid = self:data(false), self.core.character
+    local row = data and data.artisans[guid] and data.artisans[guid][profession]
+    if row and row.active then
+        self:acceptRegistration(guid, profession, laterRevision(self.core, row), true)
     end
 end
 
@@ -223,7 +271,7 @@ function Crafting:setRegistration(profession, active)
     if previous and previous.active == active then
         return "craftSaved"
     end
-    local revision = (previous and previous.revision or 0) + 1
+    local revision = laterRevision(core, previous)
     self:acceptRegistration(core.character, profession, revision, active)
     if self.transport then
         self.transport:enqueue(
@@ -271,106 +319,100 @@ function Crafting:hasSupplier(order)
     return false
 end
 
+local function plain(text, limit)
+    return type(text) == "string" and #text <= limit and not text:find("%c")
+end
+
+-- What the form asks, and for how long; nil when a field is not valid.
+local function readInput(input)
+    local wanted = {
+        target = input.target,
+        service = input.service == true or nil,
+        profession = input.profession or 0,
+        recipe = input.recipe or 0,
+        quantity = input.quantity,
+        method = input.method,
+        reason = input.reason,
+        notes = input.notes,
+        materials = Order.materials(input.materials or ""),
+    }
+    if wanted.service then
+        -- A service has no output item and is always delivered in person.
+        wanted.item, wanted.method = 0, 1
+        if
+            wanted.recipe == 0
+            or wanted.profession ~= Order.serviceProfession
+            or (input.item and input.item ~= "")
+        then
+            return nil
+        end
+    else
+        wanted.item, wanted.variant = Order.item(input.item)
+    end
+    local duration = Order.durations[input.duration]
+    if
+        integer(wanted.profession, 0, maxID)
+        and integer(wanted.recipe, 0, maxID)
+        and wanted.item
+        and integer(wanted.quantity, 1, Order.maxQuantity)
+        and integer(wanted.method, 0, 2)
+        and duration
+        and plain(wanted.reason, 60)
+        and plain(wanted.notes, 100)
+        and wanted.materials
+    then
+        return wanted, duration
+    end
+end
+
+-- Why such an order can not be made now, or nil.
+local function refusal(self, wanted, now)
+    local core, target = self.core, wanted.target
+    if not self.transport then
+        return "unavailable"
+    elseif
+        target
+        and (target == core.character or not core.roster.members[target] or not self:eligible(target, wanted))
+    then
+        return "craftIneligible"
+    elseif
+        not wanted.service
+        and not addon.DeliveryReader.transferable(core.platform, wanted.variant or wanted.item)
+    then
+        return "craftTransferUnknown"
+    elseif not target and not self:hasSupplier(wanted) then
+        return "craftIneligible"
+    end
+    for _, existing in ipairs(self:list()) do
+        if existing.owner == core.character and now - existing.created < 10 then
+            return "craftCreateCooldown"
+        end
+    end
+    return self:activeCount(now) >= maxActive and "craftLimit" or nil
+end
+
 function Crafting:create(input)
     local core = self.core
     local now = core.platform:serverTime()
     if not now or not core:verified() then
         return nil, "unavailable"
     end
-    local profession, recipe = input.profession or 0, input.recipe or 0
-    local quantity, method = input.quantity, input.method
-    local duration = Order.durations[input.duration]
-    local service = input.service == true or nil
-    local item, variant
-    if service then
-        -- A service has no output item and is always delivered in person.
-        item, method = 0, 1
-        if recipe == 0 or profession ~= Order.serviceProfession or (input.item and input.item ~= "") then
-            return nil, "craftInvalid"
-        end
-    else
-        item, variant = Order.item(input.item)
-    end
-    local reason, notes = input.reason, input.notes
-    local materials = Order.materials(input.materials or "")
-    if
-        not integer(profession, 0, maxID)
-        or not integer(recipe, 0, maxID)
-        or not item
-        or not integer(quantity, 1, Order.maxQuantity)
-        or not integer(method, 0, 2)
-        or not duration
-        or type(reason) ~= "string"
-        or #reason > 60
-        or reason:find("%c")
-        or type(notes) ~= "string"
-        or #notes > 100
-        or notes:find("%c")
-        or not materials
-    then
+    local order, duration = readInput(input)
+    if not order then
         return nil, "craftInvalid"
     end
-    if not self.transport then
-        return nil, "unavailable"
-    end
-    local target = input.target
-    if
-        target
-        and (
-            target == core.character
-            or not core.roster.members[target]
-            or not self:eligible(
-                target,
-                { profession = profession, recipe = recipe, item = item, service = service }
-            )
-        )
-    then
-        return nil, "craftIneligible"
-    end
-    if not service and not addon.DeliveryReader.transferable(core.platform, variant or item) then
-        return nil, "craftTransferUnknown"
-    end
-    if
-        not target
-        and not self:hasSupplier({ profession = profession, recipe = recipe, item = item, service = service })
-    then
-        return nil, "craftIneligible"
-    end
-    for _, existing in ipairs(self:list()) do
-        if existing.owner == core.character and now - existing.created < 10 then
-            return nil, "craftCreateCooldown"
-        end
-    end
-    if self:activeCount(now) >= maxActive then
-        return nil, "craftLimit"
+    local refused = refusal(self, order, now)
+    if refused then
+        return nil, refused
     end
     local id = core.platform:nonce(core.character .. ":order")
     if self:get(core.character, id) then
         return nil, "craftRetry"
     end
-    local order = {
-        owner = core.character,
-        id = id,
-        revision = 1,
-        generation = 0,
-        status = "open",
-        profession = profession,
-        recipe = recipe,
-        item = item,
-        variant = variant,
-        quantity = quantity,
-        method = method,
-        created = now,
-        expires = now + duration,
-        changed = now,
-        sent = 0,
-        received = 0,
-        target = target,
-        reason = reason,
-        notes = notes,
-        materials = materials,
-        service = service,
-    }
+    order.owner, order.id = core.character, id
+    order.revision, order.generation, order.status = 1, 0, "open"
+    order.created, order.changed, order.expires = now, now, now + duration
+    order.sent, order.received = 0, 0
     if not self.transport.outbox:canEnqueue() then
         return nil, "syncQueueFull"
     end
@@ -481,6 +523,10 @@ function Crafting:maintain(now)
 end
 
 function Crafting:tick(now, canSend)
+    if self.probeAt and now >= self.probeAt then
+        self.probeAt = nil
+        self:touch()
+    end
     self:maintain(now)
     return self.transport and self.transport:tick(now, canSend)
 end
@@ -508,8 +554,6 @@ function Crafting:availableCount()
     return count
 end
 
-Crafting.catalog = addon.CraftCatalog.search
-
 function Crafting:isArtisan(guid)
     local data = self:data(false)
     for _, registration in pairs((data and data.artisans[guid]) or {}) do
@@ -534,29 +578,33 @@ function Crafting:hasArtisanRecipes(guid)
     return false
 end
 
+-- The name of the recipe of an order in the profile that a member shared.
+local function sharedName(core, guid, order)
+    local profile = guid and core.profiles:memberProfile(guid)
+    local group = profile and profile.recipes and profile.recipes[order.profession]
+    local entry = group and group.values and group.values[order.recipe]
+    return entry and addon.Profile.validText(entry.name, 160) and entry.name or nil
+end
+
 -- A service order stores no item, so its title comes from the recipe name
 -- an involved artisan shared, then from the client spell name.
 function Crafting:recipeName(order)
     local core = self.core
-    for _, guid in ipairs({ order.assignee, order.target, core.character }) do
-        local profile = core.profiles:memberProfile(guid)
-        local group = profile and profile.recipes and profile.recipes[order.profession]
-        local entry = group and group.values and group.values[order.recipe]
-        if entry and addon.Profile.validText(entry.name, 160) then
-            return entry.name
-        end
+    local name = sharedName(core, order.assignee, order)
+        or sharedName(core, order.target, order)
+        or sharedName(core, core.character, order)
+    if name then
+        return name
     end
     local data = self:data(false)
     for guid in pairs(data and data.artisans or {}) do
-        local profile = core.profiles:memberProfile(guid)
-        local group = profile and profile.recipes and profile.recipes[order.profession]
-        local entry = group and group.values and group.values[order.recipe]
-        if entry and addon.Profile.validText(entry.name, 160) then
-            return entry.name
+        name = sharedName(core, guid, order)
+        if name then
+            return name
         end
     end
     local spells = core.platform.api.C_Spell
-    local name = spells and core.platform:read(spells.GetSpellName, order.recipe)
+    name = spells and core.platform:read(spells.GetSpellName, order.recipe)
     return addon.Profile.validText(name, 160) and name or nil
 end
 

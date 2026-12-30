@@ -2,6 +2,10 @@ local _, addon = ...
 local Experience = {}
 addon.RewardExperience = Experience
 
+-- The facts are in ViperiumDB/RewardExperienceData.lua.
+local Data = addon.RewardExperienceData
+local allianceStarters = Data.allianceStarters
+
 local zoneLimit, questLimit, journalLimit = 3, 8, 64
 
 local function zoneAt(snapshot, index)
@@ -26,28 +30,6 @@ local function journalCandidate(quest)
         and not addon.DungeonCatalogue.quest(quest.id)
         and addon.Profile.validText(quest.name, 160)
 end
-
--- Forever 1.60.1.71346 map references and quest contacts:
--- https://foreverdb.net/maps/1436-westfall · https://bindonforever.com/quest/12
--- https://foreverdb.net/maps/1433-redridge-mountains · https://bindonforever.com/quest/118
--- https://foreverdb.net/maps/1437-wetlands · https://bindonforever.com/quest/98282
--- https://foreverdb.net/maps/1443-desolace · https://foreverdb.net/quest/1387-centaur-bounty
--- https://foreverdb.net/maps/2548-riverglades · https://bindonforever.com/quest/95295
--- https://foreverdb.net/maps/1444-feralas · https://foreverdb.net/quest/2866-the-ruins-of-solarsal
--- https://everlookdb.com/zone/1422/western-plaguelands · https://guide.wow4ever.se/en/quests/5092
--- https://everlookdb.com/zone/1452/winterspring · https://everlookdb.com/quest/3783/are-we-there-yeti
--- The ranges are recommendations, not eligibility. Prefer the earlier route
--- where ranges overlap, and resolve only the selected map.
-local allianceStarters = {
-    { id = 1436, low = 10, high = 17, contact = "Gryan Stoutmantle (Sentinel Hill)" },
-    { id = 1433, low = 15, high = 24, contact = "Verner Osgood (Lakeshire)" },
-    { id = 1437, low = 25, high = 30, contact = "Caitlin Grassman (Menethil Harbor)" },
-    { id = 1443, low = 31, high = 39, contact = "Corporal Melkins (Nijel’s Point)" },
-    { id = 2548, low = 40, high = 42, contact = "Friz Frazzlespark (Powderfuse Port)" },
-    { id = 1444, low = 43, high = 50, contact = "Shandris Feathermoon (Feathermoon Stronghold)" },
-    { id = 1422, low = 51, high = 58, contact = "Commander Ashlam Valorfist (Chillwind Camp)" },
-    { id = 1452, low = 59, high = 59, contact = "Umi Rumplesnicker (Everlook)" },
-}
 
 local function allianceStarter(platform, map, zoneType, level)
     local route
@@ -89,6 +71,159 @@ local function allianceStarter(platform, map, zoneType, level)
     }
 end
 
+-- What a reading of the journal has found so far. `quests` and `maps` are how
+-- many of them it may still ask the client for.
+local function newReading(platform, map, types)
+    return {
+        platform = platform,
+        map = map,
+        types = types,
+        quests = 16,
+        maps = 16,
+        zones = {},
+        groups = {},
+        details = {},
+        names = {},
+        dungeons = {},
+        unlocated = {},
+        unlocatedReady = 0,
+    }
+end
+
+local function starter(reading, level)
+    if reading.maps > 0 then
+        reading.maps = reading.maps - 1
+        return allianceStarter(reading.platform, reading.map, reading.types.Zone, level)
+    end
+end
+
+-- The name of an outdoor zone, false for another map. Each map is read once.
+local function outdoorName(reading, id)
+    local names, platform, types = reading.names, reading.platform, reading.types
+    if names[id] == nil then
+        reading.maps = reading.maps - 1
+        local info = platform:read(reading.map.GetMapInfo, id)
+        local exact = type(info) == "table" and platform:plain(info.mapID) == id
+        local mapType = exact and platform:plain(info.mapType)
+        local name = mapType == types.Zone and platform:plain(info.name)
+        reading.dungeons[id] = type(types.Dungeon) == "number" and mapType == types.Dungeon
+        names[id] = addon.Profile.validText(name, 160) and name or false
+    end
+    return names[id]
+end
+
+-- Counts a quest in its zone and lists it there, the ready ones first.
+local function addToZone(reading, id, name, quest)
+    local group = reading.groups[id]
+    if not group then
+        group = {
+            id = id,
+            name = name,
+            kind = "zone",
+            goal = "level",
+            source = "journal",
+            active = 0,
+            readyCount = 0,
+        }
+        reading.groups[id], reading.details[id] = group, {}
+        reading.zones[#reading.zones + 1] = group
+    end
+    local ready = quest.ready == true
+    local count = ready and "readyCount" or "active"
+    group[count] = group[count] + 1
+    local rows = reading.details[id]
+    local position = ready and group.readyCount or (#rows + 1)
+    if position <= questLimit then
+        if #rows == questLimit then
+            table.remove(rows, questLimit)
+        end
+        table.insert(rows, position, {
+            id = quest.id,
+            name = quest.name,
+            evidence = ready and "turnIn" or "active",
+            xp = ready and addon.isInteger(quest.xp, 1, 10000000) and quest.xp or nil,
+        })
+    end
+end
+
+-- A missing outdoor map does not invalidate a positive journal observation.
+-- Keep a bounded fallback, ready entries first.
+local function addUnlocated(reading, quest)
+    local rows = reading.unlocated
+    if quest.ready == true and reading.unlocatedReady < questLimit then
+        reading.unlocatedReady = reading.unlocatedReady + 1
+        table.insert(rows, reading.unlocatedReady, { name = quest.name, evidence = "turnIn" })
+        rows[questLimit + 1] = nil
+    elseif quest.ready ~= true and #rows < questLimit then
+        rows[#rows + 1] = { name = quest.name, evidence = "active" }
+    end
+end
+
+-- Puts a quest the client still has in its zone. False for one of a dungeon.
+local function placeQuest(reading, quest)
+    local platform = reading.platform
+    local api = platform.api
+    if platform:read(api.C_QuestLog.IsOnQuest, quest.id) ~= true then
+        return true
+    end
+    local id = platform:read(api.GetQuestUiMapID, quest.id, true)
+    local name = addon.Profile.id(id) and outdoorName(reading, id)
+    if name then
+        addToZone(reading, id, name, quest)
+    elseif reading.dungeons[id] then
+        return false
+    else
+        addUnlocated(reading, quest)
+    end
+    return true
+end
+
+-- A quest of the journal that is not done for levels.
+local function otherGoal(quest)
+    return type(quest) == "table"
+        and quest.kind == "quest"
+        and addon.Profile.id(quest.id)
+        and (
+            quest.dungeon
+            or addon.DungeonCatalogue.quest(quest.id)
+            or quest.goal == "gear"
+            or quest.goal == "profession"
+            or quest.goal == "unlock"
+        )
+end
+
+-- Reads the journal into `reading`; true when nothing in it is for levels.
+local function readJournal(reading, journal)
+    local seen, onlyOthers = {}, #journal <= journalLimit
+    for i = 1, math.min(journalLimit, #journal) do
+        local quest = journal[i]
+        local candidate = type(quest) == "table" and journalCandidate(quest)
+        if candidate and not seen[quest.id] then
+            reading.quests = reading.quests - 1
+            seen[quest.id] = true
+            if placeQuest(reading, quest) then
+                onlyOthers = false
+            end
+            if reading.quests == 0 then
+                break
+            end
+        elseif not candidate and not otherGoal(quest) then
+            onlyOthers = false
+        end
+    end
+    return onlyOthers
+end
+
+-- The zones with quests to hand in, then those with more under way.
+local function byJournal(a, b)
+    if a.readyCount ~= b.readyCount then
+        return a.readyCount > b.readyCount
+    elseif a.active ~= b.active then
+        return a.active > b.active
+    end
+    return a.id < b.id
+end
+
 -- Project at most sixteen published candidates onto positively identified
 -- outdoor zone maps. The same sixteen map reads include the starter.
 -- The caller caches this local-only reading per snapshot.
@@ -104,144 +239,33 @@ function Experience.withObservedAlliance(snapshot, platform)
     if not addon.SignalModel.level(level) or level >= 60 then
         return snapshot
     end
-    local log, map = api.C_QuestLog, api.C_Map
-    local types = api.Enum and api.Enum.UIMapType
-    local zoneType = types and types.Zone
-    if not log or not map or type(zoneType) ~= "number" then
+    local map, types = api.C_Map, api.Enum and api.Enum.UIMapType
+    if not api.C_QuestLog or not map or type(types and types.Zone) ~= "number" then
         return snapshot
     end
-
-    if type(snapshot.quests) ~= "table" then
+    local journal = snapshot.quests
+    if type(journal) ~= "table" then
         return snapshot
     end
-    local journal, zones, groups, names, details, seen = snapshot.quests, {}, {}, {}, {}, {}
-    local dungeonMaps = {}
-    local budget, mapBudget, unresolvedReady = 16, 16, 0
-    local function starter()
-        if mapBudget > 0 then
-            mapBudget = mapBudget - 1
-            return allianceStarter(platform, map, zoneType, level)
-        end
-    end
+    local reading = newReading(platform, map, types)
     if #journal == 0 then
-        return starter() or snapshot
+        return starter(reading, level) or snapshot
     end
-    local allExcluded = #journal <= journalLimit
-    local unresolved = {}
-    for i = 1, math.min(journalLimit, #journal) do
-        local quest = journal[i]
-        local candidate = type(quest) == "table" and journalCandidate(quest)
-        if candidate and not seen[quest.id] then
-            budget = budget - 1
-            seen[quest.id] = true
-            if platform:read(log.IsOnQuest, quest.id) == true then
-                local id = platform:read(api.GetQuestUiMapID, quest.id, true)
-                local located = false
-                if addon.Profile.id(id) then
-                    if names[id] == nil then
-                        mapBudget = mapBudget - 1
-                        local info = platform:read(map.GetMapInfo, id)
-                        local exact = type(info) == "table" and platform:plain(info.mapID) == id
-                        local mapType = exact and platform:plain(info.mapType)
-                        local name = mapType == zoneType and platform:plain(info.name)
-                        dungeonMaps[id] = type(types.Dungeon) == "number" and mapType == types.Dungeon
-                        names[id] = addon.Profile.validText(name, 160) and name or false
-                    end
-                    local name = names[id]
-                    if name then
-                        located = true
-                        local group = groups[id]
-                        if not group then
-                            group = {
-                                id = id,
-                                name = name,
-                                kind = "zone",
-                                goal = "level",
-                                source = "journal",
-                                active = 0,
-                                readyCount = 0,
-                            }
-                            groups[id], details[id] = group, {}
-                            zones[#zones + 1] = group
-                        end
-                        local ready = quest.ready == true
-                        local count = ready and "readyCount" or "active"
-                        group[count] = group[count] + 1
-                        local rows = details[id]
-                        local position = ready and group.readyCount or (#rows + 1)
-                        if position <= questLimit then
-                            if #rows == questLimit then
-                                table.remove(rows, questLimit)
-                            end
-                            table.insert(rows, position, {
-                                id = quest.id,
-                                name = quest.name,
-                                evidence = ready and "turnIn" or "active",
-                                xp = ready and addon.isInteger(quest.xp, 1, 10000000) and quest.xp or nil,
-                            })
-                        end
-                    end
-                end
-                -- A missing outdoor map does not invalidate a positive journal
-                -- observation. Keep a bounded fallback, ready entries first.
-                if located or not dungeonMaps[id] then
-                    allExcluded = false
-                end
-                if not located and not dungeonMaps[id] then
-                    if quest.ready == true and unresolvedReady < questLimit then
-                        unresolvedReady = unresolvedReady + 1
-                        table.insert(unresolved, unresolvedReady, { name = quest.name, evidence = "turnIn" })
-                        unresolved[questLimit + 1] = nil
-                    elseif quest.ready ~= true and #unresolved < questLimit then
-                        unresolved[#unresolved + 1] = { name = quest.name, evidence = "active" }
-                    end
-                end
-            else
-                allExcluded = false
-            end
-            if budget == 0 then
-                break
-            end
-        elseif not candidate then
-            local excluded = type(quest) == "table"
-                and quest.kind == "quest"
-                and addon.Profile.id(quest.id)
-                and (
-                    quest.dungeon
-                    or addon.DungeonCatalogue.quest(quest.id)
-                    or quest.goal == "gear"
-                    or quest.goal == "profession"
-                    or quest.goal == "unlock"
-                )
-            if not excluded then
-                allExcluded = false
-            end
-        end
-    end
-    if #zones == 0 then
+    local onlyOthers = readJournal(reading, journal)
+    local unlocated = #reading.unlocated > 0 and reading.unlocated or nil
+    if #reading.zones == 0 then
         local fallback
-        if allExcluded and budget > 0 and mapBudget > 0 then
-            fallback = starter()
+        if onlyOthers and reading.quests > 0 and reading.maps > 0 then
+            fallback = starter(reading, level)
         end
-        if #unresolved > 0 then
+        if unlocated then
             fallback = fallback or {}
-            fallback.unlocatedQuests = unresolved
+            fallback.unlocatedQuests = unlocated
         end
         return fallback or snapshot
     end
-    table.sort(zones, function(a, b)
-        if a.readyCount ~= b.readyCount then
-            return a.readyCount > b.readyCount
-        elseif a.active ~= b.active then
-            return a.active > b.active
-        end
-        return a.id < b.id
-    end)
-    return {
-        zones = zones,
-        journalDetails = details,
-        unlocatedQuests = #unresolved > 0 and unresolved or nil,
-    }
+    table.sort(reading.zones, byJournal)
+    return { zones = reading.zones, journalDetails = reading.details, unlocatedQuests = unlocated }
 end
 
 local function journalPriority(group)
@@ -338,11 +362,12 @@ function Experience.details(snapshot, id)
     local examples = zone.examples or {}
     for i = 1, math.min(questLimit, #examples) do
         local example = examples[i]
-        local questID = not example.catalogued and addon.Profile.id(example.id) and example.id or nil
-        local ready = questID and example.ready == true
+        local questID = addon.Profile.id(example.id) and example.id or nil
+        local offered = example.catalogued or example.offered
+        local ready = questID and not offered and example.ready == true
         local evidence = ready and "turnIn"
             or example.catalogued and "catalogued"
-            or questID and "active"
+            or questID and not offered and "active"
             or "suggested"
         local start = addon.Profile.id(example.start) and example.start or nil
         local xp = ready and addon.isInteger(example.xp, 1, 10000000) and example.xp or nil

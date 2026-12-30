@@ -14,7 +14,7 @@ local function item(id, name, strength, level, slot)
         link = "|Hitem:" .. id .. "|h[" .. name .. "]|h",
         name = name,
         invType = slot or "INVTYPE_CHEST",
-        stats = { strength = strength },
+        stats = { attackPower = strength * 2 },
         eligible = true,
         eligibility = { state = "known", value = true },
         minLevel = 1,
@@ -22,6 +22,10 @@ local function item(id, name, strength, level, slot)
         observedAt = at,
         itemLevel = level,
     }
+end
+-- The stats of a piece are written like every other number of the page.
+for value, text in pairs({ [4.2] = "+4,2", [-0.75] = "-0,75", [7] = "+7", [120] = "+120" }) do
+    equal(addon.ComparisonPresentation.amount(value), text)
 end
 local old = item(11, "Corazza attuale", 20, 200)
 local function measured(delta, mode, empty, level)
@@ -65,9 +69,8 @@ local function contains(text, expected)
     assert(text:find(expected, 1, true), ("expected %q in %q"):format(expected, text))
 end
 local function noSignedZero(text)
-    -- Exclude ordinary fractions such as +0.01; match exact displayed zero.
-    assert(not text:find("[+-]0%.00%f[^%d]"), text)
-    assert(not text:find("[+-]0%f[^%d%.]"), text)
+    -- Exclude ordinary fractions such as +0,1; match exact displayed zero.
+    assert(not text:find("[+-]0%f[^%d,]"), text)
 end
 local function snapshot(value)
     if type(value) ~= "table" then
@@ -141,10 +144,15 @@ local function render(result, expected, options)
     view:refreshList()
     local row = view.rows[1]
     local title, detail, replaces = row.title:GetText(), row.detail:GetText(), row.replaces:GetText()
-    contains(title, expected)
-    noSignedZero(title)
+    -- The row is table cells: the item name, a meta line, the replaced item
+    -- and the compact gain. Model labels stay in the comparison body.
+    if result.item.name then
+        contains(title, result.item.name)
+    end
+    assert(row.gain:GetText() ~= "")
+    noSignedZero(row.gain:GetText())
     if options.label then
-        contains(detail, options.label)
+        assert(not detail:find(options.label, 1, true), "model label in the row: " .. options.label)
     end
     if options.replaces then
         contains(replaces, options.replaces)
@@ -166,6 +174,9 @@ local function render(result, expected, options)
     if options.body then
         contains(view.comparison.body:GetText(), options.body)
     end
+    if options.label then
+        contains(view.comparison.body:GetText(), options.label)
+    end
     if options.tint then
         equal(view.comparison.summary.tint[1], options.tint[1])
         equal(view.comparison.summary.tint[2], options.tint[2])
@@ -186,29 +197,29 @@ equal(positive.dataConfidence, "observed")
 positive.delta, positive.baseline, positive.value, positive.metric = -999, 999, 0, "capacity"
 render(
     positive,
-    "+2.34 punti",
+    "+2,3 punti",
     { status = L.upgradePositive, label = L.comparisonGeneric, tint = addon.Theme.colors.mint }
 )
-contains(view.comparison.summary:GetText(), "punteggio da 20.00 a 22.34")
+contains(view.comparison.summary:GetText(), "punteggio da 20 a 22,3")
 contains(view.comparison.candidate.rows[1].detail:GetText(), L.pickerItemLevel:format(1))
 contains(view.comparison.current.rows[1].detail:GetText(), L.pickerItemLevel:format(200))
-contains(view.comparison.body:GetText(), L.comparisonBreakdown:format("+2.34", "0.00", "0.00"))
+contains(view.comparison.body:GetText(), L.comparisonBreakdown:format("+2,34", "0", "0"))
 contains(view.comparison.body:GetText(), L.comparisonDataObserved)
 contains(
     view.comparison.body:GetText(),
     L.comparisonModelVersion:format(tostring(positive.modelVersion), "40")
 )
-contains(view.comparison.body:GetText(), L.comparisonReferenceAt:format(addon.CalendarDate.formatRome(at)))
+contains(view.comparison.body:GetText(), L.comparisonReferenceAt:format(addon.CalendarWords.shortMoment(at)))
 contains(view.comparison.body:GetText(), L.comparisonProfile)
 
-render(measured(-2.344), "-2.34 punti", { status = L.upgradeNegative })
-contains(view.comparison.candidate.rows[1].detail:GetText(), L.comparisonItemLevelUnknown)
-render(measured(0), "0.00 punti", { status = L.upgradeEqual, tint = addon.Theme.colors.gold })
-render(measured(0.0049), "0.00 punti · " .. L.comparisonTinyPositive, { status = L.comparisonTiny })
-render(measured(-0.0049), "0.00 punti · " .. L.comparisonTinyNegative, { status = L.comparisonTiny })
-render(measured(0.0051), "+0.01 punti", { status = L.upgradePositive })
-render(measured(-0.0051), "-0.01 punti", { status = L.upgradeNegative })
-render(measured(3, nil, true), "+3.00 punti", { current = L.upgradeEmptySlot, replaces = L.upgradeEmptySlot })
+render(measured(-2.344), "-2,3 punti", { status = L.upgradeNegative })
+equal(view.comparison.candidate.rows[1].detail:GetText(), L.equipmentSlots.ChestSlot)
+render(measured(0), "0 punti", { status = L.upgradeEqual, tint = addon.Theme.colors.gold })
+render(measured(0.049), "0 punti · " .. L.comparisonTinyPositive, { status = L.comparisonTiny })
+render(measured(-0.049), "0 punti · " .. L.comparisonTinyNegative, { status = L.comparisonTiny })
+render(measured(0.051), "+0,1 punti", { status = L.upgradePositive })
+render(measured(-0.051), "-0,1 punti", { status = L.upgradeNegative })
+render(measured(3, nil, true), "+3 punti", { current = L.upgradeEmptySlot, replaces = L.upgradeEmptySlot })
 
 local unknown = measured(4)
 unknown.equipped.ChestSlot, unknown.equippedIdentities.ChestSlot = nil, nil
@@ -219,18 +230,15 @@ unknown.unknownReasons = {
     "enchantInclusionUnverified:candidate",
     "enchantInclusionUnverified:ChestSlot",
 }
-render(unknown, L.comparisonUnknown .. " punti", {
+render(unknown, L.comparisonUpdating, {
     current = L.upgradeUnknownSlot,
     replaces = L.upgradeUnknownSlot,
-    status = L.upgradePartialScore,
-    body = L.comparisonDataPartial,
     tint = addon.Theme.colors.gold,
 })
 
-contains(view.comparison.body:GetText(), L.comparisonAgeUnknown)
-contains(view.comparison.body:GetText(), L.comparisonEnchantInclusionUnknown)
+assert(not view.comparison.body:GetText():find(L.comparisonDataObserved, 1, true))
 local simulated = measured(2, "physical")
-render(simulated, "+2.00 punti", { label = L.comparisonSimulation:format(L.upgradeModes.physical) })
+render(simulated, "+2 punti", { label = L.comparisonSimulation:format(L.upgradeModes.physical) })
 local incomplete = measured(3)
 incomplete.deltaPartial, incomplete.partial, incomplete.dataConfidence = true, true, "partial"
 incomplete.modelKind, incomplete.modelConfidence = "specific", "heuristic"
@@ -238,14 +246,11 @@ local alternative = measured(30)
 alternative.slot, alternative.deltaPartial, alternative.effectPartial = "HeadSlot", true, true
 alternative.dataConfidence = "partial"
 incomplete.partialAlternative = alternative
-render(incomplete, "+3.00 punti", {
-    label = L.comparisonAlternative,
-    status = L.upgradePartialScore,
-    body = L.comparisonAlternativeDetail:format(L.equipmentSlots.HeadSlot, "+30.00 punti", "20.00", "50.00"),
-    tint = addon.Theme.colors.gold,
+render(incomplete, "+3 punti", {
+    status = L.upgradePositive,
+    body = L.comparisonAlternativeDetail:format(L.equipmentSlots.HeadSlot, "+30 punti", "20", "50"),
+    tint = addon.Theme.colors.mint,
 })
-contains(view.comparison.body:GetText(), L.comparisonHeuristic)
-contains(view.comparison.body:GetText(), L.upgradeEffectUnknown)
 
 local bag = bagResult(10, 14)
 bag.metric, bag.delta, bag.baseline, bag.value = nil, -999, 999, 0
@@ -256,11 +261,9 @@ assert(not view.comparison.candidate.rows[1].detail:GetText():find("Livello ogge
 render(bagResult(14, 10), "-4 posti", { status = L.comparisonCapacityNegative, body = L.upgradeBagOccupied })
 render(bagResult(10, 10), "0 posti", { status = L.comparisonEqualCapacity })
 render(bagResult(0, 10, true), "+10 posti", {
-    status = L.comparisonBagSearchPartial,
-    label = L.activityEstimate,
+    status = L.comparisonCapacityPositive,
     current = L.upgradeEmptySlot,
     replaces = L.upgradeEmptySlot,
-    body = L.comparisonBagPartial,
 })
 render(
     bagResult(10, 12, false, true),
@@ -269,7 +272,7 @@ render(
 )
 
 -- A quest/loot projection retains the same canonical object through merge.
-local revisionService = addon.Upgrades.new({ character = "fixture" })
+local revisionService = addon.Upgrades.new({ character = "fixture", platform = core.platform })
 local reward = measured(5)
 reward.item.link = "item:13:42"
 revisionService:stampPersonalResult(reward, { own = true })
@@ -286,15 +289,10 @@ equal(rows[1].comparisonResult, reward)
 service.currentPersonalResult = function(_, result)
     return revisionService:currentPersonalResult(result)
 end
-render(reward, "+5.00 punti", { entry = rows[1] })
+render(reward, "+5 punti", { entry = rows[1] })
 
 -- Keep the exact same published row and snapshot across invalidation.
-local target, activityTarget
-local highlights = addon.DashboardHighlights.new(parent, function(_, _, value)
-    target = value
-end, function() end, function()
-    return revisionService
-end)
+local activityTarget
 local published = { all = { quest }, quests = { quest }, hasJournal = true }
 local activityCore = {
     platform = core.platform,
@@ -316,18 +314,9 @@ local activity = addon.RewardExperienceView.new(activityCore, parent, parent, ni
 end)
 activity.scroll:SetWidth(600)
 activity:setMode("quests")
+activity.selectedQuest = quest
 activity.questScroll:SetWidth(220)
 local function renderPublished(expected)
-    highlights:drawActivities(700, published.all)
-    local tile = highlights.tiles[1]
-    equal(tile.benefit:GetText():find(expected, 1, true) ~= nil, true)
-    equal(tile.row, quest)
-    equal(tile.reward, legacy)
-    equal(tile.itemLink, reward.item.link)
-    equal(tile.source:GetText(), quest.name)
-    assert(tile.itemIcon:IsShown() and tile.compare:IsShown())
-    tile.compare.scripts.OnClick(tile.compare)
-    equal(target.result, reward)
     activity:refresh(true)
     equal(activity.selectedQuest, quest)
     local found
@@ -337,7 +326,7 @@ local function renderPublished(expected)
                 contains(row.sub:GetText(), expected)
                 contains(row.sub:GetText(), L.activityDetailGuaranteed)
                 if expected == L.comparisonUpdating then
-                    assert(not row.sub:GetText():find("+5.00", 1, true))
+                    assert(not row.sub:GetText():find("+5 punti", 1, true))
                 end
                 found = row
             end
@@ -352,22 +341,26 @@ local function renderPublished(expected)
     view.personalProjection = { pages = { rows } }
     view:refreshList()
     local row = view.rows[1]
-    contains(row.title:GetText(), expected)
+    if expected == L.comparisonUpdating then
+        contains(row.title:GetText(), expected)
+    else
+        -- The gain column is the share of the whole worn score.
+        equal(row.gain:GetText(), addon.ComparisonPresentation.brief(reward))
+    end
     contains(row.detail:GetText(), quest.name)
     equal(row.control.itemLink, reward.item.link)
     assert(row.control:IsShown() and row.action:IsShown())
     if expected == L.comparisonUpdating then
-        assert(not row.title:GetText():find("+5.00", 1, true))
+        assert(not row.gain:GetText():find("+5", 1, true))
         equal(row.replaces:GetText(), "")
     end
     return row
 end
-renderPublished("+5.00 punti")
+renderPublished("+5 punti")
 assert(revisionService:currentPersonalResult(reward))
 revisionService:dirty(true)
 assert(not revisionService:currentPersonalResult(reward))
 local staleRow = renderPublished(L.comparisonUpdating)
-assert(not highlights.tiles[1].benefit:GetText():find("+5.00", 1, true))
 local refreshed = measured(8)
 refreshed.item.link = reward.item.link
 revisionService:stampPersonalResult(refreshed, { own = true })
@@ -385,9 +378,6 @@ end
 staleRow.control.scripts.OnClick(staleRow.control)
 equal(view.result, refreshed)
 equal(comparisons, before + 1)
-view:compare(target.result.item.link, nil, nil, target.source, nil, target.result)
-equal(view.result, refreshed)
-equal(comparisons, before + 2)
 view:compare(
     activityTarget.item.comparisonResult.item.link,
     nil,
@@ -397,7 +387,7 @@ view:compare(
     activityTarget.item.comparisonResult
 )
 equal(view.result, refreshed)
-equal(comparisons, before + 3)
+equal(comparisons, before + 2)
 service.compare = compare
 noMaterialization(reward)
 noMaterialization(refreshed)
@@ -409,7 +399,7 @@ service.currentPersonalResult = nil
 local offerResult = measured(6)
 render(
     offerResult,
-    "+6.00 punti",
+    "+6 punti",
     { entry = { input = offerResult.item.id, comparison = offerResult, offer = { member = "Artigiano" } } }
 )
 equal(checks, 1)
@@ -421,7 +411,7 @@ local beforeRefresh = comparisons
 view:refresh()
 equal(comparisons, beforeRefresh + 1)
 equal(view.result, nextResult)
-contains(view.comparison.summary:GetText(), "+7.00 punti")
+contains(view.comparison.summary:GetText(), "+7 punti")
 view:refresh()
 equal(comparisons, beforeRefresh + 1)
 noMaterialization(nextResult)
@@ -444,7 +434,7 @@ core.gearOffers.find = function(_, _, id)
     return core.gearOffers.fixtureListings[id]
 end
 for _, screen in ipairs({ "gear", "offers" }) do
-    local first, second = measured(6), measured(9)
+    local first, second = measured(9), measured(6)
     first.item.link, second.item.link = "item:13:42", "item:13:99"
     revisionService:stampPersonalResult(first, { own = true })
     revisionService:stampPersonalResult(second, { own = true })
@@ -462,8 +452,9 @@ for _, screen in ipairs({ "gear", "offers" }) do
     view.screen, view.page = screen, 1
     view.entries = { entry(first, a), entry(second, b) }
     view:refreshList()
-    contains(view.rows[1].control:GetText(), "+6.00 punti")
-    contains(view.rows[2].control:GetText(), "+9.00 punti")
+    equal(view.rows[1].gain:GetText(), addon.ComparisonPresentation.brief(first))
+    equal(view.rows[2].gain:GetText(), addon.ComparisonPresentation.brief(second))
+    contains(view.rows[1].detail:GetText(), "Artigiano")
     equal(view.rows[1].control.itemLink, first.item.link)
     equal(view.rows[2].control.itemLink, second.item.link)
     local calls = comparisons
@@ -487,14 +478,15 @@ for _, screen in ipairs({ "gear", "offers" }) do
     view:refresh()
     equal(view.result, fresh)
     equal(view.query, first.item.link)
-    contains(view.comparison.summary:GetText(), "+8.00 punti")
-    assert(not view.comparison.summary:GetText():find("+6.00", 1, true))
+    contains(view.comparison.summary:GetText(), "+8 punti")
+    assert(not view.comparison.summary:GetText():find("+9 punti", 1, true))
     equal(orders, 0)
     view.screen, view.page = screen, 1
     view.entries = { entry(first, a), entry(second, b) }
     view:refreshList()
-    contains(view.rows[1].control:GetText(), L.comparisonUpdating)
-    contains(view.rows[2].control:GetText(), L.comparisonUpdating)
+    contains(view.rows[1].title:GetText(), L.comparisonUpdating)
+    contains(view.rows[2].title:GetText(), L.comparisonUpdating)
+    equal(view.rows[1].gain:GetText(), "")
     equal(view.rows[1].control.itemLink, first.item.link)
     equal(view.rows[2].control.itemLink, second.item.link)
     noMaterialization(first)
@@ -517,6 +509,7 @@ service.measure = function(_, itemVariant)
     revisionService:stampPersonalResult(result, { own = true })
     return result
 end
+service.loadoutBoth, service.measureBoth = service.loadout, service.measure
 service.resolve = function(_, itemVariant)
     local result = measured(6)
     result.item.link = itemVariant
@@ -624,6 +617,16 @@ parent:SetWidth(900)
 local inbox = addon.InboxView.new(core, parent, makeWidget(), function(notice)
     noticeUI:openNotice(notice)
 end)
+-- The options that are on by default turn off and on again.
+local optionSettings = core.settings
+for _, name in ipairs({ "groupSounds", "eventPersistent" }) do
+    local control = inbox[name].control
+    for _, expected in ipairs({ false, true }) do
+        control:SetChecked(expected)
+        control.scripts.OnClick(control)
+        equal(addon.Notifications.preferences(optionSettings)[name] ~= false, expected)
+    end
+end
 local sent = 0
 core.sendAddon = function()
     sent = sent + 1
@@ -637,8 +640,9 @@ local function clickNotice(key, entity)
     core.settings.notices =
         { fixture = { { key = key, entity = entity, at = stamp, guild = core.identity.key } } }
     inbox:refresh()
-    local card = inbox.cards[1]
-    assert(card.notice)
+    -- The first row is the title of the day.
+    local card = inbox.table.rows[2]
+    assert(card.entry.notice)
     card.scripts.OnClick(card)
 end
 local noticeComparisons = 0
@@ -685,10 +689,11 @@ core.settings.notices = {
     },
 }
 inbox:refresh()
-assert(not inbox.cards[1].notice)
+equal(#inbox.table.entries, 0)
 equal(sent, 0)
-inbox.filter:SetText("")
+inbox.tabs.buttons.unread:SetText("")
 inbox.markRead:SetText("")
+inbox.deleteRead:SetText("")
 inbox.pane:Hide()
 parent:Hide()
 
@@ -707,12 +712,16 @@ view.entries = {
     { member = "Unknown", comparison = recipientResult, rankMethod = "unclassified" },
 }
 view:refreshList()
-contains(view.rows[1].control:GetText(), L.upgradeRecipientLevel:format(30))
-contains(view.rows[1].control:GetText(), "+15.00%")
-contains(view.rows[2].control:GetText(), L.upgradeRecipientEvidence)
-assert(not view.rows[2].control:GetText():find("+15", 1, true))
-contains(view.rows[3].control:GetText(), L.upgradeRecipientUnclassified)
-assert(not view.rows[3].control:GetText():find("+15", 1, true))
+local function recipientRow(index)
+    local row = view.rows[index]
+    return row.title:GetText() .. " · " .. row.detail:GetText() .. " · " .. row.gain:GetText()
+end
+contains(recipientRow(1), L.upgradeRecipientLevel:format(30))
+contains(recipientRow(1), "+15%")
+contains(recipientRow(2), L.upgradeRecipientLevel:format(30))
+assert(not recipientRow(2):find("+15", 1, true))
+contains(recipientRow(3), "Unknown")
+assert(not recipientRow(3):find("+15", 1, true))
 noMaterialization(recipientResult)
 
 -- Real recipient view and service snapshot gate, with simulated widget and item evidence.

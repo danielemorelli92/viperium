@@ -10,7 +10,9 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "catalogues" / "dungeons.json"
-OUTPUT = ROOT / "Viperium" / "DungeonData.lua"
+# Prerequisites outside every dungeon, read from the pinned QuestieDB archive.
+STEPS = ROOT / "catalogues" / "dungeon_quest_steps.json"
+OUTPUT = ROOT / "ViperiumDB" / "DungeonData.lua"
 
 
 # The guild plays Horde only, so the shipped Lua catalogues omit quests that
@@ -19,6 +21,7 @@ OUTPUT = ROOT / "Viperium" / "DungeonData.lua"
 HORDE_ONLY = True
 # Human, Dwarf, Night Elf, Gnome and Forever's High Order Skyborne (33).
 ALLIANCE_RACES = {1, 3, 4, 7, 33}
+HORDE_RACES = [2, 5, 6, 8, 34]
 
 
 def alliance_only(quest):
@@ -64,6 +67,138 @@ def horde_quests(quests, removed):
 
 def horde_catalogue(data, removed):
     return {**data, "quests": horde_quests(data["quests"], removed)}
+
+
+def mark_within(reference, instances, rows):
+    """Set `within` on the quests that can only be taken inside a dungeon: the giver or the item is there."""
+    from generate_quest_places import at, items
+
+    by_area = {}
+    for key, instance in instances.items():
+        by_area.setdefault(instance.get("area"), []).append(key)
+
+    def areas(kind, entity):
+        spawns = reference.record(kind, entity).get("7" if kind == "Npc" else "4") or {}
+        if isinstance(spawns, list):
+            spawns = {index: value for index, value in enumerate(spawns, 1) if value}
+        zone = reference.scalar(kind, entity, 9) if kind == "Npc" else None
+        return set(spawns) or ({zone} if zone else set())
+
+    for quest in rows:
+        starters, found = reference.record("Quest", quest["id"]).get("2"), set()
+        for index, kind in ((1, "Npc"), (2, "Object")):
+            for entity in items(at(starters, index)):
+                found |= areas(kind, entity)
+        for entity in items(at(starters, 3)):
+            for field, kind in (("2", "Npc"), ("3", "Object")):
+                for source in items(reference.record("Item", entity).get(field)):
+                    found |= areas(kind, source)
+        quest.pop("within", None)
+        if found and all(area in reference.entrances for area in found):
+            keys = {key for area in found for key in by_area.get(area, [])}
+            own = quest.get("dungeons", [])
+            choice = sorted(keys)[0] if len(keys) == 1 else own[0] if own else None
+            if choice:
+                quest["within"] = choice
+
+
+def missing_steps(reference, quests):
+    """Read from the pinned QuestieDB archive the prerequisites that no dungeon row holds, back to their first."""
+    from generate_quest_places import HORDE, at, items
+
+    known = {quest["id"] for quest in quests}
+    dropped = {quest["id"] for quest in quests if alliance_only(quest)}
+
+    def numbers(value):
+        return sorted({abs(entry) for entry in items(value)})
+
+    def giver(record):
+        starters = record.get("2")
+        for index, kind in ((1, "Npc"), (2, "Object"), (3, "Item")):
+            for entity in items(at(starters, index)):
+                zones = reference.item(entity) if kind == "Item" else reference.entity(kind, entity)
+                if zones and (kind != "Npc" or reference.friendly(entity)):
+                    return reference.name(kind, entity), max(zones, key=lambda zone: (len(zones[zone]), -zone))
+
+    steps, seen = {}, set()
+    todo = [value for quest in quests if quest["id"] not in dropped
+            for value in quest.get("all", []) + quest.get("any", [])]
+    while todo:
+        quest_id = todo.pop()
+        record = reference.record("Quest", quest_id)
+        if quest_id in seen or quest_id in known or not record:
+            continue
+        seen.add(quest_id)
+        fields = record["S"]
+        races, classes, found = at(fields, 6) or 0, at(fields, 7) or 0, giver(record)
+        if (races and not races & HORDE) or not found:
+            continue
+        step = {"id": quest_id, "name": at(fields, 1).decode(), "npc": found[0], "map": found[1],
+                "minimum": max(1, at(fields, 4) or 1)}
+        allowed = [race for race in HORDE_RACES if races >> (race - 1) & 1]
+        if allowed and len(allowed) < len(HORDE_RACES):
+            step["races"] = allowed
+        if classes and not classes & (classes - 1):
+            step["class"] = classes.bit_length()
+        if record.get("18"):
+            step["profession"] = at(record["18"], 1)
+        for number, field in (("12", "all"), ("13", "any"), ("16", "excluded")):
+            values = [value for value in numbers(record.get(number)) if value != quest_id]
+            if values:
+                step[field] = values
+        todo += step.get("all", []) + step.get("any", [])
+        steps[quest_id] = step
+    return [steps[quest_id] for quest_id in sorted(steps)]
+
+
+def horde_steps(steps, quests):
+    """The steps whose references all exist, without the Alliance alternatives."""
+    rows = {step["id"]: dict(step) for step in steps}
+    known = {quest["id"] for quest in quests}
+    changed = True
+    while changed:
+        changed = False
+        for quest_id, step in list(rows.items()):
+            held = {field: [value for value in step.get(field, []) if value in rows or value in known]
+                    for field in ("all", "any", "excluded")}
+            if held["all"] != step.get("all", []) or (step.get("any") and not held["any"]):
+                del rows[quest_id]
+                changed = True
+                continue
+            for field, values in held.items():
+                if field in step and values != step[field]:
+                    changed = True
+                    step[field] = values
+                    if not values:
+                        del step[field]
+    return [rows[quest_id] for quest_id in sorted(rows)]
+
+
+def validate_steps(steps, quests):
+    rows = {quest["id"]: quest for quest in quests}
+    for step in steps:
+        quest_id = step["id"]
+        if not positive_id(quest_id) or quest_id in rows:
+            raise ValueError(f"duplicate or invalid step {quest_id}")
+        rows[quest_id] = step
+        if not text(step["name"]) or not text(step["npc"]) or not positive_id(step["map"]):
+            raise ValueError(f"invalid pickup for step {quest_id}")
+        if not positive_id(step["minimum"]) or step["minimum"] > 60:
+            raise ValueError(f"invalid level for step {quest_id}")
+        if not all(ids(step.get(field, [])) for field in ("all", "any", "races", "excluded")):
+            raise ValueError(f"invalid IDs for step {quest_id}")
+    finished = set()
+
+    def visit(quest_id, path):
+        if quest_id in path:
+            raise ValueError(f"quest prerequisite cycle at {quest_id}")
+        if quest_id in rows and quest_id not in finished:
+            for previous in rows[quest_id].get("all", []) + rows[quest_id].get("any", []):
+                visit(previous, path | {quest_id})
+            finished.add(quest_id)
+
+    for quest_id in rows:
+        visit(quest_id, frozenset())
 
 
 def positive_id(value):
@@ -112,10 +247,31 @@ def validate(data):
                 if not source.isdecimal() or not positive_id(int(source)) or not ids(items) or not items:
                     raise ValueError(f"invalid {field} drops for {source} in {key}")
                 drops.update(items)
+        # Encounters in the order they are met; other creatures count as common.
+        encounters = instance.get("encounters", [])
+        if not ids(encounters) or not {str(boss) for boss in encounters} <= set(instance["bosses"]):
+            raise ValueError(f"invalid encounters for {key}")
+        if not ids(instance.get("rares", [])) or not set(instance.get("rares", [])) <= set(encounters):
+            raise ValueError(f"invalid rares for {key}")
+        level = instance.get("level")
+        if level is not None and (
+            not isinstance(level, list) or len(level) != 2
+            or not all(positive_id(value) and value <= 100 for value in level) or level[0] > level[1]
+        ):
+            raise ValueError(f"invalid level range for {key}")
+        if "zone" in instance and not positive_id(instance["zone"]):
+            raise ValueError(f"invalid entrance zone for {key}")
+        if instance.get("raid", True) is not True:
+            raise ValueError(f"invalid raid flag for {key}")
         equipment = instance.get("equipment", [])
         if not ids(equipment) or not set(equipment) <= drops:
             raise ValueError(f"invalid equipment for {key}")
 
+    # Display and level facts of the named creatures, both optional.
+    for field, limit in (("bossPortraits", None), ("bossLevels", 63)):
+        for source, value in data.get(field, {}).items():
+            if source not in data["bossNames"] or not positive_id(value) or (limit and value > limit):
+                raise ValueError(f"invalid {field} entry {source}")
     for sources, labels in (("bosses", "bossNames"), ("containers", "containerNames")):
         referenced = {source for instance in instances.values() for source in instance.get(sources, {})}
         named = set(data.get(labels, {}))
@@ -147,6 +303,8 @@ def validate(data):
                 raise ValueError(f"invalid {field} IDs for quest {quest_id}")
         if set(quest.get("all", [])) & set(quest.get("any", [])):
             raise ValueError(f"contradictory prerequisites for quest {quest_id}")
+        if quest.get("within", destinations[0]) not in instances:
+            raise ValueError(f"invalid giver's dungeon for quest {quest_id}")
         if "maximum" in quest and (not positive_id(quest["maximum"]) or quest["maximum"] < quest["minimum"]):
             raise ValueError(f"invalid maximum level for {quest_id}")
 
@@ -205,7 +363,8 @@ def render(data):
     lines.append("    instances = {")
     for key, instance in sorted(data["instances"].items()):
         lines.append(f"        {key} = {{")
-        for field in ("map", "area", "names", "zoneDrops", "equipment"):
+        for field in ("map", "area", "names", "raid", "level", "zone", "encounters", "rares",
+                      "zoneDrops", "equipment"):
             if field in instance:
                 lines.append(f"            {field} = {lua(instance[field])},")
         for field in ("bosses", "containers"):
@@ -221,14 +380,27 @@ def render(data):
         for source, name in sorted(data.get(field, {}).items(), key=lambda row: int(row[0])):
             lines.append(f"        [{source}] = {lua(name)},")
         lines.append("    },")
+    for field in ("bossLevels", "bossPortraits"):
+        lines.append(f"    {field} = {{")
+        for source, value in sorted(data.get(field, {}).items(), key=lambda row: int(row[0])):
+            lines.append(f"        [{source}] = {value},")
+        lines.append("    },")
     lines.append("    quests = {")
     for record in sorted(data["quests"], key=lambda quest: quest["id"]):
         lines.append(f"        [{record['id']}] = {{")
-        for field in ("name", "npc", "map", "minimum", "faction", "class", "objective", "dungeons",
+        for field in ("name", "npc", "map", "minimum", "faction", "class", "objective", "dungeons", "within",
                       "all", "any", "races", "excluded", "maximum", "reward", "choice"):
             if field in record:
                 lines.append(f"            {field} = {lua(record[field])},")
         lines.append("        },")
+    lines.append("    },")
+    lines.append("    -- Quests of no dungeon that a dungeon quest needs first.")
+    lines.append("    steps = {")
+    for record in data.get("steps", []):
+        facts = ", ".join(f"{field} = {lua(record[field])}" for field in (
+            "name", "npc", "map", "minimum", "class", "profession", "within", "all", "any", "races", "excluded")
+            if field in record)
+        lines.append(f"        [{record['id']}] = {{ {facts} }},")
     lines.extend(("    },", "}", ""))
     return "\n".join(lines)
 
@@ -236,13 +408,25 @@ def render(data):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="check the checked-in generated catalogue")
+    parser.add_argument("--reference", type=Path, help="read the missing steps again from the pinned QuestieDB archive")
     args = parser.parse_args()
     data = json.loads(SOURCE.read_text(encoding="utf-8"))
+    if args.reference:
+        from generate_quest_places import Reference
+
+        reference = Reference(args.reference)
+        steps = missing_steps(reference, data["quests"])
+        mark_within(reference, data["instances"], data["quests"] + steps)
+        SOURCE.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        STEPS.write_text("[\n" + ",\n".join("  " + json.dumps(row, ensure_ascii=False) for row in steps) + "\n]\n",
+                         encoding="utf-8")
     validate(data)
     progression = json.loads((ROOT / "catalogues" / "quest_progression.json").read_text(encoding="utf-8"))
     removed = alliance_quests(data["quests"], progression["quests"])
     shipped = horde_catalogue(data, removed)
     validate(shipped)
+    shipped["steps"] = horde_steps(json.loads(STEPS.read_text(encoding="utf-8")), shipped["quests"])
+    validate_steps(shipped["steps"], shipped["quests"])
     expected = render(shipped)
     if args.check:
         if OUTPUT.read_text(encoding="utf-8") != expected:

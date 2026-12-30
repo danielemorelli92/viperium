@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The identity comes from Partner Center, "Product identity". Build-Store.ps1
+     writes the version. -->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:uap5="http://schemas.microsoft.com/appx/manifest/uap/windows10/5"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  xmlns:win32dependencies="http://schemas.microsoft.com/appx/manifest/externaldependencies"
+  IgnorableNamespaces="uap uap5 rescap win32dependencies">
+  <Identity Name="DanieleMorelli.Viperium" Publisher="CN=480CBEA5-3319-4ADB-97DC-32D525CA4CAC" Version="0.0.0.0" ProcessorArchitecture="x64" />
+  <Properties>
+    <DisplayName>Viperium</DisplayName>
+    <PublisherDisplayName>DanieleMorelli</PublisherDisplayName>
+    <Logo>images\StoreLogo.png</Logo>
+  </Properties>
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" />
+    <win32dependencies:ExternalDependency Name="Microsoft.WebView2" Publisher="CN=Microsoft Windows, O=Microsoft Corporation, L=Redmond, S=Washington, C=US" MinVersion="1.1.1.1" Optional="true" />
+  </Dependencies>
+  <Resources>
+    <Resource Language="it-IT" />
+  </Resources>
+  <Applications>
+    <Application Id="Viperium" Executable="Viperium.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="Viperium" Description="Tiene aggiornato l'addon Viperium" BackgroundColor="transparent" Square150x150Logo="images\Square150x150Logo.png" Square44x44Logo="images\Square44x44Logo.png" />
+      <Extensions>
+        <!-- Off until the user leaves "Avvia l'app con il PC" ticked and installs. -->
+        <uap5:Extension Category="windows.startupTask" Executable="Viperium.exe" EntryPoint="Windows.FullTrustApplication">
+          <uap5:StartupTask TaskId="ViperiumAvvio" Enabled="false" DisplayName="Viperium" />
+        </uap5:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+  <Capabilities>
+    <Capability Name="internetClient" />
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>

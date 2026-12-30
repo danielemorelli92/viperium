@@ -764,6 +764,24 @@
   },
   "quests": [
     {
+      "id": 27,
+      "name": "A Lesson to Learn",
+      "npc": "Turak Runetotem",
+      "minimum": 16,
+      "level": 16,
+      "class": 11,
+      "races": [
+        6,
+        34
+      ],
+      "faction": "Horde",
+      "map": 1456,
+      "recommend": true,
+      "goal": [
+        1066
+      ]
+    },
+    {
       "id": 151,
       "name": "Poor Old Blanchy",
       "npc": "Verna Furlbrow",
@@ -1018,6 +1036,26 @@
       ]
     },
     {
+      "id": 1472,
+      "name": "Devourer of Souls (Undercity)",
+      "npc": "Carendin Halgar",
+      "minimum": 20,
+      "level": 20,
+      "class": 9,
+      "races": [
+        5
+      ],
+      "faction": "Horde",
+      "map": 1458,
+      "recommend": true,
+      "goal": [
+        712
+      ],
+      "excluded": [
+        1507
+      ]
+    },
+    {
       "id": 1498,
       "name": "Path of Defense",
       "npc": "Uzzek",
@@ -1081,6 +1119,71 @@
       ]
     },
     {
+      "id": 1507,
+      "name": "Devourer of Souls (Orgrimmar)",
+      "npc": "Gan'rul Bloodeye",
+      "minimum": 20,
+      "level": 20,
+      "class": 9,
+      "races": [
+        2,
+        8
+      ],
+      "faction": "Horde",
+      "map": 1454,
+      "recommend": true,
+      "goal": [
+        712
+      ],
+      "excluded": [
+        1472
+      ]
+    },
+    {
+      "id": 1516,
+      "name": "Call of Earth (Durotar, Part 1)",
+      "npc": "Canaga Earthcaller",
+      "minimum": 4,
+      "level": 4,
+      "class": 7,
+      "races": [
+        2,
+        8
+      ],
+      "faction": "Horde",
+      "map": 1411,
+      "recommend": true,
+      "goal": [
+        8071
+      ],
+      "excluded": [
+        1519
+      ]
+    },
+    {
+      "id": 1519,
+      "name": "Call of Earth (Mulgore, Part 1)",
+      "npc": "Seer Ravenfeather",
+      "minimum": 4,
+      "level": 4,
+      "class": 7,
+      "races": [
+        6
+      ],
+      "faction": "Horde",
+      "map": 1412,
+      "recommend": true,
+      "all": [
+        750
+      ],
+      "goal": [
+        8071
+      ],
+      "excluded": [
+        1516
+      ]
+    },
+    {
       "id": 1522,
       "name": "Call of Fire (Orgrimmar)",
       "npc": "Searn Firewarder",
@@ -1116,6 +1219,25 @@
       ],
       "spells": [
         3599
+      ]
+    },
+    {
+      "id": 1528,
+      "name": "Call of Water (Orgrimmar)",
+      "npc": "Searn Firewarder",
+      "minimum": 20,
+      "level": 20,
+      "class": 7,
+      "faction": "Horde",
+      "map": 1454,
+      "recommend": true,
+      "goal": [
+        5394
+      ],
+      "excluded": [
+        1529,
+        2985,
+        2986
       ]
     },
     {
@@ -1286,6 +1408,39 @@
       ]
     },
     {
+      "id": 1718,
+      "name": "The Islander",
+      "npc": "Sorek",
+      "minimum": 30,
+      "level": 30,
+      "class": 1,
+      "map": 1454,
+      "faction": "Horde",
+      "recommend": true,
+      "next": 1719,
+      "goal": [
+        2458
+      ]
+    },
+    {
+      "id": 1719,
+      "name": "The Affray",
+      "npc": "Klannoc Macleod",
+      "minimum": 30,
+      "level": 30,
+      "class": 1,
+      "map": 1413,
+      "faction": "Horde",
+      "recommend": true,
+      "all": [
+        1718
+      ],
+      "spells": [
+        2458,
+        20252
+      ]
+    },
+    {
       "id": 1740,
       "name": "The Orb of Soran'ruk",
       "npc": "Doan Karhan",
@@ -1419,6 +1574,20 @@
         6975,
         6977,
         6976
+      ]
+    },
+    {
+      "id": 1801,
+      "name": "Tome of the Cabal (The Barrens, Horde)",
+      "npc": "Strahad Farsan",
+      "minimum": 30,
+      "level": 30,
+      "class": 9,
+      "faction": "Horde",
+      "map": 1413,
+      "recommend": true,
+      "goal": [
+        691
       ]
     },
     {
@@ -1651,6 +1820,93 @@
         5638,
         5639,
         5640
+      ]
+    },
+    {
+      "id": 5652,
+      "name": "Hex of Weakness (Orgrimmar)",
+      "npc": "Ur'kyo",
+      "minimum": 10,
+      "level": 10,
+      "class": 5,
+      "races": [
+        8
+      ],
+      "faction": "Horde",
+      "map": 1454,
+      "recommend": true,
+      "spells": [
+        9035
+      ],
+      "excluded": [
+        5654,
+        5655,
+        5657
+      ]
+    },
+    {
+      "id": 5658,
+      "name": "Touch of Weakness (Undercity)",
+      "npc": "Aelthalyste",
+      "minimum": 10,
+      "level": 10,
+      "class": 5,
+      "races": [
+        5
+      ],
+      "faction": "Horde",
+      "map": 1458,
+      "recommend": true,
+      "spells": [
+        2652
+      ],
+      "excluded": [
+        5660,
+        5661,
+        5662,
+        5663
+      ]
+    },
+    {
+      "id": 5679,
+      "name": "Dark Sacrifice (Undercity)",
+      "npc": "Aelthalyste",
+      "minimum": 20,
+      "level": 20,
+      "class": 5,
+      "races": [
+        5
+      ],
+      "faction": "Horde",
+      "map": 1458,
+      "recommend": true,
+      "spells": [
+        1277324
+      ],
+      "excluded": [
+        5644,
+        5646
+      ]
+    },
+    {
+      "id": 5680,
+      "name": "Shadowguard (Orgrimmar)",
+      "npc": "Ur'kyo",
+      "minimum": 20,
+      "level": 20,
+      "class": 5,
+      "races": [
+        8
+      ],
+      "faction": "Horde",
+      "map": 1454,
+      "recommend": true,
+      "spells": [
+        18137
+      ],
+      "excluded": [
+        5642,
+        5643
       ]
     },
     {
@@ -2405,6 +2661,23 @@
         1518,
         1521,
         92468
+      ]
+    },
+    {
+      "id": 94427,
+      "name": "A Lesson in Divinity (Tirisfal Glades)",
+      "npc": "Danitha Morr",
+      "minimum": 12,
+      "level": 12,
+      "class": 2,
+      "races": [
+        5
+      ],
+      "faction": "Horde",
+      "map": 1420,
+      "recommend": true,
+      "goal": [
+        7328
       ]
     },
     {

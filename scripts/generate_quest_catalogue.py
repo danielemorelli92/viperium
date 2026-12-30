@@ -14,7 +14,7 @@ DUNGEONS = ROOT / "catalogues" / "dungeons.json"
 # The runtime prefers the dungeon record when both catalogues list a quest, so
 # the fields that gate eligibility must agree.
 SHARED_FIELDS = ("minimum", "faction", "all", "any", "excluded", "class", "maximum")
-OUTPUT = ROOT / "Viperium" / "QuestData.lua"
+OUTPUT = ROOT / "ViperiumDB" / "QuestData.lua"
 CLASSES = {1, 2, 3, 4, 5, 7, 8, 9, 11}
 FIELDS = ("name", "npc", "map", "minimum", "level", "class", "races", "faction",
           "recommend", "all", "any", "active", "excluded", "maximum", "reward", "choice", "spells", "goal", "next")
@@ -91,8 +91,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
-    data = json.loads(INPUT.read_text())
-    dungeons = json.loads(DUNGEONS.read_text())
+    data = json.loads(INPUT.read_text(encoding="utf-8"))
+    dungeons = json.loads(DUNGEONS.read_text(encoding="utf-8"))
     check_overlap(data, dungeons)
     removed = alliance_quests(data["quests"], dungeons["quests"])
     data = horde_catalogue(data, removed)
@@ -101,10 +101,10 @@ def main():
     check_overlap(data, horde_catalogue(dungeons, removed))
     rendered = render(data)
     if args.check:
-        if OUTPUT.read_text() != rendered:
+        if OUTPUT.read_text(encoding="utf-8") != rendered:
             parser.exit(1, f"{OUTPUT.name} is stale\n")
     else:
-        OUTPUT.write_text(rendered)
+        OUTPUT.write_text(rendered, encoding="utf-8")
 
 
 if __name__ == "__main__":

@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Build a deterministic review archive from the declared addon runtime."""
+"""Build deterministic archives from the declared addon runtime.
+
+Viperium-X.Y.Z.zip has everything in the folder Viperium: the only layout that
+the desktop app accepts up to 0.2.9. Viperium-X.Y.Z-split.zip has the folders
+Viperium and ViperiumDB, as in this repository."""
 from pathlib import Path
 import argparse
 import os
@@ -9,8 +13,14 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1] / "Viperium"
 TOC = "Viperium.toc"
+DATA = "ViperiumDB"
+CONTENTS = "Contents.lua"
+APP = "App.lua"
 LUA_FILE = re.compile(r"[A-Za-z][A-Za-z0-9_]*\.lua")
 TEXTURE_PATH = re.compile(r"Interface\\AddOns\\Viperium\\([A-Za-z][A-Za-z0-9_]*\.tga)")
+# Every member downloads the package at each version: 12 MB instead of 41. Every
+# version of the desktop app and the PowerShell installer read it.
+COMPRESSION = zipfile.ZIP_DEFLATED
 ADMINISTRATOR = re.compile(r"[^\W\d_]{2,24} [^\W\d_]{2,24}")
 ADMINISTRATOR_MARKER = 'addon.administratorName = "Muzio Visconti"'
 VERSION = re.compile(r"([1-9][0-9]{0,3})\.(0|[1-9][0-9]{0,3})\.(0|[1-9][0-9]{0,3})")
@@ -35,6 +45,49 @@ def check_administrator(name: str) -> str:
     if not ADMINISTRATOR.fullmatch(name) or not all(part[0].isupper() for part in name.split(" ")):
         raise ValueError("Expected the administrator as 'First Surname' with capitalized letters only")
     return name
+
+
+def data_manifest(folder: Path, version: str) -> list[str]:
+    """The files of ViperiumDB, in load order, with its TOC first."""
+    toc = folder / f"{DATA}.toc"
+    if not toc.is_file() or toc.is_symlink():
+        raise ValueError(f"Invalid manifest: {toc}")
+    text = toc.read_text(encoding="utf-8")
+    if f"## Version: {version}" not in text.splitlines():
+        raise ValueError(f"{DATA} and Viperium have different versions")
+    entries = [toc.name]
+    for line in text.splitlines():
+        line = line.strip()
+        texture = re.fullmatch(r"## IconTexture: Interface\\AddOns\\ViperiumDB\\([A-Za-z][A-Za-z0-9_]*\.tga)", line)
+        name = texture[1] if texture else line
+        if not line or line.startswith("#") and not texture:
+            continue
+        path = folder / name
+        if not texture and not LUA_FILE.fullmatch(name) or name in entries:
+            raise ValueError(f"Invalid or duplicate manifest entry: {line!r}")
+        if not path.is_file() or path.is_symlink():
+            raise ValueError(f"Invalid runtime file: {path}")
+        entries.append(name)
+    contents = (folder / CONTENTS).read_text(encoding="utf-8")
+    if contents.splitlines().count(f'addon.databaseVersion = "{version}"') != 1 or APP not in entries:
+        raise ValueError(f"The version or the files of {DATA} are inconsistent")
+    return entries
+
+
+def write_archive(destination: Path, files: list[tuple[str, bytes]]) -> None:
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(dir=destination.parent, suffix=".zip", delete=False) as stream:
+            temporary = Path(stream.name)
+            with zipfile.ZipFile(stream, "w") as archive:
+                for name, content in files:
+                    entry = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
+                    entry.external_attr = 0o100644 << 16
+                    archive.writestr(entry, content, COMPRESSION)
+        temporary.replace(destination)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
 
 
 def manifest(runtime: Path) -> tuple[str, list[str]]:
@@ -142,11 +195,14 @@ def package(
         base = base.replace(b"addon.debugBuild = true", b"addon.debugBuild = false")
         toc = toc.replace("## X-Viperium-Mode: debug", "## X-Viperium-Mode: production")
         toc = toc.replace(
-            "## SavedVariables: ViperiumDB, ViperiumDebugLog, ViperiumTestReport", "## SavedVariables: ViperiumDB"
+            "## SavedVariables: ViperiumDB, ViperiumExport, ViperiumDebugLog, ViperiumTestReport",
+            "## SavedVariables: ViperiumDB, ViperiumExport"
         )
         debug_files = (
             "DebugLog.lua", "DebugRole.lua", "LiveCheckNetwork.lua",
-            "LiveSurfaceChecks.lua", "LiveChecks.lua", "LiveCheckShare.lua",
+            "LiveSurfaceChecks.lua", "LiveChecks.lua", "LiveCheckShare.lua", "ForeverProbe.lua",
+            "DiagnosticsReport.lua", "DiagnosticsDualSpec.lua", "DiagnosticsEquipment.lua",
+            "DiagnosticsBattlegrounds.lua",
         )
         for name in debug_files:
             toc = toc.replace(f"\n{name}\n", "\n")
@@ -155,20 +211,31 @@ def package(
     overrides["Base.lua"] = base
     output.mkdir(parents=True, exist_ok=True)
     destination = output / f"Viperium-{version}.zip"
-    temporary = None
-    try:
-        with tempfile.NamedTemporaryFile(dir=output, suffix=".zip", delete=False) as stream:
-            temporary = Path(stream.name)
-            with zipfile.ZipFile(stream, "w", zipfile.ZIP_STORED) as archive:
-                for name in files:
-                    entry = zipfile.ZipInfo(f"Viperium/{name}", date_time=(1980, 1, 1, 0, 0, 0))
-                    entry.external_attr = 0o100644 << 16
-                    content = overrides[name] if name in overrides else (runtime / name).read_bytes()
-                    archive.writestr(entry, content)
-        temporary.replace(destination)
-    finally:
-        if temporary is not None:
-            temporary.unlink(missing_ok=True)
+    program = {name: overrides.get(name) or (runtime / name).read_bytes() for name in files}
+    folder = runtime.parent / DATA
+    data = {name: (folder / name).read_bytes() for name in data_manifest(folder, source_version)}
+    data[f"{DATA}.toc"] = data[f"{DATA}.toc"].replace(
+        f"## Version: {source_version}".encode("ascii"), f"## Version: {version}".encode("ascii"))
+    data[CONTENTS] = data[CONTENTS].replace(
+        f'"{source_version}"'.encode("ascii"), f'"{version}"'.encode("ascii"))
+    write_archive(
+        output / f"Viperium-{version}-split.zip",
+        [(f"Viperium/{name}", content) for name, content in program.items()]
+        + [(f"{DATA}/{name}", content) for name, content in data.items()],
+    )
+    # One folder: the same data files, loaded by Viperium itself. What the app
+    # writes stays in the addon of its own that such an app knows.
+    facts = [name for name in data if name.endswith(".lua") and name != APP]
+    twice = {name.casefold() for name in facts} & {name.casefold() for name in program}
+    if twice:
+        raise ValueError(f"Files with the same name in Viperium and {DATA}: {sorted(twice)}")
+    program[TOC] = program[TOC].replace(
+        b"\nDatabase.lua\n", "\n".join(["", *facts, "Database.lua", ""]).encode("ascii"))
+    write_archive(
+        destination,
+        [(f"Viperium/{name}", content) for name, content in program.items()]
+        + [(f"Viperium/{name}", data[name]) for name in facts],
+    )
     return destination
 
 

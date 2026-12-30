@@ -22,6 +22,12 @@ function Records.unescape(text)
     end))
 end
 
+--- Text written by another client. The game reads `|` and a letter as a
+--- texture, a color or a link, so received text never keeps such a mark.
+function Records.clean(text)
+    return text and text:find("|", 1, true) and (text:gsub("|+(%w)", "%1")) or text
+end
+
 function Records.frames(body, maxParts)
     local total = math.ceil(#body / Records.partSize)
     if total > (maxParts or Records.maxParts) then

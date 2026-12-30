@@ -25,6 +25,7 @@ local function frame()
         IsShown = function(self) return self.shown end,
         SetEnabled = function(self, enabled) self.enabled = enabled end,
         SetText = function(self, value) self.text = value end,
+        GetText = function(self) return self.text end,
         SetWidth = function(self, value) self.width = value end,
         GetWidth = function() return 500 end,
         GetHeight = function() return 500 end,
@@ -32,7 +33,7 @@ local function frame()
         GetVerticalScroll = function() return 0 end,
     }
     methods.CreateTexture = frame
-    return setmetatable({ shown = true }, { __index = function(_, key) if key ~= "batchColumns" then return methods[key] or function() end end end })
+    return setmetatable({ shown = true }, { __index = function(_, key) return methods[key] or function() end end })
 end
 
 CreateFrame = frame
@@ -69,10 +70,16 @@ addon.Widgets = {
     setItem = function(row, id) row.itemID = id end,
 }
 addon.NameCatalog = { zoneName = function() end, itemName = function() end }
+assert(loadfile(source .. "/GameNames.lua"))("Viperium", addon)
+assert(loadfile(source .. "/WorldMap.lua"))("Viperium", addon)
+assert(loadfile(source .. "/ProfessionPairs.lua"))("Viperium", addon)
+assert(loadfile(source .. "/ProfessionChoice.lua"))("Viperium", addon)
+assert(loadfile(source .. "/Art.lua"))("Viperium", addon)
+assert(loadfile(source .. "/PageParts.lua"))("Viperium", addon)
 assert(loadfile(source .. "/RewardRecipeMaterialsView.lua"))("Viperium", addon)
 local faction, verified = "Horde", true
 local core = {
-    private = { farmMissing = function() return "" end },
+    private = {},
     character = "player",
     profiles = { localProfile = function() return profile end },
     platform = {
@@ -83,7 +90,7 @@ local core = {
     verified = function() return verified end,
 }
 addon.Theme.colors.gold = {}
-for _, name in ipairs({"DruidUpgrade", "PaladinUpgrade", "Upgrade", "Upgrades", "UI"}) do
+for _, name in ipairs({"ClassSpecs", "DruidUpgrade", "PaladinUpgrade", "Upgrade", "Upgrades", "UI"}) do
     assert(loadfile(source .. "/" .. name .. ".lua"))("Viperium", addon)
 end
 addon.Theme.setIcon = function() end
@@ -109,26 +116,28 @@ assert(not view.guide.shown and view.tabs[1].shown)
 view.tabs[1].click(view.tabs[1])
 local capture = core.activities.professionRecipes[185]
 local function check(row, total, have, missing)
-    local columns = view.reagentRows[row].batchColumns
-    for index, value in ipairs({total, have, missing}) do
-        assert(columns[index].shown and columns[index].text:match("\n(.+)$") == tostring(value))
-    end
+    checkMaterial(view, row, total, have)
+    -- What is missing is what the bags do not cover.
+    assert(missing == (have and math.max(0, total - have) or false))
 end
 assert(view.selectedSkill == 185 and not view.combined)
-local function checkRoastRaptor(line)
+local function checkRoastRaptor(count, target)
     -- Minimum window 840, minus heading inset 190, pane inset 22 and scrollbar 24.
     view:layout(840 - 190 - 22 - 24)
-    assert(view.recipeRow.label.text == "Roast Raptor\n" .. line)
-    -- Conservative simulated small-font width, with the 60/8 label insets.
-    assert(#line * 12 <= view.recipeRow.width - 60 - 8)
+    local text = pathText(view)
+    assert(text:find(("Crea %d × Roast Raptor"):format(count), 1, true) and text:find("fino a " .. target, 1, true), text)
+    -- Both panels fit side by side, or one below the other, in that width.
+    for _, box in ipairs({ view.board.pathBox, view.board.materialsBox }) do
+        assert(box.width <= 840 - 190 - 22 - 24)
+    end
 end
-checkRoastRaptor("Fino a 225 · 55 da creare (stima)")
+checkRoastRaptor(55, 225)
 check(1, 55, 0, 55) -- Hot Spices
 check(2, 55, 12, 43) -- Raptor Flesh
 bags[2692] = nil
 core.upgrades:bagChanged()
 ui:refresh()
-check(1, 55, "—", "—")
+check(1, 55, false, false)
 
 profile.professions = { values = { skill, { id = 356, name = "Pesca", rank = 150, maximum = 225 } } }
 ui:refresh()
@@ -137,17 +146,17 @@ assert(not view.batch and not view.reagentRows[1].shown)
 
 profile.professions = { values = { skill } }
 ui:refresh()
-assert(view.selectedSkill == 185 and view.recipeRow.shown and view.batch)
-check(1, 55, "—", "—")
+assert(view.selectedSkill == 185 and craftShown(view) and view.batch)
+check(1, 55, false, false)
 skill.rank, capture.rank = 176, 176
 profile.professions = { values = { skill } }
 ui:refresh()
-checkRoastRaptor("Fino a 215 · 39 da creare · +39 competenza")
+checkRoastRaptor(39, 215)
 skill.rank, capture.rank = 215, 215
 profile.professions = { values = { skill } }
 ui:refresh()
-assert(not view.batch and not view.reagentRows[1].batchColumns[1].shown)
-assert(not view.recipeRow.label.text:find("Fino a", 1, true))
+assert(not view.batch and not pathText(view):find("creazioni", 1, true))
+assert(not pathText(view):find("Fino a", 1, true))
 
 local function stage(rank, cap, spell, name, item, spice)
     skill.rank, capture.rank = rank, rank
@@ -172,14 +181,14 @@ local bands = {
 for _, band in ipairs(bands) do
     local rank, cap, spell, name, item, spice, target = unpack(band, 1, 7)
     stage(rank, cap, spell, name, item, spice)
-    assert(view.recipeRow.label.text:find(("%d da creare"):format(target - rank), 1, true))
+    assert(pathText(view):find(("Crea %d × "):format(target - rank), 1, true))
 end
-check(1, 40, "—", "—")
-check(2, 40, "—", "—")
+check(1, 40, false, false)
+check(2, 40, false, false)
 stage(265, 300, 22480, "Tender Wolf Steak", 12208, 3713)
-assert(not view.batch and not view.reagentRows[1].batchColumns[1].shown)
+assert(not view.batch and not pathText(view):find("creazioni", 1, true))
 stage(300, 300, 22480, "Tender Wolf Steak", 12208, 3713)
-assert(not view.recipeRow.shown and not view.reagentRows[1].shown)
+assert(not craftShown(view) and not view.reagentRows[1].shown)
 print("PASS six Cooking bands, cap, zero/unknown, combined isolation and no estimate beyond yellow")
 
 local function refreshCombined(rank, cap, learned, fishingRank, chooser)
@@ -196,23 +205,23 @@ local function fishStock(have)
 end
 fishStock(60)
 refreshCombined(1, 75, true)
-assert(view.recipeRow.label.text:find("Cucina · Fino a 50 · 55 da creare (stima)", 1, true))
+assert(pathText(view):find("Crea 55 × ", 1, true))
 check(1, 55, 60, 0)
-assert(view.body.text:find("Usa ", 1, true))
+assert(pathText(view):find("Crea 55 × ", 1, true) == 1)
 fishStock(12)
 check(1, 55, 12, 43)
-assert(view.body.text:find("prova ", 1, true))
+assert(pathText(view):find("Pesca #6291", 1, true) == 1 and pathText(view):find("#6291 12/55", 1, true))
 fishStock(0)
 check(1, 55, 0, 55)
 fishStock(nil)
-check(1, 55, "—", "—")
-assert(view.body.text:find("borsa", 1, true))
+check(1, 55, false, false)
+assert(pathText(view):find("#6291 0/55", 1, true))
 refreshCombined(1, 75, false)
-assert(view.recipeRow.itemID == 6325 and not view.reagentRows[1].shown)
+assert(pathText(view):find("Impara Brilliant Smallfish", 1, true) == 1 and not view.reagentRows[1].shown)
 refreshCombined(1, 40, true)
-assert(not view.recipeRow.shown and not view.reagentRows[1].shown)
+assert(not view.batch and not view.reagentRows[1].shown)
 refreshCombined(75, 75, true)
-assert(not view.recipeRow.shown and not view.reagentRows[1].shown)
+assert(not view.batch and not view.reagentRows[1].shown)
 refreshCombined(1, 75, true)
 profile.professions = { values = { skill } }
 ui:refresh()
@@ -223,37 +232,37 @@ print("PASS Smallfish combined batch, observed recipe, stock, cap and solo isola
 local learnedFish = { [7751] = {}, [7753] = {}, [7755] = {}, [20916] = {}, [18238] = {} }
 bags[6291], bags[6289], bags[6308], bags[8365], bags[4603] = 8, 4, 9, 5, 0
 refreshCombined(49, 150, learnedFish)
-assert(not view.recipeRow.shown)
+assert(not view.batch and not view.reagentRows[1].shown)
 refreshCombined(50, 150, learnedFish)
-assert(view.recipeRow.label.text:find("Fino a 100 · 55 da creare (stima)", 1, true))
+assert(pathText(view):find("Crea 55 × ", 1, true))
 check(1, 55, 4, 51)
 refreshCombined(100, 150, learnedFish)
-assert(view.recipeRow.label.text:find("Fino a 140 · 40 da creare", 1, true))
+assert(pathText(view):find("Crea 40 × ", 1, true))
 check(1, 40, 9, 31)
 refreshCombined(140, 150, learnedFish)
-assert(not view.recipeRow.shown and not view.reagentRows[1].shown)
+assert(not view.batch and not view.reagentRows[1].shown)
 refreshCombined(175, 225, learnedFish)
 check(1, 55, 5, 50)
 refreshCombined(225, 225, learnedFish, 205)
-assert(not view.recipeRow.shown and not view.reagentRows[1].shown)
+assert(not view.batch and not view.reagentRows[1].shown)
 refreshCombined(225, 300, learnedFish, 205)
-assert(not view.recipeRow.shown and not view.reagentRows[1].shown) -- Existing Trout bridge.
+assert(not view.batch and not view.reagentRows[1].shown) -- Existing Trout bridge.
 bags[8365] = 0
 core.upgrades:bagChanged()
 ui:refresh()
-assert(view.recipeRow.label.text:find("Fino a 265 · 40 da creare", 1, true))
+assert(pathText(view):find("#4603 0/40", 1, true))
 check(1, 40, 0, 40)
 profile.professions = { values = { skill } }
 ui:refresh()
 assert(view.selectedSkill == 185 and not view.batch and not view.reagentRows[1].shown)
 -- Reopen on the chooser and select the combined card as in the screenshot.
-view.back.click()
+view:showCards()
 refreshCombined(225, 300, false, 225, true)
 assert(not view.guide.shown and #view.skills == 1 and view.tabs[1].shown)
 assert(view.tabs[1].ranks[2].label.text:find("225/300", 1, true))
 view.tabs[1].click(view.tabs[1])
 assert(view.guide.shown and not view.tabs[1].shown)
-assert(view.recipeRow.shown and view.recipeRow.itemID == 13939)
-assert(view.recipeRow.label.text:find("Spotted Yellowtail", 1, true))
-assert(view.body.text:find("Gikkix", 1, true) and not view.body.text:find("#13939", 1, true))
+assert(view.step.itemID == 13939)
+assert(pathText(view):find("Spotted Yellowtail", 1, true))
+assert(pathText(view):find("Gikkix", 1, true) and not pathText(view):find("#13939", 1, true))
 print("PASS later combined stages, recipe switch, Cooking cap with Fishing open and solo isolation")

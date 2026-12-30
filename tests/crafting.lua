@@ -1,5 +1,7 @@
 local addon, World, equal, test = ...
 local Order, Codec = addon.Order, addon.OrderWire
+-- What an artisan hands over: the link of a crafted item carries its maker.
+local made = World.itemLink(123, nil, nil, World.maker)
 
 test("expired orders reconcile only already shipped quantities", function()
     local order = {
@@ -211,6 +213,13 @@ local function get(core, owner, id)
     return assert(core.crafting:get(owner.character, id))
 end
 
+-- A member comes back, or comes for the first time.
+local function login(world, player, saved)
+    local core = world:connect(player, saved)
+    world:setPresence(player, 1)
+    return core
+end
+
 test("officers edit public delivery terms and retrieve a scoped audited history", function()
     local world, cores = setup()
     local owner, artisan, _, officer = unpack(cores)
@@ -295,7 +304,7 @@ test("a reserved unshipped order still warns about its effective deadline", func
     equal(notices[1], "noticeOrderExpiring")
 end)
 
-test("catalog search produces the same sorted rows with bounded batches", function()
+test("the catalogue is read in bounded batches and searched in place", function()
     local members, values = {}, {}
     for index = 1, 100 do
         members[index] = { guid = ("Player-1-%03d"):format(index), target = ("Artisan %03d"):format(index) }
@@ -328,7 +337,7 @@ test("catalog search produces the same sorted rows with bounded batches", functi
         end,
     }
     local Catalog = addon.CraftCatalog
-    local worker = Catalog.start(service, "Recipe 001")
+    local worker = Catalog.start(service)
     local slices, current = 0, nil
     while coroutine.status(worker) ~= "dead" do
         local ok, rows = coroutine.resume(worker)
@@ -336,24 +345,36 @@ test("catalog search produces the same sorted rows with bounded batches", functi
         current = rows
         slices = slices + 1
     end
-    equal(slices, math.ceil(50000 / 256))
-    local expected = Catalog.search(service, "Recipe 001")
-    equal(#current, #members)
+    equal(slices, math.ceil(50500 / 256))
+    local expected = Catalog.read(service)
+    equal(#current, 500)
     for index, row in ipairs(expected) do
-        equal(current[index].guid, row.guid)
+        equal(current[index].recipe, index)
         equal(current[index].item, row.item)
+        equal(current[index].guid, row.guid)
+        equal(#current[index].makers, 100)
     end
-    worker = Catalog.start(service, "Alchemy")
-    while coroutine.status(worker) ~= "dead" do
-        local ok, rows = coroutine.resume(worker)
-        assert(ok, rows)
-        current = rows
+    -- Another artisan comes before the player.
+    equal(current[1].guid, members[2].guid)
+
+    local function found(query)
+        return Catalog.filter(service, current, query)
     end
-    equal(#current, 50000)
-    equal(current[1].item, 1)
-    equal(current[100].guid, members[100].guid)
-    equal(current[101].item, 2)
-    equal(current[50000].item, 500)
+    equal(found("  "), current)
+    equal(found("alchemy")[500], current[500])
+    equal(#found("Recipe 0"), 99)
+    equal(found("recipe 001")[1], current[1])
+    equal(#found("recipe 001"), 1)
+    equal(#found("|Hitem:77:::::::60:::|h[Recipe 077]|h"), 1)
+    equal(#found("nothing"), 0)
+    -- The recipes of one artisan, for who types a name.
+    local own = found("artisan 007")
+    equal(#own, 500)
+    equal(own[3].recipe, 3)
+    equal(own[3].guid, members[7].guid)
+    equal(own[3].member, members[7].target)
+    equal(#own[3].makers, 1)
+    equal(#current[3].makers, 100)
 end)
 
 test("the order catalogue only offers known outputs from registered guild artisans", function()
@@ -367,20 +388,25 @@ test("the order catalogue only offers known outputs from registered guild artisa
     known.recipes[197].values[15] = { name = "Unresolved" }
     known.recipes[165] = known.recipes[197]
     service:acceptRegistration(artisan.character, 165, 1, true)
-    local rows, _, professions = addon.CraftCatalog.search(service, "", nil, nil, { combine = true })
+    local Catalog = addon.CraftCatalog
+    local rows = Catalog.read(service)
     equal(#rows, 1)
     equal(rows[1].item, 123)
-    equal(rows[1].count, 2)
     equal(rows[1].profession, 197)
-    equal(professions[165], nil)
-    equal(#addon.CraftCatalog.search(service, "123", nil, nil, { combine = true, profession = 165 }), 0)
-    equal(#addon.CraftCatalog.search(service, "654", nil, nil, { combine = true }), 0)
+    -- The player's own recipe is there too, behind those of the others.
+    equal(#rows[1].makers, 3)
+    assert(rows[1].guid ~= owner.character)
+    equal(#Catalog.filter(service, rows, "123"), 1)
+    equal(#Catalog.filter(service, rows, "654"), 0)
+    equal(#Catalog.read(service, contender.character)[1].makers, 1)
     local unrelated, result = service:create(input(nil, nil, "654"))
     equal(unrelated, nil)
     equal(result, "craftIneligible")
-    service:acceptRegistration(artisan.character, 197, 50, false)
-    service:acceptRegistration(contender.character, 197, 50, false)
-    equal(#addon.CraftCatalog.search(service, "", nil, nil, { combine = true }), 0)
+    service:acceptRegistration(artisan.character, 197, 4294967295, false)
+    service:acceptRegistration(contender.character, 197, 4294967295, false)
+    equal(#Catalog.read(service)[1].makers, 1)
+    service:acceptRegistration(owner.character, 197, 4294967295, false)
+    equal(#Catalog.read(service), 0)
     local noSupplier, reason = service:create(input())
     equal(noSupplier, nil)
     equal(reason, "craftIneligible")
@@ -467,6 +493,7 @@ test("personal orders retry to the participant and remain isolated from officers
     world:step(7)
     assert(sawPrivate and lostOnce)
     equal(artisan.crafting:get(owner.character, order.id), nil)
+    artisan.crafting.pingAt = 0
     artisan.crafting:touch()
     world:step(20)
     equal(get(artisan, owner, order.id).notes, order.notes)
@@ -587,6 +614,21 @@ test("a reserved order revived after expiry returns to the board once its reserv
     equal(Order.apply(shipped, shipped.owner, "extend", { quantity = 1 }, 2000), false)
 end)
 
+test("a service asked of one member has the name of the recipe that this member shared", function()
+    local _, cores, players = setup()
+    local issuer, asked, other = cores[1], players[2].guid, players[3].guid
+    -- The other artisan reads the names in another language.
+    issuer.profiles:memberProfile(other).recipes[197].values[12].name = "Cloth"
+    issuer.crafting:data(true).artisans[asked] = nil
+    local order = { profession = 197, recipe = 12, service = true, target = asked }
+    equal(issuer.crafting:recipeName(order), "Tessuto")
+    order.target = nil
+    equal(issuer.crafting:recipeName(order), "Cloth")
+    -- Of a recipe that nobody shared, what the client knows.
+    order.recipe = 13
+    equal(issuer.crafting:recipeName(order), issuer.platform.api.C_Spell.GetSpellName(13))
+end)
+
 test("the requester is told once that a shipped order is waiting at the mailbox", function()
     local world, cores = setup()
     local owner, artisan = unpack(cores)
@@ -661,7 +703,7 @@ test("trade hints and confirmed mail keep reliable evidence across a dropped ack
     end
     api.GetTradeTargetItemLink = function(slot)
         if slot == 1 then
-            return "|Hitem:123:4|h"
+            return made
         end
     end
     api.GetTradeTargetItemInfo = function(slot)
@@ -703,8 +745,8 @@ test("trade hints and confirmed mail keep reliable evidence across a dropped ack
         end
     end
     local other = get(artisan, owner, order.id)
-    artisan.crafting:observe("MAIL_LOCK_SEND_ITEMS", 1, "|Hitem:123:4|h")
-    artisan.crafting:observe("MAIL_LOCK_SEND_ITEMS", 2, "|Hitem:123:4|h")
+    artisan.crafting:observe("MAIL_LOCK_SEND_ITEMS", 1, made)
+    artisan.crafting:observe("MAIL_LOCK_SEND_ITEMS", 2, made)
     equal(#artisan.crafting:deliverySuggestions(other), 0)
     equal(order.sent, 0)
     local dropReply = true
@@ -745,7 +787,7 @@ test("trade hints and confirmed mail keep reliable evidence across a dropped ack
     end
     api.GetInboxItemLink = function(_, index)
         if inMail and index == 1 then
-            return "|Hitem:123:4|h"
+            return made
         end
     end
     owner.crafting:observe("MAIL_SHOW")
@@ -796,7 +838,7 @@ test("item-only orders match known output and a trade can be associated only onc
     end
     api.GetTradeTargetItemLink = function(slot)
         if slot == 1 then
-            return "|Hitem:123:4|h"
+            return made
         end
     end
     api.GetTradeTargetItemInfo = function()
@@ -914,7 +956,7 @@ test("mail pickup and returned attachment are reconciled without trusting partia
         end
         api.GetInboxItemLink = function(_, slot)
             if slot == 1 and state.quantity > 0 and not state.incomplete then
-                return "|Hitem:123:4|h"
+                return made
             end
         end
         return state
@@ -947,6 +989,13 @@ test("mail pickup and returned attachment are reconciled without trusting partia
     equal(order.received, 2)
     equal(order.sent, 3)
     equal(order.history[3].source, "return")
+    -- The mail is still there in the next session, and is not counted again.
+    artisan.crafting:observe("MAIL_CLOSED")
+    senderInbox.quantity = 0
+    artisan.crafting:observe("MAIL_SHOW")
+    senderInbox.quantity = 2
+    artisan.crafting:observe("MAIL_INBOX_UPDATE")
+    equal(#artisan.crafting:deliverySuggestions(get(artisan, owner, order.id)), 0)
 end)
 
 test(
@@ -1045,7 +1094,7 @@ test("ordinary outgoing mail needs a success and a unique associated order", fun
         end
     end
     api.GetSendMailItemLink = function(slot)
-        return slot == 1 and "|Hitem:123:4|h" or nil
+        return slot == 1 and made or nil
     end
     artisan.crafting:observe("MAIL_SEND_ATTEMPT", players[1].name, "Fixture")
     artisan.crafting:observe("MAIL_FAILED")
@@ -1105,10 +1154,9 @@ test("an explicit mail attachment plan verifies each variant and splits the fina
     local core = world:connect(world:player("Artisan", 1))
     local api = core.platform.api
     api.Enum.BagIndex = { Backpack = 0, Bag_1 = 1, Bag_2 = 2, Bag_3 = 3, Bag_4 = 4 }
-    local link = "|Hitem:123:4|h[Fixture]|h"
     local item = 123
     local function stack(quantity)
-        return { itemID = item, stackCount = quantity, hyperlink = link, isBound = false, isLocked = false }
+        return { itemID = item, stackCount = quantity, hyperlink = made, isBound = false, isLocked = false }
     end
     local bag, attached, cursor = { stack(2), stack(7) }, {}, nil
     api.GetCursorInfo = function()
@@ -1148,7 +1196,9 @@ test("an explicit mail attachment plan verifies each variant and splits the fina
     api.SendMail = function()
         error("native send must never be called")
     end
-    local order = { item = item, variant = "item:123:4", quantity = 5, sent = 1 }
+    -- Asked with the link of a piece that somebody else made: it is the same item.
+    local _, variant = Order.item(World.itemLink(123, nil, nil, "Player-1-000000FF"))
+    local order = { item = item, variant = variant, quantity = 5, sent = 1 }
     equal(addon.MailAttachments.prepare(core.platform, order, 2), "craftMailDraftAttachments")
     equal(attached[1].stackCount, 2)
     equal(attached[2].stackCount, 2)
@@ -1180,7 +1230,7 @@ test("a completed exact trade is reconciled once when the full offer was readabl
     end
     api.GetTradeTargetItemLink = function(slot)
         if slot == 1 then
-            return "|Hitem:123:4|h[Fixture]|h"
+            return made
         end
     end
     api.GetTradeTargetItemInfo = function(slot)
@@ -1228,7 +1278,7 @@ test("ordinary mail completes at send and independently records a witnessed one-
     end
     sending.GetSendMailItemLink = function(slot)
         if attachedToDraft and slot == 1 then
-            return "|Hitem:123:4|h[Fixture]|h"
+            return made
         end
     end
     artisan.crafting:observe("MAIL_SEND_INFO_UPDATE")
@@ -1255,7 +1305,7 @@ test("ordinary mail completes at send and independently records a witnessed one-
     end
     api.GetInboxItemLink = function(_, slot)
         if attached and slot == 1 then
-            return "|Hitem:123:4|h[Fixture]|h"
+            return made
         end
     end
     owner.crafting:observe("MAIL_SHOW")
@@ -1284,4 +1334,238 @@ test("ordinary mail completes at send and independently records a witnessed one-
     equal(second.sent, 0)
     equal(second.received, 5)
     equal(Order.state(second, owner.platform:serverTime()), "completed")
+end)
+
+test("a claim is confirmed when the registration was made while the customer was away", function()
+    for _, older in ipairs({ false, true }) do
+        local world, cores, players = setup()
+        local owner, artisan = cores[1], cores[2]
+        local order = assert(owner.crafting:create(input()))
+        world:step(10)
+        world:logout(players[1])
+        world:logout(players[2])
+        owner.crafting:data(false).artisans[artisan.character] = nil
+        world:step(700)
+        -- Versions before 3.43 do not announce their registrations at login.
+        world.drop = older
+                and function(packet)
+                    return packet.channel == "GUILD" and packet.message:match("^R|") ~= nil
+                end
+            or nil
+        owner = login(world, players[1], owner.db)
+        world:step(30)
+        artisan = login(world, players[2], artisan.db)
+        world:step(60)
+        equal(owner.crafting:registered(artisan.character, 197), not older)
+        equal(artisan.crafting:act(get(artisan, owner, order.id), "claim"), "craftAwaiting")
+        world:step(60)
+        equal(get(owner, owner, order.id).assignee, artisan.character)
+    end
+end)
+
+test("members who log in together all get the orders and the registrations", function()
+    local world, cores, players = setup()
+    local artisan, contender = cores[2], cores[3]
+    artisan.profiles:requestMemberProfile(contender.character)
+    world:step(12)
+    local orders = {}
+    for index = 1, 9 do
+        orders[index] = assert(artisan.crafting:create(input(index == 9 and contender.character or nil)))
+        world:step(11)
+    end
+    world:logout(players[3])
+    contender.crafting:data(false).shared, contender.crafting:data(false).personal = {}, {}
+    world:step(700)
+    local from, newcomers = #world.traffic, { login(world, players[3], contender.db) }
+    for index = 2, 12 do
+        newcomers[index] = login(world, world:player("Login" .. index, 6))
+    end
+    world:step(180)
+    for index, core in ipairs(newcomers) do
+        equal(core.crafting:registered(artisan.character, 197), true)
+        for number, order in ipairs(orders) do
+            equal(core.crafting:get(artisan.character, order.id) ~= nil, number < 9 or index == 1)
+        end
+    end
+    -- The first ones are answered at once, the others by one message to the guild.
+    local alone, count = {}, 0
+    for index = from + 1, #world.traffic do
+        local packet = world.traffic[index]
+        if packet.from == players[2] and packet.prefix == Codec.prefix then
+            if packet.message:match("^P|") then
+                equal(packet.target, contender.roster.members[contender.character].target)
+            elseif
+                packet.message:match("^S|")
+                and packet.channel == "WHISPER"
+                and not alone[packet.target]
+            then
+                alone[packet.target], count = true, count + 1
+            end
+        end
+    end
+    assert(count <= 2, count .. " members were answered one by one")
+end)
+
+test("an answer cut short by a full queue is given again at the next request", function()
+    local world = World.new()
+    local core = world:connect(world:player("Issuer", 1))
+    world:step(2)
+    local crafting, peer, now = core.crafting, "Player-1-0000BEEF", core.platform:time()
+    crafting:data(true).artisans[core.character] = { [164] = { revision = 1, active = true } }
+    core.sync.presentSince = function()
+        return 1
+    end
+    local full, sent = true, 0
+    crafting.transport.enqueue = function()
+        sent = sent + (full and 0 or 1)
+        return not full
+    end
+    crafting:reply(peer, now)
+    equal(sent, 0)
+    full = false
+    crafting:reply(peer, now + 60)
+    equal(sent, 1)
+    -- A complete answer still counts for the whole window.
+    crafting:reply(peer, now + 120)
+    equal(sent, 1)
+end)
+
+test("an artisan who registers again after a new installation is an artisan for everybody", function()
+    local world = World.new()
+    local owner, artisan = world:player("Owner", 1), world:player("Artisan", 5)
+    artisan.professionSlots = { 1 }
+    artisan.professions = { [1] = { id = 165, name = "Leatherworking", rank = 100, maximum = 150 } }
+    local reader, core = world:connect(owner), world:connect(artisan)
+    world:step(30)
+    for _, active in ipairs({ true, false }) do
+        equal(core.crafting:setRegistration(165, active), "craftSaved")
+        world:step(10)
+        equal(reader.crafting:registered(artisan.guid, 165) or false, active)
+    end
+    world:logout(artisan)
+    world:step(60)
+    artisan.presence = 1
+    core = world:connect(artisan)
+    world:step(40)
+    equal(core.crafting:setRegistration(165, true), "craftSaved")
+    world:step(10)
+    equal(reader.crafting:registered(artisan.guid, 165), true)
+end)
+
+test("an order without an artisan is told once a week, also after it is extended", function()
+    local notices, at, day = {}, 1800000000, 86400
+    local service = {
+        core = {
+            notify = function(_, key)
+                notices[#notices + 1] = key
+            end,
+        },
+    }
+    local function new()
+        return {
+            owner = "Player-1-A",
+            id = "0123456789abcdef",
+            created = at,
+            expires = at + 21 * day,
+            status = "open",
+            sent = 0,
+            received = 0,
+        }
+    end
+    local order = new()
+    local function told(days)
+        notices = {}
+        addon.OrderLifecycle.remind(service, order, at + days * day)
+        return table.concat(notices, " ")
+    end
+    equal(told(6), "")
+    equal(told(7), "noticeOrderUnassigned")
+    order.expires = at + 28 * day
+    equal(told(8), "")
+    equal(told(14), "noticeOrderUnassigned")
+    order.expires = at + 35 * day
+    equal(told(15), "")
+    -- What depends on the deadline is told again for the new one.
+    equal(told(33), "noticeOrderExpiring")
+    order.expires = at + 40 * day
+    equal(told(34), "")
+    equal(told(38), "noticeOrderExpiring")
+    equal(told(41), "noticeOrderExpired")
+    equal(told(42), "")
+    -- An order that expired soon after it was made, and lives on: nobody was told yet.
+    order = new()
+    order.expires = at + 4 * day
+    equal(told(2), "noticeOrderExpiring")
+    order.expires = at + 21 * day
+    equal(told(7), "noticeOrderUnassigned")
+    -- Versions before 3.44 kept one phase for both.
+    order = new()
+    order.reminderDeadline, order.reminderPhase = order.expires, 1
+    equal(told(8), "")
+    order.expires = at + 30 * day
+    equal(told(9), "")
+end)
+
+test("a claim that cannot be confirmed any more is forgotten", function()
+    local world, cores, players = setup()
+    local owner, artisan, contender = cores[1], cores[2], cores[3]
+    local function claims()
+        return addon.count(owner.crafting.claims)
+    end
+    local order = assert(owner.crafting:create(input()))
+    order.materialHolder, order.materials[1].received = cores[4].character, 2
+    world:step(10)
+    equal(artisan.crafting:act(get(artisan, owner, order.id), "claim"), "craftAwaiting")
+    world:step(30)
+    -- It waits until the materials of the artisan before are back, and an
+    -- artisan still there repeats it.
+    equal(order.assignee, nil)
+    equal(claims(), 1)
+    owner.crafting.claims = {}
+    world:step(30)
+    equal(claims(), 1)
+    -- Who asked leaves the guild, and another artisan asks.
+    players[2].guild = nil
+    owner:rosterChanged(false)
+    world:step(30)
+    equal(claims(), 0)
+    equal(contender.crafting:act(get(contender, owner, order.id), "claim"), "craftAwaiting")
+    world:step(30)
+    equal(claims(), 1)
+    equal(owner.crafting:act(order, "refund", 2, 1), "craftSaved")
+    world:step(60)
+    equal(order.assignee, contender.character)
+    equal(claims(), 0)
+end)
+
+test("an order extended after this client archived it comes back, an old copy does not", function()
+    local world, cores, players = setup()
+    local owner, day = cores[1], 86400
+    local order = assert(owner.crafting:create(input()))
+    order.materials = {}
+    world:step(20)
+    local early = Codec.fragments(order)
+    -- The member is away from the day the order expires.
+    world.now = world.now + 20 * day
+    world:step(4)
+    local saved = cores[4].db
+    world:logout(players[4])
+    world.now = world.now + 5 * day
+    world:step(4)
+    equal(owner.crafting:act(order, "extend", 6), "craftSaved")
+    world.now = world.now + 6 * day
+    world:step(4)
+    local member = login(world, players[4], saved)
+    world:step(120)
+    equal(get(member, owner, order.id).revision, order.revision)
+    equal(Order.state(get(member, owner, order.id), member.platform:serverTime()), "open")
+    -- Archived again with the last dates, it stays closed for the first copy.
+    world.now = world.now + 40 * day
+    local data, at = member.crafting:data(false), member.platform:serverTime()
+    member.crafting:compact(data, data.shared, false, at)
+    equal(member.crafting:get(owner.character, order.id), nil)
+    for _, packet in ipairs(early) do
+        member:receive(Codec.prefix, packet, "GUILD", players[1].name)
+    end
+    equal(member.crafting:get(owner.character, order.id), nil)
 end)

@@ -1,4 +1,6 @@
 local _, addon = ...
+-- What the trades and the mails of this character handed over, kept for a week, and
+-- the steps of its orders that they can confirm.
 local Order, Reader = addon.Order, addon.DeliveryReader
 local Observations = {}
 Observations.__index = Observations
@@ -62,6 +64,25 @@ function Observations:recordInbox(change, method, automatic)
     })
 end
 
+-- A returned mail stays in the inbox for days: at the first opening of every
+-- session it looks new again.
+function Observations:knownReturn(change)
+    for _, known in ipairs(self:history(false) or {}) do
+        local stack = known.method == "return" and known.incoming[1]
+        if
+            stack
+            and known.partner == change.stack.partner
+            and known.reference == change.stack.reference
+            and stack.item == change.stack.item
+            and stack.variant == change.stack.variant
+            and stack.quantity == change.quantity
+        then
+            return true
+        end
+    end
+    return false
+end
+
 function Observations:inboxChanged(now)
     local current, positions = Reader.inbox(self.core)
     if not current then
@@ -81,8 +102,9 @@ function Observations:inboxChanged(now)
     end
     for key, stack in pairs(current) do
         local prior = previous[key] and previous[key].quantity or 0
-        if stack.returned and stack.quantity > prior then
-            returned, returnCount = { stack = stack, quantity = stack.quantity - prior }, returnCount + 1
+        local change = { stack = stack, quantity = stack.quantity - prior }
+        if stack.returned and change.quantity > 0 and not self:knownReturn(change) then
+            returned, returnCount = change, returnCount + 1
         end
     end
     if returnCount == 1 then

@@ -1,9 +1,13 @@
 local _, addon = ...
+-- The pieces that members offer to the guild: the packet, the offers known for a
+-- day, and which of them are a gain for the character.
 local Service = { prefix = "VIPERIUMG1" }
 Service.__index = Service
 addon.GearOffers = Service
 
-local duration, perOwner, globalLimit = 86400, 8, 384
+-- Of one member, eight offers at a time; the withdrawn ones are kept until they
+-- expire, so that nobody shows them again, up to `keptPerOwner` rows in all.
+local duration, perOwner, keptPerOwner, globalLimit = 86400, 8, 24, 384
 
 local function offerKey(owner, id)
     return owner .. "/" .. id
@@ -44,6 +48,7 @@ function Service:reset()
     self.outbox, self.cache, self.nextProbe, self.nextReply = nil, nil, nil, nil
     self.bags, self.startBags, self.checkedBags, self.nextCheck = nil, nil, nil, nil
     self.waitUntil, self.available, self.unknown = nil, nil, nil
+    self.probed = nil
 end
 
 function Service:snapshot()
@@ -54,6 +59,9 @@ end
 function Service:start()
     if not self.outbox and self.core.platform:register(Service.prefix) then
         self.outbox = addon.Outbox.new(self.core, Service.prefix)
+        self.turns = addon.ReplyTurns.new(self.core, function(...)
+            return self:recover(...)
+        end)
         self.startBags = self:snapshot()
     end
 end
@@ -84,12 +92,15 @@ function Service:store(row, at)
     end
     if not previous then
         self:prune(at)
-        local count, own = 0, 0
+        local count, own, kept = 0, 0, 0
         for _, entry in pairs(data) do
             count = count + 1
-            own = own + (entry.owner == row.owner and 1 or 0)
+            if entry.owner == row.owner then
+                kept = kept + 1
+                own = own + (entry.state == "A" and 1 or 0)
+            end
         end
-        if count >= globalLimit or own >= perOwner then
+        if count >= globalLimit or own >= perOwner or kept >= keptPerOwner then
             return false
         end
     end
@@ -152,103 +163,105 @@ function Service:copies()
     return self.available, self.unknown
 end
 
+-- Whether a scan is still of the offers, the members and the character of now.
+local function sameOffers(service, scan, raw)
+    local core = service.core
+    return scan.raw == raw
+        and scan.service == service
+        and scan.upgrades == core.upgrades
+        and scan.owner == core.character
+        and scan.roster == core.roster
+end
+
+-- The offers of the others that are a gain, and the character's own, twelve at
+-- a time. The second value says that an item is still to come.
+local function readOffers(service, raw, roster)
+    local upgrades, character = service.core.upgrades, service.core.character
+    local loadout = upgrades:loadoutBoth(roster.members[character])
+    local rows, pending = {}, false
+    for index, row in ipairs(raw) do
+        if index > 1 and index % 12 == 1 then
+            coroutine.yield()
+        end
+        local own = row.owner == character
+        local comparison, issue
+        if not own then
+            comparison, issue = upgrades:measureBoth(row.variant, loadout)
+        end
+        if own or addon.Upgrade.isRecommendation(comparison) then
+            local item = comparison and comparison.item or upgrades:resolve(row.variant, true)
+            local member = roster.members[row.owner]
+            rows[#rows + 1] = {
+                listing = row,
+                item = item,
+                comparison = comparison,
+                member = member.target or member.name or addon.L.none,
+                own = own,
+            }
+            pending = pending or item == nil
+        elseif issue == "upgradeLoading" then
+            pending = true
+        end
+    end
+    return rows, pending
+end
+
+-- A new reading; `rows` is the list to show in the meantime.
+local function newScan(service, raw, rows)
+    local core = service.core
+    local roster = core.roster
+    return {
+        raw = raw,
+        service = service,
+        roster = roster,
+        upgrades = core.upgrades,
+        revision = core.upgrades.revision,
+        bagRevision = core.upgrades.bagRevision,
+        owner = core.character,
+        rows = #raw == 0 and raw or rows,
+        worker = #raw > 0 and coroutine.create(function()
+            return readOffers(service, raw, roster)
+        end) or nil,
+    }
+end
+
+-- One slice of the reading. What was read of other offers or of other gear is
+-- not kept, and is read again at the next look.
+local function advance(service, scan, at)
+    local upgrades = scan.upgrades
+    upgrades.budget = 8
+    local ok, rows, pending = coroutine.resume(scan.worker)
+    upgrades.budget = nil
+    if not ok then
+        scan.worker, scan.rows = nil, {}
+        addon.fault(rows)
+    elseif coroutine.status(scan.worker) == "dead" then
+        scan.worker = nil
+        local same = sameOffers(service, scan, service:list(at))
+        if not same or scan.revision ~= upgrades.revision or scan.bagRevision ~= upgrades.bagRevision then
+            scan.rows, scan.retry = same and scan.rows or nil, at
+        else
+            scan.rows, scan.pending = rows, pending
+            scan.retry = pending and at + 8 or nil
+        end
+    end
+end
+
+--- The offers of the guild worth something to the character, read over some
+--- frames: `scan` is what the last call gave.
 function Service:options(scan, at)
     local raw, upgrades = self:list(at), self.core.upgrades
-    local roster = self.core.roster
-    local reusable = scan
-        and scan.raw == raw
-        and scan.service == self
-        and scan.upgrades == upgrades
-        and scan.owner == self.core.character
-        and scan.roster == roster
+    local reusable = scan and sameOffers(self, scan, raw)
     if
         not reusable
         or scan.revision ~= upgrades.revision
         or scan.bagRevision ~= upgrades.bagRevision
         or (not scan.worker and scan.retry and at >= scan.retry)
     then
-        if #raw == 0 then
-            return {
-                raw = raw,
-                service = self,
-                upgrades = upgrades,
-                owner = self.core.character,
-                roster = roster,
-                revision = upgrades.revision,
-                bagRevision = upgrades.bagRevision,
-                rows = raw,
-            }
-        end
-        local worker = coroutine.create(function()
-            local loadout = upgrades:loadout(self.core.roster.members[self.core.character])
-            local rows, pending = {}, false
-            for index, row in ipairs(raw) do
-                if index > 1 and index % 12 == 1 then
-                    coroutine.yield()
-                end
-                local own = row.owner == self.core.character
-                local comparison, issue
-                if not own then
-                    comparison, issue = upgrades:measure(row.variant, loadout)
-                end
-                if own or (addon.Upgrade.isRecommendation(comparison)) then
-                    local item = comparison and comparison.item or upgrades:resolve(row.variant, true)
-                    rows[#rows + 1] = {
-                        listing = row,
-                        item = item,
-                        comparison = comparison,
-                        member = roster.members[row.owner].target
-                            or roster.members[row.owner].name
-                            or addon.L.none,
-                        own = own,
-                    }
-                    pending = pending or item == nil
-                elseif issue == "upgradeLoading" then
-                    pending = true
-                end
-            end
-            return rows, pending
-        end)
-        scan = {
-            raw = raw,
-            service = self,
-            roster = roster,
-            upgrades = upgrades,
-            revision = upgrades.revision,
-            bagRevision = upgrades.bagRevision,
-            owner = self.core.character,
-            worker = worker,
-            rows = reusable and scan.rows or nil,
-        }
+        scan = newScan(self, raw, reusable and scan.rows or nil)
     end
     if scan.worker then
-        upgrades.budget = 8
-        local ok, rows, pending = coroutine.resume(scan.worker)
-        upgrades.budget = nil
-        if not ok then
-            scan.worker, scan.rows = nil, {}
-            if addon.DebugLog then
-                addon.DebugLog.capture(rows, true)
-            end
-        elseif coroutine.status(scan.worker) == "dead" then
-            local sameListings = scan.owner == self.core.character
-                and scan.roster == self.core.roster
-                and scan.upgrades == self.core.upgrades
-                and scan.raw == self:list(at)
-            if
-                not sameListings
-                or scan.revision ~= upgrades.revision
-                or scan.bagRevision ~= upgrades.bagRevision
-            then
-                if not sameListings then
-                    scan.rows = nil
-                end
-                scan.worker, scan.retry = nil, at
-                return scan
-            end
-            scan.worker, scan.rows, scan.pending = nil, rows, pending
-            scan.retry = pending and at + 8 or nil
-        end
+        advance(self, scan, at)
     end
     return scan
 end
@@ -262,7 +275,11 @@ function Service:choices(query)
     local key = catalogue.key(query)
     for variant, link in pairs(copies) do
         local name = link:match("|h%[([^|]+)%]|h")
-        if addon.Profile.validText(name, 180) and catalogue.key(name):find(key, 1, true) then
+        local title = addon.GameNames.item(name)
+        if
+            addon.Profile.validText(name, 180)
+            and addon.GameNames.searchKey(title, name):find(key, 1, true)
+        then
             local id = addon.Order.item(variant)
             local items = self.core.platform.api.C_Item
             local instant = items and items.GetItemInfoInstant
@@ -274,7 +291,7 @@ function Service:choices(query)
                     or slot == "INVTYPE_BAG"
                     or slot == "INVTYPE_REAGENTBAG"
                 then
-                    rows[#rows + 1] = { id = id, name = name, link = link, item = true }
+                    rows[#rows + 1] = { id = id, name = title, original = name, link = link, item = true }
                 end
             end
         end
@@ -345,7 +362,26 @@ function Service:touch(now)
     end
     if self.core.roster.size > 1 and self.outbox:enqueue({ "H" }) then
         self.nextProbe = now + 90
-        self.waitUntil = now + 3
+        -- Only the first probe of the session (the login preload sends it)
+        -- holds an empty In gilda list on "reading" for the replies; later
+        -- probes refresh the list in place.
+        if not self.probed then
+            self.waitUntil = now + 3
+        end
+        self.probed = true
+    end
+end
+
+function Service:recover(recipient, now, at)
+    if now < (self.nextReply or 0) then
+        return false
+    end
+    self.nextReply = now + 12
+    local owner = self.core.character
+    for _, row in pairs(self:data() or {}) do
+        if row.owner == owner and row.expires > at then
+            self.outbox:enqueue({ encode(row) }, recipient, offerKey(owner, row.id))
+        end
     end
 end
 
@@ -355,15 +391,7 @@ function Service:receive(message, channel, sender, now)
         return
     end
     if message == "H" and channel == "GUILD" then
-        if now >= (self.nextReply or 0) then
-            self.nextReply = now + 12
-            local owner = self.core.character
-            for _, row in pairs(self:data() or {}) do
-                if row.owner == owner and row.expires > at then
-                    self.outbox:enqueue({ encode(row) }, sender, offerKey(owner, row.id))
-                end
-            end
-        end
+        self.turns:ask(sender, now, at)
         return
     end
     local row = decode(message, sender, at)
@@ -376,6 +404,7 @@ function Service:tick(now, allowed)
     if not self.outbox then
         return false
     end
+    self.turns:tick(now)
     if self:data() and now >= (self.nextCheck or 0) then
         self.nextCheck = now + 3
         local at, snapshot = self.core.platform:serverTime(), self:snapshot()

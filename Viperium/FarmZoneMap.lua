@@ -1,4 +1,6 @@
 local _, addon = ...
+-- The map of a zone inside the guided Leatherworking batch, opened by "Apri
+-- mappa": the ground, the leather and the creatures that give it.
 local L, Theme = addon.L, addon.Theme
 local ZoneMap = {}
 ZoneMap.__index = ZoneMap
@@ -34,43 +36,9 @@ function ZoneMap.new(parent, platform, relayout)
     }, ZoneMap)
 end
 
-local function mapArt(platform, mapID)
-    -- Forever 71542 MapCanvasDetailLayer uses the same row-major tile indexing.
-    local map = platform.api.C_Map
-    if not map then
-        return nil
-    end
-    local layers = platform:read(map.GetMapArtLayers, mapID)
-    local layer = type(layers) == "table" and platform:plain(layers[1])
-    if type(layer) ~= "table" then
-        return nil
-    end
-    local width, height = platform:plain(layer.layerWidth), platform:plain(layer.layerHeight)
-    local tileWidth, tileHeight = platform:plain(layer.tileWidth), platform:plain(layer.tileHeight)
-    for _, dimension in ipairs({ width or false, height or false, tileWidth or false, tileHeight or false }) do
-        if not addon.isInteger(dimension, 1, 8192) then
-            return nil
-        end
-    end
-    local columns, rows = math.ceil(width / tileWidth), math.ceil(height / tileHeight)
-    if columns * rows > 24 then
-        return nil
-    end
-    local textures = platform:read(map.GetMapArtLayerTextures, mapID, 1)
-    if type(textures) ~= "table" then
-        return nil
-    end
-    for i = 1, columns * rows do
-        if not addon.isInteger(platform:plain(textures[i]), 1, 4294967295) then
-            return nil
-        end
-    end
-    return width, height, tileWidth, tileHeight, columns, rows, textures
-end
-
 function ZoneMap:open(zone, area)
     self.zone, self.area = zone, area
-    local source = ("%s · %s"):format(zone.npcName, area)
+    local source = ("%s · %s"):format(addon.GameNames.npc(zone.npcName, true), area)
     local platform = self.platform
     local api = platform.api
     local texture = platform:read(api.C_Item and api.C_Item.GetItemIconByID or api.GetItemIcon, zone.material)
@@ -84,27 +52,14 @@ function ZoneMap:open(zone, area)
     self.artReady, self.artStatus = nil, "fallback"
     self.frame:SetScript("OnUpdate", nil)
     Theme.setText(self.note, L.farmZoneMapUnavailable:format(source))
-    local width, height, tileWidth, tileHeight, columns, rows, textures = mapArt(self.platform, zone.map)
-    if not width then
+    local map = addon.MapArt.read(platform, zone.map)
+    self.map, self.scale = map, nil
+    if not map then
         return
     end
-    self.width, self.height = width, height
     self.art:SetAlpha(0)
     self.art:Show()
-    for i = 1, columns * rows do
-        local tile = self.tiles[i] or self.art:CreateTexture(nil, "ARTWORK")
-        self.tiles[i] = tile
-        local x, y = ((i - 1) % columns) * tileWidth, math.floor((i - 1) / columns) * tileHeight
-        local w, h = math.min(tileWidth, width - x), math.min(tileHeight, height - y)
-        tile:SetTexture(textures[i])
-        tile:SetTexCoord(0, w / tileWidth, 0, h / tileHeight)
-        tile:Show()
-    end
-    for i = columns * rows + 1, #self.tiles do
-        self.tiles[i]:Hide()
-    end
-    self.columns, self.rows = columns, rows
-    self.tileWidth, self.tileHeight = tileWidth, tileHeight
+    addon.MapArt.draw(self.art, self.tiles, map, 1, 1, 0, 0, "ARTWORK")
     local remaining, untilCheck = 2, 0
     local function ready(_, elapsed)
         remaining, untilCheck = remaining - elapsed, untilCheck - elapsed
@@ -113,7 +68,7 @@ function ZoneMap:open(zone, area)
         end
         untilCheck = 0.1
         local loaded = true
-        for i = 1, columns * rows do
+        for i = 1, map.ground do
             local tile = self.tiles[i]
             if self.platform:read(tile.IsObjectLoaded, tile) ~= true then
                 loaded = false
@@ -160,20 +115,14 @@ function ZoneMap:layout(width)
     if not self.artReady then
         return top
     end
-    local scale = math.min(WIDTH, math.max(1, width - 8)) / self.width
+    local map = self.map
+    local scale = math.min(WIDTH, math.max(1, width - 8)) / map.width
     self.art:ClearAllPoints()
     self.art:SetPoint("TOPLEFT", 4, -top)
-    self.art:SetSize(self.width * scale, self.height * scale)
-    for i = 1, self.columns * self.rows do
-        local x = ((i - 1) % self.columns) * self.tileWidth
-        local y = math.floor((i - 1) / self.columns) * self.tileHeight
-        local tile = self.tiles[i]
-        tile:ClearAllPoints()
-        tile:SetPoint("TOPLEFT", self.art, "TOPLEFT", x * scale, -y * scale)
-        tile:SetSize(
-            math.min(self.tileWidth, self.width - x) * scale,
-            math.min(self.tileHeight, self.height - y) * scale
-        )
+    self.art:SetSize(map.width * scale, map.height * scale)
+    if self.scale ~= scale then
+        self.scale = scale
+        addon.MapArt.draw(self.art, self.tiles, map, scale, scale, 0, 0, "ARTWORK")
     end
-    return top + self.height * scale + 4
+    return top + map.height * scale + 4
 end

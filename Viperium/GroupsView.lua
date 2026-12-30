@@ -1,13 +1,14 @@
 local _, addon = ...
+-- The page Gruppi. Here are the board, one table with what is searched, who
+-- leads and what the group lacks and gives, and the change of screen;
+-- GroupFormView adds the form of a new search, GroupDetailView the page of one.
 local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
-local Model, Catalog, Picker = addon.SignalModel, addon.NameCatalog, addon.NamePicker
+local Model, Parts = addon.SignalModel, addon.GroupParts
 local View = {}
 View.__index = View
 addon.GroupsView = View
 
 local colors = Theme.colors
-local dim = { 0.63, 0.65, 0.64, 1 }
-local dimBackground = { 0.125, 0.143, 0.134, 1 }
 
 local function label(parent, left, top, color, style)
     local text = Theme.text(parent, style or "body", color)
@@ -20,315 +21,209 @@ local function action(parent, kind, text, width, onClick)
     return Theme.actionButton(parent, kind, text, width, onClick, compact)
 end
 
-local function button(parent, text, width, left, top, onClick)
-    local control = action(parent, "secondary", text, width, onClick)
-    control:SetPoint("TOPLEFT", left, top)
-    return control
+local function fit(control, minimum)
+    control:SetWidth(math.max(minimum or 72, math.ceil(Theme.textWidth(control.label, 7)) + 26))
 end
 
-local tabWidths = { all = 52, questing = 70, help = 52, dungeon = 90, battleground = 70, world = 118 }
-local function tabName(category)
-    return category == "battleground" and L.signalBattlegroundTab or L.signalKinds[category]
-end
-local rowHeight, sectionHeight = 50, 28
-local maxRows = 12
+-- What the files of the page share.
+View.ui = {
+    label = label,
+    action = action,
+    fit = fit,
+    kindIcons = { questing = "quest", help = "help", dungeon = "dungeon", battleground = "tournaments" },
+}
 
-local function tabs(pane, left, all, select)
-    local controls = {}
-    local function add(kind, caption)
-        local width = tabWidths[kind]
-        local tab = Theme.filterChip(pane, caption, width, function()
-            select(kind)
-        end, compact)
-        width = math.max(width, math.ceil(Theme.textWidth(tab.label, 7)) + 18)
-        tab:SetWidth(width)
-        tab:SetPoint("TOPLEFT", left, 0)
-        controls[kind], left = tab, left + width + 6
-    end
-    if all then
-        add("all", L.signalAll)
-    end
-    for _, kind in ipairs(Model.categories) do
-        add(kind, tabName(kind))
-    end
-    return controls, left
-end
+local rowHeight, maxSuggestions = 56, 3
+local buttonWidth, wordWidth, trail = 104, 60, 186
 
-local function selectTab(controls, selected)
-    for kind, tab in pairs(controls) do
-        Theme.selectFilterChip(tab, kind == selected)
-    end
-end
-
-local function rule(parent, point, offset)
-    local line = Theme.rectangle(parent, colors.frame)
-    line:SetPoint(point .. "LEFT", 0, offset)
-    line:SetPoint(point .. "RIGHT", 0, offset)
-    line:SetHeight(1)
-end
-
-local function pageButton(parent, glyph, tooltip, onClick)
-    local control = action(parent, "secondary", glyph, 32, onClick)
-    control:SetScript("OnEnter", function(anchor)
-        GameTooltip:SetOwner(anchor, "ANCHOR_TOP")
-        GameTooltip:SetText(tooltip)
-        GameTooltip:Show()
-    end)
-    control:SetScript("OnLeave", function()
-        GameTooltip:Hide()
-    end)
-    return control
-end
-
-local function boardPages(entries, kind, height)
-    local pages, page, used = {}, nil, 0
-    local function add(rows, heading)
-        local showHeading = heading ~= nil
-        for _, entry in ipairs(rows) do
-            local required = rowHeight + (showHeading and sectionHeight or 0)
-            if not page or used + required > height or #page.rows == maxRows then
-                page, used = { rows = {}, headings = {} }, 0
-                pages[#pages + 1] = page
-                showHeading = heading ~= nil
-            end
-            if showHeading then
-                page.headings[#page.headings + 1] = { top = used, kind = heading }
-                used, showHeading = used + sectionHeight, false
-            end
-            page.rows[#page.rows + 1] = { top = used, entry = entry }
-            used = used + rowHeight
-        end
-    end
-
-    local buckets = {}
-    for _, entry in ipairs(entries) do
+-- Entries of the chosen kind, or all of them grouped in category order. The
+-- player's own search leads, then the ones that matter to the player.
+local function ordered(entries, kind, weight)
+    local buckets, position = {}, {}
+    for index, entry in ipairs(entries) do
         local category = Model.category(entry.row)
         buckets[category] = buckets[category] or {}
-        local bucket = buckets[category]
-        bucket[#bucket + 1] = entry
+        table.insert(buckets[category], entry)
+        position[entry] = index
     end
-    if kind then
-        add(buckets[kind] or {})
-    else
-        for _, category in ipairs(Model.categories) do
-            add(buckets[category] or {}, category)
+    local list = {}
+    for _, category in ipairs(Model.categories) do
+        local bucket = (not kind or kind == category) and buckets[category] or {}
+        table.sort(bucket, function(a, b)
+            local first, second = weight(a), weight(b)
+            if first ~= second then
+                return first > second
+            end
+            return position[a] < position[b]
+        end)
+        for _, entry in ipairs(bucket) do
+            list[#list + 1] = entry
         end
     end
-    return pages
+    return list
 end
 
-local function roleNames(mask)
-    local result = {}
-    for _, role in ipairs(Model.roles) do
-        if Model.hasRole(mask, role.bit) then
-            result[#result + 1] = L.calendarRoles[role.name]
+-- Fills the buttons of a row, from the right, with { kind, caption, run,
+-- reason } specs; the reason says why the button is off.
+local function setActions(row, specs)
+    local right = 0
+    for index = #row.actions, 1, -1 do
+        local button, spec = row.actions[index], specs[index]
+        button:SetShown(spec ~= nil)
+        if spec then
+            Theme.styleButton(button, spec[1])
+            Theme.setText(button.label, spec[2])
+            button:SetText(spec[2])
+            local least = spec[1] == "plain" and wordWidth or buttonWidth
+            button:SetWidth(math.max(least, math.ceil(Theme.textWidth(button.label, 7)) + 20))
+            button.run = spec[3]
+            Theme.allow(button, not spec[4], spec[4])
+            button:ClearAllPoints()
+            button:SetPoint("RIGHT", -right, 0)
+            right = right + button:GetWidth() + 8
         end
     end
-    return table.concat(result, ", ")
 end
 
-function View.new(core, frame, heading)
+function View.new(core, frame, heading, go)
     local pane = CreateFrame("Frame", nil, frame)
-    pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -12)
-    pane:SetPoint("BOTTOMRIGHT", -20, 15)
+    pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -Theme.sizes.gap)
+    pane:SetPoint("BOTTOMRIGHT", -22, 18)
     local fields = {
         core = core,
         service = core.groups,
         pane = pane,
         frame = frame,
         screen = "board",
-        page = 1,
-        rows = {},
+        go = go,
     }
     local self = setmetatable(fields, View)
     self.status = label(pane, 0, 0, colors.gold)
     self.status:ClearAllPoints()
-    self.status:SetPoint("BOTTOMLEFT", 0, 0)
-    self.status:SetPoint("BOTTOMRIGHT", 0, 0)
+    self.status:SetPoint("BOTTOMRIGHT", 0, 6)
+    self.status:SetPoint("BOTTOMLEFT", 150, 6)
+    self.status:SetJustifyH("RIGHT")
     self.dates = addon.DatePicker.new(pane, core.platform)
     self:buildBoard()
-    self:buildForm()
-    self:buildDetails()
-    self.picker = Picker.new(pane)
     return self
+end
+
+addon.PageParts.lazy(View, { form = "buildForm", details = "buildDetails", outside = "buildOutside" })
+
+function View:buildOutside()
+    self.outside = addon.OutsideView.new(self)
+end
+
+-- The kind filter: one joined strip, each segment flagged when selected.
+local function kindChoices(parent, onSelect)
+    local keys, captions = { "all" }, { L.signalAll }
+    for _, kind in ipairs(Model.categories) do
+        keys[#keys + 1], captions[#captions + 1] = kind, L.signalKinds[kind]
+    end
+    local group = Theme.choices(parent, captions, function(index)
+        onSelect(keys[index])
+    end, true, compact)
+    group.keys = keys
+    return group
+end
+
+local function selectKind(group, kind)
+    local selected
+    for index, key in ipairs(group.keys) do
+        group.buttons[index].selected = key == kind
+        if key == kind then
+            selected = index
+        end
+    end
+    Theme.selectChoice(group, selected)
 end
 
 function View:buildBoard()
     local pane = CreateFrame("Frame", nil, self.pane)
     pane:SetAllPoints()
     self.board = pane
-    local filtersRight
-    self.filters, filtersRight = tabs(pane, 0, true, function(kind)
-        self.kind, self.page = kind ~= "all" and kind or nil, 1
+    self.filters = kindChoices(pane, function(kind)
+        self.kind = kind ~= "all" and kind or nil
         self:refresh()
     end)
-    local create = action(pane, "primary", L.signalNew, 150, function()
-        self:begin(self.kind or "questing")
+    self.create = action(pane, "primary", L.signalNew, 150, function()
+        self:begin(self.kind or "dungeon")
     end)
-    -- Beside the filters when they fit, otherwise at the bottom left.
-    local function placeCreate(_, width)
-        local wide = (width or 0) >= filtersRight + create:GetWidth() + 6
-        create:ClearAllPoints()
-        if wide then
-            create:SetPoint("TOPRIGHT", 0, 0)
-        else
-            create:SetPoint("BOTTOMLEFT", 0, 15)
+    fit(self.create, 130)
+    self.create:SetPoint("TOPRIGHT", 0, 0)
+    self.grid = CreateFrame("Frame", nil, pane)
+    self.grid:SetPoint("BOTTOMRIGHT", 0, 0)
+    -- The filters share the first line with the button when they fit, and
+    -- take their own line below it otherwise.
+    local function arrange(_, width)
+        width = width or 0
+        if width <= 0 then
+            return
         end
+        local room = width - self.create:GetWidth() - 14
+        self.filters:ClearAllPoints()
+        for _, button in ipairs(self.filters.buttons) do
+            Theme.buttonFont(button, width < 620 and "meta" or "body")
+        end
+        Theme.layoutChoices(self.filters, nil)
+        local top
+        if self.filters:GetWidth() <= room then
+            self.filters:SetPoint("TOPLEFT", 0, 0)
+            top = compact + Theme.sizes.gap
+        else
+            Theme.layoutChoices(self.filters, width)
+            self.filters:SetPoint("TOPLEFT", 0, -compact - 8)
+            top = 2 * compact + 8 + Theme.sizes.gap
+        end
+        self.grid:SetPoint("TOPLEFT", 0, -top)
     end
-    pane:HookScript("OnSizeChanged", placeCreate)
-    placeCreate(pane, pane:GetWidth())
-    self.empty = label(pane, 3, -54, colors.muted)
-
-    self.sections = {}
-    for index = 1, #Model.categories do
-        local section = CreateFrame("Frame", nil, pane)
-        section:SetHeight(sectionHeight - 6)
-        section.title = label(section, 0, -4, colors.gold, "label")
-        local line = Theme.rectangle(section, colors.dividerStrong)
-        line:SetPoint("LEFT", section.title, "RIGHT", 10, 0)
-        line:SetPoint("RIGHT")
-        line:SetHeight(1)
-        self.sections[index] = section
-    end
-    for index = 1, maxRows do
-        local row = Theme.surface(pane, function(control)
-            self:select(control.entry.key)
-        end)
-        row:SetHeight(rowHeight - 6)
-        row.lip:Hide()
-        row.edge:Hide()
-        Theme.outline(row, colors.panelEdge)
-        row.title = label(row, 12, -7)
-        row.title:SetPoint("TOPRIGHT", -184, -7)
-        row.title:SetWordWrap(false)
-        row.subtitle = label(row, 12, -25, colors.muted, "meta")
-        row.subtitle:SetPoint("TOPRIGHT", -184, -25)
-        row.subtitle:SetWordWrap(false)
-        row.timing = Theme.text(row, "meta", colors.muted)
-        row.timing:SetPoint("TOPRIGHT", -12, -8)
-        row.timing:SetPoint("TOPLEFT", row.title, "TOPRIGHT", 6, -1)
-        row.timing:SetJustifyH("RIGHT")
-        row.timing:SetWordWrap(false)
-        row.warning = Theme.text(row, "meta", dim)
-        row.warning:SetPoint("BOTTOMRIGHT", -12, 7)
-        row:SetScript("OnEnter", function(control)
-            if control.tooltip and GameTooltip then
-                GameTooltip:SetOwner(control, "ANCHOR_RIGHT")
-                GameTooltip:SetText(control.tooltip, 1, 1, 1, 1, true)
-                GameTooltip:Show()
+    pane:HookScript("OnSizeChanged", arrange)
+    arrange(pane, pane:GetWidth())
+    self.table = addon.ListTable.new(self.grid, {
+        columns = {
+            { key = "where", caption = L.groupsColumns.where, share = 32, meta = true },
+            { key = "leader", caption = L.groupsColumns.leader, share = 17, from = 640, meta = true },
+            { key = "state", caption = L.groupsColumns.state, share = 40, meta = true },
+        },
+        rowHeight = rowHeight,
+        trail = trail,
+        build = function(row)
+            row.actions = {}
+            for index = 1, 2 do
+                row.actions[index] = action(row, "secondary", "", buttonWidth, function(control)
+                    if control.run then
+                        control.run()
+                    end
+                end)
             end
-        end)
-        row:SetScript("OnLeave", function()
-            if GameTooltip then
-                GameTooltip:Hide()
+            Theme.hint(row, function(control)
+                return control.tooltip
+            end)
+        end,
+        draw = function(row, entry)
+            self:drawRow(row, entry)
+        end,
+        onClick = function(entry)
+            if entry.activity then
+                self:begin("dungeon", entry.activity)
+            else
+                self:select(entry.key)
             end
-        end)
-        self.rows[index] = row
-    end
-    self.back = pageButton(pane, "‹", L.membersPrevious, function()
-        self.page = self.page - 1
-        self:refresh()
-    end)
-    self.back:SetPoint("BOTTOMRIGHT", -90, 15)
-    self.forward = pageButton(pane, "›", L.membersNext, function()
-        self.page = self.page + 1
-        self:refresh()
-    end)
-    self.forward:SetPoint("BOTTOMRIGHT", 0, 15)
-    self.pageText = Theme.text(pane, "meta", colors.muted)
-    self.pageText:SetPoint("LEFT", self.back, "RIGHT", 9, 0)
+        end,
+    })
+    self.table.frame:SetAllPoints()
+    -- Nobody looking: say so with the way to start.
+    self.notice = addon.PageParts.notice(self.grid, "groups", 0)
 end
 
-function View:buildForm()
-    local form = CreateFrame("Frame", nil, self.pane)
-    form:SetAllPoints()
-    self.form = form
-    button(form, L.calendarBack, 78, 0, 0, function()
-        self:open()
-    end)
-    self.formTabs = tabs(form, 90, false, function(kind)
-        if self.draftCategory ~= kind then
-            self:begin(kind)
-        end
-    end)
-    rule(form, "TOP", -36)
-    self.formTitle = label(form, 0, -50, colors.goldTitle, "panel")
-    self.formInfo = label(form, 0, -77, colors.muted, "meta")
-    self.formInfo:SetPoint("TOPRIGHT", 0, -77)
-    self.formInfo:SetText(L.signalQuestingInfo)
-    self.dungeonDraft = addon.DungeonDraftView.new(self, form)
-    self.pvpDraft = addon.PvpDraftView.new(self, form)
-    self.selectHelp = button(form, L.signalChooseHelp, 290, 0, -75, function()
-        self:pickQuests()
-    end)
-    self.scheduleToggle = Widgets.checkbox(form, L.signalSchedule, 139, function(checked)
-        self.input.planned = checked
-        self:refreshForm()
-    end)
-    self.scheduleToggle:SetPoint("BOTTOMLEFT", 0, 55)
-    self.departure = self.dates:field(form, 180, 0, true)
-    self.departure.frame:ClearAllPoints()
-    self.departure.frame:SetPoint("BOTTOMLEFT", 180, 55)
-
-    rule(form, "BOTTOM", 53)
-    self.formStatus = Theme.text(form, "meta", colors.gold)
-    self.formStatus:SetPoint("BOTTOMLEFT", 0, 18)
-    self.formStatus:SetPoint("BOTTOMRIGHT", -196, 18)
-    self.publishButton = Theme.actionButton(form, "primary", "", 180, function()
-        self:publish()
-    end)
-    self.publishButton:SetPoint("BOTTOMRIGHT", 0, 8)
+--- The tabs of the shell: who can be helped, and the board with its forms.
+function View:shellTab()
+    return self.screen == "help" and "help" or nil
 end
 
-function View:buildDetails()
-    local pane = CreateFrame("Frame", nil, self.pane)
-    pane:SetAllPoints()
-    self.details = pane
-    button(pane, L.calendarBack, 90, 0, 0, function()
-        self:open()
-    end)
-    self.detailTitle = label(pane, 0, -44, colors.goldTitle, "page")
-    self.detailTitle:SetPoint("TOPRIGHT", 0, -44)
-    self.detailTitle:SetWordWrap(false)
-    local plate = Theme.plate(pane)
-    plate:SetPoint("TOPLEFT", 0, -80)
-    plate:SetPoint("BOTTOMRIGHT", 0, 60)
-    local scroll = CreateFrame("ScrollFrame", nil, plate, "UIPanelScrollFrameTemplate")
-    scroll:SetPoint("TOPLEFT", 12, -10)
-    scroll:SetPoint("BOTTOMRIGHT", -30, 10)
-    local content = CreateFrame("Frame", nil, scroll)
-    content:SetSize(1, 1)
-    scroll:SetScrollChild(content)
-    self.scroll, self.detailContent = scroll, content
-    self.detailBody = label(content, 0, 0)
-    self.detailBody:SetPoint("TOPRIGHT")
-    self.detailBody:SetWordWrap(true)
-    self.contact = action(pane, "secondary", "", 260, function()
-        local util = self.core.platform.api.ChatFrameUtil
-        if util and self.target then
-            self.core.platform:read(util.SendTell, self.target)
-        end
-    end)
-    self.contact:SetPoint("BOTTOMRIGHT", 0, 16)
-    self.withdraw = action(pane, "red", L.signalWithdraw, 182, function()
-        local status
-        if self.moderating then
-            status = self.service:moderate(self.key)
-        else
-            status = self.service:withdraw(self.key)
-        end
-        if status == "signalWithdrawn" or status == "signalModerated" then
-            self:open()
-        end
-        self.message = status
-        self:refresh()
-    end)
-    self.withdraw:SetPoint("BOTTOMLEFT", 0, 16)
-    self.interest = action(pane, "primary", L.signalInterested, 170, function()
-        self.message = self.service:setInterest(self.key, not self.interested)
-        self:refresh()
-    end)
-    self.interest:SetPoint("BOTTOMLEFT", 0, 16)
+function View:openShellTab(screen)
+    self.screen, self.key, self.message = screen or "board", nil, nil
+    self:refresh()
 end
 
 function View:open(kind)
@@ -340,106 +235,24 @@ function View:open(kind)
     self:refresh()
 end
 
+-- The player's own dungeon search already started has a page of its own, with
+-- the search outside the guild.
+function View:ownSearch(key)
+    local at = self.core.platform:serverTime()
+    return at and self.service:ready() and self.core.outside:own(key, at) ~= nil
+end
+
 function View:select(key)
+    if self:ownSearch(key) then
+        self:need("outside")
+        self.outside.publishing, self.outside.messages = nil, nil
+        self.screen, self.key, self.message = "outside", key, nil
+        self:refresh()
+        return
+    end
+    self:need("details")
     self.screen, self.key, self.message = "details", key, nil
     self.scroll:SetVerticalScroll(0)
-    self:refresh()
-end
-
-function View:begin(category, dungeon)
-    local now = self.core.platform:serverTime()
-    if not now then
-        return
-    end
-    local pvp = category == "battleground" or category == "world"
-    self.screen, self.message, self.draftCategory = "form", nil, category
-    self.input = {
-        kind = pvp and "pvp" or category,
-        activity = category == "world" and Model.pvp.world or nil,
-        quests = {},
-        questNames = {},
-        roles = 0,
-    }
-    if category == "dungeon" and dungeon then
-        addon.DungeonDraftView.select(self, dungeon)
-    end
-    self.departure:set(addon.DatePicker.upcoming(now))
-    self:refresh()
-end
-
-function View:pickQuests()
-    local input = self.input
-    local help = input.kind == "help"
-    self.picker:open(help and L.signalChooseHelp or L.signalManageQuests, function(query)
-        local rows, issue = Catalog.quests(self.core.platform)
-        local matches = rows and Catalog.results(rows, query)
-        if not help then
-            for _, row in ipairs(matches or {}) do
-                if input.questNames[row.id] then
-                    row.detail = row.detail and (row.detail .. " · " .. L.signalQuestSelected)
-                        or L.signalQuestSelected
-                end
-            end
-        end
-        return matches, issue
-    end, function(choice)
-        self.message = nil
-        if help then
-            input.quests, input.questNames = { choice.id }, { [choice.id] = choice.name }
-        elseif input.questNames[choice.id] then
-            for index, id in ipairs(input.quests) do
-                if id == choice.id then
-                    table.remove(input.quests, index)
-                    break
-                end
-            end
-            input.questNames[choice.id] = nil
-        elseif #input.quests < Model.maxSelected then
-            input.quests[#input.quests + 1], input.questNames[choice.id] = choice.id, choice.name
-        else
-            self.message = "signalQuestLimit"
-        end
-        self:refresh()
-    end, nil, L.groupNoActiveQuests)
-end
-
-function View:pickZone()
-    self.picker:open(L.signalZoneOptional, function(query)
-        local platform = self.core.platform
-        local map = platform.api.C_Map
-        local current = map and platform:read(map.GetBestMapForUnit, "player")
-        local rows, issue = Catalog.zones(platform, current)
-        return rows and Catalog.results(rows, query), issue
-    end, function(choice)
-        self.input.zone, self.input.zoneName = choice.id, choice.name
-        self.message = nil
-        self:refresh()
-    end)
-end
-
-function View:publish()
-    local input, at = self.input, self.core.platform:serverTime()
-    if self.draftCategory == "battleground" and not input.activity then
-        self.message = "signalChooseBattleground"
-        self:refresh()
-        return
-    end
-    if input.planned then
-        local start = self.departure:value()
-        if not start or not at or start <= at or start > at + 7 * addon.CalendarDate.day then
-            self.message = "signalScheduleInvalid"
-            self:refresh()
-            return
-        end
-        input.start = start
-    else
-        input.start = nil
-    end
-    local result, key = self.service:publish(input)
-    if key then
-        self:select(key)
-    end
-    self.message = result
     self:refresh()
 end
 
@@ -458,194 +271,302 @@ function View:warning(entry)
     return message
 end
 
-function View:refreshBoard(at)
-    local entries = self.service:board(at)
-    local height = (self.pane:GetHeight() or self.frame:GetHeight() - Theme.sizes.contentTop - 6) - 78
-    local cache = self.boardLayout
-    if not cache or cache.entries ~= entries or cache.kind ~= self.kind or cache.height ~= height then
-        cache = {
-            entries = entries,
-            kind = self.kind,
-            height = height,
-            pages = boardPages(entries, self.kind, height),
-        }
-        self.boardLayout = cache
-    end
-    local pages = #cache.pages
-    self.page = math.max(1, math.min(self.page, pages))
-    local page = cache.pages[self.page]
-    selectTab(self.filters, self.kind or "all")
-    self.empty:SetText(not page and L.signalEmpty or "")
-    self.back:SetShown(pages > 1)
-    self.forward:SetShown(pages > 1)
-    self.back:SetEnabled(self.page > 1)
-    self.forward:SetEnabled(self.page < pages)
-    self.pageText:SetText(pages > 1 and L.membersPage:format(self.page, pages) or "")
-    for index, control in ipairs(self.sections) do
-        local section = page and page.headings[index]
-        control:SetShown(section ~= nil)
-        if section then
-            if control.layoutTop ~= section.top then
-                Widgets.span(control, self.board, 0, -44 - section.top, 0)
-                control.layoutTop = section.top
-            end
-            Theme.setText(control.title, L.signalKinds[section.kind])
-        end
-    end
-    for index, control in ipairs(self.rows) do
-        local position = page and page.rows[index]
-        control:SetShown(position ~= nil)
-        control.entry = position and position.entry
-        if position then
-            if control.layoutTop ~= position.top then
-                Widgets.span(control, self.board, 0, -44 - position.top, 0)
-                control.layoutTop = position.top
-            end
-            local entry = position.entry
-            local row = entry.row
-            local author = entry.own and L.signalOwn or self.core.roster.members[row.owner].target or L.none
-            if row.copy then
-                author = L.signalListRow:format(author, L.signalCopy)
-            end
-            local warning = L.signalShortWarning[entry.reason]
-            Theme.setText(control.title, Widgets.display(self.service:label(row)))
-            Theme.setText(control.subtitle, Widgets.display(author))
-            Theme.setText(control.timing, self.service:timing(row, at))
-            Theme.setText(control.warning, warning or "")
-            control.title:SetTextColor(unpack(warning and dim or colors.text))
-            control.subtitle:SetTextColor(unpack(warning and dim or colors.muted))
-            control.timing:SetTextColor(unpack(row.start > at and colors.gold or colors.muted))
-            control.fill:SetColorTexture(unpack(warning and dimBackground or colors.surface))
-            control.tooltip = self:warning(entry)
-        end
-    end
+local function questCount(count)
+    return count == 1 and L.groupsQuestOne or L.groupsQuestCount:format(count)
 end
 
-function View:refreshForm()
-    local input, category = self.input, self.draftCategory
-    local dungeon, help, pvp = category == "dungeon", category == "help", input.kind == "pvp"
-    local questing = category == "questing"
-    selectTab(self.formTabs, category)
-    self.formTitle:SetShown(help or questing)
-    Theme.setText(self.formTitle, L.signalDraft[category] or "")
-    Theme.setText(self.publishButton, L.signalPublish[category])
-    self.formInfo:SetShown(questing)
-    self.dungeonDraft.pane:SetShown(dungeon)
-    if dungeon then
-        self.dungeonDraft:refresh(input)
-    end
-    self.pvpDraft.pane:SetShown(pvp)
-    if pvp then
-        self.pvpDraft:refresh(input, category)
-    end
-    self.selectHelp:SetShown(help)
-    self.selectHelp:SetText(Widgets.display(input.questNames[input.quests[1]] or L.signalChooseHelp))
-    self.scheduleToggle:SetShown(not questing)
-    self.scheduleToggle:SetChecked(input.planned == true)
-    self.departure.frame:SetShown(input.planned == true)
-end
-
-function View:refreshDetails(row, at)
-    local member = self.core.roster.members[row.owner]
-    local own = row.owner == self.core.character
-    local context = row.kind == "questing" and self.service:questContext(at) or { quests = {} }
-    local reason = not own and Model.relevance(row, self.service:level(), context) or nil
-    local lines = { L.signalAuthor:format(member.target or L.none), self.service:timing(row, at) }
-    if row.copy then
-        lines[#lines + 1] = L.signalCopyDetail
-    end
-    if row.kind == "questing" then
-        lines[#lines + 1] = L.signalActiveQuests:format(#row.quests)
-    elseif row.kind == "help" then
-        lines[#lines + 1] = row.minimum > 0 and L.signalHelpLevel:format(row.minimum)
-            or L.signalHelpLevelUnknown
+--- Why this player cannot join a search, in a sentence; nothing when they can.
+function View:refusal(row, reason)
+    local level = self.service:level()
+    if Model.fitsLevel(row, level) then
+        return
+    elseif not level then
+        return L.why.levelUnknown
     elseif row.kind == "pvp" then
-        lines[#lines + 1] = row.activity == Model.pvp.world and L.signalPvpWorld
-            or L.signalBracketDetail:format(row.low, row.high)
-        if row.activity == Model.pvp.battleground and row.level >= 51 then
-            lines[#lines + 1] = L.signalExtraAlterac
-        end
+        return self:warning({ row = row, reason = reason }) or L.signalPvpMismatch
+    end
+    return L.why.level:format(L.calendarLevelFrom:format(row.minimum), level)
+end
+
+-- The one meta line of a card: level range or bracket, quests, goals.
+function View.metaLine(_, row)
+    local parts = {}
+    if row.kind == "questing" then
+        parts[1] = questCount(#row.quests)
+    elseif row.kind == "help" then
+        parts[1] = row.minimum > 0 and L.groupsFromLevel:format(row.minimum) or nil
+    elseif row.kind == "pvp" then
+        parts[1] = L.signalBracketDetail:format(row.low, row.high)
     else
-        lines[#lines + 1] = addon.DungeonDraftView.range(row.low, row.high)
-        if row.xp or row.loot then
-            lines[#lines + 1] = row.xp and row.loot and L.signalListRow:format(L.signalXp, L.signalLoot)
-                or row.xp and L.signalXp
-                or L.signalLoot
+        parts[1] = row.low > 0 and row.high < 100 and L.signalLevelRange:format(row.low, row.high) or nil
+        if row.xp then
+            parts[#parts + 1] = L.signalXp
         end
-        if row.roles > 0 then
-            lines[#lines + 1] = L.signalRolesDetail:format(roleNames(row.roles))
+        if row.loot then
+            parts[#parts + 1] = L.signalLoot
         end
-        for index, id in ipairs(row.quests) do
-            lines[#lines + 1] = "• " .. (Catalog.questName(self.core.platform, id) or row.questNames[index])
+        if #row.quests > 0 then
+            parts[#parts + 1] = questCount(#row.quests)
         end
-        if not row.copy then
-            local names, interested = self.service:interestRoster(self.key)
-            self.interested = interested
-            lines[#lines + 1] = ""
-            lines[#lines + 1] = L.signalInterestRoster:format(#names)
-            for _, name in ipairs(names) do
-                lines[#lines + 1] = "• " .. name
+    end
+    return table.concat(parts, " · ")
+end
+
+-- The card's state: the places still free, who wants to join, or timing.
+function View:cardState(entry, at)
+    local row = entry.row
+    if row.start > at then
+        return self.service:timing(row, at), colors.goldTitle
+    elseif row.copy or not Model.joinable(row) then
+        return self.service:timing(row, at), colors.successText
+    end
+    local people = self.service:people(entry.key)
+    if row.kind == "dungeon" and (row.roles > 0 or #people > 1) then
+        local _, _, free = Model.seat(people)
+        return Parts.missing(free), colors.successText
+    end
+    return Parts.interested(#people - 1), colors.successText
+end
+
+function View:cardActions(entry)
+    local row, key = entry.row, entry.key
+    if entry.own then
+        return {
+            {
+                "red",
+                L.signalWithdraw,
+                function()
+                    local status, listing = self.core.outside:stop(key)
+                    self.message = listing or status
+                    self:refresh()
+                end,
+            },
+        }
+    end
+    local specs = {}
+    local refusal = self:refusal(row, entry.reason)
+    if Model.joinable(row) and not row.copy then
+        local _, interested = self.service:interestRoster(key)
+        specs[1] = {
+            entry == self.best and not interested and "primary" or "secondary",
+            interested and L.signalInterestCancel or L.signalInterested,
+            function()
+                self.message = self.service:setInterest(key, not interested)
+                self:refresh()
+            end,
+            not interested and refusal or nil,
+        }
+    end
+    local member = self.core.roster.members[row.owner]
+    local util = self.core.platform.api.ChatFrameUtil
+    if member and member.target and util and type(util.SendTell) == "function" then
+        specs[#specs + 1] = {
+            #specs == 0 and "secondary" or "plain",
+            L.groupsWhisper,
+            function()
+                self.core.platform:read(util.SendTell, member.target)
+            end,
+            refusal,
+        }
+    end
+    return specs
+end
+
+function View:drawRow(control, entry)
+    control.tooltip = nil
+    local row, at = entry.row, self.drawnAt
+    if entry.heading then
+        setActions(control, {})
+        return
+    elseif entry.activity then
+        -- A dungeon worth going to that nobody is looking for yet.
+        control:put("where", Widgets.display(entry.activity.name), colors.text, Parts.needsLine(entry.needs))
+        control:put("leader", "")
+        control:put("state", "")
+        control.metas.where:SetTextColor(unpack(colors.successText))
+        control.metas.where:SetWidth(self.table.width - trail)
+        setActions(control, {
+            {
+                "secondary",
+                L.groupsSuggestedFind,
+                function()
+                    self:begin("dungeon", entry.activity)
+                end,
+            },
+        })
+        return
+    end
+    local member = self.core.roster.members[row.owner]
+    local warning = L.signalShortWarning[entry.reason]
+    local kind = entry.own and L.signalOwn or L.signalKinds[Model.category(row)]
+    local meta = self:metaLine(row)
+    control:put(
+        "where",
+        Widgets.display(self.service:label(row)),
+        warning and colors.muted or colors.text,
+        meta ~= "" and kind .. " · " .. meta or kind
+    )
+    control.metas.where:SetTextColor(unpack(entry.own and colors.goldTitle or colors.muted))
+    control:put(
+        "leader",
+        entry.own and L.groupsYou or Widgets.display(member and (member.target or member.name) or L.none),
+        member and Theme.classColor(member.classID) or colors.text,
+        row.copy and L.signalCopy
+            or member and member.className and member.level and L.membersClassLevel:format(
+                Widgets.display(member.className),
+                member.level
+            )
+            or ""
+    )
+    -- The second line decides: what stops the player, or what the group gives.
+    local gives = not warning and not entry.own and Parts.needsLine(self.service.needs:of(row, at))
+    if row.kind == "questing" and not entry.own and entry.reason then
+        gives = L[entry.reason]
+    elseif entry.own then
+        gives = Parts.waiting(self.service, row, at)
+    end
+    local state, stateColor = self:cardState(entry, at)
+    control:put("state", state, warning and colors.muted or stateColor, warning or gives or "")
+    control.metas.state:SetTextColor(
+        unpack(
+            warning and colors.goldTitle
+                or entry.own and colors.muted
+                or gives and colors.successText
+                or colors.muted
+        )
+    )
+    control.tooltip = self:warning(entry)
+    setActions(control, self:cardActions(entry))
+end
+
+--- Dungeons with something for the player that nobody is searching yet.
+function View:suggested(at)
+    local result = self.core.activities and self.core.activities:snapshot()
+    local searching, rows = {}, {}
+    for _, entry in ipairs(self.service:board(at)) do
+        if entry.row.kind == "dungeon" then
+            searching[entry.row.activity] = true
+        end
+    end
+    for _, row in ipairs(result and result.dungeons or {}) do
+        local needs = not searching[row.id] and self.service.needs:dungeon(row.activity, at)
+        if needs and needs.strong and #rows < maxSuggestions then
+            rows[#rows + 1] = { activity = row.activity, needs = needs, key = row.dungeonKey }
+        end
+    end
+    return rows
+end
+
+-- The search that gives this player most, the only one with a gold button: a
+-- dungeon with something they need, then any other they can join.
+function View:bestOf(entries, at)
+    local best, most
+    for _, entry in ipairs(entries) do
+        local row = entry.row
+        local open = row and not entry.own and not row.copy and Model.joinable(row)
+        if open and not L.signalShortWarning[entry.reason] and not self:refusal(row, entry.reason) then
+            local weight = (self.service.needs:of(row, at).strong and 2 or 0)
+                + (row.kind == "dungeon" and 1 or 0)
+            if not best or weight > most then
+                best, most = entry, weight
             end
         end
     end
-    local warning = self:warning({ row = row, reason = reason })
-    for i, line in ipairs(lines) do
-        lines[i] = Widgets.display(line)
-    end
-    local text = table.concat(lines, "\n")
-    if warning then
-        text = text .. "\n\n" .. warning
-    end
-    Theme.setText(self.detailTitle, Widgets.display(self.service:label(row)))
-    self.detailContent:SetWidth(
-        math.max(1, self.scroll:GetWidth() or self.frame:GetWidth() - Theme.sizes.contentLeft - 76)
-    )
-    Theme.setText(self.detailBody, text)
-    self.detailContent:SetHeight(math.max(1, self.detailBody:GetStringHeight() + 10))
-    self.target = member.target
-    self.moderating = not own and not row.copy and self.service:canModerate(self.core.character)
-    self.withdraw:SetShown(own or self.moderating)
-    Theme.setText(self.withdraw, self.moderating and L.signalModerate or L.signalWithdraw)
-    local interest = row.kind == "dungeon" and not row.copy and not own
-    -- A moderator's button sits beside the interest button it would cover.
-    self.withdraw:ClearAllPoints()
-    self.withdraw:SetPoint("BOTTOMLEFT", interest and self.moderating and 180 or 0, 16)
-    self.interest:SetShown(interest)
-    self.interest:SetEnabled(interest and (self.interested or (self.service:level() or 0) >= row.minimum))
-    Theme.setText(self.interest, self.interested and L.signalInterestCancel or L.signalInterested)
-    local util = self.core.platform.api.ChatFrameUtil
-    local canChat = not own and util and type(util.SendTell) == "function" and self.target ~= nil
-    self.contact:SetShown(canChat == true)
-    self.contact:SetEnabled(reason ~= "signalPvpMismatch" and reason ~= "signalLevelLow")
-    if canChat then
-        self.contact:SetText(L.signalWhisper:format(Widgets.display(self.target)))
-    end
+    return best
 end
 
-function View:refresh()
+function View:refreshBoard(at)
+    local weights = {}
+    local entries = ordered(self.service:board(at), self.kind, function(entry)
+        if not weights[entry] then
+            weights[entry] = entry.own and 3
+                or not entry.dashboard and 0
+                or self.service.needs:of(entry.row, at).strong and 2
+                or 1
+        end
+        return weights[entry]
+    end)
+    selectKind(self.filters, self.kind or "all")
+    self.drawnAt, self.best = at, self:bestOf(entries, at)
+    Theme.styleButton(self.create, self.best and "secondary" or "primary")
+    local searches = #entries
+    if not self.kind or self.kind == "dungeon" then
+        for index, row in ipairs(self:suggested(at)) do
+            if index == 1 then
+                entries[#entries + 1] = { heading = L.groupsSuggested }
+            end
+            entries[#entries + 1] = row
+        end
+    end
+    self.notice:say(#entries == 0 and L.signalEmpty or nil, L.groupsEmptyHint)
+    -- With suggestions alone their title says that nobody is looking.
+    if searches == 0 and entries[1] then
+        entries[1].heading = L.groupsNobodySuggested
+    end
+    self.table:set(entries)
+end
+
+--- `quiet` marks the refresh of every half second: the form changes while the
+--- player types, the outside search looks at its own changes, the rest changes
+--- with the time.
+function View:refresh(quiet)
     local at = self.core.platform:serverTime()
     local ready = at and self.service:ready()
+    local timed = self.screen ~= "form" and self.screen ~= "outside"
+    if addon.PageParts.settled(self, ready and at, quiet and timed) then
+        return
+    end
     local record
-    if ready and self.screen == "details" then
+    if ready and (self.screen == "details" or self.screen == "outside") then
         record = self.service:get(self.key)
         if not record then
             self.screen, self.key = "board", nil
         end
     end
+    local help = self.screen == "help"
+    if help and not self.help then
+        local pages = setmetatable({
+            request = function(key)
+                self:select(key)
+            end,
+        }, { __index = self.go })
+        self.help = addon.HelpView.new(self.core, self.pane, pages)
+    end
+    if self.help and (help and ready) then
+        self.help:show()
+    elseif self.help then
+        self.help:hide()
+    end
+    if self.onTab and self.wasHelp ~= help then
+        self.wasHelp = help
+        self.onTab()
+    end
     self.board:SetShown(ready and self.screen == "board" or false)
-    self.form:SetShown(ready and self.screen == "form" or false)
-    self.details:SetShown(ready and self.screen == "details" or false)
-    if not ready then
-        self.picker:close()
-    elseif self.screen == "form" then
+    self:showBuilt(ready and self.screen or nil)
+    -- The choice of the quests lies over the whole page: only over its form.
+    if self.questChoice and not (ready and self.screen == "form") then
+        self.questChoice:close()
+    end
+    if ready and self.screen == "form" then
         self:refreshForm()
-    elseif self.screen == "details" then
+    elseif ready and self.screen == "details" then
         self:refreshDetails(record, at)
-    else
+    elseif ready and self.screen == "outside" then
+        self.outside:refresh(self.key, record, at, quiet)
+    elseif ready and not help then
         self:refreshBoard(at)
     end
     local message = not ready and L.signalUnavailable or (self.message and L[self.message] or "")
     local form = ready and self.screen == "form"
-    Theme.setText(self.status, form and "" or message)
-    Theme.setText(self.formStatus, form and message or "")
+    -- The page of the own search has its own line for what happened.
+    local own = ready and self.screen == "outside"
+    if own and self.message then
+        self.outside.message, self.outside.messageUntil = self.message, self.core.outside:now() + 6
+        self.message = nil
+        self.outside:refresh(self.key, record, at)
+    end
+    Theme.setText(self.status, (form or own) and "" or message)
+    if self.formStatus then
+        Theme.setText(self.formStatus, form and message or "")
+    end
 end

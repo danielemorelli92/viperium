@@ -2,6 +2,9 @@ local addon, World, equal, test = ...
 local Model, Wire = addon.TournamentModel, addon.TournamentWire
 local Competition = addon.CompetitionModel
 
+local tools = assert(loadfile("tests/competition_tools.lua"))(addon, World, equal)
+local collect = tools.collect
+
 local function score(record, service, first, finish)
     local stages, complete = Model.stages(record, first, finish)
     assert(complete)
@@ -9,17 +12,6 @@ local function score(record, service, first, finish)
         return service:points(stage)
     end)
     return rows, byMember
-end
-
-local function collect(frames)
-    local body = {}
-    for i, frame in ipairs(frames) do
-        local _, index, total, part = addon.RecordWire.fragment(frame, addon.CompetitionWire.maxParts)
-        equal(index, i)
-        equal(total, #frames)
-        body[i] = part
-    end
-    return table.concat(body)
 end
 
 test(
@@ -136,9 +128,9 @@ test(
         world:step(15)
         local recovered = assert(lateService:get(key))
         assert(recovered.header.closed)
-        equal(select(2, Model.stages(recovered, first, finish)), false)
-        lateService:request(recovered, late.platform:time())
-        world:step(35)
+        -- Its stages arrive too, without its page: the prizes need them.
+        world:step(45)
+        equal(select(2, Model.stages(recovered, first, finish)), true)
         equal(score(recovered, lateService, first, finish)[1].total, 40)
     end
 )
@@ -199,8 +191,8 @@ test(
     "a tournament organizer recovers a linked score from a different organizer after its ledger expires",
     function()
         local world = World.new()
-        local leader, knight = world:player("Leader", 1), world:player("Knight", 4)
-        local a, b = world:connect(leader), world:connect(knight)
+        local leader, vice = world:player("Leader", 1), world:player("Vice", 2)
+        local a, b = world:connect(leader), world:connect(vice)
         world:step(5)
         local service = a.competitions.tournaments
         local at = a.platform:serverTime()
@@ -230,7 +222,7 @@ test(
         leader.core = nil
         world.now = world.now + record.event.start - b.platform:serverTime() + 1
         equal(
-            b.competitions:score(record, knight.guid, 1, 4, "Risultato", b.platform:serverTime(), 41),
+            b.competitions:score(record, vice.guid, 1, 4, "Risultato", b.platform:serverTime(), 41),
             "competitionSaved"
         )
         world.now = world.now
@@ -248,7 +240,7 @@ test(
         tournament = assert(service:get(key))
         local stage = assert(tournament.stages[id])
         assert(stage.confirmed)
-        equal(stage.scores[knight.guid], 40)
+        equal(stage.scores[vice.guid], 40)
         equal(service:close(tournament), "tournamentClosed")
     end
 )

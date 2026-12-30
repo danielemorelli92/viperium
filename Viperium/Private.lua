@@ -1,12 +1,16 @@
 local _, addon = ...
-local ContainerReader, TrainingReader = addon.ContainerReader, addon.TrainingReader
+-- What belongs to one character of this account and never leaves the computer:
+-- money, spells, reputations, time played, bags and bank. Here are the record of
+-- the character and when each part is read again.
+local TrainingReader = addon.TrainingReader
 local Private = {}
-local farmSources = { "bags", "bank", "mailbox" }
+-- What is taken just before closing the mailbox reaches the bags after it.
+local MAIL_TAIL = 3
 Private.__index = Private
 addon.Private = Private
 
-function Private.new(platform, settings)
-    return setmetatable({ platform = platform, settings = settings, due = {} }, Private)
+function Private.new(platform, settings, field)
+    return setmetatable({ platform = platform, settings = settings, field = field, due = {} }, Private)
 end
 
 function Private:record(guid)
@@ -38,86 +42,9 @@ function Private:record(guid)
     return records[key]
 end
 
--- Within a character record, the plan is a consultation snapshot only.
--- The installed version also identifies the catalog used by the planner.
-function Private:rememberLeatherworkingPlan(skill, batch)
-    if
-        skill.id ~= 165
-        or not batch
-        or (batch.evidence ~= "exact" and batch.evidence ~= "estimate")
-        or not addon.isInteger(batch.recipe, 1, 4294967295)
-        or not addon.isInteger(batch.craftCount, 1, 65535)
-        or not addon.isInteger(batch.target, skill.rank + 1, skill.maximum)
-    then
-        return false
-    end
-    local record, at = self:record(), self.platform:serverTime()
-    if not record or not addon.isInteger(at, 1, 4294967295) then
-        return false
-    end
-    local reagents = {}
-    for _, row in ipairs(batch.materials or {}) do
-        reagents[#reagents + 1] = { id = row.id, total = row.total }
-    end
-    if #reagents == 0 then
-        return false
-    end
-    record.leatherworkingPlan = {
-        version = addon.version,
-        rank = skill.rank,
-        cap = skill.maximum,
-        recipe = batch.recipe,
-        count = batch.craftCount,
-        target = batch.target,
-        reagents = reagents,
-        at = at,
-        estimated = batch.evidence == "estimate",
-    }
-    return true
-end
-
-function Private:lastLeatherworkingPlan(skill, recipe)
-    local record = self:record()
-    local saved = record and record.leatherworkingPlan
-    if
-        skill.id ~= 165
-        or type(saved) ~= "table"
-        or saved.version ~= addon.version
-        or saved.rank ~= skill.rank
-        or saved.cap ~= skill.maximum
-        or saved.recipe ~= recipe
-        or not addon.isInteger(saved.count, 1, 65535)
-        or not addon.isInteger(saved.target, skill.rank + 1, skill.maximum)
-        or not addon.isInteger(saved.at, 1, 4294967295)
-        or type(saved.estimated) ~= "boolean"
-        or type(saved.reagents) ~= "table"
-        or #saved.reagents < 1
-        or #saved.reagents > 16
-    then
-        return nil
-    end
-    for _, row in ipairs(saved.reagents) do
-        if
-            type(row) ~= "table"
-            or not addon.Profile.id(row.id)
-            or not addon.isInteger(row.total, 1, 10000000)
-        then
-            return nil
-        end
-    end
-    return saved
-end
-
 function Private:progression(guid)
     local record = self:record(guid)
     return record and type(record.progression) == "table" and record.progression or nil
-end
-
-function Private:trainer(open)
-    self.trainerOpen = open
-    if open then
-        self:dirty("trainer")
-    end
 end
 
 function Private:observeProgression(record, category, at)
@@ -135,6 +62,7 @@ function Private:observeProgression(record, category, at)
         )
     elseif self.trainerOpen then
         value = TrainingReader.trainer(self.platform, at)
+        self:observeTrainer(record)
     end
     if value ~= nil then
         local progression = type(record.progression) == "table" and record.progression or {}
@@ -155,204 +83,15 @@ function Private:dirty(category)
         if category == "bags" and self.mailOpen then
             self:farmPending("mailbox")
         end
+        if
+            category == "bags"
+            and (self.mailOpen or now and self.mailClosedAt and now - self.mailClosedAt < MAIL_TAIL)
+        then
+            self.mailTouched = true
+        end
         if category == "bags" or category == "bank" then
             self:farmDirty()
         end
-    end
-end
-
-function Private:farmMissing()
-    local record = self:record()
-    local inventory = record and record.farmInventory
-    local missing = {}
-    for _, source in ipairs(farmSources) do
-        if type(inventory) ~= "table" or type(inventory[source]) ~= "table" then
-            missing[#missing + 1] = source
-        end
-    end
-    return table.concat(missing, ",")
-end
-
--- The export sees only the status of reads already attempted in this session.
-function Private:farmDiagnosticStates()
-    local states, record = {}, self.sessionRecord
-    local inventory = record and record.farmInventory
-    local pending = record and record.farmPending
-    local incomplete = self.farmReadRecord == record and self.farmIncomplete or {}
-    for _, source in ipairs(farmSources) do
-        local snapshot = inventory and inventory[source]
-        if not record then
-            states[source] = "unverified"
-        elseif
-            incomplete[source]
-            or (pending and pending[source])
-            or (snapshot and snapshot.complete == false)
-        then
-            states[source] = "partial"
-        elseif snapshot then
-            states[source] = "complete"
-        else
-            states[source] = "first-read"
-        end
-    end
-    return states, record
-end
-
-function Private:farmPending(source)
-    local record = self:record()
-    if record and record.farmInventory and record.farmInventory[source] then
-        record.farmPending = record.farmPending or {}
-        record.farmPending[source] = true
-    end
-end
-
-function Private:farmDirty()
-    local now = self.settings and self.platform:time()
-    if now then
-        self.farmDue = now + 0.5
-    end
-end
-
-function Private:mailbox(event)
-    if event == "MAIL_SHOW" then
-        self.mailOpen, self.mailReady = true, false
-    elseif event == "MAIL_CLOSED" then
-        self.mailOpen, self.mailReady = nil, nil
-    elseif self.mailOpen and (event == "MAIL_INBOX_UPDATE" or event == "MAIL_PICKUP_ATTEMPT") then
-        if event == "MAIL_INBOX_UPDATE" then
-            self.mailReady = true
-        end
-        self:farmPending("mailbox")
-        self:farmDirty()
-    end
-end
-
-local function readContainers(platform, category, at)
-    local ids = ContainerReader.indices(platform, category)
-    local containers = {}
-    for _, id in ipairs(ids or {}) do
-        local bag = ContainerReader.read(platform, id, category == "bags" and id ~= ids[1], at)
-        containers[id] = bag
-    end
-    return containers, ids
-end
-
-function Private:farmWithdrawal(record)
-    local inventory = record and record.farmInventory
-    local observed = self.farmCohort
-    if
-        inventory
-        and observed
-        and observed.bags == inventory.bags
-        and observed.snapshot == inventory[observed.source]
-    then
-        return observed
-    end
-end
-
-function Private:scanFarm(record, at, sampled)
-    if self.farmReadRecord ~= record then
-        self.farmReadRecord, self.farmIncomplete = record, {}
-    end
-    local incomplete = self.farmIncomplete
-    local inventory = type(record.farmInventory) == "table" and record.farmInventory or {}
-    local pending = record.farmPending or {}
-    local fresh = {}
-    local function read(source)
-        local snapshot = sampled[source]
-        if snapshot then
-            return snapshot.complete and snapshot or nil
-        end
-        local containers, ids = readContainers(self.platform, source, at)
-        if not ids then
-            return nil
-        end
-        for _, id in ipairs(ids) do
-            if not containers[id] then
-                return nil
-            end
-        end
-        return { containers = containers, observedAt = at, complete = true }
-    end
-    fresh.bags = read("bags")
-    if not fresh.bags then
-        incomplete.bags = true
-        if inventory.bags then
-            pending.bags = true
-            record.farmPending = pending
-        end
-        return
-    end
-    if self.bankOpen then
-        fresh.bank = read("bank")
-    end
-    if self.mailOpen and self.mailReady then
-        fresh.mailbox = ContainerReader.mailbox(self.platform, at)
-    end
-    -- A complete bag read is usable on its own. A closed or partial source
-    -- keeps its previous snapshot and pending flag until actually reread.
-    for source, attempted in pairs({ bank = self.bankOpen, mailbox = self.mailOpen and self.mailReady }) do
-        if attempted and not fresh[source] then
-            incomplete[source] = true
-            if inventory[source] then
-                pending[source] = true
-            end
-        end
-    end
-    for source, snapshot in pairs(fresh) do
-        inventory[source] = snapshot
-        pending[source], incomplete[source] = nil, nil
-    end
-    record.farmInventory, record.farmPending = inventory, pending
-    -- Only one reserve is credited, and only from this in-session read.
-    local source = fresh.bank and not fresh.mailbox and "bank"
-        or fresh.mailbox and not fresh.bank and "mailbox"
-    self.farmCohort = source
-            and {
-                source = source,
-                bags = fresh.bags,
-                snapshot = fresh[source],
-            }
-        or nil
-end
-
-function Private:bank(open)
-    self.bankOpen = open
-    if open then
-        self:dirty("bank")
-    elseif self.due.bank then
-        self.due.bank = nil
-        local record = self.sessionRecord or self:record()
-        local cached = record and record.bank
-        if type(cached) == "table" and cached.complete then
-            record.bank = { containers = cached.containers, observedAt = cached.observedAt, complete = false }
-        end
-    end
-end
-
-function Private:scan(record, category, observedAt)
-    if category == "bank" and not self.bankOpen then
-        return
-    end
-    local updated, ids = readContainers(self.platform, category, observedAt)
-    local previous = type(record[category]) == "table" and record[category] or {}
-    local known = type(previous.containers) == "table" and previous.containers or {}
-    local full = ids ~= nil
-    for _, id in ipairs(ids or {}) do
-        full = full and updated[id] ~= nil
-    end
-    if not full then
-        for id, bag in pairs(known) do
-            updated[id] = updated[id] or bag
-        end
-    end
-    record[category] = {
-        containers = updated,
-        complete = full,
-        observedAt = full and observedAt or previous.observedAt,
-    }
-    if category == "bank" and addon.LiveSurfaceChecks then
-        self.bankScan = { snapshot = record[category], enumerated = ids ~= nil }
     end
 end
 
@@ -391,7 +130,27 @@ function Private:played(total, levelTime)
         if addon.isInteger(level, 1, 255) then
             record.playedByLevel = type(record.playedByLevel) == "table" and record.playedByLevel or {}
             record.playedByLevel[level] = levelTime
+            self.levelPlayed =
+                { record = record, level = level, seconds = levelTime, at = self.platform:time() }
         end
+    end
+end
+
+-- Closes the time of the level just finished: the last native value plus the
+-- time since it was read. Unknown when no value was read at that level.
+function Private:leveled(level)
+    local last, now = self.levelPlayed, self.platform:time()
+    self.levelPlayed = nil
+    if
+        last
+        and last.at
+        and now
+        and now >= last.at
+        and last.record == self:record()
+        and level == last.level + 1
+    then
+        last.record.playedByLevel[last.level] = last.seconds + math.floor(now - last.at)
+        self.levelPlayed = { record = last.record, level = level, seconds = 0, at = now }
     end
 end
 
@@ -441,6 +200,8 @@ function Private:tick()
             end
         end
     end
+    local learning = self.learningDue
+    self.learningDue = nil
     if self.farmDue and now >= self.farmDue and not self.due.bags and not self.platform:inCombat() then
         self.farmDue = nil
         local record, at = self:record(), self.platform:serverTime()
@@ -449,4 +210,5 @@ function Private:tick()
             return true
         end
     end
+    return learning
 end

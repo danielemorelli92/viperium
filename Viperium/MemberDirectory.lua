@@ -1,4 +1,5 @@
 local _, addon = ...
+local Profile = addon.Profile
 local Directory = {}
 addon.MemberDirectory = Directory
 
@@ -10,11 +11,41 @@ function Directory.professionRows(profile)
     return type(values) == "table" and values or {}
 end
 
-function Directory.combatRole(profile)
+--- The roles a member plays, in the order they are shown: the declared ones,
+--- else the role of the active build.
+function Directory.combatRoles(profile)
     local combat = profile and profile.combat
-    if type(combat) == "table" then
-        return combat.preferred or combat.role
+    if type(combat) ~= "table" then
+        return {}
     end
+    local declared = Profile.declaredRoles(combat)
+    return Profile.rolesOf(declared > 0 and declared or Profile.roleBits[combat.role] or 0)
+end
+
+function Directory.hasRole(profile, wanted)
+    for _, role in ipairs(Directory.combatRoles(profile)) do
+        if role == wanted then
+            return true
+        end
+    end
+    return false
+end
+
+-- Cooking, Fishing and First Aid.
+local secondaryProfessions = { [185] = true, [356] = true, [129] = true }
+
+function Directory.isSecondary(skill)
+    return secondaryProfessions[skill.id] or false
+end
+
+--- Whether profession `a` is shown before `b`: a main one first, then the
+--- higher rank.
+function Directory.professionBefore(a, b)
+    local left, right = Directory.isSecondary(a), Directory.isSecondary(b)
+    if left ~= right then
+        return right
+    end
+    return a.rank > b.rank
 end
 
 local function sortMembers(rows, field, descending)
@@ -46,33 +77,43 @@ local function matchesProfession(profile, id)
     return false
 end
 
-local function matchesRecipe(profile, query)
+-- What the recipe filter looks for: the ID in a link of the game, a number, or
+-- a part of the name.
+local function recipeQuery(query)
+    local wanted = {
+        recipe = tonumber(query:match("|hspell:(%d+)") or query:match("|henchant:(%d+)")),
+        output = tonumber(query:match("|hitem:(%d+)")),
+        numeric = tonumber(query:match("^%d+$")),
+    }
+    if not wanted.recipe and not wanted.output and not wanted.numeric then
+        wanted.name, wanted.keyOf = addon.NameCatalog.key(query), addon.GameNames.recipeKeys()
+    end
+    return wanted
+end
+
+local function matchesRecipe(profile, wanted)
     local recipes = profile and profile.recipes
     if type(recipes) ~= "table" then
         return false
     end
-    local recipeID = tonumber(query:match("|hspell:(%d+)") or query:match("|henchant:(%d+)"))
-    local outputID = tonumber(query:match("|hitem:(%d+)"))
-    local numeric = tonumber(query:match("^%d+$"))
     for _, group in pairs(recipes) do
-        if type(group) == "table" and type(group.values) == "table" then
-            for id, recipe in pairs(group.values) do
-                local output = type(recipe) == "table" and recipe.output
-                if
-                    id == recipeID
-                    or id == numeric
-                    or (type(output) == "table" and output.item and (output.item == outputID or output.item == numeric))
-                    or (
-                        not recipeID
-                        and not outputID
-                        and not numeric
-                        and type(recipe) == "table"
-                        and type(recipe.name) == "string"
-                        and addon.asciiLower(recipe.name):find(query, 1, true)
-                    )
-                then
-                    return true
-                end
+        for id, recipe in
+            pairs(type(group) == "table" and type(group.values) == "table" and group.values or {})
+        do
+            local output = type(recipe) == "table" and recipe.output
+            local item = type(output) == "table" and output.item
+            if
+                id == wanted.recipe
+                or id == wanted.numeric
+                or (item and (item == wanted.output or item == wanted.numeric))
+                or (
+                    wanted.name
+                    and type(recipe) == "table"
+                    and type(recipe.name) == "string"
+                    and wanted.keyOf(recipe.name):find(wanted.name, 1, true)
+                )
+            then
+                return true
             end
         end
     end
@@ -95,6 +136,7 @@ function Directory.select(members, filters, profileFor)
         or filters.artisans
         or filters.name ~= ""
     local rows = {}
+    local wantedRecipe = filters.recipe ~= "" and recipeQuery(filters.recipe)
     for _, member in ipairs(members or {}) do
         if
             (not presence or member.presence == presence)
@@ -107,8 +149,8 @@ function Directory.select(members, filters, profileFor)
             local profile = byProfile and profileFor(member.guid) or nil
             if
                 (not filters.profession or matchesProfession(profile, filters.profession))
-                and (not filters.role or Directory.combatRole(profile) == filters.role)
-                and (filters.recipe == "" or matchesRecipe(profile, filters.recipe))
+                and (not filters.role or Directory.hasRole(profile, filters.role))
+                and (not wantedRecipe or matchesRecipe(profile, wantedRecipe))
             then
                 rows[#rows + 1] = member
             end

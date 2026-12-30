@@ -1,6 +1,6 @@
 unpack = table.unpack
 local addon = {}
-for _, file in ipairs({"Base","Locale","Profile","SignalModel","NameCatalog","QuestData","DungeonData","DungeonCatalogue","ZoneQuestData","ActivityReader","QuestZones","RewardExperience"}) do
+for _, file in ipairs({"Base","Locale","Profile","SignalModel","GameNames", "NameCatalog","QuestData","DungeonData","DungeonCatalogue","ZoneQuestData","ActivityReader","QuestZones","RewardExperience"}) do
     assert(loadfile("Viperium/" .. file .. ".lua"))("Viperium", addon)
 end
 local names = { [1444]="Feralas",[1446]="Tanaris",[1425]="Hinterlands",[1427]="Searing Gorge",
@@ -75,13 +75,23 @@ addon.Widgets = {
     setItem = function() end,
 }
 
+assert(loadfile("Viperium/GameNames.lua"))("Viperium", addon)
+assert(loadfile("Viperium/WorldMap.lua"))("Viperium", addon)
+-- The page draws its zones as picture cards.
+addon.Theme.textWidth = function() return 40 end
+addon.Widgets.fitScroll = function() end
+assert(loadfile("Viperium/Art.lua"))("Viperium", addon)
+addon.PictureCard = {
+    new = function() return frame() end,
+    set = function(card, data) card.text = data.title end,
+}
 assert(loadfile("Viperium/RewardExperienceView.lua"))("Viperium", addon)
 local view = addon.RewardExperienceView.new({
     platform = platform,
     activities = { snapshot = function() return snapshot, false end },
 }, frame(), frame())
 view:refresh(true)
-view.zones[1].click(view.zones[1])
+view:chooseZone(view.zones[1].zoneID)
 print(view:detailText())
 assert(view:detailText():find("Gammerita, Mon!", 1, true))
 assert(view:detailText():lower():find("élite", 1, true) or view:detailText():lower():find("elite", 1, true),

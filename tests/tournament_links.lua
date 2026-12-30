@@ -2,7 +2,14 @@ local addon, World, equal, test = ...
 local Model, Wire = addon.TournamentModel, addon.TournamentWire
 local Competition = addon.CompetitionModel
 
-local function draft(at, changes)
+local tools = assert(loadfile("tests/competition_tools.lua"))(addon, World, equal)
+local changes, collect = tools.changed, tools.collect
+
+local function notices(core, key)
+    return #tools.notices(core, key)
+end
+
+local function draft(at, values)
     local row = {
         title = "PvP collegato",
         description = "",
@@ -17,52 +24,20 @@ local function draft(at, changes)
         maximum = 0,
         rules = { { id = 1, points = 10 } },
     }
-    for key, value in pairs(changes or {}) do
+    for key, value in pairs(values or {}) do
         row[key] = value
     end
     return row
-end
-
-local function changes(event, values)
-    local row = {}
-    for _, key in ipairs(Competition.editable) do
-        row[key] = event[key]
-    end
-    for key, value in pairs(values) do
-        row[key] = value
-    end
-    return row
-end
-
-local function notices(core, key)
-    local total = 0
-    for _, entry in
-        ipairs(addon.Notifications.list(core.settings, core.character, core.platform:serverTime()))
-    do
-        if entry.key == key then
-            total = total + 1
-        end
-    end
-    return total
-end
-
-local function collect(frames)
-    local body = {}
-    for i, frame in ipairs(frames) do
-        body[i] = select(4, addon.RecordWire.fragment(frame, addon.CompetitionWire.maxParts))
-    end
-    return table.concat(body)
 end
 
 -- The tournament organizer (Leader), a different competition organizer
--- (Knight) and a member who scored in a manual stage but does not enter the
+-- (Vice) and a member who scored in a manual stage but does not enter the
 -- linked competition.
 local function setup(competition)
     local world = World.new()
-    local leader, knight, member =
-        world:player("Leader", 1), world:player("Knight", 4), world:player("Member", 6)
+    local leader, vice, member = world:player("Leader", 1), world:player("Vice", 2), world:player("Member", 6)
     local entrant = world:player("Entrant", 6)
-    local a, b, c = world:connect(leader), world:connect(knight), world:connect(member)
+    local a, b, c = world:connect(leader), world:connect(vice), world:connect(member)
     local d = world:connect(entrant)
     world:step(6)
     local service = a.competitions.tournaments
@@ -82,7 +57,7 @@ local function setup(competition)
     return {
         world = world,
         leader = leader,
-        knight = knight,
+        vice = vice,
         member = member,
         a = a,
         b = b,
@@ -133,6 +108,32 @@ test("a linked stage follows the date and title of a competition edited by anoth
     equal(stageOf(t.c, t).title, "PvP finale")
     equal(notices(t.c, "noticeTournamentStageMoved"), 1)
 end)
+
+test(
+    "a stage moved while the player is on another character waits in the center of the participant",
+    function()
+        local t = setup()
+        local world, saved, guid = t.world, t.c.db, t.member.guid
+        world:logout(t.member)
+        world:step(4)
+        local other = world:connect(world:player("Other", 6), saved)
+        t.a:rosterChanged()
+        t.b:rosterChanged()
+        world:step(90)
+        edit(t, { start = t.b.platform:serverTime() + 2 * 86400 })
+        world:step(40)
+        equal(notices(other, "noticeTournamentStageMoved"), 0)
+        local found = 0
+        for _, entry in ipairs(addon.Notifications.list(other.settings, guid, other.platform:serverTime())) do
+            if entry.key == "noticeTournamentStageMoved" then
+                found = found + 1
+                equal(entry.offline, true)
+                equal(entry.entity, t.key)
+            end
+        end
+        equal(found, 1)
+    end
+)
 
 test("a linked stage outside the tournament dates scores nothing until it returns", function()
     local t = setup()
@@ -199,7 +200,7 @@ test("a linked hidden competition takes only its public totals at the seal", fun
         equal(outcome.tournamentScores[entrant.guid], 30)
     end
     local queue = t.b.competitions.transport.queue
-    local row, later = { owner = t.knight.guid, id = t.source:match(":(%x+)$") }, t.b.platform:time() + 60
+    local row, later = { owner = t.vice.guid, id = t.source:match(":(%x+)$") }, t.b.platform:time() + 60
     local sent = #queue
     t.b.competitions.tournaments:recoverSource(row, t.member.guid, later)
     assert(#queue > sent)

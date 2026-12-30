@@ -1,0 +1,466 @@
+local _, addon = ...
+-- The recipes this character could learn now: what a trainer teaches, a
+-- merchant sells or somebody auctions, drops included. ProfessionChoice compares them with the
+-- learned ones, with the price of learning on top.
+--
+-- The client describes the recipe itself (product, materials, tools): only a
+-- recipe it describes is offered. Where it is learned, its ranks and its price
+-- come from TrainerRecipes, the leveling routes and the merchants visited.
+local Offers = {}
+addon.RecipeOffers = Offers
+
+-- The facts are in ViperiumDB/RecipeOffersData.lua.
+local Data = addon.RecipeOffersData
+local patterns = Data.patterns
+local cookingRanks = Data.cookingRanks
+
+local LEATHERWORKING, FIRST_AID = 165, 129
+-- From this rank only the trainers of the last rank are sure to teach it.
+local ARTISAN = 200
+-- Leatherworking recipes of the last trainers although their rank is lower.
+local ARTISAN_LEATHER = 180
+
+--- Recipes on a cooldown of days: no use for leveling. Transmutes, Mooncloth.
+Offers.cooldowns = { [18560] = true, [25146] = true, [11479] = true, [11480] = true, [17187] = true }
+for spell = 17559, 17566 do
+    Offers.cooldowns[spell] = true
+end
+
+-- Spells from here on are Forever's own, with ranks unlike the others'.
+local FOREVER = 1000000
+
+local ranks, trained, sold, soldByItem
+
+-- { [spell] = { yellow, grey } }, { [spell] = { cost, name } } and the
+-- documented patterns { [skill] = { rows } }, built on the first request.
+local function build()
+    ranks, trained, sold, soldByItem = {}, {}, {}, {}
+    for _, rows in pairs(addon.TrainerRecipes or {}) do
+        for _, row in ipairs(rows) do
+            ranks[row[1]] = { row[3], row[4] }
+            trained[row[1]] = { cost = row[5], name = row[6] }
+        end
+    end
+    local function pattern(skill, row)
+        sold[skill] = sold[skill] or {}
+        if not soldByItem[row.pattern] then
+            soldByItem[row.pattern] = row
+            table.insert(sold[skill], row)
+        end
+    end
+    for skill, rows in pairs(patterns) do
+        for _, row in ipairs(rows) do
+            ranks[row[2]] = { row[4], row[5] }
+            pattern(skill, {
+                pattern = row[1],
+                spell = row[2],
+                rank = row[3],
+                cost = row[6],
+                name = row[7],
+                place = { npc = row[8], map = row[9] },
+            })
+        end
+    end
+    for spell, row in pairs(cookingRanks) do
+        ranks[spell] = row
+    end
+    for _, row in ipairs(addon.ProfessionRoutes.patterns()) do
+        pattern(row.skill, row)
+    end
+    for _, row in ipairs(addon.RewardRecipeMaterials.leatherworkingPatterns()) do
+        local grey = addon.FarmLeatherworkingSlice.firstGray[row.spell]
+        ranks[row.spell] = grey and { addon.RewardRecipeMaterials.orangeEnd(row.spell), grey } or nil
+        pattern(LEATHERWORKING, row)
+    end
+end
+
+--- The documented yellow and grey rank of a recipe, nil when unknown.
+function Offers.ranks(spell)
+    if not ranks then
+        build()
+    end
+    local row = ranks[spell]
+    if row then
+        return row[1], row[2]
+    end
+end
+
+-- The likely yellow and grey rank of a recipe nobody documented, from what the
+-- recipes trainers teach at a similar rank do: the middle one of the nearest
+-- five. Within a profession the distances change slowly with the rank.
+local likelyRanks = {}
+
+local function likely(skill, rank)
+    local known = likelyRanks[skill * 1000 + rank]
+    if known then
+        return known[1], known[2]
+    end
+    local rows = {}
+    for _, row in ipairs((addon.TrainerRecipes or {})[skill] or {}) do
+        rows[#rows + 1] = row
+    end
+    if #rows < 5 then
+        return nil
+    end
+    table.sort(rows, function(a, b)
+        local first, second = math.abs(a[2] - rank), math.abs(b[2] - rank)
+        return first < second or first == second and a[1] < b[1]
+    end)
+    local near = { unpack(rows, 1, 5) }
+    table.sort(near, function(a, b)
+        local first, second = a[4] - a[2], b[4] - b[2]
+        return first < second or first == second and a[1] < b[1]
+    end)
+    local middle = near[3]
+    known = { rank + middle[3] - middle[2], rank + middle[4] - middle[2] }
+    likelyRanks[skill * 1000 + rank] = known
+    return known[1], known[2]
+end
+
+--- What a trainer asks for a recipe, as published, and its English name.
+function Offers.trained(spell)
+    if not trained then
+        build()
+    end
+    local row = trained[spell]
+    if row then
+        return row.cost, row.name
+    end
+end
+
+--- Every taught recipe: { [spell] = English name }.
+function Offers.names()
+    if not trained then
+        build()
+    end
+    local names = {}
+    for spell, row in pairs(trained) do
+        names[spell] = row.name
+    end
+    return names
+end
+
+--- Adds the documented patterns to `ids`; a merchant's price is remembered
+--- for them, and so is the auction one.
+function Offers.patterns(ids)
+    if not soldByItem then
+        build()
+    end
+    for item in pairs(soldByItem) do
+        ids[item] = true
+    end
+    return ids
+end
+
+local function trainer(skill, rank, capital, faction)
+    local advice = addon.ProfessionAdvice
+    if skill == FIRST_AID and rank >= 225 then
+        local route = advice.rankRoute(skill, 225, faction)
+        return route and route.source
+    end
+    local last = rank >= (skill == LEATHERWORKING and ARTISAN_LEATHER or ARTISAN)
+    return advice.recipeTrainer(skill, last and 225 or rank, nil, capital)
+        or advice.seniorTrainer(skill)
+        or advice.recipeTrainer(skill, 1, nil, capital)
+end
+
+-- The points a recipe can still give before it turns green, which share the
+-- price of learning it.
+local function shared(skill, yellow, grey)
+    local green = math.floor((yellow + grey) / 2)
+    return math.max(1, math.min(Offers.span, green - skill.rank, skill.maximum - skill.rank))
+end
+
+--- What learning adds to each point of a taught recipe that the client does
+--- not describe, 0 when its price is unknown.
+function Offers.share(prices, skill, spell)
+    local private = prices.core.private
+    local cost = private and type(private.learningCost) == "function" and private:learningCost(spell)
+        or addon.ProfessionCosts.recipe(spell)
+    local yellow, grey = Offers.ranks(spell)
+    return cost and grey and cost / shared(skill, yellow, grey) or 0
+end
+
+-- What the client says of a recipe never changes, except for the tools at
+-- hand: a reading is kept once it is complete and asks for no missing tool.
+local described = setmetatable({}, { __mode = "k" })
+
+local function describe(platform, spell)
+    local cache = described[platform] or {}
+    described[platform] = cache
+    if cache[spell] then
+        return cache[spell]
+    end
+    local recipe = addon.RecipeReader.describe(platform, spell)
+    if not recipe or not recipe.materials then
+        return nil
+    end
+    for _, requirement in ipairs(recipe.requirementObservation.values) do
+        -- Enum.RecipeRequirementType.SpellFocus = 0
+        if requirement.category ~= 0 and requirement.met ~= true then
+            return recipe
+        end
+    end
+    cache[spell] = recipe
+    return recipe
+end
+
+-- The recipe as ProfessionChoice compares it, or nil when it is still too
+-- hard, already green at this rank, on a cooldown or unknown to the client.
+local function offer(platform, skill, row, learn)
+    if skill.rank < row.rank or Offers.cooldowns[row.spell] then
+        return nil
+    end
+    local yellow, grey = Offers.ranks(row.spell)
+    local seen
+    if not grey then
+        seen = describe(platform, row.spell)
+        grey = seen and seen.grey
+        yellow = addon.RewardRecipeMaterials.orangeEnd(row.spell)
+        if not addon.isInteger(grey, skill.rank + 1, 1000) then
+            yellow, grey = nil, nil
+            if row.spell < FOREVER then
+                yellow, grey = likely(skill.id, row.rank)
+            end
+            if not grey then
+                return nil
+            end
+        end
+        -- As AuctionPrices: 30 ranks from yellow to grey is the usual distance.
+        yellow = yellow or math.max(row.rank, grey - 30)
+    end
+    local green = (yellow + grey) / 2
+    if skill.rank >= green then
+        return nil
+    end
+    seen = seen or describe(platform, row.spell)
+    if not seen then
+        return nil
+    end
+    local recipe = addon.copy(seen)
+    recipe.name = seen.name or row.name
+    recipe.difficulty = skill.rank < yellow and "optimal" or "medium"
+    recipe.yellow, recipe.grey = yellow, grey
+    recipe.skillUpConfirmed = true
+    recipe.learn = learn
+    learn.points = shared(skill, yellow, grey)
+    learn.rank = row.rank
+    return recipe.name and recipe or nil
+end
+
+--- A learned recipe at a rank nobody read yet, as a profession reading has
+--- it, nil when it gives no more points or nothing tells its ranks. `saved` is
+--- the profile's copy, `older` its row in a reading of a few ranks ago.
+function Offers.known(platform, skill, spell, saved, older)
+    local seen = describe(platform, spell)
+    local output = type(saved) == "table" and saved.output
+    if not seen and output and output.materials then
+        seen = {
+            item = output.item,
+            outputMinimum = output.minimum,
+            outputMaximum = output.maximum,
+            materials = output.materials,
+            gates = output.requirements and "gated" or "clear",
+            requirementObservation = { listKnown = true, values = {} },
+        }
+    end
+    if not seen or not seen.materials then
+        return nil
+    end
+    -- What the client says of the grey rank comes before the documents.
+    local yellow, grey = Offers.ranks(spell)
+    yellow = addon.RewardRecipeMaterials.orangeEnd(spell) or yellow
+    local native = addon.isInteger(seen.grey, 2, 1000) and seen.grey or older and older.grey
+    if addon.isInteger(native, 2, 1000) then
+        grey = native
+    end
+    local colour
+    if grey then
+        yellow = yellow and yellow < grey and yellow or math.max(1, grey - 30)
+        colour = skill.rank < yellow and "optimal" or skill.rank < (yellow + grey) / 2 and "medium" or "easy"
+        if skill.rank >= grey then
+            return nil
+        end
+    else
+        colour = older and older.difficulty
+    end
+    if not colour then
+        return nil
+    end
+    local recipe = addon.copy(seen)
+    recipe.id, recipe.name = spell, seen.name or type(saved) == "table" and saved.name or nil
+    recipe.difficulty, recipe.yellow, recipe.grey = colour, grey and yellow, grey
+    recipe.skillUpConfirmed = true
+    return recipe.name and recipe or nil
+end
+
+-- What the client says of the pattern items of a profession, kept once read.
+local readings = setmetatable({}, { __mode = "k" })
+
+local function reading(platform, item)
+    local cache = readings[platform] or {}
+    readings[platform] = cache
+    if cache[item] == nil then
+        local recipe = addon.RecipeItemReader and addon.RecipeItemReader.read(platform, item)
+        -- Without the rank the item is still loading.
+        if not recipe or not recipe.rank then
+            return nil
+        end
+        cache[item] = recipe
+    end
+    return cache[item]
+end
+
+-- Somebody else's pattern is gone soon: an older price is no advice.
+Offers.auctionAge = 2 * 86400
+
+-- What the auction house asks for a pattern, nil when it is not on sale or
+-- nobody looked lately.
+local function onSale(prices, item)
+    local row = prices:auction(item)
+    return row and row.quantity ~= 0 and row.age <= Offers.auctionAge and row.price or nil
+end
+
+-- After a look that found none, how long before looking again is worth it.
+Offers.lookAgain = 12 * 3600
+
+--- Whether the auction house may spare the trip to who gives a pattern:
+--- { price } when it is on sale, {} when nobody looked lately. Nil for a bound
+--- pattern, one the client has not loaded yet, or one just not found.
+function Offers.market(prices, item)
+    if not addon.Profile.id(item) or not prices:tradeable(item) then
+        return nil
+    end
+    local price = onSale(prices, item)
+    if price then
+        return { price = price }
+    end
+    local looked = prices:looked(item)
+    return not (looked and looked < Offers.lookAgain) and {} or nil
+end
+
+-- A recipe is replaced by a better one sooner or later: its price is never
+-- spread over more points than these.
+Offers.span = 20
+
+--- The level of the character, nil until the guild list says it.
+function Offers.level(prices)
+    local core = prices.core
+    local member = core and core.roster and core.roster.members[core.character]
+    return member and member.level
+end
+
+--- The recipes to compare for { id, rank, maximum }. `saved` holds the learned
+--- ones, by spell: without it nobody knows what is missing. `stock` counts an
+--- item. Each is a recipe of a profession reading plus `learn` = { source =
+--- "trainer" | "vendor" | "auction" | "owned", cost, seen, pattern, place,
+--- points, rank }.
+function Offers.list(prices, skill, saved, stock)
+    local platform = prices.platform
+    local faction = platform:read(platform.api.UnitFactionGroup, "player")
+    if not saved or not next(saved) or faction ~= "Horde" then
+        return {}
+    end
+    if not sold then
+        build()
+    end
+    local private = prices.core.private
+    local capital = addon.RewardRecipeMaterials.preferredCapital(platform)
+    local result, taken = {}, {}
+    local function add(row, learn)
+        local recipe = not saved[row.spell] and not taken[row.spell] and offer(platform, skill, row, learn)
+        if recipe then
+            taken[row.spell] = true
+            result[#result + 1] = recipe
+        end
+    end
+    for _, row in ipairs((addon.TrainerRecipes or {})[skill.id] or {}) do
+        local spell, rank, cost, seen = row[1], row[2], row[5], false
+        addon.breathe()
+        if skill.rank >= rank and not saved[spell] then
+            if private and type(private.learningCost) == "function" then
+                cost, seen = private:learningCost(spell)
+            end
+            local place = trainer(skill.id, rank, capital, faction)
+            if place and cost then
+                add(
+                    { spell = spell, rank = rank, name = row[6] },
+                    { source = "trainer", cost = cost, seen = seen, place = place }
+                )
+            end
+        end
+    end
+    local function buy(row)
+        if skill.rank < row.rank or saved[row.spell] then
+            return
+        end
+        local owned = row.pattern and stock and stock(row.pattern)
+        if addon.isInteger(owned, 1, 10000000) then
+            add(row, { source = "owned", cost = 0, seen = true, pattern = row.pattern })
+            return
+        end
+        local price = row.pattern and prices:pattern(row.pattern)
+        local vendor = price or row.cost
+        local auction = row.pattern and onSale(prices, row.pattern)
+        if auction and (not vendor or auction < vendor) then
+            add(row, { source = "auction", cost = auction, seen = true, pattern = row.pattern })
+        elseif vendor and row.place then
+            add(row, {
+                source = "vendor",
+                cost = vendor,
+                seen = price ~= nil and price ~= false,
+                pattern = row.pattern,
+                place = row.place,
+            })
+        end
+    end
+    -- The other patterns, drops above all: only while somebody sells them, or
+    -- when the character already owns one.
+    local level, bySpell = Offers.level(prices), {}
+    local readable = readings[platform] or {}
+    for _, item in ipairs((addon.RecipeItems or {})[skill.id] or {}) do
+        addon.breathe()
+        -- Learned recipes and documented patterns are not looked up again.
+        local before = readable[item]
+        local open = not soldByItem[item] and not (before and saved[before.spell])
+        local owned = open and stock and stock(item)
+        owned = addon.isInteger(owned, 1, 10000000)
+        local price = open and (owned and 0 or onSale(prices, item))
+        local recipe = price and reading(platform, item)
+        if
+            recipe
+            and recipe.profession == skill.id
+            and not recipe.restricted
+            and (owned or recipe.transferable ~= false)
+            and not (recipe.level and level and level < recipe.level)
+        then
+            local other = bySpell[recipe.spell]
+            if not other or price < other.price then
+                bySpell[recipe.spell] =
+                    { pattern = item, spell = recipe.spell, rank = recipe.rank, price = price }
+            end
+        end
+    end
+    for _, row in ipairs(sold[skill.id] or {}) do
+        buy(row)
+    end
+    for _, row in pairs(bySpell) do
+        addon.breathe()
+        buy(row)
+    end
+    -- Patterns met at a merchant, whatever they are.
+    for item, row in pairs(prices:soldPatterns()) do
+        if row.skill == skill.id and not soldByItem[item] then
+            buy({
+                pattern = item,
+                spell = row.spell,
+                rank = row.rank,
+                place = row.npc and { npc = row.npc, map = row.map } or nil,
+            })
+        end
+    end
+    table.sort(result, function(a, b)
+        return a.id < b.id
+    end)
+    return result
+end

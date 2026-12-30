@@ -1,4 +1,6 @@
 local _, addon = ...
+-- What an event is: its limits and checks, which of two edits is the newer one
+-- and who has a seat, the same on every client.
 local Event = {}
 addon.CalendarEvent = Event
 
@@ -15,6 +17,9 @@ Event.maxRepeats = 8
 Event.patterns = { "daily", "weekly", "biweekly", "monthly" }
 Event.roles = { "T", "H", "D" }
 Event.rsvps = { "C", "U", "R", "N" }
+-- Players of the raids open on Forever: Barrow Deeps, Hyjal Summit and
+-- Onyxia's Lair (REFERENCES.md).
+Event.raidSizes = { 10, 20, 40 }
 Event.kindOrder = { "dungeon", "pvp", "progression", "social", "custom", "raid", "competition" }
 Event.kinds = {
     dungeon = "createEvent",
@@ -22,7 +27,8 @@ Event.kinds = {
     progression = "createEvent",
     social = "createEvent",
     custom = "createEvent",
-    raid = "createRestrictedEvent",
+    -- A raid gives no points: who moderates the calendar organizes it.
+    raid = "moderatePublic",
     competition = "createRestrictedEvent",
 }
 
@@ -41,6 +47,16 @@ local restrictedWords = {
 
 function Event.key(owner, id)
     return owner .. ":" .. id
+end
+
+--- The second in which an event ends.
+function Event.finish(event)
+    return event.start + event.duration * 60
+end
+
+--- Whether an event is still on: neither cancelled nor over.
+function Event.live(event, at)
+    return not event.cancelled and at < Event.finish(event)
 end
 
 function Event.validText(text, minimum, limit)
@@ -72,8 +88,8 @@ function Event.valid(event, at)
         and addon.isInteger(event.changed, event.created, at + 120)
         and addon.isInteger(event.start, event.created, math.min(max, event.changed + Event.horizon))
         and addon.isInteger(event.duration, 1, Event.maxDuration)
-        and event.start + event.duration * 60 <= max
-        and event.start + event.duration * 60 >= at - Event.retention
+        and Event.finish(event) <= max
+        and Event.finish(event) >= at - Event.retention
         and addon.isInteger(event.cutoff, event.created, event.start)
         and addon.isInteger(event.minimum, 0, 255)
         and addon.isInteger(event.maximum, 0, 255)
@@ -85,6 +101,27 @@ function Event.valid(event, at)
         and (event.assistant == nil or (event.assistant ~= event.owner and addon.isGUID(event.assistant)))
         and (event.series == nil or addon.isHex(event.series, 16))
         and type(event.cancelled) == "boolean"
+end
+
+--- The next number of seats one step up or down, with at least `reserved`:
+--- a raid only has the sizes of the game, unless its roles need others.
+function Event.stepCapacity(kind, capacity, delta, reserved)
+    local floor = math.max(1, reserved)
+    if kind ~= "raid" then
+        return math.min(40, math.max(floor, capacity + delta))
+    end
+    local best
+    for _, size in ipairs(Event.raidSizes) do
+        local beyond = delta > 0 and size > capacity or delta < 0 and size < capacity
+        if
+            beyond
+            and size >= floor
+            and (not best or math.abs(size - capacity) < math.abs(best - capacity))
+        then
+            best = size
+        end
+    end
+    return best or capacity
 end
 
 --- Starts and signup deadlines of a recurring series, first occurrence
@@ -136,10 +173,38 @@ function Event.newer(record, previous)
     return false
 end
 
+--- The seats reserved for each role.
+function Event.quotas(event)
+    return { T = event.tanks, H = event.healers, D = event.damage }
+end
+
+--- The seats reserved for a role, all together.
+function Event.reserved(event)
+    return event.tanks + event.healers + event.damage
+end
+
+--- Whether it matters as what one comes: not at a party, unless its seats are
+--- reserved by role.
+function Event.asksRole(event)
+    return event.kind ~= "social" or Event.reserved(event) > 0
+end
+
+--- The seats still free, given the ones taken (Calendar:seating): those
+--- reserved for each role, then how many are open to every role.
+function Event.freeSeats(event, seats)
+    local free, left = {}, math.max(0, event.capacity - seats.seated)
+    local quotas = Event.quotas(event)
+    for _, role in ipairs(Event.roles) do
+        free[role] = math.min(left, math.max(0, quotas[role] - seats.counts[role]))
+        left = left - free[role]
+    end
+    return free, left
+end
+
 --- Whether the role quotas still reserve seats at `at`. Reservations hold
 --- while signups are open and lapse once the signup deadline has passed.
 function Event.reserving(event, at)
-    return event.tanks + event.healers + event.damage > 0 and not (at and at > event.cutoff)
+    return Event.reserved(event) > 0 and not (at and at > event.cutoff)
 end
 
 --- Seats the queue. Role quotas are seats reserved for that role until the
@@ -184,7 +249,7 @@ function Event.lineup(event, responses, decisions, members, at)
         return a.at < b.at or (a.at == b.at and a.guid < b.guid)
     end)
     local seated, counts = 0, { T = 0, H = 0, D = 0 }
-    local quotas = { T = event.tanks, H = event.healers, D = event.damage }
+    local quotas = Event.quotas(event)
     -- Seats still reserved for roles other than `role`.
     local function heldFor(role)
         local held = 0

@@ -10,7 +10,7 @@ from generate_dungeon_catalogue import ids, lua, positive_id, text
 
 ROOT = Path(__file__).resolve().parents[1]
 INPUT = ROOT / "catalogues" / "trainer_spells.json"
-OUTPUT = ROOT / "Viperium" / "TrainingData.lua"
+OUTPUT = ROOT / "ViperiumDB" / "TrainingData.lua"
 CLASSES = {1, 2, 3, 4, 5, 7, 8, 9, 11}
 
 
@@ -37,6 +37,18 @@ def render(data):
             previous_level = level
             lines.append(f"        {lua(row)},")
         lines.append("    },")
+    lines.append("}")
+    # The later ranks of these spells are taught only to who has the talent.
+    lines.extend(["", "-- Spells whose first rank is a talent, with its spell ID.",
+                  "-- stylua: ignore", "addon.TrainingTalents = {"])
+    for key, entry in sorted(data.items(), key=lambda pair: int(pair[0])):
+        talents, names = entry.get("talents", {}), {row[0] for row in entry["rows"]}
+        if any(name not in names or not positive_id(spell) for name, spell in talents.items()):
+            raise ValueError(f"invalid talent for class {key}")
+        lines.append(f"    [{key}] = {{")
+        for name, spell in sorted(talents.items()):
+            lines.append(f"        [{lua(name)}] = {spell},")
+        lines.append("    },")
     lines.extend(["}", ""])
     return "\n".join(lines)
 
@@ -45,12 +57,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
-    rendered = render(json.loads(INPUT.read_text()))
+    rendered = render(json.loads(INPUT.read_text(encoding="utf-8")))
     if args.check:
-        if OUTPUT.read_text() != rendered:
+        if OUTPUT.read_text(encoding="utf-8") != rendered:
             parser.exit(1, f"{OUTPUT.name} is stale\n")
     else:
-        OUTPUT.write_text(rendered)
+        OUTPUT.write_text(rendered, encoding="utf-8")
 
 
 if __name__ == "__main__":

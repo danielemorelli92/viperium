@@ -1,4 +1,6 @@
 local _, addon = ...
+-- The record of the actions on a public order: an officer asks for it, who made the
+-- order sends it in packets.
 local Order, Wire = addon.Order, addon.OrderWire
 local Audit = {}
 addon.OrderAudit = Audit

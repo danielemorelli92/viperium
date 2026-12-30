@@ -46,13 +46,7 @@ function Release:reset()
 end
 
 local MAX_STAMP = 4294967295
-
-local function decimal(text)
-    if type(text) == "string" and #text <= 10 and text:match("^[1-9]%d*$") then
-        local value = tonumber(text)
-        return value <= MAX_STAMP and value or nil
-    end
-end
+local decimal = addon.Wire.decimal
 
 -- The administrator's latest decision wins, whether it raises or lowers the floor.
 local function newerRecord(candidate, previous)
@@ -118,6 +112,10 @@ function Release:applyFloor()
     local floor = self.required
     if floor and self.current.code < floor.code and not self.blocked then
         self.blocked = floor
+        -- A suspended client still hears the administrator's next decision.
+        local platform = self.core.platform
+        self.registered = self.registered or platform:register(Release.prefix)
+        platform:requestRoster()
         if self.core.onReleaseBlocked then
             self.core.onReleaseBlocked(floor.text)
         end
@@ -206,7 +204,8 @@ function Release:setFloor(text)
     local record = self.record
     self.record = {
         floor = floor,
-        revision = (record and record.revision or 0) + 1,
+        -- From the time, so a new installation of the administrator comes after the old one.
+        revision = math.max(at, (record and record.revision or 0) + 1),
         at = math.max(at, record and record.at or 0),
     }
     self.adopted = self.floor
@@ -275,6 +274,13 @@ function Release:observe(guid, text, mode, now)
     end
 end
 
+--- Whether a member runs `text` or a later release, from the packets heard
+--- in this session.
+function Release:runs(guid, text)
+    local version = parse((self.observed[guid] or ""):sub(1, -2))
+    return version ~= nil and version.code >= parse(text).code
+end
+
 function Release:observeDebug(guid, version, mode)
     local core = self.core
     if not self:canInspect() then
@@ -320,10 +326,42 @@ function Release:receive(packet, guid, now)
     end
     self:observeDebug(guid, latest, mode)
     local candidate = { floor = floor, revision = revision, at = at }
-    if newerRecord(candidate, self.record) then
+    local newer = newerRecord(candidate, self.record)
+    -- An update of the administrator changes the release, not the record.
+    local newest = latest.code > self.current.code and latest or self.current
+    if newer then
         self.record = candidate
-        self.latest = latest.code > self.current.code and latest or self.current
+    end
+    if newer or newest.code ~= self.latest.code then
+        self.latest = newest
         self:savePolicy()
+    end
+end
+
+-- The only thing a suspended client does: hear the administrator lower the
+-- floor, save it and say once that a reload brings the addon back. It sends
+-- nothing, and any other packet stays ignored.
+function Release:listen(prefix, packet, channel, sender)
+    local core = self.core
+    if not self.blocked or self.restored or prefix ~= Release.prefix or channel ~= "GUILD" then
+        return
+    end
+    local platform = core.platform
+    if not self.guild or not core.identity or not platform:matches(core.identity) then
+        return
+    end
+    core.roster = core.roster or addon.RosterReader.read(platform, core.identity)
+    local now = platform:time()
+    local member = core.roster and addon.RosterReader.resolve(core.roster, sender)
+    if not now or not member or not addon.Permissions.isAdministrator(core.roster, member.guid) then
+        return
+    end
+    self:receive(packet, member.guid, now)
+    if self.required.code <= self.current.code then
+        self.restored = true
+        if core.onReleaseRestored then
+            core.onReleaseRestored()
+        end
     end
 end
 

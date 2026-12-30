@@ -7,6 +7,7 @@ addon.ProfileSync = ProfileSync
 local CHUNK = 168
 local MAX_CHUNKS = math.ceil(Codec.maxBytes / CHUNK)
 local TRANSFER_LIFETIME = 840
+local QUESTION_PAUSE = 14
 
 local function checksum(body)
     local a, b = 1, 0
@@ -18,69 +19,158 @@ local function checksum(body)
 end
 
 function ProfileSync.new(callbacks)
-    return setmetatable(
-        { callbacks = callbacks, asked = {}, replied = {}, requests = {}, replies = {}, sessions = {} },
-        ProfileSync
-    )
+    return setmetatable({
+        callbacks = callbacks,
+        requests = {},
+        asked = {},
+        silences = {},
+        nextQuestion = {},
+        replied = {},
+        replies = {},
+        sessions = {},
+    }, ProfileSync)
 end
 
-function ProfileSync:request(owner, now, candidates)
+-- The requests go side by side, each with the member it is asking. First the
+-- pages of who is in the game to answer, then what the background reads, then
+-- the guesses: for an absent member others are asked who may play that character
+-- too, and most of them stay silent. Only the other guesses wait for these.
+local ORDER = { page = 1, background = 2, guess = 3 }
+local LIMITS = { page = 8, background = 3, guess = 8 }
+
+-- The background reads one profile at a time, besides those that wait in the
+-- queue of a busy member.
+local function backgroundTaken(requests)
+    for _, request in ipairs(requests) do
+        if request.kind == "background" and not request.queued then
+            return true
+        end
+    end
+    return false
+end
+
+--- Asks for the profile of `owner` the `candidates`, one after the other.
+--- `kind`: "page", "background" or "guess".
+function ProfileSync:request(owner, now, candidates, kind)
+    kind = kind or "page"
+    local requests, silence = self.requests, self.silences[owner]
     if
         #candidates == 0
-        or (self.asked[owner] or 0) > now
-        or (self.pending and self.pending.owner == owner)
-        or #self.requests >= 8
+        or (kind == "background" and (backgroundTaken(requests) or silence and silence.till > now))
     then
         return
     end
-    for _, queued in ipairs(self.requests) do
-        if queued.owner == owner then
-            return
+    local former, count, oldest, position = nil, 0, nil, 1
+    for index, request in ipairs(requests) do
+        if request.owner == owner then
+            former = index
+        end
+        if request.kind == kind then
+            count = count + 1
+            oldest = oldest or request.count == 0 and index or nil
+        end
+        if ORDER[request.kind] <= ORDER[kind] then
+            position = index + 1
         end
     end
+    if former and (kind == "guess" or requests[former].kind ~= "guess") then
+        return
+    elseif former then
+        -- The absent member came in: nobody has to guess any more.
+        table.remove(requests, former)
+    elseif (self.asked[owner] or 0) > now then
+        return
+    end
+    if count >= LIMITS[kind] then
+        if kind == "background" or not oldest then
+            return
+        end
+        -- The page opened last counts more than the first one still unanswered.
+        self.asked[table.remove(requests, oldest).owner] = nil
+        position = position - 1
+    end
     self.asked[owner] = now + 30
-    local request = { owner = owner, candidates = candidates, index = 0, expires = now }
-    if not self.pending and #self.requests == 0 then
-        self.pending = request
-    else
-        self.requests[#self.requests + 1] = request
+    table.insert(requests, position, {
+        owner = owner,
+        kind = kind,
+        candidates = candidates,
+        index = 0,
+        offset = 0,
+        count = 0,
+        expires = now,
+    })
+end
+
+-- Whether a member can be asked now. They answer the same reader once every
+-- twelve seconds, and keep a profile of several pages for one question only.
+function ProfileSync:canAsk(peer, request, now)
+    if (self.nextQuestion[peer] or 0) > now then
+        return false
+    end
+    for _, other in ipairs(self.requests) do
+        if other ~= request and other.peer == peer and (now < other.expires or other.offset > 0) then
+            return false
+        end
+    end
+    return true
+end
+
+-- The first request that waits for nobody: its next page, once more to the
+-- same member, or the next candidate. True when a turn to send was used.
+function ProfileSync:ask(now)
+    local position = 1
+    while self.requests[position] do
+        local request = self.requests[position]
+        local again = request.nextPage or request.ticket and not request.retried
+        local peer = request.candidates[request.index + (again and 0 or 1)]
+        if now >= request.expires and not peer then
+            table.remove(self.requests, position)
+            self:unanswered(request, now)
+        elseif now >= request.expires and self:canAsk(peer, request, now) then
+            if request.nextPage then
+                request.nextPage = nil
+            elseif again then
+                request.retried = true
+            else
+                request.index, request.retried = request.index + 1, false
+                request.offset, request.pages = 0, 0
+            end
+            local ticket = self.callbacks.nonce(request.owner, request.index)
+            request.peer, request.ticket, request.expires = peer, ticket, now + 15
+            request.requestedAt, request.queued = now, nil
+            if request.offset == 0 then
+                request.startedAt = now
+            end
+            request.chunks, request.total, request.hash, request.count = {}, nil, nil, 0
+            self.nextQuestion[peer] = now + QUESTION_PAUSE
+            self.callbacks.send(("V|%s|%s|%d"):format(ticket, request.owner, request.offset), peer, now)
+            return true
+        else
+            position = position + 1
+        end
+    end
+end
+
+-- A member in the game who does not answer is left alone by the background,
+-- each time for longer: the others are read meanwhile.
+function ProfileSync:unanswered(request, now)
+    if request.kind ~= "guess" then
+        local silence = self.silences[request.owner]
+        local pause = math.min(silence and 2 * silence.pause or 30, 600)
+        self.silences[request.owner] = { pause = pause, till = now + pause }
     end
 end
 
 function ProfileSync:tick(now, canSend)
-    if not self.pending then
-        self.pending = table.remove(self.requests, 1)
-    end
-    local outgoing, pending = self.outgoing, self.pending
+    local outgoing = self.outgoing
     if outgoing and now >= outgoing.expires then
         self.outgoing, outgoing = nil, nil
     end
     if not canSend then
         return
     end
-    if pending and now >= pending.expires then
-        if pending.nextPage then
-            pending.nextPage = nil
-        elseif pending.ticket and not pending.retried then
-            pending.retried = true
-        else
-            pending.index, pending.retried = pending.index + 1, false
-            pending.offset, pending.pages = 0, 0
-        end
-        local peer = pending.candidates[pending.index]
-        if not peer then
-            self.pending = nil
-        else
-            local ticket = self.callbacks.nonce(pending.owner, pending.index)
-            pending.peer, pending.ticket, pending.expires = peer, ticket, now + 15
-            pending.requestedAt = now
-            if (pending.offset or 0) == 0 then
-                pending.startedAt = now
-            end
-            pending.chunks, pending.total, pending.hash, pending.count = {}, nil, nil, 0
-            self.callbacks.send(("V|%s|%s|%d"):format(ticket, pending.owner, pending.offset), peer, now)
-            return true
-        end
+    if self:ask(now) then
+        return true
     end
     if not outgoing then
         local queued = table.remove(self.replies, 1)
@@ -173,8 +263,8 @@ function ProfileSync:startReply(job, now)
         profile = session.profile
         session.expires = now + TRANSFER_LIFETIME
     end
-    local ok, body = pcall(Codec.encode, profile or {}, owners, offset, link)
-    if ok and body then
+    local body = addon.guard(Codec.encode, profile or {}, owners, offset, link)
+    if body then
         self.outgoing = {
             peer = sender,
             ticket = job.ticket,
@@ -213,36 +303,43 @@ function ProfileSync:reply(ticket, owner, offset, sender, now)
     end
 end
 
-function ProfileSync:finishPage(pending, hash, sender, now)
-    local body, at = table.concat(pending.chunks), self.callbacks.serverTime()
-    self.pending = nil
-    if at and checksum(body) == hash then
-        local profile = Codec.decode(body, at)
-        if profile then
-            local nextOffset = profile.nextOffset
-            profile.nextOffset = nil
-            self.callbacks.accept(pending.owner, profile, sender, at, not nextOffset, pending.startedAt)
-            if nextOffset and nextOffset > pending.offset and pending.pages < 16 then
-                pending.offset, pending.pages = nextOffset, pending.pages + 1
-                pending.expires = math.max(now + 1, pending.requestedAt + 14)
-                pending.nextPage, pending.retried = true, false
-                pending.ticket, pending.chunks, pending.count = nil, {}, 0
-                self.pending = pending
-            end
+-- The request that waits for this ticket from this member.
+function ProfileSync:awaited(ticket, sender)
+    for index, request in ipairs(self.requests) do
+        if request.ticket == ticket and request.peer == sender then
+            return request, index
         end
     end
 end
 
+function ProfileSync:finishPage(request, position, sender, now)
+    local body, at = table.concat(request.chunks), self.callbacks.serverTime()
+    local profile = at and checksum(body) == request.hash and Codec.decode(body, at)
+    local nextOffset = profile and profile.nextOffset
+    if nextOffset and nextOffset > request.offset and request.pages < 16 then
+        request.offset, request.pages = nextOffset, request.pages + 1
+        request.expires = math.max(now + 1, request.requestedAt + QUESTION_PAUSE)
+        request.nextPage, request.retried = true, false
+        request.ticket, request.chunks, request.count = nil, {}, 0
+    else
+        table.remove(self.requests, position)
+    end
+    if profile then
+        profile.nextOffset = nil
+        self.silences[request.owner] = nil
+        self.callbacks.accept(request.owner, profile, sender, at, not nextOffset, request.startedAt)
+    end
+end
+
 function ProfileSync:receiveChunk(message, sender, now)
-    local pending = self.pending
-    if not pending or pending.peer ~= sender or now >= pending.expires then
+    local ticket, index, total, hash, part = message:match("^D|([0-9a-f]+)|(%d+)|(%d+)|([0-9a-f]+)|(.+)$")
+    local request, position = self:awaited(ticket, sender)
+    if not ticket or not request or now >= request.expires then
         return
     end
-    local received, index, total, hash, part = message:match("^D|([0-9a-f]+)|(%d+)|(%d+)|([0-9a-f]+)|(.+)$")
     index, total = tonumber(index), tonumber(total)
     if
-        received ~= pending.ticket
-        or not addon.isInteger(total, 1, MAX_CHUNKS)
+        not addon.isInteger(total, 1, MAX_CHUNKS)
         or not addon.isInteger(index, 1, total)
         or not addon.isHex(hash, 8)
         or #part > CHUNK
@@ -250,20 +347,20 @@ function ProfileSync:receiveChunk(message, sender, now)
     then
         return
     end
-    if pending.total and (total ~= pending.total or hash ~= pending.hash) then
+    if request.total and (total ~= request.total or hash ~= request.hash) then
         return
     end
-    if not pending.total then
-        pending.total, pending.hash, pending.limitAt = total, hash, now + TRANSFER_LIFETIME
+    if not request.total then
+        request.total, request.hash, request.limitAt = total, hash, now + TRANSFER_LIFETIME
     end
-    if pending.chunks[index] then
+    if request.chunks[index] then
         return
     end
-    pending.chunks[index] = part
-    pending.count = pending.count + 1
-    pending.expires = math.min(pending.limitAt, now + 18)
-    if pending.count == total then
-        self:finishPage(pending, hash, sender, now)
+    request.chunks[index] = part
+    request.count = request.count + 1
+    request.expires = math.min(request.limitAt, now + 18)
+    if request.count == total then
+        self:finishPage(request, position, sender, now)
     end
 end
 
@@ -277,9 +374,15 @@ function ProfileSync:receive(message, sender, now)
     if ticket then
         self:reply(ticket, owner, offset, sender, now)
     elseif message:sub(1, 2) == "B|" then
-        local pending = self.pending
-        if pending and pending.peer == sender and pending.ticket == message:sub(3) and pending.count == 0 then
-            pending.expires = math.max(pending.expires, pending.requestedAt + TRANSFER_LIFETIME)
+        local request = self:awaited(message:sub(3), sender)
+        if request and request.count == 0 then
+            if request.kind == "guess" then
+                -- Busy, and perhaps with nothing to say: on to the next one.
+                request.retried, request.expires = true, now
+            else
+                request.expires = math.max(request.expires, request.requestedAt + TRANSFER_LIFETIME)
+                request.queued = true
+            end
         end
     else
         self:receiveChunk(message, sender, now)

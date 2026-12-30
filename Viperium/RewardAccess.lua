@@ -2,25 +2,14 @@ local _, addon = ...
 local Access = {}
 addon.RewardAccess = Access
 
--- Confirmed directions, not an asserted server dependency graph.
-local routes = {
-    Alliance = {
-        { id = 4182, title = "Dragonkin Menace", guide = "accessOnyxiaAllianceStart" },
-        -- Observed in the journal only; no prerequisite or availability claim.
-        { id = 4282, title = "A Shred of Hope" },
-        { id = 4322, title = "Jail Break!" },
-        { id = 6502, title = "Drakefire Amulet" },
-    },
-    Horde = {
-        { id = 98325, title = "Blood and Thunder", guide = "accessOnyxiaHordeStart" },
-        { id = 4903, title = "Warlord's Command", guide = "accessOnyxiaHordeNext" },
-        { id = 6569, title = "Oculus Illusions" },
-        { id = 6602, title = "Blood of the Black Dragon Champion" },
-    },
-}
+-- The facts are in ViperiumDB/RewardAccessData.lua.
+local Data = addon.RewardAccessData
+local routes = Data.routes
 
+--- Where the attunement stands: `passed` quests of the route are behind, `step`
+--- is the one in the log and `guide` the documented direction to give, if any.
 function Access.onyxia(level, amulets, faction, quests)
-    local result = { level = level, minimum = 60, amulets = amulets, status = "verify" }
+    local result = { level = level, minimum = 60, amulets = amulets, status = "verify", passed = 0 }
     if addon.isInteger(level, 1, 100) and type(amulets) == "number" and amulets > 0 then
         result.status = level >= result.minimum and "ready" or "locked"
         return result
@@ -29,8 +18,13 @@ function Access.onyxia(level, amulets, faction, quests)
     if not route then
         return result
     end
-    local last = quests[route[#route].id]
-    if amulets == 0 and last and last.done == true then
+    -- A finished quest implies the ones before it, as for the dungeon keys.
+    for index, step in ipairs(route) do
+        if quests[step.id] and quests[step.id].done == true then
+            result.passed = index
+        end
+    end
+    if amulets == 0 and result.passed == #route then
         result.status = "locked"
         result.guide = "accessOnyxiaFindAmulet"
         return result
@@ -49,16 +43,9 @@ function Access.onyxia(level, amulets, faction, quests)
     end
     -- A false or absent flag cannot prove this player has not bypassed a step.
     -- Offer documented directions without asserting that the quest is available.
-    if
-        faction == "Horde"
-        and quests[98325]
-        and quests[98325].done == true
-        and quests[4903]
-        and quests[4903].done == false
-    then
-        result.guide = route[2].guide
-    elseif quests[route[1].id] and quests[route[1].id].done == false then
-        result.guide = route[1].guide
+    local following = route[result.passed + 1]
+    if following and quests[following.id] and quests[following.id].done == false then
+        result.guide = following.guide
     end
     return result
 end

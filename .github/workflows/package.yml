@@ -1,6 +1,8 @@
 name: Viperium package
 
 # Packaging stays separate from the checks in check.yml and runs only on demand.
+# With `publish`, the run also creates a GitHub release that the desktop app
+# installs on the members' PCs: see RELEASE.md, "Desktop app releases".
 # Every archive embeds the guild digest from the VIPERIUM_GUILD_HASH secret.
 on:
   workflow_dispatch:
@@ -15,6 +17,14 @@ on:
         type: string
       minimum_version:
         description: Oldest usable version of this major (set to the build version for a mandatory update)
+        type: string
+      publish:
+        description: Publish for the desktop app (production mode only); check builds and signs without publishing; store packs the app for the Microsoft Store
+        type: choice
+        options: ["no", check, trial, stable, store]
+        default: "no"
+      notes:
+        description: Two short lines of news in Italian, separated by " / "
         type: string
 
 permissions:
@@ -46,10 +56,88 @@ jobs:
           python3 scripts/package.py "${args[@]}"
           cp scripts/Install-Viperium.ps1 dist/
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: inputs.publish != 'check'
         with:
           name: Viperium-review-configured
           path: |
             dist/Viperium-*.zip
             dist/Install-Viperium.ps1
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    if: inputs.publish != 'no' && inputs.publish != 'store'
+    needs: package
+    runs-on: windows-2025
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    env:
+      TAURI_CLI: "@tauri-apps/cli@2.13.1"
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
+      VIPERIUM_UPDATE_PUBKEY: ${{ vars.VIPERIUM_UPDATE_PUBKEY }}
+      # A secret only to keep the ID out of the source and of the public logs.
+      VIPERIUM_DISCORD_SERVER: ${{ secrets.VIPERIUM_DISCORD_SERVER }}
+    steps:
+      - name: Keep line endings as committed
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - name: Build and sign the addon and the app, then publish
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VIPERIUM_GUILD_HASH: ${{ secrets.VIPERIUM_GUILD_HASH }}
+          VIPERIUM_ADMINISTRATOR: ${{ vars.VIPERIUM_ADMINISTRATOR }}
+          VIPERIUM_VERSION: ${{ inputs.version }}
+          VIPERIUM_MINIMUM_VERSION: ${{ inputs.minimum_version }}
+          VIPERIUM_NOTES: ${{ inputs.notes }}
+          VIPERIUM_CHANNEL: ${{ inputs.publish }}
+          VIPERIUM_MODE: ${{ inputs.mode }}
+        run: ./scripts/Publish-Release.ps1
+
+  # The owner uploads the package to Partner Center: nothing is published here.
+  store:
+    if: inputs.publish == 'store'
+    runs-on: windows-2025
+    timeout-minutes: 45
+    env:
+      VIPERIUM_UPDATE_PUBKEY: ${{ vars.VIPERIUM_UPDATE_PUBKEY }}
+      VIPERIUM_DISCORD_SERVER: ${{ secrets.VIPERIUM_DISCORD_SERVER }}
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - name: Build the app and pack it for the Microsoft Store
+        shell: pwsh
+        run: |
+          foreach ($name in 'VIPERIUM_UPDATE_PUBKEY', 'VIPERIUM_DISCORD_SERVER') {
+              if (-not [Environment]::GetEnvironmentVariable($name)) { throw "Missing $name (see RELEASE.md)" }
+          }
+          Push-Location desktop/app
+          npx --yes "@tauri-apps/cli@2.13.1" build --ci --no-bundle -- --locked
+          Pop-Location
+          ./scripts/Build-Store.ps1 desktop/target/release/viperium-desktop.exe "$PWD/dist/Viperium-Store.msix"
+      - name: Install it on this machine as a member does
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $release = (gh api "repos/$env:GITHUB_REPOSITORY/releases?per_page=30" | ConvertFrom-Json | Where-Object { -not $_.draft })[0].tag_name
+          gh release download $release --repo $env:GITHUB_REPOSITORY --pattern Viperium-Installer.exe --dir downloaded
+          ./desktop/tests/store.ps1 dist/Viperium-Store.msix downloaded/Viperium-Installer.exe -Pictures pictures
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: Viperium-store-pictures
+          path: pictures/
+          if-no-files-found: ignore
+          retention-days: 14
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: Viperium-store
+          path: dist/Viperium-Store.msix
           if-no-files-found: error
           retention-days: 14

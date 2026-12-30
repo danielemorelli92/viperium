@@ -1,4 +1,4 @@
-local addon, test = ...
+local addon, _, _, test = ...
 
 local at = 1800000000
 local owner, artisan = "Player-1-A", "Player-1-B"
@@ -243,7 +243,7 @@ local cases = {
         run = function()
             local Date = addon.CalendarDate
             local first = assert(Date.parseRome("22/03/2026 20:30"))
-            local nextWeek = Date.addRomeWeeks(first, 1)
+            local nextWeek = Date.addRomeDays(first, 7)
             verify(nextWeek - first == 7 * 86400 - 3600)
             verify(Date.formatRome(nextWeek) == "29/03/2026 20:30")
             verify(Date.parseRome("29/03/2026 02:30") == nil)
@@ -351,7 +351,8 @@ local cases = {
             sync:request(owner, 1, { artisan })
             sync:request(artisan, 1, { owner })
             sync:request(artisan, 2, { owner })
-            verify(sync.pending.owner == owner and #sync.requests == 1 and sync.requests[1].owner == artisan)
+            verify(#sync.requests == 2)
+            verify(sync.requests[1].owner == owner and sync.requests[2].owner == artisan)
         end,
     },
     {
@@ -447,7 +448,6 @@ local cases = {
             }
             verify(Core.sendAddon(core, "P|fixture", nil, addon.OrderWire.prefix) == "dropped")
             verify(Core.sendAddon(core, "Q|fixture", nil, addon.ProfileSync.prefix) == "dropped")
-            verify(Core.sendAddon(core, "F|fixture", nil, addon.RecipeExchange.prefix) == "dropped")
             verify(Core.sendAddon(core, "R|fixture", nil, addon.CompetitionWire.prefix) == "dropped")
         end,
     },

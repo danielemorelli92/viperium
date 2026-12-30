@@ -2,37 +2,8 @@ local addon, World, equal, test = ...
 local Model, Codec, Scaglie = addon.CompetitionModel, addon.CompetitionWire, addon.Scaglie
 local Tournament, TournamentWire = addon.TournamentModel, addon.TournamentWire
 
-local function draft(core, changes)
-    local row = {
-        title = "Gara a premi",
-        description = "",
-        prize = "",
-        start = core.platform:serverTime() + 90,
-        duration = 5,
-        kind = 5,
-        zone = 41,
-        hidden = false,
-        teams = 0,
-        minimum = 0,
-        maximum = 0,
-        rules = { { id = 77, points = 10 } },
-    }
-    for key, value in pairs(changes or {}) do
-        row[key] = value
-    end
-    return row
-end
-
-local function create(core, changes)
-    local status, key = core.competitions:create(draft(core, changes))
-    equal(status, "competitionSaved")
-    return assert(key)
-end
-
-local function setTime(world, core, at)
-    world.now = world.now + at - core.platform:serverTime()
-    world:step(2)
-end
+local tools = assert(loadfile("tests/competition_tools.lua"))(addon, World, equal)
+local draft, create, setTime = tools.draft, tools.publish, tools.setTime
 
 local function body(frames, parts)
     local result = {}
@@ -179,7 +150,7 @@ test("competition and revision packets carry the prizes and receivers validate t
     equal(TournamentWire.unpack(bad, at), nil)
 end)
 
-test("prizes change only before the start and reach the other clients", function()
+test("prizes change until the race ends and reach the other clients", function()
     local world = World.new()
     local owner, player = world:player("Owner", 1), world:player("Player", 6)
     local a, b = world:connect(owner), world:connect(player)
@@ -197,8 +168,13 @@ test("prizes change only before the start and reach the other clients", function
     equal(b.competitions:get(key).event.prizes[1], 40)
     setTime(world, a, rec.event.start + 5)
     changes.prizes = { 80, 20, 10 }
+    equal(a.competitions:edit(rec, changes), "competitionEdited")
+    world:step(10)
+    equal(b.competitions:get(key).event.prizes[1], 80)
+    setTime(world, a, Model.finish(rec.event) + 1)
+    changes.prizes = { 1, 0, 0 }
     equal(a.competitions:edit(rec, changes), "competitionEditLocked")
-    equal(rec.event.prizes[1], 40)
+    equal(rec.event.prizes[1], 80)
 end)
 
 test("Scaglie are credited only at the seal, ties share a place and a team splits nothing", function()
@@ -216,7 +192,7 @@ test("Scaglie are credited only at the seal, ties share a place and a team split
     local movement = Scaglie.movements(clients[3], players[3].guid)[1]
     equal(movement.place, 3)
     equal(movement.amount, 25)
-    equal(movement.title, "Gara a premi")
+    equal(movement.title, "Gara di prova")
     -- One notice per credit, not repeated on reload.
     equal(#notices(clients[1]), 1)
     equal(notices(clients[1])[1].points, 100)
@@ -623,4 +599,62 @@ test("a sealed tie on points credits the member with more Scaglie on every clien
     equal(awards[players[2].guid].place, 1)
     equal(awards[players[1].guid].place, 2)
     equal(world ~= nil, true)
+end)
+
+test("the administrator reads the latest prizes by race and place, with their sign", function()
+    local now, reads = 1000, 0
+    local guild = guildOf({
+        result(hexA, 100, { 40, 20, 0 }, { { rank = 1, members = { D } }, { rank = 2, members = { A } } }),
+        result(hexB, 200, { 100, 50, 25 }, {
+            { rank = 1, members = { C } },
+            { rank = 2, members = { B } },
+            { rank = 3, members = { A } },
+        }),
+    })
+    local page = addon.AdminView.new({
+        guild = guild,
+        platform = {
+            serverTime = function()
+                return now
+            end,
+        },
+    })
+    local ledger = Scaglie.ledger
+    Scaglie.ledger = function(...)
+        reads = reads + 1
+        return ledger(...)
+    end
+    local function latest()
+        local rows = {}
+        for index, row in ipairs(page:latestAwards()) do
+            rows[index] = row.guid:sub(-1) .. row.amount
+        end
+        return table.concat(rows, " ")
+    end
+    local ok, err = pcall(function()
+        equal(latest(), "C100 B50 A25 D40")
+        -- Taken by hand after the races; the ledger is read again in a while.
+        guild.adjustments = {
+            [hexC] = {
+                kind = "C",
+                key = A .. ":" .. ("0"):rep(16),
+                title = "x",
+                target = D,
+                at = 300,
+                points = 0,
+                scaglie = -30,
+            },
+        }
+        now = now + 4
+        equal(latest(), "C100 B50 A25 D40")
+        equal(reads, 1)
+        now = now + 1
+        equal(latest(), "D-30 C100 B50 A25")
+        equal(reads, 2)
+        -- Another guild is another ledger.
+        page.core.guild = guildOf({})
+        equal(latest(), "")
+    end)
+    Scaglie.ledger = ledger
+    assert(ok, err)
 end)

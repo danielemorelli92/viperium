@@ -11,7 +11,7 @@ local logKinds = { "access", "chat", "send" }
 -- A scrolling table: fixed columns, rows built on demand.
 local function scrollTable(parent, columns)
     local sizes = Theme.sizes
-    local panel = Theme.plate(parent)
+    local panel = Theme.area(parent)
     local header = Theme.tableHeader(panel)
     header:SetPoint("TOPLEFT", 1, -1)
     header:SetPoint("TOPRIGHT", -1, -1)
@@ -23,7 +23,7 @@ local function scrollTable(parent, columns)
         else
             caption:SetPoint("LEFT", x, 0)
         end
-        caption:SetText(column.caption:upper())
+        caption:SetText(column.caption)
         x = x + (column.width or 0) + 10
     end
     local scroll = CreateFrame("ScrollFrame", nil, panel, "UIPanelScrollFrameTemplate")
@@ -89,22 +89,27 @@ local function scrollTable(parent, columns)
     return panel
 end
 
-function View.new(core, frame, heading)
+function View.new(core, frame, heading, redraw)
     local sizes = Theme.sizes
     local pane = CreateFrame("Frame", nil, frame)
     pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -sizes.gap)
     pane:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -sizes.padX, 64)
-    local self = setmetatable({ core = core, pane = pane, mode = "status", filter = "all" }, View)
+    local self = setmetatable(
+        { core = core, pane = pane, mode = "status", filter = "all", redraw = redraw or function() end },
+        View
+    )
     self.modes = Theme.segmented(pane, {
         { "status", L.diagnosticsStatus },
         { "log", L.diagnosticsLog },
+        { "reports", L.reports },
+        { "rehearsals", L.rehearsals },
     }, function(mode)
         self.mode = mode
         self:refresh()
     end)
     self.modes:SetPoint("TOPLEFT")
     self.owner = Theme.chip(pane, "sky", "")
-    self.owner:SetPoint("TOPRIGHT", 0, -7)
+    self.owner:SetPoint("LEFT", self.modes, "RIGHT", 12, 0)
 
     -- Status: four figures and the checks table.
     self.tiles = {}
@@ -123,8 +128,8 @@ function View.new(core, frame, heading)
 
     -- Technical log of one character.
     local character = CreateFrame("DropdownButton", nil, pane, "WowStyle1DropdownTemplate")
-    character:SetSize(190, 26)
-    character:SetPoint("TOPLEFT", 0, -34 - sizes.gap - 3)
+    character:SetSize(170, 30)
+    character:SetPoint("TOPLEFT", 0, -34 - sizes.gap - 1)
     character:SetDefaultText(L.diagnosticsCharacter)
     character:SetSelectionText(function()
         return L.diagnosticsCharacterNamed:format(self:characterName(self.character))
@@ -153,7 +158,7 @@ function View.new(core, frame, heading)
         addon.TechnicalLog.clear(core.settings, self.character)
         self:refresh()
     end, 30)
-    self.clear:SetPoint("TOPRIGHT", 0, -34 - sizes.gap - 1)
+    self.clear:SetPoint("TOPRIGHT", 0, -2)
     self.copy = Theme.actionButton(pane, "secondary", L.diagnosticsCopy, 110, function()
         if addon.DebugLog and type(addon.DebugLog.showReport) == "function" then
             addon.DebugLog.showReport(table.concat(self.logLines or {}, "\n"), L.liveChecksCopy)
@@ -171,6 +176,16 @@ function View.new(core, frame, heading)
     self.logEmpty = Theme.text(self.log, "body", colors.muted)
     self.logEmpty:SetPoint("TOP", 0, -70)
     self.logEmpty:SetText(L.technicalLogEmpty)
+
+    -- What the guild saw in the game against the published data.
+    self.reports = addon.ReportListView.new(core, pane, frame)
+    self.reports.frame:SetPoint("TOPLEFT", 0, -34 - sizes.gap)
+    self.reports.frame:SetPoint("BOTTOMRIGHT")
+
+    -- Notices and pages to try on an invented guild.
+    self.rehearsals = addon.RehearsalView.new(core, pane, frame)
+    self.rehearsals.frame:SetPoint("TOPLEFT", 0, -34 - sizes.gap)
+    self.rehearsals.frame:SetPoint("BOTTOMRIGHT")
     return self
 end
 
@@ -214,45 +229,42 @@ local function placeTiles(view)
     view.tileWidth = width
     local gap = 12
     local tile = (width - gap * 3) / 4
+    -- Narrow tiles use a smaller figure so the value stays whole.
+    local style = tile >= 190 and "page" or tile >= 140 and "panel" or "button"
     for index = 1, 4 do
         local region = view.tiles[index]
         region:ClearAllPoints()
         region:SetPoint("TOPLEFT", (index - 1) * (tile + gap), -34 - Theme.sizes.gap)
         region:SetWidth(tile)
+        Theme.font(region.value, style)
     end
 end
 
-function View:statusRows()
-    local core = self.core
+-- The roster, the chat and what the members exchange through it.
+local function addTraffic(add, core)
+    local names, roster = L.diagnosticsRows, core.roster
     local sync = core:ready() and core.sync
-    local build = core.build
-    local rows = {}
-    local function add(name, detail, state, chip)
-        rows[#rows + 1] = { name, detail, state = state, chip = chip or L.diagnosticsStates[state] }
-    end
-    local roster = core.roster
     if core.rosterStaleAt then
-        add(L.diagnosticsRows.roster, L.rosterRefreshing, "busy")
+        add(names.roster, L.rosterRefreshing, "busy")
     elseif core:ready() and roster then
-        add(L.diagnosticsRows.roster, L.diagnosticsRosterDetail:format(roster.size or 0), "ok")
+        add(names.roster, L.diagnosticsRosterDetail:format(roster.size or 0), "ok")
     else
-        add(L.diagnosticsRows.roster, L[core.reason], "warn")
+        add(names.roster, L[core.reason], "warn")
     end
-    local registered = core:ready() and core.registered
     add(
-        L.diagnosticsRows.chat,
+        names.chat,
         L.diagnosticsCodes:format(core.platform.registerCode or L.none, core.platform.lastSendCode or L.none),
-        registered and "ok" or "error"
+        core:ready() and core.registered and "ok" or "error"
     )
     local failed = sync and sync.failed or 0
     add(
-        L.diagnosticsRows.sync,
+        names.sync,
         L.diagnosticsTraffic:format(sync and sync.heard or 0, sync and sync.sent or 0, failed),
         not sync and "warn" or failed > 0 and "warn" or "ok"
     )
     local rejected, incompatible = sync and sync.rejected or 0, sync and sync.incompatible or 0
     add(
-        L.diagnosticsRows.rejected,
+        names.rejected,
         L.diagnosticsRejected:format(rejected, incompatible),
         (rejected + incompatible) > 0 and "warn" or "ok"
     )
@@ -260,7 +272,7 @@ function View:statusRows()
         local traffic = core.featureTraffic
         local moduleFailed = traffic and traffic.failed or 0
         add(
-            L.diagnosticsRows.modules,
+            names.modules,
             L.diagnosticsModules:format(
                 traffic and traffic.sent or 0,
                 moduleFailed,
@@ -269,22 +281,26 @@ function View:statusRows()
             moduleFailed > 0 and "warn" or "ok"
         )
     end
+end
+
+-- The client, the addon and the permissions in force.
+local function addVersions(add, core)
+    local names, build, policy = L.diagnosticsRows, core.build, core.policy
     add(
-        L.diagnosticsRows.client,
+        names.client,
         L.diagnosticsClient:format(build.version or L.none, build.build or L.none, build.interface or L.none),
         "ok",
         ""
     )
     add(
-        L.diagnosticsRows.addon,
+        names.addon,
         L.diagnosticsAddon:format(addon.version, addon.Wire.protocol, addon.Store.schema),
         addon.DebugLog and "busy" or "ok",
         addon.DebugLog and L.debugMode or L.diagnosticsStates.ok
     )
-    if core.policy:can("guildDiagnostics") and roster then
-        local policy = core.policy
+    if policy:can("guildDiagnostics") and core.roster then
         add(
-            L.diagnosticsRows.policy,
+            names.policy,
             L.diagnosticsPolicy:format(
                 policy.record and policy.record.revision or 0,
                 L.policySources[policy:source()]
@@ -293,6 +309,52 @@ function View:statusRows()
             ""
         )
     end
+end
+
+-- Equipaggiamento: what the build menu used to list besides the choices.
+local function addEquipment(add, core)
+    if not addon.UpgradeView or not core:verified() then
+        return
+    end
+    local name = addon.UpgradeView.activeBuildLabel(core) or L.upgradeBuildUnknown
+    local other = addon.UpgradeView.secondBuildLabel(core)
+    add(
+        L.diagnosticsUpgradeBuild,
+        L.upgradeDetectedActive:format(name)
+            .. " · "
+            .. (other and L.upgradeSecondBuild:format(other) or L.upgradeSecondBuildUnknown),
+        "ok",
+        ""
+    )
+    add(L.diagnosticsUpgradeChecks, L.upgradePreviousBuildLiveChecks, "ok", "")
+    add(
+        L.diagnosticsUpgradeManual,
+        L.upgradeManualCoverageSources .. " " .. L.upgradeManualEligibilityOwn,
+        "ok",
+        ""
+    )
+    -- The client's defense, parry and block conversions, shown so the
+    -- owner can check them in game before they feed any score.
+    local platform = core.platform
+    if platform and type(platform.read) == "function" and addon.UpgradeReader.defenseRows then
+        local lines = addon.guard(addon.UpgradeReader.defenseRows, platform, L)
+        if lines then
+            add(L.diagnosticsDefenseRatings, lines[1], "ok", "")
+            add(L.diagnosticsDefenseNow, lines[2], "ok", "")
+        end
+    end
+end
+
+function View:statusRows()
+    local core, rows = self.core, {}
+    -- An empty `chip` leaves the row without one.
+    local function add(name, detail, state, chip)
+        chip = chip or L.diagnosticsStates[state]
+        rows[#rows + 1] = { name, detail, state = state, chip = chip ~= "" and chip or nil }
+    end
+    addTraffic(add, core)
+    addVersions(add, core)
+    addEquipment(add, core)
     for _, line in ipairs(addon.BattlegroundHonor.report(core.competitions)) do
         add(L.diagnosticsRows.battlegrounds, line, "ok", "")
     end
@@ -304,11 +366,6 @@ function View:statusRows()
             "busy",
             ""
         )
-    end
-    for _, row in ipairs(rows) do
-        if row.chip == "" then
-            row.chip = nil
-        end
     end
     return rows
 end
@@ -388,38 +445,89 @@ function View:refreshLog()
             if (entry.count or 1) > 1 then
                 text = L.technicalLogRepeated:format(text, entry.count)
             end
-            local time = addon.CalendarDate.formatRome(entry.at)
-            rows[#rows + 1] =
-                { time, L.diagnosticsLogKinds[entry.kind], text, state = "error", chip = L.diagnosticsError }
-            lines[#lines + 1] = ("%s | %s | %s"):format(time, entry.kind, text)
+            rows[#rows + 1] = {
+                addon.CalendarWords.shortMoment(entry.at, at),
+                L.diagnosticsLogKinds[entry.kind],
+                text,
+                state = "error",
+                chip = L.diagnosticsError,
+            }
+            -- The text to copy keeps the date in figures.
+            lines[#lines + 1] = ("%s | %s | %s"):format(
+                addon.CalendarDate.formatRome(entry.at),
+                entry.kind,
+                text
+            )
         end
     end
     self.logLines = lines
     self.log.fill(rows)
     self.logEmpty:SetShown(#rows == 0)
-    self.clear:SetEnabled(#entries > 0)
+    Theme.allow(self.clear, #entries > 0, L.why.noLog)
     self.copy:SetShown(addon.DebugLog ~= nil and type(addon.DebugLog.showReport) == "function")
-    self.modes.rename("log", counts.all > 0 and L.diagnosticsLogCount:format(counts.all) or L.diagnosticsLog)
+    local caption = self.narrow and L.diagnosticsLogShort or L.diagnosticsLog
+    self.modes.rename("log", counts.all > 0 and L.diagnosticsLogCount:format(caption, counts.all) or caption)
 end
 
 function View:refresh()
-    local status = self.mode ~= "log"
+    local status, log = self.mode == "status", self.mode == "log"
     self.modes.select(self.mode)
     Theme.setChip(self.owner, "sky", L.diagnosticsAdminOnly:format(addon.administratorName or ""))
-    self.owner:SetShown(type(addon.administratorName) == "string")
+    -- A narrow toolbar keeps its room for the rank preview, Copia log and Svuota.
+    local narrow = (self.pane:GetWidth() or 0) < 640
+    if self.narrow ~= narrow then
+        -- Beside the four tabs there is no room for the buttons of the log:
+        -- they take a line of their own under its filters.
+        self.narrow = narrow
+        local line = 34 + Theme.sizes.gap + 34 + Theme.sizes.gap
+        self.clear:SetPoint("TOPRIGHT", 0, narrow and -line or -2)
+        self.log:SetPoint("TOPLEFT", 0, -line - (narrow and 30 + Theme.sizes.gap or 0))
+        self.modes.rename("log", narrow and L.diagnosticsLogShort or L.diagnosticsLog)
+    end
+    self.owner:SetShown(type(addon.administratorName) == "string" and not narrow)
+    -- The debug rank preview (coordinator only) sits at the right of the
+    -- status toolbar.
+    if addon.DebugRole then
+        self.debugRole = addon.DebugRole.refresh(self.debugRole, self.pane, self.core, self.redraw)
+        local control = self.debugRole
+        if control then
+            local width = self.pane:GetWidth() or 0
+            local room = width - (self.modes:GetWidth() or 0) - 24
+            if self.owner:IsShown() then
+                room = room - (self.owner:GetWidth() or 0) - 12
+            end
+            control:ClearAllPoints()
+            control:SetPoint("TOPRIGHT", 0, -2)
+            control:SetSize(math.max(120, math.min(210, room)), 30)
+            if not status then
+                control:Hide()
+            end
+        end
+    end
     for _, tile in ipairs(self.tiles) do
         tile:SetShown(status)
     end
     self.checks:SetShown(status)
-    self.characterMenu:SetShown(not status)
-    self.filters:SetShown(not status)
-    self.clear:SetShown(not status)
-    self.copy:SetShown(not status)
-    self.log:SetShown(not status)
+    self.characterMenu:SetShown(log)
+    self.filters:SetShown(log)
+    self.clear:SetShown(log)
+    self.copy:SetShown(log)
+    self.log:SetShown(log)
     -- The log count shows on the tab in both modes.
     self:refreshLog()
-    if status then
+    if not log then
         self.copy:Hide()
+    end
+    self.rehearsals.frame:SetShown(self.mode == "rehearsals")
+    self.reports.frame:SetShown(self.mode == "reports")
+    if self.mode == "reports" then
+        self.reports:refresh()
+    else
+        self.reports:prepare()
+    end
+    if status then
         self:refreshStatus()
+    elseif self.mode == "rehearsals" then
+        self.rehearsals:refresh()
     end
 end

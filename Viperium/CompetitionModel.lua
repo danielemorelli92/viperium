@@ -28,8 +28,22 @@ end
 -- Battleground scoring rules: points per Honor point, per battleground won
 -- and per honorable kill, all observed by the participant's own client.
 Model.battlegroundRules = { honor = 1, win = 2, kill = 3 }
+-- A battleground competition may ask for a number of battlegrounds
+-- (`matches`) and a way to turn them into one score (`scoring`). Without
+-- `matches` every battleground inside the time counts and the points add up.
+-- With it each member plays that many, the race goes on after its time until
+-- the organizer closes it, and a battleground not played is worth 0.
+Model.maximumMatches = 10
+Model.scoring = { best = 1, average = 2, sum = 3 }
+-- After the time a race with a number of battlegrounds still takes results
+-- for this long, so a forgotten one does not stay open.
+Model.overtime = 86400
+-- Only a race ended early (Competitions.endNow) may be shorter.
+Model.minimumDuration = 5
 Model.maximumPlayers = 64
-Model.maximumLedger = 512
+-- Results of one race. Clients before 3.5 stop at 512; catches are added up
+-- before they are sent (Competitions.addCatch), so races stay well below it.
+Model.maximumLedger = 1024
 Model.maximumRules = 50
 Model.maximumRulePoints = 1000
 Model.reconciliation = 30
@@ -49,7 +63,7 @@ function Model.valid(row, now)
         or not int(row.kind, 1, #Model.kinds)
         or not int(row.created, 1, now + 120)
         or not int(row.start, row.created, row.created + Model.horizon)
-        or not int(row.duration, 5, 1440)
+        or not int(row.duration, row.revision and 1 or Model.minimumDuration, 1440)
         or row.start + row.duration * 60 < now - Model.retention
         or not int(row.zone, 1, maximum)
         or (row.kind == Model.battleground and not Model.battlegroundZone(row.zone))
@@ -61,15 +75,27 @@ function Model.valid(row, now)
         or (row.maximum > 0 and row.maximum < row.minimum)
         or type(row.hidden) ~= "boolean"
         or (row.creatureDrops ~= nil and (type(row.creatureDrops) ~= "boolean" or row.kind ~= 2))
+        -- A hunt whose kills are sent as totals (Competitions.addCatch).
+        or (row.totals ~= nil and (row.totals ~= true or row.kind ~= 3))
         or not text(row.title, 1, 60)
         or not text(row.description, 0, 200)
         or not text(row.prize, 0, 80)
         or not addon.Scaglie.valid(row.prizes)
         or not Model.validRules(row.rules, row.kind)
+        or not Model.validSeries(row.matches, row.scoring, row.kind)
     then
         return false
     end
     return true
+end
+
+function Model.validSeries(matches, scoring, kind)
+    if matches == nil then
+        return scoring == nil
+    end
+    return (kind == nil or kind == Model.battleground)
+        and addon.isInteger(matches, 1, Model.maximumMatches)
+        and addon.isInteger(scoring, Model.scoring.best, Model.scoring.sum)
 end
 
 function Model.validRules(rules, kind)
@@ -110,6 +136,8 @@ Model.editable = {
     "teams",
     "minimum",
     "maximum",
+    "matches",
+    "scoring",
 }
 
 local function sameRules(first, second)
@@ -137,63 +165,88 @@ function Model.revise(event, revision)
     return row
 end
 
+local function sameSeries(event, row)
+    return event.matches == row.matches and event.scoring == row.scoring
+end
+
 local function enrolment(event, row)
     return event.teams ~= row.teams or event.minimum ~= row.minimum or event.maximum ~= row.maximum
 end
 
--- A change that would invalidate scores, enrolment plans or reminders: the
--- interval, the zone, the scoring rules, the creature drop option, the
--- visibility of the standings, the teams, the level range and the Scaglie
--- prizes.
-function Model.structural(event, row)
+-- What members enrol for: the teams, the levels, the start, the zone and what
+-- gives points.
+local function plan(event, row)
     return enrolment(event, row)
-        or not addon.Scaglie.same(event.prizes, row.prizes)
         or event.start ~= row.start
-        or event.duration ~= row.duration
         or event.zone ~= row.zone
-        or event.hidden ~= row.hidden
         or (event.creatureDrops == true) ~= (row.creatureDrops == true)
+        or not sameSeries(event, row)
         or not sameRules(event.rules, row.rules)
 end
 
--- Participants are told about changes to the schedule, the zone, the rules,
--- the teams, the level range and the Scaglie prizes.
+-- What a race in progress cannot change: it would alter the points already
+-- made or leave out somebody who plays.
+function Model.locked(event, row)
+    return plan(event, row) or event.hidden ~= row.hidden
+end
+
+-- What participants are told: the plan, the end and the Scaglie prizes.
 function Model.meaningful(event, row)
-    return enrolment(event, row)
-        or not addon.Scaglie.same(event.prizes, row.prizes)
-        or event.start ~= row.start
+    return plan(event, row)
         or event.duration ~= row.duration
-        or event.zone ~= row.zone
-        or (event.creatureDrops == true) ~= (row.creatureDrops == true)
-        or not sameRules(event.rules, row.rules)
+        or not addon.Scaglie.same(event.prizes, row.prizes)
 end
 
 function Model.changed(event, row)
-    return Model.structural(event, row)
+    return Model.meaningful(event, row)
+        or event.hidden ~= row.hidden
         or event.title ~= row.title
         or event.description ~= row.description
         or event.prize ~= row.prize
 end
 
--- Whether a revision edited at `edited` may replace the stored event. Before
--- the start every editable field may change; from the start only the
--- description and the prize. Corrections do not depend on the rules, so only
--- scored entries freeze the event. `consecutive` is false when intermediate
--- revisions were missed, and the stored start then cannot judge the edit.
-function Model.revisionAllowed(record, row, edited, consecutive)
-    local event = record.event
-    if not Model.structural(event, row) and event.title == row.title then
+-- Whether an accepted score is worth the same under the definition `row`.
+local function keeps(entry, row)
+    if entry.source == "C" then
         return true
     end
-    if edited >= row.start or (consecutive and edited >= event.start) then
-        return false
-    end
-    for _, entry in pairs(record.ledger) do
-        if entry.source ~= "C" then
+    local points = entry.rule == 0 and 0 or Model.rule(row, entry.rule)
+    return points ~= nil
+        and entry.delta == points * entry.amount
+        and entry.zone == row.zone
+        and (entry.match ~= nil) == (row.matches ~= nil)
+end
+
+-- Whether a revision edited at `edited` may replace the stored event. Before
+-- the start every editable field may change. From the start the rules, the
+-- zone, the teams and the like are locked (Model.locked); the title and the
+-- texts may change, and while the race is on also its Scaglie and its
+-- duration, whose new end is never before the edit, so no result falls out.
+-- `consecutive` is false when intermediate revisions were missed: the stored
+-- event then cannot judge the edit, and only accepted scores freeze it. A
+-- score can arrive before the revision it was made under, so it freezes only
+-- what would change its points.
+function Model.revisionAllowed(record, row, edited, consecutive)
+    local event = record.event
+    if not consecutive or Model.locked(event, row) then
+        if consecutive and (edited >= row.start or edited >= event.start) then
             return false
         end
+        for _, entry in pairs(record.ledger) do
+            if not keeps(entry, row) then
+                return false
+            end
+        end
+        return true
     end
-    return true
+    if edited < event.start then
+        return true
+    end
+    if event.duration ~= row.duration and Model.finish(row) < edited then
+        return false
+    end
+    return edited < Model.finish(event)
+        or (event.duration == row.duration and addon.Scaglie.same(event.prizes, row.prizes))
 end
 
 -- Whether every enrolled member keeps a valid team and, when the roster
@@ -229,6 +282,112 @@ function Model.finish(row)
     return row.start + row.duration * 60
 end
 
+--- Until when results count and members may leave: the end of the time, or
+--- the overtime of a race that waits for everybody to play its battlegrounds.
+function Model.limit(row)
+    return Model.finish(row) + (row.matches and Model.overtime or 0)
+end
+
+--- Points of each member from ledger entries: the sum of the entries, or for
+--- a race with a number of battlegrounds the best, the average or the sum of
+--- the member's battlegrounds. Corrections are added to the result.
+--- `points` optionally replaces the points of an entry.
+function Model.tally(row, entries, points)
+    local totals, played = {}, {}
+    for id, entry in pairs(entries) do
+        local delta = points and points(id, entry) or entry.delta
+        if row.matches and entry.match then
+            local own = played[entry.target] or {}
+            played[entry.target] = own
+            own[entry.match] = (own[entry.match] or 0) + delta
+        else
+            totals[entry.target] = (totals[entry.target] or 0) + delta
+        end
+    end
+    for target, own in pairs(played) do
+        local best, sum = 0, 0
+        for _, value in pairs(own) do
+            best, sum = math.max(best, value), sum + value
+        end
+        local score = sum
+        if row.scoring == Model.scoring.best then
+            score = best
+        elseif row.scoring == Model.scoring.average then
+            -- Points are whole numbers everywhere, so the average is rounded.
+            score = math.floor(sum / row.matches + 0.5)
+        end
+        totals[target] = (totals[target] or 0) + score
+    end
+    return totals
+end
+
+--- Points of each member in a race this client holds: the ledger and what was
+--- given or taken by hand before the closing (Adjustments.apply).
+function Model.totals(record)
+    local totals = Model.tally(record.event, record.ledger)
+    for guid, points in pairs(record.adjusted or {}) do
+        totals[guid] = (totals[guid] or 0) + points
+    end
+    return totals
+end
+
+--- The points of each battleground a member has played, by its number, and
+--- how many there are.
+function Model.matchPoints(record, guid)
+    local points, count = {}, 0
+    for _, entry in pairs(record.ledger) do
+        if entry.target == guid and entry.match then
+            if not points[entry.match] then
+                points[entry.match], count = 0, count + 1
+            end
+            points[entry.match] = points[entry.match] + entry.delta
+        end
+    end
+    return points, count
+end
+
+--- Enrolled members who still have battlegrounds to play, as
+--- { guid, played, left }, the furthest behind first.
+function Model.unfinished(record)
+    local rows, matches = {}, record.event.matches
+    if not matches then
+        return rows
+    end
+    -- The results are read once, not once for each member.
+    local seen, counts = {}, {}
+    for _, entry in pairs(record.ledger) do
+        if entry.match then
+            local own = seen[entry.target] or {}
+            seen[entry.target] = own
+            if not own[entry.match] then
+                own[entry.match], counts[entry.target] = true, (counts[entry.target] or 0) + 1
+            end
+        end
+    end
+    for guid in pairs(record.players) do
+        local played = counts[guid] or 0
+        if played < matches then
+            rows[#rows + 1] = { guid = guid, played = played, left = matches - played }
+        end
+    end
+    table.sort(rows, function(a, b)
+        return a.left > b.left or (a.left == b.left and a.guid < b.guid)
+    end)
+    return rows
+end
+
+--- Whether the reconciliation window has passed since the end of the time
+--- and, for a race that waits, since the last result received.
+function Model.settled(record, at)
+    local since = Model.finish(record.event)
+    if record.event.matches then
+        for _, entry in pairs(record.ledger) do
+            since = math.max(since, entry.at)
+        end
+    end
+    return at >= since + Model.reconciliation
+end
+
 function Model.eligible(row, member)
     return member and addon.CalendarEvent.eligible(row, member.level)
 end
@@ -239,6 +398,101 @@ function Model.rule(row, id)
             return rule.points
         end
     end
+end
+
+--- Whether an automatic result says how many it adds up, or is always one.
+function Model.sendsAmount(event)
+    return event.kind <= 2 or event.kind == Model.battleground or event.totals == true
+end
+
+--- Whether a result fits the race. `accepted` by the organizer, who alone
+--- judges the time: somebody else can have moved or shortened the race before
+--- the organizer knew, and a result it accepted by then stays, or nobody
+--- could rebuild the ledger of the seal.
+function Model.validScore(record, entry, accepted)
+    local row = record.event
+    local inside = accepted or (entry.observed >= row.start and entry.observed < Model.limit(row))
+    if entry.source == "C" then
+        return not entry.opponent
+            and entry.delta ~= 0
+            and entry.rule == 0
+            and entry.amount == 0
+            and entry.zone == 0
+            and not entry.match
+            and entry.observed >= row.created
+    end
+    if
+        (entry.match ~= nil) ~= (row.matches ~= nil)
+        or (entry.match and not addon.isInteger(entry.match, 1, row.matches))
+    then
+        return false
+    end
+    -- A battleground played without points leaves an entry worth 0.
+    if entry.rule == 0 then
+        return entry.match ~= nil
+            and entry.source == "N"
+            and entry.actor == entry.target
+            and not entry.opponent
+            and entry.amount == 0
+            and entry.delta == 0
+            and entry.zone == row.zone
+            and inside
+    end
+    if row.kind == 4 then
+        if not Model.duelKey(entry.target, entry.opponent) or entry.amount ~= 1 or entry.source ~= "M" then
+            return false
+        end
+    elseif entry.opponent then
+        return false
+    end
+    if entry.source == "D" and (row.kind ~= 2 or not row.creatureDrops or entry.actor ~= entry.target) then
+        return false
+    end
+    local points = Model.rule(row, entry.rule)
+    return points
+        and entry.zone == row.zone
+        and inside
+        and entry.amount > 0
+        and entry.delta == points * entry.amount
+        and (
+            entry.source ~= "N"
+            or (
+                entry.actor == entry.target
+                and (Model.sendsAmount(row) or (row.kind == 3 and entry.amount == 1))
+            )
+        )
+end
+
+--- Gives a place to the rows, already in the order of their `total`: equal
+--- totals share it, and the next one counts them all (1, 1, 3).
+function Model.rank(rows)
+    local rank, before
+    for index, row in ipairs(rows) do
+        if before ~= row.total then
+            rank, before = index, row.total
+        end
+        row.rank = rank
+    end
+    return rows
+end
+
+--- The place of each member from the points of each, shared in the same way:
+--- no points, no place.
+function Model.places(points)
+    local order, places = {}, {}
+    for guid, total in pairs(points) do
+        if total > 0 then
+            order[#order + 1] = guid
+        end
+    end
+    table.sort(order, function(a, b)
+        return points[a] > points[b]
+    end)
+    for index, guid in ipairs(order) do
+        local above = order[index - 1]
+        places[guid] = above and points[above] == points[guid] and places[above] or index
+    end
+    return places
 end
 
 function Model.board(record, individual)
@@ -252,27 +506,19 @@ function Model.board(record, individual)
         end
         scores[target].count = scores[target].count + 1
     end
-    for _, entry in pairs(record.ledger) do
+    for guid, points in pairs(Model.totals(record)) do
         -- A member who left after the start keeps the points already earned
         -- for the team but no longer has an individual standing.
-        local player = record.players[entry.target]
-            or (teamMode and record.departed and record.departed[entry.target])
-        local target = player and player.team and (teamMode and player.team or entry.target)
+        local player = record.players[guid] or (teamMode and record.departed and record.departed[guid])
+        local target = player and player.team and (teamMode and player.team or guid)
         if scores[target] then
-            scores[target].total = scores[target].total + entry.delta
+            scores[target].total = scores[target].total + points
         end
     end
     table.sort(result, function(a, b)
         return a.total > b.total or (a.total == b.total and a.key < b.key)
     end)
-    local rank, before
-    for index, row in ipairs(result) do
-        if before ~= row.total then
-            rank, before = index, row.total
-        end
-        row.rank = rank
-    end
-    return result
+    return Model.rank(result)
 end
 
 function Model.duelKey(first, second)
@@ -331,68 +577,4 @@ function Model.winners(record, tieWinner)
         return nil
     end
     return winners
-end
-
-local function comparePointContent(a, b)
-    for _, field in ipairs({ "actor", "at", "rule", "points" }) do
-        if a[field] ~= b[field] then
-            return a[field] < b[field] and -1 or 1
-        end
-    end
-
-    local ak, bk = {}, {}
-
-    for id in pairs(a.deltas) do
-        ak[#ak + 1] = id
-    end
-
-    for id in pairs(b.deltas) do
-        bk[#bk + 1] = id
-    end
-
-    table.sort(ak)
-    table.sort(bk)
-
-    for i = 1, math.min(#ak, #bk) do
-        local x, y = ak[i], bk[i]
-
-        if x ~= y then
-            return x < y and -1 or 1
-        end
-
-        if a.deltas[x] ~= b.deltas[y] then
-            return a.deltas[x] < b.deltas[y] and -1 or 1
-        end
-    end
-
-    if #ak ~= #bk then
-        return #ak < #bk and -1 or 1
-    end
-
-    return 0
-end
-
-function Model.comparePointRevisions(a, b)
-    if a.eventKey ~= b.eventKey or a.revision ~= b.revision then
-        return "notComparable"
-    end
-
-    local order = comparePointContent(a, b)
-
-    if order == 0 then
-        return "duplicate"
-    end
-
-    local first, second = a, b
-
-    if order > 0 then
-        first, second = b, a
-    end
-
-    return "conflict",
-        {
-            eventKey = a.eventKey,
-            revision = a.revision,
-            candidates = { first, second },
-        }
 end

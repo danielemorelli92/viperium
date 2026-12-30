@@ -79,28 +79,6 @@ local focusedEvents = {
     quest_turn_in = true,
     duel_finish = true,
 }
-local pageOrder = {
-    "overview",
-    "members",
-    "announcements",
-    "activities",
-    "crafting",
-    "upgrades",
-    "recipeExchange",
-    "calendar",
-    "groups",
-    "competitions",
-    "tournaments",
-    "notifications",
-    "publicCopies",
-    "diagnostics",
-    "administration",
-    "options",
-}
-local pageKeys = {}
-for _, key in ipairs(pageOrder) do
-    pageKeys[key] = true
-end
 for _, code in pairs(events) do
     codes[code] = true
 end
@@ -271,21 +249,25 @@ local function active(report, at)
     return report and at and at >= report.started and at - report.started <= duration
 end
 
+-- The name of a page in the report: nothing that is not a text of the addon
+-- can get there.
+local function pageName(key)
+    local name = type(key) == "string" and (L[key] or L.navigationTabs[key])
+    return type(name) == "string" and name or nil
+end
+
 function Checks.restorePages(saved)
     local pages = {}
-    if type(saved) == "table" then
-        for key in pairs(pageKeys) do
-            local layout = saved[key]
-            if addon.isInteger(layout, 1, 3) then
-                pages[key] = layout
-            end
+    for key, layout in pairs(type(saved) == "table" and saved or {}) do
+        if pageName(key) and addon.isInteger(layout, 1, 3) then
+            pages[key] = layout
         end
     end
     return pages
 end
 
 function Checks.observePage(report, key, width, at)
-    if active(report, at) and pageKeys[key] and addon.isInteger(math.floor(width or 0), 1, 8192) then
+    if active(report, at) and pageName(key) and addon.isInteger(math.floor(width or 0), 1, 8192) then
         local pages = report.pages
         local current, layout = pages[key] or 0, width >= 940 and 2 or 1
         if current == 0 then
@@ -423,15 +405,16 @@ end
 
 local function appendPages(report, lines)
     local compact, wide = {}, {}
-    for _, key in ipairs(pageOrder) do
-        local layout = report.pages and report.pages[key]
-        if layout == 1 or layout == 3 then
-            compact[#compact + 1] = L[key]
+    for key, layout in pairs(report.pages or {}) do
+        if layout ~= 2 then
+            compact[#compact + 1] = pageName(key)
         end
-        if layout == 2 or layout == 3 then
-            wide[#wide + 1] = L[key]
+        if layout ~= 1 then
+            wide[#wide + 1] = pageName(key)
         end
     end
+    table.sort(compact)
+    table.sort(wide)
     if #compact > 0 or #wide > 0 then
         lines[#lines + 1] = ""
         if #compact > 0 then

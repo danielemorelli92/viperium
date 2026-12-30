@@ -180,20 +180,60 @@ function Platform:send(message, channel, target, prefix)
     return "failed"
 end
 
-function Platform:inviteToParty(target)
+--- Whether a character is in the player's own party or raid. A unit whose
+--- identity the client hides for a moment, as in a fight, keeps the last answer.
+function Platform:inOwnGroup(guid)
+    local api = self.api
+    local known = self.grouped or {}
+    self.grouped = known
+    if not guid or self:read(api.IsInGroup) == false then
+        self.grouped = {}
+        return false
+    end
+    local unit, last = "party", 4
+    if self:read(api.IsInRaid) == true then
+        unit, last = "raid", 40
+    end
+    local hidden = false
+    for index = 1, last do
+        local token = unit .. index
+        local value = self:read(api.UnitGUID, token)
+        if value == guid then
+            known[guid] = true
+            return true
+        end
+        hidden = hidden or value == nil and self:read(api.UnitExists, token) == true
+    end
+    if not hidden then
+        known[guid] = nil
+    end
+    return known[guid] == true
+end
+
+-- Invites a member. With `seats` above a party, a full party becomes a raid
+-- first: the client needs a moment, so the next click invites.
+function Platform:inviteToParty(target, seats)
     if type(target) ~= "string" or self:inCombat() then
         return false
     end
     local api = self.api
     local inGroup = self:read(api.IsInGroup) == true
     local count = inGroup and self:read(api.GetNumGroupMembers)
-    if
-        self:read(api.IsInRaid) == true
-        or (
-            inGroup
-            and (not addon.isInteger(count, 1, 4) or self:read(api.UnitIsGroupLeader, "player") ~= true)
-        )
-    then
+    local inRaid = self:read(api.IsInRaid) == true
+    local leads = inGroup and self:read(api.UnitIsGroupLeader, "player") == true
+    seats = addon.isInteger(seats, 6, 40) and seats or 5
+    if inRaid then
+        local assists = self:read(api.UnitIsGroupAssistant, "player") == true
+        if seats == 5 or not (leads or assists) or not addon.isInteger(count, 1, seats - 1) then
+            return false, seats == 5 and "calendarInviteGroup" or "calendarInviteRaid"
+        end
+    elseif inGroup and seats > 5 and leads and count == 5 then
+        local convert = api.C_PartyInfo and api.C_PartyInfo.ConvertToRaid
+        if type(convert) ~= "function" or not pcall(convert) then
+            return false, "calendarInviteClient"
+        end
+        return false, "calendarRaidFormed"
+    elseif inGroup and (not addon.isInteger(count, 1, 4) or not leads) then
         return false, "calendarInviteGroup"
     end
     local invite = api.C_PartyInfo and api.C_PartyInfo.InviteUnit
@@ -204,6 +244,35 @@ function Platform:inviteToParty(target)
     return called and result ~= false, "calendarInviteClient"
 end
 
+local function equipCall(api)
+    local call = api.C_Item and api.C_Item.EquipItemByName or api.EquipItemByName
+    return type(call) == "function" and call or nil
+end
+
+--- Whether this client lets an addon put a piece on.
+function Platform:canWear()
+    return equipCall(self.api) ~= nil
+end
+
+--- Asks the client to put on a piece of the bags, a link or an id, in `slot`
+--- when it is given. True only says that it was asked: the client may want a
+--- confirmation (a piece that binds) or refuse, and the worn pieces tell. In
+--- combat it would pick the piece up instead of putting it on.
+function Platform:wear(piece, slot)
+    local api, place = self.api, nil
+    local call, paper = equipCall(api), api.C_PaperDollInfo
+    if not call or not piece or self:inCombat() then
+        return false
+    end
+    if slot then
+        place = self:read(paper and paper.GetInventorySlotInfo or api.GetInventorySlotInfo, slot)
+        if not addon.isInteger(place, 1, 64) then
+            return false
+        end
+    end
+    return (pcall(call, piece, place))
+end
+
 function Platform:nonce(salt)
     local seed = ("%s:%s:%d:%d"):format(salt, self:time(), math.random(0, 65535), math.random(0, 65535))
     return addon.sha256(seed):sub(1, 16)
@@ -211,4 +280,10 @@ end
 
 function Platform.jitter()
     return math.random(0, 400) / 100
+end
+
+--- How long after login a service asks the guild for what it missed. A client
+--- without any stored record asks a little later: it needs everything.
+function Platform:probeDelay(stored)
+    return self.jitter() * (stored and 1 or 2) + (stored and 0 or 5)
 end

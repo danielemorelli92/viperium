@@ -1,4 +1,6 @@
 local _, addon = ...
+-- The form of an event, new or changed: kind, name and place, times, seats of
+-- each role, and the dates when it is repeated.
 local L = addon.L
 local Date, Event = addon.CalendarDate, addon.CalendarEvent
 local Catalog, Picker = addon.NameCatalog, addon.NamePicker
@@ -10,7 +12,7 @@ addon.CalendarForm = Form
 
 local quotaFields = { T = "tanks", H = "healers", D = "damage" }
 local roleChips = { T = "sky", H = "green", D = "red" }
-local maximumRepeats = 8
+local maximumRepeats, partySeats = 8, 5
 
 -- A caption and the input right under it; the input is created first after
 -- its caption so the pair stays together.
@@ -52,7 +54,7 @@ function Form.new(view)
     self.kindCaption = Theme.caption(content, L.calendarActivity)
     self.kind = Theme.choices(content, captions, function(index)
         if not self.record then
-            self.kindChoice = Event.kindOrder[index]
+            self:chooseKind(Event.kindOrder[index])
             self:refresh()
         end
     end)
@@ -100,6 +102,18 @@ function Form.new(view)
     return self
 end
 
+-- A new raid starts from the seats of a raid, any other event from a party,
+-- until the organizer changes them.
+function Form:chooseKind(kind)
+    local counts, before = self.counts, self.kindChoice
+    if kind == "raid" and before ~= "raid" and counts.capacity == partySeats then
+        counts.capacity = Event.raidSizes[1]
+    elseif before == "raid" and kind ~= "raid" and counts.capacity == Event.raidSizes[1] then
+        counts.capacity = math.max(partySeats, Event.reserved(counts))
+    end
+    self.kindChoice = kind
+end
+
 function Form:buildSeats(frame)
     local seats, content = Theme.scrollPanel(frame, L.calendarSeats)
     self.seats, self.seatContent = seats, content
@@ -122,8 +136,8 @@ function Form:buildSeats(frame)
     self.capacityCaption = Theme.text(content, "body", colors.muted)
     self.capacityCaption:SetText(L.calendarCapacity)
     self.capacity = Theme.stepper(content, function(delta)
-        local reserved = self.counts.tanks + self.counts.healers + self.counts.damage
-        self.counts.capacity = math.max(math.max(1, reserved), math.min(40, self.counts.capacity + delta))
+        local counts = self.counts
+        counts.capacity = Event.stepCapacity(self.kindChoice, counts.capacity, delta, Event.reserved(counts))
         self:refresh()
     end)
     self.fields.minimum = field(content, L.calendarMinimum, 3)
@@ -151,18 +165,38 @@ function Form:buildSeats(frame)
     self.discard = Theme.actionButton(seats.body, "secondary", L.calendarDiscard, 100, function()
         self.view:returnFromForm()
     end, 34)
-    self.discard:SetPoint("BOTTOMLEFT")
     self.saveButton = Theme.actionButton(seats.body, "primary", L.calendarSave, 150, function()
         self:save()
     end, 34)
-    self.saveButton:SetPoint("BOTTOMRIGHT")
+end
+
+-- Annulla beside the save button, right-aligned as in the mockup; a narrow
+-- column stacks them, the save button at the bottom.
+function Form:placeActions(inner)
+    local discard, save = self.discard, self.saveButton
+    discard:SetWidth(math.max(90, math.ceil(Theme.textWidth(discard.label, 7)) + 28))
+    save:SetWidth(math.max(120, math.ceil(Theme.textWidth(save.label, 7)) + 28))
+    discard:ClearAllPoints()
+    save:ClearAllPoints()
+    if discard:GetWidth() + save:GetWidth() + 8 <= inner then
+        save:SetPoint("BOTTOMRIGHT")
+        discard:SetPoint("RIGHT", save, "LEFT", -8, 0)
+        self.seats.scroll:SetPoint("BOTTOMRIGHT", -20, 44)
+    else
+        save:SetPoint("BOTTOMLEFT")
+        save:SetPoint("BOTTOMRIGHT")
+        discard:SetPoint("BOTTOMLEFT", 0, 42)
+        discard:SetPoint("BOTTOMRIGHT", 0, 42)
+        self.seats.scroll:SetPoint("BOTTOMRIGHT", -20, 86)
+    end
 end
 
 --- The pattern caption; a monthly series names its weekday rule.
 function Form.patternLabel(pattern, start)
     if pattern == "monthly" and start then
         local weekday, ordinal = Date.weekdayOrdinal(Date.toRome(start))
-        return L.calendarPatternMonthly:format(L.calendarOrdinals[ordinal], L.calendarWeekdayNames[weekday])
+        local ordinals = weekday == 7 and L.calendarOrdinalsSunday or L.calendarOrdinals
+        return L.calendarPatternMonthly:format(ordinals[ordinal], L.calendarWeekdayNames[weekday])
     end
     return L.calendarPatterns[pattern]
 end
@@ -174,21 +208,6 @@ function Form.previewDates(start, cutoff, pattern, count, at)
         return nil
     end
     return rows
-end
-
---- "Prossime date: …" for the occurrences a new series would create.
-function Form.previewText(start, cutoff, pattern, count, at)
-    local rows = Form.previewDates(start, cutoff, pattern, count, at)
-    if not rows then
-        return L.calendarPreviewInvalid
-    end
-    local dates = {}
-    for index, row in ipairs(rows) do
-        local _, month, dayOfMonth, hour, minute, weekday = Date.parts(Date.toRome(row.start))
-        dates[index] =
-            L.calendarPreviewDate:format(L.calendarWeekdays[weekday], dayOfMonth, month, hour, minute)
-    end
-    return L.calendarPreview:format(table.concat(dates, ", "))
 end
 
 function Form:open(record, at, day)
@@ -217,7 +236,7 @@ function Form:open(record, at, day)
         start = initial,
         duration = 60,
         cutoff = "",
-        capacity = 5,
+        capacity = partySeats,
         minimum = 0,
         maximum = 0,
         tanks = 0,
@@ -255,6 +274,7 @@ function Form:layout()
     self.seats:SetWidth(seatWidth)
     local mainWidth = width - seatWidth - sizes.gap - 2 * sizes.panelPadding - 22
     local seatInner = seatWidth - 2 * sizes.panelPadding - 22
+    self:placeActions(seatWidth - 2 * sizes.panelPadding)
     local content, y = self.content, 0
     self.kindCaption:ClearAllPoints()
     self.kindCaption:SetPoint("TOPLEFT", 0, y)
@@ -267,7 +287,7 @@ function Form:layout()
     self.startCaption:SetPoint("TOPLEFT", 0, y)
     self.start.frame:ClearAllPoints()
     self.start.frame:SetPoint("TOPLEFT", 0, y - 18)
-    place(self.fields.duration, 240, y, math.min(100, math.max(60, mainWidth - 240)))
+    place(self.fields.duration, 252, y, math.min(100, math.max(50, mainWidth - 252)))
     y = y - 62
     place(self.fields.location, 0, y, math.max(120, mainWidth - 118))
     self.zoneButton:ClearAllPoints()
@@ -373,8 +393,7 @@ function Form:refresh()
     if not kind then
         Theme.selectChoice(self.kind, nil)
     end
-    self.saveButton:SetEnabled(kind ~= nil)
-    Theme.styleButton(self.saveButton, "primary")
+    Theme.allow(self.saveButton, kind ~= nil, L.why.eventKind)
     self.cutoff.frame:SetShown(self.customCutoff == true)
     Theme.selectChoice(self.cutoffToggle, self.customCutoff and 2 or 1)
     Theme.selectChoice(self.pattern, self.patternIndex and self.patternIndex + 1 or 1)
@@ -389,8 +408,14 @@ function Form:refresh()
         local key = quotaFields[role]
         Theme.setStepper(self.roleRows[role].stepper, self.counts[key], 0, self.counts.capacity)
     end
-    local reserved = self.counts.tanks + self.counts.healers + self.counts.damage
-    Theme.setStepper(self.capacity, self.counts.capacity, math.max(1, reserved), 40)
+    -- The buttons stop where a press changes nothing: a raid has few sizes.
+    local capacity, reserved = self.counts.capacity, Event.reserved(self.counts)
+    Theme.setStepper(
+        self.capacity,
+        capacity,
+        Event.stepCapacity(kind, capacity, -1, reserved),
+        Event.stepCapacity(kind, capacity, 1, reserved)
+    )
     Theme.setStepper(self.repeatStepper, self.repeatCount, 2, maximumRepeats)
     self:refreshPreview()
     self:layout()
@@ -420,7 +445,11 @@ function Form:refreshPreview()
             local row = rows and rows[index]
             chip:SetShown(row ~= nil)
             if row then
-                Theme.setChip(chip, "grey", addon.DatePicker.label(Date.midnight(Date.toRome(row.start)), at))
+                Theme.setChip(
+                    chip,
+                    "grey",
+                    addon.CalendarWords.shortDate(Date.midnight(Date.toRome(row.start)), at)
+                )
             end
         end
     else

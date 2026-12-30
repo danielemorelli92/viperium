@@ -1,6 +1,6 @@
--- Mail drafting, delivery evidence confirmation and evidence results.
--- Mixed into the Crafting service.
 local _, addon = ...
+-- The delivery of an order: the mail prepared, what was seen of a trade or of a mail
+-- offered as evidence, and the answer to it.
 local Order, Codec = addon.Order, addon.OrderWire
 local Crafting = addon.Crafting
 
@@ -17,6 +17,13 @@ function Crafting:canDraft(order)
     local core = self.core
     local at = core.platform:serverTime()
     return at and core:verified() and mailCandidate(core, order, at)
+end
+
+--- Whether the bags hold the item of an order. True when they can not be read.
+function Crafting:inBags(order)
+    local platform, api = self.core.platform, self.core.platform.api
+    local count = platform:read(api.C_Item and api.C_Item.GetItemCount or api.GetItemCount, order.item)
+    return type(count) ~= "number" or count > 0
 end
 
 function Crafting:singleMailOrder()

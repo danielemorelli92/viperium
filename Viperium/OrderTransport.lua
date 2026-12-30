@@ -1,4 +1,6 @@
 local _, addon = ...
+-- The queues of the orders: the changes that must arrive, the answers to who asks,
+-- one at a time, and the snapshots put together from their packets.
 local Codec = addon.OrderWire
 local Transport = {}
 Transport.__index = Transport
@@ -11,6 +13,9 @@ function Transport.new(core, service)
         queue = {},
         fragments = addon.FragmentBuffer.new(32, 4),
         outbox = addon.Outbox.new(core, Codec.prefix),
+        turns = addon.ReplyTurns.new(core, function(...)
+            return service:reply(...)
+        end),
     }, Transport)
 end
 
@@ -26,6 +31,7 @@ function Transport:enqueue(packets, recipient, key)
 end
 
 function Transport:tick(now, allowed)
+    self.turns:tick(now)
     return allowed and self.outbox:drain(self.queue, now)
 end
 
@@ -35,7 +41,7 @@ function Transport:snapshot(packet, channel, sender, now, serverTime)
         return
     end
     local previous = self.service:get(sender, id)
-    if previous and revision <= previous.revision then
+    if previous and not previous.copied and revision <= previous.revision then
         return
     end
     local key = table.concat({ sender, kind, id, revision }, "|")
@@ -103,6 +109,6 @@ function Transport:receive(message, channel, sender, now)
             self.service:acceptRegistration(sender, profession, revision, flag == "1")
         end
     elseif message == "H" and channel == "GUILD" then
-        self.service:reply(sender, now)
+        self.turns:ask(sender, now, serverTime)
     end
 end

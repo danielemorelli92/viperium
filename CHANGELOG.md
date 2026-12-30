@@ -2,6 +2,1027 @@
 
 ## Unreleased
 
+- **App from the Microsoft Store (0.3.8)**: it looks for its own new versions in the Store, offers them with **Aggiorna ora** and opens again by itself after the update. Where the Store may update the apps without a question, it does so alone while the window is closed. Before, Windows could put it off for as long as the app stayed near the clock.
+- **App (0.3.8)**: after an update with the game open it says to close and open the game again when the new version adds files, and `/reload` when it does not.
+
+## 3.64.0
+
+- **Recruiting**: **Invita** opens a small window with `/ginvite` and the name already selected, because Forever takes the invitation only from the chat: Ctrl+C, Enter, Ctrl+V, Enter. The window closes by itself with the answer of the game.
+- **Recruiting**: a contact is **Invito mandato** only when the game says so. Before, a click was enough even if the game had blocked it.
+
+## 3.63.0
+
+- **Gilda › Reclutamento › Modifiche**: who changed the texts and the waits has its own tab, one line for each change. The pointer on a line shows the text before and after that change. **Testi** ends with its buttons.
+- **Alcaz Prison, Hyjal Summit and The Drowned City**: north at the top also for both maps of Alcaz Prison (you come in from the east; Overseer Wrex is to the south, the stairs to the north), for that of The Wild King and for the flooded halls of The Drowned City.
+
+## 3.62.0
+
+- **Blackmaw Hold**: the maps inside the hold have the north at the top, as on the minimap. Before, those of the hold, of Bloodmane and of the Behemoth were turned by a quarter, that of Varrox by half. The directions in words follow.
+
+## 3.61.0
+
+- **Blackmaw Hold, new maps**: painted, with the lake, the hills, the ledges, the bridges and the color of every room, in place of the grey roads. The bosses are numbered in order, the names have a dark ground and the way to take is a line of dots on a dark road. Roads that lead nowhere useful are darker.
+- **Blackmaw Hold › Insieme**: the whole dungeon cut open and seen from the side, to see what lies over what and where the jump leads. It is there also while choosing the way.
+- **Blackmaw Hold**: who jumps from the ledge gets the way from the water to the Behemoth. The hole behind the Behemoth is a step of its own, with its map. Every boss says what tank, healer and damage dealers do, and the Legashi Plaguebringer is among the enemies.
+- Close and open the game again after this update: it adds a file.
+
+## 3.60.0
+
+- The round recruiting button: while the zone waits a whole ring fills around it as the time goes by, in place of the small lights. A smooth ring still pulses when it is your turn.
+
+## 3.59.0
+
+- **The items on every page answer as those of the game**: Shift+click on the picture of an item puts its link in the open chat line, Ctrl+click shows the piece worn in the dressing room, in front of the window of the addon. The keys are the ones set in the game.
+- The picture of an item in **Cerca** and among the materials of an order now opens its row, like the rest of the row.
+- **Guidami**: the pictures of the step and of the next one show what the item is under the pointer.
+- **Gilda › Reclutamento**: a contact counts as written when your message leaves, not when the chat opens. A chat left empty goes back to everybody after five minutes, and the card says **Non gli hai ancora scritto**.
+- Every open invitation is followed, not only the last one. It counts once, when the game has sent it: who is not in the game, has a guild or already has an open invitation is not counted, and the card says which.
+- The card of who answers waits, without a sound, for the end of a fight or of a dungeon. The number on the button beside the minimap stays.
+- Who takes part without being able to invite keeps no contacts after leaving the campaign or at its end. Who can invite keeps them for seven days, as before.
+- Friends of Battle.net who write to you are no longer taken for an answer to the campaign.
+- **Passa ad altri** no longer shows the same contact again at once to who passed it.
+- **Testi** says "Spazio usato: 102 di 255" in place of the bytes.
+- **Opzioni**: **Mostra «Lo voglio» sugli oggetti** takes the row away from the descriptions of the items. The key keeps working.
+- In **Gilda › Reclutamento › Testi** each field is as tall as its text, also in the smallest window.
+- **Equipaggiamento**: a piece you have already, in the bags or in the bank, no longer counts among the pieces of a dungeon, nor is it listed under **Dungeon** or **Missioni**.
+
+## 3.58.0
+
+- **Equipaggiamento**: a piece you keep in the bank says "Ce l'hai già: è nella tua banca" and "In banca" in the list. It has no guide and no effort any more: there is nothing to go and get. "Banca osservata" is gone from every page.
+
+## 3.57.0
+
+- **Equipaggiamento**: a better piece that is already in the bags is marked **in borsa** on its slot, the line on top counts them ("4 da indossare subito") and **Indossa** puts it on. Then the next one opens. In a fight the button is off, and the pointer says why.
+- If the game does not put the piece on (one that binds asks first), the page says what to do and **Indossa** can be pressed again.
+- Two weapons that are better only together say so: "indossa tutti e due".
+- The guide of a piece that is in the bags ends with **Indossa**.
+- The names of the slots in **Equipaggiamento** are whole.
+- **Gilda › Membri** shows the zone of every member online, from the guild list of the game. Before, only of those who share their quests. **Vicino a me** lists who is in your zone, and a profile says it beside "Online".
+- **Diagnostica › Prove**: "Pezzi migliori già nelle borse" shows the new button on an invented character.
+
+## 3.56.0
+
+- **Aiuto** in the menu is now called **Compagni**, with the same two pages.
+- **Compagni › Cerca compagni**: one gold button, on the search that gives you most. The other searches and **Crea un gruppo** are plain, and **Scrivi** is a word. "Chi manca e cosa ci trovi" has the room of the empty places. On the page of a search the buttons are at the top, beside who searches.
+- The notice of a group has **Mi interessa** (or **Invita**) in place of the check mark, and the line below is whole.
+- A button that does nothing now looks the same on every page, and the pointer reads why: "Livello richiesto: dal 44 in su. Tu sei al 16.", "Scegli prima il dungeon.".
+- **Classe**: the chapters of the guide are in one row under the picture, and the page has the whole width.
+- **Opzioni › Avvisi**: the kinds of notice are in three groups, and the choices say what happens: **Consigliato**, **A schermo**, **Solo in elenco**, **Mai**. The choices already made stay.
+- **Eventi › Gare**: what the organizer does (**Modifica**, **Assegna o togli**, **Termina ora**, **Duplica**, **Cancella**) is in one menu, **Gestisci la gara**. The buttons of who takes part stay in sight.
+- A race that is over stays on the page until it is closed: "Da chiudere" for who can close it, "In attesa della chiusura" for the others. The button "Da finalizzare" is gone.
+- **Eventi › Tornei › Inserisci punti** says which line is wrong and why, and selects it.
+- **Artigianato**: every order begins in **Cosa si può ordinare**, and the button beside a recipe is always **Ordina**. **Nuovo ordine** leads there, and coming back finds the search as it was. **Cambia** keeps the quantity, the artisan and the note.
+- **Dungeon**, page of a boss: what your role does comes first and stands out, the others are below.
+- **Dungeon › Bottino**: the card of a piece that improves you says by how much ("+11,9%") in place of the double arrow.
+- **Segui** in the guides is now **In Panoramica**, because that is what it does: a ring becomes a check when the guide is there. With eight guides already there it is off and says so. **Seguimi**, **Guidami** and **Portami qui** stay as they are.
+- **Notifiche**: **Tutte** and **Da leggere** are two tabs.
+- A competition is always a "gara", also in the message the app sends to Discord.
+- How much a piece improves you is one number everywhere, the percentage, with the points beside it where there is room.
+- Dates read "sabato 23 gennaio, 21:02" on every page, roles are always Tank, Guaritore and Danni, big numbers have the dot of the thousands. Without QuestIT the slots read Weapon, Off Hand and Ranged like the rest.
+- **Missioni**: the line on top ("+7.850 esperienza da ritirare") counts every finished quest, not only those of the zone shown.
+- **Calendario**: the seats of a big Raid stay inside their row, one square each.
+- Long names get smaller before being cut, and a page with nothing to scroll has no scroll bar.
+
+## 3.55.0
+
+- **Lo voglio**: save a piece when you meet it, also just for its look. Put the pointer on any item to wear and press **Alt+V** (the key can be changed in the options of the game; it is taken only if free), or press **Lo voglio** in the dressing room, under an item opened from the chat, in the guide of a piece and in the loot of a dungeon.
+- **Obiettivi › La mia lista**: every saved piece, by place or by date. **Guidami** begins to follow one, up to twelve together; the others wait. A piece you obtain leaves the list by itself.
+- **Obiettivi › Percorso**: where to go to get the followed pieces, step by step. A place that opens another one counts its pieces too, then the place with most pieces; dungeons above your level and Raids come later. What the guild makes, reputations and the auction house are apart, in **Intanto**. **Pre-raid BIS** and **BIS** add the best pieces of your build and skip those that take days when a Raid already open gives a better one.
+- The guild sees who looks for a piece: on its tooltip, on the next step and in the list of the dungeons when you look for a group. **Opzioni › Mostra alla gilda i pezzi che cerco** turns it off. Only the pieces of **Lo voglio** are shared.
+- New files: close and open the game again.
+
+## 3.54.0
+
+- **Calendario**, page of an event: it says first who is missing ("Mancano 1 Tank e 2 Guaritori"), then asks "Ci sei?" with one row of answers and the role beside it. The button says what you answered ("Ci sei, come Tank", "In lista d’attesa"), and a line below until when you can change it or why you cannot come. Who comes is listed by role, with the seats still free.
+- **Calendario** opens on **Agenda**: each event with its day and hour, who is missing and a button with your answer, or **Rispondi**. It opens again as you last looked at it. The days of the month show whole titles where there is room.
+- **Panoramica** begins with what waits for you: the next event you have not answered, better pieces already in your bags, a new version of the addon. Nothing to do, no lines. The events you go to have a check mark.
+- **Obiettivi › Raid e gilda** shows for each role the seats taken and the ones missing, one square each.
+- The same words everywhere for an event: dates as "sabato 23 gennaio, 21:02", roles Tank, Guaritore and Danni, "Gara" for a competition.
+- **Diagnostica › Prove**: two more, "Panoramica: ciò che aspetta te" and "Un raid che aspetta la tua risposta".
+- **Dati e diagnostica › Prove**: the rehearsal of the level 5 character is called "Personaggio di livello 5: quanto manca al primo dungeon": the old title read as if a dungeon could be done at that level.
+- New files: close and open the game again.
+
+## 3.53.0
+
+- The card beside an entry of the left menu tells what is read from what is clicked: the description is small and dim, then a line, then the pages as buttons with an arrow. The open page has the gold edge.
+
+## 3.52.0
+
+- The round recruiting button shows your turn with a smooth ring that pulses, no longer with the small lights: those stay for the wait.
+- The round recruiting button can be moved also while the zone waits, and moving it never sends a message. In the three looks the hint says when you can write again also while the button is off.
+- **Gilda › Reclutamento**: the three starting texts come from the message the guild already used. A text changed by hand stays as it is.
+
+## 3.51.0
+
+- **Guidami**, professions: the advised recipe no longer changes halfway. When it says to make 10, it stays the same until all 10 are made, also when luck gives the points sooner, a price changes or the recipe turns green. Close to the cap of the profession it asks only for the crafts surely needed.
+
+## 3.50.0
+
+- New **Gilda › Reclutamento**, a campaign that members run together in the General channel. Whoever can invite to the guild starts it, the members online get one invitation, and only who accepts sees anything. In the zone where you are a button says when it is your turn: a click sends the next text. A message holds the zone for everybody (5 minutes in the cities, 15 elsewhere); with more members in a zone the turn passes every ten seconds.
+- The button has three looks (**Riquadro**, **Barra**, **Tasto tondo**), chosen the first time and changed from its gear, always with **Esci**. While you take part there is also a button beside the minimap.
+- Who answers by whisper: a helper passes them to a recruiter with a click, a recruiter writes and invites. Whoever is still in another guild has a phrase of their own and can be invited again later.
+- The page shows who takes part, where and when they last wrote, and which zones are free; the recruiters also the contacts and the numbers of the campaign.
+- The leader, the deputies and the administrator write the texts, from one to five; the register says who changed what. Only the leader and the administrator change the waits.
+- **Recluta da solo**: a recruiter writes in the zones they cross, also in flight, without a campaign.
+- **Quadro › Reclutamento**, for the leader, the deputies and the administrator: the campaigns that are over with their length, who took part and what came of them. Who recruited alone is listed apart.
+- New files: close and open the game again. Everybody in the campaign needs this version.
+
+## 3.49.0
+
+- **Equipaggiamento**: 90 pieces sold only from a rank of a reputation (Warsong Outriders, Frostwolf Clan and two more) looked open to everybody, as Rune of Perfection did. They now ask for the rank, count as a long effort until the character has it, and lead to the guide of that reputation. Another 67 pieces that already asked for a rank no longer show a second way without it.
+
+## 3.48.0
+
+- Inside: the texts of the addon, one file of 5,900 lines, are in sixteen files by subject (`Locale*.lua`), and the six functions still over 170 lines (the list, the reading, the projection, the page and the refresh of **Equipaggiamento**, the page **Opzioni**) are in small steps. No function is over 126 lines now. Nothing changes on screen.
+
+## 3.47.0
+
+- The texts of the app for PC and of the addon say "automaticamente" for what happens without a click, no longer "da solo" or "da sola". "Da solo" stays where it means without companions.
+
+## 3.46.0
+
+- **Storico gare › Cambia i punti** counts for the whole guild: the points of everybody change at once, and who was away receives them at the next login. Only the guild leader and the administrator see the button; the deputies no longer do. Places, prizes and Scaglie stay as they were at the closing. **Tesoro › Registro** says who changed them and when. Changes made before by those two reach the guild too; those of others, which only their own computer showed, are dropped.
+
+## 3.45.0
+
+- The list of addons of the game shows only **Viperium** and **ViperiumDB**. The 40 entries "Viperium: lista di Discord" are gone: the app 0.3.5 removes their folders by itself, and so does an older app once this version of the addon is installed.
+- **Gilda › Discord e Telegram**: the list of who is on Discord changes when a member with the app logs in or writes `/reload`. **Aggiorna** is gone.
+
+## 3.44.0
+
+Second and last part of the complete review of the code. No page changes its look; the simulated tests are 1,273. None of this was tried in the game yet.
+
+- **Seguimi** after a wipe: the way back is found at once. On the longest dungeons (Hyjal Summit, Stratholme, Scholomance) it could stop the game for more than half a second at the return, and again at every update of the list of the steps. The page turns with every room of the way; in Maraudon and The Barrow Deeps the way no longer jumps to a road above or below it, and in Scholomance it starts from the portal.
+- **Gare**: when the game of the organizer crashes in the middle of a race, everybody ends with the same results, prizes and winners, also who was offline or on a loading screen in that moment, and also when the race is already closed. In a race in teams, who was offline while a member left no longer sees the other team win. The results of a crowded race arrive a fifth sooner.
+- **Storico gare**: after two weeks a closed race keeps one row for each member and rule. Ten crowded races take 0.1 MB of the saved data instead of 1.7; points, places and **Cambia i punti** stay the same.
+- **Gare**, **Tornei** and **Tesoro**, the pages: creatures and items have their name as soon as the game knows it; the points stay on the line where you typed them; **Termina ora** ends only the race it was asked for; on a small screen the prizes of a tournament are in the band; an open form of **Tesoro** stays through a loading screen.
+- **Professioni** and **Guidami**, Leatherworking with Skinning: **Apri mappa** on a step to gather opens the map of the zone. Since 3.0.0 the button did nothing.
+- **Professioni** and **Guidami**: a recipe that can be made only once in some days (transmutes, Mooncloth) is no longer the advice to raise the profession; a pattern met at a merchant is proposed only from the rank it needs; a new level or a point of Mining changes the advice at once.
+- **Equipaggiamento**: at high level the advice is ready sooner after a login. Every piece read is kept for the next time, where at 60 most of them were read again at each login, in half the room of the saved file.
+- **Reputazioni**, the rewards: **Per me** also shows the pieces of a lighter armor that **Equipaggiamento** suggests, and Panoramica can propose them.
+- **Dungeon e Raid**: a boss has the same number, and the arrows go in the same order, in **Guida** and in **Bottino**. In the guides of 21 bosses **Il tuo ruolo** said something else than the steps beside it (Princess Theradras, General Drakkisath, Baron Rivendare...): now every role reads what that boss asks of it. The search gives the final number of results at once.
+- **Gruppi**: who has several searches open tells all of them to everybody, however many log in together. Stopping a search says so when the game keeps its listing in the group finder.
+- **Ricette**: whoever logs in together with others receives all the requests and the offers of the guild, with a quarter of the messages. The card of a recipe no longer covers the search in a window of middle width.
+- **Artigianato**: the search in the catalogue and in a new order answers every key at once. An order without an artisan is told after one and after two weeks, no longer at every new deadline; an expired order that is extended comes back for everybody; once the requester confirms that the materials came back, whoever was waiting for the order has it.
+- **Cerca**: the list is complete in less than a second instead of five.
+- **Membri**: the search by recipe answers each letter in a third of the time.
+- **Less work**: a point in a weapon skill or in defense no longer makes the addon work out all the advice again while you fight; a member who logs in no longer stops for a moment the game of who organizes many events (22 to 3 ms with 32 events); Calendario and Gruppi are drawn once a second instead of twice; **Fuori gilda** makes a third fewer objects at its first opening.
+- **Errors**: a part of the addon that breaks no longer stops the others, and the game shows its error like those of any addon (`/console scriptErrors 1`). Before, it was lost without a word.
+- Artigianato, Ricette and the profile of a member write every date in Rome time, like the rest of the addon.
+- The code: 36 files had more than 900 lines, the longest 4,149; now three have, two of them only texts and one a tool of the tests. Six functions are above 130 lines instead of 60.
+
+## 3.43.0
+
+First part of a complete review of the code. More than a hundred corrections, no page changes its look; the simulated tests are 1,202 instead of 997. None of this was tried in the game yet.
+
+- **Loading screens**: the client may name no guild for some seconds. The addon no longer takes it for a departure: the saved data, the open page, the notices on screen and Seguimi stay as they were, and what the others send meanwhile is no longer lost.
+- **Logging in together**: who asks the guild for its data while a member is answering somebody else keeps its place. Events, answers, races, recipes, orders and the registrations of the artisans reach everybody, however many they are. With 12 events and twenty members who log in within a minute, everybody has them after 27 seconds on average instead of 174, and the organizer sends 123 messages instead of 720.
+- **Notices**: what happens to your races, events and Scaglie while you play another character of the account reaches the character it concerns. In a fight a minor notice no longer takes the place of an important one, and those that wait come back one under the other. A reminder pops up also for who logs in after its time.
+- **Gare** and **Tornei**: every client reaches the same result. The clock and the numbers of the organizer rule, results lost by a crash or a disconnection are asked again by themselves, who leaves a race keeps the points for the team, and a closing with more results replaces one that came too early.
+- **Gare** and **Tornei**, the pages: a tournament with more than eight stages or twelve participants can be read to the end; **Registra risultato** comes only once the race has begun and says at once when a result cannot count; **Inserisci punti** says what is wrong; a closed race shows the Scaglie really given; an open race no longer has the notice of the empty page over it.
+- **Calendario**: the page follows midnight, **Partecipa** proposes a role that the character can take, a cancelled event says so in the panel of the day too, and a text with accents is never longer than what the guild accepts.
+- **Gruppi**: the places are given so that nobody stays out when another order seats everyone; ending a search takes it out of the game's group finder too; the answers to a search whose author is away are kept; a click on **Invita** is no longer lost while the page refreshes; the card of who has withdrawn meanwhile no longer comes up.
+- **Equipaggiamento**: pieces with an enchantment or made by a player are read as the client writes them, so they are no longer missing from the comparisons. The direct damage of an effect counts once for Retribution, Protection Paladins and Enhancement. A new unique trinket next to another unique one is no longer uncertain, and the hit of one kind of attack stops at its cap.
+- **Equipaggiamento**, the advice: with two builds the pieces are looked for both; pieces of a lighter armor kind appear or not by the same rule everywhere; "Lo fa un gildano" is written only when somebody in the guild makes it; a quest reward is "Subito" only when the quest is ready to hand in; a merchant whose price nobody knows says so. Choosing a source in the lists no longer empties the first look.
+- **Artigianato**: every step of an order can be recorded by hand again, with what is left already written; who logs in later knows the registrations of the artisans, so a claim is no longer refused in silence; changing the quantity updates the materials brought by the requester; a mail that came back is counted once.
+- **Professioni** and **Guidami**: a batch no longer sends you to buy or make what a merchant sells or what you will have left over; the name of every item arrives by itself; the arrow of TomTom or World of Tools always leaves the step that is over; Guidami follows new prices and levels with the main window closed.
+- **Profiles of the members**: several are asked for at once. The page of a member in the game opens in one or two seconds, where after some offline ones it could wait for minutes. The recipes of an artisan are current also for who was away, with half of the messages.
+- **Seguimi**: a wipe in Upper Blackrock Spire, a guild change or a long wait in a room no longer begin a new run; a boss taken for dead by hand and then fought opens only that boss again; the steps ticked by hand are passed when a later boss dies; keys and pieces close their step as soon as they are in the bags; Gilnid has his own strategy; a map shows only the lines of that map. After a wipe the way back shows also with the strategy open.
+- **Dungeon** and **Missioni**: a quest of two dungeons leads to the right one, a quest with more objectives to the one still to do; quests between two others are on the page of their dungeon; the advice arrives also while you loot.
+- **Panoramica**: the cards count only what is really done, an event far away has its date, and a feast no longer counts the quests that are not open yet.
+- **Reputazioni**: those that start below Neutral show their standing and their bar.
+- **Guide delle classi**: the guide changes with the level and the talents, until you choose another build; the class quests lead to the objective still to do.
+- **Gilda**: the emblem of the class in the round portraits (it was never drawn), and three times less work on the page of Discord.
+- **Amministrazione**: the latest prizes are in order and with their sign.
+- **Window**: closed while it is dragged it no longer comes back stuck to the pointer; the lists under the names close with it; a page that cannot be built no longer freezes the game.
+- **Texts**: one thing is written as one everywhere ("1 missione", "un altro"), small chances are no longer "0%".
+- **Less work**: a comparison of equipment costs two fifths less, the pages of the races are drawn once a second instead of twice, the page of an administrator reads the ledger every five seconds (5.4 to 0.5 ms), Panoramica no longer compares every recipe at each loot, and the first opening of the window makes 1,225 objects instead of 1,617.
+- **App 0.3.4**: an update cut by the PC is put back by itself; two copies of the app no longer write the same folder together; a package that cannot be put in place is downloaded once, not every five minutes; the app finds its own new version also with the updates of the addon off, goes on when the disk of the game appears late or the clock goes back, and leaves nothing in the game after the addon is removed. The package is 12 MB instead of 41.
+
+## 3.42.0
+
+- **Seguimi**: a long optional detour goes on a second line instead of leaving the window.
+- **Seguimi**: the gear in the header holds only **Trasparenza**. The size is changed by dragging the lower right corner, as in the other windows (not tried in the game yet).
+- **Seguimi** and the guides of Zul'Farrak, Dire Maul, Blackmaw Hold, Shaper's Terrace, Uldaman, Krol'dok, Sunken Temple and Alcaz Prison: the maps are drawn again on the real plan, as in Blackrock Depths. Still simple drawings, but roads, bends, rooms and distances are the true ones, north at the top. The captions follow the new maps (not tried in the game yet).
+- **Seguimi** in Dire Maul West: two more steps, the north door towards Magister Kalendris and the door of the prison with the Crescent Key. In Blackmaw Hold too: the way to Bloodmane, by the fork after the Unbound Spirit, and the descent to the Behemoth, south-west of Bloodmane. They are ticked with **Fatto** (not tried in the game yet).
+- **Uldaman**: the way from the entrance goes around the blocks of the first hall, and Annora can also be reached from the Temple Hall. In Alcaz Prison the first map is no longer upside down (not tried in the game yet).
+- **Seguimi** and the guides of Maraudon, Stratholme, Scholomance, Lower and Upper Blackrock Spire: the maps are drawn again on the real plans of the dungeons, as in Blackrock Depths. Roads, bends, rooms and distances are the true ones, north at the top; the room where you are is lit. Big floors are split in more maps, and the seven rooms of the runes in Upper Blackrock Spire are in their true places. A few captions follow the plans too: the jump to Celebras is on the west edge, the way from Voone to the spiders goes around the hall (not tried in the game yet).
+
+## 3.41.0
+
+- **Seguimi** and the guides of Hyjal Summit, The Barrow Deeps and Onyxia's Lair, and **Seguimi** in The Drowned City, Gnomeregan, Blackfathom Deeps and Razorfen Downs: the maps are drawn again on the real plans, with the true roads, bends, rooms and distances, north at the top. The room where you are is lit. New maps for the platform of The Wild King and for the water below the temple of Blackfathom Deeps (not tried in the game yet).
+- **Seguimi** in Gnomeregan: The Clean Zone and The Dormitory are where they really are, south of the hall of Viscous Fallout, and the advice from there is corrected. In Razorfen Downs, after a wipe on Glutton or Amnennar, it takes the short way south of the entrance (not tried in the game yet).
+- **Seguimi**: the maps of Ragefire Chasm, The Stockade, Wailing Caverns, The Deadmines, Shadowfang Keep, Razorfen Kraul, the four wings of the Scarlet Monastery, the City of Dalaran, the Ruins of Lordaeron, Excavation Site and the Hall of Thanes are drawn again on their real plans, as Blackrock Depths before. Roads, bends, rooms, cells and distances are the true ones, north at the top. Shadowfang Keep has a fourth map for the top of the tower, Razorfen Kraul one for the east and one for the west, and the sewers of Dalaran are no longer turned (not tried in the game yet).
+
+## 3.40.0
+
+- **Seguimi**: the window can be resized by dragging its lower right corner, and it starts narrower than before (264 units instead of 320); a double click on the corner gives the first size back. The gear in the header opens **Trasparenza**, up to 70%, and **Dimensione**. Both choices are kept for the character. Only the grounds fade: texts, roads, signs and buttons stay whole (not tried in the game yet).
+
+## 3.39.0
+
+- **Seguimi**: the dots of the way flow towards the goal, so the map also tells the direction. They move only while the map is on screen (not tried in the game yet).
+
+## 3.38.0
+
+- **Seguimi** after a wipe: when you come back into a dungeon, the window shows the way from the entrance to the boss you were at, one map after the other. Each map has its number, the dotted way, where you enter in green and where you go on in gold; it turns page by itself when the game names a room of the next map, or with **Avanti**. **Arrivati**, the room of the boss or a kill ends it. **Dall'entrata**, in the list of **Tappe**, shows it whenever you want. In Blackrock Depths it knows about the key, the arena and the door shut by the Shadowforge Lock. In every dungeon with a way to follow; Sunken Temple keeps its entrance hall (not tried in the game yet).
+
+## 3.37.0
+
+- **Seguimi** in Blackrock Depths: the advice at Fineous Darkvire names the enemies to kill first (Warbringer Construct) and the room they are in; the one for Golem Lord Argelmach is clearer too.
+- **Seguimi** in Blackrock Depths: the Shadowforge Lock no longer comes in front when you cross the East Garrison after the arena. It shuts the giant door of the Dark Iron Highway for good, so Lord Incendius and Bael'Gar come first and a line in the garrison warns about the wheel. If the wheel was already used, the step of Bael'Gar shows the other way: the gates on the left of the entrance, with the Shadowforge Key (not tried in the game yet).
+- **Seguimi** in Stratholme: in the hall of Balnazzar the window asks for Archivist Galford first, because The Archivist has to be handed in before Balnazzar dies: only then does he drop the head (not tried in the game yet).
+
+## 3.36.0
+
+- **Missioni da condividere** no longer names companions who already have the quest, finished it or cannot take it, as seen in the game: the client cannot be trusted on the journal of the others. Now each Viperium tells the guildmates of its own party which quests of the dungeon its character can take, and only those names appear. Who is not in the guild, or has an older version, is never named (not tried in the game yet).
+- **Seguimi** in Blackrock Depths: the way out of the arena is corrected. It leaves by the west gate, climbs to the garrison and goes along the ring of the spectators to the corridor in the east; the passage drawn below the arena is gone (not tried in the game yet).
+
+## 3.35.0
+
+- **Missioni da condividere**: inside a dungeon a small window lists the quests of that dungeon in your journal that at least one companion does not have, with the names and **Condividi**. It does not come up during a fight. The game does not say who already finished a quest, so nobody is proposed twice after you share it or close the window. It can be turned off in Opzioni (not tried in the game yet).
+- **Seguimi** and the guide of Blackrock Depths: the maps are drawn again on the real plan of the dungeon. Still simple drawings, but roads, bends, rooms and distances are the true ones, north at the top. The room where you are is lit, the way to go is a light dotted line, and The Grim Guzzler has its own map (not tried in the game yet).
+
+## 3.34.0
+
+- **Names in English without QuestIT**: statistics, classes, builds, professions, slots, factions, places and events are in Italian only with QuestIT active, in the guides and in every page. Without it, or with it in English, they are as in the game: Stamina, Bear, Trinket. After changing QuestIT's settings, `/reload` (not tried in the game yet).
+
+## 3.33.0
+
+- **Differenze** corrected with the first export from the game. The data now has every person who gives or takes back a quest (Camp Mojache in Orgrimmar, Thunder Bluff and Undercity; Report to Danitha in Undercity too), every merchant of 745 recipes, a drop of Tinkerer Gizlock and 62 kinds of creatures that can be skinned, mostly neutral ones, which "Dove farmare" did not have.
+- The map of a quest leads to the person in the zone where you are, when several give it.
+- **Differenze** no longer tells what is not one: people who walk, places inside a cave where the game names the continent, the loot of two bosses of one fight, plans that fall from most bosses, rare veins on the places of the others. What a new version corrects leaves the list by itself, gathering places too. The page names the places, and the exported text says what is wrong, who the data has and which creature was skinned (not tried in the game yet).
+
+## 3.32.0
+
+- **Gilda › Discord e Telegram**: **Sono io** is gone. Your name on Discord comes only from **Accedi con Discord** in the app for PC. Names chosen by hand before count no more, on every client that updates: who has not signed in with the app is no longer recognized in the list.
+
+## 3.31.0
+
+- The window **Novità** is wider than tall and its notes scroll inside it: with many skipped versions it no longer grows past the screen. The cross and **Ho capito** are always in sight; Escape or a click beside the window closes it too (not tried in the game yet).
+- App for PC 0.3.3: new 3D pictures; the switch of the trials is also in Panoramica; the app looks for the game in the folders of every disk, and accepts a whole disk when chosen by hand.
+
+## 3.30.0
+
+- **Obiettivi** has two tabs. **Equipaggiamento** is the road to the best pieces of your build with the open raids, in pictures: one icon for each place (best from the raids, best before them, still to find), what you can get without a raid first and then what waits in Onyxia's Lair, The Barrow Deeps and Hyjal Summit. Choose an icon to see what you wear now, the next step and the last one, with the boss and **Portami qui** or the guide. It opens before level 60 too. **Raid e gilda** keeps the next raid, its squad and the goals of the guild (not tried in the game yet).
+- App for PC 0.3.2: clearer names for the switches of the updates (**Aggiorna l'addon automaticamente**, **Aggiorna l'app automaticamente**).
+
+## 3.29.0
+
+- App for PC: with both automatic updates off, Panoramica has one switch that turns on the addon and the app together; then each has its own.
+- The app reads the last 100 releases, not 30: with many trials in a row it no longer loses the last stable one.
+- **Gilda › Discord e Telegram**: the list of who is on Discord stays current with no `/reload`, every ten minutes or with **Aggiorna**. One member with the app is enough for the whole guild. The game must be closed and opened once after the update (trial, not tried in the game yet).
+- App for PC 0.3.1: **Accedi con Discord** tells the addon which name is yours, for all your characters. A name changed on Discord follows by itself; **Scollega** takes it away. Without the app, **Sono io** in the list still works.
+- App for PC: **Entra nel server** opens the Discord program, and the browser only on a PC without it (not tried on a PC yet).
+
+## 3.28.0
+
+- App for PC 0.3.0: a new window, wider than tall, in the style of the addon. A menu on the left leads to Panoramica, Discord, Eventi and Opzioni. Panoramica shows the news, who is in the voice channels, the next event and the two switches of the automatic updates, with what each does. The page Discord lists who is online.
+
+## 3.27.1
+
+- Protection Paladin: neck, a ring, trinkets and shield with the raids follow a further guide; before the raids the trinket is Defender's Grip Stabilizer, easier to get.
+- **Class guides aligned with the game** up to the hotfixes of 23 December: Holy Shock is a main heal of the Holy Paladin, Power Infusion always works on the Priest too and strengthens the shields, a new priority for the Fire Mage, the Bear keeps using Lacerate, the Sniper Shot and Volley cooldowns of the Hunter, and wrong costs and durations in the rotations of Rogue, Warlock, Shaman, Warrior and Hunter.
+- Raids: how many players each ability hits in Hyjal Summit after 16 December, and the five minutes of Well of Sorrow.
+- Stratholme: Dathrohan changes at 40%. Blackmaw Hold: Purge no longer removes the buffs of the players. Alcaz Prison: Mason also takes the key at the entrance.
+
+## 3.27.0
+
+- **New look of the windows that follow you**: Guidami, Seguimi in a dungeon, the arrow and the card outside a dungeon share one style. The header has the picture of the dungeon or of the profession, the step stands out on its own ground, the progress has a piece for each step and only the main button is gold. In a dungeon the actions take one row instead of two; **Come si affronta** is now **Strategia** (not tried in the game yet).
+- **Guidami** shows the exact place of a merchant or a trainer on a small map of the zone, in place of its written name (not tried in the game yet).
+
+## 3.26.1
+
+- **Equipaggiamento**: the best pieces from the open raids (Onyxia's Lair, Hyjal Summit, The Barrow Deeps) are marked **Bis raid**, beside **Bis pre-raid**; **Bis** alone is a piece no open raid improves. Every build has its own two lists.
+- The pre-raid lists are checked again on more sources. Marksmanship and Survival Hunter, Subtlety Rogue, Discipline Priest and Demonology Warlock have their own, and Elemental Shaman no longer aims at the Rogue seal.
+
+## 3.26.0
+
+- **Portami qui** on the page of every dungeon and raid (it replaces Mappa): opens the map and leads to the entrance with the arrow, one stop after the other where the way is not direct (Blackrock Mountain, Dire Maul, Scarlet Monastery, the tunnel of Blackmaw Hold, Scooty's transporter for Gnomeregan). The tooltip names the nearest flight master of the Horde and what is needed. Stratholme has a second button for the service entrance. Not tried in the game yet.
+- **Outside the door** a small card says what it takes to get in, only after Portami qui and only where something is needed: the key, whether you have it, how to do without and how to get it. **Non mostrare più** hides it for that dungeon; Opzioni › **Mostra di nuovo** brings all of them back.
+- **Portami all’ingresso** of the dungeon quests and **Ingresso** in the pages of the keys use the same way.
+
+## 3.25.2
+
+- **Seguimi in Wailing Caverns, The Deadmines, Shadowfang Keep and Razorfen Kraul** (trial, not tried in the game yet): every boss in order on eight new maps, with the things to do that are not a boss: the Disciple of Naralex, the cannon, Deathstalker Adamant, Willix. The rares are optional rows. In the last two the game names no room: the window goes on with the kills and with "Fatto".
+- Razorfen Kraul: Roogug stands past Overlord Ramtusk in Forever, not near the entrance. Corrected in the guide of the dungeon and in the Warrior quest.
+- **Seguimi** in The Drowned City, Gnomeregan, Blackfathom Deeps and Razorfen Downs (trial, not tried in the game yet): every boss in order on new maps, the pearls and the braziers as steps of their own, the rares and the optional bosses as detours, and what each step gives to your quests.
+- The pages of The Drowned City, The Coldbringer's Eye and An Unholy Alliance say where the four tablets, the eye and Ambassador Malcin are.
+- **Seguimi** in Ragefire Chasm, the Stockade and the four wings of the Scarlet Monastery (trial, not tried in the game yet): every boss in order, the rares and Fairbanks as detours, the Scarlet Key, and what each step gives to your quests. The guides of the six have a map.
+- The addon tells the four wings of the Scarlet Monastery apart, by the name of the room or the portal you went in through: the loot and the guide open on the right one.
+- **Seguimi** in the City of Dalaran, Ruins of Lordaeron, Excavation Site and Hall of Thanes (trial, not tried in the game yet): every boss on a map, where each hidden one is woken and what each step gives to your quests. In Dalaran the bosses of the city go in any order; Lyn the Ignored and Highland Horror are optional.
+- Guide of the City of Dalaran: Mana Devourer is in the city, not in the sewers. Quests: where to find The Founding of Dalaran, Edward Heartweaver and the Abominable Head.
+- **Seguimi of the professions**: a step to craft shows what the page shows, where the recipe is learned and what one takes, instead of the title alone. First Aid, Cooking and Fishing say which manual to buy or which quest to do for the next rank. The recipes of Pexmit say where he roams.
+- **Le mie professioni**: when the step needs the profession window, the card has a button that opens it.
+
+## 3.25.1
+
+- **Seguimi in Zul'Farrak** (trial, not tried in the game yet): straight to Chief Ukorz or every boss. The game names no rooms there, so the window goes on by itself when a boss dies and with **Fatto** for the rest: the cages and Weegli's door. Antu'sul, Bly, Velratha and Gahz'rilla become steps when you have their quest.
+- The guide of Zul'Farrak has two new maps, the ring of the city and the pyramid.
+- **Seguimi in Uldaman** (trial, not tried in the game yet): everything from the main entrance, from the back entrance to Archaedas, or only Annora. It says when to join the staff and where to use it, which altar to touch, and where the gems of the necklace are.
+- **Seguimi in Krol'dok Stronghold** (trial, not tried in the game yet): everything, or straight to Overlord Mugg through the Krol'dok Gate for who has the Compound Key. The game names no room there: the window goes on with the kills or with **Fatto**.
+- The guides of Uldaman and Krol'dok Stronghold have seven new maps.
+- **Seguimi in Blackmaw Hold** (trial, not tried in the game yet): every boss, or straight to Varrox with the jump from the ledge. It says when you have the quest for his head, and what your own quests need at each step: the two totems, the root caps, the claws and the tusks.
+- The guide of Blackmaw Hold has four new maps, from the valley to the hole behind the Behemoth, with the rares and the steps of each fight.
+- **Seguimi in Dire Maul** (trial, not tried in the game yet), all three wings. East: the whole wing or the jump from the entrance. West: the five pylons, Immol'thar and the prince, with the Dreadsteed ritual for who has its quest. North: the tribute run, step by step, or every boss.
+- The three wings are one dungeon for the game: the addon tells them apart by the door you come in from. If it takes the wrong one, **Apri Seguimi** on the page of the right wing sets it.
+- The guides of the three wings have nine drawings with the real layout.
+- Elven Legends (Dire Maul): the page names the right remains and shows the map of the place.
+- **Seguimi in The Barrow Deeps** (trial, not tried in the game yet): it asks which side you came in from and leads to the five free bosses in the shortest order; any of them can be picked from Tappe. With the Brooch of the Wardens, a third way leads from the door of the prison to Umbrinoth, with the revival of Sonya as a step.
+- **Seguimi in Onyxia's Lair** (trial, not tried in the game yet): the tunnel with the four Warders, then where everyone goes in the lair. The game names no room there: the first step is ticked by hand.
+- The guides of the two Raids have new maps with the real layout. The tunnel of Onyxia comes into the lair from the south; Amethrax is reached only from the north.
+- **Seguimi in Hyjal Summit** (trial, not tried in the game yet): choose which of the three wings to begin with, or only the last three bosses. Going into another wing puts that one in front, and what is dead stays dead when you change your mind. Four new maps with the real layout, also in the guide.
+- At the end of a Raid **Seguimi** says "Raid completato".
+
+## 3.25.0
+
+- **Seguimi nei dungeon** in Impostazioni: turn it off and the window no longer opens by itself on the way into a dungeon. The button beside the minimap still opens it. On by default.
+- **Seguimi of the professions**: **Portami qui** opens the map on the exact spot of the merchant or trainer the step names and starts the arrow. The step of a pattern from a merchant had no button at all, or one that showed only the zone. The button that opens the page is now **Torna alla guida**.
+- Fishing and Cooking together: a recipe to buy leads to its merchant, no longer to the water where the fish is caught.
+- **Seguimi** in Upper Blackrock Spire: five steps from the seven runes to General Drakkisath, along the wall of the Rookery without touching the eggs. Solakar, Goraluk and Lord Valthalak are detours; the Darkstone Tablet and the eggs become steps for who has their quests. Not tried in the game yet.
+- The guide of Upper Blackrock Spire has three new maps with the real layout, one for each floor.
+- **Seguimi** in a dungeon: a boss with phases has the buttons **Fase 1, 2, 3**. A click shows where to stand and what to look out for in that phase; every new fight starts from the first (not tried in the game yet).
+- **Seguimi in Stratholme** (trial, not tried in the game yet): the window asks for the side first (I viventi, I non morti or Tutto), then goes boss by boss with the way on three new maps: the city, the bastion and the undead side. It reminds you of your quests, of the keys and of what to clear before each gate. The guide of the dungeon has the same maps.
+- **Seguimi in Shaper's Terrace** (trial, not tried in the game yet): straight to Nanaya or every boss. It says which panel takes which crystals, what to do in the tar for the quests, and offers the other bosses as detours.
+- The guide of Shaper's Terrace has a map of the crater and the way in six parts.
+
+## 3.24.9
+
+- **Guidami**: its button leaves the minimap when you stop it, from the page or from the window. A right click on the button stops it too; a click only pauses it.
+- **Seguimi in Maraudon** (trial, not tried in the game yet): it asks which side you came in from, orange, purple, both or with the scepter, then leads to every boss and to the ritual of the Scepter of Celebras. Two new maps, also in the guide.
+- **Seguimi** in Lower Blackrock Spire: seven steps from Highlord Omokk to Overlord Wyrmthalak on five maps, Urok Doomhowl as a detour, and what each step gives to your quests. Zigris and Halycon in any order. Not tried in the game yet.
+- Lower and Upper Blackrock Spire are one instance for the game: the addon now tells them apart by the name of the room.
+
+## 3.24.8
+
+- **Seguimi in Scholomance** (trial, not tried in the game yet): straight to Gandling or every boss. The six bosses of the crypt go in any order: the window shows the one of the room you are in. Kirtonos, Jandice, Marduk, Vectus and Ras can be reached from the optional rows. With Barov Family Fortune the four deeds are steps too.
+- The guide of Scholomance has five new maps, from the portal to the two floors of the crypt.
+- **Equipaggiamento**: when only one better ring or trinket can be had, the stronger of the two you wear says to keep it and names the place where the better one is.
+- **Dungeon** and **Raid** are never translated, in every text of the addon.
+- **Seguimi in Blackrock Depths** (trial, not tried in the game yet): the window first asks what you want to do, the arena, the Shadowforge Key, the emperor or everything, and says when you have the key or its quest. Then it leads one step at a time, with the things to do that are not a boss: the monument, the Shadowforge Lock, the tavern door, the two braziers.
+- In every dungeon with Seguimi: **Tappe** lists all the steps and a click goes to any of them; the detours can be clicked; under the map stands what your own quests need there. A detour with one of your quests becomes a step like the others.
+- The guide of Blackrock Depths has five new maps with the real layout; the arena, the garrisons and the way to the Shrine were drawn wrong.
+
+## 3.24.7
+
+- **The page of a dungeon quest** shows the map of the zone where you take it, with a numbered mark on who gives it, right under the steps. With prequests it also marks where the next one is done; when the quest is finished, who takes it back. A click opens the game's map.
+- Who stands inside a dungeon is written "dentro il dungeon" in every step, no longer in the zone outside; the button is **Portami all’ingresso**.
+
+## 3.24.6
+
+- **Titles** use the same clear font as the text, everywhere in the addon. The ornate one was hard to read.
+- **Equipaggiamento**: a place where you already wear the best piece says so. It said that no suitable piece was found, with an empty bar, whenever the worn piece was itself in the lists of dungeons and quests.
+- The stronger of two rings or trinkets is no longer called excellent when at least two better ones can be had: it has its own bar and points to the place with the choices.
+- The bar counts from the piece you wear also when the choices are compared with one you keep in the bags or in the bank.
+- An owned piece the game does not describe in full no longer takes the place of the worn one in the comparisons.
+- An empty off hand under a two-handed weapon says why it is empty.
+
+## 3.24.5
+
+- **Seguimi** in a dungeon exists only inside it: the window opens by itself on the way in, also if you closed it the time before, and goes away on the way out together with its minimap button. **Apri Seguimi** is on the pages of the dungeon only while you are in there.
+
+## 3.24.4
+
+- **Missioni** of a dungeon (new button on the page of a dungeon): the quests in the order they are done, with rewards, how much they improve you and what each waits for. **Portami alla prossima** opens the map on the next one to take.
+- **The page of a dungeon quest**: numbered steps from who gives it to who takes it back, the next one in evidence with its button (the map, or the guide of the boss), the counts of your journal, prequests first. On the side: rewards, experience, who in your party has it, and what is good to know. All 230 Horde quests done in a dungeon have their steps; nothing of this was tried in the game yet.
+- In the long dungeons the page shows the map of the part where the quest is done, with its bosses in evidence. The Pariah's Instructions has a drawing of its own for the five Khans.
+- Clicking a quest on the page of a dungeon opens its page; **Mappa** still opens the map.
+- **Seguimi** in a dungeon is easy to open again after closing it: a button beside the minimap one, shown only inside Sunken Temple and Alcaz Prison, and **Apri Seguimi** on the page of the dungeon, not only in its guide.
+- **Seguimi** in a dungeon: the floors are under the map, each with a click, and a click on any boss shows how to fight it. On arrival at a boss **Torna alla mappa** brings the map back.
+- Alcaz Prison: after Katerina the window stays on the floor below, also where the game does not name it.
+
+## 3.24.3
+
+- **Cerca compagni outside the guild** (trial, not tried in the game yet), for the five-man dungeons. The guild is asked first; **Cerca fuori gilda** comes in front after ten minutes, or at once when no guildmate online has the right level. Only who started the search can use it, alone or leading the party.
+- The search has its own page: the five places on top, the guild on the left, who is listed in the game's group finder on the right. **Giocatori** shows who can take a free place, the ones near the dungeon first; **Gruppi** shows the groups that miss your role and have room for all of you.
+- Filters for class, level, style and language. **Scrivi**, **Invita** and **Chiedi posto** always start from a click, with two seconds between one contact and the next. The conversations stay in the page, with the reply and the invite.
+- **Pubblica il gruppo** lists the group in the game's finder with a style: Per imparare, Tranquilla or Impegnata. If the game refuses it, the button opens the game's own window.
+- A guildmate who wants to join keeps the place. The guild sees **Esterno** and the role on a taken place, never the name. When the group is full the search in the guild ends and the window offers to remove the listing.
+- The search window shows the five places as portraits with class and role.
+- New rehearsal in Diagnostica › Prove: **Ricerca fuori gilda**, with invented players, groups and messages.
+- **Chi puoi aiutare** has less text: who, what they need and what you still have to find, as icons and one or two words. An empty list is a sign with "Nessuno per ora"; without recipes read there is a button to Professioni.
+
+## 3.24.2
+
+- **Cerca compagni**: whoever is already in your party or raid shows **In gruppo** instead of the **Invita** button, in the search window and on the page, and no longer counts among those to invite on the minimap button. The proposal card, the member profile and the invite of an event recognise them too.
+- The best owned set of each build is worked out one build at a time, over several frames: less work in one go when bags or bank change.
+- **Seguimi in Alcaz Prison** (trial, not tried in the game yet): the window with the way through, one boss at a time. The map is drawn as seen coming in; it says where the three cells of Overseer Wrex are, where his keys are needed and to leave The Questioner for last, after Mason Connery.
+- The game names only the lower floor, Maximum Security: upstairs the window goes on when a boss dies, or with **Fatto**.
+- New button in that window, in Sunken Temple too: **Come si affronta** shows where to stand and the abilities of the next boss before you get there, **Torna alla mappa** goes back.
+- The guide of Alcaz Prison is complete: two maps, the quests to do on the way, a drawing for each hard fight and the mistakes to avoid.
+- The minimap button of the group search, and the race and dungeon windows, no longer give an error when they open their page before the main window was opened.
+
+## 3.24.1
+
+First fixes from the game.
+
+- **Equipaggiamento**: between tank and healer the build is the one of the talents in play. A Druid with healing talents who had declared tank, or tank and healer, was measured as a Bear.
+- The bar under each piece says how good it is against the best you can get for that place: full and green when there is nothing better, almost empty and red when you are far behind.
+- What you own counts, not only what you wear: a piece still to get is compared with the best set you can put together for that build from what is on you, in the bags and in the bank (as of your last visit). With a tank set and a healing set, each role is compared with its own. It applies to Equipaggiamento, dungeon loot, quest and reputation rewards, guild offers and your own Obiettivi.
+- When the piece to replace is not worn, the page says where it is: "Al posto di …, che hai in banca".
+- With two specializations, the pieces of the other set lying in the bags are no longer listed as improvements.
+- **Obiettivi** reads your equipment for the role you signed up with for the next raid.
+- Nothing about bags and bank is shared: guildmates and officers still see the worn pieces only.
+
+## 3.24.0
+
+New look and new navigation, approved by the owner on a clickable prototype. Not tried in the game yet.
+
+- **Menu of symbols** on the left instead of the wide bar, one line on top instead of the banner: the page takes the rest of the window. Pointing at a symbol shows its name, what it is for and its pages. A button at the bottom, also in Opzioni, widens the menu with the names.
+- Twelve entries: Equipaggiamento, Classe, Professioni, Reputazioni, Missioni, Dungeon, Scoperte, Aiuto, Artigianato, Obiettivi, Eventi, Gilda. Panoramica is the first page.
+- **Panoramica** shows the guides you follow: how far you are and what comes next. The addon picks four; you can choose others, up to eight.
+- **Equipaggiamento**: at most five choices for each piece, with the effort they take (Subito, Breve, Lungo, In gilda) and a guide in steps. What you can get alone comes first, the best the guild can make follows. **Bis pre-raid** marks the piece that is the best in slot before the raids for your build. It replaces "Per me". The page that compared two items is inactive.
+- **Dungeon**: one list, and a page for each dungeon with way, guide, quests and loot. **Accessi** and **Reputazioni** have cards, steps and a page for each.
+- **Missioni**, **Gare**: picture cards on top, the chosen zone or competition below.
+- **Artigianato**: orders open in their row; what can be ordered, one artisan profile and a new order on one page.
+- **Chi puoi aiutare**, new: guildmates who asked for something, or who wear something you can improve by much with your recipes and materials. Nothing is sent by itself.
+- **Obiettivi**, new: the next raid of the calendar and how close your equipment and the group's is to the pre-raid best in slot of each build, with the pieces that would improve it most. Officers see it by name.
+- **Quadro**, new, for officers: the state of the guild. Members share which dungeons they finished, when and with how many guildmates, never the names.
+- **Cerca**, new: items, recipes of the guild, members and pages in one search.
+- Cerca compagni, Membri, Notifiche (by day) and Opzioni (each entry explained) are redrawn too. Tables and lists have no boxes around them any more.
+
+Seguimi, Sunken Temple:
+
+- Seguimi in Sunken Temple: back in the entrance hall from the ring of the statues, or after a `/reload` there, the window shows the four corridors again. The hall has no name, and it was taken for a passage of the ring.
+- On the balconies of the six defenders and on their stairs it shows the ring of the defenders, also when you get there without crossing the ring and with Atal'alarion still alive.
+
+## 3.23.1
+
+- Seguimi in Sunken Temple, after the first run in the game: on the balconies it no longer takes the hall below for the place you are in. By the statues it shows their order, with the abilities of Atal'alarion under it, and by the defenders it stays on their ring until all six are dead.
+- It starts from Atal'alarion, corridor 1, marked as optional: **Salta** goes on to the defenders.
+- Pointing at an ability in that window no longer gives an error.
+
+## 3.23.0
+
+- Trinkets are called **monili** in every text, the official translation: class guides, class quests and reputations said "ninnolo", "ciondolo", "accessorio" or "trinket".
+- Guida di classe › Missioni, all classes: the names of enemies, people, objects and towns in the steps are links. A click opens the map on the place, with the pin and the arrow.
+- The map of a class quest shows one step at a time, from the one to do now, with a number for each place and the list of their names under it. Names and numbers open the map; numbers no longer cover each other.
+- Class quests, all classes: where a step could leave a doubt, short rows under it say what must be done or active before (**Prima**), whether it works anywhere or only in one spot (**Dove**) and how to see that it worked (**Riuscito se**). 102 quests have them.
+
+## 3.22.0
+
+- Every zone map drawn by Viperium shows all its places, also those the character has not discovered yet: class quests, where a piece drops, **Dove farmare**, the profession guides, the Home tiles and the banners. Until now they showed the bare ground of the zone.
+- Progressione, Equipaggiamento, Per me: **Come ottenerlo** is now the first thing in the detail of a piece, above **Cosa cambia**, and says it for every source outside the dungeons too: who drops it with level and chance, the zone, the chest, the merchant and the price, the quest to start from, the reputation, the honor and the marks. **Mostra sulla mappa** leads to the place.
+- Under it, a small map of the zone with every known place of the enemies or the chest that hold the piece, also for the recipes dropped by an enemy. With several zones, a button for each. A click opens the map larger, in a window that can stay open, with the player on it.
+- A random drop says the level of the enemies, the zones with most of them, where they stand on the map, and the auction price when known, because no enemy drops it for certain.
+- Pieces to craft say whether the character can make them. With the profession and without the recipe, they say how many points are missing and where the recipe is found, with its place on the map; without the profession, who can make it in the guild. The materials show how many are owned.
+- Each row of the list says in a few words where the piece comes from.
+- Dungeon pieces show the boss and the chance in short rows.
+- No longer listed: pieces only the Alliance can buy, and the rank gear of Classic that no merchant of Forever sells. The bracers of the Gurubashi Arena were called random drops: they come from its chest.
+- **Trial, Sunken Temple only.** Inside Sunken Temple a window follows the group one step at a time: the way drawn on the map from the room you are in and, at a boss, where everyone stands with the abilities to answer. Drawings and captions of a few words: the full text is in the guide.
+- That window moves on by itself when a boss dies. The six defenders are not encounters for the game: they are ticked with a click on the map, or by opening their body.
+- In the entrance hall of Sunken Temple it draws the four ways out, numbered in the order to take them, with a ring on the next one: at the start, between one part and the next, and coming back in after a death.
+- **Seguimi** on the overview of the Sunken Temple guide opens it outside too, and Diagnostica › Prove has a rehearsal.
+
+## 3.21.0
+
+- The module "Viperium: dati dell'app" is now **ViperiumDB**, with its own emblem in the addon list. Besides what the app for PC writes, it holds the game data taken from outside: items, loot, recipes, quests, places, and the guides to dungeons, raids, events and classes. Viperium keeps the pages and the rules.
+- If ViperiumDB is missing, off or at another version, Viperium says so with what to do, and the saved data stay as they are.
+- App for PC 0.2.10: installs the two addons together. On a PC that has Viperium already it adds ViperiumDB by itself, with the game closed. Versions of the app before this one keep working and keep the data inside Viperium.
+- With World of Tools, its arrow goes to the place chosen on any map button. Until now, whenever that arrow was already following a quest, the place was not passed on.
+- Without World of Tools or TomTom, or when their arrow does not take the place, Viperium shows its own: a small window with the direction, the name and the distance. It can be moved and closed, and goes away on arrival. Opzioni has "Freccia verso il posto scelto sulla mappa".
+- After **Mappa** in the Seguimi window the arrow goes on to the place of each next step by itself, until it is closed or another place is chosen.
+- The details of a class quest or a dungeon quest have a button that opens its Viperium guide, on the game's map and on the one of World of Tools.
+- A map pin placed by Viperium before a /reload no longer stops the next ones.
+
+## 3.20.0
+
+- Every profession guide has the same look, the one Leatherworking had: **Il tuo percorso** on the left with the step to do now and the ones after it, **Materiali** on the right with what you have, the price, **Raccogli** or **Asta** and **Compra tutto ciò che manca**. The page and the Seguimi window name the same step.
+- The long sentences of the guides are now short rows: where, from whom, what it needs, what it costs. The zone and the map buttons are inside the step they belong to.
+- Alchemy, Blacksmithing, Enchanting, Engineering and Tailoring have **Mostra tutte le tappe** as Leatherworking, with the materials of each stage.
+- When the next rank can be learned, Fishing, Herbalism and Mining say it first and then where to go on in the meantime.
+- Seguimi is back in Blacksmithing for who has Mining. Once the Mining window had been read, a step that smelts bars stopped the page before the button appeared. A fault in one step no longer takes the button away.
+- Blacksmithing and Mining are one path when a character has both, as Leatherworking and Skinning: one card with both ranks and one Seguimi. It digs the ore, smelts the bars, then forges. When a bar asks for a higher Mining it raises Mining first, or sends to the trainer when its rank is full, with the auction price beside it. While Blacksmithing waits for the character's level, Mining goes on.
+- Alchemy and Herbalism are joined in the same way.
+- Every material that can be gathered offers the choice between gathering and buying, in all the professions, as Leatherworking does: where to gather comes first, with the auction cost beside it. On the page **Raccogli** or **Asta** beside the material changes the step of Seguimi; with Asta the finished bar is bought instead of digging the ore. Without a price it says to open the auction house.
+- At 300 in the crafting profession, the gathering one goes on alone.
+- Whoever has Mining sees the ore to dig instead of the finished bars to buy, for Engineering too.
+
+## 3.19.0
+
+- Home no longer asks again to open a profession window it has already read. Learning any recipe erased the saved reading of every profession, so Cooking and First Aid came back in "Completa i dati di Viperium" after a Leatherworking lesson. Now only the profession of the new recipe is read again, at its next opening, and Home asks only for windows never opened.
+- Tesoro has "Assegna o togli Scaglie", seen only by the addon administrator and the guild leader: Scaglie to any member with a reason, with no race or tournament needed. The member gets a notice with the reason, and the Registro keeps who decided. Members with 3.10 or later receive them without updating.
+- Seguimi counts what you bought in the auction house and have not taken from the mail yet. A material bought there is done and the next one is shown; with everything bought the step is to take it from the mail, then the craft. It holds after a /reload or a logout, for every profession. A bid is not a purchase until it is won.
+- Guida di classe has "Missioni" beside PvE and PvP: a guide for each class quest, from the first form or stance to the quests of level 60, for all nine classes. On the left the quests by level, with what is done and where you are; on the right what to do now with **Mappa**, what you get, what to bring, a map with a numbered point for each step, and every step with who gives it, what is needed, dangers and whether a group is needed. Each race sees its own quests; where there is a choice (Succubus or Incubus) both ways are there.
+- The class quest on Home opens its guide.
+- The last class quest of Sunken Temple gives all three rewards, not one of three.
+- Seventeen quests lead to the right place: among them the shaman's Tempest's Weapons, the warrior's elemental charms and the mage's Infernal Orb.
+- The professions other than Leatherworking count what waits in the mail too, once the mailbox has been opened.
+- Dungeon & Raid › Consigliate says first whether it is time to look for a group. A line on top tells how many prequests and quests are missing. Below it: the prequests, step by step with what each chain unlocks, the quests to take, the ones to do inside, the ones to hand in and those that come later. **Mappa** on each step to do now leads to where it is taken, done or handed in.
+- The chains start from their first quest: 107 prequests outside the dungeons were missing, so some chains began halfway. A quest whose giver is inside the dungeon is no longer listed among those to take before going.
+- Curiosità & Mondo opens on Collezione, now its first tab; Eventi mondiali comes second. The event on Home still opens Eventi mondiali.
+- Impostazioni del personaggio: a character can have more than one role (Tank, Guaritore, Danni). All of them are shown in the profile and in Gilda › Membri, and each counts for the filters and for "Mi serve". Members with an earlier version keep reading one of them.
+- Equipment is valued for the chosen role that the active build plays. Dungeon loot also marks what is good for the other chosen role.
+- Gruppi offers the roles of the profile, until others are chosen there. Calendario proposes the role of the character instead of always Danni: an event still has one role for each member.
+- Gilda › Membri names a main profession in the list; Cucina, Pesca and Primo soccorso only for who has no main one. The growth panel shows the main ones first too.
+- Seguimi names the auction house beside the merchant or the creature of a recipe that is not bound: the price when somebody sells it, also when it costs more than the merchant's, or the advice to look before leaving. It says nothing for twelve hours after a look that found none.
+- A Leatherworking recipe that costs less in the auction house says so in the window, instead of a price without a place.
+- The auction prices of 27 more Cooking recipes count, now that their items are known.
+- Reputazioni no longer opens out of shape. Its pictures and names load at login, and the page is made in the background while Home is open, a few milliseconds a frame. If it is opened sooner, or something on screen is still missing, a loading panel covers it until it is complete.
+- The faces of the bosses in Bottini and Guida are ready when the page opens, without skulls for the first seconds. They load from the login on, one at a time and never in combat, starting from the dungeons that suit the character and the raids.
+- New icons in the menu, the title bar and the pages, painted in gold and emerald like the emblem. Gilda has the banner with the V, Guida di classe the book, Curiosità & Mondo the viper around the world instead of a plain lozenge, Tesoro the Scaglia in green.
+- Missions have their own sign, no longer the book of the class guides. Small or colored signs are redrawn in the same shapes.
+- The section Avventure of the side menu is now called Dungeon & Raid. Its pages (Consigliate, Guida, Bottini, Gruppi) are the same.
+- Notifiche has "Cancella lette": it deletes the notices already read and keeps the others. A deleted one does not come back after a reload or a login.
+- "Hai trovato una ricetta" no longer appears for a recipe the character can learn too, now or at a higher skill, unless somebody in the guild asked for it.
+- Gilda › Discord: you no longer type your Discord name. Select it in the list of who is online and press "Sono io". A name that another member already has is refused.
+- The choice counts for all your characters in the guild on the same PC, also those created later. The guild sees the character you are playing beside your name.
+- Collezione: the Alcaz Operative Insignia is no longer "Ottenuta" when its three quests are finished. They give one Fractured Insignia of the six to join: the page has that step too, with how many you own and where the others come from. State Secrets handed in at Booty Bay counts as well.
+- Collezione: Smotts' Compass no longer counts as obtained when another item was chosen as the reward of its quest.
+- The dense blocks of text are rows now: a name on the left, its value on the right, a title for each subject. In Professioni this is what stood under "Materiali" and in the step and hints of every profession: what is left to spend, why the recipe is the cheapest, where it is learned, where to gather, what comes next. The same in the detail of the Registro, of a recipe in Artigianato and of the Discord answers in Calendario.
+- The list of the materials is no longer repeated in the first step of Conciatura, and quantities, reserves and price each have their line.
+- Item tooltips in Equipaggiamento keep each source apart, and Curiosità & Mondo lists the coordinates in columns.
+- The tooltips of the minimap buttons (Viperium, Guidami, group search) have a title and one row per action: the click in gold, what it does in white. The tooltips of the addon have the round corners of the game.
+
+## 3.18.2
+
+- The first opening after an update shows Home, with the "Novità" window over it, instead of the options page.
+- The Guidami window says every step in the same order: a short title ("Crea 1 × Cured Thick Hide"), how many are in the bags, the materials one per line with icon and count, then seller, zone and price in two columns. The step after has its icon. "Converti 1 × … + 1 × … in 1 × …" is gone, also from the page of the profession.
+- The window shows the materials while crafting, what is missing for a gated recipe, and the total cost of a list to buy.
+
+## 3.18.1
+
+- No more stutters while crafting, buying materials or looting with Seguimi on. Every craft and every new item compared all the recipes up to 300 and read the whole profession again in a single frame: 73 ms in the simulator, now at most 5 ms a frame. The same answer is no longer worked out twice, and the long readings are spread over several frames.
+- With the profession window open every craft read all the recipes at once, also with Seguimi off. That reading is spread too.
+- The reputation guide is read only when there is something to compare, not at every reputation change and every minute.
+- Seguimi finishes the step it advised before choosing another recipe. Every craft changes the materials owned, and so the costs: a cheaper recipe used to appear halfway. Before the first craft, with nothing bought, a better one still takes its place.
+- Seguimi tells whether to make or to buy a material by the auction prices. For Cured Thick Hide it asked to buy them all, even with a hide in the bags and with hide and salt a third cheaper than the finished one. It now compares each unit, counts what you own at what it would sell for, and asks only for what is missing.
+- What is in the bank counts for those materials too, also before the addon has read the bank.
+- The other professions make the units for which you already own the main material, and buy the rest.
+
+## 3.18.0
+
+- Competizioni, Calendario, Gruppi, Tornei and Ordini open with fewer controls to create: 950 instead of 3,750 for Competizioni, 1,040 instead of 2,420 for Ordini. The other screens of each page are made when they are first opened.
+- Home no longer compares every recipe of the professions every five seconds with nothing changed: its periodic redraw takes less than half the time. Bags, quests, skill, level and equipment still update it at once, new prices within 30 seconds.
+- The menu uses less memory while the window is open: it no longer works out the dates of the game's events twice a second for each page.
+- Events, answers, announcements, races, tournaments, public orders and recipe requests arrive also when who made them is offline: another member who has them hands them over at login. They can be used at once, and the author confirms them when back. One member alone cannot change what you already have: two must say the same. Results, points and Scaglie still come only from who may give them.
+- Who comes back online tells the guild what the others missed in the meantime. Until now a member who logged in while the organizer was away learned of an event only by opening the calendar after the organizer's return.
+- A member who has just installed the addon receives what the guild has at login, without opening every page.
+- Calendario has the Raid kind, for Capitano and above and for Muzio, now that the raids of Forever are open. The seats go by the sizes of the game: 10, 20 and 40.
+- "Invita" from an event with more than five seats turns a full party into a raid and keeps inviting, also as an assistant.
+- An answer to an event, or a change to its line-up, is refused with a message when the send queue is full. Until now it stayed on the own screen only.
+- A deleted event is told as deleted before the notice for earlier versions leaves, so nobody reads "cancelled" first.
+- Tesoro › Movimenti has pages: the older ones can be read too.
+- Progressione › Professioni lists the professions still to learn, with what each gives and the nearest trainer on the map. The pair that suits the class comes first, then the partner of the one already known. A new character found an empty page there.
+- Progressione › Esperienza opens on the quests of the best zone when the log is empty: who gives them, where, and "Portami qui". Each zone proposes up to six quests instead of four.
+- Avventure › Consigliate always names a dungeon: with nothing to suggest it shows the next one, how many levels are missing and the quests to take before going.
+- Zones have the names the game shows ("The Barrens", "Undercity") everywhere, so that they can be found on the map.
+- Bottini shows a skull, never a letter, until the face of a boss is loaded.
+- Small windows: Collezione no longer cuts the level of a reward, Bottini shows why an item cannot be compared, and the zones of Esperienza leave room for their buttons.
+- The last reading of a guided profession was almost invisible under its panel.
+- Diagnostica › Prove has two new pages: a character without professions, and one still below every dungeon.
+- Equipaggiamento › Per me scores items also for play against other players: the build menu has a new part, "Contro altri giocatori", with all the builds of the class (28 in total, such as "Furia · PvP" or "Portabandiera · PvP"). Tempra counts much more, and Precisione stops at 5% (4% for spells). Viperium never picks these builds by itself. The values are estimates.
+- Guida di classe has seven new guides against players: Furia (Warrior), Protezione (Paladin), Bestie (Hunter), Combattimento (Rogue), Sacro (Priest), Fuoco (Mage) and Distruzione (Warlock). Every specialization now has one.
+- The order of the statistics in the guides against players is the one that scores the items. It changed for Sopravvivenza, Assassinio, Arcano, Ombra and Potenziamento, and each page names the build to choose in Equipaggiamento.
+- At level 60 a Survival Hunter who shoots opens the guide Mischia, the Survival build played at 60, instead of Per salire.
+- The exchange of differences is lighter. It speaks only when no other part of the addon has something to send, at most one message every 5 seconds, and never in a fight, a dungeon or a battleground.
+- When Muzio comes back after a long absence, the differences that waited arrive a little at a time, in about an hour also from a large guild instead of more than six, and none is lost: what does not fit in the list waits on the members until there is room.
+- A difference that waited more than 90 days is told again when somebody meets it again. Until now it was gone for good for that member.
+- Impostazioni › Diagnostica › Differenze shows the first 100 differences and says how many there are, so that a long list does not slow the game. "Esporta" still copies all of them.
+- Avventure lists about 185 more dungeon quests with their preparation steps, now also for Hyjal Summit, Barrow Deeps, Onyxia's Lair and Shaper's Terrace, which had none.
+- Esperienza lists about 60 more outdoor quests, and no longer proposes 36 that were withdrawn from the game.
+- Quests lead to more precise places. A quest started by an item leads to where the item is found, and a character present in the cities of both factions is shown in the Horde's.
+- A quest of bought or crafted items says who makes them or where they drop, instead of sending to the journal.
+- The key of Barrow Deeps follows the quest log and the bags, step by step.
+- Reputazioni recognizes in the quest log The Darkness Below, The Wild King Must Die, Shipping Label, Take Four Bases and the battleground quests that have a copy for each range of levels.
+- Mason Connery is in Alcaz Prison, not in Stranglethorn Vale. The Mulgore and Tirisfal bags say who gives their quest.
+- The six defenders of the Sunken Temple have their abilities, and Theldren and they are no longer marked as Classic.
+- Materials with a place to farm: Elemental Fire, Essence of Earth and of Air, Living Essence, Ironweb Spider Silk, pearls, clam meat, Murloc Eye, grinding stones, blasting powders, Arcanite and Azerothium.
+- The 37 recipes that nobody can obtain yet say so.
+- Lunar Festival: right places for four elders and for Valadar Starsong. Love is in the Air: the quests of Dangerous Love follow the quest log, with a map button each.
+- Feralas lists the fish of its coast.
+
+## 3.17.0
+
+- The addon compares its data with the game by itself while the guild plays: prices of merchants and trainers, fish of a zone, levels and zones of creatures, places of sellers, herbs, veins and hides, and where quests are taken and handed in. Nobody has anything to do.
+- The same check covers the loot of dungeon and raid bosses, the merchants of recipes and the reputation a quest gives. The game hides the abilities of enemies, so those are not checked.
+- Only real differences are sent, and each one once: what Muzio already has is not sent again by the same member or by others, also after a `/reload`. What a new version corrects goes away by itself.
+- Impostazioni › Diagnostica › Differenze, for Muzio only: every difference with what the data says, what the game shows and how many saw it. "Esporta" gives a text to copy out of the game, "Togli le esportate" empties the list afterwards.
+- Artigianato › Ricette tells where to find every recipe, about 1,440 more than before: the merchant and the reputation they ask for, the quest, the boss or creature, the level of the enemies for a random drop, the chest, or who teaches it. The list shows the kind and the place, the recipe itself all its sources.
+- A recipe only the Alliance sells or gets from a quest is marked as one to look for in the auction house. For 37 recipes no player is known to have found, the page says so.
+- When someone of the guild sees a merchant sell a recipe, that merchant comes first for everybody.
+- Avventure › Guida: every ability, creature and event has an icon. 102 of the 810 boss abilities had none.
+- The enemies of a dungeon keep their name on their card. Until now the name of their spell took its place.
+- An ability of a boss with allies says again whose it is, as in "Hurricane · Sendariel".
+- Hyjal Summit and Barrow Deeps have new maps, with bosses, stairs and doors on the right side and the names of the rooms.
+- Dreamscythe, Weaver, Morphaz, Hazzas, Lorgus Jett and Baron Aquanis follow sources for Forever instead of Classic. The last two have one ability more.
+- Reputazioni: the quest lists of Ratchet, Booty Bay, Gadgetzan, Everlook, Powderfuse, Argent Dawn and Cenarion Circle are complete, with 12 quests more. "In zona trovi anche altre missioni" is gone.
+- Powderfuse can be raised to Honored: the quests of the other goblin towns give it half their points, and three hand-ins can be repeated.
+- The five goblin towns list Free Knot! (150 points each time), and The Gordok Ogre Suit is proposed from level 56, when it can be taken.
+- Every reputation reward says what it takes, at every level: gold, Merchant's Favor, or the quest that gives it. The price read at the merchant still replaces the published one.
+- Secrets of the Colossus - Ashi is no longer listed: it belongs to Ahn'Qiraj, which is not open.
+- Equipaggiamento values weapons as the class guides explain them. With equal damage per second, Warrior, Paladin, Shaman, Rogue and melee Hunter now prefer the slower weapon, because their strikes add the damage of a whole blow. The comparison shows it as "Danno medio per colpo dell’arma". It needs a recognized build.
+- The second weapon was worth too much: for a Fury Warrior about a fifth of the first, for a Rogue between a fifth and a half, as in the simulations of each build.
+- The talents for a type of weapon (Weaponmaster of the Warrior, Hack and Slash of the Rogue) count for axes, swords, maces, daggers and the others, by the points spent.
+- Below level 60 Precisione and Perizia stop counting at 6%, enough for the enemies of your dungeons, instead of the limits of raid bosses (8%, 17% for spells). Guida di classe shows the same limits.
+- Shadow Priest: the points in Shadow Focus lower the Precisione still needed.
+- Hunting races count kills again. WoW Forever does not let addons read the combat log, so they counted none; the addon now uses the signals the game still gives, for the player's killing blows and for those of their pet. Kills inside dungeons stay unread, because the game hides which creature died.
+- Removed the attempt to learn the icons of boss abilities in an instance: the game hides those spells from addons.
+
+## 3.16.0
+
+- New section Guida di classe in the side menu, after Progressione: a guide to play one's class better, for all nine classes. A switch chooses PvE or PvP and every build has a guide of its own: Per salire (levelling) and the builds of the class; for the Druid Gatto, Orso, Gatto e Orso, Equilibrio and Cura, against players Gatto, Portabandiera, Equilibrio and Cura. It opens on the build of the player and shows only the player's class.
+- Each guide explains with pictures: the play in a row of icons, three rules on cards, drawings of where to stand, what is learned at each level, mistakes crossed out with what to do instead. Against players also what to fear from each class and how to answer.
+- Its talents are drawn as in the game with the player's own points beside those advised. The levelling guide says where the next point goes.
+- Its rotation plays like a video, one ability at a time, with the reason, the next one, energy or rage, points and effects. The fight is divided into phases: a click on a phase or on any ability goes back to it, and "Ripeti fase" plays the phase again.
+- Its statistics are the values of Equipaggiamento, drawn as bars, with the limits of Precisione and Perizia and where the player stands. Against players they are an order with its reasons.
+- The statistics of the Warrior and Paladin tanks include Valore di blocco, and in the rotation every ability is shown, also after a long cast.
+- When the tabs of a section do not fit a small window, only the longest names are cut.
+
+## 3.15.0
+
+- "Portami qui" and every map button of a quest follow the quest. Not taken yet, it leads to who gives it; in progress, to where its first unfinished objective is done; finished, to who takes it back. The game's own mark comes first, and a table of all Horde quests covers those it does not mark. Before, a quest already in the journal, such as the first one of the sleeping bag, still led to where it had been taken.
+- A quest whose items are bought, crafted or earned has no place on the map: the journal opens and the chat says how to get them.
+- Reputazioni: about a hundred quests that had no starting point, or a wrong one, now have the right one.
+- The same in Collezione, Eventi mondiali, Reputazioni, Esperienza, the dungeon keys, Professioni and Guidami.
+- Collezione shows "Consegna a", the coordinates and "Da consegnare" for a finished quest, and "Portami qui" works again when the quest changes state. The map opens on the right point.
+- Avventure › Guida: the raids (Onyxia's Lair, Barrow Deeps, Hyjal Summit) and the long dungeons (Sunken Temple, Blackrock Depths, Lower and Upper Blackrock Spire, Dire Maul, Scholomance, Stratholme, Maraudon) have a complete guide. An introduction, maps of the way with the bosses on them (a click opens the boss), what to do step by step, for the hardest bosses a drawing of each phase and the mistakes to avoid. Bosses are listed in the order you meet them.
+- The bosses of the guide show their face from the game, also on maps and drawings, and a skull instead of a letter while it loads.
+- The drawings of every guide have new grounds and clearer symbols.
+- A Paladin who deals damage is no longer scored as "Magico", whatever attribute the game names for them: with few or no talents the build is physical, with the Retribution tree it is Castigo. The same for every class that plays only one kind of damage; for Shaman and Druid the first talent point decides.
+- Equipaggiamento no longer suggests cloth to those who wear heavier armor. It suggests the armor of the class or one kind lighter when it is worth more; cloth, outside the cloth classes, only to Druid and low-level Shaman casters and healers. Comparing any item by hand still works.
+
+## 3.14.0
+
+- Equipaggiamento looks everywhere: outdoor quests, recipes, merchants, reputations, enemies and drops of the world and player versus player rewards, about 4,500 items more, for every class. Until now it knew almost only dungeon loot, so many slots stayed empty.
+- The value of each attribute now follows the WoW Forever simulations of each build. Agility is worth more for the Cat, and Mage, Warlock, Paladin and healers have values of their own.
+- The estimate of an effect keeps in proportion to the level of the item. A summoned creature of low level is worth little: the Dog Whistle no longer beats a level 48 trinket.
+- The effect of a worn item counts even when the game has not loaded its text yet. Before, a new item could look much better than it is because the worn one counted without its effect.
+- Sorting by gain is right inside each slot, between slots and with "Per fonte". Each slot shows its three best items wherever they come from.
+- A slot with nothing better says "Niente di meglio al tuo livello." A slot still being read is not listed as an empty line.
+- The detail of an item says what the percentage is of ("su tutto l’equipaggiamento") and what it is worth in the build's main attribute, for example "come +3,4 Agilità".
+- New section Curiosità & Mondo in the side menu, after Avventure: Eventi mondiali (was Eventi › Nel mondo) and Collezione (was Progressione › Collezione). Eventi keeps the guild's calendar, races and tournaments.
+- An event of the game opens on "In breve": what it is in two sentences, then the rewards this character can get and use, by class, level and professions. What they already have goes last; what waits for a level is named below. Choosing a reward opens the page of the guide that explains it.
+- In a low window the entries of the side menu shrink so that all of them stay visible, and a long name goes on two lines.
+
+## 3.13.0
+
+- New tab Progressione › Collezione: quests worth doing for a special reward instead of experience or gear, such as the sleeping bag, the Duskwood torch, bags, toys and companions. It lists what you can get now, what comes with later levels and what you already have, with every quest of the chain and where to go. Bags appear only when they are bigger than one you wear.
+- Home suggests up to two of these rewards. "Personalizza la Home" can turn them off.
+- New tab Eventi › Nel mondo, only while an event of the game is on: a guide with quests, places on the map, rewards, recipes and what this character still has to do. Ready for the Feast of Winter Veil (until 2 January), the Darkmoon Faire (a week every month), the Stranglethorn fishing contest (Sundays), the Lunar Festival (2-16 February) and Love is in the Air (11-16 February).
+- Home shows the event with how much is left for your level; the row goes away when all is done.
+- Equipaggiamento values the effects that were hard to estimate: summoned creatures, healing and absorption, weaknesses left on the target, bonuses of one class spell, pets and weapon skills. All 387 dungeon items with a special effect now have a value; before, 81 had none.
+- The same for the items of raids, player versus player, crafts, reputations and quests: 1,161 of the 1,228 items with a special effect now have a value, instead of 772. The others are old or unused items.
+- Equipaggiamento counts the bonuses of 209 item sets: a piece that completes a bonus gains its value, one that breaks it loses it. Until now the pieces of a set were left out of the suggestions, because their bonuses had no value. The comparison shows the name of the set.
+- "Chance on hit:" weapons use the rate measured on Forever for 258 items instead of one proc per minute for all, so their place in the lists can change. "Use:" effects use the item's own cooldown when the game does not tell it.
+
+## 3.12.0
+
+- Hunting races add up the kills and send totals, like fishing and gathering: a crowded or long race no longer loses kills. Members on 3.11.0 or earlier do not see a hunting race created with this version until they update.
+- Equipaggiamento values many more item effects: damage and mana that spells or attacks set off, damage added to every blow, damage to who strikes you (tanks only), damage from "Use:". 306 of the 387 dungeon items with a special effect are settled, instead of 222.
+- Calendar, reputations, dungeon access, dungeon guides and profile say what to do instead of "da controllare", "non letto" or "non ancora nota".
+- App for PC 0.2.9: "Aggiorna l'app da sola", off at the start, installs a new version of the app without a click while its window is closed. The copy from the Microsoft Store does not need it.
+
+## 3.11.0
+
+- Guidami no longer stands still on "Controlla … in …" when the recipe asks for a material without a documented source, such as Turtle Scale: it says where to gather it, from which merchant or that it is to be looked for at the auction house.
+- The cheapest recipe: one that needs more units than the auction house has steps aside. Between recipes that pay for themselves, what a merchant pays decides, not what the auction house might.
+- Professioni, Guidami and "Dove farmare" no longer say "stima", "circa", "non noto" or "non ancora letto". A missing reading comes with what to open to get it, or is not shown.
+- App for PC 0.2.8: two buttons open the guild's Discord and Telegram. An invite the administrator changes or removes in the game reaches the app when the game saves its data, at `/reload` or on leaving.
+- Equipaggiamento no longer says "Dati incompleti", "stima parziale" or "Stima incompleta": it shows the value. Where something is missing, it says how to get it, or nothing.
+- Equipaggiamento ignores enchants, weapon oils and stones on both items when it says which one is better, because the same enchant can go on the other. Gains over an enchanted item are now listed like any other.
+- The effects of items ("Use:", "Equip:", "Chance on hit:") now count in the score as an average: a bonus used every two minutes for its share of the time, a weapon's proc as damage per second at one proc per minute.
+- An effect that nobody can value (for example what triggers when you are struck) gets no number.
+- Fishing, professions, dungeon access and training say what to do or open instead of "non noto".
+
+## 3.10.0
+
+- "Assegna o togli", in every race and tournament, for the administrator and the guild leader only: give or take points and Scaglie, with a reason. It works while the race is on and after it is closed, also from Storico and in the races of others. Before the closing the points decide places and prizes; after it they change the member's total, not the places nor the prizes already won.
+- The same page enrols a member or puts one out, without asking them. The level range does not count. Who is put out leaves the standings and cannot come back alone.
+- Tesoro › Registro lists each of these decisions with who, when, how much and why.
+- The deputy no longer has "Correggi punteggio": they go on recording the results that the rules of the race foresee.
+- Members on an earlier version see the old numbers until they update.
+- Equipaggiamento › Per me with a build chosen by hand lists the gains the automatic build lists. An enchanted worn item, or an item with a Use or Equip effect the score leaves out, made every comparison of its slot disappear, so a played character could see an empty list even when choosing its own active build. They are now listed as "stima parziale", for every build of every class, and in the loot of the expeditions too.
+- Per slot: the notice of an empty list no longer covers the slots, all slot names start at the same edge and a long line ends inside the table. A slot says "Dati incompleti" only when item data is really missing.
+- Discord and Telegram: two buttons at the bottom of the menu, on every page. A click shows the invite already selected; Ctrl+C copies it and the window closes. The game does not let an addon open a site.
+- The guild's invites are already in the addon. The administrator can replace or remove one in the same window; the change reaches the members who are online together. Only Discord and Telegram invites are accepted, and only from the administrator.
+
+## 3.9.0
+
+- New window "Dove farmare" for Herbalism, Mining, Skinning and Fishing. On the left the best zones for your rank and level, to raise the profession or to earn; on the right the map of the zone with its richest areas, numbered in the order of a loop, and how long a loop takes. "Vai all'area" puts the game's pin on the next area and moves it on when you leave one. The small form keeps only the map while you gather. Nothing is marked on the game's maps while the window is closed, apart from that pin.
+- It opens from Progressione › Professioni, also for a material a crafting profession lacks, and from "Mappa" in Guidami.
+- Professioni, Home and Guidami name the best zone worked out for your rank, level and position, from 32,634 known places in 35 zones. Until now every rank had one fixed zone.
+- Herbs, veins and skinned creatures found where no list has them reach the guild and join the map.
+- The game does not say how fast resources come back on Forever: order and duration are estimates, and the window says so. Schools of fish are only part of the catches.
+
+## 3.8.0
+
+- Tesoro › Registro, for the administrator only: choose a character and read every credit, correction and withdrawal of points and Scaglie, with the date, the race, the place and the balance after it. Below the chosen line: who organized the race, who closed it, what the game counted and what somebody wrote by hand, with the reason. The lines stay after a race or tournament is deleted, and names stay after a character leaves the guild.
+- Security: results, deletions and records waiting for their event are accepted only from who may send them, with a limit for each member. Names and notes from other members can no longer carry images, colors or links.
+- Races and tournaments: only Signore, Vicario and the addon administrator create and manage them, and record, correct or delete results. A permission saved before cannot open them to other ranks. Calendar events stay as they were. Races and Scaglie already recorded are kept.
+- Security: a copy made from the public source no longer opens for another guild with a command. `/vm autorizza` is gone; the guild's packages are not affected.
+- The addon corrects its own data while the guild plays. What a member sees is shared with the others and replaces the published figure:
+  - prices of merchants, trainers and reputation vendors, with the place of the vendor. Your own price comes first, because it has your discount; otherwise the one seen by the member with the least reputation, the nearest to the full price;
+  - fishing percentages, from the catches of the whole guild in a zone;
+  - creatures, levels and zones that give a material, also for materials the guide did not know;
+  - icons of dungeon and raid abilities the guide only named.
+- Diagnostica: one line tells how many prices, fish and materials the guild has collected.
+- Zone quests: 49 more (1,278 in 30 zones), among them those that start at a wanted poster or an object and those whose objective needs a special item.
+- Fishing: every zone now has percentages from catches recorded on Forever. Seventeen had only Classic figures or none, among them the six cities, both Plaguelands, The Hinterlands, Felwood, Un'Goro, Silithus and Mount Hyjal. Riverglades now rests on 43,970 catches instead of 1,021. Burning Steppes says that its figures are uncertain.
+- Raid bosses show "??" as their level, as in the game.
+- Dungeon guide: ten more abilities have their icon and tooltip.
+- Raid guide: ten more abilities of Barrow Deeps and Hyjal Summit have their icon and tooltip.
+- Reputation rewards: the card shows the price, or the tokens to hand in at Barkskin Burrow and with the centaur clans. It says "circa" until you open the vendor, then it shows the vendor's own price.
+- Cenarion Circle: the Sylvan patterns, Gaea's Embrace and Satchel of Cenarius, sold by Mishta, and the two Obsidian plans. Argent Dawn: the Icebane plans.
+- Materials: Elemental Water, Heart of the Wild, Ichor of Undeath, Turtle Scale and Long Tail Feather name the creatures to kill.
+- Materials: gems, bronze and steel, Swiftthistle, Wildvine, Arthas' Tears, Elemental Earth and Air, spider silk and venom sacs, crawler and white spider meat now name a zone and a vein, herb or creature. Mountain Silversage and Plaguebloom point to the zones that have the most of them.
+- Herbalism, Mining and Skinning: the last rank names the character level it needs.
+
+## 3.7.0
+
+- Equipment, every class: the addon recognizes your specialization from your talents and scores items for it. Until now only Feral Druids and Retribution Paladins had this; everyone else saw "Build automatica". All of them can also be chosen by hand, by name.
+- Melee Survival Hunters are recognized and compared by their melee weapons and melee hit. Restoration Druids, Discipline Priests, Mages and Warlocks have weights of their own. Shamans can choose Tank.
+- Dungeon loot: Rogues see one-hand axes and Druids polearms. Warriors and Paladins keep seeing mail until level 46, because few plate items drop before that.
+- Training: the estimate no longer counts ranks of talents you do not have. Blind is counted for Rogues.
+- Class quests added: Priest (Troll and Undead), Warlock (succubus and felhunter), Shaman (earth and water), Warrior (Berserker Stance), Druid (aquatic form) and Undead Paladin (Redemption).
+- Guidami follows every profession, no longer only Leatherworking: crafting, gathering, First Aid, Cooking and Fishing. The window says what to do now (take from the bank, gather, buy, learn, craft), where, with the materials you hold and the step after. It keeps following its profession while you look at another one.
+- Progressione › Professioni, Home and Guidami, every profession: the addon works out the cheapest recipe from your rank, recipes, materials, prices and income. The recipe of the online guides is now one candidate like the others and is used only when prices or recipes are missing. The step then says so, and how to fix it.
+- The recipe is worked out also when the profession was last opened at another rank, or on another day. The page says that opening the profession confirms it.
+- The page names the next cheapest recipe instead of the guide's, and how many recipes lack a price.
+- Rank trainers were missing for Alchemy, Engineering, Enchanting, Tailoring, Herbalism and Mining at some ranks: with the profession at its cap nothing said where to go. All nine primary professions now have the three.
+- How many to craft and which recipes come next are worked out too, up to your rank cap, from the chance of a point at each rank, prices and what you own.
+- Materials you can make for less are made: cloth bolts, bars and alloys with Mining, engineering parts, and essences three to one or back. The page and Guidami say what to make and with which profession.
+- Leather that the next worked-out steps need is no longer converted.
+- Cooking with Fishing: every fish you can already catch costs nothing, not only the one of the route.
+- Home names the material to gather, and where, for every crafting profession.
+- With Cooking complete, Fishing goes on alone.
+
+## 3.6.5
+
+- Progressione › Professioni, Home and Guidami, every crafting profession: recipes that only drop are compared too, when the auction house has them. The step says to buy the recipe there and what it costs. The addon looks for them when you open the auction house; a price older than two days does not count.
+- Cooking, alone and with Fishing: the cheapest recipe is recommended here too, also away from a fire. With Fishing, the fish you catch counts as free while Fishing still has points to gain; when another dish is cheaper, the page says which and by how much. More merchants' recipes are known.
+- Every step that sends you gathering says where to go. Herbalism and Mining name the plants and veins to look for and a second zone. Recipe materials name the zone and, for leather, meat and other drops, the creatures to kill with their levels.
+- Skinning no longer sends you to creatures too strong for your level when weaker ones still give points.
+- Herbalism and Mining: the map button opens the zone to gather in, not the city of the next trainer.
+
+## 3.6.4
+
+- Progressione › Professioni, Home and Guidami, every crafting profession: recipes you have not learned yet are compared too, with the price of learning them spread over the points they give. When one pays, the step says "Impara", with trainer or merchant, place and price, before the materials. A recipe to learn must save at least a tenth, unless you only know green ones. Trainers' recipes, merchants' patterns and patterns read in the auction house count, and those of the merchants you visited.
+- Progressione › Professioni, Home and Guidami: a green recipe is no longer recommended while an orange or yellow one can be compared, or while the guide's recipe is not green itself. What the pieces sell for made it look better, because more failed crafts meant more pieces to sell. A recipe that pays for itself now counts as free, and among those the one with fewer crafts wins.
+- The number of crafts for the next points follows the real chance of each recipe, which falls from the yellow to the grey rank, instead of one figure for each colour. A recipe about to turn grey counts only for the points it can still give. The number to make shown for a recipe outside the guide is what five points take on average.
+- Guidami, Leatherworking: the conversion proposal of 3.6.3 works with the recipes the addon has saved. They were not found, so it never appeared.
+
+## 3.6.3
+
+- Progressione › Professioni, Home and Guidami: the recommended recipe is now the one that costs least for each point. It used to be wrong in several cases:
+  - Blacksmithing and every other recipe that needs an anvil or a forge were never compared. The guide's recipe was always shown.
+  - A learned recipe up to 10% cheaper than the guide's was ignored. A yellow recipe was counted about 7% dearer than it is.
+  - Threads, dyes, salt, vials and fluxes had no price, or the auction price, until you visited a merchant. The merchants' prices are now known from the start.
+  - Materials in the bank were counted as still to buy. Materials you can make yourself (cured hides, bolts, stronger leather) are now priced at what they cost to make when that is less.
+  - A guide recipe that no longer gives points is replaced by the cheapest one that does.
+- Progressione › Professioni, Home and Guidami: what the crafted pieces sell for is now taken off the cost of each recipe, at the better of merchant and auction house. The page says how much it is and where it comes from. In the auction house only a few pieces count, fewer while you still hold unsold ones, and never for more than their materials cost.
+- Guidami, Leatherworking: proposes to convert what you have in the bags into the missing material (99 Heavy Leather into 16 Thick Leather), also in several steps and also when it covers only a part. Not when selling the leather and buying the result costs less, which the step then says, and not with leather that later steps of the guide need.
+- Notices over the game, redrawn: one small card with a picture or an icon, what happened, the names and the time left. Dungeon searches show their dungeon, races their picture, orders the icon of the item.
+- They say more: the text of the announcement, day, time and place of an event, the item of an order, when a race starts or ends.
+- They can be dragged anywhere and stay there. Notifiche › Aspetto e suoni has the place (Sinistra, Alto, Basso), three sizes and "Mostra un avviso di prova". By default they are now at the left, over the chat, and no longer at the top center. Who had chosen "In basso" keeps it.
+- Up to three notices stand in a column instead of replacing or waiting for one another. News about the same thing updates its card, and points of the same race add up.
+- A click opens the page of the notice; a right click opens the options. The pointer over a card stops its time.
+- "Questo dungeon ti serve" and the other cards of the group search are now as small as the others. The check mark answers "Mi interessa" at once; a click opens places, quests, loot, "Sussurra" and "Apri pagina". Every search of the guild has this card, not only the ones that matter to you.
+- The overtaking in a race is one of these cards, no longer a banner across the screen.
+- "Suono degli avvisi" is a soft sound, now on unless turned off, and one only for notices in a row. The proposals of the group search use it instead of the ready check. The race sounds have their own option, "Suoni della gara", and stay as they were.
+- The window no longer opens on its own at the first login after an update. The news of the version show the next time you open it; "Mostra le novità dopo un aggiornamento" still turns them off.
+- App for PC: a package for the Microsoft Store, without the Windows warning. It replaces the app downloaded from GitHub and takes its settings. There "Chi è su Discord" starts off.
+- App for PC: the section "Per gli ufficiali" is hidden for now. Events are no longer posted on Discord and answers are no longer read there, also for who had turned them on.
+
+## 3.6.2
+
+- Eventi: an event deleted in the game no longer stays open on Discord. The app edits its message to "Annullato". It needs both this addon and the new app; older versions of either simply ignore the news.
+- Scegli gli avvisi: "Suoni della ricerca compagni" and "Tieni aperti gli avvisi degli eventi" could be turned off but not on again.
+- Eventi › Competizioni: whoever left a race no longer keeps sending the same result, and results waiting for an offline organizer no longer use up the guild channel. Retries slow down up to two minutes and start again as soon as the organizer is back.
+- Eventi › Competizioni: at the smallest window size the organizer's buttons are no longer cut ("Registra", "Termina", "Chiudi", "Abbandona"). Clicking on a race that somebody else has just deleted no longer raises an error.
+- Eventi › Tornei: the page follows when another member moves the dates of the open tournament.
+- Who leaves the guild no longer leaves open tournaments behind. Closed ones stay, with their Scaglie.
+- Dungeon loot: a second click on the chosen card closes its details.
+- Fights: the race checks no longer run on every line of the combat log, only on your own kills.
+- Artigianato: a member whose answer was cut short because the guild channel was busy gets the missing orders at the next request, not after ten minutes.
+- Progressione › Professioni: materials and recipes that were still named in English follow the same names as the rest of the page.
+- Impostazioni › Diagnostica › Prove: a rehearsal follows the options you turned off, such as the race window.
+- Migliorie: a scan of the bags and of the loot adds up the worn gear once, not for every item.
+- App for PC: when the disk refuses a write, the app says so and tries again instead of losing the change.
+- Internal: shared helpers replace twelve copies of the same functions; seven unused functions and 143 unused texts are gone. The catalogue scripts read and write UTF-8 also on Windows.
+
+## 3.6.1
+
+- Eventi: the administrator and the ranks with "Gestione eventi altrui e moderazione" (from Capitano up, unless changed in Amministrazione) can edit, end and delete any competition, tournament or calendar event, also in progress and also made by others. The organizer can do the same with their own.
+- "Cancella" makes an event disappear for the whole guild, after a confirmation. Who is offline loses it at the next login. Deleting a finished race or tournament also withdraws its Scaglie; only the administrator and the high ranks can do that. Deleting a tournament keeps its races.
+- "Termina ora" ends a race within two minutes and keeps the results; for a calendar event it closes it at once. A race in progress can change title, description, prizes and duration.
+- Eventi › Tornei: "Modifica" changes name, dates and prizes. "Concludi torneo" works before the last day and says which stages stay out.
+- Eventi › Tornei: the buttons no longer cover the cup in the band.
+- Members on an earlier version see deleted races and calendar events as cancelled, and keep seeing deleted tournaments until they update.
+- Avventure › Gruppi, quests of a dungeon search: the choice shows only the quests of that dungeon. First the ones in your journal, already ticked, with what is left to do; then the ones still to pick up, with who gives them. Other quests of the journal appear when you search them by name. One list that scrolls, with check boxes, instead of pages.
+- "Aiuto per quest" uses the same list: group quests first, then the journal by zone, from the zone you are in.
+- Impostazioni › Diagnostica has the new tab Prove, for the administrator only: 19 notices and 4 page states to see in the game on an invented guild, such as a dungeon for your level, a new announcement, a whole race in 40 seconds, or every page full or empty. Nothing is sent or saved. Starting a notice closes Viperium and the notice arrives two seconds later, as in play; opening Viperium again is back on Prove. Cancella le prove removes everything the rehearsals made and only that.
+- App for PC: a new version of the app shows a bright band that stays at the top of the window, and a button beside the version number at the bottom.
+- The Viperium window no longer lets clicks and the mouse wheel through: over its empty parts they used to reach the action bars and the camera below. The same holds for the race card, the notices, the report window and the suspended-version window. Guidami, the group search card and the group alert already caught the mouse; transparent overlays stay click-through.
+
+## 3.6.0
+
+- Eventi › Competizioni, fishing races: the loot has a new page with the fish of 46 zones, where only potions were listed for many of them. Each catch shows how often it comes up, how many one angler catches in the race and its points, edited in the list. Fish, rare catches and junk are in separate groups. For 29 zones the percentages come from catches recorded on Forever; for 16 they are the Classic ones, and the page says so. An unknown percentage is shown as "Non nota".
+- "Usa punteggi suggeriti" gives points by rarity and by the duration of the race: a rare fish is worth more than in proportion, and the rarest catches get a special score. A line below says how many points one angler makes on average.
+- Your own catches replace the published percentages of a zone after 200 catches there.
+- A new fishing race lasts 30 minutes unless you change it.
+- A long fishing or gathering race with many members no longer stops counting: catches are sent as totals every 30 seconds, and the race window counts them at once. A race now holds 1024 results. The organizer and the members need this version for it.
+- Eventi › Competizioni: the new competition uses the whole page. The kinds are six pictures, the fields are grouped (the race, when, how to play, prizes) and the points chosen are listed beside them.
+- The standings of competitions and of tournament stages show medals, class colors, a bar for the points and the Scaglie of the place. The register of the points says who, how many and where they come from.
+- "Registra risultato", "Chiudi la gara" and the correction of an old race show the race beside the form. The player is picked from the list of those enrolled, or typed as before.
+- Storico gare: each finished race is a card with its picture, the date and the winner.
+- Eventi › Tornei: the forms use the whole page and show the standings or the prizes beside them. The races to link are cards with their picture; the page of a member shows the points of each stage.
+- Choosing a zone, a creature or an item uses the whole page and shows more results at a time.
+- At the smallest window size the tournament standings show the names again, and the buttons of a stage are no longer squeezed.
+- Eventi › Tornei: each stage gives tournament points by place, 10, 8, 6, 5, 4, 3, 2 and 1, then 1 to everybody else who scored, so no race outweighs the others. Equal scores share the place. In a team race every member takes the team's place.
+- The organizer can make a stage count double ("Vale doppio"), and back, until the tournament is closed.
+- The page of a stage shows the place, the points of the race and the points of the tournament.
+- Tournaments created before this version keep adding the points of the races. New tournaments are visible only to members who have this version.
+- Eventi › Competizioni, battleground races: the organizer sets how many battlegrounds to play (1 to 10) and how they make the score: the best one, the average or the sum. The default is the best of three. An empty number keeps the old way: everything inside the time counts and adds up.
+- Such a race waits: after its time results still count, and the page says how many members still have to finish. "Termina la gara" is available from then; if somebody has not finished, it first shows who and how many battlegrounds are left, with "Attendi" and "Termina comunque". A battleground not played is worth 0, also in the average.
+- The standings show the battlegrounds of each member with their points, and the race window how many the player has done.
+- The hour and minute fields no longer show "..." instead of the wider numbers, in every form that has them.
+- Races with a number of battlegrounds are visible only to members who have this version.
+- App for PC: it starts with the PC unless you turn that off, also after you install the app again.
+- App for PC: the bottom of the window always shows when the app started and when it last looked for its own new version, with the result.
+
+## 3.5.3
+
+- App for PC: it looks for new versions of the addon and of the app every 15 minutes and whenever you open its window. Before, it waited six hours after each check, and "Controlla ora" did not look for the app.
+- App for PC: the window says when a new version of the app cannot be found or installed.
+
+## 3.5.2
+
+- Avventure › Gruppi opens again: in the game the page stopped with an error (`formStatus`, a nil value) while it was being built.
+
+## 3.5.1
+
+- App for PC: it already knows the guild's Discord server, and the Discord list is on from the start.
+- App for PC: a new version of the app is offered when you open it and installs only if you accept. The addon keeps updating by itself.
+- App for PC: the copies of the saved data are gone. Updates still leave that data untouched.
+
+## 3.5.0
+
+- Viperium for PC: a small Windows app that installs the addon, keeps it up to date (also while you play: then `/reload`), copies its saved data and stays out of the way beside the clock. Guide: docs/APP.md.
+- Gilda › Discord: who is in the voice channels and who is online. One online member with the app is enough for the whole guild. Write your Discord name there and the guild sees which character you are; Membri shows "In vocale".
+- An officer can publish the calendar events in a Discord channel and collect the answers given there. The event card shows them and asks you to confirm yours in game.
+- The app can remind you of an event on the PC, also with the game closed.
+- A version that does not work can be suspended: the addon shows a notice, asks to wait for the next one and leaves your data as they are.
+
+## 3.4.1
+
+- Eventi › Competizioni and Tornei have pictures: each competition and tournament is a card with its scene, and its page opens with the picture, the dates, the state and the prizes. Events without a dungeon have a picture of their own.
+- Progressione › Professioni: each profession is a card with its picture, the levels and the next step. The same picture is behind the header of its guide.
+- Gilda: the profile of a member and the announcements open with the guild fire.
+- Empty lists say what is missing and how to start, in the middle of the page. An empty order board takes the whole page.
+- Amministrazione: ranks, permissions and Scaglie values are no longer cut.
+- At the smallest window size the buttons of tournaments, events and announcements stay inside their panels.
+- The strategies come from online guides for Forever. The page marks the bosses known only from Classic guides, and says so when no guide describes a boss yet (none at the moment).
+- Avventure › Guida: the 15 bosses without a strategy have one (rare bosses, the ones summoned with a Brazier, King Op, Kroog, Darkreaver), and more than 80 abilities that had only a name now have the game icon and tooltip, most of them in Hyjal Summit and The Drowned City.
+- Bottini and Guida show the level of every boss of the new dungeons. Only two rare bosses of Blackmaw Hold and the raid bosses have none: no source publishes it. Krol'dok Stronghold now says where its entrance is (Riverglades).
+- Progressione › Reputazioni: three new guides, Gelkis Clan Centaur, Magram Clan Centaur and Ravasaur Trainers, each with its picture.
+- Progressione › Reputazioni: the quest lists of Ratchet, Booty Bay, Gadgetzan, Everlook, Powderfuse, Argent Dawn and Cenarion Circle went from 56 to 281 quests, with the points Forever gives today. Many of the old values were too high.
+- Home and the leveling zones know Riverglades, Shen'dralas and Mount Hyjal, with 128 new quests to pick up.
+- Profession guides know the price of 14 more trainer recipes (Blacksmithing and Tailoring) and seven more merchant recipes.
+
+## 3.4.0
+
+- Avventure › Gruppi has new pages: searches are cards with the picture of the dungeon, the five places of the group (tank, healer, three damage) and what you would find there. An empty board suggests the dungeons worth going to. The new search shows how the guild will see it and how many members online will be told. The page of a search shows the group, why it is useful to you and what its author wants to do.
+- While you look for companions a button beside the minimap one says so, with the number of members who want to join. It opens a small window with the search, the time passed, the places still free, who wants to join (whisper or invite with one click) and "Ferma la ricerca". The window can be moved and hidden; hiding it does not stop the search.
+- Everybody of the right level is told about a dungeon search. Who has quests to do or pick up there, better items or missing recipes gets an important card that says which ones, with "Mi interessa" one click away. The reasons are worked out on your own client and are not sent to anybody.
+- "Mi interessa" also tells the role you can play. The author is told once for each member who wants to join.
+- Sounds for a search started or stopped, a member who wants to join and a dungeon that is useful to you. Turn them off in Impostazioni › Notifiche.
+- "PvP nel mondo" is gone from the group search. "Campi" is now "Campi di battaglia", "Missioni" is "Missioni in gruppo" and "Aiuto" is "Aiuto per quest".
+- Clearer labels in every page: "Dungeon" and "Raid" instead of "Spedizione" and "Incursione", "esperienza" instead of "PE", "elenco della gilda" instead of "roster", and plainer names for notices, orders and competitions.
+- Guidami trusts the last bank and mail it read: "Ritira 7 × Thick Leather", without asking to check first or repeating that it depends on an earlier read. It asks to check only when that bank or mail changed since the read.
+- On the page of a profession guide, Guidami is now the main button: large and gold in the banner at the top, beside the profession levels, at every window size. While it runs, it becomes "Smetti di guidarmi".
+- With two specializations, equipment is valued for both builds: the loot of Avventure › Consigliate and Bottini, quest and reputation rewards, Equipaggiamento › Per me, the offers of artisans and guild members. Titles name both builds ("Gatto e Cura") and each item says which one it improves. Diagnostica shows the second build too.
+- Quest objectives in Consigliate are in Italian when QuestIT is running.
+- Home › Professioni da alzare no longer names an item to craft: it says to go on to the next step of the guide. When that step is gathering, the row says what to gather and where ("Raccogli Cuoio Spesso · Feralas") and shows the material or the zone.
+- Home suggests a profession only when what it crafts now can be used at your level. Items without a required level, such as armor kits, always count.
+- Home › Spedizioni adatte a te names the quests still to take and to complete and the items that improve you, each with its tooltip and, with two specializations, the build it is for. An expedition with neither is no longer suggested.
+- Home shows "Completa i dati di Viperium" while something useful was never read on this character: bank, profession windows, mailbox or auction house. Each line says what to open and why, and goes away after the reading.
+- New Avventure › Guida page: how to clear each of the 37 dungeons and raids. The way through and what to know before starting, the enemies to watch, and every boss with a drawing of where to stand, its abilities as cards (game icon, what to do) and one line for tank, healer and damage dealers. It opens on the dungeon you are in and stays on the same dungeon as Bottini; "Guida" and "Bottino" switch between the two pages on the same boss, and Consigliate has a "Guida" button.
+- The strategies come from online guides for Forever. The page marks the bosses known only from Classic guides, and says so when no guide describes a boss yet (15 of 322).
+- Artigianato › Ricette: "Nelle borse" is now "In mio possesso" and lists the recipes in your bags, bank and incoming mail, each with where it is ("In borsa", "In banca (date)", "Nella posta (date)"). The game reads bank and mail only while they are open, so those two are as your last visit left them. Ricette mancanti also says when a copy is in the mail.
+- Equipaggiamento › Per me: one list that scrolls with the mouse wheel instead of pages, with a thin bar showing where you are. Only the group with the best item starts open; the others open with a click. A group's best gain sits under "Miglior.", and the dungeon picture is on the right of the group heading, fading in, no longer under the name.
+- Artigianato › Ricette mancanti is complete at login. Viperium remembers the recipes you know from the last time you opened the profession window, so the list no longer waits for that window: before, it showed only the copies in your bags or bank.
+- Opening the profession window no longer starts the reading again ("Lettura delle ricette in corso…"): the list only drops what you know and adds what you lack, in place.
+- If the profession window was never opened with Viperium, Ricette mancanti says so and offers "Apri <professione>": one click opens the window, Viperium reads the recipes and closes it again. The game does not let an addon open it without a click.
+- Diagnostica: a `PROBE learned` line tells, per profession, how many known recipes are saved, the missing and unread ones, and the last "Apri" attempt.
+- Equipaggiamento › Per me is ready when the loading screen closes: the search for your upgrades now ends during the loading, including the second look at the items the game sent late. Before, it often stopped after 10 seconds and finished in the background after you entered.
+- "Cerco le migliorie per il tuo equipaggiamento…" no longer shows under a list that is already there. It appeared under the groups of "Per fonte" when they were all folded, whenever Viperium was checking a few items again in the background. It now shows only the first time, when there is no list yet.
+- Items loaded for recipes and reputation rewards no longer make Per me search again.
+- The loading screen can stay up to 75 seconds when the game is slow to answer (was 60). "Entra subito" still takes you in at once.
+
+## 3.3.0
+
+- New Avventure › Bottini page. The dungeon has its own picture on top; its bosses are on the left, each with a round portrait and level (rare bosses in blue), and the items of the chosen boss are cards with icon, slot and how much they improve you. "Per me" shows the equipment for your class and what serves your other role, "Tutti" adds the other classes. Recipes are listed apart.
+- A click on an item opens its detail below the list: comparison with what you wear, who drops it, and the button for Equipaggiamento.
+- Choosing a dungeon is a page of pictures, grouped by the ones for your level, the others and the raids, with the number of items that improve you. The search looks for items and bosses in every dungeon.
+- Every dungeon and raid has a new original picture, used in Avventure › Consigliate, in Bottini and behind the dungeon names of Per me.
+
+- Progressione › Reputazioni: every reputation has a complete guide on its own page ("Guida completa"). It shows your standing on an original picture and six chapters: the way up in phases with the current one highlighted, the one-time quests with what is done and what comes later, where to earn points and how many times, advice, who to talk to, and the rewards. Map buttons open the place.
+- The Reputazioni page shows the picture of each reputation in the list and only the next step, instead of a compressed list.
+- Reputation steps corrected after a new review of the guides: the cloth hand-ins of the goblin towns only count below Neutral; the Encrypted Twilight Text hand-in of Cenarion Circle is no longer suggested; Powderfuse has no known repeatable source; one-time quests are followed in the quest log.
+
+- Artigianato › Ricette no longer reads the recipes every time you open it. The recipes of your professions are read while Viperium loads at login and stay saved for the next logins: Ricette mancanti, Nelle borse, Richieste and Disponibili open on their lists at once. Only the first login after an update or a new game build reads them from the game again.
+- The loading screen stays until everything is ready instead of closing after 20 seconds. It shows how many steps are done and which one is running, and "Entra subito" takes you to the page right away with what is ready while the rest finishes in the background. A step the game never answers still ends after its own time limit.
+- Home's reputation items are there as soon as you open it: the rewards are compared with your gear while Viperium loads, and after a level-up, new gear or a new build they are compared again in the background while the current items stay on screen. Reputazioni › Ricompense shows the reward names at once too; they stay saved for the next logins.
+- Equipaggiamento › In gilda asks the guild for its offers during the loading, so the page no longer waits three seconds on an empty list.
+- Avventure consigliate keeps the current suggestions on screen after a level-up while the new ones are prepared.
+- Avventure › Consigliate separates the quests of an expedition: "Da consegnare" (done, with their experience), "Da completare" (each objective with its progress), "Da accettare" and the chains. Quests ready to hand in were missing from the page.
+- "Bottino per te" is one list: icon, name in its quality color, the boss that drops it, the slot and how much it improves you. It no longer says that nothing improves you when the gain is only a partial estimate: those items are listed as "stima parziale", as in Equipaggiamento › Per me. Items that serve the other role of the same talents are marked (for a Cat, "come Orso"). A profile chosen by hand in Per me is used here too, and the title names the build. At most two items per slot.
+- Guidami and Progressione › Professioni show what a recipe costs before your first visit: "circa 40 argenti" from two Forever guides that agree, for Leatherworking and the five routed crafting professions, trainers and most vendor patterns. The price your trainer or merchant shows replaces it and stays saved. A recipe without a published price has no cost line.
+- Guidami asks first for what you are missing: "Procurati 219 × Thick Leather", with the bags, bank and mail counts, where to gather it and what it costs at the auction house. The bank becomes a stop after it. A bank stock read earlier counts even with the bank closed; a bank or mail not read yet, or changed since, still comes first.
+- Guidami tells you when the trainer at hand also teaches the next rank ("Già che ci sei: sblocca il grado fino a 300"), with its price, both before the trip and at the trainer's window.
+- One recipe for each profession: Home, the profession cards, the guide page, its materials and Guidami now recommend the same one, and say "Impara" when it must be learned first. The guide's recipe is the rule; a recipe you already know takes its place when it costs at least 10% less per skill point at current prices, and the Materiali box says why. Without prices for the guide's materials the guide stays and the box says it cannot compare them.
+- Home groups its suggestions by kind (where to quest, professions, expeditions, items from reputations) under one caption each.
+- Home suggests a reputation only for an item that improves your equipment: the item leads, with its gain, the standing it needs and the points left, or the vendor when you can already take it. "Vedi" opens that item in Reputazioni › Ricompense. Reputations without an improvement stay in their own page.
+- A recipe you loot is announced only when another guild member could learn it (someone with that profession, by the profiles the addon shares). The notice names the recipe: "Hai trovato <ricetta>. Apri Scambio ricette per vedere se qualcuno può essere interessato." Members who do not run the addon are not counted, because the addon cannot see their professions.
+- Artigianato › Ricette: click a column caption (Ricetta, Abilità, Dove trovarla) to sort the list by it, click again to reverse; an arrow marks the sorted column. The list starts by skill, lowest first.
+- Equipaggiamento › Per me (and In gilda) sorts the same way by Miglior opzione, Slot, Al posto di or Miglior.; the list still starts by the best gain, and rows keep their groups (by source or by slot).
+- Ricette mancanti are grouped by profession rank (Apprentice, Journeyman, Expert, Artisan) under rows you click to open or close. Your own rank's group starts open; sorting applies inside each group, and a search opens every group with a match.
+- "Cerca in gilda" is no longer cut off: the action column fits its buttons, and "Dove trovarla" narrows when the detail card is open so recipe names keep their room.
+- "Dove trovarla" and the detail say where a recipe no one offers comes from when the addon knows it: the boss and dungeon that drop it, or the vendor or quest of a leveling route.
+- With the QuestIT addon active, Viperium shows its Italian names for items, recipes, characters and quests, at the name level chosen in QuestIT: "Pantaloni della Fuga Notturna" from "Hahrana Pelle Grama" instead of "Nightscape Pants" from "Hahrana Ironhide". Without QuestIT, or where it has no translation, the names stay in English.
+- Searches of items, recipes and quests find both the Italian and the English name.
+
+## 3.2.3
+
+- Diagnostica › Log tecnico no longer records "L'accesso ai dati condivisi è stato sospeso" when the client briefly reports no guild (loading screens, zoning, reloads); only a real loss of access is logged.
+- Equipaggiamento › Per me stays still while the background read finishes. The selected item and its detail on the right no longer disappear and come back when a new pass starts: the detail stays on the same item, marked "In aggiornamento" in place of its caption, and is drawn again only when what it shows changed. A row picked while the list is still filling opens its detail at once (its buttons wait for the end of the pass). If the item really leaves the list, its detail stays until the pass ends, then the first item is picked.
+- The list fills in without visible jumps: a refresh of the filling list that would change nothing on screen is skipped, rows are updated in place, and a page other than the first keeps its top row.
+- Every button that opens the map closes the Viperium window first, so the map is no longer hidden behind it. Guidami's own window stays open.
+- Guidami: when the step is to learn a recipe, its window lists the zone, the trainer or vendor, and the price. The game tells a price only while the trainer's or merchant's window is open, so it appears after your first visit and stays saved; until then the line is left out.
+- Progressione › Attunement is now "Sblocca accesso".
+- City of Dalaran, Scholomance, UBRS and Barrow Deeps still say first that one key is enough for the whole group, then list how to get your own under "Come averla per te": quest or item, who gives it, where, level and materials. Finished steps are ticked, the quest in your log is highlighted, and "Mostra sulla mappa" opens the zone of the next step. The chains of Dalaran and Scholomance are the Horde ones.
+- The detail panel has a shorter picture in a small window, and its map box no longer cuts the text there.
+- Progressione › Reputazioni: each reputation has a "Ricompense" tab with all its rewards by standing, a "Per me"/"Tutte" filter by class and professions, and the chosen reward in detail (points left, level versions, vendor, stats). The reward lists were checked again: The Defilers, Warsong Outriders, Darkspear Raiders, Frostwolf Clan, Nightclaw Druids, Cenarion Circle, Argent Dawn, Thorium Brotherhood, The Watchers and Guardians of Hyjal were incomplete. Rewards no source confirms are listed in docs/FOREVER-REPUTATIONS.md.
+
+## 3.2.2
+
+- Defense is valued from what a point does on Forever, checked in game: 0.04% miss, dodge, parry, block and crit taken per point, each tank valuing only what it can use. For a Bear a point of defense is now worth about as much as a point of dodge rating, plus the crit reduction.
+- Equipaggiamento › Per me no longer stays on loading after a login preload that ran out of time. The unfinished search goes on in the background and the page continues it instead of starting again: the list shows at once, or within 2 seconds when nothing was read yet, and fills in as the search goes on. A change of gear or bags during the first search keeps the list on screen. An item the game never sends, or sends without stats, is set aside after 10 seconds, so the list settles instead of updating forever; it comes back if the game sends it later.
+- Diagnostica (debug builds): Equipaggiamento · Per me adds a `scan` line with the phase of the search, how long it has run, the items it waits for and those set aside (count and IDs), and why the page still loads. The preload line says whether the search goes on in the background.
+- Equipaggiamento: items with a magic resistance (for example +10 Nature Resistance) or attack power against one creature type (for example against humanoids) are compared normally instead of being left out as partial estimates. Those stats count zero in every role and show in the comparison detail.
+- Ratings (hit, crit, haste, expertise, dodge, parry, block) of other guild members and of characters below level 60 use the level-60 conversion, which the 3.2.1 diagnostics confirmed on Forever at level 50. Their suggestions are no longer marked partial for that reason. Your own client's conversion still comes first.
+- Casters, healers and Hunters value ratings per percent as well, with the spell or ranged conversion of your client.
+- Defense rating is valued below level 60 too, with the same weights as at 60. A new defense model (avoidance per defense point) is ready but off until the in-game defense test confirms it.
+- The item icon in the lists falls back to `GetItemInfoInstant` when `GetItemIcon` is missing (Forever 1.60.1.71619).
+
+## 3.2.1
+
+- Impostazioni › Diagnostica › Stato shows two rows, "Conversioni difesa" (bonus per 100 rating and current rating for defense, parry and block) and "Difesa attuale" (defense skill, dodge, parry and block chances, level). In 3.1.1 these values were only in the "Raccogli diagnostica" report.
+- Debug builds: "Raccogli diagnostica" ends with `PROBE` lines that read, in one press, every game fact the addon still estimates or has not confirmed on Forever: the character pane values (stats, armor, attack power, speed, damage, crit, spell damage and healing, defense, dodge, parry, block, hit, expertise, power and regeneration), every combat rating conversion per 100 rating, the conversions the scoring uses, shapeshift forms, talents and role as the scoring reads them, weapon skills, temporary weapon enchants, the build gates, tooltip templates, shield block value, the raw stat keys of the equipped items and which guarded client functions exist. The first line describes the captured state (version, client build, level, class, race, form and equipped item IDs). No names, guild data, GUIDs or realm are included.
+- Progressione › Professioni shows what the materials cost: the price of one unit, what it takes to buy the ones you miss, where and when the prices were read, and the cheapest recipe per skill point among those you know. "Compra tutto ciò che manca" shows its price.
+- Prices come from World of Tools or Auctionator when installed (the most recent reading wins). Without them Viperium reads the materials of the profession guides and of your recipes when you open your faction's auction house, at most every 15 minutes, and learns merchant prices when you visit one. It never buys or posts anything, and prices stay on your computer.
+
+## 3.2.0
+
+- Progressione › Professioni has a full route from 1 to 300 for Alchemy, Blacksmithing, Enchanting, Engineering and Tailoring: the recipe to craft now, the average number of crafts left, the materials still to get against your bags, where the recipe is learned (trainer of your city, vendor, creature or quest, with the map when the zone is known) and the next three steps. "Precedente" and "Successiva" browse the steps ahead. The numbers are averages from community guides.
+- New race window (board PuntiEvento): while a competition you joined runs, a small movable window shows your points, your place, the distance from the first, the Scaglie at stake for that place and the time left. New points fly to it and stay listed below for a few seconds; an overtaking shows a short banner. A hidden competition shows only your own points. Impostazioni › Opzioni turns it off; its points no longer show a second popup.
+- Your Scaglie balance appears under the minimap button.
+- Guidami is part of normal builds, no longer of debug builds only.
+- Played time (total and per level) is read once per login without the chat line of /played. It stays private and has no page.
+- A client suspended by the minimum version hears the administrator lower it again and asks for a /reload; it no longer needs an upgrade in that case.
+
+## 3.1.1
+
+- Impostazioni › Diagnostica adds a `defense ratings` line: the client's conversion per 100 rating, the current rating and bonus for defense, parry and block, the defense skill (base+bonus) and the dodge, parry and block chances. Nothing is scored from it yet; the owner checks the numbers in game first.
+
+## 3.1.0
+
+- Equipaggiamento › Per me with a build chosen by hand (for example "Orso · difesa · scelta a mano" at level 50) values dodge, hit, crit, haste and expertise rating with your client's conversion for your level, like the automatic build, and with your current hit and expertise against the cap of the chosen role. Items with those ratings are now suggested instead of being left as unlisted partial estimates. Your own Intellect and Spirit talents count when the chosen role values them. Defense, parry and block rating still cannot be converted below level 60 (the client conversion is not read), for any build.
+
+## 3.0.9
+
+- Equipaggiamento › Per me with a build chosen by hand gives the same kinds of suggestions as the automatic build: weapons (main hand, off hand, ranged/relic, only kinds you have trained, with your own dual wield and the oils and stones on your weapons), bags by capacity, journal quest rewards, artisan offers ("Artigiani") and guild listings, each scored for the chosen build. A trinket or weapon whose "Use:" or "Equip:" effect cannot be valued is at most a "stima parziale" from its stats, as in the automatic build. The caption reads "Stime per il profilo scelto".
+- A loot no longer empties the list of a build chosen by hand for a moment; it stays until the new pass replaces it, as for the automatic build.
+- Login preload: after the login Viperium reads in the background, a little each frame and never in combat, what used to load when a page opened: guild roster, orders and calendar, profile and profession reads, the dungeon loot catalogue, Equipaggiamento › Per me for the automatic build and the recommended activities. A step whose data never arrives (an item the server does not answer) ends after a few seconds and its data keeps loading on the page; the whole preload stops after 30 seconds of play out of combat.
+- Loading screen ("Caricamento" of the mockup): opening the window while the preload runs shows the emblem, the guild name, a progress bar and the six steps until the preload ends (at most 20 seconds), then the page you asked for. Opened later, the window goes straight to the page.
+- Cache: item reads used by Per me and the activities, quest titles and item names are kept in the SavedVariables for the next login (per character for item reads, bounded, renewed on a new addon version, client build or level, unused entries dropped after 14 days). In the login test a second login asks the client for no item at all (331 requests on the first) and the preload takes 2.9 s instead of 6.0 s. The reputation plan and map names are read once per session.
+- Equipaggiamento › Per me no longer flickers while levelling. A weapon, defense or profession skill-up keeps the list and its comparisons as they are (it changes neither what you can equip nor the crafted sources), a loot keeps them unless a weapon oil or stone changed, and the "stima parziale" rows stay while the list refreshes. New gear, a new build or a level-up keep the last list on screen, its out-of-date rows marked "Aggiornamento", until the new comparisons replace it, instead of emptying it or going back to loading.
+- Plainer wording across the addon (about 370 strings in `Locale.lua`, no key renamed). "Traccia la prossima tappa" becomes "Portami alla prossima missione", "Traccia" becomes "Portami qui" and "Tracciata" "Già tracciata". Jargon such as "verificato", "rilevato", "da verificare", "osservato", "nessuna stima positiva verificabile nelle fonti considerate" or "Il client non ha fornito…" is replaced by what the player sees or should do ("non letto", "non noto", "Controlla…", "… non ancora pronti. Riprova tra poco."); profession guidance is written as instructions ("Se non conosci la ricetta, comprala da …"). Tests and handoff fixtures that matched old literal text now follow the new strings.
+
+## 3.0.8
+
+- Equipaggiamento › Per me with a build chosen by hand (for example "Orso · difesa · scelta a mano") suggests items again: it now scores the same level-appropriate dungeon catalogue (and the catalogue's quest and crafted sources) as the automatic build, plus bags and bank, instead of bags and bank only, which left the list empty. Weapons and bags stay out of a hand-picked build. Switching between builds keeps each build's comparisons: coming back to one shows its list at once, and no item is read again. The empty list says "Nessun miglioramento trovato per questo profilo." and the caption "Stime per il profilo scelto · armi escluse". Rows no longer repeat "Stima:" before the item name.
+- "Traccia la prossima tappa" and "Traccia" make the quest the one the arrow follows and confirm it in chat; the former also opens the map on the quest, every time it is pressed. "Tracciata" now follows the client. "Mostra sulla mappa" in the Professioni step card takes clicks again. Trainers are those of the hearthstone's city when it teaches the needed rank, with their spot on the map; a recipe taught by a single documented trainer names that one (Nightscape Pants: Hahrana Ironhide in Feralas, not Karolek).
+- Pages brought closer to the mockup. Equipaggiamento › Per me grouped by source shows the slot under the item name (the group already names the source, so the Slot column goes), the icon of the item you would replace and, for a dungeon group, a strip of the dungeon's picture behind its name. Confronta adds a Verdetto beside the stat table: one line per role of your class with Meglio/Peggio and the percentage, and "Conviene come ..." on top. Tornei and Competizioni open the one tournament or race in progress directly on the first visit, with the list one "Indietro" away. Reputazioni lays the faction's name and summary on its picture and shows "Cosa fare" and the rewards side by side, each reward with its standing under the name.
+- Equipaggiamento › Per me also covers rings, trinkets and weapons (main hand, off hand, ranged slot with relics), from the same level-appropriate dungeon pool. A ring or trinket is compared with the weaker of the two you wear (or an empty slot) and listed once, under that slot; the ring or trinket you already wear is not suggested again. A two-hander is compared with your main and off hand together, a one-hander with your main hand (or your weaker hand if you can dual wield), shields and off-hand items only when you are not holding a two-hander. Only weapon kinds your class can use and you have trained are suggested (a druid never sees swords or axes). Trinkets with a "Use:" or "Equip:" effect the scoring cannot value are never confirmed upgrades: at most a "stima parziale" when their stats alone gain. Robes are suggested for the chest again (they were read as a mismatch and dropped).
+- Equipaggiamento › Per me (report on 3.0.5): the list no longer goes back to "Lettura di equipaggiamento…" again and again. It appears after the first quick pass (about 2 s on a first open, at once from the saved list afterwards) and then fills in place as item data arrives. Root causes: every item arrival (also for items the client already knew, which tooltips and other addons trigger constantly) retired all comparisons and restarted the scan, and every skill-up (weapon, defense, Skinning) wiped the item cache and the build. A partial list no longer replaces the saved one.
+- Equipaggiamento › Per me suggests dungeon loot from the whole catalogue that suits your level: what your class wears, from dungeons you can enter (up to 3 levels above you) and not far below you (12 levels), raids only at 60, items you cannot wear yet left out. A level-49 Feral Druid now has about 190 candidates over 17 dungeons (Maraudon, Zul'Farrak, Sunken Temple, Uldaman, Blackrock Depths…) instead of 24 over 5, each grouped under its dungeon in "Per fonte".
+- The build menu of Per me lists only the choices: "Automatica (<ruolo>)" and the roles of your class, named as in the detail (Druid: Orso, Gatto, Equilibrio, Cura; Paladin: Difesa, Castigo, Cura; other classes their roles). The detected configuration, the last observation and the notes on verification and manual coverage moved to Impostazioni › Diagnostica. Manual choices keep their keys.
+- Equipaggiamento, three screens redrawn after Daniele's 3.0.5 test. The item detail opens on a header (icon, name, slot · item level · quality, "Al posto di") and a large gain "per la tua build", then a bar for each role of your class and "Cosa cambia" with one row per stat, instead of a wrapped paragraph. Confronta puts the worn and the new item side by side with "vs", the gain, a "Cosa cambia" table (Statistica, Differenza, Punti) and keeps the full reasoning behind "Come è calcolato". The build menu lists only "<build> · automatica", "Oppure scegli una build" and "Oppure un ruolo generico" with a role icon each; the diagnostic lines (Configurazioni rilevate, coverage and eligibility notes) are gone. The role menu in Confronta shrinks on a narrow window.
+- New painted banners, one per section (an outpost for Home, a fortress for Gilda, a mountain path for Progressione, a forge for Artigianato, a jungle temple for Avventure, a lantern festival for Eventi, a harbor at sunset for Tesoro), a faint viper-scale pattern on the window and a new cover for The Drowned City. They replace the zone maps of 3.0.4.
+- Pictures instead of text alone. The recommended expedition in Avventure lies on a full-width picture of its dungeon (Encounter Journal or loading screen art, otherwise the map of its entrance zone), the side detail uses the same cover, and Home tiles show the dungeon's art, the zone map, the profession's icon or the item instead of generic glyphs; on a tall window the first suggestion is a wider card on its picture. Everything comes from textures already in the game client: no image is shipped. The window banner shows the map of a place that fits the open section (your zone for Home and Progressione, Orgrimmar for Gilda, Undercity for Artigianato, Un'Goro for Avventure, Thunder Bluff for Eventi, Tanaris for Tesoro) in place of the old Drowned City strip, which is removed. Members, announcements and profiles show the class emblem instead of the initial; Attunement, Reputazioni and event details open on a picture of their dungeon or zone, Bottini lays its filters on the dungeon, competitions show an icon of their kind and tournaments a trophy. One-pixel borders of buttons, labels and panels are snapped to the screen pixel so they no longer vanish at some UI scales.
+- Home always has something useful to propose, at any level: "Consigliati per te" says where to quest, which profession to raise, which expedition fits and which reputation is worth the time, each with a button to its guide. "Niente da fare oggi" is gone.
+- New Progressione › Reputazioni: 19 reputations for the Horde, split into Consigliate ora, Più avanti and Completate by your level, professions and standing, with the steps in order, the points left to the next useful reward, the rewards and the vendor.
+- "Personalizza la Home" replaces the overview menus with one window: what to put first, a switch for each section, "Solo per questo personaggio" and Ripristina. Sections you had hidden stay hidden; manual order, sizes and pins are dropped.
+- Equipaggiamento › Per me: comparisons of ordinary items are no longer all "incomplete" (an item outside any set and a green "Equip:" stat line are read as complete), so real upgrades are suggested again. The "Da verificare" group is gone: an incomplete comparison is listed only when it is a likely gain, in its slot and source, marked "stima parziale", with icon, slot, replaced item, gain, the game tooltip (with the worn item) and the detail. The gain is a percentage of your whole equipment, and the detail shows it for each role of your class (for a Druid: Orso, Gatto, Equilibrio, Cura). The last list is kept across logins and shown at once while it refreshes.
+- Progressione restyle, second pass. Professioni opens on one card per profession with icon, rank bars, a "Percorso guidato"/"Percorso condiviso"/"Grado pronto"/"Completa" chip and the next step in one line; a guide opens under a banner with the profession names and their rank bars. The Conciatura e Scuoiatura path is split into "Il tuo percorso" (numbered steps: Raccolta, In città, Produzione, with "Mostra sulla mappa" in the current step) and "Materiali" (bags/total, Raccogli/Asta and "Compra tutto ciò che manca" at the foot). Esperienza becomes three columns (Prossime tappe, the chosen quest, Zone consigliate) with "Traccia la prossima tappa", "Traccia" (adds the journal quest to the objective tracker and opens the map; your own map pin is never replaced) and "Cerca aiuto in gilda" (opens Gruppi with the quest). Attunement steps get a title and one meta line, and a "Mostra sulla mappa" box when the next place is known (Dalaran sewer key, Drakefire Amulet, Blackrock Mountain, Caer’Darrow).
+- Avventure › Consigliate: "Bottino" opens the loot page on that expedition instead of raising a Lua error (reported on 3.0.3).
+- Avventure › Bottini: a loot page for every dungeon and raid in the catalogue. Bosses in the order you meet them (rare ones marked), then other enemies, chests and shared drops on the left; their items on the right in one or two columns, with "Per la mia classe", a slot filter, a search that filters while you type and, from three letters, also looks in every other dungeon ("Apri" goes to it) and a green "+N punti" on the items that improve your character. Recipes are gathered in one list. It opens on the dungeon you are in, otherwise on the recommended one or the closest to your level. A click compares an item, Shift or Ctrl click links or tries it on. "Bottino" on a recommended expedition opens it and replaces the old flat list.
+- Loot catalogue: 2,266 items (was 1,593) and 3,820 source-item pairs (was 1,906), each compared with WoW Forever datasets so that Classic-only drops are left out, with the new Forever recipes and quest items, newly catalogued bosses and the raids Onyxia's Lair, Barrow Deeps and Hyjal Summit. Dungeons carry their level range, entrance zone, encounter order and rare bosses.
+- 3.0.1 (after the first in-game test of 3.0.0): every page redrawn after the approved mockup. Shell with diamond corners, guild subtitle, Scaglie counter, rail count badges, "Il mio personaggio" card, a collapsible rail and a sync/version footer; Home becomes "Da fare oggi" with three panels (open orders, upcoming events, groups); themed scroll bars, dropdowns, input boxes, check boxes and addon tooltips; Equipaggiamento grouped by source or slot with a docked item detail; restyled Gilda, Artigianato, Avventure, Eventi, Tesoro, Notifiche and Impostazioni. Fixes the Progressione anchor error that stacked half-built panes, the rail hover hiding its label, and many overlaps at the minimum window size.
+- Ordini and the Artigianato rail entry always lead back to the orders from "Il mio profilo artigiano", whose button now only opens the profile. Choosing a window size in Opzioni no longer blanks the page. Every "Apri mappa"/"Mostra sulla mappa" button goes through one map opener (`WorldMap.lua`); with World of Tools holding the map key, its map opens on the place, and otherwise the client's; all of them do nothing in combat.
+- Offline preview of the window (`bash scripts/preview.sh`) with a layout lint run by `scripts/check.sh`; the test client refuses circular anchors like the game.
+
 - Recommendations move to the page of their subject (owner decision B): Avventure › Consigliate shows only expeditions, without filter chips; recommended and class quests join Progressione › Esperienza as the "Missioni" and "Di classe" chips next to "Zone", with the chosen quest's route, rewards, "Apri nel diario"/"Apri la mappa" and "Confronta" on the right, and "Mostra sulla mappa" for the chosen zone; Professioni names the gathering zone for Herbalism and Mining. Home recommendation tiles and Equipaggiamento quest sources open Esperienza (also at level 60 for a quest), profession tiles open Professioni. Duplicated zone and profession details are removed from Avventure.
 - Professioni gets back the map button of the old profession advice: a step that names an NPC (rank trainer, book or quest giver, the First Aid vendor and doctor, the Cooking rank at the Pesca e Cucina cap, the Skinning or Leatherworking trainer in Guidami) shows "Mostra sulla mappa", which opens the world map on that zone and, when the NPC's coordinates are known, places the map pin there. A pin you placed yourself is kept; only the one Viperium placed is moved. Nothing happens in combat.
 - Hidden competitions ("Nascosta") hide the scores only during the race: the organizer still holds the standings alone and each participant sees "Punti guadagnati" with their own points, under a "Nascosta" chip. When the organizer seals the race the whole standings, the Registro and the result become public on every client like a normal competition, also in Storico gare and for members who missed it. Hidden competitions can now award Scaglie, and a linked tournament stage takes the public final totals. Muzio still cannot seal a hidden competition, since only its organizer holds the scores before the seal.

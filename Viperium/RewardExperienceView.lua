@@ -1,40 +1,58 @@
 local _, addon = ...
 local L, Theme = addon.L, addon.Theme
-local colors = Theme.colors
+local colors, number = Theme.colors, addon.grouped
 local View = {}
 View.__index = View
 addon.RewardExperienceView = View
 
-local rowHeight = 46
-local chipHeight, detailWidth = 26, 250
-local modes = { "zones", "quests", "class" }
-local xpColor = Theme.hex("#C9A8F0")
+-- Missioni: how far the next level is, a picture card for the next steps and
+-- for each suggested zone, then the quests of the chosen card on two columns.
+-- A pressed quest opens on the right half, with its rewards and its actions.
+-- RewardExperienceRows.lua has the words of cards and rows, RewardExperienceQuest.lua
+-- the open quest; `View.ui` holds what the three share.
+local rowHeight, rowGap = 54, 28
+local topHeight, headHeight, cardGap = 34, 46, 12
+local progressWidth = 170
 local evidenceStyles = {
     turnIn = { "green", colors.success },
     active = { "gold", colors.gold },
     suggested = { "sky", colors.info },
-    catalogued = { "grey", Theme.chipStyles.grey[2] },
+    catalogued = { "sky", colors.info },
     offer = { "sky", colors.info },
 }
 
--- Widens a control to its caption; test doubles may not measure text.
-local function fit(control, minimum, padding)
-    local width = Theme.textWidth(control.label, 7)
-    control:SetWidth(math.max(minimum, type(width) == "number" and math.ceil(width) + padding or minimum))
+local function questCount(count)
+    return count == 1 and L.experienceQuestOne or L.experienceQuestCount:format(count)
 end
 
-local function worldMap(api)
-    return api.OpenWorldMap or (api.C_Map and api.C_Map.OpenWorldMap)
+local function navigation()
+    return addon.Navigation
 end
 
-local function number(value)
-    local text = tostring(math.floor(value))
-    local formatted
-    repeat
-        text, formatted = text:gsub("^(%d+)(%d%d%d)", "%1.%2")
-    until formatted == 0
-    return text
+local function inCombat(platform)
+    return type(platform.inCombat) == "function" and platform:inCombat() == true
 end
+
+local function canOpenMap(platform)
+    return navigation() ~= nil and navigation().canOpenMap(platform)
+end
+
+local function questState(row)
+    if row.ready then
+        return "turnIn"
+    end
+    return row.source and "offer" or "active"
+end
+
+View.ui = {
+    canOpenMap = canOpenMap,
+    evidenceStyles = evidenceStyles,
+    inCombat = inCombat,
+    navigation = navigation,
+    number = number,
+    questCount = questCount,
+    questState = questState,
+}
 
 function View.new(core, frame, heading, _, openUpgrade)
     local sizes = Theme.sizes
@@ -46,109 +64,156 @@ function View.new(core, frame, heading, _, openUpgrade)
         pane = pane,
         zones = {},
         rows = {},
-        mode = "zones",
-        modeChips = {},
+        mode = "quests",
+        tracked = {},
         openUpgrade = openUpgrade,
     }, View)
-
-    -- Level banner: level, experience bar and ready turn-ins.
-    local hero = Theme.plate(pane)
-    hero:SetPoint("TOPLEFT")
-    hero:SetPoint("TOPRIGHT")
-    hero:SetHeight(66)
-    self.hero = hero
-    local caption = Theme.text(hero, "label", colors.muted)
-    caption:SetPoint("TOPLEFT", 16, -12)
-    caption:SetText(L.experienceLevelUp:upper())
-    self.level = Theme.text(hero, "page", colors.goldBright)
-    self.level:SetPoint("TOPLEFT", 16, -28)
-    local bar = CreateFrame("Frame", nil, hero)
-    bar:SetHeight(12)
-    bar:SetPoint("BOTTOMLEFT", 190, 16)
-    bar:SetPoint("BOTTOMRIGHT", -16, 16)
-    Theme.rectangle(bar, Theme.hex("#0E1411")):SetAllPoints()
-    Theme.outline(bar, colors.panelEdge)
-    self.barFill = bar:CreateTexture(nil, "ARTWORK")
-    self.barFill:SetPoint("TOPLEFT", 1, -1)
-    self.barFill:SetPoint("BOTTOMLEFT", 1, 1)
-    Theme.gradient(self.barFill, Theme.hex("#5B3F8A"), Theme.hex("#8F6ABF"))
-    self.barReady = Theme.rectangle(bar, { 0.5, 0.8, 0.62, 0.45 }, "ARTWORK")
-    self.barReady:SetPoint("TOPLEFT", self.barFill, "TOPRIGHT")
-    self.barReady:SetPoint("BOTTOMLEFT", self.barFill, "BOTTOMRIGHT")
-    self.bar = bar
-    self.xp = Theme.text(hero, "meta", colors.text)
-    self.xp:SetPoint("BOTTOMLEFT", bar, "TOPLEFT", 0, 5)
-    self.ready = Theme.text(hero, "meta", colors.mint)
-    self.ready:SetPoint("BOTTOMRIGHT", bar, "TOPRIGHT", 0, 5)
-
-    -- Zone quests, recommended quests and class quests share the list.
-    local x = 0
-    for _, mode in ipairs(modes) do
-        local chip = Theme.filterChip(pane, L.experienceModes[mode], 60, function()
-            self:setMode(mode)
-        end, chipHeight)
-        fit(chip, 60, 20)
-        chip:SetPoint("TOPLEFT", hero, "BOTTOMLEFT", x, -sizes.gap)
-        x = x + chip:GetWidth() + 6
-        self.modeChips[mode] = chip
+    local function line(style, color)
+        local text = Theme.text(pane, style, color)
+        text:SetWordWrap(false)
+        return text
     end
-    local top = sizes.gap + chipHeight + sizes.gap
 
-    -- Suggested zones on the right.
-    local zones = Theme.panel(pane, L.experienceZones)
-    zones:SetPoint("TOPRIGHT", hero, "BOTTOMRIGHT", 0, -top)
-    zones:SetPoint("BOTTOMRIGHT")
-    zones:SetWidth(detailWidth)
-    self.zonePanel = zones
-    self.zoneMap = Theme.actionButton(zones, "secondary", L.experienceZoneMap, 150, function()
-        local platform = self.core.platform
-        if self.shownZone and not platform:inCombat() then
-            platform:read(worldMap(platform.api), self.shownZone)
-        end
-    end, chipHeight)
-    -- On the chip line above the zone panel, so the three zones keep their room.
-    self.zoneMap:SetPoint("TOPRIGHT", hero, "BOTTOMRIGHT", 0, -sizes.gap)
-    fit(self.zoneMap, 120, 28)
-    for i = 1, 3 do
-        local zone = Theme.button(zones, "", 182, 52, function(button)
-            self.selected = button.zoneID
-            self:refresh(true)
+    -- The level: how far the next one is and what is ready to be collected.
+    self.title = line("bar", colors.goldTitle)
+    self.title:SetPoint("TOPLEFT", 0, -4)
+    self.title:SetText(L.experienceZones)
+    self.level = line("body", colors.muted)
+    self.level:SetPoint("LEFT", self.title, "RIGHT", 12, -1)
+    local progress = CreateFrame("Frame", nil, pane)
+    progress:SetSize(progressWidth, 20)
+    progress:SetPoint("TOPRIGHT", 0, -6)
+    progress:EnableMouse(true)
+    Theme.hint(progress, function()
+        return self.percent:GetText(), { self.exactXP }
+    end)
+    self.progress = progress
+    self.bar = Theme.progress(progress, 8, colors.gold)
+    self.bar:SetPoint("LEFT")
+    self.bar:SetWidth(progressWidth)
+    self.percent = line("body", colors.text)
+    self.percent:SetPoint("RIGHT", progress, "LEFT", -12, 0)
+
+    -- The cards: the next steps first, then up to three zones.
+    local platform = core.platform
+    self.steps = addon.PictureCard.new(pane, platform, function()
+        self:setMode("quests")
+    end)
+    for index = 1, 3 do
+        self.zones[index] = addon.PictureCard.new(pane, platform, function(card)
+            self:chooseZone(card.zoneID)
         end)
-        zone:SetPoint("TOPLEFT", 1, -sizes.panelHeader - 1 - (i - 1) * 52)
-        zone:SetPoint("TOPRIGHT", -1, -sizes.panelHeader - 1 - (i - 1) * 52)
-        -- The button text stays for accessibility and tests; rows draw their own lines.
-        local label = zone.label
-        if type(label) == "table" then
-            label:SetAlpha(0)
-        end
-        zone.name = Theme.text(zone, "body", colors.text)
-        zone.name:SetPoint("TOPLEFT", 12, -10)
-        zone.range = Theme.text(zone, "meta", colors.muted)
-        zone.range:SetPoint("TOPRIGHT", -12, -11)
-        zone.meta = Theme.text(zone, "meta", colors.mint)
-        zone.meta:SetPoint("TOPLEFT", 12, -29)
-        zone.meta:SetPoint("RIGHT", -12, 0)
-        zone.meta:SetWordWrap(false)
-        self.zones[i] = zone
     end
 
-    -- Quests of the chosen zone.
-    local list = Theme.panel(pane, L.experienceSteps)
-    list:SetPoint("TOPLEFT", hero, "BOTTOMLEFT", 0, -top)
-    list:SetPoint("BOTTOMRIGHT", zones, "BOTTOMLEFT", -sizes.gap, 0)
-    self.list = list
-    local scroll = CreateFrame("ScrollFrame", nil, list, "UIPanelScrollFrameTemplate")
-    scroll:SetPoint("TOPLEFT", 1, -sizes.panelHeader - 1)
-    scroll:SetPoint("BOTTOMRIGHT", -24, 1)
+    -- What the chosen card holds.
+    self.heading = line("bar", colors.goldTitle)
+    self.note = line("body", colors.muted)
+    self.note:SetPoint("LEFT", self.heading, "RIGHT", 12, -1)
+    local function button(kind, caption, action)
+        local control = Theme.actionButton(pane, kind, caption, 150, action, sizes.button)
+        local width = Theme.textWidth(control.label, 7)
+        control:SetWidth(math.max(110, type(width) == "number" and math.ceil(width) + 32 or 150))
+        return control
+    end
+    self.trackNext = button("primary", L.experienceTrackNext, function()
+        self:trackNextStop()
+    end)
+    self.zoneMap = button("secondary", L.experienceZoneMap, function()
+        if self.shownZone then
+            navigation().openMap(self.core.platform, self.shownZone)
+        end
+    end)
+    local scroll = CreateFrame("ScrollFrame", nil, pane, "UIPanelScrollFrameTemplate")
     local content = CreateFrame("Frame", nil, scroll)
     content:SetSize(1, 1)
     scroll:SetScrollChild(content)
+    scroll.content = content
     self.scroll, self.content = scroll, content
     self.message = Theme.text(content, "body", colors.muted)
-    self.message:SetPoint("TOPLEFT", 12, -14)
+    self.message:SetPoint("TOPLEFT", 0, -10)
     self.message:SetPoint("RIGHT", -12, 0)
     self.message:SetWordWrap(true)
+
+    pane:HookScript("OnSizeChanged", function()
+        if self.fresh then
+            self:refresh(true)
+        end
+    end)
     return self
+end
+
+function View:chooseZone(id)
+    self.selected = id
+    self.mode, self.exactRecommendation, self.questLink = "zones", nil, nil
+    self.selectedQuest = nil
+    self:refresh(true)
+end
+
+-- Places the cards, the heading under them, the list and the open quest.
+function View:arrange()
+    local pane = self.pane
+    local width, height = pane:GetWidth() or 0, pane:GetHeight() or 0
+    if type(width) ~= "number" or width < 2 then
+        width = 760
+    end
+    self.level:SetWidth(0)
+    Theme.setText(self.level, table.concat(self.levelParts, " · "))
+    local free = width
+        - Theme.textWidth(self.title, 9)
+        - Theme.textWidth(self.percent, 7)
+        - progressWidth
+        - 48
+    if Theme.textWidth(self.level, 7) > free then
+        Theme.setText(self.level, self.levelParts[1] or "")
+    end
+    local cards = {}
+    for _, card in ipairs({ self.steps, unpack(self.zones) }) do
+        if card:IsShown() then
+            cards[#cards + 1] = card
+        end
+    end
+    local y = topHeight
+    if #cards > 0 then
+        local columns = math.max(3, #cards)
+        local cardWidth = math.floor((width - (columns - 1) * cardGap) / columns)
+        local cardHeight = type(height) == "number" and height > 0 and height < 520 and 100 or 136
+        for index, card in ipairs(cards) do
+            card:SetSize(cardWidth, cardHeight)
+            card:ClearAllPoints()
+            card:SetPoint("TOPLEFT", (index - 1) * (cardWidth + cardGap), -y)
+            addon.PictureCard.set(card, card.content)
+        end
+        y = y + cardHeight + 10
+    end
+    local right = 0
+    for _, control in ipairs({ self.trackNext, self.zoneMap }) do
+        if control:IsShown() then
+            control:ClearAllPoints()
+            control:SetPoint("TOPRIGHT", -right, -y - 4)
+            right = right + (control:GetWidth() or 150) + 10
+        end
+    end
+    self.heading:ClearAllPoints()
+    self.heading:SetPoint("TOPLEFT", 0, -y - 9)
+    self.note:SetWidth(0)
+    self.note:SetWidth(math.max(1, width - right - Theme.textWidth(self.heading, 9) - 24))
+    y = y + headHeight
+    local open = self.selectedQuest ~= nil
+    local half = math.floor((width - rowGap) / 2)
+    self.scroll:ClearAllPoints()
+    self.scroll:SetPoint("TOPLEFT", 0, -y)
+    if open then
+        self.scroll:SetPoint("BOTTOMRIGHT", pane, "BOTTOMLEFT", half - 14, 0)
+    else
+        self.scroll:SetPoint("BOTTOMRIGHT", -14, 0)
+    end
+    self.questPanel:ClearAllPoints()
+    self.questPanel:SetPoint("TOPLEFT", half + rowGap, -y)
+    self.questPanel:SetPoint("BOTTOMRIGHT")
+    self.questPanel:SetShown(open)
+    self.columns = open and 1 or 2
+    self.width = math.max(1, (open and half or width) - 18)
+    self.content:SetWidth(self.width)
 end
 
 function View:row(index)
@@ -158,56 +223,58 @@ function View:row(index)
     end
     row = Theme.tableRow(self.content, function(control)
         if control.quest then
-            self.exactRecommendation, self.selectedQuest = nil, control.quest
-            self:refresh(true)
+            local same = self.selectedQuest and self.selectedQuest.id == control.quest.id
+            self.exactRecommendation = nil
+            self.selectedQuest = not same and control.quest or nil
+            self:refresh(true, true)
         end
     end)
     row:SetHeight(rowHeight)
-    row.bar = Theme.rectangle(row, colors.gold, "ARTWORK")
-    row.bar:SetSize(4, 30)
-    row.bar:SetPoint("LEFT", 10, 0)
+    row.icon = Theme.icon(row, "quest", 22, colors.gold)
+    row.icon:SetPoint("LEFT", 6, 0)
+    row.xp = Theme.text(row, "body", colors.successText)
+    row.xp:SetPoint("TOPRIGHT", -8, -9)
+    row.xp:SetJustifyH("RIGHT")
+    row.state = Theme.text(row, "meta", colors.muted)
+    row.state:SetPoint("BOTTOMRIGHT", -8, 9)
+    row.state:SetJustifyH("RIGHT")
     row.name = Theme.text(row, "body", colors.text)
-    row.name:SetPoint("TOPLEFT", 24, -7)
-    row.name:SetPoint("RIGHT", -150, 0)
+    row.name:SetPoint("TOPLEFT", 40, -9)
+    row.name:SetPoint("RIGHT", row.xp, "LEFT", -8, 0)
     row.name:SetWordWrap(false)
     row.meta = Theme.text(row, "meta", colors.muted)
-    row.meta:SetPoint("TOPLEFT", 24, -26)
-    row.meta:SetPoint("RIGHT", -150, 0)
+    row.meta:SetPoint("BOTTOMLEFT", 40, 9)
+    row.meta:SetPoint("RIGHT", row.state, "LEFT", -8, 0)
     row.meta:SetWordWrap(false)
-    row.chip = Theme.chip(row, "grey", "")
-    row.chip:SetPoint("TOPRIGHT", -12, -6)
-    row.xp = Theme.text(row, "meta", xpColor)
-    row.xp:SetPoint("TOPRIGHT", -12, -28)
-    row.xp:SetJustifyH("RIGHT")
     self.rows[index] = row
     return row
 end
 
--- Quest rows: one name line, one meta line, a state chip and the XP.
+-- A quest: its name and who gives it, then what it is worth and its state.
 function View:fill(entries)
-    local y = 0
+    local columns = self.columns
+    local width = columns == 1 and self.width or math.floor((self.width - rowGap) / 2)
     for index, entry in ipairs(entries) do
         local row = self:row(index)
+        local column = (index - 1) % columns
         row:ClearAllPoints()
-        row:SetPoint("TOPLEFT", 0, -y)
-        row:SetPoint("TOPRIGHT", 0, -y)
-        Theme.stripeRow(row, index)
+        row:SetPoint("TOPLEFT", column * (width + rowGap), -math.floor((index - 1) / columns) * rowHeight)
+        row:SetWidth(width)
         local style = evidenceStyles[entry.evidence] or evidenceStyles.catalogued
-        row.bar:SetColorTexture(unpack(style[2]))
-        Theme.setText(row.name, entry.name)
-        Theme.setText(row.meta, entry.meta)
-        Theme.setChip(row.chip, style[1], entry.state)
+        Theme.setText(row.state, entry.state)
+        row.state:SetTextColor(unpack(style[2]))
         Theme.setText(row.xp, entry.xp or "")
+        Theme.fitText(row.name, entry.name, "body", width - 56 - Theme.textWidth(row.xp))
+        Theme.fitText(row.meta, entry.meta or "", "meta", width - 56 - Theme.textWidth(row.state, 6))
         row.quest = entry.quest
         row:EnableMouse(entry.quest ~= nil)
         Theme.selectRow(row, entry.quest ~= nil and entry.quest == self.selectedQuest)
         row:Show()
-        y = y + rowHeight
     end
     for index = #entries + 1, #self.rows do
         self.rows[index]:Hide()
     end
-    return y
+    return math.ceil(#entries / columns) * rowHeight
 end
 
 --- The list as text, one quest per line ("name · state · XP · pickup").
@@ -215,48 +282,46 @@ function View:detailText()
     return self.text or ""
 end
 
-function View:refreshHero(groups)
+function View:refreshLevel()
     local platform = self.core.platform
     local api = platform.api
     local level = platform:read(api.UnitLevel, "player")
     local current = api.UnitXP and platform:read(api.UnitXP, "player")
     local maximum = api.UnitXPMax and platform:read(api.UnitXPMax, "player")
     local known = addon.isInteger(level, 1, 255)
-    local capped = known and level >= 60
-    Theme.setText(
-        self.level,
-        capped and L.experienceLevelCap:format(level)
-            or known and L.experienceLevel:format(level, level + 1)
-            or ""
-    )
-    local ready = 0
-    for _, zone in ipairs(groups or {}) do
-        for _, row in ipairs(addon.RewardExperience.details(self.projected, zone.id) or {}) do
-            if row.evidence == "turnIn" and type(row.xp) == "number" then
-                ready = ready + row.xp
-            end
-        end
+    local ready = self.snapshot and self.snapshot.readyXP or 0
+    local parts = {}
+    if known then
+        parts[1] = L.experienceLevel:format(level)
     end
-    local measured = not capped and type(current) == "number" and type(maximum) == "number" and maximum > 0
-    self.bar:SetShown(measured)
-    self.xp:SetShown(measured)
-    Theme.setText(self.ready, ready > 0 and L.experienceReady:format(number(ready)) or "")
+    if ready > 0 then
+        parts[#parts + 1] = L.experienceReady:format(number(ready))
+    end
+    self.levelParts = parts
+    local measured = known
+        and level < 60
+        and type(current) == "number"
+        and type(maximum) == "number"
+        and maximum > 0
+    self.progress:SetShown(measured)
+    Theme.setText(
+        self.percent,
+        measured and L.experiencePercent:format(math.floor(current / maximum * 100), level + 1) or ""
+    )
     if measured then
-        Theme.setText(self.xp, L.experienceBar:format(number(current), number(maximum)))
-        local width = math.max(1, (self.bar:GetWidth() or 0) - 2)
-        local share = math.max(0, math.min(1, current / maximum))
-        local extra = math.max(0, math.min(1 - share, ready / maximum))
-        self.barFill:SetWidth(math.max(0.01, width * share))
-        self.barReady:SetWidth(math.max(0.01, width * extra))
-        self.barReady:SetShown(extra > 0)
+        self.exactXP = L.experienceBar:format(number(current), number(maximum))
+        Theme.setProgress(self.bar, math.max(0, math.min(1, current / maximum)), progressWidth, colors.gold)
     end
 end
 
 function View:setMode(mode)
+    if mode ~= "zones" then
+        self.selected = nil
+    end
     if mode == "zones" then
         self.questLink = nil
     end
-    self.mode, self.exactRecommendation = mode, nil
+    self.mode, self.exactRecommendation, self.selectedQuest = mode, nil, nil
     self:refresh(true)
 end
 
@@ -274,7 +339,7 @@ end
 function View:showRecommendation(target)
     self.exactRecommendation = nil
     if target.kind == "zone" then
-        self.mode, self.selected, self.questLink = "zones", target.id, nil
+        self.mode, self.selected, self.questLink, self.selectedQuest = "zones", target.id, nil, nil
     elseif target.kind == "quest" then
         self.mode, self.selectedQuest, self.questLink = target.class and "class" or "quests", target, true
         local snapshot = self.core.activities:snapshot()
@@ -288,51 +353,18 @@ function View:showRecommendation(target)
     self:refresh(true)
 end
 
-function View:refresh(force)
-    local snapshot, loading = self.core.activities:snapshot()
-    local width = math.max(1, (self.scroll:GetWidth() or 0) - 4)
-    if
-        not force
-        and self.snapshot == snapshot
-        and self.loading == loading
-        and self.width == width
-        and self.drawnMode == self.mode
-    then
-        return
+-- The zones to suggest, and the one whose quests are listed: the player's
+-- choice or the best. nil while the list is that of the next steps.
+function View:chooseZones(snapshot, loading)
+    local groups, firstZone = {}, nil
+    if not (loading and not snapshot) then
+        groups, firstZone = addon.RewardExperience.overview(self.projected)
     end
-    local model = addon.RewardExperience
-    if self.snapshot ~= snapshot then
-        self.projected = model.withObservedAlliance(snapshot, self.core.platform)
-    end
-    self.snapshot, self.loading, self.width, self.drawnMode = snapshot, loading, width, self.mode
-    self.content:SetWidth(width)
-    local questMode = self.mode ~= "zones"
-    for mode, chip in pairs(self.modeChips) do
-        Theme.selectFilterChip(chip, mode == self.mode)
-        chip:SetEnabled(mode ~= self.mode)
-    end
-    self.zonePanel:SetShown(not questMode)
-    self.zoneMap:SetShown(false)
-    if self.questPanel then
-        self.questPanel:SetShown(questMode)
-    end
-    if questMode then
-        return self:refreshQuests(snapshot, loading, force)
-    end
-    if loading then
-        for _, button in ipairs(self.zones) do
-            button:SetShown(false)
-        end
-        self:refreshHero()
-        local height = self:fill({})
-        self.message:Show()
-        Theme.setText(self.message, L.activityReading)
-        self.text = L.activityReading
-        self.content:SetHeight(math.max(1, height + 40))
-        self.scroll:SetVerticalScroll(0)
-        return
-    end
-    local groups, selected = model.overview(self.projected)
+    -- Without a quest under way the page opens on the quests of the best zone.
+    local steps = #(snapshot and snapshot.quests or {}) > 0
+    self.zoneMode = self.mode == "zones"
+        or self.mode == "quests" and not steps and #groups > 0 and not self.exactRecommendation
+
     local explicitSelection
     for _, zone in ipairs(groups) do
         if zone.id == self.selected then
@@ -341,242 +373,78 @@ function View:refresh(force)
         end
     end
     self.selected = explicitSelection and explicitSelection.id
-    selected = explicitSelection or selected
-    for i, button in ipairs(self.zones) do
-        local zone = groups[i]
-        button.zoneID = zone and zone.id
-        button:SetShown(zone ~= nil)
-        if zone then
-            local name = addon.Widgets.display(zone.name)
-            Theme.setText(button, zone.low and L.rewardZoneRange:format(name, zone.low, zone.high) or name)
-            Theme.setText(button.name, name)
-            Theme.setText(button.range, zone.low and L.experienceRange:format(zone.low, zone.high) or "")
-            local counts = {}
-            for _, row in ipairs(model.details(self.projected, zone.id) or {}) do
-                counts[row.evidence] = (counts[row.evidence] or 0) + 1
+    return groups, self.zoneMode and (explicitSelection or firstZone or groups[1]) or nil
+end
+
+-- The open quest: an exact link or the previous choice, else none.
+function View:openedQuest(entries)
+    local exact, selected = self.exactRecommendation, nil
+    for _, entry in ipairs(entries) do
+        local row = entry.quest
+        if row then
+            if exact and row.kind == exact.kind and row.id == exact.id then
+                selected = row
+            elseif not exact and self.selectedQuest and row.id == self.selectedQuest.id then
+                selected = row
             end
-            local parts = {}
-            for _, evidence in ipairs({ "turnIn", "active" }) do
-                if counts[evidence] then
-                    parts[#parts + 1] = L.experienceZoneCount[evidence]:format(counts[evidence])
-                end
-            end
-            Theme.setText(button.meta, table.concat(parts, " · "))
-            if button.fill then
-                button.fill:SetColorTexture(unpack(zone == selected and colors.selected or { 0, 0, 0, 0 }))
-            end
-            button:SetEnabled(zone ~= selected)
         end
     end
-    self:refreshHero(groups)
-    self.shownZone = selected and selected.id
-    self.zoneMap:SetShown(selected ~= nil and type(worldMap(self.core.platform.api)) == "function")
-    local entries, lines = {}, {}
-    local function appendRows(rows, destination)
-        for _, row in ipairs(rows or {}) do
-            local name = addon.Widgets.display(row.name)
-            local state = L.rewardQuestEvidence[row.evidence]
-            local meta = {}
-            if row.elite then
-                meta[#meta + 1] = L.rewardQuestEliteOptional
-            end
-            local pickup
-            if destination and row.start and row.start ~= destination then
-                pickup = addon.NameCatalog.zoneName(self.core.platform, row.start)
-            end
-            if pickup then
-                meta[#meta + 1] = L.rewardQuestPickupZone:format(addon.Widgets.display(pickup))
-            end
-            entries[#entries + 1] = {
-                name = name,
-                state = state,
-                evidence = row.evidence,
-                xp = row.xp and L.activityXP:format(row.xp),
-                meta = #meta > 0 and table.concat(meta, " · ") or destination and "" or L.rewardZoneNoMap,
-            }
-            lines[#lines + 1] = ("%s · %s%s%s%s"):format(
-                name,
-                state,
-                row.elite and (" · " .. L.rewardQuestEliteOptional) or "",
-                row.xp and (" · " .. L.activityXP:format(row.xp)) or "",
-                pickup and (" · " .. L.rewardQuestPickupZone:format(addon.Widgets.display(pickup))) or ""
-            )
-        end
+    return selected
+end
+
+function View:refresh(force, keepScroll)
+    local snapshot, loading = self.core.activities:snapshot()
+    local open, fighting = self.selectedQuest, inCombat(self.core.platform)
+    if
+        not force
+        and self.snapshot == snapshot
+        and self.loading == loading
+        and self.drawnMode == self.mode
+        and self.fighting == fighting
+        and self.wasTracked == (open and self:isTracked(open))
+    then
+        return
     end
-    local unlocated = self.projected and self.projected.unlocatedQuests
-    if unlocated then
-        appendRows(unlocated)
+    if self.snapshot ~= snapshot or not self.fresh then
+        self.projected = addon.RewardExperience.withObservedAlliance(snapshot, self.core.platform)
     end
-    if selected then
-        appendRows(model.details(self.projected, selected.id), selected.id)
+    self.fresh = true
+    self.snapshot, self.loading, self.drawnMode = snapshot, loading, self.mode
+    if not self.questPanel then
+        self:makeQuestPanel()
     end
-    Theme.setText(self.list.title, selected and addon.Widgets.display(selected.name) or L.experienceSteps)
-    Theme.setText(self.list.count, #entries > 0 and L.experienceQuestCount:format(#entries) or "")
-    local message
-    if #entries == 0 then
-        message = selected and L.rewardZoneNoQuests
-            or #groups == 0 and L.rewardZoneUnavailable
-            or L.rewardZoneChoose
+    local groups, selectedZone = self:chooseZones(snapshot, loading)
+    self:refreshCards(groups, selectedZone, snapshot and snapshot.quests or {})
+    self:refreshLevel()
+    local shownZone = selectedZone or groups[1]
+    self.shownZone = shownZone and shownZone.id
+    self.zoneMap:SetShown(selectedZone ~= nil and canOpenMap(self.core.platform))
+
+    local entries, lines, message
+    if loading and not snapshot then
+        entries, lines, message = {}, {}, L.activityReading
+    elseif self.zoneMode then
+        entries, lines, message = self:zoneList(groups, selectedZone)
+    else
+        entries, lines, message = self:questList(groups, snapshot)
     end
+    Theme.setText(self.note, #entries > 0 and questCount(#entries) or "")
+    self.firstQuest = entries[1] and entries[1].quest
+
+    local selected = self:openedQuest(entries)
+    self.selectedQuest = selected
+    -- The buttons of the open quest wait for the end of a fight and follow the
+    -- tracker of the client: drawn again when one of the two changes.
+    self.fighting, self.wasTracked = fighting, selected and self:isTracked(selected)
+    self.trackNext:SetShown(selected == nil and self:nextStop(snapshot) ~= nil)
+    self:arrange()
     local height = self:fill(entries)
     self.message:SetShown(message ~= nil)
     Theme.setText(self.message, message or "")
     self.text = message or table.concat(lines, "\n")
-    self.content:SetHeight(math.max(1, height + (message and 40 or 0)))
-    if force then
+    addon.Widgets.fitScroll(self.scroll, height + (message and 40 or 0))
+    if force and not keepScroll then
         self.scroll:SetVerticalScroll(0)
     end
-end
-
--- The quest detail panel replaces the zones in the quest modes. It is built
--- on first use, so the zone page keeps its light dependencies.
-function View:makeQuestPanel()
-    local sizes = Theme.sizes
-    local panel = Theme.panel(self.pane, "")
-    panel:SetAllPoints(self.zonePanel)
-    panel.title:SetPoint("RIGHT", -sizes.panelPadding, 0)
-    panel.title:SetWordWrap(false)
-    local scroll = CreateFrame("ScrollFrame", nil, panel, "UIPanelScrollFrameTemplate")
-    scroll:SetPoint("TOPLEFT", 1, -sizes.panelHeader - 8)
-    scroll:SetPoint("BOTTOMRIGHT", -24, sizes.compactButton + 2 * sizes.panelPadding)
-    local content = CreateFrame("Frame", nil, scroll)
-    content:SetSize(1, 1)
-    scroll:SetScrollChild(content)
-    local core = self.core
-    self.details = addon.ActivityDetails.new(content, core.platform, function()
-        return core.upgrades
-    end)
-    scroll:HookScript("OnSizeChanged", function(_, width)
-        self.details:arrange(width)
-    end)
-    local half = math.floor((detailWidth - 2 * sizes.panelPadding - 8) / 2)
-    self.journal = Theme.actionButton(panel, "secondary", L.activityOpenQuest, half, function()
-        self:openQuest()
-    end, sizes.compactButton)
-    self.journal:SetPoint("BOTTOMLEFT", sizes.panelPadding, sizes.panelPadding)
-    self.compare = Theme.actionButton(panel, "secondary", L.experienceCompare, half, function()
-        local row = self.selectedQuest
-        local item = addon.Activities.recommendedItem(row)
-        if item and self.openUpgrade and addon.pageAvailable("upgrades") then
-            self.openUpgrade(row, item)
-        end
-    end, sizes.compactButton)
-    self.compare:SetPoint("BOTTOMRIGHT", -sizes.panelPadding, sizes.panelPadding)
-    self.questPanel, self.questScroll = panel, scroll
-end
-
--- Opens the quest in the journal when it is there, otherwise the map.
-function View:openQuest()
-    local platform, row = self.core.platform, self.selectedQuest
-    local api = platform.api
-    if not row or platform:inCombat() then
-        return
-    end
-    if self:inJournal(row) then
-        platform:read(api.QuestMapFrame_OpenToQuestDetails, row.id)
-    elseif row.map then
-        platform:read(worldMap(api), row.map)
-    end
-end
-
-function View:inJournal(row)
-    local platform = self.core.platform
-    local api = platform.api
-    return type(api.QuestMapFrame_OpenToQuestDetails) == "function"
-        and platform:read(api.C_QuestLog and api.C_QuestLog.IsOnQuest, row.id) == true
-end
-
-function View:itemInfoUpdated(id, available)
-    if available and self.details and self.selectedQuest and self.details.requested[id] then
-        self.details.requested[id] = false
-        self.details:arrange(self.questScroll:GetWidth())
-    end
-end
-
-local function questState(row)
-    if row.ready then
-        return "turnIn"
-    end
-    return row.source and "offer" or "active"
-end
-
--- Recommended quests: gear rewards, unlocks, turn-ins and offers nearby.
-function View:refreshQuests(snapshot, loading, force)
-    if not self.questPanel then
-        self:makeQuestPanel()
-    end
-    self.questPanel:Show()
-    self:refreshHero()
-    local rows = snapshot and snapshot[self.mode] or {}
-    local exact, selected = self.exactRecommendation, nil
-    for _, row in ipairs(rows) do
-        if exact and row.kind == exact.kind and row.id == exact.id then
-            selected = row
-        elseif not exact and self.selectedQuest and row.id == self.selectedQuest.id then
-            selected = row
-        end
-    end
-    if not exact then
-        selected = selected or rows[1]
-    end
-    self.selectedQuest = selected
-    local entries, lines, platform = {}, {}, self.core.platform
-    for _, row in ipairs(rows) do
-        local name = addon.Widgets.display(row.name)
-        local state = questState(row)
-        local area = row.area and addon.Widgets.display(row.area)
-            or row.map and addon.NameCatalog.zoneName(platform, row.map)
-        local meta = {}
-        if area then
-            meta[#meta + 1] = addon.Widgets.display(area)
-        end
-        if row.dungeon then
-            meta[#meta + 1] = addon.Widgets.display(row.dungeon.name)
-        end
-        local benefit = row.reward and L.activityDetailGain:format(row.reward.delta)
-            or row.xp and L.activityXP:format(row.xp)
-        entries[#entries + 1] = {
-            name = name,
-            state = state == "offer" and L.experienceOffer or L.rewardQuestEvidence[state],
-            evidence = state,
-            xp = benefit,
-            meta = table.concat(meta, " · "),
-            quest = row,
-        }
-        lines[#lines + 1] = table.concat({ name, entries[#entries].state, benefit or "" }, " · ")
-    end
-    local height = self:fill(entries)
-    Theme.setText(self.list.title, L.experienceModes[self.mode])
-    Theme.setText(self.list.count, #entries > 0 and L.experienceQuestCount:format(#entries) or "")
-    local message = #entries == 0
-        and (
-            loading and not snapshot and L.activityReading
-            or snapshot and L.activityEmpty
-            or L.activityUnavailable
-        )
-    self.message:SetShown(message ~= false)
-    Theme.setText(self.message, message or "")
-    self.text = message or table.concat(lines, "\n")
-    self.content:SetHeight(math.max(1, height + (message and 40 or 0)))
-    if force then
-        self.scroll:SetVerticalScroll(0)
-    end
-    local panel = self.questPanel
-    Theme.setText(panel.title, selected and addon.Widgets.display(selected.name) or "")
-    self.questScroll:SetShown(selected ~= nil)
-    local journal = selected and self:inJournal(selected)
-    local map = selected and selected.map and type(worldMap(platform.api)) == "function"
-    self.journal:SetShown(not not (journal or map))
-    self.journal:SetEnabled(not platform:inCombat())
-    Theme.setText(self.journal, journal and L.activityOpenQuest or L.activityOpenMap)
-    self.compare:SetShown(
-        addon.pageAvailable("upgrades") and addon.Activities.recommendedItem(selected) ~= nil
-    )
-    if selected then
-        self.details:set(selected)
-        self.details:arrange(self.questScroll:GetWidth())
-        if force then
-            self.questScroll:SetVerticalScroll(0)
-        end
-    end
+    self:refreshQuest(selected, force)
 end

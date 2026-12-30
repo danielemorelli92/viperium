@@ -1,6 +1,6 @@
 unpack = table.unpack
 local addon = {}
-for _, file in ipairs({"Base","Locale","Profile","SignalModel","NameCatalog","QuestData","DungeonData","DungeonCatalogue","ZoneQuestData","ActivityReader","QuestZones","RewardExperience"}) do
+for _, file in ipairs({"Base","Locale","Profile","SignalModel","NameCatalog","QuestData","DungeonData","DungeonCatalogue","ZoneQuestData","ActivityReader","BagUpgrade","SpecialQuestData","SpecialQuests","QuestPlaceData","QuestPlaces","Navigation","DungeonPlan","QuestZones","RewardExperience"}) do
     assert(loadfile("Viperium/" .. file .. ".lua"))("Viperium", addon)
 end
 
@@ -78,10 +78,20 @@ addon.Widgets = {
     setItem = function() end,
 }
 
+assert(loadfile("Viperium/GameNames.lua"))("Viperium", addon)
+assert(loadfile("Viperium/WorldMap.lua"))("Viperium", addon)
+-- The page draws its zones as picture cards.
+addon.Theme.textWidth = function() return 40 end
+addon.Widgets.fitScroll = function() end
+assert(loadfile("Viperium/Art.lua"))("Viperium", addon)
+addon.PictureCard = {
+    new = function() return frame() end,
+    set = function(card, data) card.text = data.title end,
+}
 assert(loadfile("Viperium/RewardExperienceView.lua"))("Viperium", addon)
 
-addon.DashboardHighlights = {new = function() return {} end}
-for _, name in ipairs({"Dashboard", "UI"}) do
+addon.ReputationGains = {new = function() return {step = function() return {}, false end} end}
+for _, name in ipairs({"Art", "Guides", "Dashboard", "UI"}) do
     assert(loadfile("Viperium/" .. name .. ".lua"))("Viperium", addon)
 end
 for _, name in ipairs({"SignalReader", "Activities"}) do
@@ -103,7 +113,7 @@ log.IsOnQuest = function(id) return active and id == questID end
 log.ReadyForTurnIn = function(id) if id == questID then return ready end end
 local core = {
     platform = platform, state = "authorized", character = "Troll",
-    ready = function() return true end, upgrades = {loadout = noop, measure = noop},
+    ready = function() return true end, upgrades = {loadoutOwned = noop, measure = noop, wornBagRevision = noop},
 }
 local service = addon.Activities.new(core)
 service:reset()
@@ -124,19 +134,15 @@ local ui = setmetatable({
     equipCheckButton=frame(), summaryScroll=frame(), arrangeSummary=noop,
     heading=frame(), pageAccent=frame(), pageIcon=frame(), applyWindowBounds=noop,
 }, addon.UI)
-local overview = addon.Dashboard.new(core, ui.frame, ui.heading, function(...) ui:navigate(...) end)
-local goal
-for _, card in ipairs(overview.goals) do
-    if card.rewardGoal == "rewardExperience" then goal = card end
-end
-assert(goal)
-goal.click(goal)
+-- Home builds; Livellamento opens from the Progressione rail group.
+assert(addon.Dashboard.new(core, ui.frame, ui.heading, function(...) ui:navigate(...) end))
+ui:navigate("rewardExperience")
 assert(ui.page == "rewardExperience")
 local view = assert(ui.activeView)
 
 local function openZone()
     for _, control in ipairs(view.zones) do
-        if control.zoneID == 1411 then control.click(control); return view:detailText() end
+        if control.zoneID == 1411 then view:chooseZone(control.zoneID); return view:detailText() end
     end
     error("Missing Durotar")
 end
@@ -170,9 +176,11 @@ local now = 200
 platform.time = function() return now end
 core.roster = {members = {[core.character] = {classID = 1, raceID = 8}}}
 core.groups = {level = function() return level end}
-core.tick, core.private, ui.releaseNotices = noop, {tick = noop}, noop
+core.tick, core.private, ui.releaseNotices = noop, {tick = noop, leveled = noop}, noop
 core.activities = service
+addon.DesktopData = { suspended = function() end }
 addon.Platform = {new = function() return platform end}
+core.competitions = {}
 addon.Core = {new = function() return core end}
 addon.UI.new = function() return ui end
 local events, dispatch, ticker = {}
@@ -187,6 +195,8 @@ CreateFrame = function()
 end
 SlashCmdList = {}
 C_Timer = {NewTicker = function(_, callback) ticker = callback end}
+addon.PlayedTime = { new = function() return { enter = noop, answered = noop } end }
+addon.AuctionPurchases = { watch = noop }
 assert(loadfile("Viperium/Main.lua"))("Viperium", addon)
 CreateFrame = create
 dispatch(nil, "ADDON_LOADED", "Viperium")

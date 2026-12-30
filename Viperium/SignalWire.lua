@@ -1,4 +1,5 @@
 local _, addon = ...
+-- How a search, an answer to it and its moderation travel (VIPERIUMG2).
 local Framing, Model = addon.RecordWire, addon.SignalModel
 local Codec = { prefix = "VIPERIUMG2", maxParts = 24 }
 Codec.appliedEvent = "group_sync_applied"
@@ -13,6 +14,36 @@ function Codec.decodeInterest(packet)
     local number = owner and Framing.number(revision)
     if addon.isGUID(owner) and addon.isHex(id, 16) and number and number > 0 then
         return owner .. ":" .. id, number, active == "1"
+    end
+end
+
+-- The roles an interested member can play, sent right after the interest
+-- with the same revision. Older versions ignore the packet, and their members
+-- simply show no role.
+function Codec.interestRoles(owner, id, revision, roles)
+    return table.concat({ "R", owner, id, revision, roles }, "|")
+end
+
+function Codec.decodeInterestRoles(packet)
+    local owner, id, revision, roles = packet:match("^R|([^|]+)|([0-9a-f]+)|(%d+)|([0-7])$")
+    local number = owner and Framing.number(revision)
+    if addon.isGUID(owner) and addon.isHex(id, 16) and number and number > 0 then
+        return owner .. ":" .. id, number, tonumber(roles)
+    end
+end
+
+-- The places of a dungeon group held by people outside the guild, by role. Only
+-- numbers: outsiders are never named to the guild. Older versions ignore it.
+function Codec.outsiders(owner, id, revision, seats)
+    return table.concat({ "X", owner, id, revision, seats.T, seats.H, seats.D }, "|")
+end
+
+function Codec.decodeOutsiders(packet)
+    local owner, id, revision, tank, healer, damage =
+        packet:match("^X|([^|]+)|([0-9a-f]+)|(%d+)|([01])|([01])|([0-3])$")
+    local number = owner and Framing.number(revision)
+    if addon.isGUID(owner) and addon.isHex(id, 16) and number and number > 0 then
+        return owner .. ":" .. id, number, { T = tonumber(tank), H = tonumber(healer), D = tonumber(damage) }
     end
 end
 
@@ -78,7 +109,7 @@ function Codec.unpack(body, at)
         closed = flags:sub(1, 1) == "1",
         xp = flags:sub(2, 2) == "1",
         loot = flags:sub(3) == "1",
-        activityName = Framing.unescape(fields[17]),
+        activityName = Framing.clean(Framing.unescape(fields[17])),
         quests = {},
         questNames = {},
     }
@@ -95,7 +126,7 @@ function Codec.unpack(body, at)
         end
     end
     for index = 18, #fields do
-        local name = Framing.unescape(fields[index])
+        local name = Framing.clean(Framing.unescape(fields[index]))
         if not name then
             return
         end

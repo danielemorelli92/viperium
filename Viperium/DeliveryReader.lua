@@ -1,4 +1,6 @@
 local _, addon = ...
+-- What the client says of a trade, of a mail being written and of the inbox: with
+-- whom, which objects, how many. Nil where it cannot be read whole.
 local Reader = {}
 addon.DeliveryReader = Reader
 

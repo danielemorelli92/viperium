@@ -3,222 +3,173 @@ local View = {}
 View.__index = View
 addon.InboxView = View
 local L, Notice, Theme, colors = addon.L, addon.Notifications, addon.Theme, addon.Theme.colors
-local size = 7
+local Date = addon.CalendarDate
 local tierColors = { high = colors.gold, medium = colors.mint, low = colors.muted }
-local rowHeight = 44
+local rowHeight, headHeight = 54, 46
+
+-- The notices of the character: the list by day here, the options in
+-- InboxSettings.lua.
 
 local function visible(core, entry)
     return addon.pageAvailable(Notice.page(entry.key, entry.page)) and Notice.visible(core, entry)
 end
 
--- One preference row: a caption and a compact segmented control.
-local function preferenceRow(parent, caption, items, onSelect)
-    local row = CreateFrame("Frame", nil, parent)
-    row:SetHeight(40)
-    Theme.divider(row)
-    row.caption = Theme.text(row, "body", colors.text)
-    row.caption:SetPoint("LEFT", Theme.sizes.panelPadding + 2, 0)
-    row.caption:SetText(caption)
-    row.control = Theme.segmented(row, items, onSelect, 28)
-    row.control:SetPoint("RIGHT", -Theme.sizes.panelPadding, 0)
-    row.caption:SetPoint("RIGHT", row.control, "LEFT", -10, 0)
-    row.caption:SetWordWrap(false)
-    return row
+-- "Oggi", "Ieri", else the weekday with its date.
+local function dayName(at, now)
+    local civil = Date.toRome(at)
+    local days = (Date.midnight(Date.toRome(now)) - Date.midnight(civil)) / Date.day
+    if days < 1 then
+        return L.dateToday
+    elseif days < 2 then
+        return L.noticeYesterday
+    end
+    return addon.CalendarWords.sentence(addon.CalendarWords.date(civil))
 end
 
-function View.new(core, frame, heading, open)
+-- The bell opens the list, with a button to the options; Opzioni › Avvisi shows
+-- only the options (mode = "settings").
+function View.new(core, frame, heading, open, mode, openSettings)
     local sizes = Theme.sizes
     local pane = CreateFrame("Frame", nil, frame)
     pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -sizes.gap)
     pane:SetHeight(330)
-    local self = setmetatable(
-        { core = core, frame = frame, pane = pane, page = 1, cards = {}, mode = "inbox", preferences = {} },
-        View
-    )
-    self.modes = Theme.segmented(pane, {
-        { "inbox", L.noticeInbox },
-        { "settings", L.noticeSettings },
-    }, function(mode)
-        self.mode = mode
+    local self = setmetatable({
+        core = core,
+        frame = frame,
+        pane = pane,
+        mode = mode or "inbox",
+        preferences = {},
+    }, View)
+    -- What the list shows; what the buttons do is at the other end of the row.
+    self.tabs = Theme.segmented(pane, {
+        { "all", L.noticeAll },
+        { "unread", L.noticeUnread },
+    }, function(tab)
+        self.unreadOnly = tab == "unread"
         self:refresh()
     end)
-    self.modes:SetPoint("TOPLEFT")
-    self.filter = Theme.actionButton(pane, "secondary", "", 150, function()
-        self.unreadOnly = not self.unreadOnly
-        self.page = 1
-        self:refresh()
-    end, 32)
+    self.tabs:SetPoint("TOPLEFT")
+    if self.mode == "inbox" and openSettings then
+        self.optionsButton = Theme.actionButton(pane, "secondary", L.noticeOptionsOpen, 180, openSettings, 32)
+    end
     self.markRead = Theme.actionButton(pane, "secondary", L.noticeMarkRead, 160, function()
         self:refresh(true)
     end, 32)
-    self.markRead:SetPoint("TOPRIGHT", 0, -1)
-    self.filter:SetPoint("RIGHT", self.markRead, "LEFT", -8, 0)
+    self.deleteRead = Theme.actionButton(pane, "secondary", "", 150, function()
+        Notice.deleteRead(core.settings, core.character, core.identity.key, core.platform:serverTime())
+        self:refresh()
+    end, 32)
 
-    -- Inbox: one panel of notice rows.
-    local list = Theme.panel(pane, L.notifications)
-    list:SetPoint("TOPLEFT", 0, -34 - sizes.gap)
-    list:SetPoint("BOTTOMRIGHT")
-    self.list = list
-    self.summary = list.count
-    self.summary:SetTextColor(unpack(colors.goldTitle))
-    local empty = Theme.text(list, "body", colors.muted)
-    empty:SetPoint("TOP", list.header, "BOTTOM", 0, -40)
-    self.empty = empty
-    self.previous = Theme.actionButton(list, "secondary", "<", 32, function()
-        self.page = self.page - 1
-        self:refresh()
-    end, 28)
-    self.next = Theme.actionButton(list, "secondary", ">", 32, function()
-        self.page = self.page + 1
-        self:refresh()
-    end, 28)
-    self.next:SetPoint("BOTTOMRIGHT", -10, 8)
-    self.previous:SetPoint("RIGHT", self.next, "LEFT", -48, 0)
-    local pageNumber = Theme.text(list, "meta", colors.muted)
-    pageNumber:SetPoint("CENTER", self.previous, "RIGHT", 24, 0)
-    self.pageNumber = pageNumber
-    for index = 1, size do
-        local card = Theme.tableRow(list, function(card)
-            local notice = card.notice
-            if notice and visible(core, notice) then
+    self:buildList(open)
+    self:buildSettings()
+    return self
+end
+
+-- The buttons from the right edge, as wide as their captions; a smaller font
+-- and shorter captions when the row is short of room.
+function View:layoutToolbar(width)
+    local buttons = { self.deleteRead, self.markRead, self.optionsButton }
+    local function caption(control, text)
+        if control then
+            control:SetText(text)
+            Theme.setText(control.label, text)
+        end
+    end
+    local function wide(control, padding)
+        return math.ceil(Theme.textWidth(control.label, 8)) + padding
+    end
+    caption(self.markRead, L.noticeMarkRead)
+    caption(self.optionsButton, L.noticeOptionsOpen)
+    local room = width - 16 - (self.tabs:GetWidth() or 0)
+    for _, control in ipairs(buttons) do
+        room = room - wide(control, 28) - 8
+    end
+    -- What came while the player was away stands beside the tabs when it fits.
+    self.summary:SetShown(self.mode ~= "settings" and room > Theme.textWidth(self.summary, 7) + 16)
+    local style = room < 0 and "meta" or "button"
+    if style == "meta" then
+        caption(self.markRead, L.noticeMarkReadShort)
+        caption(self.optionsButton, L.noticeOptionsShort)
+    end
+    local x = 0
+    for _, control in ipairs(buttons) do
+        if control.fontStyle ~= style then
+            control.fontStyle = style
+            Theme.buttonFont(control, style)
+            control.label:SetTextColor(unpack(Theme.buttonStyles.secondary.text))
+        end
+        control:SetWidth(wide(control, style == "meta" and 18 or 28))
+        control:ClearAllPoints()
+        control:SetPoint("TOPRIGHT", -x, -1)
+        x = x + control:GetWidth() + 8
+    end
+end
+
+-- The notices by day, the newest first.
+function View:buildList(open)
+    local core, pane = self.core, self.pane
+    self.summary = Theme.text(pane, "body", colors.muted)
+    self.summary:SetPoint("LEFT", self.tabs, "RIGHT", 12, 0)
+    self.summary:SetWordWrap(false)
+    self.table = addon.ListTable.new(pane, {
+        headless = true,
+        rowHeight = rowHeight,
+        lead = 44,
+        trail = 24,
+        columns = {
+            { key = "title", share = 1, meta = true },
+            { key = "when", width = 70, right = true, style = "meta", color = colors.muted },
+        },
+        build = function(row)
+            row.icon = Theme.icon(row, "notifications", 24, colors.gold)
+            row.icon:SetPoint("LEFT", 8, 0)
+            row.dot = Theme.disc(row, 8, colors.gold, "ARTWORK")
+            row.dot:SetPoint("RIGHT", -6, 0)
+            Theme.hint(row, function()
+                return row.notice and row.cells.title:GetText(), { row.metas.title:GetText() }
+            end)
+        end,
+        draw = function(row, entry)
+            self:drawNotice(row, entry)
+        end,
+        onClick = function(entry)
+            local notice = entry.notice
+            if visible(core, notice) then
                 notice.read = true
                 open(notice)
                 self:refresh()
             end
-        end)
-        card:SetHeight(rowHeight)
-        local top = -sizes.panelHeader - 1 - (index - 1) * rowHeight
-        card:SetPoint("TOPLEFT", 1, top)
-        card:SetPoint("TOPRIGHT", -1, top)
-        local stripe = Theme.rectangle(card, colors.mint, "ARTWORK")
-        stripe:SetWidth(3)
-        stripe:SetPoint("TOPLEFT", 0, -6)
-        stripe:SetPoint("BOTTOMLEFT", 0, 6)
-        local category = Theme.text(card, "label", colors.muted)
-        category:SetPoint("TOPLEFT", 14, -6)
-        local title = Theme.text(card, "body", colors.text)
-        title:SetPoint("TOPLEFT", 14, -21)
-        title:SetPoint("TOPRIGHT", -12, -21)
-        title:SetWordWrap(false)
-        card:SetScript("OnEnter", function(control)
-            GameTooltip:SetOwner(control, "ANCHOR_TOP")
-            GameTooltip:SetText(control.title:GetText())
-            GameTooltip:Show()
-        end)
-        card:SetScript("OnLeave", function()
-            GameTooltip:Hide()
-        end)
-        card.stripe, card.category, card.title = stripe, category, title
-        self.cards[index] = card
-    end
-
-    -- Preferences: categories and presentation in one scrolling panel.
-    local settingsPanel = Theme.plate(pane)
-    settingsPanel:SetPoint("TOPLEFT", 0, -34 - sizes.gap)
-    settingsPanel:SetPoint("BOTTOMRIGHT")
-    self.settingsPanel = settingsPanel
-    local scroll = CreateFrame("ScrollFrame", nil, settingsPanel, "UIPanelScrollFrameTemplate")
-    scroll:SetPoint("TOPLEFT", 1, -1)
-    scroll:SetPoint("BOTTOMRIGHT", -24, 1)
-    local body = CreateFrame("Frame", nil, scroll)
-    body:SetSize(1, 1)
-    scroll:SetScrollChild(body)
-    self.settingsScroll, self.settingsBody = scroll, body
-    local function settings()
-        return core.settings and Notice.preferences(core.settings, true)
-    end
-    local blocks = {}
-    blocks[#blocks + 1] = Theme.section(body, L.noticeWhen)
-    local modes = { { "auto", L.noticeModesShort.auto } }
-    for _, value in ipairs(Notice.modes) do
-        modes[#modes + 1] = { value, L.noticeModesShort[value] }
-    end
-    for _, category in ipairs(Notice.categories) do
-        local row = preferenceRow(body, L.noticeCategories[category], modes, function(value)
-            local stored = settings()
-            if stored then
-                stored[category] = value ~= "auto" and value or nil
-                self:refresh()
-            end
-        end)
-        row.category = category
-        self.preferences[#self.preferences + 1] = row
-        blocks[#blocks + 1] = row
-    end
-    blocks[#blocks + 1] = Theme.section(body, L.noticeStyle)
-    self.position = preferenceRow(body, L.noticePosition, {
-        { false, L.noticeTop },
-        { true, L.noticeBottom },
-    }, function(value)
-        local stored = settings()
-        if stored then
-            stored.bottom = value or nil
-            self:refresh()
-        end
-    end)
-    blocks[#blocks + 1] = self.position
-    local durations = {}
-    for _, value in ipairs(Notice.durations) do
-        durations[#durations + 1] = { value, L.noticeSeconds:format(value) }
-    end
-    self.duration = preferenceRow(body, L.noticeDurationLabel, durations, function(value)
-        local stored = settings()
-        if stored then
-            stored.duration = value
-            self:refresh()
-        end
-    end)
-    blocks[#blocks + 1] = self.duration
-    local function switchRow(caption, onToggle)
-        local row = CreateFrame("Frame", nil, body)
-        row:SetHeight(40)
-        Theme.divider(row)
-        row.caption = Theme.text(row, "body", colors.text)
-        row.caption:SetPoint("LEFT", sizes.panelPadding + 2, 0)
-        row.caption:SetText(caption)
-        row.control = Theme.toggle(row, onToggle)
-        row.control:SetPoint("RIGHT", -sizes.panelPadding, 0)
-        blocks[#blocks + 1] = row
-        return row
-    end
-    self.sound = switchRow(L.noticeSound, function(checked)
-        local stored = settings()
-        if stored then
-            stored.sound = checked or nil
-        end
-    end)
-    self.eventPersistent = switchRow(L.noticeEventKeep, function(checked)
-        local stored = settings()
-        if stored then
-            stored.eventPersistent = checked and nil or false
-        end
-    end)
-    local y = 0
-    for _, block in ipairs(blocks) do
-        block:SetPoint("TOPLEFT", 0, -y)
-        block:SetPoint("RIGHT", body, "RIGHT")
-        y = y + block:GetHeight()
-    end
-    self.settingsHeight = y
-    scroll:HookScript("OnSizeChanged", function(_, width)
-        body:SetWidth(math.max(1, width or 1))
-        body:SetHeight(y)
-    end)
-    return self
+        end,
+    })
+    local list = self.table.frame
+    self.list = list
+    list:SetPoint("TOPLEFT", 0, -headHeight)
+    list:SetPoint("BOTTOMRIGHT")
+    self.empty = addon.PageParts.notice(list, "notifications", 0)
 end
 
-function View:refreshSettings()
-    local core = self.core
-    local stored = core.settings and Notice.preferences(core.settings)
-    for _, row in ipairs(self.preferences) do
-        row.control.select(core.settings and Notice.explicitMode(core.settings, row.category) or "auto")
+function View:drawNotice(row, entry)
+    local notice = entry.notice
+    row.notice = notice
+    row.icon:SetShown(notice ~= nil)
+    row.dot:SetShown(notice ~= nil and not notice.read)
+    if not notice then
+        return
     end
-    self.position.control.select(stored and stored.bottom == true or false)
-    self.duration.control.select(core.settings and Notice.duration(core.settings))
-    self.sound.control:SetChecked(stored and stored.sound)
-    self.eventPersistent.control:SetChecked(not (stored and stored.eventPersistent == false))
-    self.settingsBody:SetWidth(math.max(1, self.settingsScroll:GetWidth() or 1))
-    self.settingsBody:SetHeight(self.settingsHeight)
+    local _, title, detail = Notice.parts(notice.key, notice.subject, notice.points)
+    if notice.count and notice.count > 1 then
+        title = title .. (" ×%d"):format(notice.count)
+    end
+    local category = L.noticeCategories[Notice.category(notice.key)]
+    Theme.setIcon(row.icon, Notice.page(notice.key, notice.page) or "notifications", colors.gold)
+    row.dot:SetVertexColor(unpack(tierColors[Notice.tier(notice.key)]))
+    row:put(
+        "title",
+        title,
+        notice.read and colors.secondary or colors.text,
+        detail and category .. " · " .. detail:gsub("%s*\n%s*", " · ") or category
+    )
+    row:put("when", type(notice.at) == "number" and Date.ago(notice.at, self.now) or "")
 end
 
 function View:refresh(markRead)
@@ -231,16 +182,18 @@ function View:refresh(markRead)
         self.pane:SetHeight(math.max(200, height))
     end
     local inbox = self.mode ~= "settings"
-    self.modes.select(self.mode)
+    self.tabs.select(self.unreadOnly and "unread" or "all")
     self.list:SetShown(inbox)
-    self.filter:SetShown(inbox)
+    self.tabs:SetShown(inbox)
     self.markRead:SetShown(inbox)
+    self.deleteRead:SetShown(inbox)
     self.settingsPanel:SetShown(not inbox)
     if not inbox then
         self:refreshSettings()
     end
-    local rows, offline, unread = {}, 0, 0
-    for _, entry in ipairs(Notice.list(core.settings, core.character, core.platform:serverTime())) do
+    local now = core.platform:serverTime()
+    local rows, offline, unread, read = {}, 0, 0, 0
+    for _, entry in ipairs(Notice.list(core.settings, core.character, now)) do
         if visible(core, entry) then
             if markRead then
                 entry.read = true
@@ -250,40 +203,33 @@ function View:refresh(markRead)
                 if entry.offline then
                     offline = offline + 1
                 end
+            else
+                read = read + 1
             end
             if not self.unreadOnly or not entry.read then
                 rows[#rows + 1] = entry
             end
         end
     end
-    self.modes.rename("inbox", unread > 0 and L.noticeInboxCount:format(unread) or L.noticeInbox)
-    local pages = math.max(1, math.ceil(#rows / size))
-    self.page = math.max(1, math.min(self.page, pages))
-    self.previous:SetEnabled(self.page > 1)
-    self.next:SetEnabled(self.page < pages)
-    self.previous:SetShown(pages > 1)
-    self.next:SetShown(pages > 1)
-    self.pageNumber:SetShown(pages > 1)
-    Theme.setText(self.pageNumber, ("%d / %d"):format(self.page, pages))
-    Theme.setText(self.filter, self.unreadOnly and L.noticeShowAll or L.noticeUnread:format(unread))
-    self.markRead:SetEnabled(unread > 0)
-    self.empty:SetShown(#rows == 0)
-    Theme.setText(self.empty, self.unreadOnly and L.noticeNoUnread or L.noNotifications)
-    self.summary:SetShown(offline > 0)
+    self.tabs.rename("unread", unread > 0 and L.noticeUnreadCount:format(unread) or L.noticeUnread)
+    Theme.allow(self.markRead, unread > 0, L.why.allRead)
+    local deleteText = L.noticeDeleteRead:format(read)
+    self.deleteRead:SetText(deleteText)
+    Theme.setText(self.deleteRead.label, deleteText)
+    Theme.allow(self.deleteRead, read > 0, L.why.noneRead)
     Theme.setText(self.summary, offline > 0 and L.noticeOffline:format(offline) or "")
-    for index, card in ipairs(self.cards) do
-        local entry = rows[#rows - (self.page - 1) * size - index + 1]
-        card.notice = entry
-        card:SetShown(entry ~= nil)
-        if entry then
-            local title = Notice.text(entry.key, entry.subject, entry.points)
-            local count = entry.count and entry.count > 1 and (" ×%d"):format(entry.count) or ""
-            card.stripe:SetShown(not entry.read)
-            card.stripe:SetColorTexture(unpack(tierColors[Notice.tier(entry.key)]))
-            Theme.stripeRow(card, index)
-            card.title:SetTextColor(unpack(entry.read and colors.secondary or colors.text))
-            Theme.setText(card.category, L.noticeCategories[Notice.category(entry.key)]:upper())
-            Theme.setText(card.title, title .. count)
+    self:layoutToolbar(width)
+    self.empty:say(#rows == 0 and (self.unreadOnly and L.noticeNoUnread or L.noNotifications) or nil)
+    local entries, day = {}, nil
+    for index = #rows, 1, -1 do
+        local notice = rows[index]
+        local name = dayName(type(notice.at) == "number" and notice.at or now, now)
+        if name ~= day then
+            day = name
+            entries[#entries + 1] = { heading = name }
         end
+        entries[#entries + 1] = { notice = notice }
     end
+    self.now = now
+    self.table:set(entries)
 end

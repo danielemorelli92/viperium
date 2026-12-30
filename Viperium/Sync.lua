@@ -35,6 +35,7 @@ function Sync.new(callbacks, now, rosterSize)
         pendingCount = 0,
         replied = {},
         peerCount = 0,
+        joins = 0,
         heard = 0,
         sent = 0,
         failed = 0,
@@ -99,6 +100,7 @@ function Sync:seen(guid, now)
     self.peers[guid] = math.huge
     self.since[guid] = now
     self.peerCount = self.peerCount + 1
+    self.joins = self.joins + 1
     return true
 end
 
@@ -117,21 +119,18 @@ function Sync:forget(guid)
     self.sessions[guid], self.pending[guid], self.replied[guid] = nil, nil, nil
 end
 
-local departed = { memberStatusOffline = true, memberStatusMobile = true }
-
 -- Every client reads the native roster itself, so a departure needs no packet.
 -- A short grace protects a peer whose HELLO arrives before the roster shows it.
 function Sync:observeRoster(members, now)
     for guid in pairs(self.peers) do
         local member = members[guid]
-        local presence = member and member.presence
         if not member then
             self:forget(guid)
-        elseif departed[presence] then
+        elseif addon.RosterReader.away(member) then
             if self.online[guid] or not now or now - self.since[guid] >= OFFLINE_GRACE then
                 self:forget(guid)
             end
-        elseif presence == "memberStatusOnline" then
+        elseif member.presence == "memberStatusOnline" then
             self.online[guid] = true
         end
     end
@@ -230,6 +229,8 @@ function Sync:dispatch(now)
             table.remove(self.queue, i)
             if entry.kind == "H" then
                 sentHello(self, now, "dropped")
+            elseif entry.kind == "P" then
+                self.nextPolicy = now + ANNOUNCE_RETRY
             end
         end
     end
@@ -252,6 +253,8 @@ function Sync:dispatch(now)
             table.remove(self.queue, i)
             if kind == "H" then
                 sentHello(self, now, result)
+            elseif kind == "P" then
+                self.nextPolicy = result ~= "sent" and now + ANNOUNCE_RETRY or nil
             end
             if result == "sent" then
                 self.sent = self.sent + 1
@@ -279,6 +282,10 @@ function Sync:tick(now)
         self.lastHello = now
         self.nextHello = math.huge
     end
+    if self.nextPolicy and now >= self.nextPolicy then
+        self.nextPolicy = nil
+        self:announce(now)
+    end
     self:answer(now)
     self:dispatch(now)
 end
@@ -296,6 +303,7 @@ function Sync:receive(message, channel, guid, now)
         return
     end
     self.heard = self.heard + 1
+    self.heardAt = now
     if kind == "H" then
         self:greet(guid, nonce, now)
     elseif kind == "W" then
