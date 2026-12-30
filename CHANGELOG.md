@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+
+
 ## 3.83.0
 
 - **Missioni, quests handed in**: a quest handed in, or abandoned, leaves **Missioni**, the zones, the dungeons and Panoramica at once. It stayed "Da consegnare" until the whole advice had been worked out again, dungeon loot included. Not tried in the game yet.
