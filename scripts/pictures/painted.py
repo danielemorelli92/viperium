@@ -80,4 +80,10 @@ PAINTED = {
     "CoverScarletArmory": ("gruppo-8/6-scarlet-armory.png", 0.49),
     "CoverScarletGraveyard": ("gruppo-8/7-scarlet-graveyard.png", 0.46),
     "CoverHallOfThanes": ("gruppo-8/8-hall-of-thanes.png", 0.49),
+    # Ninth group: dungeons from 17 to 30. The sleeping elf of Wailing Caverns had come out as a shapeless animal.
+    "CoverGnomeregan": ("gruppo-9/1-gnomeregan.png", 0.445),
+    "CoverRazorfenKraul": ("gruppo-9/2-razorfen-kraul.png", 0.565, 0.06),
+    "CoverShadowfangKeep": ("gruppo-9/3-shadowfang-keep.png", 0.44),
+    "CoverDeadmines": ("gruppo-9/4-deadmines.png", 0.47, 0.06),
+    "CoverWailingCaverns": ("gruppo-9/5-wailing-caverns-ritoccata.png", 0.51),
 }

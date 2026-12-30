@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- **Eight more painted pictures**: the Venomhide Ravasaur, the Gelkis Clan and the Magram Clan; the four wings of Scarlet Monastery and the Hall of Thanes.
+- **Thirteen more painted pictures**: the Venomhide Ravasaur, the Gelkis Clan and the Magram Clan; the four wings of Scarlet Monastery, the Hall of Thanes, Gnomeregan, Razorfen Kraul, Shadowfang Keep, The Deadmines and Wailing Caverns.
 
 ## 3.79.0
 
