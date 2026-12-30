@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+
+
 ## 3.88.0
 
 - **Painted maps**: the caves of The Barrow Deeps, the lower floor of Sunken Temple and the valley of Blackmaw Hold are paintings, in the guide and in **Seguimi**. Names, bosses and the way to walk are drawn over them, where they were. The other maps follow.

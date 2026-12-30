@@ -34,7 +34,7 @@ Installa l'addon Viperium per World of Warcraft: Forever e lo tiene aggiornato. 
 
 ## Novità di questa versione
 
-- Pronta per le nuove immagini dell'addon, più leggere da scaricare
+- Icone e immagini nuove, dipinte
 
 ## Termini di ricerca
 
