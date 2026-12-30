@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Recruiting, sounds**: **Recluta da solo** plays the sound of a campaign that starts, and a new one says that the button to write in General is on, alone and in a campaign. It is heard once when the wait of the zone ends or in another zone, not each time that the turn comes back; in a fight it waits for the end. They follow **Suono degli avvisi**.
+
 ## 3.80.0
 
 - **The last eighteen painted pictures**: the Venomhide Ravasaur, the Gelkis Clan and the Magram Clan; the four wings of Scarlet Monastery, the Hall of Thanes, Gnomeregan, Razorfen Kraul, Shadowfang Keep, The Deadmines, Wailing Caverns, Blackfathom Deeps, The Drowned City, the Excavation Site in the Wetlands, The Stockade and Ragefire Chasm. All 74 wide pictures of the addon are painted now.
