@@ -152,28 +152,76 @@ local function objectives(platform, id)
     return list
 end
 
---- Where a quest leads now, { map, x?, y?, npc? }, and its stage. Not taken
---- yet: `start`, or who gives it for QuestPlaces when `start` has no point. In
---- the journal the client's own mark wins; without one QuestPlaces knows where
---- the first unfinished objective is done and who takes the quest back, else
---- `finish`. `work` is a reviewed place where the quest is done. A quest in
---- progress without a place gives nil: never the character who gave it.
+-- A point of the data as the place of something inside a dungeon, or nil when
+-- it is out in the world. Its point is the entrance.
+local function within(id, place)
+    local inside = place and addon.DungeonQuests and addon.DungeonQuests.inside(id, place)
+    return inside and { map = place.map, x = place.x, y = place.y, npc = place.npc, inside = inside } or nil
+end
+
+-- Inside that dungeon the client's mark says more than the entrance.
+local function better(platform, place, gate)
+    return place and gate.inside == addon.DungeonLootModel.current(platform) and place or gate
+end
+
+--- Where a quest leads now, { map, x?, y?, npc?, inside? }, and its stage. Not
+--- taken yet: `start`, or who gives it for QuestPlaces when `start` has no
+--- point. In the journal the client's own mark wins; without one QuestPlaces
+--- knows where the first unfinished objective is done and who takes the quest
+--- back, else `finish`. `work` is a reviewed place where the quest is done. A
+--- quest in progress without a place gives nil: never the character who gave it.
+--- What is inside a dungeon has the entrance as point and `inside`: the key of
+--- the dungeon, or true when it is not known which.
 function Navigation.questPlace(platform, id, start, finish, work)
     local stage = Navigation.questStage(platform, id)
     local places = addon.QuestPlaces
     if not stage then
-        return places.here(platform, id, "start") or start and start.x and start or places.start(id) or start,
-            nil
+        local giver = places.here(platform, id, "start")
+            or start and start.x and start
+            or places.start(id)
+            or start
+        return within(id, giver) or giver, nil
     end
     local place = marked(platform, id)
     if stage == "ready" then
         local known = places.here(platform, id, "finish") or places.finish(id) or finish
+        local gate = within(id, known)
+        if gate then
+            return better(platform, place, gate), stage
+        end
         if place and known and known.map == place.map then
             place.npc = known.npc
         end
         return place or known, stage
     end
-    return place or work or places.work(id, objectives(platform, id)), stage
+    if work then
+        return place or work, stage
+    end
+    local known = places.work(id, objectives(platform, id))
+    local gate = within(id, known)
+    -- With objectives in the world too, the client knows which one is next.
+    if
+        gate
+        and (
+            not place
+            or places.workIs(id, function(point)
+                return within(id, point) ~= nil
+            end)
+        )
+    then
+        return better(platform, place, gate), stage
+    end
+    return place or known, stage
+end
+
+--- Leads to the entrance of the dungeon a place is in. False when it is not in
+--- a known one, or when the player is already inside.
+function Navigation.enter(place)
+    local entrance = addon.WorldMap.entrance
+    return type(place) == "table"
+        and type(place.inside) == "string"
+        and entrance ~= nil
+        and entrance:lead(place.inside) == true
 end
 
 --- Says in the chat how to go on with a quest in progress that has no place
@@ -194,6 +242,9 @@ end
 --- journal page and says how to go on. What every map button of a quest calls.
 function Navigation.openQuestPlace(platform, id, start, finish, label, owner)
     local place, stage = Navigation.questPlace(platform, id, start, finish)
+    if Navigation.enter(place) then
+        return true
+    end
     if place and place.map then
         local name = not stage and label or place.npc
         return addon.WorldMap.open(platform, place.map, place.x, place.y, name, owner)
@@ -219,7 +270,7 @@ function Navigation.track(core, target)
         done.focused = done.watched and Navigation.focusQuest(platform, target.quest)
     end
     if target.map then
-        done.waypoint = Navigation.placeWaypoint(core, target.map, target.x, target.y)
+        done.waypoint = Navigation.placeWaypoint(core, target.map, target.x, target.y, target.label)
         if not done.watched or done.waypoint then
             done.map = Navigation.openMap(platform, target.map, percent(target.x), percent(target.y))
         end

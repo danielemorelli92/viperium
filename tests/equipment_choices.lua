@@ -605,3 +605,36 @@ test("item steps: a followed piece is a guide of Panoramica", function()
     assert(guide.total >= 3 and guide.done >= 1 and guide.next)
     equal(guides:read("item:x"), nil)
 end)
+
+test("equipment choices: a row kept while the scan reads again is not the piece just put on", function()
+    local core = connected(1)
+    local function enchanted(id)
+        return "|cffffffff|Hitem:" .. id .. ":1891:0:0:0:0:0:0|h[Piece]|h|r"
+    end
+    local rows = { entry("HeadSlot", 20, vendor), entry("Finger1Slot", 15, vendor) }
+    local head, ring = rows[1].comparisonResult.item.id, rows[2].comparisonResult.item.id
+    local worn = {
+        HeadSlot = { id = head, link = enchanted(head) },
+        Finger0Slot = { id = ring, link = enchanted(ring) },
+    }
+    local model = Choices.build(core, rows, worn, {})
+    equal(#model.bySlot.HeadSlot.all, 0)
+    equal(#model.bySlot.Finger1Slot.all, 0)
+    equal(#Choices.build(core, rows, {}, {}).bySlot.HeadSlot.all, 1)
+end)
+
+test("the same item: an enchant and a place do not change it, a suffix and a bonus do", function()
+    local Upgrade = addon.Upgrade
+    local function same(a, b)
+        return Upgrade.sameItem({ id = 50, identity = a }, { id = 50, link = b })
+    end
+    equal(same("item:50:1891:0:0:0:0:0:77::::11", "item:50"), true)
+    equal(same("item:50:0:0:0:0:0:584:77", "item:50:911:0:0:0:0:584:78"), true)
+    equal(same("item:50:0:0:0:0:0:584:77", "item:50:0:0:0:0:0:585:77"), false)
+    equal(same("item:50:::::::::::11:1:3524", "item:50:::::::::::12:1:3525"), false)
+    equal(same("item:50:::::::::::11:2:1:2", "item:50:::::::::::12:2:2:1:9"), true)
+    -- The catalogue reads the item without its suffix.
+    equal(same("item:50:0:0:0:0:0:584:77", "item:50:0:0:0:0:0:0:0"), true)
+    equal(Upgrade.sameItem({ id = 50 }, { id = 51 }), false)
+    equal(Upgrade.isWorn({ id = 50 }, { HeadSlot = false, NeckSlot = { id = 50 } }), true)
+end)

@@ -19,110 +19,24 @@ L.releaseBlocked =
     "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo."
 L.releaseChanges = {
     {
-        version = "3.81.0",
+        version = "3.87.0",
         lines = {
-            "Reclutamento: un suono quando avvii «Recluta da solo» e quando si accende il tasto per scrivere in General. Si spegne con «Suono degli avvisi».",
+            "Equipaggiamento: non viene più consigliato un pezzo che hai già addosso.",
         },
     },
+    -- The stable version after 3.65.0: its notes sum up the trials between them.
     {
-        version = "3.80.0",
+        version = "3.86.0",
         lines = {
-            "Le ultime diciotto immagini dipinte: ora tutte le illustrazioni dell'addon sono nello stesso stile.",
-        },
-    },
-    {
-        version = "3.79.0",
-        lines = {
-            "Altre sedici immagini dipinte, tutte di reputazioni.",
-        },
-    },
-    {
-        version = "3.78.0",
-        lines = {
-            "Altre sedici immagini dipinte: otto dungeon, cinque professioni e tre reputazioni.",
-        },
-    },
-    {
-        version = "3.77.0",
-        lines = {
-            "Altre sedici immagini dipinte: gli altri dungeon dal 50 al 60, la gilda, gli eventi e tre professioni.",
-            "Pagina di un dungeon: «In Panoramica» e «Portami qui» stanno a sinistra e non coprono più l'immagine.",
-        },
-    },
-    {
-        version = "3.76.0",
-        lines = {
-            "Otto immagini dipinte, tra cui Blackrock Depths, Onyxia's Lair e Hyjal Summit. Le altre arrivano un gruppo alla volta.",
-        },
-    },
-    {
-        version = "3.75.0",
-        lines = {
-            "Reclutamento: quando cambi zona il tasto aspetta che cambi anche General, così il messaggio va nella zona giusta.",
-            "Le domande di conferma, come quella di «Chiudi campagna», compaiono davanti alla finestra.",
-        },
-    },
-    {
-        version = "3.74.0",
-        lines = {
-            "Reclutamento: dopo «Scrivi» la scheda del contatto resta aperta, con «Invita» a portata di clic.",
-        },
-    },
-    {
-        version = "3.73.0",
-        lines = {
-            "Reclutamento: un suono quando la campagna parte e uno più breve a ogni tuo messaggio in General. Seguono «Suono degli avvisi» nelle Opzioni.",
-        },
-    },
-    {
-        version = "3.72.0",
-        lines = {
-            "Le scritte sulle schede si leggono meglio sulle immagini più luminose.",
-        },
-    },
-    {
-        version = "3.71.0",
-        lines = {
-            "Immagini rifatte: dungeon, reputazioni, professioni ed eventi.",
-            "Mappe dei dungeon con pavimenti di pietra e muri. Icone in rilievo.",
-        },
-    },
-    {
-        version = "3.70.0",
-        lines = {
-            "App per PC: dopo un aggiornamento che aggiunge file ti dice di chiudere e riaprire il gioco, invece di scrivere /reload.",
-            "App per PC presa dal Microsoft Store: trova e installa le proprie nuove versioni.",
-        },
-    },
-    {
-        version = "3.69.0",
-        lines = {
+            "Nuove illustrazioni per dungeon, reputazioni, professioni ed eventi. Mappe dei dungeon con pavimenti di pietra e muri.",
             "Panoramica › Alla tua portata: pezzi, borse e oggetti utili che puoi avere ora, con cosa ti danno e dove si prendono.",
-            "Panoramica: se non segui nessuna guida puoi sceglierne una o usare quelle consigliate.",
-            "Dopo questo aggiornamento chiudi e riapri il gioco: ci sono due file nuovi.",
-        },
-    },
-    {
-        version = "3.68.0",
-        lines = {
-            "Se l'addon si aggiorna mentre giochi e ci sono file nuovi, una riga in chat ti dice di chiudere e riaprire il gioco.",
-            "Missioni dei dungeon: altre venti mostrano sulla mappa dove si trova il boss.",
-        },
-    },
-    {
-        version = "3.67.0",
-        lines = {
+            "Missioni: «Portami qui» per tutte le missioni del diario, con scritto dove si fanno o a chi si consegnano.",
+            "Missioni: una missione consegnata o abbandonata sparisce subito dall'elenco.",
             "Compagni › Chi puoi aiutare: chi sa fare borse vede a chi servono. La gilda vede solo quanto è grande la tua borsa più piccola, mai cosa c'è dentro.",
-            "Dopo un boss o un campo di battaglia arrivano automaticamente eventi, ricerche, annunci e gare che il gioco aveva fermato.",
+            "Reclutamento: un suono quando la campagna parte e quando il tasto per scrivere in General è pronto. Dopo «Scrivi» hai «Invita» a portata di clic.",
+            "Guide di classe, reputazioni e guide dei dungeon ricontrollate e corrette.",
             "Pronto per la prossima versione del gioco, la 1.60.2: l'addon non si spegne con l'aggiornamento.",
-        },
-    },
-    {
-        version = "3.66.0",
-        lines = {
-            "Guide di classe corrette: {Mago|Mage} {Arcano|Arcane}, {Guerriero|Warrior} {Furia|Fury} e {Stregone|Warlock}.",
-            "Reputazioni: 23 prezzi corretti. Missioni: luoghi e livelli aggiornati, con The Gordok Taste Test in Dire Maul North.",
-            "Guide ricontrollate per Hyjal Summit, Maraudon, Scholomance, Lower Blackrock Spire, City of Dalaran e Hall of Thanes.",
+            "App per PC: dopo un aggiornamento ti dice se basta /reload o se devi chiudere e riaprire il gioco. Quella del Microsoft Store trova e installa le proprie nuove versioni.",
         },
     },
     -- The first stable version after 3.23.1: its notes sum up the trials between

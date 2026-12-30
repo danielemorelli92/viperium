@@ -395,6 +395,23 @@ quests:choose(nil)
 assert(quests.list:IsShown() and #quests.rows > 6)
 list.rehearsal:finish(true)
 
+-- The wait of the zone ends by itself: the button that comes on is heard once.
+do
+    list:start("recruitTurn")
+    local stage, played = list.rehearsal, 0
+    local api = stage.core.platform.api
+    stage:replace(api, "SOUNDKIT", { ALARM_CLOCK_WARNING_3 = 1 })
+    stage:replace(api, "PlaySound", function()
+        played = played + 1
+        return true
+    end)
+    tick(4, stage.ticker)
+    assert(played == 0 and stage.core.recruiting:status().kind == "wait")
+    tick(26, stage.ticker)
+    assert(played == 1, played)
+    list.rehearsal:finish(true)
+end
+
 -- The start of a campaign is heard once, by who starts it, and so is each message, unless
 -- the sounds are off.
 do
@@ -406,7 +423,8 @@ do
     stage:replace(api, "SOUNDKIT", { QUEST_SESSION_ACTIVATE = 1, PVP_ENTER_QUEUE = 2 })
     stage:replace(api, "PlaySound", function(id)
         played[#played + 1] = id
-        return id ~= 1 or has
+        -- Of a sound that it has not the client says nothing.
+        return (id ~= 1 or has) or nil
     end)
     hud:setStyle("bar")
     local function start(alone)
@@ -446,7 +464,7 @@ do
     hud.shown.send:Click()
     assert(#played == 1, "nothing left")
     -- The button that comes on is heard once for each time that the zone opens.
-    api.SOUNDKIT.UI_71_SOCIAL_QUEUEING_TOAST = 4
+    api.SOUNDKIT.ALARM_CLOCK_WARNING_3 = 4
     local kind, map = "wait", 1454
     service.status = function(...)
         local state = status(...)

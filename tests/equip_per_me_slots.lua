@@ -299,6 +299,27 @@ return function(runtime, ui)
         assert(estimates[statUse.id] and estimates[statUse.id].effectPartial)
         assert(not estimates[useOnly.id])
         items[copyID] = strongRing
+        -- One that is not unique would go beside the worn one, in place of the
+        -- weaker ring: it is not advised either.
+        rows = scan()
+        assert(#everywhere(rows, copyID) == 0 and rows.alreadyWorn == 1, "a second worn ring is suggested")
+        assert(#everywhere(rows, ring.id) == 1, "the other ring is no longer suggested")
+
+        -- The worn piece read with less than the catalogue says of it (its
+        -- enchanted link, an effect still without text) is the same piece.
+        local wornChest = gear("INVTYPE_CHEST", { agility = 4 })
+        local fullChest = runtime.copy(wornChest)
+        wornChest.identity = "item:" .. wornChest.id .. ":1891:::::::::::11"
+        fullChest.stats = { agility = 9 }
+        items[fullChest.id] = fullChest
+        current = {
+            equipment = { ChestSlot = wornChest },
+            context = context(11, trained(136)),
+            catalogue = { ChestSlot = { fullChest.id } },
+        }
+        rows = scan()
+        assert(#everywhere(rows, fullChest.id) == 0, "the worn chest is suggested over itself")
+        assert(rows.pilot.ChestSlot.settled, "the worn chest counts as not compared")
 
         -- Warrior: a one-hander goes in the weaker hand when dual wielding, a
         -- shield replaces the off hand, a two-hander replaces the pair.

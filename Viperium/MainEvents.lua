@@ -335,7 +335,7 @@ local handlers = {
     QUEST_LOG_UPDATE = function()
         rewardAccessChanged()
         equipmentQuestLogChanged()
-        core.activities:invalidate()
+        core.activities:journalChanged()
         dungeonWalk("owned")
     end,
     QUESTLINE_UPDATE = function()

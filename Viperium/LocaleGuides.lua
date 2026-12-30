@@ -429,5 +429,8 @@ L.experienceTrackFailed = "Non riesco a portarti a: %s"
 L.experienceTrackCombat = "In combattimento non posso tracciare la missione."
 L.experienceGuildHelp = "Cerca aiuto in gilda"
 L.experienceClose = "Chiudi"
-L.experienceFacts = { state = "Stato", zone = "Zona", npc = "Da" }
+L.experienceFacts = { state = "Stato", zone = "Zona", place = "Da" }
+-- Where the quest leads: who gives it, where it is done, who takes it back.
+L.experiencePlace = { offer = "Da", active = "Dove", ready = "Consegna" }
+L.experienceInsideAlready = "Sei già dentro %s."
 L.experienceXP = "%s esp."

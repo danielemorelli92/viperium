@@ -368,7 +368,7 @@ function Owned.best(service, loadout, id)
         return loadout
     end
     local copy = shallow(loadout)
-    copy.equipment = shallow(loadout.equipment)
+    copy.equipment, copy.worn = shallow(loadout.equipment), loadout.equipment
     for slot, item in pairs(entry.swaps) do
         if item then
             item = shallow(item)

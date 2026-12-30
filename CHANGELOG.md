@@ -3,7 +3,35 @@
 ## Unreleased
 
 - **Painted maps**: the caves of The Barrow Deeps, the lower floor of Sunken Temple and the valley of Blackmaw Hold are paintings, in the guide and in **Seguimi**. Names, bosses and the way to walk are drawn over them, where they were. The other maps follow.
-- **Lighter pictures**: the 74 wide pictures weigh less than a quarter of before on the disk and look the same. This version needs the desktop app that accepts them.
+- **Lighter pictures**: the 74 wide pictures weigh less than a quarter of before on the disk and look the same. This version needs the desktop app 0.3.9, already in the Store. Close and open the game after it: the files change name.
+- **Painted icons**: all the icons in gold and emerald, in the menu and on the pages, are paintings of the same shapes.
+- **App**: its icons and its scenes (the camp, the portal, the trophy and the window of the installation) are painted like the pictures of the addon.
+
+## 3.87.0
+
+- **Equipaggiamento, worn pieces**: a piece already worn is no longer advised. The scan knew it by its link, and the worn one has its enchant and where it dropped in it, so it could look like another item and better than itself. A second copy of a worn ring, trinket or one-hand weapon is not advised either, unless it is already in the bags or in the bank. The same for quests, dungeon loot, reputations, artisans and pieces of the guild. A piece just put on leaves the list at once. Not tried in the game yet.
+
+## 3.86.0
+
+- The stable version after 3.65.0. It is 3.85.0 with one change: **Novità** sums up what the trials brought, in place of their single notes.
+- Close and open the game after this update: from 3.65.0 some files are new.
+
+## 3.85.0
+
+- **Recruiting**: the button to write in General comes on with the alarm of the clock of the game. The sound chosen before was not heard, and where the client plays nothing the next one is tried.
+
+## 3.84.0
+
+- **App (0.3.9)**: it accepts pictures in the format of the client (`.blp`) in the addon, lighter to download. Before, it refused the whole package. The addon does not have any yet: they wait for this version in the Store.
+
+## 3.83.0
+
+- **Missioni, quests handed in**: a quest handed in, or abandoned, leaves **Missioni**, the zones, the dungeons and Panoramica at once. It stayed "Da consegnare" until the whole advice had been worked out again, dungeon loot included. Not tried in the game yet.
+
+## 3.82.0
+
+- **Portami qui for every quest of the journal** in Missioni: it was missing where the client has no function to open a page of the journal, so on every quest already taken, also with a known place. It stays also when the quest is already tracked.
+- **Where the quest leads** has its own line in the detail: who gives it, where it is done or who takes it back. A gate marks a place inside a dungeon: **Portami qui** then leads to the entrance. Blackmaw Magic is handed in to Muln Earthfury in Mulgore; Operative Bijou to Bijou, inside Lower Blackrock Spire. Not tried in the game yet.
 
 ## 3.81.0
 

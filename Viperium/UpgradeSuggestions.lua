@@ -155,9 +155,13 @@ function Suggestions.measure(service, input, loadout)
         .. (selection and "|" .. selection.key or "")
         .. (loadout and loadout.ratingRevision and "|r" .. loadout.ratingRevision or "")
         .. (loadout and loadout.heldKey and "|h" .. loadout.heldKey or "")
+    local id = tonumber((addon.Order.item(input)))
+    -- Only for a piece already worn is a copy at hand another question.
+    if loadout and loadout.copies and addon.Upgrade.isWorn({ id = id or input }, loadout.equipment) then
+        key = key .. "|c"
+    end
     local entry = memo and memo[key]
     if entry then
-        local id = tonumber((addon.Order.item(input)))
         local reread = id and service.rereadAt and service.rereadAt[id]
         -- Bag capacity comparisons also depend on the bags worn.
         local bags = entry.bagRevision == (service.bagRevision or 0)

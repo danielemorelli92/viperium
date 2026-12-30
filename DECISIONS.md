@@ -1423,7 +1423,7 @@ The owner saw Viperium jump from 0.2% to 30–70% of the CPU for an instant whil
 
 Owner: redo the icons of the menu and the similar ones elsewhere, nicer and closer to the style of the addon.
 
-- One script, `scripts/generate_interface_icons.py`, draws both textures from the same shapes: `SectionIcons.tga` (64-pixel cells, gold and emerald) and `InterfaceIcons.tga` (32-pixel cells, white, tinted in game).
+- The same shapes make both textures: `InterfaceIcons.tga` (white, tinted in game) is drawn by `scripts/generate_interface_icons.py`; `SectionIcons.tga` (gold and emerald) is painted over them since 2026-12-30 ("Painted icons and scenes of the app").
 - `Theme.setIcon` chooses: a gold icon of 18 units or more is the painted picture; a smaller one, or one whose color has a meaning (green, muted, the text of a button), is the plain sign. Pages keep asking for an icon by name.
 - New names: `guild`, `discoveries` and `classGuide` for the menu. `quest` is now a quest mark, no longer the book it shared with the class guides.
 - The owner approved the preview. Offline preview only: **NOT RUN** on Forever.
@@ -1782,7 +1782,7 @@ The owner asked for a page for each dungeon quest, as DungeonJournal has or bett
 
 - Owner: wider than tall, in the current style of the addon, with the automatic updates in the first page and a line that says what they do: with both off, one switch turns on the addon and the app together; then each has its own, as always in Opzioni. Pictures shown first, approved the same day.
 - **960 x 560**, at least 760 x 480: it fits a laptop with the screen enlarged by Windows. Four pages in a menu with names, because there is room for them.
-- Colors from `Theme.lua`, icons from the same shapes and materials as the addon, drawn by `scripts/generate_desktop_images.py`. The pictures cut from its textures were small and blurred: the owner asked for better ones, now three scenes of ours modelled and rendered with Blender (`scripts/generate_desktop_scenes.py`).
+- Colors from `Theme.lua`, icons from the same shapes and materials as the addon. The pictures cut from its textures were small and blurred: the owner asked for better ones. Icons and scenes are paintings since 2026-12-30 ("Painted icons and scenes of the app").
 - The page Discord shows the boxes of the sign in only when `View` carries `discord_me`.
 
 ## Access with Discord and a live list (owner request, 2026-12-28)
@@ -2031,7 +2031,7 @@ Proposals 5 and 12. The owner first wanted them after a try in the game, then to
 - **Buttons over a picture stand on its quiet side**: in the page of a dungeon the upper ones are at the left, over the name (`View:placeUpper`), and go to the right only where the name rises under them.
 - The paintings themselves (2 MB each) are kept by the owner, outside the repository.
 - **They are `.blp`, the format of the client itself** (`scripts/blp.py`): less than a quarter of the weight of a `.tga` (13 MB instead of 58 for all 74) and the same look, with smaller copies inside that keep them clean in the thumbnails (`TRILINEAR`). Signs and patterns stay `.tga`: they need an exact opacity, which this format has not. `Art.painting` names the first, `Art.addonFile` the second.
-- **The app comes first.** Every desktop app up to 0.3.8 refuses a package with a `.blp` in it. A version of the addon that has some, trial or stable, comes out only when the app that accepts them is approved in the Store.
+- **The app comes first.** Every desktop app up to 0.3.8 refuses a package with a `.blp` in it. The app that accepts them (0.3.9) is in the Store since 2026-12-30, 18:10; a stable version with them waits some days more, until the members have it.
 - Offline previews only: **NOT RUN** on Forever.
 
 ## Painted maps (owner, 2026-12-30)
@@ -2042,3 +2042,27 @@ Proposals 5 and 12. The owner first wanted them after a try in the game, then to
 - `scripts/pictures/painted_maps.py` says which painting is for which drawing and where the drawing lies on it; `scripts/cut_maps.py` makes the textures and writes `ViperiumDB/GuideMapPictures.lua`. The guide and Seguimi show the same texture, each its own part.
 - North is up and the shapes are those of the plans. What the painter adds outside the walls (rocks, roots, water) is decoration.
 - Offline previews only: **NOT RUN** on Forever.
+
+## Painted icons and scenes of the app (owner, 2026-12-30)
+
+- The 25 icons in gold and emerald of the addon and the 13 of the app are paintings of the same shapes, with the same meaning: the painter was given our drawings on white sheets, four or six at a time. `scripts/pictures/painted_icons.py` says which icon is where, `scripts/cut_icons.py` cuts them off the white and makes both sets, so the addon and the app always have the same.
+- They are a little lighter than the paint (`LIGHTER`), which was too deep for a button of 26 pixels on a dark window.
+- Below 18 pixels the plain white sign stays: a painting blurs there. The emblem, the signs and the tokens of the maps are tinted in game and stay drawn.
+- A new icon is drawn first in `scripts/generate_interface_icons.py`, for the white sign and as the model for the painter.
+- The four scenes of the app (camp, portal, trophy and the wide portal of the first start) are paintings too: `scripts/cut_scenes.py` cuts them. The banners in them are plain cloth: a painter does not write the emblem right.
+
+## Portami qui on every quest (owner, 2026-12-30)
+
+- Owner, on Blackmaw Magic to hand in: "Portami qui" should be there too, with a sign when the position is inside the dungeon.
+- **Why it was missing**: the page showed it for a quest of the journal only when the client had `QuestMapFrame_OpenToQuestDetails`. The screenshot shows neither that button nor "Apri nel diario", so we deduce that the client of the owner lacks it. Now that function decides only "Apri nel diario".
+- **The rule of "Where a quest leads" stays**: a finished quest leads to who takes it back, also when that is far from its dungeon. Blackmaw Magic leads to Mulgore, not to Blackmaw Hold.
+- **Inside**: `Navigation.questPlace` says it (`inside`), so every map button of a quest leads to the entrance the same way, with its stops. The data give the entrance as the point of what is inside. Where the dungeon is not known the point of the entrance stays and the sign too.
+- The client's own mark still wins, except when all the places of that stage are inside: there it could only be the entrance again.
+- The button is never "Già tracciata" on this page: the client follows a quest by itself, and who closed the arrow must be able to have it back.
+- **Cerca aiuto in gilda** is not offered for a quest that is only to be handed in.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## Quests handed in leave at once (owner, 2026-12-30)
+
+- The owner saw a quest already handed in still "Da consegnare". A scan of the advice runs 2.5 ms at a time and is published at its end, after the loot of the dungeons; if the equipment changes meanwhile it is thrown away. Until then the old list stayed.
+- `QUEST_TURNED_IN` and `QUEST_LOG_UPDATE` now take the quests that left the journal out of the advice on screen, without a scan. A scan that had already read one drops it when it publishes. The scan itself is not faster, and nothing more runs per frame.
