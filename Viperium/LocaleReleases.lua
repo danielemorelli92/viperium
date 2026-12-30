@@ -19,6 +19,14 @@ L.releaseBlocked =
     "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo."
 L.releaseChanges = {
     {
+        version = "3.67.0",
+        lines = {
+            "Compagni › Chi puoi aiutare: chi sa fare borse vede a chi servono. La gilda vede solo quanto è grande la tua borsa più piccola, mai cosa c'è dentro.",
+            "Dopo un boss o un campo di battaglia arrivano automaticamente eventi, ricerche, annunci e gare che il gioco aveva fermato.",
+            "Pronto per la prossima versione del gioco, la 1.60.2: l'addon non si spegne con l'aggiornamento.",
+        },
+    },
+    {
         version = "3.66.0",
         lines = {
             "Guide di classe corrette: {Mago|Mage} {Arcano|Arcane}, {Guerriero|Warrior} {Furia|Fury} e {Stregone|Warlock}.",
