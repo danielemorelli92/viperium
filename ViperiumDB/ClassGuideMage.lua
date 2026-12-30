@@ -528,7 +528,7 @@ local arcane = {
         { spells.blast, "Accumulo", "Fino a 4, per 18 secondi.", from = 20 },
         { spells.missiles, "Solo se gratis", "Con Missile Barrage dura la metà.", from = 8 },
         { spells.fireBlast, "Istantaneo", "Ogni 6 secondi con i talenti.", from = 6 },
-        { spells.pyro, "Heating Up a 3", "Da 6 secondi scende a uno e mezzo.", from = 20 },
+        { spells.pyro, "Heating Up a 3", "Da 6 secondi scende a uno e mezzo.", from = 57 },
         { spells.power, "Momento migliore", "30% di danno in più per 15 secondi.", from = 40 },
         { spells.explosion, "Più nemici", "Istantanea, intorno a te.", from = 14 },
     },
@@ -550,7 +550,7 @@ local arcane = {
     },
     rotations = { { "Contro un boss", arcaneRotation } },
     priority = {
-        { spells.pyro, "Con Heating Up a 3.", from = 20 },
+        { spells.pyro, "Con Heating Up a 3.", from = 57 },
         { spells.fireBlast, "Appena è pronto.", from = 6 },
         { spells.missiles, "Con Missile Barrage acceso.", from = 8 },
         { spells.blast, "Se hai meno di 3 accumuli.", from = 20 },

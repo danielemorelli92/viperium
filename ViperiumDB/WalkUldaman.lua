@@ -233,7 +233,7 @@ addon.DungeonWalkData.uldaman = {
                 { 2283, "la Shattered Necklace cade dai nani Shadowforge" },
                 { 2202, "12 Magenta Fungus Cap, a terra lungo la strada" },
             },
-            tip = "Per l'{Alleanza|Alliance} sono amichevoli. Aprite il baule di Baelog: serve il Gni'kiv Medallion.",
+            tip = "Poi aprite il baule di Baelog: serve il Gni'kiv Medallion.",
         },
         {
             id = "revelosh",

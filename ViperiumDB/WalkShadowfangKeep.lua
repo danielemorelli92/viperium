@@ -58,7 +58,7 @@ addon.DungeonWalkData.shadowfangKeep = {
             way = { "Apri la sua cella e parla con lui" },
             path = { { 243, 172, 230, 166 } },
             quests = { { 1098, "è uno dei due Deathstalker da trovare" } },
-            tip = "Apre la porta del cortile. Per l'{Alleanza|Alliance} lo fa Sorcerer Ashcrombe, in una cella vicina.",
+            tip = "È lui ad aprire la porta del cortile: seguitelo e aspettate.",
         },
         {
             id = "razorclaw",
