@@ -355,8 +355,8 @@ test("every picture of a profession, a competition or an event ships with the ad
         end
     end
     for _, name in ipairs(names) do
-        assert(listed:find("\\" .. name .. ".tga", 1, true), name)
-        assert(io.open("Viperium/" .. name .. ".tga", "rb"), name):close()
+        assert(listed:find("\\" .. name .. ".blp", 1, true), name)
+        assert(io.open("Viperium/" .. name .. ".blp", "rb"), name):close()
     end
     equal(#Art.competitionPictures, #L.competitionKinds)
     -- An unknown profession or competition still has a picture.
@@ -373,8 +373,8 @@ test("every reputation has a complete guide whose data and Italian texts match",
     for _, faction in ipairs(Guide.factions) do
         local data = assert(Journey.get(faction.id), faction.name)
         local text = assert(L.reputationJourney[faction.id], faction.name)
-        assert(listed:find(data.cover .. ".tga", 1, true), data.cover)
-        local file = assert(io.open("Viperium/" .. data.cover .. ".tga", "rb"), data.cover)
+        assert(listed:find(data.cover .. ".blp", 1, true), data.cover)
+        local file = assert(io.open("Viperium/" .. data.cover .. ".blp", "rb"), data.cover)
         file:close()
         equal(#text.people, #data.people)
         equal(#text.phases, #data.phases)

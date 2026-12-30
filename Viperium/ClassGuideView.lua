@@ -428,7 +428,7 @@ function View:refresh()
     self.talents, self.level, self.ownClass = talents, level, member.classID
     if not self.classID then
         self.classID = Guide.get(member.classID) and member.classID or Guide.classes()[1]
-        self.band:show(addon.Art.addonFile(Guide.get(self.classID).cover))
+        self.band:show(addon.Art.picture(Guide.get(self.classID).cover))
         Theme.setText(self.className, L.classGuideClassNames[self.classID])
     end
     local own

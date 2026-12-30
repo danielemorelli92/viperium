@@ -1969,7 +1969,7 @@ Proposals 5 and 12. The owner first wanted them after a try in the game, then to
 ## Painted maps for Blackmaw Hold (owner report, 2026-12-30)
 
 - Owner: the maps of Blackmaw Hold are hard to understand. As roads of one grey (`DungeonPlans.drawing`) they did not say what is high, what is water, where a bridge passes over a wood, nor how the six floors lie over one another.
-- `MapBlackmaw.tga` (1024 by 1024, 24 bits, 3 MB, loaded only when shown) holds seven maps drawn by `scripts/generate_dungeon_maps.py` from outlines of ours. `DungeonPlans.painted` puts tokens and ways on them in the same pixels of the floor as before. The older decision that a dungeon needs no picture of its own stays for the others, until the owner judges this one.
+- `MapBlackmaw.blp` (2048 by 2048, loaded only when shown) holds seven maps drawn by `scripts/generate_dungeon_maps.py` from outlines of ours. `DungeonPlans.painted` puts tokens and ways on them in the same pixels of the floor as before. The older decision that a dungeon needs no picture of its own fell on 2026-12-30: see "Painted maps".
 - The seventh map, "Insieme", is a cut from the side: a scheme, not a measure. `overview` in the data shows it over the ways to choose from.
 - A painted map has no lit room: a green ring marks where the way starts. The dots lie on a dark road and names on a dark plate, since the ground under them has any color.
 - **North at the top** (owner, 2026-12-30: "orientare le mappe come si vedono sulla minimappa"). The drawn maps have it on the left for three floors of the hold and at the bottom for the last one; `TURNS` in the script turns them, by the `frame` that Forever Dungeon Routes gives for each picture. The turned maps agree with the written guides: Unbound Spirit to the south-east, the hole south of the Behemoth. The cut from the side stays.
@@ -2016,7 +2016,7 @@ Proposals 5 and 12. The owner first wanted them after a try in the game, then to
 - **1024 x 256** in place of 1024 x 128, still shown 6 to 1: the texture was drawn at half its height, and looked soft on a card.
 - **Icons**: the same shapes, gold, emerald and meanings. `scripts/pictures/relief.py` gives each a bevel lit from the upper left; the cells are twice as large. The sign of the guidance has the same relief.
 - **Maps of Blackmaw Hold**: the same outlines, places and ways, north at the top, now modelled with heights, water, trees and light. The texture holds 2048 pixels a side and is still counted on 1024, so the data did not change.
-- **Maps of the other dungeons, drawings of the encounters, Seguimi**: still drawn from the data. A picture for each of the hundred would add about 70 MB to the folder of the addon. `GuideFloor.tga` is now only the relief of flagstones and rock, black with its darkness as opacity. It lies over the ground and the roads, and `Diagram:under` draws the colors as much lighter as it darkens them. Roads have a shadow outside and a lighter middle.
+- **Maps of the other dungeons, drawings of the encounters, Seguimi**: still drawn from the data, until each has its painting ("Painted maps"). `GuideFloor.tga` is now only the relief of flagstones and rock, black with its darkness as opacity. It lies over the ground and the roads, and `Diagram:under` draws the colors as much lighter as it darkens them. Roads have a shadow outside and a lighter middle.
 - **Text over a picture**: where a card is darkened as a whole (`dim` in `Art.banner`), the shade from the bottom now covers 72% of its height in place of 45%, because the new pictures are brighter (lava of Blackrock Depths). Headers with text only at the left keep the lower one.
 - **No new file**, so `/reload` is enough after the update, and still uncompressed TGA: the apps installed until now refuse any other kind of picture. The package to download goes from 14 to 26 MB, the folder of the addon from 45 to 89 MB; the textures keep fewer shades, with a grain only where a picture is smooth (`finish.settle`).
 - Offline previews only: **NOT RUN** on Forever.
@@ -2030,5 +2030,15 @@ Proposals 5 and 12. The owner first wanted them after a try in the game, then to
 - **A small figure that came out wrong is taken away** when the subject is good, instead of asking for the whole painting again: over the altar of Wailing Caverns the sleeping elf was a shapeless animal, and only the green light is left.
 - **Buttons over a picture stand on its quiet side**: in the page of a dungeon the upper ones are at the left, over the name (`View:placeUpper`), and go to the right only where the name rises under them.
 - The paintings themselves (2 MB each) are kept by the owner, outside the repository.
-- With all 74 the package to download is 30 MB, 4 more than with the modelled scenes: paintings are full of detail. The folder of the addon stays 89 MB. The limits of the app are 128 and 256.
+- **They are `.blp`, the format of the client itself** (`scripts/blp.py`): less than a quarter of the weight of a `.tga` (13 MB instead of 58 for all 74) and the same look, with smaller copies inside that keep them clean in the thumbnails (`TRILINEAR`). Signs and patterns stay `.tga`: they need an exact opacity, which this format has not. `Art.painting` names the first, `Art.addonFile` the second.
+- **The app comes first.** Every desktop app up to 0.3.8 refuses a package with a `.blp` in it. A version of the addon that has some, trial or stable, comes out only when the app that accepts them is approved in the Store.
+- Offline previews only: **NOT RUN** on Forever.
+
+## Painted maps (owner, 2026-12-30)
+
+- Owner: improve all the pictures, icons and maps too. The maps of the guides are painted like the wide pictures: we give the painter the plan in flat colors, and it keeps walls, doors and roads where they are.
+- **The painting is only the ground.** Tokens, names, roads and the way to walk are still drawn by the addon over it, in the coordinates of the plan: a boss is moved, or a way corrected, without a new painting. On a painting the way has a dark road under its dots, or it would be lost among the details, and a ring marks where it starts.
+- **The plan stays in the data**: it is what the painting was made from, what the tests check, and what a drawing shows when it has no painting.
+- `scripts/pictures/painted_maps.py` says which painting is for which drawing and where the drawing lies on it; `scripts/cut_maps.py` makes the textures and writes `ViperiumDB/GuideMapPictures.lua`. The guide and Seguimi show the same texture, each its own part.
+- North is up and the shapes are those of the plans. What the painter adds outside the walls (rocks, roots, water) is decoration.
 - Offline previews only: **NOT RUN** on Forever.

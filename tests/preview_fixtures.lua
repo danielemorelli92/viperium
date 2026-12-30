@@ -1715,7 +1715,7 @@ function Fixtures.views(ui, client)
     end
     page("avventure-guida-mappa", "dungeonGuide", { guide("sunkenTemple"), down(80) })
     page("avventure-guida-mappa-anello", "dungeonGuide", { guide("sunkenTemple"), down(560) })
-    page("avventure-guida-mappa-fossa", "dungeonGuide", { guide("sunkenTemple"), down(1010) })
+    page("avventure-guida-mappa-fossa", "dungeonGuide", { guide("sunkenTemple"), down(620) })
     page("avventure-guida-eranikus", "dungeonGuide", { guide("sunkenTemple", "Shade of Eranikus") })
     page("avventure-guida-eranikus-schema", "dungeonGuide", {
         guide("sunkenTemple", "Shade of Eranikus"),

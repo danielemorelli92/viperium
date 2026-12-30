@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Painted maps**: the caves of The Barrow Deeps, the lower floor of Sunken Temple and the valley of Blackmaw Hold are paintings, in the guide and in **Seguimi**. Names, bosses and the way to walk are drawn over them, where they were. The other maps follow.
+- **Lighter pictures**: the 74 wide pictures weigh less than a quarter of before on the disk and look the same. This version needs the desktop app that accepts them.
+
 ## 3.80.0
 
 - **The last eighteen painted pictures**: the Venomhide Ravasaur, the Gelkis Clan and the Magram Clan; the four wings of Scarlet Monastery, the Hall of Thanes, Gnomeregan, Razorfen Kraul, Shadowfang Keep, The Deadmines, Wailing Caverns, Blackfathom Deeps, The Drowned City, the Excavation Site in the Wetlands, The Stockade and Ragefire Chasm. All 74 wide pictures of the addon are painted now.

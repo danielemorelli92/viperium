@@ -23,10 +23,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS = (
-    "InterfaceIcons", "SectionIcons", "Emblem", "MinimapIcon", "Disc", "Scales", "GuideTokens", "GuideFloor", "MapBlackmaw",
-    "BannerProgression", "BannerCrafting", "BannerTreasury",
-) + tuple(sorted(path.stem for pattern in ("Cover*.tga", "Rep*.tga", "Prof*.tga", "Event*.tga", "GuildFire.tga", "Pointer.tga")
-                for path in (ROOT / "Viperium").glob(pattern)))
+    "InterfaceIcons", "SectionIcons", "Emblem", "MinimapIcon", "Disc", "Scales", "GuideTokens", "GuideFloor",
+    "Pointer",
+) + tuple(sorted(path.stem for path in (ROOT / "Viperium").glob("*.blp")))
 # Friz Quadrata (body) and Morpheus (titles) are client fonts; DejaVu Serif
 # keeps the width of the first, small capitals suggest the second. Every
 # line is then stretched to the width the preview client measured.
@@ -54,8 +53,8 @@ def convert_assets(out: Path) -> dict[str, str]:
     except ImportError:  # Placeholders are drawn instead.
         return found
     for name in ASSETS:
-        source = ROOT / "Viperium" / (name + ".tga")
-        if not source.exists():
+        source = next((path for path in (ROOT / "Viperium" / f"{name}.{kind}" for kind in ("tga", "blp")) if path.exists()), None)
+        if not source:
             continue
         png = target / (name + ".png")
         if not png.exists() or png.stat().st_mtime < source.stat().st_mtime:

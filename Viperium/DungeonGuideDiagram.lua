@@ -12,10 +12,6 @@ addon.DungeonGuideDiagram = Diagram
 
 local texture = "Interface\\AddOns\\Viperium\\GuideTokens.tga"
 local floorTexture = "Interface\\AddOns\\Viperium\\GuideFloor.tga"
--- Painted maps, with their places counted on 1024 pixels (scripts/generate_dungeon_maps.py):
--- the texture holds twice as many.
-local pictures = { blackmaw = "Interface\\AddOns\\Viperium\\MapBlackmaw.tga" }
-local pictureSize = 1024
 local glyphs = {
     tank = 0,
     heal = 1,
@@ -137,8 +133,9 @@ end
 -- `plan` is a floor plan below the shapes (DungeonPlans in GuideContents.lua),
 -- with the room to light in `room`. `number` replaces the glyph, `color` its ring. The kind "spell" shows the
 -- icon of the spell in `spell`.
--- `picture` = { name, left, top, width, height } is a painted map in place of the
--- ground, in pixels of its texture.
+-- `picture` = { name, left, right, top, bottom } is a painted map in place of the
+-- ground and of the plan: its texture and the part to show, as shares of its sides
+-- (GuideMapPictures.lua in ViperiumDB). Under the dots of a way it has the `road`.
 local front = { "cone", 0.295, 0.5, 200, 130, danger, true }
 local party = { { "healer", 0.8, 0.28 }, { "ranged", 0.8, 0.72 } }
 local function scene(shapeList, tokenList, boss)
@@ -241,7 +238,6 @@ local vocabulary = {
     token = tokens,
     tint = tints,
     ground = grounds,
-    picture = pictures,
 }
 
 --- Whether a drawing may use a name; for the checks of the guide data.
@@ -470,15 +466,11 @@ end
 function Diagram:drawGround(drawing)
     local floor, picture = self.floor, drawing.picture
     if picture then
-        local _, left, top, width, height = unpack(picture)
-        floor:SetTexture(pictures[picture[1]])
-        -- A pixel of the texture in: the next map does not bleed over the edge.
-        floor:SetTexCoord(
-            (left + 0.5) / pictureSize,
-            (left + width - 0.5) / pictureSize,
-            (top + 0.5) / pictureSize,
-            (top + height - 0.5) / pictureSize
-        )
+        local name, left, right, top, bottom = unpack(picture)
+        floor:SetTexture(addon.Art.painting(name), nil, nil, "TRILINEAR")
+        -- At the sides of a drawing narrower than its pane the painting goes on.
+        local beyond = self.left / self.width * (right - left)
+        floor:SetTexCoord(left - beyond, right + beyond, top, bottom)
         floor:SetVertexColor(1, 1, 1, self.opacity)
         self.relief:Hide()
         return
@@ -602,7 +594,11 @@ function Diagram:set(platform, drawing, width, group, resolve, choose)
     self.used = {}
     self.pane:SetSize(width, self.height)
     self:drawGround(drawing)
-    self:drawPlan(drawing.plan, drawing.room, grounds[drawing.ground or "stone"])
+    local plan = drawing.plan
+    if drawing.picture then
+        plan = drawing.road
+    end
+    self:drawPlan(plan, drawing.room, grounds[drawing.ground or "stone"])
     for index, row in ipairs(drawing.shapes) do
         self:drawShape(index, row)
     end

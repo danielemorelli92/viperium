@@ -16,6 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent / "pictures"))
 
+import blp  # noqa: E402
 import numpy as np  # noqa: E402
 from PIL import Image  # noqa: E402
 
@@ -43,7 +44,7 @@ def main():
         top = min(max(0, middle * tall - band / 2), tall - band)
         strip = painting.crop((round(left), round(top), wide, round(top + band)))
         picture = finish.fit(np.asarray(strip, np.float32) / 255, *TEXTURE)
-        finish.write_tga(ROOT / "Viperium" / f"{name}.tga", finish.settle(picture))
+        blp.write(ROOT / "Viperium" / f"{name}.blp", picture)
         print(name, flush=True)
 
 

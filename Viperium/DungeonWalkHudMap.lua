@@ -127,10 +127,10 @@ function Hud:drawMap(plan, y)
         {
             ground = level.ground,
             height = level.height,
-            -- On a painted map the dots lie on a dark road.
-            plan = level.picture and way and { { width = 20, points = way, tint = "dark", over = true } }
-                or level.plan,
+            plan = level.plan,
             picture = level.picture,
+            -- On a painted map the dots lie on a dark road.
+            road = way and { { width = 20, points = way, tint = "dark", over = true } },
             room = plan.room,
             shapes = shapes,
             tokens = tokens,

@@ -3293,7 +3293,7 @@ do
     equal(env.GameTooltip.link, "item:" .. itemID)
     loot.rows[1].scripts.OnLeave(loot.rows[1])
     -- The hero shows the addon's own picture of the dungeon, one for each...
-    equal(view.heroArt.picture.texture, runtime.Art.addonFile("CoverRazorfenDowns"))
+    equal(view.heroArt.picture.texture, runtime.Art.painting("CoverRazorfenDowns"))
     for key in pairs(runtime.DungeonData.instances) do
         assert(runtime.Art.custom[key], key)
     end
@@ -3312,9 +3312,9 @@ do
     -- Events find the dungeon named in their place, or a zone for their kind.
     local Art = runtime.Art
     equal(Art.eventSubject("dungeon", "Ingresso di Maraudon").dungeonKey, "maraudon")
-    equal(Art.eventSubject("social", "").file, Art.addonFile("GuildFire"))
-    equal(Art.eventSubject("dungeon", "ovunque").file, Art.addonFile("GuildFire"))
-    equal(Art.eventSubject("pvp", "").file, Art.addonFile("RepWarsong"))
+    equal(Art.eventSubject("social", "").file, Art.painting("GuildFire"))
+    equal(Art.eventSubject("dungeon", "ovunque").file, Art.painting("GuildFire"))
+    equal(Art.eventSubject("pvp", "").file, Art.painting("RepWarsong"))
     -- Class emblems replace the initial; an unknown class keeps it.
     local avatar = runtime.Theme.roundAvatar(env.UIParent, 32)
     Art.setPortrait(avatar, 8)

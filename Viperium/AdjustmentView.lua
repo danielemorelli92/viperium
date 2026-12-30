@@ -278,7 +278,7 @@ function View:showDirect(list)
         end
     end
     self.aside:set({
-        file = addon.Art.addonFile("BannerTreasury"),
+        file = addon.Art.picture("BannerTreasury"),
         title = L.scaglie,
         meta = L.adjustDirectTitle,
         caption = L.adjustDirectLatest,

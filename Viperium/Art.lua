@@ -38,9 +38,14 @@ Art.dungeonStems = {
     zulfarrak = "ZulFarrak",
 }
 
---- The path of a picture that ships with Viperium.
+--- The path of a sign or of a pattern that ships with Viperium.
 function Art.addonFile(name)
     return "Interface\\AddOns\\Viperium\\" .. name .. ".tga"
+end
+
+--- The path of a painting: compressed, with smaller copies of itself (scripts/blp.py).
+function Art.painting(name)
+    return "Interface\\AddOns\\Viperium\\" .. name .. ".blp"
 end
 
 -- One original picture for every instance, composed for a wide, low band: a
@@ -56,14 +61,14 @@ for key in pairs(addon.DungeonData and addon.DungeonData.instances or {}) do
 end
 local covers = {}
 for _, cover in pairs(Art.custom) do
-    covers[Art.addonFile(cover.file)] = cover
+    covers[Art.painting(cover.file)] = cover
 end
 
 --- The original picture of a reputation, composed like the instance ones, or
 --- nil.
 function Art.reputationFile(id)
     local journey = addon.ReputationJourney.get(id)
-    local file = journey and journey.cover and Art.addonFile(journey.cover)
+    local file = journey and journey.cover and Art.painting(journey.cover)
     if file and not covers[file] then
         covers[file] = { aspect = 6, focus = 0.66 }
     end
@@ -93,7 +98,7 @@ Art.competitionPictures =
 
 --- The path of a wide picture by its name, ready for a banner.
 function Art.picture(name)
-    local file = Art.addonFile(name)
+    local file = Art.painting(name)
     covers[file] = covers[file] or { aspect = 6, focus = 0.66 }
     return file
 end
@@ -125,7 +130,8 @@ end
 --- Crops the subject of an original picture as a square, for a list row.
 function Art.thumbnail(texture, file)
     local cover = covers[file]
-    texture:SetTexture(file)
+    -- Much smaller than the picture: from its smaller copies, or it would look grainy.
+    texture:SetTexture(file, nil, nil, "TRILINEAR")
     local half = 1 / cover.aspect / 2
     texture:SetTexCoord(cover.focus - half, cover.focus + half, 0, 1)
 end
@@ -175,7 +181,7 @@ function Art.dungeonFiles(platform, key, map, shape)
     local record = journal(platform, map)
     local stem = key and Art.dungeonStems[key]
     if shape ~= "icon" and key and Art.custom[key] then
-        add(Art.addonFile(Art.custom[key].file))
+        add(Art.painting(Art.custom[key].file))
     end
     if shape == "icon" then
         if stem then

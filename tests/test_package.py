@@ -52,12 +52,13 @@ class PackagingTests(unittest.TestCase):
                 with self.subTest(archive=path.name), zipfile.ZipFile(path) as archive:
                     self.assertIsNone(archive.testzip())
                     self.assertEqual({entry.compress_type for entry in archive.infolist()}, {zipfile.ZIP_DEFLATED})
-                    # The painted pictures, full of detail, stay at about a third: the package is 30 MB.
-                    self.assertLess(path.stat().st_size, sum(entry.file_size for entry in archive.infolist()) / 2)
+                    # The paintings are compressed on their own (scripts/blp.py): the rest shrinks.
+                    code = [entry for entry in archive.infolist() if entry.filename.endswith(".lua")]
+                    self.assertLess(sum(entry.compress_size for entry in code), sum(entry.file_size for entry in code) / 2)
 
     def test_the_installed_apps_accept_every_entry(self):
         # As in desktop/core/src/release.rs: they refuse the whole package otherwise.
-        known = re.compile(r"(Viperium|ViperiumDB)/[A-Za-z0-9_][A-Za-z0-9_.]*\.(lua|tga|toc|xml)")
+        known = re.compile(r"(Viperium|ViperiumDB)/[A-Za-z0-9_][A-Za-z0-9_.]*\.(lua|tga|blp|toc|xml)")
         with tempfile.TemporaryDirectory() as directory:
             for mode in ("debug", "production"):
                 single = PACKAGE.package(PACKAGE.ROOT, Path(directory) / mode, "a" * 64, mode)

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draw the painted maps of a dungeon, in Viperium/MapBlackmaw.tga.
+"""Draw the painted maps of a dungeon, in Viperium/MapBlackmaw.blp.
 
 For a dungeon with heights, water and bridges the plain roads of DungeonPlans do
 not say enough. Every map is modelled here from outlines of ours, in the pixels of
@@ -21,6 +21,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent / "pictures"))
 
+import blp  # noqa: E402
 import numpy as np  # noqa: E402
 from PIL import Image, ImageDraw  # noqa: E402
 
@@ -477,7 +478,7 @@ def main():
             sheet.paste(painted(light, look, wide, tall, area), (x * SHARP, y * SHARP))
     if options.sheet:
         sheet.save(options.sheet)
-    finish.write_tga(ROOT / "Viperium" / "MapBlackmaw.tga", finish.settle(sheet))
+    blp.write(ROOT / "Viperium" / "MapBlackmaw.blp", sheet)
 
 
 if __name__ == "__main__":

@@ -339,7 +339,7 @@ end
 --- The picture of the dungeon a search is for, or nil.
 function Card.dungeonPicture(core, row)
     local cover = addon.Art.custom[addon.GroupParts.subject(core, row).dungeonKey or ""]
-    return cover and addon.Art.addonFile(cover.file) or nil
+    return cover and addon.Art.painting(cover.file) or nil
 end
 
 -- "Oggi 21:00", or with the date for another day.

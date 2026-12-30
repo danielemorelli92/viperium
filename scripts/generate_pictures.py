@@ -27,6 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / "pictures"))
 
 import numpy as np  # noqa: E402
 
+import blp  # noqa: E402
 import dungeons  # noqa: E402
 import finish  # noqa: E402
 import kit  # noqa: E402
@@ -66,7 +67,7 @@ def main():
                 options.draft.mkdir(parents=True, exist_ok=True)
                 finish.fit(picture, wide, tall).save(options.draft / f"{name}.png")
             else:
-                finish.write_tga(ROOT / "Viperium" / f"{name}.tga", finish.settle(finish.fit(picture, *TEXTURE)))
+                blp.write(ROOT / "Viperium" / f"{name}.blp", finish.fit(picture, *TEXTURE))
             print(name, flush=True)
 
 

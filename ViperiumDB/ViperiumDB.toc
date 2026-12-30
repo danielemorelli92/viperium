@@ -105,6 +105,7 @@ GuideBarrowDeeps.lua
 WalkBarrowDeeps.lua
 GuideHyjalSummit.lua
 WalkHyjalSummit.lua
+GuideMapPictures.lua
 ClassGuideScenes.lua
 ClassGuideWarrior.lua
 ClassGuidePaladin.lua
