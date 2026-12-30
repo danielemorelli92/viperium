@@ -4653,6 +4653,7 @@ dependencies = [
  "ureq",
  "viperium-desktop-core",
  "windows",
+ "windows-collections",
  "winreg 0.55.0",
 ]
 

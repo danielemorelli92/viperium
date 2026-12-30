@@ -46,10 +46,35 @@ struct Request {
     answer: Sender<Result<()>>,
 }
 
+/// A newer version of the app, from where this copy came.
+#[derive(Clone)]
+enum Found {
+    Release(Box<Update>),
+    /// The Store gives no news of it.
+    Store(String),
+}
+
+impl Found {
+    fn version(&self) -> &str {
+        match self {
+            Found::Release(update) => &update.version,
+            Found::Store(version) => version,
+        }
+    }
+
+    fn notes(&self) -> Vec<String> {
+        let body = match self {
+            Found::Release(update) => update.body.as_deref(),
+            Found::Store(_) => None,
+        };
+        body.unwrap_or_default().lines().map(|line| line.trim_start_matches("- ").into()).collect()
+    }
+}
+
 struct Shared {
     requests: Mutex<Sender<Request>>,
     view: Mutex<Option<View>>,
-    update: Mutex<Option<Update>>,
+    update: Mutex<Option<Found>>,
     /// Counts the accesses with Discord: an older one stops waiting.
     attempt: AtomicU32,
     since: u64,
@@ -125,10 +150,7 @@ enum Action {
 
 fn page(app: &AppHandle) -> Page {
     let shared = app.state::<Shared>();
-    let update = shared.update.lock().unwrap().as_ref().map(|update| NewVersion {
-        version: update.version.clone(),
-        notes: update.body.iter().flat_map(|body| body.lines()).map(|line| line.trim_start_matches("- ").into()).collect(),
-    });
+    let update = shared.update.lock().unwrap().as_ref().map(|update| NewVersion { version: update.version().into(), notes: update.notes() });
     let view = shared.view.lock().unwrap().clone();
     let check = shared.check.lock().unwrap().clone();
     Page {
@@ -345,7 +367,7 @@ fn work(app: AppHandle, requests: std::sync::mpsc::Receiver<Request>, failed: Op
             Err(RecvTimeoutError::Timeout) => {
                 engine.tick();
                 publish(&engine);
-                if let Some(manifest) = engine.take_app_manifest().filter(|_| !store::packaged()) {
+                if let Some(manifest) = engine.take_app_manifest() {
                     let error = look_for_update(&app, &manifest).err().map(|e| e.to_string().chars().take(160).collect());
                     *shared.check.lock().unwrap() = Some(Check { at: now(), error });
                     try_app = true;
@@ -354,7 +376,7 @@ fn work(app: AppHandle, requests: std::sync::mpsc::Receiver<Request>, failed: Op
                 // Once for each check, and never under the eyes of who is using the window.
                 if try_app && updates_itself(&shared) && app.get_webview_window("main").is_none() {
                     try_app = false;
-                    let found = shared.update.lock().unwrap().as_ref().map(|update| update.version.clone());
+                    let found = shared.update.lock().unwrap().as_ref().map(|update| update.version().to_string());
                     // One that failed waits for a click, or it would start again forever.
                     if found.is_some() && found != failed {
                         let _ = renew(&app, &shared, QUIET);
@@ -366,23 +388,31 @@ fn work(app: AppHandle, requests: std::sync::mpsc::Receiver<Request>, failed: Op
     }
 }
 
-/// Whether the user lets the app install its new versions without a click.
+/// Whether the user lets the app install its new versions without a click. For
+/// the copy of the Store the choice is in the Store.
 fn updates_itself(shared: &Shared) -> bool {
-    !store::packaged() && shared.view.lock().unwrap().as_ref().is_some_and(|view| view.settings.app_updates)
+    if store::packaged() {
+        return store::updates_itself();
+    }
+    shared.view.lock().unwrap().as_ref().is_some_and(|view| view.settings.app_updates)
 }
 
 /// Finds a newer version of the app. The user installs it from the window,
 /// unless the app may do it alone.
 fn look_for_update(app: &AppHandle, manifest: &str) -> std::result::Result<(), Box<dyn std::error::Error>> {
-    let updater = app
-        .updater_builder()
-        .pubkey(KEY.unwrap_or_default())
-        .endpoints(vec![manifest.parse()?])?
-        .timeout(CHECKING)
-        .build()?;
-    let found = tauri::async_runtime::block_on(updater.check())?;
+    let found = if store::packaged() {
+        store::look_for_update()?.map(Found::Store)
+    } else {
+        let updater = app
+            .updater_builder()
+            .pubkey(KEY.unwrap_or_default())
+            .endpoints(vec![manifest.parse()?])?
+            .timeout(CHECKING)
+            .build()?;
+        tauri::async_runtime::block_on(updater.check())?.map(|update| Found::Release(Box::new(update)))
+    };
     let shared = app.state::<Shared>();
-    let version = found.as_ref().map(|update| update.version.clone());
+    let version = found.as_ref().map(|update| update.version().to_string());
     *shared.update.lock().unwrap() = found;
     let mark = shared.folder.join("app-annunciata");
     if let Some(version) = version.filter(|version| fs::read_to_string(&mark).ok().as_ref() != Some(version)) {
@@ -407,12 +437,18 @@ where
 /// Installs the version found. `mark` tells the next start whether to open the
 /// window again.
 fn renew(app: &AppHandle, shared: &Shared, mark: &str) -> Result<()> {
-    let mut update = shared.update.lock().unwrap().clone().ok_or("L'app è già aggiornata")?;
+    let found = shared.update.lock().unwrap().clone().ok_or("L'app è già aggiornata")?;
+    let mark = shared.folder.join(mark);
+    let Found::Release(mut update) = found else {
+        fs::write(&mark, found.version()).map_err(|e| e.to_string())?;
+        let result = store::update(app);
+        let _ = fs::remove_file(&mark);
+        return result;
+    };
     update.timeout = Some(DOWNLOADING);
     let package = wait(update.download(|_, _| {}, || {}))
         .map_err(|_| "L'aggiornamento non si scarica: riprova tra qualche minuto")?;
     // On Windows the installer closes the app and opens it again.
-    let mark = shared.folder.join(mark);
     fs::write(&mark, &update.version).map_err(|e| e.to_string())?;
     if update.install(package).is_err() {
         let _ = fs::remove_file(&mark);
@@ -426,6 +462,7 @@ fn main() {
     let downloaded = context.config().identifier.clone();
     if store::packaged() {
         context.config_mut().identifier.push_str(APART);
+        store::come_back(HIDDEN);
     }
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| show(app)))
@@ -479,7 +516,9 @@ fn main() {
             // The arguments of the start with the PC survive an update.
             let renewed = wanted.is_some();
             let hidden = store::started_by_windows() || std::env::args().any(|argument| argument == HIDDEN);
-            if renewed || quiet.is_none() && !hidden {
+            // Windows opens the copy of the Store again as hidden, when it does: a
+            // start without that is of the user.
+            if renewed || (quiet.is_none() || store::packaged()) && !hidden {
                 show(app.handle());
             }
             if quiet.as_deref() == Some(env!("CARGO_PKG_VERSION")) {

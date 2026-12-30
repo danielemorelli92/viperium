@@ -14,7 +14,12 @@ mod windows_store {
     use super::*;
     use std::sync::OnceLock;
     use std::time::{Duration, Instant};
-    use windows::core::HSTRING;
+    use tauri::{AppHandle, Manager};
+    use windows::core::{AgileReference, Interface, HSTRING};
+    use windows::Services::Store::{StoreContext, StorePackageUpdate, StorePackageUpdateState};
+    use windows::Win32::System::Recovery::{RegisterApplicationRestart, RESTART_NO_CRASH, RESTART_NO_HANG, RESTART_NO_REBOOT};
+    use windows::Win32::UI::Shell::IInitializeWithWindow;
+    use windows_collections::IVectorView;
     use windows::ApplicationModel::Activation::ActivationKind;
     use windows::ApplicationModel::{AppInstance, Package, StartupTask, StartupTaskState};
     use windows::UI::Notifications::{ToastNotification, ToastNotificationManager, ToastTemplateType};
@@ -87,6 +92,78 @@ mod windows_store {
         uninstaller.is_file().then_some(Downloaded { uninstaller })
     }
 
+    /// Windows closes the app to put a new version in place: with this it opens it
+    /// again, hidden as `argument` tells.
+    pub fn come_back(argument: &str) {
+        let _ = unsafe { RegisterApplicationRestart(&HSTRING::from(argument), RESTART_NO_CRASH | RESTART_NO_HANG | RESTART_NO_REBOOT) };
+    }
+
+    fn updates() -> windows::core::Result<(StoreContext, IVectorView<StorePackageUpdate>)> {
+        let context = StoreContext::GetDefault()?;
+        let found = context.GetAppAndOptionalStorePackageUpdatesAsync()?.join()?;
+        Ok((context, found))
+    }
+
+    /// The new version that the Store has for this app, with the number of the app.
+    pub fn look_for_update() -> Result<Option<String>> {
+        // Without a limit a silent Store would stop the features forever.
+        let (answer, found) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let version = updates().and_then(|(_, found)| {
+                let Some(update) = found.into_iter().next() else { return Ok(None) };
+                let version = update.Package()?.Id()?.Version()?;
+                // The Store wants a first number above zero: see Build-Store.ps1.
+                Ok(Some(format!("{}.{}.{}", version.Major.saturating_sub(1), version.Minor, version.Build)))
+            });
+            let _ = answer.send(version);
+        });
+        let found = found.recv_timeout(crate::CHECKING).map_err(|_| "Il Microsoft Store non risponde")?;
+        found.map_err(|e| format!("Microsoft Store: {}", e.message()))
+    }
+
+    /// Whether the user lets the Store update the apps without a question.
+    pub fn updates_itself() -> bool {
+        StoreContext::GetDefault().and_then(|context| context.CanSilentlyDownloadStorePackageUpdates()).unwrap_or(false)
+    }
+
+    /// Installs the new version. Windows closes the app before the end, so an
+    /// answer means that something went wrong. Without the leave of the user the
+    /// Store asks, over the window.
+    pub fn update(app: &AppHandle) -> Result<()> {
+        let failed = |_| "Il Microsoft Store non risponde: riprova tra qualche minuto".to_string();
+        let (context, found) = updates().map_err(failed)?;
+        if found.Size().map_err(failed)? == 0 {
+            return Err("L'app è già aggiornata".into());
+        }
+        let work = if updates_itself() {
+            context.TrySilentDownloadAndInstallStorePackageUpdatesAsync(&found).map_err(failed)?
+        } else {
+            let window = app.get_webview_window("main").ok_or("Apri la finestra per aggiornare l'app")?;
+            // The question of the Store starts from the thread of the window.
+            let (answer, started) = std::sync::mpsc::channel();
+            let found = AgileReference::new(&found).map_err(failed)?;
+            let start = move || {
+                let handle = window.hwnd().map_err(|_| windows::core::Error::empty());
+                let asked = handle.and_then(|handle| {
+                    unsafe { context.cast::<IInitializeWithWindow>()?.Initialize(windows::Win32::Foundation::HWND(handle.0 as _))? };
+                    context.RequestDownloadAndInstallStorePackageUpdatesAsync(&found.resolve()?)
+                });
+                let _ = answer.send(asked);
+            };
+            app.run_on_main_thread(start).map_err(|e| e.to_string())?;
+            started.recv().map_err(|e| e.to_string())?.map_err(failed)?
+        };
+        let state = work.join().and_then(|result| result.OverallState()).map_err(failed)?;
+        Err(match state {
+            StorePackageUpdateState::Completed => "Chiudi l'app dall'icona vicino all'orologio e riaprila",
+            StorePackageUpdateState::Canceled => "Aggiornamento annullato",
+            StorePackageUpdateState::ErrorLowBattery => "Batteria scarica: collega il PC alla corrente e riprova",
+            StorePackageUpdateState::ErrorWiFiRecommended | StorePackageUpdateState::ErrorWiFiRequired => "Per aggiornare l'app serve una rete Wi-Fi",
+            _ => "L'aggiornamento non si installa: prova con Aggiornamenti nello Store",
+        }
+        .into())
+    }
+
     impl Downloaded {
         /// Closes and removes it. Its settings stay on the PC.
         pub fn remove(&self) -> Result<()> {
@@ -133,6 +210,16 @@ mod no_store {
     }
     pub fn downloaded() -> Option<Downloaded> {
         None
+    }
+    pub fn come_back(_: &str) {}
+    pub fn look_for_update() -> Result<Option<String>> {
+        Ok(None)
+    }
+    pub fn updates_itself() -> bool {
+        false
+    }
+    pub fn update(_: &tauri::AppHandle) -> Result<()> {
+        Err("Il Microsoft Store c'è solo su Windows".into())
     }
     impl Downloaded {
         pub fn remove(&self) -> Result<()> {

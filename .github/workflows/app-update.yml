@@ -6,7 +6,8 @@ name: Viperium app update
 # With `over` it builds this source and installs it over that version, to try an
 # app that is not published yet.
 # With `store` it tries a package of the Store built by another run instead, or
-# with `published` the one that the Store gives today.
+# with `published` the one that the Store gives today. With `update` this source,
+# built as an old version, must find that one and move to it.
 on:
   workflow_dispatch:
     inputs:
@@ -81,7 +82,20 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE: ${{ inputs.release }}
-      - if: inputs.store != '' && inputs.store != 'published'
+      - if: inputs.store == 'update'
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $manifest = Get-Content desktop/Cargo.toml -Raw
+          [regex]::new('(?m)^version = "[^"]+"').Replace($manifest, 'version = "0.0.1"', 1) | Set-Content desktop/Cargo.toml -NoNewline
+          Push-Location desktop/app
+          npx --yes '@tauri-apps/cli@2.13.1' build --ci --no-bundle
+          Pop-Location
+          ./scripts/Build-Store.ps1 desktop/target/release/viperium-desktop.exe "$PWD/dist/Viperium-Store.msix"
+          ./desktop/tests/store-update.ps1 dist/Viperium-Store.msix -Pictures pictures
+        env:
+          VIPERIUM_UPDATE_PUBKEY: ${{ vars.VIPERIUM_UPDATE_PUBKEY }}
+      - if: inputs.store != '' && inputs.store != 'published' && inputs.store != 'update'
         shell: pwsh
         run: |
           $PSNativeCommandUseErrorActionPreference = $true

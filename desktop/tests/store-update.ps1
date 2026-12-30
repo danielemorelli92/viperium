@@ -1,0 +1,51 @@
+# An old copy of the app, built from this source, finds in the Microsoft Store
+# the version published today and moves to it: with a click, then alone with the
+# window closed. Only for a throwaway Windows machine.
+param([Parameter(Mandatory)][string]$Package, [string]$Pictures)
+$ErrorActionPreference = 'Stop'
+$PSNativeCommandUseErrorActionPreference = $true
+. $PSScriptRoot/window.ps1
+
+$game = 'C:\World of Warcraft\_forever_'
+New-Item -ItemType Directory -Force $game | Out-Null
+$signed = Protect-Package $Package
+function Get-Installed { (Get-AppxPackage $name).Version }
+
+# The Store updates only what this machine got from it once.
+winget install 9NP2CBH1TT96 --source msstore --accept-source-agreements --accept-package-agreements --disable-interactivity | Select-Object -Last 1
+$published = Get-Installed
+Write-Host "in the Store: $published"
+
+foreach ($way in 'click', 'alone') {
+    Remove-AppxPackage (Get-AppxPackage $name).PackageFullName
+    Add-AppxPackage $signed
+    $old = Get-Installed
+    Write-Host "== $way, from $old"
+    Start-Store
+    Invoke-Button 'Installa'
+    Wait-For 'the home page opens' { Find-Text 'Prossimo evento' } 120 | Out-Null
+    $begin = Get-Date
+    if ($way -eq 'click') {
+        Wait-For 'the new version is offered' { Find-Button 'Aggiorna ora' } 120 | Out-Null
+        Save-Picture 'offered'
+        Get-Names | Where-Object { $_ -like '*nuova app*' } | ForEach-Object { Write-Host "shown: $_" }
+        Invoke-Button 'Aggiorna ora'
+    } else {
+        (Get-Window).CloseMainWindow() | Out-Null
+    }
+    foreach ($turn in 1..60) {
+        Start-Sleep 3
+        if ($turn % 5 -eq 0) { Save-Picture "$way-$turn"; Write-Host "$($turn * 3) s: $(Get-Installed), processes $(@(Get-Store).Count)" }
+        if ((Get-Installed) -ne $old) { break }
+    }
+    Write-Host "now $(Get-Installed) after $([int]((Get-Date) - $begin).TotalSeconds) s"
+    if ((Get-Installed) -ne $published) {
+        Get-Names | ForEach-Object { Write-Host "shown: $_" }
+        throw 'The app did not update'
+    }
+    Wait-For 'the new version opens again' { Get-Store } 90 | Out-Null
+    Start-Sleep 5
+    Write-Host "window open: $([bool](Get-Window)), path: $((Get-Store).Path)"
+    Save-Picture "$way-after"
+    if ([bool](Get-Window) -ne ($way -eq 'click')) { throw 'The window is not as expected after the update' }
+}
