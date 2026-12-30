@@ -624,6 +624,100 @@ test("recruiting: an invitation is refused, held by another guild or accepted", 
     equal(services[1]:totals(services[1]:pastList()[1]).stayed, 1)
 end)
 
+local function enters(world, services, name)
+    local newcomer = world:player(name, 6)
+    newcomer.classID, newcomer.level = 3, 34
+    for _, service in ipairs(services) do
+        service.core:rosterChanged()
+    end
+    world:step(11)
+end
+
+-- Invited and entered, of everybody who takes part.
+local function sums(services)
+    local invited, came = 0, 0
+    for _, service in ipairs(services) do
+        local own = service:own()
+        if own then
+            invited, came = invited + own.invited, came + own.entered
+        end
+    end
+    return invited .. "/" .. came
+end
+
+test("recruiting: who comes in counts once, for who took care of them", function()
+    -- Handed over and taken by nobody: of nobody, on every client.
+    local world, _, services = contacted()
+    services[4]:pass(key(services[4]))
+    world:step(5)
+    enters(world, services, "Oren Dusk")
+    equal(key(services[1]).state, "entered")
+    equal(sums(services), "0/0")
+    -- Taken without a word and back to everybody: the same.
+    world, _, services = contacted()
+    services[4]:pass(key(services[4]))
+    world:step(5)
+    services[1]:take(key(services[1]))
+    world:step(Service.hold + 10)
+    equal(key(services[1]).state, "open")
+    enters(world, services, "Oren Dusk")
+    equal(sums(services), "0/0")
+    -- Written by one recruiter: theirs alone.
+    world, _, services = contacted()
+    services[4]:pass(key(services[4]))
+    world:step(5)
+    services[1]:take(key(services[1]))
+    services[1]:wroteTo("Oren Dusk")
+    world:step(5)
+    enters(world, services, "Oren Dusk")
+    equal(sums(services), "1/1")
+    equal(services[1]:own().entered, 1)
+    -- Still new for a helper, who cannot invite.
+    world, _, services = contacted()
+    enters(world, services, "Oren Dusk")
+    equal(key(services[4]).state, "entered")
+    equal(sums(services), "0/0")
+end)
+
+test("recruiting: a new contact of a recruiter and one invited again count too", function()
+    for _, declines in ipairs({ false, true }) do
+        local world, players, services = guild()
+        join(world, services, 1)
+        local service, api = services[1], players[1].core.platform.api
+        api.ERR_GUILD_INVITE_S = "You have invited %s to join your guild."
+        api.ERR_GUILD_DECLINE_S = "%s declines your guild invitation."
+        service:own().sends[1] =
+            { map = ORGRIMMAR, version = 1, at = service.core.platform:serverTime(), wait = 300 }
+        answer(service, "Oren Dusk", "ciao")
+        if declines then
+            service:systemLine("You have invited Oren Dusk to join your guild.")
+            service:systemLine("Oren Dusk declines your guild invitation.")
+            world:step(3)
+            equal(key(service).state, "refused")
+            equal(players[1].system, true)
+            service:systemLine("You have invited Oren Dusk to join your guild.")
+            equal(key(service).state, "invited")
+        end
+        enters(world, services, "Oren Dusk")
+        equal(key(service).state, "entered")
+        equal(sums(services), "1/1")
+        world:step(3)
+        equal(players[1].system, false)
+    end
+    -- Who declined is listened to for a while, not for the week they are kept.
+    local world, players, services = guild()
+    join(world, services, 1)
+    local service, api = services[1], players[1].core.platform.api
+    api.ERR_GUILD_DECLINE_S = "%s declines your guild invitation."
+    service:own().sends[1] =
+        { map = ORGRIMMAR, version = 1, at = service.core.platform:serverTime(), wait = 300 }
+    answer(service, "Oren Dusk", "ciao")
+    service:systemLine("Oren Dusk declines your guild invitation.")
+    world:step(Service.window + 5)
+    equal(key(service).state, "refused")
+    equal(players[1].system, false)
+end)
+
 test("recruiting: each invitation by hand has its answer, and only what the game says counts", function()
     local world, players, services = guild()
     join(world, services, 1)

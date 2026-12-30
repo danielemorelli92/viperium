@@ -346,7 +346,8 @@ function Service:systemLine(text)
         local name = matches(api[global], text)
         local key = name and Model.nameKey(name)
         local contact = key and self:contacts()[key]
-        if contact and contact.state ~= "entered" and contact.state ~= "refused" then
+        -- Who declined can be invited again.
+        if contact and contact.state ~= "entered" and (contact.state ~= "refused" or state == "invited") then
             if state == "invited" or state == "refused" then
                 count(self, contact)
             end
@@ -416,14 +417,12 @@ local function entered(self, contact, at)
     end
     local before = contact.state
     contact.member = type(member) == "string" and member or contact.guid
-    if before == "new" then
-        contact.state, contact.by, contact.changed = "entered", self.core.character, at
-        return
-    end
-    contact.state, contact.by, contact.changed = "entered", contact.by or self.core.character, at
     -- Not every client may say that the invitation has left: who took care of them
-    -- until they came has invited them.
-    if contact.by ~= self.core.character or before == "refused" then
+    -- until they came has invited them, and of a new one only its recruiter knows.
+    -- Of an open one nobody took care.
+    local keeper = contact.by or before == "new" and recruiter(self) and self.core.character
+    contact.state, contact.by, contact.changed = "entered", keeper or self.core.character, at
+    if keeper ~= self.core.character or before == "refused" then
         return
     end
     local me = self:own()
@@ -452,7 +451,8 @@ function Service:tickContacts(at)
             if changed and contact.state ~= "entered" then
                 entered(self, contact, at)
             end
-            open = open or contact.state ~= "entered" and contact.state ~= "refused"
+            local closed = contact.state == "refused" and at - contact.changed > Service.window
+            open = open or contact.state ~= "entered" and not closed
         end
     end
     local hearing = open and recruiter(self)
