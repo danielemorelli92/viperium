@@ -65,7 +65,6 @@ function View.new(core, frame, heading, _, openUpgrade)
         zones = {},
         rows = {},
         mode = "quests",
-        tracked = {},
         openUpgrade = openUpgrade,
     }, View)
     local function line(style, color)
@@ -394,14 +393,13 @@ end
 
 function View:refresh(force, keepScroll)
     local snapshot, loading = self.core.activities:snapshot()
-    local open, fighting = self.selectedQuest, inCombat(self.core.platform)
+    local fighting = inCombat(self.core.platform)
     if
         not force
         and self.snapshot == snapshot
         and self.loading == loading
         and self.drawnMode == self.mode
         and self.fighting == fighting
-        and self.wasTracked == (open and self:isTracked(open))
     then
         return
     end
@@ -433,9 +431,8 @@ function View:refresh(force, keepScroll)
 
     local selected = self:openedQuest(entries)
     self.selectedQuest = selected
-    -- The buttons of the open quest wait for the end of a fight and follow the
-    -- tracker of the client: drawn again when one of the two changes.
-    self.fighting, self.wasTracked = fighting, selected and self:isTracked(selected)
+    -- The buttons of the open quest wait for the end of a fight.
+    self.fighting = fighting
     self.trackNext:SetShown(selected == nil and self:nextStop(snapshot) ~= nil)
     self:arrange()
     local height = self:fill(entries)

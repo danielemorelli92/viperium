@@ -32,15 +32,25 @@ function View:track(row)
     end
     -- An offer may have been taken since the list was read.
     local place, stage = nav.questPlace(self.core.platform, row.id, row)
+    local inside = place and place.inside
+    if inside and inside == addon.DungeonLootModel.current(self.core.platform) then
+        addon.Widgets.printLine(
+            L.experienceInsideAlready:format(
+                addon.Widgets.display(addon.DungeonCatalogue.name(self.core.platform, inside))
+            )
+        )
+        return {}
+    end
+    local entered = nav.enter(place)
+    local target = not entered and place or {}
     local done = nav.track(self.core, {
         quest = (stage or not row.source) and row.id or nil,
-        map = place and place.map,
-        x = place and place.x,
-        y = place and place.y,
+        map = target.map,
+        x = target.x,
+        y = target.y,
+        label = target.npc or name,
     })
-    if done.watched or done.waypoint == "placed" then
-        self.tracked[row.id] = true
-    end
+    done.map = done.map or entered or nil
     local followed = done.watched or done.waypoint or done.map
     addon.Widgets.printLine((followed and L.experienceTrackDone or L.experienceTrackFailed):format(name))
     if stage and not place then
@@ -48,16 +58,6 @@ function View:track(row)
     end
     self:refresh(true)
     return done
-end
-
--- "Tracciata" follows the client, so a quest untracked elsewhere can be
--- tracked again; an offer keeps the mark of its own waypoint.
-function View:isTracked(row)
-    local nav = navigation()
-    if nav and not row.source then
-        return nav.isTracked(self.core.platform, row.id)
-    end
-    return self.tracked[row.id] == true
 end
 
 function View:trackNextStop()
@@ -105,7 +105,7 @@ function View:makeQuestPanel()
     content:SetSize(1, 1)
     scroll:SetScrollChild(content)
     self.facts = {}
-    for index, key in ipairs({ "state", "zone", "npc" }) do
+    for index, key in ipairs({ "state", "zone", "place" }) do
         local fact = CreateFrame("Frame", nil, content)
         fact:SetHeight(24)
         fact.label = Theme.text(fact, "meta", colors.muted)
@@ -114,11 +114,18 @@ function View:makeQuestPanel()
         fact.value = Theme.text(fact, "meta", colors.text)
         fact.value:SetPoint("RIGHT", -4, 0)
         fact.value:SetJustifyH("RIGHT")
-        fact.value:SetPoint("LEFT", fact.label, "RIGHT", 8, 0)
         fact.value:SetWordWrap(false)
+        if key ~= "place" then
+            fact.value:SetPoint("LEFT", fact.label, "RIGHT", 8, 0)
+        end
         if key == "state" then
             fact.chip = Theme.chip(fact, "grey", "")
             fact.chip:SetPoint("RIGHT", -4, 0)
+        end
+        if key == "place" then
+            -- The gate says that the place is inside a dungeon.
+            fact.gate = Theme.icon(fact, "dungeon", 20)
+            fact.gate:SetPoint("RIGHT", fact.value, "LEFT", -6, 0)
         end
         fact.index, fact.key = index, key
         self.facts[key] = fact
@@ -207,7 +214,7 @@ function View:arrangeQuest(width)
     end
     self.questContent:SetWidth(width)
     local y = 0
-    for _, key in ipairs({ "state", "zone", "npc" }) do
+    for _, key in ipairs({ "state", "zone", "place" }) do
         local fact = self.facts[key]
         if fact:IsShown() then
             fact:ClearAllPoints()
@@ -216,6 +223,7 @@ function View:arrangeQuest(width)
             y = y + 26
         end
     end
+    self:fitPlace(width)
     self.factsRule:ClearAllPoints()
     self.factsRule:SetPoint("TOPLEFT", Theme.sizes.panelPadding - 1, -(y + 4))
     self.factsRule:SetPoint("TOPRIGHT", -4, -(y + 4))
@@ -232,17 +240,24 @@ function View:refreshQuest(selected, force)
     local panel, platform = self.questPanel, self.core.platform
     Theme.setText(panel.title, selected and addon.Widgets.display(selected.name) or "")
     self.questScroll:SetShown(selected ~= nil)
-    local journal = selected and not selected.source and self:inJournal(selected)
-    local map = selected and selected.map and canOpenMap(platform)
+    local journal = selected and self:inJournal(selected)
+    local mapped = selected and canOpenMap(platform)
+    local place, stage
+    if selected then
+        place, stage = navigation().questPlace(platform, selected.id, selected)
+    end
     local fighting = inCombat(platform)
-    self.trackQuest:SetShown(selected ~= nil and (journal or map) and true or false)
-    local tracked = selected and self:isTracked(selected)
-    Theme.setText(self.trackQuest, tracked and L.experienceTracked or L.experienceTrack)
-    Theme.allow(self.trackQuest, not fighting and not tracked, fighting and L.why.combat)
-    self.journal:SetShown(not not (journal or map))
+    -- Always there for a quest of the journal: one without a place says how
+    -- to go on.
+    self.trackQuest:SetShown(selected ~= nil and (journal or mapped and place) and true or false)
+    Theme.allow(self.trackQuest, not fighting, L.why.combat)
+    local native = journal and self:canOpenJournal()
+    self.journal:SetShown(native or not journal and mapped and selected.map ~= nil or false)
     Theme.allow(self.journal, not fighting, L.why.combat)
-    Theme.setText(self.journal, journal and L.activityOpenQuest or L.activityOpenMap)
-    self.help:SetShown(journal and self.openHelp ~= nil and addon.pageAvailable("groups") or false)
+    Theme.setText(self.journal, native and L.activityOpenQuest or L.activityOpenMap)
+    self.help:SetShown(
+        journal and not selected.ready and self.openHelp ~= nil and addon.pageAvailable("groups") or false
+    )
     self.compare:SetShown(
         addon.pageAvailable("upgrades")
             and addon.Activities ~= nil
@@ -264,11 +279,7 @@ function View:refreshQuest(selected, force)
         or selected.map and addon.NameCatalog.zoneName(platform, selected.map)
     facts.zone:SetShown(area ~= nil)
     Theme.setText(facts.zone.value, area and addon.Widgets.display(area) or "")
-    facts.npc:SetShown(selected.npc ~= nil)
-    Theme.setText(
-        facts.npc.value,
-        selected.npc and addon.Widgets.display(addon.GameNames.npc(selected.npc)) or ""
-    )
+    self:showPlace(place, stage)
     if self:ensureDetails() then
         self.details:set(selected)
         -- The facts above already say where the quest is and its state.
@@ -288,13 +299,50 @@ function View:refreshQuest(selected, force)
     end
 end
 
+-- Who takes, asks or gives the quest and where, with the gate of a dungeon when
+-- it is inside one: then "Portami qui" leads to the entrance.
+function View:showPlace(place, stage)
+    local fact, platform = self.facts.place, self.core.platform
+    local inside = place and place.inside
+    local parts, short = {}, nil
+    if place and place.npc then
+        parts[1] = addon.Widgets.display(addon.GameNames.npc(place.npc))
+    end
+    if type(inside) == "string" then
+        local name = addon.Widgets.display(addon.DungeonCatalogue.name(platform, inside))
+        short = parts[1] and parts[1] .. " · " .. name or name
+        parts[#parts + 1] = L.dungeonQuestInsideOf:format(name)
+    elseif inside then
+        parts[#parts + 1] = L.dungeonQuestInside
+    elseif stage and place then
+        local zone = addon.NameCatalog.zoneName(platform, place.map)
+        parts[#parts + 1] = zone and addon.Widgets.display(zone)
+    end
+    fact:SetShown(#parts > 0)
+    fact.gate:SetShown(inside and true or false)
+    Theme.setText(fact.label, L.experiencePlace[stage or "offer"])
+    fact.full, fact.short = table.concat(parts, " · "), short
+end
+
+-- In a narrow window the gate alone says "inside"; what is still too long is cut.
+function View:fitPlace(width)
+    local fact = self.facts.place
+    local gate = fact.gate:IsShown() and fact.gate:GetWidth() + 6 or 0
+    local room = math.max(40, width - Theme.sizes.panelPadding - Theme.textWidth(fact.label, 7) - gate - 12)
+    Theme.setText(fact.value, fact.full or "")
+    if fact.short and Theme.textWidth(fact.value, 7) > room then
+        Theme.setText(fact.value, fact.short)
+    end
+    fact.value:SetWidth(math.min(room, math.ceil(Theme.textWidth(fact.value, 7)) + 1))
+end
+
 -- Opens the quest in the journal when it is there, otherwise the map.
 function View:openQuest()
     local platform, row = self.core.platform, self.selectedQuest
     if not row or inCombat(platform) then
         return
     end
-    if self:inJournal(row) then
+    if self:inJournal(row) and self:canOpenJournal() then
         navigation().openQuest(platform, row.id)
     elseif row.map then
         navigation().openMap(platform, row.map)
@@ -302,10 +350,13 @@ function View:openQuest()
 end
 
 function View:inJournal(row)
-    local platform = self.core.platform
-    local api = platform.api
-    return type(api.QuestMapFrame_OpenToQuestDetails) == "function"
-        and platform:read(api.C_QuestLog and api.C_QuestLog.IsOnQuest, row.id) == true
+    return navigation().questStage(self.core.platform, row.id) ~= nil
+end
+
+-- Not every client has the function that opens a page of the journal. Without
+-- it the quest still has its place, and the button that leads there.
+function View:canOpenJournal()
+    return type(self.core.platform.api.QuestMapFrame_OpenToQuestDetails) == "function"
 end
 
 function View:itemInfoUpdated(id, available)

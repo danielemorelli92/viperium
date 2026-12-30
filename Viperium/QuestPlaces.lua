@@ -117,6 +117,20 @@ function Places.work(id, objectives)
     end
 end
 
+--- Whether every objective with a place passes `test`; false without any.
+function Places.workIs(id, test)
+    local record, found = find(id), false
+    for _, place in ipairs(record and record.work or {}) do
+        if place.map then
+            found = true
+            if not test(place) then
+                return false
+            end
+        end
+    end
+    return found
+end
+
 --- Every place of a quest: { start, finish, work = { ... } }, or nil.
 function Places.all(id)
     return find(id)

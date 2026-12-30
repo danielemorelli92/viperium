@@ -3189,6 +3189,15 @@ do
     tick()
     assert(experience.trackQuest:IsEnabled() and experience.journal:IsEnabled())
     player.combat = combat
+    -- A client without that function (owner report, 2026-12-30): only the
+    -- button of the journal goes, "Portami qui" stays.
+    local openDetails = env.QuestMapFrame_OpenToQuestDetails
+    env.QuestMapFrame_OpenToQuestDetails = nil
+    experience:refresh(true)
+    assert(shown(experience.trackQuest) and not shown(experience.journal))
+    env.QuestMapFrame_OpenToQuestDetails = openDetails
+    experience:refresh(true)
+    assert(shown(experience.journal))
     local offerRow
     for _, row in ipairs(experience.rows) do
         if shown(row) and row.quest and row.quest.id == 102 then

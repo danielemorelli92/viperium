@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Portami qui for every quest of the journal** in Missioni: it was missing where the client has no function to open a page of the journal, so on every quest already taken, also with a known place. It stays also when the quest is already tracked.
+- **Where the quest leads** has its own line in the detail: who gives it, where it is done or who takes it back. A gate marks a place inside a dungeon: **Portami qui** then leads to the entrance. Blackmaw Magic is handed in to Muln Earthfury in Mulgore; Operative Bijou to Bijou, inside Lower Blackrock Spire. Not tried in the game yet.
+
 ## 3.80.0
 
 - **The last eighteen painted pictures**: the Venomhide Ravasaur, the Gelkis Clan and the Magram Clan; the four wings of Scarlet Monastery, the Hall of Thanes, Gnomeregan, Razorfen Kraul, Shadowfang Keep, The Deadmines, Wailing Caverns, Blackfathom Deeps, The Drowned City, the Excavation Site in the Wetlands, The Stockade and Ragefire Chasm. All 74 wide pictures of the addon are painted now.

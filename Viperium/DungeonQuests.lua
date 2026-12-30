@@ -52,6 +52,21 @@ local function dungeonAt(quest, map)
     end
 end
 
+local function atEntrance(place)
+    local key = ("%d %s %s"):format(place.map, tostring(place.x), tostring(place.y))
+    return addon.DungeonEntrances[key] == true
+end
+
+--- Whether a point of the data stands for something inside a dungeon: the key
+--- of the dungeon, true when the quest does not tell which, or nil.
+function Quests.inside(id, place)
+    if not (place and place.map and atEntrance(place)) then
+        return nil
+    end
+    local quest = Catalogue.quest(id) or addon.DungeonData.steps[id]
+    return quest and dungeonAt(quest, place.map) or true
+end
+
 -- A point of the data with the dungeon it stands for: who is inside has the
 -- entrance as place.
 local function spot(id, place)
@@ -59,8 +74,7 @@ local function spot(id, place)
         return nil
     end
     local quest = Catalogue.quest(id) or addon.DungeonData.steps[id]
-    local key = ("%d %s %s"):format(place.map, tostring(place.x), tostring(place.y))
-    local inside = addon.DungeonEntrances[key] and quest and dungeonAt(quest, place.map)
+    local inside = atEntrance(place) and quest and dungeonAt(quest, place.map)
     return { map = place.map, x = place.x, y = place.y, npc = place.npc, inside = inside or nil }
 end
 

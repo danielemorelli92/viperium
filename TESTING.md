@@ -1221,3 +1221,13 @@ Automated: `tests/test_interface_icons.py`, the previews of the pages with pictu
 3. **Dungeon e Raid › Blackmaw Hold › Percorso**: seven maps, each with its bosses and names where the text says. No map shows a strip of the next one.
 4. The guide of another dungeon, such as Blackrock Depths: floors of stone, a shadow around the walls, stones of the same size on every map. The drawing of a boss stands on the same stone.
 5. **Seguimi** in a dungeon: the way of dots is easy to follow. With the transparency at 70% the ground lets the game through and the roads stay readable.
+
+## Portami qui on every quest (owner, 2026-12-30)
+
+Automated: `tests/navigation.lua`, `tests/ui_smoke.lua`, the previews `progressione-esperienza-consegna` and `progressione-esperienza-dentro`. On Forever: **NOT RUN**.
+
+1. After the update `/reload` is enough. **Missioni** › a quest of the journal: **Portami qui** is always there, also on one already tracked.
+2. Blackmaw Magic to hand in: "Consegna · Muln Earthfury · Mulgore", no gate; the map opens on Mulgore and the arrow points there.
+3. Operative Bijou to hand in: the gate and "Bijou · dentro Lower Blackrock Spire"; the arrow leads to Blackrock Mountain, then to the portal.
+4. Blackmaw Magic in progress: the gate and "dentro Blackmaw Hold"; the arrow leads to the entrance. Pressed inside, the chat says that you are already there.
+5. A quest whose items are bought or crafted: the button says in the chat how to go on.

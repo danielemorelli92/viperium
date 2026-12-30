@@ -2032,3 +2032,14 @@ Proposals 5 and 12. The owner first wanted them after a try in the game, then to
 - The paintings themselves (2 MB each) are kept by the owner, outside the repository.
 - With all 74 the package to download is 30 MB, 4 more than with the modelled scenes: paintings are full of detail. The folder of the addon stays 89 MB. The limits of the app are 128 and 256.
 - Offline previews only: **NOT RUN** on Forever.
+
+## Portami qui on every quest (owner, 2026-12-30)
+
+- Owner, on Blackmaw Magic to hand in: "Portami qui" should be there too, with a sign when the position is inside the dungeon.
+- **Why it was missing**: the page showed it for a quest of the journal only when the client had `QuestMapFrame_OpenToQuestDetails`. The screenshot shows neither that button nor "Apri nel diario", so we deduce that the client of the owner lacks it. Now that function decides only "Apri nel diario".
+- **The rule of "Where a quest leads" stays**: a finished quest leads to who takes it back, also when that is far from its dungeon. Blackmaw Magic leads to Mulgore, not to Blackmaw Hold.
+- **Inside**: `Navigation.questPlace` says it (`inside`), so every map button of a quest leads to the entrance the same way, with its stops. The data give the entrance as the point of what is inside. Where the dungeon is not known the point of the entrance stays and the sign too.
+- The client's own mark still wins, except when all the places of that stage are inside: there it could only be the entrance again.
+- The button is never "Già tracciata" on this page: the client follows a quest by itself, and who closed the arrow must be able to have it back.
+- **Cerca aiuto in gilda** is not offered for a quest that is only to be handed in.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.

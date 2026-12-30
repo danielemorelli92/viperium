@@ -151,7 +151,6 @@ test("Traccia focuses the quest, says so and the next step opens the map", funct
     local refreshed, lines = 0, {}
     local view = setmetatable({
         core = core,
-        tracked = {},
         refresh = function()
             refreshed = refreshed + 1
         end,
@@ -161,22 +160,89 @@ test("Traccia focuses the quest, says so and the next step opens the map", funct
         lines[#lines + 1] = message
     end
     -- Watched by the client already, but not the followed quest.
-    equal(view:isTracked(row), false)
+    equal(Navigation.isTracked(core.platform, 3), false)
     view:trackNextStop()
     equal(focused, 3)
-    equal(view:isTracked(row), true)
     equal(calls[#calls], "quest:3")
     equal(lines[1], addon.L.experienceTrackDone:format("Seed of Life"))
     -- A second press opens the map again instead of doing nothing.
     view:trackNextStop()
     equal(#calls, 2)
-    -- Following something else frees the button.
-    focused = 5
-    equal(view:isTracked(row), false)
     state.combat = true
     view:trackNextStop()
     equal(#calls, 2)
     equal(lines[#lines], addon.L.experienceTrackCombat)
     equal(refreshed, 2)
     addon.Widgets.printLine = printLine
+end)
+
+-- The quests of the report: who takes them back is in the world or inside.
+test("a finished dungeon quest leads to who takes it back, or to the entrance", function()
+    local state = { quests = { [97198] = 0, [4981] = 0 } }
+    local core, calls = client(state)
+    local api, platform = core.platform.api, core.platform
+    api.C_QuestLog.ReadyForTurnIn = function()
+        return true
+    end
+    -- Muln Earthfury is in Mulgore, not in Blackmaw Hold.
+    local place, stage = Navigation.questPlace(platform, 97198)
+    equal(stage, "ready")
+    equal(place.map, 1412)
+    equal(place.npc, "Muln Earthfury")
+    equal(place.inside, nil)
+    -- Bijou is inside Lower Blackrock Spire.
+    place = Navigation.questPlace(platform, 4981)
+    equal(place.npc, "Bijou")
+    equal(place.inside, "lowerBlackrockSpire")
+    -- In progress, the totem is inside; not taken, Muln again.
+    api.C_QuestLog.ReadyForTurnIn = nil
+    api.C_QuestLog.GetQuestObjectives = function()
+        return { { type = "item", text = "Blackmaw Ritual Totem: 0/1", finished = false } }
+    end
+    place, stage = Navigation.questPlace(platform, 97198)
+    equal(stage, "active")
+    equal(place.inside, "blackmawHold")
+    state.quests[97198] = nil
+    place, stage = Navigation.questPlace(platform, 97198)
+    equal(stage, nil)
+    equal(place.inside, nil)
+    -- A place whose dungeon is not known keeps its point.
+    place = Navigation.questPlace(platform, 4295)
+    equal(place.inside, true)
+    equal(place.map, 1427)
+
+    -- The button: the way to the entrance, or the place on the map.
+    local entrance, led = addon.WorldMap.entrance, nil
+    addon.WorldMap.entrance = {
+        lead = function(_, key)
+            led = key
+            return true
+        end,
+    }
+    local printLine, lines = addon.Widgets.printLine, {}
+    addon.Widgets.printLine = function(message)
+        lines[#lines + 1] = message
+    end
+    api.C_QuestLog.ReadyForTurnIn = function()
+        return true
+    end
+    state.quests[97198] = 0
+    local view = setmetatable({ core = core, refresh = function() end }, addon.RewardExperienceView)
+    view:track({ id = 97198, name = "Blackmaw Magic", ready = true })
+    equal(led, nil)
+    equal(calls[#calls], "map:1412")
+    view:track({ id = 4981, name = "Operative Bijou", ready = true })
+    equal(led, "lowerBlackrockSpire")
+    equal(lines[#lines], addon.L.experienceTrackDone:format("Operative Bijou"))
+    -- Already inside: said in the chat, nothing to lead to.
+    led = nil
+    local current = addon.DungeonLootModel.current
+    addon.DungeonLootModel.current = function()
+        return "lowerBlackrockSpire"
+    end
+    view:track({ id = 4981, name = "Operative Bijou", ready = true })
+    addon.DungeonLootModel.current = current
+    equal(led, nil)
+    equal(lines[#lines]:find("Sei già dentro", 1, true) ~= nil, true)
+    addon.Widgets.printLine, addon.WorldMap.entrance = printLine, entrance
 end)

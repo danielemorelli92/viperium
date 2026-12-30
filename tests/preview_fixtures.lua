@@ -1200,6 +1200,8 @@ function Fixtures.views(ui, client)
     page("progressione-esperienza", "rewardExperience", nil, questsReady)
     page("progressione-esperienza-zona", "rewardExperience", { "Searing Gorge" }, questsReady)
     page("progressione-esperienza-offerta", "rewardExperience", { "Ghost-o-plasm" }, questsReady)
+    page("progressione-esperienza-consegna", "rewardExperience", { "Blackmaw Magic" }, questsReady)
+    page("progressione-esperienza-dentro", "rewardExperience", { "Operative Bijou" }, questsReady)
     page("progressione-esperienza-traccia", "rewardExperience", {
         "Portami alla prossima missione",
         -- The press opens the map and closes the window: reopen it to see the state.
@@ -2905,6 +2907,10 @@ local journal = {
     { 2605, "The Thirsty Goblin", 49, 1446, xp = 5000 },
     { header = "The Hinterlands" },
     { 7840, "Lard Lost His Lunch", 49, 1425, xp = 5100 },
+    { header = "Blackmaw Hold" },
+    { 97198, "Blackmaw Magic", 57, 0, ready = true, xp = 16100 },
+    { header = "Blackrock Spire" },
+    { 4981, "Operative Bijou", 59, 0, ready = true, xp = 11850 },
     { header = "Hillsbrad Foothills" },
     { 544, "Prison Break In", 35, 1424 },
 }
@@ -2952,6 +2958,7 @@ local mapNames = {
     [1446] = "Tanaris",
     [1448] = "Felwood",
     [1449] = "Un'Goro Crater",
+    [1412] = "Mulgore",
     [1454] = "Orgrimmar",
     [1456] = "Thunder Bluff",
     [1458] = "Undercity",
