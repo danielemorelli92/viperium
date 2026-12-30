@@ -243,7 +243,7 @@ function View:refreshQuest(selected, force)
     local journal = selected and self:inJournal(selected)
     local mapped = selected and canOpenMap(platform)
     local place, stage
-    if selected then
+    if selected and navigation() then
         place, stage = navigation().questPlace(platform, selected.id, selected)
     end
     local fighting = inCombat(platform)
@@ -350,7 +350,8 @@ function View:openQuest()
 end
 
 function View:inJournal(row)
-    return navigation().questStage(self.core.platform, row.id) ~= nil
+    local nav = navigation()
+    return nav ~= nil and nav.questStage(self.core.platform, row.id) ~= nil
 end
 
 -- Not every client has the function that opens a page of the journal. Without
