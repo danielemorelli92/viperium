@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.63.0
+
 - **Gilda › Reclutamento › Modifiche**: who changed the texts and the waits has its own tab, one line for each change. The pointer on a line shows the text of now and the one before. **Testi** ends with its buttons.
 - **Alcaz Prison, Hyjal Summit and The Drowned City**: north at the top also for both maps of Alcaz Prison (you come in from the east; Overseer Wrex is to the south, the stairs to the north), for that of The Wild King and for the flooded halls of The Drowned City.
 

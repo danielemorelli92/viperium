@@ -19,6 +19,13 @@ L.releaseBlocked =
     "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo."
 L.releaseChanges = {
     {
+        version = "3.63.0",
+        lines = {
+            "Reclutamento: «Modifiche» ha la sua scheda, con una riga per ogni cambio di testi e attese.",
+            "Alcaz Prison, Hyjal Summit e The Drowned City: nord in alto anche in queste mappe, come sulla minimappa.",
+        },
+    },
+    {
         version = "3.62.0",
         lines = {
             "Blackmaw Hold: tutte le mappe hanno il nord in alto, come la minimappa.",
