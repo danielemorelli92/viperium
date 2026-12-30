@@ -48,18 +48,54 @@ function PreRaid.of(context)
     return PreRaid.build(identity.classID, context.variant, context.scale)
 end
 
---- The best piece of a slot for a build, nil when the place stays empty.
-function PreRaid.piece(build, slot)
+-- A piece only its maker can wear gives way to the next one of the list for
+-- who does not have the profession, unless that one is in the list already.
+local function wearable(list, id, place, lacks)
+    local maker = lacks and Data.makers[id]
+    if not maker or not lacks(maker[1]) then
+        return id
+    end
+    for _, other in ipairs(list) do
+        if other == maker[place] then
+            return nil
+        end
+    end
+    return maker[place]
+end
+
+--- Asks whether a member has not a profession: a function, nil while the
+--- professions are not known.
+function PreRaid.lacks(core, guid)
+    local profiles = core.profiles
+    local profile = profiles
+        and (guid == core.character and profiles:localProfile(guid) or profiles:memberProfile(guid))
+    local professions = profile and profile.professions
+    if type(professions) ~= "table" or type(professions.values) ~= "table" then
+        return nil
+    end
+    return function(id)
+        for _, row in ipairs(professions.values) do
+            if row.id == id and not (professions.removed and professions.removed[id]) then
+                return false
+            end
+        end
+        return true
+    end
+end
+
+--- The best piece of a slot for a build, nil when the place stays empty. With
+--- `lacks` (PreRaid.lacks), one the character can wear.
+function PreRaid.piece(build, slot, lacks)
     local list = Data.lists[build]
     local id = list and indexOf[slot] and list[indexOf[slot]]
-    return id ~= 0 and id or nil
+    return id and id ~= 0 and wearable(list, id, 2, lacks) or nil
 end
 
 --- The best piece of a slot with the open raids, nil when it stays empty.
-function PreRaid.raidPiece(build, slot)
+function PreRaid.raidPiece(build, slot, lacks)
     local list = Data.raid[build]
     local id = list and indexOf[slot] and list[indexOf[slot]]
-    return id ~= 0 and id or nil
+    return id and id ~= 0 and wearable(list, id, 3, lacks) or nil
 end
 
 local sets = {}
@@ -222,7 +258,7 @@ end
 --- pieces that would improve it, the largest gain first: { slot, id, second,
 --- worn, delta, percent }. A worn piece better than the list is no gap: the
 --- piece of the list is then in `beaten`.
-function PreRaid.fit(upgrades, loadout)
+function PreRaid.fit(upgrades, loadout, lacks)
     local build = loadout and PreRaid.of(loadout.context)
     if not build or not loadout.equipment then
         return nil
@@ -231,7 +267,7 @@ function PreRaid.fit(upgrades, loadout)
     local score = addon.Upgrade.equippedScore(copy.equipment, copy.context)
     local state = { build = build, gaps = {}, beaten = {}, pending = loadout.pending or false }
     for _, slot in ipairs(Data.slots) do
-        local id = PreRaid.piece(build, slot)
+        local id = PreRaid.piece(build, slot, lacks)
         if id and not grouped[slot] and loadout.equipment[slot] ~= nil and wornID(loadout, slot) ~= id then
             local result, loading = try(upgrades, copy, slot, id)
             state.pending = state.pending or loading
@@ -247,11 +283,12 @@ function PreRaid.fit(upgrades, loadout)
     for _, slots in ipairs(pairSlots) do
         local targets = {}
         for _, slot in ipairs(slots) do
-            targets[#targets + 1] = PreRaid.piece(build, slot)
+            targets[#targets + 1] = PreRaid.piece(build, slot, lacks)
         end
         fitPair(upgrades, copy, loadout, slots, targets, state)
     end
-    fitHands(upgrades, copy, loadout, PreRaid.piece(build, HANDS[1]), PreRaid.piece(build, HANDS[2]), state)
+    local main, off = PreRaid.piece(build, HANDS[1], lacks), PreRaid.piece(build, HANDS[2], lacks)
+    fitHands(upgrades, copy, loadout, main, off, state)
     local missing = 0
     for _, gap in ipairs(state.gaps) do
         missing = missing + gap.delta

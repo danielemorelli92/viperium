@@ -181,8 +181,8 @@ end)
 
 test("equipment choices: a merchant whose price nobody saw is not an errand", function()
     local core = connected(11)
-    local id = 226773
-    local code = assert(addon.WorldGearData.items.Head:match("\n%s*" .. id .. ";[^\n]*;(v[%d@]+)"))
+    local id = 276274
+    local code = assert(addon.WorldGearData.items.Feet:match("\n%s*" .. id .. ";[^\n]*;(v[%d@]+)"))
     local source = addon.WorldGear.source(core, id, code)
     local function price()
         for _, fact in ipairs(addon.ItemSources.describe(core, id, source).facts) do
@@ -566,7 +566,8 @@ test("item steps: the crafts reviewed by hand have a guide like the others", fun
         })
         equal(ways[1].effort, "short")
         local steps = Steps.read(core, id, ways).steps
-        equal(steps[#steps - 1].title, L.itemStepAsk:format(L.worldGearProfessions[source.number]))
+        equal(steps[#steps - 2].title, L.itemStepAsk:format(L.worldGearProfessions[source.number]))
+        equal(steps[#steps - 1].title, L.itemStepOrAuction)
     end
 end)
 

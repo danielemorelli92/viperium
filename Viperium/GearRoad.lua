@@ -48,6 +48,18 @@ local function byArea(area)
     return instances[area]
 end
 
+--- The dungeon or raid of a source, nil outside.
+function Road.instance(data)
+    local key = type(data) == "table" and type(data.key) == "string" and data.key or ""
+    return type(data) == "table" and data.dungeon or byArea(tonumber(key:match("@(%d+)")))
+end
+
+--- The raid of a source, nil for any other place.
+function Road.raid(data)
+    local key = Road.instance(data)
+    return key and addon.Squads.raids[key] and key or nil
+end
+
 --- Where a piece comes from: { way, dungeon, raid, npc }; an open raid comes
 --- before the other ways only for a piece of the list with the raids.
 function Road.where(core, id, raids)
@@ -55,11 +67,11 @@ function Road.where(core, id, raids)
     for _, way in ipairs(addon.ItemSteps.ways(core, id)) do
         local data = type(way.data) == "table" and way.data or {}
         local key = type(data.key) == "string" and data.key or ""
-        local dungeon = data.dungeon or byArea(tonumber(key:match("@(%d+)")))
+        local dungeon = Road.instance(data)
         local place = {
             way = way,
             dungeon = dungeon,
-            raid = dungeon and addon.Squads.raids[dungeon] and dungeon or nil,
+            raid = Road.raid(data),
             npc = tonumber(key:match("^dungeon:[^:]+:boss:(%d+)$") or key:match("^world:d(%d+)")),
         }
         if raids and place.raid then
@@ -75,11 +87,12 @@ end
 --- worn in each slot, `owned(id)` says where a piece is ("worn", "bags",
 --- "bank"), `fit` is the comparison of PreRaid.fit when there is one. The state
 --- is "raid" or "pre" for the list reached, "missing" for neither; a piece
---- better than the pre-raid one counts as "pre".
-function Road.read(build, worn, owned, fit)
+--- better than the pre-raid one counts as "pre". `lacks(profession)` leaves out
+--- what only who has a profession can wear (PreRaid.lacks).
+function Road.read(build, worn, owned, fit, lacks)
     local stops, list = {}, {}
     for _, slot in ipairs(Data.slots) do
-        local pre, raid = PreRaid.piece(build, slot), PreRaid.raidPiece(build, slot)
+        local pre, raid = PreRaid.piece(build, slot, lacks), PreRaid.raidPiece(build, slot, lacks)
         if pre or raid then
             local stop = { slot = slot, worn = worn[slot], pre = pre, raid = raid }
             stops[slot], list[#list + 1] = stop, stop

@@ -524,6 +524,8 @@ L.itemGuideKinds = {
     quest = "La ricompensa di una missione è sicura: alla consegna scegli questo pezzo tra quelli proposti.",
     reputation = "Il mercante della fazione lo vende solo a chi ha il grado richiesto. La reputazione sale con le missioni, contro i nemici della fazione o nei suoi campi di battaglia: la guida della fazione dice dove conviene.",
     vendor = "Questo pezzo si compra da un mercante: servono solo le monete e il viaggio.",
+    chain = "È la ricompensa di una lunga catena di missioni. Ogni parte prende un pezzo del primo set e in cambio ti fa scegliere la versione per la tua build. Mokvar vende le altre versioni solo a catena finita.",
+    reals = "Pix Xizzix non accetta monete, solo Tarnished Undermine Real. Ne puoi tenere al massimo 165: spendili prima di riempire la scorta.",
     unpriced = "Questo pezzo lo ha un mercante: parlaci per vedere il prezzo. Può chiedere monete, altri oggetti o una missione già finita.",
     world = "Il bottino dei nemici del mondo dipende dalla fortuna. Se il pezzo è in vendita all'asta, spesso si fa prima a comprarlo.",
     recipe = "Lo crea chi ha la professione giusta. Di solito chi ordina porta i materiali e l'artigiano mette la ricetta.",
@@ -579,6 +581,70 @@ L.itemStepWriteAction = "Contatta"
 L.itemStepHave = "Procurati l'oggetto"
 L.itemStepInBank = "È nella tua banca"
 L.itemStepWear = "Indossalo"
+-- What a merchant or a quest asks for besides money (PieceCosts).
+L.itemStepPoints = "ti mancano %s punti"
+L.itemStepRaise = "Per salire adesso: %s"
+L.itemStepFirstSet = "Procurati %s"
+L.itemStepFirstSetPiece = "il pezzo del primo set"
+L.itemStepChain = "Vai avanti con la catena: %s"
+L.itemStepChainAt = "Missione %d di %d"
+L.itemStepHandIn = "Consegna %s"
+L.itemStepChainChoose = "Dai il pezzo del primo set e scegli questo"
+L.itemStepChainDone = "La catena di Mokvar è finita"
+L.itemStepChainEnd = "Finisci la catena di Mokvar"
+L.itemStepChainOther = "Alla consegna hai già scelto un’altra versione: questa si compra alla fine"
+L.itemStepReals = "Raccogli %d Tarnished Undermine Real"
+L.itemStepRealsQuest = "Prima di questa missione i Real raccolti potrebbero non contare"
+L.itemStepRealsLeft = "Ne hai %d, te ne mancano %d"
+L.itemStepRealsWhere = "Uno al giorno da quasi ogni boss. Un giro intero: %s"
+L.itemStepGet = "Procurati %s"
+L.itemStepFair = "Aspetta la {Fiera di Lunacupa|Darkmoon Faire}"
+L.itemStepFairOpen = "È aperta adesso"
+L.itemStepFairClosed = "Si consegna solo mentre è aperta: guarda in Eventi quando torna"
+L.pieceReals = "%d Real"
+L.pieceRealsHave = "Ne hai %d"
+L.pieceChain = "Catena di Mokvar, parte %d di %d"
+L.pieceChainAt = "Missione %d di %d: %s"
+L.pieceChainOver = "Catena finita"
+L.pieceNotes = {
+    book = "Lo lasciano i boss e i libri impolverati di Dire Maul, e si vende all'asta",
+    deck = "Si compone con l'asso e le carte dal 2 all'8, da boss e nemici o all'asta",
+    tickets = "Si ricevono con le consegne alla fiera: ne servono circa 70",
+    dreams = "Una missione della catena si fa dentro Stratholme",
+    korrak = "Si fa dentro Alterac Valley",
+}
+-- What each quest of the chain wants, in the order of PieceCostData.chain.
+L.pieceChainNeeds = {
+    "15 Silithus Venom Sample, 20 monete d'oro e i polsi del primo set",
+    "Porta il contenitore a Mux Manascrambler, a Gadgetzan",
+    "1 Delicate Arcanite Converter, 4 Greater Eternal Essence, 10 Stonescale Oil, 25 Volcanic Ash e 40 monete d'oro",
+    "12 ectoplasmi a Silithus, 12 a Winterspring e 12 nelle Eastern Plaguelands",
+    "Sconfiggi Magma Lord Bokk nelle Burning Steppes",
+    "Compra la Fel Elemental Rod da Vi'el, a Winterspring: 40 monete d'oro",
+    "Torna a Orgrimmar",
+    "Cintura e guanti del primo set",
+    "Trova Anthion Harmon davanti a Stratholme con l'Extra-Dimensional Ghost Revealer",
+    "Salva Ysida a Stratholme: Baron Rivendare va sconfitto entro 45 minuti",
+    "Porta il medaglione di Ysida ad Anthion",
+    "3 Dark Iron Bar, 20 Enchanted Leather, 3 Mooncloth e 4 Cured Rugged Hide",
+    "Parla con Falrin Treeshaper nella biblioteca di Dire Maul",
+    "25 Ogre Warbeads dagli ogre di Dire Maul o Blackrock Spire",
+    "1 Jeering Spectre's Essence da Dire Maul West, 4 Dark Rune e 8 Large Brilliant Shard",
+    "Sfida Theldren nell'arena di Blackrock Depths",
+    "Stivali, gambali e spalle del primo set",
+    "Trova Bodley davanti a Blackrock Spire",
+    "Tre braci da Lord Incendius, Pyroguard Emberseer ed Executor Asharell, più l'Hallowed Brazier: 120 monete d'oro, con Argent Dawn Honored",
+    "I componenti che chiede Bodley",
+    "Evoca il boss che ti indica Bodley e prendi la metà sinistra dell'amuleto",
+    "20 Bloodkelp dai naga di Alcaz Island",
+    "I nuovi componenti che chiede Bodley",
+    "Evoca il secondo boss e prendi la metà destra dell'amuleto",
+    "40 Blackrock Bracer e 1 Flask of Supreme Power",
+    "Sconfiggi Lord Valthalak a Upper Blackrock Spire",
+    "Torna da Bodley",
+    "Torna da Mokvar, a Orgrimmar",
+    "Elmo e corazza del primo set",
+}
 
 -- "Come ottenerlo" of a piece (ItemSources).
 L.worldGearProfessions = {

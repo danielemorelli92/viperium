@@ -293,3 +293,14 @@ Data.roles = {
 
 -- A piece the other data have no source for: the reputation that sells it.
 Data.places = { [19311] = "frostwolf" }
+
+-- Pieces that only who has the profession can wear: { profession, the next one
+-- of the lists before the raids, and with them }.
+Data.makers = {
+    [14152] = { 197, 280057, 280450 },
+    [14153] = { 197, 280057, 278236 },
+    [14154] = { 197, 13346, 278420 },
+    [220606] = { 333, 22397, 22397 },
+    [249398] = { 333, 23200, 23200 },
+    [250619] = { 164, 279910, 279910 },
+}

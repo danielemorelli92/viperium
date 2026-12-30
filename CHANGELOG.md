@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **How to get the pieces**, corrected after a check of the 388 pieces of all the lists. New files: close and open the game again.
+  - **Second dungeon set**: the pieces are rewards of the chain of Mokvar. The guide says the quest you are at, the piece of the first set to bring and its dungeon, and Argent Dawn when a part asks for it.
+  - **Pix Xizzix**: her pieces cost Tarnished Undermine Real. The guide says how many you have, how many are missing and what each dungeon gives.
+  - **Reputation**: when a merchant asks for one, the guide of the piece says the points missing and how to earn them.
+  - **Quests**: what has to be brought and the dungeon where it is found.
+  - Random world drops count as a long effort. Pieces that only their maker can wear have a second choice for everybody else. A piece crafted and tradable can also be looked for at the auction.
+
 ## 3.90.0
 
 - **App (0.3.11)**: when the addon is updated with the game open, the pictures of the running version stay until the game is closed. Before, those that had changed name were taken away at once and showed green squares.

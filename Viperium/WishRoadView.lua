@@ -83,7 +83,8 @@ local function buildPiece(self, parent)
         piece.icon:set(fact.id)
         Theme.fitText(piece.name, Parts.name(self.core, fact.id), "body")
         piece.name:SetTextColor(unpack(Parts.quality(fact.id)))
-        Theme.setText(piece.text, Parts.source(self.core, fact))
+        local text = Parts.source(self.core, fact)
+        Theme.setText(piece.text, fact.target and L.wish.forSet:format(text) or text)
     end
     return piece
 end
@@ -260,6 +261,12 @@ function View:about(step, short)
         1,
         not short and step.dungeon and not step.raid and W.inDungeon:format(count) or count
     )
+    if not short and step.quest then
+        parts[#parts + 1] = W.chainHere
+    end
+    if step.reals then
+        parts[#parts + 1] = W.realsHere:format(step.reals)
+    end
     if step.raid then
         parts[#parts + 1] = W.raid
     elseif not short and step.effort then

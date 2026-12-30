@@ -59,6 +59,20 @@ function Parts.source(core, fact)
             or ""
     end
     local data = type(way.data) == "table" and way.data or {}
+    local others = fact.pieces and #fact.pieces > 1 and " · " .. L.wish.pieces:format(#fact.pieces) or ""
+    if fact.group == "chain" then
+        local state = fact.cost.state
+        return L.wish.chain:format(state.index, state.total) .. others
+    elseif fact.group == "reals" then
+        return L.wish.reals:format(fact.have or fact.cost.have or 0, fact.need or fact.cost.price) .. others
+    elseif fact.standing and not fact.standing.ready then
+        local missing = addon.HomeAdvice.number(fact.standing.missing)
+        return L.wish.points:format(
+            display(data.name or ""),
+            missing,
+            addon.HomeAdvice.standingName(data.rank)
+        )
+    end
     if fact.dungeon and data.dungeon and data.name then
         return display(addon.GameNames.source(data))
     elseif way.kind == "recipe" or way.kind == "craft" then

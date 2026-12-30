@@ -25,6 +25,7 @@ RecipeMerchantsData.lua
 WorldGearData.lua
 PreRaidData.lua
 ItemSourceData.lua
+PieceCostData.lua
 ClassTalents.lua
 GatheringSpots.lua
 MapOverlayData.lua

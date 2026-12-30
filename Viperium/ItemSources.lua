@@ -400,6 +400,16 @@ function Sources.unpriced(core, id, source)
     return npc ~= nil and price == 0 and not (core.prices and core.prices:reward(id))
 end
 
+--- "Missione 5 di 29: A Portable Power Source".
+function Sources.chainAt(state)
+    local L = addon.L
+    if state.over then
+        return L.pieceChainOver
+    end
+    local name = addon.Widgets.display(addon.GameNames.quest(state.id, state.quest.name))
+    return L.pieceChainAt:format(state.index, state.total, name)
+end
+
 local function sold(core, id, source, entry, result)
     local npc, price = merchant(entry, source)
     if not npc then
@@ -408,9 +418,19 @@ local function sold(core, id, source, entry, result)
     local name = creatureName(npc)
     add(result.facts, "sells", name)
     add(result.facts, "where", zoneName(core, npc.place and npc.place.map) or source.zone)
+    local cost = addon.PieceCosts.read(core, id, source)
     local seen = core.prices and core.prices:reward(id)
     price = seen or price
-    if core.prices then
+    if cost and cost.kind == "reals" then
+        add(
+            result.facts,
+            "price",
+            addon.L.pieceReals:format(cost.price),
+            addon.L.pieceRealsHave:format(cost.have or 0)
+        )
+    elseif cost and not cost.state.over then
+        add(result.facts, "needs", addon.L.pieceChain:format(cost.part, 4), Sources.chainAt(cost.state))
+    elseif core.prices then
         add(result.facts, "price", price > 0 and core.prices:money(price) or addon.L.howToPriceUnseen)
     end
     result.place = withName(npc.place, name)
@@ -421,7 +441,13 @@ function describe.vendor(core, id, source, entry, result)
     auction(core, result.facts, id, entry)
 end
 
-function brief.vendor(core, _, source, entry)
+function brief.vendor(core, id, source, entry)
+    local cost = addon.PieceCosts.read(core, id, source)
+    if cost and cost.kind == "chain" and not cost.state.over then
+        return addon.L.pieceChain:format(cost.part, 4)
+    elseif cost and cost.kind == "reals" then
+        return addon.L.pieceReals:format(cost.price)
+    end
     local npc = merchant(entry, source)
     if not npc then
         return source.name and addon.Widgets.display(addon.GameNames.npc(source.name))

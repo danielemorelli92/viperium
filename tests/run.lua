@@ -99,6 +99,7 @@ local suites = {
     "pre_raid",
     "squads",
     "wishes",
+    "piece_costs",
     "item_clicks",
     "upgrade_pages",
     "owned_gear",

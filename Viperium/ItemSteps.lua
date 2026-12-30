@@ -26,6 +26,34 @@ local function worldRow(id)
     return worldRows[id]
 end
 
+-- The quest of a dungeon that gives a piece the world catalogue does not have.
+local questOf
+local function dungeonQuest(core, id)
+    if not questOf then
+        questOf = {}
+        for quest, row in pairs(addon.DungeonData.quests) do
+            for _, items in pairs({ row.choice or {}, row.reward or {} }) do
+                for _, item in ipairs(type(items) == "table" and items or { items }) do
+                    questOf[item] = math.min(questOf[item] or quest, quest)
+                end
+            end
+        end
+    end
+    local quest = questOf[id]
+    if not quest or addon.PieceCosts.finished(core, quest) then
+        return nil
+    end
+    return {
+        key = ("quest:%d:%d"):format(quest, id),
+        kind = "quest",
+        state = "unknown",
+        letter = "q",
+        number = quest,
+        questID = quest,
+        name = addon.DungeonData.quests[quest].name,
+    }
+end
+
 --- The known sources of an item, as the equipment scan shows them.
 function Steps.sources(core, id)
     local list = {}
@@ -37,6 +65,9 @@ function Steps.sources(core, id)
     local row = worldRow(id)
     for code in (row and row.sources or ""):gmatch("[^,]+") do
         list[#list + 1] = addon.WorldGear.source(core, id, code)
+    end
+    if #list == 0 and not row then
+        list[1] = dungeonQuest(core, id)
     end
     return list
 end
@@ -151,7 +182,9 @@ local function buyStep(core, id, source, list, entry)
     end
     price = core.prices and core.prices:reward(id) or price
     local zone = Sources.zoneName(core, npc.place and npc.place.map) or source.zone
-    local cost = price > 0 and core.prices and core.prices:money(price)
+    local asks = addon.PieceCosts.read(core, id, source)
+    local cost = asks and asks.kind == "reals" and L.pieceReals:format(asks.price)
+        or price > 0 and core.prices and core.prices:money(price)
     local name = Sources.creatureName(npc)
     add(
         list,
@@ -162,23 +195,154 @@ local function buyStep(core, id, source, list, entry)
     )
 end
 
+-- The points a reputation still wants, and what raises it now.
+local function standingSteps(core, list, faction, name, rank, ready)
+    local L, Advice = addon.L, addon.HomeAdvice
+    local way = addon.PieceCosts.standing(core, faction, rank)
+    ready = ready or way ~= nil and way.ready
+    local now = way and L.howToStandingNow:format(Advice.standingName(way.now))
+    add(
+        list,
+        L.itemStepStanding:format(Advice.standingName(rank), display(name)),
+        not ready and way and joined(now, L.itemStepPoints:format(Advice.number(way.missing))) or now,
+        ready,
+        { "reputation", faction }
+    )
+    if not ready and way and way.next then
+        add(list, L.itemStepRaise:format(display(way.next)), way.hint and display(way.hint), false)
+    end
+    return way
+end
+
+-- One quest of the chain: which one, what it wants, where it is taken.
+local function chainStep(list, cost, own)
+    local L, state = addon.L, cost.state
+    local name = display(addon.GameNames.quest(state.id, state.quest.name))
+    add(
+        list,
+        own and L.itemStepHandIn:format(name) or L.itemStepChain:format(name),
+        joined(L.itemStepChainAt:format(state.index, state.total), L.pieceChainNeeds[state.index]),
+        false,
+        { "quest", state.id }
+    )
+end
+
+-- The second set: the piece of the first one, the reputation of the last part,
+-- the quest to do now, the hand-in. Who chose another version at the hand-in
+-- buys this one when the chain is over.
+local function chainSteps(core, id, source, list, entry, cost)
+    local L, Data, state = addon.L, addon.PieceCostData.chain, cost.state
+    levelStep(core, list, Data.level)
+    if not cost.passed and not state.over then
+        local ways = not cost.firstHeld and Steps.ways(core, cost.first)
+        local way = ways and ways[1]
+        local data = way and type(way.data) == "table" and way.data
+        local name = addon.NameCatalog.itemName(core.platform, cost.first)
+        add(
+            list,
+            L.itemStepFirstSet:format(display(name or L.itemStepFirstSetPiece)),
+            data
+                    and joined(
+                        data.dungeon and data.name and display(addon.GameNames.source(data)),
+                        addon.EquipmentChoices.place(core, cost.first, way)
+                    )
+                or nil,
+            cost.firstHeld,
+            data and data.dungeon and { "group", data.dungeon },
+            data and data.dungeon and { "dungeon", data.dungeon }
+        )
+    end
+    if state.over then
+        add(list, L.itemStepChainDone, nil, true)
+        return buyStep(core, id, source, list, entry)
+    end
+    local asks
+    for index, quest in ipairs(Data.quests) do
+        asks = asks or quest.standing and index
+    end
+    if state.index <= asks and (cost.part == 4 or cost.passed) then
+        standingSteps(core, list, Data.faction, Data.factionName, Data.rank)
+    end
+    chainStep(list, cost, cost.turnIn)
+    if cost.passed then
+        add(list, L.itemStepChainEnd, L.itemStepChainOther, false)
+        return buyStep(core, id, source, list, entry)
+    elseif not cost.turnIn then
+        for index, quest in ipairs(Data.quests) do
+            if quest.part == cost.part then
+                add(
+                    list,
+                    L.itemStepHandIn:format(
+                        display(addon.GameNames.quest(quest.byClass[cost.class], quest.name))
+                    ),
+                    joined(L.itemStepChainAt:format(index, state.total), L.itemStepChainChoose),
+                    false
+                )
+            end
+        end
+    end
+end
+
+local function realSteps(core, id, source, list, entry, cost, needed)
+    local L, Data = addon.L, addon.PieceCostData.reals
+    levelStep(core, list, Data.level)
+    local quest = addon.PieceCosts.finished(core, Data.quest)
+    if not cost.ready then
+        add(
+            list,
+            L.itemStepFinish:format(display(addon.GameNames.quest(Data.quest, Data.questName))),
+            L.itemStepRealsQuest,
+            quest,
+            { "quest", Data.quest }
+        )
+    end
+    local rich = {}
+    for index, key in ipairs(addon.PieceCosts.richest()) do
+        if index <= 3 then
+            rich[index] = ("%s %d"):format(
+                display(addon.DungeonCatalogue.name(core.platform, key) or ""),
+                addon.PieceCosts.realsIn(key)
+            )
+        end
+    end
+    add(
+        list,
+        L.itemStepReals:format(cost.price),
+        cost.ready and L.pieceRealsHave:format(cost.have)
+            or joined(
+                L.itemStepRealsLeft:format(cost.have or 0, cost.missing),
+                L.itemStepRealsWhere:format(table.concat(rich, ", "))
+            ),
+        cost.ready
+    )
+    -- The Real can be put aside before the piece can be worn.
+    if needed and needed > Data.level then
+        levelStep(core, list, needed)
+    end
+    buyStep(core, id, source, list, entry)
+end
+
 function builders.vendor(core, id, source, list, needed, entry)
+    local cost = addon.PieceCosts.read(core, id, source)
+    if cost and cost.kind == "chain" then
+        chainSteps(core, id, source, list, entry, cost)
+        if needed and needed > addon.PieceCostData.chain.level then
+            levelStep(core, list, needed)
+        end
+        return
+    end
+    if cost then
+        return realSteps(core, id, source, list, entry, cost, needed)
+    end
     levelStep(core, list, needed)
     buyStep(core, id, source, list, entry)
 end
 
 function builders.reputation(core, id, source, list, needed, entry)
-    local L = addon.L
     levelStep(core, list, needed)
-    local wanted = source.rank and addon.HomeAdvice.standingName(source.rank)
-    local now = source.standing and addon.HomeAdvice.standingName(source.standing)
-    add(
-        list,
-        L.itemStepStanding:format(wanted or "", display(source.name)),
-        now and L.howToStandingNow:format(now) or nil,
-        source.state == "ready",
-        { "reputation", source.number }
-    )
+    if source.rank then
+        standingSteps(core, list, source.number, source.name, source.rank, source.state == "ready")
+    end
     buyStep(core, id, source, list, entry)
 end
 
@@ -193,6 +357,16 @@ function builders.quest(core, _, source, list, needed)
     local giver = place and place.npc and display(addon.GameNames.npc(place.npc))
     local zone = Sources.zoneName(core, place and place.map) or source.zone
     local own = Sources.questName(source.questID, source.name)
+    local cost = addon.PieceCosts.quest(core, source.questID)
+    if cost and cost.row.item then
+        local name = addon.NameCatalog.itemName(platform, cost.row.item) or cost.row.name
+        add(
+            list,
+            L.itemStepGet:format(display(name)),
+            joined(("%d/%d"):format(cost.held, cost.row.count), L.pieceNotes[cost.row.note]),
+            cost.ready
+        )
+    end
     if count > 0 then
         add(
             list,
@@ -205,7 +379,15 @@ function builders.quest(core, _, source, list, needed)
     else
         add(list, L.itemStepTake:format(own), joined(giver, zone), taken, { "quest", first })
     end
-    add(list, L.itemStepFinish:format(own), L.itemStepReward, false)
+    if cost and cost.row.event then
+        add(list, L.itemStepFair, cost.open and L.itemStepFairOpen or L.itemStepFairClosed, cost.open)
+    end
+    add(
+        list,
+        L.itemStepFinish:format(own),
+        joined(cost and not cost.row.item and L.pieceNotes[cost.row.note], L.itemStepReward),
+        false
+    )
     -- The quests can be done before the piece can be worn.
     if needed and needed > (quest and quest.level or 0) then
         levelStep(core, list, needed)
@@ -284,6 +466,7 @@ function builders.recipe(core, id, source, list, needed)
         false,
         { "order", id }
     )
+    add(list, L.itemStepOrAuction, money(core, id) or L.itemStepAuctionHint, false)
 end
 builders.craft = builders.recipe
 
