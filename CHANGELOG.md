@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Blackmaw Hold**: the maps inside the hold have the north at the top, as on the minimap. Before, those of the hold, of Bloodmane and of the Behemoth were turned by a quarter, that of Varrox by half. The directions in words follow.
+
 ## 3.61.0
 
 - **Blackmaw Hold, new maps**: painted, with the lake, the hills, the ledges, the bridges and the color of every room, in place of the grey roads. The bosses are numbered in order, the names have a dark ground and the way to take is a line of dots on a dark road. Roads that lead nowhere useful are darker.

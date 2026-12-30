@@ -4,8 +4,8 @@ local add = addon.DungeonGuideContent.add
 -- Complete guide of Blackmaw Hold. Format in GuideSunkenTemple.lua.
 -- The maps are painted by scripts/generate_dungeon_maps.py, with the same parts of the
 -- floors and places in the texture. Their frames and proportions are those of the drawn maps
--- of the dungeon that players use (REFERENCES.md): the client has none of its own. North is at
--- the top. WalkBlackmawHold.lua uses the same maps.
+-- of the dungeon that players use (REFERENCES.md): the client has none of its own. The north is
+-- at the top on every floor, as on the minimap: inside the hold those maps are turned. WalkBlackmawHold.lua uses the same maps.
 local painted = addon.DungeonPlans.painted
 
 local maps = {
@@ -37,30 +37,30 @@ local maps = {
         { "door", 812, 436, text = "Boschetto" },
     }),
     -- From the bridge to the hut of the bound spirit.
-    hold = painted({ 66, 84, 640, 610 }, { "blackmaw", 0, 359, 340, 324 }, {
-        { "door", 312, 638, text = "Ponte" },
-        { "watch", 336, 548, text = "Salto", task = "jump" },
-        { 247231, 588, 190, text = "4 · Unbound Spirit" },
-        { "stairs", 318, 200, text = "Giù: Bloodmane", task = "north" },
+    hold = painted({ -26, 66, 650, 640 }, { "blackmaw", 0, 359, 341, 336 }, {
+        { "door", 30, 312, text = "Ponte" },
+        { "watch", 120, 336, text = "Salto", task = "jump" },
+        { 247231, 478, 588, text = "4 · Unbound Spirit" },
+        { "stairs", 468, 318, text = "Giù: Bloodmane", task = "north" },
     }),
     -- From the passage under the first floor to Bloodmane and down.
-    elders = painted({ 316, 74, 570, 588 }, { "blackmaw", 342, 359, 340, 351 }, {
-        { "stairs", 746, 256, text = "Arrivo" },
-        { 247209, 448, 244, text = "5 · Bloodmane" },
-        { "stairs", 566, 596, text = "Giù: Behemoth", task = "descent" },
+    elders = painted({ -40, 316, 640, 570 }, { "blackmaw", 343, 359, 339, 302 }, {
+        { "stairs", 412, 746, text = "Arrivo" },
+        { 247209, 424, 448, text = "5 · Bloodmane" },
+        { "stairs", 72, 566, text = "Giù: Behemoth", task = "descent" },
     }),
     -- Down to the Behemoth and the hole behind him.
-    burrow = painted({ 286, 128, 470, 490 }, { "blackmaw", 684, 359, 338, 352 }, {
-        { "stairs", 344, 508, text = "Arrivo" },
-        { 269111, 508, 300, text = "Raro" },
-        { 247207, 566, 230, text = "6 · Behemoth" },
-        { "door", 656, 218, text = "Buco", task = "hole" },
+    burrow = painted({ 50, 286, 490, 470 }, { "blackmaw", 684, 359, 338, 324 }, {
+        { "stairs", 160, 344, text = "Arrivo" },
+        { 269111, 368, 508, text = "Raro" },
+        { 247207, 438, 566, text = "6 · Behemoth" },
+        { "door", 450, 656, text = "Buco", task = "hole" },
     }),
     -- Under the hole: the pool and the last boss.
-    depths = painted({ 316, 150, 540, 370 }, { "blackmaw", 0, 713, 410, 281 }, {
-        { "watch", 428, 268, text = "Caduta" },
-        { 247234, 640, 390, text = "7 · Varrox" },
-        { "door", 752, 452, text = "Barrow Deeps" },
+    depths = painted({ 205, 95, 480, 450 }, { "blackmaw", 0, 713, 328, 307 }, {
+        { "watch", 557, 415, text = "Caduta" },
+        { 247234, 378, 248, text = "7 · Varrox" },
+        { "door", 283, 163, text = "Barrow Deeps" },
     }),
 }
 
@@ -113,14 +113,14 @@ add("blackmawHold", {
             "Passato il ponte, di fronte c'è una sporgenza. Con una caduta lenta si salta fino al Behemoth, ma si perdono due boss.",
             "Per farli tutti vai a sinistra, segui il corridoio e passa il ponte fatto con un tronco.",
             "Al bivio a destra c'è Unbound Spirit: si inizia parlando con Elder Bramblesnap.",
-            "Torna al bivio e vai a destra: la strada a nord porta giù da Bloodmane.",
+            "Torna al bivio e vai a destra: la strada a est porta giù da Bloodmane.",
             draw = maps.hold,
         },
         {
             "4 · Bloodmane",
-            "Arrivi da est. Segui l'arco attorno alla pozza, con il muro sempre a destra, fino alla sala verde.",
+            "Arrivi da sud. Segui l'arco attorno alla pozza, con il muro sempre a destra, fino alla sala verde.",
             "Il Totem of Ursol è nella sala, dal lato opposto al boss.",
-            "Esci dalla sala a sud-ovest. Lungo la strada il Flesh-Eating Lasher scambia la Fel-Tainted Flesh con dei semi.",
+            "Esci dalla sala a ovest. Lungo la strada il Flesh-Eating Lasher scambia la Fel-Tainted Flesh con dei semi.",
             "Oltre la seconda pozza, in fondo, si scende al piano del Behemoth.",
             draw = maps.elders,
         },

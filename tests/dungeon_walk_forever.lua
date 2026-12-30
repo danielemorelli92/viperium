@@ -281,7 +281,7 @@ test("Straight to Varrox: the bridge, the jump and two fights", function()
     Walk.kill(state, plan.step, "jump", 1000)
     plan = Walk.plan(state, "Blackmaw Hold", {})
     equal(plan.step.id, "behemoth")
-    equal(plan.way, "Fuori dall'acqua a nord, poi a destra", "not from the passage of the long way")
+    equal(plan.way, "Fuori dall'acqua a est, poi a destra", "not from the passage of the long way")
     assert(road.levels[road.overview].picture)
 end)
 

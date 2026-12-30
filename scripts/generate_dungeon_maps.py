@@ -31,12 +31,18 @@ SHEET = 1024
 CELLS = {
     "outside": ((132, 60, 740, 560), (0, 0, 472, 357)),
     "grotto": ((150, 84, 740, 508), (474, 0, 480, 330)),
-    "hold": ((66, 84, 640, 610), (0, 359, 340, 324)),
-    "elders": ((316, 74, 570, 588), (342, 359, 340, 351)),
-    "burrow": ((286, 128, 470, 490), (684, 359, 338, 352)),
-    "depths": ((316, 150, 540, 370), (0, 713, 410, 281)),
+    "hold": ((-26, 66, 650, 640), (0, 359, 341, 336)),
+    "elders": ((-40, 316, 640, 570), (343, 359, 339, 302)),
+    "burrow": ((50, 286, 490, 470), (684, 359, 338, 324)),
+    "depths": ((205, 95, 480, 450), (0, 713, 328, 307)),
     "whole": ((0, 0, 530, 480), (412, 713, 335, 303)),
 }
+
+# The north is at the top, as on the minimap. These floors are outlined as the drawn maps
+# have them, with the north on another side, and turned here; the guide uses the pixels
+# after the turn.
+TURNS = {name: "matrix(0 1 -1 0 668 0)" for name in ("hold", "elders", "burrow")}
+TURNS["depths"] = "rotate(193 501 334)"
 
 # Rough edges, the thickness of a cliff, the shade at the foot of a wall.
 FILTERS = """
@@ -226,7 +232,7 @@ def ledge(text):
 
 
 def rock(color="#4a4034"):
-    return f'<rect x="-50" y="-50" width="1200" height="800" fill="{color}" filter="url(#rock)"/>'
+    return f'<rect x="-150" y="-150" width="1300" height="1300" fill="{color}" filter="url(#rock)"/>'
 
 
 def outside():
@@ -427,9 +433,12 @@ def main():
     options = parser.parse_args()
     parts = []
     for name, (area, (x, y, width, height)) in CELLS.items():
+        ground, *drawn = MAPS[name]()
+        if name in TURNS:
+            drawn = [f'<g transform="{TURNS[name]}">{"".join(drawn)}</g>']
         parts.append(f'<svg style="position:absolute;left:{x}px;top:{y}px" width="{width}" height="{height}" '
                      f'viewBox="{" ".join(map(str, area))}" preserveAspectRatio="none">'
-                     f'<defs>{FILTERS if name == "outside" else ""}</defs>{"".join(MAPS[name]())}</svg>')
+                     f'<defs>{FILTERS if name == "outside" else ""}</defs>{ground}{"".join(drawn)}</svg>')
     with tempfile.TemporaryDirectory() as folder:
         work = Path(folder)
         (work / "maps.html").write_text(f'<body style="margin:0;background:#111">{"".join(parts)}', encoding="utf-8")
