@@ -1258,3 +1258,79 @@ def totem(x, y, z, size, wood, paint, bone, turn=0.0, light=None, wings=False):
             horn(s * 0.3, 0, 2.75, 0.8, 0.09, bone, s * 0.6, 0, 0.4)
             if wings:
                 plate([(s * 0.35, 1.7), (s * 1.5, 2.6), (s * 1.35, 2.05), (s * 1.0, 1.75), (s * 0.35, 1.45)][:: s], (), 0.08, wood, 0.02)
+
+
+FLASKS = {
+    "round": [*[(math.sin(a), 1 - math.cos(a)) for a in np.linspace(0.3, math.pi - 0.3, 22)], (0.27, 2.15), (0.27, 2.75), (0.4, 2.82), (0.4, 2.94)],
+    "cone": [(0.02, 0.0), (0.92, 0.0), (0.98, 0.1), (0.9, 0.34), (0.36, 1.62), (0.27, 1.86), (0.27, 2.3), (0.38, 2.36), (0.38, 2.46)],
+    "vial": [(0.02, 0.0), (0.4, 0.0), (0.44, 0.06), (0.44, 1.1), (0.36, 1.3), (0.17, 1.42), (0.17, 1.74), (0.24, 1.78), (0.24, 1.86)],
+}
+
+
+def flask(x, y, z, size, liquid, clear, cork=None, kind="round", full=0.62):
+    """A bottle of glass with something that shines in it."""
+    shape = FLASKS[kind]
+    top = max(h for _, h in shape)
+    level = top * full * (0.72 if kind == "round" else 0.68)
+    inside = [(r * 0.93, h + 0.03) for r, h in shape if h < level]
+    after = next(((r, h) for r, h in shape if h >= level), shape[-1])
+    r, h = inside[-1] if inside else (0.5, 0)
+    share = (level - h) / max(1e-6, after[1] + 0.03 - h)
+    edge = r + (after[0] * 0.93 - r) * min(1, max(0, share))
+    with group(x, y, z, scale=size):
+        turned([(0.01, inside[0][1]), *inside, (edge, level), (0.01, level + 0.01)], liquid, 40)
+        turned(shape, clear, 44)
+        if cork:
+            neck = shape[-1][0] * 0.72
+            turned([(neck, top - 0.22), (neck * 1.12, top + 0.2), (0.01, top + 0.22)], cork, 16)
+
+
+def petal(long, wide, rise, curl, material, turn=0.0, x=0.0, y=0.0, z=0.0, notch=0.0, cup=0.25):
+    """A petal or a leaf that opens from a point: `rise` is how steep it starts, `curl` how much it falls back."""
+    def shape(u, v):
+        side = (u - 0.5) * 2
+        half = wide / 2 * np.sin(np.pi * np.clip(v, 0, 1) ** 0.75) ** 0.8 * (1 - notch * np.exp(-((v - 1) / 0.12) ** 2))
+        angle = rise - curl * v
+        out, up = long * v * np.cos(angle), long * v * np.sin(angle)
+        return out, side * half, up + cup * np.abs(side) ** 1.8 * half
+    thing = skin(shape, 10, 18, material)
+    thing.matrix_world = thing.matrix_world @ Matrix.Translation((x, y, z)) @ Matrix.Rotation(turn, 4, "Z")
+    return thing
+
+
+def chest(x, y, z, size, wood, trim, turn=0.0, open_by=1.9, gold_of=None, gems=None, seed=0):
+    """A chest with a round lid, open to show what it holds."""
+    with group(x, y, z, turn, size):
+        for a, b, w, d in ((0, -0.56, 2.0, 0.1), (0, 0.56, 2.0, 0.1), (-0.95, 0, 0.1, 1.1), (0.95, 0, 0.1, 1.1)):
+            block(a, b, 0, (w, d, 0.95), wood, 0.03, seed)
+        block(0, 0, 0, (1.9, 1.1, 0.12), wood)
+        for a in (-0.98, -0.34, 0.34, 0.98):
+            block(a, -0.6, -0.02, (0.13, 0.12, 1.0), trim, bevel=0.02)
+        for h in (0.0, 0.84):
+            block(0, -0.6, h, (2.1, 0.1, 0.13), trim, bevel=0.02)
+            for s in (-1, 1):
+                block(s * 1.0, 0, h, (0.1, 1.26, 0.13), trim, bevel=0.02)
+        block(0, -0.67, 0.58, (0.34, 0.1, 0.4), trim, bevel=0.04)
+        with group(0, 0.6, 0.95, tip=-open_by):
+            skin(lambda u, v: ((u - 0.5) * 2.0, -0.6 - 0.6 * np.cos(v * math.pi), 0.5 * np.sin(v * math.pi)), 2, 18, wood)
+            for a in (-0.98, -0.34, 0.34, 0.98):
+                skin(lambda u, v, a=a: (a + (u - 0.5) * 0.15, -0.6 - 0.63 * np.cos(v * math.pi), 0.535 * np.sin(v * math.pi)), 2, 18, trim)
+            for s in (-1, 1):
+                plate([(-0.6 * math.cos(t) - 0.6, 0.5 * math.sin(t)) for t in np.linspace(0, math.pi, 16)], (), 0.06, wood, 0.01, s * 0.97, turn=math.pi / 2)
+        if gold_of:
+            coins(0, 0, 0.72, 0.9, 0.55, gold_of, 420, seed, gems)
+
+
+def laurel(x, y, z, size, leaves, stem):
+    """Two branches that open around something, seen from the front."""
+    for s in (-1, 1):
+        angle = np.linspace(-1.35, 0.95, 24)
+        path = np.stack([x + s * size * np.cos(angle), np.full(24, y), z + size * np.sin(angle)], -1)
+        tube(path, [0.035 * size, 0.012 * size], stem, 6)
+        for k in range(2, 24):
+            for side in (-1, 1):
+                a = angle[k] + math.pi / 2 + side * 0.7
+                tip = path[k] + size * 0.24 * np.array([s * math.cos(a), -0.25 * side, math.sin(a)])
+                middle = (path[k] + tip) / 2
+                tube(curve([path[k], middle, tip], 4), [0.008 * size, 0.055 * size, 0.004 * size], leaves, 7, flat=0.35)
+

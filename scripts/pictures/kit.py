@@ -272,6 +272,15 @@ def gem(color, light, strength=0.6, rough=0.12):
     return n.finish(n.add("BsdfPrincipled", {"Base Color": rgb(color), "Roughness": rough, "Coat Weight": 1.0, "Coat Roughness": 0.05, "Emission Color": rgb(light), "Emission Strength": glow}), 0.8)
 
 
+def glass(tint="#dff8f0", edge=0.9):
+    """Thin glass: clear in the middle, bright where it turns away."""
+    n = Nodes()
+    side = n.math("POWER", n.add("LayerWeight", {"Blend": 0.32}, out="Facing"), 1.9)
+    shell = n.add("MixShader", {0: n.times(side, edge), 1: n.add("BsdfTransparent", {"Color": rgb("#f4fffb")}), 2: n.add("BsdfGlossy", {"Color": rgb(tint), "Roughness": 0.06})})
+    n.tree.links.new(n.add("AddShader", {0: shell, 1: n.shine(rgb(tint), n.times(side, 0.16))}), n.add("OutputMaterial", out=None).inputs["Surface"])
+    return n.material
+
+
 def water(deep, foam="#9fc4cc", rough=0.08, waves=0.5, scale=1.0, stretch=(0.35, 1.0, 1.0), shine=None, froth=0.0):
     """A dark surface that mirrors what stands on it, broken by waves."""
     n = Nodes()

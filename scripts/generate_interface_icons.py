@@ -3,13 +3,14 @@
 
 Writes the textures of the icons:
 
-    SectionIcons.tga    512x256, cells of 64: gold and emerald, drawn as they are
-    InterfaceIcons.tga  256x256, cells of 32: white, tinted by Theme.setIcon
+    SectionIcons.tga    1024x512, cells of 128: gold and emerald, drawn as they are
+    InterfaceIcons.tga  512x512, cells of 64: white, tinted by Theme.setIcon
     Database.tga        64x64, in ViperiumDB: its picture in the AddOn list
 
 The cell of an icon is its place in PAINTED and TINTED, the same as in
-Viperium/Theme.lua. Rendered with the preinstalled Playwright Chromium through
-Node, as the offline preview. Usage:
+Viperium/Theme.lua. The shapes are drawn with the preinstalled Playwright
+Chromium through Node, as the offline preview; pictures/relief.py makes gold
+and emerald of them (`pip install numpy scipy pillow`). Usage:
 
     python3 scripts/generate_interface_icons.py [--sheet sheet.png]
 """
@@ -29,6 +30,9 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
 RUNTIME = ROOT / "Viperium"
+# The side of a cell in the two sheets, and how many times larger it is drawn first.
+PAINTED_CELL, TINTED_CELL, DATABASE_CELL = 128, 64, 64
+DRAWN = 512
 
 # Every shape is (material, SVG element). Materials: g gold, e emerald,
 # d dark hollow, l dark line, h light line. Coordinates are on a 64x64 cell.
@@ -302,70 +306,42 @@ TINTED = [
     "classGuide",
 ]
 
-DEFINITIONS = """
-<linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="14" y1="2" x2="42" y2="62">
-<stop offset="0" stop-color="#FFEDB8"/><stop offset=".38" stop-color="#E2BC6B"/>
-<stop offset=".72" stop-color="#B98A42"/><stop offset="1" stop-color="#8A612B"/></linearGradient>
-<linearGradient id="emerald" gradientUnits="userSpaceOnUse" x1="18" y1="4" x2="40" y2="62">
-<stop offset="0" stop-color="#7BEBB0"/><stop offset=".45" stop-color="#2FA46B"/>
-<stop offset="1" stop-color="#125C3C"/></linearGradient>
-<filter id="bevel" filterUnits="userSpaceOnUse" x="-8" y="-8" width="80" height="80" color-interpolation-filters="sRGB">
-<feOffset in="SourceAlpha" dx="1.1" dy="1.6" result="down"/>
-<feComposite in="SourceAlpha" in2="down" operator="out" result="lit"/>
-<feFlood flood-color="#FFFBE6" flood-opacity=".75"/><feComposite in2="lit" operator="in" result="light"/>
-<feOffset in="SourceAlpha" dx="-1.1" dy="-1.6" result="up"/>
-<feComposite in="SourceAlpha" in2="up" operator="out" result="unlit"/>
-<feFlood flood-color="#1D1206" flood-opacity=".45"/><feComposite in2="unlit" operator="in" result="shade"/>
-<feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="shade"/><feMergeNode in="light"/></feMerge></filter>
-"""
-STYLES = {
-    # Material: painted fill, tinted fill. The tinted set is read as light:
-    # white is opaque and black is cut out.
-    "g": ("url(#gold)", "#fff"),
-    "e": ("url(#emerald)", "#a2a2a2"),
-    "d": ("#0C1A13", "#000"),
-}
+# The tinted set is read as light: white is opaque and black is cut out.
+TINTS = {"g": "#fff", "e": "#a2a2a2", "d": "#000", "l": "#000", "h": "#fff"}
 
 
-def drawing(shapes, painted):
+def shapes_of(name, painted=True):
+    """Small signs have a plainer shape for some subjects."""
+    return (ART.get(name) or SIGNS[name]) if painted else (SIGNS.get(name) or ART[name])
+
+
+def tinted_cell(shapes):
     parts = []
-    edge = "#07100C" if painted else "#000"
     for material, element in shapes:
+        color = TINTS[material]
         if material in "lh":
-            color = edge if material == "l" else ("#E9FFF2" if painted else "#fff")
-            parts.append(
-                f'<g fill="none" stroke="{color}" stroke-width="{2.6 if painted else 4}" '
-                f'stroke-linecap="round" opacity="{0.8 if painted else 1}">{element}</g>'
-            )
+            parts.append(f'<g fill="none" stroke="{color}" stroke-width="4" stroke-linecap="round">{element}</g>')
             continue
-        fill = STYLES[material][0 if painted else 1]
-        parts.append(f'<g fill="{edge}" stroke="{edge}" stroke-width="{4.4 if painted else 5}" '
-                     f'stroke-linejoin="round">{element}</g>')
-        bevel = ' filter="url(#bevel)"' if painted and material != "d" else ""
-        parts.append(f'<g fill="{fill}"{bevel}>{element}</g>')
+        parts.append(f'<g fill="#000" stroke="#000" stroke-width="5" stroke-linejoin="round">{element}</g>')
+        parts.append(f'<g fill="{color}">{element}</g>')
     return "".join(parts)
 
 
-def page(names, painted, cell, rows):
-    inset = 3.2 if painted else 1.5
+def layer_cell(material, element):
+    """One shape alone, white on black."""
+    if material in "lh":
+        return f'<g fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round">{element}</g>'
+    return f'<g fill="#fff">{element}</g>'
+
+
+def page(cells, columns, inset):
     scale = (64 - 2 * inset) / 64
-    body = []
-    for index, name in enumerate(names):
-        shapes = SIGNS.get(name) if (not painted or name not in ART) else ART[name]
-        shapes = shapes or ART[name]
-        x, y = index % 8 * 64, index // 8 * 64
-        body.append(f'<svg x="{x}" y="{y}" width="64" height="64" viewBox="0 0 64 64">'
-                    f'<g transform="translate({inset} {inset}) scale({scale})">{drawing(shapes, painted)}</g></svg>')
-    back = "transparent" if painted else "#000"
-    return (f'<body style="margin:0;background:{back}"><svg xmlns="http://www.w3.org/2000/svg" '
-            f'width="{8 * cell}" height="{rows * cell}" viewBox="0 0 512 {rows * 64}" style="display:block">'
-            f"<defs>{DEFINITIONS}</defs>{''.join(body)}</svg></body>")
-
-
-def emblem(shapes):
-    return (f'<body style="margin:0;background:transparent"><svg xmlns="http://www.w3.org/2000/svg" width="64" '
-            f'height="64" viewBox="-1 -1 66 66" style="display:block"><defs>{DEFINITIONS}</defs>'
-            f"{drawing(shapes, True)}</svg></body>")
+    rows = math.ceil(len(cells) / columns)
+    body = "".join(f'<svg x="{index % columns * 64}" y="{index // columns * 64}" width="64" height="64" viewBox="0 0 64 64">'
+                   f'<g transform="translate({inset} {inset}) scale({scale})">{cell}</g></svg>' for index, cell in enumerate(cells))
+    wide, tall = columns * 64, rows * 64
+    return wide, tall, (f'<body style="margin:0;background:#000"><svg xmlns="http://www.w3.org/2000/svg" width="{wide}" '
+                        f'height="{tall}" viewBox="0 0 {wide} {tall}" style="display:block">{body}</svg></body>')
 
 
 SCREENSHOT = """
@@ -373,7 +349,7 @@ const { chromium } = require('playwright');
 (async () => {
   const browser = await chromium.launch();
   for (const job of JSON.parse(process.argv[2])) {
-    const page = await browser.newPage({ viewport: { width: job.width, height: job.height }, deviceScaleFactor: 4 });
+    const page = await browser.newPage({ viewport: { width: job.width, height: job.height }, deviceScaleFactor: job.scale || 4 });
     await page.setContent(require('fs').readFileSync(job.html, 'utf8'));
     await page.screenshot({ path: job.png, omitBackground: true });
   }
@@ -390,34 +366,60 @@ def write_tga(target, image):
     target.write_bytes(header + pixels)
 
 
+def screenshots(work, pages, scale):
+    """Draws (name, page) pairs and gives their pictures."""
+    jobs = []
+    for name, (wide, tall, text) in pages.items():
+        (work / f"{name}.html").write_text(text, encoding="utf-8")
+        jobs.append({"html": str(work / f"{name}.html"), "png": str(work / f"{name}.png"), "width": wide, "height": tall, "scale": scale})
+    script = work / "shot.js"
+    script.write_text(SCREENSHOT, encoding="utf-8")
+    subprocess.run(["node", str(script), json.dumps(jobs)], check=True, env=os.environ)
+    return {name: Image.open(work / f"{name}.png").convert("L") for name in pages}
+
+
+def reliefs(work, icons):
+    """Gold and emerald pictures of (shapes, side, inset) by name."""
+    import numpy as np
+
+    from pictures import relief
+
+    pages = {name: page([layer_cell(*shape) for shape in shapes], len(shapes), inset) for name, (shapes, _, inset) in icons.items()}
+    result = {}
+    for name, sheet in screenshots(work, pages, DRAWN // 64).items():
+        shapes, side, _ = icons[name]
+        light = np.asarray(sheet, float) / 255
+        layers = [(material, light[:, index * DRAWN:(index + 1) * DRAWN]) for index, (material, _) in enumerate(shapes)]
+        small = relief.shrink(relief.cast(layers), side)
+        result[name] = Image.fromarray((small * 255 + 0.5).astype("uint8"), "RGBA")
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--sheet", type=Path, help="also write both sets, enlarged on the window color")
     options = parser.parse_args()
     with tempfile.TemporaryDirectory() as folder:
         work = Path(folder)
-        jobs = []
-        for name, icons, painted, cell, rows in (("painted", PAINTED, True, 64, 4), ("tinted", TINTED, False, 32, 8)):
-            (work / f"{name}.html").write_text(page(icons, painted, cell, rows), encoding="utf-8")
-            jobs.append({"html": str(work / f"{name}.html"), "png": str(work / f"{name}.png"),
-                         "width": 8 * cell, "height": rows * cell})
-        (work / "database.html").write_text(emblem(DATABASE), encoding="utf-8")
-        jobs.append({"html": str(work / "database.html"), "png": str(work / "database.png"), "width": 64, "height": 64})
-        script = work / "shot.js"
-        script.write_text(SCREENSHOT, encoding="utf-8")
-        subprocess.run(["node", str(script), json.dumps(jobs)], check=True, env=os.environ)
-        # Premultiplied while it shrinks, so no dark fringe appears.
-        painted = Image.open(work / "painted.png").convert("RGBa").resize((512, 256), Image.LANCZOS).convert("RGBA")
-        database = Image.open(work / "database.png").convert("RGBa").resize((64, 64), Image.LANCZOS).convert("RGBA")
-        light = Image.open(work / "tinted.png").convert("L").resize((256, 256), Image.LANCZOS)
+        icons = {name: (shapes_of(name), PAINTED_CELL, 3.2) for name in PAINTED}
+        icons["database"] = (DATABASE, DATABASE_CELL, 1)
+        cast = reliefs(work, icons)
+        signs = page([tinted_cell(shapes_of(name, False)) for name in TINTED], 8, 1.5)
+        light = screenshots(work, {"tinted": signs}, 8)["tinted"]
+    painted = Image.new("RGBA", (8 * PAINTED_CELL, 4 * PAINTED_CELL))
+    for index, name in enumerate(PAINTED):
+        painted.paste(cast[name], (index % 8 * PAINTED_CELL, index // 8 * PAINTED_CELL))
+    small = light.resize((light.width * TINTED_CELL // DRAWN, light.height * TINTED_CELL // DRAWN), Image.LANCZOS)
+    light = Image.new("L", (8 * TINTED_CELL, 8 * TINTED_CELL))
+    light.paste(small, (0, 0))
     white = Image.new("L", light.size, 255)
     tinted = Image.merge("RGBA", (white, white, white, light))
     write_tga(RUNTIME / "SectionIcons.tga", painted)
     write_tga(RUNTIME / "InterfaceIcons.tga", tinted)
-    write_tga(ROOT / "ViperiumDB" / "Database.tga", database)
+    write_tga(ROOT / "ViperiumDB" / "Database.tga", cast["database"])
     if options.sheet:
         sheet = Image.new("RGBA", (1024, 1024 + 512), (17, 25, 22, 255))
-        sheet.alpha_composite(painted.resize((1024, 512), Image.LANCZOS))
+        sheet.alpha_composite(painted)
         sheet.alpha_composite(tinted.resize((1024, 1024), Image.LANCZOS), (0, 512))
         sheet.save(options.sheet)
 

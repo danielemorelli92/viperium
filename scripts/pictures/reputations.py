@@ -113,7 +113,7 @@ def argent_dawn():
     for x, y, h, k in ((-13.4, 11, 9.5, 3), (15.8, 13, 10, 5), (-35, 13, 11, 7), (28, 14, 10, 8), (-46, 12, 11, 9)):
         tree(x, y, h, bark, None, ground(height, x, y) - 0.2, k, 0.045, 0.45, levels=5, spread=0.9)
     grass(11000, (-56, 34), (-16, 14), 0.7, dry, height, 5, ((0, 5, 3.6),), 0.5, 0.035)
-    boulders([(-34, -18, 2.6, -0.4), (18, -22, 2.4, -0.4), (-7.4, -1.6, 0.8, 0.5), (8.2, -1.2, 0.9, 0.4)], pale, 9)
+    boulders([(-7.4, -1.6, 0.8, 0.5), (8.2, -1.2, 0.9, 0.4)], pale, 9)
     ridge(300, 0.36, matter("#6a5c74", "#947c88", "#c8a49c", scale=0.03), 0.16, 4)
     sun((-0.12, 0.85, -0.3), "#ffdca0", 2.8, 0.05)
     sun((0.45, -0.75, -0.45), "#e0e4ff", 2.0, 0.1)
@@ -180,7 +180,6 @@ def barkskin():
         tree(x, y, h, bark, leaves, 0, k, 0.05, 0.4, 0.5, 6500, 0.42, spread=0.8)
     grass(11000, (-50, 30), (-15, 12), 0.6, moss, height, 5, ((0, 3, 4),), 0.35, 0.034)
     bush([(x, y, ground(height, x, y) + 0.2) for x, y in scatter_xy(36, (-46, 28), (-6, 11), 8, ((0, 2, 6.5),))], leaves, 1.0, 240, 0.3, 2)
-    boulders([(-30, -17, 2.4, -0.4), (16, -20, 2.0, -0.4)], matter("#0c0f0a", "#20261a", "#3c4630", scale=0.4, bump=1.0), 9)
     sun((0.5, -0.6, -0.6), "#fff0c0", 2.6, 0.04)
     sun((-0.3, 0.8, -0.4), "#ffe8a0", 2.0, 0.08)
     ray(-6, 9, 18, 8, 18, "#fff8c0", 0.2, 0.28, 2)
@@ -243,7 +242,7 @@ def booty_bay():
         barrel(x, y, 1.9, 0.55, 1.4, wood, iron)
     for x, y, t in ((-9.4, 2.4, 8), (9.8, 3.0, 8)):
         pole_banner(x, y, t, 1.8, 3.4, red, dark, 1.8, 0, 0.16, int(x), 0.25, iron)
-    boulders([(-60, -30, 5, -1.6), (29, -34, 4, -1.4), (-49, 0, 4, -1), (43, 2, 5, -1)], stone, 9)
+    boulders([(-49, 0, 4, -1), (43, 2, 5, -1)], stone, 9)
     sun((-0.45, 0.6, -0.34), "#ffd89c", 2.8, 0.04)
     sun((0.5, -0.7, -0.5), "#e4ecff", 2.0, 0.08)
     return {"exposure": -0.05, "glow": 0.8, "shadows": (0.004, 0.002, 0.012), "left": 0.38}
@@ -309,7 +308,6 @@ def cenarion():
             z = ground(height, x, y)
             sphere(x, y, z + pick.uniform(0.2, 0.42), 0.055, lit(("#ffd0f0", "#f4ffff", "#fff0a0")[k % 3], 0.9), 1)
     bush([(x, y, ground(height, x, y) + 0.2) for x, y in scatter_xy(30, (-30, 18), (2, 9), 8, ((0, 2, 5),))], leaves, 0.9, 260, 0.26, 2)
-    boulders([(-20, -12, 1.8, -0.3), (10.6, -14, 1.5, -0.3)], stone, 9)
     sun((0.3, 0.85, -0.45), "#f0ffc8", 2.4, 0.05)
     sun((0.45, -0.65, -0.6), "#fff8d8", 2.4, 0.05)
     ray(-2.6, 5, 12, 5, 12, "#f8ffd0", 0.24, 0.25, 2)
@@ -373,7 +371,6 @@ def darkspear():
         palm(x, y, h, dark, fronds, 0, k, 0.2 * (-1) ** k)
     bush([(x, y, 0.2) for x, y in scatter_xy(26, (-40, 26), (3, 10), 8, ((0, 2, 5.5),))], fronds, 1.0, 220, 0.36, 2)
     boat(-10, -2.4, -0.1, 4.6, wood, 0.3)
-    boulders([(-26, -14, 2.2, -0.4), (13.6, -17, 1.8, -0.4)], matter("#0c0a10", "#241f28", "#443a44", scale=0.4, bump=1.0), 9)
     ridge(300, 0.34, matter("#2c3464", "#4c5488", "#8088b0", scale=0.03), 0.18, 4)
     sun((-0.4, 0.75, -0.32), "#ffc088", 2.4, 0.05)
     panel((-5, -10, 9), (0, 2, 4.4), "#ffe8d0", 2300, 4)
@@ -388,9 +385,9 @@ def defilers():
     backdrop((0, "#9a80a8"), (0.35, "#5a4a80"), (1, "#141a3c"), clouds=("#b8a0c0", "#28244c", 0.64, 2.5), glow=((0.645, 0.5), "#e0c0f0", 0.55, 0.7), seed=9.0)
     ambient("#7a78a8", "#5a4a5c", 0.55)
     walls, stone = masonry("#201e28", "#4e4a5a", "#98909e", (1.8, 0.85), scale=0.25, dirt=("#26281e", 1.4)), matter("#201e28", "#54505e", "#a29aa8", scale=0.4, bump=0.9)
-    bone, dark, iron = matter("#8a8068", "#d8d0b4", "#fffbe8", scale=0.8, bump=0.6), matter("#08060a"), metal("#101014", "#34343c", "#767680")
+    bone, dark, iron = matter("#4c4438", "#948a70", "#d4c8a8", scale=0.8, bump=0.8), matter("#08060a"), metal("#101014", "#34343c", "#767680")
     violet, wood, bark = cloth("#200a38", "#5c2890", "#b8a0d0"), timber("#120c0c", "#3a2a24", "#6a5044"), timber("#0e0c0e", "#2c262a", "#564c50")
-    lawn, dry, fel = matter("#191a14", "#3c3c2c", "#706c50", scale=0.35, bump=0.9), foliage("#26281c", "#5a5a38", "#989468"), lit("#b8ff60", 9, "#50d020")
+    lawn, dry, fel = matter("#191a14", "#3c3c2c", "#706c50", scale=0.35, bump=0.9), foliage("#26281c", "#5a5a38", "#989468"), lit("#b8ff60", 3.8, "#50d020")
     height = rolling(0.3, 2.0, 9, 13, 5, 0.4)
     land(height, lawn, (-80, 50), (-45, 120))
     # A skull of stone, half broken, before the ruined keep.
@@ -402,7 +399,7 @@ def defilers():
             tube(curve(path, 6), [0.1, 0.09, 0.05], dark, 6, 0.4, 2)
         for s in (-1, 1):
             horn(s * 2.6, 0.4, 6.4, 4.4, 0.62, bone, s * 0.75, 0, 0.42)
-    lamp(0, -2.6, 5.4, "#a0ff50", 620, 1.0)
+    lamp(0, -2.6, 5.4, "#a0ff50", 170, 1.0)
     for x, y, w, h, k in ((-14, 13, 13, 9, 1), (14.6, 14, 12, 7.4, 2), (-31, 15, 15, 8, 3)):
         wall(x, y, w, h, walls, 1.6, [arch(2.6, 5, "gothic", 0.4)], crown=k != 2, seed=k)
     tower(-6.6, 16, 3.0, 13, walls, light=lit("#c090ff", 5), windows=((0.2, 0.6), (-0.3, 0.82)), seed=3)
@@ -417,8 +414,7 @@ def defilers():
     for x, y, h, k in ((-10.8, 8, 10, 3), (11.6, 9, 10, 5), (-27, 9, 11, 7), (20, 10, 11, 8), (-41, 10, 11, 9)):
         tree(x, y, h, bark, None, ground(height, x, y) - 0.2, k, 0.05, 0.5, levels=5, spread=0.95)
     grass(9000, (-52, 32), (-16, 12), 0.6, dry, height, 5, ((0, 3, 5.2),), 0.55, 0.034)
-    boulders([(-32, -17, 2.6, -0.4), (17, -20, 2.2, -0.4)], stone, 9)
-    panel((-7, -11, 13), (0, 2, 5), "#f0e4ff", 3600, 5)
+    panel((-7, -11, 13), (0, 2, 5), "#f0e4ff", 2600, 5)
     sun((0.2, 0.8, -0.4), "#d8c0f0", 1.8, 0.06)
     mist(8, 1.6, 5, "#9080b0", 0.5, 3)
     mist(1.5, 0.6, 2, "#8878a8", 0.4, 5)
@@ -473,7 +469,6 @@ def earthen_ring():
     for x, y, r, h, k in ((-230, 300, 120, 92, 3), (-120, 260, 80, 50, 5), (110, 250, 90, 74, 6), (30, 300, 80, 44, 8)):
         mount(x, y, r, h, matter("#2c2c50", "#50507c", "#8c88b0", scale=0.03, top=("#e8e4f4", 0.7)), -5, k)
     grass(10000, (-48, 30), (-15, 13), 0.55, foliage("#26301a", "#5c6c34", "#a4a860"), height, 5, ((0, 2, 3.4),), 0.4, 0.032)
-    boulders([(-30, -17, 2.5, -0.4), (16, -20, 2.2, -0.4)], stone, 9)
     sun((0.1, 0.85, -0.4), "#ffd8d0", 1.8, 0.05)
     panel((-6, -11, 12), (0, 2, 4), "#e4e4ff", 2600, 5)
     sparks((0, 1, 6), (10, 4, 3), 140, "#ffd890", 4, (0.012, 0.036), 3)
@@ -513,7 +508,7 @@ def everlook():
     cap = matter("#a8bcd4", "#e0eaf6", "#ffffff", scale=2.0, bump=0.2, vary=0.0)
     boards, wood, brass, iron = planks("#3a2210", "#8a5c30", "#c8945c", (2, 0.4), scale=0.8), timber(), metal("#4a2c10", "#a86c28", "#f4c068", rough=0.35, scale=0.5), metal()
     tin, warm = metal("#3a1c14", "#8c4a34", "#d08464", rough=0.5, scale=0.8), lit("#ffd070", 9, "#ff9428")
-    height = lambda x, y: 0.12 * fbm(np.stack([x * 0.3, y * 0.3, 0 * x], -1), 4) + 3.4 * np.clip((np.hypot(x * 0.8, y - 5) - 11) / 14, 0, 1.2) * (0.6 + 0.6 * fbm(np.stack([x * 0.07, y * 0.07, 0 * x + 3], -1), 3))
+    height = lambda x, y: 0.12 * fbm(np.stack([x * 0.3, y * 0.3, 0 * x], -1), 4) + 3.4 * np.clip((np.hypot(x * 0.8, y - 5) - 11) / 14, 0, 1.2) * np.clip((y - 4) / 16, 0, 1) * (0.6 + 0.6 * fbm(np.stack([x * 0.07, y * 0.07, 0 * x + 3], -1), 3))
     land(height, snow, (-90, 56), (-50, 140))
     # The tower with its great lantern.
     with group(0, 6, 0):
@@ -556,7 +551,6 @@ def everlook():
     forest([(-19, 13), (-12, 14, 1.2), (12, 15, 1.2), (20, 14), (-30, 12, 1.2), (28, 13, 1.3), (-35, 16, 1.4), *scatter(80, (-90, 56), (20, 70), 4, ((0, 20, 7),), (0.9, 1.6))], 8.5, timber("#120c0a", "#2c1f18", "#4a362a"), foliage("#0a1c26", "#173a42", "#2c5a5c"), 2, cap, 4, height)
     for x, y, r, h, k in ((-190, 280, 110, 110, 3), (150, 260, 100, 100, 5), (-80, 300, 80, 66, 8)):
         mount(x, y, r, h, matter("#2c3c5c", "#5c7098", "#9cb0d0", scale=0.04, top=("#ffffff", 0.8), detail=9), -5, k, 1.3)
-    boulders([(-34, -18, 2.6, -0.4), (18, -22, 2.4, -0.4)], matter("#1c2434", "#3c4a60", "#74869c", scale=0.5, bump=1.0, top=("#f0f6fc", 0.6)), 9)
     sun((-0.35, 0.75, -0.35), "#ffe0c0", 2.0, 0.05)
     sun((0.5, -0.7, -0.5), "#d0e0ff", 1.5, 0.1)
     sparks((0, -8, 6), (18, 12, 5), 420, "#ffffff", 1.5, (0.016, 0.045), 6)
@@ -633,7 +627,6 @@ def gadgetzan():
     wall(44, 28, 50, 6.5, mud, 2, seed=4)
     for x, y, r, h, k in ((-160, 330, 80, 46, 3), (130, 320, 90, 58, 5)):
         mount(x, y, r, h, matter("#8a6a54", "#b89070", "#e4bc90", scale=0.03), -5, k, 0.9, flat=0.55)
-    boulders([(-38, -21, 2.8, -0.4), (20, -26, 2.6, -0.4)], mud, 9)
     sun((0.45, -0.6, -0.62), "#fff0cc", 3.6, 0.03)
     sun((-0.4, 0.7, -0.4), "#ffd8a0", 1.4, 0.1)
     return {"exposure": -0.2, "glow": 0.65, "shadows": (0.006, 0.0, 0.008), "left": 0.36}
@@ -707,7 +700,6 @@ def gelkis():
         mount(x, y, r, h, matter("#6a6c6c", "#948c7c", "#ccb894", scale=0.03), -5, k, 0.9, flat=0.6)
     for x, y, h, k in ((-13, 14, 9, 1), (15, 16, 9, 2), (-34, 16, 10, 3)):
         tree(x, y, h, wood, foliage("#4a5418", "#8c9430", "#d0cc60"), ground(height, x, y), k, 0.04, 0.3, 0.36, 3600, 0.34, spread=1.0, start=0.55, flat=0.3)
-    boulders([(-30, -17, 2.4, -0.4), (16, -20, 2.0, -0.4)], stone, 9)
     sun((0.5, -0.6, -0.55), "#fff0c4", 3.0, 0.03)
     sun((-0.2, 0.8, -0.4), "#ffe8b0", 1.4, 0.1)
     sparks((0, 0, 4), (12, 4, 3), 60, "#fff8c0", 2, (0.012, 0.03), 3)
@@ -754,7 +746,6 @@ def magram():
     grass(15000, (-50, 30), (-16, 14), 0.65, foliage("#4a2814", "#94582c", "#d89858"), height, 5, ((0, 3, 3.4),), 0.6, 0.034)
     for x, y, r, h, k in ((-170, 270, 90, 60, 3), (130, 260, 90, 52, 5), (-60, 290, 70, 44, 8), (50, 300, 60, 40, 9)):
         mount(x, y, r, h, matter("#4c3048", "#844c50", "#c07c60", scale=0.03), -5, k, 0.9, flat=0.6)
-    boulders([(-30, -17, 2.4, -0.4), (16, -20, 2.0, -0.4)], stone, 9)
     sun((0.0, 0.85, -0.3), "#ffb070", 2.6, 0.05)
     panel((-6, -11, 10), (0, 3, 5), "#ffd8c0", 2600, 5)
     sparks((0, 0, 4), (12, 4, 3), 130, "#ffa040", 5, (0.012, 0.036), 3)
@@ -811,7 +802,7 @@ def hyjal_guard():
         fire(x, y, ground(height, x, y) - 0.1, t, t * 0.8, k, 260)
     for x, y, r, h, k in ((-120, 190, 60, 46, 3), (90, 180, 60, 52, 5), (-40, 210, 50, 32, 8)):
         mount(x, y, r, h, matter("#2c2438", "#4c3c50", "#806470", scale=0.04), -4, k)
-    boulders([(-23, -13, 2.0, -0.3), (12.4, -15, 1.7, -0.3), (-5.6, -1.2, 0.5), (6.0, -1.6, 0.6)], stone, 9)
+    boulders([(-5.6, -1.2, 0.5), (6.0, -1.6, 0.6)], stone, 9)
     smoke(-14, 14, 2, 16, 11, "#3c3040", 0.5, 2, 0.1)
     smoke(13, 16, 2, 16, 12, "#3c3040", 0.5, 5, 0.1)
     sun((-0.2, 0.8, -0.3), "#ffa060", 1.8, 0.06)
@@ -827,9 +818,9 @@ def nightclaw():
     fog("#4c84a0", "#26305c", near=34, range=76, top=10, most=0.91, shine="#d8f4ff", halo=0.45, tight=22)
     backdrop((0, "#6aa0b8"), (0.35, "#38608c"), (1, "#0c1538"), clouds=("#84b0c8", "#182448", 0.55, 2.5), glow=((0.6, 0.66), "#d0ecff", 0.5, 0.75), disc=((0.585, 0.72), "#f4fbf0", 0.24, 1.15), stars=1.0, seed=6.0)
     ambient("#5c84b0", "#2f4c5c", 0.5)
-    stone = matter("#12161e", "#39424e", "#7a8894", scale=0.5, bump=1.0, detail=9, top=("#3c6440", 0.45))
+    stone = matter("#1c222c", "#566270", "#a8b8c4", scale=0.5, bump=1.0, detail=9, top=("#3c6440", 0.45))
     lawn, bark = matter("#0c1812", "#20402a", "#48704a", scale=0.4, bump=0.8), matter("#100c0c", "#30282a", "#605450", scale=0.8, stretch=(1, 1, 0.3), bump=1.0, top=("#3c6440", 0.35))
-    leaves, claw = foliage("#0c2424", "#1f5450", "#68a890"), lit("#a8ffe8", 10, "#28d0b0")
+    leaves, claw = foliage("#0c2424", "#1f5450", "#68a890"), lit("#a8ffe8", 6, "#28d0b0")
     height = rolling(0.22, 1.6, 7, 10, 6, 0.3)
     land(height, lawn, (-60, 36), (-33, 80))
     # The stone that the great cat has marked.
@@ -840,9 +831,9 @@ def nightclaw():
         for k in range(4):
             x = -1.5 + 0.92 * k
             path = curve([(x + 1.35, -1.62, 6.6 - 0.16 * abs(k - 1.4)), (x + 0.95, -1.74, 5.2), (x + 0.42, -1.74, 3.7), (x - 0.3, -1.66, 2.3 + 0.2 * abs(k - 1.6))], 9)
-            tube(path, np.sin(np.linspace(0.08, math.pi - 0.04, len(path))) * 0.2 + 0.012, claw, 8, 0.12, k)
-        lamp(0, -3.6, 4.4, "#50ffd8", 520, 0.9)
-        halo(0, -1.9, 4.5, 6.6, "#60ffe0", 0.32)
+            tube(path, np.sin(np.linspace(0.08, math.pi - 0.04, len(path))) * 0.13 + 0.01, claw, 8, 0.12, k)
+        lamp(0, -3.6, 4.4, "#80ffe0", 300, 0.9)
+        halo(0, -1.9, 4.5, 6.6, "#60ffe0", 0.2)
     # A cat of the night on the rock beside it.
     coat_of, hair = matter("#0c0e1c", "#22283f", "#4c587c", scale=1.2, bump=0.3, vary=0.0), matter("#101426", "#2c3452", "#6c7ca8", scale=1.2, bump=0.0, vary=0.0)
     rock(-6.4, 1.8, 0.7, (2.9, 1.9, 1.5), stone, 31, 5, 13, 0.06, 0.1)
@@ -862,9 +853,9 @@ def nightclaw():
         mushroom(x, y, h, r, lit("#4fd0e8", 1.1, "#0f4a6a"), bark, ground(height, x, y) - 0.05, int(x), 0.1, h * 40, "#70e0ff")
     grass(13000, (-38, 24), (-12, 10), 0.5, foliage("#0f2a24", "#2c6450", "#80b894"), height, 5, ((0, 2.2, 3.2),), 0.35, 0.026)
     bush([(x, y, ground(height, x, y) + 0.2) for x, y in scatter_xy(26, (-34, 20), (2, 10), 8, ((0, 2, 5), (-6.3, 2, 3.4)))], leaves, 0.9, 240, 0.26, 2)
-    boulders([(-23, -13, 2.0, -0.3), (12.4, -15, 1.7, -0.3)], stone, 9)
     sun((0.32, 0.75, -0.5), "#c8e4ff", 2.2, 0.04)
-    sun((-0.5, -0.7, -0.5), "#a8c8f0", 1.1, 0.08)
+    sun((-0.5, -0.7, -0.5), "#a8c8f0", 1.4, 0.08)
+    panel((-5, -9, 9), (0, 1, 4), "#dcecff", 900, 4)
     ray(-3.6, 8, 14, 5.5, 14, "#c8e8ff", 0.2, 0.22, 2)
     mist(6, 1.0, 3.4, "#6ca0b8", 0.45, 3)
     sparks((-1, 0, 3), (7, 3, 2), 110, "#a0ffe8", 5, (0.009, 0.026), 3)
@@ -877,7 +868,7 @@ def powderfuse():
     fog("#a87848", "#4c4058", near=28, range=60, top=8, most=0.88, shine="#ffe0a0", halo=0.45, tight=20)
     backdrop((0, "#f0b070"), (0.35, "#b07858"), (1, "#3c3858"), clouds=("#ffcc88", "#5c4654", 0.5, 2.4), glow=((0.62, 0.45), "#ffe0a0", 0.6, 0.8), seed=5.0)
     ambient("#98a0c0", "#a07048", 0.6)
-    iron, brass = matter("#0c0d10", "#24272e", "#5c646c", scale=0.7, metal=0.85, rough=0.32, bump=0.25, worn=0.3), metal("#4a2c10", "#a86c28", "#f4c068", rough=0.3, scale=0.5)
+    iron, brass = matter("#0c0d10", "#24272e", "#5c646c", scale=0.7, metal=0.85, rough=0.32, bump=0.25), metal("#4a2c10", "#a86c28", "#f4c068", rough=0.3, scale=0.5)
     wood, dark = planks("#3a2010", "#8a5830", "#c8905c", (1.4, 0.3), scale=1.0), timber("#20130a", "#573a20", "#906638")
     red, paper, cord = matter("#5a0e08", "#c02c18", "#f06848", scale=1.4, bump=0.3), matter("#a08c64", "#e8d8b0", "#fffaea", scale=1.2, bump=0.15), matter("#6a5430", "#b89c64", "#ecd8a0", scale=3.0)
     dirt, warm = matter("#2c1a0e", "#684628", "#a87c4c", scale=0.5, bump=0.9), lit("#ffd070", 9, "#ff9428")
@@ -933,7 +924,6 @@ def powderfuse():
     smoke(-13, 24, 3, 14, 12, "#5c5058", 0.6, 3, 0.1)
     for x, y, r, h, k in ((-90, 150, 50, 30, 3), (70, 150, 50, 36, 5), (-34, 170, 40, 20, 8)):
         mount(x, y, r, h, matter("#5c4048", "#8c6454", "#c09470", scale=0.05), -3, k, 0.9, flat=0.6)
-    boulders([(-19, -11, 1.7, -0.3), (10, -12.5, 1.5, -0.3)], matter("#120d0b", "#2c211a", "#50402f", scale=0.6, bump=1.0), 9)
     sun((0.4, 0.75, -0.42), "#ffd8a0", 1.8, 0.06)
     panel((-5, -8, 8), (0, 0, 2.6), "#fff0dc", 1700, 3.4)
     return {"exposure": 0.05, "glow": 0.9, "shadows": (0.004, 0.0, 0.01), "left": 0.4}
@@ -997,7 +987,6 @@ def ratchet():
         halo(x, y - 0.5, 5.0, 3.6, "#ffc860", 0.3)
     for x, y, h, k in ((-17, 20, 9, 1), (15, 21, 10, 2), (-30, 24, 10, 3), (29, 24, 11, 4), (-45, 28, 11, 5)):
         palm(x, y, h, dark, fronds, 4, k, 0.18 * (-1) ** k)
-    boulders([(-52, -28, 4.4, -1.4), (27, -32, 3.8, -1.3)], stone, 9)
     sun((-0.3, 0.7, -0.36), "#ffdca8", 2.4, 0.04)
     sun((0.5, -0.7, -0.5), "#ecf0ff", 2.2, 0.08)
     return {"exposure": -0.05, "glow": 0.75, "shadows": (0.004, 0.0, 0.01), "left": 0.38}
@@ -1059,7 +1048,7 @@ def ravasaur():
         palm(x, y, h, bark, fronds, ground(height, x, y) - 0.2, k, 0.05, 15)
     grass(11000, (-28, 18), (-9, 8), 0.45, fronds, height, 5, ((0.2, 0.8, 1.3), (-4.4, 0.4, 1.4)), 0.35, 0.024)
     bush([(x, y, ground(height, x, y) + 0.2) for x, y in scatter_xy(24, (-26, 16), (2, 8), 8, ((0, 1, 4),))], leaves, 0.8, 260, 0.24, 2)
-    boulders([(-18, -10.6, 1.6, -0.3), (9.6, -12, 1.4, -0.3), (3.0, -0.6, 0.4), (-2.4, -1.0, 0.35)], stone, 9)
+    boulders([(3.0, -0.6, 0.4), (-2.4, -1.0, 0.35)], stone, 9)
     sun((0.45, -0.6, -0.6), "#fff8d0", 3.0, 0.04)
     sun((-0.3, 0.8, -0.45), "#f0ffa8", 2.0, 0.08)
     ray(-2.4, 4, 10.5, 4.4, 10.5, "#fcffc0", 0.2, 0.26, 2)
@@ -1114,7 +1103,6 @@ def supply():
     forest(scatter(60, (-90, 56), (22, 70), 4, (), (0.8, 1.3)), 8, timber(), foliage("#24301c", "#4c5c34", "#8c9058"), 3, None, 3, height)
     for x, y, r, h, k in ((-150, 240, 80, 50, 3), (110, 230, 80, 56, 5)):
         mount(x, y, r, h, matter("#5c4c64", "#8c7080", "#c0989c", scale=0.03), -5, k)
-    boulders([(-26, -14, 2.1, -0.3), (13.6, -17, 1.8, -0.3)], matter("#14110d", "#302a20", "#58503c", scale=0.6, bump=1.0), 9)
     sun((-0.2, 0.8, -0.34), "#ffd8a0", 2.0, 0.05)
     panel((-6, -11, 10), (0, 1, 3), "#fff0dc", 2600, 4)
     sparks((0, 0, 4), (9, 4, 2.4), 70, "#ffe8b0", 2.4, (0.01, 0.028), 3)
@@ -1126,12 +1114,12 @@ def thorium():
     shot(15, 48, 2.8, 0.2)
     fog("#8a4c30", "#362c40", near=46, range=88, top=14, most=0.87, shine="#ffc080", halo=0.45, tight=20)
     backdrop((0, "#6a3018"), (1, "#1a1422"))
-    ambient("#8a88b0", "#9c5430", 0.75)
-    stone, walls = matter("#1c1614", "#4e4038", "#94806c", scale=0.18, bump=1.0, detail=9), masonry("#1f1a1c", "#544a4a", "#a0948c", (1.6, 0.8), scale=0.3)
+    ambient("#8a88b0", "#9c5430", 1.0)
+    stone, walls = matter("#241c1a", "#62524a", "#ac9884", scale=0.18, bump=1.0, detail=9), masonry("#1f1a1c", "#544a4a", "#a0948c", (1.6, 0.8), scale=0.3)
     iron, thor, wood = metal("#0f1012", "#34383e", "#808890"), metal("#28443c", "#6ca08c", "#d4f4dc", rough=0.28, scale=0.8), timber()
     brass, hot = metal("#4a2c10", "#a86c28", "#f4c068", rough=0.35, scale=0.5), lit("#ffd060", 7, "#ff5a10")
     cave(stone, 16, 23, 31, 3.6, 0.26, (0, 10, 10, 4))
-    land(lambda x, y: 0.2 * fbm(np.stack([x * 0.3, y * 0.3, 0 * x], -1), 4) + 1.6 * np.clip((np.hypot(x * 0.7, y) - 9) / 10, 0, 1.2), matter("#120e0d", "#38302c", "#706058", scale=0.35, bump=0.9, glow=("#ff6414", 5.0, 0.2)), (-78, 48), (-45, 30))
+    land(lambda x, y: 0.2 * fbm(np.stack([x * 0.3, y * 0.3, 0 * x], -1), 4) * np.clip((y + 6) / 10, 0, 1), matter("#1c1614", "#544840", "#948070", scale=0.35, bump=0.9, glow=("#ff6414", 3.0, 0.12)), (-78, 48), (-45, 30))
     # The great furnace of the brotherhood.
     with group(0, 6.4, -0.2):
         block(0, 0, 0, (11.4, 6.4, 1.0), walls, 0.1, 2, cuts=10)
@@ -1172,8 +1160,9 @@ def thorium():
         lamp(x, y - 5, 2, "#ff6a1c", 4600, 1.4)
     for a, b, c in (((-14, 9, 15), (-3.0, 7, 13), 3), ((14, 9, 15), (3.0, 7, 13), 3)):
         chain(a, b, c, iron, 0.34)
-    boulders([(-32, -18, 2.6, -0.4), (17, -21, 2.2, -0.4), (-10.8, 4, 1.8), (11.6, 5, 2.0)], stone, 9)
-    panel((-7, -11, 15), (0, 3, 4), "#ffe8d4", 5200, 5)
+    boulders([(-10.8, 4, 1.8), (11.6, 5, 2.0)], stone, 9)
+    panel((-7, -13, 14), (0, 2, 4), "#ffe8d4", 7600, 5)
+    lamp(-14, -4, 9, "#ff8a4a", 2600, 2.0)
     sparks((-2.4, -0.4, 3.2), (1.4, 0.8, 1.0), 110, "#ffd070", 10, (0.014, 0.05), 3)
     sparks((0, 0, 5), (10, 4, 3), 120, "#ff9a40", 6, (0.012, 0.036), 5)
     return {"exposure": 0.2, "glow": 0.9, "shadows": (0.004, 0.0, 0.012), "left": 0.42}
@@ -1223,7 +1212,7 @@ def timbermaw():
         hut(x, y, r, h, wood, pelt, bone, ground(height, x, y), 0.2, k, lit("#ffb04a", 6))
     forest([(-11.6, 12, 1.2), (12.4, 13, 1.2), (-16.4, 11, 1.1), (17.6, 12, 1.2), (-24, 11, 1.2), (23, 12, 1.2), (-33, 10, 1.2), (-38, 13, 1.3), *scatter(70, (-90, 56), (18, 64), 3, ((0, 14, 9),), (1.0, 1.7))], 9.5, bark, needles, 2, None, 4, height)
     grass(9000, (-46, 30), (-15, 12), 0.5, foliage("#1c2c14", "#4c6430", "#94a85c"), height, 5, ((0, 3, 4),), 0.4, 0.03)
-    boulders([(-30, -17, 2.4, -0.4), (16, -20, 2.0, -0.4), (-8.6, -2.4, 0.9), (8.8, -2.6, 0.8)], stone, 9)
+    boulders([(-8.6, -2.4, 0.9), (8.8, -2.6, 0.8)], stone, 9)
     sun((0.35, 0.75, -0.45), "#e0ecff", 1.6, 0.05)
     panel((-6, -13, 13), (0, 3, 5), "#fff4e0", 4600, 5)
     mist(16, 1.6, 5, "#90b0b0", 0.45, 2)
@@ -1297,7 +1286,6 @@ def warsong():
         block(x, y, ground(height, x, y) + 0.02, (0.42, 0.16, 0.07), cut, turn=k * 1.7, bevel=0.01)
     forest(scatter(90, (-92, 58), (24, 74), 3, (), (0.9, 1.5)), 10, dark, foliage("#1c1220", "#44283c", "#7c4c54"), 2, None, 4, height)
     grass(8000, (-42, 28), (-14, 12), 0.5, foliage("#3a2412", "#80502a", "#c88c50"), height, 5, ((0, 1, 4),), 0.55, 0.03)
-    boulders([(-28, -16, 2.2, -0.4), (15, -18.6, 1.9, -0.4)], stone, 9)
     sun((0.1, 0.85, -0.3), "#ffa868", 2.2, 0.05)
     panel((-6, -11, 10), (0, 1, 4), "#ffe8d8", 2700, 4)
     sparks((0, 0, 4), (9, 4, 2.6), 120, "#ffa040", 5, (0.01, 0.032), 3)
@@ -1308,9 +1296,9 @@ def warsong():
 def watchers():
     shot(12, 38, 2.3, 0.2)
     fog("#6a8cc8", "#2f3470", near=37, range=84, top=11, most=0.91, shine="#e8f0ff", halo=0.45, tight=22)
-    backdrop((0, "#94a8dc"), (0.35, "#5464b0"), (1, "#10143c"), clouds=("#a8b8e4", "#202858", 0.55, 2.5), glow=((0.645, 0.62), "#e0e8ff", 0.5, 0.75), disc=((0.645, 0.64), "#f6f6ea", 0.4, 1.1), stars=1.2, seed=7.0)
+    backdrop((0, "#94a8dc"), (0.35, "#5464b0"), (1, "#10143c"), clouds=("#a8b8e4", "#202858", 0.55, 2.5), glow=((0.645, 0.62), "#e0e8ff", 0.5, 0.75), disc=((0.645, 0.64), "#c8d4f4", 0.4, 0.8), stars=1.2, seed=7.0)
     ambient("#7088c8", "#3c4c70", 0.5)
-    marble, stone = matter("#39425c", "#8490ac", "#dce6f4", scale=0.7, bump=0.7, dirt=("#2c4438", 0.7)), matter("#1a2032", "#46506c", "#8c98b4", scale=0.4, bump=0.9, top=("#40604c", 0.45), detail=9)
+    marble, stone = matter("#3c4458", "#98a4b8", "#fcfcf4", scale=0.7, bump=0.7, dirt=("#2c4438", 0.7)), matter("#1a2032", "#46506c", "#8c98b4", scale=0.4, bump=0.9, top=("#40604c", 0.45), detail=9)
     lawn, bark = matter("#0f1a1c", "#28443c", "#5c7c60", scale=0.4, bump=0.8), matter("#131018", "#383244", "#70688c", scale=0.8, stretch=(1, 1, 0.3), bump=1.0)
     leaves, blue, silver = foliage("#1c1c4c", "#4c4ca0", "#a09cf0"), lit("#a8e8ff", 9, "#40a0ff"), metal("#5a6478", "#b0bccc", "#ffffff", rough=0.25, scale=0.8)
     height = lambda x, y: 0.12 * fbm(np.stack([x * 0.4, y * 0.4, 0 * x], -1), 4) + 1.6 * np.clip((np.hypot(x, y) - 9) / 11, 0, 1.3) * (0.4 + 0.8 * fbm(np.stack([x * 0.09, y * 0.09, 0 * x + 4], -1), 3))
@@ -1333,8 +1321,9 @@ def watchers():
         outer = [(0.5 * math.cos(a), 0.5 * math.sin(a)) for a in np.linspace(math.radians(160), math.radians(380), 30)]
         inner = [(0.4 * math.cos(a), 0.2 + 0.4 * math.sin(a)) for a in np.linspace(math.radians(362), math.radians(178), 28)]
         plate(outer + inner, (), 0.2, blue, 0.02, 0, -1.2, 2.6)
-    lamp(0, -2.6, 7.0, "#70c0ff", 240, 0.8)
-    halo(0, -0.6, 7.2, 5.4, "#80d0ff", 0.25)
+    lamp(0, -2.6, 7.0, "#70c0ff", 90, 0.8)
+    panel((-5, -9, 9), (0, 1, 5), "#fff4e0", 1900, 3.4)
+    halo(0, -0.6, 7.2, 4.4, "#80d0ff", 0.12)
     # Slender columns, lamps of moonlight and the woods.
     for x, y, h, b, k in ((-5.4, 2.4, 7.4, False, 1), (5.6, 2.4, 7.4, False, 2), (-10.6, 4.4, 7.6, False, 3), (11.0, 4.6, 5.0, True, 4), (-17, 5, 5.4, True, 5), (-24, 5, 7.6, False, 6)):
         z = ground(height, x, y)
@@ -1354,7 +1343,6 @@ def watchers():
         x, y = pick.uniform(-18, 10), pick.uniform(-4, 5)
         if math.hypot(x, y - 1.4) > 4.6:
             sphere(x, y, ground(height, x, y) + pick.uniform(0.2, 0.5), 0.06, lit(("#c0e8ff", "#e8d8ff")[k % 2], 2.0), 1)
-    boulders([(-26, -14, 2.1, -0.3), (13.6, -17, 1.8, -0.3)], stone, 9)
     sun((0.0, 0.85, -0.42), "#d8e4ff", 2.2, 0.05)
     sun((0.5, -0.7, -0.5), "#c0d0ff", 1.3, 0.08)
     mist(9, 1.2, 4, "#7c94c8", 0.45, 3)
