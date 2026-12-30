@@ -3,76 +3,77 @@ local add = addon.DungeonGuideContent.add
 
 -- Complete guide of Alcaz Prison. Format in GuideSunkenTemple.lua.
 -- The maps are floor plans in pixels, in the frames of the drawn maps of the dungeon
--- that players use (REFERENCES.md): the client has none of its own. North is at the
--- top, as on the minimap, and the group comes in from there walking south: left and
--- right in the texts are those of who has just come in. The format is in
+-- that players use (REFERENCES.md): the client has none of its own. They have the
+-- north on the left; here it is at the top, as on the minimap: every place is turned by a
+-- quarter. The group comes in from the east walking west: left and right in the texts
+-- are those of who has just come in. The format is in
 -- GuideContents.lua. WalkAlcazPrison.lua uses the same two maps.
 local Plans = addon.DungeonPlans
 
 local cazass, wrex, katerina, blazeroar, questioner = 255997, 255391, 257016, 255702, 256236
 
-local upper = Plans.drawing({ 94, 56, 704, 574 }, "stone", {
-    { 34, 355, 96, 355, 430 },
-    { 36, 190, 229, 596, 229 },
-    { 34, 247, 168, 247, 350 },
-    { 106, 248, 119 },
-    { 52, 104, 228, 192, 228 },
-    { 12, 462, 200, 462, 254 },
-    { 12, 534, 200, 534, 254 },
-    { 50, 462, 119, 462, 205 },
-    { 50, 534, 119, 534, 205 },
-    { 50, 462, 249, 462, 336 },
-    { 50, 534, 249, 534, 336 },
-    { 108, 644, 226 },
-    { 12, 643, 160, 643, 292 },
-    { 12, 690, 228, 706, 228 },
-    { 50, 643, 84, 643, 169 },
-    { 50, 643, 285, 643, 372 },
-    { 50, 701, 228, 788, 228 },
-    { 108, 354, 477 },
-    { 12, 290, 478, 418, 478 },
-    { 12, 355, 520, 355, 540 },
-    { 50, 210, 478, 296, 478 },
-    { 50, 412, 478, 499, 478 },
-    { 50, 355, 536, 355, 622 },
-    { 26, 247, 254, 247, 344, tint = "path", over = true },
-    { 70, 354, 477, tint = "water", over = true },
+local upper = Plans.drawing({ 38, 94, 574, 704 }, "stone", {
+    { 34, 572, 355, 238, 355 },
+    { 36, 439, 190, 439, 596 },
+    { 34, 500, 247, 318, 247 },
+    { 106, 549, 248 },
+    { 52, 440, 104, 440, 192 },
+    { 12, 468, 462, 414, 462 },
+    { 12, 468, 534, 414, 534 },
+    { 50, 549, 462, 463, 462 },
+    { 50, 549, 534, 463, 534 },
+    { 50, 419, 462, 332, 462 },
+    { 50, 419, 534, 332, 534 },
+    { 108, 442, 644 },
+    { 12, 508, 643, 376, 643 },
+    { 12, 440, 690, 440, 706 },
+    { 50, 584, 643, 499, 643 },
+    { 50, 383, 643, 296, 643 },
+    { 50, 440, 701, 440, 788 },
+    { 108, 191, 354 },
+    { 12, 190, 290, 190, 418 },
+    { 12, 148, 355, 128, 355 },
+    { 50, 190, 210, 190, 296 },
+    { 50, 190, 412, 190, 499 },
+    { 50, 132, 355, 46, 355 },
+    { 26, 414, 247, 324, 247, tint = "path", over = true },
+    { 70, 191, 354, tint = "water", over = true },
 }, {
-    { "door", 355, 104, text = "Entrata" },
-    { cazass, 354, 474, text = "Ca'zass" },
-    { wrex, 648, 224, text = "Wrex" },
-    { questioner, 248, 112, text = "Questioner" },
-    { "stairs", 247, 306, text = "Scale" },
+    { "door", 564, 355, text = "Entrata" },
+    { cazass, 194, 354, text = "Ca'zass" },
+    { wrex, 444, 648, text = "Wrex" },
+    { questioner, 556, 248, text = "Questioner" },
+    { "stairs", 362, 247, text = "Scale" },
 })
 
 -- Maximum Security, below; the stairs are the same as on the floor above.
-local lower = Plans.drawing({ 96, 150, 684, 446 }, "stone", {
-    { 34, 194, 370, 392, 370 },
-    { 34, 246, 340, 246, 420 },
-    { 50, 104, 369, 188, 369 },
-    { 12, 184, 369, 200, 369 },
-    { 32, 390, 248, 390, 440 },
-    { 14, 362, 297, 418, 297 },
-    { 48, 390, 156, 390, 241 },
-    { 12, 390, 236, 390, 252 },
-    { 108, 392, 478 },
-    { 34, 440, 478, 566, 478 },
-    { 12, 498, 450, 498, 506 },
-    { 50, 498, 372, 498, 455 },
-    { 50, 498, 500, 498, 586 },
-    { 106, 608, 478 },
-    { 106, 714, 478 },
-    { 104, 660, 424 },
-    { 104, 660, 534 },
-    { 106, 608, 478, 714, 478 },
-    { 80, 660, 478, tint = "hall", over = true },
+local lower = Plans.drawing({ 22, 96, 546, 684 }, "stone", {
+    { 34, 298, 194, 298, 392 },
+    { 34, 328, 246, 248, 246 },
+    { 50, 299, 104, 299, 188 },
+    { 12, 299, 184, 299, 200 },
+    { 32, 420, 390, 228, 390 },
+    { 14, 371, 362, 371, 418 },
+    { 48, 512, 390, 427, 390 },
+    { 12, 432, 390, 416, 390 },
+    { 108, 190, 392 },
+    { 34, 190, 440, 190, 566 },
+    { 12, 218, 498, 162, 498 },
+    { 50, 296, 498, 213, 498 },
+    { 50, 168, 498, 82, 498 },
+    { 106, 190, 608 },
+    { 106, 190, 714 },
+    { 104, 244, 660 },
+    { 104, 134, 660 },
+    { 106, 190, 608, 190, 714 },
+    { 80, 190, 660, tint = "hall", over = true },
 }, {
-    { "stairs", 246, 350, text = "Scale" },
-    { "door", 336, 370, text = "Chiavi" },
-    { katerina, 384, 444, text = "Katerina" },
-    { "watch", 396, 514, text = "Folkar" },
-    { blazeroar, 660, 476, text = "Zarla Ober" },
-    { "watch", 660, 394, text = "Mason" },
+    { "stairs", 318, 246, text = "Scale" },
+    { "door", 298, 336, text = "Chiavi" },
+    { katerina, 224, 384, text = "Katerina" },
+    { "watch", 154, 396, text = "Folkar" },
+    { blazeroar, 192, 660, text = "Zarla Ober" },
+    { "watch", 274, 660, text = "Mason" },
 })
 
 -- The first one with the marks of one part of the way over it, in the same pixels.
@@ -95,19 +96,19 @@ add("alcazPrison", {
         {
             "1 · Sempre dritto, poi l'ala sinistra",
             "Dall'entrata vai sempre dritto fra i naga, fino a Tidemistress Ca'zass. Le stanze attorno a lei hanno altri naga, utili se ti mancano per la missione.",
-            "Torna all'incrocio e prendi l'ala che entrando era a sinistra, a est. Svuota le celle lungo il corridoio.",
+            "Torna all'incrocio e prendi l'ala che entrando era a sinistra, a sud. Svuota le celle lungo il corridoio.",
             "In fondo c'è la sala rotonda di Overseer Wrex, con tre celle attorno. Aspetta che la ronda lo allontani e svuotale una alla volta.",
             "Morto Wrex, raccogli le sue chiavi: senza non si va avanti.",
             draw = marked(
-                { "arrow", 594, 229, 34, 34, "safe" },
-                { "ring", 643, 128, 62, 62, "danger" },
-                { "ring", 643, 328, 62, 62, "danger" },
-                { "ring", 744, 228, 62, 62, "danger" }
+                { "ring", 442, 648, 92, 92, "gold" },
+                { "ring", 540, 643, 62, 62, "danger" },
+                { "ring", 340, 643, 62, 62, "danger" },
+                { "ring", 440, 744, 62, 62, "danger" }
             ),
         },
         {
             "2 · Le scale e la Maximum Security",
-            "All'incrocio prendi l'ala che entrando era a destra, a ovest. In fondo, a destra c'è la porta di The Questioner: lasciala chiusa. A sinistra scendono le scale.",
+            "All'incrocio prendi l'ala che entrando era a destra, a nord. In fondo, a destra c'è la porta di The Questioner: lasciala chiusa. A sinistra scendono le scale.",
             "In fondo alle scale vai a sinistra e apri la porta della Maximum Security con le chiavi di Wrex. Poi a destra, nella sala di Katerina.",
             "Commander Folkar è incatenato dietro Katerina: consegnagli No Orc Left Behind e prendi la missione dopo.",
             "Prosegui fino alla sala grande. Libera tutto prima di toccare Zarla Ober.",
@@ -119,7 +120,7 @@ add("alcazPrison", {
             "Nella stessa sala, in una cella, parla con Mason Connery e prendi The Man in the Iron Chains.",
             "Risalendo passa da Folkar. In cima alle scale vai sempre dritto: è la sala di The Questioner.",
             "Prendi da lui la Ornate Shackle Key e riportala a Mason. È già sparito? Lo trovi all'ingresso del dungeon.",
-            draw = marked({ "arrow", 247, 196, 40, 40, "safe" }),
+            draw = marked({ "arrow", 472, 247, 40, 40, "safe" }),
         },
     },
     tips = {

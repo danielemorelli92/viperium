@@ -471,8 +471,8 @@ addon.DungeonWalkData.hyjalSummit = {
             way = { "Entra nel portale accanto a Nythus" },
             path = {
                 { 527, 400, 490, 440, 480, 482 },
-                [pinnacle] = { 516, 545, 517, 200 },
-                [dream] = { 516, 545, 517, 200 },
+                [pinnacle] = { 486, 123, 485, 468 },
+                [dream] = { 486, 123, 485, 468 },
             },
             floors = { [pinnacle] = "pinnacle", [dream] = "pinnacle" },
             signs = { { { "ring", 480, 490, 82, 82, "safe" } }, [pinnacle] = {}, [dream] = {} },
@@ -508,7 +508,7 @@ addon.DungeonWalkData.hyjalSummit = {
             { "summit", 380, 394, "peaks", 380, 394 },
             { "summit", 404, 336, "rootspire", 866, 438, way = "Rampa sotto la piattaforma di Bandalar" },
             { "summit", 567, 205, "undergrove", 347, 205, way = "Voragine a sud-est del lago: salta giù" },
-            { "rootspire", 480, 482, "pinnacle", 516, 545, way = "Portale accanto a Nythus" },
+            { "rootspire", 480, 482, "pinnacle", 486, 123, way = "Portale accanto a Nythus" },
         },
     },
 }
