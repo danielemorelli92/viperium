@@ -44,8 +44,9 @@ function Art.addonFile(name)
 end
 
 --- The path of a painting: compressed, with smaller copies of itself (scripts/blp.py).
+--- Without its ending, as the addons whose BLP pictures are seen in the game write it.
 function Art.painting(name)
-    return "Interface\\AddOns\\Viperium\\" .. name .. ".blp"
+    return "Interface\\AddOns\\Viperium\\" .. name
 end
 
 -- One original picture for every instance, composed for a wide, low band: a

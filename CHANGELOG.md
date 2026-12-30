@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Pictures**: their path is written without the ending, as in the other addons for Forever. After an update with the game open many pictures can be green until the game is closed and opened again: the running version looks for the old files. Not tried in the game.
+
 ## 3.88.0
 
 - **Painted maps**: the caves of The Barrow Deeps, the lower floor of Sunken Temple and the valley of Blackmaw Hold are paintings, in the guide and in **Seguimi**. Names, bosses and the way to walk are drawn over them, where they were. The other maps follow.
