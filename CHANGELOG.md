@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.66.0
+
 - **Class guides**: the Arcane Mage has the talents of today's best players, with **Fire Blast** and **Pyroblast**; the earlier ones stay for enemies immune to fire. Fury Warrior: Execute, then Bloodthirst, then Whirlwind. The three Warlocks say what to keep on the boss in the last minute.
 - **Reputations and vendors**: 23 prices corrected, among them the Filigree (200 gold) and the pieces of Zippie Fizzbolt. Six reputation quests ask for level 35, not 30.
 - **Quests**: places and minimum levels brought up to date, and **The Gordok Taste Test** added to Dire Maul North.
