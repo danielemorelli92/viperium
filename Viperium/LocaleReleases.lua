@@ -19,6 +19,13 @@ L.releaseBlocked =
     "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo."
 L.releaseChanges = {
     {
+        version = "3.71.0",
+        lines = {
+            "Immagini rifatte: dungeon, reputazioni, professioni ed eventi.",
+            "Mappe dei dungeon con pavimenti di pietra e muri. Icone in rilievo.",
+        },
+    },
+    {
         version = "3.70.0",
         lines = {
             "App per PC: dopo un aggiornamento che aggiunge file ti dice di chiudere e riaprire il gioco, invece di scrivere /reload.",

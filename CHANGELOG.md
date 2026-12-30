@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.71.0
+
 - **All the pictures are new**: the 37 instances, the 22 reputations, the professions, the events and the banners are lit scenes in place of flat drawings, twice as sharp.
 - **Maps of the dungeons**: Blackmaw Hold has heights, water, trees and light. All the other maps and the drawings of the encounters, in the guides and in Seguimi, have floors of stone or rock and walls with a shadow.
 - **Icons** in relief and twice as sharp, with the same style and meaning. The arrow of Guidami too.
