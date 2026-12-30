@@ -71,4 +71,13 @@ PAINTED = {
     "RepPowderfuse": ("gruppo-7/6-powderfuse-port.png", 0.505),
     "RepBarkskin": ("gruppo-7/7-barkskin-furbolg.png", 0.54, 0.12),
     "RepNightclaw": ("gruppo-7/8-nightclaw-druids.png", 0.59),
+    # Eighth group: three clans, Scarlet Monastery and the Hall of Thanes.
+    "RepRavasaur": ("gruppo-8/1-venomhide-ravasaur.png", 0.49),
+    "RepGelkis": ("gruppo-8/2-gelkis-clan.png", 0.53),
+    "RepMagram": ("gruppo-8/3-magram-clan.png", 0.53),
+    "CoverScarletCathedral": ("gruppo-8/4-scarlet-cathedral.png", 0.505, 0.1),
+    "CoverScarletLibrary": ("gruppo-8/5-scarlet-library.png", 0.5),
+    "CoverScarletArmory": ("gruppo-8/6-scarlet-armory.png", 0.49),
+    "CoverScarletGraveyard": ("gruppo-8/7-scarlet-graveyard.png", 0.46),
+    "CoverHallOfThanes": ("gruppo-8/8-hall-of-thanes.png", 0.49),
 }

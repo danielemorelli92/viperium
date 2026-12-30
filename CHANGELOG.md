@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Eight more painted pictures**: the Venomhide Ravasaur, the Gelkis Clan and the Magram Clan; the four wings of Scarlet Monastery and the Hall of Thanes.
+
 ## 3.79.0
 
 - **Sixteen more painted pictures**, all of reputations: Timbermaw Hold, the Cenarion Circle, the Guardians of Hyjal, The Watchers, the Warsong Outriders, The Defilers, the Frostwolf Clan, the Darkspear Raiders, the Earthen Ring, Durotar Supply and Logistics, Ratchet, Gadgetzan, Booty Bay, Powderfuse Port, Barkskin Burrow and the Nightclaw Druids.
