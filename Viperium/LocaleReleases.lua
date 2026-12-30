@@ -19,6 +19,13 @@ L.releaseBlocked =
     "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo."
 L.releaseChanges = {
     {
+        version = "3.75.0",
+        lines = {
+            "Reclutamento: quando cambi zona il tasto aspetta che cambi anche General, così il messaggio va nella zona giusta.",
+            "Le domande di conferma, come quella di «Chiudi campagna», compaiono davanti alla finestra.",
+        },
+    },
+    {
         version = "3.74.0",
         lines = {
             "Reclutamento: dopo «Scrivi» la scheda del contatto resta aperta, con «Invita» a portata di clic.",
