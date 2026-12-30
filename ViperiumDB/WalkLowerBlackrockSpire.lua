@@ -80,7 +80,7 @@ addon.DungeonWalkData.lowerBlackrockSpire = {
             bosses = { { 9237, 269, name = "War Master Voone" } },
             rooms = { tazz },
             way = {
-                "Torna su, poi a est giù per la rampa",
+                "Torna nella sala, poi rampa giù a est",
                 [tazz] = "Indietro, rampa a est, poi a ovest",
             },
             path = { way("578,428 560,411 523,411 523,366") },
@@ -170,7 +170,7 @@ addon.DungeonWalkData.lowerBlackrockSpire = {
             rooms = { chamber },
             way = {
                 "Sempre dritto fino all'arena",
-                [lair] = "Esci, a sinistra, poi sali le rampe",
+                [lair] = "Esci, poi su per le rampe a nord",
                 [storehouse] = "Corridoio a ovest, poi a destra le rampe",
                 [city] = "Oltre i worg, su per le rampe",
             },

@@ -67,7 +67,7 @@ add("excavationWetlands", {
 add("cityOfDalaran", {
     route = {
         "Parti dalle fogne, lato sud, e raggiungi il centro: Atrexis.",
-        "Nella stanza più a nord puoi evocare Lyn con il Tome of Dalaran.",
+        "Nella stanza più a est puoi evocare Lyn con il Tome of Dalaran.",
         "In fondo al canale a est sali in città: Arcane Anomaly a destra, Mana Devourer a ovest.",
         "In piazza Magus Fansy Goodbringer abbassa la barriera di Fel Ancient.",
         "Segui la strada a nord: Unstable Sentinel, poi Arcanic Enigma a est del pozzo.",

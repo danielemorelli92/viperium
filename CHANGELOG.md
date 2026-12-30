@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Class guides**: the Arcane Mage has the talents of today's best players, with **Fire Blast** and **Pyroblast**; the earlier ones stay for enemies immune to fire. Fury Warrior: Execute, then Bloodthirst, then Whirlwind. The three Warlocks say what to keep on the boss in the last minute.
+- **Reputations and vendors**: 23 prices corrected, among them the Filigree (200 gold) and the pieces of Zippie Fizzbolt. Six reputation quests ask for level 35, not 30.
+- **Quests**: places and minimum levels brought up to date, and **The Gordok Taste Test** added to Dire Maul North.
+- **Dungeon and Raid guides**: details checked again online for Hyjal Summit, Uldaman, Maraudon, Scholomance, Lower Blackrock Spire, City of Dalaran, Hall of Thanes and Shadowfang Keep. The way to the service entrance of Stratholme goes through its gate.
+- **BIS before the raids**: Lionheart Helm as the head of the Protection Warrior.
+
 ## 3.65.0
 
 - The first stable version after 3.23.1. It is 3.64.0 with one change: **Novità** sums up what the trials brought, in place of their single notes.

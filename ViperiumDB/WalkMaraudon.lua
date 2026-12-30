@@ -109,7 +109,7 @@ addon.DungeonWalkData.maraudon = {
             },
             quests = {
                 { 7044, "prendi la Celebrian Rod da Noxxion" },
-                { 7067, "usa l'amuleto su Veng, vicino alla pozza" },
+                { 7067, "usa l'amuleto su Veng: gira per la grotta" },
                 { 7029, "usa la fiala sulle Vylestem Vine, poi 8 Noxxious Scion" },
                 { 7028, carvings },
             },
@@ -136,7 +136,10 @@ addon.DungeonWalkData.maraudon = {
                 [seat] = { points(fromSeat .. toTunnel) },
                 [poison] = { points("250,493" .. toTunnel) },
             },
-            quests = { { 7029, "8 Noxxious Scion: finiscili prima di uscire da qui" } },
+            quests = {
+                { 7067, "usa l'amuleto su Veng: a volte è vicino a Razorlash" },
+                { 7029, "8 Noxxious Scion: finiscili prima di uscire da qui" },
+            },
         },
         {
             id = "vyletongue",

@@ -183,7 +183,7 @@ add("uldaman", {
             { 9532, "Lightning Bolt", "interrupt", "Interrompi se resta un colpo libero." },
         },
         [6906] = {
-            "Tre nani insieme: blocca Baelog, uccidi Eric, poi Olaf e infine Baelog.",
+            "Nemici solo per l'{Orda|Horde}. Tre nani insieme: blocca Baelog, uccidi Eric, poi Olaf e infine Baelog.",
             "control",
             { 20252, "Intercept", "kill", "Eric stordisce con la carica: per questo muore per primo." },
             { 8242, "Shield Slam", "tank", "Olaf colpisce con lo scudo." },

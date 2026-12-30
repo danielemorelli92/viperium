@@ -163,7 +163,7 @@ add("lowerBlackrockSpire", {
         {
             "2 · I troll, piano di sopra",
             "Ripassate il ponte e subito a sinistra scendete dai troll.",
-            "Attraversate la sala: Vosh'gajin è giù per la scala a sud.",
+            "Attraversate la sala: Vosh'gajin è oltre la scala a sud.",
             draw = trollsUp,
         },
         {

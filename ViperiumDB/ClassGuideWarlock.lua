@@ -127,7 +127,7 @@ local afflictionRotation = {
         { "siphon", "Siphon Life. Ora sono tutte attive." },
         { "wrack", "Wrack: per 6 secondi i danni nel tempo corrono il doppio.", phase = "Wrack" },
         { "bolt", "Nightfall acceso: Shadow Bolt istantaneo." },
-        { "wrack", "Di nuovo Wrack, fino in fondo." },
+        { "wrack", "Di nuovo Wrack." },
         { "corruption", "Corruption è finita: rimettila.", phase = "Rinnova", after = "corruption" },
         { "tap", "Un Life Tap mentre ti sposti." },
         { "agony", "Bane of Agony di nuovo.", after = "agony" },
@@ -139,7 +139,7 @@ local afflictionRotation = {
 }
 local demonologyRotation = {
     gcd = 1.5,
-    track = { "searing", "doom" },
+    track = { "searing", "doom", "corruption" },
     spells = {
         elements = { spells.elements, lasts = 300 },
         doom = { spells.doom, lasts = 60, cooldown = 60 },
@@ -152,13 +152,14 @@ local demonologyRotation = {
     steps = {
         { "elements", "Curse of the Elements, se nessun altro la mette.", phase = "Apertura" },
         { "doom", "Bane of Doom: un colpo enorme fra un minuto." },
+        { "corruption", "Corruption: danno per 18 secondi." },
         { "searing", "Searing Pain marca il boss: il demone fa più danno.", phase = "Il marchio" },
         { "bolt", "Shadow Bolt mentre il demone colpisce il marchio." },
         { "bolt", "Ancora Shadow Bolt." },
         { "bolt", "Il marchio dura 10 secondi o 6 colpi del demone." },
         { "searing", "Marchio finito: Searing Pain.", phase = "Il ciclo", after = "searing" },
+        { "corruption", "Corruption è finita: rimettila.", after = "corruption" },
         { "bolt", "Shadow Bolt, quasi sempre." },
-        { "bolt", "Shadow Bolt finché il marchio regge." },
         { "tap", "Life Tap se il mana è sotto un terzo." },
         { "searing", "Rimettilo prima che finisca.", after = "searing" },
         { "bolt", "Sotto il 35% ogni Shadow Bolt accende Decimation.", phase = "Sotto il 35%" },
@@ -172,6 +173,7 @@ local destructionRotation = {
     track = { "immolate", "corruption", "conflagrate" },
     spells = {
         elements = { spells.elements, lasts = 300 },
+        doom = { spells.doom, lasts = 60, cooldown = 60 },
         immolate = { spells.immolate, cast = 1.5, lasts = 15 },
         corruption = { spells.corruption, lasts = 18 },
         conflagrate = { spells.conflagrate, lasts = 10, cooldown = 10 },
@@ -181,7 +183,8 @@ local destructionRotation = {
     },
     steps = {
         { "elements", "Curse of the Elements: aumenta il danno di tutti.", phase = "Apertura" },
-        { "immolate", "Immolate per prima: tutto il resto ne ha bisogno." },
+        { "doom", "Bane of Doom: un colpo enorme fra un minuto." },
+        { "immolate", "Immolate: tutto il resto ne ha bisogno." },
         { "corruption", "Corruption: istantanea con i talenti." },
         { "conflagrate", "Conflagrate: danno subito, e Ombra più forte.", phase = "Il ciclo" },
         { "burn", "Shadowburn: per 20 secondi il fuoco fa il 20% in più." },
@@ -411,7 +414,12 @@ local affliction = {
         { spells.corruption, "18 secondi", "Istantanea con i talenti.", from = 4 },
         { spells.agony, "24 secondi", "Più forte alla fine: non coprirla.", from = 8 },
         { spells.siphon, "30 secondi", "Ti cura.", from = 30 },
-        { spells.wrack, "Riempitivo", "6 secondi, da portare in fondo.", from = 40 },
+        {
+            spells.wrack,
+            "Riempitivo",
+            "6 secondi. Se finisce Corruption o Agony, fermati e rimettila.",
+            from = 40,
+        },
         { spells.bolt, "Solo con Nightfall", "Istantaneo quando si accende." },
     },
     layouts = { { "Al 60", text = "25500020135201351-0050203001-05" } },
@@ -516,7 +524,9 @@ local demonology = {
     priority = {
         { spells.elements, "Se nessun altro la mette.", from = 20 },
         { spells.doom, "Se il nemico vivrà più di un minuto.", from = 60 },
+        { spells.agony, "Al posto di Bane of Doom, se manca meno di un minuto.", from = 8 },
         { spells.searing, "Se il marchio è finito.", from = 18 },
+        { spells.corruption, "Se è finita.", from = 4 },
         { spells.soulFire, "Sotto il 35% di vita.", from = 48 },
         { spells.bolt, "In tutti gli altri casi. Con la {build Fuoco|build Fire}, Searing Pain." },
     },
@@ -593,6 +603,8 @@ local destruction = {
     rotations = { { "Contro un boss", destructionRotation } },
     priority = {
         { spells.elements, "Se nessun altro la mette.", from = 20 },
+        { spells.doom, "Se il nemico vivrà più di un minuto.", from = 60 },
+        { spells.agony, "Al posto di Bane of Doom, se manca meno di un minuto.", from = 8 },
         { spells.immolate, "Se è finita." },
         { spells.conflagrate, "Appena è pronto.", from = 25 },
         { spells.corruption, "Se è finita.", from = 4 },
