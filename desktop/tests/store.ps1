@@ -1,6 +1,7 @@
 # Installs the package of the Store beside the app from GitHub and does what a
-# member does. Only for a throwaway Windows machine.
-param([Parameter(Mandatory)][string]$Package, [Parameter(Mandatory)][string]$Installer, [string]$Pictures)
+# member does. Without a package it takes the app that the Store gives today and
+# goes on with the versions of the addon. Only for a throwaway Windows machine.
+param([string]$Package, [Parameter(Mandatory)][string]$Installer, [string]$Pictures)
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms, System.Drawing
@@ -53,18 +54,29 @@ function Save-Picture([string]$File) {
         $picture.Save((Join-Path (Resolve-Path $Pictures) "$File.png"))
     } catch { Write-Host "no picture: $_" }
 }
+function Install-Store {
+    if ($Package) { Add-AppxPackage $signed }
+    else { winget install 9NP2CBH1TT96 --source msstore --accept-source-agreements --accept-package-agreements --disable-interactivity | Select-Object -Last 1 }
+    Write-Host "installed $((Get-AppxPackage $name).PackageFullName)"
+}
+function Get-Addon([string]$Folder = 'Viperium') {
+    $toc = "$game\Interface\AddOns\$Folder\$Folder.toc"
+    if (Test-Path $toc) { [regex]::Match((Get-Content $toc -Raw), '(?m)^## Version: ([\d.]+)').Groups[1].Value }
+}
 function Start-Store { Start-Process "shell:AppsFolder\$((Get-AppxPackage $name).PackageFamilyName)!Viperium" }
 
-# The Store signs the package; here a certificate made on the spot does.
-$signed = Join-Path ([IO.Path]::GetTempPath()) 'signed.msix'
-Copy-Item $Package $signed
-$publisher = ([xml](Get-Content "$PSScriptRoot\..\store\AppxManifest.xml" -Raw)).Package.Identity.Publisher
-$certificate = New-SelfSignedCertificate -Type Custom -Subject $publisher -KeyUsage DigitalSignature -CertStoreLocation Cert:\CurrentUser\My `
-    -TextExtension '2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}'
-$public = Export-Certificate -Cert $certificate -FilePath "$signed.cer"
-Import-Certificate $public.FullName -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
-$tool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\x64\signtool.exe" | Select-Object -Last 1
-& $tool sign /fd SHA256 /sha1 $certificate.Thumbprint $signed | Out-Null
+if ($Package) {
+    # The Store signs the package; here a certificate made on the spot does.
+    $signed = Join-Path ([IO.Path]::GetTempPath()) 'signed.msix'
+    Copy-Item $Package $signed
+    $publisher = ([xml](Get-Content "$PSScriptRoot\..\store\AppxManifest.xml" -Raw)).Package.Identity.Publisher
+    $certificate = New-SelfSignedCertificate -Type Custom -Subject $publisher -KeyUsage DigitalSignature -CertStoreLocation Cert:\CurrentUser\My `
+        -TextExtension '2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}'
+    $public = Export-Certificate -Cert $certificate -FilePath "$signed.cer"
+    Import-Certificate $public.FullName -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
+    $tool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\x64\signtool.exe" | Select-Object -Last 1
+    & $tool sign /fd SHA256 /sha1 $certificate.Thumbprint $signed | Out-Null
+}
 
 # A member who already uses the app from GitHub, open near the clock.
 $addon = "$game\Interface\AddOns\Viperium"
@@ -77,8 +89,7 @@ $old = (Get-ItemProperty $uninstall).UninstallString.Trim('"')
 Start-Process (Join-Path (Split-Path $old) 'viperium-desktop.exe') '--background'
 Wait-For 'the app from GitHub is open' { Get-Process viperium-desktop -ErrorAction Ignore } | Out-Null
 
-Add-AppxPackage $signed
-Write-Host "installed $((Get-AppxPackage $name).PackageFullName)"
+Install-Store
 Start-Store
 Wait-For 'the app of the Store opens beside it' { Get-Window } | Out-Null
 Wait-For 'it offers to replace the other' { Find-Text 'Una sola app Viperium' } | Out-Null
@@ -122,12 +133,19 @@ Wait-For 'Windows removes it' { -not (Get-AppxPackage $name) -and -not (Get-Stor
 # game is enough. A build without the update key installs nothing; with it, the
 # addon lands in the real folder of the game, not in a copy kept for the package.
 Remove-Item $addon -Recurse
-Add-AppxPackage $signed
+if (-not $Package) {
+    # Some members keep the game on another disk, a few folders down.
+    Remove-Item 'C:\World of Warcraft' -Recurse
+    $game = 'D:\Giochi\Blizzard\World of Warcraft\_forever_'
+    $addon = "$game\Interface\AddOns\Viperium"
+    New-Item -ItemType Directory $game | Out-Null
+}
+Install-Store
 Start-Store
 Wait-For 'the first screen finds the game' { Find-Text $game } | Out-Null
 Wait-For 'nothing is offered to replace' { -not (Find-Text 'Una sola app Viperium') } 5 | Out-Null
 Save-Picture 'first'
-if ($env:VIPERIUM_UPDATE_PUBKEY) {
+if (-not $Package -or $env:VIPERIUM_UPDATE_PUBKEY) {
     Invoke-Button 'Installa'
     Wait-For 'the addon is installed' { Test-Path "$addon\Viperium.toc" } 120 | Out-Null
     Invoke-Button 'Opzioni'
@@ -135,5 +153,29 @@ if ($env:VIPERIUM_UPDATE_PUBKEY) {
     if ($discord.Current.ToggleState -ne 'Off') { throw 'Discord is read before the user asks' }
     Write-Host 'ok: Discord waits for the user'
     Save-Picture 'installed'
+}
+if (-not $Package) {
+    $releases = Invoke-RestMethod 'https://api.github.com/repos/danielemorelli92/viperium/releases?per_page=100' | ForEach-Object { $_ }
+    $stable, $newest = ($releases | Where-Object { -not $_.prerelease }), $releases |
+        ForEach-Object { $_ | ForEach-Object { [version]$_.tag_name.TrimStart('v') } | Sort-Object | Select-Object -Last 1 }
+    Wait-For "the stable addon $stable, in two folders" { (Get-Addon) -eq $stable -and (Get-Addon ViperiumDB) -eq $stable } | Out-Null
+    (Wait-For 'the switch of the trials' { Find-Switch 'Versioni di prova' }).Toggle()
+    Wait-For "the newest addon $newest" { (Get-Addon) -eq $newest -and (Get-Addon ViperiumDB) -eq $newest } 180 | Out-Null
+    Save-Picture 'trials'
+
+    # The access with Discord up to its page; then the browser comes back with a no.
+    Invoke-Button 'Discord'
+    Save-Picture 'discord'
+    Invoke-Button 'Accedi con Discord'
+    $address = Wait-For 'the browser opens the page of Discord' {
+        Get-CimInstance Win32_Process | ForEach-Object { [regex]::Match("$($_.CommandLine)", 'https://discord\.com/oauth2/authorize\S+').Value } |
+            Where-Object { $_ } | Select-Object -First 1
+    }
+    $state = [regex]::Match($address, 'state=([\w-]+)').Groups[1].Value
+    Start-Sleep 5
+    Save-Picture 'browser'
+    $answer = Invoke-WebRequest "http://127.0.0.1:47631/discord?error=access_denied&state=$state" -SkipHttpErrorCheck
+    Write-Host "answer to the browser: $($answer.StatusCode) $(($answer.Content -replace '<[^>]+>|\s+', ' ').Trim())"
+    Wait-For 'the access is offered again' { Find-Button 'Accedi con Discord' } | Out-Null
 }
 Remove-AppxPackage (Get-AppxPackage $name).PackageFullName

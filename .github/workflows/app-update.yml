@@ -76,10 +76,11 @@ jobs:
       - if: inputs.store == 'published'
         shell: pwsh
         run: |
-          winget --version
-          winget show 9NP2CBH1TT96 --source msstore --accept-source-agreements
-          winget install 9NP2CBH1TT96 --source msstore --accept-source-agreements --accept-package-agreements --disable-interactivity
-          Get-AppxPackage DanieleMorelli.Viperium | Format-List PackageFullName, SignatureKind, Status, InstallLocation
+          gh release download "v$env:RELEASE" --repo $env:GITHUB_REPOSITORY --pattern Viperium-Installer.exe --dir downloaded
+          ./desktop/tests/store.ps1 -Installer downloaded/Viperium-Installer.exe -Pictures pictures
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE: ${{ inputs.release }}
       - if: inputs.store != '' && inputs.store != 'published'
         shell: pwsh
         run: |
