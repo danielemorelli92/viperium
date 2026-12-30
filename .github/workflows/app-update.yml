@@ -5,7 +5,8 @@ name: Viperium app update
 # update without a click and waits for the newest published one.
 # With `over` it builds this source and installs it over that version, to try an
 # app that is not published yet.
-# With `store` it tries a package of the Store built by another run instead.
+# With `store` it tries a package of the Store built by another run instead, or
+# with `published` the one that the Store gives today.
 on:
   workflow_dispatch:
     inputs:
@@ -67,7 +68,15 @@ jobs:
         run: ./desktop/tests/update.ps1 -Release $env:RELEASE -Mode button
         env:
           RELEASE: ${{ inputs.release }}
-      - if: inputs.store != ''
+      - if: inputs.store == 'published'
+        shell: pwsh
+        run: |
+          ./desktop/tests/listing.ps1 -Pictures pictures
+          winget --version
+          winget show 9NP2CBH1TT96 --source msstore --accept-source-agreements
+          winget install 9NP2CBH1TT96 --source msstore --accept-source-agreements --accept-package-agreements --disable-interactivity
+          Get-AppxPackage DanieleMorelli.Viperium | Format-List PackageFullName, SignatureKind, Status, InstallLocation
+      - if: inputs.store != '' && inputs.store != 'published'
         shell: pwsh
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
