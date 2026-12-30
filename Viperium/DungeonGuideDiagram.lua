@@ -11,7 +11,8 @@ addon.DungeonGuideDiagram = Diagram
 
 local texture = "Interface\\AddOns\\Viperium\\GuideTokens.tga"
 local floorTexture = "Interface\\AddOns\\Viperium\\GuideFloor.tga"
--- Painted maps, 1024 pixels wide (scripts/generate_dungeon_maps.py).
+-- Painted maps, with their places counted on 1024 pixels (scripts/generate_dungeon_maps.py):
+-- the texture holds twice as many.
 local pictures = { blackmaw = "Interface\\AddOns\\Viperium\\MapBlackmaw.tga" }
 local pictureSize = 1024
 local glyphs = {
@@ -445,7 +446,7 @@ function Diagram:drawGround(drawing)
     if picture then
         local _, left, top, width, height = unpack(picture)
         floor:SetTexture(pictures[picture[1]])
-        -- Half a pixel in: the next map does not bleed over the edge.
+        -- A pixel of the texture in: the next map does not bleed over the edge.
         floor:SetTexCoord(
             (left + 0.5) / pictureSize,
             (left + width - 0.5) / pictureSize,

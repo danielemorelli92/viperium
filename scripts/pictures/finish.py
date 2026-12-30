@@ -87,13 +87,13 @@ def sharpen(image, size, amount):
 
 
 def paint(light, exposure=0.0, glow=1.0, contrast=1.06, shadows=(0, 0, 0), lights=(0, 0, 0), saturation=1.1, left=0.5, stroke=1.0):
-    """The whole path from the light of the render to a picture between 0 and 1."""
+    """The whole path from the light of the render to a picture between 0 and 1; without `left` it stays even."""
     tall = light.shape[0]
     image = film(bloom(light, glow), exposure, contrast)
     if stroke:
         image = brush(image, tall / 512 * 4.2 * stroke, amount=0.85)
     image = grade(image, shadows, lights, saturation)
-    return sharpen(calm(image, left=left), tall / 512 * 1.6, 0.55)
+    return sharpen(image if left is None else calm(image, left=left), tall / 512 * 1.6, 0.55)
 
 
 def fit(image, wide, tall):

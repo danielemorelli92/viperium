@@ -71,11 +71,11 @@ function Art.reputationFile(id)
 end
 
 -- Original pictures of the professions, the competitions and the guild. The
--- forge and the workshop share the instance pictures that show an anvil and
--- the gears, battlegrounds the banner of the Warsong Outriders.
+-- forge shares the banner of the orders, which shows an anvil, the workshop the
+-- gears of Gnomeregan, battlegrounds the banner of the Warsong Outriders.
 Art.professionPictures = {
     [129] = "ProfFirstAid",
-    [164] = "CoverBlackrockDepths",
+    [164] = "BannerCrafting",
     [165] = "ProfLeather",
     [171] = "ProfAlchemy",
     [182] = "ProfHerbalism",

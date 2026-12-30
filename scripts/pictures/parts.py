@@ -7,7 +7,7 @@ import math
 import numpy as np
 from mathutils import Euler, Matrix
 
-from kit import (VIEW, Nodes, Vector, ball, block, card, cells, clones, curve, dice, fbm, gem, group, lamp, lit, matter, mesh, plate,
+from kit import (VIEW, Nodes, Vector, ball, block, card, cells, clones, curve, dice, fbm, group, lamp, lit, matter, mesh, plate,
                  quads, rgb, rock, sheer, skin, sphere, spot, tube, turned)
 
 TAU = 2 * math.pi

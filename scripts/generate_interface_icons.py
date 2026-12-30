@@ -31,7 +31,9 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parent.parent
 RUNTIME = ROOT / "Viperium"
 # The side of a cell in the two sheets, and how many times larger it is drawn first.
-PAINTED_CELL, TINTED_CELL, DATABASE_CELL = 128, 64, 64
+PAINTED_CELL = 128
+TINTED_CELL = 64
+DATABASE_CELL = 64
 DRAWN = 512
 
 # Every shape is (material, SVG element). Materials: g gold, e emerald,

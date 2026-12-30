@@ -727,8 +727,9 @@ def render(path, wide, tall, samples, threads=0):
     if threads:
         scene.render.threads_mode, scene.render.threads = "FIXED", threads
     scene.render.resolution_x, scene.render.resolution_y, scene.render.resolution_percentage = wide, tall, 100
-    # The frame is always 6 to 1, whatever the texture holds.
-    scene.render.pixel_aspect_x, scene.render.pixel_aspect_y = 1, max(1.0, wide / tall / VIEW["aspect"])
+    # The frame keeps its own shape, 6 to 1 for the wide pictures, whatever the texture holds.
+    squeeze = wide / tall / VIEW["aspect"]
+    scene.render.pixel_aspect_x, scene.render.pixel_aspect_y = max(1.0, 1 / squeeze), max(1.0, squeeze)
     scene.view_settings.view_transform = "Raw"
     settings = scene.render.image_settings
     settings.file_format, settings.color_depth = "OPEN_EXR", "16"

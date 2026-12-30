@@ -3,20 +3,17 @@
 
 The icons have the shapes, the gold and the emerald of the addon's own icons
 (generate_interface_icons.py). generate_desktop_scenes.py renders the pictures.
-Needs the preinstalled Playwright Chromium through Node. Usage:
+Needs the preinstalled Playwright Chromium through Node, numpy and scipy. Usage:
 
     python3 scripts/generate_desktop_images.py
 """
 
 from __future__ import annotations
 
-import json
-import os
-import subprocess
 import tempfile
 from pathlib import Path
 
-from generate_interface_icons import ART, ROOT, SCREENSHOT, both, circle, page, path, poly, rect
+from generate_interface_icons import ART, ROOT, both, circle, path, poly, rect, reliefs, shapes_of
 from PIL import Image
 
 IMAGES = ROOT / "desktop" / "ui" / "img"
@@ -73,18 +70,10 @@ ICONS = [
 
 def main():
     IMAGES.mkdir(exist_ok=True)
-    rows = (len(ICONS) + 7) // 8
     with tempfile.TemporaryDirectory() as folder:
-        work = Path(folder)
-        (work / "icons.html").write_text(page(ICONS, True, 64, rows), encoding="utf-8")
-        (work / "shot.js").write_text(SCREENSHOT, encoding="utf-8")
-        job = {"html": str(work / "icons.html"), "png": str(work / "icons.png"), "width": 512, "height": rows * 64}
-        subprocess.run(["node", str(work / "shot.js"), json.dumps([job])], check=True, env=os.environ)
-        sheet = Image.open(work / "icons.png").convert("RGBa")
-    for index, name in enumerate(ICONS):
-        x, y = index % 8 * 256, index // 8 * 256
-        icon = sheet.crop((x, y, x + 256, y + 256)).resize((SIZE, SIZE), Image.LANCZOS).convert("RGBA")
-        icon.save(IMAGES / f"{name}.png", optimize=True)
+        icons = reliefs(Path(folder), {name: (shapes_of(name), 256, 3.2) for name in ICONS})
+    for name, icon in icons.items():
+        icon.convert("RGBa").resize((SIZE, SIZE), Image.LANCZOS).convert("RGBA").save(IMAGES / f"{name}.png", optimize=True)
 
 
 if __name__ == "__main__":

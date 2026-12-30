@@ -441,7 +441,7 @@ function Theme.setIcon(texture, name, color, flipped)
     local light = texture.paintable and painted[name] and paintedLight[color]
     local index = light and painted[name] or icons[name]
     local column, row = index % 8, math.floor(index / 8)
-    -- Cells of 64 in 512x256 or of 32 in 256x256, less one pixel a side.
+    -- Cells of 128 in 1024x512 or of 64 in 512x512, less two pixels a side.
     local rows, inset = light and 4 or 8, light and 1 / 64 or 1 / 32
     local top, bottom = (row + inset) / rows, (row + 1 - inset) / rows
     if flipped then

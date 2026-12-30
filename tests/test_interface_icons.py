@@ -32,7 +32,7 @@ class InterfaceIconsTest(unittest.TestCase):
         self.assertLessEqual(set(named("painted")), set(named("icons")))
 
     def test_atlas_sizes(self):
-        for name, size in (("InterfaceIcons", (256, 256)), ("SectionIcons", (512, 256))):
+        for name, size in (("InterfaceIcons", (512, 512)), ("SectionIcons", (1024, 512))):
             header = (ROOT / f"Viperium/{name}.tga").read_bytes()[:18]
             self.assertEqual(struct.unpack("<HH", header[12:16]), size)
 
