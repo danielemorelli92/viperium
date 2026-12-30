@@ -19,6 +19,12 @@ L.releaseBlocked =
     "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo."
 L.releaseChanges = {
     {
+        version = "3.84.0",
+        lines = {
+            "App per PC (0.3.9): pronta per le nuove immagini dell'addon, più leggere da scaricare.",
+        },
+    },
+    {
         version = "3.83.0",
         lines = {
             "Missioni: una missione consegnata o abbandonata sparisce subito dall'elenco.",

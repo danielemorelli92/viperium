@@ -2,7 +2,9 @@
 
 ## Unreleased
 
+## 3.84.0
 
+- **App (0.3.9)**: it accepts pictures in the format of the client (`.blp`) in the addon, lighter to download. Before, it refused the whole package. The addon does not have any yet: they wait for this version in the Store.
 
 ## 3.83.0
 
