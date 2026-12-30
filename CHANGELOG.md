@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Eight more painted pictures**: Alcaz Prison, Maraudon, Zul'Farrak, Krol'dok Stronghold, Uldaman, Razorfen Downs, the City of Dalaran and the Ruins of Lordaeron. All the dungeons from level 40 up are painted now.
+
 ## 3.77.0
 
 - **Sixteen more painted pictures**: Stratholme, Scholomance, Blackmaw Hold, Shaper's Terrace, the three wings of Dire Maul and Sunken Temple, so all the dungeons of 50 to 60; the camp fire of the guild, the climb of **Missioni**, the treasure, the duels, the cup of the tournaments, and Alchemy, Enchanting and Mining.

@@ -34,4 +34,13 @@ PAINTED = {
     "ProfAlchemy": ("gruppo-3/6-alchimista-di-undercity.png", 0.45),
     "ProfEnchanting": ("gruppo-3/7-incantatrice-troll.png", 0.45),
     "ProfMining": ("gruppo-3/8-vena-di-thorium.png", 0.51, 0.12),
+    # Fourth group: the dungeons of 40 to 55.
+    "CoverAlcazPrison": ("gruppo-4/1-alcaz-prison.png", 0.52),
+    "CoverMaraudon": ("gruppo-4/2-maraudon.png", 0.5),
+    "CoverZulfarrak": ("gruppo-4/3-zul-farrak.png", 0.49),
+    "CoverKroldokStronghold": ("gruppo-4/4-kroldok-stronghold.png", 0.52),
+    "CoverUldaman": ("gruppo-4/5-uldaman.png", 0.52),
+    "CoverRazorfenDowns": ("gruppo-4/6-razorfen-downs.png", 0.465),
+    "CoverCityOfDalaran": ("gruppo-4/7-city-of-dalaran.png", 0.49),
+    "CoverRuinsOfLordaeron": ("gruppo-4/8-ruins-of-lordaeron.png", 0.315),
 }
