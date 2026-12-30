@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.73.0
+
 - **Avvia la campagna** plays a sound of the game, so you hear that the campaign is on, and **Invia** a smaller one each time the message leaves for General. They follow **Suono degli avvisi**.
 
 ## 3.72.0
