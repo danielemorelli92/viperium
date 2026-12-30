@@ -120,7 +120,7 @@ impl Feature for Updates {
             None => package(context, &address, &signature)?,
         };
         let known = release::listed(&addons);
-        if let Err(e) = release::install(&archive, offer.version, &addons) {
+        if let Err(e) = release::install(&archive, offer.version, &addons, context.playing) {
             self.waiting = Some((address, archive));
             return Err(e);
         }
@@ -130,12 +130,14 @@ impl Feature for Updates {
             // The same version, now in two folders: nothing new to tell.
             return Ok(Outcome { text: format!("Viperium {version} è aggiornato"), again: CHECK });
         }
+        // An earlier update of the same game may still wait for a new start.
+        let waits = context.playing && context.memory.update.as_ref().is_some_and(|last| last.reload && last.restart);
         let update = Update {
             at: context.now,
             version: version.clone(),
             notes: offer.notes.clone(),
             reload: context.playing,
-            restart: !release::listed(&addons).is_subset(&known),
+            restart: waits || !release::listed(&addons).is_subset(&known),
         };
         if !asked {
             let mut lines = update.notes.clone();
