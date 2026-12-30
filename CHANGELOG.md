@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.80.0
+
 - **The last eighteen painted pictures**: the Venomhide Ravasaur, the Gelkis Clan and the Magram Clan; the four wings of Scarlet Monastery, the Hall of Thanes, Gnomeregan, Razorfen Kraul, Shadowfang Keep, The Deadmines, Wailing Caverns, Blackfathom Deeps, The Drowned City, the Excavation Site in the Wetlands, The Stockade and Ragefire Chasm. All 74 wide pictures of the addon are painted now.
 
 ## 3.79.0

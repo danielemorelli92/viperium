@@ -19,6 +19,12 @@ L.releaseBlocked =
     "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo."
 L.releaseChanges = {
     {
+        version = "3.80.0",
+        lines = {
+            "Le ultime diciotto immagini dipinte: ora tutte le illustrazioni dell'addon sono nello stesso stile.",
+        },
+    },
+    {
         version = "3.79.0",
         lines = {
             "Altre sedici immagini dipinte, tutte di reputazioni.",
