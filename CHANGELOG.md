@@ -3,6 +3,12 @@
 ## Unreleased
 
 - **Compagni › Chi puoi aiutare**: who can make bags sees the members with a free bag place or with small bags, and who needs one sees who can make it beside the bag that a quest gives them. The size follows the level (8 places at 10, 10 at 20, up to 18 at 60), and a bag is not offered when a quest already gives one as large.
+- **Ready for Forever 1.60.2**: the addon declares both 1.60.1 and 1.60.2, so that the update of the game does not turn it off as out of date. The scores of talents and forms and the note of Guidami on the map go on working there.
+
+## 3.65.0
+
+- The first stable version after 3.23.1. It is 3.64.0 with one change: **Novità** sums up what the trials brought, in place of their single notes.
+- Close and open the game after this update: from 3.23.1 many files are new.
 
 ## 3.64.0
 

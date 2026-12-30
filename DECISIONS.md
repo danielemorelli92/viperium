@@ -1974,3 +1974,9 @@ Proposals 5 and 12. The owner first wanted them after a try in the game, then to
 - The upper log of the first floor is drawn broken and off the way: the drawn maps show it so, while the plan before joined it to the corridor.
 - Landing of the jump: in the water of the Behemoth's floor, from one source that says "subterranean water" and one that says "at the Behemoth". Which pool is our reading.
 - Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## Forever 1.60.2 (2026-12-30)
+
+- 1.60.2 is on the test realm with Interface 16002 ([API changes](https://warcraft.wiki.gg/wiki/Patch_1.60.2/API_changes)). Both TOC files declare `16001, 16002`: the client takes a list with commas since 10.2.7 ([TOC format](https://warcraft.wiki.gg/wiki/TOC_format)), and one that does not find its number turns the addon off as out of date.
+- **What was verified on a build is good for the later versions of the game** (`addon.buildAtLeast`), not only for the later builds of the same version: each patch would have switched off the talents and forms in the scores without a word. The changes of a patch are looked at in the regular review of the game.
+- **NOT RUN** on the test realm.

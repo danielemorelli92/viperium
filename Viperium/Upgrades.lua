@@ -134,7 +134,7 @@ function Service:checkVersion()
 end
 
 --- Whether the client is one the talents and forms were verified on: build
---- 1.60.1.71346; later builds of the same client keep them.
+--- 1.60.1.71346; later ones keep them.
 function Service:knownClient()
     return addon.buildAtLeast(self.core.platform:build(), "1.60.1", 71346)
 end

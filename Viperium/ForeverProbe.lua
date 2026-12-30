@@ -184,7 +184,7 @@ Probe.guardedFunctions = {
     "DressUpItemLink",
 }
 
--- Build gates in the code: the same 1.60.1 client with a build at least
+-- Build gates in the code: the 1.60.1 client or a later one, with a build at least
 -- the one the data was verified on.
 Probe.gates = {
     { "talentAttribute", 71346 }, -- Upgrades.applyLocalAttributeTalent
