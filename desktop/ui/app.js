@@ -165,7 +165,7 @@ function render(next) {
   for (const row of $$("[data-github]")) row.hidden = page.store;
   $("#remove-store").hidden = !page.store;
   const seen = check && !check.error ? ` · ${update ? `c'è la ${update.version}` : "aggiornata"}, controllato ${when(check.at)}` : "";
-  fill("app-state", `versione ${page.app}${page.store ? "" : seen}`);
+  fill("app-state", `versione ${page.app}${seen}`);
   $("#problem").hidden = !missed && !check?.error;
   $("#problem").textContent = missed ?? (check?.error ? `Ricerca non riuscita, riprovo tra poco. Dettaglio: ${check.error}` : "");
   fill("since", when(page.since));

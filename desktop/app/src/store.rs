@@ -28,10 +28,15 @@ mod windows_store {
     const TASK: &str = "ViperiumAvvio";
     const UNINSTALL: &str = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Viperium";
 
+    static STARTED: OnceLock<Instant> = OnceLock::new();
+
     pub fn packaged() -> bool {
         static PACKAGED: OnceLock<bool> = OnceLock::new();
         *PACKAGED.get_or_init(|| Package::Current().is_ok())
     }
+
+    /// Windows opens again after an update only an app that ran for a minute.
+    const RUNNING: Duration = Duration::from_secs(65);
 
     /// Whether Windows opened the app by itself, at the start of the PC.
     pub fn started_by_windows() -> bool {
@@ -95,6 +100,7 @@ mod windows_store {
     /// Windows closes the app to put a new version in place: with this it opens it
     /// again, hidden as `argument` tells.
     pub fn come_back(argument: &str) {
+        STARTED.get_or_init(Instant::now);
         let _ = unsafe { RegisterApplicationRestart(&HSTRING::from(argument), RESTART_NO_CRASH | RESTART_NO_HANG | RESTART_NO_REBOOT) };
     }
 
@@ -135,6 +141,7 @@ mod windows_store {
         if found.Size().map_err(failed)? == 0 {
             return Err("L'app è già aggiornata".into());
         }
+        std::thread::sleep(RUNNING.saturating_sub(STARTED.get_or_init(Instant::now).elapsed()));
         let work = if updates_itself() {
             context.TrySilentDownloadAndInstallStorePackageUpdatesAsync(&found).map_err(failed)?
         } else {

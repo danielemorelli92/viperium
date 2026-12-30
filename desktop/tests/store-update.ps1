@@ -33,7 +33,7 @@ foreach ($way in 'click', 'alone') {
     } else {
         (Get-Window).CloseMainWindow() | Out-Null
     }
-    foreach ($turn in 1..60) {
+    foreach ($turn in 1..70) {
         Start-Sleep 3
         if ($turn % 5 -eq 0) { Save-Picture "$way-$turn"; Write-Host "$($turn * 3) s: $(Get-Installed), processes $(@(Get-Store).Count)" }
         if ((Get-Installed) -ne $old) { break }
