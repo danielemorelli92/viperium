@@ -1,5 +1,5 @@
 //! Keeps the addon at the newest version, also while the game is open: the
-//! client reads new files at the next `/reload`.
+//! client reads changed files at the next `/reload`, added ones when it starts.
 
 use crate::engine::{Context, Feature, Method, Outcome, Update};
 use crate::release::{self, Offer};
@@ -119,6 +119,7 @@ impl Feature for Updates {
             Some((_, archive)) => archive,
             None => package(context, &address, &signature)?,
         };
+        let known = release::listed(&addons);
         if let Err(e) = release::install(&archive, offer.version, &addons) {
             self.waiting = Some((address, archive));
             return Err(e);
@@ -134,11 +135,13 @@ impl Feature for Updates {
             version: version.clone(),
             notes: offer.notes.clone(),
             reload: context.playing,
+            restart: !release::listed(&addons).is_subset(&known),
         };
         if !asked {
             let mut lines = update.notes.clone();
             if update.reload {
-                lines.push("Per usarla subito scrivi /reload in gioco.".into());
+                let how = if update.restart { "Per usarla chiudi e riapri il gioco." } else { "Per usarla subito scrivi /reload in gioco." };
+                lines.push(how.into());
             }
             context.system.notify(&format!("Viperium {version} installato"), &lines.join("\n"));
         }

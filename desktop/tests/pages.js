@@ -51,6 +51,7 @@ const cases = {
   "setup": [state({}, { installed: null, settings: { ...state().view.settings, started: false } })],
   "setup-missing": [state({}, { installed: null, folder: null })],
   "overview": [state()],
+  "overview-restart": [state({}, { update: { ...state().view.update, restart: true } })],
   "overview-both": [state({}, { settings: { ...state().view.settings, app_updates: true } })],
   "overview-store": [state({ store: true })],
   "overview-new-app": [state({ update: { version: "0.3.1", notes: ["Finestra più larga", "Discord nella sua pagina"] } })],

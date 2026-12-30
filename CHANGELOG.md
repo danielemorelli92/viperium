@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **App from the Microsoft Store (0.3.8)**: it looks for its own new versions in the Store, offers them with **Aggiorna ora** and opens again by itself after the update. Where the Store may update the apps without a question, it does so alone while the window is closed. Before, Windows could put it off for as long as the app stayed near the clock.
+- **App (0.3.8)**: after an update with the game open it says to close and open the game again when the new version adds files, and `/reload` when it does not.
+
 ## 3.69.0
 
 - **Panoramica › Alla tua portata**: things worth getting, each with what it gives and where it comes from: a piece from a quest or a dungeon, a bigger bag, a useful item. One row, two while the guild has nothing going on. A click opens the guide.

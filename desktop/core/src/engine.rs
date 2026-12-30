@@ -118,6 +118,9 @@ pub struct Update {
     pub notes: Vec<String>,
     /// The game was open, so the new version waits for a reload.
     pub reload: bool,
+    /// It also added files: the game sees them only when it starts.
+    #[serde(default)]
+    pub restart: bool,
 }
 
 /// What a feature reports: a line for the window and when to run again.
