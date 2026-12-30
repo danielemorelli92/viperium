@@ -433,6 +433,44 @@ do
     list.rehearsal:finish(true)
 end
 
+-- The register of the texts: a line says what that change wrote, also when the same
+-- text was changed again later.
+do
+    list:start("recruitPage")
+    local stage = list.rehearsal
+    local service, view = stage.core.recruiting, stage.window.views.recruiting
+    local edits = service:table("edits")
+    local first = edits[1]
+    edits[#edits + 1] = {
+        key = first.key,
+        at = stage.core.platform:serverTime() - 60,
+        actor = first.actor,
+        text = "a later text",
+    }
+    view.screen = "changes"
+    view:refresh()
+    local seen, rows = {}, {}
+    for _, row in ipairs(view.tabs.changes.table.rows) do
+        if row:IsShown() and row.entry.key == first.key then
+            rows[#rows + 1] = row
+        end
+    end
+    assert(#rows == 2 and rows[1].entry.after == "a later text")
+    local theme, texts = runtime.Theme, runtime.L.recruit
+    local shown = theme.showTooltip
+    theme.showTooltip = function(_, title, lines)
+        seen = { title, lines[1], lines[2] }
+    end
+    rows[2]:GetScript("OnEnter")(rows[2])
+    assert(seen[1] == texts.registerNames[first.key])
+    assert(seen[2] == texts.registerNow:format(first.text))
+    assert(seen[3] == texts.registerBefore:format(texts.defaults[first.key]))
+    rows[1]:GetScript("OnEnter")(rows[1])
+    assert(seen[3] == texts.registerBefore:format(first.text))
+    theme.showTooltip = shown
+    list.rehearsal:finish(true)
+end
+
 -- Who answers waits for the end of a fight or of a dungeon: the button beside the
 -- minimap says how many they are.
 do

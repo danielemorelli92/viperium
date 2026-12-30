@@ -453,16 +453,16 @@ local function changed(entry, text)
     return Widgets.display(text)
 end
 
--- One line for each change; the pointer on it shows the whole text and the one
--- it took the place of.
+-- One line for each change; the pointer on it shows the whole text of that
+-- change and the one it took the place of.
 function View:changesPanel()
     local texts, core = L.recruit, self.core
     local columns = texts.registerColumns
     local list = addon.ListTable.new(self.body, {
         columns = {
             { key = "who", caption = columns.who, share = 3 },
-            { key = "what", caption = columns.what, share = 3 },
-            { key = "now", caption = columns.now, share = 8, style = "meta", color = colors.secondary },
+            { key = "what", caption = columns.what, share = 4 },
+            { key = "now", caption = columns.now, share = 7, style = "meta", color = colors.secondary },
             { key = "when", caption = columns.when, width = 110, right = true, color = colors.muted },
         },
         rowHeight = 32,
@@ -492,6 +492,7 @@ function View:changesPanel()
     list.frame:SetAllPoints()
     return {
         frame = list.frame,
+        table = list,
         draw = function()
             local rows = core.recruiting:register()
             list:set(rows)
