@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 
 import numpy as np
+from mathutils import Euler, Matrix
 
 from kit import (VIEW, Nodes, Vector, ball, block, card, cells, clones, curve, dice, fbm, gem, group, lamp, lit, matter, mesh, plate,
                  quads, rgb, rock, sheer, skin, sphere, spot, tube, turned)
@@ -155,6 +156,22 @@ def arch(wide, tall, kind="round", base=0.0, steps=14):
 
 def frame(wide, tall, x=0.0, z=0.0):
     return [(x - wide / 2, z), (x - wide / 2, z + tall), (x + wide / 2, z + tall), (x + wide / 2, z)]
+
+
+def bars(x0, x1, low, high, y, material, step=0.5, radius=0.07):
+    """Iron bars across an opening."""
+    for x in np.linspace(x0, x1, max(2, int(abs(x1 - x0) / step) + 1)):
+        tube([(x, y, low), (x, y, high)], radius, material, 7)
+    for share in (0.22, 0.74):
+        tube([(x0, y, low + (high - low) * share), (x1, y, low + (high - low) * share)], radius * 1.1, material, 7)
+
+
+def sea(material, high=1.0, size=0.08, x=(-330, 290), y=(-112, 420), steps=(520, 300), z=0.0):
+    """Water with real waves, for the open sea."""
+    def swell(u, v):
+        px, py = x[0] + (x[1] - x[0]) * u, y[0] + (y[1] - y[0]) * v ** 1.7
+        return px, py, z + high * (fbm(np.stack([px * size, py * size * 1.8, 0 * px], -1), 5, 0.5, True) - 0.9)
+    return skin(swell, *steps, material, name="sea")
 
 
 def merlons(x0, x1, z, material, y=0.0, size=(0.7, 0.6, 0.8), gap=0.6, seed=0):
@@ -558,7 +575,7 @@ def grass(count, x, y, tall, material, height=None, seed=0, clear=(), patch=0.35
     middle, tip = root + over * 0.35 + up * (long * 0.6)[:, None], root + over + up * long[:, None]
     points = np.stack([root - half, root + half, middle + half * 0.7, middle - half * 0.7, tip], 1).reshape(-1, 3)
     base = np.arange(count)[:, None] * 5
-    mesh(points, np.concatenate([base + (0, 1, 2, 3), base + (3, 2, 4, 4)]).tolist() if False else [f for b in base[:, 0].tolist() for f in ((b, b + 1, b + 2, b + 3), (b + 3, b + 2, b + 4))], material, False, name="grass")
+    mesh(points, [f for b in base[:, 0].tolist() for f in ((b, b + 1, b + 2, b + 3), (b + 3, b + 2, b + 4))], material, False, name="grass")
 
 
 def palm(x, y, tall, bark, leaves, z=0.0, seed=0, lean=0.18, fronds=13):
@@ -775,8 +792,8 @@ def fall(x, y, z, wide, tall, material, seed=0, out=0.6, turn=0.0):
     return skin(shape, 40, 40, material, name="fall")
 
 
-def streaks(colors, strength=1.0, scale=(2.2, 2.2, 0.25), alpha=None):
-    """Falling water, lava or energy: long threads that shine; `alpha` lets what is behind show."""
+def streaks(colors, strength=1.0, scale=(2.2, 2.2, 0.25), alpha=None, torn=0.0):
+    """Falling water, lava or energy: long threads that shine; `alpha` lets what is behind show and `torn` frays the sides."""
     n = Nodes()
     place = n.add("Mapping", {"Vector": n.add("NewGeometry", out="Position"), "Scale": scale})
     thread = n.noise(place, 1.6, 6.0, 0.62, 0.4)
@@ -784,7 +801,18 @@ def streaks(colors, strength=1.0, scale=(2.2, 2.2, 0.25), alpha=None):
     shader = n.shine(color, strength)
     if alpha:
         shader = n.add("MixShader", {0: n.span(thread, alpha[0], alpha[1]), 1: n.add("BsdfTransparent"), 2: shader})
+    if torn:
+        across = n.add("SeparateXYZ", {0: n.add("TexCoord", out="UV")}, out=None).outputs[0]
+        side = n.math("SUBTRACT", 0.5, n.math("ABSOLUTE", n.math("SUBTRACT", across, 0.5)))
+        rag = n.noise(n.add("Mapping", {"Vector": n.add("NewGeometry", out="Position"), "Scale": tuple(a * b for a, b in zip(scale, (0.8, 0.8, 2.2)))}), 1.1, 4.0, 0.6, 0.5)
+        shader = n.add("MixShader", {0: n.span(n.plus(side, n.times(n.math("SUBTRACT", rag, 0.62), torn)), 0.0, 0.05), 1: n.add("BsdfTransparent"), 2: shader})
     return n.finish(shader, 0.7)
+
+
+def molten(strength=3.8, grain=1.0):
+    """Lava that falls, with frayed sides."""
+    colors = ((0.0, "#5a1002"), (0.35, "#e83c06"), (0.65, "#ff8a1c"), (1.0, "#ffe6a0"))
+    return streaks(colors, strength, (0.8 * grain, 0.8 * grain, 0.1 * grain), torn=0.85)
 
 
 # ---- things ----------------------------------------------------------------
@@ -994,11 +1022,28 @@ def coins(x, y, z, radius, tall, material, count=500, seed=0, gems=None):
             mesh(shape[0] * size + (x + math.cos(a) * far * radius, y + math.sin(a) * far * radius, z + tall * (1 - far) ** 1.2 + size * 0.5), shape[1], gems[k % len(gems)], False)
 
 
-def sculpt(parts, material, step=0.05, blend=0.12, scales=None, x=0.0, y=0.0, z=0.0, turn=0.0, scale=1.0, lean=0.0):
+def coat(points, out, material, count, long, flow, wide=0.022, lift=0.4, seed=0):
+    """Hair or feathers on a shape, combed along `flow`: a direction, or a function of the places."""
+    pick = dice(seed + 71)
+    chosen = pick.integers(len(points), size=count)
+    at, up = points[chosen], out[chosen]
+    way = np.asarray(flow(at) if callable(flow) else np.broadcast_to(np.asarray(flow, float), at.shape), float)
+    way = way + pick.normal(0, 0.22, way.shape)
+    way = way - (way * up).sum(-1, keepdims=True) * up
+    way = way / (np.linalg.norm(way, axis=-1, keepdims=True) + 1e-6) + up * lift
+    way = way / np.linalg.norm(way, axis=-1, keepdims=True)
+    side = np.cross(way, up)
+    side = side / (np.linalg.norm(side, axis=-1, keepdims=True) + 1e-6) * wide * pick.uniform(0.6, 1.3, (count, 1))
+    tip = at + way * long * pick.uniform(0.5, 1.25, (count, 1))
+    corners = np.stack([at - side - up * wide, at + side - up * wide, tip], 1).reshape(-1, 3)
+    return mesh(corners, np.arange(count * 3).reshape(-1, 3), material, False, name="coat")
+
+
+def sculpt(parts, material, step=0.05, blend=0.12, scales=None, x=0.0, y=0.0, z=0.0, turn=0.0, scale=1.0, lean=0.0, fur=None):
     """Soft shapes melted together, for beasts and statues.
 
     ("ball", center, radii) and ("bone", from, to, radius, radius) add; ("cut", center, radii) carves.
-    `scales` = (size, depth) roughens the skin.
+    `scales` = (size, depth) roughens the skin; `fur` holds the words of `coat` after the first two.
     """
     from skimage.measure import marching_cubes
     corners = []
@@ -1035,6 +1080,10 @@ def sculpt(parts, material, step=0.05, blend=0.12, scales=None, x=0.0, y=0.0, z=
         field[shell] -= (scales[1] * np.clip((second - near) * 2, 0, 1)).astype(np.float32)
     points, faces, _, _ = marching_cubes(field, 0.0, spacing=(step,) * 3)
     with group(x, y, z, turn, scale, lean=lean):
+        if fur:
+            place = tuple(np.clip(np.rint(points / step).astype(int), 0, np.array(field.shape) - 1).T)
+            out = np.stack([side[place] for side in np.gradient(field)], -1)
+            coat(points + low, out / (np.linalg.norm(out, axis=-1, keepdims=True) + 1e-6), **fur)
         return mesh(points + low, faces[:, ::-1], material)
 
 
@@ -1069,6 +1118,11 @@ def hall(stone, floor, tall, y=14.0, bay=7.0, radius=0.8, light=None, seed=0, co
             plate(arch(bay * 0.46, tall * 0.63, windows, tall * 0.17), [arch(bay * 0.34, tall * 0.56, windows, tall * 0.2)], 0.35, column_of, 0.03, x, y - 0.55, -0.2)
             if light is not None:
                 plate(arch(bay * 0.36, tall * 0.58, windows, tall * 0.19), (), 0.05, light, 0.01, x, y + 0.5, -0.2)
+                bar = radius * 0.09
+                for a in (-0.085, 0.0, 0.085):
+                    tube([(x + bay * a, y + 0.3, tall * 0.18), (x + bay * a, y + 0.3, tall * (0.75 - 1.6 * abs(a)))], bar * (1 if a else 1.7), column_of, 6)
+                for h in (0.28, 0.4, 0.52, 0.62):
+                    tube([(x - bay * 0.17, y + 0.3, tall * h), (x + bay * 0.17, y + 0.3, tall * h)], bar, column_of, 6)
         edge = x + bay / 2
         column(edge, y - 1.2, radius, tall * 0.8, column_of, seed=seed + k)
         if ceiling:
@@ -1085,8 +1139,6 @@ def heap(places, material, size, seed=0):
     for index, (x, y) in enumerate(places):
         s = size * pick.uniform(0.5, 1.2)
         thing = block(0, 0, 0, (s * pick.uniform(1, 1.8), s, s * 0.8), material, 0.2, seed + index, cuts=5)
-        thing.matrix_world = Vector((0, 0, 0)).to_track_quat("X", "Z").to_matrix().to_4x4() @ thing.matrix_world
-        from mathutils import Euler, Matrix
         thing.matrix_world = Matrix.Translation((x, y, s * 0.05)) @ Euler((pick.normal(0, 0.25), pick.normal(0, 0.25), pick.uniform(0, 3))).to_matrix().to_4x4() @ thing.matrix_world
 
 
@@ -1149,3 +1201,60 @@ def egg(x, y, z, tall, shell, lean=0.0, turn=0.0):
     with group(x, y, z, turn, lean=lean):
         t = np.linspace(0, math.pi, 16)
         turned([(0.36 * tall * math.sin(a) * (1 + 0.16 * math.cos(a)), tall * (0.5 - 0.5 * math.cos(a))) for a in t], shell, 28)
+
+
+def ground(height, x, y):
+    """The height of the land at one place."""
+    return float(height(np.array([float(x)]), np.array([float(y)]))[0])
+
+
+def circle(radius, steps=64):
+    """A round outline."""
+    return [(radius * math.cos(a), radius * math.sin(a)) for a in np.linspace(0, TAU, steps, endpoint=False)]
+
+
+def anvil(x, y, z, size, iron, block_of=None, turn=0.0):
+    """An anvil on its stump, the horn to the left."""
+    with group(x, y, z, turn, size):
+        if block_of:
+            turned([(0.62, 0), (0.56, 0.1), (0.54, 0.72), (0.01, 0.74)], block_of, 22, wobble=0.05)
+        at = 0.72 if block_of else 0.0
+        block(0, 0, at, (0.9, 0.56, 0.16), iron, bevel=0.03)
+        block(0, 0, at + 0.14, (0.44, 0.34, 0.34), iron, bevel=0.04)
+        block(0.12, 0, at + 0.44, (1.16, 0.46, 0.3), iron, bevel=0.03)
+        tube([(-0.4, 0, at + 0.6), (-0.75, 0, at + 0.64), (-1.08, 0, at + 0.7)], [0.2, 0.13, 0.015], iron, 14)
+
+
+def hammer(x, y, z, long, iron, wood, turn=0.0, lean=0.0, tip=0.0):
+    """A smith's hammer, its head up."""
+    with group(x, y, z, turn, long, lean, tip):
+        tube([(0, 0, 0), (0, 0, 0.9)], [0.04, 0.034], wood, 9)
+        block(0, 0, 0.76, (0.46, 0.2, 0.2), iron, bevel=0.03)
+
+
+def axe(x, y, z, long, iron, wood, wrap=None, turn=0.0, lean=0.0, tip=0.0):
+    """A war axe with two blades, its head up."""
+    with group(x, y, z, turn, long, lean, tip):
+        tube([(0, 0, 0), (0, 0, 1.06)], [0.026, 0.022], wood, 9)
+        for s in (-1, 1):
+            edge = [(s * (0.03 + 0.27 * math.cos(a)), 0.8 + 0.27 * math.sin(a)) for a in np.linspace(-1.12, 1.12, 13)]
+            blade = [(s * 0.02, 0.73), *edge, (s * 0.02, 0.87)]
+            plate(blade if s > 0 else blade[::-1], (), 0.045, iron, 0.012)
+        horn(0, 0, 1.0, 0.22, 0.032, iron, 0, 0, 0)
+        if wrap:
+            for h in (0.12, 0.16, 0.2, 0.24, 0.28, 0.62, 0.66):
+                turned([(0.036, h), (0.036, h + 0.028)], wrap, 10)
+
+
+def totem(x, y, z, size, wood, paint, bone, turn=0.0, light=None, wings=False):
+    """A carved pole with a face, a beak or horns, for shamans."""
+    with group(x, y, z, turn, size):
+        turned([(0.42, -0.2), (0.4, 0.3), (0.34, 0.5), (0.36, 1.2), (0.42, 1.6), (0.42, 2.5), (0.34, 2.7), (0.3, 3.0), (0.01, 3.05)], wood, 20, wobble=0.04, seed=x)
+        for h in (0.4, 1.42, 2.62):
+            turned([(0.42, h), (0.46, h + 0.04), (0.46, h + 0.12), (0.42, h + 0.16)], paint, 24)
+        sculpt([("bone", (0, -0.36, 2.2), (0, -0.78, 1.95), 0.17, 0.05), ("ball", (-0.17, -0.36, 2.3), (0.15, 0.1, 0.08)), ("ball", (0.17, -0.36, 2.3), (0.15, 0.1, 0.08))], bone, 0.03, 0.05)
+        for s in (-1, 1):
+            sphere(s * 0.17, -0.42, 2.22, 0.065, light or paint, 2)
+            horn(s * 0.3, 0, 2.75, 0.8, 0.09, bone, s * 0.6, 0, 0.4)
+            if wings:
+                plate([(s * 0.35, 1.7), (s * 1.5, 2.6), (s * 1.35, 2.05), (s * 1.0, 1.75), (s * 0.35, 1.45)][:: s], (), 0.08, wood, 0.02)
