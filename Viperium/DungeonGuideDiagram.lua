@@ -505,19 +505,21 @@ end
 function Diagram:drawPlan(plan, room, ground)
     self.lineCount, self.discCount = 0, 0
     local scale, edge = self.scale, self:under(border)
+    local plain = { side = self:under(road.side), middle = self:under(road.middle) }
+    local here = { side = self:under(lit.side), middle = self:under(lit.middle) }
     local shadow = self.opacity > 0.5 and { ground[2] * 0.13, ground[3] * 0.13, ground[4] * 0.13, 1 }
     for _, stroke in ipairs(plan or {}) do
         local points, width = stroke.points, stroke.width * scale
         if stroke.tint then
             self:stroke(points, width, self:under(floors[stroke.tint]), stroke.over and 4 or -2, 0)
         else
-            local floor = room ~= nil and stroke.room == room and lit or road
+            local floor = room ~= nil and stroke.room == room and here or plain
             if shadow then
                 self:stroke(points, width, shadow, -1, 13 * scale, 4 * scale)
             end
             self:stroke(points, width, edge, 1, 3)
-            self:stroke(points, width, self:under(floor.side), 2, 0)
-            self:stroke(points, width, self:under(floor.middle), 3, -math.min(width * 0.45, 9 * scale))
+            self:stroke(points, width, floor.side, 2, 0)
+            self:stroke(points, width, floor.middle, 3, -math.min(width * 0.45, 9 * scale))
         end
     end
     for index = self.lineCount + 1, #self.lines do

@@ -101,12 +101,15 @@ def fit(image, wide, tall):
     return picture.resize((wide, tall), Image.LANCZOS)
 
 
-def settle(picture, step=4, seed=5):
-    """Fewer shades, with an even grain in their place: a lighter package and no bands in the skies."""
+def settle(picture, step=5, seed=5):
+    """Fewer shades for a lighter package, with an even grain where the picture is smooth: no bands in the skies."""
     values = np.asarray(picture, np.float32)
     grain = np.random.default_rng(seed).random(values.shape[:2], np.float32)
-    grain = (grain - uniform_filter(grain, 3, mode="wrap")) * 1.0
-    settled = np.round(values / step + grain[..., None] * 0.55) * step
+    grain = grain - uniform_filter(grain, 3, mode="wrap")
+    tone = values.mean(-1)
+    detail = np.sqrt(np.maximum(uniform_filter(tone * tone, 9) - uniform_filter(tone, 9) ** 2, 0))
+    grain *= 0.55 * (1 - np.clip((detail - 1.2) / 2.8, 0, 1))
+    settled = np.round(values / step + grain[..., None]) * step
     return Image.fromarray(np.clip(settled, 0, 255).astype(np.uint8))
 
 
