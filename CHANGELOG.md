@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.72.0
+
 - **Cards of Panoramica, of the reputations, of the professions and of the events**: the shade behind the texts is taller, so the small ones read well on the brightest of the new pictures too.
 
 ## 3.71.0
