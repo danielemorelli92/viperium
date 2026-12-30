@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Painted icons**: all the icons in gold and emerald, in the menu and on the pages, are paintings of the same shapes.
+- **App**: its icons and its scenes (the camp, the portal, the trophy and the window of the installation) are painted like the pictures of the addon.
+
 ## 3.87.0
 
 - **Equipaggiamento, worn pieces**: a piece already worn is no longer advised. The scan knew it by its link, and the worn one has its enchant and where it dropped in it, so it could look like another item and better than itself. A second copy of a worn ring, trinket or one-hand weapon is not advised either, unless it is already in the bags or in the bank. The same for quests, dungeon loot, reputations, artisans and pieces of the guild. A piece just put on leaves the list at once. Not tried in the game yet.

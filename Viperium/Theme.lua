@@ -387,7 +387,7 @@ local icons = {
     classGuide = 32,
 }
 -- The cells of SectionIcons.tga: the same subjects painted in gold and emerald.
--- Both files come from scripts/generate_interface_icons.py.
+-- Paintings, cut by scripts/cut_icons.py; the signs come from scripts/generate_interface_icons.py.
 local painted = {
     overview = 0,
     members = 1,

@@ -1423,7 +1423,7 @@ The owner saw Viperium jump from 0.2% to 30–70% of the CPU for an instant whil
 
 Owner: redo the icons of the menu and the similar ones elsewhere, nicer and closer to the style of the addon.
 
-- One script, `scripts/generate_interface_icons.py`, draws both textures from the same shapes: `SectionIcons.tga` (64-pixel cells, gold and emerald) and `InterfaceIcons.tga` (32-pixel cells, white, tinted in game).
+- The same shapes make both textures: `InterfaceIcons.tga` (white, tinted in game) is drawn by `scripts/generate_interface_icons.py`; `SectionIcons.tga` (gold and emerald) is painted over them since 2026-12-30 ("Painted icons and scenes of the app").
 - `Theme.setIcon` chooses: a gold icon of 18 units or more is the painted picture; a smaller one, or one whose color has a meaning (green, muted, the text of a button), is the plain sign. Pages keep asking for an icon by name.
 - New names: `guild`, `discoveries` and `classGuide` for the menu. `quest` is now a quest mark, no longer the book it shared with the class guides.
 - The owner approved the preview. Offline preview only: **NOT RUN** on Forever.
@@ -1782,7 +1782,7 @@ The owner asked for a page for each dungeon quest, as DungeonJournal has or bett
 
 - Owner: wider than tall, in the current style of the addon, with the automatic updates in the first page and a line that says what they do: with both off, one switch turns on the addon and the app together; then each has its own, as always in Opzioni. Pictures shown first, approved the same day.
 - **960 x 560**, at least 760 x 480: it fits a laptop with the screen enlarged by Windows. Four pages in a menu with names, because there is room for them.
-- Colors from `Theme.lua`, icons from the same shapes and materials as the addon, drawn by `scripts/generate_desktop_images.py`. The pictures cut from its textures were small and blurred: the owner asked for better ones, now three scenes of ours modelled and rendered with Blender (`scripts/generate_desktop_scenes.py`).
+- Colors from `Theme.lua`, icons from the same shapes and materials as the addon. The pictures cut from its textures were small and blurred: the owner asked for better ones. Icons and scenes are paintings since 2026-12-30 ("Painted icons and scenes of the app").
 - The page Discord shows the boxes of the sign in only when `View` carries `discord_me`.
 
 ## Access with Discord and a live list (owner request, 2026-12-28)
@@ -2032,6 +2032,14 @@ Proposals 5 and 12. The owner first wanted them after a try in the game, then to
 - The paintings themselves (2 MB each) are kept by the owner, outside the repository.
 - With all 74 the package to download is 30 MB, 4 more than with the modelled scenes: paintings are full of detail. The folder of the addon stays 89 MB. The limits of the app are 128 and 256.
 - Offline previews only: **NOT RUN** on Forever.
+
+## Painted icons and scenes of the app (owner, 2026-12-30)
+
+- The 25 icons in gold and emerald of the addon and the 13 of the app are paintings of the same shapes, with the same meaning: the painter was given our drawings on white sheets, four or six at a time. `scripts/pictures/painted_icons.py` says which icon is where, `scripts/cut_icons.py` cuts them off the white and makes both sets, so the addon and the app always have the same.
+- They are a little lighter than the paint (`LIGHTER`), which was too deep for a button of 26 pixels on a dark window.
+- Below 18 pixels the plain white sign stays: a painting blurs there. The emblem, the signs and the tokens of the maps are tinted in game and stay drawn.
+- A new icon is drawn first in `scripts/generate_interface_icons.py`, for the white sign and as the model for the painter.
+- The four scenes of the app (camp, portal, trophy and the wide portal of the first start) are paintings too: `scripts/cut_scenes.py` cuts them. The banners in them are plain cloth: a painter does not write the emblem right.
 
 ## Portami qui on every quest (owner, 2026-12-30)
 

@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Draw the icons of the interface from the vector shapes in this file.
+"""Draw the plain signs of the interface from the vector shapes in this file.
 
-Writes the textures of the icons:
+Writes the textures:
 
-    SectionIcons.tga    1024x512, cells of 128: gold and emerald, drawn as they are
     InterfaceIcons.tga  512x512, cells of 64: white, tinted by Theme.setIcon
     Database.tga        64x64, in ViperiumDB: its picture in the AddOn list
 
-The cell of an icon is its place in PAINTED and TINTED, the same as in
-Viperium/Theme.lua. The shapes are drawn with the preinstalled Playwright
+The icons in gold and emerald (SectionIcons.tga) are paintings made over the same
+shapes, cut by scripts/cut_icons.py. The cell of a sign is its place in TINTED, the
+same as in Viperium/Theme.lua. The shapes are drawn with the preinstalled Playwright
 Chromium through Node, as the offline preview; pictures/relief.py makes gold
 and emerald of them (`pip install numpy scipy pillow`). Usage:
 
@@ -30,8 +30,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
 RUNTIME = ROOT / "Viperium"
-# The side of a cell in the two sheets, and how many times larger it is drawn first.
-PAINTED_CELL = 128
+# The side of a cell, and the side at which it is drawn first.
 TINTED_CELL = 64
 DATABASE_CELL = 64
 DRAWN = 512
@@ -295,11 +294,6 @@ DATABASE = [
     path("e", "M22 14.5H27.5L32 21.5L36.5 14.5H42L34 26.5H30Z"),
 ]
 
-PAINTED = [
-    "overview", "members", "announcements", "activities", "crafting", "upgrades", "recipeExchange", "calendar",
-    "groups", "competitions", "tournaments", "notifications", "publicCopies", "diagnostics", "administration",
-    "options", "close", "quest", "dungeon", "help", "guild", "discoveries", "treasury", "classGuide", "search",
-]
 TINTED = [
     "overview", "members", "announcements", "activities", "crafting", "upgrades", "recipeExchange", "calendar",
     "groups", "competitions", "tournaments", "notifications", "publicCopies", "diagnostics", "administration",
@@ -399,30 +393,23 @@ def reliefs(work, icons):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--sheet", type=Path, help="also write both sets, enlarged on the window color")
+    parser.add_argument("--sheet", type=Path, help="also write the signs, enlarged on the window color")
     options = parser.parse_args()
     with tempfile.TemporaryDirectory() as folder:
         work = Path(folder)
-        icons = {name: (shapes_of(name), PAINTED_CELL, 3.2) for name in PAINTED}
-        icons["database"] = (DATABASE, DATABASE_CELL, 1)
-        cast = reliefs(work, icons)
+        database = reliefs(work, {"database": (DATABASE, DATABASE_CELL, 1)})["database"]
         signs = page([tinted_cell(shapes_of(name, False)) for name in TINTED], 8, 1.5)
         light = screenshots(work, {"tinted": signs}, 8)["tinted"]
-    painted = Image.new("RGBA", (8 * PAINTED_CELL, 4 * PAINTED_CELL))
-    for index, name in enumerate(PAINTED):
-        painted.paste(cast[name], (index % 8 * PAINTED_CELL, index // 8 * PAINTED_CELL))
     small = light.resize((light.width * TINTED_CELL // DRAWN, light.height * TINTED_CELL // DRAWN), Image.LANCZOS)
     light = Image.new("L", (8 * TINTED_CELL, 8 * TINTED_CELL))
     light.paste(small, (0, 0))
     white = Image.new("L", light.size, 255)
     tinted = Image.merge("RGBA", (white, white, white, light))
-    write_tga(RUNTIME / "SectionIcons.tga", painted)
     write_tga(RUNTIME / "InterfaceIcons.tga", tinted)
-    write_tga(ROOT / "ViperiumDB" / "Database.tga", cast["database"])
+    write_tga(ROOT / "ViperiumDB" / "Database.tga", database)
     if options.sheet:
-        sheet = Image.new("RGBA", (1024, 1024 + 512), (17, 25, 22, 255))
-        sheet.alpha_composite(painted)
-        sheet.alpha_composite(tinted.resize((1024, 1024), Image.LANCZOS), (0, 512))
+        sheet = Image.new("RGBA", (1024, 1024), (17, 25, 22, 255))
+        sheet.alpha_composite(tinted.resize((1024, 1024), Image.LANCZOS))
         sheet.save(options.sheet)
 
 
