@@ -86,4 +86,10 @@ PAINTED = {
     "CoverShadowfangKeep": ("gruppo-9/3-shadowfang-keep.png", 0.44),
     "CoverDeadmines": ("gruppo-9/4-deadmines.png", 0.47, 0.06),
     "CoverWailingCaverns": ("gruppo-9/5-wailing-caverns-ritoccata.png", 0.51),
+    # Tenth group: dungeons from 13 to 30. The Dragonmaw and the cult under Orgrimmar had the sign of the Horde.
+    "CoverBlackfathomDeeps": ("gruppo-10/1-blackfathom-deeps.png", 0.41),
+    "CoverDrownedCity": ("gruppo-10/2-the-drowned-city.png", 0.45),
+    "CoverExcavationWetlands": ("gruppo-10/3-excavation-site-wetlands-ritoccata.png", 0.53),
+    "CoverStockade": ("gruppo-10/4-the-stockade.png", 0.47),
+    "CoverRagefireChasm": ("gruppo-10/5-ragefire-chasm-ritoccata.png", 0.49),
 }
