@@ -12,16 +12,12 @@ pub struct Downloaded {
 #[cfg(windows)]
 mod windows_store {
     use super::*;
+    use std::os::windows::process::CommandExt;
     use std::sync::OnceLock;
     use std::time::{Duration, Instant};
     use tauri::{AppHandle, Manager};
-    use windows::core::{AgileReference, Interface, HSTRING, PWSTR};
+    use windows::core::{AgileReference, Interface, HSTRING};
     use windows::Services::Store::{StoreContext, StorePackageUpdate, StorePackageUpdateState};
-    use windows::Win32::Foundation::CloseHandle;
-    use windows::Win32::System::Threading::{
-        CreateProcessW, DeleteProcThreadAttributeList, InitializeProcThreadAttributeList, UpdateProcThreadAttribute, CREATE_NO_WINDOW,
-        EXTENDED_STARTUPINFO_PRESENT, LPPROC_THREAD_ATTRIBUTE_LIST, PROCESS_INFORMATION, PROC_THREAD_ATTRIBUTE_DESKTOP_APP_POLICY, STARTUPINFOEXW,
-    };
     use windows::Win32::UI::Shell::IInitializeWithWindow;
     use windows_collections::IVectorView;
     use windows::ApplicationModel::Activation::ActivationKind;
@@ -37,8 +33,7 @@ mod windows_store {
         *PACKAGED.get_or_init(|| Package::Current().is_ok())
     }
 
-    /// From winbase.h: the new process, not its children, leaves the package.
-    const PROCESS_CREATION_DESKTOP_APP_BREAKAWAY_OVERRIDE: u32 = 4;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
     /// Whether Windows opened the app by itself, at the start of the PC.
     pub fn started_by_windows() -> bool {
@@ -110,27 +105,9 @@ mod windows_store {
              if ($now -and $now.PackageFullName -ne '{full}' -and $now.Status -eq 'Ok') \
              {{ Start-Sleep 2; Start-Process 'shell:AppsFolder\\{family}!Viperium'; break }} }}"
         );
-        let line = format!("powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -Command \"{script}\"");
-        let mut line: Vec<u16> = line.encode_utf16().chain([0]).collect();
-        let mut size = 0;
-        unsafe {
-            // The first call only tells the size.
-            let _ = InitializeProcThreadAttributeList(None, 1, None, &mut size);
-            let mut room = vec![0usize; size.div_ceil(size_of::<usize>())];
-            let list = LPPROC_THREAD_ATTRIBUTE_LIST(room.as_mut_ptr().cast());
-            InitializeProcThreadAttributeList(Some(list), 1, None, &mut size)?;
-            let policy = PROCESS_CREATION_DESKTOP_APP_BREAKAWAY_OVERRIDE;
-            let policy_size = size_of_val(&policy);
-            UpdateProcThreadAttribute(list, 0, PROC_THREAD_ATTRIBUTE_DESKTOP_APP_POLICY as usize, Some((&raw const policy).cast()), policy_size, None, None)?;
-            let mut start = STARTUPINFOEXW { lpAttributeList: list, ..Default::default() };
-            start.StartupInfo.cb = size_of::<STARTUPINFOEXW>() as u32;
-            let mut process = PROCESS_INFORMATION::default();
-            let flags = EXTENDED_STARTUPINFO_PRESENT | CREATE_NO_WINDOW;
-            CreateProcessW(None, Some(PWSTR(line.as_mut_ptr())), None, None, false, flags, None, None, &start.StartupInfo, &mut process)?;
-            DeleteProcThreadAttributeList(list);
-            let _ = CloseHandle(process.hThread);
-            let _ = CloseHandle(process.hProcess);
-        }
+        // Windows starts it outside the package, so it stays when the app closes.
+        let arguments = ["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", &script];
+        std::process::Command::new("powershell.exe").args(arguments).creation_flags(CREATE_NO_WINDOW).spawn()?;
         Ok(())
     }
 

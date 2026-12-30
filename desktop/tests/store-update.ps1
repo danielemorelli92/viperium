@@ -36,6 +36,8 @@ foreach ($way in 'click', 'alone') {
         Save-Picture 'offered'
         Get-Names | Where-Object { $_ -like '*nuova app*' } | ForEach-Object { Write-Host "shown: $_" }
         Invoke-Button 'Aggiorna ora'
+        Start-Sleep 2
+        Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | ForEach-Object { Write-Host "started: $($_.CommandLine)" }
     } else {
         (Get-Window).CloseMainWindow() | Out-Null
     }
