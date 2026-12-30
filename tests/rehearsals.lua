@@ -538,6 +538,7 @@ do
     local hud, api = stage.ui.recruitHud, stage.core.platform.api
     local card = hud.card.frame
     assert(card:IsShown() and hud.waiting == 1)
+    assert(card:GetFrameStrata() == "FULLSCREEN", "before our window")
     local function during(what, set)
         set(true)
         hud:tick()

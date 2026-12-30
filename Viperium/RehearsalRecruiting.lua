@@ -54,7 +54,9 @@ local function client(stage, recruiter)
         return false
     end)
     stage:replace(chat, "GetChannelInfoFromIdentifier", function(index)
-        return index == "1" and { zoneChannelID = 1, localID = 1 } or nil
+        local service = stage.core.recruiting
+        local name = "General - " .. service:zoneName(stage.behind and BARRENS or ORGRIMMAR)
+        return index == "1" and { zoneChannelID = 1, localID = 1, name = name } or nil
     end)
     -- In brackets it is the name of nobody: pasted in the real chat it invites none.
     stage:replace(stage.core.recruiting, "inviteLine", function(service, contact)
@@ -236,6 +238,13 @@ add("notices", "recruitTurn", function(stage)
     service:join()
     -- The wait of the city is almost over; then the turn goes back and forth.
     hold(service, ORGRIMMAR, at - 292, 300, stage.guests[1])
+    -- As after a border: General is of the other zone for a while.
+    stage:after(34, function()
+        stage.behind = true
+    end)
+    stage:after(42, function()
+        stage.behind = nil
+    end)
 end)
 
 add("notices", "recruitAnswer", function(stage)

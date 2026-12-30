@@ -414,7 +414,7 @@ L.rehearsalCases = {
     },
     recruitTurn = {
         "Il tuo turno di scrivere",
-        "Sei a Orgrimmar con un altro: l'attesa finisce, poi il turno passa ogni 10 secondi. Prova il clic, l'ingranaggio e il pulsante alla minimappa.",
+        "Sei a Orgrimmar con un altro: l'attesa finisce, poi il turno passa ogni 10 secondi. Dopo mezzo minuto General è per poco quello di un'altra zona. Prova il clic, l'ingranaggio e il pulsante alla minimappa.",
     },
     recruitAnswer = {
         "Qualcuno risponde, da reclutatore",

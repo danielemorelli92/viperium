@@ -28,6 +28,8 @@ local Service = {
     still = 180,
     -- A zone just reached is told once the player stays there.
     settle = 8,
+    -- A General that does not have the name of the zone is trusted after this long.
+    unnamed = 30,
     -- The recruiters may come back this long after they vanished, and are asked
     -- whether they go on after this long.
     grace = 300,
@@ -50,6 +52,7 @@ function Service:reset()
     self.outbox, self.fragments, self.registered = nil, nil, nil
     self.missed, self.held, self.idleAt, self.notice = nil, nil, nil, nil
     self.askAt, self.askUntil = nil, nil
+    self.channel, self.arriving, self.homes = nil, nil, {}
     self:resetTexts()
     self:resetContacts()
     self:watch()
@@ -144,16 +147,45 @@ function Service:zoneName(map)
     return type(name) == "string" and name ~= "" and name or addon.L.recruit.elsewhere
 end
 
---- The number of General in the chat of this client; nil outside of it.
+--- The number of General in the chat of this client and its name, such as
+--- "General - Orgrimmar"; nil outside of it.
 function Service.general(platform)
     local api = platform.api
     local info = api.C_ChatInfo and api.C_ChatInfo.GetChannelInfoFromIdentifier
     for index = 1, 10 do
         local channel = platform:read(info, tostring(index))
         if type(channel) == "table" and platform:plain(channel.zoneChannelID) == 1 then
-            return platform:plain(channel.localID) or index
+            return platform:plain(channel.localID) or index, platform:plain(channel.name)
         end
     end
+end
+
+-- Whether General is still the one of the zone just left, or already the next: the
+-- client changes it some seconds after the map. Its name says whose it is. One that
+-- never has the name of the map belongs to the zone where it was first trusted.
+local function arriving(self, place, name, now)
+    local named = type(name) == "string" and name ~= ""
+    local zone = type(place.name) == "string" and place.name ~= "" and " - " .. place.name
+    if named and zone and name:sub(-#zone) == zone then
+        self.arriving, self.homes[name] = nil, place.map
+        return false
+    end
+    local home = named and self.homes[name]
+    if home then
+        self.arriving = nil
+        return home ~= place.map
+    end
+    local key = place.map .. ":" .. (named and name or "")
+    if not self.arriving or self.arriving.key ~= key then
+        self.arriving = { key = key, at = now }
+    end
+    if now - self.arriving.at < Service.unnamed then
+        return true
+    end
+    if named then
+        self.homes[name] = place.map
+    end
+    return false
 end
 
 -- Everything that the others must know at once when it changes.
@@ -162,7 +194,14 @@ local function look(self, now)
     local api = platform.api
     local map, name = Service.zone(platform)
     self.place = map and { map = map, name = name } or nil
-    self.channel = map and Service.general(platform) or nil
+    local channel, title = nil, nil
+    if map then
+        channel, title = Service.general(platform)
+    end
+    self.channel = channel
+    if self.place then
+        self.place.arriving = channel ~= nil and arriving(self, self.place, title, now)
+    end
     if not me then
         return
     end
@@ -500,6 +539,7 @@ end
 --- What the button shows. `kind` is one of
 ---   nowhere    in a dungeon, where General is not
 ---   channel    this client is not in General
+---   arriving   General is still the one of another zone
 ---   recruiter  a helper, and no recruiter can take who answers
 ---   sending    waits for the message to appear
 ---   wait       the zone is held, with `left` of `total` seconds and `last`
@@ -525,6 +565,8 @@ function Service:status()
         state.last = zone.guid
     elseif not self.channel or not state.text then
         state.kind = "channel"
+    elseif place.arriving then
+        state.kind = "arriving"
     elseif self.solo then
         state.kind = self.campaign and #self:order(place.map) > 0 and "campaign" or "mine"
     elseif not me.recruiter and recruiters == 0 then
@@ -597,8 +639,13 @@ end
 
 --- Writes in General, from a click.
 function Service:send()
-    local platform, state = self.core.platform, self:status()
+    local platform = self.core.platform
     local now, at = platform:time(), platform:serverTime()
+    -- The zone or its General may have changed since the last look.
+    if self:active() then
+        look(self, now)
+    end
+    local state = self:status()
     if not state or state.kind ~= "mine" or not self.core:verified() then
         return "recruitNotYourTurn"
     end

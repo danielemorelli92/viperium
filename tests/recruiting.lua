@@ -29,7 +29,11 @@ local function client(world, player, map, invites)
         return player.speed or 0
     end
     api.C_ChatInfo.GetChannelInfoFromIdentifier = function(index)
-        return index == "1" and not player.outside and { zoneChannelID = 1, localID = 1 } or nil
+        if index ~= "1" or player.outside then
+            return nil
+        end
+        local name = player.general or "General - " .. (names[player.map] or "")
+        return { zoneChannelID = 1, localID = 1, name = name }
     end
     api.C_ChatInfo.SendChatMessage = function(text, kind, _, target)
         if kind == "WHISPER" then
@@ -886,4 +890,43 @@ test("recruiting: ten members in five zones speak little", function()
         return packet.prefix == Wire.prefix
     end)
     assert(count <= 10 * 10 * 1.2, count .. " packets in ten minutes")
+end)
+
+test("recruiting: after a border the button waits for General to change too", function()
+    local world, players, services = guild()
+    local player, service = players[1], services[1]
+    service:goAlone()
+    world:step(2)
+    equal(service:send(), nil)
+    equal(service:status().kind, "wait")
+    -- In the Barrens, with the General of Orgrimmar: a click would write there twice.
+    player.map, player.general = BARRENS, "General - Orgrimmar"
+    world:step(120)
+    equal(service:status().kind, "arriving")
+    equal(service:send(), "recruitNotYourTurn")
+    equal(#player.said, 1)
+    player.general = nil
+    world:step(2)
+    equal(service:status().kind, "mine")
+    -- The border is crossed right before the click: nothing leaves.
+    player.general = "General - Orgrimmar"
+    equal(service:send(), "recruitNotYourTurn")
+    equal(#player.said, 1)
+    player.general = nil
+    equal(service:send(), nil)
+    equal(#player.said, 2)
+    equal(service:own().sends[1].map, BARRENS)
+    -- A General with another name is trusted after a while, and only in its zone.
+    world:step(1000)
+    player.general = "Allgemein"
+    world:step(5)
+    equal(service:status().kind, "arriving")
+    world:step(30)
+    equal(service:status().kind, "mine")
+    player.map = ORGRIMMAR
+    world:step(60)
+    equal(service:status().kind, "arriving")
+    player.map = BARRENS
+    world:step(2)
+    equal(service:status().kind, "mine")
 end)

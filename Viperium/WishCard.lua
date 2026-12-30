@@ -47,7 +47,8 @@ local function buildToast(self)
     end
     self.now = now
     local frame = CreateFrame("Button", nil, UIParent)
-    frame:SetFrameStrata("DIALOG")
+    -- Before our window, from which it opens.
+    frame:SetFrameStrata("FULLSCREEN")
     Theme.solid(frame)
     frame:SetSize(toastWidth, toastHeight)
     Window.ground(frame, 0.97)
@@ -228,7 +229,8 @@ end
 
 local function buildChooser(self)
     local frame = CreateFrame("Frame", nil, UIParent)
-    frame:SetFrameStrata("DIALOG")
+    -- Before our window, from which it opens.
+    frame:SetFrameStrata("FULLSCREEN")
     Theme.solid(frame)
     frame:SetWidth(chooserWidth)
     Window.ground(frame, 0.98)

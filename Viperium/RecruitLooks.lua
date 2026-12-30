@@ -49,7 +49,7 @@ function Looks.describe(state, name)
     elseif kind == "sending" then
         view.line, view.short = texts.sending, texts.sending
     else
-        -- nowhere, channel, recruiter, campaign
+        -- nowhere, channel, arriving, recruiter, campaign
         view.line, view.short, view.note = texts[kind], texts[kind], texts[kind .. "Long"]
         view.quote = nil
     end

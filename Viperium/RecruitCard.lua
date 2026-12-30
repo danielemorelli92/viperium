@@ -25,7 +25,8 @@ end
 
 local function build(self)
     local frame = CreateFrame("Frame", nil, UIParent)
-    frame:SetFrameStrata("HIGH")
+    -- Before our window, which may be what asked.
+    frame:SetFrameStrata("FULLSCREEN")
     frame:SetWidth(WIDTH)
     Theme.solid(frame)
     Theme.rectangle(frame, { 0.043, 0.063, 0.055, 0.97 }, "BACKGROUND"):SetAllPoints()

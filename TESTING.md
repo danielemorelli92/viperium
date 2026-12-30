@@ -1103,6 +1103,8 @@ Automated: `tests/recruiting.lua` (turns, waits, contacts, texts, history, traff
 15. Right click on the name of a stranger in the chat: note whether the menu has an entry to invite to the guild. If it has, the card can say so in place of `/ginvite`.
 16. After a `/reload` write `/ginvite` with a name by hand: it leaves. Then **Scrivi** on a contact, send a line, and use **Invita** with its window: note whether the game blocks it until the next `/reload`.
 17. **Avvia la campagna**: one sound, when it starts. Joining a campaign of another recruiter is silent. **Invia**: a smaller sound at each message, none when it is not your turn. Note whether they are pleasant and tell apart from the notices.
+18. Cross a border during a campaign: the button says **Aspetto il nuovo General** until the chat says that the channel changed, then it lights up or shows the wait of the new zone. Note where it stays so for more than half a minute, and the name of General in the chat there. Try a city, its gates and a cave.
+19. With the window of the addon open on Reclutamento, **Chiudi campagna** as the last recruiter: the question is in front of the window.
 
 ## Wished pieces and their road (owner, 2026-12-29)
 

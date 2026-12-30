@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Recruiting, from one zone to another**: the button stays off until General has changed too, so a message no longer goes to the channel of the zone just left nor starts the wait of the new one. It says **Aspetto il nuovo General**; the click checks once more.
+- **Chiudi campagna** asks in front of the window of the addon, no longer behind it. So do the cards of who answers, and the questions and the notices of **Lo voglio**.
+
 ## 3.74.0
 
 - **Scrivi** on the card of who answered the recruiting leaves the card open, so **Invita** (or **Passa a un reclutatore**) stays at hand while you talk. It goes away with the X, once the invitation has left, or a quarter of an hour after your first message.
