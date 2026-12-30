@@ -128,7 +128,7 @@ function Expand-ViperiumRuntime($Candidate, [string]$Work) {
         foreach ($entry in $zip.Entries) {
             $path = $entry.FullName.Replace('\', '/')
             if ($path -ceq 'Viperium/') { continue }
-            if ($path -cnotmatch '^Viperium/(Viperium\.toc|Bindings\.xml|[A-Za-z][A-Za-z0-9_]*\.(?:lua|tga))$') {
+            if ($path -cnotmatch '^Viperium/(Viperium\.toc|Bindings\.xml|[A-Za-z][A-Za-z0-9_]*\.(?:lua|tga|blp))$') {
                 throw "Unexpected path in the Viperium archive: $path"
             }
             [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, (Join-Path $source $Matches[1]))
@@ -231,7 +231,7 @@ try {
     foreach ($line in $manifest) {
         $entry = $line.Trim()
         if ($entry.StartsWith('## IconTexture:') -or $entry.StartsWith('## X-Viperium-Texture:')) {
-            if ($entry -cnotmatch '^## (?:IconTexture|X-Viperium-Texture):\s*Interface\\AddOns\\Viperium\\([A-Za-z][A-Za-z0-9_]*\.tga)$') {
+            if ($entry -cnotmatch '^## (?:IconTexture|X-Viperium-Texture):\s*Interface\\AddOns\\Viperium\\([A-Za-z][A-Za-z0-9_]*\.(?:tga|blp))$') {
                 throw "Invalid Viperium manifest texture: $entry"
             }
             $entry = $Matches[1]
