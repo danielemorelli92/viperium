@@ -19,6 +19,12 @@ L.releaseBlocked =
     "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo."
 L.releaseChanges = {
     {
+        version = "3.90.0",
+        lines = {
+            "App per PC (0.3.11): se l'addon si aggiorna mentre giochi, le immagini restano al loro posto finché non chiudi il gioco.",
+        },
+    },
+    {
         version = "3.89.0",
         lines = {
             "Illustrazioni: corretto il modo in cui l'addon le carica, dopo i riquadri verdi della 3.88.0.",

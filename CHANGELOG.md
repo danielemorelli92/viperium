@@ -2,7 +2,9 @@
 
 ## Unreleased
 
+## 3.90.0
 
+- **App (0.3.11)**: when the addon is updated with the game open, the pictures of the running version stay until the game is closed. Before, those that had changed name were taken away at once and showed green squares.
 
 ## 3.89.0
 
