@@ -18,7 +18,7 @@ CONTENTS = "Contents.lua"
 APP = "App.lua"
 LUA_FILE = re.compile(r"[A-Za-z][A-Za-z0-9_]*\.lua")
 TEXTURE_PATH = re.compile(r"Interface\\AddOns\\Viperium\\([A-Za-z][A-Za-z0-9_]*\.tga)")
-# Every member downloads the package at each version: 12 MB instead of 41. Every
+# Every member downloads the package at each version: 30 MB instead of 90. Every
 # version of the desktop app and the PowerShell installer read it.
 COMPRESSION = zipfile.ZIP_DEFLATED
 ADMINISTRATOR = re.compile(r"[^\W\d_]{2,24} [^\W\d_]{2,24}")

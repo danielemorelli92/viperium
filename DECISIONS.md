@@ -2030,4 +2030,5 @@ Proposals 5 and 12. The owner first wanted them after a try in the game, then to
 - **A small figure that came out wrong is taken away** when the subject is good, instead of asking for the whole painting again: over the altar of Wailing Caverns the sleeping elf was a shapeless animal, and only the green light is left.
 - **Buttons over a picture stand on its quiet side**: in the page of a dungeon the upper ones are at the left, over the name (`View:placeUpper`), and go to the right only where the name rises under them.
 - The paintings themselves (2 MB each) are kept by the owner, outside the repository.
+- With all 74 the package to download is 30 MB, 4 more than with the modelled scenes: paintings are full of detail. The folder of the addon stays 89 MB. The limits of the app are 128 and 256.
 - Offline previews only: **NOT RUN** on Forever.
