@@ -25,6 +25,14 @@ function Transport:enqueue(packets, recipient, key)
     if not packets or #self.queue >= 120 then
         return false
     end
+    if packets[1] == "H" then
+        -- One question is enough, however long it waits to leave.
+        for _, batch in ipairs(self.queue) do
+            if batch.packets[1] == "H" then
+                return true
+            end
+        end
+    end
     self.queue[#self.queue + 1] = { packets = packets, recipient = recipient, position = 1 }
     return true
 end

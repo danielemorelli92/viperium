@@ -108,6 +108,7 @@ local suites = {
     "reward_sources",
     "releases",
     "presence",
+    "silence",
     "member_roles",
     "guild_copies",
     "field_data",

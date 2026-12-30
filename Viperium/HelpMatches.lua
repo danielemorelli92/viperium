@@ -10,6 +10,8 @@ local HOUR = 3600
 Matches.perMember = 2
 Matches.limit = 24
 Matches.offers = 5
+-- Nearly everybody may lack a bag: they never fill the page.
+Matches.bags = 6
 -- Rows of professions stay useful for this long: a month-old profile may
 -- describe a member who changed every piece since.
 Matches.freshness = 14 * 24 * HOUR
@@ -43,7 +45,7 @@ local enchantSlots = {
 local enchantOrder =
     { "MainHandSlot", "ChestSlot", "WristSlot", "HandsSlot", "FeetSlot", "BackSlot", "SecondaryHandSlot" }
 
-local weight = { help = 1, recipe = 2, bag = 3, gear = 4, old = 5, kit = 6, enchant = 7 }
+local weight = { help = 1, recipe = 2, gear = 3, old = 4, bag = 5, kit = 6, enchant = 7 }
 
 --- What the player has for one craft: "all", or "some" with the first
 --- material that is short. Nil when the recipe's materials are unknown.
@@ -322,7 +324,8 @@ function Matches.asked(core, at)
 end
 
 --- The rows of the page: what was asked first, who is online before the
---- others, at most `perMember` rows each.
+--- others, at most `perMember` rows each and `bags` rows of bags, the smallest
+--- worn first.
 function Matches.arrange(core, asked, found)
     local rows, seen = {}, {}
     for _, list in ipairs({ asked, found }) do
@@ -348,13 +351,17 @@ function Matches.arrange(core, asked, found)
             return first < second
         elseif weight[a.kind] ~= weight[b.kind] then
             return weight[a.kind] < weight[b.kind]
+        elseif a.kind == "bag" and a.worn ~= b.worn then
+            return a.worn < b.worn
         end
         return place[a] < place[b]
     end)
-    local kept = {}
+    local kept, bags = {}, 0
     for _, row in ipairs(rows) do
         local count = seen[row.guid] or 0
-        if count < Matches.perMember and #kept < Matches.limit then
+        local room = row.kind ~= "bag" or bags < Matches.bags
+        if room and count < Matches.perMember and #kept < Matches.limit then
+            bags = bags + (row.kind == "bag" and 1 or 0)
             seen[row.guid] = count + 1
             kept[#kept + 1] = row
         end

@@ -1183,3 +1183,10 @@ NOT RUN on Forever. Two members, A with a profession that makes bags and B with 
 1. A opens **Compagni › Chi puoi aiutare**. Expected: a row for B with the largest bag that A can make and that is right for the level of B, "Bag · posto vuoto" or "Bag · ora da 6 posti".
 2. B wears a bag as large as that one. Expected: within a few minutes, with the page of A opened again, the row is gone.
 3. B, with A registered as an artisan, opens the same page. Expected: the last row of **Può aiutare te** is the bag. On its left, when there is one, the bag of a quest that B can do now; **Guida** opens it in **Oggetti speciali**.
+
+## Silence of bosses and battlegrounds (2026-12-30)
+
+NOT RUN on Forever. A in a dungeon or battleground, B logged out; both with this version, nobody else of the guild online with the addon.
+
+1. A publishes an event before the fight. During a boss of A, or inside a battleground, B logs in. Expected: when the fight of A ends, within about 20 seconds B finds the event without opening the page or logging in again.
+2. While A fights, B publishes an announcement. Expected: A receives it about a minute after leaving the instance, not before.

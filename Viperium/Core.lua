@@ -516,8 +516,8 @@ local function tickNotices(self, now)
 end
 
 -- One service sends at a time: whoever does leaves the first place to the next.
-local function takeTurns(self, now)
-    local canSend = self.sync:canSendBackground(now)
+local function takeTurns(self, now, silent)
+    local canSend = not silent and self.sync:canSendBackground(now)
     local first = self.nextFeature or 1
     for offset = 0, #turns - 1 do
         if not self:ready() then
@@ -564,9 +564,12 @@ function Core:tick()
         guard(self.upgrades.tick, self.upgrades, now)
         guard(runs.tick, runs, now)
         guard(addon.BagUpgrade.share, self, now)
-        guard(self.sync.tick, self.sync, now)
-        guard(self.release.tick, self.release, now)
-        takeTurns(self, now)
+        local silent = guard(addon.Silence.tick, self, now)
+        if not silent then
+            guard(self.sync.tick, self.sync, now)
+            guard(self.release.tick, self.release, now)
+        end
+        takeTurns(self, now, silent)
     end
 end
 

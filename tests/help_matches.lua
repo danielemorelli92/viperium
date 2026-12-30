@@ -204,6 +204,26 @@ test("help: what was asked comes first and nobody fills the page", function()
     equal(rows[2].kind, "gear")
 end)
 
+test("help: the bags of many members leave room for the pieces", function()
+    local core, member = guild(52)
+    local rows, pieces = {}, {}
+    for index = 1, 30 do
+        local guid = ("Player-1-%08X"):format(1000 + index)
+        core.roster.members[guid] = { guid = guid, presence = member.presence }
+        rows[#rows + 1] = { kind = "bag", guid = guid, worn = 30 - index }
+        pieces[#pieces + 1] = index <= 10 and { kind = "gear", guid = guid } or nil
+    end
+    for _, piece in ipairs(pieces) do
+        rows[#rows + 1] = piece
+    end
+    local kept = Matches.arrange(core, {}, rows)
+    equal(#kept, 10 + Matches.bags)
+    equal(kept[10].kind, "gear")
+    equal(kept[11].kind, "bag")
+    equal(kept[11].worn, 0)
+    equal(kept[12].worn, 1)
+end)
+
 test("help: one offer of the guild for each place, next to what one gets alone", function()
     local function offer(slot, delta, item)
         return { item = item, comparison = { slot = slot, delta = delta } }
@@ -250,6 +270,15 @@ test("help: a bag goes to who has a small one, within the level and past the que
     equal(#found(core), 0)
     member.level = 60
     equal(found(core)[1].item, 916)
+    -- Never an epic, and a blue one from level 50.
+    sizes["916"].quality = 4
+    equal(found(core)[1].item, 912)
+    sizes["916"].quality = 3
+    equal(found(core)[1].item, 916)
+    member.level = 49
+    sizes["912"].quality, sizes["910"].quality = 3, 3
+    equal(#found(core), 0)
+    member.level = 60
     -- A bag for herbs or one that cannot be given is no help.
     sizes["916"] = bag(916, 16, { family = 32 })
     sizes["912"] = bag(912, 12, { transferable = false })

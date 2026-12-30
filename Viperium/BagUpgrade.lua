@@ -140,11 +140,12 @@ function Bag.fair(level)
 end
 
 --- An ordinary bag anybody can be given, that a character of `level` can wear and
---- is not too much for it.
+--- is not too much for it: like the pieces, a blue one from level 50, never an epic.
 function Bag.givable(item, level)
     return item.bagKind == "regular"
         and item.family == 0
         and item.transferable == true
+        and (item.quality or 0) <= (level >= addon.HelpMatches.rareLevel and 3 or 2)
         and integer(item.capacity, 1, Bag.fair(level))
         and item.minLevel <= level
 end
