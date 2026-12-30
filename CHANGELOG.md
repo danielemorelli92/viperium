@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.62.0
+
 - **Blackmaw Hold**: the maps inside the hold have the north at the top, as on the minimap. Before, those of the hold, of Bloodmane and of the Behemoth were turned by a quarter, that of Varrox by half. The directions in words follow.
 
 ## 3.61.0

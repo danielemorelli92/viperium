@@ -19,6 +19,12 @@ L.releaseBlocked =
     "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo."
 L.releaseChanges = {
     {
+        version = "3.62.0",
+        lines = {
+            "Blackmaw Hold: tutte le mappe hanno il nord in alto, come la minimappa.",
+        },
+    },
+    {
         version = "3.61.0",
         lines = {
             "Blackmaw Hold: mappe nuove dipinte, con lago, alture, ponti e boss numerati. «Insieme» mostra tutto il dungeon visto di lato.",
