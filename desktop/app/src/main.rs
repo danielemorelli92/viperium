@@ -459,7 +459,11 @@ fn renew(app: &AppHandle, shared: &Shared, mark: &str) -> Result<()> {
     let mark = shared.folder.join(mark);
     let Found::Release(mut update) = found else {
         fs::write(&mark, found.version()).map_err(|e| e.to_string())?;
-        let result = store::update(app);
+        // Without a limit a silent Store would stop the features forever.
+        let (answer, ended) = channel();
+        let app = app.clone();
+        std::thread::spawn(move || answer.send(store::update(&app)));
+        let result = ended.recv_timeout(DOWNLOADING).unwrap_or_else(|_| Err("Il Microsoft Store non risponde: riprova tra qualche minuto".into()));
         let _ = fs::remove_file(&mark);
         return result;
     };

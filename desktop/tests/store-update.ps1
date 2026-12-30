@@ -19,7 +19,13 @@ winget install 9NP2CBH1TT96 --source msstore --accept-source-agreements --accept
 $published = Get-Installed
 Write-Host "in the Store: $published"
 
-foreach ($way in 'click', 'alone') {
+foreach ($way in 'click', 'alone', 'asked') {
+    if ($way -eq 'asked') {
+        # Who paused the updates in the Store.
+        $policy = 'HKLM:\SOFTWARE\Policies\Microsoft\WindowsStore'
+        New-Item -Force $policy | Out-Null
+        Set-ItemProperty $policy AutoDownload 2 -Type DWord
+    }
     Remove-AppxPackage (Get-AppxPackage $name).PackageFullName
     Add-AppxPackage $signed
     $old = Get-Installed
@@ -31,7 +37,7 @@ foreach ($way in 'click', 'alone') {
     Start-Store
     Wait-For 'the home page opens' { Find-Text 'Prossimo evento' } | Out-Null
     $begin = Get-Date
-    if ($way -eq 'click') {
+    if ($way -ne 'alone') {
         Wait-For 'the new version is offered' { Find-Button 'Aggiorna ora' } 120 | Out-Null
         Save-Picture 'offered'
         Get-Names | Where-Object { $_ -like '*nuova app*' } | ForEach-Object { Write-Host "shown: $_" }
@@ -45,6 +51,19 @@ foreach ($way in 'click', 'alone') {
         Start-Sleep 3
         if ($turn % 5 -eq 0) { Save-Picture "$way-$turn"; Write-Host "$($turn * 3) s: $(Get-Installed), processes $(@(Get-Store).Count)" }
         if ((Get-Installed) -ne $old) { break }
+        if ($way -eq 'asked' -and -not $answered) {
+            if ($turn -eq 2) { Save-Picture 'question' }
+            # The question of the Store is in a window of its own or over ours.
+            $all = [Windows.Automation.AutomationElement]::RootElement.FindAll('Descendants', [Windows.Automation.PropertyCondition]::new(
+                [Windows.Automation.AutomationElement]::ControlTypeProperty, [Windows.Automation.ControlType]::Button))
+            if ($turn -eq 2) { Write-Host "buttons: $(($all | ForEach-Object { $_.Current.Name }) -join ' | ')" }
+            $yes = $all | Where-Object { $_.Current.Name -in 'Install', 'Update', 'Yes', 'OK', 'Installa', 'Aggiorna' } | Select-Object -First 1
+            if ($yes) {
+                Write-Host "answered: $($yes.Current.Name)"
+                $yes.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+                $answered = $true
+            }
+        }
     }
     Write-Host "now $(Get-Installed) after $([int]((Get-Date) - $begin).TotalSeconds) s"
     if ((Get-Installed) -ne $published) {
@@ -56,5 +75,5 @@ foreach ($way in 'click', 'alone') {
     Start-Sleep 5
     Write-Host "window open: $([bool](Get-Window)), path: $((Get-Store).Path)"
     Save-Picture "$way-after"
-    if ([bool](Get-Window) -ne ($way -eq 'click')) { throw 'The window is not as expected after the update' }
+    if ([bool](Get-Window) -ne ($way -ne 'alone')) { throw 'The window is not as expected after the update' }
 }
