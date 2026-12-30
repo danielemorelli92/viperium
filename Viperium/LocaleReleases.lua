@@ -19,6 +19,12 @@ L.releaseBlocked =
     "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo."
 L.releaseChanges = {
     {
+        version = "3.60.0",
+        lines = {
+            "Reclutamento: nel tasto tondo l'attesa è un anello che si riempie, al posto dei pallini.",
+        },
+    },
+    {
         version = "3.59.0",
         lines = {
             "Maiusc+clic su un oggetto lo mette nella chat aperta, Ctrl+clic te lo mostra addosso.",

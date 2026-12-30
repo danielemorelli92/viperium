@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.60.0
+
 - The round recruiting button: while the zone waits a whole ring fills around it as the time goes by, in place of the small lights. A smooth ring still pulses when it is your turn.
 
 ## 3.59.0
