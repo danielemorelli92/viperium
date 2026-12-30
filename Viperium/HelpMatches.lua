@@ -43,7 +43,7 @@ local enchantSlots = {
 local enchantOrder =
     { "MainHandSlot", "ChestSlot", "WristSlot", "HandsSlot", "FeetSlot", "BackSlot", "SecondaryHandSlot" }
 
-local weight = { help = 1, recipe = 2, gear = 3, old = 4, kit = 5, enchant = 6 }
+local weight = { help = 1, recipe = 2, bag = 3, gear = 4, old = 5, kit = 6, enchant = 7 }
 
 --- What the player has for one craft: "all", or "some" with the first
 --- material that is short. Nil when the recipe's materials are unknown.
@@ -178,6 +178,43 @@ local function gearFor(core, member, loadout, skills, step, state)
     return rows
 end
 
+-- The bags the player can make, read once for all the members.
+local function sewn(core, skills, step, state)
+    local bags = {}
+    for _, recipe in ipairs(skills.gear) do
+        step()
+        local item, reason = core.upgrades:resolve(tostring(recipe.id), true)
+        if reason == "upgradeLoading" then
+            state.pending = state.pending + 1
+        end
+        if item and item.bagKind then
+            bags[#bags + 1] = { recipe = recipe, item = item }
+        end
+    end
+    return bags
+end
+
+-- A bag for who wears a smaller one or has a free place, when no quest gives them
+-- one as large: what one gets alone comes first.
+local function bagFor(member, profile, bags)
+    local known = type(profile.combat) == "table" and profile.combat.bags
+    if type(known) ~= "table" then
+        return
+    end
+    local best
+    for _, bag in ipairs(bags) do
+        local size = bag.item.capacity
+        if
+            addon.BagUpgrade.givable(bag.item, member.level)
+            and size > math.max(known.size, known.quest)
+            and (not best or size > best.item.capacity)
+        then
+            best = bag
+        end
+    end
+    return best and { kind = "bag", worn = known.size, item = best.recipe.id, recipe = best.recipe }
+end
+
 local function bare(piece)
     local enchant = piece and piece.permanentEnchant
     return type(enchant) == "table" and enchant.state == "known" and enchant.value == 0
@@ -218,6 +255,7 @@ end
 local function give(core, step, state, at)
     local rows, skills = {}, Matches.skills(core)
     state.recipes = #skills.gear > 0 or skills.enchanter or false
+    local bags = sewn(core, skills, step, state)
     for _, member in ipairs(core:visibleMembers() or {}) do
         local own = member.guid == core.character or core.profiles:localProfile(member.guid)
         local profile = not own and state.recipes and core.profiles:memberProfile(member.guid)
@@ -226,6 +264,7 @@ local function give(core, step, state, at)
             local loadout = core.upgrades:loadout(member)
             if loadout and loadout.equipment and loadout.context then
                 local list = gearFor(core, member, loadout, skills, step, state)
+                list[#list + 1] = bagFor(member, profile, bags)
                 list[#list + 1] = kitFor(member, loadout, skills)
                 if skills.enchanter and member.level >= Matches.enchantLevel then
                     local slots = bareSlots(loadout, enchantOrder, skills.enchants)
@@ -325,13 +364,22 @@ end
 
 --- For each worn place the best piece an artisan of the guild makes, next to
 --- the best one the player gets alone (`saved`: the last list of
---- Equipaggiamento, by slot). The strongest first.
-function Matches.receive(offers, saved)
-    local bySlot, rows = {}, {}
+--- Equipaggiamento, by slot). The strongest first; the bag, that has no score, is
+--- the last one, and never too much for the `level` of the player.
+function Matches.receive(offers, saved, level)
+    local bySlot, rows, bag = {}, {}, nil
     for _, offer in ipairs(offers) do
         local result = offer.comparison
         local slot = result and result.slot
-        if slot and addon.ComparisonPresentation.metric(result) ~= "capacity" then
+        if result and addon.ComparisonPresentation.metric(result) == "capacity" then
+            if
+                level
+                and addon.BagUpgrade.givable(result.item, level)
+                and (not bag or result.deltaRaw > bag.offer.comparison.deltaRaw)
+            then
+                bag = { slot = "bags", offer = offer, alone = saved and saved.bags }
+            end
+        elseif slot then
             local row = bySlot[slot]
             if not row then
                 row = { slot = slot, offer = offer, alone = saved and saved[slot] }
@@ -351,6 +399,7 @@ function Matches.receive(offers, saved)
     for index = #rows, Matches.offers + 1, -1 do
         rows[index] = nil
     end
+    rows[#rows + 1] = bag
     return rows
 end
 

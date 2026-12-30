@@ -225,6 +225,7 @@ add("scenes", "helpMates", function(stage)
                 item = 8347,
                 materials = { state = "some", id = 4304, count = 6, others = 2 },
             },
+            { kind = "bag", guid = guests[5], worn = 6, item = 4245, materials = { state = "all" } },
             { kind = "enchant", guid = guests[3], slots = { "ChestSlot", "BackSlot" }, count = 2 },
         },
         offers = {

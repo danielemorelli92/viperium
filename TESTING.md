@@ -1175,3 +1175,11 @@ Automated: `tests/item_clicks.lua`, the rule `item` of `tests/preview_lint.lua` 
 5. In a fight Ctrl+click writes in the chat that it can be done when the fight is over.
 6. With the auction house open, Ctrl+click on a piece: note where the dressing room is.
 7. **Guidami**: the pointer on the picture of the step and on the small one beside **Poi** reads the item.
+
+## Bags among who can be helped (2026-12-30)
+
+NOT RUN on Forever. Two members, A with a profession that makes bags and B with a small bag or a free bag place. Both with this version, both logged in again once after the update.
+
+1. A opens **Compagni › Chi puoi aiutare**. Expected: a row for B with the largest bag that A can make and that is right for the level of B, "Bag · posto vuoto" or "Bag · ora da 6 posti".
+2. B wears a bag as large as that one. Expected: within a few minutes, with the page of A opened again, the row is gone.
+3. B, with A registered as an artisan, opens the same page. Expected: the last row of **Può aiutare te** is the bag. On its left, when there is one, the bag of a quest that B can do now; **Guida** opens it in **Oggetti speciali**.

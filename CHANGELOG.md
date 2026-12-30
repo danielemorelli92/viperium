@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Compagni › Chi puoi aiutare**: who can make bags sees the members with a free bag place or with small bags, and who needs one sees who can make it beside the bag that a quest gives them. The size follows the level (8 places at 10, 10 at 20, up to 18 at 60), and a bag is not offered when a quest already gives one as large.
+
 ## 3.64.0
 
 - **Recruiting**: **Invita** opens a small window with `/ginvite` and the name already selected, because Forever takes the invitation only from the chat: Ctrl+C, Enter, Ctrl+V, Enter. The window closes by itself with the answer of the game.

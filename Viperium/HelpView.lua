@@ -66,7 +66,7 @@ local function base(parent, height)
     return row
 end
 
---- go = { upgrades(id), recipe(row), request(key), order(row), professions() }.
+--- go = { upgrades(id), special(key), recipe(row), request(key), order(row), professions() }.
 function View.new(core, parent, go)
     local self = setmetatable({ core = core, go = go, rows = {}, receives = {}, heads = {} }, View)
     self.service = Matches.new(core)
@@ -169,7 +169,12 @@ function View:receiveRow(index)
         return part
     end
     row.alone = side(L.helpOpen, function()
-        self.go.upgrades(row.entry.alone and row.entry.alone.id)
+        local alone = row.entry.alone
+        if alone and alone.special then
+            self.go.special(alone.special)
+        else
+            self.go.upgrades(alone and alone.id)
+        end
     end)
     -- No list of Equipaggiamento yet, or nothing for this place: a way to look.
     row.none = Theme.actionButton(row, "secondary", L.helpSearch, 76, function()
@@ -214,6 +219,8 @@ function View:describe(entry)
     local name, under = self:itemName(entry.item), L.helpKit
     if entry.kind == "kit" then
         name = L.helpTimes:format(name, entry.count)
+    elseif entry.kind == "bag" then
+        under = entry.worn == 0 and L.helpBagEmpty or L.helpBagSmall:format(entry.worn)
     else
         under = (entry.kind == "gear" and L.helpEmpty or L.helpOld):format(L.equipmentSlots[entry.slot])
     end
@@ -291,10 +298,19 @@ end
 
 function View:drawReceive(row, entry)
     row.entry = entry
+    local capacity = entry.slot == "bags" and "capacity" or nil
     local function draw(part, id, link, under, delta, percent)
         Theme.setItemSlot(part.item, id, link)
         part.title, part.source = self:itemName(id), under or ""
-        Theme.setText(part.gain, addon.ComparisonPresentation.brief({ delta = delta, percent = percent }))
+        Theme.setText(
+            part.gain,
+            addon.ComparisonPresentation.brief({
+                delta = delta,
+                deltaRaw = delta,
+                percent = percent,
+                comparisonMetric = capacity,
+            })
+        )
     end
     Theme.setText(row.place, addon.EquipmentBoard.slotName(self.core, entry.slot))
     local alone, offer = entry.alone, entry.offer
@@ -427,6 +443,16 @@ function View:alone()
             end
         end
     end
+    -- The bag of a quest to do now is not in that list.
+    local quest = addon.SpecialQuests.bag(self.core)
+    if quest and quest.special.slots - quest.worn >= (best.bags and best.bags.value or 0) then
+        best.bags = {
+            id = quest.special.item,
+            special = quest.special.key,
+            value = quest.special.slots - quest.worn,
+            place = L.upgradePilotSourceKinds.quest,
+        }
+    end
     return best
 end
 
@@ -451,7 +477,8 @@ function View:refresh()
         working and L.helpReading or learned and L.helpNobody or L.helpNoSkill,
         not learned and self.go.professions ~= nil
     )
-    local offers = Matches.receive(self.service.offers, self:alone())
+    local own = core.roster.members[core.character]
+    local offers = Matches.receive(self.service.offers, self:alone(), own and own.level)
     self.getCount = #offers
     for index, entry in ipairs(offers) do
         self:drawReceive(self:receiveRow(index), entry)
