@@ -291,13 +291,15 @@ function Art.banner(parent, platform, shadeFrom, quiet, dim)
     local veil = canvas:CreateTexture(nil, "OVERLAY")
     veil:SetPoint("BOTTOMLEFT")
     veil:SetPoint("BOTTOMRIGHT")
-    Theme.gradient(veil, { from[1], from[2], from[3], 0.85 }, { from[1], from[2], from[3], 0 })
+    -- Where text lies over the whole picture, the shade behind it is taller.
+    local reach, strength = dim and 0.72 or 0.45, dim and 0.92 or 0.85
+    Theme.gradient(veil, { from[1], from[2], from[3], strength }, { from[1], from[2], from[3], 0 })
 
     function frame.redraw()
         local subject = frame.subject
         local width, height = frame:GetWidth(), frame:GetHeight()
         shade:SetWidth(math.max(1, (width or 0) * 0.55))
-        veil:SetHeight(math.max(1, (height or 0) * 0.45))
+        veil:SetHeight(math.max(1, (height or 0) * reach))
         if not subject then
             return
         end

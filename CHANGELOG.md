@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Cards of Panoramica, of the reputations, of the professions and of the events**: the shade behind the texts is taller, so the small ones read well on the brightest of the new pictures too.
+
 ## 3.71.0
 
 - **All the pictures are new**: the 37 instances, the 22 reputations, the professions, the events and the banners are lit scenes in place of flat drawings, twice as sharp.
