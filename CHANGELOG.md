@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.91.0
+
 - **How to get the pieces**, corrected after a check of the 388 pieces of all the lists. New files: close and open the game again.
   - **Second dungeon set**: the pieces are rewards of the chain of Mokvar. The guide says the quest you are at, the piece of the first set to bring and its dungeon, and Argent Dawn when a part asks for it.
   - **Pix Xizzix**: her pieces cost Tarnished Undermine Real. The guide says how many you have, how many are missing and what each dungeon gives.
