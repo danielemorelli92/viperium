@@ -21,9 +21,12 @@ foreach ($way in 'click', 'alone') {
     Add-AppxPackage $signed
     $old = Get-Installed
     Write-Host "== $way, from $old"
+    # As after the first installation. Windows keeps the files of a package apart.
+    $data = "$env:LOCALAPPDATA\Packages\$((Get-AppxPackage $name).PackageFamilyName)\LocalCache\Local\io.github.danielemorelli92.viperium.store"
+    New-Item -ItemType Directory -Force $data | Out-Null
+    @{ folder = $game; started = $true } | ConvertTo-Json | Set-Content "$data\impostazioni.json" -Encoding utf8NoBOM
     Start-Store
-    Invoke-Button 'Installa'
-    Wait-For 'the home page opens' { Find-Text 'Prossimo evento' } 120 | Out-Null
+    Wait-For 'the home page opens' { Find-Text 'Prossimo evento' } | Out-Null
     $begin = Get-Date
     if ($way -eq 'click') {
         Wait-For 'the new version is offered' { Find-Button 'Aggiorna ora' } 120 | Out-Null

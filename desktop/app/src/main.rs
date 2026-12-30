@@ -12,7 +12,7 @@ use std::path::PathBuf;
 use std::sync::mpsc::{channel, RecvTimeoutError, Sender};
 use std::sync::atomic::AtomicU32;
 use std::sync::Mutex;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindowBuilder, WindowEvent};
@@ -41,6 +41,7 @@ const TICK: Duration = Duration::from_secs(5);
 const CHECKING: Duration = Duration::from_secs(60);
 const DOWNLOADING: Duration = Duration::from_secs(600);
 
+const ASKING_STORE: Duration = Duration::from_secs(3600);
 /// How long an update of the Store takes to open the app again.
 const COMING_BACK: Duration = Duration::from_secs(300);
 
@@ -360,9 +361,13 @@ fn work(app: AppHandle, requests: std::sync::mpsc::Receiver<Request>, failed: Op
     engine.locate();
     publish(&engine);
     let mut try_app = false;
+    let mut ask_store = Instant::now();
     loop {
         match requests.recv_timeout(TICK) {
             Ok(Request { command, answer }) => {
+                if matches!(command, Command::Refresh) {
+                    ask_store = Instant::now();
+                }
                 let result = engine.command(command);
                 publish(&engine);
                 let _ = answer.send(result);
@@ -370,7 +375,17 @@ fn work(app: AppHandle, requests: std::sync::mpsc::Receiver<Request>, failed: Op
             Err(RecvTimeoutError::Timeout) => {
                 engine.tick();
                 publish(&engine);
-                if let Some(manifest) = engine.take_app_manifest() {
+                let manifest = if store::packaged() {
+                    // The Store answers also when GitHub does not.
+                    let due = Instant::now() >= ask_store && engine.view().settings.started;
+                    due.then(|| {
+                        ask_store = Instant::now() + ASKING_STORE;
+                        String::new()
+                    })
+                } else {
+                    engine.take_app_manifest()
+                };
+                if let Some(manifest) = manifest {
                     let error = look_for_update(&app, &manifest).err().map(|e| e.to_string().chars().take(160).collect());
                     *shared.check.lock().unwrap() = Some(Check { at: now(), error });
                     try_app = true;

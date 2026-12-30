@@ -136,7 +136,9 @@ function renderAddon(view) {
   const news = view.update?.version === view.installed ? view.update : undefined;
   $("#news").hidden = !news?.notes.length;
   list($("#news ul"), news?.notes ?? []);
-  $("#reload").hidden = !(news?.reload && view.playing);
+  const waits = news?.reload && view.playing;
+  $("#reload").hidden = !waits || news.restart;
+  $("#restart").hidden = !waits || !news.restart;
 }
 
 function render(next) {

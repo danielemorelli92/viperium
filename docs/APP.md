@@ -4,13 +4,14 @@ L'app installa Viperium e lo tiene aggiornato. Resta vicino all'orologio e non d
 
 ## Installazione
 
-1. Scarica [Viperium-Installer.exe](https://github.com/danielemorelli92/viperium/releases/latest/download/Viperium-Installer.exe) e aprilo.
-2. Windows può mostrare «PC protetto da Windows» con **Editore sconosciuto**. Succede perché l'app non ha un certificato a pagamento. Se l'hai scaricata dal link qui sopra, premi **Ulteriori informazioni**, poi **Esegui comunque**.
-3. L'app cerca World of Warcraft Forever in tutti i dischi. Se non lo trova, ti chiede la cartella «World of Warcraft»: puoi indicare anche solo il disco, per esempio `D:\`.
-4. Premi **Installa**. Se avevi già Viperium, i tuoi dati restano.
-5. Chiudi pure la finestra. L'app parte con il PC, senza aprire finestre. Per riaprirla fai clic sulla sua icona vicino all'orologio.
+1. Installa [Viperium dal Microsoft Store](https://apps.microsoft.com/detail/9NP2CBH1TT96) e aprilo. Se avevi già l'app scaricata da GitHub, quella nuova prende il suo posto e tiene le tue impostazioni.
+2. L'app cerca World of Warcraft Forever in tutti i dischi. Se non lo trova, ti chiede la cartella «World of Warcraft»: puoi indicare anche solo il disco, per esempio `D:\`.
+3. Premi **Installa**. Se avevi già Viperium, i tuoi dati restano.
+4. Chiudi pure la finestra. L'app parte con il PC, senza aprire finestre. Per riaprirla fai clic sulla sua icona vicino all'orologio.
 
-Se esce una versione nuova mentre giochi, l'app la installa e ti avvisa: scrivi `/reload` quando ti è comodo.
+Senza il Microsoft Store: scarica [Viperium-Installer.exe](https://github.com/danielemorelli92/viperium/releases/latest/download/Viperium-Installer.exe) e aprilo. Windows può mostrare «PC protetto da Windows» con **Editore sconosciuto**, perché questa copia non ha un certificato a pagamento. Se l'hai scaricata da questo link, premi **Ulteriori informazioni**, poi **Esegui comunque**.
+
+Se esce una versione nuova mentre giochi, l'app la installa e ti avvisa: scrivi `/reload` quando ti è comodo. Se ha aggiunto file nuovi, l'app ti dice di chiudere e riaprire il gioco.
 
 ## Che cosa fa
 

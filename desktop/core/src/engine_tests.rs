@@ -173,6 +173,20 @@ fn updates_while_playing_and_tells_how_to_load_the_new_version() {
 }
 
 #[test]
+fn a_version_with_new_files_asks_to_open_the_game_again() {
+    let mut bench = Bench::new();
+    bench.publish(&[("3.5.0", "")]);
+    bench.engine.command(Command::Install).unwrap();
+    bench.world.borrow_mut().programs = vec!["WowForever.exe".into()];
+    // The copy in place knows one file less than the next version.
+    fs::write(bench.file("Interface/AddOns/Viperium/Viperium.toc"), "## Version: 3.5.0\n").unwrap();
+    bench.publish(&[("3.6.0", "")]);
+    bench.later(6 * 3600);
+    assert!(bench.engine.view().update.unwrap().restart);
+    assert_eq!(bench.world.borrow().notices, ["Viperium 3.6.0 installato|Novità\nPer usarla chiudi e riapri il gioco."]);
+}
+
+#[test]
 fn the_data_of_the_game_get_their_folder_when_the_game_is_closed() {
     let mut bench = Bench::new();
     bench.publish(&[("3.21.0", "SOSPESA: prova"), ("3.20.0", "")]);
