@@ -57,11 +57,12 @@ end
 
 -- The first of each list that the client has. The start of a shared session of quests
 -- for a campaign or for who recruits alone; a place shared in the chat for each message
--- in General; a friend who looks for a group for the button that comes on.
+-- in General; the alarm of the clock of the game for the button that comes
+-- on, which must be heard by who looks elsewhere.
 local sounds = {
     start = { "QUEST_SESSION_ACTIVATE", "PVP_ENTER_QUEUE", "IG_QUEST_LIST_COMPLETE" },
     send = { "UI_MAP_WAYPOINT_CHAT_SHARE", "MAP_PING", "IG_CHAT_EMOTE_BUTTON" },
-    ready = { "UI_71_SOCIAL_QUEUEING_TOAST", "ALARM_CLOCK_WARNING_3", "IG_MAINMENU_OPTION_CHECKBOX_ON" },
+    ready = { "ALARM_CLOCK_WARNING_3", "ALARM_CLOCK_WARNING_2", "UI_BNET_TOAST" },
 }
 
 -- Plays one, unless the player turned the sounds of the notices off.
@@ -72,8 +73,8 @@ local function play(core, name)
     end
     for _, kit in ipairs(sounds[name]) do
         local id = api.SOUNDKIT[kit]
-        -- The client answers false for a sound it has not.
-        if type(id) == "number" and core.platform:read(api.PlaySound, id) ~= false then
+        -- The client answers false, or nothing at all, for a sound that it does not play.
+        if type(id) == "number" and core.platform:read(api.PlaySound, id) == true then
             return kit
         end
     end

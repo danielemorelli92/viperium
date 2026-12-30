@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Recruiting**: the button to write in General comes on with the alarm of the clock of the game. The sound chosen before was not heard, and where the client plays nothing the next one is tried.
+
 ## 3.84.0
 
 - **App (0.3.9)**: it accepts pictures in the format of the client (`.blp`) in the addon, lighter to download. Before, it refused the whole package. The addon does not have any yet: they wait for this version in the Store.
