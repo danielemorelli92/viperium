@@ -1,6 +1,7 @@
 local _, addon = ...
 local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
 local colors, Date, Events, Words = Theme.colors, addon.CalendarDate, addon.WorldEvents, addon.CalendarWords
+local Parts = addon.PageParts
 -- Scoperte › Feste del gioco: the guide of the game event running now. It
 -- opens on what the event is, what this character can get and which events come
 -- next. The page exists
@@ -9,7 +10,7 @@ local View = {}
 View.__index = View
 addon.WorldEventView = View
 
-local stripHeight, barHeight, gap = 112, 32, 14
+local bandHeight, gap = 72, 10
 local mapWidth = 76
 local overview = 0
 local tileHeight, tileWidth, tileGap = 66, 270, 8
@@ -21,37 +22,24 @@ function View.new(core, frame, heading)
     pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -Theme.sizes.gap)
     pane:SetPoint("BOTTOMRIGHT", -22, 18)
     local self = setmetatable({ core = core, pane = pane, section = overview }, View)
-    local strip = CreateFrame("Frame", nil, pane)
-    strip:SetPoint("TOPLEFT")
-    strip:SetPoint("TOPRIGHT")
-    strip:SetHeight(stripHeight)
-    self.cover = addon.Art.banner(strip, core.platform, Theme.hex("#0A0F0D"), true)
-    self.cover:SetPoint("TOPLEFT", 1, -1)
-    self.cover:SetPoint("BOTTOMRIGHT", -1, 1)
-    local top = CreateFrame("Frame", nil, strip)
-    top:SetAllPoints()
-    top:SetFrameLevel((strip:GetFrameLevel() or 1) + 4)
-    Theme.outline(top, colors.divider)
-    self.meta = Theme.text(top, "meta", colors.successText)
-    self.meta:SetPoint("BOTTOMLEFT", 18, 70)
-    self.name = Theme.text(top, "banner", colors.goldBright)
-    self.name:SetPoint("BOTTOMLEFT", 18, 34)
-    self.left = Theme.text(top, "body", colors.railText)
-    self.left:SetPoint("BOTTOMLEFT", 18, 14)
-    for _, line in ipairs({ self.meta, self.name, self.left }) do
-        line:SetPoint("RIGHT", -150, 0)
-        line:SetWordWrap(false)
-    end
-    self.follow = addon.FollowButton.new(top, core)
-    self.follow:SetPoint("BOTTOMRIGHT", -14, 14)
-    -- With two events at once, the first bar chooses between them.
-    self.events = Theme.segmentedBar(pane, barHeight, function(key)
-        self:open(key)
-    end)
-    self.sections = Theme.segmentedBar(pane, barHeight, function(index)
+    self.band = Parts.band(pane, core, bandHeight, 0.35)
+    self.band:SetPoint("TOPLEFT")
+    self.band:SetPoint("TOPRIGHT")
+    self.name = Theme.text(self.band.top, "page", colors.goldBright)
+    self.name:SetWordWrap(false)
+    self.meta = Theme.text(self.band.top, "meta", colors.railText)
+    self.meta:SetWordWrap(true)
+    self:addEvents()
+    self.strip = Parts.chapters(pane, function(index)
         self:show(index)
     end)
+    self.strip:SetPoint("TOPLEFT", 0, -bandHeight - gap)
+    self.strip:SetPoint("TOPRIGHT", 0, -bandHeight - gap)
+    self.follow = addon.FollowButton.new(self.strip, core, 30, true)
+    self.strip.side = self.follow
     self.panel = CreateFrame("Frame", nil, pane)
+    self.panel:SetPoint("TOPLEFT", 0, -bandHeight - Parts.chaptersHeight - 2 * gap)
+    self.panel:SetPoint("BOTTOMRIGHT")
     self.scroll = Widgets.scrollFrame(self.panel)
     self.blocks = addon.GuideBlocks.new(core, self.scroll.content)
     self.next = CreateFrame("Frame", nil, self.scroll.content)
@@ -65,9 +53,28 @@ function View.new(core, frame, heading)
     return self
 end
 
+-- With two events at once, a menu over the picture changes the guide.
+function View:addEvents()
+    local menu = addon.NamePicker.dropdown(self.band.top, L.worldEventChange, 150, 0, 0, function(_, list)
+        for _, row in ipairs(self.running or {}) do
+            list:CreateRadio(L.worldEventShort[row.key], function(value)
+                return self.key == value
+            end, function(value)
+                self:open(value)
+            end, row.key)
+        end
+    end)
+    menu:SetSelectionText(function()
+        return L.worldEventChange
+    end)
+    menu:ClearAllPoints()
+    menu:SetPoint("RIGHT", self.band.top, "RIGHT", -14, 0)
+    self.events = menu
+end
+
 --- Shows an event running now, from its first page.
 function View:open(key)
-    self.key = key
+    self.key, self.ownedOpen = key, nil
     self:show(overview)
 end
 
@@ -112,14 +119,15 @@ local function newCard(parent)
     return card
 end
 
-local chips = { done = "green", active = "gold", ready = "gold", todo = "sky", soon = "grey", level = "grey" }
+local chips = { done = "green", active = "gold", ready = "gold", soon = "grey", level = "grey" }
 
 local function dayMonth(at)
     local _, month, day = Date.parts(Date.toRome(at))
     return ("%d/%d"):format(day, month)
 end
 
--- The chip of a card: how the quest stands, or the level it asks for.
+-- The chip of a card: how the quest stands, or what it asks for. A quest to do
+-- has none: it is what the page is for.
 function View:chip(event, block)
     local level = block.level
     if not block.quest then
@@ -133,8 +141,11 @@ function View:chip(event, block)
         return chips.level, L.worldEventFrom:format(level)
     elseif status == "soon" then
         return chips.soon, L.worldEventOpens:format(dayMonth(Events.opens(event, block)))
-    elseif status == "todo" and block.skill then
-        return chips.todo, ("%s %d"):format(block.skill[1], block.skill[2])
+    elseif status == "todo" then
+        if block.skill then
+            return "sky", ("%s %d"):format(block.skill[1], block.skill[2])
+        end
+        return nil
     end
     if status == "active" and addon.Navigation.questStage(self.core.platform, block.quest) == "ready" then
         status = "ready"
@@ -217,7 +228,6 @@ local function newTile(parent)
     tile.chip:SetPoint("TOPRIGHT", -8, -8)
     tile.name = Theme.text(tile, "body", colors.text)
     tile.name:SetPoint("TOPLEFT", 60, -10)
-    tile.name:SetPoint("RIGHT", tile.chip, "LEFT", -8, 0)
     tile.name:SetWordWrap(false)
     tile.note = Theme.text(tile, "meta", colors.secondary)
     tile.note:SetPoint("TOPLEFT", 60, -31)
@@ -225,27 +235,13 @@ local function newTile(parent)
     return tile
 end
 
-local function tileChip(event, row)
-    if row.state == "done" then
-        return "green", L.worldEventOwned
-    elseif row.state == "soon" then
-        local quest = event.guide.quests[row.item.quest]
-        return "sky", L.worldEventOpens:format(dayMonth(Events.opens(event, quest)))
-    end
-    return "grey", L.worldEventKinds[row.item.kind]
-end
-
--- What the event is, then the rewards side by side.
-function View:addOverview(event)
+-- Rewards side by side; a click opens the chapter that explains one.
+function View:addTiles(event, rows)
     local blocks = self.blocks
-    blocks:text(event.guide.intro)
-    if #self.rewards > 0 then
-        blocks:title(L.worldEventRewards)
-    end
     local columns = math.max(1, math.floor((blocks.width + tileGap) / (tileWidth + tileGap)))
     local wide = math.floor((blocks.width - (columns - 1) * tileGap) / columns)
     local top = blocks.y
-    for index, row in ipairs(self.rewards) do
+    for index, row in ipairs(rows) do
         local column, line = (index - 1) % columns, math.floor((index - 1) / columns)
         blocks.y = top + line * (tileHeight + tileGap)
         local tile, item = blocks:block("tile", newTile), row.item
@@ -253,16 +249,48 @@ function View:addOverview(event)
         tile:SetPoint("TOPLEFT", 12 + column * (wide + tileGap), -blocks.y)
         tile:SetWidth(wide)
         tile.view, tile.section = self, item.section
+        tile.itemNote = L.worldEventKinds[item.kind]
         Widgets.setItem(tile, item[1])
         tile.itemIcon:SetAlpha(row.state == "done" and 0.5 or 1)
-        Theme.setChip(tile.chip, tileChip(event, row))
-        local room = math.max(40, wide - 76 - (tile.chip:GetWidth() or 0))
-        Theme.fitText(tile.name, Widgets.display(addon.GameNames.item(item[2])), "body", room)
+        -- Only what cannot be had yet says when.
+        local soon = row.state == "soon"
+        tile.chip:SetShown(soon)
+        if soon then
+            local quest = event.guide.quests[item.quest]
+            Theme.setChip(tile.chip, "sky", L.worldEventOpens:format(dayMonth(Events.opens(event, quest))))
+        end
+        local taken = soon and (tile.chip:GetWidth() or 0) + 8 or 0
+        Theme.fitText(
+            tile.name,
+            Widgets.display(addon.GameNames.item(item[2])),
+            "body",
+            math.max(40, wide - 68 - taken)
+        )
         tile.name:SetTextColor(unpack(Theme.qualityColor(Theme.itemQuality(item[1]))))
         tile.note:SetWidth(wide - 70)
         Theme.setText(tile.note, item.note)
     end
-    blocks.y = top + math.ceil(#self.rewards / columns) * (tileHeight + tileGap)
+    blocks.y = top + math.ceil(#rows / columns) * (tileHeight + tileGap)
+end
+
+-- What the event is, then the rewards still to get. Those the character has are
+-- behind a line at the end.
+function View:addOverview(event)
+    local blocks = self.blocks
+    blocks:text(event.guide.intro)
+    local open, owned = {}, {}
+    for _, row in ipairs(self.rewards) do
+        local list = row.state == "done" and owned or open
+        list[#list + 1] = row
+    end
+    if #self.rewards > 0 then
+        blocks:title(L.worldEventRewards)
+    end
+    if #open > 0 then
+        self:addTiles(event, open)
+    elseif #owned > 0 then
+        blocks:text(L.worldEventAllOwned)
+    end
     if #self.later > 0 then
         blocks:title(L.worldEventLater)
         local names = {}
@@ -271,6 +299,15 @@ function View:addOverview(event)
             names[index] = L.worldEventLaterItem:format(name, row.level)
         end
         blocks:text(table.concat(names, " · "), true)
+    end
+    if #owned > 0 then
+        blocks:fold(L.worldEventOwned:format(#owned), nil, self.ownedOpen, function()
+            self.ownedOpen = not self.ownedOpen
+            self:refresh(true)
+        end)
+        if self.ownedOpen then
+            self:addTiles(event, owned)
+        end
     end
 end
 
@@ -321,35 +358,29 @@ function View:addSection(event)
     end
 end
 
-function View:layout(event, width, at)
-    local top = stripHeight + gap
-    self.events:SetShown(#self.running > 1)
-    if #self.running > 1 then
-        local items = {}
-        for index, row in ipairs(self.running) do
-            items[index] = { row.key, L.worldEventShort[row.key] }
-        end
-        self.events:set(items)
-        self.events:select(event.key)
+-- The band: which event it is, until when and what it is good for.
+function View:layoutBand(event)
+    local guide, several = event.guide, #self.running > 1
+    self.band:show(addon.Art.picture(guide.cover))
+    self.events:SetShown(several)
+    for region, y in pairs({ [self.name] = -10, [self.meta] = -36 }) do
+        region:ClearAllPoints()
+        region:SetPoint("TOPLEFT", 14, y)
+        region:SetPoint("RIGHT", self.band.top, "RIGHT", several and -176 or -14, 0)
     end
+    Theme.setText(self.name, guide.name)
+    Theme.setText(self.meta, L.worldEventUntil:format(Words.moment(event.finish), guide.summary))
+end
+
+function View:layout(event, width, at)
+    self:layoutBand(event)
+    addon.FollowButton.set(self.follow, addon.Guides.id("holiday", event.key))
     local items = { { overview, L.worldEventOverview } }
     for index, section in ipairs(event.guide.sections) do
         items[index + 1] = { index, section.name }
     end
-    self.sections:set(items)
-    self.sections:select(self.section)
-    self.sections:ClearAllPoints()
-    self.sections:SetPoint("TOPLEFT", 0, -top)
-    if self.events:IsShown() then
-        -- On the same line when both fit, else under it.
-        local together = self.sections:GetWidth() + self.events:GetWidth() + 20 <= width
-        top = top + (together and 0 or barHeight + 8)
-        self.events:ClearAllPoints()
-        self.events:SetPoint(together and "TOPRIGHT" or "TOPLEFT", 0, -top)
-    end
-    self.panel:ClearAllPoints()
-    self.panel:SetPoint("TOPLEFT", 0, -top - barHeight - gap)
-    self.panel:SetPoint("BOTTOMRIGHT")
+    self.strip:set(items, self.section)
+    self.strip:arrange(width)
     local across = self.section == overview and width >= twoColumns
     self.blocks:begin(width - 48 - (across and sideWidth + sideGap or 0))
     self.next:SetShown(false)
@@ -369,11 +400,6 @@ function View:layout(event, width, at)
         self:addSection(event)
     end
     self.blocks:finish()
-end
-
---- "fino a sabato 2 gennaio, 06:00".
-local function ending(at)
-    return L.worldEventUntil:format(Words.moment(at))
 end
 
 -- The rewards for this character, noted in the mark with what the client
@@ -436,11 +462,5 @@ function View:refresh(force)
         return
     end
     self.mark = mark
-    local guide = event.guide
-    self.cover:set({ file = addon.Art.picture(guide.cover) })
-    Theme.setText(self.name, guide.name)
-    Theme.setText(self.meta, guide.native .. " · " .. ending(event.finish))
-    addon.FollowButton.set(self.follow, addon.Guides.id("holiday", event.key))
-    Theme.setText(self.left, guide.summary)
     self:layout(event, width, at)
 end

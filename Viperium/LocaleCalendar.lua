@@ -227,7 +227,9 @@ L.worldEventOverview = "In breve"
 L.worldEventRewards = "Che cosa puoi ottenere"
 L.worldEventLater = "Con i prossimi livelli"
 L.worldEventLaterItem = "%s (livello %d)"
-L.worldEventOwned = "Già tuo"
+L.worldEventOwned = "Già tuoi · %d"
+L.worldEventAllOwned = "Hai già tutti i premi di questa festa."
+L.worldEventChange = "Cambia festa"
 L.worldEventKinds = {
     pet = "Compagno",
     toy = "Gioco",
@@ -246,9 +248,9 @@ L.worldEventShort = {
 }
 L.worldEventNext = "Prossime feste"
 L.worldEventStarts = "%d %s"
-L.worldEventUntil = "fino a %s"
+L.worldEventUntil = "Fino a %s. %s."
 L.worldEventFrom = "Dal livello %d"
 L.worldEventLevel = "livello %d"
 L.worldEventOpens = "Dal %s"
 L.worldEventPlace = "%s %.1f, %.1f"
-L.worldEventStates = { done = "Fatta", active = "Nel diario", ready = "Da consegnare", todo = "Da fare" }
+L.worldEventStates = { done = "Fatta", active = "In corso", ready = "Da consegnare" }
