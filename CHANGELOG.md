@@ -2,12 +2,18 @@
 
 ## Unreleased
 
+## 3.92.0
+
 - **Percorso BIS** is a page of its own, first under Migliora, and the first card of Panoramica. New files: close and open the game again.
   - **Cosa fare**: three goals with how far each one is, where to go now and why it is worth it, where to go next and what goes on meanwhile, with a bar for the set of the second dungeons, the Real and each reputation.
   - **Cosa mi manca**: the character sheet with the piece of each place, and the steps to get the one chosen.
   - **I miei «Lo voglio»**: the list of the saved pieces.
 - **Raid di gilda** is the new name of Obiettivi, which keeps only the raids of the guild.
 - **Soft reserve and hard reserve of a raid**, inside its event of the calendar. New files: close and open the game again.
+  - **Who organizes** chooses the raid in the form of the event or in the tab **Regole**. The soft reserves of each member start from the raid (Onyxia's Lair 1, The Barrow Deeps 2, Hyjal Summit 2) and go from 0 to 5. The hard reserves are optional, each with its reason.
+  - **Who comes** (or is on the bench) books in the tab **Soft reserve**: the best pieces for the build first, all the loot by boss, or only what is booked, with who wants each piece.
+  - The choices close 15 minutes before the raid or by hand; who organizes may keep them hidden until then, open them again and choose for a member without the addon.
+  - The item says **Prenotato da** or **Hard reserve** for the next raid of the player. Who has not chosen is told once, an hour before the closing.
 
 ## 3.91.0
 
