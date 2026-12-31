@@ -234,7 +234,7 @@ add("scenes", "dungeonPlan", function(stage)
     }
     local snapshot = { dungeons = { row }, hasDungeons = true }
     stage:setActivities(snapshot)
-    stage:openPage("activities")
+    stage:openPage("activities", { dungeonKey = "maraudon", chapter = "quests" })
 end)
 
 -- One quest of that journal, in a party where one member has it.

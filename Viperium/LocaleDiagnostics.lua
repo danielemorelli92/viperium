@@ -675,7 +675,7 @@ L.rehearsalCases = {
     },
     dungeonPlan = {
         "Prequest di un dungeon",
-        "Maraudon con prequest a metà e missioni già prese. In alto deve dire cosa manca prima di cercare gruppo; ogni «Mappa» porta dove si prende o si consegna.",
+        "Maraudon con prequest a metà e missioni già prese. In alto deve dire cosa manca prima di cercare gruppo; «Portami alla prossima» porta dove si prende o si consegna.",
     },
     firstDungeon = {
         "Personaggio di livello 5: quanto manca al primo dungeon",

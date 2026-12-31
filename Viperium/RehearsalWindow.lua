@@ -284,7 +284,7 @@ function Rehearsal:openPage(page, key)
     end
     if page == "activities" then
         -- Each scene brings its own dungeon.
-        view.key, view.target = nil, nil
+        view.key, view.target, view.chapter = nil, nil, key and key.chapter
     end
     for name, other in pairs(window.views) do
         other.pane:SetShown(name == page)

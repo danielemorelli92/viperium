@@ -63,12 +63,16 @@ function View.new(core, frame, heading, go)
     self.doors = addon.NamePicker.dropdown(text, L.entrance.go, 130, 0, 0, function(_, menu)
         local other = addon.DungeonEntrance.other(self.key)
         for door, name in ipairs({ L.entrance.main, other or L.entrance.main }) do
+            local need = addon.DungeonEntrance.need(self.key, door)
+            name = need and L.entrance.doorNeeds:format(name, need.title) or name
             menu:CreateButton(name, function()
                 go.enter(self.key, door > 1 and door or nil)
             end)
         end
     end)
-    Theme.hint(self.doors, L.entrance.goTip)
+    Theme.hint(self.doors, function()
+        return L.entrance.goTip, addon.DungeonEntrance.lines(self.key, 1)
+    end)
     self.walk = Theme.actionButton(text, "primary", L.dungeonWalk.open, 100, function()
         go.walk(self.key)
     end)
@@ -416,8 +420,8 @@ function View:arrange(width)
     end
     self.width = width
     local right = 16
-    for _, control in ipairs({ self.inside and self.walk or self.group, self.group, self.map, self.doors }) do
-        if control:IsShown() and not (control == self.group and right > 16 and not self.inside) then
+    for _, control in ipairs({ self.walk, self.group, self.map, self.doors }) do
+        if control:IsShown() then
             control:ClearAllPoints()
             control:SetPoint("BOTTOMRIGHT", -right, 16 + (self.map:GetHeight() - control:GetHeight()) / 2)
             right = right + control:GetWidth() + 10

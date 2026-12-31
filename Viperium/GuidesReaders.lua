@@ -146,9 +146,10 @@ end
 
 -- What a dungeon asks for before going: quests to hand in, prequests, quests
 -- to take, then the run itself.
+-- The second value is the chapter of the page of the dungeon that has it.
 local function dungeonNext(plan)
     local function named(text, entry)
-        return text:format(display(entry.name))
+        return text:format(display(entry.name)), "quests"
     end
     if plan.deliver[1] then
         return named(L.guideDeliver, plan.deliver[1])
@@ -166,7 +167,7 @@ local function dungeonNext(plan)
     if plan.pickup[1] then
         return named(L.guideTake, plan.pickup[1])
     end
-    return #plan.inside > 0 and L.guideRunQuests or L.guideRun
+    return #plan.inside > 0 and L.guideRunQuests or L.guideRun, nil
 end
 
 function readers.dungeon(self, key)
@@ -182,15 +183,16 @@ function readers.dungeon(self, key)
     local faction = platform:read(platform.api.UnitFactionGroup, "player")
     local who = Plan.character(platform, members and members[core.character], context.level, faction)
     local plan = Plan.build(platform, key, who)
+    local step, chapter = dungeonNext(plan)
     return {
         title = display(Catalogue.name(platform, key)),
         subject = subject,
         page = "activities",
-        target = { dungeonKey = key },
+        target = { dungeonKey = key, chapter = chapter },
         done = plan.taken,
         total = plan.total,
         count = plan.total > 0 and L.guideQuests:format(plan.taken, plan.total) or nil,
-        next = dungeonNext(plan),
+        next = step,
         quests = plan.total,
     }
 end

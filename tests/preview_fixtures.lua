@@ -1589,18 +1589,18 @@ function Fixtures.views(ui, client)
         end
     end
     -- As inside the dungeon, with every button.
+    local instanceInfo = ui.core.platform.api.GetInstanceInfo
     page("avventure-dungeon-seguimi", "activities", {
-        hub("alcazPrison"),
         function()
-            local view = ui.activities
-            view.inside = true
-            view.group:Show()
-            view:show(view.selected, view.snapshot, false)
-            view.map:Hide()
-            view.width = nil
-            view:arrange(view.pane:GetWidth())
+            ui.core.platform.api.GetInstanceInfo = function()
+                return "Alcaz Island Prison", "party", 1, "Normal", 5, 0, false, 2994
+            end
         end,
+        hub("alcazPrison"),
     })
+    list[#list].after = function()
+        ui.core.platform.api.GetInstanceInfo = instanceInfo
+    end
     page("avventure-dungeon-lungo", "activities", { hub("blackrockDepths") })
     page("avventure-dungeon-due-entrate", "activities", { hub("stratholme") })
     page("avventure-dungeon-incursione", "activities", { hub("onyxiasLair") })
@@ -1712,9 +1712,7 @@ function Fixtures.views(ui, client)
     page("avventure-guida-boss", "dungeonGuide", { guide("maraudon", "Princess Theradras") })
     page("avventure-guida-ruoli", "dungeonGuide", {
         guide("maraudon", "Princess Theradras"),
-        function()
-            ui.dungeonGuide.scroll:SetVerticalScroll(260)
-        end,
+        "Gli altri ruoli",
     })
     page("avventure-guida-nuovo", "dungeonGuide", { guide("shapersTerrace", "Direhorn Matriarch") })
     page("avventure-guida-classic", "dungeonGuide", { guide("sunkenTemple", "Gasher") })
