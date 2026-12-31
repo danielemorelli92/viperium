@@ -2139,6 +2139,23 @@ function Fixtures.views(ui, client)
             member.classID = class
         end, true),
     })
+    -- At level 56: the levels to reach between what can be done, then a level
+    -- before everything and its detail.
+    for name, level in pairs({ ordine = 56, sali = 30, ["dettaglio-livello"] = 56 }) do
+        page("bis-" .. name, "bisRoad", {
+            wishes("todo", 0, 0, function(core)
+                local member = core.roster.members[core.character]
+                local class, own = member.classID, member.level
+                member.classID, member.level = 11, level
+                ui.bisRoad:chooseBuild("feralBear")
+                if name == "dettaglio-livello" then
+                    ui.bisRoad.pages.todo:showDetail("step:level:58")
+                end
+                client.settle()
+                member.classID, member.level = class, own
+            end, true),
+        })
+    end
     -- The detail of a card: a dungeon, the chain, the Real, a reputation.
     for name, key in pairs({
         dungeon = "step:lowerBlackrockSpire",

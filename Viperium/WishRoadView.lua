@@ -1,5 +1,5 @@
 local _, addon = ...
-local L, Theme, Widgets, Art = addon.L, addon.Theme, addon.Widgets, addon.Art
+local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
 local colors, Parts, display = Theme.colors, addon.WishParts, addon.Widgets.display
 -- Percorso BIS › Cosa fare. On top the three goals, each with how far it is; a
 -- click chooses the one to follow. Below, where to go now and why it is worth
@@ -16,7 +16,7 @@ local handInHeight = 72
 local rowHeight, runHeight, runShort = 58, 86, 58
 local gap, title = 8, 30
 -- Lists that can grow show this many and say how many are left.
-local mostPieces, mostIcons, mostRows, mostRuns, mostSkipped = 6, 4, 2, 6, 3
+local mostPieces, mostIcons, mostRows, mostRuns, mostSkipped = 6, 4, 4, 6, 3
 
 local function fit(button)
     button:SetWidth(math.ceil(Theme.textWidth(button.label, 7)) + 32)
@@ -330,7 +330,7 @@ end
 
 function View:openStep(step)
     -- Of a single piece outside the dungeons, its guide says it all.
-    if step.dungeon or #step.pieces > 1 then
+    if step.climb or step.dungeon or #step.pieces > 1 then
         self:showDetail(addon.BisDetail.key(step))
     else
         self.go.piece(Parts.final(step.pieces[1]))
@@ -339,17 +339,19 @@ end
 
 -- What a row of "Poi" says under the name, and whether it is good news.
 local function about(core, step)
-    if step.opens then
+    if step.climb then
+        return Parts.climbFor(core, step)
+    elseif step.opens then
         return L.wish.opens:format(Parts.place(core, { dungeon = step.opens })), true
     end
     local gate = step.gate
     local parts = { Parts.gives(step) }
     if step.raid then
         parts[#parts + 1] = L.wish.raid
+    elseif step.effort then
+        parts[#parts + 1] = L.equipmentEffortShort[step.effort]
     end
-    if step.later then
-        parts[#parts + 1] = L.wish.fromLevel:format(gate.level)
-    elseif gate.need then
+    if gate.need then
         parts[#parts + 1] = (gate.need.own and L.wish.needOwn or L.wish.needGroup):format(gate.need.title)
     end
     if step.reals then
@@ -361,7 +363,7 @@ end
 local function picture(band, step)
     if band.subject ~= step.key then
         band.subject, band.file = step.key, nil
-        band.art:set(step.dungeon and Art.dungeonSubject(step.dungeon) or { zone = step.zone })
+        band.art:set(Parts.subject(step))
     end
 end
 
@@ -370,6 +372,12 @@ function View:reasons(step)
     local core, W, rows, become = self.core, L.bis, {}, 0
     local function add(icon, text)
         rows[#rows + 1] = { icon, text }
+    end
+    for index, open in ipairs(step.unlocks or {}) do
+        if index <= 3 then
+            local text = W.climbThen:format(Parts.place(core, open), Parts.gives(open, true))
+            add(open.raid and "goals" or "dungeon", text)
+        end
     end
     if step.gate.need then
         add(
@@ -411,14 +419,11 @@ function View:drawNext(step)
     card.step = step
     picture(card.band, step)
     Theme.setText(card.name, Parts.place(self.core, step))
-    local meta = { Parts.gives(step, true) }
+    local meta = { step.climb and L.itemStepLevelNow:format(step.from) or Parts.gives(step, true) }
     if step.raid then
         meta[2] = L.wish.raid
     elseif step.effort then
         meta[2] = L.equipmentEffortShort[step.effort]
-    end
-    if step.later then
-        meta[#meta + 1] = L.wish.fromLevel:format(step.gate.level)
     end
     Theme.setText(card.meta, table.concat(meta, " · "))
     card.shown = math.min(#step.pieces, mostPieces)
@@ -440,7 +445,9 @@ function View:drawNext(step)
         card.reasons[index].words = reason[2]
     end
     local caption, run
-    if step.raid then
+    if step.climb then
+        caption, run = L.bis.toQuests, go.experience
+    elseif step.raid then
         caption, run = L.wish.raidGuide, function()
             go.guide(step.dungeon)
         end
@@ -599,8 +606,6 @@ function View:say(road)
     if road.unread then
         local waits = road.state ~= "level" and road.state ~= "build"
         return L.goalsOwnState[road.state or "reading"], not waits and W.toGear or nil, go.equipment
-    elseif first and first.later and road.level then
-        return W.soonNote:format(road.level, first.gate.level)
     elseif first then
         return nil
     elseif #road.meanwhile > 0 then
@@ -640,7 +645,6 @@ function View:draw()
     self.next:SetShown(first ~= nil)
     self.nextTitle:SetShown(first ~= nil)
     if first then
-        Theme.setText(self.nextTitle, first.later and L.bis.soon or L.bis.now)
         self:drawNext(first)
     end
     local later = math.max(0, #road.steps - 1)
@@ -655,8 +659,18 @@ function View:draw()
     end
     self.rest:SetShown(later > shown)
     if later > shown then
-        local name = Parts.place(self.core, road.steps[shown + 2])
-        Theme.setLink(self.rest, L.bis.thenMany:format(name, later - shown - 1))
+        -- The places are named and counted, not the levels between them.
+        local name, count = nil, -1
+        for index = shown + 2, #road.steps do
+            local step = road.steps[index]
+            if not step.climb then
+                name, count = name or Parts.place(self.core, step), count + 1
+            end
+        end
+        Theme.setLink(
+            self.rest,
+            count > 0 and L.bis.thenMany:format(name, count) or L.bis.thenOne:format(name)
+        )
     end
     self:drawSide(road)
     self:arrange()

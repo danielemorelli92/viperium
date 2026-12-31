@@ -981,6 +981,9 @@ test("bis road: every card of every build has its detail, whole and closed again
         end
         return detail
     end
+    for _, step in ipairs(page.drawn.steps) do
+        todo.next.step = step.dungeon and step or todo.next.step
+    end
     todo.next:Click()
     runtime.BisDetailView.new = make
     assert(todo.detail.frame:IsShown() and #todo.detail.pieces > 0)

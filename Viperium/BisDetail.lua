@@ -183,6 +183,10 @@ local function dungeonSteps(ctx, step)
         })
     end
     if first then
+        local own, asks = ctx.road.level, Chain.level
+        if own and own < asks then
+            add(list, L.itemStepLevel:format(asks), L.itemStepLevelNow:format(own), false)
+        end
         local chain = Detail.find(ctx.road, "errand:chain:")
         local state = chain and chain.cost.state
         add(
@@ -282,11 +286,33 @@ local function placeNotes(ctx, step)
     return notes
 end
 
+-- A level to reach: how, and what waits for it.
+local function climb(ctx, step)
+    local D, data = L.bis.detail, {}
+    data.title, data.meta = Parts.place(ctx.core, step), L.itemStepLevelNow:format(step.from)
+    data.subject, data.pieces, data.steps, data.notes = Parts.subject(step), {}, {}, {}
+    add(data.steps, D.climbQuests, D.climbQuestsHow, false, { L.bis.toQuests, ctx.go.experience })
+    add(data.steps, L.itemStepLevel:format(step.climb), data.meta, false)
+    for index, open in ipairs(step.unlocks) do
+        local enters, handIn = open.gate.level or 0, false
+        for _, fact in ipairs(open.pieces) do
+            handIn = handIn or fact.target ~= nil
+        end
+        local text = enters > step.from and D.climbPlace:format(enters, Parts.gives(open, true))
+            or (handIn and D.climbHandIn or D.climbOther):format(open.ready, Parts.gives(open, true))
+        data.notes[index] = { Parts.place(ctx.core, open), text }
+    end
+    return data
+end
+
 local function place(ctx, step)
+    if step.climb then
+        return climb(ctx, step)
+    end
     local data = {
         title = Parts.place(ctx.core, step),
         meta = Parts.gives(step, true),
-        subject = step.dungeon and addon.Art.dungeonSubject(step.dungeon) or { zone = step.zone },
+        subject = Parts.subject(step),
         piecesTitle = L.bis.detail.pieces,
         pieces = {},
         notes = placeNotes(ctx, step),

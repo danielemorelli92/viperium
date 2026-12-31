@@ -2144,3 +2144,9 @@ Proposals 5 and 12. The owner first wanted them after a try in the game, then to
 - Owner: three healer-looking pieces were shown to a Bear as "3 pezzi per te". They were the pieces of the first set to hand in. A piece that is only handed in is named after the one it becomes, for every class and build.
 - Owner: a selector at the top to see the road of another build. Our reading: it is a way to look at this page, so it is not saved and the build in play stays the one of the rest of the addon.
 - Owner: a click on a card opens a detail "not so short, but well explained". Every card of a place and every errand has one; a single piece outside the dungeons opens its own guide, which already explains it. The rows of Poi therefore no longer open the dungeon at once: its preparation is a button of the steps.
+
+### Order of the steps (owner, 2026-12-31)
+
+- Owner: the first step could not be finished at his level (56) and the second could. First the steps he can do at once, from the simplest, then a step to reach the level the next one asks for, then that one. For every class and build.
+- Our reading: a step is ready when all its pieces can be had, so what is handed in waits for the level of the chain (58) and a quest for its own. The level to wear a piece does not count: it can be taken before.
+- Simplest: no raid, then the effort the addon already shows (Breve, Lungo), then nothing to unlock or to carry, then the lowest level, then more pieces. This replaces the earlier order by number of pieces. A place still comes before the one it opens.

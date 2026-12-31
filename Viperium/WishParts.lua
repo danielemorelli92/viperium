@@ -41,9 +41,11 @@ function Parts.quality(id)
     return Theme.qualityColor(Theme.itemQuality(id))
 end
 
---- The name of the place of a step: a dungeon or a zone.
+--- The name of a step: its dungeon, its zone or the level to reach.
 function Parts.place(core, step)
-    if step.dungeon then
+    if step.climb then
+        return L.bis.climb:format(step.climb)
+    elseif step.dungeon then
         return display(addon.DungeonCatalogue.name(core.platform, step.dungeon) or "")
     end
     return display(addon.ItemSources.zoneName(core, step.zone) or "")
@@ -248,6 +250,22 @@ function Parts.listed(names, most)
         return W.andLast:format(table.concat(names, ", ", 1, count - 1), names[count])
     end
     return names[1] or ""
+end
+
+--- The picture of a step, for Art.banner.
+function Parts.subject(step)
+    return step.climb and { file = addon.Art.picture("BannerProgression") }
+        or step.dungeon and addon.Art.dungeonSubject(step.dungeon)
+        or { zone = step.zone }
+end
+
+--- "Serve per Scholomance e Stratholme", of a level to reach.
+function Parts.climbFor(core, step)
+    local names = {}
+    for index, place in ipairs(step.unlocks) do
+        names[index] = Parts.place(core, place)
+    end
+    return L.bis.climbFor:format(Parts.listed(names))
 end
 
 --- "3 pezzi per te".

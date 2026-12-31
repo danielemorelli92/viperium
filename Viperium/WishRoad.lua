@@ -133,21 +133,70 @@ function Road.pieces(mode, followed, stops, facts, open)
     return ids, skipped, own
 end
 
--- Who has more to give goes first; a place that opens another one counts its
--- pieces too, because the other one waits for it.
+-- What can be finished now goes first, then what asks for the next level. At
+-- the same level the simplest place wins: no raid, less effort, nothing to
+-- unlock or to carry, the lowest level; then who has more to give, where a
+-- place that opens another one counts its pieces too.
 local function before(a, b)
-    if a.later ~= b.later then
-        return not a.later
+    if a.ready ~= b.ready then
+        return a.ready < b.ready
     elseif a.raid ~= b.raid then
         return not a.raid
+    elseif a.rank ~= b.rank then
+        return a.rank < b.rank
+    elseif a.asks ~= b.asks then
+        return a.asks < b.asks
+    elseif a.level ~= b.level then
+        return a.level < b.level
     elseif a.weight ~= b.weight then
         return a.weight > b.weight
     elseif #a.pieces ~= #b.pieces then
         return #a.pieces > #b.pieces
-    elseif a.rank ~= b.rank then
-        return a.rank < b.rank
     end
     return a.key < b.key
+end
+
+-- The level of a step, that of its place and of its quests, and the one it can
+-- be finished at, 0 when the character has it already: the chain asks for more
+-- to take what is handed in. A piece can be taken before it can be worn, so
+-- that level does not count.
+local function levels(step, level)
+    local low, handIn = step.gate.level or 0, 0
+    for _, fact in ipairs(step.pieces) do
+        local data = fact.way
+            and fact.way.kind == "quest"
+            and type(fact.way.data) == "table"
+            and fact.way.data
+        local quest = data and data.questID and addon.ItemSources.quest(data.questID)
+        low = math.max(low, quest and quest.level or 0)
+        handIn = fact.target and addon.PieceCostData.chain.level or handIn
+    end
+    local asks = math.max(low, handIn)
+    return low, level and level < asks and asks or 0
+end
+
+-- A step "reach level X" before the first place that asks for it.
+local function climbs(steps, level)
+    local list, reached, climb = {}, 0, nil
+    for _, step in ipairs(steps) do
+        if step.ready > reached then
+            reached = step.ready
+            climb = {
+                key = "level:" .. reached,
+                climb = reached,
+                from = level,
+                pieces = {},
+                gate = {},
+                unlocks = {},
+            }
+            list[#list + 1] = climb
+        end
+        if climb then
+            climb.unlocks[#climb.unlocks + 1] = step
+        end
+        list[#list + 1] = step
+    end
+    return list
 end
 
 local ranks = { now = 1, short = 2, guild = 3, long = 4 }
@@ -222,9 +271,11 @@ local function count(groups, steps)
 end
 
 --- Orders the pieces: { steps = { { key, dungeon, zone, raid, pieces, opens,
---- later, gate, effort, reals, quest, raises } }, meanwhile = { facts } }. `level` is
---- the character's. The piece of the first set the chain still wants is a piece
---- of its dungeon, `target` being the one it is for.
+--- ready, gate, effort, reals, quest, raises } }, meanwhile = { facts } }. `level`
+--- is the character's, `ready` the one a step can be finished at (0: now). A step
+--- { key, climb, from, unlocks } is a level to reach before the steps it unlocks. The piece
+--- of the first set the chain still wants is a piece of its dungeon, `target`
+--- being the one it is for.
 function Road.order(ids, facts, gate, level)
     local steps, byKey, aside, groups, seen = {}, {}, {}, {}, {}
     local all = {}
@@ -252,7 +303,6 @@ function Road.order(ids, facts, gate, level)
                     dungeon = fact.dungeon,
                     zone = fact.zone,
                     raid = asks.raid == true,
-                    later = asks.level ~= nil and level ~= nil and level < asks.level,
                     gate = asks,
                     pieces = {},
                     rank = 9,
@@ -268,12 +318,21 @@ function Road.order(ids, facts, gate, level)
     end
     for _, step in ipairs(steps) do
         step.weight = #step.pieces
+        step.level, step.ready = levels(step, level)
+        local need = step.gate.need
+        step.asks = step.gate.access and 2 or need and (need.own and 2 or 1) or 0
     end
     for from, opener in pairs(openers) do
         local first, second = byKey[from], byKey[opener.opens]
         if first and second and second.gate.access == opener.access then
             first.opens, first.weight = second.key, first.weight + #second.pieces
             second.after = first
+        end
+    end
+    -- Nobody finishes a place before the one that opens it.
+    for _ = 1, 2 do
+        for _, step in ipairs(steps) do
+            step.ready = math.max(step.ready, step.after and step.after.ready or 0)
         end
     end
     chainStanding(aside, groups)
@@ -305,7 +364,7 @@ function Road.order(ids, facts, gate, level)
         end
         return a.id < b.id
     end)
-    return { steps = ordered, meanwhile = aside }
+    return { steps = climbs(ordered, level), meanwhile = aside }
 end
 
 --- The road of a character in a mode. `known` is the comparison of the player

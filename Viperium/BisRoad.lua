@@ -122,13 +122,9 @@ function Bis:card()
     if step then
         local seekers = step.dungeon and #core.wishes:seekersIn(step.dungeon) or 0
         row.title = Parts.place(core, step)
-        row.subject = step.dungeon and addon.Art.dungeonSubject(step.dungeon) or { zone = step.zone }
-        row.text = Parts.gives(step)
-            .. (
-                step.later and " · " .. L.wish.fromLevel:format(step.gate.level)
-                or seekers > 0 and " · " .. Parts.seeking(seekers)
-                or ""
-            )
+        row.subject = Parts.subject(step)
+        row.text = step.climb and Parts.climbFor(core, step)
+            or Parts.gives(step) .. (seekers > 0 and " · " .. Parts.seeking(seekers) or "")
     else
         row.title = row.finished and W.cardDone or W.meanwhile
         row.subject = { file = addon.Art.picture("GuildFire") }

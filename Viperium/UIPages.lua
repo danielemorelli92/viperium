@@ -302,6 +302,9 @@ function makers.bisRoad(ui, make)
     function go.equipment()
         ui:navigate("upgrades")
     end
+    function go.experience()
+        ui:navigate("rewardExperience")
+    end
     function go.piece(id)
         ui:navigate("upgrades", nil, { guide = id })
     end

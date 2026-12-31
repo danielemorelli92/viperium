@@ -1154,6 +1154,7 @@ Automated: `tests/wishes.lua`, `tests/upgrade_pages.lua` (every place of a build
 10. A build with the second dungeon set (Bear, for one): Adesso names the pieces of the build, and under each "Prendi" the one to hand in.
 11. The menu at the top right: each build of the class shows its own road; Panoramica and Equipaggiamento stay on the build in play. "Build attiva" goes back.
 12. After the update close and open the game again. Click the card of Adesso, a row of Poi and each one of Nel frattempo: the detail opens, "Torna a Cosa fare" goes back. The buttons of the steps work; a piece opens its guide.
+13. Below level 60: Adesso is something that can be finished now, or **Sali al livello X** when nothing can. No step before a **Sali al livello X** asks for a higher level; at level 56 the pieces to hand in for the set come after **Sali al livello 58**. Click it: what waits for that level, and **Vai alle missioni** opens Missioni. After a level gained the page follows within a few seconds.
 
 ## What waits for the player (owner, 2026-12-29)
 

@@ -171,33 +171,93 @@ local function order(ids, gates, level)
     return table.concat(keys, " "), road
 end
 
-test("wish road: the place that opens another one goes before it", function()
+test("wish road: the simplest first, and the place that opens another one before it", function()
     local gates = {
         upperBlackrockSpire = { access = "ubrs" },
         hyjalSummit = { raid = true },
     }
     local keys, road = order({ 6, 4, 5, 3, 1, 2, 7, 8, 9 }, gates, 60)
-    equal(keys, "lowerBlackrockSpire blackrockDepths upperBlackrockSpire zone:1434 hyjalSummit")
-    equal(road.steps[1].opens, "upperBlackrockSpire")
+    equal(keys, "zone:1434 lowerBlackrockSpire blackrockDepths upperBlackrockSpire hyjalSummit")
+    equal(road.steps[2].opens, "upperBlackrockSpire")
     equal(#road.meanwhile, 2)
     equal(road.meanwhile[1].id, 8)
-    -- With the access done only the pieces count.
+    -- With the access done only the pieces count, at the same level.
     keys, road = order({ 3, 4, 5, 1, 2, 10 }, {}, 60)
     equal(keys, "blackrockDepths upperBlackrockSpire lowerBlackrockSpire stratholme")
     equal(road.steps[3].opens, nil)
+    -- A lower dungeon is simpler, and what asks for a key waits.
+    keys = order({ 4, 5, 3, 1, 10 }, {
+        blackrockDepths = { level = 52, need = { title = "Key" } },
+        stratholme = { level = 58 },
+        lowerBlackrockSpire = { level = 55 },
+        upperBlackrockSpire = { level = 59 },
+    }, 60)
+    equal(keys, "lowerBlackrockSpire stratholme upperBlackrockSpire blackrockDepths")
 end)
 
 test("wish road: what the level does not allow yet waits", function()
     local gates = { blackrockDepths = { level = 48 }, stratholme = { level = 45 } }
     local keys, road = order({ 1, 2, 10 }, gates, 46)
-    equal(keys, "stratholme blackrockDepths")
-    equal(road.steps[2].later, true)
+    equal(keys, "stratholme level:48 blackrockDepths")
+    equal(road.steps[2].climb .. " " .. road.steps[2].from, "48 46")
+    equal(road.steps[2].unlocks[1].key .. " " .. #road.steps[2].unlocks, "blackrockDepths 1")
+    -- Without a level nothing waits.
+    equal((order({ 1, 2, 10 }, gates)), "stratholme blackrockDepths")
     -- An opener above the level still comes before what it opens.
     keys = order({ 3, 4 }, {
         lowerBlackrockSpire = { level = 55 },
         upperBlackrockSpire = { access = "ubrs" },
     }, 50)
-    equal(keys, "lowerBlackrockSpire upperBlackrockSpire")
+    equal(keys, "level:55 lowerBlackrockSpire upperBlackrockSpire")
+end)
+
+-- What Daniele saw at level 56: the pieces of a dungeon drop, but the chain that
+-- changes them asks for level 58, so another dungeon comes first.
+test("wish road: every build does first what it can finish, with the levels between", function()
+    local Data, chain = addon.PreRaidData, addon.PieceCostData.chain.level
+    local climbs, handIns = 0, 0
+    for index, classID in ipairs({ 1, 2, 3, 4, 5, 7, 8, 9, 11 }) do
+        local world = World.new()
+        local core = world:connect(world:player("Ordine", index))
+        world:step(4)
+        core.roster.members[core.character].classID = classID
+        local cache = {}
+        local function read(id)
+            cache[id] = cache[id] or Road.facts(core, id)
+            return cache[id]
+        end
+        local function gate(key)
+            return Road.gate(core, key)
+        end
+        for _, build in ipairs(addon.BisRoad.builds(core)) do
+            for _, list in ipairs({ Data.lists[build], Data.raid[build] }) do
+                local ids = {}
+                for _, id in ipairs(list) do
+                    ids[#ids + 1] = id ~= 0 and id or nil
+                end
+                for _, level in ipairs({ 30, 52, 56, 58, 60 }) do
+                    local reached, count, seen = level, 0, {}
+                    for _, step in ipairs(Road.order(ids, read, gate, level).steps) do
+                        if step.climb then
+                            assert(step.climb > reached and step.climb <= 60, build)
+                            assert(#step.unlocks > 0 and step.from == level, build)
+                            reached, climbs = step.climb, climbs + 1
+                        else
+                            count, seen[step.key] = count + 1, true
+                            assert((step.gate.level or 0) <= reached, build)
+                            assert(not step.after or seen[step.after.key], build)
+                            for _, fact in ipairs(step.pieces) do
+                                assert(not fact.target or reached >= chain, build)
+                                handIns = handIns + (fact.target and 1 or 0)
+                            end
+                        end
+                    end
+                    assert(count > 0, build)
+                end
+            end
+        end
+    end
+    assert(climbs > 100 and handIns > 100, climbs .. " " .. handIns)
 end)
 
 test("wish road: a long piece is skipped only for an open raid, never a wished one", function()
