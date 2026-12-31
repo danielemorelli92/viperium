@@ -4466,7 +4466,10 @@ do
         end
         table.sort(titles)
         local kindNames = runtime.L.specialKindNames
-        equal(table.concat(titles, " "), rows == bags and kindNames.bag .. " " .. kindNames.toy or kindNames.toy)
+        equal(
+            table.concat(titles, " "),
+            rows == bags and kindNames.bag .. " " .. kindNames.toy or kindNames.toy
+        )
     end
     activities.snapshot = readActivities
     collection:refresh(true)
