@@ -1003,6 +1003,8 @@ Automated: the whole Lua suite, `tests/rehearsals.lua` and the preview lint of e
 8. Cerca: an item, a recipe, a member and a page. The first search may fill in over some seconds, without a hitch.
 9. Artigianato: a new order from one client, accepted in its row from the other, up to the delivery.
 10. Diagnostica › Prove: the rehearsals of the squad, the board and who can be helped.
+11. Gilda › Quadro at 60, with two members on this version: click a name; for each place the piece on the left is the best the member owns, with "addosso", "in borsa" or "in banca". Put a better piece in the bank, then sell one: within about 5 minutes the other client shows the change. "Crea evento" opens the calendar form with the dungeon written.
+12. Sotto il 60: compare "Vuoti" and "Vecchi" of one member with their character sheet.
 
 ## Page of a dungeon quest (2026-12-28)
 

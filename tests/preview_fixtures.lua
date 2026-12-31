@@ -2151,9 +2151,54 @@ function Fixtures.views(ui, client)
                 member("Mokra", 7, 56),
                 member("Sharnak", 1, 51),
             }
-            local gear = {}
-            for index, share in ipairs({ -18, -11, -6, -3, -1, 2, 4, 5, 12, 15 }) do
-                gear[index] = { member = people[index], level = people[index].level, share = share }
+            local PreRaid, places = addon.PreRaid, addon.PreRaidData.slots
+            local at = Fixtures.context.core and Fixtures.context.core.platform:serverTime()
+                or view.core.platform:serverTime()
+            local rows, under = {}, {}
+            for index, entry in ipairs({
+                { "Ormak", 7, "shamanRestoration", "HEALER", { 1, 2, 5, 6, 7, 12, 15 }, 61 },
+                { "Zulrin", 3, "hunterMarksman", "DAMAGER", { 1, 2, 4, 5, 10, 14 }, 66 },
+                { "Gorzak", 1, "warriorProtection", "TANK", { 9, 15, 17, 1, 16 }, 72 },
+                { "Velna", 5, "priestHoly", "HEALER", { 4, 9, 15, 17 }, 78 },
+                { "Skarn", 4, "rogueCombat", "DAMAGER", { 7, 13, 14 }, 84 },
+                { "Ismara", 8, "mageFrost", "DAMAGER", { 2 }, 93 },
+            }) do
+                local gaps = {}
+                for place, slot in ipairs(entry[5]) do
+                    gaps[place] = {
+                        slot = places[slot],
+                        id = PreRaid.piece(entry[3], places[slot]),
+                        own = place ~= 2 and PreRaid.piece("retribution", places[slot]) or nil,
+                        held = ({ "worn", "bags", "bank" })[place % 3 + 1],
+                        percent = 9,
+                    }
+                end
+                rows[index] = {
+                    member = member(entry[1], entry[2], 60),
+                    role = entry[4],
+                    percent = entry[6],
+                    gaps = gaps,
+                    need = #gaps,
+                    at = at - index * index * 5000,
+                }
+            end
+            for index, entry in ipairs({
+                { 1, 2, 5 },
+                { 2, 1, 4 },
+                { 8, 0, 4 },
+                { 3, 0, 3 },
+                { 4, 0, 2, 4 },
+                { 9, 0, 0, 3 },
+            }) do
+                local person = people[entry[1]]
+                under[index] = {
+                    member = person,
+                    level = person.level,
+                    empty = entry[2],
+                    old = entry[3],
+                    taken = entry[4],
+                    need = entry[2] + entry[3],
+                }
             end
             local data = {
                 days = days,
@@ -2171,7 +2216,17 @@ function Fixtures.views(ui, client)
                     unassigned = 2,
                     waiting = 2,
                 },
-                gear = gear,
+                gear = {
+                    rows = rows,
+                    total = 9,
+                    unknown = {
+                        { member = member("Grishka", 9, 60), reason = "pvp" },
+                        { member = member("Rukthar", 7, 60), reason = "profile" },
+                        { member = member("Brukk", 1, 60), reason = "old" },
+                    },
+                },
+                under = under,
+                help = view.board:help(rows),
                 roles = {
                     { low = 1, high = 39, TANK = 0, HEALER = 1, DAMAGER = 3 },
                     { low = 40, high = 49, TANK = 0, HEALER = 1, DAMAGER = 2 },
@@ -2204,10 +2259,17 @@ function Fixtures.views(ui, client)
         end
     end
     page("quadro", "guildBoard", { quadro(7) })
-    page("quadro-mese", "guildBoard", { quadro(30), "Tutti (10)" })
+    page("quadro-mese", "guildBoard", { quadro(30), "Tutti (6)" })
+    page("quadro-gildano", "guildBoard", {
+        quadro(7),
+        function()
+            ui.guildBoard.gear.rows[1]:Click()
+        end,
+    })
     page("quadro-vuoto", "guildBoard", {
         quadro(7, function(data)
-            data.gear, data.watch = {}, {}
+            data.gear = { rows = {}, unknown = {}, total = 0 }
+            data.under, data.help, data.watch = {}, {}, {}
             for _, craft in ipairs(data.crafts) do
                 craft.count, craft.rank, craft.member = 0, 0, nil
             end

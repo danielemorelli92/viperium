@@ -9,8 +9,8 @@ local View = {}
 View.__index = View
 addon.GuildBoardView = View
 
-local tileHeight, gearHeight, lineHeight, watchHeight = 84, 32, 30, 50
-local gap, fewGear = 32, 6
+local tileHeight, lineHeight, watchHeight = 84, 30, 50
+local gap = 32
 
 local function line(parent, style, color)
     local text = Theme.text(parent, style, color)
@@ -35,7 +35,7 @@ local function hoverRow(parent, height, onClick)
     return row
 end
 
---- go = { member(guid), members(), crafting(), goals(raid) }.
+--- go = { member(guid), members(), crafting(), goals(raid), dungeon(key) }.
 function View.new(core, frame, heading, go)
     local pane = CreateFrame("Frame", nil, frame)
     pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -Theme.sizes.gap)
@@ -46,7 +46,6 @@ function View.new(core, frame, heading, go)
         go = go,
         days = 7,
         tiles = {},
-        gears = {},
         bands = {},
         crafts = {},
         watches = {},
@@ -96,14 +95,10 @@ function View.new(core, frame, heading, go)
         tile.note:SetPoint("RIGHT", -8, 0)
         self.tiles[index] = tile
     end
-    self.gearTitle = title(content, L.boardGear)
-    self.gearHint = Theme.text(content, "meta", colors.muted)
-    self.gearHint:SetWordWrap(true)
-    self.gearHint:SetText(L.boardGearHint:format(Board.levelRange))
-    self.gearAll = Theme.actionButton(content, "secondary", "", 150, function()
-        self.allGear = not self.allGear
-        self:draw()
-    end, 28)
+    self.gear = addon.GuildGearView.new(core, content, go, function()
+        self.gear:draw(self.data)
+        self:arrange()
+    end)
     self.roleTitle = title(content, L.boardRoles)
     self.roleHeads = {}
     for index, text in ipairs(L.boardRoleHeads) do
@@ -179,67 +174,6 @@ function View:drawTiles(data)
         Theme.setText(tile.name, row[2])
         Theme.setText(tile.note, row[3])
     end
-end
-
-function View:gearRow(index)
-    local row = self.gears[index]
-    if row then
-        return row
-    end
-    row = hoverRow(self.scroll.content, gearHeight, function(entry)
-        self.go.member(entry.member.guid)
-    end)
-    row.name = line(row, "body", colors.text)
-    row.name:SetPoint("LEFT", 4, 0)
-    row.level = line(row, "meta", colors.muted)
-    row.share = line(row, "body", colors.text)
-    row.share:SetPoint("RIGHT", -4, 0)
-    row.share:SetWidth(52)
-    row.share:SetJustifyH("RIGHT")
-    row.track = Theme.rectangle(row, colors.divider, "BORDER")
-    row.track:SetHeight(8)
-    row.bar = Theme.rectangle(row, colors.success, "ARTWORK")
-    row.bar:SetHeight(8)
-    row.zero = Theme.rectangle(row, colors.muted, "OVERLAY")
-    row.zero:SetSize(1, 14)
-    self.gears[index] = row
-    return row
-end
-
-function View:drawGear(data)
-    local list = data.gear
-    if not self.allGear and #list > fewGear then
-        -- The ends say the most: who is furthest behind, then furthest ahead.
-        local short = {}
-        for index = 1, 4 do
-            short[index] = list[index]
-        end
-        for index = #list - 1, #list do
-            short[#short + 1] = list[index]
-        end
-        list = short
-    end
-    self.gearCount, self.widest = #list, 20
-    for index, entry in ipairs(list) do
-        local row = self:gearRow(index)
-        row.entry = entry
-        self.widest = math.max(self.widest, math.min(100, math.abs(entry.share)))
-        Theme.setText(row.name, memberName(entry.member))
-        row.name:SetTextColor(unpack(Theme.classColor(entry.member.classID)))
-        Theme.setText(row.level, tostring(entry.level))
-        Theme.setText(row.share, (entry.share > 0 and "+%d%%" or "%d%%"):format(entry.share))
-        row.share:SetTextColor(unpack(entry.share <= -5 and colors.text or colors.secondary))
-        row.bar:SetColorTexture(unpack(entry.share < 0 and colors.danger or colors.success))
-    end
-    for index, row in ipairs(self.gears) do
-        row:SetShown(index <= #list)
-    end
-    self.gearAll:SetShown(#data.gear > fewGear)
-    Theme.setText(self.gearAll, self.allGear and L.boardGearFew or L.boardGearAll:format(#data.gear))
-    Theme.setText(
-        self.gearHint,
-        #data.gear == 0 and L.boardGearNone or L.boardGearHint:format(Board.levelRange)
-    )
 end
 
 function View:drawRoles(data)
@@ -382,39 +316,9 @@ function View:arrange()
         or math.floor((width - (count - 1) * gap) * (count == 3 and 0.375 or 0.5))
     local other = count == 1 and width or math.floor((width - first - (count - 1) * gap) / (count - 1))
 
-    local y = top
-    put(self.gearTitle, 0, y)
-    put(self.gearHint, 0, y + 24, first)
-    y = y + 24 + math.ceil(self.gearHint:GetStringHeight() or 14) + 6
-    for index = 1, self.gearCount do
-        local row = self.gears[index]
-        put(row, 0, y, first)
-        local name = math.min(170, math.floor(first * 0.36))
-        row.name:SetWidth(name)
-        row.level:ClearAllPoints()
-        row.level:SetPoint("LEFT", name + 10, 0)
-        local x, track = name + 40, math.max(20, first - name - 40 - 62)
-        for _, region in ipairs({ row.track, row.bar, row.zero }) do
-            region:ClearAllPoints()
-        end
-        row.track:SetPoint("LEFT", x, 0)
-        row.track:SetWidth(track)
-        local half = track / 2
-        row.zero:SetPoint("LEFT", x + half, 0)
-        local share = math.min(self.widest, math.abs(row.entry.share)) / self.widest
-        local bar = math.max(1, share * half)
-        row.bar:SetWidth(bar)
-        row.bar:SetPoint("LEFT", row.entry.share < 0 and x + half - bar or x + half, 0)
-        y = y + gearHeight
-    end
-    if self.gearAll:IsShown() then
-        put(self.gearAll, 0, y + 10)
-        y = y + 44
-    end
-    local lowest = y
-
+    local lowest = self.gear:arrange(0, top, first)
     local x = count == 1 and 0 or first + gap
-    y = count == 1 and lowest + 24 or top
+    local y = self.gear:arrangeHelp(x, count == 1 and lowest + 24 or top, other)
     put(self.roleTitle, x, y)
     y = y + 28
     local cells = { 0, 0.34, 0.56, 0.8 }
@@ -441,7 +345,7 @@ function View:arrange()
     if count == 3 then
         lowest, x, y = math.max(lowest, y), first + other + 2 * gap, top
     elseif count == 2 then
-        lowest, x, y = y, 0, lowest + 24
+        lowest, x, y, other = y, 0, lowest + 24, first
     else
         lowest, y = y, y + 24
     end
@@ -496,15 +400,18 @@ function View:draw(again)
     end
     local data = self.board:read(at, self.days)
     self.data = data
+    local loading = self.gear:draw(data)
     local now = core.platform:time()
-    self.retries = data.pending and now and (again and (self.retries or 0) or 6) - (again and 1 or 0) or nil
+    self.retries = (data.pending or loading)
+            and now
+            and (again and (self.retries or 0) or 6) - (again and 1 or 0)
+        or nil
     if self.retries and self.retries <= 0 then
         self.retries = nil
     end
     self.retryAt, self.readAt = now and now + 1, now
     self.period:select(self.days)
     self:drawTiles(data)
-    self:drawGear(data)
     self:drawRoles(data)
     self:drawCrafts(data)
     self:drawWatch(data)

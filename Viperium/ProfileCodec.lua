@@ -114,6 +114,8 @@ local runsLine = rolesLine - 100
 -- And for the bags (BagUpgrade.share): the smallest one worn, and the largest one
 -- a quest gives now.
 local bagsLine = rolesLine - 200
+-- And for the equipment (GearShare): the whole, then one line for each place.
+local gearLine = rolesLine - 300
 
 -- `write` puts one row together from its fields.
 local function writeCombat(write, combat)
@@ -137,6 +139,9 @@ local function writeCombat(write, combat)
         and addon.isInteger(bags.quest, 0, 128)
     then
         write("W", bagsLine, bags.size, bags.quest, combat.observedAt, "bags")
+    end
+    for index, row in ipairs(addon.GearShare.pack(combat.gear)) do
+        write("W", gearLine - index + 1, row[1], row[2], combat.observedAt, field(row[3]))
     end
     if combat.primary then
         write("S", combat.primary)
@@ -323,6 +328,14 @@ local function readWeapon(result, fields)
         if addon.isInteger(rank, 0, 128) and addon.isInteger(maximum, 0, 128) then
             combat.bags = { size = rank, quest = maximum }
         end
+        return true
+    end
+    if combat and id == gearLine then
+        combat.gear = combat.gear or addon.GearShare.head(rank, maximum, name)
+        return true
+    end
+    if combat and id and id < gearLine and id >= gearLine - #Profile.slots then
+        addon.GearShare.add(combat.gear, rank, maximum, name)
         return true
     end
     if combat and id and not Profile.weaponSkills[id] then

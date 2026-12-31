@@ -704,7 +704,6 @@ do
     assert(not api.C_QuestLog.IsOnQuest(7067) and api.UnitName == env.UnitName)
     assert(views.groups.help.service.done == nil and #views.groups.help.service.found == 0)
     assert(rawget(views.groups.help.service, "advance") == nil)
-    assert(rawget(views.guildBoard.board, "itemLevel") == nil)
     local squads = runtime.Squads.of(stage.core)
     assert(rawget(squads, "advance") == nil and next(squads.fits) == nil)
     -- The two from outside take the last places of the invented party.
