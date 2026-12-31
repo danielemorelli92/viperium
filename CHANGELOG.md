@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-- **Painted maps**: The Barrow Deeps, Onyxia's Lair, Hyjal Summit, Blackmaw Hold, Shaper's Terrace, Blackrock Depths, Lower and Upper Blackrock Spire, Scholomance, Zul'Farrak and the lower floor of Sunken Temple are paintings, in the guide and in **Seguimi**. Names, bosses and the way to walk are drawn over them, where they were. The other maps follow.
+- **Maps of the dungeons**: in the guides and in **Seguimi** 25 classic dungeons, wings and raids now show the game's own map, with bosses, names and the way to walk over it. The addon carries no picture for them: it asks the game for its own. Shadowfang Keep, the upper floors of Sunken Temple and the new places of Forever keep our drawings for now, and so does a game in Italian, Russian or Spanish (Mexico), which lacks those files. Two new files: close and open the game again.
+- **Blackmaw Hold and The Barrow Deeps**: painted maps, in the true shape.
 - **Drawings of the encounters**: five painted floors, stone, temple, water, cave and lava, in the guides and in **Seguimi**.
 
 ## 3.96.0

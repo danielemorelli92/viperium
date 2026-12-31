@@ -2041,6 +2041,8 @@ Proposals 5 and 12. The owner first wanted them after a try in the game, then to
 
 ## Painted maps (owner, 2026-12-30)
 
+*Superseded on 2026-12-31 for every place with a map in the client: see "The client's own maps behind the guides".*
+
 - Owner: improve all the pictures, icons and maps too. The maps of the guides are painted like the wide pictures: we give the painter the plan in flat colors, and it keeps walls, doors and roads where they are.
 - **The painting is only the ground.** Tokens, names, roads and the way to walk are still drawn by the addon over it, in the coordinates of the plan: a boss is moved, or a way corrected, without a new painting. On a painting the way has a dark road under its dots, or it would be lost among the details, and a ring marks where it starts.
 - **The plan stays in the data**: it is what the painting was made from, what the tests check, and what a drawing shows when it has no painting.
@@ -2049,6 +2051,17 @@ Proposals 5 and 12. The owner first wanted them after a try in the game, then to
 - The drawings of the encounters stand on five painted floors (stone, temple, water, cave, lava): dark and quiet, because the signs lie over them. A plan that has no painting keeps the drawn ground and its relief.
 - North is up and the shapes are those of the plans. What the painter adds outside the walls (rocks, roots, water) is decoration.
 - Offline previews only: **NOT RUN** on Forever.
+
+## The client's own maps behind the guides (owner, 2026-12-31)
+
+- Owner: the paintings "seem too different from the real maps". Of two ways tried on Blackrock Depths and Zul'Farrak, the client's map behind our signs or a painting made from it, the owner chose the first. It takes the place of the paintings, and of our flat plan where the client has the map.
+- **No picture in the addon.** `drawing.chart` holds the number of the map (uiMapID) and the part to show, `C_Map.GetMapArtLayerTextures` gives the client's own files, `MapArt.drawPart` draws them. `scripts/generate_guide_charts.py` writes `ViperiumDB/GuideCharts.lua`.
+- **Signs and ways stay ours**, where they were: the plans were measured in the pixels of these maps (1002 by 668). Every drawing was compared with every floor of its dungeon, and the roads fall on the light ground of one floor alone.
+- The upper floor of Blackrock Spire has files but no map of its own: its twelve numbers are in the table.
+- A little darker than in the client (`chartShade`), because names and signs lie over it.
+- **Clients in Italian, Russian and Spanish (Mexico) lack those files** and would draw them bright green, by the notes of Forever Dungeon Routes: there `MapArt.chart` answers no and the drawing keeps its plan. The plans stay in the data for them and for the tests.
+- Still with a plan or a painting: Shadowfang Keep, whose drawings join two floors of the client, the upper floors of Sunken Temple, and the eleven new places of Forever, which have no map. For them the client has the rooms of its minimap, by number: that is the next step.
+- **NOT RUN** on Forever: seen only offline, with the client's tiles that another addon carries, never copied here.
 
 ## Green pictures after 3.88.0 (owner, 2026-12-30)
 

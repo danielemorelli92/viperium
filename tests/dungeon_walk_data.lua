@@ -370,7 +370,10 @@ test("A map painted in the guide is painted in the steps, and the other way roun
     for key, data in pairs(addon.DungeonWalkData) do
         local pictures = {}
         local function look(drawing, place)
-            local name, floor = drawing.picture and drawing.picture[1] or "none", drawing.tokens
+            local name = drawing.picture and drawing.picture[1]
+                or drawing.chart and drawing.chart.map
+                or "none"
+            local floor = drawing.tokens
             assert(pictures[floor] == nil or pictures[floor] == name, key .. " " .. place)
             pictures[floor] = name
         end
