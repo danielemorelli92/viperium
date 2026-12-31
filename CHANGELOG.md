@@ -2,10 +2,9 @@
 
 ## Unreleased
 
-- **Percorso BIS**: opening the detail of a card no longer gives an error.
-
 ## 3.103.0
 
+- **Percorso BIS**: opening the detail of a card no longer gives an error.
 - **Professioni** and **Guidami**: what is bought from a merchant says who sells it, the zone and the coordinates, for every supply of every profession and for the recipes on sale. It is the nearest merchant of the zone you are in, else one in the city of your hearthstone.
 - What a creature drops: **Mostra sulla mappa** shows every known place of the creature instead of a single point, in the professions and for the pieces of equipment. The arrow leads to where most of them stand.
 - New files: close and open the game again.

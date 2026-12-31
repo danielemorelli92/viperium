@@ -21,6 +21,7 @@ L.releaseChanges = {
     {
         version = "3.103.0",
         lines = {
+            "Percorso BIS: corretto l'errore al primo clic su un riquadro di Cosa fare, ora il dettaglio si apre subito.",
             "Professioni e Guidami: per ciò che si compra leggi chi lo vende, la zona e le coordinate, anche per le ricette in vendita.",
             "Oggetti lasciati dai nemici: Mostra sulla mappa fa vedere tutti i posti in cui si trova quel nemico, e la freccia porta dove ce ne sono di più.",
             "Dopo questo aggiornamento chiudi e riapri il gioco: ci sono file nuovi.",
