@@ -49,6 +49,8 @@ local suites = {
     "calendar_words",
     "calendar_pages",
     "raid_reserves",
+    "loot_roll",
+    "loot_night",
     "groups",
     "group_search",
     "outside",

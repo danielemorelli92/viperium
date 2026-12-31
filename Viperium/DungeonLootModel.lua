@@ -78,6 +78,7 @@ end
 -- to 46 drop no wearable plate for some slots (1.60.1.71346 item export).
 local armor = { [1] = 4, [2] = 4, [3] = 3, [4] = 2, [5] = 1, [7] = 3, [8] = 1, [9] = 1, [11] = 2 }
 local lighterUntil = { [1] = 46, [2] = 46, [3] = 39, [7] = 39 }
+Model.armor = armor
 -- Shields and relics: armor subclass to the classes that use it.
 local armorUsers = { [6] = set(1, 2, 7), [7] = set(2), [8] = set(11), [9] = set(7) }
 -- Weapon subclasses each class can train on Forever: Rogues also one-hand

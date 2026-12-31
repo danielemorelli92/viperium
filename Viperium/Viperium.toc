@@ -117,6 +117,7 @@ LocaleGroups.lua
 LocaleCompetitions.lua
 LocaleCalendar.lua
 LocaleReserves.lua
+LocaleLootNight.lua
 LocaleGuild.lua
 LocaleRecruiting.lua
 LocaleGuides.lua
@@ -279,6 +280,13 @@ RecipeSources.lua
 DungeonLoot.lua
 DungeonLootModel.lua
 DungeonUpgrades.lua
+LootRoll.lua
+LootFit.lua
+LootGroup.lua
+LootWire.lua
+LootNight.lua
+LootNightRolls.lua
+LootNightHands.lua
 WorldGear.lua
 PieceCosts.lua
 ItemSources.lua

@@ -46,12 +46,24 @@ local function watchDeaths(on)
     end
 end
 
--- The lines of the channels and of the system, for the recruiting campaign.
-local function watchRecruiting(channel, system)
-    local wanted = { CHAT_MSG_CHANNEL = channel, CHAT_MSG_SYSTEM = system }
+-- The lines of the channels and of the system, for the recruiting campaign; the
+-- rolls for the loot of a raid need those of the system too.
+local campaign, rolling = {}, false
+local function watchLines()
+    local wanted = { CHAT_MSG_CHANNEL = campaign.channel, CHAT_MSG_SYSTEM = campaign.system or rolling }
     for event in pairs(Events.recruit) do
         pcall(wanted[event] and frame.RegisterEvent or frame.UnregisterEvent, frame, event)
     end
+end
+
+local function watchRecruiting(channel, system)
+    campaign.channel, campaign.system = channel, system
+    watchLines()
+end
+
+local function watchRolls(on)
+    rolling = on
+    watchLines()
 end
 
 -- A version the owner suspended stays off and keeps the saved data as is, and so
@@ -79,6 +91,7 @@ local function makeCore()
     end
     core.competitions.watchDeaths = watchDeaths
     core.recruitWatch = watchRecruiting
+    core.lootWatch = watchRolls
     if core.db then
         _G.ViperiumDB = core.db
     end

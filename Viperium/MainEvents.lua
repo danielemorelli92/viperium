@@ -264,18 +264,23 @@ local handlers = {
     end,
     LOOT_READY = function()
         addon.LootEvidence.ready(core.competitions)
+        -- With the automatic collection the body may be empty when it opens.
+        core.lootNight:opened()
     end,
     LOOT_OPENED = function(_, _, fromItem)
         core.fieldData:loot(platform:plain(fromItem))
         addon.DataWatch.window(core.dataReports, platform:plain(fromItem))
         dungeonWalk("looted")
         addon.LootEvidence.open(core.competitions, platform:plain(fromItem))
+        core.lootNight:opened()
     end,
     LOOT_SLOT_CLEARED = function(_, slot)
         addon.LootEvidence.clear(core.competitions, slot)
+        core.lootNight:slotCleared(platform:plain(slot))
     end,
     LOOT_CLOSED = function()
         addon.LootEvidence.close(core.competitions)
+        core.lootNight:closed()
     end,
     CHAT_MSG_LOOT = function(_, text, ...)
         local line, guid = select(10, ...)
@@ -302,12 +307,14 @@ local handlers = {
         addon.DataWatch.finishing(core.dataReports)
     end,
     ENCOUNTER_START = function(_, encounter, title)
+        core.lootNight:fight()
         dungeonWalk("pulled", platform:plain(encounter), platform:plain(title))
     end,
     ENCOUNTER_END = function(_, encounter, title, _, _, success)
         local won = platform:plain(success) == 1
         dungeonWalk("ended", platform:plain(encounter), platform:plain(title), won)
         if won then
+            core.lootNight:won(platform:plain(title))
             fightWon(platform:plain(encounter))
         end
     end,
@@ -523,6 +530,7 @@ local deliveryEvents = {
 for _, event in ipairs(deliveryEvents) do
     handlers[event] = function(kind, first, second)
         core.crafting:observe(kind, platform:plain(first), platform:plain(second))
+        core.lootNight:tradeEvent(kind, platform:plain(first), platform:plain(second))
         if kind == "MAIL_SHOW" or kind == "MAIL_INBOX_UPDATE" or kind == "MAIL_CLOSED" then
             private:mailbox(kind)
         end
@@ -577,6 +585,7 @@ end
 
 function handlers.CHAT_MSG_SYSTEM(_, text)
     ui:recruitEvent("systemLine", platform:plain(text))
+    core.lootNight:systemLine(text)
 end
 
 --- Heard only while a message of the campaign is awaited or a contact is open.

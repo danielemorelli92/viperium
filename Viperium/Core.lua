@@ -35,6 +35,7 @@ local services = {
     { key = "guildCopies", class = "GuildCopies", reset = true, start = "start", turn = 13 },
     { key = "recruiting", class = "Recruiting", reset = true, start = "start", turn = 14 },
     { key = "wishes", class = "Wishes", reset = true, start = "start", turn = 15 },
+    { key = "lootNight", class = "LootNight", reset = true, start = "start" },
     { key = "upgrades", class = "Upgrades" },
     { key = "reputationGains", class = "ReputationGains" },
     { key = "prices", class = "AuctionPrices" },
@@ -563,6 +564,7 @@ function Core:tick()
         guard(self.awardLog.tick, self.awardLog, now)
         guard(self.upgrades.tick, self.upgrades, now)
         guard(runs.tick, runs, now)
+        guard(self.lootNight.tick, self.lootNight, now)
         guard(addon.BagUpgrade.share, self, now)
         guard(addon.GearShare.tick, self, now)
         local silent = guard(addon.Silence.tick, self, now)
