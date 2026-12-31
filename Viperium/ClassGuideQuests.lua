@@ -57,6 +57,28 @@ local Quests = {}
 addon.ClassGuideQuests = Quests
 
 local classes = addon.ClassGuideContent.quests
+-- The quests of the texts by their title.
+local titles = {}
+for _, class in pairs(classes) do
+    for _, chain in ipairs(class.chains) do
+        for _, path in ipairs(chain.paths or { chain }) do
+            for _, step in ipairs(path.steps) do
+                titles[step[2]] = type(step[1]) == "table" and step[1][1] or step[1]
+            end
+        end
+    end
+end
+
+--- A text of a step as the page shows it. ClassGuideQuestPlaces finds the places
+--- by their English name, so the steps keep the original.
+function Quests.shown(text)
+    return addon.GameNames.prose(text, titles)
+end
+
+-- With QuestIT, the names in the other texts as it calls them.
+for _, class in pairs(classes) do
+    addon.GameNames.translate(class.chains, { steps = true }, titles)
+end
 Quests.groups = { alone = true, help = true, dungeon = true, solo = true }
 
 -- What the player asks at a step, in the order of the page.
@@ -224,7 +246,7 @@ end
 function Quests.spell(platform, classID, id)
     local name, icon = addon.ClassGuide.spell(platform, id)
     if name == "" then
-        name = classes[classID].names[id] or ""
+        name = addon.GameNames.spell(classes[classID].names[id] or "")
     end
     return name, icon
 end

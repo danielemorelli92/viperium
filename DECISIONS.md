@@ -702,6 +702,8 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - Italian needs QuestIT loaded, its language on Italian and its interface area on. QuestIT is an optional dependency, so that it and its settings load first. A change of its settings shows after `/reload`.
 - **Monile.** The word of 2026-12-27 is the Italian name of a trinket, so it follows the same rule: "monile" with QuestIT, "Trinket" without.
 - Names: statistics, resources, classes, specializations and druid forms, professions, slots, reputation ranks, factions, battlegrounds, places, events of the game. Not names, always Italian: ordinary prose, what an ability is for ("Difesa", "Cura"), damage described in words ("danni di gelo"), kinds of enemies ("lo sciamano che lo accompagna"), activities of ours (Raccolta, Caccia). "Dungeon" and "Raid" do not change.
+- **Words of QuestIT** (owner, 2026-12-31: the translation comes from QuestIT). Our Italian words are those of its dictionary (1.0.5): Impatto, Celerità, Forma Felina, Postura da Difesa, Affinità Animale. They stay in the text because of the articles around them.
+- **Abilities, items, places, characters and quests in the sentences of the class guides** are asked of QuestIT by their English name (`GameNames.prose`), whole names only, longest first. The guides are translated at load; the steps of the class quests on their way to the page, because `ClassGuideQuestPlaces` finds the places by the English name. QuestIT's own setting for the level of the names applies: with its default ability names stay in English. The article before a name is not adapted.
 - The tests run without QuestIT; `tests/preview.lua --italian` lints the pages with it. `tests/test_terms.py` refuses the commonest names written in Italian alone.
 - Simulated tests and offline previews only: **NOT RUN** on Forever.
 
@@ -2202,3 +2204,9 @@ Proposals 5 and 12. The owner first wanted them after a try in the game, then to
 - Item names, which only the client gives to the addon, are in `catalogues/guide_item_names.tsv`.
 - The pages were opened in Chromium with invented states; the program on Windows is built and started by the CI. Not tried by the owner yet.
 - Owner, 2026-12-31: the pages are fine; he asked for our own versions of the pictures of the game. Original drawings of the same subject, never copies or tracings of the icons. So that they need no new submission, 0.3.12 already shows pictures that come with the guides, by the name of the ability, item or boss; there are none yet.
+
+## Statistics that exist but that few items have (owner's question, 2026-12-31)
+
+- Owner: he read "Expertise" and did not remember it in the game. **It is in Forever**: Blizzard announced it at BlizzCon in place of weapon skill ([method.gg](https://www.method.gg/wow-forever/itemization-updates-in-world-of-warcraft-forever-expertise-spell-damage-more)), the client converts 10 rating to 1% and 72 items have it (WoWSims Forever, read on 2026-12-31). The weights and the caps of Equipaggiamento stay.
+- The guides showed it first for several builds, because the list says what a point is worth. Of 7,901 items, expertise is on 72, block rating on 28, parry on 23 and haste on 12: these now come last, under "Su pochi oggetti", and the scale of the list and of the weapon damage is that of the best statistic that can be looked for (`ClassGuide.stats`).
+- Parry cap of a raid boss: kept at 14% (WoWSims Forever, Icy Veins of 2026-12-20). [MaxDPS](https://maxdps.com/forever/stat-caps) says 16.5%: **not verified** in game.

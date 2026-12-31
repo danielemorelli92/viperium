@@ -555,7 +555,7 @@ addon.ClassGuideContent.addQuests(2, {
                     count = 5,
                     "Nelle casse di Stratholme. Non si compra: devi raccoglierla tu.",
                 },
-                { item = 13724, count = 20, "Dai furieri dell'Argent Dawn, da {Amichevole|Friendly} in su." },
+                { item = 13724, count = 20, "Dai furieri dell'Argent Dawn, da {Alleato|Friendly} in su." },
                 { item = 12800, count = 1, "All'asta, o dai filoni di torio." },
                 { item = 18335, count = 1, "All'asta: cade di rado dai nemici di livello 55-60." },
                 {

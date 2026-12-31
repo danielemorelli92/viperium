@@ -572,7 +572,7 @@ addon.ClassGuideContent.addQuests(7, {
                 .. "Prepara i primi due passi prima di cercare un gruppo per Sunken Temple.",
             rewards = {
                 { item = 20503, "{Monile|Trinket}: un Mana Spring Totem in più per il gruppo." },
-                { item = 20556, "Bastone: danno magico e cure, più {critico|Crit} e {colpo|Hit}." },
+                { item = 20556, "Bastone: danno magico e cure, più {critico|Crit} e {impatto|Hit}." },
                 { item = 20369, "Guanti di maglia: {critico|Crit} e un po' di tutto." },
             },
             bring = {
@@ -674,7 +674,7 @@ addon.ClassGuideContent.addQuests(7, {
                 },
                 {
                     item = 20133,
-                    "{Colpo|Hit}, {critico|Crit} e danno magico: vanno bene anche per Elemental.",
+                    "{Impatto|Hit}, {critico|Crit} e danno magico: vanno bene anche per Elemental.",
                     choice = true,
                 },
             },

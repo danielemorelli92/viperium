@@ -367,10 +367,10 @@ L.dungeonLootSlots = {
     neck = "{Collo|Neck}",
     shoulder = "{Spalle|Shoulders}",
     back = "{Schiena|Back}",
-    chest = "{Torace|Chest}",
+    chest = "{Torso|Chest}",
     wrist = "{Polsi|Wrist}",
     hands = "{Mani|Hands}",
-    waist = "{Vita|Waist}",
+    waist = "{Fianchi|Waist}",
     legs = "{Gambe|Legs}",
     feet = "{Piedi|Feet}",
     finger = "{Anelli|Rings}",
@@ -453,7 +453,7 @@ L.accessUBRSAlternative = "Dopo l’apertura può anche lasciare il gruppo."
 L.accessScholomanceGate =
     "Basta un membro del gruppo con la Skeleton Key: apre a tutti il cancello di Caer’Darrow."
 L.accessScholomanceAlternatives =
-    "In alternativa: Powerful Seaforium Charge ({Ingegneria|Engineering} 275), un {ladro|Rogue} con {Scassinamento|Lockpicking} 280 o chi è già dentro, con la torcia."
+    "In alternativa: Powerful Seaforium Charge ({Ingegneria|Engineering} 275), un {ladro|Rogue} con {Scasso|Lockpicking} 280 o chi è già dentro, con la torcia."
 L.accessDalaranKeyFound = "Chiave in borsa"
 L.accessDalaranKeyMissing = "Chiave non in borsa"
 L.accessDalaranKeyUnknown = "Apri le borse per controllare se hai la chiave"
@@ -652,7 +652,7 @@ L.questHow = {
     [93830] = "Riempi la borraccia allo stagno fuori dalla tana dei furbolg Deadwood, in Hyjal.",
     [95982] = "Briny Seafood Stew: lo prepara chi conosce {Cucina|Cooking}, oppure cercalo all'asta.",
     [96026] = "Heavy Weightstone: lo prepara chi conosce {Forgiatura|Blacksmithing}, oppure cercalo all'asta.",
-    [96666] = "Porta la reputazione con Barkskin Burrow {ad Amichevole|a Friendly}: le altre missioni della tana la fanno salire.",
+    [96666] = "Porta la reputazione con Barkskin Burrow {ad Alleato|a Friendly}: le altre missioni della tana la fanno salire.",
     [97119] = "Savory Stag Sliders: lo prepara chi conosce {Cucina|Cooking}, oppure cercalo all'asta.",
     [97235] = "Enchanted Thorium Bar: lo prepara chi conosce {Incantamento|Enchanting}, oppure cercalo all'asta.",
     [98476] = "I Mote of Unstable Magic cadono dai nemici che usano la magia dal livello 55 circa: Lower Blackrock Spire, Scholomance, Stratholme e i Blackmaw.",

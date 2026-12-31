@@ -134,7 +134,7 @@ function Guide.spell(platform, ability)
     if spell and spells then
         local name = platform:read(spells.GetSpellName, spell)
         name = addon.Profile.validText(name, 80) and name
-        return name and name .. (ability.name:match(" · .+$") or "") or ability.name,
+        return name and addon.GameNames.spell(name) .. (ability.name:match(" · .+$") or "") or ability.name,
             platform:read(spells.GetSpellTexture, spell)
     end
     local icon = ability.icon

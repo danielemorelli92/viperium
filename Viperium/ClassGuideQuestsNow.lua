@@ -205,7 +205,7 @@ function View:questPlaceName(step, place)
             or place.kind == "finish" and L.classQuestGive
             or L.classQuestTake
     end
-    return display(addon.GameNames.npc(place.name))
+    return display(Quests.shown(place.name))
 end
 
 local function zoneOf(zones, map)

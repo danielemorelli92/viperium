@@ -200,7 +200,7 @@ local holyRotation = {
         },
         {
             "shock",
-            "Holy Shock: istantanea e forte. Se è critica prepara Holy Light.",
+            "Holy Shock: istantanea e forte. Se è {critica|crit} prepara Holy Light.",
             phase = "Danni normali",
         },
         { "flash", "Flash of Light è la cura di sempre: veloce e costa poco." },
@@ -208,8 +208,8 @@ local holyRotation = {
         { "heal", "Dopo un {critico|Crit} Holy Light è più veloce per 15 secondi: usala se serve tutta." },
         { "vigil", "Il gruppo sta per prendere danni: Light’s Vigil su uno.", phase = "Danni a tutti" },
         { "burst", "Holy Shock su di lui: non ha ricarica e cura anche il suo gruppo." },
-        { "favor", "Emergenza: Divine Favor, la prossima cura è critica.", phase = "Emergenza" },
-        { "heal", "E Holy Light sul tank. Se è critica torna il 70% del mana." },
+        { "favor", "Emergenza: Divine Favor, la prossima cura è {critica|crit}.", phase = "Emergenza" },
+        { "heal", "E Holy Light sul tank. Se è {critica|crit} torna il 70% del mana." },
         { "flash", "Passato il pericolo, torna a Flash of Light.", phase = "Respira" },
     },
 }
@@ -259,7 +259,7 @@ local pvpHoly = {
         { "shock", "Scende in fretta: Holy Shock, istantaneo." },
         { "heal", "Se è {critico|crit}, Holy Light parte più veloce." },
         { "favor", "Sta morendo: Divine Favor…", phase = "Emergenza" },
-        { "flash", "…e la cura è sicuramente critica." },
+        { "flash", "…e la cura è sicuramente {critica|crit}." },
         { "stun", "Uno ti raggiunge: stordiscilo prima che ti interrompa.", phase = "Se attaccano te" },
         { "voice", "Voice of Truth: 6 secondi senza interruzioni." },
         { "heal", "Holy Light completa, in pace." },
@@ -368,7 +368,7 @@ local leveling = {
     },
     statNotes = {
         weaponDps = "Cambia arma appena ne trovi una con danni più alti. Meglio se lenta.",
-        hit = "Contro nemici del tuo livello ne basta poca.",
+        hit = "Contro nemici del tuo livello ne basta poco.",
     },
     rotations = { { "Un nemico", soloRotation } },
     priority = {
@@ -441,7 +441,7 @@ local retribution = {
         { 20049, "Fino al 15% di danni in più dopo i {critici|crit}." },
         { 1311084, "L’{Intelletto|Intellect} diventa danno, e Hammer of Wrath è istantaneo." },
         { 20111, "6% di danni in più con le armi a due mani." },
-        { 20189, "3% di {precisione|Hit} senza cercarla sugli oggetti." },
+        { 20189, "3% di {impatto|Hit} senza cercarlo sugli oggetti." },
     },
     statNotes = {
         weaponDps = "Viene prima di tutto, insieme alla lentezza dell’arma.",
@@ -600,7 +600,7 @@ local holy = {
         },
         { spells.shock, "Cura istantanea", "Forte, anche in movimento. Usala spesso.", from = 30 },
         { spells.vigil, "Tutto il gruppo", "Poi Holy Shock sullo stesso compagno.", from = 40 },
-        { spells.favor, "Emergenza", "La prossima cura è critica. Ogni 2 minuti.", from = 20 },
+        { spells.favor, "Emergenza", "La prossima cura è {critica|crit}. Ogni 2 minuti.", from = 20 },
     },
     layouts = { { "Al 60", text = "55320015022101251-503020005001" } },
     why = {
@@ -764,7 +764,7 @@ local pvpHolyBuild = {
         { spells.bubble, "Bolla a metà vita", "All’ultimo punto non serve più." },
     },
     spells = {
-        { spells.shock, "Istantanea", "Se è critica, Holy Light diventa veloce.", from = 30 },
+        { spells.shock, "Istantanea", "Se è {critica|crit}, Holy Light diventa veloce.", from = 30 },
         { spells.voice, "Protezione", "6 secondi senza interruzioni.", from = 20 },
         { spells.bulwark, "Difesa", "Ottima contro chi picchia. Non contro chi toglie la magia.", from = 20 },
         { spells.protect, "Aiuto", "Su guaritori e incantatori attaccati in mischia.", from = 10 },

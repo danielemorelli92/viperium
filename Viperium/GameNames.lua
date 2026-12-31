@@ -54,6 +54,16 @@ function Names.recipe(name)
     return italian
 end
 
+-- An ability or a talent. QuestIT leaves these in English until the player asks
+-- it for the official names.
+function Names.spell(name)
+    return usable(name) and chosen(name, call(module("Interface"), "SpellName", name)) or name
+end
+
+function Names.place(name)
+    return usable(name) and chosen(name, call(module("Interface"), "PlaceName", name)) or name
+end
+
 function Names.quest(id, name)
     local core = module("Core")
     if not usable(name) or call(core, "Enabled", "quests") ~= true or not addon.Profile.id(id) then
@@ -114,6 +124,123 @@ function Names.npc(name, hostile)
         italian = forms and forms[level]
     end
     return chosen(name, italian)
+end
+
+-- Names inside our own sentences ------------------------------------------------
+
+-- Said on their own these are classes, which Terms.lua translates: after a word
+-- we do not know they are part of a longer name ("Gordunni Warlock").
+local classWords = {}
+for word in ("Druid Hunter Mage Paladin Priest Rogue Shaman Warlock Warrior"):gmatch("%a+") do
+    classWords[word] = true
+end
+-- A name goes on after these: "Hammer of the Fallen Thane".
+local joins = { ["of"] = true, ["the"] = true, ["and"] = true, ["to"] = true, ["on"] = true }
+local longest = 7
+local letters = "[%w'\1\195-\197\128-\191%-]+"
+
+-- The typographic apostrophe as the plain one, keeping every byte in its place.
+local function plainQuotes(text)
+    return (text:gsub("’", "'\1\1"))
+end
+
+-- Whether the words before `at` are part of the same name.
+local function continues(text, at)
+    local before = text:sub(1, at - 1):match("(" .. letters .. ") $")
+    if not before then
+        return false
+    end
+    local start = at - 1 - #before
+    local opens = start == 1 or text:sub(1, start - 1):find("[%p\n]%s*$")
+    return joins[before] or not opens and before:find("^%u") ~= nil
+end
+
+-- Whether the words after `last` are part of the same name.
+local function goesOn(text, last)
+    local at, following = last + 1, nil
+    repeat
+        following = text:match("^ (" .. letters .. ")", at)
+        at = at + #(following or "") + 1
+    until not joins[following or ""]
+    return following ~= nil and following:find("^%u") ~= nil or text:sub(last + 1, last + 1) == "_"
+end
+
+local function known(name, quests)
+    if classWords[name] then
+        return nil
+    end
+    local id = quests and quests[name]
+    for _, shown in ipairs({
+        id and Names.quest(id, name) or name,
+        Names.spell(name),
+        Names.item(name),
+        Names.place(name),
+        Names.npc(name),
+    }) do
+        if shown ~= name then
+            return shown
+        end
+    end
+end
+
+--- A sentence of ours with the names of abilities, items, places and characters
+--- as QuestIT shows them. The same sentence without QuestIT. `quests` gives the
+--- quest of a title.
+function Names.prose(text, quests)
+    if not usable(text) or call(module("Core"), "Italian") ~= true then
+        return text
+    end
+    local plain, pieces, copied, at = plainQuotes(text), {}, 1, 1
+    while true do
+        local first = plain:find("%f[%w]%u", at)
+        if not first then
+            break
+        end
+        local ends, from = {}, first
+        for _ = 1, longest do
+            local _, last = plain:find("^" .. letters, from)
+            if not last then
+                break
+            end
+            if plain:find("^[%u%d]", from) then
+                ends[#ends + 1] = last
+            end
+            local _, gap = plain:find("^:? ", last + 1)
+            if not gap then
+                break
+            end
+            from = gap + 1
+        end
+        at = (ends[1] or first) + 1
+        if not continues(plain, first) then
+            for index = #ends, 1, -1 do
+                local last = ends[index]
+                local shown = not goesOn(plain, last) and known(plain:sub(first, last):gsub("\1", ""), quests)
+                if shown then
+                    pieces[#pieces + 1] = text:sub(copied, first - 1)
+                    pieces[#pieces + 1] = shown
+                    copied, at = last + 1, last + 1
+                    break
+                end
+            end
+        end
+    end
+    pieces[#pieces + 1] = text:sub(copied)
+    return table.concat(pieces)
+end
+
+--- The same for every text of a table, in place; the keys in `skip` stay.
+function Names.translate(values, skip, quests)
+    if call(module("Core"), "Italian") ~= true then
+        return
+    end
+    for key, value in pairs(values) do
+        if type(value) == "string" then
+            values[key] = skip[key] and value or Names.prose(value, quests)
+        elseif type(value) == "table" and not skip[key] then
+            Names.translate(value, skip, quests)
+        end
+    end
 end
 
 -- The name of where a piece of equipment comes from: a quest or a character.

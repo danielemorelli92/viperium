@@ -352,7 +352,13 @@ local function stats(self, build)
         blocks:text(L.classGuideWeapon:format(number(weapon), statName(rows[1].stat)), true)
     end
     self:heading(L.classGuideStatsTitle)
+    local few
     for _, row in ipairs(rows) do
+        if row.rare and not few then
+            few = true
+            self:heading(L.classGuideStatsRare)
+            blocks:text(L.classGuideStatsRareNote, true)
+        end
         self:stat(row.stat, row.share, notes[row.stat])
     end
     local levelling = self.level < 60

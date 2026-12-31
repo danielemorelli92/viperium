@@ -923,7 +923,7 @@ local pvpCombat = {
         { "weaponDps", "Sinister Strike e Riposte partono dalla mano principale." },
         { "hit", "Con Precision ne basta il 2% sugli oggetti." },
         { "stamina", "Combatti allo scoperto: serve vita." },
-        { "agility", "{Potenza|Attack Power}, {critico|Crit} e {schivata|Dodge}." },
+        { "agility", "{Potenza d’attacco|Attack Power}, {critico|Crit} e {schivata|Dodge}." },
         { "crit", "Lethality rende i {critici|crit} più forti." },
         { "attackPower", "Vale quanto {la forza|la Strength}." },
     },

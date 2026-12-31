@@ -184,7 +184,7 @@ L.professionRouteLearnType = {
 }
 L.professionRoutePlaces = { hyjal = "{Monte Hyjal|Mount Hyjal} (è un raro e si sposta)" }
 L.professionRouteNotes = {
-    timbermaw = "Vende solo a chi è almeno {Amichevole|Friendly} con Timbermaw Hold.",
+    timbermaw = "Vende solo a chi è almeno {Alleato|Friendly} con Timbermaw Hold.",
     uldaman = "È dentro Uldaman: serve un gruppo.",
 }
 L.professionRouteDisenchantStep = "Disincanta oggetti"
@@ -423,7 +423,7 @@ L.gatherHow = {
 L.gatherMapOpen = "Dove farmare"
 L.gatherMapTitle = "Dove farmare · %s"
 L.gatherMapSkills = {
-    [182] = "{Erboristeria|Herbalism}",
+    [182] = "{Erbalismo|Herbalism}",
     [186] = "{Estrazione|Mining}",
     [393] = "{Scuoiatura|Skinning}",
     [356] = "{Pesca|Fishing}",

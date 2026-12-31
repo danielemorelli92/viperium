@@ -408,11 +408,11 @@ local shadow = {
         { 15257, "I tuoi danni d’Ombra crescono fino al 15%." },
         { 1225139, "Ogni colpo è più forte del precedente." },
         { 15259, "Un altro 10%." },
-        { 15260, "5% di {precisione|Hit} senza cercarla sugli oggetti." },
+        { 15260, "5% di {impatto|Hit} senza cercarlo sugli oggetti." },
     },
     statNotes = {
         hit = "Con Shadow Focus ne serve il 5% in meno.",
-        spellPower = "Dopo {la precisione|l’Hit}, viene prima di tutto.",
+        spellPower = "Dopo {l’impatto|l’Hit}, viene prima di tutto.",
     },
     rotations = { { "Contro un boss", shadowRotation } },
     priority = {
@@ -825,7 +825,7 @@ local pvpMending = {
         { "renew", "Renew su chi perde vita piano." },
         { "flash", "Flash Heal su un altro: con Holy Binding cura anche te." },
         { "focus", "Uno sta morendo e nessuno ti guarda: Inner Focus…", phase = "Emergenza" },
-        { "greater", "…e Greater Heal, gratis e più spesso critica." },
+        { "greater", "…e Greater Heal, gratis e più spesso {critica|crit}." },
         { "mending", "Prayer of Mending ogni volta che è pronta." },
         { "scream", "Ti raggiungono: Psychic Scream.", phase = "Se attaccano te" },
         { "shield", "Scudo su di te e allontanati." },

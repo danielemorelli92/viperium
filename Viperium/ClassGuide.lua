@@ -12,6 +12,9 @@ addon.ClassGuide = Guide
 local Content = addon.ClassGuideContent
 local classes, order = Content.classes, Content.order
 Guide.wanted, Guide.scenes, Guide.insignia = Content.wanted, Content.scenes, Content.insignia
+-- With QuestIT, the abilities, items and places in the texts as it calls them.
+-- Tables used twice are translated twice: the second time finds nothing.
+addon.GameNames.translate(classes, { names = true, cover = true, icon = true, id = true })
 -- The ability of each class to fear in a fight between players, with a name
 -- for a client that does not answer.
 Guide.threats = {
@@ -114,7 +117,8 @@ end
 function Guide.spell(platform, id)
     local spells = platform.api.C_Spell
     local known = spells and platform:read(spells.GetSpellName, id)
-    return addon.Widgets.display(addon.Profile.validText(known, 80) and known or plainName(id)),
+    local name = addon.Profile.validText(known, 80) and known or plainName(id)
+    return addon.Widgets.display(addon.GameNames.spell(name)),
         spells and platform:read(spells.GetSpellTexture, id) or 134400
 end
 
@@ -208,8 +212,13 @@ local shownStats = {
     "armor",
 }
 
+-- Statistics of Forever that few items have, of 7,901 (WoWSims Forever,
+-- 2026-12-31): expertise 72, block rating 28, parry 23, haste 12. They come last,
+-- whatever a point is worth: nobody can look for them.
+local rare = { expertise = true, haste = true, parry = true, blockRating = true }
+
 --- What a point of each statistic is worth to a build, from the best on, as
---- a share of the best: { { stat, share } }. Also the points of the best one
+--- a share of the best: { { stat, share, rare } }. Also the points of the best one
 --- that a point of weapon damage per second is worth (nil when it counts
 --- little) and the caps of hit and expertise, in percent. `model` is a build
 --- of Equipaggiamento; the caps are those that matter at `level` (60).
@@ -220,18 +229,20 @@ function Guide.stats(classID, model, level)
         local percent, factor = (context.percentWeights or {})[stat], context.ratingFactors[stat]
         local weight = percent and factor and percent * factor or weights[stat] or 0
         if weight > 0 then
-            rows[#rows + 1] = { stat = stat, weight = weight, place = #rows }
+            rows[#rows + 1] = { stat = stat, weight = weight, place = #rows, rare = rare[stat] }
         end
     end
     table.sort(rows, function(a, b)
-        if a.weight ~= b.weight then
+        if a.rare ~= b.rare then
+            return b.rare == true
+        elseif a.weight ~= b.weight then
             return a.weight > b.weight
         end
         return a.place < b.place
     end)
     local best = rows[1].weight
     for index = #rows, 1, -1 do
-        rows[index].share = rows[index].weight / best
+        rows[index].share = math.min(1, rows[index].weight / best)
         if rows[index].share < 0.05 then
             table.remove(rows, index)
         end

@@ -728,7 +728,7 @@ add("darkmoonFaire", {
 })
 
 add("fishingContest", {
-    name = "{Gara di pesca di Stranglethorn|Stranglethorn Fishing Extravaganza}",
+    name = "{Gara di Pesca a Rovotorto|Stranglethorn Fishing Extravaganza}",
     cover = "ProfFishing",
     summary = "40 Speckled Tastyfish a Riggle Bassbait: 250 vincitori e premi anche per gli altri",
     intro = "Ogni domenica dalle 14 si gareggia lungo la costa di Stranglethorn Vale: vince chi porta 40 Speckled Tastyfish a Booty Bay. Ci sono premi anche per i pesci rari e per chi non arriva a 40.",
@@ -863,7 +863,7 @@ add("fishingContest", {
 })
 
 add("lunarFestival", {
-    name = "{Festa della Luna|Lunar Festival}",
+    name = "{Celebrazione della Luna|Lunar Festival}",
     cover = "RepNightclaw",
     summary = "Gli anziani danno monete e reputazione, Omen una benedizione",
     intro = "Si onorano gli anziani sparsi per Azeroth: ognuno dona una moneta, da spendere a Moonglade in abiti, razzi e ricette. Con la gilda si può affrontare Omen.",

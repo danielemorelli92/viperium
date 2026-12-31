@@ -188,7 +188,7 @@ addon.ClassGuideContent.addQuests(4, {
             level = 16,
             group = "alone",
             icon = { spell = spells.lock },
-            about = "Porta lo scasso a 80, che serve per la missione dei veleni del livello 20. "
+            about = "Porta {lo Scasso|Lockpicking} a 80, che serve per la missione dei veleni del livello 20. "
                 .. "Falla tra il 18 e il 20, così le fai una dopo l'altra.",
             rewards = {
                 { item = 7676, "Dieci tazze: ognuna ridà subito 100 {energia|Energy}." },
@@ -429,7 +429,7 @@ addon.ClassGuideContent.addQuests(4, {
             rewards = {
                 {
                     item = 277210,
-                    "Anello con {agilità|Agility}, {resistenza|Stamina} e {colpo|Hit}: resta buono per molti livelli.",
+                    "Anello con {agilità|Agility}, {tempra|Stamina} e {impatto|Hit}: resta buono per molti livelli.",
                 },
             },
             bring = { powder },
@@ -919,7 +919,7 @@ addon.ClassGuideContent.addQuests(4, {
             rewards = {
                 {
                     item = 18465,
-                    "{Monile|Trinket} con {colpo|Hit}, e {potenza d'attacco|Attack Power} contro gli umanoidi.",
+                    "{Monile|Trinket} con {impatto|Hit}, e {potenza d'attacco|Attack Power} contro gli umanoidi.",
                 },
             },
             steps = {

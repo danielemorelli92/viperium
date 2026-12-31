@@ -30,11 +30,11 @@ end
 local function linked(card, step, text)
     local pieces, at = {}, 1
     for _, name in ipairs(Quests.named(step, text)) do
-        pieces[#pieces + 1] = text:sub(at, name.first - 1)
-        pieces[#pieces + 1] = View.questLink(card, name.place, name.name)
+        pieces[#pieces + 1] = Quests.shown(text:sub(at, name.first - 1))
+        pieces[#pieces + 1] = View.questLink(card, name.place, Quests.shown(name.name))
         at = name.last + 1
     end
-    pieces[#pieces + 1] = text:sub(at)
+    pieces[#pieces + 1] = Quests.shown(text:sub(at))
     return table.concat(pieces)
 end
 

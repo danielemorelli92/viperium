@@ -9,12 +9,12 @@ L.equipmentSlots = {
     NeckSlot = "{Collo|Neck}",
     ShoulderSlot = "{Spalle|Shoulders}",
     BackSlot = "{Schiena|Back}",
-    ChestSlot = "{Torace|Chest}",
+    ChestSlot = "{Torso|Chest}",
     ShirtSlot = "{Camicia|Shirt}",
     TabardSlot = "{Insegna|Tabard}",
     WristSlot = "{Polsi|Wrist}",
     HandsSlot = "{Mani|Hands}",
-    WaistSlot = "{Vita|Waist}",
+    WaistSlot = "{Fianchi|Waist}",
     LegsSlot = "{Gambe|Legs}",
     FeetSlot = "{Piedi|Feet}",
     Finger0Slot = "{Anello 1|Ring 1}",
@@ -137,8 +137,8 @@ L.upgradeManualModelNames = {
     warriorProtection = "{Protezione|Protection}",
     paladinHoly = "{Sacro|Holy}",
     paladinProtection = "{Protezione|Protection}",
-    hunterBeast = "{Bestie|Beast Mastery}",
-    hunterMarksman = "{Precisione|Marksmanship}",
+    hunterBeast = "{Affinità Animale|Beast Mastery}",
+    hunterMarksman = "{Precisione di Tiro|Marksmanship}",
     hunterMelee = "Mischia",
     hunterSurvival = "{Sopravvivenza|Survival}",
     rogueAssassination = "{Assassinio|Assassination}",
@@ -232,8 +232,8 @@ L.upgradeModes = {
     warriorProtection = "{Guerriero|Warrior} · {Protezione|Protection}",
     paladinHoly = "{Paladino|Paladin} · {Sacro|Holy}",
     paladinProtection = "{Paladino|Paladin} · {Protezione|Protection}",
-    hunterBeast = "{Cacciatore|Hunter} · {Bestie|Beast Mastery}",
-    hunterMarksman = "{Cacciatore|Hunter} · {Precisione|Marksmanship}",
+    hunterBeast = "{Cacciatore|Hunter} · {Affinità Animale|Beast Mastery}",
+    hunterMarksman = "{Cacciatore|Hunter} · {Precisione di Tiro|Marksmanship}",
     hunterMelee = "{Cacciatore|Hunter} · {Sopravvivenza|Survival} · mischia",
     hunterSurvival = "{Cacciatore|Hunter} · {Sopravvivenza|Survival}",
     rogueAssassination = "{Ladro|Rogue} · {Assassinio|Assassination}",
@@ -322,12 +322,12 @@ L.upgradeEqual = "Punteggio equivalente"
 L.upgradeSpeed = "Velocità arma: %s s · attuale %s"
 L.upgradeStat = "%s: %s (%s punti)"
 L.upgradeCapLine = "%s: %s%% ora, %s%% con l’oggetto (contro i boss basta %s%%)"
-L.upgradeCapStats = { hit = "{Probabilità di colpire|Hit Chance}", expertise = "{Perizia|Expertise}" }
+L.upgradeCapStats = { hit = "{Impatto|Hit Chance}", expertise = "{Perizia|Expertise}" }
 L.upgradeRatingStats = {
     dodge = "{Schivata|Dodge}",
-    hit = "{Probabilità di colpire|Hit Chance}",
+    hit = "{Impatto|Hit Chance}",
     crit = "{Probabilità di critico|Crit Chance}",
-    haste = "{Rapidità|Haste}",
+    haste = "{Celerità|Haste}",
 }
 L.upgradeRecipientLevel = "livello medio degli slot sostituiti %.2f"
 L.upgradeRecipientRelative = "beneficio confrontabile"
@@ -346,9 +346,9 @@ L.upgradeStats = {
     holyDamage = "{Danni sacri|Holy Damage}",
     healing = "{Cure|Healing}",
     crit = "{Critico|Crit}",
-    hit = "{Indice di precisione|Hit Rating}",
+    hit = "{Indice d’impatto|Hit Rating}",
     expertise = "{Perizia|Expertise}",
-    haste = "{Rapidità|Haste}",
+    haste = "{Celerità|Haste}",
     defense = "{Difesa|Defense}",
     dodge = "{Schivata|Dodge}",
     parry = "{Parata|Parry}",
@@ -360,9 +360,9 @@ L.upgradeStats = {
     weaponHit = "Danno medio per colpo dell’arma",
     weaponTalent = "Talento per questo tipo di arma",
     attackSpeed = "{Velocità d’attacco|Attack Speed}",
-    spellHit = "{Precisione degli incantesimi|Spell Hit}",
+    spellHit = "{Impatto degli incantesimi|Spell Hit}",
     spellCrit = "{Critico degli incantesimi|Spell Crit}",
-    rangedHit = "{Precisione a distanza|Ranged Hit}",
+    rangedHit = "{Impatto a distanza|Ranged Hit}",
     rangedCrit = "{Critico a distanza|Ranged Crit}",
     physicalCrit = "{Critico in mischia e a distanza|Melee e Ranged Crit}",
     meleePower = "Danni aggiunti in mischia",
@@ -371,8 +371,8 @@ L.upgradeStats = {
     survival = "Danni evitati e cure su di te",
     healerMana = "Mana per le cure",
     tankPower = "Colpi da Tank",
-    feralHit = "{Precisione in forma ferina|Feral Hit}",
-    offhandHit = "{Precisione della mano secondaria|Off Hand Hit}",
+    feralHit = "{Impatto in forma ferina|Feral Hit}",
+    offhandHit = "{Impatto della mano secondaria|Off Hand Hit}",
     petAttack = "Danni del tuo famiglio",
     petSpell = "Danni del tuo famiglio",
     strike = "Danni diretti dell’oggetto",
@@ -444,7 +444,7 @@ L.upgradeProbeStats = {
     attackPowerVsDragonkin = "{Potenza d’attacco contro dragoidi|Attack Power vs Dragonkin}",
     attackPowerVsElemental = "{Potenza d’attacco contro elementali|Attack Power vs Elemental}",
     attackPowerVsGiant = "{Potenza d’attacco contro giganti|Attack Power vs Giant}",
-    attackPowerVsMechanical = "{Potenza d’attacco contro meccanici|Attack Power vs Mechanical}",
+    attackPowerVsMechanical = "{Potenza d’attacco contro le unità meccaniche|Attack Power vs Mechanical}",
     attackPowerVsUndead = "{Potenza d’attacco contro non morti|Attack Power vs Undead}",
 }
 L.upgradeProbeRatingStats = {
@@ -767,18 +767,18 @@ L.rewardDarkmoonCountUnknown = "Apri le borse per contare i biglietti premio."
 L.rewardDarkmoonCount = "Biglietti premio nelle borse: %d / %d."
 L.rewardDarkmoonShort = "Mancanti: %d."
 L.rewardDarkspearUnknown =
-    "Darkspear Raiders: serve {Esaltato|Exalted}. Apri la scheda Reputazione del personaggio per leggere il grado."
-L.rewardDarkspearRankMissing = "Darkspear Raiders: manca il grado {Esaltato|Exalted}."
-L.rewardDarkspearRankMet = "Darkspear Raiders: grado {Esaltato|Exalted} raggiunto."
+    "Darkspear Raiders: serve {Osannato|Exalted}. Apri la scheda Reputazione del personaggio per leggere il grado."
+L.rewardDarkspearRankMissing = "Darkspear Raiders: manca il grado {Osannato|Exalted}."
+L.rewardDarkspearRankMet = "Darkspear Raiders: grado {Osannato|Exalted} raggiunto."
 L.rewardDarkspearObservedVendor = "Lo vende un mercante dell’{Orda|Horde} in The Barrens."
 L.rewardEverlookUnknown =
-    "Everlook: serve {Amichevole|Friendly}. Apri la scheda Reputazione del personaggio per leggere il grado."
-L.rewardEverlookRankMissing = "Everlook: manca il grado {Amichevole|Friendly}."
+    "Everlook: serve {Alleato|Friendly}. Apri la scheda Reputazione del personaggio per leggere il grado."
+L.rewardEverlookRankMissing = "Everlook: manca il grado {Alleato|Friendly}."
 L.rewardEverlookRankMet = "Everlook: grado raggiunto."
 L.rewardEverlookObservedOffer = "Winterspring · costa 5 oro 84 argento 16 rame (scorte limitate)."
 L.rewardBlacksmithing = "{Forgiatura|Blacksmithing}"
 L.rewardCraftMissing =
-    "Nelle borse mancano: {Barra d’acciaio|Steel Bar} ×%d, {Pietra di molatura solida|Solid Grinding Stone} ×%d."
+    "Nelle borse mancano: {Lingotto d’Acciaio|Steel Bar} ×%d, {Pietra da Molatura Solida|Solid Grinding Stone} ×%d."
 L.rewardCraftRequirementsUnknown = "Materiali in borsa; controlla gli altri requisiti nella professione."
 L.rewardDungeonBossDrop = "Lo lascia un boss del dungeon, non sempre."
 L.rewardMissingExternalEvidence = "Su questa ricompensa non abbiamo ancora dati certi."
@@ -805,7 +805,7 @@ L.goalsSlots = {
 }
 L.goalsNow = "Ora"
 L.goalsEmpty = "Posto vuoto"
-L.goalsPlaces = { frostwolf = "Frostwolf Clan, grado {Esaltato|Exalted}" }
+L.goalsPlaces = { frostwolf = "Frostwolf Clan, grado {Osannato|Exalted}" }
 L.goalsOwnState = {
     reading = "Sto confrontando i tuoi pezzi con il pre-raid BIS.",
     level = "Assegna i talenti: il percorso dipende dalla build. Fino al livello 60 i consigli migliori sono in Equipaggiamento.",

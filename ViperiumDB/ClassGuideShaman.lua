@@ -534,7 +534,7 @@ local enhancement = {
     },
     statNotes = {
         weaponDps = "L’arma a due mani più lenta che trovi.",
-        strength = "Ogni punto dà il doppio in {potenza|Attack Power}.",
+        strength = "Ogni punto dà il doppio in {potenza d’attacco|Attack Power}.",
     },
     rotations = { { "Contro un boss", enhancementRotation } },
     priority = {
@@ -787,7 +787,7 @@ local pvpEnhancementBuild = {
     stats = {
         { "weaponDps", "Lenta e a due mani: tutto parte da qui." },
         { "stamina", "Devi arrivare vivo in mischia." },
-        { "strength", "Ogni punto dà il doppio in {potenza|Attack Power}." },
+        { "strength", "Ogni punto dà il doppio in {potenza d’attacco|Attack Power}." },
         { "crit", "Attiva Flurry." },
         { "intellect", "Dà anche {potenza d’attacco e magica|Attack Power e Spell Power}." },
         { "hit", "Un Stormstrike mancato è un giro perso." },

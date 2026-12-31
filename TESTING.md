@@ -709,6 +709,8 @@ Needs QuestIT 1.0.5 or later. **NOT RUN** on Forever.
 5. Disable QuestIT and `/reload`: English names, no Lua errors.
 6. Still without QuestIT, open Classe › Guida PvE › Preparazione, Equipaggiamento, Professioni and Reputazioni: statistics, builds, slots, professions and factions are in English ("Stamina", "Bear", "Trinket"), sentences in Italian, no braces.
 7. Enable QuestIT and `/reload`: the same names are in Italian ("Tempra", "Orso", "Monile"). Choose English in QuestIT and `/reload`: English again.
+8. With QuestIT and the official names of abilities chosen in its settings, open Classe: the abilities in the sentences and over them have the names of the spellbook, also in the class quests, where the names still open the map.
+9. Classe › Bear › statistics: Expertise is at the end, under "Su pochi oggetti".
 
 ## Reputation quests completed (2026-12-26)
 

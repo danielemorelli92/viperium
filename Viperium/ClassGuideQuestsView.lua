@@ -276,7 +276,7 @@ end
 
 function View:questZoneName(map)
     local name = map and (addon.NameCatalog.zoneName(self.core.platform, map) or L.rewardProfessionZones[map])
-    return name and display(name) or nil
+    return name and display(addon.GameNames.place(name)) or nil
 end
 
 -- Who gives a step: every person of the quests that lead to the same place.

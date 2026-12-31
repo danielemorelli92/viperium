@@ -532,7 +532,7 @@ L.releaseChanges = {
     {
         version = "3.1.0",
         lines = {
-            "Le build scelte a mano sotto il livello 60 valutano {schivata|Dodge}, {colpire|Hit}, {critico|Crit}, {rapidità ed esperienza|Haste e Expertise} come la build automatica, così propongono anche quegli oggetti.",
+            "Le build scelte a mano sotto il livello 60 valutano {schivata|Dodge}, {impatto|Hit}, {critico|Crit}, {celerità e perizia|Haste e Expertise} come la build automatica, così propongono anche quegli oggetti.",
         },
     },
     {

@@ -306,7 +306,7 @@ add("stratholme", {
             "control",
             { 17244, "Possess", "control", "Fermatevi al 50% della vita del compagno." },
             { 18327, "Silence", "watch", "Zittisce il gruppo." },
-            { 16867, "Banshee Curse", "dispel", "Riduce {la precisione|l’Hit}." },
+            { 16867, "Banshee Curse", "dispel", "Riduce {l’impatto|l’Hit}." },
             steps = {
                 "Libera i nemici attorno alla ziggurat.",
                 "Quando sparisce è dentro un compagno: colpitelo piano fino al 50%.",
