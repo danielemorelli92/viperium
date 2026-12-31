@@ -418,7 +418,7 @@ L.rehearsalCases = {
     },
     recruitAnswer = {
         "Qualcuno risponde, da reclutatore",
-        "Un caso ogni 10 secondi: chi ha scritto a te, chi aspetta ancora un tuo messaggio, chi ti passa un compagno, chi è in un'altra gilda.",
+        "Un caso ogni 10 secondi: chi ha scritto a te, chi aspetta ancora un tuo messaggio, chi ti passa un compagno, chi è in un'altra gilda. Alla fine due con cui già parli, in una riga ciascuno, e sotto due nuovi.",
     },
     recruitBox = {
         "Invitare un contatto in gilda",
