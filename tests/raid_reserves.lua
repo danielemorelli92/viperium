@@ -342,3 +342,22 @@ test("a raid moved closer keeps what was chosen before", function()
     equal(board.byItem[loot[1]][1].guid, players[2].guid)
     equal(Event.key(record.current.owner, record.current.id), key)
 end)
+
+test("another raid leaves out the pieces kept in the one before, until it is chosen again", function()
+    local world, _, cores, key = setup({})
+    local kept
+    for _, id in ipairs(loot) do
+        if #addon.DungeonCatalogue.sources("onyxiasLair", id) == 0 then
+            kept = id
+            break
+        end
+    end
+    equal(cores[1].calendar:keepPiece(cores[1].calendar:get(key), kept, "T"), "reservesSaved")
+    equal(rule(cores[1], key, { raid = "onyxiasLair" }), "reservesSaved")
+    world:step(8)
+    equal(next(read(cores[1], key).hard), nil)
+    equal(next(read(cores[2], key).hard), nil)
+    equal(rule(cores[1], key, { raid = raid }), "reservesSaved")
+    world:step(8)
+    equal(read(cores[2], key).hard[kept], "T")
+end)

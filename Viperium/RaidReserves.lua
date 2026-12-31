@@ -177,8 +177,14 @@ function Reserves.read(core, record, at)
     local board =
         { rules = rules, members = {}, byGuid = {}, byItem = {}, hard = {}, chosen = 0, missing = 0 }
     local loot, roster = record.loot or {}, core.roster.members
+    -- What the guild kept in another raid stays written, for who goes back to it.
     for _, row in pairs(loot) do
-        if row.item and row.reason and rules.raid then
+        if
+            row.item
+            and row.reason
+            and rules.raid
+            and #addon.DungeonCatalogue.sources(rules.raid, row.item) > 0
+        then
             board.hard[row.item] = Reserves.reason(row.reason)
         end
     end
