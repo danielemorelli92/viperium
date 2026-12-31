@@ -3,12 +3,15 @@ local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
 local colors, Quests, Map = Theme.colors, addon.ClassGuideQuests, addon.ClassGuideQuestsMap
 local Blocks, Diagram, View = addon.GuideBlocks, addon.DungeonGuideDiagram, addon.ClassGuideView
 
--- The steps of the guide of a class quest: each is a card with who gives it,
--- what to do, what it asks for and the names that open the map. The steps done
--- are closed until they are clicked.
-local stateColors =
-    { done = colors.success, offer = colors.gold, active = colors.gold, ready = colors.success }
-local stateChips = { done = "green", offer = "gold", active = "gold", ready = "green" }
+-- The steps of the guide of a class quest, a line each. The one to do now is
+-- open: who gives it, what to do, what it asks for, the names that open the map
+-- and its own map. A click opens another in its place.
+local stateColors = {
+    done = colors.successText,
+    offer = colors.goldTitle,
+    active = colors.goldTitle,
+    ready = colors.successText,
+}
 
 -- A name that opens the map: a link of the client inside the sentence, so that
 -- it wraps with the words around it.
@@ -63,16 +66,27 @@ local function newWords(self, card)
     return words
 end
 
+-- One step is open at a time. The line that was clicked stays where it is on
+-- the screen, whatever closes above it.
+function View:toggleStep(card)
+    local current = self:currentQuest().reading.current
+    if card.open then
+        self.questOpen = 0
+    else
+        self.questOpen = card.index ~= current and card.index or nil
+    end
+    self.questZone = nil
+    local before = card.top
+    self:layoutPanel()
+    self.scroll:SetVerticalScroll(math.max(0, (self.scroll:GetVerticalScroll() or 0) + card.top - before))
+end
+
 local function newStep(self)
     return function(parent)
         local card = CreateFrame("Button", nil, parent)
         card.fill = Theme.rectangle(card, colors.surface)
         card.fill:SetAllPoints()
         card.edges = Theme.outline(card, colors.divider)
-        card.edge = Theme.rectangle(card, colors.gold, "ARTWORK")
-        card.edge:SetPoint("TOPLEFT")
-        card.edge:SetPoint("BOTTOMLEFT")
-        card.edge:SetWidth(3)
         Theme.disc(card, 28, colors.frame, "BORDER", 0):SetPoint("TOPLEFT", 12, -8)
         card.disc = Theme.disc(card, 24, colors.backdrop, "BORDER", 1)
         card.disc:SetPoint("TOPLEFT", 14, -10)
@@ -80,22 +94,21 @@ local function newStep(self)
         card.number:SetPoint("CENTER", card, "TOPLEFT", 26, -22)
         card.check = Theme.icon(card, "check", 14, colors.text)
         card.check:SetPoint("CENTER", card, "TOPLEFT", 26, -22)
-        card.chip = Theme.chip(card, "grey")
+        card.arrow = Theme.icon(card, "right", 13)
+        card.arrow:SetPoint("CENTER", card, "TOPRIGHT", -20, -22)
+        card.note = Theme.text(card, "meta", colors.muted)
         card.name = Theme.text(card, "body", colors.goldTitle)
         card.name:SetPoint("TOPLEFT", 52, -14)
         card.name:SetWordWrap(false)
         card.go = Theme.actionButton(card, "primary", L.planMap, 76, function()
             self:openQuestMap(card.quest)
         end, 24)
-        card.go:SetPoint("TOPRIGHT", -10, -9)
+        card.go:SetPoint("TOPRIGHT", -38, -10)
         card.words = newWords(self, card)
         card.facts, card.lines, card.icons, card.links = {}, {}, {}, {}
         card.face = addon.BossPortrait.new(card, 52)
         card:SetScript("OnClick", function(control)
-            if control.closes then
-                self.questOpen[control.index] = not self.questOpen[control.index] or nil
-                self:layoutPanel()
-            end
+            self:toggleStep(control)
         end)
         return card
     end
@@ -150,33 +163,15 @@ local function sentence(card, index, text, y, width, glyph, color)
     return y + Blocks.height(row.text, 15) + 6
 end
 
-local function newStepIcon(card)
-    local tile = CreateFrame("Button", nil, card)
-    tile.back = Theme.rectangle(tile, colors.frame, "BORDER")
-    tile.back:SetSize(30, 30)
-    tile.back:SetPoint("LEFT")
-    Widgets.itemIcon(tile, 28, 1)
-    tile.itemIcon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-    tile.name = Theme.text(tile, "meta", colors.text)
-    tile.name:SetPoint("LEFT", 38, 0)
-    tile.name:SetWordWrap(false)
-    Theme.hint(tile, function(control)
-        return control.spellName
-    end)
-    tile:SetHeight(30)
-    return tile
-end
-
 -- What the step asks for and the abilities to use, as icons with a name.
 function View:questStepIcons(card, step, y, width)
     local used, x = 0, 0
-    local function add(name, set)
+    local function add(row, count)
         used = used + 1
-        local tile = card.icons[used] or newStepIcon(card)
+        local tile = card.icons[used] or View.newQuestIcon(card)
         card.icons[used] = tile
-        tile.itemLink, tile.spellName = nil, nil
-        set(tile)
-        Theme.setText(tile.name, name)
+        local name = self:setQuestIcon(tile, row)
+        Theme.setText(tile.name, count and count > 1 and L.classQuestCount:format(count, name) or name)
         local room = math.min(width, 38 + math.ceil(Theme.textWidth(tile.name, 6)) + 14)
         if x > 0 and x + room > width then
             x, y = 0, y + 36
@@ -189,17 +184,10 @@ function View:questStepIcons(card, step, y, width)
         x = x + room
     end
     for _, item in ipairs(step.items or {}) do
-        local name = self:questItem(item[1])
-        add(item[2] > 1 and L.classQuestCount:format(item[2], name) or name, function(tile)
-            Widgets.setItem(tile, item[1])
-        end)
+        add({ item = item[1] }, item[2])
     end
     for _, spell in ipairs(step.spells or {}) do
-        local name, texture = Quests.spell(self.core.platform, self.classID, spell)
-        add(name, function(tile)
-            tile.spellName = name
-            tile.itemIcon:SetTexture(texture)
-        end)
+        add({ spell = spell })
     end
     for index = used + 1, #card.icons do
         card.icons[index]:Hide()
@@ -210,26 +198,33 @@ end
 function View:questStep(row, index)
     local blocks, step, reading = self.blocks, row.steps[index], row.reading.states[index]
     local card, width = blocks:block("questStep", newStep(self)), blocks.width
-    local state = reading.state
+    local state, current = reading.state, index == row.reading.current
     local mapped, done = Quests.open[state] == true, state == "done"
-    card.quest, card.index, card.closes = reading.quest, index, done
-    local full = not done or self.questOpen[index]
-    card.fill:SetColorTexture(unpack(mapped and colors.panelHeader or colors.surface))
-    Theme.setOutline(card.edges, mapped and colors.selectedEdge or colors.divider)
-    card.edge:SetColorTexture(unpack(stateColors[state] or colors.divider))
+    local full = index == (self.questOpen or row.reading.current)
+    card.quest, card.index, card.open, card.top = reading.quest, index, full, blocks.y
+    card.fill:SetColorTexture(unpack(full and colors.panelHeader or colors.surface))
+    Theme.setOutline(card.edges, full and colors.selectedEdge or colors.divider)
     card.disc:SetVertexColor(unpack(done and colors.emerald or colors.backdrop))
     Theme.setText(card.number, done and "" or tostring(index))
     card.check:SetShown(done)
+    Theme.setIcon(card.arrow, full and "down" or "right")
+    card.go:SetShown(full and mapped)
+    -- One gold button: the step to do now.
+    Theme.styleButton(card.go, current and "primary" or "secondary")
     local caption = state == "level" and L.classGuideFrom:format(math.max(row.chain.level, step.level or 0))
-        or L.classQuestStates[state]
-    Theme.setChip(card.chip, stateChips[state] or "grey", caption)
-    card.chip:ClearAllPoints()
-    card.chip:SetPoint("TOPRIGHT", mapped and -94 or -10, -12)
-    card.go:SetShown(mapped)
+        or state ~= "waiting" and L.classQuestStates[state]
+        or ""
+    local right = full and mapped and 124 or 38
+    Theme.setText(card.note, caption)
+    card.note:SetTextColor(unpack(stateColors[state] or colors.muted))
+    card.note:ClearAllPoints()
+    card.note:SetPoint("RIGHT", card, "TOPRIGHT", -right, -22)
     local room = width - 52 - 12
-    card.name:SetWidth(math.max(60, room - card.chip:GetWidth() - (mapped and 90 or 4)))
+    card.name:SetWidth(math.max(60, width - 52 - right - math.ceil(Theme.textWidth(card.note, 6)) - 12))
     Theme.setText(card.name, self:questName(step, reading.quest))
-    card.name:SetTextColor(unpack(done and colors.muted or colors.goldTitle))
+    card.name:SetTextColor(
+        unpack(done and not full and colors.muted or full and colors.goldTitle or colors.text)
+    )
     local face = full and step.boss and addon.DungeonData.bossPortraits[step.boss]
     card.face:SetShown(face ~= nil and face ~= false)
     if face then
@@ -262,7 +257,10 @@ function View:questStep(row, index)
             end
             y = facts > before and y + 4 or y
         end
-        tell(L.classQuestFrom, self:questGivers(step, card))
+        -- A quest in the journal has only to be handed in.
+        if state ~= "active" and state ~= "ready" then
+            tell(L.classQuestFrom, self:questGivers(step, card))
+        end
         tell(L.classQuestTo, self:questWhere(addon.QuestPlaces.finish(reading.quest), card))
         local group = step.group or nil
         tell(
@@ -290,8 +288,10 @@ function View:questStep(row, index)
         if face then
             y = math.max(y, 106)
         end
-        y = y + 6
+        local left = width >= 520 and 52 or 12
+        y = self:questMap(card, step, reading, left, y + 4, width - left - 14) + 4
     else
+        View.hideQuestMap(card)
         for _, icon in ipairs(card.icons) do
             icon:Hide()
         end

@@ -54,7 +54,6 @@ function View.new(core, frame, heading)
     head:SetPoint("TOPLEFT", 1, -1)
     head:SetPoint("TOPRIGHT", -1, -1)
     head:SetHeight(headHeight)
-    Theme.line(head, "BOTTOM", colors.divider)
     self.head = head
     self.title = Theme.text(head, "bar", colors.goldTitle)
     self.title:SetPoint("TOPLEFT", 14, -10)

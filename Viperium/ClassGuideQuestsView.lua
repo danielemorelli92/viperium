@@ -1,16 +1,15 @@
 local _, addon = ...
 local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
 local colors, Quests, display = Theme.colors, addon.ClassGuideQuests, Widgets.display
-local Blocks, Pictures = addon.GuideBlocks, addon.GuidePictures
+local Pictures = addon.GuidePictures
 -- Guida di classe › Missioni: on the left the class quests by level, on the
--- right the guide of the chosen one: what to do now, what it gives, what to
--- bring, the map and every step. It is a mode of ClassGuideView, which owns
--- the page and its column of blocks. What to do now and the map are in
--- ClassGuideQuestsNow.lua, the steps in ClassGuideQuestsSteps.lua.
+-- right the guide of the chosen one: its title with what it gives, what to
+-- bring and the steps, the open one with its map. It is a mode of
+-- ClassGuideView, which owns the page and its column of blocks. The title and
+-- the map are in ClassGuideQuestsNow.lua, the steps in ClassGuideQuestsSteps.lua.
 local View = addon.ClassGuideView
 
 local rowHeight, rowGap = 54, 5
-local iconSize = 36
 
 -- The player's race; nil shows every way.
 function View:race()
@@ -107,9 +106,9 @@ function View:openQuest(id)
         return
     end
     self:showQuests()
-    local row, way = Quests.find(self.classID, self:race(), id)
+    local row, way, step = Quests.find(self.classID, self:race(), id)
     if row then
-        self:chooseQuest(row.chain.id, way)
+        self:chooseQuest(row.chain.id, way, step)
     end
 end
 
@@ -118,17 +117,21 @@ function View:showQuests()
     self:tabChanged()
     self:readQuests()
     self.quest = self:currentQuest() and self.quest or self:firstQuest()
-    self.questZone, self.questMapStep = nil, nil
+    self.questZone, self.questOpen = nil, nil
     self.scroll:SetVerticalScroll(0)
     self:rearrange()
 end
 
-function View:chooseQuest(id, way)
-    self.quest, self.questZone, self.questMapStep, self.questOpen = id, nil, nil, {}
+--- `step` opens on that step in place of the one to do now.
+function View:chooseQuest(id, way, step)
+    self.quest, self.questZone, self.questOpen = id, nil, nil
     local row = self:currentQuest()
     if row and way and way ~= row.way then
         row.way, row.picked = way, way
         self.sizeOfQuest(row)
+    end
+    if row and step ~= row.reading.current then
+        self.questOpen = step
     end
     self.scroll:SetVerticalScroll(0)
     self:layoutList()
@@ -183,7 +186,8 @@ local function questMeta(row)
     elseif state == "ready" then
         return L.classQuestStates.ready, colors.successText
     elseif state == "active" or row.reading.done > 0 then
-        return L.classQuestAt:format(current, #row.steps), colors.goldTitle
+        return #row.steps > 1 and L.classQuestAt:format(current, #row.steps) or L.classQuestStates.active,
+            colors.goldTitle
     elseif state == "level" then
         return L.classGuideFrom:format(chain.level), colors.muted
     end
@@ -239,79 +243,6 @@ end
 
 -- Blocks of the guide ---------------------------------------------------------------
 
-local function newTiles(parent)
-    local pane = CreateFrame("Frame", nil, parent)
-    pane.tiles = {}
-    return pane
-end
-
-local function newTile(parent)
-    local tile = CreateFrame("Button", nil, parent)
-    Theme.rectangle(tile, colors.surface):SetAllPoints()
-    Theme.outline(tile, colors.divider)
-    tile.back = Theme.rectangle(tile, colors.frame, "BORDER")
-    tile.back:SetSize(iconSize + 4, iconSize + 4)
-    tile.back:SetPoint("TOPLEFT", 8, -8)
-    Widgets.itemIcon(tile, iconSize, 0)
-    tile.itemIcon:ClearAllPoints()
-    tile.itemIcon:SetPoint("CENTER", tile.back)
-    tile.itemIcon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-    tile.count = Theme.text(tile, "chip", colors.text, "OVERLAY")
-    tile.count:SetPoint("BOTTOMRIGHT", tile.itemIcon, -2, 2)
-    tile.name = Theme.text(tile, "body", colors.goldTitle)
-    tile.name:SetPoint("TOPLEFT", 58, -9)
-    tile.name:SetWordWrap(false)
-    tile.text = Theme.text(tile, "meta", colors.secondary)
-    tile.text:SetPoint("TOPLEFT", 58, -28)
-    tile.text:SetWordWrap(true)
-    return tile
-end
-
--- Spells and items with a name and a line, two in a row where they fit:
--- { spell or item, text, count }.
-function View:questTiles(rows)
-    local blocks = self.blocks
-    local pane, width = blocks:block("questTiles", newTiles), blocks.width
-    local columns = width >= 520 and #rows > 1 and 2 or 1
-    local cell = math.floor((width - (columns - 1) * 8) / columns)
-    local y, tallest = 0, 0
-    for index, row in ipairs(rows) do
-        local tile = pane.tiles[index] or newTile(pane)
-        pane.tiles[index] = tile
-        local column = (index - 1) % columns
-        if column == 0 and index > 1 then
-            y, tallest = y + tallest + 6, 0
-        end
-        tile.name:SetWidth(cell - 66)
-        tile.text:SetWidth(cell - 66)
-        if row.item then
-            Theme.setText(tile.name, self:questItem(row.item))
-            Widgets.setItem(tile, row.item)
-        else
-            local name, texture = row.name or L.classQuestOther, row.icon and self:questIcon(row.icon)
-            if row.spell then
-                name, texture = Quests.spell(self.core.platform, self.classID, row.spell)
-            end
-            Theme.setText(tile.name, name)
-            tile.itemLink = nil
-            tile.itemIcon:SetTexture(texture)
-        end
-        Theme.setText(tile.count, row.count and row.count > 1 and tostring(row.count) or "")
-        Theme.setText(tile.text, row[1] or "")
-        local height = math.max(iconSize + 20, 28 + Blocks.height(tile.text, 13) + 10)
-        tile:SetSize(cell, height)
-        tile:ClearAllPoints()
-        tile:SetPoint("TOPLEFT", column * (cell + 8), -y)
-        tile:Show()
-        tallest = math.max(tallest, height)
-    end
-    for index = #rows + 1, #pane.tiles do
-        pane.tiles[index]:Hide()
-    end
-    pane:SetSize(width, y + tallest)
-    blocks.y = blocks.y + y + tallest + 8
-end
-
 -- The name of an item; itemInfoUpdated draws again when it arrives.
 function View:questItem(id)
     local name = addon.NameCatalog.itemName(self.core.platform, id)
@@ -359,74 +290,25 @@ function View:questGivers(step, card)
     return #names > 0 and table.concat(names, L.classQuestOr) or nil
 end
 
--- The way through a quest, when the player can choose.
-function View:questWays(row)
-    if #row.paths < 2 then
-        return
-    end
-    self.blocks:title(L.classQuestWays)
-    local bar = self.blocks:block("questWays", function(parent)
-        return Theme.segmentedBar(parent, 30, function(way)
-            self:chooseQuest(self.quest, way)
-        end)
-    end)
-    local items = {}
-    for index, path in ipairs(row.paths) do
-        items[index] = { index, path.name or L.classQuestWay:format(index) }
-    end
-    bar:set(items)
-    bar:select(row.way)
-    self.blocks.y = self.blocks.y + 40
-end
-
 function View:layoutQuestPanel()
     local row, blocks = self:currentQuest(), self.blocks
     if not row then
         return
     end
-    self.questOpen = self.questOpen or {}
     local chain = row.chain
-    Theme.setText(self.title, chain.name)
-    Theme.setText(
-        self.meta,
-        table.concat({
-            L.classQuestLevel:format(chain.level),
-            L.classQuestGroups[chain.group],
-            #row.steps == 1 and L.classQuestLengthOne or L.classQuestLength:format(#row.steps),
-        }, " · ")
-    )
     self.missing = nil
     blocks:begin(self.bodyWidth)
-    self:questNow(row)
-    blocks:text(chain.about)
-    self:questWays(row)
-    local always, choice = {}, {}
-    for _, reward in ipairs(Quests.rewards(chain, self:race())) do
-        local list = reward.choice and choice or always
-        list[#list + 1] = reward
+    self:questHead(row)
+    if chain.bring and row.reading.current then
+        self:questLine({ { L.classQuestBring, chain.bring } }, true)
     end
-    if #always > 0 then
-        blocks:title(L.classQuestRewards)
-        self:questTiles(always)
-    end
-    if #choice > 0 then
-        blocks:title(L.classQuestChoice)
-        self:questTiles(choice)
-    end
-    if chain.bring then
-        blocks:title(L.classQuestBring)
-        self:questTiles(chain.bring)
-    end
-    self:questMap(row)
-    blocks:title(L.classQuestSteps)
     for index = 1, #row.steps do
         self:questStep(row, index)
     end
-    if chain.tips then
-        blocks:title(L.classQuestTips)
-        for _, tip in ipairs(chain.tips) do
-            blocks:step(tip, nil, "watch", colors.goldTitle)
-        end
+    blocks:title(L.classQuestTips)
+    blocks:text(chain.about)
+    for _, tip in ipairs(chain.tips or {}) do
+        blocks:step(tip, nil, "watch", colors.goldTitle)
     end
     blocks:text(L.classQuestSource, true)
     blocks:finish()

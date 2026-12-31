@@ -6517,7 +6517,7 @@ function Fixtures.views(ui, client)
     guide("guida-classe-consumabili", "gear", "feralCat")
     guide("guida-classe-errori", "overview", "feralCat")
     -- The class quests: `taken` are done (true) or in the journal ("active").
-    local function missions(name, classID, race, level, quest, taken, offset, way)
+    local function missions(name, classID, race, level, quest, taken, offset, way, step)
         guide(name, "overview", nil, function(view)
             local log, member = core.platform.api.C_QuestLog, core.roster.members[core.character]
             missionKept = {
@@ -6540,8 +6540,8 @@ function Fixtures.views(ui, client)
             member.raceID, member.level = race, level
             view:refresh()
             view:openQuest(quest)
-            if way then
-                view:chooseQuest(view.quest, way)
+            if way or step then
+                view:chooseQuest(view.quest, way, step)
             end
             client.settle()
             view.scroll:SetVerticalScroll(offset or 0)
@@ -6562,8 +6562,9 @@ function Fixtures.views(ui, client)
         end
     end
     missions("missioni-classe", 1, 2, 12, 1498, { [1505] = true, [1498] = "active" })
-    missions("missioni-classe-mappa", 1, 2, 12, 1498, { [1505] = true, [1498] = "active" }, 420)
-    missions("missioni-classe-passi", 1, 2, 12, 1498, { [1505] = true, [1498] = "active" }, 1000)
+    missions("missioni-classe-mappa", 1, 2, 12, 1498, { [1505] = true, [1498] = "active" }, 190)
+    -- Another step open in place of the current one.
+    missions("missioni-classe-passi", 1, 2, 12, 1498, { [1505] = true, [1498] = "active" }, 0, nil, 4)
     missions("missioni-classe-druido", 11, 6, 17, 30, { [27] = true, [28] = true, [30] = "active" })
     missions(
         "missioni-classe-druido-mappa",
@@ -6572,10 +6573,10 @@ function Fixtures.views(ui, client)
         17,
         30,
         { [27] = true, [28] = true, [30] = "active" },
-        380
+        250
     )
-    missions("missioni-classe-luoghi", 11, 6, 45, 81924, { [81924] = "active" }, 480)
-    missions("missioni-classe-nomi", 11, 6, 45, 81924, { [81924] = "active" }, 830)
+    missions("missioni-classe-luoghi", 11, 6, 45, 81924, { [81924] = "active" }, 560)
+    missions("missioni-classe-nomi", 11, 6, 45, 81924, { [81924] = "active" }, 150)
     missions("missioni-classe-strade", 9, 5, 20, 1472, {})
     missions(
         "missioni-classe-dungeon",

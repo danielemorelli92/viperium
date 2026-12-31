@@ -33,6 +33,11 @@ local function showItemTooltip(control)
     if GameTooltip and control.itemLink then
         GameTooltip:SetOwner(control, "ANCHOR_RIGHT")
         GameTooltip:SetHyperlink(control.itemLink)
+        -- What the page adds to the words of the game.
+        if control.itemNote then
+            local text = addon.Theme.colors.text
+            GameTooltip:AddLine(control.itemNote, text[1], text[2], text[3], true)
+        end
         GameTooltip:Show()
         -- Upgrade rows also show the worn item beside it, as Shift does in game.
         if control.compareTooltip and type(_G.GameTooltip_ShowCompareItem) == "function" then

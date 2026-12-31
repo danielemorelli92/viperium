@@ -984,7 +984,7 @@ Automated: `tests/class_quests.lua`, `tests/ui_smoke.lua` and the previews `miss
 
 1. Guida di classe › Missioni, as a Druid "La saggezza dei guardiani": in the step the names are light blue. Point at Gordunni Warlock: name and zone appear. Click: the map opens on Feralas, near 61, 56.
 2. The map of the step has numbers 1 to 4 in Feralas, none over another, and the list under it names them. Point at a row: its number lights. Click a row and a number: the map opens there.
-3. A quest with several steps: **Precedente** and **Successivo** change the step of the map.
+3. A quest with several steps: a click on another step opens it with its own map.
 4. Compare a few places with where the enemies really are.
 5. Same step: under the shrine of Feralas, **Prima**, **Dove** and **Riuscito se** say that the effect of the shrine must be active, that the curse goes anywhere, and what to see. Follow them and note any row that is not so in game. Then look at a quest of another class with an item to use.
 
@@ -1330,6 +1330,17 @@ New files: close and open the game again. **NOT RUN** on Forever.
 6. A boss: your role on top, **Gli altri ruoli** opens and stays open on the next boss. The arrows go round, with "Boss 8 di 9" between them. **Bottino** has **Per me** and **Tutti** over the list.
 7. Onyxia: role, mistakes, three phases, and the other roles at the end.
 8. All of it in the smallest window: no text under a button.
+
+## Tidier guides of the class quests (owner, 2026-12-31)
+
+`/reload` is enough. **NOT RUN** on Forever.
+
+1. **Classe › Missioni di classe**, a quest under way: its step is open with the map under the words, the others are a line. Click a later step: it opens in place of the other and its line does not jump away. A second click closes it.
+2. The pictures at the right of the title: an item shows the tooltip of the game with our words at the end, an ability its name and why. With "Uno a scelta" the rewards after it exclude each other.
+3. Finish a step: the next one opens with its map, the bar grows. **Mappa** leads to the right place.
+4. A quest with work in several zones: the names over the map change it. The numbers are under the map with the same names.
+5. A Warlock: Succubus or Incubus at the right of the title, and the rewards under it.
+6. The same in the smallest window: no text under a button, no picture outside the page.
 
 ## Tidier guides of the professions (owner, 2026-12-31)
 

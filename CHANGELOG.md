@@ -5,6 +5,8 @@
 - **Professioni**, tidier guides, the same for all of them: only the current step is open, with how, where and how much in one sentence. The later ones take a line each, with place and count; a click opens their materials.
   - The materials are listed once, on the right. Where a material comes from is a word beside it, **raccogli** or **dall'asta**: a click changes it. What is sold by a merchant says **dal mercante**.
   - **Da spendere** is always there; prices and reasons of the choice are behind **Perché questa ricetta?**. **Mostra tutte le tappe** is at the bottom of the path. **Guidami** is the only gold button.
+- **Classe › Missioni di classe**: the title says level, whether you can do it alone and how far you are, with what you get as small pictures. Under it the steps: the one to do now is open with its map, the others take a line each and a click opens step and map together.
+  - **Adesso**, **Precedente** and **Successivo** are gone. The way through a quest with two of them is beside the title; what to bring is one line over the steps; what the quest is for is under them, in **Da sapere**.
 
 ## 3.108.0
 

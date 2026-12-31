@@ -3858,18 +3858,35 @@ do
     page:openQuest(30)
     equal(page:currentQuest().reading.current, 2)
     equal(page.caption:GetText(), L.classQuestSummary:format(0, #page.quests))
-    local card = page.blocks.pools.questNow[1]
-    equal(card.name:GetText(), "Trial of the Lake")
+    -- The step to do now is open, with its map; the others are a line.
+    local steps = page.blocks.pools.questStep
+    local function onlyOpen(index)
+        for number = 1, page.blocks.used.questStep do
+            local step = steps[number]
+            equal(step.open, number == index)
+            equal(step:GetHeight() > 44, step.open)
+            equal(step.map ~= nil and step.map.pane:IsShown(), step.open)
+        end
+    end
+    page:chooseQuest(page.quest)
+    onlyOpen(2)
+    equal(steps[2].name:GetText(), "Trial of the Lake")
     done[28] = true
     page:refresh()
-    equal(card.name:GetText(), "Trial of the Sea Lion")
-    -- A step done opens with a click and closes with another.
-    local first = page.blocks.pools.questStep[1]
-    local closed = first:GetHeight()
-    first.scripts.OnClick(first)
-    assert(first:GetHeight() > closed)
-    first.scripts.OnClick(first)
-    equal(first:GetHeight(), closed)
+    onlyOpen(3)
+    equal(steps[3].name:GetText(), "Trial of the Sea Lion")
+    -- A click opens another step with its map in place of the open one, a
+    -- second click closes it.
+    steps[1].scripts.OnClick(steps[1])
+    onlyOpen(1)
+    equal(page.questMapPane, steps[1].map)
+    assert(not steps[1].go:IsShown())
+    steps[1].scripts.OnClick(steps[1])
+    onlyOpen(0)
+    steps[3].scripts.OnClick(steps[3])
+    onlyOpen(3)
+    equal(page.questOpen, nil)
+    assert(steps[3].go:IsShown())
     -- A name in a sentence, a number of the map and its row open the same place.
     page:openQuest(81924)
     local step, opened = page.blocks.pools.questStep[1], nil
@@ -3898,12 +3915,18 @@ do
         equal(opened[2], 61.3)
     end
     runtime.WorldMap.open = openMap
-    -- The map turns to the other steps.
-    page:openQuest(30)
-    local head = page.blocks.pools.questMapSteps[1]
-    equal(head.title:GetText(), L.classQuestMapStep:format(3, 4))
-    head.before.scripts.OnClick(head.before)
-    equal(head.title:GetText(), L.classQuestMapStep:format(2, 4))
+    -- A quest asked for by another page opens on its step.
+    page:openQuest(27)
+    onlyOpen(1)
+    -- The rewards are pictures: what the page says of them is in the tooltip.
+    local pictures = 0
+    for _, icon in ipairs(page.questStripUp.icons) do
+        if icon:IsShown() then
+            pictures = pictures + 1
+            assert(icon.itemNote or icon.said and icon.lines[1])
+        end
+    end
+    equal(pictures, #runtime.ClassGuideQuests.rewards(page:currentQuest().chain, 6))
     page:openShellTab()
     assert(page.strip:IsShown() and not page.head:IsShown() and not page.list:IsShown())
     assert(page.builds:IsShown() and page.name:GetText() == page.build.name)
@@ -4003,7 +4026,7 @@ do
     assert(named("Pozione") and not named(L.classGuideItemLoading))
 end
 do
-    -- A class quest with work in several zones: the card and the map follow the
+    -- A class quest with work in several zones: the map follows the
     -- objective still to do, where the map button leads.
     local L = runtime.L
     local objectives, marked = {}, nil
@@ -4053,10 +4076,6 @@ do
     page:openQuest(1712)
     local function leads(goal, onMap)
         page:refresh()
-        equal(
-            page.blocks.pools.questNow[1].where:GetText(),
-            L.classQuestNowText.active[1]:format("Zona " .. goal)
-        )
         equal(page.questMapPane.marks[1].place.map, onMap or goal)
         if not marked then
             equal(runtime.Navigation.questPlace(platform, 1712).map, goal)
