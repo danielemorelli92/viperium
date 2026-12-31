@@ -1317,3 +1317,16 @@ New files: close and open the game again. **NOT RUN** on Forever.
 3. The step **Impara Wicked Leather Headband**: **Mostra sulla mappa** opens a window with many points in the north of Felwood; Jadefire Trickster are there. Its button opens the game's map.
 4. The same step in Guidami: the small picture has the points, the arrow leads among them.
 5. A piece of equipment dropped by creatures of the world: **Mostra sulla mappa** shows all their places.
+
+## Tidier guides of dungeons and bosses (owner, 2026-12-31)
+
+`/reload` is enough. **NOT RUN** on Forever.
+
+1. **Dungeon e Raid** › Blackrock Depths: picture, then **Boss**, **Missioni**, **Bottino** in one row with **In Panoramica** at the end. All the bosses are on one screen; the green circles do not cover the levels, and the line beside the title says what they are.
+2. The mouse on a boss says the kind of fight and how many pieces are for you. **Mappa e strada** and **Nemici** open their pages.
+3. **Missioni**: the list with what is missing on top. A quest opens on its page; **Missioni** in the path leads back to the chapter.
+4. **Bottino**: a click on a piece opens the loot of its boss with that piece chosen. Shift-click with the chat open links it.
+5. Outside, only **Cerca compagni** is gold; in a dungeon with Seguimi, only **Apri Seguimi**. At Stratholme **Portami qui** asks which entrance, and both lead to the right place.
+6. A boss: your role on top, **Gli altri ruoli** opens and stays open on the next boss. The arrows go round, with "Boss 8 di 9" between them. **Bottino** has **Per me** and **Tutti** over the list.
+7. Onyxia: role, mistakes, three phases, and the other roles at the end.
+8. All of it in the smallest window: no text under a button.

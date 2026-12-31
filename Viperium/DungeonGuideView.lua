@@ -5,8 +5,9 @@ local Catalogue, Model, Guide = addon.DungeonCatalogue, addon.DungeonLootModel, 
 local Portrait, Head, Route = addon.BossPortrait, addon.DungeonHead, addon.DungeonRoute
 local Diagram = addon.DungeonGuideDiagram
 -- Dungeon › a dungeon › a boss: how to clear it. One stop of the way through
--- at a time over the whole page: what to do on the left, the positions drawn
--- from above on the right, then the abilities, each with what to do.
+-- at a time over the whole page: what to do on the left, starting from the role
+-- of the player; on the right the positions drawn from above and the abilities,
+-- each with what to do.
 local View = {}
 View.__index = View
 addon.DungeonGuideView = View
@@ -28,10 +29,9 @@ function View.new(core, frame, heading, go)
         go.walk(self.key)
     end, 34)
     Theme.hint(self.walk, L.dungeonWalk.openTip)
-    local body = CreateFrame("Frame", nil, pane)
-    body:SetPoint("TOPLEFT", 0, -Head.height)
-    body:SetPoint("BOTTOMRIGHT", 0, 0)
-    self.scroll = Widgets.scrollFrame(body)
+    self.body = CreateFrame("Frame", nil, pane)
+    self.body:SetPoint("BOTTOMRIGHT", 0, 0)
+    self.scroll = Widgets.scrollFrame(self.body)
     self.blocks = addon.GuideBlocks.new(core, self.scroll.content)
     pane:HookScript("OnSizeChanged", function(_, width, height)
         self:arrange(width, height)
@@ -187,32 +187,63 @@ local roles = {
     { "damage", "melee", "DAMAGER", 4 },
 }
 
---- What each role does against a boss: the player's own first and in evidence,
---- the others under it. All alike when the role is not known.
-function View:layoutRoles(boss)
-    local blocks, mine, others = self.blocks, {}, {}
+-- What each role does against a boss: the player's own and the others. All in
+-- the second list when the role is not known.
+function View:readRoles(boss)
+    local mine, others = {}, {}
     local offered = self.core.groups and self.core.groups:myRoles() or 0
     for index, role in ipairs(roles) do
-        local own = addon.SignalModel.hasRole(offered, role[4])
-        local list = own and mine or others
-        list[#list + 1] = { role, boss.roles[role[1]] or L.dungeonGuidePlans[boss.plan][index + 1] }
+        local list = addon.SignalModel.hasRole(offered, role[4]) and mine or others
+        list[#list + 1] = {
+            role = role,
+            name = L.dungeonGuideRoleNames[role[1]],
+            text = boss.roles[role[1]] or L.dungeonGuidePlans[boss.plan][index + 1],
+        }
     end
-    local function list(entries, tone)
-        for _, entry in ipairs(entries) do
-            local role, text = entry[1], entry[2]
-            blocks:step(text, nil, role[2], Theme.roleColors[role[3]], L.dungeonGuideRoleNames[role[1]], tone)
-        end
-    end
-    local chosen = #mine > 0 and #others > 0
-    if #mine > 0 then
-        blocks:title(L.dungeonGuideRoleTitle)
-        list(mine, chosen and "own" or nil)
-    end
-    if #others > 0 then
-        blocks:title(chosen and L.dungeonGuideOtherRoles or L.dungeonGuideRoles)
-        list(others, chosen and "other" or nil)
+    return mine, others
+end
+
+function View:roleSteps(entries, tone)
+    for _, entry in ipairs(entries) do
+        local role = entry.role
+        self.blocks:step(entry.text, nil, role[2], Theme.roleColors[role[3]], entry.name, tone)
     end
 end
+
+--- The role of the player, in evidence.
+function View:layoutRole(mine, others)
+    if #mine > 0 then
+        self.blocks:title(L.dungeonGuideRoleTitle)
+        self:roleSteps(mine, #others > 0 and "own" or nil)
+    end
+end
+
+--- The other roles: one line that opens, or all of them when the role is not
+--- known.
+function View:layoutOthers(mine, others)
+    local blocks = self.blocks
+    if #others == 0 then
+        return
+    elseif #mine == 0 then
+        blocks:title(L.dungeonGuideRoles)
+        self:roleSteps(others)
+        return
+    end
+    local names = {}
+    for index, entry in ipairs(others) do
+        names[index] = entry.name
+    end
+    blocks:fold(L.dungeonGuideOtherRoles, table.concat(names, " · "), self.others, function()
+        self.others = not self.others
+        self:layoutPage()
+    end)
+    if self.others then
+        self:roleSteps(others, "other")
+    end
+end
+
+-- More abilities than these go under the page, over its whole width.
+local besideDrawing = 4
 
 function View:layoutBoss(entry)
     local boss = entry.guide
@@ -220,8 +251,7 @@ function View:layoutBoss(entry)
         self.blocks:text(L.dungeonGuideMissingText)
         return
     end
-    local blocks = self.blocks
-    blocks:text(boss.summary)
+    local blocks, mine, others = self.blocks, self:readRoles(boss)
     local columns = self.wide and (self.bodyWidth >= 960 and 3 or 2) or 1
     local function cards(list, wide)
         blocks:grid(list, wide and columns or 1, 12, function(ability)
@@ -244,7 +274,14 @@ function View:layoutBoss(entry)
             end
         end
     end
+    local function abilities(wide)
+        if #boss.common > 0 then
+            blocks:title(boss.phases and L.dungeonGuideAlways or L.dungeonGuideAbilities)
+            cards(boss.common, wide)
+        end
+    end
     if boss.phases then
+        self:layoutRole(mine, others)
         self:pair(boss.steps and steps, boss.mistakes and mistakes)
         -- Each phase has its drawing and its abilities together.
         for _, phase in ipairs(boss.phases) do
@@ -256,22 +293,25 @@ function View:layoutBoss(entry)
                 self:drawing(phase.draw, entry.group)
             end)
         end
+        abilities(true)
+        self:layoutOthers(mine, others)
     else
+        local near = self.wide and #boss.common <= besideDrawing
         self:beside(function()
+            self:layoutRole(mine, others)
             steps()
-            self:layoutRoles(boss)
             mistakes()
+            self:layoutOthers(mine, others)
         end, function()
             blocks:title(L.dungeonGuidePositions)
             self:drawing(boss.draw or Diagram.scenes[boss.plan], entry.group)
+            if near then
+                abilities()
+            end
         end)
-    end
-    if #boss.common > 0 then
-        blocks:title(boss.phases and L.dungeonGuideAlways or L.dungeonGuideAbilities)
-        cards(boss.common, true)
-    end
-    if boss.phases then
-        self:layoutRoles(boss)
+        if not near then
+            abilities(true)
+        end
     end
     blocks:text(L.dungeonGuideSource, true)
 end
@@ -282,17 +322,10 @@ function View:layoutPage()
     end
     local stop = self.chosen
     self.bodyWidth, self.wide = self.width - 26, self.width >= wideWidth
-    local meta = Route.about(stop)
-    if stop.group then
-        meta = L.dungeonLootPosition:format(stop.position, self.count)
-            .. (stop.group.rare and " · " .. L.dungeonLootRare or "")
-            .. " · "
-            .. meta
-    end
-    self.head:setStop(self.core.platform, stop, meta)
+    self.head:setStop(self.core.platform, stop, self.count)
     local walk = stop.kind == "overview" and addon.DungeonWalkHud.offered(self.core.platform, self.key)
     self.walk:SetShown(walk)
-    self.head:arrange(self.width, walk and self.walk or nil)
+    self.body:SetPoint("TOPLEFT", 0, -self.head:arrange(self.width, walk and self.walk or nil))
     self.blocks:begin(self.bodyWidth, 0)
     if stop.kind == "overview" then
         self:layoutOverview()

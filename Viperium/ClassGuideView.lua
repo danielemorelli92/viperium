@@ -11,8 +11,8 @@ local View = {}
 View.__index = View
 addon.ClassGuideView = View
 
-local gap, bandHeight, headHeight, tabHeight = 10, 72, 58, 38
-local tabPad = 16
+local gap, bandHeight, headHeight = 10, 72, 58
+local tabHeight = addon.PageParts.chaptersHeight
 
 -- The chapters: key and the only mode that has it. Names and captions are in L.classGuideSections.
 local sections = {
@@ -28,7 +28,7 @@ function View.new(core, frame, heading)
     local pane = CreateFrame("Frame", nil, frame)
     pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -Theme.sizes.gap)
     pane:SetPoint("BOTTOMRIGHT", -22, 18)
-    local self = setmetatable({ core = core, pane = pane, tabs = {}, section = "overview" }, View)
+    local self = setmetatable({ core = core, pane = pane, section = "overview" }, View)
     self.band = addon.PageParts.band(pane, core, bandHeight, 0.35)
     self.band:SetPoint("TOPLEFT")
     self.band:SetPoint("TOPRIGHT")
@@ -39,11 +39,11 @@ function View.new(core, frame, heading)
     self.caption = Theme.text(self.band.top, "meta", colors.railText)
     self.caption:SetWordWrap(true)
     self:addBuilds()
-    self.strip = CreateFrame("Frame", nil, pane)
-    self.strip:SetHeight(tabHeight)
+    self.strip = addon.PageParts.chapters(pane, function(section)
+        self:choose(section)
+    end)
     self.strip:SetPoint("TOPLEFT", 0, -bandHeight - gap)
     self.strip:SetPoint("TOPRIGHT", 0, -bandHeight - gap)
-    Theme.line(self.strip, "BOTTOM", colors.dividerStrong)
     -- The class quests: their list, and the title over the chosen one.
     self.list = Theme.area(pane)
     self.list:SetPoint("TOPLEFT", 0, -bandHeight - gap)
@@ -278,71 +278,17 @@ function View:arrange(width, height)
     self:layoutPanel()
 end
 
-function View:tab(index)
-    local tab = self.tabs[index]
-    if tab then
-        return tab
-    end
-    tab = Theme.surface(self.strip, function(control)
-        self:choose(control.section)
-    end)
-    tab:SetHeight(tabHeight)
-    tab.edge:Hide()
-    tab.lip:Hide()
-    tab.name = Theme.text(tab, "body", colors.text)
-    tab.name:SetPoint("CENTER")
-    tab.name:SetWordWrap(false)
-    tab.marker = Theme.rectangle(tab, colors.gold, "ARTWORK")
-    tab.marker:SetPoint("BOTTOMLEFT")
-    tab.marker:SetPoint("BOTTOMRIGHT")
-    tab.marker:SetHeight(3)
-    Theme.hint(tab, function(control)
-        local names = L.classGuideSections[control.section]
-        return names[1], { names[2] }
-    end)
-    self.tabs[index] = tab
-    return tab
-end
-
--- The tabs in use with their chapter, measured in a font; and what their names
--- take together.
-function View:measureTabs(font)
-    local used, words = 0, 0
+-- The chapters the build on screen has.
+function View:layoutTabs()
+    local items = {}
     for _, section in ipairs(sections) do
         if not section[2] or section[2] == self.build.mode then
-            used = used + 1
-            local tab = self:tab(used)
-            tab.section = section[1]
-            Theme.font(tab.name, font)
-            Theme.setText(tab.name, L.classGuideSections[section[1]][1])
-            tab.words = math.ceil(Theme.textWidth(tab.name, 7))
-            words = words + tab.words
+            local names = L.classGuideSections[section[1]]
+            items[#items + 1] = { section[1], names[1], nil, names[2] }
         end
     end
-    return used, words
-end
-
--- The chapters of the guide in one row of names, smaller if they must.
-function View:layoutTabs()
-    local used, words = self:measureTabs("body")
-    if words + used * 12 > self.width then
-        used, words = self:measureTabs("meta")
-    end
-    local pad = math.max(4, math.min(tabPad, (self.width - words) / used / 2))
-    local x = 0
-    for index, tab in ipairs(self.tabs) do
-        tab:SetShown(index <= used)
-        if index <= used then
-            local chosen = tab.section == self.section
-            tab.name:SetTextColor(unpack(chosen and colors.selectedText or colors.secondary))
-            tab.fill:SetColorTexture(0, 0, 0, 0)
-            tab.marker:SetShown(chosen)
-            tab:SetWidth(tab.words + 2 * pad)
-            tab:ClearAllPoints()
-            tab:SetPoint("TOPLEFT", x, 0)
-            x = x + tab:GetWidth()
-        end
-    end
+    self.strip:set(items, self.section)
+    self.strip:arrange(self.width)
 end
 
 function View:layoutList()

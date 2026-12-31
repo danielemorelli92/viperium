@@ -42,19 +42,31 @@ local function rewardIcon(parent, size)
     return icon
 end
 
---- go: the navigation between the pages of a dungeon (UI.dungeonPages).
+--- go: the navigation between the pages of a dungeon (UI.dungeonPages). With
+--- `heading` nil it is the list alone, over the whole `frame`: the chapter
+--- Missioni of the page of a dungeon, where a quest opens its page.
 function View.new(core, frame, heading, go)
     local pane = CreateFrame("Frame", nil, frame)
-    pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -Theme.sizes.gap)
-    pane:SetPoint("BOTTOMRIGHT", -22, 18)
-    local self = setmetatable(
-        { core = core, pane = pane, go = go, upgrades = addon.DungeonUpgrades.of(core), requested = {} },
-        View
-    )
+    if heading then
+        pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -Theme.sizes.gap)
+        pane:SetPoint("BOTTOMRIGHT", -22, 18)
+    else
+        pane:SetAllPoints()
+    end
+    local self = setmetatable({
+        core = core,
+        pane = pane,
+        go = go,
+        upgrades = addon.DungeonUpgrades.of(core),
+        requested = {},
+        chapter = heading == nil,
+    }, View)
     self:buildList()
-    self:buildDetail()
+    if not self.chapter then
+        self:buildDetail()
+    end
     pane:HookScript("OnSizeChanged", function(_, width)
-        if width ~= self.width then
+        if not self.chapter and width ~= self.width then
             self.width = width
             self:draw()
         end
@@ -118,6 +130,15 @@ function View:buildList()
     self.empty:SetPoint("TOPLEFT", 0, -headHeight - 8)
     self.empty:SetPoint("RIGHT")
     self.empty:SetText(L.dungeonQuestEmpty)
+    if self.chapter then
+        -- Name and count are on the page around it: here only whether it is time
+        -- to look for a group. The gold is of the band.
+        self.title:Hide()
+        self.count:Hide()
+        self.bar:Hide()
+        Theme.styleButton(self.lead, "secondary")
+        self.ready = addon.ActivityDetails.new(list, self.core.platform)
+    end
 end
 
 function View:buildDetail()
@@ -166,7 +187,7 @@ function View:shellPath()
     local path = Head.path(self.core.platform, self.go, self.key, {
         text = L.dungeonQuestTitle,
         open = quest and function()
-            self:choose(nil)
+            self.go.quests(self.key)
         end or nil,
     })
     if quest then
@@ -211,10 +232,15 @@ end
 
 -- A quest that is not in the list, finished or a prequest, has its page too.
 function View:choose(id)
+    if id and self.chapter then
+        return self.go.quests(self.key, id)
+    end
     local row = id and (self:row(id) or self:lone(id))
     self.quest = row and id or nil
     self:readParty()
-    self.scroll:SetVerticalScroll(0)
+    if self.scroll then
+        self.scroll:SetVerticalScroll(0)
+    end
     if not row then
         self.table.scroll:SetVerticalScroll(0)
     end
@@ -252,6 +278,7 @@ end
 function View:read()
     local plan
     plan, self.who = Quests.plan(self.core, self.key)
+    plan = self.given and self.given() or plan
     self.plan = plan
     self.rows, self.quests = Quests.rows(self.core.platform, plan)
     self.items, self.nextTake = {}, nil
@@ -300,7 +327,7 @@ function View:refresh()
     if #self.items > 0 and self.upgrades:measure(self.items) then
         changed = true
     end
-    if self.width ~= self.pane:GetWidth() then
+    if not self.chapter and self.width ~= self.pane:GetWidth() then
         self.width, changed = self.pane:GetWidth(), true
     end
     if changed then
@@ -384,7 +411,9 @@ function View:draw()
     end
     local row = self:row(self.quest)
     self.list:SetShown(row == nil)
-    self.detail:SetShown(row ~= nil)
+    if self.detail then
+        self.detail:SetShown(row ~= nil)
+    end
     if row then
         self:drawDetail(row)
     else
@@ -392,7 +421,33 @@ function View:draw()
     end
 end
 
+--- The room of the chapter, told by the page around it.
+function View:arrange(width)
+    if self.width ~= width then
+        self.width = width
+        self:draw()
+    end
+end
+
+-- The list as a chapter: the strip on top, the button beside it, the rows.
+function View:drawChapter()
+    local lead = self.nextTake ~= nil and addon.Navigation.canOpenMap(self.core.platform) == true
+    local width = self.width - (lead and self.lead:GetWidth() + 12 or 0)
+    self.lead:SetShown(lead)
+    self.ready:setReadiness(self.plan)
+    self.ready:arrange(width)
+    local top = math.max(self.ready.top, lead and 46 or 0)
+    self.lead:SetPoint("TOPRIGHT", 0, -math.max(0, (top - 12 - 34) / 2))
+    self.table.frame:SetPoint("TOPLEFT", 0, -top)
+    self.empty:SetPoint("TOPLEFT", 0, -top - 8)
+    self.empty:SetShown(#self.rows == 0)
+    self.table:set(self.rows)
+end
+
 function View:drawList()
+    if self.chapter then
+        return self:drawChapter()
+    end
     local plan = self.plan
     Theme.setText(
         self.title,

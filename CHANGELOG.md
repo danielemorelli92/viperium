@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Dungeon e Raid**, the page of a dungeon: under the picture three chapters, **Boss**, **Missioni** and **Bottino**, each with how many. One gold button: **Cerca compagni** outside, **Apri Seguimi** inside. With two entrances **Portami qui** asks which.
+  - The green circle over a boss is how many of its pieces improve you, away from its level; the kind of fight is in the hint. **Mappa e strada** and **Nemici** are two buttons beside the title.
+  - **Missioni** is the whole list of the quests, **Bottino** the list of the pieces for you: a click opens the loot of the boss, on that piece.
+- The page of a boss begins with your role, then **Come si affronta** and **Da evitare**; **Gli altri ruoli** open with a click. The abilities are under the drawing, what the fight is about is under the name, and the place in the row is between the arrows. In **Bottino**, **Per me** and **Tutti** are over the list.
+
 ## 3.106.0
 
 - **Classe**, tidier guides: the name of the build on top, with what it is good at, and one menu **Cambia build** in place of the row of builds. The chapters are five names, six against players, without icons: **In breve**, **Rotazione**, **Talenti**, **Situazioni**, **Avversari** (PvP), **Preparazione** (statistics and consumables).

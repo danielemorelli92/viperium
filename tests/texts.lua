@@ -43,23 +43,7 @@ test("a text is written in one file only, and the files of the texts come before
     assert(others and home.title == "Locale" and home.releaseChanges == "LocaleReleases")
 end)
 
-test("one quest, one item and one member are not written with a plural", function()
-    local better
-    local loot = {
-        key = "dungeon",
-        upgrades = {
-            best = function()
-                return better
-            end,
-        },
-    }
-    local function dungeon(quests, items)
-        better = list(items)
-        return addon.ActivitiesView.summary(loot, { plan = { total = quests, found = {}, deliver = {} } })
-    end
-    equal(dungeon(1, 1), L.activityQuestOne .. " · " .. L.activityUpgradeOne)
-    equal(dungeon(2, 3), L.activityQuestCount:format(2) .. " · " .. L.activityUpgradeCount:format(3))
-
+test("one member is not written with a plural", function()
     -- Who knows a recipe: the player, a member by name and how many others.
     local function known(own, members)
         local recipe = { spell = 1, professionName = "Alchemy", own = own, members = list(members) }

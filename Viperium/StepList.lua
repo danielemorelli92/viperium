@@ -164,19 +164,20 @@ end
 local Follow = {}
 addon.FollowButton = Follow
 
-function Follow.new(parent, core, height)
+--- `bare` has the words and the sign alone, for the row of the chapters.
+function Follow.new(parent, core, height, bare)
     local button
-    button = Theme.actionButton(parent, "secondary", L.guideFollow, 134, function()
+    button = Theme.actionButton(parent, bare and "plain" or "secondary", L.guideFollow, 134, function()
         local guides = addon.Guides.of(core)
         if button.id and guides:follow(button.id, not guides:follows(button.id)) then
             Follow.set(button, button.id)
         end
     end, height or 34)
     button.sign = Theme.icon(button, "ring", 14, colors.muted)
-    button.sign:SetPoint("LEFT", 12, 0)
+    button.sign:SetPoint("LEFT", bare and 2 or 12, 0)
     button.label:ClearAllPoints()
     button.label:SetPoint("LEFT", button.sign, "RIGHT", 6, 0)
-    button:SetWidth(math.ceil(Theme.textWidth(button.label, 7)) + 46)
+    button:SetWidth(math.ceil(Theme.textWidth(button.label, 7)) + (bare and 24 or 46))
     Theme.hint(button, function()
         local followed = button.id and addon.Guides.of(core):follows(button.id)
         return button.id and L.guideFollow, { followed and L.guideFollowedHint or L.guideFollowHint }

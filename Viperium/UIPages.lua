@@ -57,7 +57,11 @@ local function dungeonPages(ui)
         loot = function(key, group, item)
             ui:navigate("dungeonLoot", nil, { key = key, group = group, item = item })
         end,
+        -- The list of the quests is a chapter of the page of the dungeon.
         quests = function(key, quest)
+            if not quest then
+                return ui:navigate("activities", nil, { dungeonKey = key, chapter = "quests" })
+            end
             ui:navigate("dungeonQuests", nil, { key = key, quest = quest })
         end,
         group = function(activity)

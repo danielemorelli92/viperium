@@ -321,6 +321,9 @@ end
 env.GameTooltip.SetHyperlink = function(self, link)
     self.link = link
 end
+env.GameTooltip.AddLine = function(self, line)
+    self.line = line
+end
 env.GameTooltip.Hide = function(self)
     self.visible, self.owner = false, nil
 end
@@ -3290,10 +3293,27 @@ do
     runtime.DungeonCatalogue.chosen = nil
     view:refresh()
     equal(view.key, "razorfenDowns")
-    local pickup, loot = view.details.panels[1], view.details.panels[2]
-    equal(pickup.title:GetText(), runtime.L.planPickup)
-    equal(pickup.rows[1].sub:GetText(), runtime.L.planTake:format("Andrew Brownell"))
-    equal(view.details.strip.title:GetText(), runtime.L.planBefore)
+    -- Three chapters: the bosses first, then the quests and the pieces.
+    local function chapter(key)
+        for _, tab in ipairs(view.strip.tabs) do
+            if tab.key == key then
+                tab.scripts.OnClick(tab)
+            end
+        end
+        equal(view.chapter, key)
+        equal(view.bosses:IsShown(), key == "bosses")
+        equal(view.questHost:IsShown(), key == "quests")
+        equal(view.lower:IsShown(), key == "loot")
+    end
+    assert(view.bosses:IsShown() and not view.questHost:IsShown() and not view.lower:IsShown())
+    chapter("quests")
+    equal(view.quests.ready.strip.title:GetText(), runtime.L.planBefore)
+    local first = view.quests.quests[1]
+    view.quests:choose(first.id)
+    equal(went[1], "quests")
+    equal(went[3], first.id)
+    chapter("loot")
+    local loot = view.details.panels[1]
     equal(loot.rows[1].main:GetText(), "Abomination Chain")
     -- Each item names its boss or other source.
     equal(loot.title:GetText(), runtime.L.activityLootForYou)
@@ -3331,11 +3351,15 @@ do
     equal(avatar.portrait.texture, "Interface\\Glues\\CharacterCreate\\UI-CharacterCreate-Classes")
     Art.setPortrait(avatar, 99)
     assert(not avatar.portrait:IsShown() and avatar.initial:IsShown())
-    view.lootButton.scripts.OnClick(view.lootButton)
+    -- A piece opens the loot of its boss.
+    loot.rows[1].scripts.OnClick(loot.rows[1])
     equal(went[1], "loot")
     equal(went[2], "razorfenDowns")
-    -- The way through: a token per boss after the route and the enemies, with
-    -- the loot the advice lists; a click opens the guide of that boss.
+    equal(went[3].name, "Glutton")
+    equal(went[4], itemID)
+    -- A token per boss, with the loot the advice lists; a click opens the guide
+    -- of that boss. The way and the enemies have a button each.
+    chapter("bosses")
     local stops, glutton = 0, nil
     for _, cell in ipairs(view.route.cells) do
         if cell:IsShown() then
@@ -3343,14 +3367,16 @@ do
             glutton = cell.stop.name == "Glutton" and cell or glutton
         end
     end
-    equal(stops, #runtime.DungeonRoute.stops("razorfenDowns"))
-    assert(shown(glutton.chip))
-    equal(glutton.chip.label:GetText(), runtime.L.dungeonRouteForYou:format(1))
+    equal(stops, (select(2, runtime.DungeonRoute.stops("razorfenDowns"))))
+    assert(shown(glutton.better))
+    equal(glutton.better.text:GetText(), "1")
     glutton.scripts.OnClick(glutton)
     equal(went[1], "guide")
     equal(went[3], glutton.stop.group)
-    view.route.cells[2].scripts.OnClick(view.route.cells[2])
+    view.mobs.scripts.OnClick(view.mobs)
     equal(went[3], "mobs")
+    view.way.scripts.OnClick(view.way)
+    equal(went[3], "overview")
     -- The path leads back to the list, and across to any other dungeon.
     local path = view:shellPath()
     path[1].open()
@@ -3659,13 +3685,13 @@ do
         return shownBlocks
     end
     local function open(section)
-        for _, tab in ipairs(view.tabs) do
-            if tab.section == section then
+        for _, tab in ipairs(view.strip.tabs) do
+            if tab.key == section then
                 tab.scripts.OnClick(tab)
             end
         end
-        for _, tab in ipairs(view.tabs) do
-            assert(not tab:IsShown() or tab.marker:IsShown() == (tab.section == section))
+        for _, tab in ipairs(view.strip.tabs) do
+            assert(not tab:IsShown() or tab.marker:IsShown() == (tab.key == section))
         end
     end
     equal(count("entry"), 0)

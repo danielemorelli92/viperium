@@ -1349,7 +1349,7 @@ function Fixtures.views(ui, client)
         client.settle()
         -- The expedition is read in slices.
         for _ = 1, 40 do
-            if ui.activities.selected and ui.activities.lootButton:IsVisible() then
+            if ui.activities.selected and ui.activities.strip:IsVisible() then
                 break
             end
             client.tick(1)
@@ -1467,9 +1467,12 @@ function Fixtures.views(ui, client)
             "maraudon",
             { level = 50, faction = "Horde", class = 11, race = 6 }
         )
-        view.details:set(view.selected)
-        view.subtitle:SetText(view:summary(view.selected))
-        view:placeLower()
+        view.quests.given = function()
+            return view.selected.plan
+        end
+        view.quests:read()
+        view:chooseChapter("quests")
+        view.quests:draw()
     end
     local openMaraudon = list[#list].open
     local states = {
@@ -1485,8 +1488,7 @@ function Fixtures.views(ui, client)
                 { [92914] = true, [96010] = true }
             )
             local view = ui.activities
-            view.details:expand(96018)
-            view.scroll:SetVerticalScroll(230)
+            view.quests.table.scroll:SetVerticalScroll(230)
         end,
         pronto = function()
             local taken, done = { [7067] = "active", [7068] = "active", [7028] = "active" }, {}
@@ -1511,7 +1513,12 @@ function Fixtures.views(ui, client)
     page("avventure-spedizioni-bottino", "dungeonLoot", {
         restoreSnapshot,
         recommended,
-        "Bottino",
+        function()
+            local view = ui.activities
+            view:chooseChapter("loot")
+            local row = view.details.panels[1].rows[1]
+            row:GetScript("OnClick")(row)
+        end,
         expectPage("dungeonLoot"),
         expectSameDungeon,
     })
@@ -1586,8 +1593,10 @@ function Fixtures.views(ui, client)
         hub("alcazPrison"),
         function()
             local view = ui.activities
-            view.walk:Show()
+            view.inside = true
             view.group:Show()
+            view:show(view.selected, view.snapshot, false)
+            view.map:Hide()
             view.width = nil
             view:arrange(view.pane:GetWidth())
         end,
@@ -1806,7 +1815,7 @@ function Fixtures.views(ui, client)
     page("avventure-spedizioni-guida", "dungeonGuide", {
         restoreSnapshot,
         recommended,
-        "Percorso",
+        "Mappa e strada",
         expectPage("dungeonGuide"),
     })
     page("aiuto-chi-puoi-aiutare", "groups", {

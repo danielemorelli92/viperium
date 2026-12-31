@@ -74,11 +74,6 @@ L.activityChainOffer = "È il seguito di una missione che hai fatto"
 L.activityCatalogueOffer = "Si prende da %s"
 L.activityNpcOfferUnknown = "Un PNG te l’ha offerta di recente"
 L.activityOpenGroup = "Cerca compagni"
-L.activityQuestOne = "1 missione"
-L.activityQuestCount = "%d missioni"
-L.activityReadyCount = "%d da consegnare"
-L.activityUpgradeOne = "1 oggetto ti migliora"
-L.activityUpgradeCount = "%d oggetti ti migliorano"
 
 -- Missions, loot, guides and Seguimi.
 -- Missioni: the list and the page of one quest.
@@ -222,7 +217,7 @@ L.dungeonWalk = {
     guide = "Guida",
     guideTip = "Apre la guida completa di questo boss.",
 }
-L.dungeonGuideOverview = "Percorso"
+L.dungeonGuideOverview = "Mappa e strada"
 L.dungeonGuideOverviewInfo = "Strada e consigli"
 L.dungeonGuideMobs = "Nemici"
 L.dungeonGuideMobsInfo = "A cosa stare attenti"
@@ -231,7 +226,7 @@ L.dungeonGuideTips = "Prima di partire"
 L.dungeonGuidePositions = "Dove stare"
 L.dungeonGuideSteps = "Come si affronta"
 L.dungeonGuideAlways = "Per tutto lo scontro"
-L.dungeonGuideMistakes = "Errori da evitare"
+L.dungeonGuideMistakes = "Da evitare"
 L.dungeonGuideAbilities = "Abilità da conoscere"
 L.dungeonGuideRoleTitle = "Il tuo ruolo"
 L.dungeonGuideOtherRoles = "Gli altri ruoli"
@@ -347,7 +342,10 @@ L.dungeonGuidePlans = {
 L.dungeonFilters = { suited = "Al tuo livello", all = "Tutti", raid = "Raid" }
 L.dungeonNoneSuited = "Nessun dungeon è adatto al tuo livello. Il primo da fare è %s, dal livello %d."
 L.dungeonRouteForYou = "%d per te"
-L.dungeonRouteHint = "Clicca un boss per guida e bottino"
+L.dungeonChapters = { bosses = "Boss", quests = "Missioni", loot = "Bottino" }
+L.dungeonBossesTitle = "I boss, in ordine"
+L.dungeonBossesLegend = "oggetti che ti migliorano"
+L.dungeonLootSourceHint = "Clicca per il bottino del suo boss"
 L.dungeonOneQuest = "1 missione"
 L.dungeonQuestTotal = "%d missioni"
 L.dungeonOneUpgrade = "1 oggetto per te"
@@ -410,6 +408,7 @@ L.dungeonLootEmpty = "Qui non c’è niente per la tua classe. Scegli Tutti per 
 -- "Portami qui" at the entrance.
 L.entrance = {
     go = "Portami qui",
+    main = "Entrata principale",
     goTip = "Apre la mappa e segue la strada fino all'entrata",
     flight = "Volo più vicino",
     needs = "Serve",

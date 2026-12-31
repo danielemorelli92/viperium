@@ -309,6 +309,7 @@ local function lootPanel(row, sections, service, expanded)
             link = result and result.item and result.item.link,
             value = lootValue(item, service),
             note = addon.DungeonLoot.note(item, loot.dual),
+            source = Catalogue.sources(row.dungeonKey, item.id)[1],
             soft = addon.DungeonLoot.soft(item),
         }
     end
@@ -333,14 +334,19 @@ local function lootPanel(row, sections, service, expanded)
     end
 end
 
-local function dungeonSections(platform, row, sections, service, expanded)
-    local plan = questPanels(platform, row, sections, expanded)
+-- What the bosses have for the player, and the reward of a quest.
+local function lootRows(row, sections, service, expanded)
     lootPanel(row, sections, service, expanded)
     if row.reward then
         local rewards = section(sections, L.activityDetailQuestReward, "upgrades")
         sections[#sections].column = 2
         reward(rewards, row.reward, row.rewardQuest and Widgets.display(row.rewardQuest), service)
     end
+end
+
+local function dungeonSections(platform, row, sections, service, expanded)
+    local plan = questPanels(platform, row, sections, expanded)
+    lootRows(row, sections, service, expanded)
     return readiness(plan)
 end
 
@@ -408,6 +414,8 @@ local function makeLine(details, panel)
     Widgets.setItemClick(button, function(self)
         if self.toggle then
             details:expand(self.toggle)
+        elseif self.source then
+            details.openSource(self.source, self.itemID)
         elseif self.page then
             details.openQuest(self.page)
         elseif platform:inCombat() then
@@ -419,6 +427,11 @@ local function makeLine(details, panel)
         end
     end)
     button:HookScript("OnEnter", function(self)
+        if self.source and GameTooltip and self.itemLink then
+            GameTooltip:AddLine(L.dungeonLootSourceHint, unpack(colors.goldTitle))
+            GameTooltip:Show()
+            return
+        end
         local hint = self.page and L.dungeonQuestHint
             or self.quest and L.activityOpenQuest
             or self.place and L.activityOpenMap
@@ -499,6 +512,25 @@ function Details:set(row)
         self.readiness = dungeonSections(platform, row, sections, service, self.expanded)
     end
     self.row, self.sections = row, sections
+end
+
+--- The loot of an expedition alone, over the whole width: every piece for the
+--- player. With `openSource` a click opens the boss that has it.
+function Details:setLoot(row)
+    local service = self.personalService and self.personalService()
+    self.row, self.sections, self.readiness, self.single = row, {}, nil, true
+    self.expanded.loot = true
+    lootRows(row, self.sections, service, self.expanded)
+    -- Everything is in sight: nothing to fold.
+    local rows = self.sections[1].rows
+    if rows[#rows].toggle then
+        rows[#rows] = nil
+    end
+end
+
+--- Only the answer to "can I look for a group?", of this plan.
+function Details:setReadiness(plan)
+    self.row, self.sections, self.readiness = nil, {}, readiness(plan)
 end
 
 -- Shows or folds the later steps of a chain.
@@ -587,6 +619,7 @@ function Details:bind(control, entry)
         or nil
     control.place = entry.place and addon.WorldMap.available(platform) and entry.place or nil
     control.toggle = entry.toggle
+    control.source, control.itemID = self.openSource and entry.source or nil, entry.item
     control.page = self.openQuest and self.row.dungeonKey and entry.questID or nil
     control:EnableMouse(
         entry.item ~= nil
@@ -709,9 +742,10 @@ function Details:arrange(width)
     end
     self.width = width
     self.parent:SetWidth(width)
-    local columns = width >= 560 and #self.sections > 1 and 2 or 1
+    local columns = width >= 560 and not self.single and #self.sections > 1 and 2 or 1
     local columnWidth = math.floor((width - columnGap * (columns - 1)) / columns)
     local top = self:placeReadiness(width)
+    self.top = top
     local heights = { top, top }
     for index, content in ipairs(self.sections) do
         local panel = self.panels[index] or makePanel(self.parent, content)

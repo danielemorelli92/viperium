@@ -384,8 +384,9 @@ list:start("dungeonPlan")
 adventures = list.rehearsal.window.views.activities
 local plan = adventures.selected.plan
 assert(plan.steps == 5 and plan.groups[1].done == 2 and #plan.deliver == 1)
-assert(adventures.details.strip.title:GetText() == runtime.L.planBefore)
-assert(adventures.details.panels[1].title:GetText() == runtime.L.planPrequests)
+adventures:chooseChapter("quests")
+assert(adventures.quests.ready.strip.title:GetText() == runtime.L.planBefore)
+assert(adventures.quests.plan == plan and adventures.quests.rows[1].heading)
 list.rehearsal:finish(true)
 
 list:start("dungeonQuest")

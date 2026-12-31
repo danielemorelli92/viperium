@@ -120,6 +120,89 @@ function Parts.band(parent, core, height, dim)
     return band
 end
 
+Parts.chaptersHeight = 38
+local chapterPad = 16
+
+--- The chapters of a guide in one row under its band: names alone, the one on
+--- screen underlined. set({ { key, name, count, about } }) says which, select(key)
+--- the one open; `side` is a control at the right end of the row.
+function Parts.chapters(parent, onChoose)
+    local strip = CreateFrame("Frame", nil, parent)
+    strip:SetHeight(Parts.chaptersHeight)
+    Theme.line(strip, "BOTTOM", colors.dividerStrong)
+    strip.tabs, strip.items = {}, {}
+    local function build(index)
+        local tab = Theme.surface(strip, function(control)
+            onChoose(control.key)
+        end)
+        tab:SetHeight(Parts.chaptersHeight)
+        tab.edge:Hide()
+        tab.lip:Hide()
+        tab.fill:SetColorTexture(0, 0, 0, 0)
+        tab.name = Theme.text(tab, "body", colors.text)
+        tab.name:SetWordWrap(false)
+        tab.count = Theme.text(tab, "meta", colors.muted)
+        tab.count:SetPoint("LEFT", tab.name, "RIGHT", 7, 0)
+        tab.marker = Theme.rectangle(tab, colors.gold, "ARTWORK")
+        tab.marker:SetPoint("BOTTOMLEFT")
+        tab.marker:SetPoint("BOTTOMRIGHT")
+        tab.marker:SetHeight(3)
+        Theme.hint(tab, function(control)
+            return control.about and control.name:GetText(), { control.about }
+        end)
+        strip.tabs[index] = tab
+        return tab
+    end
+    local function measure(font)
+        local words = 0
+        for index, item in ipairs(strip.items) do
+            local tab = strip.tabs[index] or build(index)
+            tab.key, tab.about = item[1], item[4]
+            Theme.font(tab.name, font)
+            Theme.setText(tab.name, item[2])
+            Theme.setText(tab.count, item[3] and tostring(item[3]) or "")
+            tab.words = math.ceil(Theme.textWidth(tab.name, 7))
+                + (item[3] and math.ceil(Theme.textWidth(tab.count, 6)) + 7 or 0)
+            words = words + tab.words
+        end
+        return words
+    end
+    --- Places the names, smaller when they must, in the width left by `side`.
+    function strip.arrange(_, width)
+        local side, used = strip.side, #strip.items
+        local room = width - (side and side:IsShown() and side:GetWidth() + 12 or 0)
+        local words = measure("body")
+        if words + used * 12 > room then
+            words = measure("meta")
+        end
+        local pad = math.max(4, math.min(chapterPad, (room - words) / math.max(1, used) / 2))
+        local x = 0
+        for index, tab in ipairs(strip.tabs) do
+            tab:SetShown(index <= used)
+            if index <= used then
+                local chosen = tab.key == strip.chosen
+                tab.name:ClearAllPoints()
+                tab.name:SetPoint("LEFT", pad, 0)
+                tab.name:SetTextColor(unpack(chosen and colors.selectedText or colors.secondary))
+                tab.count:SetTextColor(unpack(chosen and colors.goldTitle or colors.muted))
+                tab.marker:SetShown(chosen)
+                tab:SetWidth(tab.words + 2 * pad)
+                tab:ClearAllPoints()
+                tab:SetPoint("TOPLEFT", x, 0)
+                x = x + tab:GetWidth()
+            end
+        end
+        if side then
+            side:ClearAllPoints()
+            side:SetPoint("RIGHT", 0, 0)
+        end
+    end
+    function strip.set(_, items, chosen)
+        strip.items, strip.chosen = items, chosen
+    end
+    return strip
+end
+
 Parts.rowHeight = 72
 
 --- A list row over its picture: title, meta line, a second line for the

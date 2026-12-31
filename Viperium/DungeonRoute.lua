@@ -2,16 +2,16 @@ local _, addon = ...
 local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
 local colors = Theme.colors
 local Catalogue, Guide, Portrait = addon.DungeonCatalogue, addon.DungeonGuide, addon.BossPortrait
--- The way through a dungeon as a row of tokens: the route, the enemies and
--- every boss in the order it is met. A click opens its guide.
+-- The bosses of a dungeon as rows of tokens, in the order they are met: the level
+-- at the bottom, how many pieces are for the player at the top. A click opens the
+-- guide. The stops of the guide have the route and the enemies too.
 local Route = {}
 Route.__index = Route
 addon.DungeonRoute = Route
 
-local tokenSize, cellMaximum, cellHeight = 66, 132, 134
+local tokenSize, cellMaximum, cellHeight = 66, 132, 122
 -- A dungeon whose stops fit in one row may use narrower cells.
 local cellMinimum, cellTight = 100, 82
-local chipTop = tokenSize - 10
 
 --- The stops of a dungeon: { kind, name, group, guide, position } and how
 --- many of them are bosses.
@@ -71,6 +71,17 @@ function Route.setToken(face, badge, platform, stop)
     end
 end
 
+--- The green circle with the number of pieces that are better for the player.
+function Route.count(parent)
+    local badge = CreateFrame("Frame", nil, parent)
+    badge:SetSize(22, 22)
+    Theme.disc(badge, 22, colors.successText, "BORDER", 0):SetPoint("CENTER")
+    Theme.disc(badge, 20, colors.selected, "BORDER", 1):SetPoint("CENTER")
+    badge.text = Theme.text(badge, "chip", colors.text)
+    badge.text:SetPoint("CENTER")
+    return badge
+end
+
 function Route.new(parent, platform, choose)
     local frame = CreateFrame("Frame", nil, parent)
     return setmetatable(
@@ -95,8 +106,8 @@ function Route:cell(index)
     local over = CreateFrame("Frame", nil, cell)
     over:SetAllPoints()
     over:SetFrameLevel((cell:GetFrameLevel() or 1) + 5)
-    cell.chip = Theme.chip(over, "green", "")
-    cell.chip:SetPoint("TOP", 0, -chipTop)
+    cell.better = Route.count(over)
+    cell.better:SetPoint("CENTER", cell.face, "TOPRIGHT", -10, -10)
     cell.name = Theme.text(cell, "body", colors.text)
     cell.name:SetPoint("TOP", 0, -tokenSize - 14)
     cell.name:SetJustifyH("CENTER")
@@ -114,12 +125,20 @@ function Route:cell(index)
     cell:SetScript("OnClick", function(control)
         self.choose(control.stop)
     end)
+    Theme.hint(cell, function(control)
+        return control.stop.name, { Route.about(control.stop), control.items }
+    end)
     self.cells[index] = cell
     return cell
 end
 
 function Route:set(key)
-    self.stops = Route.stops(key)
+    self.stops = {}
+    for _, stop in ipairs((Route.stops(key))) do
+        if stop.kind == "boss" then
+            self.stops[#self.stops + 1] = stop
+        end
+    end
 end
 
 --- count(items): the known upgrades among the loot of a boss.
@@ -140,14 +159,14 @@ function Route:arrange(width, count)
         cell.about:SetWidth(cellWidth - 4)
         Route.setToken(cell.face, cell.sign, self.platform, stop)
         Theme.fitText(cell.name, stop.name, cellWidth < 96 and "meta" or "body", cellWidth - 4)
-        Theme.setText(
-            cell.about,
-            not stop.group and "" or stop.group.rare and L.dungeonLootRare or Route.about(stop)
-        )
-        cell.about:SetTextColor(unpack(stop.group and stop.group.rare and colors.sky or colors.muted))
-        local better = stop.group and count(stop.group.items) or 0
-        cell.chip:SetShown(better > 0)
-        Theme.setChip(cell.chip, "green", L.dungeonRouteForYou:format(better))
+        Theme.setText(cell.about, stop.group.rare and L.dungeonLootRare or "")
+        cell.about:SetTextColor(unpack(colors.sky))
+        local better = count(stop.group.items)
+        cell.better:SetShown(better > 0)
+        Theme.setText(cell.better.text, tostring(better))
+        cell.items = better == 1 and L.dungeonLootOneBetter
+            or better > 1 and L.dungeonLootBetter:format(better)
+            or nil
         cell:Show()
     end
     for index = #stops + 1, #self.cells do

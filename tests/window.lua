@@ -446,6 +446,11 @@ test("the page of a boss begins with the player's own role", function()
         end
         return table.concat(names, " ")
     end
+    -- The others wait in one line, and a click opens them.
+    equal(roles(2), "Guaritore*")
+    local fold = view.blocks.pools.fold[1]
+    equal(fold.note:GetText(), "Tank · Danni")
+    fold:Click()
     equal(roles(2), "Guaritore* Tank Danni")
     equal(roles(5), "Tank* Danni* Guaritore")
     -- Nothing stands out when the role can be any.

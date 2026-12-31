@@ -14,6 +14,8 @@ addon.DungeonLootView = View
 
 -- Item names requested per refresh (0.5 s), and the results a search lists.
 local requestsPerRefresh, resultLimit = 20, 200
+-- Over the list of a source: what is in it and for whom.
+local barHeight = 38
 
 local function itemCount(count)
     return count == 1 and L.dungeonLootOneItem or L.dungeonLootItems:format(count)
@@ -107,16 +109,23 @@ function View:describe(key)
 end
 
 function View:buildLoot()
-    self.audience = Theme.segmented(self.head.frame, {
+    self.loot = CreateFrame("Frame", nil, self.page)
+    self.bar = CreateFrame("Frame", nil, self.page)
+    self.bar:SetHeight(barHeight)
+    self.bar:SetPoint("BOTTOMLEFT", self.loot, "TOPLEFT")
+    self.bar:SetPoint("BOTTOMRIGHT", self.loot, "TOPRIGHT")
+    self.summary = Theme.text(self.bar, "bar", colors.goldTitle)
+    self.summary:SetPoint("LEFT")
+    self.audience = Theme.segmented(self.bar, {
         { "mine", L.dungeonLootMine },
         { "all", L.dungeonLootEveryone },
     }, function(key)
         self.mine = key == "mine"
         self.audience.select(key)
         self:rebuild(true)
-    end, 34)
+    end, 28)
+    self.audience:SetPoint("RIGHT", -26, 0)
     self.audience.select("mine")
-    self.loot = CreateFrame("Frame", nil, self.page)
     self.list = CreateFrame("Frame", nil, self.loot)
     self.scroll = Widgets.scrollFrame(self.list)
     self.scroll:HookScript("OnVerticalScroll", function()
@@ -154,7 +163,8 @@ function View:changed()
     end
 end
 
---- Opens the loot of a dungeon, on a source and an item when they are given.
+--- Opens the loot of a dungeon, on a source and an item (its entry or its ID)
+--- when they are given.
 function View:open(key, group, item)
     local journal = Catalogue.lootGroups(key)
     if not journal then
@@ -167,10 +177,24 @@ function View:open(key, group, item)
     self.picker.pane:Hide()
     self:layoutPage()
     self:rebuild(true)
+    if type(item) == "number" then
+        item = self:listed(item)
+    end
     if item then
         self:select(item)
     end
     self:changed()
+end
+
+-- The entry of an item in the loot on screen.
+function View:listed(id)
+    for _, section in ipairs(self.sections) do
+        for _, item in ipairs(section.rows) do
+            if item.id == id then
+                return item
+            end
+        end
+    end
 end
 
 function View:chooseSource(group)
@@ -267,11 +291,15 @@ function View:layoutPage()
     self.results:SetShown(searching)
     self.head.frame:SetShown(not self.picking)
     self.compact = self.width < 720
-    local top = searching and Picker.top or Head.height
+    self.lootWidth, self.listWidth = self.width, self.width - 26
+    self.bar:SetShown(not searching)
+    self:placeLoot(searching and Picker.top or Head.height + barHeight)
+end
+
+function View:placeLoot(top)
     self.loot:ClearAllPoints()
     self.loot:SetPoint("TOPLEFT", 0, -top)
     self.loot:SetPoint("BOTTOMRIGHT", 0, 0)
-    self.lootWidth, self.listWidth = self.width, self.width - 26
     self.lootHeight = self.height - top
 end
 
@@ -279,22 +307,15 @@ function View:layoutHead()
     if self.picking or not self.width then
         return
     end
-    local group, parts, bosses = self.source, {}, 0
-    for _, other in ipairs(Catalogue.lootGroups(self.key).groups) do
-        bosses = bosses + (other.index and 1 or 0)
-    end
-    if group.index then
-        parts[1] = L.dungeonLootPosition:format(group.index, bosses)
-    end
-    if group.rare then
-        parts[#parts + 1] = L.dungeonLootRare
-    end
-    local better = self.upgrades:count(group.items)
-    parts[#parts + 1] = better == 0 and itemCount(#group.items)
-        or better == 1 and L.dungeonLootOneBetter
-        or L.dungeonLootBetter:format(better)
-    self.head:setSource(self.core.platform, group, table.concat(parts, " · "))
-    self.head:arrange(self.width, self.audience)
+    local better = self.upgrades:count(self.source.items)
+    Theme.setText(
+        self.summary,
+        better == 0 and itemCount(#self.source.items)
+            or better == 1 and L.dungeonLootOneBetter
+            or L.dungeonLootBetter:format(better)
+    )
+    self.head:setSource(self.core.platform, self.key, self.source)
+    self:placeLoot(self.head:arrange(self.width) + barHeight)
 end
 
 function View:showName(label, id)

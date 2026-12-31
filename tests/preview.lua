@@ -56,8 +56,8 @@ local function tagViews(client, runtime)
         if type(view) == "table" and type(view.new) == "function" then
             local construct = view.new
             view.new = function(...)
-                building[#building + 1] = key
-                client.tag = key
+                building[#building + 1] = building[#building] or key
+                client.tag = building[#building]
                 local results = { pcall(construct, ...) }
                 building[#building] = nil
                 client.tag = building[#building] or currentView
