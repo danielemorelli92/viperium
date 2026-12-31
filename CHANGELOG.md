@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- App per PC 0.3.12: two new pages, **Dungeon e Raid** and **Classi**, with the guides of the addon: every dungeon and raid, and all nine classes with PvE, PvP and Missioni. They open with the game closed and are updated together with the addon.
+
 ## 3.110.0
 
 - **Scoperte › Feste del gioco**: a lower picture, the chapters in one row, and with two events at once a menu **Cambia festa**. What you already have is behind one line at the end. A quest has a label only when it is done, in progress or asks for something. **Love is in the Air** and the **Stranglethorn Fishing Extravaganza** have their English name too, like the others.

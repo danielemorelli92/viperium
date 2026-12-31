@@ -9,6 +9,10 @@ const path = require("path");
 
 const [folder, size = "960x560"] = process.argv.slice(2);
 const [width, height] = size.split("x").map(Number);
+const guides = fs.readFileSync(path.resolve(__dirname, "../ui/guides.json"), "utf8");
+const ui = path.resolve(__dirname, "../ui");
+const { csp } = require("../app/tauri.conf.json").app.security;
+const types = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".png": "image/png", ".webp": "image/webp", ".jpg": "image/jpeg" };
 const now = Math.floor(Date.now() / 1000);
 const on = (text = "") => ({ on: true, failed: false, text });
 const off = { on: false, failed: false, text: "" };
@@ -68,6 +72,17 @@ const cases = {
   "discord-in": [state({}, me("in", "Selvarin")), "Discord"],
   "events": [state(), "Eventi"],
   "events-off": [state({}, { next: null, features: { ...state().view.features, reminders: off } }), "Eventi"],
+  // A guide: the button of the menu, then what is pressed in the page.
+  "guides": [state(), "Dungeon e Raid"],
+  "guides-route": [state(), "Dungeon e Raid", ["Blackrock Depths"]],
+  "guides-raid": [state(), "Dungeon e Raid", ["Onyxia's Lair"]],
+  "guides-mobs": [state(), "Dungeon e Raid", ["Blackrock Depths", "Nemici"]],
+  "guides-bosses": [state(), "Dungeon e Raid", ["Blackrock Depths", "Boss"]],
+  "guides-boss": [state(), "Dungeon e Raid", ["Onyxia's Lair", "Boss", /Onyxia/]],
+  "classes": [state(), "Classi"],
+  "classes-build": [state(), "Classi", ["Druid"]],
+  "classes-pvp": [state(), "Classi", ["Mage", "PvP"]],
+  "classes-quests": [state(), "Classi", ["Warrior", "Missioni"]],
   "options": [state(), "Opzioni"],
   "options-store": [state({ store: true, missed: "La versione 0.3.1 dell'app non si è installata: riprova con Aggiorna ora" }, { server_known: false }), "Opzioni"],
   "options-officers": [state({}, { webhook: true, features: { ...state().view.features, publish: on(), answers: { on: true, failed: true, text: "Il bot non risponde" } } }), "Opzioni"],
@@ -78,15 +93,17 @@ const cases = {
   let failures = 0;
   const fail = (name, text) => { failures += 1; console.log(`FAIL ${name}: ${text}`); };
   if (folder) fs.mkdirSync(folder, { recursive: true });
-  for (const [name, [content, button]] of Object.entries(cases)) {
+  const check = async ([name, [content, button, steps = []]]) => {
     const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: folder ? 2 : 1 });
+    page.setDefaultTimeout(5000);
     page.on("pageerror", (error) => fail(name, error.message));
     page.on("requestfailed", (request) => fail(name, `missing ${request.url()}`));
-    await page.addInitScript((given) => {
+    await page.addInitScript(([given, guides]) => {
       window.sent = [];
       const invoke = async (command, data) => {
         // The app may change between the two: it would never be told.
         if (command === "state" && !window.tell) throw new Error("the state is asked before the changes are heard");
+        if (command === "read_guides") return guides;
         if (command === "act") {
           window.sent.push(data.action);
           if (window.refused) {
@@ -101,9 +118,16 @@ const cases = {
         window.tell = heard;
       };
       window.__TAURI__ = { core: { invoke }, event: { listen } };
-    }, content);
-    await page.goto(`file://${path.resolve(__dirname, "../ui/index.html")}`);
+    }, [content, guides]);
+    // As in the app: one origin, with its rules on what may be loaded.
+    await page.route("**/*", (route) => {
+      const file = path.join(ui, decodeURIComponent(new URL(route.request().url()).pathname));
+      if (!fs.existsSync(file)) return route.abort();
+      return route.fulfill({ path: file, contentType: types[path.extname(file)], headers: { "Content-Security-Policy": csp } });
+    });
+    await page.goto("http://tauri.localhost/index.html");
     if (button) await page.locator("#rail [data-page]", { hasText: button }).click();
+    for (const step of steps) await page.locator("main:not([hidden]) button", { hasText: step }).first().click();
     await page.waitForTimeout(50);
     const wide = await page.evaluate(() => [...document.querySelectorAll("body *")]
       .filter((item) => item.offsetParent && item.getBoundingClientRect().right > innerWidth + 1)
@@ -140,7 +164,15 @@ const cases = {
       if (!sent.includes('"feature":"discord","on":false') || !sent.includes('"do":"uninstall"')) fail(name, `sent ${sent}`);
     }
     await page.close();
-  }
+  };
+  // Four pages at a time; one that stops is a failure of its own.
+  const waiting = Object.entries(cases);
+  await Promise.all(Array.from({ length: 4 }, async () => {
+    while (waiting.length) {
+      const next = waiting.shift();
+      await check(next).catch((error) => fail(next[0], error.message));
+    }
+  }));
   await browser.close();
   console.log(`${Object.keys(cases).length} states, ${failures} failures`);
   process.exitCode = failures ? 1 : 0;

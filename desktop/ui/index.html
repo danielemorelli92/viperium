@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width">
 <title>Viperium</title>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="guides.css">
+<script src="guides.js" defer></script>
 <script src="app.js" defer></script>
 </head>
 <body>
@@ -42,6 +44,8 @@
     <button data-page="overview" aria-current="page"><img src="img/overview.png" alt="">Panoramica</button>
     <button data-page="discord"><img src="img/voice.png" alt="">Discord<em id="talking" hidden></em></button>
     <button data-page="events"><img src="img/calendar.png" alt="">Eventi</button>
+    <button data-page="dungeons"><img src="img/dungeon.png" alt="">Dungeon e Raid</button>
+    <button data-page="classes"><img src="img/classGuide.png" alt="">Classi</button>
     <button data-page="options"><img src="img/options.png" alt="">Opzioni</button>
     <div class="links">
       <small>Apri</small>
@@ -185,6 +189,9 @@
         <p class="warning failure" role="status"></p>
       </div>
     </main>
+
+    <main data-view="dungeons" class="guides" hidden></main>
+    <main data-view="classes" class="guides" hidden></main>
 
     <main data-view="options" hidden>
       <h2 class="bare">Addon</h2>

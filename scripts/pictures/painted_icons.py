@@ -21,5 +21,5 @@ PAINTED = [
 # The icons of the app for PC, in desktop/ui/img.
 APP = [
     "overview", "voice", "calendar", "options", "chat", "plane", "refresh", "flask", "folder", "power", "monitor",
-    "bin", "notifications",
+    "bin", "notifications", "dungeon", "classGuide",
 ]

@@ -20,7 +20,9 @@ use tauri_plugin_autostart::ManagerExt;
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_updater::{Update, UpdaterExt};
 use viperium_desktop_core::engine::{Command, Engine, Secret, View};
+use viperium_desktop_core::guides;
 use viperium_desktop_core::links::{self, Channel};
+use viperium_desktop_core::wow::Client;
 use viperium_desktop_core::Result;
 
 /// The public key of the packages, given by the release workflow.
@@ -254,6 +256,15 @@ fn act(app: AppHandle, shared: State<Shared>, action: Action) -> Result<Page> {
         }
     }
     Ok(page(&app))
+}
+
+/// The guides of the installed addon, or those that came with the app.
+#[tauri::command(async)]
+fn read_guides(app: AppHandle, shared: State<Shared>) -> Result<String> {
+    let folder = shared.view.lock().unwrap().as_ref().and_then(|view| view.folder.clone());
+    let installed = folder.and_then(|folder| Client::open(&folder)).and_then(|client| guides::installed(&client.addons()));
+    let own = || String::from_utf8(app.asset_resolver().get("guides.json".into())?.bytes).ok();
+    installed.or_else(own).ok_or_else(|| "Le guide non si aprono".into())
 }
 
 /// Removes the app downloaded from GitHub. What it knew passes here, unless this
@@ -496,7 +507,7 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
-        .invoke_handler(tauri::generate_handler![state, act])
+        .invoke_handler(tauri::generate_handler![state, act, read_guides])
         .setup(move |app| {
             let folder = app.path().app_local_data_dir()?;
             fs::create_dir_all(&folder)?;

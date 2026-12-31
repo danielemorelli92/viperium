@@ -95,6 +95,16 @@ class PackagingTests(unittest.TestCase):
                 self.assertIn(b"## Version: 3.77.1\n", two.read("ViperiumDB/ViperiumDB.toc"))
                 self.assertIn("ViperiumDB/Database.tga", two.namelist())
 
+    def test_the_guides_of_the_app_travel_without_loading_in_the_game(self):
+        with tempfile.TemporaryDirectory() as directory:
+            single = PACKAGE.package(PACKAGE.ROOT, Path(directory))
+            with zipfile.ZipFile(single) as one, zipfile.ZipFile(single.with_name(f"{single.stem}-split.zip")) as two:
+                note, guides = two.read("ViperiumDB/AppGuides.lua").decode("utf-8").splitlines()
+                self.assertTrue(note.startswith("-- "))
+                self.assertEqual(guides, "--" + PACKAGE.APP_GUIDES.read_text(encoding="utf-8").strip())
+                self.assertNotIn(b"AppGuides", two.read("ViperiumDB/ViperiumDB.toc"))
+                self.assertNotIn("Viperium/AppGuides.lua", one.namelist())
+
     def test_the_data_need_the_version_of_the_addon(self):
         with tempfile.TemporaryDirectory() as directory:
             runtime = Path(directory) / "Viperium"

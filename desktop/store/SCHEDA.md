@@ -8,7 +8,7 @@ Richiede World of Warcraft: Forever, da avere già installato sul PC, e serve ai
 
 Viperium installa l'addon Viperium e lo tiene aggiornato. L'app trova automaticamente la cartella del gioco, installa le nuove versioni appena escono e resta vicino all'orologio senza disturbare.
 
-La finestra mostra le novità, chi è in vocale e il prossimo evento.
+La finestra mostra le novità, chi è in vocale e il prossimo evento. Contiene anche le guide di dungeon, raid e di tutte le classi, da leggere quando vuoi.
 
 Puoi anche attivare:
 • i promemoria di Windows prima degli eventi di gilda, anche a gioco chiuso;
@@ -27,6 +27,7 @@ Installa l'addon Viperium per World of Warcraft: Forever e lo tiene aggiornato. 
 
 - Trova la cartella del gioco e installa l'addon
 - Installa automaticamente le nuove versioni dell'addon
+- Guide di dungeon, raid e di tutte le classi
 - Avvisa prima degli eventi di gilda
 - Mostra in gioco chi è nei canali vocali Discord, se lo attivi
 - Ti riconosce nell'elenco, se accedi con Discord
@@ -34,8 +35,9 @@ Installa l'addon Viperium per World of Warcraft: Forever e lo tiene aggiornato. 
 
 ## Novità di questa versione
 
-- Icone e immagini nuove, dipinte
-- Le immagini dell'addon restano al loro posto se si aggiorna mentre giochi
+- Guide di dungeon e raid: percorso, nemici e boss
+- Guide di tutte le classi: PvE, PvP e missioni
+- Le guide si aggiornano insieme all'addon
 
 ## Termini di ricerca
 

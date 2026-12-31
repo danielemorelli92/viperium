@@ -2191,3 +2191,13 @@ Proposals 5 and 12. The owner first wanted them after a try in the game, then to
 - **Special items**: 18 rewards do not need two rows of filters. The kinds are titles, in the order of their first reward, so what to get first stays on top.
 - **Reputations** wait for a page of their own later (owner, the same day): only two defects were fixed. The next rewards can belong to two standings, and each row names its own.
 - Simulated tests only: **NOT RUN** on Forever.
+
+## Guides in the app for PC (owner request, 2026-12-30)
+
+- Owner, from the members who test the app: the guides of dungeons, raids and classes inside the app too, for every class and not only the player's. Started after the guides of the addon had their new order, and it follows the same rules: one row of chapters, the choice of the page is a menu in the picture, the choice of a block is beside its title.
+- **One source.** The texts stay in the addon; `scripts/generate_app_guides.lua` loads it outside the game and writes pages made of generic blocks. The app draws blocks, so a changed guide needs no change to the app, and `check.sh` says when the file is old.
+- **They travel with the addon**, in a file of `ViperiumDB` that no TOC names: the app of the Store changes only when the owner submits it, the addon at every version. The guides of the installed addon win over those inside the app, so app and game say the same. The game does not load the file, so it costs only its size (about 300 KB compressed). The package with one folder does not have it: only apps before these pages use it.
+- **No picture of the game**: icons, portraits and maps of the client cannot be distributed. The app has our signs, paintings and drawn maps. In a drawing a spell is a letter with its name underneath, because names over the tokens covered them.
+- What depends on the player stays in the addon: loot for the character, state of the quests, Seguimi.
+- Item names, which only the client gives to the addon, are in `catalogues/guide_item_names.tsv`.
+- The pages were opened in Chromium with invented states; the program on Windows is built and started by the CI. Not tried by the owner yet.

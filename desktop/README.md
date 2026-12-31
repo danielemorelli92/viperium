@@ -7,6 +7,14 @@ A Windows tray app (Tauri 2, Rust, plain HTML) that keeps the addon up to date a
 - `app/`: the window, the tray icon, the network, the Windows Credential Manager and the update of the app itself.
 - `ui/`: the only page, without a build step. `node desktop/tests/pages.js [folder]` opens it in every state, without the app behind it, and saves the pictures. The pictures of `ui/img` are paintings: `scripts/cut_icons.py` makes the icons, `scripts/cut_scenes.py` the scenes.
 
+## Guides
+
+The pages **Dungeon e Raid** and **Classi** (`ui/guides.js`, `ui/guides.css`) draw `ui/guides.json`. It is written from the addon: after a change to a guide run `python3 scripts/generate_app_guides.py`; `scripts/check.sh` fails when the file is old. If it says that items have no name, add them with `--names` ([REFERENCES.md](../REFERENCES.md#names-of-the-items-in-the-guides-of-the-app)).
+
+- The file holds pages made of blocks (`t` is the kind: `steps`, `cards`, `drawing`...). The app knows how to draw the kinds, not the guides; it leaves out a kind it does not know. A new kind needs a new version of the app. Raise `format` in the generator and in `core/src/guides.rs` only when an older app would show something wrong: it then keeps its own copy.
+- `scripts/package.py` puts the same text in the package of the addon, in `ViperiumDB/AppGuides.lua`, which no TOC names. The app reads that one, so new guides arrive with the addon; its own copy is for an older addon.
+- Pictures: `scripts/cut_app_guides.py` cuts covers, floors, maps and signs from the textures of the addon into `ui/img/guides/`. A new dungeon needs it, and a new version of the app. Nothing comes from the game.
+
 What it never does: read the game's memory or screen, touch its process or traffic, press keys, or give combat information. It lists the running programs by name, only to know whether the game is open.
 
 | Path | Use |
@@ -14,6 +22,7 @@ What it never does: read the game's memory or screen, touch its process or traff
 | `_forever_/Interface/AddOns/Viperium` | Replaced by signed packages only |
 | `_forever_/Interface/AddOns/ViperiumDB` | Replaced with `Viperium` by the same signed package, always at the same version |
 | `_forever_/Interface/AddOns/ViperiumDB/App.lua` | Written by the app, read by the addon at login and at `/reload`; kept when the package is replaced |
+| `_forever_/Interface/AddOns/ViperiumDB/AppGuides.lua` | Read for the guides; comes with the package, the game does not load it |
 | `_forever_/Interface/AddOns/Viperium_Dati` | The same file for installs without `ViperiumDB`; removed once it is there |
 | `_forever_/WTF/Account/*/SavedVariables/Viperium.lua` | Read for the calendar (`ViperiumExport`), never written; deleted only if the user asks while uninstalling, with the game closed |
 | `%LOCALAPPDATA%/io.github.danielemorelli92.viperium` | Settings, what was published |

@@ -80,6 +80,7 @@ function show(name) {
     if (button.dataset.page === name) button.setAttribute("aria-current", "page");
     else button.removeAttribute("aria-current");
   }
+  if (name === "dungeons" || name === "classes") openGuides(name, page.view.installed);
 }
 
 function tags(members, me) {

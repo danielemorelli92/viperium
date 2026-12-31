@@ -6,6 +6,7 @@ the desktop app accepts up to 0.2.9. Viperium-X.Y.Z-split.zip has the folders
 Viperium and ViperiumDB, as in this repository."""
 from pathlib import Path
 import argparse
+import json
 import os
 import re
 import tempfile
@@ -16,6 +17,10 @@ TOC = "Viperium.toc"
 DATA = "ViperiumDB"
 CONTENTS = "Contents.lua"
 APP = "App.lua"
+# The guides for the desktop app, from its own copy. No TOC names the file, so the
+# game does not load it.
+GUIDES = "AppGuides.lua"
+APP_GUIDES = Path(__file__).resolve().parents[1] / "desktop/ui/guides.json"
 LUA_FILE = re.compile(r"[A-Za-z][A-Za-z0-9_]*\.lua")
 TEXTURE_PATH = re.compile(r"Interface\\AddOns\\Viperium\\([A-Za-z][A-Za-z0-9_]*\.(?:tga|blp))")
 # Every member downloads the package at each version: 18 MB instead of 36. Every
@@ -72,6 +77,14 @@ def data_manifest(folder: Path, version: str) -> list[str]:
     if contents.splitlines().count(f'addon.databaseVersion = "{version}"') != 1 or APP not in entries:
         raise ValueError(f"The version or the files of {DATA} are inconsistent")
     return entries
+
+
+def app_guides() -> bytes:
+    """As desktop/core/src/guides.rs reads them: one line, a comment for the game."""
+    text = APP_GUIDES.read_text(encoding="utf-8").strip()
+    if not isinstance(json.loads(text), dict) or len(text.splitlines()) != 1:
+        raise ValueError(f"Invalid guides: {APP_GUIDES}")
+    return f"-- The guides for the desktop app; the game does not load this file.\n--{text}\n".encode("utf-8")
 
 
 def write_archive(destination: Path, files: list[tuple[str, bytes]]) -> None:
@@ -221,7 +234,8 @@ def package(
     write_archive(
         output / f"Viperium-{version}-split.zip",
         [(f"Viperium/{name}", content) for name, content in program.items()]
-        + [(f"{DATA}/{name}", content) for name, content in data.items()],
+        + [(f"{DATA}/{name}", content) for name, content in data.items()]
+        + [(f"{DATA}/{GUIDES}", app_guides())],
     )
     # One folder: the same data files, loaded by Viperium itself. What the app
     # writes stays in the addon of its own that such an app knows.
