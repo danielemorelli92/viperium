@@ -24,6 +24,8 @@ local meanwhile = {
     pvp = true,
     event = true,
 }
+-- Those that ask somebody to make the piece.
+local crafted = { recipe = true, craft = true, artisan = true, guild = true }
 
 local function finished(core, access)
     local guide = addon.Guides.of(core):read(addon.Guides.id("access", access))
@@ -33,7 +35,9 @@ end
 --- What the road has to know of a piece: { id, way, dungeon, raid, npc, effort,
 --- zone, meanwhile }. A merchant who wants more than money gives { group, cost }
 --- too (PieceCosts), and `first`, the piece to bring him; a reputation still to
---- raise gives `standing`. `raids` prefers an open raid to the other ways.
+--- raise gives `standing`, with its `name`. `group` is the row of what goes on
+--- meanwhile: "chain", "reals", "standing", "craft" or "market". `raids` prefers
+--- an open raid to the other ways.
 function Road.facts(core, id, raids)
     local found = addon.GearRoad.where(core, id, raids)
     local way = found.way
@@ -55,6 +59,7 @@ function Road.facts(core, id, raids)
     if cost and not cost.ready then
         fact.meanwhile, fact.group, fact.cost = true, cost.kind, cost
         fact.first = cost.kind == "chain" and not cost.passed and not cost.firstHeld and cost.first or nil
+        fact.standing = cost.kind == "chain" and addon.PieceCosts.chainStanding(core, cost) or nil
     elseif not way or meanwhile[way.kind] or fact.fair then
         fact.meanwhile = true
         fact.standing = way
@@ -63,8 +68,14 @@ function Road.facts(core, id, raids)
                 and data.rank
                 and addon.PieceCosts.standing(core, data.number, data.rank)
             or nil
+        fact.group = way and crafted[way.kind] and "craft"
+            or fact.standing and not fact.standing.ready and "standing"
+            or nil
+        if fact.standing then
+            fact.standing.name = data.name
+        end
     elseif way.kind == "world" and addon.EquipmentChoices.tradable(id) then
-        fact.meanwhile, fact.market = true, true
+        fact.meanwhile, fact.group = true, "market"
     else
         local how = data and addon.ItemSources.describe(core, id, data)
         fact.zone = how and how.place and how.place.map or nil
@@ -140,27 +151,61 @@ local function before(a, b)
 end
 
 local ranks = { now = 1, short = 2, guild = 3, long = 4 }
+-- The errands in the order of the page; the other pieces come last.
+local errands = { chain = 1, reals = 2, standing = 3, craft = 4, market = 5 }
 
--- Counts are kept together: the chain and the Real are one row each, with all
--- their `pieces`; what a run of a dungeon adds to them goes on its step.
+-- One errand is one row, with all the `pieces` it is for: the chain, the Real,
+-- each reputation, what somebody has to make. What a run of a dungeon adds to
+-- them goes on its step.
 local function gather(aside, groups, fact)
-    local row = fact.group and groups[fact.group]
-    if row then
-        row.pieces[#row.pieces + 1] = fact
+    if not fact.group then
+        aside[#aside + 1] = fact
         return
     end
-    if fact.group then
+    local key = fact.group == "standing" and "standing:" .. fact.standing.faction or fact.group
+    local row = groups[key]
+    if not row then
         row = {}
-        for key, value in pairs(fact) do
-            row[key] = value
+        for name, value in pairs(fact) do
+            row[name] = value
         end
-        row.pieces = { fact }
-        groups[fact.group], fact = row, row
+        row.pieces, groups[key] = {}, row
+        aside[#aside + 1] = row
+    elseif fact.group == "standing" and fact.standing.rank > row.standing.rank then
+        -- The highest rank asked is the one to reach.
+        row.standing = fact.standing
     end
-    aside[#aside + 1] = fact
+    row.pieces[#row.pieces + 1] = fact
+end
+
+-- The last part of the chain asks for a reputation, a row of its own.
+local function chainStanding(aside, groups)
+    for _, fact in ipairs(groups.chain and groups.chain.pieces or {}) do
+        if fact.standing and not fact.standing.ready then
+            gather(aside, groups, {
+                id = fact.id,
+                way = fact.way,
+                effort = fact.effort,
+                meanwhile = true,
+                group = "standing",
+                standing = fact.standing,
+                chain = true,
+            })
+        end
+    end
 end
 
 local function count(groups, steps)
+    local raising = addon.PieceCostData.raising
+    for key, row in pairs(groups) do
+        local dungeons = key:find("^standing:") and raising[row.standing.faction]
+        for _, step in ipairs(dungeons and steps or {}) do
+            if step.dungeon and dungeons[step.dungeon] then
+                step.raises = step.raises or {}
+                step.raises[#step.raises + 1] = row.standing.name
+            end
+        end
+    end
     local reals, chain = groups.reals, groups.chain
     if reals then
         local need, have = 0, reals.cost.have or 0
@@ -177,7 +222,7 @@ local function count(groups, steps)
 end
 
 --- Orders the pieces: { steps = { { key, dungeon, zone, raid, pieces, opens,
---- later, gate, effort, reals, quest } }, meanwhile = { facts } }. `level` is
+--- later, gate, effort, reals, quest, raises } }, meanwhile = { facts } }. `level` is
 --- the character's. The piece of the first set the chain still wants is a piece
 --- of its dungeon, `target` being the one it is for.
 function Road.order(ids, facts, gate, level)
@@ -231,6 +276,7 @@ function Road.order(ids, facts, gate, level)
             second.after = first
         end
     end
+    chainStanding(aside, groups)
     count(groups, steps)
     table.sort(steps, before)
     -- Whatever the count says, nobody enters a place before the one that opens it.
@@ -249,6 +295,10 @@ function Road.order(ids, facts, gate, level)
         put(step)
     end
     table.sort(aside, function(a, b)
+        local one, other = errands[a.group] or 9, errands[b.group] or 9
+        if one ~= other then
+            return one < other
+        end
         local first, second = ranks[a.effort] or 9, ranks[b.effort] or 9
         if first ~= second then
             return first < second
@@ -269,6 +319,7 @@ function Road.read(core, mode, known, cache)
             kept = Road.facts(core, id, raids)
             kept.raids = raids
             cache[id] = kept
+            addon.breathe()
         end
         return kept
     end
@@ -283,7 +334,7 @@ function Road.read(core, mode, known, cache)
     local fit = known and known.state == "read" and known.fit or nil
     local build = fit and fit.build or known and known.state == "level" and known.build or nil
     local stops
-    if mode ~= "own" and build then
+    if build then
         local profile, worn = core.profiles:localProfile(core.character), {}
         for slot, piece in pairs(profile and profile.equipment or {}) do
             worn[slot] = type(piece) == "table" and piece.id or nil
@@ -299,19 +350,6 @@ function Road.read(core, mode, known, cache)
     local road = Road.order(ids, facts, gate, level)
     road.skipped, road.own, road.total = skipped, own, #ids
     road.unread = mode ~= "own" and not build
+    road.stops, road.build, road.fit, road.level = stops, build, fit, level
     return road
-end
-
---- The number of the step each piece belongs to.
-function Road.numbers(road)
-    local numbers = {}
-    for index, step in ipairs(road.steps) do
-        for _, fact in ipairs(step.pieces) do
-            numbers[fact.id] = index
-            if fact.target then
-                numbers[fact.target] = numbers[fact.target] or index
-            end
-        end
-    end
-    return numbers
 end

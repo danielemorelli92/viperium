@@ -591,6 +591,27 @@ do
     during("a fight", function(on)
         stage.combat = on
     end)
+    -- Lines that arrive in a fight are one card after it, with the last and one sound.
+    local service, rings = stage.core.recruiting, 0
+    local entry = service:cards()[1].contact
+    entry.rung = nil
+    stage:replace(api, "SOUNDKIT", { UI_BNET_TOAST = 1 })
+    stage:replace(api, "PlaySound", function()
+        rings = rings + 1
+        return true
+    end)
+    stage.core.noticeSoundAt = nil
+    stage.combat = true
+    for _, text in ipairs({ "ciao", "ci siete?", "ultima riga" }) do
+        service:whispered(text, entry.name, "", nil, false)
+        hud:tick()
+    end
+    assert(rings == 0 and not card:IsShown())
+    stage.combat = false
+    hud:tick()
+    hud:tick()
+    assert(rings == 1 and hud.waiting == 1)
+    assert(card.lines[1]:GetText():find("ultima riga", 1, true))
     during("a dungeon", function(on)
         stage:replace(api, "IsInInstance", function()
             return on
@@ -598,6 +619,30 @@ do
     end)
     tick(10, stage.ticker)
     assert(card.lines[2]:GetText() == runtime.L.recruit.unwritten and card.lines[2]:IsShown())
+    -- Who the player talks with is a line above, and who is new the card under them.
+    tick(30, stage.ticker)
+    local first, second = card.talks[1], card.talks[2]
+    assert(first:IsShown() and second:IsShown() and card.box:IsShown() and hud.waiting == 4)
+    assert(card.count:GetText() == runtime.L.recruit.more:format(1))
+    assert(first.text:GetText() == "" and second.text:GetText() ~= "", "only who came back is quoted")
+    -- A fourth conversation has no line: it is in the count, and silent until it has one.
+    local at, extra = service.core.platform:serverTime(), nil
+    for index, called in ipairs({ "Oren Dusk", "Mira Fen" }) do
+        extra = { name = called, state = "written", by = service.core.character, at = at, changed = at }
+        extra.from, extra.wrote, extra.talk, extra.again = extra.by, at, at + index, at
+        service:contacts()[called:lower()] = extra
+    end
+    hud:tick()
+    assert(card.talks[3]:IsShown() and not extra.rung and hud.waiting == 6)
+    assert(card.count:GetText() == runtime.L.recruit.more:format(2))
+    service:hide(card.talks[3].contact)
+    hud:tick()
+    assert(card.talks[3].contact == extra and extra.rung)
+    service:hide(extra)
+    hud:tick()
+    local name = second.contact.name
+    first.close:Click()
+    assert(first.contact.name == name and not second:IsShown() and card.box:IsShown())
     list.rehearsal:finish(true)
 end
 

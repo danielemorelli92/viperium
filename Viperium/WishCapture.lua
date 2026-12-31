@@ -13,7 +13,11 @@ addon.WishCapture = Capture
 Capture.default = "ALT-V"
 
 function Capture.new(ui)
-    return setmetatable({ ui = ui, core = ui.core }, Capture)
+    return setmetatable({
+        ui = ui,
+        core = ui.core,
+        reserves = addon.RaidReservesTooltip.new(ui.core),
+    }, Capture)
 end
 
 local function idOf(link)
@@ -122,6 +126,7 @@ function Capture:hookTooltip()
         local id = self.core.platform:plain(type(data) == "table" and data.id or nil)
         if addon.isInteger(id, 1, 9999999) then
             addon.guard(self.describe, self, tooltip, id)
+            addon.guard(self.reserves.describe, self.reserves, tooltip, id)
             if tooltip == _G.ItemRefTooltip then
                 addon.guard(self.showLink, self, id)
             end

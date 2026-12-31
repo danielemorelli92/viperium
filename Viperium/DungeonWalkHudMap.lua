@@ -8,8 +8,8 @@ local Walk, Guide, Return = addon.DungeonWalk, addon.DungeonGuide, addon.Dungeon
 local Hud = addon.DungeonWalkHud
 local PAD = Hud.pad
 
--- The entrance hall as seen coming in: from the portal or from the door the
--- group comes out of, in green, to the door to take, in gold.
+-- The entrance hall: from the portal or from the door the group comes out of, in
+-- green, to the door to take, in gold.
 local function hall(data, door, from)
     local start, goal = data.doors[from] or data.portal, data.doors[door]
     local shapes, tokens, path = addon.copy(data.shapes), addon.copy(data.doors), {}

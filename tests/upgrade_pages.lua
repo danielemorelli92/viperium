@@ -815,33 +815,52 @@ test("equipment pages: one slice of the reading for each frame, the list in the 
     noErrors()
 end)
 
-test("goals: the own road is read again when something changed, else every three seconds", function()
+test("bis road: the pieces are read again when something changed, else every three seconds", function()
     open()
-    ui:navigate("goals")
+    ui:navigate("bisRoad")
     tick(1)
-    local goals = ui.goals
-    local reads, refresh = 0, goals.road.refresh
-    goals.road.refresh = function(...)
+    local page, gear = ui.bisRoad, ui.bisRoad.pages.gear
+    local reads, refresh = 0, gear.refresh
+    gear.refresh = function(...)
         reads = reads + 1
         return refresh(...)
     end
-    goals:open("gear")
+    page.bis:dirty()
+    page:open("gear")
     equal(reads, 1)
     for _ = 1, 5 do
         world.now = world.now + 0.5
-        goals:refresh()
+        page:refresh()
     end
     equal(reads, 1)
     world.now = world.now + 0.5
-    goals:refresh()
+    page:refresh()
     equal(reads, 2)
     -- A new comparison of the player is on screen at once.
-    local fit = goals.squads.fit
-    goals.squads.fit = function()
+    local fit = page.squads.fit
+    page.squads.fit = function()
         return { state = "level", build = "warriorFury" }
     end
-    goals:refresh()
+    page:refresh()
     equal(reads, 3)
-    goals.squads.fit = fit
+    -- Every place of the build can be chosen, with its steps.
+    for _, stop in ipairs(page.bis.road.stops) do
+        gear.cells[stop.slot]:Click()
+        equal(gear.slot, stop.slot)
+        assert(gear.stepCount > 0, stop.slot)
+        for index = 2, gear.faceCount do
+            gear.faces[index]:Click()
+            assert(gear.stepCount > 0, stop.slot)
+        end
+    end
+    -- Without a build the page says what to do.
+    page.squads.fit = function()
+        return { state = "build" }
+    end
+    page:refresh()
+    assert(gear.note:IsShown() and gear.lead:IsShown() and not gear.panel:IsShown())
+    page:open("todo")
+    assert(page.pages.todo.note:IsShown() and not page.pages.todo.next:IsShown())
+    page.squads.fit = fit
     noErrors()
 end)

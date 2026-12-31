@@ -309,10 +309,10 @@ end)
 
 add("scenes", "wishList", function(stage)
     wishes(stage, #wished, 9)
-    stage:openPage("goals", "list")
+    stage:openPage("bisRoad", "wishes")
 end)
 
 add("scenes", "wishRoad", function(stage)
     wishes(stage, #wished, 9)
-    stage:openPage("goals", "road")
+    stage:openPage("bisRoad", "todo")
 end)

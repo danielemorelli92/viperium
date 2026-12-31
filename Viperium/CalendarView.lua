@@ -3,7 +3,9 @@ local _, addon = ...
 -- board is in CalendarBoardView with the panel of the day in CalendarDayView and
 -- the rows of the agenda in CalendarAgendaView,
 -- one event in CalendarDetailView with who comes in CalendarComingView, every
--- answer to it in CalendarLineupView and the form in CalendarForm.
+-- answer to it in CalendarLineupView and the form in CalendarForm. For a raid
+-- the loot that is spoken for is in ReservesView and its rules in
+-- ReserveRulesView.
 local L, Widgets, Theme = addon.L, addon.Widgets, addon.Theme
 local colors, sizes, hex = Theme.colors, Theme.sizes, Theme.hex
 local display = Widgets.display
@@ -172,7 +174,13 @@ function View.new(core, parent, heading, openCompetition)
     return self
 end
 
-addon.PageParts.lazy(View, { detail = "buildDetail", lineup = "buildLineup", form = "buildForm" })
+addon.PageParts.lazy(View, {
+    detail = "buildDetail",
+    lineup = "buildLineup",
+    form = "buildForm",
+    reserves = "buildReserves",
+    rules = "buildRules",
+})
 
 function View:buildForm()
     self.form = addon.CalendarForm.new(self)
@@ -251,7 +259,7 @@ function View:openForm(record)
 end
 
 --- A new raid event with its name and place already written, for the squad
---- of Obiettivi.
+--- of Raid di gilda.
 function View:planRaid(key)
     if not self.service:canCreate("raid", self.core.character, true) then
         return
@@ -262,6 +270,7 @@ function View:planRaid(key)
         self.form:chooseKind("raid")
         self.form.fields.title:SetText(name)
         self.form.fields.location:SetText(name)
+        self.form:chooseRaid(key)
         self:refresh()
     end
 end
@@ -296,7 +305,7 @@ function View:refresh(quiet)
         self.screen, self.key, self.message, self.character = "board", nil, nil, self.core.character
     end
     local record
-    if ready and (self.screen == "detail" or self.screen == "lineup") then
+    if ready and self.screen ~= "board" and self.screen ~= "form" then
         record = self.service:get(self.key)
         if not record then
             self.screen = "board"
@@ -305,6 +314,9 @@ function View:refresh(quiet)
     end
     self.board:SetShown(ready and self.screen == "board" or false)
     self:showBuilt(ready and self.screen or nil)
+    if record or self.raidTabs then
+        self:drawRaidTabs(record)
+    end
     if not ready then
         self.status:SetText(L.unavailable)
         return
@@ -321,6 +333,10 @@ function View:refresh(quiet)
         self:refreshDetail(record, at)
     elseif self.screen == "lineup" then
         self:refreshLineup(record, at)
+    elseif self.screen == "reserves" then
+        self:refreshReserves(record, at)
+    elseif self.screen == "rules" then
+        self:refreshRules(record, at)
     else
         self.form:refresh()
     end

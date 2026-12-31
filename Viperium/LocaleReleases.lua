@@ -19,6 +19,25 @@ L.releaseBlocked =
     "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo."
 L.releaseChanges = {
     {
+        version = "3.93.0",
+        lines = {
+            "Reclutamento: chi ti risponde ha una scheda sola. Da quando gli rispondi, anche scrivendo in chat, resta una riga silenziosa con il nome e «Invita».",
+            "La X toglie la riga fino alla fine della conversazione. Chi riscrive dopo un quarto d'ora ricompare con il suo messaggio.",
+        },
+    },
+    {
+        version = "3.92.0",
+        lines = {
+            "Percorso BIS, pagina nuova sotto Migliora: cosa fare adesso, cosa ti manca posto per posto e i tuoi «Lo voglio». È anche la prima scheda della Panoramica.",
+            "Obiettivi ora si chiama Raid di gilda.",
+            "Soft reserve nei Raid: nell'evento del calendario scegli i pezzi che vuoi e vedi chi altro li vuole. Sull'oggetto compare «Prenotato da».",
+            "Chi organizza sceglie il Raid, quante soft reserve a testa e, se serve, le hard reserve.",
+            "Le prenotazioni si chiudono 15 minuti prima del Raid o a mano. Chi non ha scelto riceve un avviso un'ora prima della chiusura.",
+            "Le soft reserve arrivano solo a chi ha questa versione.",
+            "Dopo questo aggiornamento chiudi e riapri il gioco: ci sono file nuovi.",
+        },
+    },
+    {
         version = "3.91.0",
         lines = {
             "Pezzi pre-raid e BIS: la guida dice tutto ciò che un pezzo chiede, con quanto ti manca.",

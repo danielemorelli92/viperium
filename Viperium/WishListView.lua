@@ -1,7 +1,7 @@
 local _, addon = ...
 local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
 local colors, Parts = Theme.colors, addon.WishParts
--- Obiettivi › La mia lista: every piece saved with "Lo voglio", by place or by
+-- Percorso BIS › I miei «Lo voglio»: every piece saved with "Lo voglio", by place or by
 -- date. From here a piece begins to be followed, rests or leaves the list.
 local View = {}
 View.__index = View
@@ -41,9 +41,11 @@ function View:SetShown(shown)
     self.pane:SetShown(shown)
 end
 
---- `facts(id)` says where a piece comes from (WishRoad.facts).
-function View:refresh(facts)
-    self.facts = facts
+--- `bis` says where a piece comes from (BisRoad).
+function View:refresh(_, bis)
+    self.facts = function(id)
+        return bis:facts(id)
+    end
     self:draw()
 end
 

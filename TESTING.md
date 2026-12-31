@@ -952,7 +952,7 @@ Automated: `tests/item_sources.lua` (every shipped item has rows for every sourc
 
 ## Seguimi in Sunken Temple, trial (first run in game on 2026-12-27; the balconies fixed after it NOT RUN)
 
-1. Enter Sunken Temple: the window opens on the optional Atal'alarion with the entrance hall; "Salta" goes to "I sei difensori". Check that the four ways out are where it draws them and lead where it says.
+1. Enter Sunken Temple: the window opens on the optional Atal'alarion with the entrance hall; "Salta" goes to "I sei difensori". Check that the four ways out are where it draws them, with north at the top like the minimap (the portal above, corridors 1 and 2 below, 3 on the right), and lead where it says.
 2. Climb to the upper ring: "Hall of the Cursed" appears in green and the ring is green on the map. If no name appears anywhere in the dungeon, the client gives none: note it.
 3. Kill a defender and open its body: it gets its tick. Click another on the map: it fades.
    On a balcony of the statues or of a defender the map stays on that ring.
@@ -998,7 +998,7 @@ Automated: the whole Lua suite, `tests/rehearsals.lua` and the preview lint of e
 4. Equipaggiamento: at most five choices for each piece, each with its effort. Report a choice that makes no sense, or an effort that is wrong, with the name of the piece. Open the guide of one from a quest, one from a dungeon and one from an artisan.
    With a tank and a healing build, change talents: the name on the right follows them within seconds and the scores change. The bar under a piece is full and green when nothing better is listed, short and red when the best choice is much better.
 5. Finish a dungeon with a guildmate who has the same version. Out of combat the officer's Quadro shows it once, with two guildmates. Report the dungeon if it is missing.
-6. An officer creates a raid in Calendario for Onyxia's Lair. Two members sign up. Each sees in Obiettivi their own percentage of the pre-raid best in slot, the pieces that would improve it and the average; only the officer sees the names. Report a piece that is wrong for the build, or a percentage that makes no sense. In Equipaggiamento the same pieces carry **Bis pre-raid** when they are among the choices. Who withdraws disappears.
+6. An officer creates a raid in Calendario for Onyxia's Lair. Two members sign up. Each sees in Raid di gilda their own percentage of the pre-raid best in slot, the pieces that would improve it and the average; only the officer sees the names. Report a piece that is wrong for the build, or a percentage that makes no sense. In Equipaggiamento the same pieces carry **Bis pre-raid** when they are among the choices. Who withdraws disappears.
 7. Chi puoi aiutare on an artisan: every row names a member, a piece they can use and what is needed. Report proposals that are too expensive or useless.
 8. Cerca: an item, a recipe, a member and a page. The first search may fill in over some seconds, without a hitch.
 9. Artigianato: a new order from one client, accepted in its row from the other, up to the delivery.
@@ -1094,7 +1094,7 @@ Automated: `tests/recruiting.lua` (turns, waits, contacts, texts, history, traff
 6. `/reload` in the campaign: it goes on. The last recruiter leaves: it ends for everybody and is in Quadro › Reclutamento.
 7. **Recluta da solo** with a campaign off, then the same zones with a second recruiter.
 8. A deputy changes a text: the leader reads it in **Modifiche** with the name of the deputy, one line for each change; the pointer on the line shows the text before and after that change, also when the same text was changed again later.
-9. **Scrivi** on a contact, then close the chat without a word: five minutes later the card is back with **Non gli hai ancora scritto**. Write for real: the contact goes among **In corso** and the card stays with **Invita**, also when somebody else answers, until the X or the invitation.
+9. **Scrivi** on a contact, then close the chat without a word: five minutes later the card is back with **Non gli hai ancora scritto**. Write for real: the contact goes among **In corso** and the card is a line with **Invita**.
 10. Two invitations by hand one after the other, one accepted and one declined: each contact has its own end, and Statistiche counts two invited and one who joined. Invite somebody who has just left the game: not counted, and the card says **Ora non è in gioco**. Note the sentences of the game.
 11. A whisper arrives in a fight, another in a dungeon: no card and no sound, the number on the minimap button goes up. The card comes at the end.
 12. A helper leaves the campaign and joins again: their contacts are gone, those of the recruiter are not.
@@ -1105,15 +1105,16 @@ Automated: `tests/recruiting.lua` (turns, waits, contacts, texts, history, traff
 17. **Avvia la campagna**: one sound, when it starts. Joining a campaign of another recruiter is silent. **Invia**: a smaller sound at each message, none when it is not your turn. **Recluta da solo**: the sound of the start too. When the wait of a zone ends, or in a free zone, the button that comes on has its own sound, once; with a second member the turn that comes back is silent. Note whether they are pleasant and tell apart from the notices.
 18. Cross a border during a campaign: the button says **Aspetto il nuovo General** until the chat says that the channel changed, then it lights up or shows the wait of the new zone. Note where it stays so for more than half a minute, and the name of General in the chat there. Try a city, its gates and a cave.
 19. With the window of the addon open on Reclutamento, **Chiudi campagna** as the last recruiter: the question is in front of the window.
+20. A long conversation with who answered: one card and one sound at first, then one line that nothing moves. Answer from the chat, without **Scrivi**: the same. Close it with the X, go on talking, `/reload`: it does not come back. A second person writes meanwhile: their card is under the line.
 
 ## Wished pieces and their road (owner, 2026-12-29)
 
-Automated: `tests/wishes.lua` (list, sharing, changed clients, order of the steps, key, chat link, dressing room), `tests/rehearsals.lua`, the previews `obiettivi-lista*` and `obiettivi-percorso*`. On Forever: **NOT RUN**.
+Automated: `tests/wishes.lua` (list, sharing, changed clients, order of the steps, key, chat link, dressing room), `tests/rehearsals.lua`, the previews `bis-*`. On Forever: **NOT RUN**.
 
 1. After the update close and open the game again: there are new files. Dati e diagnostica › Prove: the two notices and the two pages of "Lo voglio", alone.
 2. Pointer on a piece in the bags of a merchant, on a player you inspect and in the loot of a dungeon: the tooltip ends with **Lo voglio** and the key. Press it: the window says that it is saved. If the row has no key, look in the options of the game, key bindings, Viperium.
 3. Ctrl+click on a piece: the dressing room has its name and **Lo voglio** at the bottom, over the character and not over the buttons of the game. Click on an item linked in the chat: the button is under its window.
-4. Obiettivi › La mia lista: **Guidami**, **Lo segui**, the ×, the order. Percorso: **Portami qui**, **Cerca gruppo**, the three choices on top.
+4. Percorso BIS › I miei «Lo voglio»: **Guidami**, **Lo segui**, the ×, the order. Cosa fare: **Portami qui**, **Cerca gruppo**, the three goals on top.
 5. Follow twelve and one more: the window asks which one rests.
 6. Buy or loot a saved piece: it leaves the list and a window says so.
 7. Two members with the same piece in the list: each reads the name of the other on its tooltip within a minute. One turns the option off: the name goes away.
@@ -1121,14 +1122,28 @@ Automated: `tests/wishes.lua` (list, sharing, changed clients, order of the step
 
 ## What a piece asks for (owner, 2026-12-30)
 
-Automated: `tests/piece_costs.lua`, the previews `obiettivi-percorso-catena`, `progressione-equipaggiamento-guida-catena` and `progressione-equipaggiamento-guida-real`. On Forever: **NOT RUN**.
+Automated: `tests/piece_costs.lua`, the previews `bis-percorso-catena`, `progressione-equipaggiamento-guida-catena` and `progressione-equipaggiamento-guida-real`. On Forever: **NOT RUN**.
 
 1. After the update close and open the game again: there are new files.
 2. Open the guide of a piece of the second dungeon set: the quest of the chain is the one you are at, and the piece of the first set is the one Mokvar asks your class for.
 3. Open the guide of a piece of Pix Xizzix: the Real held are those of the currency window. Kill a boss that gives one: the number goes up within seconds. Compare the Real of a full run with the number of the guide.
 4. Open the guide of a piece sold for a reputation: the points missing are those of the reputation window.
 5. A piece of a quest already done or in the journal: its steps say so.
-6. Obiettivi › Percorso › Pre-raid BIS: one row for the chain and one for the Real in "Intanto".
+6. Percorso BIS › Cosa fare › Pre-raid BIS: one row for the chain and one for the Real in "Nel frattempo".
+
+## Percorso BIS (owner, 2026-12-31)
+
+Automated: `tests/wishes.lua`, `tests/upgrade_pages.lua` (every place of a build with its steps, no build), `tests/pre_raid.lua` (counts of the goals), the previews `bis-*`, `home` and `menu-largo`. On Forever: **NOT RUN**.
+
+1. After the update close and open the game again: there are new files.
+2. The menu has **Percorso BIS** first under Migliora. Panoramica: a few seconds after the login its card is the first of "Stai seguendo"; a click opens the page.
+3. Cosa fare: choose each of the three goals. The counts agree with what you wear; the choice is still there after `/reload`.
+4. Adesso: the pieces, the reasons, **Portami qui**. The rows of "Nel frattempo" open the guide of the piece or of the reputation.
+5. Cosa mi manca: click every place, then Pre-raid BIS and BIS in the middle: the steps are those of the piece chosen.
+6. Press **Lo voglio** on a piece, then **Vedi il percorso**: it opens Cosa fare. Buy or loot a followed piece: Personalizzato counts it.
+7. A character below 60 and one without talents: the page says what to do.
+8. A narrow window (the smallest): nothing is cut in the three tabs.
+9. Raid di gilda opens on the next raid; from Quadro a raid opens there.
 
 ## What waits for the player (owner, 2026-12-29)
 
@@ -1141,7 +1156,7 @@ Automated: `tests/calendar_words.lua`, `tests/calendar_pages.lua`, `tests/home_w
 5. Back to **Panoramica**: the line is gone. With another character of the same account it does not come back.
 6. **Eventi** opens on **Agenda**. Choose **Mese**, close and open the window, then `/reload`: it is still the month. Make the window narrow: the days show the hour alone.
 7. Put a better piece in the bags: within a few seconds the line "in borsa" is in Panoramica, and **Vedi** opens Equipaggiamento on that piece. Come back: the line is gone until another piece arrives.
-8. Obiettivi › Raid e gilda with the raid above: one square for each seat, full when taken.
+8. Raid di gilda with the raid above: one square for each seat, full when taken.
 
 ## The rest of the design proposals (owner, 2026-12-29)
 
@@ -1250,3 +1265,18 @@ Automated: `tests/activities.lua`. On Forever: **NOT RUN**.
 1. After the update `/reload` is enough. Open **Missioni** with a quest "Da consegnare" and hand it in: within a second it is no longer in the list, and "da consegnare" and "esperienza da ritirare" go down.
 2. Abandon a quest of the list: it leaves in the same way.
 3. The quests that the one handed in opens appear later, when the advice has been worked out again.
+
+## Soft reserve and hard reserve (owner, 2026-12-31)
+
+Automated: `tests/raid_reserves.lua`, `tests/calendar_pages.lua`, `tests/rehearsals.lua`, the previews `raid-*`. On Forever: **NOT RUN**.
+
+1. After the update close and open the game again: there are new files. **Diagnostica › Prove**: "Soft reserve da scegliere", "Soft reserve di un raid" and "Regole delle soft reserve" show everything in an invented guild, alone.
+2. A organizes. **Calendario › Nuovo evento › Raid**: choose The Barrow Deeps. Title and place are written, the soft reserves say 2; Onyxia's Lair says 1. Save.
+3. B answers "Ci sono", opens **Soft reserve** and presses **Prenota** on two pieces. Expected: the third button is off and says why; within seconds A sees the pieces under "Chi ha scelto". Names and pictures of the items appear as the client reads them.
+4. The pointer on one of those items, in the bags or in a chat link, says "Prenotato da" with the name, and the raid with its day.
+5. A, **Regole › Aggiungi un pezzo**: keep one of the pieces of B. Expected: B reads "Lo tiene la gilda" and can choose another.
+6. A, **Scegli per un gildano**: choose for a member without the addon. B sees them on the list.
+7. **Alla chiusura**: B sees how many want a piece, without names, also on the item. **Chiudi ora**: the names appear and B cannot change any more. **Riapri**: B can.
+8. C logs in when A is offline: the list is the same.
+9. A raid in about an hour and a quarter, B with no piece: one notice an hour before the closing; **Apri** leads to the pieces.
+10. A member with 3.91.0 or earlier sees the event as before, with no error.

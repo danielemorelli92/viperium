@@ -97,23 +97,24 @@ local fall = way(552, 344)
 
 addon.DungeonWalkData = {
     sunkenTemple = {
+        -- North at the top, like the minimap: one comes in from there.
         entrance = {
             ground = "temple",
             height = 250,
             shapes = {
-                { "wall", 0.34, 0.27, 44, 90, "path" },
-                { "wall", 0.66, 0.27, 44, 90, "path" },
-                { "wall", 0.14, 0.55, 110, 44, "path" },
-                { "wall", 0.86, 0.55, 110, 44, "path" },
-                { "wall", 0.5, 0.63, 290, 130, "path" },
+                { "wall", 0.66, 0.69, 44, 90, "path" },
+                { "wall", 0.34, 0.69, 44, 90, "path" },
+                { "wall", 0.86, 0.41, 110, 44, "path" },
+                { "wall", 0.14, 0.41, 110, 44, "path" },
+                { "wall", 0.5, 0.33, 290, 130, "path" },
             },
             doors = {
-                { "stairs", 0.1, 0.52, number = 3, text = "Draghi", path = { 0.4, 0.55, 0.2, 0.55 } },
-                { "stairs", 0.34, 0.16, number = 2, text = "Difensori", path = { 0.36, 0.5, 0.34, 0.36 } },
-                { "stairs", 0.66, 0.16, number = 1, text = "Atal'alarion", path = { 0.64, 0.5, 0.66, 0.36 } },
-                { "stairs", 0.9, 0.52, text = "Ritorno", path = { 0.6, 0.55, 0.8, 0.55 } },
+                { "stairs", 0.9, 0.38, number = 3, text = "Draghi", path = { 0.6, 0.41, 0.8, 0.41 } },
+                { "stairs", 0.66, 0.76, number = 2, text = "Difensori", path = { 0.64, 0.46, 0.66, 0.6 } },
+                { "stairs", 0.34, 0.76, number = 1, text = "Atal'alarion", path = { 0.36, 0.46, 0.34, 0.6 } },
+                { "stairs", 0.1, 0.38, text = "Ritorno", path = { 0.4, 0.41, 0.2, 0.41 } },
             },
-            portal = { "door", 0.5, 0.76, text = "Entrata", path = { 0.5, 0.6 } },
+            portal = { "door", 0.5, 0.17, text = "Entrata", path = { 0.5, 0.36 } },
         },
         landings = {
             { ring = serpents, below = refuse, step = "basement", passage = 45 },

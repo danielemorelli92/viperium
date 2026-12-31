@@ -14,11 +14,12 @@ function Calendar:refuses(row, actor)
 end
 
 -- Answers that arrive before their event wait for it: at a login everybody
--- answers at once, and the organizer of many events is the slowest.
-local waitingRows, waitingOwn, waitingSeconds = 600, 40, 600
+-- answers at once, and the organizer of many events is the slowest. The own room
+-- holds what who organizes says of the loot of one raid.
+local waitingRows, waitingOwn, waitingSeconds = 600, 100, 600
 
 function Calendar:defer(key, lead, payload, sender, at)
-    local slot = table.concat({ key, lead, sender, payload.target or "" }, "|")
+    local slot = table.concat({ key, lead, sender, payload.slot or payload.target or "" }, "|")
     local previous = self.pending[slot]
     if previous and previous.expires >= at and payload.revision <= previous.payload.revision then
         return
@@ -91,7 +92,7 @@ function Calendar:forgetCopies(actor)
                 Calendar.settle(record, actor, record.authored or record.origin)
             end
         end
-        for _, rows in ipairs({ record.responses, record.decisions }) do
+        for _, rows in ipairs({ record.responses, record.decisions, record.loot }) do
             for guid, row in pairs(rows) do
                 if row.copied and row.actor == actor then
                     rows[guid] = row.base
@@ -223,7 +224,9 @@ function Calendar:acceptAction(lead, action, actor, at, channel)
         return false
     end
     action.actor = actor
-    if lead == "R" then
+    if lead == "L" then
+        return self:acceptLoot(record, action, copied)
+    elseif lead == "R" then
         local held = record.responses[actor]
         local previous = direct(held, copied)
         if

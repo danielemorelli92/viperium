@@ -710,3 +710,7 @@ Ragefire Chasm, the Stockade and the Scarlet Monastery (read on 2026-12-28, `Wal
 - [IsModifiedClick](https://warcraft.wiki.gg/wiki/API_IsModifiedClick): the actions `CHATLINK` and `DRESSUP`, on Forever since 1.60.1.
 - `HandleModifiedItemClick` is a function of the interface, not of the client: the wiki has no page for it. [A discussion of the official forum](https://us.forums.blizzard.com/en/wow/t/fizzlemizz-handlemodifieditemclick/2228116) uses it for the items of the bags. High certainty for Forever, still to see.
 - That a panel of the game does not open from an addon in combat comes from [one message of a forum](https://wowinterface.com/forums/showthread.php?p=337659): low certainty, and the addon waits all the same.
+
+## Soft reserve and hard reserve (read 2026-12-31)
+
+How the guilds of Classic reserve the loot, used for the rules and the layout, no code or assets taken: [softres.it explained by Method](https://www.method.gg/wow-classic/how-to-use-softres-it-for-your-raids-in-wow-classic-soft-reserve-hard-reserve-explained), [Wow Forever Raid](https://wowforeverraid.com/soft-reserve), [OXM](https://oxm.gg/soft-reserve), [Warcraft Maps](https://warcraftmaps.com/raids/soft-reserve), [Guild Manager](https://guildmanager.app/games/wow-forever/soft-reserves), the addons [LootReserve](https://www.curseforge.com/wow/addons/lootreserve) and [Raid Loot Roller](https://www.curseforge.com/wow/addons/raid-loot-roller). The starting numbers for each raid are ours.

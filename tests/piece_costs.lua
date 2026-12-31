@@ -298,7 +298,8 @@ test("piece costs: the road counts the chain and the Real once", function()
     local road = Road.order({ 226773, 226777, 226776, 272437, 272430 }, facts, function()
         return {}
     end, 60)
-    equal(#road.meanwhile, 2)
+    -- The last part of the chain asks for a reputation too: a row of its own.
+    equal(#road.meanwhile, 3)
     local rows = {}
     for _, row in ipairs(road.meanwhile) do
         rows[row.group] = row
@@ -307,16 +308,19 @@ test("piece costs: the road counts the chain and the Real once", function()
     equal(#rows.reals.pieces, 2)
     equal(rows.reals.missing, 145)
     -- The pieces of the first set are steps of their dungeons.
-    local targets, numbers = 0, Road.numbers(road)
+    equal(rows.standing.standing.faction, 529)
+    equal(rows.standing.chain, true)
+    local targets, raised = 0, false
     for _, step in ipairs(road.steps) do
         assert(step.dungeon)
         equal(step.reals, Costs.realsIn(step.dungeon))
+        raised = raised or step.raises ~= nil and step.raises[1] == "Argent Dawn"
         for _, fact in ipairs(step.pieces) do
             targets = targets + (fact.target and 1 or 0)
         end
     end
     equal(targets, 3)
-    assert(numbers[226773])
+    assert(raised)
     -- The rows kept for a while are not changed by the count.
     equal(cache[226773].pieces, nil)
     equal(cache[272437].need, nil)

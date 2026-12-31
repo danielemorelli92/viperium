@@ -418,7 +418,7 @@ L.rehearsalCases = {
     },
     recruitAnswer = {
         "Qualcuno risponde, da reclutatore",
-        "Un caso ogni 10 secondi: chi ha scritto a te, chi aspetta ancora un tuo messaggio, chi ti passa un compagno, chi è in un'altra gilda.",
+        "Un caso ogni 10 secondi: chi ha scritto a te, chi aspetta ancora un tuo messaggio, chi ti passa un compagno, chi è in un'altra gilda. Alla fine due con cui già parli, in una riga ciascuno, e sotto due nuovi.",
     },
     recruitBox = {
         "Invitare un contatto in gilda",
@@ -604,9 +604,21 @@ L.rehearsalCases = {
         "Raid nel calendario",
         "Un raid da 10 posti quasi pieno, organizzato da te: posti per ruolo, lista d'attesa e incerti.",
     },
+    raidReserves = {
+        "Soft reserve da scegliere",
+        "Manca un’ora alla chiusura delle prenotazioni e non hai scelto niente. «Apri» porta ai pezzi del raid.",
+    },
+    raidReserve = {
+        "Soft reserve di un raid",
+        "Prenota e togli un pezzo, prova i tre filtri e guarda chi ha scelto. Passa il mouse su un pezzo prenotato: la descrizione dice da chi.",
+    },
+    raidRules = {
+        "Regole delle soft reserve",
+        "Il raid lo organizzi tu: cambia raid e numero, aggiungi una hard reserve, chiudi e riapri le prenotazioni.",
+    },
     raidSquad = {
         "Squadra raid, vista da un ufficiale",
-        "Obiettivi con una squadra per Onyxia: chi è pronto, chi quasi, chi è indietro e chi non ha risposto. In fondo il dettaglio per nome.",
+        "Raid di gilda con una squadra per Onyxia: chi è pronto, chi quasi, chi è indietro e chi non ha risposto. In fondo il dettaglio per nome.",
     },
     guildBoard = {
         "Quadro della gilda",
@@ -625,12 +637,12 @@ L.rehearsalCases = {
         "Risultati inseriti a mano, una correzione, una gara eliminata e una arrivata tardi. Scegli un personaggio e una riga: sotto compare chi ha fatto cosa.",
     },
     wishList = {
-        "La mia lista con 14 pezzi",
+        "«Lo voglio» con 14 pezzi",
         "Raggruppati per luogo: prova «Recenti», «Guidami», «Guidami per tutti», «Lo segui» e la × per togliere.",
     },
     wishRoad = {
         "Percorso con 9 pezzi seguiti",
-        "Il prossimo passo, quelli dopo e cosa fare intanto. Due gildani cercano gli stessi pezzi. Prova anche Pre-raid BIS e BIS.",
+        "Dove andare adesso, dove poi e cosa fare nel frattempo. Due gildani cercano gli stessi pezzi. Prova anche Pre-raid BIS, BIS e «Cosa mi manca».",
     },
     collection = {
         "Oggetti speciali in ogni stato",

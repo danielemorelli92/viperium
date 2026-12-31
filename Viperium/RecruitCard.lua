@@ -4,12 +4,15 @@ local colors = Theme.colors
 local Window = addon.GuideWindow
 -- The card of the recruiting campaign: the invitation to take part, who answered
 -- and what to do with them, the last recruiter who leaves. One at a time; the
--- count says how many wait behind.
+-- count says how many wait behind. Above it, one line for each contact the player
+-- already talks with: their name, "Invita" and the X.
 local Card = {}
 Card.__index = Card
 addon.RecruitCard = Card
 
 local WIDTH, HEADER, PAD, GAP = 304, 36, 11, 8
+-- The lines above the card at most, and their height without and with a text.
+local LINES, SLIM, TALL = 3, 34, 56
 
 function Card.new(hud)
     return setmetatable({ hud = hud, core = hud.core }, Card)
@@ -23,14 +26,103 @@ function Card:saved(create)
     return saved and type(saved.card) == "table" and saved.card or nil
 end
 
-local function build(self)
-    local frame = CreateFrame("Frame", nil, UIParent)
-    -- Before our window, which may be what asked.
-    frame:SetFrameStrata("FULLSCREEN")
+local function ground(frame)
     frame:SetWidth(WIDTH)
     Theme.solid(frame)
     Theme.rectangle(frame, { 0.043, 0.063, 0.055, 0.97 }, "BACKGROUND"):SetAllPoints()
     Theme.outline(frame, colors.frame)
+end
+
+-- One contact the player talks with. It drags the whole card, like the header.
+local function buildTalk(self, frame, header)
+    local row = CreateFrame("Button", nil, frame)
+    ground(row)
+    row:RegisterForDrag("LeftButton")
+    row:SetScript("OnDragStart", header:GetScript("OnDragStart"))
+    row:SetScript("OnDragStop", header:GetScript("OnDragStop"))
+    local function step(action)
+        return function()
+            self.hud:say(action(row.contact))
+            self.hud.ui:refresh()
+        end
+    end
+    local service = self.core.recruiting
+    row:SetScript(
+        "OnClick",
+        step(function(contact)
+            return service:write(contact)
+        end)
+    )
+    Theme.hint(row, L.recruit.talk)
+    row.close = Theme.iconButton(
+        row,
+        "close",
+        L.recruit.dismiss,
+        20,
+        step(function(contact)
+            service:hide(contact)
+        end)
+    )
+    row.close:SetPoint("TOPRIGHT", -8, -7)
+    row.invite = Theme.actionButton(
+        row,
+        "primary",
+        L.recruit.invite,
+        72,
+        step(function(contact)
+            self.hud:invite(contact)
+        end),
+        24
+    )
+    row.invite:SetPoint("TOPRIGHT", row.close, "TOPLEFT", -8, 2)
+    row.name = Theme.text(row, "body", colors.text)
+    row.name:SetPoint("TOPLEFT", PAD, -9)
+    row.name:SetPoint("RIGHT", row.invite, "LEFT", -8, 0)
+    row.name:SetWordWrap(false)
+    row.text = Theme.text(row, "meta", colors.secondary)
+    row.text:SetPoint("TOPLEFT", PAD, -34)
+    row.text:SetPoint("RIGHT", -PAD, 0)
+    row.text:SetWordWrap(false)
+    return row
+end
+
+-- The lines from the top, and where the card starts under them.
+local function layTalks(self, frame, talks)
+    local service, texts, y = self.core.recruiting, L.recruit, 0
+    for index = 1, LINES do
+        local contact, row = talks[index], frame.talks[index]
+        if contact and not row then
+            row = buildTalk(self, frame, frame.header)
+            frame.talks[index] = row
+        end
+        if row then
+            row:SetShown(contact ~= nil)
+            row.contact = contact
+        end
+        if contact then
+            local absent = contact.state == "written" and texts.absent[contact.absent]
+            local text = absent or contact.again and service:quote(contact)
+            Theme.setText(row.name, Widgets.display(contact.name))
+            row.name:SetTextColor(unpack(Theme.classColor(service:classOf(contact)) or colors.text))
+            Theme.setText(row.text, text or "")
+            row.text:SetTextColor(unpack(absent and colors.goldTitle or colors.secondary))
+            local height = text and TALL or SLIM
+            row:SetHeight(height)
+            row:ClearAllPoints()
+            row:SetPoint("TOPLEFT", 0, -y)
+            y = y + height + 4
+        end
+    end
+    return y
+end
+
+local function build(self)
+    local holder = CreateFrame("Frame", nil, UIParent)
+    -- Before our window, which may be what asked.
+    holder:SetFrameStrata("FULLSCREEN")
+    holder:SetWidth(WIDTH)
+    local frame = CreateFrame("Frame", nil, holder)
+    ground(frame)
     local header = CreateFrame("Button", nil, frame)
     header:SetPoint("TOPLEFT", 1, -1)
     header:SetPoint("TOPRIGHT", -1, -1)
@@ -70,7 +162,11 @@ local function build(self)
             end
         end, 28)
     end
-    frame.place = Window.movable(frame, header, {
+    holder.box, holder.header, holder.talks = frame, header, {}
+    for _, part in ipairs({ "title", "count", "close", "lines", "buttons" }) do
+        holder[part] = frame[part]
+    end
+    holder.place = Window.movable(holder, header, {
         saved = function(create)
             return self:saved(create)
         end,
@@ -78,16 +174,13 @@ local function build(self)
         y = 0.1,
         side = 16,
     })
-    frame:Hide()
-    self.frame = frame
-    return frame
+    holder:Hide()
+    self.frame = holder
+    return holder
 end
 
---- Shows { key, title, color, lines = { { text, color, small } }, rows = { {
---- { caption, kind, action, share }, ... }, ... }, close }.
-function Card:show(content, more)
-    local frame = self.frame or build(self)
-    self.shown = content
+-- The card itself: title, lines and rows of buttons.
+local function fill(frame, content, more)
     Theme.setText(frame.title, content.title)
     frame.title:SetTextColor(unpack(content.color or colors.goldTitle))
     Theme.setText(frame.count, more > 0 and L.recruit.more:format(more) or "")
@@ -130,9 +223,26 @@ function Card:show(content, more)
         frame.buttons[index]:Hide()
     end
     frame:SetHeight(y - GAP + PAD)
-    if not frame:IsShown() then
-        frame.place()
-        frame:Show()
+end
+
+--- Shows { key, title, color, lines = { { text, color, small } }, rows = { {
+--- { caption, kind, action, share }, ... }, ... }, close } under the lines of who the
+--- player talks with. Either may be missing.
+function Card:show(content, more, talks)
+    local holder = self.frame or build(self)
+    local frame, top = holder.box, layTalks(self, holder, talks)
+    self.shown = content
+    frame:SetShown(content ~= nil)
+    if content then
+        frame:ClearAllPoints()
+        frame:SetPoint("TOPLEFT", 0, -top)
+        fill(frame, content, more)
+        top = top + frame:GetHeight()
+    end
+    holder:SetHeight(math.max(1, top))
+    if not holder:IsShown() then
+        holder.place()
+        holder:Show()
     end
 end
 
@@ -268,7 +378,7 @@ end
 function contacts.mine(service, contact, act, texts)
     return {
         { service:quote(contact) },
-        { texts.absent[contact.absent] or texts.takenByYou, colors.successText },
+        { texts.takenByYou, colors.successText },
     }, { { { texts.write, "secondary", act.write }, { texts.invite, "primary", act.invite } } }
 end
 
@@ -298,9 +408,6 @@ local function contactCard(self, entry)
     local service, texts, contact = self.core.recruiting, L.recruit, entry.contact
     local act = {
         hide = function()
-            if entry.kind == "otherGuild" then
-                contact.toldg = true
-            end
             service:hide(contact)
         end,
         handed = function()
@@ -333,13 +440,13 @@ end
 --- Shows what asks something of the player now. Returns how many contacts wait.
 function Card:refresh()
     local service = self.core.recruiting
-    local cards = service:cards()
-    local content, behind = nil, #cards
+    local cards, talks = service:cards(), service:talks()
+    local content, behind, busy = nil, #cards, service:busy()
     if self.leaving and service:last() then
         content = lastRecruiter(self)
     elseif service.askUntil then
         content = forgotten(self)
-    elseif not service:busy() then
+    elseif not busy then
         -- In a fight and in a dungeon they wait for the way out: until then the
         -- button beside the minimap says how many.
         if cards[1] then
@@ -349,10 +456,18 @@ function Card:refresh()
         end
     end
     self.leaving = self.leaving and service:last() or nil
-    if content then
-        self:show(content, behind)
+    -- Who has no room for a line is in the count, and is heard when the line comes.
+    local waiting = #cards + #talks
+    for index = #talks, LINES + 1, -1 do
+        talks[index], behind = nil, behind + 1
+    end
+    if not busy and service:news(cards, talks) then
+        addon.NoticeCard.sound(self.core)
+    end
+    if content or not busy and talks[1] then
+        self:show(content, behind, busy and {} or talks)
     else
         self:close()
     end
-    return #cards
+    return waiting
 end

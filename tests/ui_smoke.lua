@@ -4227,6 +4227,7 @@ do
         table.concat(railItems, ","),
         table.concat({
             runtime.L.overview,
+            names.bis,
             names.equipment,
             names.class,
             names.professions,

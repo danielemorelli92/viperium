@@ -235,8 +235,41 @@ function Parts.seekerLines(core, seekers)
 end
 
 --- "2 gildani cercano pezzi qui".
-function Parts.seeking(seekers)
-    return #seekers == 1 and L.wish.seekingOne or L.wish.seekingMany:format(#seekers)
+function Parts.seeking(count)
+    return count == 1 and L.wish.seekingOne or L.wish.seekingMany:format(count)
+end
+
+--- "3 pezzi per te".
+function Parts.forYou(count)
+    return count == 1 and L.bis.forYouOne or L.bis.forYou:format(count)
+end
+
+--- The name of a piece in the color of its quality, for the middle of a text.
+function Parts.colored(core, id)
+    return Theme.colored(Parts.name(core, id), Parts.quality(id))
+end
+
+--- What stands between the character and a piece, in the few words of a cell.
+function Parts.short(core, fact)
+    local way, W = fact.way, L.bis
+    local data = way and type(way.data) == "table" and way.data or {}
+    if fact.group == "chain" then
+        return W.shortChain:format(fact.cost.part)
+    elseif fact.group == "reals" then
+        return W.shortReals:format(fact.cost.price)
+    elseif fact.group == "craft" then
+        return W.craft
+    elseif fact.group == "market" then
+        return W.market
+    elseif way and way.kind == "reputation" and data.rank then
+        return L.wish.standing:format(
+            display(data.name or ""),
+            addon.HomeAdvice.standingName(data.rank) or ""
+        )
+    elseif fact.dungeon then
+        return Parts.place(core, fact)
+    end
+    return Parts.source(core, fact)
 end
 
 --- "Tharok, Gromka e altri 2"; who is online comes first.

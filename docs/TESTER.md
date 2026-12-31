@@ -18,6 +18,7 @@ Dal nuovo aspetto (dopo la 3.23.1) il menu a sinistra è di soli simboli: il mou
 | Voce del menu | Schede | Nome vecchio |
 |---|---|---|
 | Panoramica | | Home |
+| Percorso BIS | Cosa fare, Cosa mi manca, I miei «Lo voglio» | Obiettivi › Percorso, Equipaggiamento, La mia lista |
 | Equipaggiamento | | Progressione › Equipaggiamento, Per me |
 | Classe | Guida PvE, Guida PvP, Missioni di classe | Guida di classe |
 | Professioni | Le mie professioni, Ricette | Progressione › Professioni, Artigianato › Ricette |
@@ -27,7 +28,7 @@ Dal nuovo aspetto (dopo la 3.23.1) il menu a sinistra è di soli simboli: il mou
 | Scoperte | Oggetti speciali, Feste del gioco | Curiosità & Mondo › Collezione, Eventi mondiali |
 | Compagni | Chi puoi aiutare, Cerca compagni | Dungeon & Raid › Gruppi |
 | Artigianato | Ordini, Cosa si può ordinare, Profilo artigiano | Artigianato › Ordini |
-| Obiettivi | | (nuova) |
+| Raid di gilda | | Obiettivi › Raid e gilda |
 | Eventi | Calendario, Gare, Tornei | Eventi › Calendario, Competizioni, Tornei |
 | Gilda | Membri, Annunci, Scaglie, Discord e Telegram, Quadro | Gilda; Tesoro › Bottega |
 

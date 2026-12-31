@@ -2,8 +2,26 @@
 
 ## Unreleased
 
+- **Sunken Temple in Seguimi**: the entrance hall has north at the top, like every other map and the minimap. The portal is above, the corridors below and at the sides, with the same numbers.
 - **Painted maps**: The Barrow Deeps, Onyxia's Lair, Hyjal Summit, Blackmaw Hold, Shaper's Terrace, Blackrock Depths, Lower and Upper Blackrock Spire, Scholomance, Zul'Farrak and the lower floor of Sunken Temple are paintings, in the guide and in **Seguimi**. Names, bosses and the way to walk are drawn over them, where they were. The other maps follow.
 - **Drawings of the encounters**: five painted floors, stone, temple, water, cave and lava, in the guides and in **Seguimi**.
+
+## 3.93.0
+
+- **Recruiting, who writes again**: the card of a contact comes once. From the first answer of the recruiter, also written in the chat without **Scrivi**, it is one line with the name, **Invita** and the X, silent for every message of the same conversation. The X holds until the end of the conversation, also after a `/reload`. Who comes back after a quarter of an hour, or after an invitation that went wrong, is again a line with what they wrote. A new contact has its card under the lines, with one sound.
+
+## 3.92.0
+
+- **Percorso BIS** is a page of its own, first under Migliora, and the first card of Panoramica. New files: close and open the game again.
+  - **Cosa fare**: three goals with how far each one is, where to go now and why it is worth it, where to go next and what goes on meanwhile, with a bar for the set of the second dungeons, the Real and each reputation.
+  - **Cosa mi manca**: the character sheet with the piece of each place, and the steps to get the one chosen.
+  - **I miei «Lo voglio»**: the list of the saved pieces.
+- **Raid di gilda** is the new name of Obiettivi, which keeps only the raids of the guild.
+- **Soft reserve and hard reserve of a raid**, inside its event of the calendar. New files: close and open the game again.
+  - **Who organizes** chooses the raid in the form of the event or in the tab **Regole**. The soft reserves of each member start from the raid (Onyxia's Lair 1, The Barrow Deeps 2, Hyjal Summit 2) and go from 0 to 5. The hard reserves are optional, each with its reason.
+  - **Who comes** (or is on the bench) books in the tab **Soft reserve**: the best pieces for the build first, all the loot by boss, or only what is booked, with who wants each piece.
+  - The choices close 15 minutes before the raid or by hand; who organizes may keep them hidden until then, open them again and choose for a member without the addon.
+  - The item says **Prenotato da** or **Hard reserve** for the next raid of the player. Who has not chosen is told once, an hour before the closing.
 
 ## 3.91.0
 

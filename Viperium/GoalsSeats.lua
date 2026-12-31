@@ -1,5 +1,5 @@
 local _, addon = ...
--- Obiettivi › Raid e gilda, who is missing from the raid: a block for each role,
+-- Gilda › Raid di gilda, who is missing from the raid: a block for each role,
 -- with a square for every place, full or still free.
 local L, Theme = addon.L, addon.Theme
 local colors, roleColors = Theme.colors, Theme.roleColors

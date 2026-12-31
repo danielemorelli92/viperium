@@ -137,6 +137,22 @@ end
 
 Cases.recruitingClient = client
 
+--- Two the player already talks with, the second come back after a while, and `new` who
+--- write for the first time. Used by the previews too.
+function Cases.recruitingTalk(stage, new)
+    local service, at = stage.core.recruiting, clock(stage)
+    for key in pairs(service:contacts()) do
+        service:contacts()[key] = nil
+    end
+    contact(stage, 1, { state = "written", by = me(stage), talk = at - 60, spoke = at })
+    if new > 0 then
+        contact(stage, 2, { state = "written", by = me(stage), talk = at, again = at })
+    end
+    for index = 1, new do
+        contact(stage, 2 + index)
+    end
+end
+
 --- The campaign that is on, with all that its pages show. Used by the previews
 --- too.
 function Cases.recruitingPage(stage)
@@ -268,6 +284,10 @@ add("notices", "recruitAnswer", function(stage)
     stage:after(30, function()
         only(3, { state = "otherGuild", by = me(stage) })
     end)
+    stage:after(40, function()
+        -- The player talks with one, another who had left comes back and a third is new.
+        Cases.recruitingTalk(stage, 2)
+    end)
 end)
 
 add("notices", "recruitBox", function(stage)
@@ -291,7 +311,7 @@ add("notices", "recruitHelper", function(stage)
     stage:after(14, function()
         answer.state, answer.by, answer.shared = "taken", stage.guests[1], true
         answer.changed = clock(stage)
-        service.hidden = {}
+        answer.shut = nil
     end)
 end)
 

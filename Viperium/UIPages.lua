@@ -13,6 +13,7 @@ local pageViews = {
     calendar = addon.CalendarView,
     groups = addon.GroupsView,
     goals = addon.GoalsView,
+    bisRoad = addon.BisView,
     recruiting = addon.RecruitView,
     guildBoard = addon.GuildBoardView,
     search = addon.SearchView,
@@ -263,39 +264,9 @@ function makers.guildBoard(ui, make)
 end
 
 function makers.goals(ui, make)
-    local pages, wishes = guidePages(ui), ui:wishes()
     return make({
-        can = pages.can,
-        group = pages.group,
-        dungeon = pages.dungeon,
-        reputation = pages.reputation,
-        order = pages.order,
-        want = function(id, follow)
-            wishes:want(id, follow)
-        end,
-        follow = function(id)
-            wishes:follow(id)
-        end,
-        followAll = function(ids)
-            wishes:followAll(ids)
-        end,
-        pause = function(id)
-            wishes:pause(id)
-        end,
-        drop = function(id)
-            wishes:drop(id)
-        end,
         guide = function(key)
             ui:navigate("dungeonGuide", nil, { key = key })
-        end,
-        equipment = function()
-            ui:navigate("upgrades")
-        end,
-        piece = function(id)
-            ui:navigate("upgrades", nil, { guide = id })
-        end,
-        enter = function(key)
-            return ui.entrance:lead(key)
         end,
         members = function()
             ui:navigate("members")
@@ -310,6 +281,28 @@ function makers.goals(ui, make)
             end
         end,
     })
+end
+
+function makers.bisRoad(ui, make)
+    local go, wishes = guidePages(ui), ui:wishes()
+    for _, name in ipairs({ "want", "follow", "followAll", "pause", "drop" }) do
+        go[name] = function(...)
+            wishes[name](wishes, ...)
+        end
+    end
+    function go.guide(key)
+        ui:navigate("dungeonGuide", nil, { key = key })
+    end
+    function go.equipment()
+        ui:navigate("upgrades")
+    end
+    function go.piece(id)
+        ui:navigate("upgrades", nil, { guide = id })
+    end
+    function go.enter(key)
+        return ui.entrance:lead(key)
+    end
+    return make(go)
 end
 
 function makers.groups(ui, make)

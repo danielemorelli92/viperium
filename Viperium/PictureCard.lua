@@ -59,7 +59,8 @@ function Card.mark(card, selected)
     if selected ~= nil then
         card.selected = selected
     end
-    Theme.setOutline(card.edges, card.selected and colors.goldBright or colors.divider)
+    local edge = card.data and card.data.edge
+    Theme.setOutline(card.edges, card.selected and colors.goldBright or edge or colors.divider)
 end
 
 local function button(card, index)
@@ -111,8 +112,9 @@ local function whole(region, text, width)
     return text
 end
 
---- data = { kind, tone, title, info, count, fraction, text, subject, selected,
---- buttons = { { caption, action } } }. `tone` is the color of `kind`. The size
+--- data = { kind, tone, edge, title, info, count, fraction, text, subject, selected,
+--- buttons = { { caption, action } } }. `tone` is the color of `kind`,
+--- `edge` the one of the border. The size
 --- is set first.
 function Card.set(card, data)
     card.data = data

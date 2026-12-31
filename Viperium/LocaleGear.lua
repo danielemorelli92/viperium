@@ -783,7 +783,7 @@ L.rewardCraftRequirementsUnknown = "Materiali in borsa; controlla gli altri requ
 L.rewardDungeonBossDrop = "Lo lascia un boss del dungeon, non sempre."
 L.rewardMissingExternalEvidence = "Su questa ricompensa non abbiamo ancora dati certi."
 
--- Obiettivi: readiness for the raids.
+-- Raid di gilda: readiness for the raids.
 L.goalsKicker = "Obiettivo della gilda"
 L.goalsKickerNone = "Raid"
 L.goalsNoDate = "Nessuna uscita in calendario"
@@ -795,7 +795,6 @@ L.goalsSquad = "Squadra"
 L.goalsAverage = "In media %d%% del bis pre-raid"
 L.goalsRead = "Profili letti: %d su %d"
 L.goalsPercent = "%d%% del bis pre-raid"
-L.goalsBuild = "%s · %d%% pre-raid"
 L.goalsShare = "%d%%"
 L.goalsSlots = {
     Finger0Slot = "{Anelli|Rings}",
@@ -804,22 +803,14 @@ L.goalsSlots = {
     Trinket1Slot = "{Monili|Trinkets}",
     MainHandSlot = "{Arma|Weapon}",
 }
-L.goalsAll = "Vai a Equipaggiamento"
-L.goalsCounts = { raid = "Bis raid", pre = "Bis pre-raid", missing = "da trovare" }
-L.goalsNoRaid = "Senza raid"
-L.goalsNoRaidDone = "Hai già tutto"
 L.goalsNow = "Ora"
-L.goalsNextStep = "Prossimo passo"
 L.goalsEmpty = "Posto vuoto"
-L.goalsGo = "Portami qui"
-L.goalsHeld = { worn = "Lo indossi già", bags = "Ce l’hai in borsa", bank = "Ce l’hai in banca" }
-L.goalsAtLevel = "%s · livello 60"
 L.goalsPlaces = { frostwolf = "Frostwolf Clan, grado {Esaltato|Exalted}" }
 L.goalsOwnState = {
-    reading = "Sto confrontando i tuoi pezzi con il bis pre-raid.",
-    level = "Il confronto con il bis pre-raid parte dal livello 60. Fino ad allora segui Equipaggiamento.",
+    reading = "Sto confrontando i tuoi pezzi con il pre-raid BIS.",
+    level = "Assegna i talenti: il percorso dipende dalla build. Fino al livello 60 i consigli migliori sono in Equipaggiamento.",
     profile = "Sto leggendo cosa indossi.",
-    build = "Assegna i talenti: il bis pre-raid dipende dalla build.",
+    build = "Assegna i talenti: il percorso dipende dalla build.",
 }
 L.goalsTotal = "Dove si può migliorare di più"
 L.goalsOf = "%d su %d"

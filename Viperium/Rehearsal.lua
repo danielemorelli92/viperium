@@ -490,6 +490,7 @@ function Rehearsal:tick()
         core.groups:tick(now, false)
         core.competitions:prune(at, true)
         core.calendar:remind(at)
+        core.calendar:remindReserves(at)
         core.recruiting:tick(now, false)
     end
     self.ui:combatEnded()

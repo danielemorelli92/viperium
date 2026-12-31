@@ -62,6 +62,7 @@ local pages = {
     "dungeonQuests",
     "rewardRecipeMaterials",
     "reputations",
+    "bisRoad",
     "goals",
     "recruiting",
     "guildBoard",
@@ -182,6 +183,8 @@ local function makeView(self, page)
     elseif page == "groups" then
         return addon.GroupsView.new(core, window, window.anchor, nowhere())
     elseif page == "goals" then
+        return addon.GoalsView.new(core, window, window.anchor, nowhere())
+    elseif page == "bisRoad" then
         -- The invented list answers to its buttons.
         local go, wishes = nowhere(), self.ui:wishes()
         for _, name in ipairs({ "want", "follow", "followAll", "pause", "drop" }) do
@@ -189,7 +192,7 @@ local function makeView(self, page)
                 wishes[name](wishes, ...)
             end
         end
-        return addon.GoalsView.new(core, window, window.anchor, go)
+        return addon.BisView.new(core, window, window.anchor, go)
     elseif page == "guildBoard" then
         return addon.GuildBoardView.new(core, window, window.anchor, nowhere())
     elseif page == "recruiting" then
@@ -253,6 +256,7 @@ local openers = {
     groups = "select",
     calendar = "openEvent",
     goals = "choose",
+    bisRoad = "choose",
     dungeonQuests = "open",
 }
 

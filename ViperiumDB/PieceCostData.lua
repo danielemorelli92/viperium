@@ -60,6 +60,9 @@ Data.reals = {
     },
 }
 
+-- The dungeons whose enemies raise a reputation some pieces ask for.
+Data.raising = { [529] = { scholomance = true, stratholme = true } }
+
 -- The second dungeon set: a chain of quests from Mokvar. Four of them take the
 -- piece of the first set and give the one of the build chosen; the merchant
 -- sells the versions of the other builds only when the chain is over.

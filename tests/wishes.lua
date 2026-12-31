@@ -181,7 +181,6 @@ test("wish road: the place that opens another one goes before it", function()
     equal(road.steps[1].opens, "upperBlackrockSpire")
     equal(#road.meanwhile, 2)
     equal(road.meanwhile[1].id, 8)
-    equal(Road.numbers(road)[4], 3)
     -- With the access done only the pieces count.
     keys, road = order({ 3, 4, 5, 1, 2, 10 }, {}, 60)
     equal(keys, "blackrockDepths upperBlackrockSpire lowerBlackrockSpire stratholme")
@@ -245,6 +244,37 @@ test("wish road: the catalogues say where the real pieces are", function()
     equal(road.steps[1].dungeon, "blackrockDepths")
     equal(road.total, 1)
     equal(Road.read(core, "raid", { state = "reading" }, {}).unread, true)
+end)
+
+test("bis road: a goal without a choice follows the list, and found pieces count", function()
+    local world = World.new()
+    local core = world:connect(world:player("Goal", 1))
+    world:step(4)
+    local bis = addon.BisRoad.of(core)
+    equal(bis:mode(), "pre")
+    core.wishes:add(11815)
+    core.wishes:add(13164)
+    core.wishes:follow(11815, true)
+    core.wishes:follow(13164, true)
+    equal(bis:mode(), "own")
+    local owned, road = addon.ItemSteps.owned, bis:read()
+    equal(road.goals.own.done .. "/" .. road.goals.own.total, "0/2")
+    addon.ItemSteps.owned = function(_, id)
+        return id == 11815 and "bags" or nil
+    end
+    core.wishes:collect()
+    addon.ItemSteps.owned = owned
+    road = bis:read()
+    equal(road.goals.own.done .. "/" .. road.goals.own.total, "1/2")
+    -- Panoramica hears it only after its own reading.
+    bis.character = core.character
+    local card = assert(bis:card())
+    equal(card.page .. " " .. card.count, "bisRoad 1 su 2")
+    equal(card.fraction, 0.5)
+    -- An empty list begins again.
+    core.wishes:remove(13164)
+    core.wishes:add(13164)
+    equal(core.wishes:got(), 0)
 end)
 
 local Game = assert(loadfile("tests/game.lua"))()
@@ -351,13 +381,29 @@ test("wishes: the key, the chat link and the dressing room save a piece", functi
     assert(core.wishes:get(ids[3]))
     -- The pages show them.
     ui:show()
-    ui:navigate("goals", nil, "list")
+    ui:navigate("bisRoad", nil, "wishes")
     game.tick(1)
-    equal(ui.goals.tab, "list")
-    equal(#ui.goals.wishPages.list.cards, 2)
-    ui:navigate("goals", nil, "road")
+    local bis = ui.bisRoad
+    equal(bis.tab, "wishes")
+    equal(#bis.pages.wishes.cards, 2)
+    ui:navigate("bisRoad", nil, "todo")
     game.tick(1)
-    assert(ui.goals.wishPages.road.next:IsShown())
+    equal(bis.bis:read().mode, "own")
+    assert(bis.pages.todo.next:IsShown())
+    -- Another goal is one click away and stays chosen.
+    bis.pages.todo.goals[2]:Click()
+    equal(core.settings.wishMode, "raid")
+    equal(bis.bis:read().mode, "raid")
+    bis.pages.todo.goals[3]:Click()
+    equal(core.settings.wishMode, "own")
+    -- The menu opens it on what to do; the page of the raids holds only those.
+    bis:open("gear")
+    ui:navigate("bisRoad")
+    equal(bis.tab, "todo")
+    ui:navigate("goals")
+    game.tick(1)
+    assert(ui.goals.band:IsShown())
+    ui:navigate("bisRoad")
     -- Twelve are followed: the thirteenth asks for a place.
     for id = 1, 11 do
         core.wishes:add(id)

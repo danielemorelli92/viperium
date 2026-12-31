@@ -3,19 +3,15 @@ local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
 local colors, display = Theme.colors, addon.Widgets.display
 local Squads, Words = addon.Squads, addon.CalendarWords
 
--- Gilda › Obiettivi. La mia lista holds the pieces saved with "Lo voglio"
--- (WishListView) and Percorso the way to get the followed ones (WishRoadView).
--- Equipaggiamento is the own road to the best pieces with the raids, place by
--- place (GearRoadView). Raid e gilda is the next raid, who is missing from it
--- (GoalsSeats) and how far the equipment of its squad is from the best one
--- available before the raids: everybody sees the totals, member by member is
--- for the officers.
+-- Gilda › Raid di gilda: the next raid, who is missing from it (GoalsSeats) and
+-- how far the equipment of its squad is from the best one available before the
+-- raids. Everybody sees the totals, member by member is for the officers.
 local View = {}
 View.__index = View
 addon.GoalsView = View
 
 local heroHeight, rowHeight, lineHeight, memberHeight = 116, 54, 34, 30
-local gap, tabsHeight = 36, 32
+local gap = 36
 
 local function line(parent, style, color)
     local text = Theme.text(parent, style, color)
@@ -56,8 +52,7 @@ local function meter(parent, height)
     return bar
 end
 
---- go = { guide(raid), equipment(), piece(id), enter(dungeon), event(key),
---- plan(raid), members() }.
+--- go = { guide(raid), event(key), plan(raid), members() }.
 function View.new(core, frame, heading, go)
     local pane = CreateFrame("Frame", nil, frame)
     pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -Theme.sizes.gap)
@@ -71,21 +66,10 @@ function View.new(core, frame, heading, go)
         members = {},
     }, View)
     self.squads = Squads.of(core)
-    self.tabs = Theme.segmentedBar(pane, tabsHeight, function(tab)
-        self:open(tab)
-    end)
-    self.tabs:SetPoint("TOPLEFT")
-    local tabs = {}
-    for index, key in ipairs({ "list", "road", "gear", "guild" }) do
-        tabs[index] = { key, L.goalsTabs[key] }
-    end
-    self.tabs:set(tabs)
-    self.road = addon.GearRoadView.new(core, pane, self.tabs, go)
-    self:buildWishes()
     self:buildHero()
     self.scroll = Widgets.scrollFrame(pane)
     self.scroll:ClearAllPoints()
-    self.scroll:SetPoint("TOPLEFT", 0, -tabsHeight - 14 - heroHeight - 14)
+    self.scroll:SetPoint("TOPLEFT", 0, -heroHeight - 14)
     self.scroll:SetPoint("BOTTOMRIGHT", -14, 0)
     local content = self.scroll.content
     self.seats = addon.GoalsSeats.new(content)
@@ -115,73 +99,19 @@ function View.new(core, frame, heading, go)
         local now = core.platform:time() or 0
         if now >= (self.nextRead or 0) then
             self.nextRead = now + 0.1
-            if
-                self.squads:advance(self.tab == "guild" and self.team and self.team.guids or self.alone, now)
-            then
+            if self.squads:advance(self.team and self.team.guids or self.alone, now) then
                 self:refresh()
             end
         end
     end)
     self.alone = { core.character }
-    self:open(#core.wishes:followed() > 0 and "road" or "gear")
     return self
-end
-
--- The two pages of the wished pieces, which know each other.
-function View:buildWishes()
-    local go = setmetatable({
-        list = function()
-            self:open("list")
-        end,
-        reread = function()
-            self:wishesChanged()
-        end,
-    }, { __index = self.go })
-    self.wishPages = {
-        list = addon.WishListView.new(self.core, self.pane, self.tabs, go),
-        road = addon.WishRoadView.new(self.core, self.pane, self.tabs, go),
-    }
-end
-
---- The list changed, here or from the game: read again at the next refresh.
-function View:wishesChanged()
-    self.wishesAt = nil
-    if self.pane:IsVisible() then
-        self:refresh()
-    end
-end
-
--- Seconds before the road is read again, and before what is known of each piece
--- (artisans, standings, quests) is.
-local reread, renew = 3, 30
-
-function View:refreshWishes()
-    local core = self.core
-    local known, now = self.squads:fit(core.character), core.platform:time() or 0
-    local revision = core.wishes.revision
-    if known == self.wishKnown and revision == self.wishRevision and now < (self.wishesAt or 0) then
-        return
-    end
-    self.wishKnown, self.wishRevision, self.wishesAt = known, revision, now + reread
-    if now >= (self.wishFactsTil or 0) then
-        self.wishFacts, self.wishFactsTil = {}, now + renew
-    end
-    local cache = self.wishFacts
-    local function facts(id)
-        cache[id] = cache[id] or addon.WishRoad.facts(core, id)
-        return cache[id]
-    end
-    if self.tab == "list" then
-        self.wishPages.list:refresh(facts)
-    else
-        self.wishPages.road:refresh(known, cache, facts)
-    end
 end
 
 function View:buildHero()
     local band = addon.PageParts.band(self.pane, self.core, heroHeight, 0.62)
-    band:SetPoint("TOPLEFT", 0, -tabsHeight - 14)
-    band:SetPoint("TOPRIGHT", 0, -tabsHeight - 14)
+    band:SetPoint("TOPLEFT", 0, 0)
+    band:SetPoint("TOPRIGHT", 0, 0)
     self.band = band
     local top = band.top
     self.kicker = line(top, "body", colors.mint)
@@ -207,27 +137,12 @@ local function raidName(self, key)
     return display(addon.DungeonCatalogue.name(self.core.platform, key) or "")
 end
 
---- Shows one of the tabs: "list", "road", "gear" or "guild".
-function View:open(tab)
-    self.tab, self.roadAt, self.wishesAt = tab, nil, nil
-    for key, page in pairs(self.wishPages) do
-        page:SetShown(tab == key)
-    end
-    self.tabs:select(tab)
-    self.road:SetShown(tab == "gear")
-    self.band:SetShown(tab == "guild")
-    self.scroll:SetShown(tab == "guild")
-    self:refresh()
-end
-
---- Opens the page on a raid of the squad ("onyxiasLair"), or on the own road
---- ("gear", "road" or "list"). Without a target the tab stays, back on the next
---- raid.
-function View:choose(target)
-    local tab = L.goalsTabs[target] and target
-    self.wanted = not tab and target or nil
+--- Opens the page on a raid of the squad ("onyxiasLair"); without one it goes
+--- back to the next raid.
+function View:choose(raid)
+    self.wanted = raid
     self.scroll:SetVerticalScroll(0)
-    self:open(tab or target and "guild" or self.tab)
+    self:refresh()
 end
 
 local function slotName(slot)
@@ -524,18 +439,6 @@ function View:refresh()
     local core = self.core
     local at = core:verified() and core.platform:serverTime()
     if not at then
-        return
-    end
-    if self.tab == "list" or self.tab == "road" then
-        self:refreshWishes()
-        return
-    end
-    if self.tab == "gear" then
-        local known, now = self.squads:fit(core.character), core.platform:time() or 0
-        if known ~= self.roadKnown or now >= (self.roadAt or 0) then
-            self.roadKnown, self.roadAt = known, now + 3
-            self.road:refresh(known)
-        end
         return
     end
     local upcoming = self.squads:upcoming(at)

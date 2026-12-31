@@ -154,7 +154,7 @@ function Calendar:save(input, record, repeats, expected, pattern)
     if addon.DebugLog then
         addon.DebugLog.event("calendar_saved")
     end
-    return "calendarSaved", Event.key(event.owner, event.id)
+    return "calendarSaved", Event.key(event.owner, event.id), occurrences
 end
 
 function Calendar:cancel(record)

@@ -95,6 +95,7 @@ L.recruit = {
     absent = { away = "Ora non è in gioco", asked = "Ha già un invito aperto" },
     more = "+%d",
     dismiss = "Chiudi",
+    talk = "Clic: scrivi. Trascina per spostare.",
     -- The page.
     active = "Campagna attiva",
     stopped = "Campagna ferma",

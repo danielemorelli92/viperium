@@ -1759,7 +1759,7 @@ The owner asked for a page for each dungeon quest, as DungeonJournal has or bett
 
 - Owner: the pictures of every dungeon must be precise against the map, otherwise it is hard to find one's way. Zul'Farrak, the three wings of Dire Maul, Blackmaw Hold, Shaper's Terrace, Uldaman, Krol'dok, Sunken Temple and Alcaz Prison now use `DungeonPlans`.
 - **One floor, one map, unless levels overlap.** Dire Maul West has the corridor of the ghosts on its own, North its throne; Blackmaw Hold has six maps. Shaper's Terrace is one wide map cut in three, otherwise it would be too small.
-- **Sunken Temple**: only the floor of the dragons changed, because its rooms were in the wrong places. Entrance, statues and ring stay as the owner tried and approved them, and so does that floor without names.
+- **Sunken Temple**: only the floor of the dragons changed, because its rooms were in the wrong places. Entrance (turned on 2026-12-31, see "North at the top"), statues and ring stay as the owner tried and approved them, and so does that floor without names.
 - **Captions follow the drawing**: with north up, "left" and "right" became compass points where a turn could be misread.
 - **Steps ticked by hand** were added where one way crosses two maps and nothing dies in between: `portico` and `cell` in Dire Maul West, `north` and `descent` in Blackmaw Hold.
 - Uncertain places, drawn as the sources say: the Krol'dok Gate, the cell of Mason, Katerina and Folkar in Alcaz Prison.
@@ -1878,7 +1878,7 @@ What the review of 3.43.0 and 3.44.0 decided, where a later change could undo it
 - **Contacts are the exception to "outsiders are never stored"** (Search outside the guild). Kept: name, class, zone, state and who takes care of them, for seven days, on the clients of the recruiters. What they wrote leaves the client that received it only with "Passa a un reclutatore", and only for recruiters. The past campaigns hold numbers and members, never the name of who did not join.
 - **A contact taken without a word** goes back to everybody after five minutes, on every client by itself. When two take one together, the first wins.
 - **Written means that a message has left** (`CHAT_MSG_WHISPER_INFORM`). "Scrivi" only opens the chat, so until then the contact is taken and the five minutes run. The ready phrases and an invitation are words too.
-- **"Scrivi" leaves the card open** (owner, 2026-12-30), before those of who answers meanwhile: the invitation comes after some words. It closes with the X, with the answer of the game to the invitation, or a quarter of an hour after the first message; then the contact is only in the page.
+- **One conversation, one card** (owner, 2026-12-31: a card for each whisper was a nuisance). From the first word of the recruiter the card is a line: name, "Invita", X. It never moves because somebody else writes, so nobody presses "Invita" on the wrong name; who is new has the card under it. The line leaves after five minutes without a word of either, and "Invita" stays in the page. The X holds for the conversation, which ends after a quarter of an hour of silence. After an invitation only one that went wrong brings them back.
 - **"Invita" gives the line to paste in the chat** (owner, 2026-12-30): Forever forbids addons to invite to the guild, also from a click. The window of the Discord invites opens with `/ginvite` and the name selected; Ctrl+C leaves the keyboard to the game and shows the next keys, the answer of the game closes it. Who opens it takes care of the contact. Left out because other addons found them blocked too: a macro on a protected button and the line put in the chat by the addon.
 - **Who cannot invite keeps no contacts**: the ones they received go away when they leave, when the campaign ends and when they come back too late to resume it. The list is one for the characters of an account, so nothing else is touched.
 - **An invitation counts once, when the game says so**: "Invito mandato" is written only by the sentence of the client, never by a click. If the client says nothing, who took care of the contact until they came into the guild counts as the one who invited; for a contact still new, the recruiter who received it. Of one that nobody took, nobody. Who declined can be invited again: the sentences are heard for a quarter of an hour more.
@@ -1974,7 +1974,7 @@ Proposals 5 and 12. The owner first wanted them after a try in the game, then to
 - The seventh map, "Insieme", is a cut from the side: a scheme, not a measure. `overview` in the data shows it over the ways to choose from.
 - A painted map has no lit room: a green ring marks where the way starts. The dots lie on a dark road and names on a dark plate, since the ground under them has any color.
 - **North at the top** (owner, 2026-12-30: "orientare le mappe come si vedono sulla minimappa"). The drawn maps have it on the left for three floors of the hold and at the bottom for the last one; ours are turned, by the `frame` that Forever Dungeon Routes gives for each picture. The turned maps agree with the written guides: Unbound Spirit to the south-east, the hole south of the Behemoth. The cut from the side stays.
-- All the other maps were compared with the places of the bosses in the coordinates of the game. Turned: both of Alcaz Prison by a quarter, the last of Hyjal Summit (Dreambound Pinnacle) by half. The flooded halls of The Drowned City, with one boss and so nothing to compare, by 52 degrees, from the `frame` of the picture. The hall of Sunken Temple stays as one sees it coming in, from the north: the owner has tried that guide in the game.
+- All the other maps were compared with the places of the bosses in the coordinates of the game. Turned: both of Alcaz Prison by a quarter, the last of Hyjal Summit (Dreambound Pinnacle) by half. The flooded halls of The Drowned City, with one boss and so nothing to compare, by 52 degrees, from the `frame` of the picture. The hall of Sunken Temple was drawn as one sees it coming in, from the north: turned by half on 2026-12-31, when the owner asked again for north at the top in every map. The numbers of the corridors and the texts of the steps stay: they speak of what one sees while walking.
 - The upper log of the first floor is drawn broken and off the way: the drawn maps show it so, while the plan before joined it to the corridor.
 - Landing of the jump: in the water of the Behemoth's floor, from one source that says "subterranean water" and one that says "at the Behemoth". Which pool is our reading.
 - Simulated tests and offline previews only: **NOT RUN** on Forever.
@@ -2086,4 +2086,27 @@ Proposals 5 and 12. The owner first wanted them after a try in the game, then to
 - **Profession-only pieces**: who lacks the profession gets the second choice of `PreRaidData.makers`. While the professions of a member are not known, the first choice stays.
 - **Random world drops** are "Lungo": no road leads to them.
 - The layout of the page is unchanged: the owner chooses the new one from pictures.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## Percorso BIS (owner, 2026-12-31)
+
+- Owner: the road was "very hidden and not clear". The layout was approved from pictures ("Sì, sviluppala"): an entry of the menu, the first card of Panoramica, the tabs Cosa fare, Cosa mi manca, I miei «Lo voglio». Obiettivi becomes Raid di gilda.
+- **The goal**: a saved choice stays. Who never chose sees the own pieces when some are followed, else the pre-raid list.
+- **Personalizzato counts** the followed pieces found since the list was last empty, because a piece found leaves the list.
+- **The twelve places** on top of the old page are gone: the list says what is followed, and its limit stays.
+- **Panoramica**: with four guides they take two rows beside the road, so no place stays empty; in a narrow window they go under it. The card comes from a reading in slices and never slows the opening.
+- **Adesso** below the level of the first dungeon is called "Il primo posto" and says from which level it begins.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## Soft reserve and hard reserve (owner, 2026-12-31)
+
+- Owner: the number of soft reserves is configurable and starts from the raid; the hard reserves are chosen by who organizes, if any. The guild does not raid yet: the clearest designs found online are the model. The rest was agreed with the review thread.
+- **Words**: "Riserva" is already the answer of the bench. Here one says "Prenota", "Prenotato da", "Soft reserve", "Hard reserve".
+- **The raid is chosen, never guessed** from the title: a wrong list of loot would be worse than none.
+- **The count follows the raid** until it is touched, and going back to the advised number follows it again. Where the count drops, the first pieces chosen stay valid; the others are kept and marked.
+- **A piece the guild takes later** stays written but does not count: the player reads it and chooses another. After the closing nobody loses a piece.
+- **Closing**: a clock on every client (15 minutes before) needs nobody online. By hand, who organizes sends the final list with the closing, so a choice that crossed it on its way does not split the guild. A raid moved closer never makes void what was chosen before.
+- **After the closing** who organizes changes the choices of others, never his own.
+- **Hidden until the closing** hides names and pieces from the pages and the items. The data are on every client all the same: it is courtesy, not a secret. Who organizes sees the pieces of a member while choosing for them.
+- **Left for later**: rolls, the register of the evening, who is outside the guild (`!sr`, softres.it).
 - Simulated tests and offline previews only: **NOT RUN** on Forever.
