@@ -13,7 +13,8 @@ The pages **Dungeon e Raid** and **Classi** (`ui/guides.js`, `ui/guides.css`) dr
 
 - The file holds pages made of blocks (`t` is the kind: `steps`, `cards`, `drawing`...). The app knows how to draw the kinds, not the guides; it leaves out a kind it does not know. A new kind needs a new version of the app. Raise `format` in the generator and in `core/src/guides.rs` only when an older app would show something wrong: it then keeps its own copy.
 - `scripts/package.py` puts the same text in the package of the addon, in `ViperiumDB/AppGuides.lua`, which no TOC names. The app reads that one, so new guides arrive with the addon; its own copy is for an older addon.
-- Pictures: `scripts/cut_app_guides.py` cuts covers, floors, maps and signs from the textures of the addon into `ui/img/guides/`. A new dungeon needs it, and a new version of the app. Nothing comes from the game.
+- Our pictures of abilities, items and bosses can come with the same text, so they need no new version of the app: `"pictures": {"names": {"Flame Breath": 0}, "files": ["..."]}`, where a file is a WebP in base64 and names may share one. Without a picture the page shows a sign, a letter or the name only. The file stays under 16 MB. There are none yet.
+- Pictures of the pages: `scripts/cut_app_guides.py` cuts covers, floors, maps and signs from the textures of the addon into `ui/img/guides/`. A new dungeon needs it, and a new version of the app. Nothing comes from the game.
 
 What it never does: read the game's memory or screen, touch its process or traffic, press keys, or give combat information. It lists the running programs by name, only to know whether the game is open.
 

@@ -10,6 +10,14 @@ const path = require("path");
 const [folder, size = "960x560"] = process.argv.slice(2);
 const [width, height] = size.split("x").map(Number);
 const guides = fs.readFileSync(path.resolve(__dirname, "../ui/guides.json"), "utf8");
+// The same guides with pictures of their own, all of one color.
+const drawn = JSON.stringify({
+  ...JSON.parse(guides),
+  pictures: {
+    names: Object.fromEntries(["Onyxia", "Flame Breath", "Tail Sweep", "Ravage", "Prowl", "Claw", "Furor", "Shadow Word: Pain"].map((name) => [name, 0])),
+    files: [fs.readFileSync(path.resolve(__dirname, "../ui/img/guides/FloorLava.webp"), "base64")],
+  },
+});
 const ui = path.resolve(__dirname, "../ui");
 const { csp } = require("../app/tauri.conf.json").app.security;
 const types = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".png": "image/png", ".webp": "image/webp", ".jpg": "image/jpeg" };
@@ -79,6 +87,8 @@ const cases = {
   "guides-mobs": [state(), "Dungeon e Raid", ["Blackrock Depths", "Nemici"]],
   "guides-bosses": [state(), "Dungeon e Raid", ["Blackrock Depths", "Boss"]],
   "guides-boss": [state(), "Dungeon e Raid", ["Onyxia's Lair", "Boss", /Onyxia/]],
+  "guides-pictures": [state(), "Dungeon e Raid", ["Onyxia's Lair", "Boss", /Onyxia/], drawn],
+  "classes-pictures": [state(), "Classi", ["Druid"], drawn],
   "classes": [state(), "Classi"],
   "classes-build": [state(), "Classi", ["Druid"]],
   "classes-pvp": [state(), "Classi", ["Mage", "PvP"]],
@@ -93,7 +103,7 @@ const cases = {
   let failures = 0;
   const fail = (name, text) => { failures += 1; console.log(`FAIL ${name}: ${text}`); };
   if (folder) fs.mkdirSync(folder, { recursive: true });
-  const check = async ([name, [content, button, steps = []]]) => {
+  const check = async ([name, [content, button, steps = [], texts = guides]]) => {
     const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: folder ? 2 : 1 });
     page.setDefaultTimeout(5000);
     page.on("pageerror", (error) => fail(name, error.message));
@@ -118,7 +128,7 @@ const cases = {
         window.tell = heard;
       };
       window.__TAURI__ = { core: { invoke }, event: { listen } };
-    }, [content, guides]);
+    }, [content, texts]);
     // As in the app: one origin, with its rules on what may be loaded.
     await page.route("**/*", (route) => {
       const file = path.join(ui, decodeURIComponent(new URL(route.request().url()).pathname));
@@ -133,6 +143,8 @@ const cases = {
       .filter((item) => item.offsetParent && item.getBoundingClientRect().right > innerWidth + 1)
       .map((item) => item.outerHTML.slice(0, 80)));
     if (wide.length) fail(name, `wider than the window: ${wide[0]}`);
+    const pictures = await page.locator("main:not([hidden]) .art").count();
+    if (pictures > 0 !== name.endsWith("-pictures")) fail(name, `${pictures} pictures`);
     if (folder) await page.screenshot({ path: path.join(folder, `${name}.png`) });
     if (name === "events") {
       await page.getByText("1 ora").click();

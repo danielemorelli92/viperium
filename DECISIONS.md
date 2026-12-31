@@ -2201,3 +2201,4 @@ Proposals 5 and 12. The owner first wanted them after a try in the game, then to
 - What depends on the player stays in the addon: loot for the character, state of the quests, Seguimi.
 - Item names, which only the client gives to the addon, are in `catalogues/guide_item_names.tsv`.
 - The pages were opened in Chromium with invented states; the program on Windows is built and started by the CI. Not tried by the owner yet.
+- Owner, 2026-12-31: the pages are fine; he asked for our own versions of the pictures of the game. Original drawings of the same subject, never copies or tracings of the icons. So that they need no new submission, 0.3.12 already shows pictures that come with the guides, by the name of the ability, item or boss; there are none yet.

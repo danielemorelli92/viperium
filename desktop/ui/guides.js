@@ -58,6 +58,19 @@ function sign(name, color) {
   return item;
 }
 
+// Our picture of an ability, an item or a boss, by its name. They come with the guides
+// (desktop/README.md, "Guides"), so new ones need no new app; without one there is
+// the sign, the letter or nothing.
+function art(name, style = "") {
+  const key = name?.replace(/^\d+ × /, "");
+  if (!pictures || !Object.hasOwn(pictures.names, key)) return undefined;
+  const file = pictures.files[pictures.names[key]];
+  if (typeof file !== "string" || !/^[A-Za-z0-9+/]+=*$/.test(file)) return undefined;
+  const item = make("i", `art ${style}`);
+  item.style.backgroundImage = `url("data:image/webp;base64,${file}")`;
+  return item;
+}
+
 // Drawings ------------------------------------------------------------------------
 
 const SVG = "http://www.w3.org/2000/svg";
@@ -122,6 +135,11 @@ function drawShape(row) {
   return place(item, row.x, row.y, row.width, row.height);
 }
 
+function badge(style, index, name) {
+  const known = art(name);
+  const item = make("b", `${style} spell`, known ? undefined : String.fromCharCode(65 + index));
+  return put(item, known);
+}
 // The pictures of the spells are files of the game: here a letter, and its name under
 // the drawing.
 function drawSpell(row, legend) {
@@ -131,7 +149,7 @@ function drawSpell(row, legend) {
     legend.push(known);
   }
   if (row.note) known.notes.add(row.note);
-  return place(make("b", "token spell", String.fromCharCode(65 + legend.indexOf(known))), row.x, row.y);
+  return place(badge("token", legend.indexOf(known), row.text), row.x, row.y);
 }
 
 function drawToken(row, open) {
@@ -141,7 +159,9 @@ function drawToken(row, open) {
   if (row.large) item.classList.add("large");
   const disc = make("span", "disc");
   disc.style.borderColor = TINTS[row.tint] ?? color;
-  put(disc, row.n ? make("b", "", row.n) : sign(glyph));
+  // The face of a boss: on its own page, or on the map that leads to it.
+  const face = glyph === "kill" && art(row.boss ?? (opens ? open.names[row.page] : row.text), "face");
+  put(disc, row.n ? make("b", "", row.n) : face || sign(glyph));
   const label = row.text && make("small", "", row.text);
   if (label) {
     // A label near the side of the drawing moves inwards: half of it, in hundredths.
@@ -167,7 +187,7 @@ const kinds = {
       const words = make("div");
       if (row.head) put(words, put(make("b", "", row.head), chip(row)));
       put(words, make("span", "", row.text), row.note && make("small", "", row.note));
-      put(item, row.n ? make("i", "count", row.n) : put(make("i", "count"), sign(row.sign)), row.label && make("b", "role", row.label), words);
+      put(item, row.n ? make("i", "count", row.n) : put(make("i", "count"), sign(row.sign)), row.label && make("b", "role", row.label), art(row.head), words);
       list.append(item);
     }
     return list;
@@ -178,14 +198,15 @@ const kinds = {
       const item = make("article", row.tone ?? "");
       const name = make("b", "", row.name);
       if (row.class) name.style.color = colors[row.class];
-      put(item, row.sign && put(make("i", "seal"), sign(row.sign)), put(make("div"), put(make("header"), name, chip(row)), make("p", "", row.text)));
+      const picture = art(row.name, "big");
+      put(item, picture ?? (row.sign && put(make("i", "seal"), sign(row.sign))), put(make("div"), put(make("header"), name, chip(row)), make("p", "", row.text)));
       list.append(item);
     }
     return list;
   },
   flow(block) {
     const list = make("ol", "flow");
-    for (const row of block.rows) list.append(put(make("li"), make("b", "", row.names.join(" + ")), make("span", "", row.text)));
+    for (const row of block.rows) list.append(put(make("li"), put(make("span", "arts"), ...row.names.map((name) => art(name, "big"))), make("b", "", row.names.join(" + ")), make("span", "", row.text)));
     return list;
   },
   mistakes(block) {
@@ -205,7 +226,7 @@ const kinds = {
   levels(block) {
     const list = make("ol", "levels");
     for (const row of block.rows) {
-      put(list, put(make("li"), make("i", "", `Liv. ${row.level}`), make("b", "", row.name), row.rank && make("span", "", row.rank), row.text && make("small", "", row.text)));
+      put(list, put(make("li"), make("i", "", `Liv. ${row.level}`), art(row.name, "small"), make("b", "", row.name), row.rank && make("span", "", row.rank), row.text && make("small", "", row.text)));
     }
     return list;
   },
@@ -213,7 +234,7 @@ const kinds = {
     const list = make("div", "talents");
     for (const tree of block.trees) {
       const rows = make("ul");
-      for (const row of tree.rows) rows.append(put(make("li"), make("span", "", row.name), make("b", "", row.rank)));
+      for (const row of tree.rows) rows.append(put(make("li"), art(row.name, "small"), make("span", "", row.name), make("b", "", row.rank)));
       put(list, put(make("section"), put(make("h3", "", tree.name), make("b", "", tree.points)), rows));
     }
     return list;
@@ -225,7 +246,7 @@ const kinds = {
       const rows = make("ol", "steps");
       for (const row of phase.rows) {
         count += 1;
-        rows.append(put(make("li"), make("i", "count", count), put(make("div"), make("b", "", row.name), make("span", "", row.text))));
+        rows.append(put(make("li"), make("i", "count", count), art(row.name), put(make("div"), make("b", "", row.name), make("span", "", row.text))));
       }
       put(list, put(make("section"), phase.name && make("h3", "", phase.name), rows));
     }
@@ -270,7 +291,7 @@ const kinds = {
     put(pane, ...block.shapes.map(drawShape), ...block.tokens.map((row) => (row.spell ? drawSpell(row, legend) : drawToken(row, open))));
     if (!legend.length) return pane;
     return put(make("div"), pane, put(make("p", "legend"), ...legend.map((entry, index) => put(
-      make("span"), make("b", "spell", String.fromCharCode(65 + index)), [entry.name, ...entry.notes].join(" · "),
+      make("span"), badge("", index, entry.name), [entry.name, ...entry.notes].join(" · "),
     ))));
   },
   quests(block) {
@@ -295,7 +316,7 @@ const kinds = {
 // On its own page the boss needs no name under its token: it is the title.
 const nameless = (block, name) => ({
   ...block,
-  ...(block.tokens && { tokens: block.tokens.map((row) => (row.text === name ? { ...row, text: undefined } : row)) }),
+  ...(block.tokens && { tokens: block.tokens.map((row) => (row.text === name ? { ...row, boss: name, text: undefined } : row)) }),
   ...(block.left && { left: block.left.map((row) => nameless(row, name)), right: block.right.map((row) => nameless(row, name)) }),
 });
 const draw = (blocks, open) => blocks.filter((block) => Object.hasOwn(kinds, block.t)).map((block) => kinds[block.t](block, open));
@@ -303,6 +324,7 @@ const draw = (blocks, open) => blocks.filter((block) => Object.hasOwn(kinds, blo
 // Pages ---------------------------------------------------------------------------
 
 const colors = {};
+let pictures;
 // What is on screen: the entry of the list, its chapter and what was chosen in it.
 const shown = { dungeons: {}, classes: {} };
 const pane = (kind) => document.querySelector(`[data-view="${kind}"]`);
@@ -361,6 +383,7 @@ function show(kind, change) {
 function renderDungeon(place, entry, at) {
   const go = (change) => show("dungeons", change);
   const open = (boss) => go({ boss });
+  open.names = entry.bosses.map((boss) => boss.name);
   if (at.boss !== undefined) {
     const boss = entry.bosses[at.boss];
     const turn = (by) => open((at.boss + by + entry.bosses.length) % entry.bosses.length);
@@ -384,7 +407,7 @@ function renderDungeon(place, entry, at) {
   if (entry.mobs) rows.push(["Nemici", () => draw(entry.mobs)]);
   rows.push(["Boss", () => [put(make("div", "bosses"), ...entry.bosses.map((boss, index) => {
     const item = button("", undefined, () => open(index));
-    return put(item, make("i", "count", index + 1), put(make("span"), make("b", "", boss.name), make("small", boss.rare ? "rare" : "", boss.rare ? `Raro · ${boss.about}` : boss.about)));
+    return put(item, make("i", "count", index + 1), art(boss.name, "face"), put(make("span"), make("b", "", boss.name), make("small", boss.rare ? "rare" : "", boss.rare ? `Raro · ${boss.about}` : boss.about)));
   }))]]);
   const chosen = Math.min(at.chapter ?? 0, rows.length - 1);
   place.replaceChildren(
@@ -456,6 +479,7 @@ function render(kind) {
 async function load() {
   const found = JSON.parse(await invoke("read_guides"));
   for (const row of found.classes) colors[row.id] = row.color;
+  pictures = found.pictures?.names && found.pictures.files ? found.pictures : undefined;
   guides = found;
 }
 

@@ -145,6 +145,20 @@ button.token:hover .disc { background: var(--selected); }
 .line > div { display: flex; flex-direction: column; gap: 2px; }
 .line.danger, .line.danger > .sign { color: var(--danger); }
 
+/* Our pictures of abilities, items and bosses. */
+.art { flex: none; display: block; width: 28px; height: 28px; border: 1px solid var(--frame); background: center / cover; }
+.art.big { width: 36px; height: 36px; }
+.art.small { width: 20px; height: 20px; }
+.levels .small { align-self: center; }
+.art.face { width: 40px; height: 40px; border-radius: 50%; }
+.disc .face { width: 100%; height: 100%; border: 0; }
+.spell .art { width: 100%; height: 100%; border: 0; }
+.arts { display: flex; justify-content: center; gap: 4px; }
+.arts:empty { display: none; }
+.arts + b { margin-top: 4px; }
+.talents li .small { margin-right: 0; }
+.talents li b { margin-left: auto; }
+
 /* The narrowest window: one column, and the choice of the boss stays in the list. */
 @media (max-width: 860px) {
   .beside { grid-template-columns: minmax(0, 1fr); }
