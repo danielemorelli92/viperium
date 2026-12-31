@@ -19,6 +19,14 @@ L.releaseBlocked =
     "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo."
 L.releaseChanges = {
     {
+        version = "3.103.0",
+        lines = {
+            "Professioni e Guidami: per ciò che si compra leggi chi lo vende, la zona e le coordinate, anche per le ricette in vendita.",
+            "Oggetti lasciati dai nemici: Mostra sulla mappa fa vedere tutti i posti in cui si trova quel nemico, e la freccia porta dove ce ne sono di più.",
+            "Dopo questo aggiornamento chiudi e riapri il gioco: ci sono file nuovi.",
+        },
+    },
+    {
         version = "3.102.0",
         lines = {
             "Quadro › Reclutamento › Rendimento, pagina nuova: quali zone, fasce orarie e giorni danno più risposte, quanti sono entrati e a che livello.",
