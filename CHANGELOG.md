@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Scoperte › Feste del gioco**: a lower picture, the chapters in one row, and with two events at once a menu **Cambia festa**. What you already have is behind one line at the end. A quest has a label only when it is done, in progress or asks for something.
+- **Scoperte › Oggetti speciali**: one choice, **Da ottenere**, **Ottenuti** or **Tutti**; the kinds are titles inside the list.
+- **Reputazioni**: the list of the first page is called **Prossime ricompense**, because it goes beyond the next standing, and the sentence under the name is no longer under a button in a small window.
+
 ## 3.109.0
 
 - **Professioni**, tidier guides, the same for all of them: only the current step is open, with how, where and how much in one sentence. The later ones take a line each, with place and count; a click opens their materials.
@@ -9,9 +13,6 @@
   - **Da spendere** is always there; prices and reasons of the choice are behind **Perché questa ricetta?**. **Mostra tutte le tappe** is at the bottom of the path. **Guidami** is the only gold button.
 - **Classe › Missioni di classe**: the title says level, whether you can do it alone and how far you are, with what you get as small pictures. Under it the steps: the one to do now is open with its map, the others take a line each and a click opens step and map together.
   - **Adesso**, **Precedente** and **Successivo** are gone. The way through a quest with two of them is beside the title; what to bring is one line over the steps; what the quest is for is under them, in **Da sapere**.
-- **Scoperte › Feste del gioco**: a lower picture, the chapters in one row, and with two events at once a menu **Cambia festa**. What you already have is behind one line at the end. A quest has a label only when it is done, in progress or asks for something.
-- **Scoperte › Oggetti speciali**: one choice, **Da ottenere**, **Ottenuti** or **Tutti**; the kinds are titles inside the list.
-- **Reputazioni**: the list of the first page is called **Prossime ricompense**, because it goes beyond the next standing, and the sentence under the name is no longer under a button in a small window.
 
 ## 3.108.0
 
