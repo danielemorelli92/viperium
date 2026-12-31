@@ -92,16 +92,14 @@ local maps = {
         { 259904, 783, 521, text = "Tangleclaw" },
         { "door", 680, 321, text = "", task = "gate" },
     }),
-    prison = drawing({ 120, 108, 635, 520 }, "temple", {
-        { 40, 142, 374, 173, 374, room = prison },
-        { 18, 157, 372, 322, 372, room = prison },
+    prison = drawing({ 300, 108, 455, 520 }, "temple", {
+        { 28, 345, 372, 380, 372, room = prison },
         { 28, 322, 307, 322, 434, room = prison },
         { 28, 380, 307, 380, 434, room = prison },
         { 14, 322, 336, 380, 336, room = prison },
         { 14, 322, 412, 380, 412, room = prison },
         { 20, 380, 372, 470, 372, room = prison },
         { 170, 519, 370, room = prison },
-        { 38, 519, 370, tint = "dark", over = true },
         { 15, 517, 300, 517, 181, 430, 181, room = prison },
         { 96, 336, 181, 434, 181, room = enfeeblement },
         { 15, 517, 440, 517, 558, 430, 558, room = prison },
@@ -109,7 +107,7 @@ local maps = {
         { 15, 590, 370, 708, 370, 708, 310, room = prison },
         { 30, 708, 289, 708, 345, room = prison },
     }, {
-        { "door", 150, 374, text = "Porta" },
+        { "door", 345, 372, text = "Porta" },
         { 259911, 383, 179, text = "Del'lynar" },
         { 259905, 396, 556, text = "Ravus e Darlissa" },
         { "arrow", 708, 300, text = "Sonya" },

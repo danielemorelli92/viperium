@@ -16,7 +16,7 @@ end
 show("MapBarrowDeeps1", "barrowDeeps", 1, 0.0537, 0.9455, 0.0494, 0.9498)
 show("MapSunkenTemple3", "sunkenTemple", 3, 0.0499, 0.9501, 0.0518, 0.9482)
 show("MapBlackmawHold2", "blackmawHold", 2, 0.0000, 1.0000, -0.0042, 1.0042)
-show("MapBarrowDeeps2", "barrowDeeps", 2, 0.0602, 0.9398, 0.0500, 0.9500)
+show("MapBarrowDeeps2", "barrowDeeps", 2, 0.3095, 0.9398, 0.0500, 0.9500)
 show("MapBarrowDeeps3", "barrowDeeps", 3, 0.0774, 0.9226, 0.0500, 0.9500)
 show("MapOnyxiasLair1", "onyxiasLair", 1, 0.0500, 0.9500, 0.0922, 0.9078)
 show("MapHyjalSummit1", "hyjalSummit", 1, 0.0500, 0.9500, 0.1584, 0.8416)
