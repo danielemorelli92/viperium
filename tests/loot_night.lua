@@ -650,3 +650,25 @@ test("a piece reserved by who is not in the group says so", function()
     equal(piece(cores[1], a).kind, "F")
     equal(cores[1].lootNight:absent(piece(cores[1], a))[1], "Tre Fixture")
 end)
+
+test("a piece of two bosses goes to the one just beaten", function()
+    local world, _, cores = Loot.start({ "Capo", "Uno" })
+    local of = {}
+    for _, group in ipairs(addon.DungeonCatalogue.lootGroups(Loot.raid).groups) do
+        for _, item in ipairs(group.kind == "boss" and group.items or {}) do
+            of[item] = of[item] or {}
+            table.insert(of[item], group.name)
+        end
+    end
+    local shared
+    for item, names in pairs(of) do
+        shared = #names == 2 and item or shared
+    end
+    assert(shared)
+    for _, name in ipairs(of[shared]) do
+        Loot.kill(world, cores, { shared }, name)
+        local pieces = cores[1].lootNight:pieces()
+        equal(cores[1].lootNight:data().bosses[pieces[#pieces].boss].name, name)
+        world:step(700)
+    end
+end)

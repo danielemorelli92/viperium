@@ -344,7 +344,9 @@ local function source(self, rows, at)
                 count = count + (id == row.item and 1 or 0)
             end
         end
-        if count > (most or 0) then
+        -- A few pieces belong to two bosses: the one just beaten comes first.
+        local fresh = beaten and group.name == beaten.name
+        if count > (most or 0) or count > 0 and count == most and fresh then
             best, most = group, count
         end
     end
