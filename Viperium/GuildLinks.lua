@@ -6,6 +6,9 @@ local Links = {}
 addon.GuildLinks = Links
 
 Links.order = { "D", "T" }
+-- What the administrator says to the guild: the invites, and "R", whether all
+-- the loot of a raid can be reserved ("all") or only some kinds ("own").
+Links.shared = { "D", "T", "R" }
 
 -- The invites every member has from the start (the owner accepts that they are
 -- public, 2026-12-25). One the administrator saves in the game replaces them.
@@ -36,6 +39,8 @@ function Links.valid(channel, code)
         -- A private invite, or the public name of a group or channel.
         return (#code >= 11 and code:match("^%+[%w_%-]+$") ~= nil)
             or (#code >= 5 and #code <= 32 and code:match("^%a[%w_]*$") ~= nil)
+    elseif channel == "R" then
+        return code == "all" or code == "own"
     end
     return false
 end
@@ -61,5 +66,5 @@ function Links.parse(channel, text)
 end
 
 function Links.url(channel, code)
-    return Links.valid(channel, code) and sites[channel].base .. code or nil
+    return sites[channel] and Links.valid(channel, code) and sites[channel].base .. code or nil
 end

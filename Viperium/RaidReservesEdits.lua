@@ -71,7 +71,7 @@ function Calendar:toggleReserve(record, id, target)
     for _, choice in ipairs(entry and entry.items or {}) do
         if choice.id == id then
             found = true
-        elseif choice.state ~= "gone" then
+        elseif choice.state ~= "gone" and choice.state ~= "kind" then
             items[#items + 1] = choice.id
         end
     end
@@ -80,6 +80,8 @@ function Calendar:toggleReserve(record, id, target)
             return "reservesHard"
         elseif #addon.DungeonCatalogue.sources(board.rules.raid, id) == 0 then
             return "calendarDenied"
+        elseif not Reserves.bookable(self.core, board.rules.raid, id) then
+            return "reservesKind"
         elseif entry and entry.valid >= board.rules.count then
             return "reservesFull"
         end

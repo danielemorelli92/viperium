@@ -816,7 +816,9 @@ page("the organizer opens the reserves of a raid and the player books a piece", 
     local id = rows[2].entry.id
     equal(view.status:GetText(), L.reservesSaved)
     equal(rows[2].action.label:GetText(), text.drop)
-    equal(rows[3].action:IsEnabled(), false)
+    -- The next is a shard, which nobody reserves; the one after waits its turn.
+    equal(rows[3].action:IsShown(), false)
+    equal(rows[4].action:IsEnabled(), false)
     equal(view.reserves.cards[1].id, id)
     -- The rules: one more each, a piece kept, closed and opened again.
     stage.press(view.raidTabs.buttons.rules)

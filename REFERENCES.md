@@ -719,6 +719,8 @@ Ragefire Chasm, the Stockade and the Scarlet Monastery (read on 2026-12-28, `Wal
 
 How the guilds of Classic reserve the loot, used for the rules and the layout, no code or assets taken: [softres.it explained by Method](https://www.method.gg/wow-classic/how-to-use-softres-it-for-your-raids-in-wow-classic-soft-reserve-hard-reserve-explained), [Wow Forever Raid](https://wowforeverraid.com/soft-reserve), [OXM](https://oxm.gg/soft-reserve), [Warcraft Maps](https://warcraftmaps.com/raids/soft-reserve), [Guild Manager](https://guildmanager.app/games/wow-forever/soft-reserves), the addons [LootReserve](https://www.curseforge.com/wow/addons/lootreserve) and [Raid Loot Roller](https://www.curseforge.com/wow/addons/raid-loot-roller). The starting numbers for each raid are ours.
 
+Loot of the raids that is not equipment, read on 2026-12-31: [Method](https://www.method.gg/wow-forever/all-wow-forever-phase-1-raid-loot-hyjal-summit-the-barrow-deeps-and-onyxias-lair) (class books, set pieces, mount, shards, recipes of The Barrow Deeps); the recipes of the common enemies also from `catalogues/recipe_source_supplement.json`. Not checked in game.
+
 ## Names of the items in the guides of the app
 
 Read on 2026-12-31 for `catalogues/guide_item_names.tsv`: the English names of the items that the guides cite by number, from the database of [WoWSims Forever](https://github.com/wowsims/forever) (`assets/database/db.json`, SHA-256 `81bab733659c6fa77777e84db8840d54cd33c574d2b03cdb64b7f70e274c31d0`) and, for those it lacks, from the package of ForeverDB 2026.12.26.331 described above. Names only. The addon takes them from the client, so they are used only by `scripts/generate_app_guides.py`; not compared with the client.

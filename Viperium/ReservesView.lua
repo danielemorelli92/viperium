@@ -376,8 +376,11 @@ function View:drawPiece(row, entry)
     end
     row:put("piece", name, color, display(meta))
     local wanted, reason = board.byItem[id] or {}, board.hard[id]
+    local bookable = Reserves.bookable(self.core, rules.raid, id)
     if reason then
         row:put("who", text.hard, colors.goldTitle, text.reasonLines[reason])
+    elseif not bookable then
+        row:put("who", text.notBooked, colors.muted, "")
     elseif #wanted == 0 then
         row:put("who", rules.count > 0 and text.open or "", colors.successText, "")
     else
@@ -393,7 +396,7 @@ function View:drawPiece(row, entry)
     for _, choice in ipairs(target and target.items or {}) do
         mine = mine or choice.id == id
     end
-    if self.reserveIssue or (reason and not mine) then
+    if self.reserveIssue or ((reason or not bookable) and not mine) then
         return
     end
     local full = target ~= nil and target.valid >= rules.count

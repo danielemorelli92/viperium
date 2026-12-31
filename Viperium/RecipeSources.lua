@@ -67,8 +67,11 @@ local function build()
                     break
                 end
             end
-            journal[item] = journal[item] or {}
-            table.insert(journal[item], { kind = "drop", name = boss, place = dungeon.name })
+            -- The table says more of what the common enemies drop.
+            if boss or not packed[item] then
+                journal[item] = journal[item] or {}
+                table.insert(journal[item], { kind = "drop", name = boss, place = dungeon.name })
+            end
         end
     end
 end
