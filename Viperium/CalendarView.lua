@@ -275,6 +275,21 @@ function View:planRaid(key)
     end
 end
 
+--- The same for a dungeon, from the pieces that miss on the Quadro.
+function View:planDungeon(key)
+    if not self.service:canCreate("dungeon", self.core.character, true) then
+        return
+    end
+    self:openForm()
+    if self.screen == "form" then
+        local name = addon.DungeonCatalogue.name(self.core.platform, key) or ""
+        self.form:chooseKind("dungeon")
+        self.form.fields.title:SetText(name)
+        self.form.fields.location:SetText(name)
+        self:refresh()
+    end
+end
+
 function View:returnFromForm()
     if self.form.record and self.key then
         self:openEvent(self.key)

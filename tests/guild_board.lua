@@ -123,20 +123,219 @@ test("board: members of the same group count one run", function()
     equal(#merged, 4)
 end)
 
-test("board: gear is compared with others of a close level only", function()
-    local function row(name, level, gear)
-        return { member = { guid = name }, level = level, gear = gear }
+local Share = addon.GearShare
+
+test("gear share: empty places and old pieces count from the level that has them", function()
+    local levels = {}
+    for _, slot in ipairs(addon.PreRaidData.slots) do
+        levels[slot] = 45
     end
-    local rows = Board.compare({
-        row("a", 50, 40),
-        row("b", 51, 50),
-        row("c", 52, 50),
-        row("d", 60, 70),
-        row("e", 59, 60),
+    local function count(level, classID, covered)
+        return table.concat({ Share.dated(level, classID, levels, covered) }, " ")
+    end
+    equal(count(45, 1), "0 0")
+    equal(count(49, 1), "0 0")
+    -- Trinkets count from 50: all the seventeen places are old then.
+    equal(count(50, 1), "0 17")
+    levels.HeadSlot, levels.Trinket0Slot, levels.SecondaryHandSlot = false, false, false
+    levels.RangedSlot, levels.NeckSlot = false, nil
+    equal(count(45, 1), "3 0")
+    equal(count(45, 1, true), "2 0")
+    equal(count(45, 7, true), "1 0")
+    equal(count(50, 7, true), "3 12")
+end)
+
+test("gear share: the wire carries the piece of each place and nothing else", function()
+    local core = guild()
+    local at = core.platform:serverTime()
+    local function through(gear)
+        local body = Codec.encode({ combat = { observedAt = at, role = "TANK", gear = gear } })
+        return assert(Codec.decode(body, at)).combat.gear
+    end
+    local gear = through({
+        state = "full",
+        percent = 61,
+        build = "priestHoly",
+        gaps = {
+            { slot = "HeadSlot", id = 14140, own = 12640, held = "bank", percent = 9 },
+            { slot = "NeckSlot", id = 1443, held = "worn", percent = 5 },
+            { slot = "MainHandSlot", id = 13360, second = 15805, own = 647, held = "bags", percent = 12 },
+        },
     })
-    equal(#rows, 3)
-    equal(rows[1].member.guid, "a")
-    equal(rows[1].share, -20)
+    equal(gear.state .. gear.percent .. gear.build .. #gear.gaps, "full61priestHoly3")
+    equal(gear.gaps[1].own, 12640)
+    equal(gear.gaps[1].held, "bank")
+    equal(gear.gaps[2].own, nil)
+    equal(gear.gaps[3].second, 15805)
+    equal(gear.gaps[3].slot, "MainHandSlot")
+    gear = through({ state = "under", empty = 2, old = 5, taken = 3 })
+    equal(gear.empty .. gear.old .. gear.taken, "253")
+    equal(through({ state = "under", empty = 0, old = 0 }).taken, nil)
+    equal(through({ state = "pvp" }).state, "pvp")
+    equal(through(nil), nil)
+    -- A forged or a newer row is left out, the profile is kept.
+    equal(Share.head(500, 0, "full:priestHoly"), nil)
+    equal(Share.head(1, 1, "other"), nil)
+    local kept = { state = "full", gaps = {} }
+    Share.add(kept, 99, 5, "1:0:0:w")
+    Share.add(kept, 1, 5, "0:0:0:w")
+    Share.add(kept, 1, 5, "junk")
+    Share.add(kept, 1, 5, "7:0:0:w")
+    Share.add(kept, 1, 5, "8:0:0:w")
+    equal(#kept.gaps, 1)
+    equal(kept.gaps[1].id, 7)
+end)
+
+test("gear share: the best owned pieces speak, not only the worn ones", function()
+    local core = guild()
+    local member, service = core.roster.members[core.character], core.upgrades
+    local list, fit, of = addon.OwnedGear.list, addon.PreRaid.fit, addon.PreRaid.of
+    local loadout = {
+        context = {},
+        equipment = { HeadSlot = { id = 5, itemLevel = 40, held = "bank" }, NeckSlot = false },
+    }
+    service.loadoutOwned = function()
+        return loadout
+    end
+    addon.OwnedGear.list = function()
+        return { { id = addon.PreRaid.piece("feralBear", "ChestSlot") }, { id = 5 }, key = "" }
+    end
+    addon.PreRaid.of = function()
+        return "feralBear"
+    end
+    local pending
+    addon.PreRaid.fit = function(_, given)
+        assert(given == loadout)
+        return {
+            build = "feralBear",
+            percent = 72,
+            pending = pending,
+            gaps = {
+                { slot = "HeadSlot", id = 7, worn = 5, percent = 8.7 },
+                { slot = "NeckSlot", id = 8, percent = 2 },
+                { slot = "WaistSlot", id = 9, percent = 1.9 },
+            },
+        }
+    end
+    local profiles = core.profiles
+    profiles.equipmentComparisonPending, profiles.buildTransition = nil, nil
+    local ok, problem = pcall(function()
+        local gear = Share.read(core)
+        equal(gear.percent, 72)
+        equal(#gear.gaps, 2)
+        equal(gear.gaps[1].held, "bank")
+        equal(gear.gaps[1].own, 5)
+        equal(gear.gaps[2].own, nil)
+        pending = true
+        local none, why = Share.read(core)
+        equal(none, nil)
+        equal(why, "items")
+        loadout.context.pvp = true
+        equal(Share.read(core).state, "pvp")
+        loadout.context.pvp, member.level = nil, 56
+        gear = Share.read(core)
+        equal(gear.state, "under")
+        equal(gear.empty, 1)
+        equal(gear.old, 1)
+        -- The chest is in the bags: it is counted among those already taken.
+        equal(gear.taken, 1)
+    end)
+    addon.OwnedGear.list, addon.PreRaid.fit, addon.PreRaid.of, service.loadoutOwned = list, fit, of, nil
+    assert(ok, problem)
+end)
+
+test("gear share: read again only after a change, sent at most now and then", function()
+    local core = guild()
+    local combat, sent, reads = own(core).combat, 0, 0
+    local read, list = Share.read, addon.OwnedGear.list
+    local percent, bag = 60, "a"
+    addon.OwnedGear.list = function()
+        return { key = bag }
+    end
+    Share.read = function()
+        reads = reads + 1
+        return { state = "full", percent = percent, build = "feralBear", gaps = {} }
+    end
+    core.profiles.publishCombat = function()
+        sent = sent + 1
+    end
+    core.gearShare = nil
+    local ok, problem = pcall(function()
+        Share.tick(core, 1000)
+        equal(combat.gear.percent, 60)
+        -- The first time waits for the next change of the profile.
+        equal(sent, 0)
+        Share.tick(core, 1020)
+        equal(reads, 1)
+        -- A piece sold, or bought, changes the bags.
+        percent, bag = 55, "b"
+        Share.tick(core, 1040)
+        equal(reads, 2)
+        equal(combat.gear.percent, 55)
+        equal(sent, 1)
+        percent, bag = 58, "c"
+        Share.tick(core, 1060)
+        equal(combat.gear.percent, 58)
+        equal(sent, 1)
+        Share.tick(core, 1040 + Share.pause)
+        equal(sent, 2)
+    end)
+    Share.read, addon.OwnedGear.list, core.profiles.publishCombat = read, list, nil
+    assert(ok, problem)
+end)
+
+test("board: the last level by what is missing, the others by age, and who is unknown", function()
+    local core, cores = guild(4)
+    local at = core.platform:serverTime()
+    local function remote(index, gear, level, seen)
+        local profile = addon.Store.remoteProfile(core.guild, cores[index].character, true)
+        profile.combat = { observedAt = seen or at, role = "HEALER", gear = gear }
+        core.roster.members[cores[index].character].level = level or 60
+        return profile
+    end
+    local neck = { slot = "NeckSlot", id = 18723, held = "worn", percent = 5 }
+    local hand = { slot = "MainHandSlot", id = 13360, held = "bank", own = 5, percent = 5 }
+    local function full(percent, ...)
+        return { state = "full", percent = percent, build = "shamanRestoration", gaps = { ... } }
+    end
+    own(core).combat.gear = full(90, neck)
+    remote(2, full(70, neck, hand))
+    remote(3, { state = "pvp" })
+    remote(4, { state = "under", empty = 1, old = 2, taken = 3 }, 56)
+    local reader = Board.new(core)
+    local board = reader:read(at, 7)
+    equal(board.gear.total, 3)
+    equal(#board.gear.rows, 2)
+    equal(board.gear.rows[1].member.guid, cores[2].character)
+    equal(board.gear.unknown[1].reason, "pvp")
+    equal(#board.under, 1)
+    equal(board.under[1].taken, 3)
+    equal(board.under[1].need, 3)
+    equal(#board.help, 1)
+    equal(board.help[1].key, "stratholme")
+    equal(#board.help[1].pieces, 3)
+    equal(board.help[1].members, 2)
+    -- Nobody has to be compared here: each one did it for itself.
+    equal(reader.squad, nil)
+    -- An equipment of three weeks ago says nothing, an earlier version is
+    -- compared on the worn pieces.
+    remote(2, full(70, neck), 60, at - 21 * DAY)
+    remote(3, nil)
+    board = reader:read(at, 7)
+    equal(#board.gear.rows, 1)
+    equal(#board.gear.unknown, 2)
+    equal(reader.squad[1], cores[3].character)
+    addon.Squads.of(core).fits[cores[3].character] = {
+        state = "read",
+        fit = {
+            percent = 40,
+            build = "feralBear",
+            gaps = { neck, { slot = "HeadSlot", id = 1, percent = 1 } },
+        },
+    }
+    board = reader:read(at, 7)
+    equal(board.gear.rows[1].percent, 40)
+    equal(board.gear.rows[1].need, 1)
 end)
 
 test("board: activity, orders, raids and what to watch", function()

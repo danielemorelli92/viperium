@@ -137,16 +137,44 @@ add("scenes", "emptyGuild", function(stage)
     stage:openPage("competitions")
 end)
 
+-- What an invented member shares of its equipment: at the last level the first
+-- places of the list of its class, one of them empty and one from the bank.
+local function boardGear(index, member)
+    local Data, PreRaid = addon.PreRaidData, addon.PreRaid
+    if (member.level or 0) < Data.level then
+        return {
+            state = "under",
+            empty = index % 3,
+            old = index * 5 % 7,
+            taken = member.level and member.level >= addon.GearShare.near and index % 5 or nil,
+        }
+    elseif index % 6 == 0 then
+        return { state = "pvp" }
+    end
+    local builds = Data.roles[member.classID] or {}
+    local build = builds.physical or builds.caster or builds.HEALER or "warriorFury"
+    local helds, gaps = { "worn", "bank", "bags" }, {}
+    for place = 1, index % 7 do
+        local slot = Data.slots[(index + place * 3) % #Data.slots + 1]
+        local id = PreRaid.piece(build, slot)
+        if id then
+            gaps[#gaps + 1] = {
+                slot = slot,
+                id = id,
+                own = place ~= 2 and PreRaid.piece("warriorProtection", slot) or nil,
+                held = helds[place % 3 + 1],
+                percent = 9 - place,
+            }
+        end
+    end
+    return { state = "full", percent = 100 - #gaps * 6, build = build, gaps = gaps }
+end
+
 add("scenes", "guildBoard", function(stage)
     local core, at = stage.core, clock(stage)
     local keys = { "sunkenTemple", "maraudon", "blackrockDepths", "onyxiasLair" }
     local crafts = { 171, 164, 165, 197, 202 }
     profiles(stage, function(index, member)
-        local worn = {}
-        for _, slot in ipairs(addon.EquipmentChoices.slots) do
-            -- The link stands for the item level: no item is asked of the client.
-            worn[slot] = { link = tostring(34 + index * 7 % 23) }
-        end
         local runs = { since = at - 40 * 86400 }
         for run = 1, index % 4 do
             -- Even members were there with the one before them.
@@ -161,11 +189,12 @@ add("scenes", "guildBoard", function(stage)
             or nil
         return {
             combat = {
-                observedAt = at,
+                observedAt = at - index * 7200,
                 role = ({ "DAMAGER", "HEALER", "DAMAGER", "TANK" })[index % 4 + 1],
                 runs = runs,
+                gear = boardGear(index, member),
             },
-            equipment = worn,
+            equipment = {},
             professions = {
                 observedAt = at,
                 values = {
@@ -200,9 +229,4 @@ add("scenes", "guildBoard", function(stage)
         return true
     end
     stage:openPage("guildBoard")
-    local view = stage.window.views.guildBoard
-    stage:replace(view.board, "itemLevel", function(_, link)
-        return tonumber(link)
-    end)
-    view:draw()
 end, 24)

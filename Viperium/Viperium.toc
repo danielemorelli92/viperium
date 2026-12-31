@@ -1,7 +1,7 @@
 ## Interface: 16001, 16002
 ## Title: Viperium
 ## Notes: Strumenti di collaborazione per la gilda
-## Version: 3.94.0
+## Version: 3.96.0
 ## X-Viperium-Minimum-Version: 3.0.0
 ## IconTexture: Interface\AddOns\Viperium\Emblem.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\MinimapIcon.tga
@@ -490,6 +490,7 @@ RaidReservesTooltip.lua
 DungeonDraftView.lua
 PvpDraftView.lua
 HelpMatches.lua
+GearShare.lua
 Squads.lua
 GuildRuns.lua
 GuildBoard.lua
@@ -515,6 +516,7 @@ RecruitNumbers.lua
 RecruitTextsView.lua
 RecruitView.lua
 RecruitBoardView.lua
+GuildGearView.lua
 GuildBoardView.lua
 SearchIndex.lua
 SearchView.lua

@@ -1003,6 +1003,8 @@ Automated: the whole Lua suite, `tests/rehearsals.lua` and the preview lint of e
 8. Cerca: an item, a recipe, a member and a page. The first search may fill in over some seconds, without a hitch.
 9. Artigianato: a new order from one client, accepted in its row from the other, up to the delivery.
 10. Diagnostica › Prove: the rehearsals of the squad, the board and who can be helped.
+11. Gilda › Quadro at 60, with two members on this version: click a name; for each place the piece on the left is the best the member owns, with "addosso", "in borsa" or "in banca". Put a better piece in the bank, then sell one: within about 5 minutes the other client shows the change. "Crea evento" opens the calendar form with the dungeon written.
+12. Sotto il 60: compare "Vuoti" and "Vecchi" of one member with their character sheet.
 
 ## Page of a dungeon quest (2026-12-28)
 
@@ -1106,6 +1108,7 @@ Automated: `tests/recruiting.lua` (turns, waits, contacts, texts, history, traff
 18. Cross a border during a campaign: the button says **Aspetto il nuovo General** until the chat says that the channel changed, then it lights up or shows the wait of the new zone. Note where it stays so for more than half a minute, and the name of General in the chat there. Try a city, its gates and a cave.
 19. With the window of the addon open on Reclutamento, **Chiudi campagna** as the last recruiter: the question is in front of the window.
 20. A long conversation with who answered: one card and one sound at first, then one line that nothing moves. Answer from the chat, without **Scrivi**: the same. Close it with the X, go on talking, `/reload`: it does not come back. A second person writes meanwhile: their card is under the line.
+21. **Non riguarda noi** on a card, **Non interessato** in the page: they write again, at once and after twenty minutes, and nothing appears.
 
 ## Wished pieces and their road (owner, 2026-12-29)
 

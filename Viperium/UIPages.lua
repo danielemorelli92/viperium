@@ -260,6 +260,12 @@ function makers.guildBoard(ui, make)
         goals = function(raid)
             ui:navigate("goals", nil, raid)
         end,
+        dungeon = function(key)
+            local calendar = ui:goTo("calendar")
+            if calendar then
+                calendar:planDungeon(key)
+            end
+        end,
     })
 end
 

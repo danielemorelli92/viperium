@@ -438,6 +438,11 @@ test("recruiting: only outsiders who answer soon are contacts", function()
     helper:discard(helper:cards()[1].contact)
     equal(helper:own().replies[2], 0)
     equal(#helper:cards(), 0)
+    -- The choice holds, whatever they write next.
+    equal(answer(helper, "Oren Dusk", "sicuro?"), false)
+    equal(helper:own().replies[2], 0)
+    equal(#helper:cards(), 0)
+    equal(#helper:lists().closed, 0)
     world:step(901)
     equal(answer(helper, "Tobin Vale", "ciao"), false)
 end)
@@ -522,7 +527,8 @@ test("recruiting: opening the chat is not writing", function()
     world:step(301)
     services[1]:discard(key(services[1], "Tobin Vale"))
     world:step(3)
-    equal(key(services[1], "Tobin Vale"), nil)
+    equal(key(services[1], "Tobin Vale").dropped, true)
+    equal(key(services[1], "Tobin Vale").text, nil)
     equal(key(services[3], "Tobin Vale").state, "refused")
 end)
 
@@ -600,6 +606,19 @@ test("recruiting: one conversation is one card, one line and one sound", functio
     service:hide(key(service))
     answer(service, "Oren Dusk", "allora?")
     equal(screen(), "")
+    -- "Non interessato" is for good, also after a long silence and a /reload.
+    service:refuse(key(service))
+    service:resetContacts()
+    for _, wait in ipairs({ 1, 60, 5000 }) do
+        world:step(wait)
+        equal(answer(service, "Oren Dusk", "ci ho ripensato"), false)
+        equal(screen(), "")
+    end
+    equal(key(service).state, "refused")
+    equal(service:lists().closed[1].name, "Oren Dusk")
+    -- Invited by hand they count like the others.
+    service:systemLine("You have invited Oren Dusk to join your guild.")
+    equal(key(service).state, "invited")
 end)
 
 test("recruiting: a recruiter who hands over hears again only when nobody comes", function()

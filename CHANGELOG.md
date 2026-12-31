@@ -5,6 +5,18 @@
 - **Painted maps**: The Barrow Deeps, Onyxia's Lair, Hyjal Summit, Blackmaw Hold, Shaper's Terrace, Blackrock Depths, Lower and Upper Blackrock Spire, Scholomance, Zul'Farrak and the lower floor of Sunken Temple are paintings, in the guide and in **Seguimi**. Names, bosses and the way to walk are drawn over them, where they were. The other maps follow.
 - **Drawings of the encounters**: five painted floors, stone, temple, water, cave and lava, in the guides and in **Seguimi**.
 
+## 3.96.0
+
+- **Quadro › Equipaggiamento**, new. New files: close and open the game again.
+  - **Equipaggiamento al 60**: how many places can be much better than now, against the pre-raid best in slot of the build. The best piece owned counts, worn, in the bags or in the bank; one that was sold does not count any more. A click on a name shows, for each of those places, the best piece the member has beside the one of the list, and where to get it.
+  - **Sotto il 60**: empty places, pieces about ten levels old and, from 55, pre-raid pieces already taken. The comparison with members of a close level is gone.
+  - **Come aiutare chi è al 60**: the dungeons and the professions that give most of the missing pieces, with **Crea evento** and **Artigiani**.
+  - Each addon compares its own pieces and shares only the result and the one piece of each place, never what else is in bags and bank. Who has an earlier version is measured on the worn pieces.
+
+## 3.95.0
+
+- **Recruiting**: **Non interessato** and **Non riguarda noi** are for good. Whatever the person writes afterwards, their card does not come back; who changes their mind is invited by hand.
+
 ## 3.94.0
 
 - **Sunken Temple in Seguimi**: the entrance hall has north at the top, like every other map and the minimap. The portal is above, the corridors below and at the sides, with the same numbers.
