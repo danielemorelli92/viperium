@@ -139,7 +139,7 @@ function View:presentStages(skill, step, choice, recipes)
             local place = stage.place
             if place and recipeLearned(platform, recipes, skill.id, recipe.id) == false then
                 title = L.farmLearnRecipe:format(title)
-                lines[1] = learningPlace(platform, place.npc, place.map, L.professionRoutePlaces[place.place])
+                lines[1] = learningPlace(platform, place, L.professionRoutePlaces[place.place])
             end
             local materials = {}
             for _, material in ipairs(stage.materials or {}) do

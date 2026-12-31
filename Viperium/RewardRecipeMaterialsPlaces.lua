@@ -4,7 +4,6 @@ local _, addon = ...
 local RecipeMaterials = addon.RewardRecipeMaterials
 local profession = RecipeMaterials.profession
 local Data = addon.RewardRecipeMaterialsData
-local merchantCatalog = Data.merchantCatalog
 local capitals = Data.capitals
 local capitalDistricts = Data.capitalDistricts
 local documentedLeatherSources150 = Data.documentedLeatherSources150
@@ -75,22 +74,64 @@ function RecipeMaterials.localProgress(progress, id, capital)
     return progress
 end
 
-local function sellsMaterial(vendor, item)
-    return (vendor.items and vendor.items[item]) or (vendor.prices and vendor.prices[item] ~= nil)
-end
+local merchants, sellers
 
-local function catalogVendor(item, map)
-    local selected
-    for id, vendor in pairs(merchantCatalog) do
-        if
-            (not map or vendor.map == map)
-            and sellsMaterial(vendor, item)
-            and (not selected or id < selected)
-        then
-            selected = id
+-- The merchants of SupplyMerchantsData by name, and by what they sell.
+local function readMerchants()
+    merchants, sellers = {}, {}
+    for id, name, map, x, y, stock in
+        addon.SupplyMerchantsData.merchants:gmatch("(%d+);([^;]+);(%d+);([%d.]+);([%d.]+);(%d+)")
+    do
+        local supplies = addon.SupplyMerchantsData.stocks[tonumber(stock)] or {}
+        local merchant = {
+            id = tonumber(id),
+            name = name,
+            map = tonumber(map),
+            x = tonumber(x) / 100,
+            y = tonumber(y) / 100,
+            supplies = #supplies,
+        }
+        merchants[name] = merchant
+        for _, item in ipairs(supplies) do
+            sellers[item] = sellers[item] or {}
+            table.insert(sellers[item], merchant)
         end
     end
-    return selected and merchantCatalog[selected]
+end
+
+--- A merchant of the profession supplies or of the recipes by its name:
+--- { id, name, map, x, y }, the spot from 0 to 1; nil when it is not known.
+function RecipeMaterials.merchantNamed(name)
+    if not merchants then
+        readMerchants()
+    end
+    return merchants[name]
+end
+
+local function sellersOf(item)
+    if not sellers then
+        readMerchants()
+    end
+    return sellers[item]
+end
+
+-- The seller of an item in a city: the one with the most supplies, as the
+-- other materials are then bought from it too.
+local function catalogVendor(item, map)
+    local best
+    for _, vendor in ipairs(sellersOf(item)) do
+        if
+            (not map or vendor.map == map)
+            and (
+                not best
+                or vendor.supplies > best.supplies
+                or vendor.supplies == best.supplies and vendor.id < best.id
+            )
+        then
+            best = vendor
+        end
+    end
+    return best
 end
 
 local function normalizedPosition(x, y)
@@ -104,15 +145,6 @@ local function normalizedPosition(x, y)
 end
 
 local function nearestVendor(platform, item)
-    local positioned = 0
-    for _, vendor in pairs(merchantCatalog) do
-        if sellsMaterial(vendor, item) and normalizedPosition(vendor.x, vendor.y) then
-            positioned = positioned + 1
-        end
-    end
-    if positioned < 2 then
-        return nil
-    end
     local api = platform.api
     local maps = api.C_Map
     if not maps or platform:read(api.IsInInstance) == true then
@@ -151,21 +183,23 @@ local function nearestVendor(platform, item)
     then
         width, height = 1, 1
     end
-    local best, bestDistance, count = nil, nil, 0
-    for id, vendor in pairs(merchantCatalog) do
-        if vendor.map == map and sellsMaterial(vendor, item) and normalizedPosition(vendor.x, vendor.y) then
+    local best, bestDistance
+    for _, vendor in ipairs(sellersOf(item)) do
+        if vendor.map == map then
             local distance = ((vendor.x - x) * width) ^ 2 + ((vendor.y - y) * height) ^ 2
-            count = count + 1
-            if not bestDistance or distance < bestDistance or (distance == bestDistance and id < best) then
-                best, bestDistance = id, distance
+            if not best or distance < bestDistance or distance == bestDistance and vendor.id < best.id then
+                best, bestDistance = vendor, distance
             end
         end
     end
-    return count >= 2 and merchantCatalog[best] or nil
+    return best
 end
 
+--- Who sells a supply: the nearest on the player's map, else in the city of the
+--- hearthstone, else in Orgrimmar. { name, map, city, place, x, y }: `place` is
+--- the zone with the coordinates. Nil for what no merchant is known to sell.
 function RecipeMaterials.guidamiMerchantSource(platform, item)
-    if not catalogVendor(item) then
+    if not sellersOf(item) then
         return nil
     end
     local vendor, mapChanged = nearestVendor(platform, item)
@@ -175,20 +209,21 @@ function RecipeMaterials.guidamiMerchantSource(platform, item)
     end
     if not vendor then
         local bound = capitalAtBind(platform)
-        vendor = (bound and catalogVendor(item, bound)) or catalogVendor(item, 1454)
+        vendor = (bound and catalogVendor(item, bound)) or catalogVendor(item, 1454) or catalogVendor(item)
     end
-    if not vendor then
-        return nil
-    end
-    local hasPoint = not mapChanged and normalizedPosition(vendor.x, vendor.y)
+    local city = localizedCapital(platform, vendor.map)
+        or capitals[vendor.map]
+        or addon.L.rewardProfessionZones[vendor.map]
     return {
         name = vendor.name,
         map = vendor.map,
-        price = vendor.prices and vendor.prices[item],
-        observedInGame = vendor.observedInGame,
-        city = localizedCapital(platform, vendor.map) or capitals[vendor.map],
-        x = hasPoint and vendor.x or nil,
-        y = hasPoint and vendor.y or nil,
+        city = city,
+        place = city
+                and not mapChanged
+                and addon.L.professionSpot:format(city, vendor.x * 100, vendor.y * 100)
+            or city,
+        x = not mapChanged and vendor.x or nil,
+        y = not mapChanged and vendor.y or nil,
     }
 end
 

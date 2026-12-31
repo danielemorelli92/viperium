@@ -263,17 +263,6 @@ local firstAidBatches = {
     [290] = { 300, 18630, 14047, 2, 15 },
 }
 
--- Indicative observed points from Wowhead Forever g_mapperData (uiMapId,
--- separate from its AreaTable key). Prices are documented per vendor/item.
--- https://www.wowhead.com/forever/npc=3366/tamar
--- https://www.wowhead.com/forever/npc=5817/shimra
--- https://www.wowhead.com/forever/npc=8363/shadi-mistrunner
-local merchantCatalog = {
-    [3366] = { name = "Tamar", map = 1454, x = 0.630, y = 0.452, prices = { [4291] = 450 } },
-    [5817] = { name = "Shimra", map = 1454, x = 0.480, y = 0.802, items = { [4291] = true } },
-    [8363] = { name = "Shadi Mistrunner", map = 1456, x = 0.406, y = 0.636, items = { [4291] = true } },
-}
-
 local capitals = {
     [1454] = "Orgrimmar",
     [1456] = "Thunder Bluff",
@@ -327,7 +316,6 @@ addon.RewardRecipeMaterialsData = {
     leatherworkingMaterials = leatherworkingMaterials,
     combinedStages = combinedStages,
     firstAidBatches = firstAidBatches,
-    merchantCatalog = merchantCatalog,
     capitals = capitals,
     capitalDistricts = capitalDistricts,
     documentedLeatherSources150 = documentedLeatherSources150,

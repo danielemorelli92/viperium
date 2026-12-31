@@ -29,11 +29,16 @@ local BOUND = 1
 -- Lua drops the first line break of a long string.
 local texts = {}
 local function line(store, key)
-    texts[store] = texts[store] or "\n" .. data[store]
+    texts[store] = texts[store] or "\n" .. (data[store] or addon.DropAreasData)
     local text = texts[store]
     local start = "\n" .. key .. ";"
     local _, last = text:find(start, 1, true)
     return last and text:match("[^\n]*", last + 1) or nil
+end
+
+-- Every known place of a creature or a chest, packed: "d7107", "o2843".
+local function spotsOf(key)
+    return line("spots", key) or line("areas", key)
 end
 
 local parsed = {}
@@ -172,7 +177,7 @@ function Sources.places(result)
     if not result.places then
         local found, wanted = {}, result.spots or {}
         for _, key in ipairs(wanted) do
-            for map, text in (line("spots", key) or ""):gmatch("(%d+):([^,]+)") do
+            for map, text in (spotsOf(key) or ""):gmatch("(%d+):([^,]+)") do
                 local points = {}
                 addon.GatheringAdvisor.unpack(text, function(x, y)
                     points[#points + 1] = { x, y }
@@ -308,7 +313,7 @@ end
 -- Whose places the map shows. `rare` while all of them are single creatures
 -- that may appear in any of their places.
 local function mark(result, key, creature)
-    if key and line("spots", key) then
+    if key and spotsOf(key) then
         result.spots = result.spots or {}
         local rare = creature.rank == 2 or creature.rank == 4
         result.rare = rare and (result.rare or #result.spots == 0) or false
@@ -799,11 +804,62 @@ function Sources.brief(core, id, source)
     return run and run(core, id, source, Sources.read(id)) or nil
 end
 
+local areas = {}
+--- The known places of a creature ("d7107") on a map, as shares of it.
+function Sources.points(key, map)
+    areas[key] = areas[key] or Sources.places({ spots = { key } })
+    for _, zone in ipairs(areas[key]) do
+        if zone.map == map then
+            return zone.points
+        end
+    end
+    return {}
+end
+
+local named
+--- Where a creature stands on `map`, by its English name: { key, x, y }, the
+--- point (0-100) where most of them are. Nil without several known places.
+function Sources.area(name, map)
+    if not named then
+        named = {}
+        for id, creature in pairs(addon.RecipeSourceData.creatures) do
+            named[creature] = "d" .. id
+        end
+    end
+    local key = name and named[name]
+    local points = key and Sources.points(key, map) or {}
+    if #points > 1 then
+        local point = crowded(points)
+        return { key = key, x = point[1] * 100, y = point[2] * 100 }
+    end
+end
+
+--- What a map button calls: the window with every known place when they are
+--- several, and the arrow to where most of them are; else the map of the world.
+--- `place` is where the arrow leads when it is not the one of `result`.
+function Sources.show(core, result, map, title, owner)
+    local places, chosen = result and Sources.places(result) or {}, nil
+    map = map or result and result.place and result.place.map
+    for _, zone in ipairs(places) do
+        chosen = chosen or zone.map == map and zone or nil
+    end
+    chosen = chosen or not map and places[1] or nil
+    if not chosen or #chosen.points < 2 or result.quest then
+        return Sources.open(core, result, map)
+    end
+    local platform, point = core.platform, crowded(chosen.points)
+    local label = result.place and result.place.label
+    addon.WorldMap.lead(platform, chosen.map, point[1] * 100, point[2] * 100, label, owner)
+    addon.SourceMapView.shared(core).open(title or label or "", result, places, chosen.map)
+    return true
+end
+
 --- Opens the map on the place of a description, or where most of its enemies
 --- stand in the zone `map`.
 function Sources.open(core, result, map)
     local place = result and result.place
-    if map and not (place and place.map == map) then
+    map = map or place and place.map
+    if map and not (result and result.quest) then
         for _, zone in ipairs(Sources.places(result)) do
             if zone.map == map then
                 local point = crowded(zone.points)

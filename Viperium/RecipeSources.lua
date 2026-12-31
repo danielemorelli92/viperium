@@ -321,7 +321,9 @@ function Sources.text(source)
         parts[#parts + 1] = display(name)
     end
     if source.place then
-        parts[#parts + 1] = display(source.place)
+        local spot = source.kind == "vendor" and addon.ProfessionAdvice.merchant(source.name)
+        parts[#parts + 1] =
+            display(spot and L.professionSpot:format(source.place, spot.x, spot.y) or source.place)
     end
     if source.rank then
         parts[#parts + 1] = addon.HomeAdvice.standingName(source.rank)

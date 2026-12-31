@@ -218,8 +218,9 @@ local function placeOf(farm, diagnostic)
             map = source.map,
             x = source.x,
             y = source.y,
-            label = Names.npc(source.npc),
+            label = Names.npc(source.npc, source.area ~= nil),
             quest = source.quest,
+            area = source.area,
         }
     elseif zone and addon.isInteger(zone.map, 1, 100000) then
         return { map = zone.map, label = Names.npc(zone.npcName, true) }

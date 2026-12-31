@@ -169,7 +169,12 @@ function View:addBoard()
             if how and how.place then
                 return L.howToMap,
                     function()
-                        addon.ItemSources.open(core, how)
+                        addon.ItemSources.show(
+                            core,
+                            how,
+                            nil,
+                            addon.NameCatalog.itemName(core.platform, choice.id)
+                        )
                     end
             end
         end,

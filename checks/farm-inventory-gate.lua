@@ -866,17 +866,16 @@ if arg[2] == "guidami-vendor" then
     addon.NameCatalog.zoneName = function(_, id)
         return ({[1454] = "Orgrimmar", [1456] = "Picco del Tuono"})[id]
     end
-    local function expectVendor(name, city, priceText)
-        assert(farm.action.label.text == ("Compra 80 × Silken Thread da %s · %s"):format(name, city),
+    local function expectVendor(name, city)
+        assert(farm.action.label.text:find(("Compra 80 × Silken Thread da %s · %s"):format(name, city), 1, true) == 1,
             farm.action.label.text)
-        assert(not priceText or factsText(farm.action.facts):find(priceText, 1, true), factsText(farm.action.facts))
     end
 
     wardrobe[0][1].stackCount, wardrobe[0][2] = 280, nil
     core.private:dirty("bags")
     tick()
-    expectVendor("Tamar", "Orgrimmar", "Prezzo: 450 rame l’uno")
-    assert(view.farmDiagnostic.vendor.x == 0.630 and view.farmDiagnostic.vendor.y == 0.452)
+    expectVendor("Tamar", "Orgrimmar 63.0, 45.5")
+    assert(view.farmDiagnostic.vendor.x == 0.630 and view.farmDiagnostic.vendor.y == 0.455)
     core.build = {project = addon.project, version = "1.60.1", build = "71542"}
     local mapFrame, container, canvas = frame(), frame(), frame()
     local canvasLeft, shownMap = 0, 1454
@@ -897,8 +896,8 @@ if arg[2] == "guidami-vendor" then
     ui:refreshGuidamiWorldMap(view)
     local destination = assert(ui.guidamiWorldMap)
     local point = assert(destination.vendorPoint)
-    assert(destination:IsShown() and destination.title.text:find("63.0, 45.2", 1, true))
-    assert(point:IsShown() and point.offsetX == 315 and math.abs(point.offsetY - 274) < 0.001)
+    assert(destination:IsShown() and destination.title.text:find("63.0, 45.5", 1, true))
+    assert(point:IsShown() and point.offsetX == 315 and math.abs(point.offsetY - 272.5) < 0.001)
 
     if arg[3] == "zone-change" then
         local eventFrame = frame()
@@ -948,8 +947,8 @@ if arg[2] == "guidami-vendor" then
 
         map, shownMap = 1456, 1456
         changeZone()
-        expectVendor("Shadi Mistrunner", "Picco del Tuono")
-        assert(point:IsShown() and math.abs(point.offsetX - 203) < 0.001)
+        expectVendor("Mahu", "Picco del Tuono")
+        assert(point:IsShown() and math.abs(point.offsetX - 219) < 0.001)
 
         local readPlayerPosition = api.C_Map.GetPlayerMapPosition
         api.C_Map.GetMapWorldSize = function() return 3000, 1000 end
@@ -978,8 +977,8 @@ if arg[2] == "guidami-vendor" then
     expectVendor("Shimra", "Orgrimmar")
     assert(not view.farmDiagnostic.vendor.price)
     assert(destination.vendorPoint == point and point:IsShown()
-        and point.offsetX == 240 and math.abs(point.offsetY - 99) < 0.001
-        and destination.title.text:find("48.0, 80.2", 1, true))
+        and math.abs(point.offsetX - 239.5) < 0.001 and math.abs(point.offsetY - 98.5) < 0.001
+        and destination.title.text:find("47.9, 80.3", 1, true))
     canvasLeft = -500
     mapFrame:OnCanvasPanChanged()
     assert(not point:IsShown())
@@ -989,24 +988,24 @@ if arg[2] == "guidami-vendor" then
 
     hasPosition = false
     view:refresh(true)
-    expectVendor("Tamar", "Orgrimmar", "Prezzo: 450 rame l’uno")
+    expectVendor("Shimra", "Orgrimmar 47.9, 80.3")
     map = 1412
     view:refresh(true)
-    expectVendor("Shadi Mistrunner", "Picco del Tuono")
+    expectVendor("Shadi Mistrunner", "Picco del Tuono 40.6, 64.0")
     assert(not destination:IsShown())
     shownMap = 1456
     mapFrame:OnMapChanged()
     assert(destination:IsShown() and point:IsShown())
     bind, shownMap = nil, 1454
     view:refresh(true)
-    expectVendor("Tamar", "Orgrimmar", "Prezzo: 450 rame l’uno")
+    expectVendor("Shimra", "Orgrimmar 47.9, 80.3")
 
     wardrobe[0][2] = {itemID = 4291, stackCount = 80}
     core.private:dirty("bags")
     tick()
     assert(farm.action.label.text == "Crea 20 × Nightscape Pants" and not view.farmDiagnostic.vendor)
     assert(not destination:IsShown() and not point:IsShown() and activeCalls == 0)
-    print("PASS Guidami vendor: Tamar/Shimra from observed points, price guard, fallback, map clipping and craft")
+    print("PASS Guidami vendor: Tamar/Shimra from documented points, fallback, map clipping and craft")
     return
 end
 
@@ -1938,6 +1937,8 @@ core.activities.professionRecipes[165] = nil
 ui:refresh()
 assert(projected:IsShown() and not projected.label.text:find("Crea", 1, true))
 assert(activeCalls == 0)
+-- From here on a merchant is named: the nearest one asks where the player is.
+api.C_Map.GetBestMapForUnit = function() end
 print("PASS FARM-NEXT-UI: real chooser, native icon, two read-only stages, unknown total, inactive snapshots and unchanged refresh")
 
 -- Heavy Leather is short but the character cannot yet use the verified
@@ -1991,7 +1992,7 @@ wardrobe[0][1].stackCount, wardrobe[6] = 120, {}
 core.private:dirty("bags")
 core.private:dirty("bank")
 tick()
-assert(farm.action.label.text == "Crea 15 × Barbaric Shoulders")
+assert(farm.action.label.text == "Crea 15 × Barbaric Shoulders", farm.action.label.text)
 assert(not farm.mapButtons[1]:IsShown() and activeCalls == 0)
 print("PASS FARM-SKILLUP: documented 120–134 bridge, trainer at cap, level gate, alternatives and bags first")
 

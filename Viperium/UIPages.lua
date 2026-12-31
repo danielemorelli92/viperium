@@ -162,7 +162,12 @@ local function guidePages(ui)
             local how = addon.ItemSources.describe(core, id, data)
             if how then
                 local places = addon.ItemSources.places(how)
-                addon.ItemSources.open(core, how, not how.place and places[1] and places[1].map or nil)
+                addon.ItemSources.show(
+                    core,
+                    how,
+                    not how.place and places[1] and places[1].map or nil,
+                    addon.NameCatalog.itemName(core.platform, id)
+                )
             end
         end,
     }

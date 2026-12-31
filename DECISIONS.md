@@ -2144,3 +2144,10 @@ Proposals 5 and 12. The owner first wanted them after a try in the game, then to
 - Owner: three healer-looking pieces were shown to a Bear as "3 pezzi per te". They were the pieces of the first set to hand in. A piece that is only handed in is named after the one it becomes, for every class and build.
 - Owner: a selector at the top to see the road of another build. Our reading: it is a way to look at this page, so it is not saved and the build in play stays the one of the rest of the addon.
 - Owner: a click on a card opens a detail "not so short, but well explained". Every card of a place and every errand has one; a single piece outside the dungeons opens its own guide, which already explains it. The rows of Poi therefore no longer open the dungeon at once: its preparation is a button of the steps.
+
+## Who sells it, and where the creature stands (owner, 2026-12-31)
+
+- Owner: a guide that sends the player to a merchant gives the name and the coordinates. The addon only knew three merchants, all for Silken Thread; `SupplyMerchantsData` now has those of every supply and of the recipes on sale. The nearest of the zone the player is in, else the one with most supplies in the city of the hearthstone, else in Orgrimmar.
+- Owner: he went to the point of a pattern dropped by Jadefire Trickster and found nobody, and asked for the area, as Wowhead shows it. A creature with more than one known place opens the window of `SourceMapView` with all of them (`ItemSources.show`), whose button leads to the game's map. The arrow goes to the most crowded point, which was the edge of the area before.
+- Creatures inside a dungeon have no points: the guide of the dungeon is the way there.
+- Times and places come from the published data: **NOT RUN** on Forever.

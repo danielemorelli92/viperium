@@ -407,6 +407,14 @@ function UI:createGuidamiObjective()
                     target.label,
                     "guidami"
                 )
+            elseif target and target.area then
+                opened = addon.ItemSources.show(
+                    self.core,
+                    { spots = { target.area }, place = target },
+                    target.map,
+                    target.label,
+                    "guidami"
+                )
             elseif target then
                 opened = addon.WorldMap.open(
                     self.core.platform,

@@ -230,6 +230,16 @@ function View.window(platform, onOpen)
     return window
 end
 
+local windows = setmetatable({}, { __mode = "k" })
+--- The window that every page of `core` opens.
+function View.shared(core)
+    windows[core] = windows[core]
+        or View.window(core.platform, function(how, map)
+            addon.ItemSources.open(core, how, map)
+        end)
+    return windows[core]
+end
+
 --- Places everything within `width`; returns the height used.
 function View:arrange(width)
     if not self.map then

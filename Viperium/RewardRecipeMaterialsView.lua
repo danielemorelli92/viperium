@@ -118,6 +118,11 @@ local function showTrainer(core, source)
     if source and source.quest then
         return addon.Navigation.openQuestPlace(core.platform, source.quest, source, source)
     end
+    if source and source.area then
+        local label = addon.GameNames.npc(source.npc, true)
+        local place = { map = source.map, x = source.x, y = source.y, label = label }
+        return addon.ItemSources.show(core, { spots = { source.area }, place = place }, source.map, label)
+    end
     return source ~= nil and addon.WorldMap.open(core.platform, source.map, source.x, source.y)
 end
 

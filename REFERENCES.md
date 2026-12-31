@@ -353,6 +353,8 @@ Honor, marks and ranks of the Horde's rank gear, by slot: [Conquest Capped](http
 
 Since 2026-12-28 the same archive also gives the others who start or end a quest (207 quests, mostly class trainers and the Darkmoon Faire), how far 22 of these characters walk (`QuestWalkers`) and, with `scripts/generate_recipe_merchants.py`, the merchants of 745 recipes (`RecipeMerchantsData.lua`, IDs only). The members of the guild met seven of them in the game.
 
+Since 2026-12-31 the same archive gives who sells the profession supplies and the recipes, with their place (`SupplyMerchantsData.lua`, 298 merchants, `scripts/generate_supply_merchants.py`), and every place of 202 creatures that drop a recipe or a piece and that `ItemSourceData.lua` did not have (`DropAreasData.lua`, `scripts/generate_drop_areas.py`).
+
 `catalogues/quest_place_supplement.json` holds what the archive misses or misdescribes. The Uldaman, Dire Maul, Shaper's Terrace and Alcaz Prison quests lead to the entrance; Alcaz Prison is from [Warcraft Wiki](https://warcraft.wiki.gg/wiki/The_Man_in_the_Iron_Chains) and [Destructoid](https://www.destructoid.com/how-to-complete-more-valuable-than-gold-in-wow-forever/). An empty `work` is a quest of bought or crafted items.
 
 Quests of bought, crafted or earned items have no place. For those of our pages `L.questHow` says how to get the item: professions and drops from ForeverDB (below).
