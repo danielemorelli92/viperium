@@ -78,6 +78,7 @@ end
 -- to 46 drop no wearable plate for some slots (1.60.1.71346 item export).
 local armor = { [1] = 4, [2] = 4, [3] = 3, [4] = 2, [5] = 1, [7] = 3, [8] = 1, [9] = 1, [11] = 2 }
 local lighterUntil = { [1] = 46, [2] = 46, [3] = 39, [7] = 39 }
+Model.armor = armor
 -- Shields and relics: armor subclass to the classes that use it.
 local armorUsers = { [6] = set(1, 2, 7), [7] = set(2), [8] = set(11), [9] = set(7) }
 -- Weapon subclasses each class can train on Forever: Rogues also one-hand
@@ -397,18 +398,46 @@ function Model.recall(platform, key)
     end
 end
 
+-- The raids have no known instance number: their floors on the client's maps say
+-- where the character is, or the name of the instance.
+local raidFloors = {
+    [248] = "onyxiasLair",
+    [1029811] = "hyjalSummit",
+    [1029812] = "hyjalSummit",
+    [1029813] = "hyjalSummit",
+    [1029814] = "hyjalSummit",
+    [1030521] = "barrowDeeps",
+    [1030522] = "barrowDeeps",
+    [1030523] = "barrowDeeps",
+}
+
+local function raidInside(platform, name, kind)
+    if platform:plain(kind) ~= "raid" then
+        return nil
+    end
+    local maps = platform.api.C_Map
+    local floor = raidFloors[maps and platform:read(maps.GetBestMapForUnit, "player") or 0]
+    name = platform:plain(name)
+    for _, entry in ipairs(not floor and type(name) == "string" and Catalogue.journal() or {}) do
+        if entry.raid and entry.name:lower():gsub("^the ", "") == name:lower():gsub("^the ", "") then
+            return entry.key
+        end
+    end
+    return floor
+end
+
 -- The dungeon the character is in, or nil.
 function Model.current(platform)
     local native = platform.api.GetInstanceInfo
     if type(native) == "function" then
-        local ok, _, _, _, _, _, _, _, map = pcall(native)
+        local ok, name, kind, _, _, _, _, _, map = pcall(native)
         map = ok and platform:plain(map)
         for _, entry in ipairs(Catalogue.journal()) do
             if map and entry.map == map then
                 return entry.key
             end
         end
-        return wing(platform, map)
+        return wing(platform, map) or ok and raidInside(platform, name, kind) or nil
     end
 end
 

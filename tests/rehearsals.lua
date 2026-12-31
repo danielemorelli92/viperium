@@ -156,8 +156,32 @@ local function run(id)
             wish = stage.ui.wishCard and stage.ui.wishCard.toast,
             wishFull = stage.ui.wishCard and stage.ui.wishCard.chooser,
             window = stage.window,
+            lootList = stage.ui.lootDesk.list.frame,
+            lootRoll = stage.ui.lootDesk.roll.frame,
+            lootStrip = stage.ui.lootDesk.roll.strip,
+            masterLoot = stage.ui.lootDesk.strip,
         }) do
             seen[name] = seen[name] or frame:IsShown()
+        end
+        if id:find("^loot") then
+            -- Everything a member can press while the loot is given.
+            local desk = stage.ui.lootDesk
+            for _, key in ipairs({ "N", "main" }) do
+                local button = desk.roll.parts and desk.roll.parts[key]
+                if button and button:IsVisible() then
+                    button:Click()
+                end
+            end
+            for _, row in ipairs(desk.list.rows or {}) do
+                if row.button:IsVisible() then
+                    row.button:Click()
+                    break
+                end
+            end
+            local names = desk.picker.frame and desk.picker.frame:IsShown() and desk.picker.names
+            if names then
+                names[1]:Click()
+            end
         end
         for _, message in ipairs(client.errors) do
             error(id .. ": " .. message)
@@ -213,6 +237,12 @@ local wanted = {
     recruitWelcome = { "recruit", "recruitCard" },
     recruitHelper = { "recruit", "recruitCard" },
     recruitLast = { "recruit", "recruitCard" },
+    lootReserved = { "lootList", "lootRoll" },
+    lootFree = { "lootList", "lootRoll" },
+    lootWatched = { "lootList", "lootStrip" },
+    lootMaster = { "lootList", "lootRoll" },
+    lootRecord = { "lootList" },
+    masterLootOff = { "masterLoot" },
     race = { "race", "overtaking", "toast" },
     raceLate = { "race" },
     suspended = { "suspended" },

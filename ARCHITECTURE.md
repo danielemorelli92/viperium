@@ -230,6 +230,11 @@ The recipe prefix keeps schema 2. The journal is scoped to the verified guild an
 | `CalendarDetailView`, `CalendarComingView`, `CalendarLineupView` | One event with the answer of the player and the actions of its organizer; who comes, by role with the free seats; every answer, and the invites. |
 | `CalendarForm` | The form of a new or changed event, with the dates of a series; for a raid also which one and how many soft reserves. |
 | `RaidReserves`, `RaidReservesEdits` | The loot of a raid that is spoken for: its rows (`record.loot`), how everybody reads the same list from them, what may arrive; and what the player does, with the reminder. |
+| `LootRoll` | The rules of one roll, without the client: who may take part, the clock, slow connections, ties, who wins. |
+| `LootNight`, `LootNightRolls`, `LootNightHands` | The loot of an evening (`core.guild.lootNight`): bosses, pieces, who may have each; the roll as each client follows it; the hand-over and the lines of the chat. The client of the master looter decides, the others copy. |
+| `LootWire`, `LootGroup`, `LootFit` | The messages of the group (`ViperiumLOOT`); every call to the client about group, body, `/roll`, trade; what a piece is for the player. |
+| `LootDesk`, `LootRollView`, `LootListView` | Which window is on the screen and the strip for Master Loot; the window of the roll and its strip; the list of a boss, the record and the choice of who has a piece. |
+| `LootKit`, `LootDie` | The look of these windows (`LootSigns.tga`, `LootRing.tga`) and the die (`LootDie*.blp`), all drawn by `scripts/generate_loot_art.py`. |
 | `ReservesView`, `ReserveRulesView` | The tabs **Soft reserve** and **Regole** of a raid. `RaidReservesTooltip` adds the line on an item. |
 
 The loot of a raid travels on the same prefix as messages with the lead `L`, one for each row: `S` the raid and the rules, `H` a piece the guild keeps, `V` the pieces of a member. A version without them ignores the lead. The author of a row is always its sender; `S`, `H` and the `V` of somebody else count only from who may manage the event. The copies of the guild carry the rows of offline authors too, and a row that comes before its event waits for it.

@@ -408,7 +408,10 @@ function World:deliver()
                 and recipient.guild == packet.from.guild
             then
                 local recipientName = recipient.name:gsub("-", " ")
-                if packet.channel == "GUILD" or packet.target == recipientName then
+                local grouped = (packet.channel == "RAID" or packet.channel == "PARTY")
+                    and packet.from.grouped
+                    and recipient.grouped
+                if packet.channel == "GUILD" or grouped or packet.target == recipientName then
                     local sender = packet.from.name:gsub(" ", "-")
                     recipient.core:receive(
                         packet.prefix,

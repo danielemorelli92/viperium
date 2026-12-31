@@ -725,6 +725,12 @@ Loot of the raids that is not equipment, read on 2026-12-31: [Method](https://ww
 
 Read on 2026-12-31 for `catalogues/guide_item_names.tsv`: the English names of the items that the guides cite by number, from the database of [WoWSims Forever](https://github.com/wowsims/forever) (`assets/database/db.json`, SHA-256 `81bab733659c6fa77777e84db8840d54cd33c574d2b03cdb64b7f70e274c31d0`) and, for those it lacks, from the package of ForeverDB 2026.12.26.331 described above. Names only. The addon takes them from the client, so they are used only by `scripts/generate_app_guides.py`; not compared with the client.
 
+## Handing out the loot of a raid (read 2026-12-31)
+
+- Client calls as the interface of the `forever` branch of Gethe/wow-ui-source (1.60.1.71619) and its Blizzard API documentation name them: `C_PartyInfo.GetLootMethod`, `SetLootMethod`, `GetLootThreshold`, `GetMasterLootCandidate`, `GiveMasterLoot`, `GetLootSlotLink`, `GetLootSourceInfo`, `RandomRoll`, `RANDOM_ROLL_RESULT`, `TRADE_ACCEPT_UPDATE`, `issecretvalue`. **None was called in the real game yet**: whether an addon may read the line of `/roll` is the first thing to try (TESTING.md, "Loot of a raid").
+- How addons of the same kind behave (list of the body, raid warnings, timed roll, reserves) was only looked at from outside; no code or art was taken.
+- The pictures `LootSigns.tga`, `LootRing.tga` and `LootDie*.blp` are our own vector shapes in `scripts/loot_art/`.
+
 ## Expertise and the other ratings in WoW Forever
 
 Read on 2026-12-31.

@@ -89,6 +89,14 @@ end
 
 -- How a row travels, after the event, the revision and the time -----------------
 
+--- The place of somebody of another guild in the list, from the name; nil when
+--- it is not one. It stands for the GUID, which nobody of us knows.
+function Reserves.outside(name)
+    name = type(name) == "string" and addon.trim(name):gsub("%s+", " ") or nil
+    local key = name and #name <= 60 and not name:find("[|%d<>%[%]]") and addon.OutsideModel.nameKey(name)
+    return key and #key >= 2 and "O" .. key or nil
+end
+
 function Reserves.pack(row)
     local lead = row.slot:sub(1, 1)
     if lead == "S" then
@@ -104,6 +112,9 @@ function Reserves.pack(row)
         return ("H|%d|%s"):format(row.item, row.reason or "-")
     end
     local items = #row.items > 0 and table.concat(row.items, ",") or "-"
+    if lead == "O" then
+        return table.concat({ "O", addon.RecordWire.escape(row.name), items }, "|")
+    end
     return table.concat({ "V", row.target, items, row.final and "1" or "0" }, "|")
 end
 
@@ -131,12 +142,8 @@ function readers.H(row, text)
     return true
 end
 
-function readers.V(row, text)
-    local target, items, final = text:match("^([^|]+)|([%d,%-]+)|([01])$")
-    if not addon.isGUID(target) then
-        return false
-    end
-    row.slot, row.target, row.items, row.final = "V" .. target, target, {}, final == "1" or nil
+local function readItems(row, items)
+    row.items = {}
     local seen = {}
     for part in (items == "-" and "" or items):gmatch("[^,]+") do
         local id = number(part)
@@ -148,9 +155,26 @@ function readers.V(row, text)
     return true
 end
 
+function readers.V(row, text)
+    local target, items, final = text:match("^([^|]+)|([%d,%-]+)|([01])$")
+    if not addon.isGUID(target) then
+        return false
+    end
+    row.slot, row.target, row.final = "V" .. target, target, final == "1" or nil
+    return readItems(row, items)
+end
+
+-- Of another guild: chosen by who organizes.
+function readers.O(row, text)
+    local name, items = text:match("^([^|]+)|([%d,%-]+)$")
+    name = name and addon.RecordWire.unescape(name)
+    row.slot, row.name = Reserves.outside(name), name
+    return row.slot ~= nil and readItems(row, items)
+end
+
 --- Reads into `row` what `pack` wrote; false when it is not valid.
 function Reserves.unpack(row, text)
-    local lead, rest = text:match("^([SHV])|(.+)$")
+    local lead, rest = text:match("^([SHVO])|(.+)$")
     return lead ~= nil and readers[lead](row, rest)
 end
 
@@ -255,12 +279,7 @@ function Reserves.read(core, record, at)
             board.hard[row.item] = Reserves.reason(row.reason)
         end
     end
-    local function add(guid)
-        local member, row = roster[guid], loot["V" .. guid]
-        if not member or board.byGuid[guid] then
-            return
-        end
-        row = row and not late(record, row) and row or nil
+    local function enter(guid, member, row)
         local entry = { guid = guid, member = member, row = row, items = {}, valid = 0 }
         for _, id in ipairs(row and row.items or {}) do
             local state = "ok"
@@ -283,6 +302,14 @@ function Reserves.read(core, record, at)
         board.chosen = board.chosen + (entry.valid > 0 and 1 or 0)
         board.missing = board.missing + (entry.valid == 0 and 1 or 0)
         board.members[#board.members + 1], board.byGuid[guid] = entry, entry
+        return entry
+    end
+    local function add(guid)
+        local member, row = roster[guid], loot["V" .. guid]
+        if not member or board.byGuid[guid] then
+            return
+        end
+        enter(guid, member, row and not late(record, row) and row or nil)
     end
     for _, seat in ipairs(core.calendar:lineup(record, at)) do
         if coming[seat.status] then
@@ -293,6 +320,9 @@ function Reserves.read(core, record, at)
     for _, row in pairs(loot) do
         if row.target and #row.items > 0 and row.actor ~= row.target and not record.responses[row.target] then
             add(row.target)
+        elseif row.name and #row.items > 0 then
+            local entry = enter(row.slot, { name = row.name }, row)
+            entry.outside, entry.key = true, row.slot:sub(2)
         end
     end
     local function name(entry)

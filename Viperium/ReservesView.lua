@@ -80,9 +80,11 @@ function View:openRaidTab(screen)
     end
 end
 
---- Opens the choices of a raid, for the player or for `target`.
-function View:openReserves(key, target)
+--- Opens the choices of a raid, for the player or for `target`, who has a
+--- `name` when of another guild.
+function View:openReserves(key, target, name)
     self.key, self.reserveFor = key, target ~= self.core.character and target or nil
+    self.reserveName = name
     self.screen, self.message = "reserves", nil
     self.confirm:Hide()
     self:refresh()
@@ -163,7 +165,7 @@ end
 
 --- Takes or gives up a piece, for the player or for who the page is open on.
 function View:book(id)
-    self:result(self.service:toggleReserve(self.service:get(self.key), id, self.reserveFor))
+    self:result(self.service:toggleReserve(self.service:get(self.key), id, self.reserveFor, self.reserveName))
 end
 
 function View:reserveList(page)
@@ -223,7 +225,7 @@ function View:reserveSeat(index)
     end
     row = Theme.tableRow(side.scroll.content, function()
         if row.guid and self.canChoose then
-            self:openReserves(self.key, row.guid)
+            self:openReserves(self.key, row.guid, row.outsider)
         end
     end)
     row:SetHeight(seatHeight)
@@ -251,7 +253,7 @@ function View:drawSeats(board)
         local row = self:reserveSeat(index)
         local open = not secret or entry.guid == self.core.character
         local shown = open and #entry.items or 0
-        row.guid = entry.guid
+        row.guid, row.outsider = entry.guid, entry.outside and entry.member.name or nil
         row:SetWidth(width)
         row:Show()
         Theme.selectRow(row, entry.guid == (self.reserveFor or self.core.character))
@@ -271,6 +273,7 @@ function View:drawSeats(board)
         row.name:SetTextColor(unpack(Theme.classColor(entry.member.classID)))
         Theme.hint(row, nameOf(entry.member), {
             entry.row and entry.row.actor ~= entry.guid and not entry.row.final and text.byLeader or nil,
+            entry.outside and text.outsider or nil,
             self.canChoose and text.chooseFor or nil,
         })
     end
@@ -468,7 +471,8 @@ function View:refreshReserves(record, at)
     local page, core = self.reserves, self.core
     local board = Reserves.read(core, record, at)
     local rules, guid = board.rules, self.reserveFor or core.character
-    local member = core.roster.members[guid]
+    local member = self.reserveFor and self.reserveName and { name = self.reserveName }
+        or core.roster.members[guid]
     self.canChoose = self.service:canAct(record.current, true) == true
     if self.reserveFor and (not member or not self.canChoose) then
         self.reserveFor, guid = nil, core.character

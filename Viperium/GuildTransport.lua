@@ -193,10 +193,30 @@ function Transport.send(core, message, guid, prefix)
     return result
 end
 
+-- The loot of a raid travels on the channel of the group, where outsiders may
+-- write too: only members of the guild are heard.
+local function fromGroup(core, packet, channel, sender)
+    local night, now = core.lootNight, core.platform:time()
+    local message = (channel == "RAID" or channel == "PARTY")
+        and night.registered
+        and core.release:accept(packet, "GUILD")
+    if not message or not now or not core:transportReady() then
+        return
+    end
+    local member = addon.RosterReader.resolve(core.roster, sender)
+    if member and member.guid ~= core.identity.guid then
+        night:receive(message, channel, member.guid, now)
+    end
+end
+
 function Transport.receive(core, prefix, packet, channel, sender)
     local route = routes[prefix]
     if core.release.blocked then
         core.release:listen(prefix, packet, channel, sender)
+        return
+    end
+    if prefix == addon.LootNight.prefix then
+        fromGroup(core, packet, channel, sender)
         return
     end
     if not route or (channel ~= "GUILD" and channel ~= "WHISPER") then

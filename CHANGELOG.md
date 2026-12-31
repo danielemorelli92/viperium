@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Loot of a raid**, new, with Master Loot. When the body of a boss is opened, by the master looter or by another member, everybody in the raid with the addon sees the pieces: reserved by you, free, of others; the free ones say whether they are BIS, better for your build, usable or not for your class. Nothing of this has been tried in the game yet.
+- **Soft reserve**: who organizes can reserve also for somebody who is not in the guild, by name, from **Regole › Scegli per un altro**. A member needs this version to see it.
+- Inside Onyxia's Lair, Hyjal Summit and The Barrow Deeps the addon knows which raid it is in: before, it did not (not tried in the game yet).
+- **Diagnostica › Prove**: six rehearsals of the loot, alone and with invented numbers.
+
 ## 3.115.0
 
 - App per PC 0.3.13: the guides have our own pictures, 687 of them: every boss, abilities and talents of all nine classes, consumables, and the abilities and helpers of the bosses. They travel with the addon, so new ones arrive without a new app.

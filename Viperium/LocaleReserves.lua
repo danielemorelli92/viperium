@@ -93,8 +93,10 @@ L.reserves = {
     missing = "Mancano: %s",
     missingOne = "Manca: %s",
     contested = "Pezzi voluti da più persone: %d",
-    chooseOther = "Scegli per un gildano",
-    chooseOtherHelp = "Per chi non ha Viperium o non può collegarsi.",
+    chooseOther = "Scegli per un altro",
+    chooseOtherHelp = "Per chi non ha Viperium, non può collegarsi o non è in gilda. Per un esterno scrivi il nome come si vede nel gruppo.",
+    outsider = "Non è in gilda",
+    outsiderAdd = "Non è in gilda: scegli al suo posto",
     -- On the page of the event.
     line = "Soft reserve: %d a testa.",
     lineOwn = "Soft reserve: %d a testa, ne hai scelte %d.",
