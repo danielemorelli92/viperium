@@ -26,6 +26,7 @@ L.reserves = {
     state = {
         hard = "Lo tiene la gilda: scegline un altro",
         extra = "In più: togline uno",
+        kind = "Questo non si prenota: scegline un altro",
         gone = "In questo raid non esce",
     },
     book = "Prenota",
@@ -35,6 +36,7 @@ L.reserves = {
     piece = "Pezzo",
     who = "Chi lo vuole",
     open = "Libero",
+    notBooked = "Non si prenota",
     one = "1 prenotazione",
     many = "%d prenotazioni",
     hard = "Hard reserve",
@@ -110,7 +112,17 @@ L.reservesNone = L.reserves.noSoft
 L.reservesClosed = "Le prenotazioni sono chiuse: può cambiarle solo chi organizza."
 L.reservesNotIn = L.reserves.notIn
 L.reservesFull = "Hai già scelto tutto: togli un pezzo per prenderne un altro."
+L.reservesKind = "Si prenotano solo equipaggiamento, ricette, oggetti missione e libri di classe."
 L.reservesHard = "Questo pezzo lo tiene la gilda."
 L.reservesHardLimit = "Al massimo 12 hard reserve."
 L.reservesTaken = "Le prenotazioni sono chiuse e qualcuno ha già questo pezzo."
 L.reservesNoRaidLeader = L.reserves.noRaidLeader
+
+-- The choice of the administrator, in Amministrazione.
+L.adminRaid = "Raid"
+L.adminAllLoot = "Soft reserve su tutto il bottino"
+L.adminAllLootHelp = {
+    [false] = "Si prenotano equipaggiamento, ricette, oggetti missione, libri di classe e la borsa di Onyxia. Vale subito, anche per le liste già chiuse.",
+    [true] = "Si prenota tutto, anche cavalcature, giocattoli e collezioni. Vale subito, anche per le liste già chiuse.",
+}
+L.adminAllLootSaved = "Salvato. Vale per tutta la gilda."

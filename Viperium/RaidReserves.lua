@@ -20,6 +20,73 @@ Reserves.maxRows = 2 * Event.maxParticipants
 -- healer, the bank. A letter of a later version reads as the first.
 Reserves.reasons = { "O", "L", "T", "H", "B" }
 
+-- What a member may reserve ------------------------------------------------------
+
+-- Beside equipment and recipes: pieces for one member that the game counts
+-- among the rest. Mounts, toys, collections and the shards of The Barrow Deeps
+-- are left out.
+local single = {}
+for _, id in ipairs({
+    -- The pieces to hand in for the sets.
+    279024,
+    279025,
+    279026,
+    279028,
+    279029,
+    279030,
+    279031,
+    279032,
+    279033,
+    279034,
+    279035,
+    279036,
+    279037,
+    279038,
+    279039,
+    279040,
+    279041,
+    279042,
+    -- Books of a class.
+    16665,
+    17414,
+    17683,
+    22393,
+    22890,
+    22891,
+    -- Of a quest: the heads of Onyxia, the sinew, Draconic for Dummies.
+    18422,
+    18423,
+    18705,
+    21108,
+    17966, -- Onyxia Hide Backpack
+}) do
+    single[id] = true
+end
+
+local personal = {}
+local function personalOf(raid)
+    local set = personal[raid]
+    if not set then
+        set = {}
+        for _, id in ipairs(addon.DungeonCatalogue.equipment(raid) or {}) do
+            set[id] = true
+        end
+        for _, ids in pairs(addon.RecipeItems or {}) do
+            for _, id in ipairs(ids) do
+                set[id] = true
+            end
+        end
+        personal[raid] = set
+    end
+    return set
+end
+
+--- Whether a piece of the raid may be reserved: equipment, recipes and what is
+--- for one member, or everything when the administrator says so.
+function Reserves.bookable(core, raid, id)
+    return single[id] or personalOf(raid)[id] or core.discord:allLoot()
+end
+
 -- How a row travels, after the event, the revision and the time -----------------
 
 function Reserves.pack(row)
@@ -167,8 +234,8 @@ local coming = { C = true, W = true, R = true }
 --- The loot of the raid as it stands:
 ---   members = { { guid, member, row, items = { { id, state } }, valid } }, who
 ---     may reserve, by name; the state of a piece is "ok", "extra" beyond the
----     count, "hard" when the guild keeps it now, or "gone" when the raid does
----     not drop it;
+---     count, "hard" when the guild keeps it now, "kind" when it is not of those
+---     one reserves, or "gone" when the raid does not drop it;
 ---   byGuid, the same by GUID; byItem = { [id] = { member rows } }, the choices
 ---   that count; hard = { [id] = reason }, chosen and missing, how many have a
 ---   choice that counts and how many have not.
@@ -201,6 +268,8 @@ function Reserves.read(core, record, at)
                 state = "gone"
             elseif board.hard[id] then
                 state = "hard"
+            elseif not Reserves.bookable(core, rules.raid, id) then
+                state = "kind"
             elseif entry.valid >= rules.count then
                 state = "extra"
             end

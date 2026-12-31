@@ -2140,6 +2140,15 @@ Proposals 5 and 12. The owner first wanted them after a try in the game, then to
 - **Left for later**: rolls, the register of the evening, who is outside the guild (`!sr`, softres.it).
 - Simulated tests and offline previews only: **NOT RUN** on Forever.
 
+### What can be reserved (owner, 2026-12-31)
+
+- Owner: equipment, recipes and single quest items can be reserved; mounts, toys and collections cannot. Class books and the Onyxia Hide Backpack can. It must be easy for him to go back to how it was.
+- `Reserves.bookable` lets in the equipment of the catalogue, the recipes of `RecipeItems` and a short list by ID (set pieces to hand in, class books, quest items, the backpack). The game gives tokens, mounts and shards the same type, so what is unknown stays out. A test names what is out in the three raids.
+- The rule is only for soft reserves: a mount can still be a hard reserve.
+- The switch travels as the invites of the guild do (record `K`, channel `R`): only the administrator sends it, and it reaches a member when both are online. Until then a client uses the rule above. Versions before this one ignore it and show every piece.
+- A piece chosen before and no longer allowed stays written, does not count and says so; the next choice drops it. With the switch on it counts again. This holds for closed lists too, and the page of the switch says so.
+- Who was offline when the switch changed reads the old rule until they meet the administrator: when the addon hands out the loot, the client of the master looter must decide.
+
 ### Pieces handed in, and other builds (owner, 2026-12-31)
 
 - Owner: three healer-looking pieces were shown to a Bear as "3 pezzi per te". They were the pieces of the first set to hand in. A piece that is only handed in is named after the one it becomes, for every class and build.

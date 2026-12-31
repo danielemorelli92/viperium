@@ -98,7 +98,7 @@ local function reservedRaid(stage, start, owner)
         actor = owner,
     })
     answer(stage, record, { "CT", "CT", "CH", "CH", "CD", "CD", "CD", "RD" })
-    local loot, ids = {}, addon.DungeonCatalogue.lootGroups(raid).items
+    local loot, ids = {}, addon.DungeonCatalogue.equipment(raid)
     record.loot = loot
     local function put(slot, actor, fields)
         fields.slot, fields.actor, fields.at, fields.revision = slot, actor, at - 3000, 1

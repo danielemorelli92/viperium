@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 3.112.0
+
+- **Soft reserve**: only equipment, recipes, quest items, class books, the set pieces to hand in and the Onyxia Hide Backpack can be reserved. Mounts, collections and the shards of The Barrow Deeps say **Non si prenota**; the guild can still keep them as hard reserve.
+  - **Opzioni › Amministrazione › Raid**, for the administrator: **Soft reserve su tutto il bottino** brings back the reserves on everything, for the whole guild.
+  - The loot of the raids has the recipes of the common enemies of Hyjal Summit and The Barrow Deeps, three class books of The Barrow Deeps and two of Onyxia.
+
 ## 3.111.0
 
 - App per PC 0.3.12: two new pages, **Dungeon e Raid** and **Classi**, with the guides of the addon: every dungeon and raid, and all nine classes with PvE, PvP and Missioni. They open with the game closed and are updated together with the addon.
