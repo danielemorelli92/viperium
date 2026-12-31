@@ -19,6 +19,12 @@ L.releaseBlocked =
     "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo."
 L.releaseChanges = {
     {
+        version = "3.115.0",
+        lines = {
+            "App per PC 0.3.13: le guide dell'app hanno le nostre immagini, 687 tra boss, abilità, talenti e consumabili.",
+        },
+    },
+    {
         version = "3.114.0",
         lines = {
             "Guide di classe con QuestIT: i nomi tradotti dentro le frasi hanno l'articolo giusto, per esempio «la Furtività».",
