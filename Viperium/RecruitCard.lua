@@ -404,6 +404,14 @@ function contacts.otherGuild(service, _, act, texts)
     }, { { { texts.leaveWaiting, "secondary", act.hide }, { texts.writeIt, "primary", act.otherGuild } } }
 end
 
+function contacts.welcome(service, contact, act, texts)
+    return {
+        { texts.states.entered, colors.successText },
+        { texts.quote:format(Widgets.display(service:phrase("b", contact.name))) },
+        { texts.welcomeAbout, colors.secondary, true },
+    }, { { { texts.welcomeLater, "secondary", act.hide }, { texts.welcome, "primary", act.welcome } } }
+end
+
 local function contactCard(self, entry)
     local service, texts, contact = self.core.recruiting, L.recruit, entry.contact
     local act = {
@@ -417,7 +425,7 @@ local function contactCard(self, entry)
             return service:tell(contact, "g")
         end,
     }
-    for _, step in ipairs({ "write", "pass", "discard", "take" }) do
+    for _, step in ipairs({ "write", "pass", "discard", "take", "welcome" }) do
         act[step] = function()
             return service[step](service, contact)
         end

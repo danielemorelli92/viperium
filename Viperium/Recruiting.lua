@@ -841,6 +841,8 @@ function Service:record(message, channel, sender, now)
         self:acceptEdit(Wire.unpackEdit(body), sender)
     elseif body and body:sub(1, 2) == "Y|" then
         self:acceptYield(Wire.unpackYield(body), sender)
+    elseif body and channel == "WHISPER" and body:sub(1, 2) == "T|" then
+        self:heardTalk(Wire.unpackTalk(body))
     elseif body and channel == "WHISPER" then
         self:acceptPast(Wire.unpackPast(body))
     end

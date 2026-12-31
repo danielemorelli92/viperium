@@ -23,6 +23,8 @@ Service.quiet = 300
 -- Nobody took it: who received it hears so.
 Service.untaken = 120
 Service.keep = 7 * 86400
+-- How long the welcome is offered to who invited a newcomer.
+Service.greeting = 3600
 -- Two who take a contact at once: the first wins.
 local TOGETHER = 10
 local MAXIMUM = 200
@@ -149,6 +151,70 @@ local function share(self, contact, withLine)
     end
 end
 
+-- What was said with a contact, until the recruiter says no or invites them
+-- (owner, 2026-12-31): { { at, by, text }, ... }, `by` nil for the contact.
+local function note(contact, by, text, at)
+    if contact.sealed or not text or text == "" then
+        return
+    end
+    contact.lines = contact.lines or {}
+    table.insert(contact.lines, { at = at, by = by, text = text })
+    if #contact.lines > Wire.talkLines then
+        table.remove(contact.lines, 1)
+    end
+end
+
+-- The conversation goes to who already hears of the contact.
+local function tellTalk(self, contact)
+    if not contact.lines or not self.outbox or not (self.joined or contact.shared) then
+        return
+    end
+    local body = Wire.packTalk(contact.name, contact.lines)
+    local frames = body and addon.RecordWire.frames(body, Wire.maxParts)
+    for _, guid in ipairs(frames and self:others(contact) or {}) do
+        self.outbox:enqueue(frames, guid, "talk" .. contact.name)
+    end
+end
+
+local function seal(self, contact)
+    if not contact.sealed then
+        contact.sealed = true
+        tellTalk(self, contact)
+    end
+end
+
+--- What another recruiter, or who handed the contact over, said with them.
+function Service:heardTalk(talk)
+    local contact = talk and self:contacts()[Model.nameKey(talk.name)]
+    if not contact or contact.dropped or not self:recruits() then
+        return
+    end
+    local lines, known = contact.lines or {}, {}
+    local function identity(line)
+        return line.at .. ":" .. (line.by or "") .. ":" .. line.text
+    end
+    for _, line in ipairs(lines) do
+        known[identity(line)] = true
+    end
+    -- In the order in which they were said, also in the same second.
+    local merged, index = {}, 1
+    for _, line in ipairs(talk.lines) do
+        if not known[identity(line)] then
+            while lines[index] and lines[index].at <= line.at do
+                merged[#merged + 1], index = lines[index], index + 1
+            end
+            merged[#merged + 1] = line
+        end
+    end
+    for rest = index, #lines do
+        merged[#merged + 1] = lines[rest]
+    end
+    while #merged > Wire.talkLines do
+        table.remove(merged, 1)
+    end
+    contact.lines = merged
+end
+
 local function set(self, contact, state, by)
     contact.state, contact.by = state, by
     contact.changed = math.max(self.core.platform:serverTime() or 0, contact.changed or 0)
@@ -201,6 +267,7 @@ function Service:whispered(text, name, flag, guid, claimed)
     text = Model.plainText(text)
     local contact = self:contacts()[key]
     if contact and contact.state ~= "entered" and (self:active() or self:recruits()) then
+        note(contact, nil, text, at)
         local own = contact.by == self.core.character and recruiter(self)
         local late = at - lastWord(contact) > Service.window
         local refused = contact.state == "refused"
@@ -254,18 +321,23 @@ function Service:whispered(text, name, flag, guid, claimed)
         at = at,
         wrote = at,
         changed = at,
+        lines = { { at = at, text = text } },
     }
     return true
 end
 
 --- A whisper of the player has left: only now somebody wrote to the contact.
-function Service:wroteTo(name)
+function Service:wroteTo(name, text)
     local key, me = Model.nameKey(name), self.core.character
     local contact = key and self:contacts()[key]
+    local at = self.core.platform:serverTime()
+    if contact and contact.state ~= "entered" then
+        note(contact, me, type(text) == "string" and Model.plainText(text) or nil, at)
+    end
     if not contact or not recruiter(self) then
         return
     end
-    local at, state = self.core.platform:serverTime(), contact.state
+    local state = contact.state
     if state == "new" or state == "open" or state == "taken" and contact.by == me then
         contact.talk = contact.talk or at
         set(self, contact, "written", me)
@@ -322,6 +394,7 @@ function Service:pass(contact)
     asks(contact)
     contact.changed = math.max(self.core.platform:serverTime(), contact.changed)
     share(self, contact, true)
+    tellTalk(self, contact)
     return "recruitPassed"
 end
 
@@ -343,12 +416,14 @@ end
 function Service:refuse(contact)
     contact.talk, contact.again, contact.final = nil, nil, true
     set(self, contact, "refused", self.core.character)
+    seal(self, contact)
 end
 
 --- It was not about the guild: as if they had never answered. The name stays, without
 --- what they wrote, or their next message would be an answer again.
 function Service:discard(contact)
     local me = self:own()
+    contact.lines, contact.sealed = nil, true
     if contact.state == "new" then
         contact.state, contact.by, contact.final = "refused", self.core.character, true
     else
@@ -382,7 +457,34 @@ function Service:inviteLine(contact)
     if contact.state == "new" or contact.state == "open" then
         set(self, contact, "taken", self.core.character)
     end
+    seal(self, contact)
     return "/ginvite " .. contact.name
+end
+
+--- Whether the player can welcome who came in with them: once, and only if they want.
+function Service:greets(contact)
+    return contact.state == "entered"
+        and contact.by == self.core.character
+        and contact.member ~= nil
+        and self.core.roster.members[contact.member] ~= nil
+        and not contact.unkept
+        and not contact.welcomed
+end
+
+--- Welcomes a newcomer, from a click (owner, 2026-12-31): a line in the chat of the
+--- guild and a whisper to them.
+function Service:welcome(contact)
+    local api = self.core.platform.api
+    local chat = api.C_ChatInfo
+    local send = chat and chat.SendChatMessage or api.SendChatMessage
+    if not self:greets(contact) or type(send) ~= "function" then
+        return "recruitNotSent"
+    elseif not pcall(send, self:phrase("b", contact.name), "GUILD") then
+        return "recruitNotSent"
+    end
+    contact.welcomed = true
+    pcall(send, self:phrase("d", contact.name), "WHISPER", nil, contact.name)
+    return "recruitWelcomed"
 end
 
 -- What the client says of an invitation, from its own sentences.
@@ -498,6 +600,13 @@ local function entered(self, contact, at)
     -- Of an open one nobody took care.
     local keeper = contact.by or before == "new" and recruiter(self) and self.core.character
     contact.state, contact.by, contact.changed = "entered", keeper or self.core.character, at
+    -- One more card, to welcome them.
+    contact.shut, contact.rung, contact.final = nil, nil, nil
+    contact.unkept = not keeper or nil
+    if keeper == self.core.character then
+        seal(self, contact)
+    end
+    contact.sealed = true
     if keeper ~= self.core.character or before == "refused" then
         return
     end
@@ -587,13 +696,17 @@ local function talking(self, contact, at)
         and (contact.again ~= nil or at - lastWord(contact) < Service.quiet)
 end
 
-local priority = { helper = 1, own = 1, offer = 2, mine = 3, handed = 4, untaken = 1, otherGuild = 2 }
+local priority =
+    { helper = 1, own = 1, offer = 2, mine = 3, handed = 4, untaken = 1, otherGuild = 2, welcome = 2 }
 
 -- The card of a contact for this player, nil when it asks nothing of them.
 local function cardOf(self, contact, at, invites)
     local me = self.core.character
     if contact.final then
         return nil
+    elseif contact.state == "entered" then
+        local offered = self:greets(contact) and at - contact.changed < Service.greeting
+        return offered and "welcome" or nil
     elseif self:unwritten(contact) then
         return invites and "own" or "helper"
     elseif contact.state == "open" then

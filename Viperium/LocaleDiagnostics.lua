@@ -368,6 +368,11 @@ L.rehearsalTexts = {
             "sono in una gilda ma siamo rimasti in tre",
             "ci sono, invitami pure",
         },
+        talk = {
+            "ciao! certo, siamo un po' di tutti i livelli. giochi di solito la sera?",
+            "sì, dopo cena quasi sempre. fate anche dungeon?",
+            "quasi ogni sera, e nel weekend ci organizziamo per qualcosa di più lungo. ti invito?",
+        },
         edits = {
             "ciao, siamo una gilda italiana tranquilla, facciamo dungeon insieme quasi ogni sera. se ti va scrivimi",
             "cerchi compagnia per livellare? da noi c'è sempre qualcuno online, scrivimi in privato",
@@ -415,6 +420,10 @@ L.rehearsalCases = {
     recruitTurn = {
         "Il tuo turno di scrivere",
         "Sei a Orgrimmar con un altro: l'attesa finisce, poi il turno passa ogni 10 secondi. Dopo mezzo minuto General è per poco quello di un'altra zona. Prova il clic, l'ingranaggio e il pulsante alla minimappa.",
+    },
+    recruitWelcome = {
+        "Un nuovo gildano da accogliere",
+        "La scheda con «Dai il benvenuto» dopo che un contatto è entrato in gilda.",
     },
     recruitAnswer = {
         "Qualcuno risponde, da reclutatore",

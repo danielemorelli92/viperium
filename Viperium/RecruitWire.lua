@@ -253,8 +253,8 @@ function Wire.unpack(message)
 end
 
 -- What may change of the campaign: the five texts, the two phrases for who
--- answers and the waits.
-Wire.keys = { "1", "2", "3", "4", "5", "h", "g", "w" }
+-- answers, the welcome in the chat of the guild ("b") and by whisper ("d"), and the waits.
+Wire.keys = { "1", "2", "3", "4", "5", "h", "g", "w", "b", "d" }
 local keys = {}
 for _, key in ipairs(Wire.keys) do
     keys[key] = true
@@ -401,4 +401,56 @@ function Wire.unpackPast(body)
         row.people[who] = person
     end
     return next(row.people) and row.stop >= row.start and row or nil
+end
+
+-- What was said with a contact, the oldest first. `by` is the member who wrote, nil
+-- for the contact.
+Wire.talkLines = 60
+
+--- lines = { { at, by, text }, ... }. The oldest are left out past the room.
+function Wire.packTalk(name, lines)
+    local authors, order, items = {}, {}, {}
+    for index, line in ipairs(lines) do
+        local author = 0
+        if line.by then
+            if not authors[line.by] and #order < 9 then
+                order[#order + 1] = line.by
+                authors[line.by] = #order
+            end
+            author = authors[line.by] or 1
+        end
+        items[index] = ("%d.%d.%s"):format(author, line.at, Records.escape(line.text))
+    end
+    local lead = ("T|%s|%s"):format(Records.escape(name), #order > 0 and table.concat(order, ",") or none)
+    local first, room = #items + 1, Records.partSize * Wire.maxParts - #lead
+    while first > 1 and room >= #items[first - 1] + 1 do
+        first = first - 1
+        room = room - #items[first] - 1
+    end
+    return first <= #items and lead .. "|" .. table.concat(items, "|", first) or nil
+end
+
+function Wire.unpackTalk(body)
+    local parts = split(body)
+    local name = parts[1] == "T" and #parts >= 4 and Wire.contactName(parts[2])
+    if not name or #parts > Wire.talkLines + 3 then
+        return nil
+    end
+    local authors = parts[3] ~= none and split(parts[3], nil, ",") or {}
+    for _, author in ipairs(authors) do
+        if not guid(author) then
+            return nil
+        end
+    end
+    local lines = {}
+    for index = 4, #parts do
+        local author, at, text = parts[index]:match("^(%d)%.(%d+)%.(.+)$")
+        author, at, text = tonumber(author), whole(at, 1), text and Records.unescape(text)
+        text = text and addon.OutsideModel.plainText(text)
+        if not at or not text or text == "" or author > #authors then
+            return nil
+        end
+        lines[#lines + 1] = { at = at, by = authors[author], text = text }
+    end
+    return { name = name, lines = lines }
 end

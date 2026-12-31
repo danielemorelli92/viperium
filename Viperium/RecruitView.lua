@@ -291,7 +291,9 @@ end
 -- What a recruiter can do with a contact, the main step last.
 local function stepsOf(service, contact)
     local mine = contact.by == service.core.character
-    if service:unwritten(contact) then
+    if service:greets(contact) then
+        return { "welcome" }
+    elseif service:unwritten(contact) then
         return { "discard", "write", "invite" }
     elseif contact.state == "open" then
         return { "take" }
@@ -307,6 +309,66 @@ end
 
 local stepNames = { discard = "discardShort", refuse = "refuseShort" }
 
+-- What was said with a contact, under its row: when, who and the words.
+function View:buildTalk()
+    local talk = CreateFrame("Frame", nil, self.body)
+    talk.fill = Theme.rectangle(talk, colors.surface)
+    talk.fill:SetAllPoints()
+    talk.rows = {}
+    self.talk = talk
+    return talk
+end
+
+local WHEN, WHO, INDENT = 112, 120, 44
+
+function View:drawTalk(contact, width)
+    local talk, y, today = self.talk, 6, nil
+    local now = self.core.platform:serverTime() or 0
+    for index, entry in ipairs(contact.lines) do
+        local row = talk.rows[index]
+        if not row then
+            row = {
+                when = line(talk, "meta", colors.muted),
+                who = line(talk, "meta", colors.goldTitle),
+                text = Theme.text(talk, "meta", colors.text),
+            }
+            row.when:SetWidth(WHEN)
+            row.who:SetWidth(WHO)
+            row.text:SetWordWrap(true)
+            talk.rows[index] = row
+        end
+        -- The day is written once.
+        local day = addon.Recruiting.slot(entry.at)
+        Theme.setText(
+            row.when,
+            day == today and addon.CalendarDate.formatRome(entry.at):sub(-5)
+                or addon.CalendarWords.shortMoment(entry.at, now)
+        )
+        today = day
+        local own = entry.by == self.core.character and L.recruit.talkYou
+        Theme.setText(
+            row.who,
+            own or entry.by and hudOf(self):name(entry.by) or Widgets.display(contact.name)
+        )
+        local color = entry.by and colors.goldTitle or Theme.classColor(contact.classID)
+        row.who:SetTextColor(unpack(color))
+        row.text:SetWidth(math.max(60, width - INDENT - WHEN - WHO - 28))
+        Theme.setText(row.text, Widgets.display(entry.text))
+        for key, x in pairs({ when = INDENT, who = INDENT + WHEN + 8, text = INDENT + WHEN + WHO + 16 }) do
+            row[key]:ClearAllPoints()
+            row[key]:SetPoint("TOPLEFT", x, -y)
+            row[key]:Show()
+        end
+        y = y + math.max(16, math.ceil(row.text:GetStringHeight() or 16)) + 6
+    end
+    for index = #contact.lines + 1, #talk.rows do
+        for _, region in pairs(talk.rows[index]) do
+            region:Hide()
+        end
+    end
+    return y + 6
+end
+
 function View:contactsPanel()
     local texts, service = L.recruit, self.core.recruiting
     local list = addon.ListTable.new(self.body, {
@@ -318,6 +380,16 @@ function View:contactsPanel()
         rowHeight = 50,
         lead = 44,
         trail = 346,
+        detail = self:buildTalk(),
+        openDetail = function(entry, width)
+            return self:drawTalk(entry.contact, width)
+        end,
+        onClick = function(entry)
+            local contact = entry.contact
+            self.reading = contact.lines and self.reading ~= contact and contact or nil
+            self:refresh()
+            self.contactList:reveal()
+        end,
         build = function(row)
             row.avatar = Theme.roundAvatar(row, 32)
             row.avatar:SetPoint("LEFT", 2, 0)
@@ -379,8 +451,11 @@ function View:contactsPanel()
                 View.ago(contact.at, entry.at)
             )
             local state = contact.by == self.core.character and texts.states[contact.state]
-            if state and contact.state ~= "refused" and contact.state ~= "entered" then
+            if state and (#steps > 0 or contact.state ~= "refused" and contact.state ~= "entered") then
                 meta = texts.counts:format(state, meta)
+            end
+            if contact.lines then
+                meta = texts.talkCount[#contact.lines == 1 and 1 or 2]:format(meta, #contact.lines)
             end
             row:put("line", service:quote(contact), colors.text, meta)
             local closed = contact.state == "refused" or contact.state == "entered"
@@ -395,6 +470,7 @@ function View:contactsPanel()
             )
         end,
     })
+    self.contactList = list
     list.frame:SetAllPoints()
     return {
         frame = list.frame,
@@ -409,7 +485,9 @@ function View:contactsPanel()
                     end
                 end
             end
-            list:set(rows)
+            list:set(rows, function(entry)
+                return self.reading ~= nil and entry.contact == self.reading and self.reading.lines ~= nil
+            end)
             if #rows == 0 then
                 return texts.noContacts, texts.noContactsAbout
             end

@@ -1110,6 +1110,8 @@ Automated: `tests/recruiting.lua` (turns, waits, contacts, texts, history, traff
 20. A long conversation with who answered: one card and one sound at first, then one line that nothing moves. Answer from the chat, without **Scrivi**: the same. Close it with the X, go on talking, `/reload`: it does not come back. A second person writes meanwhile: their card is under the line.
 21. **Non riguarda noi** on a card, **Non interessato** in the page: they write again, at once and after twenty minutes, and nothing appears.
 22. Write in General in two zones, receive an answer and invite who answered; after three minutes the client of the leader or of a deputy has in `yields`, in the saved variables, one record of that day with the messages, the answers and the level of the newcomer under the right zone.
+23. A contact accepts the invitation: who invited has one card with **Dai il benvenuto**, the others none. Press it: one line in the chat of the guild and one whisper to the newcomer, both with their first name. Note whether the game lets both leave from one click.
+24. Talk with a contact, press **Invita**, go on talking: in Contatti a click on the row shows what was said until **Invita** and nothing after. Another recruiter of the campaign reads the same within a minute.
 
 ## Wished pieces and their road (owner, 2026-12-29)
 

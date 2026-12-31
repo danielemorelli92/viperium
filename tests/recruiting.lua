@@ -39,6 +39,10 @@ local function client(world, player, map, invites)
         if kind == "WHISPER" then
             player.whispers[#player.whispers + 1] = { text = text, to = target }
             return
+        elseif kind == "GUILD" then
+            player.guildChat = (player.guildChat or 0) + 1
+            player.guildText = text
+            return
         end
         equal(kind, "CHANNEL")
         player.said[#player.said + 1] = { text = text, at = world.now, map = player.map }
@@ -1084,4 +1088,78 @@ test("recruiting: each zone and hour has its messages, its answers and who came,
     local later, first = Service.slot(evening)
     equal(first, 0)
     equal(later, addon.CalendarDate.timestamp(2027, 1, 1, 0, 0) / 86400)
+end)
+
+test("recruiting: who invited welcomes a newcomer once, in the guild and by whisper", function()
+    local world, players, services = contacted()
+    services[4]:pass(key(services[4]))
+    world:step(5)
+    services[1]:take(key(services[1]))
+    services[1]:wroteTo("Oren Dusk", "ciao!")
+    world:step(5)
+    local contact = key(services[1])
+    equal(services[1]:greets(contact), false)
+    enters(world, services, "Oren Dusk")
+    equal(services[1]:cards()[1].kind, "welcome")
+    -- Nothing leaves by itself, and nobody else is asked.
+    equal(players[1].guildChat, nil)
+    equal(#services[4]:cards(), 0)
+    for _, card in ipairs(services[3]:cards()) do
+        assert(card.kind ~= "welcome")
+    end
+    equal(services[1]:welcome(contact), "recruitWelcomed")
+    equal(players[1].guildChat, 1)
+    assert(players[1].guildText:find("Oren", 1, true) and not players[1].guildText:find("Dusk", 1, true))
+    local whisper = players[1].whispers[#players[1].whispers]
+    equal(whisper.to, "Oren Dusk")
+    assert(whisper.text:find("discord", 1, true))
+    equal(services[1]:welcome(contact), "recruitNotSent")
+    equal(players[1].guildChat, 1)
+    equal(#services[1]:cards(), 0)
+    -- One text each, written like the others.
+    equal(services[1]:save({ b = "ecco {nome}!", d = "ciao {nome}" }), "recruitSaved")
+    equal(services[1]:phrase("b", "Oren Dusk"), "ecco Oren!")
+    equal(services[1]:save({ b = "" }), "recruitTextInvalid")
+end)
+
+test("recruiting: the conversation is kept until the recruiter invites or says no", function()
+    local world, _, services = contacted()
+    services[4]:wroteTo("Oren Dusk", "ciao, arrivo")
+    services[4]:pass(key(services[4]))
+    world:step(20)
+    local mine = key(services[1])
+    equal(#mine.lines, 2)
+    equal(mine.lines[2].by, services[4].core.character)
+    services[1]:take(mine)
+    services[1]:wroteTo("Oren Dusk", "eccomi | sono qui: perché no?")
+    world:step(5)
+    answer(services[1], "Oren Dusk", "invitami")
+    equal(#mine.lines, 4)
+    equal(mine.lines[4].by, nil)
+    services[1]:inviteLine(mine)
+    services[1]:wroteTo("Oren Dusk", "fatto")
+    answer(services[1], "Oren Dusk", "grazie")
+    equal(#mine.lines, 4)
+    world:step(30)
+    -- The other recruiter reads it too, whoever only takes part does not.
+    equal(#key(services[3]).lines, 4)
+    equal(key(services[3]).lines[3].text, mine.lines[3].text)
+    equal(#key(services[4]).lines, 2)
+    -- Not about the guild: nothing of it stays.
+    services[1]:own().sends[1] =
+        { map = ORGRIMMAR, version = 1, at = services[1].core.platform:serverTime(), wait = 300 }
+    answer(services[1], "Another One", "vendi pozioni?", "Player-7-0000BEE1")
+    local other = services[1]:contacts()[addon.OutsideModel.nameKey("Another One")]
+    equal(#other.lines, 1)
+    services[1]:discard(other)
+    equal(other.lines, nil)
+    -- A long one loses its beginning, not its end.
+    local long = {}
+    for index = 1, 60 do
+        long[index] = { at = index, text = ("è"):rep(60) .. index }
+    end
+    local talk = Wire.unpackTalk(Wire.packTalk("Oren Dusk", long))
+    assert(#talk.lines < 60)
+    equal(talk.lines[#talk.lines].at, 60)
+    equal(Wire.unpackTalk("T|Oren Dusk|-|1.5.ciao"), nil)
 end)

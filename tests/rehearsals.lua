@@ -210,6 +210,7 @@ local wanted = {
     recruitBox = { "recruitLine" },
     recruitTurn = { "recruit" },
     recruitAnswer = { "recruit", "recruitCard" },
+    recruitWelcome = { "recruit", "recruitCard" },
     recruitHelper = { "recruit", "recruitCard" },
     recruitLast = { "recruit", "recruitCard" },
     race = { "race", "overtaking", "toast" },

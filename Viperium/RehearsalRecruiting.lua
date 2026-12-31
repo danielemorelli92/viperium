@@ -171,11 +171,16 @@ function Cases.recruitingPage(stage)
         2,
         { state = "open", from = guests[2], map = BARRENS, shared = true, at = at - 100, changed = at - 60 }
     )
-    contact(
+    local talking = contact(
         stage,
         3,
         { state = "written", by = me(stage), at = at - 600, changed = at - 400, wrote = at - 600 }
     )
+    talking.lines = { { at = at - 600, text = talking.text } }
+    for index, text in ipairs(texts.talk) do
+        talking.lines[index + 1] =
+            { at = at - 500 + index * 40, by = index % 2 == 1 and me(stage) or nil, text = text }
+    end
     contact(stage, 4, {
         state = "otherGuild",
         by = me(stage),
@@ -288,6 +293,13 @@ add("notices", "recruitAnswer", function(stage)
         -- The player talks with one, another who had left comes back and a third is new.
         Cases.recruitingTalk(stage, 2)
     end)
+end)
+
+add("notices", "recruitWelcome", function(stage)
+    client(stage, true)
+    local service = campaign(stage, 3)
+    service:join()
+    contact(stage, 5, { state = "entered", by = me(stage), member = stage.guests[2] })
 end)
 
 add("notices", "recruitBox", function(stage)

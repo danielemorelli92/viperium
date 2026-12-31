@@ -13,6 +13,8 @@ L.recruit = {
         h = "ciao! ora ti scrive un nostro reclutatore",
         g = "ciao! risulti ancora in un'altra gilda. se vuoi entrare da noi, quando sei fuori scrivimi e ti invito",
         w = "5.15",
+        b = "diamo tutti il benvenuto a {nome}! :)",
+        d = "ciao {nome}! il link del nostro discord lo trovi nelle note di gilda. se ti serve una mano con qualsiasi cosa chiedi tranquillamente, in gilda o a me",
     },
     elsewhere = "Fuori zona",
     -- The button on screen.
@@ -92,6 +94,11 @@ L.recruit = {
     otherGuild = "È ancora in un'altra gilda",
     leaveWaiting = "Lascia in attesa",
     writeIt = "Scriviglielo",
+    welcome = "Dai il benvenuto",
+    welcomeLater = "Non ora",
+    welcomeAbout = "Poi, in privato: Discord e aiuto.",
+    talkCount = { "%s · 1 messaggio", "%s · %d messaggi" },
+    talkYou = "Tu",
     absent = { away = "Ora non è in gioco", asked = "Ha già un invito aperto" },
     more = "+%d",
     dismiss = "Chiudi",
@@ -189,6 +196,8 @@ L.recruit = {
     add = "Aggiungi un testo",
     handover = "Avviso a chi viene passato a un reclutatore",
     guildNote = "Avviso a chi è in un'altra gilda",
+    welcomeGuild = "Benvenuto in chat di gilda · {nome} è chi è entrato",
+    welcomeWhisper = "Benvenuto in privato, mandato insieme",
     save = "Salva",
     cancel = "Annulla",
     registerNone = "Ancora nessuna modifica",
@@ -204,6 +213,8 @@ L.recruit = {
         h = "Avviso di passaggio",
         g = "Avviso altra gilda",
         w = "Attese",
+        b = "Benvenuto in gilda",
+        d = "Benvenuto in privato",
     },
     registerAdded = "Aggiunto",
     registerRemoved = "Tolto",
@@ -247,3 +258,4 @@ L.recruitNobody = "Nessun reclutatore partecipa ora."
 L.recruitPassed = "Passato ai reclutatori."
 L.recruitTaken = "Se ne occupa già un altro."
 L.recruitTold = "Messaggio inviato."
+L.recruitWelcomed = "Benvenuto mandato."

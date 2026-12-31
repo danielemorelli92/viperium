@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Recruiting, welcome**: when a contact comes in, who invited them has a card with **Dai il benvenuto**. One click writes in the chat of the guild and sends the newcomer a whisper about Discord and help; **Non ora** closes it, and the button stays in **Contatti**. Nothing leaves without the click. The two texts are in **Testi**, with `{nome}` for the newcomer, and their changes in **Modifiche**.
+- **Recruiting, conversations**: a click on a contact shows all that was said, with who wrote and when, until **Invita** or **Non interessato**. The recruiters of the campaign read the conversations of the others too. They stay seven days like the contact, and **Non riguarda noi** deletes them at once.
+
 ## 3.100.0
 
 - **Recruiting by zone, hour and weekday**: the addon starts to count, for each zone and each three hours of the day in Italy, the messages sent, who answered and who came in, with their level. The zone is the one of who sent the message, whoever then invited. Who leads the guild receives the counts; the page that shows them comes later, and earlier campaigns do not have them. New file: close and open the game again.

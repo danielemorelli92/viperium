@@ -2343,6 +2343,13 @@ function Fixtures.views(ui, client)
     end
     recruitPage("reclutamento-persone", "people")
     recruitPage("reclutamento-contatti", "contacts")
+    recruitPage("reclutamento-conversazione", "contacts", function(service)
+        for _, contact in pairs(service:contacts()) do
+            if contact.lines then
+                ui.recruiting.reading = contact
+            end
+        end
+    end)
     recruitPage("reclutamento-numeri", "numbers")
     recruitPage("reclutamento-testi", "texts")
     recruitPage("reclutamento-modifiche", "changes")
@@ -4943,6 +4950,7 @@ function Fixtures.views(ui, client)
         { "attesa", "bar", "recruitTurn", 200 },
         { "invito", "bar", "recruitInvite", false, false },
         { "risposta", "bar", "recruitAnswer" },
+        { "benvenuto", "bar", "recruitWelcome" },
         { "invita", "bar", "recruitBox" },
         { "parlando", "bar", "recruitAnswer", 0 },
         { "parlando-nuovo", "bar", "recruitAnswer", 1 },

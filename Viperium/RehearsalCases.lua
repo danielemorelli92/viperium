@@ -49,6 +49,7 @@ Rehearsal.order = {
     "recruitInvite",
     "recruitTurn",
     "recruitAnswer",
+    "recruitWelcome",
     "recruitBox",
     "recruitHelper",
     "recruitLast",

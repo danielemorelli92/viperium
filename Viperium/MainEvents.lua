@@ -563,7 +563,7 @@ end
 
 function handlers.CHAT_MSG_WHISPER_INFORM(event, text, name, ...)
     ui:outsideEvent(event, text, name, ...)
-    ui:recruitEvent("wroteTo", platform:plain(name))
+    ui:recruitEvent("wroteTo", platform:plain(name), platform:plain(text))
 end
 
 function handlers.CHAT_MSG_CHANNEL(_, text, name, ...)
