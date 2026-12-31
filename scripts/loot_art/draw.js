@@ -54,11 +54,11 @@ const gift = `<g transform="scale(4)"><path d="M5 13H27V27H5Z" fill="#c79a55"/><
 const small = D.draw(64, 64, 58, D.mul(D.rot([1, .25, 0], .32), D.facing(100)), { label: () => 0 });
 const gem = `<path d="M64 14L114 64L64 114L14 64Z" fill="url(#emer)" stroke="url(#gold)" stroke-width=14 />`;
 // A button with cut corners, stretched between its two ends.
-const button = (fill, edge, wide) => `<path d="M16 3H240L253 16V48L240 61H16L3 48V16Z" fill="${fill}" stroke="#050807" stroke-width=6 /><path d="M16 3H240L253 16V48L240 61H16L3 48V16Z" fill=none stroke="${edge}" stroke-width=${wide} />`;
+const button = (fill, edge, wide, clear) => `<path d="M16 3H240L253 16V48L240 61H16L3 48V16Z" fill="${fill}" ${clear ? `fill-opacity=${clear}` : 'stroke="#050807" stroke-width=6'} /><path d="M16 3H240L253 16V48L240 61H16L3 48V16Z" fill=none stroke="${edge}" stroke-width=${wide} />`;
 const cells = [medal('need'), medal('greed'), medal('pass'), ring, rays, `<circle cx=64 cy=64 r=64 fill="url(#glow)"/>`, skull,
   corner('#1b372b', '#f6dda0', '#d9ae5f'), corner('#0d1511', '#86602c', '#a57c3e'), gift, small, gem];
 const signs = cells.map((c, i) => `<svg x=${i % 4 * 128} y=${(i >> 2) * 128} width=128 height=128 viewBox="0 0 128 128">${c}</svg>`).join('')
-  + [button('url(#btn)', 'url(#gold)', 5), button('#101d17', '#b08a4a', 3), button('url(#gold)', '#fff0be', 3), button('#ffffff', '#ffffff', 3)]
+  + [button('url(#btn)', 'url(#gold)', 5), button('#101d17', '#b08a4a', 3), button('url(#gold)', '#fff0be', 3), button('#ffffff', '#ffffff', 4, .16)]
     .map((c, i) => `<svg x=${i % 2 * 256} y=${384 + (i >> 1) * 64} width=256 height=64>${c}</svg>`).join('');
 
 (async () => {

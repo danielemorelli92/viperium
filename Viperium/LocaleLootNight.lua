@@ -5,6 +5,7 @@ local L = addon.L
 
 L.lootNight = {
     common = "Nemici comuni",
+    piece = "Pezzo %d",
     -- The buttons are the ones of the client.
     choices = { N = "Need", G = "Greed", P = "Pass" },
     -- The loot of a boss.
@@ -116,6 +117,9 @@ L.lootNight = {
     otherTitle = "A chi lo dai?",
     otherText = "La scelta resta nel registro.",
     cancel = "Annulla il tiro",
+    cancelYes = "Sì, annulla",
+    masterLooter = "chi ha il bottino",
+    tieSoon = "Tra poco tirate di nuovo solo voi",
     -- The record.
     record = "Bottino della serata",
     recordLeft = "%d da consegnare",

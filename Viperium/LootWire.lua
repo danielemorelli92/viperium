@@ -217,7 +217,8 @@ function pack.E(row)
 end
 
 function read.E(f)
-    local row = { roll = number(f[2]), code = (f[3] or ""):match("^[WTNHX]$"), ignored = number(f[4]), rows = {} }
+    local row =
+        { roll = number(f[2]), code = (f[3] or ""):match("^[WTNHX]$"), ignored = number(f[4]), rows = {} }
     if not (row.roll and row.code and addon.isInteger(row.ignored, 0, 999) and f[5]) then
         return nil
     end

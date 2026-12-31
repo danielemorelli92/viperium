@@ -98,6 +98,12 @@
 ## X-Viperium-Texture: Interface\AddOns\Viperium\ProfLeather.blp
 ## X-Viperium-Texture: Interface\AddOns\Viperium\ProfMining.blp
 ## X-Viperium-Texture: Interface\AddOns\Viperium\ProfTailoring.blp
+## X-Viperium-Texture: Interface\AddOns\Viperium\LootSigns.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\LootRing.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\LootDieA.blp
+## X-Viperium-Texture: Interface\AddOns\Viperium\LootDieAStill.blp
+## X-Viperium-Texture: Interface\AddOns\Viperium\LootDieB.blp
+## X-Viperium-Texture: Interface\AddOns\Viperium\LootDieBStill.blp
 ## OptionalDeps: ViperiumDB, Viperium_Dati, QuestIT
 ## SavedVariables: ViperiumDB, ViperiumExport, ViperiumDebugLog, ViperiumTestReport
 ## X-Viperium-Mode: debug
@@ -599,6 +605,11 @@ ClassGuideQuestsNow.lua
 ClassGuideQuestsSteps.lua
 WorldEventView.lua
 GuideWindow.lua
+LootKit.lua
+LootDie.lua
+LootRollView.lua
+LootListView.lua
+LootDesk.lua
 RecruitCard.lua
 RecruitHud.lua
 Pointer.lua
@@ -621,6 +632,7 @@ Rehearsal.lua
 RehearsalCases.lua
 RehearsalGroups.lua
 RehearsalEvents.lua
+RehearsalLoot.lua
 RehearsalRaces.lua
 RehearsalDungeons.lua
 RehearsalGuild.lua

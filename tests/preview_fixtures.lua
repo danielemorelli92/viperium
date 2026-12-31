@@ -6127,6 +6127,149 @@ function Fixtures.views(ui, client)
     return list
 end
 
+-- The windows of the loot of a raid, each one from its rehearsal: `moves` are
+-- the seconds to let pass and what the player does then.
+local lootNightViews = Fixtures.views
+function Fixtures.views(ui, client)
+    local list = lootNightViews(ui, client)
+    local clock = client.now
+    local function loot(name, id, moves, root)
+        local shift, platform, time, server = 0, nil, nil, nil
+        local function stage()
+            return ui.diagnostics.rehearsals.rehearsal
+        end
+        list[#list + 1] = {
+            name = "bottino-" .. name,
+            page = "diagnostics",
+            root = function()
+                local desk = stage().ui.lootDesk
+                return root and root(desk) or desk.roll.frame
+            end,
+            open = function()
+                ui:navigate("diagnostics")
+                ui.diagnostics.mode = "rehearsals"
+                ui.diagnostics:refresh()
+                client.settle()
+                shift = 0
+                ui.diagnostics.rehearsals:start(id)
+                platform = stage().core.platform
+                time, server = rawget(platform, "time"), rawget(platform, "serverTime")
+                function client.now()
+                    return clock() + shift
+                end
+                platform.time = client.now
+                function platform.serverTime()
+                    return math.floor(getmetatable(platform).__index.serverTime(platform) + shift)
+                end
+                local function pass(seconds)
+                    for _ = 1, seconds * 2 do
+                        shift = shift + 0.5
+                        stage():tick()
+                        stage().ui.lootDesk:refresh()
+                    end
+                end
+                pass(3)
+                for _, move in ipairs(moves) do
+                    pass(move[1])
+                    if move[2] then
+                        move[2](stage().ui.lootDesk, stage())
+                    end
+                    stage().ui.lootDesk:refresh()
+                end
+                client.settle()
+            end,
+            after = function()
+                platform.time, platform.serverTime, client.now = time, server, clock
+                ui.diagnostics.rehearsals.rehearsal:finish(true)
+                ui.diagnostics.mode = "status"
+                client.settle()
+            end,
+        }
+    end
+    local function press(key)
+        return function(desk)
+            desk.roll.parts[key]:Click()
+        end
+    end
+    local function window(desk)
+        return desk.list.frame
+    end
+    local function strip(desk)
+        return desk.roll.strip
+    end
+    local function start(desk)
+        desk.list.rows[1].button:Click()
+    end
+    loot("elenco", "lootReserved", {}, window)
+    loot("elenco-assegna", "lootMaster", {}, window)
+    loot("registro", "lootRecord", {}, window)
+    loot("master-loot", "masterLootOff", {}, function(desk)
+        return desk.strip
+    end)
+    loot("tiro-presenta", "lootReserved", { { 4.5 } })
+    loot("tiro-prenotato", "lootReserved", { { 8 } })
+    loot("tiro-libero", "lootFree", { { 8 } })
+    loot("tiro-attesa", "lootReserved", { { 8, press("N") } })
+    loot("tiro-dado", "lootReserved", { { 8, press("N") }, { 2 } })
+    loot("tiro-numero", "lootReserved", { { 8, press("N") }, { 3.5 } })
+    loot("tiro-in-testa", "lootReserved", { { 8, press("N") }, { 6.5 } })
+    loot("tiro-vinto", "lootReserved", { { 8, press("N") }, { 13 } })
+    loot("tiro-perso", "lootFree", { { 8, press("G") }, { 13 } })
+    loot("tiro-altri", "lootWatched", { { 8 } }, strip)
+    loot("tiro-consegna", "lootMaster", {
+        { 0, start },
+        { 16, press("more") },
+    })
+    loot("tiro-conferma", "lootMaster", {
+        { 0, start },
+        {
+            16,
+            function(desk)
+                desk.roll.asks = "again"
+            end,
+        },
+    })
+    loot("tiro-disconnesso", "lootReserved", {
+        { 9 },
+        {
+            0,
+            function(desk, stage)
+                local night, other = stage.core.lootNight, stage.guests[2]
+                night.masterGuid = stage.core.character
+                stage:replace(night, "tick", function() end)
+                night.roll.giver = night.masterGuid
+                night.roll.phase, night.mine = "waiting", { choice = "P", at = 0 }
+                night.roll.people[night.masterGuid].choice = "P"
+                night.wait = { reason = "gone", guid = other, till = stage.core.platform:time() + 40 }
+            end,
+        },
+    })
+    loot("tiro-pari", "lootReserved", {
+        { 9 },
+        {
+            0,
+            function(desk, stage)
+                local roll = stage.core.lootNight.roll
+                roll.tie, roll.kind = true, "T"
+                desk.roll.lastRows =
+                    { { guid = stage.guests[2], value = 64 }, { guid = stage.core.character, value = 64 } }
+                desk.roll.roll = nil
+            end,
+        },
+    })
+    loot("a-chi", "lootMaster", {
+        {
+            0,
+            function(desk)
+                desk:pick(1)
+            end,
+        },
+    }, function(desk)
+        return desk.picker.frame
+    end)
+    return list
+end
+
 -- The notices over the game, one by one and together on the whole screen.
 local noticeViews = Fixtures.views
 function Fixtures.views(ui, client)

@@ -18,6 +18,7 @@ function UI.new(core)
     self.pointer = addon.Pointer and addon.Pointer.new(self)
     self.entrance = addon.DungeonEntrance and addon.DungeonEntrance.new(self)
     self.dungeonShare = addon.DungeonShare and addon.DungeonShare.new(self)
+    self.lootDesk = addon.LootDesk and addon.LootDesk.new(self)
     self.dungeonWalk = addon.DungeonWalkHud and addon.DungeonWalkHud.new(self)
     self.wishCapture = addon.WishCapture and addon.WishCapture.new(self)
     core.wishFound = function(id)
@@ -95,6 +96,9 @@ function UI:refreshFloating()
     end
     if self.wishCapture then
         self.wishCapture:tick()
+    end
+    if self.lootDesk then
+        self.lootDesk:tick()
     end
     if self.dungeonWalk then
         self.dungeonWalk:pass()

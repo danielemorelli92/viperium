@@ -24,7 +24,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS = (
     "InterfaceIcons", "SectionIcons", "Emblem", "MinimapIcon", "Disc", "Scales", "GuideTokens", "GuideFloor",
-    "Pointer",
+    "Pointer", "LootSigns", "LootRing",
 ) + tuple(sorted(path.stem for path in (ROOT / "Viperium").glob("*.blp")))
 # Friz Quadrata (body) and Morpheus (titles) are client fonts; DejaVu Serif
 # keeps the width of the first, small capitals suggest the second. Every
@@ -101,6 +101,8 @@ def texture_html(region, assets):
     alpha = region.get("alpha", 1)
     vertex = region.get("vertexColor")
     style = box + clip_style(region)
+    if region.get("round"):
+        style += "clip-path:circle(50%);"
     builtin = region.get("builtin")
     inner = ""
     if region.get("line"):

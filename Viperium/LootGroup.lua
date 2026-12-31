@@ -96,8 +96,7 @@ end
 function Group.looter(platform, members)
     local api = platform.api
     local party = api.C_PartyInfo
-    local read = values(platform, party and party.GetLootMethod)
-        or values(platform, api.GetLootMethod)
+    local read = values(platform, party and party.GetLootMethod) or values(platform, api.GetLootMethod)
     local method = read and read[1]
     if method == "master" then
         method = Group.master
@@ -248,7 +247,8 @@ function Group.readRoll(platform, text)
         read[places[index]] = value
     end
     local value, low, high = tonumber(read[2]), tonumber(read[3]), tonumber(read[4])
-    return read[1] and value and low and high and { name = read[1], value = value, low = low, high = high } or nil
+    return read[1] and value and low and high and { name = read[1], value = value, low = low, high = high }
+        or nil
 end
 
 --- Writes to the group; `loud` as a raid warning, where the player may.

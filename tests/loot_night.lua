@@ -106,7 +106,10 @@ test("the body of a boss is listed once for everybody, with who has a reserve", 
 end)
 
 test("who has the soft reserve rolls, the highest wins and everybody reads it", function()
-    local world, players, cores = Loot.start({ "Muzio", "Zunji", "Kuro", "Brakka" }, { [2] = { a }, [3] = { a } })
+    local world, players, cores = Loot.start(
+        { "Muzio", "Zunji", "Kuro", "Brakka" },
+        { [2] = { a }, [3] = { a } }
+    )
     Loot.kill(world, cores, { a })
     local giver = cores[1].lootNight
     equal(cores[2].lootNight:startRoll(1), "lootNotYou")
@@ -185,8 +188,10 @@ test("who is equal rolls again, only between them", function()
 end)
 
 test("the same piece twice is one roll for two", function()
-    local world, players, cores =
-        Loot.start({ "Muzio", "Zunji", "Kuro", "Brakka" }, { [2] = { a }, [3] = { a }, [4] = { a } })
+    local world, players, cores = Loot.start(
+        { "Muzio", "Zunji", "Kuro", "Brakka" },
+        { [2] = { a }, [3] = { a }, [4] = { a } }
+    )
     Loot.kill(world, cores, { a, a })
     cores[1].lootNight:startRoll(1)
     world:step(6)
@@ -226,7 +231,12 @@ test("a reserved piece nobody rolls for becomes free, a free one goes to the ban
 end)
 
 test("who has no addon reads the chat, rolls there and has more time", function()
-    local world, players, cores = Loot.start({ "Muzio", "Zunji", "Kuro" }, { [2] = { a }, [3] = { a } }, nil, 1)
+    local world, players, cores = Loot.start(
+        { "Muzio", "Zunji", "Kuro" },
+        { [2] = { a }, [3] = { a } },
+        nil,
+        1
+    )
     Loot.kill(world, cores, { a, d })
     world:step(2)
     equal(said(world, "soft reserve: "), 1)

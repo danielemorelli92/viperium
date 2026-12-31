@@ -24,7 +24,8 @@ function Night:reset()
     self.heard, self.queue, self.members, self.roll = {}, {}, nil, nil
     self.registered, self.reading, self.present, self.beaten = nil, nil, nil, nil
     self.masterGuid, self.method, self.body, self.waitingHand, self.chatList = nil, nil, nil, nil, nil
-    self.serial, self.outcome, self.asked, self.alertClosed = nil, nil, nil, nil
+    self.serial, self.outcome, self.asked, self.popup = nil, nil, nil, nil
+    self.mine, self.tie, self.wait, self.interrupted, self.refused = nil, nil, nil, nil, nil
 end
 
 function Night:start()
@@ -41,6 +42,9 @@ end
 
 function Night:changed()
     self.revision = (self.revision or 0) + 1
+    if self.notify then
+        self.notify()
+    end
 end
 
 local function open(self, at)
@@ -99,7 +103,10 @@ function Night:nameOf(guid)
     local known = self.core.roster and self.core.roster.members[guid]
     local night = self:data()
     local kept = night and night.names and night.names[guid]
-    return member and member.name or known and (known.target or known.name) or kept and kept.name or addon.L.none,
+    return member and member.name
+        or known and (known.target or known.name)
+        or kept and kept.name
+        or addon.L.none,
         member and member.classID or known and known.classID or kept and kept.classID
 end
 
@@ -149,7 +156,10 @@ function Night:raid()
                 local answer = record.responses[member.guid]
                 count = count + (answer and (answer.status == "C" or answer.status == "R") and 1 or 0)
             end
-            if count > 0 and (not best or count > best.count or count == best.count and event.start < best.start) then
+            if
+                count > 0
+                and (not best or count > best.count or count == best.count and event.start < best.start)
+            then
                 best = { key = key, record = record, count = count, start = event.start }
             end
         end
@@ -200,7 +210,9 @@ function Night:everybody(piece)
     local boss, people = self:data().bosses[piece.boss], {}
     local present = there(self, boss)
     for _, member in ipairs(self:group()) do
-        if (not present or present[member.guid]) and Fit.usable(self.platform, piece.item, member.classID) then
+        if
+            (not present or present[member.guid]) and Fit.usable(self.platform, piece.item, member.classID)
+        then
             people[member.guid] = true
         end
     end
@@ -380,6 +392,9 @@ function Night:opened()
         end
     end
     if #fresh == 0 then
+        -- The body opened again brings the list back.
+        self.popup = not boss.quiet and { boss = boss.id, at = at } or self.popup
+        self:changed()
         return
     end
     if not boss then

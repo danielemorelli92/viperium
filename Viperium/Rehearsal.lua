@@ -58,6 +58,10 @@ local function sandboxPlatform(core, sandbox)
     local overrides = {
         ChatFrameUtil = { SendTell = nothingSent },
         C_PartyInfo = { InviteUnit = nothingSent },
+        RandomRoll = nothingSent,
+        GiveMasterLoot = nothingSent,
+        InitiateTrade = nothingSent,
+        SetLootMethod = nothingSent,
         SendChatMessage = nothingSent,
         LFGVanilla_ToggleFrame = nothingSent,
         QuestLogPushQuest = nothingSent,
@@ -217,6 +221,8 @@ function Rehearsal.new(core)
     sandbox.recruiting = addon.Recruiting.new(sandbox)
     sandbox.announcements = addon.Announcements.new(sandbox)
     sandbox.wishes = addon.Wishes.new(sandbox)
+    function sandbox.lootWatch() end
+    sandbox.lootNight = addon.LootNight.new(sandbox)
     self.ui = addon.UI.new(sandbox)
     self:adaptUi()
     return self
@@ -241,7 +247,8 @@ function Rehearsal:adaptUi()
     end
 end
 
-local services = { "groups", "calendar", "competitions", "announcements", "recruiting", "wishes" }
+local services =
+    { "groups", "calendar", "competitions", "announcements", "recruiting", "wishes", "lootNight" }
 
 -- Seconds between the main window closing and the notice, so that the player
 -- sees it arrive; and with nothing on screen before the strip offers the way
@@ -393,6 +400,7 @@ function Rehearsal:hide()
     ui.entrance:finish()
     ui.dungeonShare:rest()
     ui.dungeonWalk:leave()
+    ui.lootDesk:hide()
     if ui.groupHud then
         ui.groupHud:hide()
         ui.groupHud.character = nil
@@ -460,6 +468,11 @@ function Rehearsal:after(seconds, action)
     self.steps[#self.steps + 1] = { at = self.startedAt + seconds, action = action }
 end
 
+--- The same, `seconds` from now.
+function Rehearsal:soon(seconds, action)
+    self.steps[#self.steps + 1] = { at = self.core.platform:time() + seconds, action = action }
+end
+
 function Rehearsal:tick()
     local core = self.core
     -- The real guild may go away meanwhile (leaving it, a suspended version).
@@ -492,6 +505,7 @@ function Rehearsal:tick()
         core.calendar:remind(at)
         core.calendar:remindReserves(at)
         core.recruiting:tick(now, false)
+        core.lootNight:tick(now)
     end
     self.ui:combatEnded()
     self.ui:refreshFloating()
@@ -509,7 +523,7 @@ end
 --- Whether a notice or a floating window is on screen.
 function Rehearsal:visible()
     local ui = self.ui
-    if ui:noticesShown() then
+    if ui:noticesShown() or ui.lootDesk:shown() then
         return true
     end
     for _, frame in pairs({

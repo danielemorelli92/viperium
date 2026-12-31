@@ -617,6 +617,30 @@ L.rehearsalCases = {
         "Soft reserve da scegliere",
         "Manca un’ora alla chiusura delle prenotazioni e non hai scelto niente. «Apri» porta ai pezzi del raid.",
     },
+    lootReserved = {
+        "Bottino: tira un pezzo prenotato da te",
+        "Si apre il bottino del boss, poi parte il tiro tra te e un altro. Premi Need: il dado si ferma su 87. Il numero è inventato, /roll non parte.",
+    },
+    lootFree = {
+        "Bottino: tira un pezzo libero",
+        "Need, Greed e Pass in quattro. Prova una volta Need e una Greed: con Greed esce 95 ma vince chi ha scelto Need.",
+    },
+    lootWatched = {
+        "Bottino: tirano altri",
+        "Il pezzo è prenotato da altri due: vedi solo una striscia, poi chi ha vinto.",
+    },
+    lootMaster = {
+        "Bottino: lo assegni tu",
+        "Sei il master looter di un raid inventato: avvia i tiri, consegna, prova «Altro». Gli altri tirano da soli.",
+    },
+    masterLootOff = {
+        "Master Loot non attivo",
+        "Guidi un raid con le reserve e Master Loot è spento. «Attiva» qui non cambia il tuo gruppo.",
+    },
+    lootRecord = {
+        "Registro del bottino",
+        "Il bottino della serata: un pezzo da consegnare con il tempo che resta, gli altri con chi li ha avuti e perché.",
+    },
     raidReserve = {
         "Soft reserve di un raid",
         "Prenota e togli un pezzo, prova i tre filtri e guarda chi ha scelto. Passa il mouse su un pezzo prenotato: la descrizione dice da chi.",

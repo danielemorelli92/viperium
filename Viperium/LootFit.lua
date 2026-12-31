@@ -18,7 +18,13 @@ local function classes(platform, id)
     local reader, info = api.C_TooltipInfo, api.C_CreatureInfo
     local data = reader and platform:read(reader.GetItemByID, id)
     local prefix = tostring(api.ITEM_CLASSES_ALLOWED or ""):match("^(.-)%%s")
-    if type(data) ~= "table" or type(data.lines) ~= "table" or #data.lines < 2 or not prefix or prefix == "" then
+    if
+        type(data) ~= "table"
+        or type(data.lines) ~= "table"
+        or #data.lines < 2
+        or not prefix
+        or prefix == ""
+    then
         return nil
     end
     local set = false

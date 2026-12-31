@@ -1390,6 +1390,18 @@ function Client.new(options)
         return true
     end
 
+    -- The only masks of the addon are round.
+    function Region:CreateMaskTexture()
+        local mask = self:CreateTexture()
+        mask:Hide()
+        mask.Show = function() end
+        return mask
+    end
+
+    function Region:AddMaskTexture()
+        self._round = true
+    end
+
     function Region:SetTexCoord(...)
         local count = select("#", ...)
         if count == 4 then
@@ -2255,6 +2267,7 @@ function Client.new(options)
                 if swipe then
                     entry.swipe = swipe()
                 end
+                entry.round = region._round
                 if region._texCoord then
                     entry.texCoord = {
                         round(region._texCoord[1]),

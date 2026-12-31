@@ -370,11 +370,12 @@ L.commands = {
     liveChecksRead = "leggi",
     hash = "hash",
     discover = "cerca",
+    loot = "bottino",
     mapRank = "rango",
     releaseFloor = "minimo",
     capability = "permesso",
 }
-L.help = "/viperium e /vm aprono la finestra. Comandi: diagnosi, cerca, hash."
+L.help = "/viperium e /vm aprono la finestra. Comandi: bottino, diagnosi, cerca, hash."
 
 -- Start: access to the guild and loading.
 L.loadingGuild = "Lettura della gilda…"

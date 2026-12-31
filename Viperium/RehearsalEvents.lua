@@ -114,6 +114,7 @@ local function reservedRaid(stage, start, owner)
     end
     return addon.CalendarEvent.key(owner, record.current.id)
 end
+Cases.reservedRaid = reservedRaid
 
 add("notices", "raidReserves", function(stage)
     reservedRaid(stage, clock(stage) + 4400, stage.guests[1])

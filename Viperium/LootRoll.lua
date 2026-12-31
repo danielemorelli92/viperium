@@ -253,7 +253,8 @@ function Roll:check(at, online)
             self.paused, self.endsAt = self.paused + passed, self.endsAt + passed
         end
         for _, person in pairs(self.people) do
-            person.slow = person.heard and at - person.heard >= Roll.silence or person.slow and at >= self.endsAt
+            person.slow = person.heard and at - person.heard >= Roll.silence
+                or person.slow and at >= self.endsAt
         end
     end
     self.checkedAt = at

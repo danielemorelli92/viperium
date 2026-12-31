@@ -44,7 +44,13 @@ end
 
 local function begin(self, row, people)
     local now = self.platform:time()
-    local roll = Roll.new({ id = row.roll, mode = row.mode == "F" and "F" or "S", copies = row.copies, people = people, at = now })
+    local roll = Roll.new({
+        id = row.roll,
+        mode = row.mode == "F" and "F" or "S",
+        copies = row.copies,
+        people = people,
+        at = now,
+    })
     roll.piece, roll.tie, roll.kind = row.piece, row.mode == "T" or nil, row.mode
     roll.giver = self.masterGuid
     self.roll, self.outcome, self.serial = roll, nil, row.roll
@@ -351,7 +357,11 @@ function Night:press(choice)
     if roll.mode == "S" and choice == "G" then
         self.mine.choice = "N"
     end
-    self:send("K", { roll = roll.id, choice = self.mine.choice, after = math.min(600, self.mine.after) }, true)
+    self:send(
+        "K",
+        { roll = roll.id, choice = self.mine.choice, after = math.min(600, self.mine.after) },
+        true
+    )
     roll:signal(self.core.character, now, self.mine.choice, self.mine.after)
     if choice ~= "P" then
         self.mine.failed = not Group.roll(self.platform) or nil
@@ -385,8 +395,13 @@ function Night:systemLine(text)
     if verdict == "late" and roll.phase == "done" and self:gives() and self.outcome then
         local person = roll.people[member.guid]
         local rows = self.outcome.rows
-        rows[#rows + 1] =
-            { guid = member.guid, choice = person.choice, value = person.value, mark = "L", late = person.late }
+        rows[#rows + 1] = {
+            guid = member.guid,
+            choice = person.choice,
+            value = person.value,
+            mark = "L",
+            late = person.late,
+        }
         self:sendOutcome()
     end
     if member.guid == self.core.character and (verdict == "taken" or verdict == "late") then
