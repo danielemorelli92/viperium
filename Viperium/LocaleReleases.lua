@@ -19,6 +19,13 @@ L.releaseBlocked =
     "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo."
 L.releaseChanges = {
     {
+        version = "3.93.0",
+        lines = {
+            "Reclutamento: chi ti risponde ha una scheda sola. Da quando gli rispondi, anche scrivendo in chat, resta una riga silenziosa con il nome e «Invita».",
+            "La X toglie la riga fino alla fine della conversazione. Chi riscrive dopo un quarto d'ora ricompare con il suo messaggio.",
+        },
+    },
+    {
         version = "3.92.0",
         lines = {
             "Percorso BIS, pagina nuova sotto Migliora: cosa fare adesso, cosa ti manca posto per posto e i tuoi «Lo voglio». È anche la prima scheda della Panoramica.",
