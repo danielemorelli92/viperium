@@ -23,6 +23,8 @@ L.releaseChanges = {
         lines = {
             "Mappe dei Dungeon: 25 Dungeon, ali e Raid classici mostrano la mappa del gioco nelle guide e in Seguimi, con boss, nomi e strada disegnati sopra.",
             "Blackmaw Hold e The Barrow Deeps hanno mappe dipinte. Cinque pavimenti dipinti sotto i disegni degli scontri.",
+            "Percorso BIS › Cosa fare: in primo piano c'è il pezzo finale della tua build. I pezzi del primo set da consegnare stanno sotto, in «Prendi».",
+            "Percorso BIS: il menu in alto a destra mostra il percorso di un'altra build della tua classe.",
             "Dopo questo aggiornamento chiudi e riapri il gioco: ci sono file nuovi.",
         },
     },
