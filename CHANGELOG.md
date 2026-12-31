@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.113.0
+
 - **Class guides**: with QuestIT active, abilities, items, places, characters and quests inside the sentences are in Italian too, as QuestIT calls them and at the level of names chosen there; without it they stay in English. The words for the statistics are QuestIT's (Impatto, Celerità).
 - **Class guides**: Expertise, Haste, Parry and Block exist in WoW Forever but few items have them (Expertise 72 of about 7,900). They are now at the end of the list, under "Su pochi oggetti", and no longer first (not tried in the game yet).
 
