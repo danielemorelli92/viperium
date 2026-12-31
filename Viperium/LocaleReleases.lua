@@ -19,6 +19,12 @@ L.releaseBlocked =
     "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo."
 L.releaseChanges = {
     {
+        version = "3.114.0",
+        lines = {
+            "Guide di classe con QuestIT: i nomi tradotti dentro le frasi hanno l'articolo giusto, per esempio «la Furtività».",
+        },
+    },
+    {
         version = "3.113.0",
         lines = {
             "Guide di classe: abilità, oggetti, luoghi e personaggi sono in italiano solo se QuestIT è attivo, con i nomi che usa lui. Altrimenti restano in inglese.",

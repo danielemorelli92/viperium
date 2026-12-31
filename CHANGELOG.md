@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 3.114.0
+
+- **Class guides**: a name translated by QuestIT has the right Italian article in the sentence ("la Furtività").
+
 ## 3.113.0
 
 - **Class guides**: with QuestIT active, abilities, items, places, characters and quests inside the sentences are in Italian too, as QuestIT calls them and at the level of names chosen there; without it they stay in English. The words for the statistics are QuestIT's (Impatto, Celerità).
