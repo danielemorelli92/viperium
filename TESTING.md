@@ -998,7 +998,7 @@ Automated: the whole Lua suite, `tests/rehearsals.lua` and the preview lint of e
 4. Equipaggiamento: at most five choices for each piece, each with its effort. Report a choice that makes no sense, or an effort that is wrong, with the name of the piece. Open the guide of one from a quest, one from a dungeon and one from an artisan.
    With a tank and a healing build, change talents: the name on the right follows them within seconds and the scores change. The bar under a piece is full and green when nothing better is listed, short and red when the best choice is much better.
 5. Finish a dungeon with a guildmate who has the same version. Out of combat the officer's Quadro shows it once, with two guildmates. Report the dungeon if it is missing.
-6. An officer creates a raid in Calendario for Onyxia's Lair. Two members sign up. Each sees in Obiettivi their own percentage of the pre-raid best in slot, the pieces that would improve it and the average; only the officer sees the names. Report a piece that is wrong for the build, or a percentage that makes no sense. In Equipaggiamento the same pieces carry **Bis pre-raid** when they are among the choices. Who withdraws disappears.
+6. An officer creates a raid in Calendario for Onyxia's Lair. Two members sign up. Each sees in Raid di gilda their own percentage of the pre-raid best in slot, the pieces that would improve it and the average; only the officer sees the names. Report a piece that is wrong for the build, or a percentage that makes no sense. In Equipaggiamento the same pieces carry **Bis pre-raid** when they are among the choices. Who withdraws disappears.
 7. Chi puoi aiutare on an artisan: every row names a member, a piece they can use and what is needed. Report proposals that are too expensive or useless.
 8. Cerca: an item, a recipe, a member and a page. The first search may fill in over some seconds, without a hitch.
 9. Artigianato: a new order from one client, accepted in its row from the other, up to the delivery.
@@ -1108,12 +1108,12 @@ Automated: `tests/recruiting.lua` (turns, waits, contacts, texts, history, traff
 
 ## Wished pieces and their road (owner, 2026-12-29)
 
-Automated: `tests/wishes.lua` (list, sharing, changed clients, order of the steps, key, chat link, dressing room), `tests/rehearsals.lua`, the previews `obiettivi-lista*` and `obiettivi-percorso*`. On Forever: **NOT RUN**.
+Automated: `tests/wishes.lua` (list, sharing, changed clients, order of the steps, key, chat link, dressing room), `tests/rehearsals.lua`, the previews `bis-*`. On Forever: **NOT RUN**.
 
 1. After the update close and open the game again: there are new files. Dati e diagnostica › Prove: the two notices and the two pages of "Lo voglio", alone.
 2. Pointer on a piece in the bags of a merchant, on a player you inspect and in the loot of a dungeon: the tooltip ends with **Lo voglio** and the key. Press it: the window says that it is saved. If the row has no key, look in the options of the game, key bindings, Viperium.
 3. Ctrl+click on a piece: the dressing room has its name and **Lo voglio** at the bottom, over the character and not over the buttons of the game. Click on an item linked in the chat: the button is under its window.
-4. Obiettivi › La mia lista: **Guidami**, **Lo segui**, the ×, the order. Percorso: **Portami qui**, **Cerca gruppo**, the three choices on top.
+4. Percorso BIS › I miei «Lo voglio»: **Guidami**, **Lo segui**, the ×, the order. Cosa fare: **Portami qui**, **Cerca gruppo**, the three goals on top.
 5. Follow twelve and one more: the window asks which one rests.
 6. Buy or loot a saved piece: it leaves the list and a window says so.
 7. Two members with the same piece in the list: each reads the name of the other on its tooltip within a minute. One turns the option off: the name goes away.
@@ -1121,14 +1121,28 @@ Automated: `tests/wishes.lua` (list, sharing, changed clients, order of the step
 
 ## What a piece asks for (owner, 2026-12-30)
 
-Automated: `tests/piece_costs.lua`, the previews `obiettivi-percorso-catena`, `progressione-equipaggiamento-guida-catena` and `progressione-equipaggiamento-guida-real`. On Forever: **NOT RUN**.
+Automated: `tests/piece_costs.lua`, the previews `bis-percorso-catena`, `progressione-equipaggiamento-guida-catena` and `progressione-equipaggiamento-guida-real`. On Forever: **NOT RUN**.
 
 1. After the update close and open the game again: there are new files.
 2. Open the guide of a piece of the second dungeon set: the quest of the chain is the one you are at, and the piece of the first set is the one Mokvar asks your class for.
 3. Open the guide of a piece of Pix Xizzix: the Real held are those of the currency window. Kill a boss that gives one: the number goes up within seconds. Compare the Real of a full run with the number of the guide.
 4. Open the guide of a piece sold for a reputation: the points missing are those of the reputation window.
 5. A piece of a quest already done or in the journal: its steps say so.
-6. Obiettivi › Percorso › Pre-raid BIS: one row for the chain and one for the Real in "Intanto".
+6. Percorso BIS › Cosa fare › Pre-raid BIS: one row for the chain and one for the Real in "Nel frattempo".
+
+## Percorso BIS (owner, 2026-12-31)
+
+Automated: `tests/wishes.lua`, `tests/upgrade_pages.lua` (every place of a build with its steps, no build), `tests/pre_raid.lua` (counts of the goals), the previews `bis-*`, `home` and `menu-largo`. On Forever: **NOT RUN**.
+
+1. After the update close and open the game again: there are new files.
+2. The menu has **Percorso BIS** first under Migliora. Panoramica: a few seconds after the login its card is the first of "Stai seguendo"; a click opens the page.
+3. Cosa fare: choose each of the three goals. The counts agree with what you wear; the choice is still there after `/reload`.
+4. Adesso: the pieces, the reasons, **Portami qui**. The rows of "Nel frattempo" open the guide of the piece or of the reputation.
+5. Cosa mi manca: click every place, then Pre-raid BIS and BIS in the middle: the steps are those of the piece chosen.
+6. Press **Lo voglio** on a piece, then **Vedi il percorso**: it opens Cosa fare. Buy or loot a followed piece: Personalizzato counts it.
+7. A character below 60 and one without talents: the page says what to do.
+8. A narrow window (the smallest): nothing is cut in the three tabs.
+9. Raid di gilda opens on the next raid; from Quadro a raid opens there.
 
 ## What waits for the player (owner, 2026-12-29)
 
@@ -1141,7 +1155,7 @@ Automated: `tests/calendar_words.lua`, `tests/calendar_pages.lua`, `tests/home_w
 5. Back to **Panoramica**: the line is gone. With another character of the same account it does not come back.
 6. **Eventi** opens on **Agenda**. Choose **Mese**, close and open the window, then `/reload`: it is still the month. Make the window narrow: the days show the hour alone.
 7. Put a better piece in the bags: within a few seconds the line "in borsa" is in Panoramica, and **Vedi** opens Equipaggiamento on that piece. Come back: the line is gone until another piece arrives.
-8. Obiettivi › Raid e gilda with the raid above: one square for each seat, full when taken.
+8. Raid di gilda with the raid above: one square for each seat, full when taken.
 
 ## The rest of the design proposals (owner, 2026-12-29)
 

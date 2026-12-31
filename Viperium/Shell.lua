@@ -18,6 +18,7 @@ addon.Shell = Shell
 -- { text, open, menu } where menu() lists the places on the same step.
 Shell.groups = {
     { key = "home", label = "overview", emblem = true, pages = { "overview" } },
+    { key = "bis", section = "improve", icon = "tournaments", guild = true, pages = { "bisRoad" } },
     { key = "equipment", section = "improve", icon = "members", guild = true, pages = { "upgrades" } },
     {
         key = "class",

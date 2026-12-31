@@ -13,7 +13,7 @@ addon.Dashboard = Dashboard
 local Date, Words = addon.CalendarDate, addon.CalendarWords
 local display = addon.Widgets.display
 local headHeight, cardGap = 34, 12
-local followHeight, discoverHeight = 156, 118
+local followHeight, leadHeight, discoverHeight = 156, 122, 118
 local rowHeight, columnRows, dataHeight, checkSize = 34, 4, 28, 14
 local discoverCards = 3
 -- An announcement stays here this long; then it is only in its page.
@@ -535,8 +535,8 @@ function Dashboard:card(list, index)
     return card
 end
 
--- Cards in rows of `columns`; the height they take.
-function Dashboard:grid(list, entries, columns, width, height, top)
+-- Cards in rows of `columns`, from `left`; the height they take.
+function Dashboard:grid(list, entries, columns, width, height, top, left)
     local cardWidth = math.floor((width - (columns - 1) * cardGap) / columns)
     for index = 1, math.max(#list, #entries) do
         local data = entries[index]
@@ -546,7 +546,11 @@ function Dashboard:grid(list, entries, columns, width, height, top)
             local place, row = (index - 1) % columns, math.floor((index - 1) / columns)
             card:SetSize(cardWidth, height)
             card:ClearAllPoints()
-            card:SetPoint("TOPLEFT", place * (cardWidth + cardGap), -top - row * (height + cardGap))
+            card:SetPoint(
+                "TOPLEFT",
+                (left or 0) + place * (cardWidth + cardGap),
+                -top - row * (height + cardGap)
+            )
             Card.set(card, data)
         end
     end
@@ -579,6 +583,11 @@ function Dashboard:drawFollowed(width, top, loading)
         }
     end
     self.cards = cards
+    local road = addon.BisRoad.of(self.core)
+    road:renew(function()
+        self.goalsDirty = true
+    end)
+    local lead = road:card()
     Theme.setText(
         self.followHead.meta,
         #cards == 1 and L.homeFollowingOne or #cards > 1 and L.homeFollowingMany:format(#cards) or ""
@@ -586,9 +595,41 @@ function Dashboard:drawFollowed(width, top, loading)
     top = placeHead(self.followHead, top)
     local columns = width >= 800 and 4 or 2
     self.followHead.link:SetShown(#cards > 0)
-    return top
-        + self:grid(self.followed, entries, columns, width, followHeight, top)
-        + self:drawUnfollowed(#cards == 0, width, top, loading)
+    if self.lead then
+        self.lead:SetShown(lead ~= nil)
+    end
+    if not lead then
+        return top
+            + self:grid(self.followed, entries, columns, width, followHeight, top)
+            + self:drawUnfollowed(#cards == 0, width, top, loading)
+    end
+    self.lead = self.lead or self:card({}, 1)
+    local below = self:placeLead(entries, width, top)
+    Card.set(self.lead, lead)
+    return below + self:drawUnfollowed(#cards == 0, width, below, loading)
+end
+
+-- The road to the best pieces comes first and larger, with the guides beside
+-- it on one or two rows; in a narrow window they go under it. Returns where
+-- they end.
+function Dashboard:placeLead(entries, width, top)
+    local count, card = #entries, self.lead
+    card:ClearAllPoints()
+    card:SetPoint("TOPLEFT", 0, -top)
+    if width < 800 or count == 0 then
+        card:SetSize(count == 0 and math.min(width, 480) or width, leadHeight)
+        top = top + leadHeight + cardGap
+        return top + self:grid(self.followed, entries, 2, width, followHeight, top)
+    end
+    local columns = count == 4 and 2 or math.min(3, count)
+    local rows = math.ceil(count / columns)
+    local share = columns == 3 and 1.5 or 1.2
+    local wide = math.floor((width - columns * cardGap) / (share + columns) * share)
+    -- With two columns a name stays on one line: the rows can be lower.
+    local height = count == 4 and leadHeight or followHeight
+    card:SetSize(wide, rows * (height + cardGap) - cardGap)
+    local left = wide + cardGap
+    return top + self:grid(self.followed, entries, columns, width - left, height, top, left)
 end
 
 function Dashboard:drawDiscoveries(width, top, at, shown)

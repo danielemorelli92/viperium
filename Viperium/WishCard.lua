@@ -113,9 +113,9 @@ end
 
 -- The open page, if any, shows the change at once.
 local function redraw(self)
-    local goals = self.ui.goals
-    if goals and goals.wishesChanged then
-        goals:wishesChanged()
+    local page = self.ui.bisRoad
+    if page then
+        page:wishesChanged()
     end
     if self.ui.refresh and self.ui.onScreen and self.ui:onScreen() then
         self.ui:refresh()
@@ -128,7 +128,7 @@ function Card:toRoad()
         function()
             self:hide()
             self.ui:show()
-            self.ui:navigate("goals", nil, "road")
+            self.ui:navigate("bisRoad", nil, "todo")
         end,
     }
 end

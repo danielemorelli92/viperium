@@ -152,6 +152,10 @@ function arriveByCard.goals(view, target)
     view:choose(target)
 end
 
+function arriveByCard.bisRoad(view, target)
+    view:choose(target)
+end
+
 function arriveByCard.groups(view, target, card)
     if target then
         view:select(target)
@@ -177,6 +181,10 @@ local begin = {}
 
 function begin.goals(view)
     view:choose(nil)
+end
+
+function begin.bisRoad(view)
+    view:choose("todo")
 end
 
 function begin.search(view)

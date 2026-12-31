@@ -2085,3 +2085,13 @@ Proposals 5 and 12. The owner first wanted them after a try in the game, then to
 - **Random world drops** are "Lungo": no road leads to them.
 - The layout of the page is unchanged: the owner chooses the new one from pictures.
 - Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## Percorso BIS (owner, 2026-12-31)
+
+- Owner: the road was "very hidden and not clear". The layout was approved from pictures ("Sì, sviluppala"): an entry of the menu, the first card of Panoramica, the tabs Cosa fare, Cosa mi manca, I miei «Lo voglio». Obiettivi becomes Raid di gilda.
+- **The goal**: a saved choice stays. Who never chose sees the own pieces when some are followed, else the pre-raid list.
+- **Personalizzato counts** the followed pieces found since the list was last empty, because a piece found leaves the list.
+- **The twelve places** on top of the old page are gone: the list says what is followed, and its limit stays.
+- **Panoramica**: with four guides they take two rows beside the road, so no place stays empty; in a narrow window they go under it. The card comes from a reading in slices and never slows the opening.
+- **Adesso** below the level of the first dungeon is called "Il primo posto" and says from which level it begins.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.

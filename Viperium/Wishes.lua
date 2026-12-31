@@ -95,6 +95,12 @@ function Wishes:followed()
     return ids
 end
 
+--- How many followed pieces were found since the list was last empty.
+function Wishes:got()
+    local own = self:own()
+    return own and addon.isInteger(own.got, 0, 10001) and own.got or 0
+end
+
 --- The saved row of a piece, nil when it is not in the list.
 function Wishes:get(id)
     local own = self:own()
@@ -129,6 +135,9 @@ function Wishes:add(id)
         return "owned"
     elseif count(own) >= Wishes.capacity then
         return "full"
+    end
+    if next(own.items) == nil then
+        own.got = nil
     end
     own.items[id] = { at = at }
     changed(self, own, at)
@@ -169,7 +178,10 @@ end
 function Wishes:collect()
     for _, row in ipairs(self:list()) do
         if addon.ItemSteps.owned(self.core, row.id) then
-            self:remove(row.id)
+            local own = self:own()
+            if self:remove(row.id) and row.followed then
+                own.got = (addon.isInteger(own.got, 0, 10000) and own.got or 0) + 1
+            end
             if self.core.wishFound then
                 self.core.wishFound(row.id)
             end

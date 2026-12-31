@@ -606,7 +606,7 @@ L.rehearsalCases = {
     },
     raidSquad = {
         "Squadra raid, vista da un ufficiale",
-        "Obiettivi con una squadra per Onyxia: chi è pronto, chi quasi, chi è indietro e chi non ha risposto. In fondo il dettaglio per nome.",
+        "Raid di gilda con una squadra per Onyxia: chi è pronto, chi quasi, chi è indietro e chi non ha risposto. In fondo il dettaglio per nome.",
     },
     guildBoard = {
         "Quadro della gilda",
@@ -625,12 +625,12 @@ L.rehearsalCases = {
         "Risultati inseriti a mano, una correzione, una gara eliminata e una arrivata tardi. Scegli un personaggio e una riga: sotto compare chi ha fatto cosa.",
     },
     wishList = {
-        "La mia lista con 14 pezzi",
+        "«Lo voglio» con 14 pezzi",
         "Raggruppati per luogo: prova «Recenti», «Guidami», «Guidami per tutti», «Lo segui» e la × per togliere.",
     },
     wishRoad = {
         "Percorso con 9 pezzi seguiti",
-        "Il prossimo passo, quelli dopo e cosa fare intanto. Due gildani cercano gli stessi pezzi. Prova anche Pre-raid BIS e BIS.",
+        "Dove andare adesso, dove poi e cosa fare nel frattempo. Due gildani cercano gli stessi pezzi. Prova anche Pre-raid BIS, BIS e «Cosa mi manca».",
     },
     collection = {
         "Oggetti speciali in ogni stato",

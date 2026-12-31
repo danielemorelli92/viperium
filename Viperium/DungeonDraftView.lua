@@ -236,7 +236,7 @@ function Draft:drawRows()
             local needs = at and view.service.needs:dungeon(activity, at)
             local wishes = view.core.wishes
             control.seekers = key and wishes and wishes:seekersIn(key) or {}
-            local seeking = #control.seekers > 0 and addon.WishParts.seeking(control.seekers) or nil
+            local seeking = #control.seekers > 0 and addon.WishParts.seeking(#control.seekers) or nil
             local line = needs and Parts.needsLine(needs) or ""
             Theme.setText(
                 control.needs,

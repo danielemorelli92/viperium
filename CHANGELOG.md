@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Percorso BIS** is a page of its own, first under Migliora, and the first card of Panoramica. New files: close and open the game again.
+  - **Cosa fare**: three goals with how far each one is, where to go now and why it is worth it, where to go next and what goes on meanwhile, with a bar for the set of the second dungeons, the Real and each reputation.
+  - **Cosa mi manca**: the character sheet with the piece of each place, and the steps to get the one chosen.
+  - **I miei «Lo voglio»**: the list of the saved pieces.
+- **Raid di gilda** is the new name of Obiettivi, which keeps only the raids of the guild.
+
 ## 3.91.0
 
 - **How to get the pieces**, corrected after a check of the 388 pieces of all the lists. New files: close and open the game again.

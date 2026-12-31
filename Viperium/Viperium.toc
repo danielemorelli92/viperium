@@ -451,11 +451,13 @@ GroupsView.lua
 GroupFormView.lua
 GroupDetailView.lua
 GearRoad.lua
-GearRoadView.lua
 WishRoad.lua
 WishParts.lua
+BisRoad.lua
 WishListView.lua
 WishRoadView.lua
+BisGearView.lua
+BisView.lua
 GoalsSeats.lua
 GoalsView.lua
 RecruitLooks.lua

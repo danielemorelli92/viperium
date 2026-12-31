@@ -187,6 +187,7 @@ function Costs.standing(core, faction, rank)
                 missing = math.max(0, addon.ReputationGuide.floors[rank] - status.standing),
             }
             result.ready = result.missing == 0
+            result.fraction = math.max(0, 1 - result.missing / addon.ReputationGuide.floors[rank])
             local texts = addon.L.reputationJourney[faction]
             for _, phase in ipairs(addon.ReputationJourney.phases(status)) do
                 local text = phase.state == "now" and texts and texts.phases[phase.index]
@@ -198,6 +199,24 @@ function Costs.standing(core, faction, rank)
         end
     end
     return nil
+end
+
+--- The reputation the last part of the chain asks for, while it is ahead of a
+--- piece: like `standing`, with the `name` of the faction.
+function Costs.chainStanding(core, cost)
+    local chain = Data.chain
+    if cost.passed or cost.part ~= 4 or cost.state.over then
+        return nil
+    end
+    for index, quest in ipairs(chain.quests) do
+        if quest.standing and cost.state.index <= index then
+            local standing = Costs.standing(core, chain.faction, chain.rank)
+            if standing then
+                standing.name = chain.factionName
+            end
+            return standing
+        end
+    end
 end
 
 --- How many Real a whole run of a dungeon gives, nil for none.

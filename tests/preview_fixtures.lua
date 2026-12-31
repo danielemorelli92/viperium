@@ -183,7 +183,7 @@ local consumables = {
     [20750] = { "Wizard Oil", "", 0, 0, "Consumabile", 1 },
     [20844] = { "Deadly Poison V", "", 0, 0, "Consumabile", 1 },
 }
--- Pieces of the pre-raid list of Fury, for Obiettivi and Equipaggiamento.
+-- Pieces of the pre-raid list of Fury, for Percorso BIS and Equipaggiamento.
 local preRaid = {
     [12640] = { "Lionheart Helm", "INVTYPE_HEAD", 4, 4, "Piastre", 4 },
     [252484] = { "Timbermaw Tunic", "INVTYPE_CHEST", 4, 2, "Cuoio", 4 },
@@ -1913,8 +1913,12 @@ function Fixtures.views(ui, client)
                 or nil
         end
         addon.Squads.of(core).fits[guid] = percent
-                and { state = "read", fit = { build = "warriorFury", percent = percent, gaps = gaps } }
-            or { state = index % 2 == 0 and "level" or "profile" }
+                and {
+                    state = "read",
+                    at = math.huge,
+                    fit = { build = "warriorFury", percent = percent, gaps = gaps },
+                }
+            or { state = index % 2 == 0 and "level" or "profile", at = math.huge }
     end
     -- The next raid with who signed up and how close each one is to the list.
     local function squad(officer)
@@ -1962,7 +1966,7 @@ function Fixtures.views(ui, client)
             policy.displayModerates = function()
                 return officer
             end
-            ui.goals:open("guild")
+            ui.goals:choose(nil)
             ui.goals.refresh = function() end
             addon.Squads.of(core).fits = {}
             policy.displayModerates = nil
@@ -1998,8 +2002,10 @@ function Fixtures.views(ui, client)
         api.C_Item.GetItemCount = function(id, bank)
             return bank and owned[id] == "bank" and 1 or 0
         end
-        ui.goals:open("gear")
-        ui.goals.refresh = function() end
+        core.settings.wishMode = "pre"
+        ui.bisRoad:wishesChanged()
+        ui.bisRoad:open("gear")
+        ui.bisRoad.refresh = function() end
         core.profiles.localProfile, api.C_Item.GetItemCount = read, count
         addon.Squads.of(core).fits = {}
     end
@@ -2020,7 +2026,7 @@ function Fixtures.views(ui, client)
         { 871, "Flurry Axe", 4 },
         { 13098, "Painweaver Band", 3 },
     }
-    --- `tab` of Obiettivi with the first `followed` of `count` pieces followed.
+    --- `tab` of Percorso BIS with the first `followed` of `count` pieces followed.
     local function wishes(tab, count, followed, after)
         return function()
             local addon, core = Fixtures.context.addon, ui.core
@@ -2053,13 +2059,14 @@ function Fixtures.views(ui, client)
             end
             core.guild.wishes = shared
             squadFit(1, core.character)
-            ui.goals:open(tab)
+            ui.bisRoad:open(tab)
+            ui.bisRoad:wishesChanged()
             if after then
                 after(core)
             end
             client.settle()
-            ui.goals.refresh = function() end
-            for _, view in pairs(ui.goals.wishPages) do
+            ui.bisRoad.refresh = function() end
+            for _, view in pairs(ui.bisRoad.pages) do
                 view.draw = function() end
             end
             core.settings.wishes, core.guild.wishes, core.settings.wishMode = nil, nil, nil
@@ -2068,24 +2075,24 @@ function Fixtures.views(ui, client)
             addon.Squads.of(core).fits = {}
         end
     end
-    page("obiettivi-lista", "goals", { wishes("list", 13, 9) })
-    page("obiettivi-lista-vuota", "goals", { wishes("list", 0, 0) })
-    page("obiettivi-percorso", "goals", { wishes("road", 13, 9) })
-    page("obiettivi-percorso-bis", "goals", {
-        wishes("road", 13, 9, function(core)
+    page("bis-lista", "bisRoad", { wishes("wishes", 13, 9) })
+    page("bis-lista-vuota", "bisRoad", { wishes("wishes", 0, 0) })
+    page("bis-percorso", "bisRoad", { wishes("todo", 13, 9) })
+    page("bis-percorso-raid", "bisRoad", {
+        wishes("todo", 13, 9, function(core)
             core.settings.wishMode = "raid"
-            ui.goals:wishesChanged()
+            ui.bisRoad:wishesChanged()
         end),
     })
-    page("obiettivi-percorso-vuoto", "goals", { wishes("road", 0, 0) })
+    page("bis-percorso-vuoto", "bisRoad", { wishes("todo", 0, 0) })
     -- What asks for more than money: the chain of Mokvar, the Real, a reputation.
-    page("obiettivi-percorso-catena", "goals", {
-        wishes("road", 13, 2, function(core)
+    page("bis-percorso-catena", "bisRoad", {
+        wishes("todo", 13, 2, function(core)
             local items = core.settings.wishes[core.character].items
             for index, id in ipairs({ 226868, 226867, 226870, 272437, 272403, 19325 }) do
                 items[id] = { at = 1, followed = 2 + index }
             end
-            ui.goals:wishesChanged()
+            ui.bisRoad:wishesChanged()
         end),
     })
     for name, id in pairs({ catena = 226868, real = 272440 }) do
@@ -2096,8 +2103,33 @@ function Fixtures.views(ui, client)
             end,
         }, upgradesReady)
     end
+    -- Two pieces of the first set in one dungeon, for a chain, the Real and a
+    -- reputation at once.
+    page("bis-percorso-set", "bisRoad", {
+        wishes("todo", 3, 0, function(core)
+            local items = core.settings.wishes[core.character].items
+            for index, id in ipairs({ 226861, 226862, 226863, 226868, 226867, 226870, 272437, 272403, 19325 }) do
+                items[id] = { at = 1, followed = index }
+            end
+            ui.bisRoad:wishesChanged()
+        end),
+    })
+    -- Below the last level, and without talents.
+    for state, name in pairs({ level = "bis-percorso-livello", build = "bis-percorso-senza-build" }) do
+        page(name, "bisRoad", {
+            wishes("todo", 0, 0, function(core)
+                local member = core.roster.members[core.character]
+                local level = member.level
+                member.level = 46
+                Fixtures.context.addon.Squads.of(core).fits[core.character] =
+                    { state = state, at = math.huge, build = state == "level" and "warriorFury" or nil }
+                ui.bisRoad:wishesChanged()
+                member.level = level
+            end),
+        })
+    end
     page("obiettivi", "goals")
-    page("obiettivi-strada", "goals", { road })
+    page("bis-manca", "bisRoad", { road })
     page("obiettivi-squadra", "goals", { squad(false) })
     page("obiettivi-squadra-ufficiale", "goals", { squad(true) })
     -- The board of who leads the guild, with a guild larger than the fixtures'.

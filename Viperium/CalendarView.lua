@@ -251,7 +251,7 @@ function View:openForm(record)
 end
 
 --- A new raid event with its name and place already written, for the squad
---- of Obiettivi.
+--- of Raid di gilda.
 function View:planRaid(key)
     if not self.service:canCreate("raid", self.core.character, true) then
         return

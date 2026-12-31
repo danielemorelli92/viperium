@@ -311,6 +311,10 @@ test("gear road: each place has its state, and a better piece counts as reached"
     equal(at.ChestSlot.state, "pre")
     equal(at.LegsSlot.state, "missing")
     equal(counts.raid + counts.pre + counts.missing, #list)
+    -- A piece of the raids is a place done for the list before them too.
+    local goals = addon.GearRoad.goals(list)
+    equal(goals.pre.done, 3)
+    equal(goals.raid.done, 1)
     -- The steps: only what is left is the next one.
     local steps = addon.GearRoad.steps(at.HeadSlot)
     equal(steps[1].owned, "worn")
@@ -349,12 +353,10 @@ test("gear road: every piece of the raids is found in its raid", function()
                 outside[stop.raid] = true
             end
         end
-        local places, seen = addon.GearRoad.places(list, where), 0
-        equal(#places, 4)
-        for index = 2, 4 do
-            seen = seen + #places[index].stops
-        end
-        assert(seen > 0, build)
+        -- Nothing is owned: the goals are the whole list.
+        local goals = addon.GearRoad.goals(list)
+        assert(goals.pre.done == 0 and goals.raid.done == 0, build)
+        assert(goals.pre.total >= 15 and goals.raid.total >= 15, build)
         assert(addon.GearRoad.first(list), build)
     end
     -- What no raid drops: quests, a recipe, reputations and pieces of the other list.
