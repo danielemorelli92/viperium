@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Recruiting**: during a campaign who is invited by hand is counted also long after a **Non interessato**.
+
 ## 3.96.0
 
 - **Quadro › Equipaggiamento**, new. New files: close and open the game again.
