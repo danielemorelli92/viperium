@@ -67,6 +67,8 @@ end
 --   talk    since when the player talks with them: a line in place of the card
 --   again   they came back, and wait for an answer
 --   spoke   the last message of the player
+--   final   a recruiter said no: nothing they write brings them back
+--   dropped it was not about the guild: not in the page either
 -- `asks` is something new to say of them; the lines of one conversation are not.
 local function asks(contact)
     contact.shut = nil
@@ -202,6 +204,11 @@ function Service:whispered(text, name, flag, guid, claimed)
         local own = contact.by == self.core.character and recruiter(self)
         local late = at - lastWord(contact) > Service.window
         local refused = contact.state == "refused"
+        -- Who was let go by hand, here or by another, stays so: only who declined an
+        -- invitation of this player may ask for it again.
+        if contact.final or refused and not own then
+            return false
+        end
         if own and contact.state ~= "taken" then
             -- One more line of a conversation says nothing new. After a long silence, or
             -- when the invitation went wrong, they ask for something again.
@@ -212,10 +219,6 @@ function Service:whispered(text, name, flag, guid, claimed)
             if refused then
                 set(self, contact, "written", self.core.character)
             end
-        elseif refused then
-            -- They thought again.
-            contact.state, contact.by, contact.changed = mine(self, contact) and "new" or "open", nil, at
-            contact.shut, contact.rung = nil, nil
         elseif late then
             contact.shut, contact.rung = nil, nil
         end
@@ -337,14 +340,17 @@ function Service:release(contact)
 end
 
 function Service:refuse(contact)
-    contact.talk, contact.again = nil, nil
+    contact.talk, contact.again, contact.final = nil, nil, true
     set(self, contact, "refused", self.core.character)
 end
 
---- It was not about the guild: as if they had never answered.
+--- It was not about the guild: as if they had never answered. The name stays, without
+--- what they wrote, or their next message would be an answer again.
 function Service:discard(contact)
-    local me, key = self:own(), Model.nameKey(contact.name)
-    if contact.state ~= "new" then
+    local me = self:own()
+    if contact.state == "new" then
+        contact.state, contact.by, contact.final = "refused", self.core.character, true
+    else
         -- The others have it too.
         self:refuse(contact)
     end
@@ -352,7 +358,7 @@ function Service:discard(contact)
         me.replies[contact.version] = me.replies[contact.version] - 1
         self:announce(self.core.platform:time() + 5)
     end
-    self:contacts()[key] = nil
+    contact.dropped, contact.text = true, nil
 end
 
 -- One more invited, once for each contact and only when the game says so: who is not
@@ -415,6 +421,7 @@ function Service:systemLine(text)
             end
             asks(contact)
             contact.absent, contact.again = delays[global], nil
+            contact.final, contact.dropped = nil, nil
             -- Who cannot be invited now is still talking; the others are answered.
             contact.talk = state == "written" and (contact.talk or self.core.platform:serverTime()) or nil
             set(self, contact, state, self.core.character)
@@ -576,7 +583,9 @@ local priority = { helper = 1, own = 1, offer = 2, mine = 3, handed = 4, untaken
 -- The card of a contact for this player, nil when it asks nothing of them.
 local function cardOf(self, contact, at, invites)
     local me = self.core.character
-    if self:unwritten(contact) then
+    if contact.final then
+        return nil
+    elseif self:unwritten(contact) then
         return invites and "own" or "helper"
     elseif contact.state == "open" then
         if mine(self, contact) then
@@ -674,7 +683,7 @@ function Service:lists()
     local result = { waiting = {}, running = {}, closed = {} }
     for _, contact in pairs(self:contacts()) do
         local list = result[places[contact.state]]
-        if list then
+        if list and not contact.dropped then
             list[#list + 1] = contact
         end
     end

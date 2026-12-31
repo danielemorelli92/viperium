@@ -1106,6 +1106,7 @@ Automated: `tests/recruiting.lua` (turns, waits, contacts, texts, history, traff
 18. Cross a border during a campaign: the button says **Aspetto il nuovo General** until the chat says that the channel changed, then it lights up or shows the wait of the new zone. Note where it stays so for more than half a minute, and the name of General in the chat there. Try a city, its gates and a cave.
 19. With the window of the addon open on Reclutamento, **Chiudi campagna** as the last recruiter: the question is in front of the window.
 20. A long conversation with who answered: one card and one sound at first, then one line that nothing moves. Answer from the chat, without **Scrivi**: the same. Close it with the X, go on talking, `/reload`: it does not come back. A second person writes meanwhile: their card is under the line.
+21. **Non riguarda noi** on a card, **Non interessato** in the page: they write again, at once and after twenty minutes, and nothing appears.
 
 ## Wished pieces and their road (owner, 2026-12-29)
 
