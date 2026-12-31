@@ -19,6 +19,13 @@ L.releaseBlocked =
     "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo."
 L.releaseChanges = {
     {
+        version = "3.97.0",
+        lines = {
+            "Raid di gilda: contano anche i pezzi in borsa e in banca, come nel Quadro. La pagina mostra la percentuale e i posti da migliorare, mai i pezzi.",
+            "Di chi ha una versione prima della 3.96.0 contano ancora solo i pezzi addosso.",
+        },
+    },
+    {
         version = "3.96.0",
         lines = {
             "Quadro › Equipaggiamento, per capogilda e vice: al 60 quanti posti possono migliorare molto rispetto al Bis pre-raid, con un clic sul nome i pezzi a confronto.",
