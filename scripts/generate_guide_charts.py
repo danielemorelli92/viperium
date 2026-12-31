@@ -30,6 +30,7 @@ CHARTS = {
     "scarletGraveyard": {302: [1]},
     "scarletLibrary": {303: [1]},
     "scholomance": {306: [1], 307: [2, 4], 308: [3, 5, 7], 309: [6, 8]},
+    "shadowfangKeep": {310: ["ground", "springvale"], 311: ["hall"], 313: ["tower"], 315: ["top"], 316: ["walls"]},
     "stockade": {225: [1]},
     "stratholme": {317: [1, 2], 318: [3, 4, "arrival"]},
     "sunkenTemple": {220: [3]},
@@ -38,10 +39,19 @@ CHARTS = {
     "wailingCaverns": {279: ["east", "west"]},
     "zulfarrak": {219: [1, 2]},
 }
+# The drawings in yards: where the map of the client starts, from the west and from the north, and its pixels for a yard.
+# Measured by laying the ways on the light ground of the maps.
+YARDS = {
+    310: (8, 4, 2.8431),
+    311: (4.22, 80.67, 4.7171),
+    313: (-1, 48.66, 6.5735),
+    315: (-24, 6.33, 5.0497),
+    316: (68, 15.67, 3.678),
+}
 HEAD = """local _, addon = ...
 -- The client's own maps behind the drawings of the guides, written by
 -- scripts/generate_guide_charts.py. The addon holds no picture: only the number of the
--- map (uiMapID). The drawings are in the pixels of those maps, 1002 by 668.
+-- map (uiMapID). The drawings are in the pixels of those maps, 1002 by 668, or in yards.
 local guides, walks = addon.DungeonGuideContent.entries, addon.DungeonWalkData
 
 -- The upper floor of Blackrock Spire is among the files of the client, not among its maps.
@@ -62,6 +72,10 @@ local files = {
     },
 }
 
+-- The maps behind drawings in yards: where they start and their pixels for a yard.
+local yards = {
+YARDS}
+
 local function chart(key, map, ...)
     for _, place in ipairs({ ... }) do
         local drawing = guides[key] and (guides[key].parts or {})[place]
@@ -70,11 +84,13 @@ local function chart(key, map, ...)
         local view = getmetatable(drawing)
         drawing = view and view.__index or drawing
         local left, top, width, height = unpack(drawing.area)
+        local west, north, scale = unpack(yards[map] or { 0, 0, 1 })
+        left, top = left - west, top - north
         drawing.chart = {
-            left / 1002,
-            (left + width) / 1002,
-            top / 668,
-            (top + height) / 668,
+            left * scale / 1002,
+            (left + width) * scale / 1002,
+            top * scale / 668,
+            (top + height) * scale / 668,
             map = map,
             files = files[map],
         }
@@ -91,7 +107,8 @@ def main():
         for key, maps in CHARTS.items()
         for map_, places in maps.items()
     ]
-    (ROOT / "ViperiumDB/GuideCharts.lua").write_text(HEAD + "".join(lines), encoding="utf-8")
+    frames = "".join(f"    [{map_}] = {{ {', '.join(map(str, frame))} }},\n" for map_, frame in YARDS.items())
+    (ROOT / "ViperiumDB/GuideCharts.lua").write_text(HEAD.replace("YARDS", frames) + "".join(lines), encoding="utf-8")
 
 
 if __name__ == "__main__":

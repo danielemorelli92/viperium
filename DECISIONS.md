@@ -2066,7 +2066,8 @@ Proposals 5 and 12. The owner first wanted them after a try in the game, then to
 - **Without rooms**, by the reference: Hyjal Summit 2, 4 and 5 and the sewers of Dalaran. Left out by us: the bridge and the hut in Blackmaw Hold, because the hut has no picture and the boss would stand on nothing.
 - **The three languages without the files of the maps** get the rooms of the classic places (`GuideRoomsClassic.lua`, which the other clients leave at its first lines), and the plan where a named place would stand on no room.
 - `SetTexture` answers false for a file that is not there: with none of the files the drawing goes back to ours for the session.
-- Still with a plan: Shadowfang Keep, whose drawings join two floors of the client, and the upper floors of Sunken Temple, for which the client has one map only.
+- **Shadowfang Keep** was drawn in yards, with two floors of the client on one drawing. Now every page is one floor: courtyard and hall of Springvale (310), kitchens and dining hall (311), walls (316), Fenrus (313), top (315). `yards` in `GuideCharts.lua` says where each map starts and its pixels for a yard, found by laying the ways on the light ground: the same shift of 8 and 4 yards on the first three. The way to Razorclaw stays whole on the courtyard and ends on the roof of the kitchens, because a step has one map and the client names no room there; the next page starts from the kitchens.
+- Still with a plan: the upper floors of Sunken Temple, for which the client has one map only.
 - **NOT RUN** on Forever: seen only offline, with the client's tiles that another addon carries, never copied here.
 
 ## Green pictures after 3.88.0 (owner, 2026-12-30)

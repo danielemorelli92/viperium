@@ -166,7 +166,7 @@ test("dungeon maps: every drawing lies on its floor", function()
             end
         end
     end
-    equal(floors, 71)
+    equal(floors, 77)
 end)
 
 -- The drawings of `database` with rooms: the rooms are whole, and the places named on the
@@ -186,7 +186,8 @@ local function rooms(database)
                     equal(#room.corners, 8)
                     assert(room.layer >= -8 and room.layer <= 7)
                 end
-                local left, top, width, height = unpack(level.area)
+                local left, top = chart[1] * 1002, chart[3] * 668
+                local width, height = (chart[2] - chart[1]) * 1002, (chart[4] - chart[3]) * 668
                 for _, token in ipairs(level.tokens) do
                     local x, y = left + token[2] * width, top + token[3] * height
                     named = named + 1
@@ -221,7 +222,7 @@ test("rooms of the minimap: the classic places too for a client without their ma
     env._G = env
     assert(loadfile("tests/database.lua"))()(env)
     local floors, named, inside = rooms(env.ViperiumData)
-    equal(floors, 80)
+    equal(floors, 84)
     equal(inside, named)
 end)
 

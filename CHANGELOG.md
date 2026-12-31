@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Shadowfang Keep in Seguimi**: every floor on the game's own map. The dining hall and the hall of Springvale have a page of their own, so the courtyard is larger and its names no longer cover each other.
+- **Maps of the dungeons in other languages**: a game in Italian, Russian or Spanish (Mexico) lacks the files of the classic maps. It shows the rooms of the minimap instead, and our drawings where those are not complete (Blackrock Spire, part of Blackrock Depths, of Blackfathom Deeps, of Shadowfang Keep and of The Deadmines).
+
 ## 3.99.0
 
 - **Percorso BIS › Cosa fare**: every card opens its detail. New files: close and open the game again.

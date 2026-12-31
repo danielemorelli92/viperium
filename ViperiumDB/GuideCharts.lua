@@ -1,7 +1,7 @@
 local _, addon = ...
 -- The client's own maps behind the drawings of the guides, written by
 -- scripts/generate_guide_charts.py. The addon holds no picture: only the number of the
--- map (uiMapID). The drawings are in the pixels of those maps, 1002 by 668.
+-- map (uiMapID). The drawings are in the pixels of those maps, 1002 by 668, or in yards.
 local guides, walks = addon.DungeonGuideContent.entries, addon.DungeonWalkData
 
 -- The upper floor of Blackrock Spire is among the files of the client, not among its maps.
@@ -22,6 +22,15 @@ local files = {
     },
 }
 
+-- The maps behind drawings in yards: where they start and their pixels for a yard.
+local yards = {
+    [310] = { 8, 4, 2.8431 },
+    [311] = { 4.22, 80.67, 4.7171 },
+    [313] = { -1, 48.66, 6.5735 },
+    [315] = { -24, 6.33, 5.0497 },
+    [316] = { 68, 15.67, 3.678 },
+}
+
 local function chart(key, map, ...)
     for _, place in ipairs({ ... }) do
         local drawing = guides[key] and (guides[key].parts or {})[place]
@@ -30,11 +39,13 @@ local function chart(key, map, ...)
         local view = getmetatable(drawing)
         drawing = view and view.__index or drawing
         local left, top, width, height = unpack(drawing.area)
+        local west, north, scale = unpack(yards[map] or { 0, 0, 1 })
+        left, top = left - west, top - north
         drawing.chart = {
-            left / 1002,
-            (left + width) / 1002,
-            top / 668,
-            (top + height) / 668,
+            left * scale / 1002,
+            (left + width) * scale / 1002,
+            top * scale / 668,
+            (top + height) * scale / 668,
             map = map,
             files = files[map],
         }
@@ -77,6 +88,11 @@ chart("scholomance", 306, 1)
 chart("scholomance", 307, 2, 4)
 chart("scholomance", 308, 3, 5, 7)
 chart("scholomance", 309, 6, 8)
+chart("shadowfangKeep", 310, "ground", "springvale")
+chart("shadowfangKeep", 311, "hall")
+chart("shadowfangKeep", 313, "tower")
+chart("shadowfangKeep", 315, "top")
+chart("shadowfangKeep", 316, "walls")
 chart("stockade", 225, 1)
 chart("stratholme", 317, 1, 2)
 chart("stratholme", 318, 3, 4, "arrival")

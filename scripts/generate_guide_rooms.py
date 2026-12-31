@@ -55,6 +55,8 @@ SPARSE = {
     "blackfathomDeeps": {'"shrine"'},
     "blackrockDepths": {"3", "4", '"arena"'},
     "deadmines": {'"mine"'},
+    # The courtyard is in the open.
+    "shadowfangKeep": {'"ground"'},
 }
 HEAD = """local _, addon = ...
 -- The rooms of the client's minimap behind the drawings of the places without a map of their
