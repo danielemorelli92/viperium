@@ -390,6 +390,7 @@ function View:draw(again)
     self.title:SetPoint("TOPLEFT", 0, -6)
     self.hint:SetPoint("LEFT", directs and self.screens or self.title, "RIGHT", 12, -1)
     self.period:SetShown(not recruiting)
+    self.hint:SetShown(not recruiting)
     self.scroll:SetShown(not recruiting)
     self.recruitPlace:SetShown(recruiting)
     if recruiting then

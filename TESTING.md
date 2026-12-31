@@ -1112,6 +1112,7 @@ Automated: `tests/recruiting.lua` (turns, waits, contacts, texts, history, traff
 22. Write in General in two zones, receive an answer and invite who answered; after three minutes the client of the leader or of a deputy has in `yields`, in the saved variables, one record of that day with the messages, the answers and the level of the newcomer under the right zone.
 23. A contact accepts the invitation: who invited has one card with **Dai il benvenuto**, the others none. Press it: one line in the chat of the guild and one whisper to the newcomer, both with their first name. Note whether the game lets both leave from one click.
 24. Talk with a contact, press **Invita**, go on talking: in Contatti a click on the row shows what was said until **Invita** and nothing after. Another recruiter of the campaign reads the same within a minute.
+25. Quadro › Reclutamento › **Rendimento**, as the leader or a deputy: the messages of the last campaign are under their zone, hour and day. Click a zone: the other tables follow it, a second click lets it go.
 
 ## Wished pieces and their road (owner, 2026-12-29)
 

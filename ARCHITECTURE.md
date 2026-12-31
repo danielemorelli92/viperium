@@ -257,7 +257,7 @@ The debug build includes a session-local guild role preview for the addon admini
 
 A contact goes through `new`, `open`, `taken`, `written`, `invited` and then `otherGuild`, `refused` or `entered`. `Service:write` opens the chat and takes the contact, `Service:wroteTo` hears the whisper that leaves. The recruiter pastes in the chat the line of `inviteLine`, which `RecruitHud:invite` shows in a `LinkWindow`: `systemLine` finds the contact in the sentences of the game and moves it on. `forgetContacts` empties the list of who cannot invite.
 
-`RecruitHud` is what is over the game: the button in one of the looks of `RecruitLooks`, the cards of `RecruitCard` (hidden while `Service:busy`, in a fight or in a dungeon) and the button beside the minimap. `CHAT_MSG_CHANNEL` and `CHAT_MSG_SYSTEM` are registered only while a sent message waits for its line or a recruiter has an open contact. `RecruitView` is the page, with `RecruitNumbers` and `RecruitTextsView`; `RecruitBoardView` the history in Quadro.
+`RecruitHud` is what is over the game: the button in one of the looks of `RecruitLooks`, the cards of `RecruitCard` (hidden while `Service:busy`, in a fight or in a dungeon) and the button beside the minimap. `CHAT_MSG_CHANNEL` and `CHAT_MSG_SYSTEM` are registered only while a sent message waits for its line or a recruiter has an open contact. `RecruitView` is the page, with `RecruitNumbers` and `RecruitTextsView`; `RecruitBoardView` the history in Quadro, with `RecruitYieldView` for what the messages give.
 
 ## Window, pages and shared parts
 

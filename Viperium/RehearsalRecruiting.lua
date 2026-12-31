@@ -180,6 +180,7 @@ function Cases.recruitingPage(stage)
     for index, text in ipairs(texts.talk) do
         talking.lines[index + 1] =
             { at = at - 500 + index * 40, by = index % 2 == 1 and me(stage) or nil, text = text }
+        talking.text = index % 2 == 0 and text or talking.text
     end
     contact(stage, 4, {
         state = "otherGuild",
@@ -245,6 +246,27 @@ function Cases.recruitingPast(stage)
             row.joined[guests[7 + index % 4]] = true
         end
         history[start .. ":" .. row.starter] = row
+    end
+end
+
+--- What each zone and hour gave in the last weeks.
+function Cases.recruitingYields(stage)
+    local yields, today = stage.core.recruiting:yields(true), (addon.Recruiting.slot(clock(stage)))
+    for index = 1, 56 do
+        local day, guest = today - index, stage.guests[index % 3 + 1]
+        local weekend = addon.Recruiting.weekday(day) > 5
+        local band, cells = 5 + index % 3, {}
+        local map = ({ ORGRIMMAR, BARRENS, ORGRIMMAR, UNDERCITY })[index % 4 + 1]
+        cells[map .. "." .. band] = {
+            sent = weekend and 14 or 8,
+            replies = (weekend and 3 or 1) + (band == 7 and 1 or 0) + (map == ORGRIMMAR and 1 or 0),
+            entered = index % 5 == 0 and 1 or 0,
+            levels = index % 5 == 0 and { 12 + index % 33 } or {},
+        }
+        if index % 19 == 0 then
+            cells["1456.4"] = { sent = 6, replies = 1, entered = 0, levels = {} }
+        end
+        yields[day .. ":" .. guest] = { day = day, author = guest, at = day * 86400, cells = cells }
     end
 end
 
@@ -356,5 +378,6 @@ add("scenes", "recruitPage", function(stage)
     stage.core.policy.displayModerates = stage.core.policy.displayDirects
     Cases.recruitingPage(stage)
     Cases.recruitingPast(stage)
+    Cases.recruitingYields(stage)
     stage:openPage("recruiting")
 end)

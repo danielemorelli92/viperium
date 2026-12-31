@@ -213,6 +213,10 @@ function Service:heardTalk(talk)
         table.remove(merged, 1)
     end
     contact.lines = merged
+    -- The row shows the last thing they wrote.
+    for _, line in ipairs(merged) do
+        contact.text = not line.by and line.text or contact.text
+    end
 end
 
 local function set(self, contact, state, by)

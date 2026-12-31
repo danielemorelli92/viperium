@@ -146,3 +146,104 @@ function Service:tickYields(now)
         end
     end
 end
+
+-- What the counts say ------------------------------------------------------
+
+-- Messages under which a rate says nothing.
+Service.enough = 30
+
+--- The weekday of a day of `slot`, Monday is 1.
+function Service.weekday(day)
+    return (day + 3) % 7 + 1
+end
+
+local function add(group, key, cell)
+    local entry = group[key]
+    if not entry then
+        entry = { key = key, sent = 0, replies = 0, entered = 0, sum = 0, known = 0 }
+        group[key] = entry
+    end
+    for _, field in ipairs({ "sent", "replies", "entered" }) do
+        entry[field] = entry[field] + cell[field]
+    end
+    for _, level in ipairs(cell.levels) do
+        entry.sum, entry.known = entry.sum + level, entry.known + 1
+    end
+end
+
+local function finish(entry)
+    entry.rate = entry.sent >= Service.enough and entry.replies * 100 / entry.sent or nil
+    entry.level = entry.known > 0 and math.floor(entry.sum / entry.known + 0.5) or nil
+    return entry
+end
+
+--- What the last `span` days gave (nil is all of them): { total, zone, band, day },
+--- the last three as lists of { key, sent, replies, entered, rate, level }. `rate` is
+--- the answers to a hundred messages, nil when they are too few; `level` the average
+--- of who came in. `chosen` may hold a zone, a band and a weekday: each list keeps to
+--- the choices made in the other two, and the total to all of them.
+function Service:yieldTotals(span, chosen)
+    local today = Service.slot(self.core.platform:serverTime() or 0)
+    local groups = { total = {}, zone = {}, band = {}, day = {} }
+    for _, row in pairs(self:yields()) do
+        if not span or row.day > today - span then
+            for place, cell in pairs(row.cells) do
+                local map, band = place:match("^(%d+)%.(%d)$")
+                local keys = { zone = tonumber(map), band = tonumber(band), day = Service.weekday(row.day) }
+                local missed, where = 0, nil
+                for kind, key in pairs(keys) do
+                    if chosen[kind] and chosen[kind] ~= key then
+                        missed, where = missed + 1, kind
+                    end
+                end
+                if missed == 0 then
+                    add(groups.total, 1, cell)
+                end
+                for kind, key in pairs(keys) do
+                    if missed == 0 or missed == 1 and where == kind then
+                        add(groups[kind], key, cell)
+                    end
+                end
+            end
+        end
+    end
+    local result = {
+        total = finish(
+            groups.total[1] or { key = 1, sent = 0, replies = 0, entered = 0, sum = 0, known = 0 }
+        ),
+    }
+    for _, kind in ipairs({ "zone", "band", "day" }) do
+        local list = {}
+        for _, entry in pairs(groups[kind]) do
+            if entry.sent + entry.replies + entry.entered > 0 then
+                list[#list + 1] = finish(entry)
+            end
+        end
+        table.sort(list, function(left, right)
+            if kind ~= "zone" then
+                return left.key < right.key
+            elseif left.rate ~= right.rate then
+                return (left.rate or -1) > (right.rate or -1)
+            elseif left.sent ~= right.sent then
+                return left.sent > right.sent
+            end
+            return left.key < right.key
+        end)
+        result[kind] = list
+    end
+    return result
+end
+
+--- The entry with most answers of a list, nil until two can be compared.
+function Service.bestYield(list)
+    local best, compared = nil, 0
+    for _, entry in ipairs(list) do
+        if entry.rate then
+            compared = compared + 1
+            if not best or entry.rate > best.rate then
+                best = entry
+            end
+        end
+    end
+    return compared > 1 and best.rate > 0 and best or nil
+end

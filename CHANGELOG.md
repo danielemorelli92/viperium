@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Quadro › Reclutamento › Rendimento**, new. New file: close and open the game again.
+  - Three tables, by zone of the message, by three hours of the day in Italy and by weekday: answers to a hundred messages, messages, who came in and their average level. On top, what gives most.
+  - A click on a row keeps the other two tables to it. The last 30 or 90 days, or all. Under 30 messages the row says **pochi dati**.
+- **Recruiting, conversations**: the row of a contact shows the last thing they wrote; **Leggi tutti i messaggi** opens the rest with a click, another click closes it.
+
 ## 3.101.0
 
 - **Recruiting, welcome**: when a contact comes in, who invited them has a card with **Dai il benvenuto**. One click writes in the chat of the guild and sends the newcomer a whisper about Discord and help; **Non ora** closes it, and the button stays in **Contatti**. Nothing leaves without the click. The two texts are in **Testi**, with `{nome}` for the newcomer, and their changes in **Modifiche**.

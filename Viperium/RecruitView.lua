@@ -321,6 +321,11 @@ end
 
 local WHEN, WHO, INDENT = 112, 120, 44
 
+-- One message is already in the row.
+local function readable(contact)
+    return contact.lines ~= nil and #contact.lines > 1
+end
+
 function View:drawTalk(contact, width)
     local talk, y, today = self.talk, 6, nil
     local now = self.core.platform:serverTime() or 0
@@ -386,7 +391,7 @@ function View:contactsPanel()
         end,
         onClick = function(entry)
             local contact = entry.contact
-            self.reading = contact.lines and self.reading ~= contact and contact or nil
+            self.reading = readable(contact) and self.reading ~= contact and contact or nil
             self:refresh()
             self.contactList:reveal()
         end,
@@ -454,8 +459,10 @@ function View:contactsPanel()
             if state and (#steps > 0 or contact.state ~= "refused" and contact.state ~= "entered") then
                 meta = texts.counts:format(state, meta)
             end
-            if contact.lines then
-                meta = texts.talkCount[#contact.lines == 1 and 1 or 2]:format(meta, #contact.lines)
+            if readable(contact) then
+                local words = self.reading == contact and texts.talkClose
+                    or texts.talkOpen:format(#contact.lines)
+                meta = texts.counts:format("|cffe6c98a" .. words .. "|r", meta)
             end
             row:put("line", service:quote(contact), colors.text, meta)
             local closed = contact.state == "refused" or contact.state == "entered"
@@ -486,7 +493,7 @@ function View:contactsPanel()
                 end
             end
             list:set(rows, function(entry)
-                return self.reading ~= nil and entry.contact == self.reading and self.reading.lines ~= nil
+                return self.reading ~= nil and entry.contact == self.reading and readable(self.reading)
             end)
             if #rows == 0 then
                 return texts.noContacts, texts.noContactsAbout

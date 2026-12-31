@@ -482,6 +482,7 @@ RecruitLooks.lua
 RecruitNumbers.lua
 RecruitTextsView.lua
 RecruitView.lua
+RecruitYieldView.lua
 RecruitBoardView.lua
 GuildGearView.lua
 GuildBoardView.lua

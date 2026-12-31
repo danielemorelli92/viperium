@@ -1163,3 +1163,43 @@ test("recruiting: the conversation is kept until the recruiter invites or says n
     equal(talk.lines[#talk.lines].at, 60)
     equal(Wire.unpackTalk("T|Oren Dusk|-|1.5.ciao"), nil)
 end)
+
+test("recruiting: what gives most is compared on enough messages, and a choice holds the rest", function()
+    local _, players, services = guild()
+    local service = services[1]
+    local today = Service.slot(service.core.platform:serverTime())
+    local function put(days, map, band, sent, replies, levels)
+        local day = today - days
+        service:yields(true)[day .. ":" .. players[4].guid .. map] = {
+            day = day,
+            author = players[4].guid,
+            at = 1,
+            cells = {
+                [map .. "." .. band] = { sent = sent, replies = replies, entered = #levels, levels = levels },
+            },
+        }
+    end
+    put(1, ORGRIMMAR, 7, 40, 10, { 20, 31 })
+    put(2, BARRENS, 6, 100, 10, { 12 })
+    put(3, 1458, 7, 5, 5, {})
+    put(60, BARRENS, 6, 10, 0, { 60 })
+    local data = service:yieldTotals(30, {})
+    equal(data.total.sent, 145)
+    equal(data.total.level, 21)
+    equal(data.zone[1].key, ORGRIMMAR)
+    equal(data.zone[1].rate, 25)
+    equal(data.zone[1].level, 26)
+    equal(data.zone[3].rate, nil)
+    equal(Service.bestYield(data.zone).key, ORGRIMMAR)
+    equal(Service.bestYield({ data.zone[1], data.zone[3] }), nil)
+    equal(#data.day, 3)
+    equal(service:yieldTotals(nil, {}).total.sent, 155)
+    -- A zone chosen: its table stays whole, the others and the total follow it.
+    data = service:yieldTotals(30, { zone = BARRENS })
+    equal(#data.zone, 3)
+    equal(#data.band, 1)
+    equal(data.band[1].key, 6)
+    equal(data.total.sent, 100)
+    equal(#service:yieldTotals(30, { zone = BARRENS, band = 7 }).day, 0)
+    equal(Service.weekday(addon.CalendarDate.timestamp(2026, 12, 31, 0, 0) / 86400), 4)
+end)

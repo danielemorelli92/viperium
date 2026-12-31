@@ -2329,6 +2329,7 @@ function Fixtures.views(ui, client)
             local stage = Fixtures.recruiting(ui.core, true)
             stage.cases.recruitingPage(stage)
             stage.cases.recruitingPast(stage)
+            stage.cases.recruitingYields(stage)
             if change then
                 change(ui.core.recruiting, stage)
             end
@@ -2363,21 +2364,27 @@ function Fixtures.views(ui, client)
         service:resetTexts()
         ui.recruitHud.choosing = "join"
     end)
-    local function pastCampaigns(open)
-        page(open and "quadro-campagna" or "quadro-campagne", "guildBoard", {
-            campaign("people"),
-            function()
-                ui.guildBoard.screen = "recruiting"
-                ui.guildBoard:draw()
-                local view = ui.guildBoard.recruit
-                view.open = open and ui.core.recruiting:pastList()[1] or nil
-                view:refresh()
-            end,
-        })
+    local function pastCampaigns(open, screen)
+        page(
+            screen and "quadro-rendimento" or open and "quadro-campagna" or "quadro-campagne",
+            "guildBoard",
+            {
+                campaign("people"),
+                function()
+                    ui.guildBoard.screen = "recruiting"
+                    ui.guildBoard:draw()
+                    local view = ui.guildBoard.recruit
+                    view.open = open and ui.core.recruiting:pastList()[1] or nil
+                    view.screen = screen or "list"
+                    view:refresh()
+                end,
+            }
+        )
         list[#list].after = Fixtures.recruitingOver(ui)
     end
     pastCampaigns(false)
     pastCampaigns(true)
+    pastCampaigns(false, "yield")
     local function cerca(text)
         return function()
             local view = ui.search
