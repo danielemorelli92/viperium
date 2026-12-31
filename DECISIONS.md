@@ -1577,8 +1577,8 @@ A guide may differ only in these points. Anything else is a defect.
 | No "Mostra tutte le tappe" | Cooking, Fishing, First Aid, gathering | They have no fixed route: the next recipe or zone depends on the rank and on what the character knows. A list would promise steps that change. |
 | Map of the zone and counts of bank and mail in the step | Leatherworking | Its batch is planned on bank, mail and bags together, and its leather comes from one zone chosen for it. |
 | Strip "Precedente / Attuale / Successiva" | Leatherworking without the guided batch | Only there can another stage be opened to read how its recipe is learned. |
-| "Venditore" instead of Raccogli/Asta | What a merchant sells | There is no choice to make. |
-| No Raccogli/Asta for the fish | Fishing with Cooking | Catching it is what raises Fishing. |
+| "dal mercante" in place of the word that changes the source | What a merchant sells | There is no choice to make. |
+| No word that changes the source for the fish | Fishing with Cooking | Catching it is what raises Fishing. |
 | Icon and picture in the heading | Each profession | It tells at a glance which guide is open. |
 
 - Simulated tests only: **NOT RUN** on Forever.
@@ -2182,4 +2182,7 @@ Proposals 5 and 12. The owner first wanted them after a try in the game, then to
 - **Page of a dungeon**: Missioni and Bottino were both a button and a section at the bottom; now they are chapters, with their numbers there and not under the name. The gold button is what the player does next: Cerca compagni from outside, Apri Seguimi inside. The picture is 108 high in place of 150, so the 27 bosses of Blackrock Depths fit in one screen.
 - The list of the quests is the same widget as its page (`DungeonQuestsView` without a heading): a quest still opens on the page of its own, and the path leads back to the chapter.
 - **Page of a boss**: the player's role is first, because most of what the others do is the same in every fight of that kind (907 sentences of 966). With phases, with more than four abilities or in a narrow window the abilities go under the page, over its whole width.
+- **Professions**, all together through `ProfessionBoard.lua` and `View:layoutBoard`: only the current step is open, and the kind of step has no heading of its own because its title begins with it (Impara, Raccogli, Compra, Crea). A later step is one line that opens its materials. How a recipe is learned is a sentence, not a list of names and values: it is read once, in order.
+- The bags are counted only in the materials (100/280); the step says what is in the bank and in the mail, which the count does not include. The two buttons Raccogli/Asta of each material are one word that a click changes: with four materials they were eight buttons.
+- The merchant with zone and coordinates stays under the materials, not behind "Perché questa ricetta?": the owner asked to see it on the same day.
 - Simulated tests only: **NOT RUN** on Forever.

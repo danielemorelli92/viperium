@@ -205,15 +205,15 @@ local function createBoard(view, guide)
     local step = board.action
     view.board, view.step, view.destination = board, step, step.place
     view.body, view.stepFacts = step.remark, step.facts
-    board.priceNote = addon.Facts.new(board.materialsBox)
+    Board.addNotes(board, function()
+        view:layout()
+    end)
     board.buyAll = Board.buyAll(guide, function()
         view:buyAll(board.switchable)
     end)
-    board.routeToggle = Theme.button(guide, L.farmRouteExpand, 234, 28, function()
-        board.routeExpanded = not board.routeExpanded
+    Board.routeToggle(board, function()
         view:refresh(true)
     end)
-    Board.button(board.routeToggle, "secondary")
     view.recipeRow = itemRow(guide)
     view.patternRow = itemRow(guide)
     for index = 1, 6 do
@@ -235,20 +235,20 @@ local function createButtons(view, guide)
             view.openGathering(view.gatherTarget)
         end
     end)
-    Board.button(view.gather, "primary")
+    Board.button(view.gather, "secondary")
     view.gather:Hide()
     view.openMap = Theme.button(guide, L.experienceZoneMap, 142, 28, function()
         if view.pane:IsVisible() and view.mapID then
             addon.WorldMap.open(view.core.platform, view.mapID)
         end
     end)
-    Board.button(view.openMap, "primary")
+    Board.button(view.openMap, "secondary")
     view.trainerMap = Theme.button(guide, L.experienceZoneMap, 170, 28, function()
         if view.pane:IsVisible() then
             showTrainer(view.core, view.trainerSource)
         end
     end)
-    Board.button(view.trainerMap, "primary")
+    Board.button(view.trainerMap, "secondary")
     view.trainerMap:Hide()
     view.readProfession = view:openerButton(guide)
     view.board.buttons = { view.gather, view.openMap, view.trainerMap, view.readProfession }

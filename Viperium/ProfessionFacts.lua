@@ -110,18 +110,28 @@ local function learningPlace(platform, source, area)
     return parts[1] and table.concat(parts, " · ") or nil
 end
 
+-- "Istruttore: Saru Steelfury · Orgrimmar 82.2, 23.1. Costa 1a.": how, where, the
+-- pattern and what it costs, in one sentence.
+local function learningSentence(how, where, pattern, price)
+    local words = L.learningWords
+    local parts = { where and words.where:format(how, where) or how .. "." }
+    parts[#parts + 1] = pattern and words.pattern:format(pattern)
+    parts[#parts + 1] = price and words.cost:format(price)
+    return table.concat(parts, " ")
+end
+
 -- Where the recipe of a guided Leatherworking step is learned (list of Facts).
 local function leatherLearningFacts(platform, route)
-    local recipe, preview, labels = route.recipe, route.preview or {}, L.learningFacts
-    local facts = { { labels.how, L.rewardLeatherLearnType[recipe.source] } }
-    local place = learningPlace(platform, { npc = preview.npc or recipe.npc, map = preview.map })
-    facts[#facts + 1] = place and { labels.place, place }
-    if preview.minimum then
-        facts[#facts + 1] = { labels.needs, L.rewardLeatherLearnSkill:format(preview.minimum) }
-    end
-    if recipe.pattern then
-        facts[#facts + 1] = { labels.pattern, itemLabel(platform, recipe.pattern) }
-    end
+    local recipe, preview = route.recipe, route.preview or {}
+    local facts = {
+        learningSentence(
+            L.rewardLeatherLearnType[recipe.source],
+            learningPlace(platform, { npc = preview.npc or recipe.npc, map = preview.map }),
+            recipe.pattern and itemLabel(platform, recipe.pattern)
+        ),
+    }
+    facts[2] = preview.minimum
+        and L.learningWords.needs:format(L.rewardLeatherLearnSkill:format(preview.minimum))
     return facts
 end
 
@@ -133,22 +143,19 @@ local function leatherLearningSource(platform, route)
     return preview.minimum and text .. " · " .. L.rewardLeatherLearnSkill:format(preview.minimum) or text
 end
 
--- Where the recipe of a route step is learned (list of Facts, with its title).
+-- Where the recipe of a route step is learned (list of Facts).
 local function routeLearning(platform, step, place, price)
-    local recipe, labels = step.recipe, L.learningFacts
-    local facts = {
-        { title = L.rewardLeatherLearnWhere },
-        { labels.how, L.professionRouteLearnType[recipe.source] },
+    local recipe = step.recipe
+    local pattern = recipe.pattern and addon.NameCatalog.itemName(platform, recipe.pattern)
+    return {
+        learningSentence(
+            L.professionRouteLearnType[recipe.source],
+            place and learningPlace(platform, place, L.professionRoutePlaces[place.place]),
+            pattern and addon.Widgets.display(pattern),
+            price
+        ),
+        place and place.note and L.professionRouteNotes[place.note] or nil,
     }
-    local where = place and learningPlace(platform, place, L.professionRoutePlaces[place.place])
-    facts[#facts + 1] = where and { labels.place, where }
-    if recipe.pattern then
-        local pattern = addon.NameCatalog.itemName(platform, recipe.pattern)
-        facts[#facts + 1] = pattern and { labels.pattern, addon.Widgets.display(pattern) }
-    end
-    facts[#facts + 1] = price and { labels.cost, price }
-    facts[#facts + 1] = place and place.note and L.professionRouteNotes[place.note] or nil
-    return facts
 end
 
 -- What learning a recipe costs: the price a trainer or merchant showed this
@@ -272,13 +279,10 @@ function View:recipeFacts(route)
     return facts
 end
 
--- What the bags and the reserves hold of a material, for the step card.
+-- What the reserves hold of a material, for the step card: what is in the bags
+-- is in its row of "Materiali".
 function View.stockFacts(need)
-    local labels = L.guidamiFacts
-    local facts, reserves =
-        {
-            { labels.inBags, L.farmOfTotal:format(need.inBags or 0, need.total) },
-        }, need.reserves or {}
+    local labels, facts, reserves = L.guidamiFacts, {}, need.reserves or {}
     if (reserves.bank or 0) > 0 then
         facts[#facts + 1] = { labels.inBank, tostring(reserves.bank) }
     end
@@ -358,11 +362,10 @@ end
 
 -- Where to gather what is missing for the batch, zone and creature, and what
 -- to make instead of buying it: its own list, which the card of the current step
--- shows once the recipe is learned. The cards of the later steps name the places.
+-- shows once the recipe is learned. The prices are beside the materials.
 function View:addPlaceFacts(result, skillID)
     local plan, platform = self:batchPlan(result, skillID), self.core.platform
-    local prices = self.core.prices
-    local made, places, unread = {}, {}, false
+    local made, places = {}, {}
     for _, row in ipairs(plan and plan.made or {}) do
         made[#made + 1] = {
             itemLabel(platform, row.item),
@@ -374,13 +377,6 @@ function View:addPlaceFacts(result, skillID)
         local place = result.places[row[1]] or self:materialPlace(row[1])
         if place and not plan.chosen[row[1]] then
             places[#places + 1] = { itemLabel(platform, row[1]), place.how, detail = place.zones }
-            if plan.sources[row[1]] ~= "vendor" then
-                if prices:unit(row[1]) then
-                    places[#places + 1] = { L.guidamiFacts.orAuction, self:auctionText(row[1], row[2]) }
-                else
-                    unread = true
-                end
-            end
         end
     end
     if places[1] then
@@ -388,13 +384,9 @@ function View:addPlaceFacts(result, skillID)
             places[#places + 1] = row
         end
     end
-    -- Said once, however many materials have no price.
-    if unread then
-        places[#places + 1] = { L.guidamiFacts.orAuction, L.guidamiFacts.auctionUnread }
-    end
     self.placeFacts = {}
     addGroup(self.placeFacts, L.makeTitle, made)
-    addGroup(self.placeFacts, L.gatherTitle, places)
+    addGroup(self.placeFacts, nil, places)
 end
 
 -- What the gathering profession joined to this one does for it: the rank that
@@ -452,12 +444,13 @@ function View:supplyFacts(wanted)
     return facts
 end
 
--- What is left to buy for the batch (one craft without a count) and why this
--- recipe (ProfessionChoice.facts). Adds its rows to `facts`; `untitled` inside
--- a panel that already says "Materiali".
-function View:addPriceFacts(facts, result, choice, untitled)
-    local prices = self.core.prices
+--- The notes under "Materiali": who sells the supplies and what is left to spend
+--- for the batch (one craft without a count), then, behind a click, when the
+--- prices were read and why this recipe (ProfessionChoice.facts).
+function View:presentPrices(board, result, choice)
+    local prices, facts, reasons = self.core.prices, {}, {}
     if not prices or not result or not result.reagents or #result.reagents == 0 then
+        addon.ProfessionBoard.setNotes(board, facts)
         return
     end
     local cost
@@ -476,8 +469,14 @@ function View:addPriceFacts(facts, result, choice, untitled)
         end
     end
     addGroup(facts, nil, self:supplyFacts(wanted))
-    addGroup(facts, not untitled and L.priceTitle, prices:costFacts(cost))
-    addGroup(facts, nil, Choice.facts(prices, choice))
+    local why = Choice.facts(prices, choice)
+    for _, fact in ipairs(prices:costFacts(cost)) do
+        local reading = type(fact) == "table" and fact[1] == L.priceFacts.read and #why > 0
+        local list = reading and reasons or facts
+        list[#list + 1] = fact
+    end
+    addGroup(reasons, nil, why)
+    addon.ProfessionBoard.setNotes(board, facts, reasons)
 end
 
 ui.addGroup = addGroup

@@ -5,7 +5,13 @@ local L = addon.L
 
 -- The page of a profession.
 -- Names of the rows about learning a recipe.
-L.learningFacts = { how = "Come", place = "Dove", needs = "Serve", pattern = "Schema", cost = "Costo" }
+-- How a recipe is learned, in a sentence: "Istruttore: Nome · Zona. Costa 1a."
+L.learningWords = {
+    where = "%s: %s.",
+    pattern = "Schema: %s.",
+    cost = "Costa %s.",
+    needs = "Serve %s.",
+}
 L.professionAdvised = "Consigliata"
 L.professionTrainerMap = "Mappa"
 L.professionLearn = {
@@ -87,15 +93,14 @@ L.professionChips = {
     rank = "Grado pronto",
     complete = "Completa",
 }
-L.professionPath = "Percorso"
-L.professionSharedPath = "Percorso condiviso"
 L.professionPairs = {
     [164] = "{Forgiatura|Blacksmithing} {ed Estrazione|e Mining}",
     [171] = "{Alchimia|Alchemy} {ed Erbalismo|e Herbalism}",
 }
 L.professionBannerRank = "%d » %d"
-L.professionPathTitle = "Il tuo percorso"
-L.professionPathTarget = "fino a %d"
+L.professionPathTitle = "Le tappe"
+L.professionPathTarget = "Le tappe fino a %d"
+L.professionStepMaterials = "%d materiali"
 L.professionMaterialsFor = "per %d creazioni"
 L.professionMaterialsForOne = "per una creazione"
 L.professionMaterialsSaved = "letti l’ultima volta"
@@ -192,7 +197,6 @@ L.rewardProfessionNotLearned = "Questo personaggio non ha appreso la professione
 L.rewardRecipeMaterials = "Professioni"
 L.rewardLeatherRouteCap = "Impara il grado successivo per superare %d."
 L.rewardLeatherRouteUnobserved = "Apri la professione: così vedo se conosci già questa ricetta."
-L.rewardLeatherLearnWhere = "Dove impararla"
 L.rewardLeatherLearnType = {
     trainer = "Istruttore",
     vendor = "Schema da mercante",
@@ -344,9 +348,12 @@ L.farmLeatherworkingCombined = "{Conciatura|Leatherworking} e {Scuoiatura|Skinni
 L.farmToggleOff = "Guidami"
 L.farmToggleOn = "Smetti di guidarmi"
 L.farmMaterials = "Materiali"
-L.farmSourceGather = "Raccogli"
-L.farmSourceAuction = "Asta"
-L.farmSourceVendor = "Venditore"
+-- Where a material comes from, one word beside its name.
+L.farmSources = { gather = "raccogli", auction = "dall’asta", vendor = "dal mercante" }
+L.farmSourceHints = {
+    gather = "Clic: lo compri all’asta",
+    auction = "Clic: lo raccogli tu",
+}
 L.farmBuyAll = "Compra tutto ciò che manca"
 L.farmBuyAllPrice = "Compra tutto ciò che manca · %s"
 L.farmZoneMapOpen = "Apri mappa: %s"
@@ -380,7 +387,6 @@ L.farmNamedVendorAction = "Compra %d × %s da %s · %s"
 L.farmAuctionAction = "Cerca %d × %s all’asta"
 L.farmVerifyReserveAction = "Controlla %s · %s"
 L.farmUnreadReserves = "Apri banca e posta per contare anche quelle."
-L.farmOfTotal = "%d su %d"
 L.farmPrice = "Prezzo"
 L.farmCopper = "%d rame"
 L.farmLearnRecipe = "Impara %s"
@@ -408,7 +414,6 @@ L.gatherHow = {
     herb = "raccogli",
     fish = "pesca",
 }
-L.gatherTitle = "Dove trovarli"
 -- "Dove farmare", the window of the richest areas.
 L.gatherMapOpen = "Dove farmare"
 L.gatherMapTitle = "Dove farmare · %s"
@@ -471,7 +476,6 @@ L.guidamiFacts = {
     level = "Livello",
     profession = "Professione",
     unmet = "Ti manca",
-    inBags = "In borsa",
     inBank = "In banca",
     inMailbox = "Nella posta",
     offer = "Già che ci sei",
@@ -530,7 +534,7 @@ L.priceCopper = "%dr"
 L.priceEach = "%s l’uno"
 L.priceListed = "in vendita: %d"
 -- Names of the rows; the others are sentences.
-L.priceTitle = "Materiali da comprare"
+L.priceWhy = "Perché questa ricetta?"
 L.priceFacts = {
     total = "Da spendere",
     read = "Prezzi d’asta",

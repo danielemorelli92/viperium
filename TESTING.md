@@ -1330,3 +1330,15 @@ New files: close and open the game again. **NOT RUN** on Forever.
 6. A boss: your role on top, **Gli altri ruoli** opens and stays open on the next boss. The arrows go round, with "Boss 8 di 9" between them. **Bottino** has **Per me** and **Tutti** over the list.
 7. Onyxia: role, mistakes, three phases, and the other roles at the end.
 8. All of it in the smallest window: no text under a button.
+
+## Tidier guides of the professions (owner, 2026-12-31)
+
+`/reload` is enough. **NOT RUN** on Forever.
+
+1. **Professioni** › any profession: step 1 is open in a gold frame, the others take a line each. A click on one with an arrow opens its materials, a second click closes it.
+2. **Materiali**: the word **raccogli** beside a material changes to **dall'asta** and the steps change with it; Guidami follows. A material of a merchant says **dal mercante**, and under the list there are the merchant, the zone and the coordinates.
+3. A recipe to learn: one sentence with who teaches it, where and how much it costs. **Mostra sulla mappa** opens the right place.
+4. **Perché questa ricetta?** opens prices and reasons, and stays open after a craft. **Mostra tutte le tappe** opens the stages up to 300 at the bottom of the path.
+5. Leatherworking with Skinning, with leather in the bags, in the bank and in the mail: the materials count the bags, the step says bank and mail.
+6. Cooking, Fishing, First Aid and Herbalism: the same look, without the link to all the stages.
+7. All of it in the smallest window: no text under a button.

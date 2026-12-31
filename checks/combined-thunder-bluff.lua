@@ -121,7 +121,7 @@ local function frame()
         IsShown = function(self) return self.shown end,
         SetEnabled = function(self, enabled) self.enabled = enabled end,
         SetText = function(self, value) self.text = value end,
-        GetText = function(self) return self.text end,
+        GetText = function(self) return rawget(self, "text") end,
         SetTexture = function(self, value) self.texture = value end,
         GetWidth = function() return 500 end,
         GetHeight = function() return 500 end,

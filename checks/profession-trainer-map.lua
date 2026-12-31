@@ -17,7 +17,7 @@ local function frame()
         IsVisible = function(self) return self.shown end,
         SetEnabled = function(self, enabled) self.enabled = enabled end,
         SetText = function(self, value) self.text = value end,
-        GetText = function(self) return self.text end,
+        GetText = function(self) return rawget(self, "text") end,
         ClearAllPoints = function(self) self.points = {} end,
         SetPoint = function(self, point, relative, _, x, y)
             if type(relative) == "number" then x, y, relative = relative, _, nil end
@@ -257,6 +257,8 @@ do
     local function plain()
         local widget = frame()
         widget.label, widget.remark, widget.facts, widget.lines = frame(), frame(), frame(), {}
+        widget.filled, widget.arrow, widget.whyOpen, widget.place = 0, false, false, frame()
+        widget.list = {}
         widget.title, widget.meta = frame(), frame()
         widget.facts.list = {}
         widget.arrange, widget.facts.arrange = function() return 20 end, function() return 20 end
@@ -274,7 +276,7 @@ do
     for _, button in ipairs(buttons) do
         button.SetFrameLevel = function(self, level) self.level = level end
     end
-    local owner = setmetatable({ guide = frame(), scroll = frame(), finishLayout = function() end }, {
+    local owner = setmetatable({ guide = frame(), scroll = frame(), follow = frame(), finishLayout = function() end }, {
         __index = addon.RewardRecipeMaterialsView,
     })
     owner.scroll.GetHeight = function() return 400 end

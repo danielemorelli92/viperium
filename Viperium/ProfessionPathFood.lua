@@ -24,7 +24,7 @@ end
 function View:presentCombined(result, choice, limit)
     local state, stage = result.state, result.stage
     local words = L.professionGuide
-    local message, facts, costs = nil, {}, {}
+    local message, facts, craft = nil, {}, nil
     if stage then
         if state == "verifyRecipe" then
             local place, spot =
@@ -58,7 +58,7 @@ function View:presentCombined(result, choice, limit)
             facts[#facts + 1] = combinedArtisan(result.fishingUnlock) or L.rewardProfessionCombinedFishingCap
         end
         facts[#facts + 1] = { words.needs, words.fire }
-        self:addPriceFacts(costs, result.craft, choice, true)
+        craft = result.craft
     elseif state == "cap" then
         message = L.rewardProfessionCombinedCap
         if result.fishingHint then
@@ -88,7 +88,7 @@ function View:presentCombined(result, choice, limit)
     end
     message = message or ""
     self.stepFacts:setFacts(facts)
-    self.board.priceNote:setFacts(costs)
+    self:presentPrices(self.board, craft, choice)
     Theme.setText(self.body, message)
     local unlock = state == "cap" and result.unlock
     if unlock and (unlock.state == "trainer" or unlock.state == "book" or unlock.state == "quest") then

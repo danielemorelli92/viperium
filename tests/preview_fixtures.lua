@@ -4009,6 +4009,25 @@ function Fixtures.views(ui, client)
         { [785] = { 340, 210 }, [2450] = { 505, 12 }, [3371] = { 60, 400 } }
     )
     route("progressione-professioni-sartoria", 197, "Sartoria", 262, 300)
+    -- Everything that a click opens, open.
+    route("progressione-professioni-aperta", 197, "Sartoria", 262, 300)
+    local opened = list[#list]
+    local plain, over = opened.open, opened.after
+    local function toggle()
+        local board = ui.rewardRecipeMaterials.board
+        for _, control in ipairs({ board.steps[1], board.why, board.routeToggle }) do
+            control:GetScript("OnClick")(control)
+        end
+        client.settle()
+    end
+    opened.open = function()
+        plain()
+        toggle()
+    end
+    opened.after = function()
+        toggle()
+        over()
+    end
     route("progressione-professioni-incantamento", 333, "Incantamento", 8, 75)
     return list
 end

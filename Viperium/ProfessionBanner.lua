@@ -36,11 +36,8 @@ function View:createBanner(guide)
     local shade = header:CreateTexture(nil, "BORDER", nil, 1)
     shade:SetAllPoints(picture)
     Theme.gradient(shade, Theme.hex("#0A0F0D", 0.96), Theme.hex("#0A0F0D", 0.2), "HORIZONTAL")
-    self.guideCaption = Theme.text(header, "label", Theme.colors.muted)
-    self.guideCaption:SetPoint("TOPLEFT", 14, -10)
     self.guideName = Theme.text(header, "panel", Theme.colors.goldBright)
     Theme.font(self.guideName, "panel")
-    self.guideName:SetPoint("TOPLEFT", 14, -26)
     self.guideName:SetWordWrap(false)
     self.bannerBars = { newBar(header, true), newBar(header, false) }
     -- Guidami follows whatever profession the page shows.
@@ -55,11 +52,12 @@ function View:createBanner(guide)
         self.guideToggle.label:SetJustifyH("CENTER")
     end
     self.guideToggle:Hide()
-    self.follow = addon.FollowButton.new(header, self.core)
+    -- "In Panoramica" stands on the title of the path (`layoutBoard`).
+    self.follow = addon.FollowButton.new(guide, self.core, 30, true)
 end
 
--- The banner of a guide: "Percorso condiviso" with two professions, else
--- "Percorso"; each bar shows rank -> cap of the current rank.
+-- The banner of a guide: its name and a bar for each profession, rank -> cap of
+-- the current rank.
 function View:presentBanner(selected)
     local rows
     if selected.farmingSkinning then
@@ -92,49 +90,44 @@ function View:presentBanner(selected)
             bar.fraction = known and skill.rank / skill.maximum or 0
         end
     end
-    Theme.setText(self.guideCaption, (#rows > 1 and L.professionSharedPath or L.professionPath))
+    -- Alone, the profession is already named by the title.
+    self.bannerBars[1].name:SetShown(#rows > 1)
     Theme.setText(self.guideName, table.concat(names, " + "))
 end
 
 -- Bars beside the title when they fit, under it otherwise; returns the height.
 function View:layoutBanner(width)
-    local bars, follow = {}, self.follow
+    local bars = {}
     for _, bar in ipairs(self.bannerBars) do
         if bar:IsShown() then
             bars[#bars + 1] = bar
         end
     end
-    local title = Theme.textWidth(self.guideName, 9)
-    title = type(title) == "number" and title or 200
-    local caption = Theme.textWidth(self.guideCaption, 7)
-    title = math.max(title, type(caption) == "number" and caption or 0)
-    local barWidth = 170
+    local title = math.ceil(Theme.textWidth(self.guideName, 9))
+    local barWidth, spacing = 170, 22
     -- Guidami is the page's main action: gold, at the right end of the banner.
     local toggle = self.guideToggle
-    local guided = toggle:IsShown()
-    local actions = follow:GetWidth() + (guided and 160 + 8 or 0)
-    local beside = 14 + title + 24 + #bars * (barWidth + 22) + actions + 12 <= width
-    -- On a narrow page the actions take a row of their own under the bars.
-    local below = not beside and 14 + title + 16 + actions + 12 > width
-    local x = beside and 14 + title + 24 or 14
+    local guided = toggle:IsShown() and 160 + 24 or 0
+    local across = #bars * (barWidth + spacing)
+    local beside = 14 + title + 28 + across + guided <= width
+    -- On a narrow page the button takes a row of its own under the bars.
+    local below = not beside and guided > 0 and 14 + across + guided > width
+    self.guideName:ClearAllPoints()
+    self.guideName:SetPoint("TOPLEFT", 14, beside and -21 or -10)
+    local x = beside and 14 + title + 28 or 14
     for _, bar in ipairs(bars) do
         bar:ClearAllPoints()
         bar:SetWidth(barWidth)
-        if beside then
-            bar:SetPoint("TOPLEFT", x, -18)
-        else
-            bar:SetPoint("TOPLEFT", x, -50)
-        end
+        bar:SetPoint("TOPLEFT", x, beside and -16 or -38)
         bar.fill:SetWidth(math.max(0.01, barWidth * (bar.fraction or 0)))
-        x = x + barWidth + 22
+        x = x + barWidth + spacing
     end
-    local point, offset = beside and "RIGHT" or "TOPRIGHT", beside and 0 or below and -86 or -11
-    if guided then
-        toggle:ClearAllPoints()
-        toggle:SetPoint(point, -12, offset)
-        toggle:SetSize(160, 34)
+    toggle:ClearAllPoints()
+    toggle:SetSize(160, 34)
+    if below then
+        toggle:SetPoint("BOTTOMRIGHT", -12, 10)
+    else
+        toggle:SetPoint("RIGHT", -12, 0)
     end
-    follow:ClearAllPoints()
-    follow:SetPoint(point, guided and -180 or -12, offset)
-    return beside and 58 or below and 130 or 88
+    return beside and 58 or below and 120 or 76
 end

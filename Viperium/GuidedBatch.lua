@@ -298,7 +298,7 @@ function View:presentFarmingRoute(farm, coverage, skill, faction)
         projection[step.from] = step
     end
     local first = coverage.nextAction and 1 or 2
-    local last = farm.routeExpanded and #coverage.bands or first
+    local last = farm.routeExpanded and #coverage.bands or 0
     local count = 0
     for index = first, math.min(last, #coverage.bands) do
         local band = coverage.bands[index]
@@ -349,8 +349,7 @@ function View:presentFarmingRoute(farm, coverage, skill, faction)
     for index = count + 1, #farm.routeRows do
         farm.routeRows[index]:Hide()
     end
-    farm.routeToggle:SetShown(#coverage.bands > first)
-    Theme.setText(farm.routeToggle, farm.routeExpanded and L.farmRouteCollapse or L.farmRouteExpand)
+    Board.presentRouteToggle(farm, #coverage.bands >= first)
 end
 
 -- The Raccogli/Asta source of an action, nil for the other kinds.
@@ -477,14 +476,12 @@ function View:presentFarmMaterials(farm, current, preview, choice)
     end
     farm.switchable = order
     Board.presentBuyAll(farm.buyAll, prices, order, self.farmSource)
-    local facts = {}
     -- One craft of a preview has unit prices only; its total would mislead.
     if batch then
-        self:addPriceFacts(facts, { reagents = reagents }, choice, true)
-    elseif prices then
-        facts = Choice.facts(prices, choice)
+        self:presentPrices(farm, { reagents = reagents }, choice)
+    else
+        Board.setNotes(farm, {}, prices and Choice.facts(prices, choice))
     end
-    farm.priceNote:setFacts(count > 0 and facts or {})
     return switchable
 end
 

@@ -16,7 +16,7 @@ local function frame()
         SetText = function(self, value) self.text = value end,
         SetTexture = function(self, value) self.texture = value end,
         GetTexture = function(self) return self.texture end,
-        GetText = function(self) return self.text end,
+        GetText = function(self) return rawget(self, "text") end,
         SetAtlas = function(self, value) self.atlas = value end,
         SetSize = function(self, width, height) self.width, self.height = width, height end,
         SetWidth = function(self, value) self.width = value end,
@@ -69,6 +69,11 @@ addon.Theme = {
     surface = surface, plate = frame, rectangle = frame, label = frame,
     colors = { selected = {}, surface = {} },
     button = function(_, _, _, _, click) return surface(nil, click) end,
+    link = function(_, _, click)
+        local link = surface(nil, click)
+        link.label = frame()
+        return link
+    end,
     setText = function(widget, value) widget:SetText(value) end,
 }
 -- The restyled Professioni page uses more theme helpers: inert frames.
@@ -80,7 +85,7 @@ local function inert()
     widget.buttons, widget.select, widget.rename = {}, function() end, function() end
     return widget
 end
-addon.Theme.textWidth = function(region) return type(region) == "table" and #(region.text or "") * 7 or 0 end
+addon.Theme.textWidth = function(region) return type(region) == "table" and #(rawget(region, "text") or "") * 7 or 0 end
 addon.Theme.hex = function() return {} end
 addon.Theme.font = function(region) return region end
 addon.Theme.styleButton = function(control) return control end
@@ -378,17 +383,31 @@ assert(farm.action.label.text:find("Raccogli 180 × Thick Leather", 1, true))
 assert(not farm.mapButtons[1]:IsShown())
 -- Exercise a narrower content area than the standard 840px guide window.
 view:layout(300)
-assert(farm.action.topOffset < 0 and farm.action.height >= 76)
+assert(farm.action.topOffset < 0 and farm.action.height >= 48)
 -- Guidami stays in the page banner, above the steps.
-assert(farm.toggle:IsShown() and farm.action.topOffset > farm.routeRows[1].topOffset and view.scroll:GetVerticalScroll() == 0)
+assert(farm.toggle:IsShown() and not farm.routeRows[1] and view.scroll:GetVerticalScroll() == 0)
 assert(farm.materialRows[1]:IsShown() and farm.materialRows[1].count.text:find("100/280", 1, true))
-assert(not farm.routeRows[1].label.text:find("205–225", 1, true))
 if arg[2] == "guidami-minimap" or arg[2] == "guidami-overlay" or arg[2] == "guidami-world-map" then
     Minimap = frame()
     ui:attachMinimap()
     assert(ui.minimap and not ui.guidamiMinimap)
 end
 view.scroll:SetVerticalScroll(0)
+-- The bags are counted once, in the materials.
+local function inBags(panel, expected)
+    for _, row in ipairs(panel.materialRows) do
+        if row:IsShown() and row.count.text:find(expected, 1, true) == 1 then
+            return true
+        end
+    end
+    return false
+end
+-- The stage of the current step is not listed again among the later ones.
+local function notRepeated(panel, stage)
+    panel.routeToggle:Click()
+    assert(not panel.routeRows[1].label.text:find(stage, 1, true))
+    panel.routeToggle:Click()
+end
 local metrics = assert(view.farmMetrics)
 -- The action is already visible in consultation. Enabling guidance replans
 -- without recording a step when the recommendation stays the same.
@@ -407,7 +426,7 @@ assert(farm.toggle.text == "Smetti di guidarmi")
 assert(farm.action.label.text:find("Raccogli 180 × Thick Leather · Feralas", 1, true), farm.action.label.text)
 assert(metrics.steps == 0 and metrics.replans == 2)
 assert(farm.action.itemID == 4304 and view.scroll:GetVerticalScroll() == 0)
-assert(factsText(farm.action.facts):find("In borsa: 100 su 280", 1, true))
+assert(inBags(farm, "100/280"))
 local mapButton = farm.mapButtons[1]
 assert(mapButton.text:find("Apri mappa", 1, true))
 -- The map action stays inside the action card, in the path column, at any width.
@@ -417,15 +436,16 @@ for _, width in ipairs({620, 300}) do
     assert(mapButton.topOffset < farm.action.topOffset
         and mapButton.topOffset - mapButton.height > farm.action.topOffset - farm.action.height)
 end
-assert(farm.routeRows[1].topOffset < farm.action.topOffset)
-assert(farm.routeToggle:IsShown())
-local shortRoute, currentAction = farm.routeRows[1].label.text, farm.action.label.text
+assert(farm.routeToggle:IsShown() and farm.routeToggle.topOffset < farm.action.topOffset)
+local currentAction = farm.action.label.text
 local viewport = view.scroll:GetHeight()
 view.scroll.GetHeight = function() return viewport end
 viewport = 180
 view.scroll.scripts.OnSizeChanged(view.scroll, 620)
 farm.routeToggle:Click()
 assert(farm.routeRows[2]:IsShown() and farm.action.label.text == currentAction)
+assert(not farm.routeRows[1].label.text:find("205–225", 1, true))
+assert(farm.routeRows[1].topOffset < farm.action.topOffset)
 assert(view.scroll.ScrollBar:IsShown() and view.contentHeight > viewport)
 view.scroll:SetVerticalScroll(90)
 view.scroll.scripts.OnSizeChanged(view.scroll, 620)
@@ -435,7 +455,7 @@ view.scroll.scripts.OnSizeChanged(view.scroll, 620)
 assert(not view.scroll.ScrollBar:IsShown() and view.scroll:GetVerticalScroll() == 0)
 assert(metrics.steps == 0 and metrics.replans == 3)
 farm.routeToggle:Click()
-assert(farm.routeRows[1].label.text == shortRoute and not farm.routeRows[2]:IsShown())
+assert(not farm.routeRows[1]:IsShown() and not farm.routeRows[2]:IsShown())
 assert(metrics.steps == 0 and metrics.replans == 4)
 if arg[2] == "guidami-route-scroll" then
     viewport = 700
@@ -1162,7 +1182,7 @@ if arg[2] == "guidami-current-batch" then
     stage(200, kit)
     stock(25, 1)
     expect("Compra 4 × Silken Thread")
-    assert(factsText(farm.action.facts):find("In borsa: 1 su 5", 1, true))
+    assert(inBags(farm, "1/5"))
     stock(25, 5)
     expect("Crea 5 × Thick Armor Kit")
 
@@ -1186,7 +1206,7 @@ if arg[2] == "reserve" then
     tick()
     -- What is missing beyond the bank comes first; the withdrawal is a stop.
     expect("Raccogli 130 × Thick Leather", "action=gather reason=withdraw")
-    assert(factsText(farm.action.facts):find("In borsa: 100 su 280\nIn banca: 50", 1, true), factsText(farm.action.facts))
+    assert(inBags(farm, "100/280") and factsText(farm.action.facts):find("In banca: 50", 1, true), factsText(farm.action.facts))
     assert(view.guidamiState.title == "Procurati 130 × Thick Leather")
     assert(view.guidamiState.next.title:find("Ritira 50 × Thick Leather", 1, true), view.guidamiState.next.title)
     bankOpen = false
@@ -1195,7 +1215,7 @@ if arg[2] == "reserve" then
     tick()
     -- The saved bank stock still counts once the bank is closed.
     expect("Raccogli 130 × Thick Leather", "action=gather reason=withdraw item=4304 left=130")
-    assert(factsText(farm.action.facts):find("In borsa: 100 su 280\nIn banca: 50", 1, true), factsText(farm.action.facts))
+    assert(inBags(farm, "100/280") and factsText(farm.action.facts):find("In banca: 50", 1, true), factsText(farm.action.facts))
     assert(view.guidamiState.next.title:find("Ritira 50 × Thick Leather", 1, true), view.guidamiState.next.title)
 
     openBank()
@@ -1386,7 +1406,7 @@ core.activities.professionRecipes[165] = {rank = 20, maximum = 75, recipes = {sc
 core.private:dirty("bags")
 tick()
 assert(not zone.frame:IsShown() and not farm.mapButtons[1]:IsShown())
-assert(not farm.routeRows[1].label.text:find("20–30", 1, true))
+notRepeated(farm, "20–30")
 assert(farm.action.label.text:find("Crea 1 × Light Leather", 1, true) and farm.action.itemID == 2318)
 wardrobe[0] = {}
 core.private:dirty("bags")
@@ -1549,7 +1569,7 @@ wardrobe[6] = {{itemID = 2934, stackCount = 6}}
 openBank()
 tick()
 assert(farm.action.label.text:find("Raccogli 99 × Ruined Leather Scraps", 1, true))
-assert(factsText(farm.action.facts):find("In borsa: 0 su 105\nIn banca: 6", 1, true), factsText(farm.action.facts))
+assert(inBags(farm, "0/105") and factsText(farm.action.facts):find("In banca: 6", 1, true), factsText(farm.action.facts))
 wardrobe[6], wardrobe[0] = {}, {{itemID = 2934, stackCount = 6}}
 core.private:dirty("bank")
 core.private:dirty("bags")
@@ -1573,7 +1593,7 @@ inbox("MAIL_SHOW")
 inbox("MAIL_INBOX_UPDATE")
 tick()
 assert(farm.action.label.text:find("Raccogli 96 × Ruined Leather Scraps", 1, true), farm.action.label.text)
-assert(factsText(farm.action.facts) == "In borsa: 6 su 105\nNella posta: 3", factsText(farm.action.facts))
+assert(inBags(farm, "6/105") and factsText(farm.action.facts) == "Nella posta: 3", factsText(farm.action.facts))
 wardrobe[0][1].stackCount = 9
 mailCount, totalMail = 0, 0
 inbox("MAIL_INBOX_UPDATE")
@@ -1596,7 +1616,7 @@ assert(view.farmingEnabled and farm.toggle.text == "Smetti di guidarmi")
 assert(farm.action.label.text:find("Raccogli 105 × Ruined Leather Scraps · Valle delle Sfide, Durotar", 1, true))
 assert(farm.action.label.text:find("Mottled Boar", 1, true)
     and farm.action.label.text:find("Alternativa: Mulgore · Plainstrider", 1, true))
-assert(factsText(farm.action.facts):find("In borsa: 0 su 105", 1, true))
+assert(inBags(farm, "0/105"))
 assert(farm.mapButtons[1]:IsShown() and farm.mapButtons[2]:IsShown() and not farm.zone and artReads == readsBefore)
 local bestMap, locationReads = 9001, 0
 local oldBestMap, oldMapInfo = api.C_Map.GetBestMapForUnit, api.C_Map.GetMapInfo
@@ -1641,7 +1661,7 @@ wardrobe[0] = {{itemID = 2934, stackCount = 100}}
 core.private:dirty("bags")
 tick()
 assert(farm.action.label.text:find("Raccogli 5 × Ruined Leather Scraps", 1, true)
-    and factsText(farm.action.facts):find("In borsa: 100 su 105", 1, true))
+    and inBags(farm, "100/105"))
 assert(farm.zone.frame:IsShown() and artMap == 1412 and farm.zone.caption.text:find("ancora da raccogliere: 5", 1, true))
 wardrobe[0][1].stackCount = 105
 core.private:dirty("bags")
@@ -1679,7 +1699,7 @@ core.private:dirty("bags")
 view:showCards()
 tick()
 view.tabs[1]:Click()
-assert(not farm.routeRows[1].label.text:find("30–40", 1, true))
+notRepeated(farm, "30–40")
 assert(farm.action:IsShown() and farm.action.label.text == "Crea 14 × Light Armor Kit")
 if not view.farmingEnabled then
     farm.toggle:Click()
@@ -1698,7 +1718,7 @@ assert(not farm.mapButtons[1]:IsShown())
 profile.professions = {values = {skill, skinning}}
 ui:refresh()
 assert(farm.action.label.text:find("Raccogli 14 × Light Leather · Durotar", 1, true))
-assert(factsText(farm.action.facts):find("In borsa: 0 su 14", 1, true))
+assert(inBags(farm, "0/14"))
 assert(farm.mapButtons[1]:IsShown(), "Light Leather names its creature and zone: the map opens there")
 
 local lightConversion = {id = 2881, item = 2318, outputMinimum = 1, outputMaximum = 1,
@@ -1883,7 +1903,7 @@ tick()
 view.tabs[1]:Click()
 farm = assert(view.farmingPanel)
 assert(farm.routeToggle:IsShown())
-assert(farm.action:IsShown() and farm.routeRows[1]:IsShown())
+assert(farm.action:IsShown() and not farm.routeRows[1]:IsShown())
 api.GetSpellTexture = function(id) return id + 100000 end
 farm.routeToggle:Click()
 local projected, unknown = table.unpack(farm.routeRows)

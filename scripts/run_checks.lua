@@ -329,13 +329,13 @@ function stepText(view)
     return table.concat({ step.label.text or "", step.remark.text or "", factsText(step.facts) }, "\n")
 end
 
--- The whole path on show: the current step, the later cards with their lines
--- and what each panel says it is for.
+-- The whole path: the current step, the later cards with the lines that a click
+-- opens, and what each panel says it is for.
 function pathText(view)
     local board, texts = view.board, { stepText(view) }
     local function lines(card)
-        for _, line in ipairs(card.lines) do
-            if line.shown ~= false then
+        for index, line in ipairs(card.lines) do
+            if index <= card.filled then
                 texts[#texts + 1] = (line.name.text or "") .. " " .. (line.count.text or "")
             end
         end
@@ -343,11 +343,11 @@ function pathText(view)
     lines(view.step)
     for _, card in ipairs(board.steps) do
         if card.shown then
-            texts[#texts + 1] = (card.tag.text or "") .. " " .. (card.title.text or "")
+            texts[#texts + 1] = card.title.text or ""
             lines(card)
         end
     end
-    texts[#texts + 1] = board.pathBox.meta.text or ""
+    texts[#texts + 1] = board.pathBox.title.text or ""
     if view.reagentRows[1] and view.reagentRows[1].shown then
         texts[#texts + 1] = board.materialsBox.meta.text or ""
     end
