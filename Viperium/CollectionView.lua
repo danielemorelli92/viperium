@@ -6,12 +6,12 @@ View.__index = View
 addon.CollectionView = View
 
 -- Scoperte › Oggetti speciali: the rewards worth having besides experience and
--- equipment (SpecialQuestData), in two columns, those to get first. A click
+-- equipment (SpecialQuestData), in two columns under the name of their kind,
+-- those to get first. A click
 -- opens the page of one, with how to get it, one quest after the other.
 local rowHeight, columnGap, iconSize = 66, 36, 40
-local headHeight, kindsHeight, twoColumns = 44, 42, 700
+local headHeight, kindHeight, twoColumns = 44, 32, 700
 local sideWidth, slotSize = 280, 52
-local kinds = { "companion", "toy", "travel", "tool", "bag" }
 
 local function inCombat(platform)
     return platform:read(platform.api.InCombatLockdown) == true
@@ -51,6 +51,7 @@ function View.new(core, frame, heading)
         pane = pane,
         filter = "todo",
         listRows = {},
+        kindRows = {},
         requested = {},
         tracked = {},
     }, View)
@@ -63,7 +64,7 @@ function View.new(core, frame, heading)
     self.count = Theme.text(list, "body", colors.muted)
     self.count:SetPoint("LEFT", self.title, "RIGHT", 12, -1)
     self.filters = Theme.segmentedBar(list, 32, function(key)
-        self:choose(key, self.kind)
+        self:choose(key)
     end)
     self.filters:SetPoint("TOPRIGHT")
     self.filters:set({
@@ -71,12 +72,8 @@ function View.new(core, frame, heading)
         { "done", L.specialFilters.done },
         { "all", L.specialFilters.all },
     })
-    self.kinds = Theme.segmentedBar(list, 30, function(key)
-        self:choose(self.filter, key ~= "all" and key or nil)
-    end)
-    self.kinds:SetPoint("TOPLEFT", 0, -headHeight)
     self.scroll = addon.Widgets.scrollFrame(list)
-    self.scroll:SetPoint("TOPLEFT", 0, -headHeight - kindsHeight)
+    self.scroll:SetPoint("TOPLEFT", 0, -headHeight)
     self.empty = Theme.text(self.scroll.content, "body", colors.secondary)
     self.empty:SetPoint("TOPLEFT", 0, -8)
     self.empty:SetText(L.specialNone)
@@ -135,8 +132,7 @@ local function piecesHeld(row)
 end
 
 local function shows(self, row)
-    return (self.filter == "all" or (row.state == "done") == (self.filter == "done"))
-        and (not self.kind or row.special.kind == self.kind)
+    return self.filter == "all" or (row.state == "done") == (self.filter == "done")
 end
 
 local function zoneOf(platform, row)
@@ -157,71 +153,95 @@ local function statusText(row)
         or ""
 end
 
+-- The title of a kind over its rewards.
+function View:drawKind(index, kind, y, width)
+    local title = self.kindRows[index]
+    if not title then
+        title = CreateFrame("Frame", nil, self.scroll.content)
+        title:SetHeight(kindHeight)
+        title.name = Theme.text(title, "panel", colors.goldTitle)
+        title.name:SetPoint("BOTTOMLEFT", 0, 7)
+        Theme.line(title, "BOTTOM", colors.divider)
+        self.kindRows[index] = title
+    end
+    title:ClearAllPoints()
+    title:SetPoint("TOPLEFT", 0, -y)
+    title:SetWidth(width)
+    Theme.setText(title.name, L.specialKindNames[kind])
+    title:Show()
+end
+
+function View:drawEntry(index, entry, x, y, wide)
+    local platform = self.core.platform
+    local row = self.listRows[index]
+    if not row then
+        row = listRow(self.scroll.content, function(control)
+            self:select(control.key)
+        end)
+        self.listRows[index] = row
+    end
+    row.key, row.entry = entry.special.key, entry
+    row:ClearAllPoints()
+    row:SetPoint("TOPLEFT", x, -y)
+    row:SetWidth(wide)
+    row:Show()
+    addon.Widgets.setItem(row, entry.special.item)
+    local later = entry.state == "later"
+    row.itemIcon:SetAlpha(later and 0.6 or 1)
+    row.name:SetTextColor(unpack(later and colors.secondary or colors.text))
+    Theme.setText(row.name, self:itemName(entry))
+    Theme.setText(row.meta, addon.HomeAdvice.specialBenefit(entry) or "")
+    local status = statusText(entry)
+    local begun = entry.state == "now" and status ~= ""
+    Theme.setText(row.place, begun and status or zoneOf(platform, entry) or "")
+    row.place:SetTextColor(unpack(begun and colors.goldBright or colors.secondary))
+    Theme.setText(
+        row.level,
+        entry.state == "done" and status
+            or L.specialFromLevel:format(entry.special.minimum or entry.special.level)
+    )
+    row.level:SetTextColor(unpack(entry.state == "done" and colors.successText or colors.muted))
+    local taken = math.min(
+        math.floor(wide * 0.45),
+        math.ceil(math.max(Theme.textWidth(row.place, 6), Theme.textWidth(row.level, 6))) + 2
+    )
+    row.place:SetWidth(math.max(1, taken))
+    row.level:SetWidth(math.max(1, taken))
+    row.name:SetWidth(math.max(1, wide - 58 - taken - 20))
+    row.meta:SetWidth(math.max(1, wide - 58 - taken - 20))
+end
+
+-- The kinds follow the order of the rewards: the one with the first to get is
+-- on top.
 function View:drawList(rows)
     local width = math.max(1, math.floor(self.scroll:GetWidth() or 0))
-    local present, items = {}, { { "all", L.specialAllKinds } }
+    local kinds, byKind = {}, {}
     for _, row in ipairs(rows) do
-        present[row.special.kind] = true
-    end
-    -- Bags come and go: without one left their button is gone too.
-    if not present[self.kind or "all"] then
-        self.kind = nil
-    end
-    for _, kind in ipairs(kinds) do
-        if present[kind] then
-            items[#items + 1] = { kind, L.specialKindNames[kind] }
+        if shows(self, row) then
+            local kind = row.special.kind
+            if not byKind[kind] then
+                byKind[kind] = {}
+                kinds[#kinds + 1] = kind
+            end
+            table.insert(byKind[kind], row)
         end
     end
     self.filters:select(self.filter)
-    self.kinds:set(items)
-    self.kinds:select(self.kind or "all")
     local columns = width >= twoColumns and 2 or 1
     local wide = math.floor((width - (columns - 1) * columnGap) / columns)
-    local used, platform = 0, self.core.platform
-    for _, entry in ipairs(rows) do
-        if shows(self, entry) then
+    local used, y = 0, 0
+    for index, kind in ipairs(kinds) do
+        self:drawKind(index, kind, y, width)
+        y = y + kindHeight
+        for place, entry in ipairs(byKind[kind]) do
             used = used + 1
-            local row = self.listRows[used]
-            if not row then
-                row = listRow(self.scroll.content, function(control)
-                    self:select(control.key)
-                end)
-                self.listRows[used] = row
-            end
-            row.key, row.entry = entry.special.key, entry
-            local column, line = (used - 1) % columns, math.floor((used - 1) / columns)
-            row:ClearAllPoints()
-            row:SetPoint("TOPLEFT", column * (wide + columnGap), -line * rowHeight)
-            row:SetWidth(wide)
-            row:Show()
-            addon.Widgets.setItem(row, entry.special.item)
-            local later = entry.state == "later"
-            row.itemIcon:SetAlpha(later and 0.6 or 1)
-            row.name:SetTextColor(unpack(later and colors.secondary or colors.text))
-            Theme.setText(row.name, self:itemName(entry))
-            Theme.setText(
-                row.meta,
-                addon.HomeAdvice.specialBenefit(entry) or L.specialKinds[entry.special.kind]
-            )
-            local status = statusText(entry)
-            local begun = entry.state == "now" and status ~= ""
-            Theme.setText(row.place, begun and status or zoneOf(platform, entry) or "")
-            row.place:SetTextColor(unpack(begun and colors.goldBright or colors.secondary))
-            Theme.setText(
-                row.level,
-                entry.state == "done" and status
-                    or L.specialFromLevel:format(entry.special.minimum or entry.special.level)
-            )
-            row.level:SetTextColor(unpack(entry.state == "done" and colors.successText or colors.muted))
-            local taken = math.min(
-                math.floor(wide * 0.45),
-                math.ceil(math.max(Theme.textWidth(row.place, 6), Theme.textWidth(row.level, 6))) + 2
-            )
-            row.place:SetWidth(math.max(1, taken))
-            row.level:SetWidth(math.max(1, taken))
-            row.name:SetWidth(math.max(1, wide - 58 - taken - 20))
-            row.meta:SetWidth(math.max(1, wide - 58 - taken - 20))
+            local column, line = (place - 1) % columns, math.floor((place - 1) / columns)
+            self:drawEntry(used, entry, column * (wide + columnGap), y + line * rowHeight, wide)
         end
+        y = y + math.ceil(#byKind[kind] / columns) * rowHeight + 8
+    end
+    for index = #kinds + 1, #self.kindRows do
+        self.kindRows[index]:Hide()
     end
     for index = used + 1, #self.listRows do
         self.listRows[index].entry = nil
@@ -229,7 +249,7 @@ function View:drawList(rows)
     end
     self.empty:SetShown(used == 0)
     self.scroll.content:SetWidth(width)
-    addon.Widgets.fitScroll(self.scroll, math.max(30, math.ceil(used / columns) * rowHeight))
+    addon.Widgets.fitScroll(self.scroll, math.max(30, y))
 end
 
 -- What to know before leaving: level, group, place and starter.
@@ -410,9 +430,9 @@ function View:openPlace()
     end
 end
 
---- Filters the list: to get, obtained or all, and one kind.
-function View:choose(filter, kind)
-    self.filter, self.kind = filter, kind
+--- Filters the list: to get, obtained or all.
+function View:choose(filter)
+    self.filter = filter
     self.scroll:SetVerticalScroll(0)
     self:refresh(true)
 end

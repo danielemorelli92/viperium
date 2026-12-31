@@ -205,7 +205,6 @@ L.specialKinds = {
     toy = "Giocattolo",
     travel = "Spostamenti",
 }
-L.specialAllKinds = "Tutti i tipi"
 L.specialKindNames = {
     bag = "Borse",
     companion = "Compagni",

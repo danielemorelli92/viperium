@@ -839,11 +839,11 @@ Automated tests (`tests/special_quests.lua`, `tests/rehearsals.lua`, preview lin
 
 Automated tests (`tests/world_events.lua`, the rehearsal `worldEvents`, preview pages `eventi-mondo*` and `home-evento`) cover dates, hours, quest states and layout. **NOT RUN** on Forever:
 
-1. Until 2 January 06:00, open **Curiosità & Mondo › Eventi mondiali**: "In breve" shows only items for your class, level and professions; hover them and check that the tooltip has no red line except a profession rank. Choose one: the page that explains it opens. In **Missioni** quests already done say "Fatta", those in the journal "Nel diario".
+1. Until 2 January 06:00, open **Curiosità & Mondo › Eventi mondiali**: "In breve" shows only items for your class, level and professions; hover them and check that the tooltip has no red line except a profession rank. Choose one: the page that explains it opens. In **Missioni** quests already done say "Fatta", those in the journal "In corso".
 2. Press **Mappa** on Kaymard's quest: the map opens on Orgrimmar with the pin beside the tree.
 3. Finish a quest or open a present: its card changes within a few seconds and the number on Home goes down.
 4. Hover the items: the tooltip is the item named on the card.
-5. On Sunday between 14:00 and 17:00 a second bar offers **Gara di pesca**. After 17:00 it is gone.
+5. On Sunday between 14:00 and 17:00 the menu **Cambia festa** offers **Gara di pesca**. After 17:00 it is gone.
 6. After 2 January 06:00 the tab and the Home row are gone, until the Faire on 4 January 04:00, which says Elwynn Forest.
 
 ## Quests already taken
@@ -1330,6 +1330,15 @@ New files: close and open the game again. **NOT RUN** on Forever.
 6. A boss: your role on top, **Gli altri ruoli** opens and stays open on the next boss. The arrows go round, with "Boss 8 di 9" between them. **Bottino** has **Per me** and **Tutti** over the list.
 7. Onyxia: role, mistakes, three phases, and the other roles at the end.
 8. All of it in the smallest window: no text under a button.
+
+## Tidier events, special items and reputations (owner, 2026-12-31)
+
+`/reload` is enough. **NOT RUN** on Forever.
+
+1. **Scoperte › Feste del gioco** until 2 January 06:00: the picture says until when, **In Panoramica** is at the end of the chapters. **Già tuoi** opens what the character has. On Sunday between 14:00 and 17:00 **Cambia festa** appears over the picture and changes the guide.
+2. **Missioni** of the event: no label on what is to do, **In corso** on a quest in the journal, **Fatta** on a finished one.
+3. **Oggetti speciali**: titles by kind, the filter at the right of the title. Fill the last small bag place: the title **Borse** goes away with its rows.
+4. **Reputazioni › Argent Dawn**: **Prossime ricompense** has the standing on each row. In the smallest window the sentence under the name is whole.
 
 ## Tidier guides of the class quests (owner, 2026-12-31)
 

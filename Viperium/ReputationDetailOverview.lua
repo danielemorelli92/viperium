@@ -4,11 +4,11 @@ local colors, Detail = Theme.colors, addon.ReputationDetailView
 local ui = Detail.ui
 local height, joined, standingName, twoColumns = ui.height, ui.joined, ui.standingName, ui.twoColumns
 
--- The first chapter of a reputation: the steps and what the next standing
--- opens, side by side where there is room.
+-- The first chapter of a reputation: the steps and the next rewards, side by
+-- side where there is room.
 local rewardHeight, rewardLimit, columnGap = 40, 6, 24
 
--- A reward the next standing opens; a click shows it among all of them.
+-- One of the next rewards, with its standing; a click shows it among all of them.
 local function rewardRow(parent, onClick)
     local row = Theme.surface(parent, onClick)
     row:SetHeight(rewardHeight)
@@ -96,13 +96,14 @@ end
 function Detail:drawRewards(left, top, width)
     local status, context = self.status, self.context
     local sections = addon.ReputationGuide.rewardSections(status.faction, context, true)
-    local rows = {}
+    local rows, coming = {}, false
     for _, ahead in ipairs({ true, false }) do
         for _, section in ipairs(sections) do
             for _, row in ipairs(section.rows) do
                 local earned = status.known and status.rank >= row.reward.rank
                 if earned ~= ahead and section.rank and #rows < rewardLimit then
                     rows[#rows + 1] = row
+                    coming = coming or ahead
                 end
             end
         end
@@ -110,10 +111,7 @@ function Detail:drawRewards(left, top, width)
     self.rewardsTitle:ClearAllPoints()
     self.rewardsTitle:SetPoint("TOPLEFT", left, -top)
     self.rewardsTitle:SetWidth(width)
-    Theme.setText(
-        self.rewardsTitle,
-        status.target and L.reputationOpens:format(standingName(status.target)) or L.reputationRewards
-    )
+    Theme.setText(self.rewardsTitle, coming and L.reputationNextRewards or L.reputationRewards)
     self.unnamed = {}
     local y = top + 24
     for index, entry in ipairs(rows) do

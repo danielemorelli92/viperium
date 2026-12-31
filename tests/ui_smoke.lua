@@ -4444,7 +4444,7 @@ do
     discoveries.scripts.OnClick(discoveries)
     equal(mainUi.page, "collection")
     runtime.WorldEvents.active = runningEvents
-    -- The last bag worth having is in the bags: its filter goes, not the list.
+    -- The last bag worth having is in the bags: its title goes, not the list.
     local collection, activities = mainUi.collection, mainUi.core.activities
     local readActivities = rawget(activities, "snapshot")
     local bags, kept = {}, {}
@@ -4458,13 +4458,15 @@ do
         activities.snapshot = function()
             return { collection = rows }
         end
-        if rows == bags then
-            collection:choose("todo", "bag")
-        else
-            collection:refresh()
-        end
+        collection:choose("todo")
         assert(shown(collection.listRows[1]) and not shown(collection.empty))
-        assert(shown(collection.kinds.buttons[collection.kinds.current]))
+        local titles = {}
+        for _, title in ipairs(collection.kindRows) do
+            titles[#titles + 1] = shown(title) and title.name:GetText() or nil
+        end
+        table.sort(titles)
+        local kindNames = runtime.L.specialKindNames
+        equal(table.concat(titles, " "), rows == bags and kindNames.bag .. " " .. kindNames.toy or kindNames.toy)
     end
     activities.snapshot = readActivities
     collection:refresh(true)
