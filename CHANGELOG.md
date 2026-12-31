@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.117.0
+
 - App per PC 0.3.15: in the guides a list has a picture on every row or on none, so its words stay in line (Preparazione of the PvP builds).
 
 ## 3.116.0

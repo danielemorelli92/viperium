@@ -19,6 +19,12 @@ L.releaseBlocked =
     "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo."
 L.releaseChanges = {
     {
+        version = "3.117.0",
+        lines = {
+            "App per PC 0.3.15: corretti 24 elenchi delle guide che non erano allineati.",
+        },
+    },
+    {
         version = "3.116.0",
         lines = {
             "Bottino dei Raid, con Master Loot: quando si apre il corpo di un boss tutti vedono i pezzi, i propri soft reserve e quali sono BIS o migliori per la propria build.",
