@@ -19,6 +19,8 @@ local kinds = {
     E = { answers = "calendar" },
     B = { bundle = true },
     A = {},
+    -- What is reserved of the loot of a raid, one row at a time.
+    L = {},
     C = { answers = "competitions" },
     X = {},
     O = {},
@@ -199,6 +201,47 @@ function kinds.B.place(core, _, text)
     return record and (lead == "R" and record.responses or record.decisions),
         target,
         table.concat({ event, lead, target }, "|")
+end
+
+local function reserveItems(core, at, actor, visit)
+    local service = core.calendar
+    for key, record in pairs(service:data() or {}) do
+        local event = record.current
+        if record.loot and not event.cancelled and Event.finish(event) > at then
+            for slot, row in pairs(record.loot) do
+                if not actor or row.actor == actor then
+                    visit({
+                        kind = "L",
+                        actor = row.actor,
+                        id = key .. ":" .. slot,
+                        stamp = row.revision .. ":" .. row.at,
+                        copied = row.copied,
+                        bodies = function()
+                            return { { "L", row.actor, CalendarWire.action("L", event, row) } }
+                        end,
+                        publish = function()
+                            service.transport:enqueue({ CalendarWire.action("L", event, row) })
+                        end,
+                    })
+                end
+            end
+        end
+    end
+end
+
+function kinds.L.accept(core, actor, text, at)
+    local lead, action = CalendarWire.decodeAction(text, at)
+    return lead == "L" and core.calendar:acceptAction(lead, action, actor, at, "COPY")
+end
+
+function kinds.L.place(core, _, text)
+    local lead, action = CalendarWire.decodeAction(text, math.huge)
+    if lead ~= "L" then
+        return nil, text
+    end
+    local key = Event.key(action.owner, action.id)
+    local record = core.calendar:get(key)
+    return record and record.loot, action.slot, key .. "|" .. action.slot
 end
 
 local function announcementItems(core, at, actor, visit)
@@ -506,6 +549,7 @@ local sources = {
     { service = "announcements", items = announcementItems },
     { service = "crafting", items = orderItems },
     { service = "recipes", items = recipeItems },
+    { service = "calendar", items = reserveItems },
 }
 
 --- Visits the live public records in the order they should travel. With

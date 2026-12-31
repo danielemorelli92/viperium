@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Soft reserve and hard reserve of a raid**, inside its event of the calendar. New files: close and open the game again.
+  - **Who organizes** chooses the raid in the form of the event or in the tab **Regole**. The soft reserves of each member start from the raid (Onyxia's Lair 1, The Barrow Deeps 2, Hyjal Summit 2) and go from 0 to 5. The hard reserves are optional, each with its reason.
+  - **Who comes** (or is on the bench) books in the tab **Soft reserve**: the best pieces for the build first, all the loot by boss, or only what is booked, with who wants each piece.
+  - The choices close 15 minutes before the raid or by hand; who organizes may keep them hidden until then, open them again and choose for a member without the addon.
+  - The item says **Prenotato da** or **Hard reserve** for the next raid of the player. Who has not chosen is told once, an hour before the closing.
+
 ## 3.91.0
 
 - **How to get the pieces**, corrected after a check of the 388 pieces of all the lists. New files: close and open the game again.

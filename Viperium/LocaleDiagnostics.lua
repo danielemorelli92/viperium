@@ -604,6 +604,18 @@ L.rehearsalCases = {
         "Raid nel calendario",
         "Un raid da 10 posti quasi pieno, organizzato da te: posti per ruolo, lista d'attesa e incerti.",
     },
+    raidReserves = {
+        "Soft reserve da scegliere",
+        "Manca un’ora alla chiusura delle prenotazioni e non hai scelto niente. «Apri» porta ai pezzi del raid.",
+    },
+    raidReserve = {
+        "Soft reserve di un raid",
+        "Prenota e togli un pezzo, prova i tre filtri e guarda chi ha scelto. Passa il mouse su un pezzo prenotato: la descrizione dice da chi.",
+    },
+    raidRules = {
+        "Regole delle soft reserve",
+        "Il raid lo organizzi tu: cambia raid e numero, aggiungi una hard reserve, chiudi e riapri le prenotazioni.",
+    },
     raidSquad = {
         "Squadra raid, vista da un ufficiale",
         "Obiettivi con una squadra per Onyxia: chi è pronto, chi quasi, chi è indietro e chi non ha risposto. In fondo il dettaglio per nome.",

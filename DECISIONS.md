@@ -2085,3 +2085,16 @@ Proposals 5 and 12. The owner first wanted them after a try in the game, then to
 - **Random world drops** are "Lungo": no road leads to them.
 - The layout of the page is unchanged: the owner chooses the new one from pictures.
 - Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## Soft reserve and hard reserve (owner, 2026-12-31)
+
+- Owner: the number of soft reserves is configurable and starts from the raid; the hard reserves are chosen by who organizes, if any. The guild does not raid yet: the clearest designs found online are the model. The rest was agreed with the review thread.
+- **Words**: "Riserva" is already the answer of the bench. Here one says "Prenota", "Prenotato da", "Soft reserve", "Hard reserve".
+- **The raid is chosen, never guessed** from the title: a wrong list of loot would be worse than none.
+- **The count follows the raid** until it is touched, and going back to the advised number follows it again. Where the count drops, the first pieces chosen stay valid; the others are kept and marked.
+- **A piece the guild takes later** stays written but does not count: the player reads it and chooses another. After the closing nobody loses a piece.
+- **Closing**: a clock on every client (15 minutes before) needs nobody online. By hand, who organizes sends the final list with the closing, so a choice that crossed it on its way does not split the guild. A raid moved closer never makes void what was chosen before.
+- **After the closing** who organizes changes the choices of others, never his own.
+- **Hidden until the closing** hides names and pieces from the pages and the items. The data are on every client all the same: it is courtesy, not a secret. Who organizes sees the pieces of a member while choosing for them.
+- **Left for later**: rolls, the register of the evening, who is outside the guild (`!sr`, softres.it).
+- Simulated tests and offline previews only: **NOT RUN** on Forever.

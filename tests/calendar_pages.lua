@@ -790,3 +790,74 @@ page("the organizer moves and invites who takes part from the page", function(co
     stage.press(view.lineupBack)
     equal(view.screen, "detail")
 end)
+
+page("the organizer opens the reserves of a raid and the player books a piece", function(core, _, view)
+    local text, Reserves = L.reserves, addon.RaidReserves
+    view:planRaid("barrowDeeps")
+    local form = view.form
+    equal(form.fields.title:GetText(), form.fields.location:GetText())
+    stage.press(form.loot.count.less)
+    stage.press(form.saveButton)
+    equal(view.screen, "detail")
+    local key = view.key
+    local record = core.calendar:get(key)
+    equal(record.current.kind, "raid")
+    equal(record.loot.S.raid, "barrowDeeps")
+    equal(record.loot.S.count, 1)
+    -- Who does not come cannot book.
+    stage.press(view.raidTabs.buttons.reserves)
+    equal(view.reserves.help:GetText(), L.reservesNotIn)
+    equal(core.calendar:respond(record, "C", "D"), "calendarResponseSaved")
+    view:refresh()
+    stage.press(view.reserves.filters.buttons.all)
+    local rows = view.reserves.list.rows
+    equal(rows[1].entry.heading ~= nil, true)
+    stage.press(rows[2].action)
+    local id = rows[2].entry.id
+    equal(view.status:GetText(), L.reservesSaved)
+    equal(rows[2].action.label:GetText(), text.drop)
+    equal(rows[3].action:IsEnabled(), false)
+    equal(view.reserves.cards[1].id, id)
+    -- The rules: one more each, a piece kept, closed and opened again.
+    stage.press(view.raidTabs.buttons.rules)
+    local rules = view.rules
+    stage.press(rules.fields.count.more)
+    -- The advised count is no choice: another raid brings its own.
+    equal(record.loot.S.count, nil)
+    stage.press(rules.hardAdd)
+    equal(#rules.picker.matches > 0, true)
+    local kept = rules.picker.matches[1].id
+    stage.press(rules.picker.rows[1])
+    equal(record.loot["H" .. kept].reason, "O")
+    stage.press(rules.hardRows[1].drop)
+    equal(record.loot["H" .. kept].reason, nil)
+    stage.press(rules.close)
+    stage.press(view.confirm.buttons[2])
+    local at = core.platform:serverTime()
+    equal(Reserves.rules(record, at).closed, true)
+    equal(rules.close.label:GetText(), text.reopen)
+    stage.press(rules.close)
+    equal(Reserves.rules(record, core.platform:serverTime()).closed, false)
+    -- For another member, who then is on the list.
+    stage.press(rules.other)
+    local other = rules.picker.matches[1].id
+    stage.press(rules.picker.rows[1])
+    equal(view.reserveFor, other)
+    stage.press(view.reserves.list.rows[2].action)
+    equal(record.loot["V" .. other].actor, core.character)
+    stage.press(view.reserves.own)
+    equal(view.reserveFor, nil)
+end)
+
+page("a series of raids gives the raid and its reserves to every date", function(core, _, view)
+    view:planRaid("onyxiasLair")
+    view.form.patternIndex, view.form.repeatCount = 2, 3
+    view.form:refresh()
+    stage.press(view.form.saveButton)
+    local dates = 0
+    for _, record in pairs(core.calendar:data()) do
+        equal(record.loot.S.raid, "onyxiasLair")
+        dates = dates + 1
+    end
+    equal(dates, 3)
+end)

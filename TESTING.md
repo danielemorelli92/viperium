@@ -1250,3 +1250,18 @@ Automated: `tests/activities.lua`. On Forever: **NOT RUN**.
 1. After the update `/reload` is enough. Open **Missioni** with a quest "Da consegnare" and hand it in: within a second it is no longer in the list, and "da consegnare" and "esperienza da ritirare" go down.
 2. Abandon a quest of the list: it leaves in the same way.
 3. The quests that the one handed in opens appear later, when the advice has been worked out again.
+
+## Soft reserve and hard reserve (owner, 2026-12-31)
+
+Automated: `tests/raid_reserves.lua`, `tests/calendar_pages.lua`, `tests/rehearsals.lua`, the previews `raid-*`. On Forever: **NOT RUN**.
+
+1. After the update close and open the game again: there are new files. **Diagnostica › Prove**: "Soft reserve da scegliere", "Soft reserve di un raid" and "Regole delle soft reserve" show everything in an invented guild, alone.
+2. A organizes. **Calendario › Nuovo evento › Raid**: choose The Barrow Deeps. Title and place are written, the soft reserves say 2; Onyxia's Lair says 1. Save.
+3. B answers "Ci sono", opens **Soft reserve** and presses **Prenota** on two pieces. Expected: the third button is off and says why; within seconds A sees the pieces under "Chi ha scelto". Names and pictures of the items appear as the client reads them.
+4. The pointer on one of those items, in the bags or in a chat link, says "Prenotato da" with the name, and the raid with its day.
+5. A, **Regole › Aggiungi un pezzo**: keep one of the pieces of B. Expected: B reads "Lo tiene la gilda" and can choose another.
+6. A, **Scegli per un gildano**: choose for a member without the addon. B sees them on the list.
+7. **Alla chiusura**: B sees how many want a piece, without names, also on the item. **Chiudi ora**: the names appear and B cannot change any more. **Riapri**: B can.
+8. C logs in when A is offline: the list is the same.
+9. A raid in about an hour and a quarter, B with no piece: one notice an hour before the closing; **Apri** leads to the pieces.
+10. A member with 3.91.0 or earlier sees the event as before, with no error.

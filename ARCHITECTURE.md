@@ -228,7 +228,11 @@ The recipe prefix keeps schema 2. The journal is scoped to the verified guild an
 | `CalendarView` | The page Calendario, one class in several files: the frame, the shared helpers (`View.ui`) and the way between its screens. |
 | `CalendarBoardView`, `CalendarAgendaView`, `CalendarDayView` | The month; the rows of the agenda, where the page opens, and of the week; the panel of the chosen day with the events of the game (`CalendarNative`). |
 | `CalendarDetailView`, `CalendarComingView`, `CalendarLineupView` | One event with the answer of the player and the actions of its organizer; who comes, by role with the free seats; every answer, and the invites. |
-| `CalendarForm` | The form of a new or changed event, with the dates of a series. |
+| `CalendarForm` | The form of a new or changed event, with the dates of a series; for a raid also which one and how many soft reserves. |
+| `RaidReserves`, `RaidReservesEdits` | The loot of a raid that is spoken for: its rows (`record.loot`), how everybody reads the same list from them, what may arrive; and what the player does, with the reminder. |
+| `ReservesView`, `ReserveRulesView` | The tabs **Soft reserve** and **Regole** of a raid. `RaidReservesTooltip` adds the line on an item. |
+
+The loot of a raid travels on the same prefix as messages with the lead `L`, one for each row: `S` the raid and the rules, `H` a piece the guild keeps, `V` the pieces of a member. A version without them ignores the lead. The author of a row is always its sender; `S`, `H` and the `V` of somebody else count only from who may manage the event. The copies of the guild carry the rows of offline authors too, and a row that comes before its event waits for it.
 
 Schema 2 persists calendar records in the verified guild partition and reminder preferences locally per character. The sender supplies its own versioned RSVP directly. Only the organizer, scoped co-organizer and officers with the relevant capability can update an event or select the lineup. Seat selections target one signup revision. No earlier module needs a protocol or data migration.
 

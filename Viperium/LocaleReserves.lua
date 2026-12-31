@@ -1,0 +1,116 @@
+local _, addon = ...
+-- Soft reserve and hard reserve of a raid. "Riserva" is already the answer of
+-- who sits on the bench: here one says "prenota" and "prenotato".
+local L = addon.L
+
+L.noticeReserves = "Scegli la tua soft reserve"
+
+L.reserves = {
+    tabs = { detail = "Evento", reserves = "Soft reserve", rules = "Regole" },
+    mine = "Le tue soft reserve",
+    of = "Soft reserve di %s",
+    back = "Torna alle tue",
+    help = "Se il pezzo esce, lo tira solo chi l’ha prenotato.",
+    -- When it closes.
+    closesAt = "Si chiude %s",
+    closesByHand = "Chiude chi organizza",
+    closed = "Prenotazioni chiuse",
+    -- The own places.
+    free = "Scegli un pezzo qui sotto",
+    freeClosed = "Nessun pezzo scelto",
+    only = "Solo tu",
+    onlyOther = "Nessun altro",
+    also = "Lo vuole anche %s",
+    alsoMany = "Lo vogliono anche %s",
+    alsoCount = "Altri che lo vogliono: %d",
+    state = {
+        hard = "Lo tiene la gilda: scegline un altro",
+        extra = "In più: togline uno",
+        gone = "In questo raid non esce",
+    },
+    book = "Prenota",
+    drop = "Togli",
+    -- The loot.
+    filters = { best = "Migliori per me", all = "Tutto il bottino", taken = "Prenotati" },
+    piece = "Pezzo",
+    who = "Chi lo vuole",
+    open = "Libero",
+    one = "1 prenotazione",
+    many = "%d prenotazioni",
+    hard = "Hard reserve",
+    bis = "BIS",
+    gain = "%s per te",
+    loading = "Caricamento…",
+    empty = {
+        best = "Qui non esce niente che ti migliori: guarda «Tutto il bottino».",
+        all = "Il bottino di questo raid non è ancora noto.",
+        taken = "Nessuno ha ancora prenotato.",
+    },
+    -- Who has chosen.
+    chosen = "Chi ha scelto",
+    chosenCount = "%d su %d",
+    picked = "ha scelto",
+    waits = "manca",
+    nobody = "Ancora nessun iscritto.",
+    byLeader = "Scelto da chi organizza",
+    chooseFor = "Clic per scegliere al suo posto.",
+    -- Why one cannot choose.
+    noRaid = "Chi organizza deve ancora scegliere il raid.",
+    noRaidLeader = "Scegli il raid in «Regole» per aprire le prenotazioni.",
+    noSoft = "Questo raid è senza soft reserve.",
+    notIn = "Per prenotare rispondi «Ci sono» o «Riserva» all’evento.",
+    -- The rules.
+    rules = "Regole",
+    raid = "Raid",
+    count = "Soft reserve a testa",
+    advised = "Consigliate per questo raid: %d",
+    pickRaid = "Prima scegli il raid",
+    shown = "Le scelte si vedono",
+    shownChoices = { "Subito", "Alla chiusura" },
+    closing = "Si chiudono",
+    closingChoices = { "15 minuti prima", "A mano" },
+    closeNow = "Chiudi ora",
+    reopen = "Riapri",
+    closeTitle = "Chiudere le prenotazioni?",
+    closeText = "La lista di adesso vale per tutti. Dopo puoi cambiarla solo tu.",
+    hardTitle = "Hard reserve",
+    hardHelp = "Facoltative: pezzi che la gilda tiene. Tutti le vedono prima di iscriversi.",
+    hardNone = "Nessuna.",
+    hardAdd = "Aggiungi un pezzo",
+    reason = "Motivo",
+    reasons = { O = "Organizzatore", L = "Ufficiali", T = "Tank", H = "Guaritori", B = "Banca" },
+    reasonLines = {
+        O = "Lo assegna chi organizza",
+        L = "Lo assegnano gli ufficiali",
+        T = "Per un Tank",
+        H = "Per un guaritore",
+        B = "Va nella banca di gilda",
+    },
+    people = "Prima di partire",
+    allChosen = "Hanno scelto tutti.",
+    missing = "Mancano: %s",
+    missingOne = "Manca: %s",
+    contested = "Pezzi voluti da più persone: %d",
+    chooseOther = "Scegli per un gildano",
+    chooseOtherHelp = "Per chi non ha Viperium o non può collegarsi.",
+    -- On the page of the event.
+    line = "Soft reserve: %d a testa.",
+    lineOwn = "Soft reserve: %d a testa, ne hai scelte %d.",
+    lineHard = "Hard reserve: %s.",
+    -- On the item.
+    bookedBy = "Prenotato da",
+    booked = "Prenotazioni",
+    tooltipRaid = "%s, %s",
+}
+
+L.reservesSaved = "Salvato."
+L.reservesClosedNow = "Prenotazioni chiuse. La lista è stata mandata a tutti."
+L.reservesNoRaid = L.reserves.noRaid
+L.reservesNone = L.reserves.noSoft
+L.reservesClosed = "Le prenotazioni sono chiuse: può cambiarle solo chi organizza."
+L.reservesNotIn = L.reserves.notIn
+L.reservesFull = "Hai già scelto tutto: togli un pezzo per prenderne un altro."
+L.reservesHard = "Questo pezzo lo tiene la gilda."
+L.reservesHardLimit = "Al massimo 12 hard reserve."
+L.reservesTaken = "Le prenotazioni sono chiuse e qualcuno ha già questo pezzo."
+L.reservesNoRaidLeader = L.reserves.noRaidLeader

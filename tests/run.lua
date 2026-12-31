@@ -48,6 +48,7 @@ local suites = {
     "calendar_logins",
     "calendar_words",
     "calendar_pages",
+    "raid_reserves",
     "groups",
     "group_search",
     "outside",

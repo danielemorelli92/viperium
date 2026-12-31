@@ -108,6 +108,7 @@ LocaleDungeons.lua
 LocaleGroups.lua
 LocaleCompetitions.lua
 LocaleCalendar.lua
+LocaleReserves.lua
 LocaleGuild.lua
 LocaleRecruiting.lua
 LocaleGuides.lua
@@ -249,6 +250,8 @@ CalendarEdits.lua
 CalendarArrivals.lua
 CalendarSignups.lua
 CalendarNotices.lua
+RaidReserves.lua
+RaidReservesEdits.lua
 GameNames.lua
 NameCatalog.lua
 DungeonCatalogue.lua
@@ -437,6 +440,9 @@ CalendarDayView.lua
 CalendarDetailView.lua
 CalendarComingView.lua
 CalendarLineupView.lua
+ReservesView.lua
+ReserveRulesView.lua
+RaidReservesTooltip.lua
 DungeonDraftView.lua
 PvpDraftView.lua
 HelpMatches.lua
