@@ -2,8 +2,6 @@
 
 ## Unreleased
 
-- App per PC 0.3.14: the last sheet of our pictures, 702 in all: 15 more abilities, most of them of the class quests, and a Shadowburn closer to the one of the game.
-
 ## 3.116.0
 
 - **Loot of a raid**, new, with Master Loot. When the body of a boss is opened, by the master looter or by another member, everybody in the raid with the addon sees the pieces: reserved by you, free, of others; the free ones say whether they are BIS, better for your build, usable or not for your class. Nothing of this has been tried in the game yet.
@@ -19,6 +17,7 @@
 - **Soft reserve**: who organizes can reserve also for somebody who is not in the guild, by name, from **Regole › Scegli per un altro**. A member needs this version to see it.
 - Inside Onyxia's Lair, Hyjal Summit and The Barrow Deeps the addon knows which raid it is in: before, it did not (not tried in the game yet).
 - **Diagnostica › Prove**: six rehearsals of the loot, alone and with invented numbers.
+- App per PC 0.3.14: the last sheet of our pictures, 702 in all: 15 more abilities, most of them of the class quests, and a Shadowburn closer to the one of the game.
 
 ## 3.115.0
 

@@ -24,6 +24,7 @@ L.releaseChanges = {
             "Bottino dei Raid, con Master Loot: quando si apre il corpo di un boss tutti vedono i pezzi, i propri soft reserve e quali sono BIS o migliori per la propria build.",
             "Tiri del bottino con Need, Greed e Pass, a tempo: conta solo il numero di /roll. Il responsabile del bottino avvia il tiro e consegna. /vm bottino mostra chi ha avuto ogni pezzo e perché.",
             "Soft reserve: chi organizza può prenotare anche per chi non è in gilda, scrivendo il nome.",
+            "App per PC 0.3.14: nelle guide dell'app ci sono tutte le nostre immagini, 702.",
             "Dopo questo aggiornamento chiudi e riapri il gioco: ci sono file e immagini nuovi.",
         },
     },
