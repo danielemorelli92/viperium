@@ -820,7 +820,7 @@ L.goalsSeatsOne = "ne manca 1"
 L.goalsSeatsMissing = "ne mancano %d"
 L.goalsSeatsFull = "al completo"
 L.goalsShared =
-    "Il confronto usa i pezzi già visibili nei profili della gilda. Il dettaglio per nome lo vedono gli ufficiali."
+    "Contano i pezzi addosso, in borsa e in banca; di chi ha una versione precedente, solo quelli addosso. Il dettaglio per nome lo vedono gli ufficiali."
 L.goalsNoSquad = "La squadra nasce quando un ufficiale mette il raid in calendario. Intanto puoi prepararti."
 L.goalsNoSquadOfficer =
     "Crea la squadra: metti il raid in calendario e chi si iscrive ne fa parte. Qui vedrai quanto manca al bis pre-raid."
@@ -829,6 +829,7 @@ L.goalsDetails = "Dettaglio della squadra"
 L.goalsDetailsHint = "visibile solo agli ufficiali"
 L.goalsImproves = "Da migliorare: %s"
 L.goalsMemberDone = "Ha già il bis pre-raid"
+L.goalsMemberNear = "Mancano solo piccoli miglioramenti"
 L.goalsMemberState = {
     reading = "Confronto in corso",
     level = "Non è ancora al livello 60",

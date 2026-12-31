@@ -303,7 +303,9 @@ function View:drawMembers()
                     names[#names + 1] = name
                 end
             end
-            text = #names > 0 and L.goalsImproves:format(table.concat(names, ", ")) or L.goalsMemberDone
+            text = #names > 0 and L.goalsImproves:format(table.concat(names, ", "))
+                or fit.percent < 100 and L.goalsMemberNear
+                or L.goalsMemberDone
         end
         Theme.setText(row.name, display(entry.member.name or entry.member.target or L.none))
         row.name:SetTextColor(unpack(Theme.classColor(entry.member.classID)))

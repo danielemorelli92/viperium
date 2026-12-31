@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Raid di gilda**: the squad counts the best pieces each member owns, in the bags and in the bank too, as the Quadro does. The page shows the percentage and the places to improve, never the pieces. Who has a version before 3.96.0 is still measured on the worn pieces.
 - **Recruiting**: during a campaign who is invited by hand is counted also long after a **Non interessato**.
 
 ## 3.96.0

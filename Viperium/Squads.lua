@@ -2,8 +2,9 @@ local _, addon = ...
 local PreRaid = addon.PreRaid
 -- The goal of the guild: the next raid in the calendar and how close the
 -- equipment of its squad is to the best one available before the raids
--- (PreRaid). The squad is the event itself: who signs up is in it. Everything
--- is computed from the profiles the members already share.
+-- (PreRaid). The squad is the event itself: who signs up is in it. The best
+-- owned pieces count, as each addon says in the profile (GearShare); of who has
+-- an earlier version the worn ones are compared here.
 local Squads = {}
 Squads.__index = Squads
 addon.Squads = Squads
@@ -116,11 +117,29 @@ local function ownLoadout(core, member, role)
     return loadout
 end
 
+-- What the addon of another member says of its best owned pieces (GearShare):
+-- a result as compute gives it, nil from an earlier version.
+local function shared(core, member)
+    local profile = member.guid ~= core.character and core.profiles:memberProfile(member.guid)
+    local gear = profile and type(profile.combat) == "table" and profile.combat.gear
+    if type(gear) ~= "table" then
+        return nil
+    elseif gear.state == "pvp" then
+        return { state = "build" }
+    elseif gear.state == "full" then
+        return { state = "read", fit = { percent = gear.percent, build = gear.build, gaps = gear.gaps } }
+    end
+end
+
 local function compute(self, member, role)
     if (member.level or 0) < Squads.level then
         -- The own road shows where it leads before the last level too.
         local own = member.guid == self.core.character and ownLoadout(self.core, member, role)
         return { state = "level", build = own and PreRaid.of(own.context) or nil }
+    end
+    local told = shared(self.core, member)
+    if told then
+        return told
     end
     local loadout
     if member.guid == self.core.character then
