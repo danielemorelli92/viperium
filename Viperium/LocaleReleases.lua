@@ -19,6 +19,14 @@ L.releaseBlocked =
     "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo."
 L.releaseChanges = {
     {
+        version = "3.102.0",
+        lines = {
+            "Quadro › Reclutamento › Rendimento, pagina nuova: quali zone, fasce orarie e giorni danno più risposte, quanti sono entrati e a che livello.",
+            "Reclutamento: in Contatti si legge l'ultima frase di chi ha scritto, con un clic si apre tutta la conversazione.",
+            "Dopo questo aggiornamento chiudi e riapri il gioco: ci sono file nuovi.",
+        },
+    },
+    {
         version = "3.101.0",
         lines = {
             "Reclutamento: quando un tuo contatto entra in gilda puoi dargli il benvenuto con un clic, in chat di gilda e in privato. Mai in automatico.",

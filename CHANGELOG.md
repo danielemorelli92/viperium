@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.102.0
+
 - **Quadro › Reclutamento › Rendimento**, new. New file: close and open the game again.
   - Three tables, by zone of the message, by three hours of the day in Italy and by weekday: answers to a hundred messages, messages, who came in and their average level. On top, what gives most.
   - A click on a row keeps the other two tables to it. The last 30 or 90 days, or all. Under 30 messages the row says **pochi dati**.
