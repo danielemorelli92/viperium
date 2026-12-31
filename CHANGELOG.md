@@ -2,9 +2,13 @@
 
 ## Unreleased
 
-- **Sunken Temple in Seguimi**: the entrance hall has north at the top, like every other map and the minimap. The portal is above, the corridors below and at the sides, with the same numbers.
 - **Painted maps**: The Barrow Deeps, Onyxia's Lair, Hyjal Summit, Blackmaw Hold, Shaper's Terrace, Blackrock Depths, Lower and Upper Blackrock Spire, Scholomance, Zul'Farrak and the lower floor of Sunken Temple are paintings, in the guide and in **Seguimi**. Names, bosses and the way to walk are drawn over them, where they were. The other maps follow.
 - **Drawings of the encounters**: five painted floors, stone, temple, water, cave and lava, in the guides and in **Seguimi**.
+
+## 3.94.0
+
+- **Sunken Temple in Seguimi**: the entrance hall has north at the top, like every other map and the minimap. The portal is above, the corridors below and at the sides, with the same numbers.
+- **Recruiting**: with four conversations open the fourth is counted in the «+N», and sounds only when it has its line.
 
 ## 3.93.0
 
