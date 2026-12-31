@@ -14,7 +14,7 @@ const guides = fs.readFileSync(path.resolve(__dirname, "../ui/guides.json"), "ut
 const drawn = JSON.stringify({
   ...JSON.parse(guides),
   pictures: {
-    names: Object.fromEntries(["Onyxia", "Flame Breath", "Tail Sweep", "Ravage", "Prowl", "Claw", "Furor", "Shadow Word: Pain"].map((name) => [name, 0])),
+    names: Object.fromEntries(["Onyxia", "Flame Breath", "Tail Sweep", "Ravage", "Prowl", "Claw", "Furor", "Shadow Word: Pain", "Hit"].map((name) => [name, 0])),
     files: [fs.readFileSync(path.resolve(__dirname, "../ui/img/guides/FloorLava.webp"), "base64")],
   },
 });
@@ -89,6 +89,7 @@ const cases = {
   "guides-boss": [state(), "Dungeon e Raid", ["Onyxia's Lair", "Boss", /Onyxia/]],
   "guides-pictures": [state(), "Dungeon e Raid", ["Onyxia's Lair", "Boss", /Onyxia/], drawn],
   "classes-pictures": [state(), "Classi", ["Druid"], drawn],
+  "classes-uneven": [state(), "Classi", ["Warrior", "PvP", "Preparazione"], drawn],
   "classes": [state(), "Classi"],
   "classes-build": [state(), "Classi", ["Druid"]],
   "classes-pvp": [state(), "Classi", ["Mage", "PvP"]],
@@ -145,6 +146,12 @@ const cases = {
     if (wide.length) fail(name, `wider than the window: ${wide[0]}`);
     const pictures = await page.locator("main:not([hidden]) .art").count();
     if (!pictures && name.endsWith("-pictures")) fail(name, "no pictures");
+    // A list of steps has a picture on every row or on none, so its words stay in line.
+    const uneven = await page.evaluate(() => [...document.querySelectorAll("main:not([hidden]) .steps")].filter((list) => {
+      const rows = list.querySelectorAll(":scope > li > .art").length;
+      return rows && rows < list.childElementCount;
+    }).length);
+    if (uneven) fail(name, "a list with a picture on some rows only");
     if (folder) await page.screenshot({ path: path.join(folder, `${name}.png`) });
     if (name === "events") {
       await page.getByText("1 ora").click();

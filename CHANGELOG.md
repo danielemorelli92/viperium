@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- App per PC 0.3.15: in the guides a list has a picture on every row or on none, so its words stay in line (Preparazione of the PvP builds).
+
 ## 3.116.0
 
 - **Loot of a raid**, new, with Master Loot. When the body of a boss is opened, by the master looter or by another member, everybody in the raid with the addon sees the pieces: reserved by you, free, of others; the free ones say whether they are BIS, better for your build, usable or not for your class. Nothing of this has been tried in the game yet.

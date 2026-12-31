@@ -65,6 +65,7 @@ function art(name, style = "") {
   const key = name?.replace(/^\d+ × /, "");
   if (!pictures || !Object.hasOwn(pictures.names, key)) return undefined;
   const file = pictures.files[pictures.names[key]];
+  if (typeof file !== "string") return undefined;
   // The guides of the addon hold the pictures; those of the app name its own files.
   const own = /^[a-z0-9-]+\.webp$/.test(file);
   if (!own && !/^[A-Za-z0-9+/]+=*$/.test(file)) return undefined;
@@ -184,12 +185,15 @@ const kinds = {
   text: (block) => make("p", block.muted ? "source" : "", block.text),
   steps(block) {
     const list = make("ol", "steps");
-    for (const row of block.rows) {
+    // The pictures are a column: a list that has one on some rows only shows none.
+    const arts = block.rows.map((row) => art(row.head));
+    const drawn = arts.every(Boolean);
+    for (const [at, row] of block.rows.entries()) {
       const item = make("li", row.tone ?? "");
       const words = make("div");
       if (row.head) put(words, put(make("b", "", row.head), chip(row)));
       put(words, make("span", "", row.text), row.note && make("small", "", row.note));
-      put(item, row.n ? make("i", "count", row.n) : put(make("i", "count"), sign(row.sign)), row.label && make("b", "role", row.label), art(row.head), words);
+      put(item, row.n ? make("i", "count", row.n) : put(make("i", "count"), sign(row.sign)), row.label && make("b", "role", row.label), drawn && arts[at], words);
       list.append(item);
     }
     return list;
