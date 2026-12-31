@@ -361,3 +361,59 @@ test("another raid leaves out the pieces kept in the one before, until it is cho
     world:step(8)
     equal(read(cores[2], key).hard[kept], "T")
 end)
+
+-- A mount and the shards of The Barrow Deeps: nobody reserves them.
+local collected = {
+    [280603] = true,
+    [277172] = true,
+    [277174] = true,
+    [277175] = true,
+    [277178] = true,
+    [277179] = true,
+}
+
+test("equipment, recipes and what is for one member can be reserved, the rest cannot", function()
+    local core = {
+        discord = {
+            allLoot = function()
+                return false
+            end,
+        },
+    }
+    for key in pairs(addon.Squads.raids) do
+        for _, id in ipairs(addon.DungeonCatalogue.lootGroups(key).items) do
+            equal(Reserves.bookable(core, key, id) == true, collected[id] == nil, key .. " " .. id)
+        end
+    end
+    for key, id in pairs({ barrowDeeps = 279319, hyjalSummit = 16665, onyxiasLair = 22891 }) do
+        assert(#addon.DungeonCatalogue.sources(key, id) > 0, id)
+    end
+end)
+
+test("the administrator lets the whole guild reserve everything, and back", function()
+    local world, players, cores, key = setup({ raid = "hyjalSummit" })
+    local leader, first, second = cores[1], cores[2], cores[3]
+    world:administrator(players[1])
+    local mount, piece = 280603, addon.DungeonCatalogue.equipment("hyjalSummit")[1]
+    equal(choose(first, key, mount), "reservesKind")
+    equal(first.discord:setAllLoot(true), "guildLinkDenied")
+    equal(leader.discord:setAllLoot(true), "adminAllLootSaved")
+    world:step(8)
+    equal(second.discord:allLoot(), true)
+    equal(choose(first, key, mount), "reservesSaved")
+    equal(choose(first, key, piece), "reservesSaved")
+    world:step(8)
+    equal(#read(second, key).byItem[mount], 1)
+    equal(leader.discord:setAllLoot(false), "adminAllLootSaved")
+    world:step(8)
+    local guid = players[2].guid
+    for _, core in ipairs({ leader, first, second }) do
+        local board = read(core, key)
+        equal(board.byItem[mount], nil)
+        equal(board.byGuid[guid].items[1].state, "kind")
+        equal(board.byGuid[guid].valid, 1)
+    end
+    -- The next choice leaves it behind.
+    equal(choose(first, key, addon.DungeonCatalogue.equipment("hyjalSummit")[2]), "reservesSaved")
+    equal(#read(first, key).byGuid[guid].items, 2)
+end)

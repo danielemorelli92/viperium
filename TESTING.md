@@ -1295,6 +1295,8 @@ Automated: `tests/raid_reserves.lua`, `tests/calendar_pages.lua`, `tests/rehears
 8. C logs in when A is offline: the list is the same.
 9. A raid in about an hour and a quarter, B with no piece: one notice an hour before the closing; **Apri** leads to the pieces.
 10. A member with 3.91.0 or earlier sees the event as before, with no error.
+11. A raid on Hyjal Summit, **Tutto il bottino**: Mossmane Groverunner (The Wild King) says "Non si prenota" and has no button; equipment, a recipe and Tome of Tranquilizing Shot have **Prenota**.
+12. The administrator, **Opzioni › Amministrazione › Raid**: turn on **Soft reserve su tutto il bottino**. Within seconds B can reserve the mount. Turn it off: the mount of B says "Questo non si prenota" and no longer counts.
 
 ## The client's own maps in the guides (owner, 2026-12-31)
 
