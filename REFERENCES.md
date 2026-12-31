@@ -719,7 +719,7 @@ Ragefire Chasm, the Stockade and the Scarlet Monastery (read on 2026-12-28, `Wal
 
 How the guilds of Classic reserve the loot, used for the rules and the layout, no code or assets taken: [softres.it explained by Method](https://www.method.gg/wow-classic/how-to-use-softres-it-for-your-raids-in-wow-classic-soft-reserve-hard-reserve-explained), [Wow Forever Raid](https://wowforeverraid.com/soft-reserve), [OXM](https://oxm.gg/soft-reserve), [Warcraft Maps](https://warcraftmaps.com/raids/soft-reserve), [Guild Manager](https://guildmanager.app/games/wow-forever/soft-reserves), the addons [LootReserve](https://www.curseforge.com/wow/addons/lootreserve) and [Raid Loot Roller](https://www.curseforge.com/wow/addons/raid-loot-roller). The starting numbers for each raid are ours.
 
-Loot of the raids that is not equipment, read on 2026-12-31: [Method](https://www.method.gg/wow-forever/all-wow-forever-phase-1-raid-loot-hyjal-summit-the-barrow-deeps-and-onyxias-lair) (class books, set pieces, mount, shards, recipes of The Barrow Deeps); the recipes of the common enemies also from `catalogues/recipe_source_supplement.json`. Not checked in game.
+Loot of the raids that is not equipment, read on 2026-12-31: [Method](https://www.method.gg/wow-forever/all-wow-forever-phase-1-raid-loot-hyjal-summit-the-barrow-deeps-and-onyxias-lair) (class books, set pieces, mount, shards, recipes of The Barrow Deeps); the recipes of the common enemies also from `catalogues/recipe_source_supplement.json`. For 279309 and 279314 our recipe table already names The Barrow Deeps; 279296, 279304, 279312, 279313, 279316 and 279321 are deduced, from the same enemies as 279319 or from neighbouring IDs. Not checked in game.
 
 ## Names of the items in the guides of the app
 

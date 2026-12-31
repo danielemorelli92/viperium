@@ -122,7 +122,7 @@ L.reservesNoRaidLeader = L.reserves.noRaidLeader
 L.adminRaid = "Raid"
 L.adminAllLoot = "Soft reserve su tutto il bottino"
 L.adminAllLootHelp = {
-    [false] = "Si prenotano equipaggiamento, ricette, oggetti missione, libri di classe e la borsa di Onyxia.",
-    [true] = "Si prenota tutto, anche cavalcature, giocattoli e collezioni.",
+    [false] = "Si prenotano equipaggiamento, ricette, oggetti missione, libri di classe e la borsa di Onyxia. Vale subito, anche per le liste già chiuse.",
+    [true] = "Si prenota tutto, anche cavalcature, giocattoli e collezioni. Vale subito, anche per le liste già chiuse.",
 }
 L.adminAllLootSaved = "Salvato. Vale per tutta la gilda."
