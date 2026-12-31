@@ -108,6 +108,8 @@ GuideHyjalSummit.lua
 WalkHyjalSummit.lua
 GuideMapPictures.lua
 GuideCharts.lua
+GuideRooms.lua
+GuideRoomsClassic.lua
 ClassGuideScenes.lua
 ClassGuideWarrior.lua
 ClassGuidePaladin.lua

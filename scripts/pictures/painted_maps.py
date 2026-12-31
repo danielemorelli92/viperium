@@ -22,7 +22,6 @@ SIGNS = {
 }
 
 PAINTED_MAPS = {
-    "MapBarrowDeeps1": ("gruppo-25-raid/1-the-barrow-deeps.png", {"barrowDeeps 1": (67.33, 62, 1185.67, 1191)}),
     "MapBlackmawHold2": ("prova-icone-e-mappe/4-mappa-blackmaw-hold.png", {"blackmawHold 2": (0, -4.6, 1448, 1090.6)}),
     "MapBlackmawHold1": ("gruppo-14-blackmaw-hold-e-shapers-terrace/1-blackmaw-hold-in-sezione.png", {"blackmawHold 1": (0, 121, 1254, 1254)}),
     "MapBlackmawHold3": ("gruppo-14-blackmaw-hold-e-shapers-terrace/2-blackmaw-hold-festering-grotto.png", {"blackmawHold 3": (22, 0, 1514, 1024)}),

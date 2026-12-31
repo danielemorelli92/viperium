@@ -13,7 +13,6 @@ local function show(name, key, place, ...)
     drawing.picture = { name, ... }
 end
 
-show("MapBarrowDeeps1", "barrowDeeps", 1, 0.0537, 0.9455, 0.0494, 0.9498)
 show("MapBlackmawHold2", "blackmawHold", 2, 0.0000, 1.0000, -0.0042, 1.0042)
 show("MapBlackmawHold1", "blackmawHold", 1, 0.0000, 1.0000, 0.0965, 1.0000)
 show("MapBlackmawHold3", "blackmawHold", 3, 0.0143, 0.9857, 0.0000, 1.0000)

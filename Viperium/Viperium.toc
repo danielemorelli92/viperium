@@ -16,7 +16,6 @@
 ## X-Viperium-Texture: Interface\AddOns\Viperium\FloorStone.blp
 ## X-Viperium-Texture: Interface\AddOns\Viperium\FloorTemple.blp
 ## X-Viperium-Texture: Interface\AddOns\Viperium\FloorWater.blp
-## X-Viperium-Texture: Interface\AddOns\Viperium\MapBarrowDeeps1.blp
 ## X-Viperium-Texture: Interface\AddOns\Viperium\MapBlackmawHold2.blp
 ## X-Viperium-Texture: Interface\AddOns\Viperium\MapBlackmawHold1.blp
 ## X-Viperium-Texture: Interface\AddOns\Viperium\MapBlackmawHold3.blp

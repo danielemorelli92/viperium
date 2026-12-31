@@ -2,8 +2,10 @@
 
 ## Unreleased
 
-- **Maps of the dungeons**: in the guides and in **Seguimi** 25 classic dungeons, wings and raids now show the game's own map, with bosses, names and the way to walk over it. The addon carries no picture for them: it asks the game for its own. Shadowfang Keep, the upper floors of Sunken Temple and the new places of Forever keep our drawings for now, and so does a game in Italian, Russian or Spanish (Mexico), which lacks those files. Two new files: close and open the game again.
-- **Blackmaw Hold and The Barrow Deeps**: painted maps, in the true shape.
+- **Maps of the dungeons**: in the guides and in **Seguimi** 25 classic dungeons, wings and raids now show the game's own map, with bosses, names and the way to walk over it. The addon carries no picture for them: it asks the game for its own. Shadowfang Keep and the upper floors of Sunken Temple keep our drawings for now. New files: close and open the game again.
+  - The eleven new places of Forever have no map in the game: behind their ways are now the rooms of the game's own minimap. Three parts of Hyjal Summit, the sewers of Dalaran and the bridge of Blackmaw Hold have no rooms there and keep our drawings.
+  - A game in Italian, Russian or Spanish (Mexico) lacks the files of the classic maps: it shows the rooms of the minimap instead, and our drawings where those are not complete (Blackrock Spire, part of Blackrock Depths and of The Deadmines).
+- **Blackmaw Hold**: painted maps, in the true shape, where the game has nothing to show.
 - **Drawings of the encounters**: five painted floors, stone, temple, water, cave and lava, in the guides and in **Seguimi**.
 
 ## 3.96.0

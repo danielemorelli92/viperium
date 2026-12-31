@@ -142,8 +142,8 @@ end
 -- `picture` = { name, left, right, top, bottom } is a painted map in place of the
 -- ground and of the plan: its texture and the part to show, as shares of its sides
 -- (GuideMapPictures.lua in ViperiumDB). `chart` = { left, right, top, bottom, map = uiMapID }
--- is the part of the client's own map in the same place (GuideCharts.lua), and comes
--- first. Under the dots of a way both have the `road`.
+-- is the part of the client's own map in the same place (GuideCharts.lua), or of the
+-- rooms of its minimap (GuideRooms.lua), and comes first. Under the dots of a way both have the `road`.
 local front = { "cone", 0.295, 0.5, 200, 130, danger, true }
 local party = { { "healer", 0.8, 0.28 }, { "ranged", 0.8, 0.72 } }
 local function scene(shapeList, tokenList, boss)
@@ -321,6 +321,7 @@ function Diagram.new(parent)
         floor = floor,
         relief = stones,
         charts = {},
+        rooms = {},
         shapes = {},
         pools = {},
         lines = {},
@@ -486,30 +487,58 @@ function Diagram.picture(platform, drawing)
     return chart and addon.MapArt.chart(platform, chart) and chart or drawing.picture
 end
 
-function Diagram:drawGround(platform, drawing, picture)
-    local floor = self.floor
-    if picture and picture.map then
-        local left, right, top, bottom = unpack(picture)
-        local beyond = self.left / self.width * (right - left)
-        self.relief:Hide()
-        floor:SetTexture(nil)
-        floor:SetColorTexture(0.03, 0.045, 0.04, self.opacity)
-        local art = addon.MapArt.chart(platform, picture)
-        return addon.MapArt.drawPart(
+-- The client's own map of the floor, or the rooms of its minimap; false without them.
+function Diagram:drawChart(platform, chart)
+    local MapArt, floor = addon.MapArt, self.floor
+    local left, right, top, bottom = unpack(chart)
+    local beyond = self.left / self.width * (right - left)
+    local width = self.width + 2 * self.left
+    left, right = left - beyond, right + beyond
+    self.relief:Hide()
+    floor:SetTexture(nil)
+    floor:SetColorTexture(0.03, 0.045, 0.04, self.opacity)
+    local art = MapArt.chart(platform, chart)
+    local drawn
+    if chart.rooms then
+        MapArt.clear(self.charts)
+        drawn = MapArt.drawRooms(
+            self.ground,
+            self.rooms,
+            art,
+            left,
+            right,
+            top,
+            bottom,
+            width,
+            self.height,
+            self.opacity
+        )
+    else
+        MapArt.clear(self.rooms)
+        drawn = MapArt.drawPart(
             self.pane,
             self.charts,
             art,
-            left - beyond,
-            right + beyond,
+            left,
+            right,
             top,
             bottom,
-            self.width + 2 * self.left,
+            width,
             self.height,
             chartShade,
             self.opacity
         )
     end
+    if not drawn then
+        MapArt.lose(platform, chart)
+    end
+    return drawn
+end
+
+function Diagram:drawGround(drawing, picture)
+    local floor = self.floor
     addon.MapArt.clear(self.charts)
+    addon.MapArt.clear(self.rooms)
     if picture then
         local name, left, right, top, bottom = unpack(picture)
         -- At the sides of a drawing narrower than its pane the painting goes on.
@@ -646,7 +675,12 @@ function Diagram:set(platform, drawing, width, group, resolve, choose)
     self.used = {}
     self.pane:SetSize(width, self.height)
     local picture = Diagram.picture(platform, drawing)
-    self:drawGround(platform, drawing, picture)
+    if picture and picture.map and not self:drawChart(platform, picture) then
+        picture = nil
+    end
+    if not (picture and picture.map) then
+        self:drawGround(drawing, picture)
+    end
     local plan = drawing.plan
     if picture then
         plan = drawing.road

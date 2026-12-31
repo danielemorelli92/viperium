@@ -159,7 +159,7 @@ test("dungeon maps: every drawing lies on its floor", function()
     for _, data in pairs(addon.DungeonWalkData) do
         for _, level in pairs(data.levels) do
             local chart = level.chart
-            if chart then
+            if chart and not chart.rooms then
                 floors = floors + 1
                 assert(chart[1] >= 0 and chart[2] <= 1 and chart[3] >= 0 and chart[4] <= 1.02)
                 assert(level.plan)
@@ -167,4 +167,82 @@ test("dungeon maps: every drawing lies on its floor", function()
         end
     end
     equal(floors, 71)
+end)
+
+-- The drawings of `database` with rooms: the rooms are whole, and the places named on the
+-- drawing stand on them.
+local function rooms(database)
+    local client, floors, named, inside = platform(nil), 0, 0, 0
+    for key, data in pairs(database.DungeonWalkData) do
+        for _, level in pairs(data.levels) do
+            local chart = level.chart
+            if chart and chart.rooms then
+                floors = floors + 1
+                assert(level.plan or level.picture, key .. " keeps a drawing of ours")
+                local art = MapArt.chart(client, chart)
+                assert(#art.pieces > 0)
+                for _, room in ipairs(art.pieces) do
+                    assert(room.file > 0 and room.width > 0 and room.height > 0)
+                    equal(#room.corners, 8)
+                    assert(room.layer >= -8 and room.layer <= 7)
+                end
+                local left, top, width, height = unpack(level.area)
+                for _, token in ipairs(level.tokens) do
+                    local x, y = left + token[2] * width, top + token[3] * height
+                    named = named + 1
+                    local found
+                    for _, room in ipairs(art.pieces) do
+                        found = found
+                            or x > room.x - 3
+                                and x < room.x + room.width + 3
+                                and y > room.y - 3
+                                and y < room.y + room.height + 3
+                    end
+                    inside = inside + (found and 1 or 0)
+                end
+            end
+        end
+    end
+    return floors, named, inside
+end
+
+test("rooms of the minimap: every place without a map has them behind its ways", function()
+    local floors, named, inside = rooms(addon)
+    equal(floors, 24)
+    equal(inside, named)
+end)
+
+test("rooms of the minimap: the classic places too for a client without their maps", function()
+    local env = setmetatable({
+        GetLocale = function()
+            return "itIT"
+        end,
+    }, { __index = _G })
+    env._G = env
+    assert(loadfile("tests/database.lua"))()(env)
+    local floors, named, inside = rooms(env.ViperiumData)
+    equal(floors, 80)
+    equal(inside, named)
+end)
+
+test("rooms of the minimap: whole on the canvas, also in Italian", function()
+    local client = platform(nil)
+    client.api.GetLocale = function()
+        return "itIT"
+    end
+    local hall = addon.DungeonWalkData.hallOfThanes.levels.hall.chart
+    local art, tiles, ground = assert(MapArt.chart(client, hall)), {}, canvas()
+    assert(MapArt.drawRooms(ground, tiles, art, 0, 1, 0, 1, 501, 334, 1))
+    equal(#tiles, #art.pieces)
+    local room, tile = art.pieces[1], tiles[1]
+    equal(tile._SetTexture[1], room.file)
+    equal(#tile._SetTexCoord, 8)
+    equal(tile._SetPoint[4], room.x / 2)
+    equal(tile._SetPoint[5], -room.y / 2)
+    equal(tile._SetSize[1], room.width / 2)
+    MapArt.drawRooms(ground, tiles, art, 0, 0.001, 0, 0.001, 10, 10, 1)
+    assert(tiles[1]._Hide)
+    -- A client without the files goes back to our drawing.
+    MapArt.lose(client, hall)
+    equal(addon.DungeonGuideDiagram.picture(client, addon.DungeonWalkData.hallOfThanes.levels.hall), nil)
 end)

@@ -1292,4 +1292,7 @@ New files: close and open the game again. **NOT RUN** on Forever.
 2. The same in Upper Blackrock Spire, whose floor is asked by its files.
 3. Inside a dungeon, in Seguimi, the dots follow the road of the map; at the smallest size and with the window more see-through too.
 4. Compare with the map of the game (M) in the same dungeon: the same picture, north up.
-5. With the game in Italian the guides keep our drawings, without green.
+5. The Hall of Thanes, Alcaz Prison, Blackmaw Hold and The Barrow Deeps: the ground is made of the rooms of the minimap, on black, without squares, seams or green. The dots cross the doors and the bosses stand in their rooms.
+6. In one of them, compare with the minimap while you walk: same shapes, north up.
+7. Hyjal Summit 2, 4 and 5, the sewers of Dalaran and the bridge of Blackmaw Hold still show our drawings.
+8. With the game in Italian the classic guides show the rooms of the minimap or our drawings, never green.

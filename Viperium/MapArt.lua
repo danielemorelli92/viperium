@@ -129,44 +129,119 @@ local unpainted = { itIT = true, ruRU = true, esMX = true }
 -- By client, then by map.
 local charts = setmetatable({}, { __mode = "k" })
 
---- The client's own map of a floor of a dungeon, { map = uiMapID } or { map = a name
---- of ours, files = its twelve textures }, as MapArt.read. False where the client
---- has none.
+-- The rooms of a floor, one a line (GuideRooms.lua in ViperiumDB).
+local function readRooms(list)
+    local pieces = {}
+    for line in list:gmatch("[^\n]+") do
+        local row = {}
+        for value in line:gmatch("%S+") do
+            row[#row + 1] = tonumber(value)
+        end
+        pieces[#pieces + 1] = {
+            file = row[1],
+            x = row[2],
+            y = row[3],
+            width = row[4],
+            height = row[5],
+            corners = { unpack(row, 6, 13) },
+            layer = row[14],
+        }
+    end
+    return pieces
+end
+
+-- Twelve files of 256 pixels, four in a row.
+local function readFiles(files)
+    local pieces = {}
+    for index, file in ipairs(files) do
+        local column, row = (index - 1) % 4, math.floor((index - 1) / 4)
+        local width, height = math.min(256, 1002 - column * 256), math.min(256, 668 - row * 256)
+        pieces[index] = {
+            file = file,
+            x = column * 256,
+            y = row * 256,
+            width = width,
+            height = height,
+            u = width / 256,
+            v = height / 256,
+        }
+    end
+    return pieces
+end
+
+--- The client's own map of a floor of a dungeon, as MapArt.read: { map = uiMapID },
+--- { map = a name of ours, files = its twelve textures } or, for a place without a
+--- map, { map = a number of ours, rooms = the rooms of the minimap }. False where the
+--- client has none.
 function MapArt.chart(platform, chart)
     local known = charts[platform] or {}
     charts[platform] = known
-    local art = known[chart.map]
+    local key = chart.rooms or chart.map
+    local art = known[key]
     if art == nil then
-        art = false
-        if not unpainted[platform:read(platform.api.GetLocale) or ""] then
-            art = chart.files and { width = 1002, height = 668, pieces = {} }
-                or MapArt.read(platform, chart.map)
-                or false
+        if chart.rooms then
+            art = { width = 1002, height = 668, pieces = readRooms(chart.rooms) }
+        elseif unpainted[platform:read(platform.api.GetLocale) or ""] then
+            art = false
+        elseif chart.files then
+            art = { width = 1002, height = 668, pieces = readFiles(chart.files) }
+        else
+            art = MapArt.read(platform, chart.map) or false
         end
-        for index, file in ipairs(art and chart.files or {}) do
-            local column, row = (index - 1) % 4, math.floor((index - 1) / 4)
-            local width, height = math.min(256, 1002 - column * 256), math.min(256, 668 - row * 256)
-            art.pieces[index] = {
-                file = file,
-                x = column * 256,
-                y = row * 256,
-                width = width,
-                height = height,
-                u = width / 256,
-                v = height / 256,
-            }
-        end
-        known[chart.map] = art
+        known[key] = art
     end
     return art
 end
 
+--- A client that turns out not to have the files of a map: not asked again.
+function MapArt.lose(platform, chart)
+    charts[platform][chart.rooms or chart.map] = false
+end
+
+--- Draws the rooms between the same shares: each whole, on a canvas that a frame clips.
+--- False when the client has none of the files.
+function MapArt.drawRooms(canvas, tiles, art, left, right, top, bottom, across, down, alpha)
+    local x, y = left * art.width, top * art.height
+    local scaleX, scaleY = across / ((right - left) * art.width), down / ((bottom - top) * art.height)
+    local used, found = 0, 0
+    for _, room in ipairs(art.pieces) do
+        if
+            room.x < right * art.width
+            and room.x + room.width > x
+            and room.y < bottom * art.height
+            and room.y + room.height > y
+        then
+            used = used + 1
+            local tile = tiles[used]
+            if not tile then
+                tile = canvas:CreateTexture(nil, "BACKGROUND")
+                tiles[used] = tile
+            end
+            -- Beyond its sides a room is clear, not repeated.
+            local edge = "CLAMPTOBLACKADDITIVE"
+            found = found + (tile:SetTexture(room.file, edge, edge, "TRILINEAR") == false and 0 or 1)
+            tile:SetDrawLayer("BACKGROUND", room.layer)
+            tile:SetTexCoord(unpack(room.corners))
+            tile:SetAlpha(alpha)
+            tile:ClearAllPoints()
+            tile:SetPoint("TOPLEFT", canvas, "TOPLEFT", (room.x - x) * scaleX, (y - room.y) * scaleY)
+            tile:SetSize(room.width * scaleX, room.height * scaleY)
+            tile:Show()
+        end
+    end
+    for index = used + 1, #tiles do
+        tiles[index]:Hide()
+    end
+    return found > 0
+end
+
 --- Draws the part of MapArt.chart between the shares `left`, `right`, `top` and
---- `bottom` of its sides on a canvas `across` by `down`.
+--- `bottom` of its sides on a canvas `across` by `down`. False when the client has
+--- none of the files.
 function MapArt.drawPart(canvas, tiles, art, left, right, top, bottom, across, down, shade, alpha)
     local x, y = left * art.width, top * art.height
     local scaleX, scaleY = across / ((right - left) * art.width), down / ((bottom - top) * art.height)
-    local used = 0
+    local used, found = 0, 0
     for _, piece in ipairs(art.pieces) do
         local x1, x2 = math.max(piece.x, x), math.min(piece.x + piece.width, right * art.width)
         local y1, y2 = math.max(piece.y, y), math.min(piece.y + piece.height, bottom * art.height)
@@ -178,7 +253,7 @@ function MapArt.drawPart(canvas, tiles, art, left, right, top, bottom, across, d
                 tiles[used] = tile
             end
             local u, v = piece.u / piece.width, piece.v / piece.height
-            tile:SetTexture(piece.file, nil, nil, "TRILINEAR")
+            found = found + (tile:SetTexture(piece.file, nil, nil, "TRILINEAR") == false and 0 or 1)
             tile:SetTexCoord((x1 - piece.x) * u, (x2 - piece.x) * u, (y1 - piece.y) * v, (y2 - piece.y) * v)
             tile:SetVertexColor(shade, shade, shade, alpha)
             tile:ClearAllPoints()
@@ -194,6 +269,7 @@ function MapArt.drawPart(canvas, tiles, art, left, right, top, bottom, across, d
     for index = used + 1, #tiles do
         tiles[index]:Hide()
     end
+    return found > 0
 end
 
 --- Draws MapArt.read on a canvas. `tiles` keeps the textures from one zone to the

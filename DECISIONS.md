@@ -2059,8 +2059,13 @@ Proposals 5 and 12. The owner first wanted them after a try in the game, then to
 - **Signs and ways stay ours**, where they were: the plans were measured in the pixels of these maps (1002 by 668). Every drawing was compared with every floor of its dungeon, and the roads fall on the light ground of one floor alone.
 - The upper floor of Blackrock Spire has files but no map of its own: its twelve numbers are in the table.
 - A little darker than in the client (`chartShade`), because names and signs lie over it.
-- **Clients in Italian, Russian and Spanish (Mexico) lack those files** and would draw them bright green, by the notes of Forever Dungeon Routes: there `MapArt.chart` answers no and the drawing keeps its plan. The plans stay in the data for them and for the tests.
-- Still with a plan or a painting: Shadowfang Keep, whose drawings join two floors of the client, the upper floors of Sunken Temple, and the eleven new places of Forever, which have no map. For them the client has the rooms of its minimap, by number: that is the next step.
+- **Clients in Italian, Russian and Spanish (Mexico) lack those files** and would draw them bright green, by the notes of Forever Dungeon Routes: there `MapArt.chart` never asks for them. The plans stay in the data.
+- **The eleven new places have no map, but the client has the rooms of its minimap**, each a picture by its number. `drawing.chart.rooms` lists them (`ViperiumDB/GuideRooms.lua`, written by `scripts/generate_guide_rooms.py`): file, place in the pixels of our drawing, corners and layer. `MapArt.drawRooms` lays them whole on a dark ground and the frame clips them. The table is text, read when a guide opens.
+- Floors that we draw with the north at the top while the reference has them turned use its rows laid north up (Alcaz, Dalaran, the pool of The Drowned City) or its rows turned by quarters (Blackmaw Hold). On every floor each place that we name stands on a room: a test holds it.
+- **Without rooms**, by the reference: Hyjal Summit 2, 4 and 5 and the sewers of Dalaran. Left out by us: the bridge and the hut in Blackmaw Hold, because the hut has no picture and the boss would stand on nothing.
+- **The three languages without the files of the maps** get the rooms of the classic places (`GuideRoomsClassic.lua`, which the other clients leave at its first lines), and the plan where a named place would stand on no room.
+- `SetTexture` answers false for a file that is not there: with none of the files the drawing goes back to ours for the session.
+- Still with a plan: Shadowfang Keep, whose drawings join two floors of the client, and the upper floors of Sunken Temple, for which the client has one map only.
 - **NOT RUN** on Forever: seen only offline, with the client's tiles that another addon carries, never copied here.
 
 ## Green pictures after 3.88.0 (owner, 2026-12-30)
