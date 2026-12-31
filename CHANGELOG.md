@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.106.0
+
 - **Classe**, tidier guides: the name of the build on top, with what it is good at, and one menu **Cambia build** in place of the row of builds. The chapters are five names, six against players, without icons: **In breve**, **Rotazione**, **Talenti**, **Situazioni**, **Avversari** (PvP), **Preparazione** (statistics and consumables).
 - **In breve** holds the abilities in order, the three rules and the mistakes to avoid. An ability is explained once: what it does is on its row in **Rotazione**, with the mouse on it, and only the ones out of the order have a list, **Altre abilità utili**. What is learned while levelling is there too.
 - The choice between two talent trees or two fights is small, beside the title of the block it changes.

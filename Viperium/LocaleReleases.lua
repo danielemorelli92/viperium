@@ -19,6 +19,13 @@ L.releaseBlocked =
     "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo."
 L.releaseChanges = {
     {
+        version = "3.106.0",
+        lines = {
+            "Guide di classe più ordinate: la build si cambia dal menu «Cambia build» in alto, e i capitoli sono cinque, sei nel PvP.",
+            "Guide di classe: ogni abilità è spiegata una volta sola, in Rotazione, passando il mouse sulla sua riga.",
+        },
+    },
+    {
         version = "3.105.0",
         lines = {
             "Percorso BIS: due soli obiettivi tra cui scegliere, Pre-raid BIS e BIS.",
