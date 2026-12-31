@@ -19,6 +19,13 @@ L.releaseBlocked =
     "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo."
 L.releaseChanges = {
     {
+        version = "3.112.0",
+        lines = {
+            "Soft reserve: si prenotano solo equipaggiamento, ricette, oggetti missione, libri di classe, pezzi dei set da consegnare e la borsa di Onyxia. Cavalcature e collezioni no.",
+            "Amministrazione, Raid: un interruttore riporta le soft reserve su tutto il bottino.",
+        },
+    },
+    {
         version = "3.111.0",
         lines = {
             "App per PC 0.3.12: due pagine nuove, Dungeon e Raid e Classi, con le guide dell'addon. Si leggono anche a gioco chiuso.",
