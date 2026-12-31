@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Percorso BIS › Cosa fare**: a piece of the first dungeon set is never shown as the piece to wear. The one of the build comes first, what to take there is written under it, and the card says "3 pezzi da consegnare per il set del dungeon 2". The same in Poi and in Panoramica, for every build.
+- **Percorso BIS**: a menu at the top right shows the road of another build of the class, with the best pieces owned for it. It holds only for this page; the rest of the addon follows the build in play.
+
 ## 3.97.0
 
 - **Raid di gilda**: the squad counts the best pieces each member owns, in the bags and in the bank too, as the Quadro does. The page shows the percentage and the places to improve, never the pieces. Who has a version before 3.96.0 is still measured on the worn pieces.

@@ -244,6 +244,29 @@ function Parts.forYou(count)
     return count == 1 and L.bis.forYouOne or L.bis.forYou:format(count)
 end
 
+--- What a step gives: pieces to wear, pieces only to hand in for the ones to
+--- wear, or both. `full` says what they are handed in for.
+function Parts.gives(step, full)
+    local W, handIn = L.bis, 0
+    for _, fact in ipairs(step.pieces) do
+        handIn = handIn + (fact.target and 1 or 0)
+    end
+    local wear = #step.pieces - handIn
+    if handIn == 0 then
+        return Parts.forYou(wear)
+    elseif wear > 0 then
+        return Parts.forYou(wear) .. " · " .. W.handInToo:format(handIn)
+    end
+    local text = handIn == 1 and W.handInOne or W.handIn:format(handIn)
+    return full and W.handInFor:format(text) or text
+end
+
+--- The piece the player wears in the end: of one that is only handed in, the
+--- one it becomes.
+function Parts.final(fact)
+    return fact.target or fact.id
+end
+
 --- The name of a piece in the color of its quality, for the middle of a text.
 function Parts.colored(core, id)
     return Theme.colored(Parts.name(core, id), Parts.quality(id))

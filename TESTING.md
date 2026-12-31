@@ -1147,6 +1147,8 @@ Automated: `tests/wishes.lua`, `tests/upgrade_pages.lua` (every place of a build
 7. A character below 60 and one without talents: the page says what to do.
 8. A narrow window (the smallest): nothing is cut in the three tabs.
 9. Raid di gilda opens on the next raid; from Quadro a raid opens there.
+10. A build with the second dungeon set (Bear, for one): Adesso names the pieces of the build, and under each "Prendi" the one to hand in.
+11. The menu at the top right: each build of the class shows its own road; Panoramica and Equipaggiamento stay on the build in play. "Build attiva" goes back.
 
 ## What waits for the player (owner, 2026-12-29)
 

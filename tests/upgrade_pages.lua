@@ -864,3 +864,52 @@ test("bis road: the pieces are read again when something changed, else every thr
     page.squads.fit = fit
     noErrors()
 end)
+
+test("bis road: the menu shows the road of another build and nothing else follows it", function()
+    open()
+    ui:navigate("bisRoad")
+    tick(1)
+    local page, active = ui.bisRoad, runtime.BisRoad.of(core)
+    local fit = page.squads.fit
+    page.squads.fit = function()
+        return { state = "level", build = "warriorFury" }
+    end
+    page.bis:dirty()
+    page:refresh()
+    local own = active.road
+    equal(own.build, "warriorFury")
+    local entries = {}
+    page.builds._menuGenerator(page.builds, {
+        CreateRadio = function(_, _, chosen, pick, value)
+            entries[#entries + 1] = { chosen = chosen, pick = pick, value = value }
+        end,
+        CreateTitle = function() end,
+    })
+    -- The one in play, then the three of the class.
+    equal(#entries, 4)
+    assert(entries[1].chosen(entries[1].value))
+    for index = 2, 4 do
+        local entry = entries[index]
+        entry.pick(entry.value)
+        assert(entry.chosen(entry.value) and not entries[1].chosen(entries[1].value))
+        for _, tab in ipairs({ "todo", "gear" }) do
+            page:open(tab)
+            equal(page.drawn.build, entry.value)
+            assert(page.drawn.other and #page.drawn.stops > 0)
+        end
+        assert(page.builds:GetText():find(runtime.PreRaid.buildName(entry.value), 1, true))
+        equal(active.road.build, "warriorFury")
+    end
+    -- The goal is one for all of them.
+    page:open("todo")
+    page.pages.todo.goals[2]:Click()
+    equal(page.drawn.mode, "raid")
+    equal(active:mode(), "raid")
+    entries[1].pick(entries[1].value)
+    equal(page.drawn.build, "warriorFury")
+    assert(not page.drawn.other)
+    core.settings.wishMode = nil
+    page.squads.fit = fit
+    page.bis:dirty()
+    noErrors()
+end)
