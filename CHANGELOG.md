@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.108.0
+
 - **Dungeon e Raid**, the page of a dungeon: under the picture three chapters, **Boss**, **Missioni** and **Bottino**, each with how many. One gold button: **Cerca compagni** outside, **Apri Seguimi** inside. With two entrances **Portami qui** asks which.
   - The green circle over a boss is how many of its pieces improve you, away from its level; the kind of fight is in the hint. **Mappa e strada** and **Nemici** are two buttons beside the title.
   - **Missioni** is the whole list of the quests, **Bottino** the list of the pieces for you: a click opens the loot of the boss, on that piece.

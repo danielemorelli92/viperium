@@ -19,6 +19,13 @@ L.releaseBlocked =
     "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo."
 L.releaseChanges = {
     {
+        version = "3.108.0",
+        lines = {
+            "Dungeon e Raid: la pagina di ogni Dungeon ha tre capitoli, Boss, Missioni e Bottino, e un solo tasto principale: Cerca compagni fuori, Apri Seguimi dentro.",
+            "La pagina di un boss comincia dal tuo ruolo, poi Come si affronta e Da evitare. Gli altri ruoli si aprono con un clic.",
+        },
+    },
+    {
         version = "3.107.0",
         lines = {
             "Reputazioni si trova ora sotto Esplora nel menu, dopo Dungeon. La pagina è la stessa.",
