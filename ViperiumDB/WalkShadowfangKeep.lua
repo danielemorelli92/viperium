@@ -7,10 +7,10 @@ local _, addon = ...
 -- step before ended.
 --
 -- The maps are floor plans in yards (DungeonPlans in GuideContents.lua) with north up,
--- measured on the client's own seven, uiMapID 310 to 316, and so are the ways. The
--- first two share their corner in the north-west: the kitchens and the dining hall lie
--- beside the courtyard, the hall of Springvale and the walls above them. The rooms
--- of the tower lie on one another, so its top has a map of its own.
+-- measured on the client's own, and so are the ways: the courtyard and the hall of
+-- Springvale (uiMapID 310), the kitchens with the dining hall (311), the walls (316),
+-- the room of Fenrus (313) and the top of the tower (315). The first three share their
+-- corner in the north-west.
 local Plans = addon.DungeonPlans
 
 addon.DungeonWalkData.shadowfangKeep = {
@@ -111,7 +111,7 @@ addon.DungeonWalkData.shadowfangKeep = {
         {
             id = "silverlaine",
             title = "Baron Silverlaine",
-            level = "ground",
+            level = "hall",
             bosses = { { 3887, 2750, name = "Baron Silverlaine" } },
             way = { "Dalle cucine alla sala da pranzo" },
             path = { { 111, 116, 104, 130, 98, 141, 80, 168, 72, 184 } },
@@ -119,7 +119,7 @@ addon.DungeonWalkData.shadowfangKeep = {
         {
             id = "springvale",
             title = "Commander Springvale",
-            level = "walls",
+            level = "springvale",
             proves = { "rethilgore", "adamant" },
             bosses = { { 4278, 2751, name = "Commander Springvale" } },
             way = { "Sali le scale in fondo alla sala" },
@@ -134,10 +134,6 @@ addon.DungeonWalkData.shadowfangKeep = {
             way = { "Esci sulle mura e seguile" },
             path = {
                 {
-                    108,
-                    150,
-                    123,
-                    168,
                     136,
                     164,
                     131,
@@ -208,9 +204,16 @@ addon.DungeonWalkData.shadowfangKeep = {
             quests = { { 1014, "prendi la testa di Arugal" } },
         },
     },
-    floors = { { "ground", "Cortile" }, { "walls", "Mura" }, { "tower", "Torre" }, { "top", "Cima" } },
+    floors = {
+        { "ground", "Cortile" },
+        { "hall", "Sala" },
+        { "springvale", "Springvale" },
+        { "walls", "Mura" },
+        { "tower", "Torre" },
+        { "top", "Cima" },
+    },
     levels = {
-        ground = Plans.map(Plans.drawing({ 45, 82, 226, 140 }, "stone", {
+        ground = Plans.map(Plans.drawing({ 78, 82, 194, 126 }, "stone", {
             { 10, 258, 147, 247, 144, 244, 133, 247, 121, 244, 116, 224, 109, 219, 121, 224, 128 },
             { 11, 224, 125, 213, 160 },
             { 22, 224, 164, 254, 171 },
@@ -222,10 +225,6 @@ addon.DungeonWalkData.shadowfangKeep = {
             { 9, 152, 97, 134, 99 },
             { 15, 122, 101, 138, 98 },
             { 26, 121, 103, 98, 124 },
-            { 7, 107, 126, 97, 142 },
-            { 22, 91, 138, 67, 196 },
-            { 7, 80, 190, 76, 200, 64, 208 },
-            { 9, 64, 180, 58, 196, 60, 206, 66, 208 },
         }, {
             { "door", 257, 146, text = "Entrata" },
             { 3914, 250, 175, text = "Rethilgore" },
@@ -233,14 +232,32 @@ addon.DungeonWalkData.shadowfangKeep = {
             { "watch", 180, 142, text = "Vincent" },
             { 3864, 131, 146, text = "Fel Steed" },
             { 3886, 111, 113, text = "Razorclaw" },
-            { 3887, 72, 178, text = "Silverlaine" },
-            { "stairs", 62, 207, text = "Su" },
         })),
-        walls = Plans.map(Plans.drawing({ 38, 38, 246, 194 }, "stone", {
+        hall = Plans.map(Plans.drawing({ 44, 84, 104, 134 }, "stone", {
+            { 15, 122, 101, 138, 98 },
+            { 26, 121, 103, 98, 124 },
+            { 7, 107, 126, 97, 142 },
+            { 22, 91, 138, 67, 196 },
+            { 7, 80, 190, 76, 200, 64, 208 },
+            { 9, 64, 180, 58, 196, 60, 206, 66, 208 },
+        }, {
+            { "door", 138, 98, text = "Cortile" },
+            { 3886, 111, 113, text = "Razorclaw" },
+            { 3887, 72, 182, text = "Silverlaine" },
+            { "stairs", 60, 202, text = "Su" },
+        })),
+        springvale = Plans.map(Plans.drawing({ 30, 126, 116, 102 }, "stone", {
             { 14, 42, 204, 80, 219, 99, 173 },
             { 7, 98, 174, 108, 169 },
             { 21, 106, 140, 120, 184 },
             { 6, 120, 169, 129, 168, 137, 163, 130, 152 },
+        }, {
+            { "stairs", 58, 210, text = "Dalla sala" },
+            { 4278, 107, 148, text = "Springvale" },
+            { "stairs", 131, 153, text = "Alle mura" },
+        })),
+        walls = Plans.map(Plans.drawing({ 118, 38, 162, 160 }, "stone", {
+            { 6, 137, 163, 130, 152 },
             { 11, 129, 151, 143, 151, 165, 158, 187, 164, 203, 172 },
             { 8, 200, 171, 210, 168, 216, 178, 217, 188, 223, 187, 229, 172 },
             { 24, 216, 161, 254, 175 },
@@ -253,13 +270,12 @@ addon.DungeonWalkData.shadowfangKeep = {
             { 8, 197, 54, 184, 76 },
             { 14, 176, 70, 186, 75 },
         }, {
-            { "stairs", 58, 210, text = "Dalla sala" },
-            { 4278, 107, 148, text = "Springvale" },
+            { "stairs", 136, 163, text = "Da Springvale" },
             { 4279, 234, 164, text = "Odo" },
             { 3872, 226, 112, text = "Captain" },
             { "stairs", 180, 74, text = "Alla torre" },
         })),
-        tower = Plans.map(Plans.drawing({ 28, 66, 104, 88 }, "stone", {
+        tower = Plans.map(Plans.drawing({ 28, 66, 104, 84 }, "stone", {
             { 9, 74, 143, 79, 135, 73, 128, 76, 116 },
             { 37, 81, 105 },
             { 7, 86, 90, 90, 80 },
@@ -287,12 +303,12 @@ addon.DungeonWalkData.shadowfangKeep = {
 -- After a wipe: the stairs behind the dining hall, then the tower.
 addon.DungeonWalkData.shadowfangKeep.back = {
     roads = {
-        { "ground", { 72, 184, 80, 190, 76, 200, 64, 207 } },
+        { "hall", { 72, 184, 80, 190, 76, 200, 64, 207 } },
         { "walls", { 224, 111, 190, 101, 190, 91, 203, 56, 197, 54, 184, 76 } },
         { "tower", { 77, 114, 84, 96, 90, 80, 80, 77, 68, 80, 58, 90, 53, 104, 56, 115, 63, 123 } },
     },
     links = {
-        { "ground", 64, 207, "walls", 62, 212 },
+        { "hall", 64, 207, "springvale", 62, 212 },
         { "walls", 184, 76, "tower", 76, 141 },
         { "tower", 63, 123, "top", 64, 83 },
     },

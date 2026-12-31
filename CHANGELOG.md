@@ -3,7 +3,8 @@
 ## Unreleased
 
 - **Maps of the new dungeons**: the eleven new places of Forever have no map in the game, so behind their ways, in the guides and in **Seguimi**, are now the rooms of the game's own minimap. Three parts of Hyjal Summit, the sewers of Dalaran and the bridge of Blackmaw Hold have no rooms there and keep our drawings. New files: close and open the game again.
-- **Maps of the dungeons in other languages**: a game in Italian, Russian or Spanish (Mexico) lacks the files of the classic maps. It shows the rooms of the minimap instead, and our drawings where those are not complete (Blackrock Spire, part of Blackrock Depths, of Blackfathom Deeps and of The Deadmines).
+- **Shadowfang Keep in Seguimi**: every floor on the game's own map. The dining hall and the hall of Springvale have a page of their own, so the courtyard is larger and its names no longer cover each other.
+- **Maps of the dungeons in other languages**: a game in Italian, Russian or Spanish (Mexico) lacks the files of the classic maps. It shows the rooms of the minimap instead, and our drawings where those are not complete (Blackrock Spire, part of Blackrock Depths, of Blackfathom Deeps, of Shadowfang Keep and of The Deadmines).
 
 ## 3.98.0
 

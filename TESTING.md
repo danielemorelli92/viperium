@@ -1297,4 +1297,5 @@ New files: close and open the game again. **NOT RUN** on Forever.
 5. The Hall of Thanes, Alcaz Prison, Blackmaw Hold and The Barrow Deeps: the ground is made of the rooms of the minimap, on black, without squares, seams or green. The dots cross the doors and the bosses stand in their rooms.
 6. In one of them, compare with the minimap while you walk: same shapes, north up.
 7. Hyjal Summit 2, 4 and 5, the sewers of Dalaran and the bridge of Blackmaw Hold still show our drawings.
-8. With the game in Italian the classic guides show the rooms of the minimap or our drawings, never green.
+8. Shadowfang Keep in Seguimi: six pages (Cortile, Sala, Springvale, Mura, Torre, Cima), each on the map of its floor; after Razorclaw the window goes to Sala by itself, after Silverlaine to Springvale. Die after Odo: the way back goes Cortile, Sala, Springvale, Mura.
+9. With the game in Italian the classic guides show the rooms of the minimap or our drawings, never green.
