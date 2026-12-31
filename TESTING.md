@@ -843,7 +843,7 @@ Automated tests (`tests/world_events.lua`, the rehearsal `worldEvents`, preview 
 2. Press **Mappa** on Kaymard's quest: the map opens on Orgrimmar with the pin beside the tree.
 3. Finish a quest or open a present: its card changes within a few seconds and the number on Home goes down.
 4. Hover the items: the tooltip is the item named on the card.
-5. On Sunday between 14:00 and 17:00 the menu **Cambia festa** offers **Gara di pesca**. After 17:00 it is gone.
+5. On Sunday between 14:00 and 17:00 the menu **Cambia festa** offers **Fishing Extravaganza** (**Gara di pesca** with QuestIT). After 17:00 it is gone.
 6. After 2 January 06:00 the tab and the Home row are gone, until the Faire on 4 January 04:00, which says Elwynn Forest.
 
 ## Quests already taken

@@ -4,7 +4,7 @@ local add = addon.WorldEventContent.add
 -- Guides of the game's events, for the Horde. Written for Viperium from the
 -- facts of published guides (REFERENCES.md); names stay as the client shows
 -- them.
--- Guide: { name, native, cover, summary, intro, rewards, sections = { { name,
+-- Guide: { name, cover, summary, intro, rewards, sections = { { name,
 -- blocks } } }.
 -- Rewards, for the first page: { item ID, name, kind = key of
 -- L.worldEventKinds, note = how to get it, section = the one that explains
@@ -30,7 +30,6 @@ local casters = { [2] = true, [5] = true, [7] = true, [8] = true, [9] = true, [1
 
 add("winterVeil", {
     name = "{Vigilia di Grande Inverno|Feast of Winter Veil}",
-    native = "Feast of Winter Veil",
     cover = "RepFrostwolf",
     summary = "Un regalo per ogni livello, ricette e 375 punti reputazione con i goblin",
     intro = "La festa d'inverno di Azeroth: a Orgrimmar compare l'albero, con Great-father Winter e i suoi venditori. Fai le missioni dei biscotti, salva i dolci rubati dal Greench e apri i regali.",
@@ -470,7 +469,6 @@ add("winterVeil", {
 
 add("darkmoonFaire", {
     name = "{Fiera di Lunacupa|Darkmoon Faire}",
-    native = "Darkmoon Faire",
     cover = "EventTrophy",
     summary = "Un potenziamento di due ore, biglietti per una borsa da 14 e i mazzi di carte",
     intro = "Una fiera itinerante che torna ogni mese per una settimana. Fatti predire il futuro da Sayge per un potenziamento, consegna materiali in cambio di biglietti e spendili in premi.",
@@ -730,8 +728,7 @@ add("darkmoonFaire", {
 })
 
 add("fishingContest", {
-    name = "Gara di pesca di Stranglethorn",
-    native = "Stranglethorn Fishing Extravaganza",
+    name = "{Gara di pesca di Stranglethorn|Stranglethorn Fishing Extravaganza}",
     cover = "ProfFishing",
     summary = "40 Speckled Tastyfish a Riggle Bassbait: 250 vincitori e premi anche per gli altri",
     intro = "Ogni domenica dalle 14 si gareggia lungo la costa di Stranglethorn Vale: vince chi porta 40 Speckled Tastyfish a Booty Bay. Ci sono premi anche per i pesci rari e per chi non arriva a 40.",
@@ -867,7 +864,6 @@ add("fishingContest", {
 
 add("lunarFestival", {
     name = "{Festa della Luna|Lunar Festival}",
-    native = "Lunar Festival",
     cover = "RepNightclaw",
     summary = "Gli anziani danno monete e reputazione, Omen una benedizione",
     intro = "Si onorano gli anziani sparsi per Azeroth: ognuno dona una moneta, da spendere a Moonglade in abiti, razzi e ricette. Con la gilda si può affrontare Omen.",
@@ -1077,8 +1073,7 @@ add("lunarFestival", {
 })
 
 add("loveInTheAir", {
-    name = "Amore nell'Aria",
-    native = "Love is in the Air",
+    name = "{Amore nell'Aria|Love is in the Air}",
     cover = "GuildFire",
     summary = "Doni e promesse nelle tre città dell'{Orda|Horde}, e un abito a chi scopre il colpevole",
     intro = "Nelle città tutti sono innamorati: regala pegni d'amore a guardie e cittadini, raccogli i loro doni e scopri chi ha avvelenato il profumo.",

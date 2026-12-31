@@ -242,9 +242,9 @@ L.worldEventKinds = {
 L.worldEventShort = {
     winterVeil = "{Grande Inverno|Winter Veil}",
     darkmoonFaire = "{Fiera di Lunacupa|Darkmoon Faire}",
-    fishingContest = "Gara di pesca",
+    fishingContest = "{Gara di pesca|Fishing Extravaganza}",
     lunarFestival = "{Festa della Luna|Lunar Festival}",
-    loveInTheAir = "Amore nell'Aria",
+    loveInTheAir = "{Amore nell'Aria|Love is in the Air}",
 }
 L.worldEventNext = "Prossime feste"
 L.worldEventStarts = "%d %s"
