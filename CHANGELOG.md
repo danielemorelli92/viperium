@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 3.94.0
+
+- **Sunken Temple in Seguimi**: the entrance hall has north at the top, like every other map and the minimap. The portal is above, the corridors below and at the sides, with the same numbers.
+- **Recruiting**: with four conversations open the fourth is counted in the «+N», and sounds only when it has its line.
+
 ## 3.93.0
 
 - **Recruiting, who writes again**: the card of a contact comes once. From the first answer of the recruiter, also written in the chat without **Scrivi**, it is one line with the name, **Invita** and the X, silent for every message of the same conversation. The X holds until the end of the conversation, also after a `/reload`. Who comes back after a quarter of an hour, or after an invitation that went wrong, is again a line with what they wrote. A new contact has its card under the lines, with one sound.

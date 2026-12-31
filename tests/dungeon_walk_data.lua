@@ -365,3 +365,22 @@ test("The dots of a way flow to its end without a leap", function()
     equal(drawn.dots[3].alpha, 0, "gone at the end")
     equal(drawn.dots[3].y, -20)
 end)
+
+test("A map painted in the guide is painted in the steps, and the other way round", function()
+    for key, data in pairs(addon.DungeonWalkData) do
+        local pictures = {}
+        local function look(drawing, place)
+            local name, floor = drawing.picture and drawing.picture[1] or "none", drawing.tokens
+            assert(pictures[floor] == nil or pictures[floor] == name, key .. " " .. place)
+            pictures[floor] = name
+        end
+        for place, part in ipairs(Guide.get(key).parts or {}) do
+            if part.draw and part.draw.tokens then
+                look(part.draw, place)
+            end
+        end
+        for place, level in pairs(data.levels) do
+            look(level, place)
+        end
+    end
+end)

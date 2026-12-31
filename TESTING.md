@@ -952,7 +952,7 @@ Automated: `tests/item_sources.lua` (every shipped item has rows for every sourc
 
 ## Seguimi in Sunken Temple, trial (first run in game on 2026-12-27; the balconies fixed after it NOT RUN)
 
-1. Enter Sunken Temple: the window opens on the optional Atal'alarion with the entrance hall; "Salta" goes to "I sei difensori". Check that the four ways out are where it draws them and lead where it says.
+1. Enter Sunken Temple: the window opens on the optional Atal'alarion with the entrance hall; "Salta" goes to "I sei difensori". Check that the four ways out are where it draws them, with north at the top like the minimap (the portal above, corridors 1 and 2 below, 3 on the right), and lead where it says.
 2. Climb to the upper ring: "Hall of the Cursed" appears in green and the ring is green on the map. If no name appears anywhere in the dungeon, the client gives none: note it.
 3. Kill a defender and open its body: it gets its tick. Click another on the map: it fades.
    On a balcony of the statues or of a defender the map stays on that ring.

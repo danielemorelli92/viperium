@@ -19,6 +19,13 @@ L.releaseBlocked =
     "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo."
 L.releaseChanges = {
     {
+        version = "3.94.0",
+        lines = {
+            "Seguimi in Sunken Temple: la sala d'ingresso ha il nord in alto, come la minimappa e le altre mappe.",
+            "Reclutamento: con più di tre conversazioni aperte le altre sono contate nel «+N», senza suono.",
+        },
+    },
+    {
         version = "3.93.0",
         lines = {
             "Reclutamento: chi ti risponde ha una scheda sola. Da quando gli rispondi, anche scrivendo in chat, resta una riga silenziosa con il nome e «Invita».",
