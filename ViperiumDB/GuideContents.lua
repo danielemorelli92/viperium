@@ -73,21 +73,10 @@ function Plans.drawing(area, ground, strokes, tokens)
     return drawing
 end
 
---- A drawing over a painted map only: the part `area` of the floor, painted on the
---- rectangle left, top, width, height of the atlas (scripts/generate_dungeon_maps.py),
---- counted on 1024 pixels.
-function Plans.painted(area, atlas, tokens)
+--- A drawing over a painted map only (GuideMapPictures.lua), with no plan of its own.
+function Plans.painted(area, tokens)
     local drawing = Plans.drawing(area, "cave", {}, tokens)
-    local left, top, width, height = unpack(atlas)
-    -- Half a pixel in: the next map does not bleed over the edge.
-    drawing.plan, drawing.picture =
-        nil, {
-            "MapBlackmaw",
-            (left + 0.5) / 1024,
-            (left + width - 0.5) / 1024,
-            (top + 0.5) / 1024,
-            (top + height - 0.5) / 1024,
-        }
+    drawing.plan = nil
     return drawing
 end
 

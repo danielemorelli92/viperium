@@ -4,8 +4,9 @@ local colors = Theme.colors
 -- Drawings of the guides, seen from above: where to stand in an encounter
 -- (the scenes below, one per plan, or one of its own) and the maps of a way
 -- through. Shapes and glyphs are white in GuideTokens.tga and take their color
--- here. GuideFloor.tga is only the relief of the grounds, black and more or less
--- see-through: it lies over the ground and the roads, which bring the color.
+-- here. An encounter stands on a painted floor, a map on its painting. Under a plan
+-- without one GuideFloor.tga gives the relief, black and more or less see-through:
+-- it lies over the ground and the roads, which bring the color.
 local Diagram = {}
 Diagram.__index = Diagram
 addon.DungeonGuideDiagram = Diagram
@@ -79,14 +80,19 @@ local lit = { side = Theme.hex("#23503B"), middle = Theme.hex("#2F6B4F") }
 local floors = setmetatable({ water = Theme.hex("#2E6E84") }, { __index = tints })
 -- The light that the relief takes away on average (LIGHT in generate_guide_floor.py).
 local relief = 0.33
--- Grounds: half of the texture (0 flagstones, 1 rock) and tint.
+-- The client's maps are light paper: a little darker, for the signs and the names.
+local chartShade = 0.8
+-- Grounds: half of the relief (0 flagstones, 1 rock) and tint under a plan, and the
+-- painted floor of an encounter.
 local grounds = {
-    stone = { 0, 0.33, 0.40, 0.36 },
-    temple = { 0, 0.32, 0.40, 0.30 },
-    water = { 0, 0.20, 0.36, 0.40 },
-    cave = { 1, 0.36, 0.33, 0.29 },
-    lava = { 1, 0.48, 0.27, 0.21 },
+    stone = { 0, 0.33, 0.40, 0.36, "FloorStone" },
+    temple = { 0, 0.32, 0.40, 0.30, "FloorTemple" },
+    water = { 0, 0.20, 0.36, 0.40, "FloorWater" },
+    cave = { 1, 0.36, 0.33, 0.29, "FloorCave" },
+    lava = { 1, 0.48, 0.27, 0.21, "FloorLava" },
 }
+-- The width of a painted floor for its height.
+local floorAspect = 1.5
 local tokens = {
     tank = { "tank", Theme.roleColors.TANK },
     healer = { "heal", Theme.roleColors.HEALER },
@@ -135,7 +141,9 @@ end
 -- icon of the spell in `spell`.
 -- `picture` = { name, left, right, top, bottom } is a painted map in place of the
 -- ground and of the plan: its texture and the part to show, as shares of its sides
--- (GuideMapPictures.lua in ViperiumDB). Under the dots of a way it has the `road`.
+-- (GuideMapPictures.lua in ViperiumDB). `chart` = { left, right, top, bottom, map = uiMapID }
+-- is the part of the client's own map in the same place (GuideCharts.lua), and comes
+-- first. Under the dots of a way both have the `road`.
 local front = { "cone", 0.295, 0.5, 200, 130, danger, true }
 local party = { { "healer", 0.8, 0.28 }, { "ranged", 0.8, 0.72 } }
 local function scene(shapeList, tokenList, boss)
@@ -312,6 +320,7 @@ function Diagram.new(parent)
         top = sheet(pane, 3),
         floor = floor,
         relief = stones,
+        charts = {},
         shapes = {},
         pools = {},
         lines = {},
@@ -463,21 +472,64 @@ function Diagram:stroke(points, width, color, sublevel, wider, drop)
     end
 end
 
-function Diagram:drawGround(drawing)
-    local floor, picture = self.floor, drawing.picture
+function Diagram:paintGround(name, left, right, top, bottom)
+    self.floor:SetTexture(addon.Art.painting(name), nil, nil, "TRILINEAR")
+    self.floor:SetTexCoord(left, right, top, bottom)
+    self.floor:SetVertexColor(1, 1, 1, self.opacity)
+    self.relief:Hide()
+end
+
+--- What a drawing shows in place of its ground and of its plan: the client's own map
+--- of the floor, where the client has it, or a painted map.
+function Diagram.picture(platform, drawing)
+    local chart = drawing.chart
+    return chart and addon.MapArt.chart(platform, chart) and chart or drawing.picture
+end
+
+function Diagram:drawGround(platform, drawing, picture)
+    local floor = self.floor
+    if picture and picture.map then
+        local left, right, top, bottom = unpack(picture)
+        local beyond = self.left / self.width * (right - left)
+        self.relief:Hide()
+        floor:SetTexture(nil)
+        floor:SetColorTexture(0.03, 0.045, 0.04, self.opacity)
+        local art = addon.MapArt.chart(platform, picture)
+        return addon.MapArt.drawPart(
+            self.pane,
+            self.charts,
+            art,
+            left - beyond,
+            right + beyond,
+            top,
+            bottom,
+            self.width + 2 * self.left,
+            self.height,
+            chartShade,
+            self.opacity
+        )
+    end
+    addon.MapArt.clear(self.charts)
     if picture then
         local name, left, right, top, bottom = unpack(picture)
-        floor:SetTexture(addon.Art.painting(name), nil, nil, "TRILINEAR")
         -- At the sides of a drawing narrower than its pane the painting goes on.
         local beyond = self.left / self.width * (right - left)
-        floor:SetTexCoord(left - beyond, right + beyond, top, bottom)
-        floor:SetVertexColor(1, 1, 1, self.opacity)
-        self.relief:Hide()
-        return
+        return self:paintGround(name, left - beyond, right + beyond, top, bottom)
     end
     local ground = grounds[drawing.ground or "stone"]
-    -- Darker around the roads of a plan.
-    local shade = drawing.plan and 0.42 or 0.66
+    if not drawing.plan then
+        -- As much of the floor as keeps its stones in shape and of one size.
+        local aspect, part = (self.width + 2 * self.left) / self.height, math.min(1, self.scale)
+        return self:paintGround(
+            ground[5],
+            0,
+            part * math.min(1, aspect / floorAspect),
+            0,
+            part * math.min(1, floorAspect / aspect)
+        )
+    end
+    -- Dark around the roads of a plan.
+    local shade = 0.42
     floor:SetTexture(nil)
     floor:SetTexCoord(0, 1, 0, 1)
     floor:SetVertexColor(1, 1, 1, 1)
@@ -593,9 +645,10 @@ function Diagram:set(platform, drawing, width, group, resolve, choose)
     self.left = (width - self.width) / 2
     self.used = {}
     self.pane:SetSize(width, self.height)
-    self:drawGround(drawing)
+    local picture = Diagram.picture(platform, drawing)
+    self:drawGround(platform, drawing, picture)
     local plan = drawing.plan
-    if drawing.picture then
+    if picture then
         plan = drawing.road
     end
     self:drawPlan(plan, drawing.room, grounds[drawing.ground or "stone"])
@@ -650,7 +703,7 @@ function Diagram:set(platform, drawing, width, group, resolve, choose)
     end
     for key, pool in pairs(self.pools) do
         for _, token in ipairs(pool) do
-            token.plate:SetShown(drawing.picture ~= nil and (token.label:GetText() or "") ~= "")
+            token.plate:SetShown(picture ~= nil and (token.label:GetText() or "") ~= "")
         end
         for index = (self.used[key] or 0) + 1, #pool do
             pool[index]:Hide()
