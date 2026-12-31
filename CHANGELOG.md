@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Recruiting by zone, hour and weekday**: the addon starts to count, for each zone and each three hours of the day in Italy, the messages sent, who answered and who came in, with their level. The zone is the one of who sent the message, whoever then invited. Who leads the guild receives the counts; the page that shows them comes later, and earlier campaigns do not have them. New file: close and open the game again.
+
 ## 3.99.0
 
 - **Percorso BIS › Cosa fare**: every card opens its detail. New files: close and open the game again.

@@ -10,7 +10,8 @@ local _, addon = ...
 -- 2026-12-29): nobody is invited, and the waits of the zones hold all the same.
 --
 -- RecruitTexts.lua has the texts and who changed them, RecruitContacts.lua who
--- answered, RecruitHistory.lua the campaigns that are over.
+-- answered, RecruitHistory.lua the campaigns that are over, RecruitYield.lua what each
+-- zone and hour gives.
 local Wire = addon.RecruitWire
 local Service = {
     prefix = Wire.prefix,
@@ -51,7 +52,7 @@ function Service:reset()
     self.beaconAt, self.nextLook, self.resumed, self.place = nil, nil, nil, nil
     self.outbox, self.fragments, self.registered = nil, nil, nil
     self.missed, self.held, self.idleAt, self.notice = nil, nil, nil, nil
-    self.askAt, self.askUntil = nil, nil
+    self.askAt, self.askUntil, self.yieldAt = nil, nil, nil
     self.channel, self.arriving, self.homes = nil, nil, {}
     self:resetTexts()
     self:resetContacts()
@@ -682,6 +683,7 @@ local function sent(self)
     me.sent, me.idle, self.missed = me.sent + 1, false, 0
     hold(self, self.core.character, send)
     count(self:session(), self.core.character, send)
+    self:tally("sent", send.map, send.at, 1)
     keep(self)
     -- The others must know at once: it does not wait for the turn of the services.
     if self.solo then
@@ -837,6 +839,8 @@ function Service:record(message, channel, sender, now)
     local body = self.fragments:push(key, sender, digest, index, total, part, now)
     if body and body:sub(1, 2) == "E|" then
         self:acceptEdit(Wire.unpackEdit(body), sender)
+    elseif body and body:sub(1, 2) == "Y|" then
+        self:acceptYield(Wire.unpackYield(body), sender)
     elseif body and channel == "WHISPER" then
         self:acceptPast(Wire.unpackPast(body))
     end
@@ -925,6 +929,7 @@ function Service:tick(now, allowed)
         expire(self, now, at)
         self:tickContacts(at)
         self:tickTexts(now)
+        self:tickYields(now)
     end
     local pending = self.pending
     if pending and now - pending.now >= Service.confirm then

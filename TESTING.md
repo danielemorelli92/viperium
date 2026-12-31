@@ -1109,6 +1109,7 @@ Automated: `tests/recruiting.lua` (turns, waits, contacts, texts, history, traff
 19. With the window of the addon open on Reclutamento, **Chiudi campagna** as the last recruiter: the question is in front of the window.
 20. A long conversation with who answered: one card and one sound at first, then one line that nothing moves. Answer from the chat, without **Scrivi**: the same. Close it with the X, go on talking, `/reload`: it does not come back. A second person writes meanwhile: their card is under the line.
 21. **Non riguarda noi** on a card, **Non interessato** in the page: they write again, at once and after twenty minutes, and nothing appears.
+22. Write in General in two zones, receive an answer and invite who answered; after three minutes the client of the leader or of a deputy has in `yields`, in the saved variables, one record of that day with the messages, the answers and the level of the newcomer under the right zone.
 
 ## Wished pieces and their road (owner, 2026-12-29)
 

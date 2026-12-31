@@ -1035,3 +1035,53 @@ test("recruiting: after a border the button waits for General to change too", fu
         equal(service:status().kind, "mine")
     end
 end)
+
+test("recruiting: each zone and hour has its messages, its answers and who came, for who leads", function()
+    local world, players, services = guild()
+    join(world, services, 3, 4)
+    local index
+    while index ~= 4 do
+        world:step(1)
+        index = turn(services)
+    end
+    services[4]:send()
+    answer(services[4], "Oren Dusk", "ciao")
+    answer(services[4], "Another One", "vendi pozioni?", "Player-7-0000BEE1")
+    services[4]:discard(services[4]:contacts()[addon.OutsideModel.nameKey("Another One")])
+    services[4]:pass(key(services[4]))
+    world:step(5)
+    services[3]:take(key(services[3]))
+    services[3]:wroteTo("Oren Dusk")
+    world:step(5)
+    enters(world, services, "Oren Dusk")
+    world:step(400)
+    local day, band = Service.slot(services[4].core.platform:serverTime())
+    for _, reader in ipairs({ 1, 2 }) do
+        local yields = services[reader]:yields()
+        -- The messages are of who wrote, the newcomer is told by who invited.
+        local writer = yields[day .. ":" .. players[4].guid]
+        local inviter = yields[day .. ":" .. players[3].guid]
+        local place = ORGRIMMAR .. "." .. band
+        equal(writer.cells[place].sent, 1)
+        equal(writer.cells[place].replies, 1)
+        equal(writer.cells[place].entered, 0)
+        equal(inviter.cells[place].sent, 0)
+        equal(inviter.cells[place].entered, 1)
+        equal(inviter.cells[place].levels[1], 34)
+    end
+    equal(next(services[5]:yields()), nil)
+    -- Only its own author tells a record, and only one that holds together.
+    local row = { day = day, author = players[4].guid, at = 99, cells = {} }
+    row.cells["1454.7"] = { sent = 3, replies = 2, entered = 2, levels = { 12, 40 } }
+    local body = Wire.packYield(row)
+    equal(Wire.unpackYield(body).cells["1454.7"].levels[2], 40)
+    equal(Wire.unpackYield(body:gsub("12%-40", "12-40-41")), nil)
+    equal(Wire.unpackYield(body .. "|x"), nil)
+    services[1]:acceptYield({ day = 1, author = players[4].guid, at = 5, cells = {} }, players[5].guid)
+    equal(services[1]:yields()["1:" .. players[4].guid], nil)
+    -- Midnight and the weekday are the ones of Italy.
+    local evening = addon.CalendarDate.timestamp(2026, 12, 31, 23, 30)
+    local later, first = Service.slot(evening)
+    equal(first, 0)
+    equal(later, addon.CalendarDate.timestamp(2027, 1, 1, 0, 0) / 86400)
+end)
