@@ -19,6 +19,12 @@ L.releaseBlocked =
     "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo."
 L.releaseChanges = {
     {
+        version = "3.111.0",
+        lines = {
+            "App per PC 0.3.12: due pagine nuove, Dungeon e Raid e Classi, con le guide dell'addon. Si leggono anche a gioco chiuso.",
+        },
+    },
+    {
         version = "3.110.0",
         lines = {
             "Feste del gioco: i capitoli stanno in una riga, con due feste insieme c'è il menu «Cambia festa», e ciò che hai già sta in una riga che si apre.",

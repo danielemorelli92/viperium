@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.111.0
+
 - App per PC 0.3.12: two new pages, **Dungeon e Raid** and **Classi**, with the guides of the addon: every dungeon and raid, and all nine classes with PvE, PvP and Missioni. They open with the game closed and are updated together with the addon.
 
 ## 3.110.0
