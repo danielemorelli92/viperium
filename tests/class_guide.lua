@@ -117,7 +117,9 @@ test("The statistics of a guide are the weights of Equipaggiamento", function()
         for index, row in ipairs(rows) do
             shown[row.stat] = true
             assert(L.classGuideStatNames[row.stat] or L.upgradeStats[row.stat], where .. row.stat)
-            assert(index == 1 or row.share <= rows[index - 1].share, where)
+            local above = rows[index - 1]
+            assert(not above or row.rare and not above.rare or row.share <= above.share, where)
+            assert(row.rare or not above or not above.rare, where)
             if not (context.percentWeights or {})[row.stat] then
                 equal(row.weight, context.weights[row.stat])
             end

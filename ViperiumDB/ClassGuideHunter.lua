@@ -323,7 +323,7 @@ local leveling = {
     },
     statNotes = {
         agility = "La prima cosa da cercare su ogni pezzo.",
-        hit = "Contro nemici del tuo livello ne basta poca.",
+        hit = "Contro nemici del tuo livello ne basta poco.",
     },
     rotations = { { "Un nemico", soloRotation } },
     priority = {
@@ -367,7 +367,7 @@ local leveling = {
 local beast = {
     id = "hunterBeast",
     mode = "pve",
-    name = "{Bestie|Beast Mastery}",
+    name = "{Affinità Animale|Beast Mastery}",
     icon = spells.wrath,
     model = "hunterBeast",
     about = "Compagno e falchi fanno buona parte del danno: puoi muoverti senza perdere molto.",
@@ -398,7 +398,7 @@ local beast = {
         { 1299346, "Aumenta il danno di tutto il gruppo." },
     },
     statNotes = {
-        agility = "{Critico|Crit} e {potenza|Attack Power} insieme.",
+        agility = "{Critico|Crit} e {potenza d’attacco|Attack Power} insieme.",
         hit = "I primi punti valgono più di tutto.",
     },
     rotations = { { "Contro un boss", beastRotation } },
@@ -443,7 +443,7 @@ local beast = {
 local marksman = {
     id = "hunterMarksman",
     mode = "pve",
-    name = "{Precisione|Marksmanship}",
+    name = "{Precisione di Tiro|Marksmanship}",
     icon = spells.aimed,
     model = "hunterMarksman",
     about = "Il danno viene tutto dal tuo arco. Più tiri stando fermo, più fai male.",
@@ -484,7 +484,7 @@ local marksman = {
         { 1223987, "Con Serpent Sting attivo il mana torna sempre." },
     },
     statNotes = {
-        agility = "{Critico|Crit} e {potenza|Attack Power} insieme.",
+        agility = "{Critico|Crit} e {potenza d’attacco|Attack Power} insieme.",
         intellect = "Con Careful Aim è anche danno.",
     },
     rotations = { { "Contro un boss", marksmanRotation } },
@@ -568,11 +568,11 @@ local melee = {
         { 1317257, "Danno, e la corsa per uscire a tirare." },
         { 1310496, "Trappole pronte il 40% prima." },
         { 1310532, "Accende Mongoose Bite senza {dover schivare|un Dodge}." },
-        { 19290, "3% di {precisione|Hit} gratis." },
+        { 19290, "3% di {impatto|Hit} gratis." },
     },
     statNotes = {
         weaponDps = "Due armi: la più lenta nella mano principale.",
-        agility = "{Critico|Crit} e {potenza|Attack Power} insieme.",
+        agility = "{Critico|Crit} e {potenza d’attacco|Attack Power} insieme.",
     },
     rotations = { { "Contro un boss", meleeRotation } },
     priority = {
@@ -615,7 +615,7 @@ local pvpMarksman = {
     mode = "pvp",
     stands = "ranged",
     suits = "hunterMarksman",
-    name = "{Precisione|Marksmanship}",
+    name = "{Precisione di Tiro|Marksmanship}",
     icon = spells.sniper,
     about = "Fra i migliori nei campi di battaglia: colpisci da 45 metri, dove nessuno ti raggiunge.",
     flow = {
@@ -658,7 +658,7 @@ local pvpMarksman = {
         { 1293241, "Da solo: i falchi inseguono al posto tuo." },
     },
     stats = {
-        { "agility", "{Critico|Crit} e {potenza|Attack Power} insieme." },
+        { "agility", "{Critico|Crit} e {potenza d’attacco|Attack Power} insieme." },
         { "hit", "Un Concussive Shot mancato è un nemico addosso." },
         { "crit", "Mortal Shots rende i {critici|crit} molto più forti." },
         { "stamina", "Sei un bersaglio facile: serve vita." },
@@ -836,7 +836,7 @@ local pvpBeast = {
     mode = "pvp",
     stands = "ranged",
     suits = "hunterBeast",
-    name = "{Bestie|Beast Mastery}",
+    name = "{Affinità Animale|Beast Mastery}",
     icon = spells.wrath,
     about = "Il compagno e i falchi fanno il lavoro mentre tu resti lontano. Forte da solo, meno in mezzo a tanti.",
     flow = {
@@ -874,7 +874,10 @@ local pvpBeast = {
         { 19184, "Per difendere: le trappole bloccano sul posto." },
     },
     stats = {
-        { "agility", "{Critico|Crit} e {potenza|Attack Power}: il {critico|Crit} passa al compagno." },
+        {
+            "agility",
+            "{Critico|Crit} e {potenza d’attacco|Attack Power}: il {critico|Crit} passa al compagno.",
+        },
         { "hit", "Se manchi tu, manca anche il compagno." },
         { "stamina", "Vita per te e un po’ per il compagno." },
         { "crit", "Vale due volte: per te e per lui." },

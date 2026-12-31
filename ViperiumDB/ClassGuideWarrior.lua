@@ -426,7 +426,7 @@ local leveling = {
     },
     statNotes = {
         weaponDps = "È quasi tutto il tuo danno mentre sali. Fai il dungeon che dà l’arma migliore.",
-        hit = "Contro nemici del tuo livello ne basta poca.",
+        hit = "Contro nemici del tuo livello ne basta poco.",
     },
     rotations = { { "Un nemico", soloRotation } },
     priority = {
@@ -606,7 +606,7 @@ local fury = {
     },
     statNotes = {
         weaponDps = "L’arma nella mano principale conta quasi cinque volte la seconda.",
-        expertise = "Il boss schiva meno. È fra i valori migliori, ma è rara.",
+        expertise = "Il boss schiva meno i tuoi colpi.",
         hit = "All’8% le abilità non mancano più. Oltre serve ancora un po’ ai colpi normali.",
     },
     rotations = { { "Contro un boss", furyRotation } },

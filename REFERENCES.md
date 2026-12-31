@@ -724,3 +724,12 @@ Loot of the raids that is not equipment, read on 2026-12-31: [Method](https://ww
 ## Names of the items in the guides of the app
 
 Read on 2026-12-31 for `catalogues/guide_item_names.tsv`: the English names of the items that the guides cite by number, from the database of [WoWSims Forever](https://github.com/wowsims/forever) (`assets/database/db.json`, SHA-256 `81bab733659c6fa77777e84db8840d54cd33c574d2b03cdb64b7f70e274c31d0`) and, for those it lacks, from the package of ForeverDB 2026.12.26.331 described above. Names only. The addon takes them from the client, so they are used only by `scripts/generate_app_guides.py`; not compared with the client.
+
+## Expertise and the other ratings in WoW Forever
+
+Read on 2026-12-31.
+
+- [Method, itemization updates](https://www.method.gg/wow-forever/itemization-updates-in-world-of-warcraft-forever-expertise-spell-damage-more): Blizzard's BlizzCon panel, expertise in place of weapon skill.
+- [MaxDPS, stat caps](https://maxdps.com/forever/stat-caps): client tables of build 1.60.1.71619. The conversions of hit, crit, haste, expertise, dodge, parry and block agree with ours. Its parry cap of 16.5% does not agree with the 14% of WoWSims Forever and Icy Veins.
+- [Icy Veins, Protection Warrior](https://www.icy-veins.com/wow-forever/protection-warrior-tank-pve-stat-priority): expertise caps of 6.5% and 14%, page of 2026-12-20.
+- WoWSims Forever, item database: of 7,901 items, expertise on 72 (42 from raids), block rating on 28, parry on 23, haste on 12.

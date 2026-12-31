@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parent.parent
 # Names that are never an ordinary Italian word in our texts. The others
 # ("forza", "difesa", "orso") need a reader.
 NAMES = re.compile(
-    r"\b(tempra|intelletto|agilità|perizia|precisione|schivata|parata|monil[ei]"
+    r"\b(tempra|intelletto|agilità|perizia|precisione|celerità|rapidità|schivata|parata|monil[ei]"
     r"|forgiatura|conciatura|scuoiatura|erboristeria|sartoria|ingegneria"
     r"|guerrier[oi]|paladin[oi]|orda|alleanza)\b",
     re.IGNORECASE,

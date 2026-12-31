@@ -30,7 +30,16 @@ local function questIT(settings)
         },
         Interface = {
             SpellName = function(name)
-                return settings.language ~= "en" and name == "Smelt Test" and "Fusione di Prova" or nil
+                local spells = {
+                    ["Smelt Test"] = "Fusione di Prova",
+                    ["Test Strike"] = "Assalto di Prova",
+                    ["Strike"] = "Assalto",
+                    ["Nature's Test"] = "Prova della Natura",
+                }
+                return settings.language ~= "en" and spells[name] or nil
+            end,
+            PlaceName = function(name)
+                return settings.language ~= "en" and name == "Test Bluff" and "Picco di Prova" or nil
             end,
         },
         Npc = {
@@ -242,4 +251,41 @@ test("the recommended recipe and the source of a recipe follow QuestIT", functio
     equal(second, "Test Pants")
     equal(drop, L.recipeSourceDrop:format("Test Boar"))
     equal(vendor, L.recipeSourceVendor:format("Test Trainer"))
+end)
+
+test("names inside a sentence of ours follow QuestIT, and only whole ones", function()
+    local text = "Usa Test Strike, poi Nature’s Test: a Test Bluff c'è Test Trainer. Strike!"
+    local quests = { ["Test Quest"] = 7 }
+    equal(Names.prose(text), text)
+    equal(Names.spell("Test Strike"), "Test Strike")
+    with(questIT({ language = "en" }), function()
+        equal(Names.prose(text, quests), text)
+    end)
+    with(questIT({}), function()
+        equal(
+            Names.prose(text),
+            "Usa Assalto di Prova, poi Prova della Natura: a Picco di Prova c'è Istruttrice di Prova. Assalto!"
+        )
+        equal(Names.prose("Finita Test Quest, torna.", quests), "Finita Missione di Prova, torna.")
+        -- The article of the English name gives way to the one of the Italian.
+        equal(Names.prose("Lo Nature's Test dura."), "La Prova della Natura dura.")
+        equal(
+            Names.prose("Usa il Test Strike o un Nature's Test."),
+            "Usa l’Assalto di Prova o una Prova della Natura."
+        )
+        equal(Names.prose("Vai al Test Strike."), "Vai all’Assalto di Prova.")
+        -- A longer name QuestIT does not know stays whole.
+        for _, whole in ipairs({
+            "la Strike Team",
+            "il Great Strike",
+            "la Order of the Strike",
+            "Strike of the Dead",
+        }) do
+            equal(Names.prose(whole), whole)
+        end
+        local texts = { id = "Strike", rows = { "Test Strike" } }
+        Names.translate(texts, { id = true })
+        equal(texts.id, "Strike")
+        equal(texts.rows[1], "Assalto di Prova")
+    end)
 end)

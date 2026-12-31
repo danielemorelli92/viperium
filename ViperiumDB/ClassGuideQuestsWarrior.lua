@@ -18,7 +18,7 @@ addon.ClassGuideContent.addQuests(1, {
     chains = {
         {
             id = "defensive",
-            name = "{Posizione di difesa|Defensive Stance}",
+            name = "{Postura da Difesa|Defensive Stance}",
             level = 10,
             group = "alone",
             icon = { spell = 71 },
@@ -333,7 +333,7 @@ addon.ClassGuideContent.addQuests(1, {
         },
         {
             id = "berserker",
-            name = "{Posizione da berserker|Berserker Stance}",
+            name = "{Postura da Berserker|Berserker Stance}",
             level = 30,
             group = "help",
             icon = { spell = 2458 },
@@ -396,7 +396,7 @@ addon.ClassGuideContent.addQuests(1, {
             level = 30,
             group = "help",
             icon = { item = 6975 },
-            about = "La migliore arma a due mani per salire dal 30 al 45 circa. Serve prima {la posizione da berserker|la Berserker Stance}. "
+            about = "La migliore arma a due mani per salire dal 30 al 45 circa. Serve prima {la Postura da Berserker|la Berserker Stance}. "
                 .. "Con due o tre compagni si fa già al 30; da solo conviene aspettare il 40.",
             rewards = {
                 {

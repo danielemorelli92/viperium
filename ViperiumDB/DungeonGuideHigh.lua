@@ -330,7 +330,7 @@ add("lowerBlackrockSpire", {
             { 27543, "{Forma d'orso|Bear Form}", "heal", "Colpisce molto più forte: cura il tank." },
             {
                 27545,
-                "{Forma di felino|Cat Form}",
+                "{Forma Felina|Cat Form}",
                 "heal",
                 "Attacca più in fretta: tieni alta la vita del tank.",
             },

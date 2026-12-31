@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## 3.114.0
+
+- **Class guides**: a name translated by QuestIT has the right Italian article in the sentence ("la Furtività").
+
+## 3.113.0
+
+- **Class guides**: with QuestIT active, abilities, items, places, characters and quests inside the sentences are in Italian too, as QuestIT calls them and at the level of names chosen there; without it they stay in English. The words for the statistics are QuestIT's (Impatto, Celerità).
+- **Class guides**: Expertise, Haste, Parry and Block exist in WoW Forever but few items have them (Expertise 72 of about 7,900). They are now at the end of the list, under "Su pochi oggetti", and no longer first (not tried in the game yet).
+
 ## 3.112.0
 
 - **Soft reserve**: only equipment, recipes, quest items, class books, the set pieces to hand in and the Onyxia Hide Backpack can be reserved. Mounts, collections and the shards of The Barrow Deeps say **Non si prenota**; the guild can still keep them as hard reserve.

@@ -19,6 +19,19 @@ L.releaseBlocked =
     "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo."
 L.releaseChanges = {
     {
+        version = "3.114.0",
+        lines = {
+            "Guide di classe con QuestIT: i nomi tradotti dentro le frasi hanno l'articolo giusto, per esempio «la Furtività».",
+        },
+    },
+    {
+        version = "3.113.0",
+        lines = {
+            "Guide di classe: abilità, oggetti, luoghi e personaggi sono in italiano solo se QuestIT è attivo, con i nomi che usa lui. Altrimenti restano in inglese.",
+            "Guide di classe: le statistiche che si trovano su pochi oggetti, come Expertise, stanno in fondo sotto «Su pochi oggetti».",
+        },
+    },
+    {
         version = "3.112.0",
         lines = {
             "Soft reserve: si prenotano solo equipaggiamento, ricette, oggetti missione, libri di classe, pezzi dei set da consegnare e la borsa di Onyxia. Cavalcature e collezioni no.",
@@ -539,7 +552,7 @@ L.releaseChanges = {
     {
         version = "3.1.0",
         lines = {
-            "Le build scelte a mano sotto il livello 60 valutano {schivata|Dodge}, {colpire|Hit}, {critico|Crit}, {rapidità ed esperienza|Haste e Expertise} come la build automatica, così propongono anche quegli oggetti.",
+            "Le build scelte a mano sotto il livello 60 valutano {schivata|Dodge}, {impatto|Hit}, {critico|Crit}, {celerità e perizia|Haste e Expertise} come la build automatica, così propongono anche quegli oggetti.",
         },
     },
     {

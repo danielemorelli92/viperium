@@ -567,12 +567,18 @@ function draws.gear(list, classID, build)
             say(list, L.classGuideWeapon:format(number(weapon), stat(rows[1].stat)), true)
         end
         title(list, L.classGuideStatsTitle)
-        local shown = {}
-        for index, row in ipairs(rows) do
-            shown[index] =
+        local shown, few = {}, {}
+        for _, row in ipairs(rows) do
+            local group = row.rare and few or shown
+            group[#group + 1] =
                 { name = stat(row.stat), value = math.floor(row.share * 100 + 0.5), text = notes[row.stat] }
         end
         add(list, "stats", { rows = shown })
+        if #few > 0 then
+            title(list, L.classGuideStatsRare)
+            say(list, L.classGuideStatsRareNote, true)
+            add(list, "stats", { rows = few })
+        end
         caps(list, limits, {
             hit = level < 60 and L.classGuideHitCapLevelling or L.classGuideHitCap,
             expertise = level < 60 and L.classGuideExpertiseCapLevelling or nil,

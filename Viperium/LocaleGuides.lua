@@ -121,13 +121,17 @@ L.classGuideFrom = "Dal livello %d"
 L.classGuideTrees = {
     [1] = { "{Armi|Arms}", "{Furia|Fury}", "{Protezione|Protection}" },
     [2] = { "{Sacro|Holy}", "{Protezione|Protection}", "{Castigo|Retribution}" },
-    [3] = { "{Bestie|Beast Mastery}", "{Precisione|Marksmanship}", "{Sopravvivenza|Survival}" },
+    [3] = {
+        "{Affinità Animale|Beast Mastery}",
+        "{Precisione di Tiro|Marksmanship}",
+        "{Sopravvivenza|Survival}",
+    },
     [4] = { "{Assassinio|Assassination}", "{Combattimento|Combat}", "{Scaltrezza|Subtlety}" },
     [5] = { "{Disciplina|Discipline}", "{Sacro|Holy}", "{Ombra|Shadow}" },
     [7] = { "{Elementale|Elemental}", "{Potenziamento|Enhancement}", "{Rigenerazione|Restoration}" },
     [8] = { "{Arcano|Arcane}", "{Fuoco|Fire}", "{Gelo|Frost}" },
     [9] = { "{Afflizione|Affliction}", "{Demonologia|Demonology}", "{Distruzione|Destruction}" },
-    [11] = { "{Equilibrio|Balance}", "{Ferino|Feral Combat}", "{Rigenerazione|Restoration}" },
+    [11] = { "{Equilibrio|Balance}", "{Combattimento Ferino|Feral Combat}", "{Rigenerazione|Restoration}" },
 }
 L.classGuideTalentAdvice = "Nella guida: %d su %d"
 L.classGuideTalentOwn = "Tu: %d"
@@ -144,9 +148,11 @@ L.classGuideWhy = "Perché questi"
 L.classGuideStatsOrder = "In ordine: la prima è quella da cercare di più."
 L.classGuideStatsPvp = "Per vedere gli oggetti adatti, in Equipaggiamento scegli la build “%s”."
 L.classGuideStatsTitle = "Quanto vale un punto, da 0 a 100"
+L.classGuideStatsRare = "Su pochi oggetti"
+L.classGuideStatsRareNote = "Prendile quando capitano: non vale la pena cercarle."
 L.classGuideWeapon = "1 danno al secondo in più sull’arma vale come %s punti di %s."
 L.classGuideStatNames = {
-    hit = "{Precisione|Hit}",
+    hit = "{Impatto|Hit}",
     mana = "{Mana ogni 5 secondi|Mana per 5 sec.}",
     blockRating = "{Blocco|Block}",
 }
