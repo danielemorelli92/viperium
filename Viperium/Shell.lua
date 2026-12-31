@@ -34,13 +34,6 @@ Shell.groups = {
         guild = true,
         pages = { "rewardRecipeMaterials", "recipeExchange" },
     },
-    {
-        key = "reputations",
-        section = "improve",
-        icon = "administration",
-        guild = true,
-        pages = { "reputations" },
-    },
     { key = "quests", section = "explore", icon = "quest", guild = true, pages = { "rewardExperience" } },
     {
         key = "dungeons",
@@ -55,6 +48,13 @@ Shell.groups = {
             local key = addon.DungeonLootModel.current(ui.core.platform)
             return key and "activities", key and { dungeonKey = key }
         end,
+    },
+    {
+        key = "reputations",
+        section = "explore",
+        icon = "administration",
+        guild = true,
+        pages = { "reputations" },
     },
     {
         key = "discoveries",
