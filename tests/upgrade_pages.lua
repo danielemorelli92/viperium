@@ -968,9 +968,22 @@ test("bis road: every card of every build has its detail, whole and closed again
     for _, kind in ipairs({ "chain", "reals", "standing", "craft" }) do
         assert(kinds[kind], kind)
     end
-    -- A click on the first card opens it, another tab closes it.
+    -- A click on the first card opens it, another tab closes it. The client
+    -- says the size of what appears before Show returns, the first time too.
+    local make = runtime.BisDetailView.new
+    todo.detail = nil
+    runtime.BisDetailView.new = function(...)
+        local detail = make(...)
+        local show = detail.frame.Show
+        detail.frame.Show = function(frame)
+            show(frame)
+            detail.scroll:GetScript("OnSizeChanged")(detail.scroll, 900, 500)
+        end
+        return detail
+    end
     todo.next:Click()
-    assert(todo.detail.frame:IsShown())
+    runtime.BisDetailView.new = make
+    assert(todo.detail.frame:IsShown() and #todo.detail.pieces > 0)
     page:open("gear")
     page:open("todo")
     assert(not todo.detail.frame:IsShown())
