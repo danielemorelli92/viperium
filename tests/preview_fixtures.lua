@@ -2139,6 +2139,29 @@ function Fixtures.views(ui, client)
             member.classID = class
         end, true),
     })
+    -- The detail of a card: a dungeon, the chain, the Real, a reputation.
+    for name, key in pairs({
+        dungeon = "step:lowerBlackrockSpire",
+        passi = "step:lowerBlackrockSpire",
+        catena = "errand:chain:",
+        real = "errand:reals:",
+        reputazione = "errand:standing:529",
+    }) do
+        page("bis-dettaglio-" .. name, "bisRoad", {
+            wishes("todo", 0, 0, function(core)
+                local member = core.roster.members[core.character]
+                local class = member.classID
+                member.classID = 11
+                ui.bisRoad:chooseBuild("feralBear")
+                member.classID = class
+                ui.bisRoad.pages.todo:showDetail(key)
+                if name == "passi" then
+                    client.settle()
+                    ui.bisRoad.pages.todo.detail.scroll:SetVerticalScroll(420)
+                end
+            end, true),
+        })
+    end
     -- Below the last level, and without talents.
     for state, name in pairs({ level = "bis-percorso-livello", build = "bis-percorso-senza-build" }) do
         page(name, "bisRoad", {

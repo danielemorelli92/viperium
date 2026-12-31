@@ -239,6 +239,17 @@ function Parts.seeking(count)
     return count == 1 and L.wish.seekingOne or L.wish.seekingMany:format(count)
 end
 
+--- "A, B e C", or "A, B e altri 3" past `most` names (three).
+function Parts.listed(names, most)
+    local W, count = L.bis, #names
+    if count > (most or 3) then
+        return W.andLast:format(table.concat(names, ", ", 1, 2), W.others:format(count - 2))
+    elseif count > 1 then
+        return W.andLast:format(table.concat(names, ", ", 1, count - 1), names[count])
+    end
+    return names[1] or ""
+end
+
 --- "3 pezzi per te".
 function Parts.forYou(count)
     return count == 1 and L.bis.forYouOne or L.bis.forYou:format(count)

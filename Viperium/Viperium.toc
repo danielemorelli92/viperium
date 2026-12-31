@@ -462,6 +462,8 @@ WishRoad.lua
 WishParts.lua
 BisRoad.lua
 WishListView.lua
+BisDetail.lua
+BisDetailView.lua
 WishRoadView.lua
 BisGearView.lua
 BisView.lua

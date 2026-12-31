@@ -644,6 +644,10 @@ L.rehearsalCases = {
         "Percorso con 9 pezzi seguiti",
         "Dove andare adesso, dove poi e cosa fare nel frattempo. Due gildani cercano gli stessi pezzi. Prova anche Pre-raid BIS, BIS e «Cosa mi manca».",
     },
+    wishDetail = {
+        "Dettaglio di un riquadro del percorso",
+        "I pezzi del primo posto, i passi in ordine e il perché. Clicca un pezzo per la sua guida, poi torna a Cosa fare e apri un altro riquadro.",
+    },
     collection = {
         "Oggetti speciali in ogni stato",
         "Una borsa più grande, una missione da consegnare e una in corso, ricompense per un livello più alto e altre ottenute. Prova i filtri e apri le righe per vedere come si ottengono.",

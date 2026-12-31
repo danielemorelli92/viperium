@@ -2118,3 +2118,4 @@ Proposals 5 and 12. The owner first wanted them after a try in the game, then to
 
 - Owner: three healer-looking pieces were shown to a Bear as "3 pezzi per te". They were the pieces of the first set to hand in. A piece that is only handed in is named after the one it becomes, for every class and build.
 - Owner: a selector at the top to see the road of another build. Our reading: it is a way to look at this page, so it is not saved and the build in play stays the one of the rest of the addon.
+- Owner: a click on a card opens a detail "not so short, but well explained". Every card of a place and every errand has one; a single piece outside the dungeons opens its own guide, which already explains it. The rows of Poi therefore no longer open the dungeon at once: its preparation is a button of the steps.

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Percorso BIS › Cosa fare**: every card opens its detail. New files: close and open the game again.
+  - A place: each piece with who leaves it, how often, and for a piece of the first set the quest where it is handed in; the steps in order, from the level to Mokvar; why it is worth going.
+  - **Set del dungeon 2**: the 29 quests with what each one wants. **Undermine Real**: where they are and how many. A reputation: its stretches and what raises it. The pieces to have made: who makes them and the materials.
+
 - **Percorso BIS › Cosa fare**: a piece of the first dungeon set is never shown as the piece to wear. The one of the build comes first, what to take there is written under it, and the card says "3 pezzi da consegnare per il set del dungeon 2". The same in Poi and in Panoramica, for every build.
 - **Percorso BIS**: a menu at the top right shows the road of another build of the class, with the best pieces owned for it. It holds only for this page; the rest of the addon follows the build in play.
 
