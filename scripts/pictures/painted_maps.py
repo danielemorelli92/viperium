@@ -59,4 +59,11 @@ PAINTED_MAPS = {
     "MapUpperBlackrockSpire1": ("gruppo-16-blackrock-spire/6-upper-blackrock-spire-dragonspire-hall.png", {"upperBlackrockSpire 1": (62.7, 94.05, 1191.3, 1159.95)}),
     "MapUpperBlackrockSpire2": ("gruppo-16-blackrock-spire/7-upper-blackrock-spire-the-rookery.png", {"upperBlackrockSpire 2": (114, 62.7, 1140, 1191.3)}),
     "MapUpperBlackrockSpire3": ("gruppo-16-blackrock-spire/8-upper-blackrock-spire-arena-e-trono.png", {"upperBlackrockSpire 3": (72.4, 60.82, 1049.8, 751.51), "upperBlackrockSpire 4": (131.04, 360.55, 1375.6, 1025.18)}),
+    "MapScholomance1": ("gruppo-17-scholomance/1-scholomance-ponte-e-prima-sala.png", {"scholomance 1": (76.8, 98.9, 1459.2, 925.1)}),
+    "MapScholomance2": ("gruppo-17-scholomance/2-scholomance-sale-centrali.png", {"scholomance 2": (100.25, 72.4, 985.75, 874.37), "scholomance 4": (100.25, 799.18, 985.75, 1375.6)}),
+    "MapScholomance3": ("gruppo-17-scholomance/3-scholomance-jandice-barov.png", {"scholomance 3": (76.8, 181.93, 1459.2, 842.07)}),
+    "MapScholomance5": ("gruppo-17-scholomance/4-scholomance-rattlegore.png", {"scholomance 5": (117.1, 56.1, 1284.9, 1065.9)}),
+    "MapScholomance6": ("gruppo-17-scholomance/5-scholomance-laboratorio.png", {"scholomance 6": (62.7, 120.84, 1191.3, 1133.16)}),
+    "MapScholomance7": ("gruppo-17-scholomance/6-scholomance-cripta-piano-di-sopra.png", {"scholomance 7": (56.1, 131.11, 1065.9, 1270.89)}),
+    "MapScholomance8": ("gruppo-17-scholomance/7-scholomance-cripta-piano-di-sotto.png", {"scholomance 8": (65.85, 62.7, 1188.15, 1191.3)}),
 }

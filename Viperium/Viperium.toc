@@ -52,6 +52,13 @@
 ## X-Viperium-Texture: Interface\AddOns\Viperium\MapUpperBlackrockSpire1.blp
 ## X-Viperium-Texture: Interface\AddOns\Viperium\MapUpperBlackrockSpire2.blp
 ## X-Viperium-Texture: Interface\AddOns\Viperium\MapUpperBlackrockSpire3.blp
+## X-Viperium-Texture: Interface\AddOns\Viperium\MapScholomance1.blp
+## X-Viperium-Texture: Interface\AddOns\Viperium\MapScholomance2.blp
+## X-Viperium-Texture: Interface\AddOns\Viperium\MapScholomance3.blp
+## X-Viperium-Texture: Interface\AddOns\Viperium\MapScholomance5.blp
+## X-Viperium-Texture: Interface\AddOns\Viperium\MapScholomance6.blp
+## X-Viperium-Texture: Interface\AddOns\Viperium\MapScholomance7.blp
+## X-Viperium-Texture: Interface\AddOns\Viperium\MapScholomance8.blp
 ## X-Viperium-Texture: Interface\AddOns\Viperium\BannerProgression.blp
 ## X-Viperium-Texture: Interface\AddOns\Viperium\BannerCrafting.blp
 ## X-Viperium-Texture: Interface\AddOns\Viperium\BannerTreasury.blp
