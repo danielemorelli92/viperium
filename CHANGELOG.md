@@ -2,10 +2,11 @@
 
 ## Unreleased
 
-- **Percorso BIS › Cosa fare**: every card opens its detail. New files: close and open the game again.
-
 ## 3.99.0
 
+- **Percorso BIS › Cosa fare**: every card opens its detail. New files: close and open the game again.
+  - A place: each piece with who leaves it, how often, and for a piece of the first set the quest where it is handed in; the steps in order, from the level to Mokvar; why it is worth going.
+  - **Set del dungeon 2**: the 29 quests with what each one wants. **Undermine Real**: where they are and how many. A reputation: its stretches and what raises it. The pieces to have made: who makes them and the materials.
 - **Maps of the new dungeons**: the eleven new places of Forever have no map in the game, so behind their ways, in the guides and in **Seguimi**, are now the rooms of the game's own minimap. Three parts of Hyjal Summit, the sewers of Dalaran and the bridge of Blackmaw Hold have no rooms there and keep our drawings. New files: close and open the game again.
 - **Maps of the dungeons in other languages**: a game in Italian, Russian or Spanish (Mexico) lacks the files of the classic maps. It shows the rooms of the minimap instead, and our drawings where those are not complete (Blackrock Spire, part of Blackrock Depths, of Blackfathom Deeps and of The Deadmines).
 

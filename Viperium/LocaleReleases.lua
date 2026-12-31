@@ -23,6 +23,7 @@ L.releaseChanges = {
         lines = {
             "Mappe dei Dungeon nuovi: 11 Dungeon e Raid di Forever mostrano le stanze vere della minimappa sotto la strada da seguire.",
             "Con il gioco in italiano anche i Dungeon classici mostrano le stanze della minimappa.",
+            "Percorso BIS: in Cosa fare ogni riquadro si apre con un clic e spiega chi lascia i pezzi, dove si consegnano e i passi in ordine.",
             "Dopo questo aggiornamento chiudi e riapri il gioco: ci sono file nuovi.",
         },
     },
