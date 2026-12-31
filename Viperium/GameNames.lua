@@ -157,7 +157,7 @@ end
 
 -- Whether the words after `last` are part of the same name.
 local function goesOn(text, last)
-    local at, following = last + 1, nil
+    local at, following = last + 1
     repeat
         following = text:match("^ (" .. letters .. ")", at)
         at = at + #(following or "") + 1
