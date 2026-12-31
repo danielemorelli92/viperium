@@ -491,7 +491,9 @@ test("recruiting: opening the chat is not writing", function()
     services[1]:write(key(services[1]))
     world:step(3)
     equal(key(services[1]).state, "taken")
-    equal(services[1]:cards()[1].kind, "mine")
+    -- The card is a line, to invite them while they talk.
+    equal(#services[1]:cards(), 0)
+    equal(services[1]:talks()[1].name, "Oren Dusk")
     equal(key(services[3]).by, players[1].guid)
     -- Pressed again, the five minutes start again.
     world:step(200)
@@ -510,21 +512,9 @@ test("recruiting: opening the chat is not writing", function()
     world:step(3)
     equal(key(services[3]).state, "written")
     equal(#services[3]:cards(), 0)
-    -- While they talk the card stays, before who comes after, until it is closed.
-    services[1]:write(key(services[1]))
-    answer(services[1], "Mira Fen", "posso entrare?")
-    equal(#services[1]:cards(), 2)
-    equal(services[1]:cards()[1].contact.name, "Oren Dusk")
-    equal(services[1]:cards()[1].kind, "mine")
-    services[1]:hide(key(services[1]))
-    equal(services[1]:cards()[1].contact.name, "Mira Fen")
-    services[1]:discard(key(services[1], "Mira Fen"))
-    services[1].hidden = {}
     world:step(301)
     equal(key(services[1]).state, "written")
-    equal(#services[1]:cards(), 1)
-    world:step(600)
-    equal(#services[1]:cards(), 0, "a quarter of an hour later they are only in the page")
+    equal(#services[1]:talks(), 0, "nobody speaks: they are only in the page")
     services[1]:own().sends[1].at = services[1].core.platform:serverTime()
     -- Let go by who received them, everybody lets go.
     answer(services[1], "Tobin Vale", "cerco una gilda inglese")
@@ -534,6 +524,82 @@ test("recruiting: opening the chat is not writing", function()
     world:step(3)
     equal(key(services[1], "Tobin Vale"), nil)
     equal(key(services[3], "Tobin Vale").state, "refused")
+end)
+
+test("recruiting: one conversation is one card, one line and one sound", function()
+    local world, players, services = guild()
+    join(world, services, 1)
+    local service, api = services[1], players[1].core.platform.api
+    api.ERR_GUILD_INVITE_S = "You have invited %s to join your guild."
+    api.ERR_GUILD_DECLINE_S = "%s declines your guild invitation."
+    local function open()
+        service:own().sends[1] =
+            { map = ORGRIMMAR, version = 1, at = service.core.platform:serverTime(), wait = 300 }
+    end
+    -- What is on the screen, "!" where it makes a sound.
+    local function screen()
+        local cards, talks, names = service:cards(), service:talks(), {}
+        for _, contact in ipairs(talks) do
+            names[#names + 1] = "-" .. contact.name:match("^%a+")
+        end
+        for _, entry in ipairs(cards) do
+            names[#names + 1] = entry.contact.name:match("^%a+")
+        end
+        return table.concat(names, " ") .. (service:news(cards, talks) and "!" or "")
+    end
+    open()
+    -- Some lines before the first answer are one card, with the last of them.
+    answer(service, "Oren Dusk", "ciao")
+    answer(service, "Oren Dusk", "siete attivi?")
+    equal(screen(), "Oren!")
+    answer(service, "Oren Dusk", "sono un 34")
+    equal(screen(), "Oren")
+    equal(key(service).text, "sono un 34")
+    -- Answered in the chat, without a button: the line, silent for each message.
+    service:wroteTo("Oren Dusk")
+    equal(screen(), "-Oren")
+    answer(service, "Oren Dusk", "bene")
+    equal(screen(), "-Oren")
+    -- Who comes meanwhile is under the line, which stays where it is.
+    answer(service, "Mira Fen", "posso entrare?")
+    equal(screen(), "-Oren Mira!")
+    world:step(1)
+    service:write(key(service, "Mira Fen"))
+    equal(screen(), "-Oren -Mira")
+    service:wroteTo("Mira Fen")
+    -- The X holds for the whole conversation.
+    service:hide(key(service))
+    for _ = 1, 5 do
+        world:step(200)
+        answer(service, "Oren Dusk", "e poi?")
+        equal(screen():find("Oren"), nil)
+    end
+    -- A /reload keeps it.
+    service:resetContacts()
+    equal(screen():find("Oren"), nil)
+    -- After a quarter of an hour of silence they come back, once, with what they wrote.
+    world:step(901)
+    answer(service, "Oren Dusk", "ci sei?")
+    equal(screen(), "-Oren!")
+    world:step(400)
+    equal(screen(), "-Oren", "nobody answered yet")
+    service:wroteTo("Oren Dusk")
+    world:step(299)
+    equal(screen(), "-Oren")
+    world:step(2)
+    equal(screen(), "")
+    -- Invited: what they write is for the chat, unless the invitation goes wrong.
+    service:systemLine("You have invited Oren Dusk to join your guild.")
+    answer(service, "Oren Dusk", "arrivo")
+    equal(screen(), "")
+    service:systemLine("Oren Dusk declines your guild invitation.")
+    equal(screen(), "")
+    answer(service, "Oren Dusk", "ho sbagliato, mi reinviti?")
+    equal(screen(), "-Oren!")
+    equal(key(service).state, "written")
+    service:hide(key(service))
+    answer(service, "Oren Dusk", "allora?")
+    equal(screen(), "")
 end)
 
 test("recruiting: a recruiter who hands over hears again only when nobody comes", function()
@@ -631,10 +697,10 @@ test("recruiting: an invitation is refused, held by another guild or accepted", 
     world:step(3)
     services[1]:leave()
     equal(answer(services[1], "Oren Dusk", "sono uscito!"), true)
-    equal(services[1]:cards()[1].kind, "mine")
+    equal(services[1]:talks()[1].name, "Oren Dusk")
     services[1]:systemLine("You have invited Oren Dusk to join your guild.")
     equal(key(services[1]).state, "invited")
-    equal(#services[1]:cards(), 0)
+    equal(#services[1]:cards() + #services[1]:talks(), 0)
     local newcomer = world:player("Oren Dusk", 6)
     newcomer.classID, newcomer.level = 3, 34
     services[1].core:rosterChanged()

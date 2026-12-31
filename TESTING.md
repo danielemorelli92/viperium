@@ -1094,7 +1094,7 @@ Automated: `tests/recruiting.lua` (turns, waits, contacts, texts, history, traff
 6. `/reload` in the campaign: it goes on. The last recruiter leaves: it ends for everybody and is in Quadro › Reclutamento.
 7. **Recluta da solo** with a campaign off, then the same zones with a second recruiter.
 8. A deputy changes a text: the leader reads it in **Modifiche** with the name of the deputy, one line for each change; the pointer on the line shows the text before and after that change, also when the same text was changed again later.
-9. **Scrivi** on a contact, then close the chat without a word: five minutes later the card is back with **Non gli hai ancora scritto**. Write for real: the contact goes among **In corso** and the card stays with **Invita**, also when somebody else answers, until the X or the invitation.
+9. **Scrivi** on a contact, then close the chat without a word: five minutes later the card is back with **Non gli hai ancora scritto**. Write for real: the contact goes among **In corso** and the card is a line with **Invita**.
 10. Two invitations by hand one after the other, one accepted and one declined: each contact has its own end, and Statistiche counts two invited and one who joined. Invite somebody who has just left the game: not counted, and the card says **Ora non è in gioco**. Note the sentences of the game.
 11. A whisper arrives in a fight, another in a dungeon: no card and no sound, the number on the minimap button goes up. The card comes at the end.
 12. A helper leaves the campaign and joins again: their contacts are gone, those of the recruiter are not.
@@ -1105,6 +1105,7 @@ Automated: `tests/recruiting.lua` (turns, waits, contacts, texts, history, traff
 17. **Avvia la campagna**: one sound, when it starts. Joining a campaign of another recruiter is silent. **Invia**: a smaller sound at each message, none when it is not your turn. **Recluta da solo**: the sound of the start too. When the wait of a zone ends, or in a free zone, the button that comes on has its own sound, once; with a second member the turn that comes back is silent. Note whether they are pleasant and tell apart from the notices.
 18. Cross a border during a campaign: the button says **Aspetto il nuovo General** until the chat says that the channel changed, then it lights up or shows the wait of the new zone. Note where it stays so for more than half a minute, and the name of General in the chat there. Try a city, its gates and a cave.
 19. With the window of the addon open on Reclutamento, **Chiudi campagna** as the last recruiter: the question is in front of the window.
+20. A long conversation with who answered: one card and one sound at first, then one line that nothing moves. Answer from the chat, without **Scrivi**: the same. Close it with the X, go on talking, `/reload`: it does not come back. A second person writes meanwhile: their card is under the line.
 
 ## Wished pieces and their road (owner, 2026-12-29)
 

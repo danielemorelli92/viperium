@@ -4834,6 +4834,9 @@ function Fixtures.views(ui, client)
         { "invito", "bar", "recruitInvite", false, false },
         { "risposta", "bar", "recruitAnswer" },
         { "invita", "bar", "recruitBox" },
+        { "parlando", "bar", "recruitAnswer", 0 },
+        { "parlando-nuovo", "bar", "recruitAnswer", 1 },
+        { "parlando-altri", "bar", "recruitAnswer", 3 },
         { "aiutante", "bar", "recruitHelper", false, false },
         { "ultimo", "bar", "recruitLast" },
     }) do
@@ -4854,6 +4857,9 @@ function Fixtures.views(ui, client)
             if id == "recruitTurn" then
                 local zone = core.recruiting:table("zones", true)[1454]
                 zone.at = core.platform:serverTime() - (waits or 301)
+            end
+            if id == "recruitAnswer" and waits then
+                addon.RehearsalCases.recruitingTalk(stage, waits)
             end
             ui.recruitHud:tick()
         end)
