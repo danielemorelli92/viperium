@@ -153,7 +153,9 @@ function Detail:row(index)
     -- How to get a piece found outside the dungeons (ItemSources).
     row.facts = addon.Facts.new(frame)
     local function openPlace()
-        if row.how and self.callbacks and self.callbacks.openPlace then
+        if row.places.points and #row.places.points > 1 and row.places.map then
+            self:enlarge(row)
+        elseif row.how and self.callbacks and self.callbacks.openPlace then
             self.callbacks.openPlace(row.how, row.places.map)
         end
     end

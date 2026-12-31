@@ -1305,3 +1305,13 @@ New files: close and open the game again. **NOT RUN** on Forever.
 7. Hyjal Summit 2, 4 and 5, the sewers of Dalaran and the bridge of Blackmaw Hold still show our drawings.
 8. Shadowfang Keep in Seguimi: six pages (Cortile, Sala, Springvale, Mura, Torre, Cima), each on the map of its floor; after Razorclaw the window goes to Sala by itself, after Silverlaine to Springvale. Die after Odo: the way back goes Cortile, Sala, Springvale, Mura.
 9. With the game in Italian the classic guides show the rooms of the minimap or our drawings, never green.
+
+## Merchants and areas of the creatures (owner, 2026-12-31)
+
+New files: close and open the game again. **NOT RUN** on Forever.
+
+1. **Professioni → Leatherworking** with a recipe that needs Rune Thread or Black Dye: under **Materiali** the row **Venditore** has a name, a zone and coordinates. The merchant is there and sells both.
+2. The same in Tailoring, Alchemy and Cooking, and in the window of Guidami when the step is to buy.
+3. The step **Impara Wicked Leather Headband**: **Mostra sulla mappa** opens a window with many points in the north of Felwood; Jadefire Trickster are there. Its button opens the game's map.
+4. The same step in Guidami: the small picture has the points, the arrow leads among them.
+5. A piece of equipment dropped by creatures of the world: **Mostra sulla mappa** shows all their places.

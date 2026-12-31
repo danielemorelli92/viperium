@@ -286,3 +286,51 @@ test("item sources: the map button leads into the zone chosen on the small map",
     addon.WorldMap.open = open
     assert(ok, problem)
 end)
+
+-- 31 December 2026: the owner went to one point of Felwood and found nobody.
+test("item sources: a drop shows the whole area of its creature", function()
+    local area = Sources.area("Jadefire Trickster", 1448)
+    equal(area.key, "d7107")
+    assert(#Sources.points(area.key, 1448) > 10)
+    -- The arrow leads among them, not to the lone one near Jaedenar.
+    assert(area.x > 41 and area.x < 46 and area.y > 13 and area.y < 20, area.x .. " " .. area.y)
+    equal(Sources.area("Jadefire Trickster", 1449), nil)
+    equal(Sources.area("Nobody", 1448), nil)
+    local source = addon.ProfessionAdvice.located({ npc = "Jadefire Trickster", map = 1448 })
+    equal(source.area, "d7107")
+    local core, led = connected(1), nil
+    local lead, shared = addon.WorldMap.lead, addon.SourceMapView.shared
+    local opened
+    addon.WorldMap.lead = function(_, map, x, y)
+        led = { map, x, y }
+    end
+    addon.SourceMapView.shared = function()
+        return {
+            open = function(title, _, places, map)
+                opened = { title, #places[1].points, map }
+            end,
+        }
+    end
+    local ok, problem = pcall(function()
+        assert(Sources.show(core, { spots = { "d7107" }, place = { map = 1448, x = 41, y = 21 } }, nil, "A"))
+        equal(opened[1], "A")
+        assert(opened[2] > 10)
+        equal(opened[3], 1448)
+        equal(led[2], area.x)
+    end)
+    addon.WorldMap.lead, addon.SourceMapView.shared = lead, shared
+    assert(ok, problem)
+end)
+
+test("every supply has a merchant with its place, in each city of the Horde", function()
+    local model = addon.RewardRecipeMaterials
+    local core = connected(1)
+    for item in pairs(addon.ProfessionCostsData.supplies) do
+        local vendor = assert(model.guidamiMerchantSource(core.platform, item), item)
+        equal(vendor.map, 1454, item)
+        assert(vendor.x > 0 and vendor.x < 1 and vendor.y > 0 and vendor.y < 1)
+        assert(vendor.place:find("%d+%.%d, %d+%.%d"), vendor.place)
+    end
+    equal(model.guidamiMerchantSource(core.platform, 1), nil)
+    equal(addon.ProfessionAdvice.merchant("Werg Thickblade").map, 1420)
+end)

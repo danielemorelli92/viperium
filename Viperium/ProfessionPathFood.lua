@@ -27,7 +27,10 @@ function View:presentCombined(result, choice, limit)
     local message, facts, costs = nil, {}, {}
     if stage then
         if state == "verifyRecipe" then
-            local place = stage.vendorLocation and L[stage.vendorLocation]
+            local place, spot =
+                stage.vendorLocation and L[stage.vendorLocation],
+                addon.ProfessionAdvice.merchant(stage.vendor)
+            place = place and spot and L.professionSpot:format(place, spot.x, spot.y) or place
             facts[1] = {
                 words.missing,
                 stage.vendor and Names.npc(stage.vendor) or words.findSeller,

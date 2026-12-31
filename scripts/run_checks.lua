@@ -272,6 +272,8 @@ local function loadSingle(path, ...)
         if not addon.Facts then
             assert(loadfile51((path:gsub("RewardRecipeMaterialsView", "Facts"))))(name, addon)
         end
+        -- Where the creature of a pattern stands: the fixtures do not ask.
+        addon.ItemSources = addon.ItemSources or { area = function() end }
         chunk(name, addon)
         -- The addon always has its prices, and plans what is missing with them. A
         -- fixture that looks at that plan asks for them; none was ever read.

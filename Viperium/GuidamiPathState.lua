@@ -89,7 +89,8 @@ local function learnFish(work, stage)
     state.kind = L.guidamiKinds.learn
     state.facts = { stage.vendor and { labels.vendor, Names.npc(stage.vendor) } or nil }
     if state.place then
-        state.facts[#state.facts + 1] = { labels.zone, state.place }
+        local place = seller and L.professionSpot:format(state.place, seller.x, seller.y) or state.place
+        state.facts[#state.facts + 1] = { labels.zone, place }
     end
     state.facts[#state.facts + 1] = work.view:marketFact({ pattern = stage.recipe, source = "vendor" })
     state.item = stage.recipe

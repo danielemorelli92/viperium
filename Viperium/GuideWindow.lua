@@ -257,7 +257,28 @@ function Window.addMap(card)
     return band
 end
 
---- Draws it for `place` { map, x, y }; false when the client has no picture.
+-- A creature stands in many places: a small point for each instead of one.
+local function drawArea(band, place, width, down, top, height)
+    local points = place.area and addon.ItemSources.points(place.area, place.map) or {}
+    band.halo:SetShown(#points == 0)
+    band.dot:SetShown(#points == 0)
+    band.spots = band.spots or {}
+    for index = 1, math.max(#points, #band.spots) do
+        local point, spot = points[index], band.spots[index]
+        if point and not spot then
+            spot = Theme.disc(band.marks, 6, colors.goldBright, "ARTWORK", 2)
+            band.spots[index] = spot
+        end
+        local y = point and point[2] * down - top
+        spot:SetShown(point ~= nil and y > 0 and y < height)
+        if point then
+            spot:ClearAllPoints()
+            spot:SetPoint("CENTER", band.marks, "TOPLEFT", point[1] * width, -y)
+        end
+    end
+end
+
+--- Draws it for `place` { map, x, y, area? }; false when the client has no picture.
 function Window.drawMap(card, platform, place, zone, width, height)
     local band = card.band
     local down = width * 2 / 3
@@ -274,6 +295,7 @@ function Window.drawMap(card, platform, place, zone, width, height)
         mark:ClearAllPoints()
         mark:SetPoint("CENTER", band.marks, "TOPLEFT", x, top - y)
     end
+    drawArea(band, place, width, down, top, height)
     Theme.setText(band.zone, zone or "")
     return true
 end

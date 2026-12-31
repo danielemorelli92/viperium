@@ -2150,3 +2150,10 @@ Proposals 5 and 12. The owner first wanted them after a try in the game, then to
 - Owner: the first step could not be finished at his level (56) and the second could. First the steps he can do at once, from the simplest, then a step to reach the level the next one asks for, then that one. For every class and build.
 - Our reading: a step is ready when all its pieces can be had, so what is handed in waits for the level of the chain (58) and a quest for its own. The level to wear a piece does not count: it can be taken before.
 - Simplest: no raid, then the effort the addon already shows (Breve, Lungo), then nothing to unlock or to carry, then the lowest level, then more pieces. This replaces the earlier order by number of pieces. A place still comes before the one it opens.
+
+## Who sells it, and where the creature stands (owner, 2026-12-31)
+
+- Owner: a guide that sends the player to a merchant gives the name and the coordinates. The addon only knew three merchants, all for Silken Thread; `SupplyMerchantsData` now has those of every supply and of the recipes on sale. The nearest of the zone the player is in, else the one with most supplies in the city of the hearthstone, else in Orgrimmar.
+- Owner: he went to the point of a pattern dropped by Jadefire Trickster and found nobody, and asked for the area, as Wowhead shows it. A creature with more than one known place opens the window of `SourceMapView` with all of them (`ItemSources.show`), whose button leads to the game's map. The arrow goes to the most crowded point, which was the edge of the area before.
+- Creatures inside a dungeon have no points: the guide of the dungeon is the way there.
+- Times and places come from the published data: **NOT RUN** on Forever.
