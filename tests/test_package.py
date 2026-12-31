@@ -1,4 +1,5 @@
 import importlib.util
+import json
 from pathlib import Path
 import re
 import shutil
@@ -101,9 +102,21 @@ class PackagingTests(unittest.TestCase):
             with zipfile.ZipFile(single) as one, zipfile.ZipFile(single.with_name(f"{single.stem}-split.zip")) as two:
                 note, guides = two.read("ViperiumDB/AppGuides.lua").decode("utf-8").splitlines()
                 self.assertTrue(note.startswith("-- "))
-                self.assertEqual(guides, "--" + PACKAGE.APP_GUIDES.read_text(encoding="utf-8").strip())
+                carried, source = json.loads(guides.removeprefix("--")), json.loads(PACKAGE.APP_GUIDES.read_text(encoding="utf-8"))
+                self.assertEqual(carried.pop("pictures", {}).get("names"), source.pop("pictures", {}).get("names"))
+                self.assertEqual(carried, source)
                 self.assertNotIn(b"AppGuides", two.read("ViperiumDB/ViperiumDB.toc"))
                 self.assertNotIn("Viperium/AppGuides.lua", one.namelist())
+
+    def test_the_pictures_travel_inside_the_guides(self):
+        with tempfile.TemporaryDirectory() as directory:
+            guides = Path(directory) / "guides.json"
+            guides.write_text('{"pictures":{"files":["onyxia.webp"],"names":{"Onyxia":0}},"format":1}\n', encoding="utf-8")
+            (guides.parent / "img/pictures").mkdir(parents=True)
+            (guides.parent / "img/pictures/onyxia.webp").write_bytes(b"RIFF")
+            with mock.patch.object(PACKAGE, "APP_GUIDES", guides):
+                text = PACKAGE.app_guides().decode("utf-8")
+        self.assertIn('--{"pictures":{"files":["UklGRg=="],"names":{"Onyxia":0}},"format":1}\n', text)
 
     def test_the_data_need_the_version_of_the_addon(self):
         with tempfile.TemporaryDirectory() as directory:

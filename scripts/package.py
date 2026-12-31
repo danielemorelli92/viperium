@@ -6,6 +6,7 @@ the desktop app accepts up to 0.2.9. Viperium-X.Y.Z-split.zip has the folders
 Viperium and ViperiumDB, as in this repository."""
 from pathlib import Path
 import argparse
+import base64
 import json
 import os
 import re
@@ -82,8 +83,14 @@ def data_manifest(folder: Path, version: str) -> list[str]:
 def app_guides() -> bytes:
     """As desktop/core/src/guides.rs reads them: one line, a comment for the game."""
     text = APP_GUIDES.read_text(encoding="utf-8").strip()
-    if not isinstance(json.loads(text), dict) or len(text.splitlines()) != 1:
+    guides = json.loads(text)
+    if not isinstance(guides, dict) or len(text.splitlines()) != 1:
         raise ValueError(f"Invalid guides: {APP_GUIDES}")
+    if pictures := guides.get("pictures"):
+        # An app that is older than a picture has no file for it: they travel inside.
+        folder = APP_GUIDES.parent / "img/pictures"
+        pictures["files"] = [base64.b64encode((folder / name).read_bytes()).decode("ascii") for name in pictures["files"]]
+        text = json.dumps(guides, ensure_ascii=False, separators=(",", ":"))
     return f"-- The guides for the desktop app; the game does not load this file.\n--{text}\n".encode("utf-8")
 
 

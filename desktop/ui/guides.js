@@ -65,9 +65,11 @@ function art(name, style = "") {
   const key = name?.replace(/^\d+ × /, "");
   if (!pictures || !Object.hasOwn(pictures.names, key)) return undefined;
   const file = pictures.files[pictures.names[key]];
-  if (typeof file !== "string" || !/^[A-Za-z0-9+/]+=*$/.test(file)) return undefined;
+  // The guides of the addon hold the pictures; those of the app name its own files.
+  const own = /^[a-z0-9-]+\.webp$/.test(file);
+  if (!own && !/^[A-Za-z0-9+/]+=*$/.test(file)) return undefined;
   const item = make("i", `art ${style}`);
-  item.style.backgroundImage = `url("data:image/webp;base64,${file}")`;
+  item.style.backgroundImage = own ? `url("img/pictures/${file}")` : `url("data:image/webp;base64,${file}")`;
   return item;
 }
 

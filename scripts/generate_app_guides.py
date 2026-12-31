@@ -11,6 +11,7 @@ those are in catalogues/guide_item_names.tsv; `--names FILE` adds the missing on
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
 import subprocess
@@ -21,6 +22,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 TARGET = ROOT / "desktop/ui/guides.json"
 NAMES = ROOT / "catalogues/guide_item_names.tsv"
+PICTURES = ROOT / "catalogues/guide_pictures.tsv"
 ITEM = re.compile(r'\[(\d+)\]=\{"((?:[^"\\]|\\.)*)",\d+,\d+,\d+,')
 
 
@@ -43,6 +45,19 @@ def add_names(package: Path, wanted: set[int]) -> None:
     NAMES.write_text("".join(f"{item}\t{text}\n" for item, text in rows), encoding="utf-8")
 
 
+def with_pictures(guides: str) -> str:
+    """Our pictures by name (scripts/cut_guide_pictures.py); the package puts their content in place of the files."""
+    rows = [line.split("\t") for line in PICTURES.read_text(encoding="utf-8").splitlines()] if PICTURES.exists() else []
+    files = sorted({file for _, file in rows})
+    lacking = [file for file in files if not (ROOT / "desktop/ui/img/pictures" / file).is_file()]
+    if lacking:
+        raise SystemExit(f"no picture {', '.join(lacking)}")
+    if not rows:
+        return guides
+    pictures = {"files": files, "names": {name: files.index(file) for name, file in sorted(rows)}}
+    return f'{{"pictures":{json.dumps(pictures, ensure_ascii=False, separators=(",", ":"))},{guides[1:]}'
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--check", action="store_true", help="only say whether the file is the one of the addon")
@@ -57,12 +72,13 @@ def main() -> int:
     if result.returncode:
         print(result.stderr, file=sys.stderr)
         return 1
+    text = with_pictures(result.stdout)
     if options.check:
-        if not TARGET.exists() or TARGET.read_text(encoding="utf-8") != result.stdout:
+        if not TARGET.exists() or TARGET.read_text(encoding="utf-8") != text:
             print(f"{TARGET.relative_to(ROOT)} is old: run scripts/generate_app_guides.py", file=sys.stderr)
             return 1
         return 0
-    TARGET.write_text(result.stdout, encoding="utf-8")
+    TARGET.write_text(text, encoding="utf-8")
     return 0
 
 

@@ -144,7 +144,7 @@ const cases = {
       .map((item) => item.outerHTML.slice(0, 80)));
     if (wide.length) fail(name, `wider than the window: ${wide[0]}`);
     const pictures = await page.locator("main:not([hidden]) .art").count();
-    if (pictures > 0 !== name.endsWith("-pictures")) fail(name, `${pictures} pictures`);
+    if (!pictures && name.endsWith("-pictures")) fail(name, "no pictures");
     if (folder) await page.screenshot({ path: path.join(folder, `${name}.png`) });
     if (name === "events") {
       await page.getByText("1 ora").click();
