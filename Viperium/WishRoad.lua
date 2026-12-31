@@ -335,9 +335,14 @@ function Road.read(core, mode, known, cache)
     local build = fit and fit.build or known and known.state == "level" and known.build or nil
     local stops
     if build then
-        local profile, worn = core.profiles:localProfile(core.character), {}
-        for slot, piece in pairs(profile and profile.equipment or {}) do
-            worn[slot] = type(piece) == "table" and piece.id or nil
+        -- Of a build that is not in play, the best pieces owned for it.
+        local worn = known.worn
+        if not worn then
+            local profile = core.profiles:localProfile(core.character)
+            worn = {}
+            for slot, piece in pairs(profile and profile.equipment or {}) do
+                worn[slot] = type(piece) == "table" and piece.id or nil
+            end
         end
         stops = Gear.read(build, worn, function(id)
             return addon.ItemSteps.owned(core, id)

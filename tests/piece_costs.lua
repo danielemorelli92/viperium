@@ -338,3 +338,57 @@ test("no list asks for two Undermine trinkets: only one can be worn", function()
         end
     end
 end)
+
+-- Every build whose list has a piece of the second set, for a new character.
+test("piece costs: what is handed in is never shown as the piece to wear, for any build", function()
+    local Data, Parts = addon.PreRaidData, addon.WishParts
+    local seen, builds = 0, 0
+    for _, classID in ipairs({ 1, 2, 3, 4, 5, 7, 8, 9, 11 }) do
+        local core = character(classID)
+        for _, build in ipairs(addon.BisRoad.builds(core)) do
+            builds = builds + 1
+            for _, list in ipairs({ Data.lists[build], Data.raid[build] }) do
+                local ids, wanted = {}, {}
+                for _, id in ipairs(list) do
+                    if id ~= 0 then
+                        ids[#ids + 1], wanted[id] = id, true
+                    end
+                end
+                local road = Road.order(ids, function(id)
+                    return Road.facts(core, id)
+                end, function()
+                    return {}
+                end, 60)
+                for _, step in ipairs(road.steps) do
+                    local handIn = 0
+                    for _, fact in ipairs(step.pieces) do
+                        assert(wanted[Parts.final(fact)], build)
+                        if fact.target then
+                            local cost = Road.facts(core, fact.target).cost
+                            -- The piece of the first set of the same class.
+                            equal(cost.class, classID)
+                            equal(cost.first, fact.id)
+                            handIn, seen = handIn + 1, seen + 1
+                        else
+                            assert(wanted[fact.id], build)
+                        end
+                    end
+                    local text = Parts.gives(step, true)
+                    if handIn == #step.pieces then
+                        assert(text:find("da consegnare per il set", 1, true), text)
+                    elseif handIn > 0 then
+                        assert(text:find("per te", 1, true) and text:find("da consegnare", 1, true), text)
+                    else
+                        equal(text, Parts.forYou(#step.pieces))
+                    end
+                end
+            end
+        end
+    end
+    local total = 0
+    for _ in pairs(Data.lists) do
+        total = total + 1
+    end
+    equal(builds, total)
+    assert(seen > 80, seen)
+end)

@@ -1675,6 +1675,7 @@ It replaces the shell of "Restyling phase 1", the Home and its settings, "Per me
 - **Wire**: runs travel as extra `W` lines of the profile, with numbers versions without them ignore. No new message kind.
 - **Equipment on the board** (owner, 2026-12-31; `GearShare`, `GuildGearView`). The pre-raid list only says something at 60; below it the board counts empty places and pieces 5 item levels under the character. The average of the neighbours was dropped: when all are behind nobody looks behind. The number shown first is how many places gain 2% or more, the percentage second, because builds are not comparable with each other. No "ready" mark until the real numbers of the guild are known.
 - **Best owned piece, not best of the last days** (owner, 2026-12-31): worn, bags and bank as last seen; what was sold is gone. This narrows the rule of 2026-12-28 that nothing of the sets is shared: for each place with a large gain the one piece that counts travels with the profile, with where it is. Every client of the guild receives it, only the Quadro (leader, deputies, administrator) shows it. At most one message every 5 minutes for this alone, none below 60 and none the first time.
+- **Raid di gilda counts the same pieces as the Quadro** (owner, 2026-12-31): `Squads` takes the result a member shares, so that the two pages never disagree. The percentage and the names of the places are shown there, not the pieces.
 - **Where the pieces come from**: of the 480 places of the 29 pre-raid lists 22% come from dungeons and 20% from professions, so both are listed; merchants, quests and reputations are each one's own work and show in the detail only.
 - **One switch for artisans.** The profile of an artisan says once whether orders are welcome, instead of once for each profession.
 - **Banner pictures** of Home, Gilda, Avventure and Eventi are gone with the banner; the others are still used by the cards.
@@ -2132,3 +2133,8 @@ Proposals 5 and 12. The owner first wanted them after a try in the game, then to
 - **Hidden until the closing** hides names and pieces from the pages and the items. The data are on every client all the same: it is courtesy, not a secret. Who organizes sees the pieces of a member while choosing for them.
 - **Left for later**: rolls, the register of the evening, who is outside the guild (`!sr`, softres.it).
 - Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+### Pieces handed in, and other builds (owner, 2026-12-31)
+
+- Owner: three healer-looking pieces were shown to a Bear as "3 pezzi per te". They were the pieces of the first set to hand in. A piece that is only handed in is named after the one it becomes, for every class and build.
+- Owner: a selector at the top to see the road of another build. Our reading: it is a way to look at this page, so it is not saved and the build in play stays the one of the rest of the addon.

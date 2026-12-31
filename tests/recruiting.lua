@@ -616,9 +616,20 @@ test("recruiting: one conversation is one card, one line and one sound", functio
     end
     equal(key(service).state, "refused")
     equal(service:lists().closed[1].name, "Oren Dusk")
-    -- Invited by hand they count like the others.
-    service:systemLine("You have invited Oren Dusk to join your guild.")
-    equal(key(service).state, "invited")
+    -- Invited by hand after a long time they count like the others.
+    service:refuse(key(service, "Mira Fen"))
+    world:step(1200)
+    equal(players[1].system, true)
+    local invited, came = service:own().invited, service:own().entered
+    service:systemLine("You have invited Mira Fen to join your guild.")
+    equal(key(service, "Mira Fen").state, "invited")
+    local newcomer = world:player("Mira Fen", 6)
+    newcomer.classID, newcomer.level = 3, 34
+    service.core:rosterChanged()
+    world:step(11)
+    equal(key(service, "Mira Fen").state, "entered")
+    equal(service:own().invited, invited + 1)
+    equal(service:own().entered, came + 1)
 end)
 
 test("recruiting: a recruiter who hands over hears again only when nobody comes", function()

@@ -998,7 +998,7 @@ Automated: the whole Lua suite, `tests/rehearsals.lua` and the preview lint of e
 4. Equipaggiamento: at most five choices for each piece, each with its effort. Report a choice that makes no sense, or an effort that is wrong, with the name of the piece. Open the guide of one from a quest, one from a dungeon and one from an artisan.
    With a tank and a healing build, change talents: the name on the right follows them within seconds and the scores change. The bar under a piece is full and green when nothing better is listed, short and red when the best choice is much better.
 5. Finish a dungeon with a guildmate who has the same version. Out of combat the officer's Quadro shows it once, with two guildmates. Report the dungeon if it is missing.
-6. An officer creates a raid in Calendario for Onyxia's Lair. Two members sign up. Each sees in Raid di gilda their own percentage of the pre-raid best in slot, the pieces that would improve it and the average; only the officer sees the names. Report a piece that is wrong for the build, or a percentage that makes no sense. In Equipaggiamento the same pieces carry **Bis pre-raid** when they are among the choices. Who withdraws disappears.
+6. An officer creates a raid in Calendario for Onyxia's Lair. Two members sign up. Each sees in Raid di gilda their own percentage of the pre-raid best in slot, the pieces that would improve it and the average; only the officer sees the names. Report a piece that is wrong for the build, or a percentage that makes no sense. In Equipaggiamento the same pieces carry **Bis pre-raid** when they are among the choices. Who withdraws disappears. Of who has 3.96.0 or later the best piece counts, also in the bags and in the bank, and the percentage is the one of the Quadro; only the percentage and the places are shown.
 7. Chi puoi aiutare on an artisan: every row names a member, a piece they can use and what is needed. Report proposals that are too expensive or useless.
 8. Cerca: an item, a recipe, a member and a page. The first search may fill in over some seconds, without a hitch.
 9. Artigianato: a new order from one client, accepted in its row from the other, up to the delivery.
@@ -1147,6 +1147,8 @@ Automated: `tests/wishes.lua`, `tests/upgrade_pages.lua` (every place of a build
 7. A character below 60 and one without talents: the page says what to do.
 8. A narrow window (the smallest): nothing is cut in the three tabs.
 9. Raid di gilda opens on the next raid; from Quadro a raid opens there.
+10. A build with the second dungeon set (Bear, for one): Adesso names the pieces of the build, and under each "Prendi" the one to hand in.
+11. The menu at the top right: each build of the class shows its own road; Panoramica and Equipaggiamento stay on the build in play. "Build attiva" goes back.
 
 ## What waits for the player (owner, 2026-12-29)
 

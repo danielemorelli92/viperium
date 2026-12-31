@@ -2,11 +2,21 @@
 
 ## Unreleased
 
-- **Maps of the dungeons**: in the guides and in **Seguimi** 25 classic dungeons, wings and raids now show the game's own map, with bosses, names and the way to walk over it. The addon carries no picture for them: it asks the game for its own. Shadowfang Keep and the upper floors of Sunken Temple keep our drawings for now. New files: close and open the game again.
-  - The eleven new places of Forever have no map in the game: behind their ways are now the rooms of the game's own minimap. Three parts of Hyjal Summit, the sewers of Dalaran and the bridge of Blackmaw Hold have no rooms there and keep our drawings.
-  - A game in Italian, Russian or Spanish (Mexico) lacks the files of the classic maps: it shows the rooms of the minimap instead, and our drawings where those are not complete (Blackrock Spire, part of Blackrock Depths and of The Deadmines).
-- **Blackmaw Hold**: painted maps, in the true shape, where the game has nothing to show.
+- **Maps of the new dungeons**: the eleven new places of Forever have no map in the game, so behind their ways, in the guides and in **Seguimi**, are now the rooms of the game's own minimap. Three parts of Hyjal Summit, the sewers of Dalaran and the bridge of Blackmaw Hold have no rooms there and keep our drawings. New files: close and open the game again.
+- **Maps of the dungeons in other languages**: a game in Italian, Russian or Spanish (Mexico) lacks the files of the classic maps. It shows the rooms of the minimap instead, and our drawings where those are not complete (Blackrock Spire, part of Blackrock Depths, of Blackfathom Deeps and of The Deadmines).
+
+## 3.98.0
+
+- **Percorso BIS › Cosa fare**: a piece of the first dungeon set is never shown as the piece to wear. The one of the build comes first, what to take there is written under it, and the card says "3 pezzi da consegnare per il set del dungeon 2". The same in Poi and in Panoramica, for every build.
+- **Percorso BIS**: a menu at the top right shows the road of another build of the class, with the best pieces owned for it. It holds only for this page; the rest of the addon follows the build in play.
+- **Maps of the dungeons**: in the guides and in **Seguimi** 25 classic dungeons, wings and raids now show the game's own map, with bosses, names and the way to walk over it. The addon carries no picture for them: it asks the game for its own. Shadowfang Keep, the upper floors of Sunken Temple and the new places of Forever keep our drawings for now, and so does a game in Italian, Russian or Spanish (Mexico), which lacks those files. Two new files: close and open the game again.
+- **Blackmaw Hold and The Barrow Deeps**: painted maps, in the true shape.
 - **Drawings of the encounters**: five painted floors, stone, temple, water, cave and lava, in the guides and in **Seguimi**.
+
+## 3.97.0
+
+- **Raid di gilda**: the squad counts the best pieces each member owns, in the bags and in the bank too, as the Quadro does. The page shows the percentage and the places to improve, never the pieces. Who has a version before 3.96.0 is still measured on the worn pieces.
+- **Recruiting**: during a campaign who is invited by hand is counted also long after a **Non interessato**.
 
 ## 3.96.0
 
