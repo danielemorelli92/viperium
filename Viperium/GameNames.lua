@@ -183,6 +183,85 @@ local function known(name, quests)
     end
 end
 
+-- The article (alone or with its preposition) before a translated name: our
+-- sentence has the one of the English name ("lo Stealth", "la Furtività").
+local articles = { un = "un", uno = "un", una = "un", ["un'"] = "un" }
+local feminine = { una = true }
+for stem in ("- de da ne su a co"):gmatch("%S+") do
+    local base = stem == "-" and "" or stem
+    local double = base == "" and "l" or base .. "ll"
+    local short = base == "" and "il" or base .. "l"
+    for _, form in ipairs({ short, double .. "o", double .. "a", double .. "'" }) do
+        articles[form] = { short = short, double = double }
+    end
+    feminine[double .. "a"] = true
+end
+local feminineWords, masculineWords = {}, {}
+for word in
+    ("Mano Eco Luce Morte Croce Torre Notte Fonte Mente Legge Pelle Nube Voce Febbre Carne Neve Arte Fede Folgore"):gmatch(
+        "%S+"
+    )
+do
+    feminineWords[word] = true
+end
+for word in ("Anatema Enigma Fantasma Stemma Emblema Diadema"):gmatch("%S+") do
+    masculineWords[word] = true
+end
+
+-- Whether an Italian name is feminine; nil when its ending does not say.
+local function isFeminine(name)
+    local word = name:match("^[^%s'’]+") or name
+    if feminineWords[word] then
+        return true
+    elseif masculineWords[word] or word:find("o$") or word:find("ore$") then
+        return false
+    elseif
+        word:find("a$")
+        or word:find("si$")
+        or word:find("à$")
+        or word:find("ù$")
+        or word:find("[zsg]ione$")
+    then
+        return true
+    end
+end
+
+-- The words before a name, with their last article made right for `name`.
+local function withArticle(before, name)
+    local start, word, gap = before:match("()(%a+)([ '’]+)$")
+    local quoted = word and gap ~= " "
+    local form = word and articles[word:lower() .. (quoted and "'" or "")]
+    if
+        not form
+        or name:find("^%S*[^s]i%f[^%w\128-\255]")
+        or start > 1 and before:find("^[%w\128-\255]", start - 1)
+    then
+        return before
+    end
+    local female = isFeminine(name)
+    if female == nil then
+        if quoted then
+            return before
+        end
+        female = feminine[word:lower()] == true
+    end
+    local initial = name:lower()
+    local vowel = initial:find("^[aeiou]") or initial:find("^\195[\128-\188]")
+    local heavy = initial:find("^s[^aeiou]") or initial:find("^[zxy]") or initial:find("^[gp][ns]")
+    local shown
+    if form == "un" then
+        shown = female and (vowel and "un’" or "una ") or heavy and "uno " or "un "
+    elseif vowel then
+        shown = form.double .. "’"
+    else
+        shown = female and form.double .. "a " or heavy and form.double .. "o " or form.short .. " "
+    end
+    if word:find("^%u") then
+        shown = shown:sub(1, 1):upper() .. shown:sub(2)
+    end
+    return before:sub(1, start - 1) .. shown
+end
+
 --- A sentence of ours with the names of abilities, items, places and characters
 --- as QuestIT shows them. The same sentence without QuestIT. `quests` gives the
 --- quest of a title.
@@ -217,7 +296,7 @@ function Names.prose(text, quests)
                 local last = ends[index]
                 local shown = not goesOn(plain, last) and known(plain:sub(first, last):gsub("\1", ""), quests)
                 if shown then
-                    pieces[#pieces + 1] = text:sub(copied, first - 1)
+                    pieces[#pieces + 1] = withArticle(text:sub(copied, first - 1), shown)
                     pieces[#pieces + 1] = shown
                     copied, at = last + 1, last + 1
                     break

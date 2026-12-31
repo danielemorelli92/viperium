@@ -267,6 +267,13 @@ test("names inside a sentence of ours follow QuestIT, and only whole ones", func
             "Usa Assalto di Prova, poi Prova della Natura: a Picco di Prova c'è Istruttrice di Prova. Assalto!"
         )
         equal(Names.prose("Finita Test Quest, torna.", quests), "Finita Missione di Prova, torna.")
+        -- The article of the English name gives way to the one of the Italian.
+        equal(Names.prose("Lo Nature's Test dura."), "La Prova della Natura dura.")
+        equal(
+            Names.prose("Usa il Test Strike o un Nature's Test."),
+            "Usa l’Assalto di Prova o una Prova della Natura."
+        )
+        equal(Names.prose("Vai al Test Strike."), "Vai all’Assalto di Prova.")
         -- A longer name QuestIT does not know stays whole.
         for _, whole in ipairs({
             "la Strike Team",
