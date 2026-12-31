@@ -387,6 +387,10 @@ The search window and cards use `C_PartyInfo.InviteUnit(name)` (a click of the p
 - `hooksecurefunc` on `DressUpItemLink` and `DressUpItemLocation` (`C_Item.GetItemID(location)`) says what is tried on; `DressUpFrame` holds the button inside its lower edge.
 - `GetBindingKey`, `GetBindingAction`, `SetBinding`, `SaveBindings(GetCurrentBindingSet())` give `ALT-V` once, out of combat. No default binding of the client uses it (`Bindings_Camelot.xml`).
 
+## What a piece asks for
+
+`PieceCosts` reads the Tarnished Undermine Real with `C_CurrencyInfo.GetCurrencyInfo(3469)` (`quantity`), or the item 226404 in the bags when the client has no such currency, the quests done with `C_QuestLog.IsQuestFlaggedCompleted` and the standing with `C_Reputation.GetFactionDataByID`. **NOT RUN** on Forever: the currency ID comes from a web page.
+
 ## Clicks on the pictures of the items
 
 `Widgets.lua`. **NOT RUN** on Forever by us.

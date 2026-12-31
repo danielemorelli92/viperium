@@ -19,6 +19,16 @@ L.releaseBlocked =
     "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo."
 L.releaseChanges = {
     {
+        version = "3.91.0",
+        lines = {
+            "Pezzi pre-raid e BIS: la guida dice tutto ciò che un pezzo chiede, con quanto ti manca.",
+            "Secondo set dei Dungeon: a che missione di Mokvar sei, quale pezzo del primo set portare e in quale Dungeon si trova.",
+            "Pezzi di Pix Xizzix: quanti Tarnished Undermine Real hai, quanti ne mancano e quanti ne dà ogni Dungeon.",
+            "Pezzi venduti con una reputazione: i punti che mancano e come farli, dentro la guida del pezzo.",
+            "Dopo questo aggiornamento chiudi e riapri il gioco: ci sono due file nuovi.",
+        },
+    },
+    {
         version = "3.90.0",
         lines = {
             "App per PC (0.3.11): se l'addon si aggiorna mentre giochi, le immagini restano al loro posto finché non chiudi il gioco.",

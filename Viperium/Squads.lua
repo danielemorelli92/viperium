@@ -133,7 +133,7 @@ local function compute(self, member, role)
     elseif not loadout.context or not PreRaid.of(loadout.context) then
         return { state = "build" }
     end
-    local fit = PreRaid.fit(self.core.upgrades, loadout)
+    local fit = PreRaid.fit(self.core.upgrades, loadout, PreRaid.lacks(self.core, member.guid))
     return { state = fit and "read" or "reading", fit = fit, pending = not fit or fit.pending }
 end
 

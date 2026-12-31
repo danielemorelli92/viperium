@@ -2,8 +2,18 @@
 
 ## Unreleased
 
-- **Painted maps**: The Barrow Deeps, Onyxia's Lair, Hyjal Summit, Blackmaw Hold, Shaper's Terrace, Blackrock Depths, Lower and Upper Blackrock Spire, Zul'Farrak and the lower floor of Sunken Temple are paintings, in the guide and in **Seguimi**. Names, bosses and the way to walk are drawn over them, where they were. The other maps follow.
+- **Painted maps**: The Barrow Deeps, Onyxia's Lair, Hyjal Summit, Blackmaw Hold, Shaper's Terrace, Blackrock Depths, Lower and Upper Blackrock Spire, Scholomance, Zul'Farrak and the lower floor of Sunken Temple are paintings, in the guide and in **Seguimi**. Names, bosses and the way to walk are drawn over them, where they were. The other maps follow.
 - **Drawings of the encounters**: five painted floors, stone, temple, water, cave and lava, in the guides and in **Seguimi**.
+
+## 3.91.0
+
+- **How to get the pieces**, corrected after a check of the 388 pieces of all the lists. New files: close and open the game again.
+  - **Second dungeon set**: the pieces are rewards of the chain of Mokvar. The guide says the quest you are at, the piece of the first set to bring and its dungeon, and Argent Dawn when a part asks for it.
+  - **Pix Xizzix**: her pieces cost Tarnished Undermine Real. The guide says how many you have, how many are missing and what each dungeon gives.
+  - **Reputation**: when a merchant asks for one, the guide of the piece says the points missing and how to earn them.
+  - **Quests**: what has to be brought and the dungeon where it is found.
+  - Protection Paladin: the pre-raid list no longer has two Undermine trinkets, only one can be worn.
+  - Random world drops count as a long effort. Pieces that only their maker can wear have a second choice for everybody else. A piece crafted and tradable can also be looked for at the auction.
 
 ## 3.90.0
 

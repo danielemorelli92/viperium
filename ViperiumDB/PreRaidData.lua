@@ -50,7 +50,7 @@ Data.lists = {
     },
     paladinProtection = {
         250599, 275736, 14552, 272411, 226992, 226985, 226990, 226971, 226988, 279263,
-        272409, 22433, 272437, 272440, 22383, 19321, 23203,
+        272409, 22433, 22321, 272440, 22383, 19321, 23203,
     },
     retribution = {
         12640, 22403, 226969, 272411, 226973, 226970, 226975, 226971, 252606, 226974,
@@ -293,3 +293,14 @@ Data.roles = {
 
 -- A piece the other data have no source for: the reputation that sells it.
 Data.places = { [19311] = "frostwolf" }
+
+-- Pieces that only who has the profession can wear: { profession, the next one
+-- of the lists before the raids, and with them }.
+Data.makers = {
+    [14152] = { 197, 280057, 280450 },
+    [14153] = { 197, 280057, 278236 },
+    [14154] = { 197, 13346, 278420 },
+    [220606] = { 333, 22397, 22397 },
+    [249398] = { 333, 23200, 23200 },
+    [250619] = { 164, 279910, 279910 },
+}

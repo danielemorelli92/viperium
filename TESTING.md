@@ -1119,6 +1119,17 @@ Automated: `tests/wishes.lua` (list, sharing, changed clients, order of the step
 7. Two members with the same piece in the list: each reads the name of the other on its tooltip within a minute. One turns the option off: the name goes away.
 8. Opzioni › **Mostra «Lo voglio» sugli oggetti** off: the row is gone from the tooltips, `Alt+V` still saves, a piece of the list still says **in lista**.
 
+## What a piece asks for (owner, 2026-12-30)
+
+Automated: `tests/piece_costs.lua`, the previews `obiettivi-percorso-catena`, `progressione-equipaggiamento-guida-catena` and `progressione-equipaggiamento-guida-real`. On Forever: **NOT RUN**.
+
+1. After the update close and open the game again: there are new files.
+2. Open the guide of a piece of the second dungeon set: the quest of the chain is the one you are at, and the piece of the first set is the one Mokvar asks your class for.
+3. Open the guide of a piece of Pix Xizzix: the Real held are those of the currency window. Kill a boss that gives one: the number goes up within seconds. Compare the Real of a full run with the number of the guide.
+4. Open the guide of a piece sold for a reputation: the points missing are those of the reputation window.
+5. A piece of a quest already done or in the journal: its steps say so.
+6. Obiettivi › Percorso › Pre-raid BIS: one row for the chain and one for the Real in "Intanto".
+
 ## What waits for the player (owner, 2026-12-29)
 
 Automated: `tests/calendar_words.lua`, `tests/calendar_pages.lua`, `tests/home_waiting.lua`, `tests/owned_gear.lua`, `tests/rehearsals.lua`, the previews `eventi-calendario*` and `home-da-fare`. On Forever: **NOT RUN**.

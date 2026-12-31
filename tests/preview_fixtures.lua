@@ -2078,6 +2078,24 @@ function Fixtures.views(ui, client)
         end),
     })
     page("obiettivi-percorso-vuoto", "goals", { wishes("road", 0, 0) })
+    -- What asks for more than money: the chain of Mokvar, the Real, a reputation.
+    page("obiettivi-percorso-catena", "goals", {
+        wishes("road", 13, 2, function(core)
+            local items = core.settings.wishes[core.character].items
+            for index, id in ipairs({ 226868, 226867, 226870, 272437, 272403, 19325 }) do
+                items[id] = { at = 1, followed = 2 + index }
+            end
+            ui.goals:wishesChanged()
+        end),
+    })
+    for name, id in pairs({ catena = 226868, real = 272440 }) do
+        page("progressione-equipaggiamento-guida-" .. name, "upgrades", {
+            function()
+                ui.upgrades:openGuide(id)
+                client.settle()
+            end,
+        }, upgradesReady)
+    end
     page("obiettivi", "goals")
     page("obiettivi-strada", "goals", { road })
     page("obiettivi-squadra", "goals", { squad(false) })

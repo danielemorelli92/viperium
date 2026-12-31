@@ -264,8 +264,9 @@ function View:renderSide(guide)
     end
     local way = guide.way
     local kind = way and (way.kind == "artisan" and "recipe" or way.kind)
-    if kind == "vendor" and way.effort ~= "now" then
-        kind = "unpriced"
+    if kind == "vendor" then
+        local cost = addon.PieceCosts.read(self.core, self.id, way.data)
+        kind = cost and cost.kind or way.effort ~= "now" and "unpriced" or kind
     end
     local text = kind and L.itemGuideKinds[kind]
     self.brief:SetShown(text ~= nil)

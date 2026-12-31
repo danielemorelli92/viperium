@@ -35,7 +35,7 @@ Choices.much = 2
 -- A small gain at hand comes before a slightly larger one that takes weeks.
 local weights = { now = 1, short = 0.9, long = 0.6, guild = 0.75 }
 local order = { now = 1, short = 2, long = 3, guild = 4 }
-local BOUND = 1
+local BOUND, EPIC = 1, 4
 
 --- Whether the piece can be bought from other players.
 function Choices.tradable(id)
@@ -50,6 +50,11 @@ function Choices.effort(core, id, kind, data)
     if kind == "bags" or kind == "bank" then
         return "now"
     elseif kind == "vendor" then
+        -- Money is not enough for some: a chain of quests, another currency.
+        local cost = addon.PieceCosts.read(core, id, data)
+        if cost then
+            return cost.ready and "now" or "long"
+        end
         -- Without a price it is not sold for money, or nobody saw it yet.
         return addon.ItemSources.unpriced(core, id, data) and "long" or "now"
     elseif kind == "guild" or kind == "artisan" then
@@ -62,6 +67,10 @@ function Choices.effort(core, id, kind, data)
             local log = core.platform.api.C_QuestLog
             if core.platform:read(log and log.ReadyForTurnIn, data.questID) == true then
                 return "now"
+            end
+            local cost = addon.PieceCosts.quest(core, data.questID)
+            if cost and cost.row.effort and not (cost.ready and cost.open) then
+                return cost.row.effort
             end
             local _, count = addon.ItemSources.nextQuest(core.platform, data.questID)
             return count > 3 and "long" or "short"
@@ -79,7 +88,14 @@ function Choices.effort(core, id, kind, data)
     elseif kind == "reputation" then
         return data.state == "ready" and "now" or "long"
     elseif kind == "world" then
-        return Choices.tradable(id) and "short" or "long"
+        if not Choices.tradable(id) then
+            return "long"
+        end
+        -- A purple piece any enemy may drop is there to buy only when somebody
+        -- sells it: until then it is luck. So is one whose colour the client has
+        -- not loaded yet.
+        local rare = data.letter == "w" and (addon.Theme.itemQuality(id) or EPIC) >= EPIC
+        return rare and not (core.prices and core.prices:auction(id)) and "long" or "short"
     elseif kind == "event" then
         return "short"
     end
@@ -144,6 +160,7 @@ function Choices.ways(core, entry)
             data = data,
             who = who,
             choice = choice,
+            raid = addon.GearRoad.raid(data) ~= nil,
             order = #ways,
         }
     end
@@ -173,6 +190,8 @@ function Choices.ways(core, entry)
     table.sort(ways, function(a, b)
         if order[a.effort] ~= order[b.effort] then
             return order[a.effort] < order[b.effort]
+        elseif a.raid ~= b.raid then
+            return b.raid
         end
         return a.order < b.order
     end)
@@ -200,7 +219,7 @@ local function filterOf(ways)
     for _, way in ipairs(ways) do
         if way.kind == "dungeon" then
             filters.dungeon = true
-        elseif way.kind == "quest" then
+        elseif way.kind == "quest" or way.kind == "vendor" and addon.PieceCosts.byChain(way.data) then
             filters.quest = true
         elseif way.effort == "guild" then
             filters.guild = true

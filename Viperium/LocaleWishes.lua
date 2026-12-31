@@ -76,6 +76,13 @@ addon.L.wish = {
     order = "Ordina",
     makes = "In gilda lo fa %s",
     standing = "%s · %s",
+    -- What a merchant asks for besides money.
+    points = "%s: %s a %s",
+    chain = "Mokvar: %d di %d",
+    reals = "%d Real su %d",
+    chainHere = "Missione della catena",
+    realsHere = "+%d Real",
+    forSet = "Per la catena · %s",
     noPlace = "Segui un pezzo e qui trovi dove andare",
     noTravel = "Per questi pezzi non serve partire: vedi Intanto",
     toList = "Apri La mia lista",

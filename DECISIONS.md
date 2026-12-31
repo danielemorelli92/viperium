@@ -2077,3 +2077,13 @@ Proposals 5 and 12. The owner first wanted them after a try in the game, then to
 
 - The owner saw a quest already handed in still "Da consegnare". A scan of the advice runs 2.5 ms at a time and is published at its end, after the loot of the dungeons; if the equipment changes meanwhile it is thrown away. Until then the old list stayed.
 - `QUEST_TURNED_IN` and `QUEST_LOG_UPDATE` now take the quests that left the journal out of the advice on screen, without a scan. A scan that had already read one drops it when it publishes. The scan itself is not faster, and nothing more runs per frame.
+
+## What a piece asks for (owner, 2026-12-30)
+
+- Owner: check in depth the road to the pre-raid and the BIS; a piece that is sold may ask for a reputation too, and then its farming belongs in the guide.
+- **A price is not only money.** `PieceCostData` says what a piece asks for besides it: the chain of Mokvar, the Tarnished Undermine Real, the things a quest wants. `PieceCosts` reads how far the character is. The same answer feeds the guide of the piece, the road and the effort of Equipaggiamento, so the three cannot disagree.
+- **One row for one errand**: the pieces of the chain share a row of "Intanto", those paid in Real another one. The pieces of the first set to hand in are steps of the road in their dungeon.
+- **Profession-only pieces**: who lacks the profession gets the second choice of `PreRaidData.makers`. While the professions of a member are not known, the first choice stays.
+- **Random world drops** are "Lungo": no road leads to them.
+- The layout of the page is unchanged: the owner chooses the new one from pictures.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.
