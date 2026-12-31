@@ -24,7 +24,7 @@ Squads.pause = 5
 function Squads.of(core)
     -- A rehearsal reads through to the real core: it needs its own.
     if not core.squads or core.squads.core ~= core then
-        core.squads = setmetatable({ core = core, fits = {} }, Squads)
+        core.squads = setmetatable({ core = core, fits = {}, chosen = {} }, Squads)
     end
     return core.squads
 end
@@ -168,6 +168,48 @@ end
 --- "profile" shares nothing, "build" cannot be told, "reading" is on its way.
 function Squads:fit(guid)
     return self.fits[guid] or { state = "reading" }
+end
+
+--- The player's own equipment against the list of a build chosen by hand
+--- (Upgrade.manualProfiles), whatever the one in play: like `fit`, with `worn`,
+--- the best owned piece of each place for that build. Read again when something
+--- changed, at most every few seconds.
+function Squads:fitOf(build, now)
+    local core = self.core
+    local member, known = core.roster.members[core.character], self.chosen[build]
+    local revision = core.upgrades.revision
+    if known and known.owner == core.character then
+        local fresh = known.revision == revision and not known.pending
+        if fresh or now >= known.at and now < known.at + Squads.pause then
+            return known
+        end
+    end
+    if not member then
+        return { state = "reading" }
+    end
+    local loadout = core.upgrades:loadoutOwned(member, nil, nil, nil, {
+        owner = core.character,
+        classID = member.classID,
+        key = "model:" .. build,
+        name = PreRaid.buildName(build),
+    })
+    local result = { state = "reading", build = build, pending = true, worn = {} }
+    if loadout and loadout.equipment and loadout.context then
+        for slot, piece in pairs(loadout.equipment) do
+            result.worn[slot] = type(piece) == "table" and piece.id or nil
+        end
+        local fit
+        if (member.level or 0) < Squads.level then
+            result.state, result.pending = "level", loadout.pending
+        else
+            fit = PreRaid.fit(core.upgrades, loadout, PreRaid.lacks(core, core.character))
+            result.state, result.fit = fit and "read" or "reading", fit
+            result.pending = not fit or fit.pending
+        end
+    end
+    result.owner, result.revision, result.at = core.character, revision, now
+    self.chosen[build] = result
+    return result
 end
 
 --- Compares one of these members, the first that needs it. True when a result

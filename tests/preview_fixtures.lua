@@ -2026,10 +2026,18 @@ function Fixtures.views(ui, client)
         { 871, "Flurry Axe", 4 },
         { 13098, "Painweaver Band", 3 },
     }
+    local bearNames = {
+        [226798] = "Feralheart Pauldrons",
+        [226797] = "Feralheart Waistguard",
+        [226803] = "Feralheart Treads",
+        [16718] = "Wildheart Spaulders",
+        [16716] = "Wildheart Belt",
+        [16715] = "Wildheart Boots",
+    }
     --- `tab` of Percorso BIS with the first `followed` of `count` pieces followed.
-    local function wishes(tab, count, followed, after)
+    local function wishes(tab, count, followed, after, bare)
         return function()
-            local addon, core = Fixtures.context.addon, ui.core
+            local addon, core = Fixtures.context.runtime, ui.core
             local at = core.platform:serverTime()
             local items, owned = {}, addon.ItemSteps.owned
             local name, quality = core.platform.api.C_Item.GetItemNameByID, addon.Theme.itemQuality
@@ -2039,11 +2047,17 @@ function Fixtures.views(ui, client)
                 real[row[1]] = row
                 items[row[1]] = { at = at - index * 600, followed = index <= followed and index or nil }
             end
+            -- `bare`: nothing of the lists is owned, as for a new character.
+            local costs = addon.PieceCosts
+            local held = costs.held
             addon.ItemSteps.owned = function(owner, id)
-                return not real[id] and owned(owner, id) or nil
+                return not bare and not real[id] and owned(owner, id) or nil
             end
+            costs.held = bare and function()
+                return 0
+            end or held
             core.platform.api.C_Item.GetItemNameByID = function(id)
-                return real[id] and real[id][2] or name and name(id)
+                return bearNames[id] or real[id] and real[id][2] or name and name(id)
             end
             addon.Theme.itemQuality = function(id)
                 return real[id] and real[id][3] or quality(id)
@@ -2071,6 +2085,7 @@ function Fixtures.views(ui, client)
             end
             core.settings.wishes, core.guild.wishes, core.settings.wishMode = nil, nil, nil
             addon.ItemSteps.owned, addon.Theme.itemQuality = owned, quality
+            costs.held = held
             core.platform.api.C_Item.GetItemNameByID = name
             addon.Squads.of(core).fits = {}
         end
@@ -2112,7 +2127,17 @@ function Fixtures.views(ui, client)
                 items[id] = { at = 1, followed = index }
             end
             ui.bisRoad:wishesChanged()
-        end),
+        end, true),
+    })
+    -- The road of a build that is not in play.
+    page("bis-altra-build", "bisRoad", {
+        wishes("todo", 0, 0, function(core)
+            local member = core.roster.members[core.character]
+            local class = member.classID
+            member.classID = 11
+            ui.bisRoad:chooseBuild("feralBear")
+            member.classID = class
+        end, true),
     })
     -- Below the last level, and without talents.
     for state, name in pairs({ level = "bis-percorso-livello", build = "bis-percorso-senza-build" }) do

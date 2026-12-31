@@ -242,7 +242,7 @@ function View:drawPanel(stop)
             end
         end
     end
-    face(self, 1, L.goalsNow, stop.worn, nil, false)
+    face(self, 1, self.road.other and L.bis.mine or L.goalsNow, stop.worn, nil, false)
     local id
     for index, step in ipairs(list) do
         local label = step.kind == "both" and L.bis.both or L.bis.modes[step.kind]

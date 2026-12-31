@@ -2128,3 +2128,8 @@ Proposals 5 and 12. The owner first wanted them after a try in the game, then to
 - **Hidden until the closing** hides names and pieces from the pages and the items. The data are on every client all the same: it is courtesy, not a secret. Who organizes sees the pieces of a member while choosing for them.
 - **Left for later**: rolls, the register of the evening, who is outside the guild (`!sr`, softres.it).
 - Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+### Pieces handed in, and other builds (owner, 2026-12-31)
+
+- Owner: three healer-looking pieces were shown to a Bear as "3 pezzi per te". They were the pieces of the first set to hand in. A piece that is only handed in is named after the one it becomes, for every class and build.
+- Owner: a selector at the top to see the road of another build. Our reading: it is a way to look at this page, so it is not saved and the build in play stays the one of the rest of the addon.

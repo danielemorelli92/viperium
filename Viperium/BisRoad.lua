@@ -12,12 +12,31 @@ addon.BisRoad = Bis
 local reread, renew = 3, 30
 Bis.modes = { "pre", "raid", "own" }
 
+--- A reading of its own; with a `build` the road of that one, whatever the
+--- character plays.
+function Bis.new(core, build)
+    return setmetatable({ core = core, build = build, cache = {}, til = 0 }, Bis)
+end
+
+--- The road of the build in play, the one Panoramica shows.
 function Bis.of(core)
     -- A rehearsal reads through to the real core: it needs its own.
     if not core.bisRoad or core.bisRoad.core ~= core then
-        core.bisRoad = setmetatable({ core = core, cache = {}, til = 0, revision = 0 }, Bis)
+        core.bisRoad = Bis.new(core)
     end
     return core.bisRoad
+end
+
+--- The builds of the character's class that have a list, by role.
+function Bis.builds(core)
+    local member = core.roster.members[core.character]
+    local builds = {}
+    for _, row in ipairs(member and addon.UpgradeView.buildProfiles(member) or {}) do
+        if row.kind == "model" and addon.PreRaidData.lists[row.id] then
+            builds[#builds + 1] = row.id
+        end
+    end
+    return builds
 end
 
 --- The goal the player chose: "pre", "raid" or "own". Before a choice, the own
@@ -55,7 +74,8 @@ end
 --- reading. `road.goals` = { pre, raid, own }, each { done, total }.
 function Bis:read()
     local core = self.core
-    local known, now = addon.Squads.of(core):fit(core.character), core.platform:time() or 0
+    local squads, now = addon.Squads.of(core), core.platform:time() or 0
+    local known = self.build and squads:fitOf(self.build, now) or squads:fit(core.character)
     local revision = core.wishes.revision
     if
         self.at
@@ -71,7 +91,7 @@ function Bis:read()
     end
     local mode = self:mode()
     local road = addon.WishRoad.read(core, mode, known, self.cache)
-    road.mode, road.state = mode, known.state
+    road.mode, road.state, road.other = mode, known.state, self.build ~= nil
     road.goals = road.stops and addon.GearRoad.goals(road.stops) or {}
     local got = core.wishes:got()
     road.goals.own = { done = got, total = got + #core.wishes:followed() }
@@ -103,7 +123,7 @@ function Bis:card()
         local seekers = step.dungeon and #core.wishes:seekersIn(step.dungeon) or 0
         row.title = Parts.place(core, step)
         row.subject = step.dungeon and addon.Art.dungeonSubject(step.dungeon) or { zone = step.zone }
-        row.text = Parts.forYou(#step.pieces)
+        row.text = Parts.gives(step)
             .. (
                 step.later and " · " .. L.wish.fromLevel:format(step.gate.level)
                 or seekers > 0 and " · " .. Parts.seeking(seekers)

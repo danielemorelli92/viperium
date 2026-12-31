@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Percorso BIS › Cosa fare**: a piece of the first dungeon set is never shown as the piece to wear. The one of the build comes first, what to take there is written under it, and the card says "3 pezzi da consegnare per il set del dungeon 2". The same in Poi and in Panoramica, for every build.
+- **Percorso BIS**: a menu at the top right shows the road of another build of the class, with the best pieces owned for it. It holds only for this page; the rest of the addon follows the build in play.
+
 ## 3.98.0
 
 - **Maps of the dungeons**: in the guides and in **Seguimi** 25 classic dungeons, wings and raids now show the game's own map, with bosses, names and the way to walk over it. The addon carries no picture for them: it asks the game for its own. Shadowfang Keep, the upper floors of Sunken Temple and the new places of Forever keep our drawings for now, and so does a game in Italian, Russian or Spanish (Mexico), which lacks those files. Two new files: close and open the game again.

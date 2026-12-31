@@ -11,6 +11,8 @@ addon.WishRoadView = View
 local picked = Theme.hex("#16271F")
 local goalHeight, goalShort = 76, 68
 local bandHeight, pieceHeight, reasonHeight = 76, 58, 26
+-- A piece of the first set has a line more: what to take there.
+local handInHeight = 72
 local rowHeight, runHeight, runShort = 58, 86, 58
 local gap, title = 8, 30
 -- Lists that can grow show this many and say how many are left.
@@ -106,15 +108,31 @@ local function buildPiece(self, parent)
     piece.text = Parts.line(piece, "meta", colors.secondary)
     piece.text:SetPoint("LEFT", 52, -10)
     piece.text:SetPoint("RIGHT", -4, -10)
+    piece.take = Parts.line(piece, "meta", colors.text)
+    piece.take:SetPoint("LEFT", 52, -1)
+    piece.take:SetPoint("RIGHT", -4, -1)
+    -- What the build wears in the end comes first; what is only handed in for
+    -- it is the way there.
     function piece.set(_, fact)
-        piece.icon:set(fact.id)
-        Theme.setText(piece.name, Parts.name(self.core, fact.id))
-        piece.name:SetTextColor(unpack(Parts.quality(fact.id)))
-        local text = Parts.source(self.core, fact)
-        Theme.setText(piece.text, text)
+        local id = Parts.final(fact)
+        piece.icon:set(id)
+        piece.words = Parts.name(self.core, id)
+        piece.name:SetTextColor(unpack(Parts.quality(id)))
+        piece.first = fact.target and L.bis.take:format(Parts.colored(self.core, fact.id)) or nil
+        piece.take:SetShown(piece.first ~= nil)
+        Theme.setText(piece.text, Parts.source(self.core, fact))
     end
     function piece.fit(_, width)
-        Theme.fitText(piece.name, piece.name:GetText(), "body", width)
+        Theme.fitText(piece.name, piece.words, "body", width)
+        local up, down = piece.first and 18 or 9, piece.first and -19 or -10
+        for text, y in pairs({ [piece.name] = up, [piece.text] = down }) do
+            text:ClearAllPoints()
+            text:SetPoint("LEFT", 52, y)
+            text:SetPoint("RIGHT", -4, y)
+        end
+        if piece.first then
+            Theme.fitText(piece.take, piece.first, "meta", width)
+        end
     end
     return piece
 end
@@ -284,7 +302,7 @@ function View:openStep(step)
     if step.dungeon then
         (step.raid and self.go.guide or self.go.dungeon)(step.dungeon)
     else
-        self.go.piece(step.pieces[1].id)
+        self.go.piece(Parts.final(step.pieces[1]))
     end
 end
 
@@ -293,11 +311,8 @@ local function about(core, step)
     if step.opens then
         return L.wish.opens:format(Parts.place(core, { dungeon = step.opens })), true
     end
-    local count, gate = #step.pieces, step.gate
-    local parts = { count == 1 and L.wish.pieceOne or L.wish.pieces:format(count) }
-    if step.reals then
-        parts[#parts + 1] = L.bis.shortReals:format(step.reals)
-    end
+    local gate = step.gate
+    local parts = { Parts.gives(step) }
     if step.raid then
         parts[#parts + 1] = L.wish.raid
     end
@@ -305,6 +320,9 @@ local function about(core, step)
         parts[#parts + 1] = L.wish.fromLevel:format(gate.level)
     elseif gate.need then
         parts[#parts + 1] = (gate.need.own and L.wish.needOwn or L.wish.needGroup):format(gate.need.title)
+    end
+    if step.reals then
+        parts[#parts + 1] = L.bis.shortReals:format(step.reals)
     end
     return table.concat(parts, " · ")
 end
@@ -329,7 +347,7 @@ end
 
 -- Why it is worth going there: { icon, text }.
 function View:reasons(step)
-    local core, W, rows, become = self.core, L.bis, {}, {}
+    local core, W, rows, become = self.core, L.bis, {}, 0
     local function add(icon, text)
         rows[#rows + 1] = { icon, text }
     end
@@ -345,12 +363,10 @@ function View:reasons(step)
         add("dungeon", W.opens:format(Parts.place(core, { dungeon = step.opens })))
     end
     for _, fact in ipairs(step.pieces) do
-        if fact.target then
-            become[#become + 1] = Parts.colored(core, fact.target)
-        end
+        become = become + (fact.target and 1 or 0)
     end
-    if become[1] then
-        add("members", (become[2] and W.become or W.becomeOne):format(listed(become)))
+    if become > 0 then
+        add("members", become > 1 and W.become or W.becomeOne)
     end
     if step.quest then
         local state = self.chain and self.chain.cost.state
@@ -375,7 +391,7 @@ function View:drawNext(step)
     card.step = step
     picture(card.band, step)
     Theme.setText(card.name, Parts.place(self.core, step))
-    local meta = { Parts.forYou(#step.pieces) }
+    local meta = { Parts.gives(step, true) }
     if step.raid then
         meta[2] = L.wish.raid
     elseif step.effort then
@@ -389,8 +405,10 @@ function View:drawNext(step)
     Parts.pool(card.pieces, card.shown, function()
         return buildPiece(self, card)
     end)
+    card.pieceHeight = pieceHeight
     for index = 1, card.shown do
         card.pieces[index]:set(step.pieces[index])
+        card.pieceHeight = step.pieces[index].target and handInHeight or card.pieceHeight
     end
     local reasons = self:reasons(step)
     card.why = #reasons
@@ -673,20 +691,25 @@ end
 function View:arrangeNext(width)
     local card = self.next
     local columns = width >= 540 and 3 or width >= 360 and 2 or 1
+    if card.pieceHeight == handInHeight and width < 720 then
+        -- Three lines of names want more room.
+        columns = math.min(columns, 2)
+    end
     columns = math.min(columns, math.max(1, card.shown))
     local each = math.floor((width - 28) / columns)
     for index = 1, card.shown do
         local piece = card.pieces[index]
         piece:ClearAllPoints()
+        piece:SetHeight(card.pieceHeight)
         piece:SetPoint(
             "TOPLEFT",
             14 + (index - 1) % columns * each,
-            -bandHeight - 8 - math.floor((index - 1) / columns) * pieceHeight
+            -bandHeight - 8 - math.floor((index - 1) / columns) * card.pieceHeight
         )
         piece:SetWidth(each)
         piece:fit(each - 56)
     end
-    local y = bandHeight + 8 + math.ceil(card.shown / columns) * pieceHeight + 2
+    local y = bandHeight + 8 + math.ceil(card.shown / columns) * card.pieceHeight + 2
     card.rule:ClearAllPoints()
     card.rule:SetPoint("TOPLEFT", 14, -y)
     card.rule:SetPoint("RIGHT", -14, 0)
@@ -738,7 +761,7 @@ function View.arrangeRow(_, row, width)
     for index, icon in ipairs(row.icons) do
         icon:SetShown(index <= count)
         if index <= count then
-            icon:set(step.pieces[index].id)
+            icon:set(Parts.final(step.pieces[index]))
             icon:ClearAllPoints()
             icon:SetPoint("RIGHT", -(x + (count - index) * 44), 0)
         end
