@@ -59,6 +59,7 @@ addon.DungeonData = {
             },
         },
         barrowDeeps = {
+            map = 3052,
             names = { "The Barrow Deeps", "Barrow Deeps" },
             raid = true,
             level = { 60, 60 },
@@ -360,6 +361,7 @@ addon.DungeonData = {
             },
         },
         hyjalSummit = {
+            map = 2981,
             names = { "Hyjal Summit", "The Hyjal Summit" },
             raid = true,
             level = { 60, 60 },
@@ -455,6 +457,7 @@ addon.DungeonData = {
             },
         },
         onyxiasLair = {
+            map = 249,
             names = { "Onyxia's Lair" },
             raid = true,
             level = { 60, 60 },

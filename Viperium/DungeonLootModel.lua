@@ -398,18 +398,9 @@ function Model.recall(platform, key)
     end
 end
 
--- The raids have no known instance number: their floors on the client's maps say
--- where the character is, or the name of the instance.
-local raidFloors = {
-    [248] = "onyxiasLair",
-    [1029811] = "hyjalSummit",
-    [1029812] = "hyjalSummit",
-    [1029813] = "hyjalSummit",
-    [1029814] = "hyjalSummit",
-    [1030521] = "barrowDeeps",
-    [1030522] = "barrowDeeps",
-    [1030523] = "barrowDeeps",
-}
+-- A raid whose instance number is not the published one: by its floor on the
+-- client's map, or by its name.
+local raidFloors = { [248] = "onyxiasLair" }
 
 local function raidInside(platform, name, kind)
     if platform:plain(kind) ~= "raid" then
