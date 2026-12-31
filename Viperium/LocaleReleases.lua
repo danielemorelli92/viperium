@@ -19,6 +19,14 @@ L.releaseBlocked =
     "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo."
 L.releaseChanges = {
     {
+        version = "3.109.0",
+        lines = {
+            "Professioni: il passo da fare adesso è aperto, gli altri sono una riga. Accanto a ogni materiale scegli se raccoglierlo o comprarlo all'asta.",
+            "Professioni: prezzi e motivi stanno dietro «Perché questa ricetta?».",
+            "Missioni di classe: un passo aperto alla volta con la sua mappa, e i premi accanto al titolo.",
+        },
+    },
+    {
         version = "3.108.0",
         lines = {
             "Dungeon e Raid: la pagina di ogni Dungeon ha tre capitoli, Boss, Missioni e Bottino, e un solo tasto principale: Cerca compagni fuori, Apri Seguimi dentro.",
