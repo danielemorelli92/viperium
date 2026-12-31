@@ -19,6 +19,14 @@ L.releaseBlocked =
     "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo."
 L.releaseChanges = {
     {
+        version = "3.110.0",
+        lines = {
+            "Feste del gioco: i capitoli stanno in una riga, con due feste insieme c'è il menu «Cambia festa», e ciò che hai già sta in una riga che si apre.",
+            "Oggetti speciali: una sola scelta, Da ottenere, Ottenuti o Tutti, con i tipi come titoli nella lista.",
+            "Reputazioni: la lista di ciò che puoi avere si chiama «Prossime ricompense».",
+        },
+    },
+    {
         version = "3.109.0",
         lines = {
             "Professioni: il passo da fare adesso è aperto, gli altri sono una riga. Accanto a ogni materiale scegli se raccoglierlo o comprarlo all'asta.",

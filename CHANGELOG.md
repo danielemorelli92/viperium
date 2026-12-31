@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.110.0
+
 - **Scoperte › Feste del gioco**: a lower picture, the chapters in one row, and with two events at once a menu **Cambia festa**. What you already have is behind one line at the end. A quest has a label only when it is done, in progress or asks for something. **Love is in the Air** and the **Stranglethorn Fishing Extravaganza** have their English name too, like the others.
 - **Scoperte › Oggetti speciali**: one choice, **Da ottenere**, **Ottenuti** or **Tutti**; the kinds are titles inside the list.
 - **Reputazioni**: the list of the first page is called **Prossime ricompense**, because it goes beyond the next standing, and the sentence under the name is no longer under a button in a small window.
