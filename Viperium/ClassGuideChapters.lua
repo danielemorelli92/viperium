@@ -382,14 +382,15 @@ function draw.rotation(self, build)
     for _, spell in ipairs(build.spells or {}) do
         described[spell[1]] = spell
     end
-    local labelled = {}
+    local labelled, hinted = {}, false
     for index, row in ipairs(build.priority) do
         local about = described[row[1]]
         local entry = self:spell(row[1], row[2], index, about and not labelled[row[1]] and about[2], row.from)
         entry.about = about and about[3]
+        hinted = hinted or about ~= nil
         labelled[row[1]] = true
     end
-    if build.spells then
+    if hinted then
         blocks:text(L.classGuideAboutHint, true)
     end
     local others

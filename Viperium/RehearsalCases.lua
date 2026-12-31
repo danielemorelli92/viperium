@@ -33,8 +33,6 @@ Rehearsal.order = {
     "dungeonWalk",
     "entrance",
     "dungeonShare",
-    "wishSaved",
-    "wishFull",
     "dungeonWalkLong",
     "pointer",
     "race",
@@ -73,7 +71,6 @@ Rehearsal.order = {
     "helpMates",
     "lateRace",
     "awardLog",
-    "wishList",
     "wishRoad",
     "wishDetail",
     "collection",
@@ -85,6 +82,14 @@ Rehearsal.order = {
     "dungeonQuest",
     "reputationsLoading",
 }
+-- Those of "Lo voglio", with their texts, only while the list is shown.
+for _, id in ipairs({ "wishSaved", "wishFull", "wishList" }) do
+    if addon.Wishes.enabled then
+        Rehearsal.order[#Rehearsal.order + 1] = id
+    else
+        addon.L.rehearsalCases[id] = nil
+    end
+end
 
 local function identifier(index)
     return ("%016x"):format(index)

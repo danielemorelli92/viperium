@@ -6,6 +6,10 @@
 - **In breve** holds the abilities in order, the three rules and the mistakes to avoid. An ability is explained once: what it does is on its row in **Rotazione**, with the mouse on it, and only the ones out of the order have a list, **Altre abilità utili**. What is learned while levelling is there too.
 - The choice between two talent trees or two fights is small, beside the title of the block it changes.
 
+## 3.105.0
+
+- The list of the pieces a player wishes for ("Lo voglio") is hidden everywhere: the tab and the goal **Personalizzato** of **Percorso BIS**, the buttons, the line on the tooltips, the dressing room, the key, the options and what the guild sees. Nothing saved is lost. The key given by the addon is free again.
+
 ## 3.104.0
 
 - **Percorso BIS, order of the steps**: first what the character can finish at their level, the simplest first; then a step **Sali al livello X** and what it opens. The pieces to hand in for the set wait for level 58, the level of the chain, even where the dungeon is already open. A click on the step says how to level and what waits for it.

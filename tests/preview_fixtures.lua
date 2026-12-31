@@ -2090,8 +2090,6 @@ function Fixtures.views(ui, client)
             addon.Squads.of(core).fits = {}
         end
     end
-    page("bis-lista", "bisRoad", { wishes("wishes", 13, 9) })
-    page("bis-lista-vuota", "bisRoad", { wishes("wishes", 0, 0) })
     page("bis-percorso", "bisRoad", { wishes("todo", 13, 9) })
     page("bis-percorso-raid", "bisRoad", {
         wishes("todo", 13, 9, function(core)
@@ -2100,16 +2098,6 @@ function Fixtures.views(ui, client)
         end),
     })
     page("bis-percorso-vuoto", "bisRoad", { wishes("todo", 0, 0) })
-    -- What asks for more than money: the chain of Mokvar, the Real, a reputation.
-    page("bis-percorso-catena", "bisRoad", {
-        wishes("todo", 13, 2, function(core)
-            local items = core.settings.wishes[core.character].items
-            for index, id in ipairs({ 226868, 226867, 226870, 272437, 272403, 19325 }) do
-                items[id] = { at = 1, followed = 2 + index }
-            end
-            ui.bisRoad:wishesChanged()
-        end),
-    })
     for name, id in pairs({ catena = 226868, real = 272440 }) do
         page("progressione-equipaggiamento-guida-" .. name, "upgrades", {
             function()
@@ -2118,17 +2106,6 @@ function Fixtures.views(ui, client)
             end,
         }, upgradesReady)
     end
-    -- Two pieces of the first set in one dungeon, for a chain, the Real and a
-    -- reputation at once.
-    page("bis-percorso-set", "bisRoad", {
-        wishes("todo", 3, 0, function(core)
-            local items = core.settings.wishes[core.character].items
-            for index, id in ipairs({ 226861, 226862, 226863, 226868, 226867, 226870, 272437, 272403, 19325 }) do
-                items[id] = { at = 1, followed = index }
-            end
-            ui.bisRoad:wishesChanged()
-        end, true),
-    })
     -- The road of a build that is not in play.
     page("bis-altra-build", "bisRoad", {
         wishes("todo", 0, 0, function(core)

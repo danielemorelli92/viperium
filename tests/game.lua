@@ -43,6 +43,10 @@ function Game.load(game, guildName, administratorName)
         local run = setfenv(assert(loadfile("Viperium/" .. file)), game.env)
         if not game.missing or file == "Main.lua" then
             run("Viperium", runtime)
+            if file == "Wishes.lua" and game.wishes then
+                -- "Lo voglio" is hidden: its own tests show it.
+                runtime.Wishes.enabled = true
+            end
         elseif not game.missing[file] then
             -- The client goes on with the next file after an error.
             pcall(run, "Viperium", runtime)

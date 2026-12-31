@@ -2,6 +2,8 @@
 -- followed pieces and the ways to save one from the game.
 local addon, World, equal, test = ...
 local Wishes, Road = addon.Wishes, addon.WishRoad
+-- The list is hidden for now; what is kept goes on working underneath.
+Wishes.enabled = true
 
 local function guild(names)
     local world, cores, players = World.new(), {}, {}
@@ -339,21 +341,23 @@ end)
 
 local Game = assert(loadfile("tests/game.lua"))()
 
-test("wishes: the key, the chat link and the dressing room save a piece", function()
-    local bound, post, dress = {}, nil, nil
-    local game = Game.start(addon, World, {
+-- A game with the tooltips, the dressing room and the keys, `bound`.
+local function capture(shown, bound)
+    local hooks = {}
+    hooks.game = Game.start(addon, World, {
         guild = true,
         before = function(game)
+            game.wishes = shown
             local env = game.env
             env.TooltipDataProcessor = {
                 AddTooltipPostCall = function(_, run)
-                    post = run
+                    hooks.post = run
                 end,
             }
             env.Enum = setmetatable({ TooltipDataType = { Item = 0 } }, { __index = env.Enum })
             function env.hooksecurefunc(name, run)
                 if name == "DressUpItemLink" then
-                    dress = run
+                    hooks.dress = run
                 end
             end
             function env.DressUpItemLink() end
@@ -371,11 +375,11 @@ test("wishes: the key, the chat link and the dressing room save a piece", functi
             function env.GetBindingKey(name)
                 return bound[name]
             end
-            function env.GetBindingAction()
-                return ""
+            function env.GetBindingAction(key)
+                return key == "ALT-V" and bound.VIPERIUM_WISH == key and "VIPERIUM_WISH" or ""
             end
             function env.SetBinding(key, name)
-                bound[name] = key
+                bound.VIPERIUM_WISH = name and key or nil
                 return true
             end
             function env.SaveBindings(set)
@@ -386,7 +390,13 @@ test("wishes: the key, the chat link and the dressing room save a piece", functi
             end
         end,
     })
-    local env, core, ui = game.env, game.core, game.ui
+    return hooks.game, hooks
+end
+
+test("wishes: the key, the chat link and the dressing room save a piece", function()
+    local bound = {}
+    local game, hooks = capture(true, bound)
+    local env, core, ui, post, dress = game.env, game.core, game.ui, hooks.post, hooks.dress
     -- Three real pieces of equipment, as the client describes them.
     local instant = env.C_Item.GetItemInfoInstant
     function env.C_Item.GetItemInfoInstant(id)
@@ -482,3 +492,84 @@ test("wishes: the key, the chat link and the dressing room save a piece", functi
     game.tick(2)
     equal(bound.VIPERIUM_WISH, nil)
 end)
+
+test("wishes: while the list is hidden nothing shows it, and what was saved stays", function()
+    local bound = { VIPERIUM_WISH = "ALT-V" }
+    local game, hooks = capture(false, bound)
+    local env, core, ui, runtime = game.env, game.core, game.ui, game.runtime
+    local me = core.character
+    local saved = { items = { [11815] = { at = 5, followed = 1 } }, changed = 5 }
+    core.settings.wishes, core.settings.wishMode = { [me] = saved }, "own"
+    core.settings.wishKeys = { [me] = true }
+    ui.wishCapture.bound = nil
+    function runtime.ItemSteps.owned()
+        return "bags"
+    end
+    core.wishes:dirty()
+    game.tick(3)
+    -- The key is free again, and a found piece does not leave the list.
+    equal(bound.VIPERIUM_WISH, nil)
+    equal(core.settings.wishKeys[me], nil)
+    equal(env.ViperiumWish, nil)
+    equal(saved.items[11815].followed, 1)
+    equal(#core.wishes:list() + #core.wishes:followed(), 0)
+    equal(core.wishes:add(13164), "unavailable")
+    -- The guild neither hears nor is heard.
+    equal(core.wishes.transport, nil)
+    for guid in pairs(core.roster.members) do
+        core.guild.wishes = { [guid] = { at = 1, heard = 1, ids = { 11815 } } }
+    end
+    equal(#core.wishes:seekers(11815), 0)
+    -- An older version still talks about it.
+    local other
+    for guid, member in pairs(core.roster.members) do
+        other = guid ~= me and member.name or other
+    end
+    for _, text in ipairs({ "H", "W|5|11815", "D|broken" }) do
+        core:receive(Wishes.prefix, text, "GUILD", other or "Vecchia-Reame")
+    end
+    equal(core.wishes.transport, nil)
+    -- No line, no button.
+    equal(hooks.dress, nil)
+    for _, tip in ipairs({ env.GameTooltip, env.ItemRefTooltip }) do
+        tip:Show()
+        hooks.post(tip, { id = 11815 })
+        equal(tip.said, nil)
+    end
+    equal(ui.wishCapture.link, nil)
+    ui:show()
+    ui:navigate("bisRoad", nil, "wishes")
+    game.tick(1)
+    local bis = ui.bisRoad
+    equal(bis.tab, "todo")
+    equal(bis.pages.wishes, nil)
+    equal(#bis.pages.todo.goals, 2)
+    equal(bis.bis:read().mode, "pre")
+    -- Nothing drawn says its name, on any page.
+    local function words()
+        for _, object in ipairs(game.client.objects) do
+            local text = object.GetText and object:GetText()
+            local visible = type(text) == "string" and object.IsVisible and object:IsVisible()
+            assert(not visible or not text:find("[Ll]o voglio»") and text ~= "Lo voglio", text)
+        end
+    end
+    for _, page in ipairs({
+        "overview",
+        "bisRoad",
+        "upgrades",
+        "dungeonLoot",
+        "options",
+        "diagnostics",
+        "search",
+    }) do
+        ui:navigate(page)
+        game.tick(1)
+        words()
+    end
+    for _, release in ipairs(runtime.L.releaseChanges) do
+        assert(not table.concat(release.lines, " "):find("[Ll]o voglio"), release.version)
+    end
+    assert(not runtime.L.rehearsalCases.wishList)
+end)
+
+Wishes.enabled = false

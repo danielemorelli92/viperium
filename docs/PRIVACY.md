@@ -80,7 +80,7 @@ If you take part in a recruiting campaign in the game, the addon keeps the name 
 
 ## Pieces you look for
 
-The addon tells the other members of the guild which pieces you saved with **Lo voglio**, so that you find who looks for the same ones. It never tells what you wear, have in the bags or in the bank. **Opzioni › Mostra alla gilda i pezzi che cerco** turns it off: the others lose your list as soon as they are online. The app sends these data to nobody.
+This feature is hidden for now: the addon neither sends nor reads these lists. When it is on, the addon tells the other members of the guild which pieces you saved with **Lo voglio**, so that you find who looks for the same ones. It never tells what you wear, have in the bags or in the bank. **Opzioni › Mostra alla gilda i pezzi che cerco** turns it off: the others lose your list as soon as they are online. The app sends these data to nobody.
 
 ## Your controls
 

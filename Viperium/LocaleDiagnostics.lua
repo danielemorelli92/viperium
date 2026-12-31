@@ -650,8 +650,8 @@ L.rehearsalCases = {
         "Raggruppati per luogo: prova «Recenti», «Guidami», «Guidami per tutti», «Lo segui» e la × per togliere.",
     },
     wishRoad = {
-        "Percorso con 9 pezzi seguiti",
-        "Dove andare adesso, dove poi e cosa fare nel frattempo. Due gildani cercano gli stessi pezzi. Prova anche Pre-raid BIS, BIS e «Cosa mi manca».",
+        "Percorso BIS al livello 56",
+        "Prima i passi che puoi finire subito, dal più semplice, poi «Sali al livello 58» e quelli che lo chiedono. Prova anche BIS e «Cosa mi manca».",
     },
     wishDetail = {
         "Dettaglio di un riquadro del percorso",

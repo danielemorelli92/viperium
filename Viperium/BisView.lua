@@ -2,13 +2,13 @@ local _, addon = ...
 local L, Theme = addon.L, addon.Theme
 -- Migliora › Percorso BIS. Cosa fare is where to go now and what goes on
 -- meanwhile (WishRoadView), Cosa mi manca the character sheet with the steps to
--- each piece (BisGearView), I miei «Lo voglio» the saved pieces (WishListView).
+-- each piece (BisGearView), I miei «Lo voglio» the saved pieces (WishListView,
+-- only while that list is shown: Wishes.enabled).
 local View = {}
 View.__index = View
 addon.BisView = View
 
 local tabsHeight = 32
-local tabs = { "todo", "gear", "wishes" }
 
 --- go = the ways the pieces lead out of the page, by name (UI).
 function View.new(core, frame, heading, go)
@@ -21,8 +21,8 @@ function View.new(core, frame, heading, go)
         self:open(tab)
     end)
     self.tabs:SetPoint("TOPLEFT")
-    local items = {}
-    for index, key in ipairs(tabs) do
+    local items, listed = {}, addon.Wishes.enabled
+    for index, key in ipairs({ "todo", "gear", listed and "wishes" or nil }) do
         items[index] = { key, L.bis.tabs[key] }
     end
     self.tabs:set(items)
@@ -40,7 +40,7 @@ function View.new(core, frame, heading, go)
     self.pages = {
         todo = addon.WishRoadView.new(core, pane, tabsHeight, ways),
         gear = addon.BisGearView.new(core, pane, tabsHeight, ways),
-        wishes = addon.WishListView.new(core, pane, self.tabs, ways),
+        wishes = listed and addon.WishListView.new(core, pane, self.tabs, ways) or nil,
     }
     local alone = { core.character }
     pane:SetScript("OnUpdate", function()
@@ -153,7 +153,7 @@ function View:choose(tab)
     if tab == "detail" then
         return self:openFirst()
     end
-    self:open(L.bis.tabs[tab] and tab or self.tab)
+    self:open(self.pages[tab] and tab or self.tab)
 end
 
 --- The list changed, here or from the game.

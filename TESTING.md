@@ -1116,6 +1116,8 @@ Automated: `tests/recruiting.lua` (turns, waits, contacts, texts, history, traff
 
 ## Wished pieces and their road (owner, 2026-12-29)
 
+**Hidden since 2026-12-31** (`Wishes.enabled`): the steps below wait until it comes back. What to check now, **NOT RUN**: no trace of it on the tooltips, in the dressing room, under a linked item, in Percorso BIS (two tabs, two goals), in the guide of a piece, in Dungeon › Bottino, in Opzioni and in the key bindings of the game; `Alt+V` does nothing and can be given to something else; the reserves of a Raid still show on the tooltips.
+
 Automated: `tests/wishes.lua` (list, sharing, changed clients, order of the steps, key, chat link, dressing room), `tests/rehearsals.lua`, the previews `bis-*`. On Forever: **NOT RUN**.
 
 1. After the update close and open the game again: there are new files. Dati e diagnostica › Prove: the two notices and the two pages of "Lo voglio", alone.
@@ -1147,7 +1149,7 @@ Automated: `tests/wishes.lua`, `tests/upgrade_pages.lua` (every place of a build
 3. Cosa fare: choose each of the three goals. The counts agree with what you wear; the choice is still there after `/reload`.
 4. Adesso: the pieces, the reasons, **Portami qui**. The rows of "Nel frattempo" open the guide of the piece or of the reputation.
 5. Cosa mi manca: click every place, then Pre-raid BIS and BIS in the middle: the steps are those of the piece chosen.
-6. Press **Lo voglio** on a piece, then **Vedi il percorso**: it opens Cosa fare. Buy or loot a followed piece: Personalizzato counts it.
+6. (Waits: "Lo voglio" is hidden.) Press **Lo voglio** on a piece, then **Vedi il percorso**: it opens Cosa fare. Buy or loot a followed piece: Personalizzato counts it.
 7. A character below 60 and one without talents: the page says what to do.
 8. A narrow window (the smallest): nothing is cut in the three tabs.
 9. Raid di gilda opens on the next raid; from Quadro a raid opens there.
@@ -1209,7 +1211,7 @@ Automated: `tests/owned_gear.lua`, `tests/equipment_choices.lua`, `tests/upgrade
 Automated: `tests/item_clicks.lua`, the rule `item` of `tests/preview_lint.lua` on every previewed page and floating window. On Forever: **NOT RUN**.
 
 1. After the update `/reload` is enough. Open a chat line with Enter, then Shift+click on an item in Equipaggiamento, in the loot of a dungeon, in the materials of a profession, in Cerca and in Artigianato: the link is in the line and can be sent. With no chat line open nothing happens.
-2. Ctrl+click on a piece of armor: the dressing room is in front of the window, with **Lo voglio** at the bottom. Close it and open it from the bags: it is where the game puts it.
+2. Ctrl+click on a piece of armor: the dressing room is in front of the window. Close it and open it from the bags: it is where the game puts it.
 3. Ctrl+click on a material or on a recipe: nothing opens and the page does not change.
 4. A click without keys does what it did before. In Cerca the picture opens its row too.
 5. In a fight Ctrl+click writes in the chat that it can be done when the fight is over.

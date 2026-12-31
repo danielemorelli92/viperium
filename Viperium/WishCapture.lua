@@ -4,7 +4,8 @@ local colors = Theme.colors
 -- How a piece met in the game enters the list: a key while the pointer is on
 -- it, a button in the dressing room and one under an item opened from the chat.
 -- The tooltip of an item says the key, unless the player hides that row, and who
--- in the guild looks for it.
+-- in the guild looks for it. While the list is hidden (Wishes.enabled) only the
+-- reserves of a raid write on a tooltip, and the key given before is free again.
 local Capture = {}
 Capture.__index = Capture
 addon.WishCapture = Capture
@@ -59,6 +60,27 @@ function Capture:press()
     self.ui:wishes():want(id)
 end
 
+-- Takes back the keys of the list, now that it is hidden: a key that does
+-- nothing would only be missing somewhere else. Shown again, the list gives its
+-- key once more.
+local function unbind(settings, owner)
+    local read, action, set = _G.GetBindingKey, _G.GetBindingAction, _G.SetBinding
+    if type(settings.wishKeys) ~= "table" or not settings.wishKeys[owner] then
+        return
+    end
+    settings.wishKeys[owner] = nil
+    local keys, freed = { read("VIPERIUM_WISH") }, false
+    if not keys[1] and action(Capture.default) == "VIPERIUM_WISH" then
+        keys[1] = Capture.default
+    end
+    for _, key in ipairs(keys) do
+        freed = set(key) and true or freed
+    end
+    if freed then
+        _G.SaveBindings(_G.GetCurrentBindingSet())
+    end
+end
+
 --- Gives the key once to each character, when it is free.
 function Capture:bind()
     local settings, owner = self.core.settings, self.core.character
@@ -69,6 +91,10 @@ function Capture:bind()
         or self.core.platform:read(_G.InCombatLockdown) ~= false
     then
         return false
+    end
+    if not addon.Wishes.enabled then
+        unbind(settings, owner)
+        return true
     end
     settings.wishKeys = type(settings.wishKeys) == "table" and settings.wishKeys or {}
     if not settings.wishKeys[owner] then
@@ -125,9 +151,12 @@ function Capture:hookTooltip()
         end
         local id = self.core.platform:plain(type(data) == "table" and data.id or nil)
         if addon.isInteger(id, 1, 9999999) then
-            addon.guard(self.describe, self, tooltip, id)
+            local listed = addon.Wishes.enabled
+            if listed then
+                addon.guard(self.describe, self, tooltip, id)
+            end
             addon.guard(self.reserves.describe, self.reserves, tooltip, id)
-            if tooltip == _G.ItemRefTooltip then
+            if listed and tooltip == _G.ItemRefTooltip then
                 addon.guard(self.showLink, self, id)
             end
         end
@@ -236,7 +265,9 @@ function Capture:attach()
     end
     self.attached = true
     self:hookTooltip()
-    self:hookDressUp()
+    if addon.Wishes.enabled then
+        self:hookDressUp()
+    end
 end
 
 --- The key waits for the end of a fight.

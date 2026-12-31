@@ -3761,6 +3761,31 @@ do
             end
         end
     end
+    -- The words about the mouse are there only when an ability of the order has
+    -- a description: none has in Fury against players.
+    local function hinted(page)
+        for _, line in ipairs(page.blocks.pools.text) do
+            if line:IsShown() and line:GetText() == L.classGuideAboutHint then
+                return true
+            end
+        end
+        return false
+    end
+    view:open("rotation", "feralBear")
+    assert(hinted(view))
+    core.roster.members.druid.classID = 1
+    local fury = runtime.ClassGuideView.new(core, frame, frame)
+    fury.pane:SetSize(900, 700)
+    fury:refresh()
+    fury:arrange(900, 700)
+    fury:open("rotation", "pvpWarriorFury")
+    equal(fury.build.id, "pvpWarriorFury")
+    assert(not hinted(fury))
+    -- "Avanti" of the two rotations is not to be found by the tests that follow.
+    for _, page in ipairs({ view, fury }) do
+        page:choose("overview")
+    end
+    core.roster.members.druid.classID = 11
     -- Missioni: every class, race and way draws, also in a small window; the
     -- page follows the journal and opens the quest Home asks for.
     local done = {}

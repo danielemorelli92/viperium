@@ -1,7 +1,7 @@
 local _, addon = ...
 local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
 local colors, Parts, display = Theme.colors, addon.WishParts, addon.Widgets.display
--- Percorso BIS › Cosa fare. On top the three goals, each with how far it is; a
+-- Percorso BIS › Cosa fare. On top the goals, each with how far it is; a
 -- click chooses the one to follow. Below, where to go now and why it is worth
 -- it, the places after it and what goes on meanwhile.
 local View = {}
@@ -24,6 +24,7 @@ end
 
 local function buildGoal(self, mode)
     local card = CreateFrame("Button", nil, self.scroll.content)
+    card.mode = mode
     card.fill = Theme.rectangle(card, Parts.ground)
     card.fill:SetAllPoints()
     card.edges = Theme.outline(card, colors.panelEdge)
@@ -217,7 +218,7 @@ end
 -- A piece before the raids that is not worth it, beside the one that comes.
 local function buildSkipped(self)
     local card = CreateFrame("Frame", nil, self.scroll.content)
-    card:SetHeight(118)
+    card:SetHeight(addon.Wishes.enabled and 118 or 82)
     Theme.rectangle(card, Parts.ground):SetAllPoints()
     Theme.outline(card, colors.panelEdge)
     card.first = Parts.icon(card, 36, self.go.piece)
@@ -242,6 +243,7 @@ local function buildSkipped(self)
         self.go.want(card.id, true)
     end, 28)
     card.want:SetPoint("BOTTOMRIGHT", -10, 10)
+    card.want:SetShown(addon.Wishes.enabled)
     function card.set(_, row)
         card.id = row.id
         card.first:set(row.id)
@@ -270,7 +272,7 @@ function View.new(core, parent, top, go)
     self.scroll:SetPoint("BOTTOMRIGHT", -14, 0)
     local content = self.scroll.content
     self.goals = {}
-    for index, mode in ipairs(addon.BisRoad.modes) do
+    for index, mode in ipairs(addon.BisRoad.modes()) do
         self.goals[index] = buildGoal(self, mode)
     end
     self.arrow = Theme.icon(content, "right", 16, colors.gold)
@@ -588,7 +590,7 @@ function View:drawSide(road)
 end
 
 function View:drawGoals(road)
-    for index, mode in ipairs(addon.BisRoad.modes) do
+    for index, mode in ipairs(addon.BisRoad.modes()) do
         local card, goal = self.goals[index], road.goals[mode]
         local known, chosen = goal and goal.total > 0, mode == road.mode
         card.fraction = known and goal.done / goal.total or 0
@@ -679,7 +681,8 @@ end
 function View:arrangeGoals(width)
     local wide = width >= 760
     local space = wide and 22 or 8
-    local each = math.floor((width - 2 * space) / 3)
+    local count = #self.goals
+    local each = math.floor((width - (count - 1) * space) / count)
     local height = wide and goalHeight or goalShort
     for index, card in ipairs(self.goals) do
         card:SetSize(each, height)
@@ -702,7 +705,7 @@ function View:arrangeGoals(width)
             card.bar,
             card.fraction,
             each - 28,
-            self.road.mode == addon.BisRoad.modes[index] and colors.success or colors.gold
+            self.road.mode == card.mode and colors.success or colors.gold
         )
     end
     self.arrow:SetShown(wide)
@@ -733,6 +736,7 @@ function View:arrangeNext(width)
         piece:fit(each - 56)
     end
     local y = bandHeight + 8 + math.ceil(card.shown / columns) * card.pieceHeight + 2
+    card.rule:SetShown(card.shown > 0)
     card.rule:ClearAllPoints()
     card.rule:SetPoint("TOPLEFT", 14, -y)
     card.rule:SetPoint("RIGHT", -14, 0)
