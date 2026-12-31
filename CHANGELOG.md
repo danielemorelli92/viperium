@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.105.0
+
 - The list of the pieces a player wishes for ("Lo voglio") is hidden everywhere: the tab and the goal **Personalizzato** of **Percorso BIS**, the buttons, the line on the tooltips, the dressing room, the key, the options and what the guild sees. Nothing saved is lost. The key given by the addon is free again.
 
 ## 3.104.0
