@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.99.0
+
 - **Maps of the new dungeons**: the eleven new places of Forever have no map in the game, so behind their ways, in the guides and in **Seguimi**, are now the rooms of the game's own minimap. Three parts of Hyjal Summit, the sewers of Dalaran and the bridge of Blackmaw Hold have no rooms there and keep our drawings. New files: close and open the game again.
 - **Maps of the dungeons in other languages**: a game in Italian, Russian or Spanish (Mexico) lacks the files of the classic maps. It shows the rooms of the minimap instead, and our drawings where those are not complete (Blackrock Spire, part of Blackrock Depths, of Blackfathom Deeps and of The Deadmines).
 
