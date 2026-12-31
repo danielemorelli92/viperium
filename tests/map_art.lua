@@ -113,3 +113,58 @@ test("zone maps: every listed place lies on its map", function()
     end
     equal(maps, 45)
 end)
+
+test("dungeon maps: the part of a floor behind a drawing, from the client's own tiles", function()
+    local client = platform(nil)
+    local art = assert(MapArt.chart(client, { map = 242 }))
+    local before = reads
+    equal(MapArt.chart(client, { map = 242 }), art)
+    equal(reads, before, "read once")
+    local tiles, ground = {}, canvas()
+    -- From 200 to 600 and from 100 to 300: four tiles, on a canvas half as large.
+    MapArt.drawPart(ground, tiles, art, 200 / 1002, 600 / 1002, 100 / 668, 300 / 668, 200, 100, 0.8, 1)
+    local shown = 0
+    for _, tile in ipairs(tiles) do
+        shown = shown + (tile._Show and 1 or 0)
+    end
+    equal(shown, 6)
+    equal(tiles[1]._SetTexture[1], 101)
+    equal(("%.4f"):format(tiles[1]._SetTexCoord[1]), ("%.4f"):format(200 / 256))
+    equal(tiles[1]._SetTexCoord[2], 1)
+    equal(("%.2f"):format(tiles[2]._SetPoint[4]), "28.00")
+    equal(("%.2f"):format(tiles[4]._SetPoint[5]), "-78.00")
+    MapArt.drawPart(ground, tiles, art, 0, 0.2, 0, 0.2, 200, 100, 0.8, 1)
+    assert(tiles[2]._Hide and tiles[6]._Hide)
+end)
+
+test("dungeon maps: a client that lacks them keeps the plans", function()
+    local Diagram = addon.DungeonGuideDiagram
+    local prison = addon.DungeonWalkData.blackrockDepths.levels.prison
+    local client = platform(nil)
+    equal(Diagram.picture(client, prison), prison.chart)
+    local italian = platform(nil)
+    italian.api.GetLocale = function()
+        return "itIT"
+    end
+    equal(Diagram.picture(italian, prison), nil)
+    equal(Diagram.picture(addon.Platform.new({}), prison), nil)
+    assert(prison.plan)
+    -- The upper floor of Blackrock Spire is only a list of files.
+    local arena = addon.DungeonWalkData.upperBlackrockSpire.levels.arena
+    equal(#MapArt.chart(client, arena.chart).pieces, 12)
+end)
+
+test("dungeon maps: every drawing lies on its floor", function()
+    local floors = 0
+    for _, data in pairs(addon.DungeonWalkData) do
+        for _, level in pairs(data.levels) do
+            local chart = level.chart
+            if chart then
+                floors = floors + 1
+                assert(chart[1] >= 0 and chart[2] <= 1 and chart[3] >= 0 and chart[4] <= 1.02)
+                assert(level.plan)
+            end
+        end
+    end
+    equal(floors, 71)
+end)

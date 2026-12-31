@@ -109,7 +109,8 @@ function Hud:drawMap(plan, y)
         end
     end
     -- A painted map has no lit room: a ring says where the way starts.
-    if level.picture and way and not page then
+    local picture = addon.DungeonGuideDiagram.picture(self.core.platform, level)
+    if picture and way and not page then
         shapes[#shapes + 1] = { "ring", way[1], way[2], 58, 58, "safe" }
     end
     local wanted = {}
@@ -128,7 +129,7 @@ function Hud:drawMap(plan, y)
             ground = level.ground,
             height = level.height,
             plan = level.plan,
-            picture = level.picture,
+            picture = picture,
             -- On a painted map the dots lie on a dark road.
             road = way and { { width = 20, points = way, tint = "dark", over = true } },
             room = plan.room,
@@ -136,7 +137,7 @@ function Hud:drawMap(plan, y)
             tokens = tokens,
             trail = way and {
                 path = way,
-                color = (level.plan or level.picture) and colors.goldBright or colors.successText,
+                color = (level.plan or picture) and colors.goldBright or colors.successText,
             },
         },
         y,

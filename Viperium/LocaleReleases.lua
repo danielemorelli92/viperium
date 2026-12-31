@@ -19,6 +19,16 @@ L.releaseBlocked =
     "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo."
 L.releaseChanges = {
     {
+        version = "3.98.0",
+        lines = {
+            "Mappe dei Dungeon: 25 Dungeon, ali e Raid classici mostrano la mappa del gioco nelle guide e in Seguimi, con boss, nomi e strada disegnati sopra.",
+            "Blackmaw Hold e The Barrow Deeps hanno mappe dipinte. Cinque pavimenti dipinti sotto i disegni degli scontri.",
+            "Percorso BIS › Cosa fare: in primo piano c'è il pezzo finale della tua build. I pezzi del primo set da consegnare stanno sotto, in «Prendi».",
+            "Percorso BIS: il menu in alto a destra mostra il percorso di un'altra build della tua classe.",
+            "Dopo questo aggiornamento chiudi e riapri il gioco: ci sono file nuovi.",
+        },
+    },
+    {
         version = "3.97.0",
         lines = {
             "Raid di gilda: contano anche i pezzi in borsa e in banca, come nel Quadro. La pagina mostra la percentuale e i posti da migliorare, mai i pezzi.",

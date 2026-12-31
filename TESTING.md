@@ -1286,3 +1286,13 @@ Automated: `tests/raid_reserves.lua`, `tests/calendar_pages.lua`, `tests/rehears
 8. C logs in when A is offline: the list is the same.
 9. A raid in about an hour and a quarter, B with no piece: one notice an hour before the closing; **Apri** leads to the pieces.
 10. A member with 3.91.0 or earlier sees the event as before, with no error.
+
+## The client's own maps in the guides (owner, 2026-12-31)
+
+New files: close and open the game again. **NOT RUN** on Forever.
+
+1. Open the guide of Blackrock Depths: every part shows the game's map, on yellowed paper, with bosses and names over the right rooms. No bright green and no dark hole.
+2. The same in Upper Blackrock Spire, whose floor is asked by its files.
+3. Inside a dungeon, in Seguimi, the dots follow the road of the map; at the smallest size and with the window more see-through too.
+4. Compare with the map of the game (M) in the same dungeon: the same picture, north up.
+5. With the game in Italian the guides keep our drawings, without green.
