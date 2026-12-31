@@ -3918,6 +3918,29 @@ do
     -- A quest asked for by another page opens on its step.
     page:openQuest(27)
     onlyOpen(1)
+    equal(page.scroll:GetVerticalScroll(), 0)
+    -- With many steps done, a long one opens on the step to do now, under the
+    -- last done one; a new layout leaves the page where the player moved it.
+    local long = page.quests[1]
+    for _, row in ipairs(page.quests) do
+        long = #row.steps > #long.steps and row or long
+    end
+    assert(#long.steps >= 4)
+    page.scroll:SetHeight(200)
+    for index = 1, #long.steps - 1 do
+        done[long.reading.states[index].quest] = true
+    end
+    page:showQuests()
+    page:chooseQuest(long.chain.id)
+    onlyOpen(#long.steps)
+    equal(page.scroll:GetVerticalScroll(), steps[#long.steps].top - 50)
+    page.scroll:SetVerticalScroll(10)
+    page:layoutPanel()
+    equal(page.scroll:GetVerticalScroll(), 10)
+    for index = 1, #long.steps - 1 do
+        done[long.reading.states[index].quest] = nil
+    end
+    page:openQuest(27)
     -- The rewards are pictures: what the page says of them is in the tooltip.
     local pictures = 0
     for _, icon in ipairs(page.questStripUp.icons) do

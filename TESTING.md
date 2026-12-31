@@ -1341,6 +1341,7 @@ New files: close and open the game again. **NOT RUN** on Forever.
 4. A quest with work in several zones: the names over the map change it. The numbers are under the map with the same names.
 5. A Warlock: Succubus or Incubus at the right of the title, and the rewards under it.
 6. The same in the smallest window: no text under a button, no picture outside the page.
+7. A long quest far ahead (Brutal Armor, the Charger, the Dreadsteed): the page opens on the step to do now, with one done line over it. It does the same from the list, the first time and the second.
 
 ## Tidier guides of the professions (owner, 2026-12-31)
 

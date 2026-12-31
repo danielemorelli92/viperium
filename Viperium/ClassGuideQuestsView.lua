@@ -119,6 +119,7 @@ function View:showQuests()
     self.quest = self:currentQuest() and self.quest or self:firstQuest()
     self.questZone, self.questOpen = nil, nil
     self.scroll:SetVerticalScroll(0)
+    self.questReveal = true
     self:rearrange()
 end
 
@@ -134,6 +135,7 @@ function View:chooseQuest(id, way, step)
         self.questOpen = step
     end
     self.scroll:SetVerticalScroll(0)
+    self.questReveal = true
     self:layoutList()
     self:layoutPanel()
 end
@@ -290,6 +292,24 @@ function View:questGivers(step, card)
     return #names > 0 and table.concat(names, L.classQuestOr) or nil
 end
 
+-- A quest opens with its open step on screen: when many done ones stand before
+-- it the page starts from the last of them.
+local function revealStep(self, row)
+    local scroll, height = self.scroll, self.scroll:GetHeight() or 0
+    if not self.questReveal or height <= 0 then
+        return
+    end
+    self.questReveal = nil
+    local card = self.blocks.pools.questStep[self.questOpen or row.reading.current or 1]
+    if card and card.top > height / 2 then
+        -- The client can measure the new height of the content a moment later.
+        if scroll.UpdateScrollChildRect then
+            scroll:UpdateScrollChildRect()
+        end
+        scroll:SetVerticalScroll(math.max(0, math.min(card.top - 50, scroll.content:GetHeight() - height)))
+    end
+end
+
 function View:layoutQuestPanel()
     local row, blocks = self:currentQuest(), self.blocks
     if not row then
@@ -312,4 +332,5 @@ function View:layoutQuestPanel()
     end
     blocks:text(L.classQuestSource, true)
     blocks:finish()
+    revealStep(self, row)
 end

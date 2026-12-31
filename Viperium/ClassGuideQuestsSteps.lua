@@ -221,7 +221,7 @@ function View:questStep(row, index)
     card.note:SetPoint("RIGHT", card, "TOPRIGHT", -right, -22)
     local room = width - 52 - 12
     card.name:SetWidth(math.max(60, width - 52 - right - math.ceil(Theme.textWidth(card.note, 6)) - 12))
-    Theme.setText(card.name, self:questName(step, reading.quest))
+    Theme.fitText(card.name, self:questName(step, reading.quest), "body")
     card.name:SetTextColor(
         unpack(done and not full and colors.muted or full and colors.goldTitle or colors.text)
     )

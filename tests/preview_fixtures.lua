@@ -6544,7 +6544,9 @@ function Fixtures.views(ui, client)
                 view:chooseQuest(view.quest, way, step)
             end
             client.settle()
-            view.scroll:SetVerticalScroll(offset or 0)
+            if offset then
+                view.scroll:SetVerticalScroll(offset)
+            end
         end, classID)
         local case, clean = list[#list], list[#list].after
         case.after = function()
@@ -6578,6 +6580,14 @@ function Fixtures.views(ui, client)
     missions("missioni-classe-luoghi", 11, 6, 45, 81924, { [81924] = "active" }, 560)
     missions("missioni-classe-nomi", 11, 6, 45, 81924, { [81924] = "active" }, 150)
     missions("missioni-classe-strade", 9, 5, 20, 1472, {})
+    -- A long one far ahead opens on its step, a long name in the small window.
+    local far = {}
+    for _, id in ipairs({ 1825, 1838, 1848, 1839, 1842, 1843, 1840 }) do
+        far[id] = true
+    end
+    far[1844] = "active"
+    missions("missioni-classe-avanti", 1, 2, 22, 1844, far)
+    missions("missioni-classe-garona", 4, 2, 60, 7498, {})
     missions(
         "missioni-classe-dungeon",
         7,
