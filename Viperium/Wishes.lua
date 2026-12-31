@@ -7,6 +7,10 @@ local Wire = addon.RecordWire
 local Wishes = {}
 Wishes.__index = Wishes
 addon.Wishes = Wishes
+-- Hidden for now (owner, 2026-12-31): nothing of the list is shown, changed,
+-- sent or heard, and what was saved stays where it is. `true` brings it all
+-- back, with the key to put again in Bindings.xml (see DECISIONS.md).
+Wishes.enabled = false
 
 local Codec = { prefix = "VIPERIUMWI1", maxParts = 3 }
 Wishes.prefix, Wishes.codec = Codec.prefix, Codec
@@ -38,6 +42,9 @@ end
 --- { items = { [id] = { at, followed } }, changed } of this character.
 function Wishes:own(create)
     local settings, owner = self.core.settings, self.core.character
+    if not Wishes.enabled then
+        return nil
+    end
     if type(settings) ~= "table" or not owner then
         return nil
     end
@@ -197,7 +204,7 @@ end
 -- The guild ----------------------------------------------------------------------
 
 function Wishes:start()
-    if not self.transport and self.core.platform:register(Codec.prefix) then
+    if Wishes.enabled and not self.transport and self.core.platform:register(Codec.prefix) then
         self.transport = addon.RecordTransport.new(self.core, self, Codec)
         self:dirty()
     end
@@ -344,7 +351,7 @@ end
 -- The other members with something `wanted` in their list, who is online first.
 function Wishes:seeking(wanted)
     local rows, members = {}, self.core.roster and self.core.roster.members or {}
-    for guid, row in pairs(self:data() or {}) do
+    for guid, row in pairs(Wishes.enabled and self:data() or {}) do
         local member, items = members[guid], {}
         for _, id in ipairs(member and type(row) == "table" and row.ids or {}) do
             if wanted(id) then

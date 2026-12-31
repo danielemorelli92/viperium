@@ -10,7 +10,11 @@ addon.BisRoad = Bis
 -- Seconds before the road is read again, and before what is known of each piece
 -- (artisans, standings, quests) is.
 local reread, renew = 3, 30
-Bis.modes = { "pre", "raid", "own" }
+
+--- The goals of the page, the own pieces only while "Lo voglio" is shown.
+function Bis.modes()
+    return addon.Wishes.enabled and { "pre", "raid", "own" } or { "pre", "raid" }
+end
 
 --- A reading of its own; with a `build` the road of that one, whatever the
 --- character plays.
@@ -43,7 +47,7 @@ end
 --- pieces when some are followed, else the best ones before the raids.
 function Bis:mode()
     local mode = self.core.settings and self.core.settings.wishMode
-    if mode == "pre" or mode == "raid" or mode == "own" then
+    if mode == "pre" or mode == "raid" or mode == "own" and addon.Wishes.enabled then
         return mode
     end
     return #self.core.wishes:followed() > 0 and "own" or "pre"

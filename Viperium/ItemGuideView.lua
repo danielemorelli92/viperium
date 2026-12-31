@@ -186,7 +186,9 @@ function View:refresh()
     addon.FollowButton.set(self.follow, addon.Guides.id("item", id))
     -- What the character has already is not something to look for.
     local listed = core.wishes and core.wishes:get(id) ~= nil
-    self.wish:SetShown(self.go.wish ~= nil and core.wishes ~= nil and (listed or not guide.owned))
+    self.wish:SetShown(
+        addon.Wishes.enabled and self.go.wish ~= nil and core.wishes ~= nil and (listed or not guide.owned)
+    )
     Theme.setText(self.wish, listed and L.wish.drop or L.wish.want)
     Theme.styleButton(self.wish, listed and "secondary" or "primary")
     Theme.setText(

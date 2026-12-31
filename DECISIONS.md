@@ -2151,6 +2151,14 @@ Proposals 5 and 12. The owner first wanted them after a try in the game, then to
 - Our reading: a step is ready when all its pieces can be had, so what is handed in waits for the level of the chain (58) and a quest for its own. The level to wear a piece does not count: it can be taken before.
 - Simplest: no raid, then the effort the addon already shows (Breve, Lungo), then nothing to unlock or to carry, then the lowest level, then more pieces. This replaces the earlier order by number of pieces. A place still comes before the one it opens.
 
+### "Lo voglio" is hidden (owner, 2026-12-31)
+
+- Owner: it is not as useful as he thought. First "remove it completely", then "do not delete it, just hide it for now", with no reference left in the addon.
+- `Wishes.enabled = false` hides it all: tab, goal **Personalizzato**, buttons, tooltip lines, dressing room, key, options, rehearsals, and the sharing with the guild, sent and heard. The saved lists stay in the settings untouched: a piece found meanwhile does not leave them.
+- The words of the old releases in Novità no longer name it.
+- To bring it back: `Wishes.enabled = true` in `Wishes.lua`, and in `Bindings.xml` the binding `VIPERIUM_WISH` (category `ADDONS`) that calls `ViperiumWish()`.
+- The reserves of a Raid share the hook of the tooltips and go on as before. An older version still sends its list: the prefix is not registered, so nothing arrives.
+
 ## Who sells it, and where the creature stands (owner, 2026-12-31)
 
 - Owner: a guide that sends the player to a merchant gives the name and the coordinates. The addon only knew three merchants, all for Silken Thread; `SupplyMerchantsData` now has those of every supply and of the recipes on sale. The nearest of the zone the player is in, else the one with most supplies in the city of the hearthstone, else in Orgrimmar.

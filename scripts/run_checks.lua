@@ -52,7 +52,7 @@ local divided = {
         "LocaleDiagnostics",
         "Terms",
     },
-    Main = { "MainEvents", "Main" },
+    Main = { "Wishes", "MainEvents", "Main" },
     Private = { "Private", "PrivateInventory", "PrivateProfessions" },
     MemberProfiles = { "MemberProfiles", "MemberProfilesOwn" },
     Store = { "Store", "StoreDeparture" },
@@ -142,7 +142,7 @@ local divided = {
     AuctionPrices = { "AuctionPrices", "AuctionPricesPlan", "AuctionPricesChoice", "AuctionPricesHouse" },
     GuidamiFrame = { "GuidamiFrame", "GuidamiFrameContent" },
     Activities = { "Activities", "ActivitiesScan" },
-    ReleaseView = { "ReleaseNews", "ReleaseView" },
+    ReleaseView = { "Wishes", "ReleaseNews", "ReleaseView" },
     Upgrade = {
         "Upgrade",
         "UpgradeWeights",

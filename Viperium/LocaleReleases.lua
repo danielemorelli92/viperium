@@ -108,7 +108,7 @@ L.releaseChanges = {
     {
         version = "3.92.0",
         lines = {
-            "Percorso BIS, pagina nuova sotto Migliora: cosa fare adesso, cosa ti manca posto per posto e i tuoi «Lo voglio». È anche la prima scheda della Panoramica.",
+            "Percorso BIS, pagina nuova sotto Migliora: cosa fare adesso e cosa ti manca, posto per posto. È anche la prima scheda della Panoramica.",
             "Obiettivi ora si chiama Raid di gilda.",
             "Soft reserve nei Raid: nell'evento del calendario scegli i pezzi che vuoi e vedi chi altro li vuole. Sull'oggetto compare «Prenotato da».",
             "Chi organizza sceglie il Raid, quante soft reserve a testa e, se serve, le hard reserve.",
@@ -180,7 +180,6 @@ L.releaseChanges = {
             "Seguimi: nei dungeon e nei Raid ti porta da un boss all'altro, con la mappa e la strategia. Compare quando entri.",
             "Dungeon: «Portami qui» fino all'entrata, le missioni nell'ordine giusto e quelle da condividere con i compagni.",
             "Equipaggiamento: al massimo cinque scelte per pezzo, con la guida per ottenerle e il segno su «Bis pre-raid» e «Bis raid».",
-            "Lo voglio: salvi un oggetto con Alt+V e l'addon ti dice dove andare. La gilda vede i pezzi che cerchi, si spegne in Opzioni.",
             "Obiettivi: quanto tu e la gilda siete vicini al prossimo Raid.",
             "Professioni: Guidami spiega ogni passo e ti porta dal mercante o dal maestro.",
             "Compagni: chi puoi aiutare, e Cerca compagni anche fuori gilda.",

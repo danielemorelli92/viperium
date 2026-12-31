@@ -112,6 +112,7 @@ function View:layoutDrawer()
     local wearable = item.facts and item.facts.invType ~= nil
     local core, wishes = self.core, self.core.wishes
     local wanted = wearable
+        and addon.Wishes.enabled
         and self.go.wish ~= nil
         and wishes ~= nil
         and not wishes:get(item.id)

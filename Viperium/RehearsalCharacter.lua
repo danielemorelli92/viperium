@@ -293,31 +293,47 @@ local function wishes(stage, count, followed)
     return core.wishes
 end
 
-add("notices", "wishSaved", function(stage)
-    local list = wishes(stage, 3, 0)
-    local id = 13098
-    -- The character may have the real one: what is saved here is invented.
+if addon.Wishes.enabled then
+    add("notices", "wishSaved", function(stage)
+        local list = wishes(stage, 3, 0)
+        local id = 13098
+        -- The character may have the real one: what is saved here is invented.
+        stage:replace(addon.ItemSteps, "owned", function() end)
+        list:remove(id)
+        stage.ui:wishes():want(id)
+    end)
+
+    add("notices", "wishFull", function(stage)
+        wishes(stage, 13, 12)
+        stage.ui:wishes():follow(wished[13])
+    end)
+
+    add("scenes", "wishList", function(stage)
+        wishes(stage, #wished, 9)
+        stage:openPage("bisRoad", "wishes")
+    end)
+end
+
+-- A warrior of level 56 with nothing of the list: some dungeons can be finished
+-- now, the others wait for a level.
+local function climbing(stage)
+    local core = stage.core
+    local squads = addon.Squads.of(core)
+    core.settings.wishMode = "pre"
+    stage:replace(core.roster.members[me(stage)], "level", 56)
     stage:replace(addon.ItemSteps, "owned", function() end)
-    list:remove(id)
-    stage.ui:wishes():want(id)
-end)
-
-add("notices", "wishFull", function(stage)
-    wishes(stage, 13, 12)
-    stage.ui:wishes():follow(wished[13])
-end)
-
-add("scenes", "wishList", function(stage)
-    wishes(stage, #wished, 9)
-    stage:openPage("bisRoad", "wishes")
-end)
+    stage:replace(squads, "advance", function()
+        return false
+    end)
+    squads.fits[me(stage)] = { state = "level", at = math.huge, build = "warriorFury" }
+end
 
 add("scenes", "wishRoad", function(stage)
-    wishes(stage, #wished, 9)
+    climbing(stage)
     stage:openPage("bisRoad", "todo")
 end)
 
 add("scenes", "wishDetail", function(stage)
-    wishes(stage, #wished, 9)
+    climbing(stage)
     stage:openPage("bisRoad", "detail")
 end)
