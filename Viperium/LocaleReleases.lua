@@ -22,7 +22,8 @@ L.releaseChanges = {
         version = "3.100.0",
         lines = {
             "Shadowfang Keep in Seguimi: ogni piano usa la mappa del gioco. La sala da pranzo e la sala di Springvale hanno una pagina propria, così i nomi non si coprono più.",
-            "Se vieni da una versione precedente alla 3.99.0, chiudi e riapri il gioco: ci sono file nuovi.",
+            "Reclutamento: da ora si contano messaggi, risposte e nuovi entrati per zona, ora e giorno. La pagina con i risultati arriva più avanti.",
+            "Dopo questo aggiornamento chiudi e riapri il gioco: ci sono file nuovi.",
         },
     },
     {
