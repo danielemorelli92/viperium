@@ -2,7 +2,9 @@
 
 ## Unreleased
 
-- **Class guides**: with QuestIT active, the article before a translated name is the right one ("la Furtività", "all'Altare").
+## 3.114.0
+
+- **Class guides**: a name translated by QuestIT has the right Italian article in the sentence ("la Furtività").
 
 ## 3.113.0
 
