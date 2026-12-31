@@ -56,9 +56,11 @@ function View:open(key, road, facts)
     end
     local again = self.key == key
     self.key = key
-    self.data = Detail.read({ core = self.core, road = road, go = self.go, facts = facts }, row)
+    local data = Detail.read({ core = self.core, road = road, go = self.go, facts = facts }, row)
+    -- The client says the new size inside Show: nothing is arranged before its
+    -- rows are there.
     self.frame:Show()
-    self:draw()
+    self:draw(data)
     if not again then
         self.scroll:SetVerticalScroll(0)
     end
@@ -104,8 +106,7 @@ local function buildNote(self)
     return note
 end
 
-function View:draw()
-    local data = self.data
+function View:draw(data)
     if self.subject ~= self.key then
         self.subject, self.band.file = self.key, nil
         self.band.art:set(data.subject)
@@ -140,6 +141,7 @@ function View:draw()
         Theme.setText(self.notes[index].title, note[1])
         Theme.setText(self.notes[index].text, note[2] or "")
     end
+    self.data = data
     self:arrange()
 end
 

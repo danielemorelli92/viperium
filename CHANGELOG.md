@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Percorso BIS**: opening the detail of a card no longer gives an error.
+
 ## 3.102.0
 
 - **Quadro › Reclutamento › Rendimento**, new. New file: close and open the game again.
