@@ -524,7 +524,9 @@ function Service:tickContacts(at)
             if changed and contact.state ~= "entered" then
                 entered(self, contact, at)
             end
-            local closed = contact.state == "refused" and at - contact.changed > Service.window
+            -- Who was let go may be invited by hand at any time of the campaign.
+            local final = contact.final and self:active()
+            local closed = contact.state == "refused" and not final and at - contact.changed > Service.window
             open = open or contact.state ~= "entered" and not closed
         end
     end
