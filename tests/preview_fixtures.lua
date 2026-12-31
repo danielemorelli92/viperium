@@ -6233,7 +6233,7 @@ function Fixtures.views(ui, client)
         { 9 },
         {
             0,
-            function(desk, stage)
+            function(_, stage)
                 local night, other = stage.core.lootNight, stage.guests[2]
                 night.masterGuid = stage.core.character
                 stage:replace(night, "tick", function() end)

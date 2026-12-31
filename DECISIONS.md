@@ -2171,6 +2171,19 @@ Proposals 5 and 12. The owner first wanted them after a try in the game, then to
 - To bring it back: `Wishes.enabled = true` in `Wishes.lua`, and in `Bindings.xml` the binding `VIPERIUM_WISH` (category `ADDONS`) that calls `ViperiumWish()`.
 - The reserves of a Raid share the hook of the tooltips and go on as before. An older version still sends its list: the prefix is not registered, so nothing arrives.
 
+### Handing out the loot (owner, 2026-12-31)
+
+- Owner: with reserves Master Loot is required; the window opens for everybody with the body of the boss; a roll with time, based only on `/roll`; Need, Greed and Pass with the names of the client; a die with a hundred faces that stops on the number; a record. The pictures he approved are the model of the windows.
+- **One client decides.** The one of the master looter, as the game says it: it lists the pieces, counts the rolls and writes the record. Messages that decide something are accepted only from that member; everybody else can only ask, say to be there and say what a roll is for.
+- **The number is never ours.** The button sends `/roll`; the value comes from the line of the chat, on every client. The die starts only when the line has arrived and has no number of its own until then.
+- **When numbers cannot be read** (the client may mark chat lines as secret), the presses still arrive and the master looter chooses by hand. The addon finds it out by itself at the first roll.
+- **Patience needs a proof.** Somebody is waited for after the end only when they had pressed in time, their signals had stopped or the game says they are disconnected. Without one a late roll does not count, but the master looter can accept it.
+- **No button to press by mistake.** One large button; what undoes a result is under **Altro** and asks again, with the safe answer as the large one (owner's comment).
+- **Who has no addon** plays with a plain `/roll`, which counts as Need. The chat is written only when somebody in the group has not shown the addon.
+- **A roll stops when a boss begins**: during a fight the client stops the messages of addons, so the piece waits.
+- **Outsiders** have a row by name (`O`), written by who organizes, because their GUID is unknown before the raid. Versions before this one do not read it.
+- The die is a film of 64 frames for the turns, moved along its way by the code; two films with different numbers in sight, so that a result is never on the die twice.
+
 ## Who sells it, and where the creature stands (owner, 2026-12-31)
 
 - Owner: a guide that sends the player to a merchant gives the name and the coordinates. The addon only knew three merchants, all for Silken Thread; `SupplyMerchantsData` now has those of every supply and of the recipes on sale. The nearest of the zone the player is in, else the one with most supplies in the city of the hearthstone, else in Orgrimmar.

@@ -1290,13 +1290,28 @@ Automated: `tests/raid_reserves.lua`, `tests/calendar_pages.lua`, `tests/rehears
 3. B answers "Ci sono", opens **Soft reserve** and presses **Prenota** on two pieces. Expected: the third button is off and says why; within seconds A sees the pieces under "Chi ha scelto". Names and pictures of the items appear as the client reads them.
 4. The pointer on one of those items, in the bags or in a chat link, says "Prenotato da" with the name, and the raid with its day.
 5. A, **Regole › Aggiungi un pezzo**: keep one of the pieces of B. Expected: B reads "Lo tiene la gilda" and can choose another.
-6. A, **Scegli per un gildano**: choose for a member without the addon. B sees them on the list.
+6. A, **Scegli per un altro**: choose for a member without the addon, then write a name that is not of the guild and choose for them too. B sees both on the list.
 7. **Alla chiusura**: B sees how many want a piece, without names, also on the item. **Chiudi ora**: the names appear and B cannot change any more. **Riapri**: B can.
 8. C logs in when A is offline: the list is the same.
 9. A raid in about an hour and a quarter, B with no piece: one notice an hour before the closing; **Apri** leads to the pieces.
 10. A member with 3.91.0 or earlier sees the event as before, with no error.
 11. A raid on Hyjal Summit, **Tutto il bottino**: Mossmane Groverunner (The Wild King) says "Non si prenota" and has no button; equipment, a recipe and Tome of Tranquilizing Shot have **Prenota**.
 12. The administrator, **Opzioni › Amministrazione › Raid**: turn on **Soft reserve su tutto il bottino**. Within seconds B can reserve the mount. Turn it off: the mount of B says "Questo non si prenota" and no longer counts.
+
+## Loot of a raid (owner, 2026-12-31)
+
+Automated: `tests/loot_roll.lua`, `tests/loot_night.lua`, `tests/raid_reserves.lua`, `tests/rehearsals.lua`, the previews `bottino-*`. On Forever: **NOT RUN**, nothing of it: Master Loot, the loot window, `/roll`, the trade and the raid warnings were only read about.
+
+1. New files: close and open the game again. **Diagnostica › Prove**, alone: "tira un pezzo prenotato da te", "tira un pezzo libero", "tirano altri", "lo assegni tu", "Master Loot non attivo", "Registro del bottino". The pictures are whole, the die is round and stops on the number that is then in the list.
+2. Two members in a group, any place: A, who leads, turns on Master Loot. B types `/vm bottino`: no error.
+3. In a dungeon with Master Loot, A kills a boss and opens the body. Expected: both see the list; on the pieces of A the buttons **Avvia tiro**. Opening the body again brings the list back.
+4. **READ or HIDDEN**: A starts a roll, both press **Need**. If the die stops on the number that the chat shows, the client lets addons read `/roll`. If the window says "Il gioco nasconde il numero agli addon", it does not: A presses **Scegli a chi** and chooses by hand. Write which of the two.
+5. On a free piece B presses **Greed** with the higher number and A **Need**: A wins, B reads why.
+6. A presses **Consegna**: the piece arrives in the bags of B and the record says "Consegnati". The same from far away: it stays "da consegnare"; then a trade with the piece brings it to "Consegnati".
+7. A member without the addon in the group: the pieces are listed in the chat, the start and the winner as raid warnings when A leads or assists a raid, and a plain `/roll` counts as Need.
+8. An event with soft reserves and the group on Group Loot: A sees "Master Loot non è attivo" and **Attiva** turns it on.
+9. B closes the game during a roll: A sees who is disconnected and may wait or close without them.
+10. A boss pulled during a roll: the window goes away and the piece is still to roll afterwards.
 
 ## The client's own maps in the guides (owner, 2026-12-31)
 

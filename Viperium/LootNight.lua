@@ -172,7 +172,7 @@ function Night:raid()
 end
 
 -- Who was there when the boss fell, nil when nobody saw it.
-local function there(self, boss)
+local function there(boss)
     return boss and boss.present
 end
 
@@ -194,7 +194,7 @@ function Night:claims(piece)
             used[other.target] = true
         end
     end
-    local members, present = self:group(), there(self, boss)
+    local members, present = self:group(), there(boss)
     for _, entry in ipairs(raid.board.byItem[piece.item] or {}) do
         local guid = entry.guid
         local member = members.byGuid[guid] or entry.outside and members.byKey[entry.key]
@@ -208,7 +208,7 @@ end
 --- Who may roll for a free piece: who was there and can use it.
 function Night:everybody(piece)
     local boss, people = self:data().bosses[piece.boss], {}
-    local present = there(self, boss)
+    local present = there(boss)
     for _, member in ipairs(self:group()) do
         if
             (not present or present[member.guid]) and Fit.usable(self.platform, piece.item, member.classID)

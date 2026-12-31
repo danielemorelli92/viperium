@@ -56,8 +56,8 @@ function Calendar:reserveProblem(record, target, board)
 end
 
 --- Reserves a piece for the player or for `target`, or gives it up when it is
---- already chosen.
-function Calendar:toggleReserve(record, id, target)
+--- already chosen. `outsider` is the name of a target of another guild.
+function Calendar:toggleReserve(record, id, target, outsider)
     local at, board = open(self, record)
     target = target or self.core.character
     if not at then
@@ -92,6 +92,9 @@ function Calendar:toggleReserve(record, id, target)
                 table.remove(items, place)
             end
         end
+    end
+    if outsider then
+        return tell(self, record, { slot = target, name = outsider, items = items }, at)
     end
     return tell(self, record, { slot = "V" .. target, target = target, items = items }, at)
 end

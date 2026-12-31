@@ -251,9 +251,15 @@ function View:pickMember()
         end
     end
     self.rules.picker:open(text.chooseOther, function(query)
-        return addon.NameCatalog.results(rows, query)
+        local found = { unpack((addon.NameCatalog.results(rows, query))) }
+        local outsider = Reserves.outside(query)
+        local member = outsider and self.core.roster.byName[outsider:sub(2)]
+        if outsider and not member then
+            found[#found + 1] = { id = outsider, name = query, detail = text.outsiderAdd, outsider = query }
+        end
+        return found
     end, function(row)
-        self:openReserves(self.key, row.id)
+        self:openReserves(self.key, row.id, row.outsider)
     end)
 end
 

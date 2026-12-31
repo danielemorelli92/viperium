@@ -46,7 +46,7 @@ local function givenTo(self, piece)
 end
 
 -- Equal pieces still to give are one row.
-local function open(self, pieces)
+local function open(pieces)
     local rows, seen = {}, {}
     for _, piece in ipairs(pieces) do
         if piece.state == "N" then
@@ -110,7 +110,7 @@ function List:sections(boss)
     end
     if night:gives() then
         local roll, give = {}, {}
-        for _, row in ipairs(open(self, pieces)) do
+        for _, row in ipairs(open(pieces)) do
             local piece = row.piece
             local what, who = night:next(piece)
             if piece.how == "X" then
@@ -143,7 +143,7 @@ function List:sections(boss)
         section(sections, texts.toGive, give)
     else
         local mine, free, others = {}, {}, {}
-        for _, row in ipairs(open(self, pieces)) do
+        for _, row in ipairs(open(pieces)) do
             forPlayer(self, row, mine, free, others)
         end
         for index, row in ipairs(free) do
@@ -201,7 +201,7 @@ end
 local function act(self, row)
     local night, piece = self.night, row.piece
     if row.act == "roll" then
-        self.desk:say(night:startRoll(piece.id))
+        self.desk.say(night:startRoll(piece.id))
     elseif row.act == "give" then
         local _, who = night:next(piece)
         for index, copy in ipairs(night:copies(piece)) do
@@ -519,7 +519,7 @@ function Pick:open(id, people)
             shine:SetColorTexture(0.17, 0.5, 0.35, 0.5)
             button:SetScript("OnClick", function()
                 self:close()
-                self.desk:say(night:choose(self.piece, button.guid))
+                self.desk.say(night:choose(self.piece, button.guid))
                 self.desk:refresh()
             end)
             self.names[index] = button

@@ -157,6 +157,28 @@ test("only who organizes sets the rules, chooses for others and keeps pieces", f
     equal(entry.row.actor, players[1].guid)
 end)
 
+test("who organizes chooses also for somebody of another guild, by name", function()
+    local world, _, cores, key = setup()
+    equal(rule(cores[1], key, { raid = raid, count = 1 }), "reservesSaved")
+    world:step(8)
+    equal(Reserves.outside("x|y"), nil)
+    equal(Reserves.outside("12"), nil)
+    local target = Reserves.outside("Zunji-Stormblade")
+    equal(target, "Ozunji stormblade")
+    local record = cores[1].calendar:get(key)
+    equal(cores[2].calendar:toggleReserve(record, loot[4], target, "Zunji"), "calendarDenied")
+    equal(cores[1].calendar:toggleReserve(record, loot[4], target, "Zunji Stormblade"), "reservesSaved")
+    world:step(8)
+    local entry = read(cores[3], key).byItem[loot[4]][1]
+    equal(entry.outside, true)
+    equal(entry.key, "zunji stormblade")
+    equal(entry.member.name, "Zunji Stormblade")
+    equal(cores[1].calendar:toggleReserve(record, loot[5], target, "Zunji Stormblade"), "reservesFull")
+    equal(cores[1].calendar:toggleReserve(record, loot[4], target, "Zunji Stormblade"), "reservesSaved")
+    world:step(8)
+    equal(read(cores[3], key).byItem[loot[4]], nil)
+end)
+
 test("a lower count and a piece the guild keeps later leave the choice, but it does not count", function()
     local world, players, cores, key = setup({ count = 3 })
     for index = 1, 3 do

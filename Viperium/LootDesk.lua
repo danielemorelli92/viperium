@@ -2,7 +2,7 @@ local _, addon = ...
 -- The windows of the loot of a raid together: which one is on the screen, and
 -- the strip that asks for Master Loot. They draw at the next frame after
 -- something changes, and not at all while there is nothing to see.
-local L, Theme, Kit = addon.L, addon.Theme, addon.LootKit
+local L, Kit = addon.L, addon.LootKit
 local texts, colors = L.lootNight, Kit.colors
 local Desk = {}
 Desk.__index = Desk
@@ -43,9 +43,7 @@ function Desk:fit(id)
     return fit
 end
 
-function Desk:say(code)
-    self.roll:say(code)
-end
+Desk.say = addon.LootRollView.say
 
 function Desk:pick(id, people)
     self.picker:open(id, people)

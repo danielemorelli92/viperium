@@ -607,13 +607,13 @@ local function confirm(self, page)
         if kind == "cancel" then
             night:cancelRoll()
         else
-            self:say(night:repeatRoll())
+            View.say(night:repeatRoll())
         end
     end, 14)
 end
 
 --- Tells in the chat why something cannot be done.
-function View:say(code)
+function View.say(code)
     if code and L[code] then
         addon.Widgets.printLine(L[code])
     end
@@ -696,7 +696,7 @@ local function decide(self, page, now)
         local piece = data.pieces[roll.piece]
         if roll.mode == "S" then
             page:main(texts.start, function()
-                self:say(night:startRoll(piece.id))
+                View.say(night:startRoll(piece.id))
             end, 14)
             page:put("note2", 34, 12, texts.nobodySoft)
         else
