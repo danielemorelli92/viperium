@@ -19,6 +19,13 @@ L.releaseBlocked =
     "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo."
 L.releaseChanges = {
     {
+        version = "3.101.0",
+        lines = {
+            "Reclutamento: quando un tuo contatto entra in gilda puoi dargli il benvenuto con un clic, in chat di gilda e in privato. Mai in automatico.",
+            "Reclutamento: in Contatti un clic su un nome mostra tutta la conversazione fino all'invito.",
+        },
+    },
+    {
         version = "3.100.0",
         lines = {
             "Shadowfang Keep in Seguimi: ogni piano usa la mappa del gioco. La sala da pranzo e la sala di Springvale hanno una pagina propria, così i nomi non si coprono più.",

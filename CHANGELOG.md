@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.101.0
+
 - **Recruiting, welcome**: when a contact comes in, who invited them has a card with **Dai il benvenuto**. One click writes in the chat of the guild and sends the newcomer a whisper about Discord and help; **Non ora** closes it, and the button stays in **Contatti**. Nothing leaves without the click. The two texts are in **Testi**, with `{nome}` for the newcomer, and their changes in **Modifiche**.
 - **Recruiting, conversations**: a click on a contact shows all that was said, with who wrote and when, until **Invita** or **Non interessato**. The recruiters of the campaign read the conversations of the others too. They stay seven days like the contact, and **Non riguarda noi** deletes them at once.
 
