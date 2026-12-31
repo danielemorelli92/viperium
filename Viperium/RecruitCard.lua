@@ -456,6 +456,11 @@ function Card:refresh()
         end
     end
     self.leaving = self.leaving and service:last() or nil
+    -- Who has no room for a line is in the count, and is heard when the line comes.
+    local waiting = #cards + #talks
+    for index = #talks, LINES + 1, -1 do
+        talks[index], behind = nil, behind + 1
+    end
     if not busy and service:news(cards, talks) then
         addon.NoticeCard.sound(self.core)
     end
@@ -464,5 +469,5 @@ function Card:refresh()
     else
         self:close()
     end
-    return #cards + #talks
+    return waiting
 end

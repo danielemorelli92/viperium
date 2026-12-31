@@ -625,6 +625,21 @@ do
     assert(first:IsShown() and second:IsShown() and card.box:IsShown() and hud.waiting == 4)
     assert(card.count:GetText() == runtime.L.recruit.more:format(1))
     assert(first.text:GetText() == "" and second.text:GetText() ~= "", "only who came back is quoted")
+    -- A fourth conversation has no line: it is in the count, and silent until it has one.
+    local at, extra = service.core.platform:serverTime(), nil
+    for index, called in ipairs({ "Oren Dusk", "Mira Fen" }) do
+        extra = { name = called, state = "written", by = service.core.character, at = at, changed = at }
+        extra.from, extra.wrote, extra.talk, extra.again = extra.by, at, at + index, at
+        service:contacts()[called:lower()] = extra
+    end
+    hud:tick()
+    assert(card.talks[3]:IsShown() and not extra.rung and hud.waiting == 6)
+    assert(card.count:GetText() == runtime.L.recruit.more:format(2))
+    service:hide(card.talks[3].contact)
+    hud:tick()
+    assert(card.talks[3].contact == extra and extra.rung)
+    service:hide(extra)
+    hud:tick()
     local name = second.contact.name
     first.close:Click()
     assert(first.contact.name == name and not second:IsShown() and card.box:IsShown())
