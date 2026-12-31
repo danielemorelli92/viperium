@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- App per PC 0.3.13: the guides have our own pictures, 687 of them: every boss, abilities and talents of all nine classes, consumables, and the abilities and helpers of the bosses. They travel with the addon, so new ones arrive without a new app.
+
 ## 3.114.0
 
 - **Class guides**: a name translated by QuestIT has the right Italian article in the sentence ("la Furtività").

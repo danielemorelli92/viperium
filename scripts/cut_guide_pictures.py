@@ -45,7 +45,9 @@ def main() -> int:
         return 2
     guides = json.loads(GUIDES.read_text(encoding="utf-8"))
     guides.pop("pictures", None)
-    known = {key(name): name for name in sorted(names(guides), reverse=True)}
+    known: dict[str, list[str]] = {}  # The guides write some names in two ways, with ' and with ’.
+    for name in names(guides):
+        known.setdefault(key(name), []).append(name)
     rows = dict(line.split("\t") for line in NAMES.read_text(encoding="utf-8").splitlines()) if NAMES.exists() else {}
     paths = sorted(Path(sys.argv[1]).glob("*.png"))
     strange = [path.name for path in paths if key(path.stem) not in known]
@@ -60,7 +62,7 @@ def main() -> int:
                 return 1
             name = f"{key(path.stem)}.webp"
             image.convert("RGB").resize((SIDE, SIDE), Image.LANCZOS).save(TARGET / name, quality=82, method=6)
-            rows[known[key(path.stem)]] = name
+            rows.update(dict.fromkeys(known[key(path.stem)], name))
     NAMES.write_text("".join(f"{name}\t{file}\n" for name, file in sorted(rows.items())), encoding="utf-8")
     print(f"{len(paths)} pictures")
     return 0

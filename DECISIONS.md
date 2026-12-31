@@ -2214,6 +2214,7 @@ Proposals 5 and 12. The owner first wanted them after a try in the game, then to
 - The pages were opened in Chromium with invented states; the program on Windows is built and started by the CI. Not tried by the owner yet.
 - Owner, 2026-12-31: the pages are fine; he asked for our own versions of the pictures of the game. Original drawings of the same subject, never copies or tracings of the icons. So that they need no new submission, 0.3.12 already shows pictures that come with the guides, by the name of the ability, item or boss; there are none yet.
 - Owner, 2026-12-31: one submission to the Store, when our pictures are ready too. The app names a picture by its file and the package of the addon carries its content (`scripts/cut_guide_pictures.py`), so the copy inside the app and the one of the addon show the same.
+- Our pictures point the way the icon of the game does (owner, 2026-12-31); some thirty were mirrored or turned for it. One drawing may stand for several boss abilities or talents, and those follow no single icon. The icons of the game were only looked at beside ours and are not in the repository.
 
 ## Statistics that exist but that few items have (owner's question, 2026-12-31)
 

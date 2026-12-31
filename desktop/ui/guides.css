@@ -146,7 +146,7 @@ button.token:hover .disc { background: var(--selected); }
 .line.danger, .line.danger > .sign { color: var(--danger); }
 
 /* Our pictures of abilities, items and bosses. */
-.art { flex: none; display: block; width: 28px; height: 28px; border: 1px solid var(--frame); background: center / cover; }
+.art { flex: none; display: block; width: 32px; height: 32px; border: 1px solid var(--frame); background: center / cover; }
 .art.big { width: 36px; height: 36px; }
 .art.small { width: 20px; height: 20px; }
 .levels .small { align-self: center; }
