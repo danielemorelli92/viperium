@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- App per PC 0.3.14: the last sheet of our pictures, 702 in all: 15 more abilities, most of them of the class quests, and a Shadowburn closer to the one of the game.
+
 ## 3.115.0
 
 - App per PC 0.3.13: the guides have our own pictures, 687 of them: every boss, abilities and talents of all nine classes, consumables, and the abilities and helpers of the bosses. They travel with the addon, so new ones arrive without a new app.

@@ -39,6 +39,7 @@ Anticipation	deflection.webp
 Antu'sul	antusul.webp
 Anub'shiah	anubshiah.webp
 Anvilmar's Curse	curse-of-the-darkmaster.webp
+Aquatic Form	aquatic-form.webp
 Arcane Anomaly	arcane-anomaly.webp
 Arcane Blast	arcane-blast.webp
 Arcane Bloom	arcane-orb.webp
@@ -241,6 +242,7 @@ Concussive Shot	concussive-shot.webp
 Cone of Cold	cone-of-cold.webp
 Conflagrate	fire-blast.webp
 Conflagration	fiery-burst.webp
+Conjure Water	conjure-water.webp
 Consecrated Ground	holy-specialization.webp
 Consecration	consecration.webp
 Convection	eye-of-the-storm.webp
@@ -271,6 +273,7 @@ Crystal Breaker	crystallize.webp
 Crystal Fang	hedrum-the-creeper.webp
 Crystallize	crystallize.webp
 Cura	heal.webp
+Cure Poison	cure-poison.webp
 Curse of Blood	curse-of-the-darkmaster.webp
 Curse of Exhaustion	curse-of-exhaustion.webp
 Curse of Impotence	curse-of-the-darkmaster.webp
@@ -312,6 +315,7 @@ Deep Sleep	deep-slumber.webp
 Deep Slumber	deep-slumber.webp
 Deep Wounds	deep-wounds.webp
 Deeprot Tangler	force-of-nature.webp
+Defensive Stance	defensive-stance.webp
 Defiance	toughness.webp
 Defias Prisoner	defias-prisoner.webp
 Defias Squallshaper	defias-prisoner.webp
@@ -748,6 +752,7 @@ Inexorable Advance	rushing-charge.webp
 Infected Bite	deadly-poison.webp
 Infected Wound	fevered-plague.webp
 Infernal Slash	rain-of-chaos.webp
+Inferno	inferno.webp
 Infusion of Light	holy-specialization.webp
 Initiative	blackout.webp
 Inner Focus	inner-focus.webp
@@ -866,6 +871,7 @@ Malor the Zealous	malor-the-zealous.webp
 Mana Burn	mana-burn.webp
 Mana Devourer	mana-devourer.webp
 Mana Phantom	mana-phantom.webp
+Mana Shield	mana-shield.webp
 Mana Spring Totem	mana-spring-totem.webp
 Mana Tide Totem	mana-tide-totem.webp
 Manaling	mana-phantom.webp
@@ -1092,6 +1098,7 @@ Rebirth	rebirth.webp
 Reckless Swings	two-handed-weapon-specialization.webp
 Recklessness	recklessness.webp
 Reckoning	holy-specialization.webp
+Redemption	redemption.webp
 Redoubt	shield-specialization.webp
 Reeking Miasma	poison-cloud.webp
 Reflection	reflection.webp
@@ -1100,6 +1107,7 @@ Rejuvenation	rejuvenation.webp
 Relentless Strikes	slice-and-dice.webp
 Relic Guardian	panzor-the-invincible.webp
 Remorseless Attacks	raptor-strike.webp
+Remove Curse	remove-curse.webp
 Rend	gouge.webp
 Rend and Tear	sharpened-claws.webp
 Rending Whirl	wide-slash.webp
@@ -1119,6 +1127,7 @@ Revelosh	revelosh.webp
 Revenge	revenge.webp
 Reverberation	eye-of-the-storm.webp
 Reverence	holy-specialization.webp
+Revive Pet	revive-pet.webp
 Rhahk'Zor	rhahkzor.webp
 Ribbly Screwspigot	ribbly-screwspigot.webp
 Ribbly's Crony	dark-iron-agent.webp
@@ -1218,6 +1227,7 @@ Shadowfang Moonwalker	feral-spirit.webp
 Shadowforge Darkcaster	dark-iron-agent.webp
 Shadowforge Flame Keeper	dark-iron-agent.webp
 Shadowform	shadowform.webp
+Shadowguard	shadowguard.webp
 Shadowpriest Sezz'ziz	shadowpriest-sezzziz.webp
 Shamanistic Focus	magic-absorption.webp
 Shank	shank.webp
@@ -1308,6 +1318,7 @@ Stoicism	iron-will.webp
 Stomper Kreeg	rhahkzor.webp
 Stone Rumbler	stone-steward.webp
 Stone Steward	stone-steward.webp
+Stoneskin Totem	stoneskin-totem.webp
 Stonespine	stonespine.webp
 Storm Leap	forked-lightning.webp
 Stormstrike	stormstrike.webp
@@ -1317,7 +1328,9 @@ Strider Kick	strider-kick.webp
 Strike	crushing-slam.webp
 Subterranean Diemetradon	tyrannosaur-e-devilsaur.webp
 Summon Burning Servant	summon-burning-servant.webp
+Summon Dreadsteed	summon-felsteed.webp
 Summon Felhunter	summon-felhunter.webp
+Summon Felsteed	summon-felsteed.webp
 Summon Frost Spectres	chill-nova.webp
 Summon Hawk	summon-hawk.webp
 Summon Hydrolings	waterbolt.webp
@@ -1345,10 +1358,12 @@ Swipe	swipe.webp
 Sylvestris Dusksong	sylvestris-dusksong.webp
 Tail Lash	tail-sweep.webp
 Tail Sweep	tail-sweep.webp
+Tame Beast	tame-beast.webp
 Tar Walker	tyrannosaur-e-devilsaur.webp
 Taragaman the Hungerer	burning-felguard.webp
 Targorr the Dread	targorr-the-dread.webp
 Taunt	rebirth.webp
+Teleport: Moonglade	teleport-moonglade.webp
 Teletrasporto	shadow-port.webp
 Templar's Bulwark	templars-bulwark.webp
 Templar’s Bulwark	templars-bulwark.webp
@@ -1406,6 +1421,7 @@ Tranquility	tranquility.webp
 Tranquility · Mave	druid-of-the-fang.webp
 Trap of Night	deep-slumber.webp
 Travel Form	travel-form.webp
+Tremor Totem	tremor-totem.webp
 Trial by Fire	ignite.webp
 Trihorn Charge	rushing-charge.webp
 Trueshot Aura	trueshot-aura.webp
