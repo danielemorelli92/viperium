@@ -19,6 +19,13 @@ L.releaseBlocked =
     "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo."
 L.releaseChanges = {
     {
+        version = "3.100.0",
+        lines = {
+            "Shadowfang Keep in Seguimi: ogni piano usa la mappa del gioco. La sala da pranzo e la sala di Springvale hanno una pagina propria, così i nomi non si coprono più.",
+            "Se vieni da una versione precedente alla 3.99.0, chiudi e riapri il gioco: ci sono file nuovi.",
+        },
+    },
+    {
         version = "3.99.0",
         lines = {
             "Mappe dei Dungeon nuovi: 11 Dungeon e Raid di Forever mostrano le stanze vere della minimappa sotto la strada da seguire.",
