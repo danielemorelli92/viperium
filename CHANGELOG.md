@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.95.0
+
 - **Recruiting**: **Non interessato** and **Non riguarda noi** are for good. Whatever the person writes afterwards, their card does not come back; who changes their mind is invited by hand.
 
 ## 3.94.0

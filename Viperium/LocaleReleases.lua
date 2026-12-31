@@ -19,6 +19,12 @@ L.releaseBlocked =
     "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo."
 L.releaseChanges = {
     {
+        version = "3.95.0",
+        lines = {
+            "Reclutamento: chi segni «Non interessato» o «Non riguarda noi» non ricompare più, nemmeno se riscrive.",
+        },
+    },
+    {
         version = "3.94.0",
         lines = {
             "Seguimi in Sunken Temple: la sala d'ingresso ha il nord in alto, come la minimappa e le altre mappe.",
