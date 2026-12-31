@@ -112,66 +112,47 @@ function Pictures.flow(blocks, steps)
     blocks.y = blocks.y + height + 8
 end
 
-local function newCards(parent)
+local function newRules(parent)
     local pane = CreateFrame("Frame", nil, parent)
-    pane.cards = {}
+    pane.rows = {}
     return pane
 end
 
-local function newCard(parent)
-    local card = CreateFrame("Frame", nil, parent)
-    Theme.rectangle(card, colors.surface):SetAllPoints()
-    Theme.outline(card, colors.divider)
-    Theme.line(card, "TOP", colors.gold, 2, "ARTWORK")
-    card.icon = picture(card, 48)
-    card.title = Theme.text(card, "body", colors.goldBright)
-    card.title:SetWordWrap(true)
-    card.text = Theme.text(card, "body", colors.text)
-    card.text:SetWordWrap(true)
-    return card
+local function newRule(parent)
+    local row = { number = Theme.text(parent, "panel", colors.goldTitle) }
+    row.title = Theme.text(parent, "body", colors.goldBright)
+    row.title:SetWordWrap(true)
+    row.text = Theme.text(parent, "body", colors.text)
+    row.text:SetWordWrap(true)
+    return row
 end
 
---- Rules side by side: { spell, title, text }; one below the other in a
---- small window.
-function Pictures.cards(blocks, rows)
-    local pane, width = blocks:block("cards", newCards), blocks.width
-    local across = width >= 540
-    local cell = across and math.floor((width - 8 * (#rows - 1)) / #rows) or width
-    local y, tallest = 0, 0
-    for index, row in ipairs(rows) do
-        local card = pane.cards[index] or newCard(pane)
-        pane.cards[index] = card
-        local left, top = across and 12 or 74, across and 72 or 12
-        show(card.icon, row[1], across and (cell - 48) / 2 or 12, 12)
-        for _, region in ipairs({ card.title, card.text }) do
-            region:SetJustifyH(across and "CENTER" or "LEFT")
-            region:SetWidth(cell - left - 12)
+--- Numbered rules, one below the other: { spell, title, text }. No icons:
+--- they are those of the row of abilities over them.
+function Pictures.rules(blocks, rules)
+    local pane, left, y = blocks:block("rules", newRules), 34, 0
+    for index, rule in ipairs(rules) do
+        local row = pane.rows[index] or newRule(pane)
+        pane.rows[index] = row
+        row.number:ClearAllPoints()
+        row.number:SetPoint("TOPLEFT", 8, -y)
+        Theme.setText(row.number, tostring(index))
+        for part, region in ipairs({ row.title, row.text }) do
             region:ClearAllPoints()
+            region:SetPoint("TOPLEFT", left, -y)
+            region:SetWidth(blocks.width - left)
+            Theme.setText(region, rule[part + 1])
+            y = y + Blocks.height(region, 15) + 4
         end
-        card.title:SetPoint("TOPLEFT", left, -top)
-        Theme.setText(card.title, row[2])
-        top = top + Blocks.height(card.title, 15) + 5
-        card.text:SetPoint("TOPLEFT", left, -top)
-        Theme.setText(card.text, row[3])
-        local height = math.max(72, top + Blocks.height(card.text, 15) + 12)
-        card:ClearAllPoints()
-        card:SetPoint("TOPLEFT", across and (index - 1) * (cell + 8) or 0, -y)
-        card:SetSize(cell, height)
-        card:Show()
-        if not across then
-            y = y + height + 6
-        end
-        tallest = math.max(tallest, height)
+        y = y + 8
     end
-    hideFrom(pane.cards, #rows + 1)
-    if across then
-        for index = 1, #rows do
-            pane.cards[index]:SetHeight(tallest)
+    for index, row in ipairs(pane.rows) do
+        for _, region in pairs(row) do
+            region:SetShown(index <= #rules)
         end
-        y = tallest + 6
     end
-    pane:SetSize(width, y)
-    blocks.y = blocks.y + y + 4
+    pane:SetSize(blocks.width, y)
+    blocks.y = blocks.y + y
 end
 
 --- What comes at each level: { level, spell }. What the character already

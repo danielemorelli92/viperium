@@ -65,6 +65,9 @@ local function newEntry(parent)
     entry.name:SetWordWrap(false)
     entry.text = Theme.text(entry, "body", colors.text)
     entry.text:SetWordWrap(true)
+    Theme.hint(entry, function(control)
+        return control.about and control.name:GetText(), { control.about }
+    end)
     return entry
 end
 
@@ -73,6 +76,7 @@ end
 function View:entry(name, text, place, chip, style)
     local entry = self.blocks:block("entry", newEntry)
     local left, width = place and 40 or 8, self.blocks.width
+    entry.about = nil
     entry:SetWidth(width)
     Theme.setText(entry.number, place and tostring(place) or "")
     entry.back:ClearAllPoints()
@@ -99,11 +103,12 @@ function View:spell(id, text, place, chip, from)
         name,
         text,
         place,
-        locked and L.classGuideFrom:format(from) or chip,
+        locked and L.classGuideFrom:format(from) or chip or nil,
         locked and "grey" or "gold"
     )
     entry.itemLink = nil
     entry.itemIcon:SetTexture(texture)
+    return entry
 end
 
 -- The name of an item; itemInfoUpdated draws again when it arrives.
@@ -183,50 +188,62 @@ function View:flow(steps)
     Pictures.flow(self.blocks, list)
 end
 
-function draw.overview(self, build)
+-- A title of a chapter, with twice the usual room over it unless it is the first.
+function View:heading(text)
     local blocks = self.blocks
-    blocks:text(build.about)
+    blocks.y = blocks.y + (blocks.y > 12 and 12 or 0)
+    blocks:title(text)
+end
+
+function draw.overview(self, build)
     self:flow(build.flow)
-    blocks:title(L.classGuideRules)
-    local rules = {}
-    for index, rule in ipairs(build.rules) do
-        rules[index] = { self:pictures(rule)[1], rule[2], rule[3] }
-    end
-    Pictures.cards(blocks, rules)
-    if build.ladder then
-        blocks:title(L.classGuideLadder)
-        local ladder = {}
-        for index, row in ipairs(build.ladder) do
-            ladder[index] = { row[1], self:pictures({ row[2] })[1] }
-        end
-        Pictures.ladder(blocks, ladder, self.level)
-    end
-    if build.spells then
-        blocks:title(L.classGuideSpells)
-        for _, spell in ipairs(build.spells) do
-            self:spell(spell[1], spell[3], nil, spell[2], spell.from)
-        end
+    self:heading(L.classGuideRules)
+    Pictures.rules(self.blocks, build.rules)
+    self:heading(L.classGuideMistakes)
+    for _, mistake in ipairs(build.mistakes) do
+        Pictures.mistake(self.blocks, self:pictures(mistake)[1], mistake[2], mistake[3])
     end
 end
 
--- A choice inside a chapter, when there is more than one: `field` keeps it.
-function View:choiceBar(rows, field)
+-- The title of a block that shows one of `rows`; with more than one the choice
+-- is at the right of the title, for that block alone. `field` keeps it.
+function View:choiceTitle(text, rows, field)
+    self:heading(text)
     if #rows < 2 then
         return
     end
     local bar = self.blocks:block(field .. "Bar", function(parent)
-        return Theme.segmentedBar(parent, 30, function(index)
-            self[field] = index
-            self:layoutPanel()
-        end)
+        local pane = CreateFrame("Frame", nil, parent)
+        pane:SetHeight(22)
+        pane.buttons = {}
+        return pane
     end)
-    local items = {}
+    local x = 0
     for index, row in ipairs(rows) do
-        items[index] = { index, row[1] }
+        local chip = bar.buttons[index]
+        if not chip then
+            chip = Theme.filterChip(bar, "", 60, function()
+                self[field] = index
+                self:layoutPanel()
+            end, 22)
+            bar.buttons[index] = chip
+        end
+        Theme.setText(chip.label, row[1])
+        chip:SetText(row[1])
+        chip:SetWidth(math.ceil(Theme.textWidth(chip.label, 6)) + 24)
+        chip:ClearAllPoints()
+        chip:SetPoint("TOPLEFT", x, 0)
+        Theme.selectFilterChip(chip, index == self[field])
+        chip:Show()
+        x = x + chip:GetWidth() + 6
     end
-    bar:set(items)
-    bar:select(self[field])
-    self.blocks.y = self.blocks.y + 40
+    for index = #rows + 1, #bar.buttons do
+        bar.buttons[index]:Hide()
+    end
+    bar:SetWidth(x - 6)
+    bar:ClearAllPoints()
+    bar:SetPoint("TOPLEFT", self.blocks.x + self.blocks.width - x + 6, -self.blocks.y + 25)
+    self.blocks.y = self.blocks.y + 6
 end
 
 -- What separates the player from the talents of the guide, in a sentence.
@@ -252,7 +269,7 @@ end
 
 function draw.talents(self, build)
     local blocks, layout = self.blocks, build.layouts[self.layout]
-    self:choiceBar(build.layouts, "layout")
+    self:choiceTitle(L.classGuideTree, build.layouts, "layout")
     local target, own = Guide.ranks(self.classID, layout, self.level), self:ownRanks()
     if own and not next(own) then
         own = nil
@@ -268,7 +285,7 @@ function draw.talents(self, build)
     end)
     blocks.y = blocks.y + pane.trees:set(self.core.platform, self.classID, target, own, blocks.width) + 8
     blocks:text(own and L.classGuideLegendOwn or L.classGuideLegend, true)
-    blocks:title(L.classGuideWhy)
+    self:heading(L.classGuideWhy)
     for _, reason in ipairs(build.why) do
         self:spell(reason[1], reason[2])
     end
@@ -287,7 +304,7 @@ function View:caps(caps, texts)
     if not caps.hit and not caps.expertise then
         return
     end
-    self.blocks:title(L.classGuideCaps)
+    self:heading(L.classGuideCaps)
     local hit, expertise = self:ownCaps(caps.kind)
     self.shownCaps = { kind = caps.kind, hit = hit, expertise = expertise }
     for _, cap in ipairs({
@@ -321,7 +338,7 @@ local function statOrder(self, build)
     self.blocks:text(L.classGuideStatsPvp:format(L.upgradeManualModelNames[build.id]), true)
 end
 
-function draw.stats(self, build)
+local function stats(self, build)
     if not build.model then
         return statOrder(self, build)
     end
@@ -334,7 +351,7 @@ function draw.stats(self, build)
         entry.itemIcon:SetTexture(statIcon("weaponDps"))
         blocks:text(L.classGuideWeapon:format(number(weapon), statName(rows[1].stat)), true)
     end
-    blocks:title(L.classGuideStatsTitle)
+    self:heading(L.classGuideStatsTitle)
     for _, row in ipairs(rows) do
         self:stat(row.stat, row.share, notes[row.stat])
     end
@@ -348,7 +365,7 @@ end
 
 function draw.rotation(self, build)
     local blocks = self.blocks
-    self:choiceBar(build.rotations, "rotation")
+    self:choiceTitle(L.classGuideFight, build.rotations, "rotation")
     local pane = blocks:block("player", function(parent)
         local player = addon.RotationPlayer.new(parent)
         player.pane.player = player
@@ -358,15 +375,46 @@ function draw.rotation(self, build)
     local rotation = build.rotations[self.rotation][2]
     blocks.y = blocks.y + pane.player:set(self.core.platform, rotation, blocks.width) + 8
     blocks:text(L.classGuidePhasesHint, true)
-    blocks:title(L.classGuidePriority)
+    self:heading(L.classGuidePriority)
+    -- What each ability does is said once: its label on its first place in the
+    -- order, the words when the mouse is on it. The list under is of the others.
+    local described = {}
+    for _, spell in ipairs(build.spells or {}) do
+        described[spell[1]] = spell
+    end
+    local labelled = {}
     for index, row in ipairs(build.priority) do
-        self:spell(row[1], row[2], index, nil, row.from)
+        local about = described[row[1]]
+        local entry = self:spell(row[1], row[2], index, about and not labelled[row[1]] and about[2], row.from)
+        entry.about = about and about[3]
+        labelled[row[1]] = true
+    end
+    if build.spells then
+        blocks:text(L.classGuideAboutHint, true)
+    end
+    local others
+    for _, spell in ipairs(build.spells or {}) do
+        if not labelled[spell[1]] then
+            if not others then
+                self:heading(L.classGuideSpells)
+                others = true
+            end
+            self:spell(spell[1], spell[3], nil, spell[2], spell.from)
+        end
+    end
+    if build.ladder then
+        self:heading(L.classGuideLadder)
+        local ladder = {}
+        for index, row in ipairs(build.ladder) do
+            ladder[index] = { row[1], self:pictures({ row[2] })[1] }
+        end
+        Pictures.ladder(blocks, ladder, self.level)
     end
 end
 
 function draw.play(self, build)
     for _, part in ipairs(build.play) do
-        self.blocks:title(part[1])
+        self:heading(part[1])
         if part.draw then
             self.blocks:drawing(Guide.scene(part, build))
         end
@@ -394,7 +442,10 @@ function draw.versus(self, build)
     end
 end
 
-function draw.kit(self, build)
+-- What to look for on the items, then what to carry.
+function draw.gear(self, build)
+    stats(self, build)
+    self:heading(L.classGuideKit)
     self.blocks:text(
         build.mode == "pvp" and L.classGuideKitPvp
             or build.below and L.classGuideKitLevelling
@@ -402,11 +453,5 @@ function draw.kit(self, build)
     )
     for _, row in ipairs(build.kit) do
         self:item(type(row[1]) == "table" and row[1][self:faction()] or row[1], row[2])
-    end
-end
-
-function draw.mistakes(self, build)
-    for _, mistake in ipairs(build.mistakes) do
-        Pictures.mistake(self.blocks, self:pictures(mistake)[1], mistake[2], mistake[3])
     end
 end

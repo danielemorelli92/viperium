@@ -3668,9 +3668,10 @@ do
             assert(not tab:IsShown() or tab.marker:IsShown() == (tab.section == section))
         end
     end
-    equal(count("entry"), #view.build.spells)
+    equal(count("entry"), 0)
+    equal(count("mistake"), #view.build.mistakes)
     equal(count("flow"), 1)
-    equal(count("cards"), 1)
+    equal(count("rules"), 1)
     open("talents")
     equal(count("trees"), 1)
     equal(count("entry"), #view.build.why)
@@ -3678,10 +3679,9 @@ do
         view:talentAdvice(view.build.layouts[1], Guide.ranks(11, view.build.layouts[1]), view:ownRanks()),
         L.classGuideSame
     )
-    open("stats")
+    open("gear")
     equal(count("stat"), #Guide.stats(11, view.build.model))
     equal(count("trees"), 0)
-    open("kit")
     assert(view.missing[13455])
     core.platform.api.C_Item.GetItemNameByID = function(id)
         return "Item " .. id
@@ -3689,6 +3689,16 @@ do
     view:itemInfoUpdated(13455)
     assert(not view.missing[13455])
     open("rotation")
+    -- What an ability does is said once: the list has only those out of the order.
+    local ordered, others = {}, 0
+    for _, row in ipairs(view.build.priority) do
+        ordered[row[1]] = true
+    end
+    for _, spell in ipairs(view.build.spells) do
+        others = others + (ordered[spell[1]] and 0 or 1)
+    end
+    equal(count("entry"), #view.build.priority + others)
+    equal(view.blocks.pools.entry[1].about, view.build.spells[2][3])
     local animation = view.player
     local advance = animation.pane.scripts.OnUpdate
     equal(animation.shown, 1)
@@ -3742,12 +3752,8 @@ do
     equal(view.section, "overview")
     for _, build in ipairs(Guide.get(11).builds) do
         view:chooseMode(build.mode)
-        for _, button in ipairs(view.buildButtons) do
-            if button.build == build.id then
-                button.scripts.OnClick(button)
-                break
-            end
-        end
+        view:chooseBuild(build.id)
+        equal(view.name:GetText(), build.name)
         equal(view.build.id, build.id)
         for section in pairs(L.classGuideSections) do
             if section ~= "versus" or build.mode == "pvp" then
@@ -3800,7 +3806,7 @@ do
     done[27], done[28] = true, "active"
     page:openQuest(30)
     equal(page:currentQuest().reading.current, 2)
-    equal(page.questCount:GetText(), L.classQuestSummary:format(0, #page.quests))
+    equal(page.caption:GetText(), L.classQuestSummary:format(0, #page.quests))
     local card = page.blocks.pools.questNow[1]
     equal(card.name:GetText(), "Trial of the Lake")
     done[28] = true
@@ -3849,7 +3855,7 @@ do
     equal(head.title:GetText(), L.classQuestMapStep:format(2, 4))
     page:openShellTab()
     assert(page.strip:IsShown() and not page.head:IsShown() and not page.list:IsShown())
-    assert(not page.questCount:IsShown())
+    assert(page.builds:IsShown() and page.name:GetText() == page.build.name)
 end
 do
     -- The guide on screen follows the level and the talents of the player until
@@ -3916,7 +3922,7 @@ do
     view:refresh()
     equal(view.build.id, "feralCat")
     -- Expertise after a piece was put on.
-    view:choose("stats")
+    view:choose("gear")
     local function now()
         for _, entry in ipairs(view.blocks.pools.entry) do
             if entry:IsShown() and entry.name:GetText() == L.upgradeStats.expertise then

@@ -2157,3 +2157,11 @@ Proposals 5 and 12. The owner first wanted them after a try in the game, then to
 - Owner: he went to the point of a pattern dropped by Jadefire Trickster and found nobody, and asked for the area, as Wowhead shows it. A creature with more than one known place opens the window of `SourceMapView` with all of them (`ItemSources.show`), whose button leads to the game's map. The arrow goes to the most crowded point, which was the edge of the area before.
 - Creatures inside a dungeon have no points: the guide of the dungeon is the way there.
 - Times and places come from the published data: **NOT RUN** on Forever.
+
+## Tidier class guides (owner request, 2026-12-31)
+
+- Owner: the selectors of the class guides are too much on top of each other; a cleaner page, less information side by side. The order was reviewed with the thread that checks the design. Read as valid for every class, PvE, PvP and Missioni di classe.
+- **One level of choice in sight.** Of the four rows (tabs of the shell, builds, chapters, choice inside a chapter) only the tabs of the shell and the chapters are rows. The build changes rarely and starts on the player's, so it is a menu; the choice inside a chapter changes one block, so it is at the right of the title of that block (`View:choiceTitle`), smaller than a chapter.
+- **Chapters**: names of one word, no icons. Statistics and consumables are one, `gear`, the mistakes are in `overview`. This replaces the icons decided in "The rest of the design proposals"; one row, never two, still holds.
+- **An ability is explained once.** Most of "Le abilità che contano" repeated the priorities: its label is now on the first row of the ability in the order, its text in the hint of the row, and the list keeps only the others. The rules have no icons, because they are those of the row over them.
+- Simulated tests only: **NOT RUN** on Forever.

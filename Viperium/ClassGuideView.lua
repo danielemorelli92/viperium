@@ -1,29 +1,27 @@
 local _, addon = ...
 local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
 local colors, Guide = Theme.colors, addon.ClassGuide
-local Blocks, Diagram, Pictures = addon.GuideBlocks, addon.DungeonGuideDiagram, addon.GuidePictures
--- Progressione › Classe: how to play one's class better. On top the builds, each
--- with a guide of its own, on the player's at first; under them the chapters of
--- the guide in one row, then the chosen one (ClassGuideChapters.lua draws them).
+local Blocks, Pictures = addon.GuideBlocks, addon.GuidePictures
+-- Progressione › Classe: how to play one's class better. On top the build of the
+-- guide, the player's at first, with one menu to change it; under it the chapters
+-- in one row of names, then the chosen one (ClassGuideChapters.lua draws them).
 -- Missioni is in ClassGuideQuestsView.lua: the class quests on the left, their
 -- guide on the right.
 local View = {}
 View.__index = View
 addon.ClassGuideView = View
 
-local gap, bandHeight, headHeight, tabHeight = 10, 98, 58, 40
-local signRoom, tabPad = 34, 14
+local gap, bandHeight, headHeight, tabHeight = 10, 72, 58, 38
+local tabPad = 16
 
--- The chapters: key, glyph and the only mode that has it. Names and captions are in L.classGuideSections.
+-- The chapters: key and the only mode that has it. Names and captions are in L.classGuideSections.
 local sections = {
-    { "overview", "arrow" },
-    { "talents", "stairs" },
-    { "stats", "face" },
-    { "rotation", "melee" },
-    { "play", "stack" },
-    { "versus", "kill", "pvp" },
-    { "kit", "totem" },
-    { "mistakes", "watch" },
+    { "overview" },
+    { "rotation" },
+    { "talents" },
+    { "play" },
+    { "versus", "pvp" },
+    { "gear" },
 }
 
 function View.new(core, frame, heading)
@@ -31,20 +29,20 @@ function View.new(core, frame, heading)
     pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -Theme.sizes.gap)
     pane:SetPoint("BOTTOMRIGHT", -22, 18)
     local self = setmetatable({ core = core, pane = pane, tabs = {}, section = "overview" }, View)
-    self.band = addon.PageParts.band(pane, core, bandHeight)
+    self.band = addon.PageParts.band(pane, core, bandHeight, 0.35)
     self.band:SetPoint("TOPLEFT")
     self.band:SetPoint("TOPRIGHT")
-    self.buildIcon = Pictures.picture(self.band.top, 58)
-    self.buildIcon:SetPoint("LEFT", 18, 0)
-    self.className = Theme.text(self.band.top, "page", colors.goldBright)
-    self.className:SetWordWrap(false)
-    self.questCount = Theme.text(self.band.top, "body", colors.goldTitle)
-    self.questCount:SetWordWrap(false)
-    self.buildButtons = {}
+    self.buildIcon = Pictures.picture(self.band.top, 44)
+    self.buildIcon:SetPoint("LEFT", 14, 0)
+    self.name = Theme.text(self.band.top, "page", colors.goldBright)
+    self.name:SetWordWrap(false)
+    self.caption = Theme.text(self.band.top, "meta", colors.railText)
+    self.caption:SetWordWrap(true)
+    self:addBuilds()
     self.strip = CreateFrame("Frame", nil, pane)
     self.strip:SetHeight(tabHeight)
-    self.strip:SetPoint("TOPLEFT", 0, -bandHeight - 4)
-    self.strip:SetPoint("TOPRIGHT", 0, -bandHeight - 4)
+    self.strip:SetPoint("TOPLEFT", 0, -bandHeight - gap)
+    self.strip:SetPoint("TOPRIGHT", 0, -bandHeight - gap)
     Theme.line(self.strip, "BOTTOM", colors.dividerStrong)
     -- The class quests: their list, and the title over the chosen one.
     self.list = Theme.area(pane)
@@ -116,9 +114,9 @@ function View:chooseBuild(id)
     self.buildIcon.name, self.buildIcon.spell = build.name, build.icon
     self.buildIcon.texture:SetTexture((select(2, Guide.spell(self.core.platform, build.icon))))
     self.scroll:SetVerticalScroll(0)
-    self:layoutBuilds()
+    self:layoutBand()
     for _, section in ipairs(sections) do
-        if section[1] == self.section and section[3] and section[3] ~= build.mode then
+        if section[1] == self.section and section[2] and section[2] ~= build.mode then
             self.section = "overview"
         end
     end
@@ -195,75 +193,54 @@ end
 
 -- Layout ---------------------------------------------------------------------
 
-function View:buildButton(index)
-    local button = self.buildButtons[index]
-    if not button then
-        button = Theme.surface(self.band.top, function(control)
-            self:chooseBuild(control.build)
-        end)
-        button:SetHeight(34)
-        button.edge:Hide()
-        button.lip:Hide()
-        button.edges = Theme.outline(button, colors.divider)
-        button.icon = button:CreateTexture(nil, "ARTWORK")
-        button.icon:SetSize(26, 26)
-        button.icon:SetPoint("LEFT", 4, 0)
-        button.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-        button.name = Theme.text(button, "body", colors.text)
-        button.name:SetPoint("LEFT", 37, 0)
-        button.name:SetWordWrap(false)
-        Theme.hint(button, function(control)
-            return not control.name:IsShown() and control.name:GetText()
-        end)
-        self.buildButtons[index] = button
-    end
-    return button
+-- The one menu of the builds, at the right of the band: those of the mode on
+-- screen, the player's marked.
+function View:addBuilds()
+    local menu = addon.NamePicker.dropdown(self.band.top, L.classGuideChange, 190, 0, 0, function(_, list)
+        if not self.build then
+            return
+        end
+        for _, build in ipairs(Guide.get(self.classID).builds) do
+            if build.mode == self.build.mode then
+                local texture = select(2, Guide.spell(self.core.platform, build.icon))
+                local name = build.id == self.ownBuild and L.classGuideOwn:format(build.name) or build.name
+                list:CreateRadio(("|T%s:16:16:0:0|t %s"):format(texture, name), function(value)
+                    return self.build.id == value
+                end, function(value)
+                    self:chooseBuild(value)
+                end, build.id)
+            end
+        end
+    end)
+    -- The build on screen is already the title: the menu says what it does.
+    menu:SetSelectionText(function()
+        return L.classGuideChange
+    end)
+    menu:ClearAllPoints()
+    menu:SetPoint("RIGHT", self.band.top, "RIGHT", -14, 0)
+    Theme.hint(menu, L.classGuideChange, { L.classGuideChangeHint })
+    self.builds = menu
 end
 
--- The builds of the mode, with icon and name. Where they do not fit only
--- the chosen one keeps its name.
-function View:layoutBuilds()
+-- What the page is about: the build and what it is good at, or the class with
+-- how many of its quests are done.
+function View:layoutBand()
     if not self.width then
         return
     end
-    local questLeft = self.wide and 94 or 14
-    self.questCount:SetShown(self.questMode == true)
-    if self.questMode then
-        self.questCount:ClearAllPoints()
-        self.questCount:SetPoint("BOTTOMLEFT", questLeft, 18)
-        Theme.setText(self.questCount, self:questSummary())
-        for _, button in ipairs(self.buildButtons) do
-            button:Hide()
-        end
-        return
+    local quests = self.questMode == true
+    self.builds:SetShown(not quests)
+    local left = self.wide and 74 or 14
+    local menu = self.compact and 140 or 190
+    self.builds:SetWidth(menu)
+    local right = quests and -14 or -menu - 30
+    for region, y in pairs({ [self.name] = -10, [self.caption] = -36 }) do
+        region:ClearAllPoints()
+        region:SetPoint("TOPLEFT", left, y)
+        region:SetPoint("RIGHT", self.band.top, "RIGHT", right, 0)
     end
-    local used, total = 0, 0
-    for _, build in ipairs(Guide.get(self.classID).builds) do
-        if build.mode == self.build.mode then
-            used = used + 1
-            local button = self:buildButton(used)
-            button.build = build.id
-            button.icon:SetTexture((select(2, Guide.spell(self.core.platform, build.icon))))
-            Theme.setText(button.name, build.name)
-            button.full = 37 + math.ceil(Theme.textWidth(button.name, 7)) + 10
-            total = total + button.full + 5
-        end
-    end
-    local left = self.wide and 94 or 12
-    local tight = total > self.width - left - 12
-    local x = left
-    for index, button in ipairs(self.buildButtons) do
-        local chosen = button.build == self.build.id
-        button:SetShown(index <= used)
-        button.fill:SetColorTexture(unpack(chosen and colors.selected or colors.content))
-        Theme.setOutline(button.edges, chosen and colors.selectedEdge or colors.divider)
-        button.name:SetTextColor(unpack(chosen and colors.selectedText or colors.secondary))
-        button.name:SetShown(chosen or not tight)
-        button:SetWidth((chosen or not tight) and button.full or 34)
-        button:ClearAllPoints()
-        button:SetPoint("BOTTOMLEFT", x, 10)
-        x = x + button:GetWidth() + 5
-    end
+    Theme.setText(self.name, quests and L.classGuideClassNames[self.classID] or self.build.name)
+    Theme.setText(self.caption, quests and self:questSummary() or self.build.about)
 end
 
 --- Places everything again: the guide has tabs, the class quests a list.
@@ -282,11 +259,9 @@ function View:arrange(width, height)
     -- A small window keeps the signs of the class quests.
     self.compact, self.wide = width < 720, width >= 560
     local quests, list = self.questMode == true, self.compact and 74 or 262
-    local left, top = quests and list + gap or 0, bandHeight + (quests and gap or 4 + tabHeight + 4)
+    local left, top = quests and list + gap or 0, bandHeight + gap + (quests and 0 or tabHeight + gap)
     self.buildIcon:SetShown(self.wide)
-    self.className:ClearAllPoints()
-    self.className:SetPoint("TOPLEFT", self.wide and 94 or 14, -14)
-    self:layoutBuilds()
+    self:layoutBand()
     self.strip:SetShown(not quests)
     self.list:SetShown(quests)
     self.list:SetWidth(list)
@@ -314,10 +289,8 @@ function View:tab(index)
     tab:SetHeight(tabHeight)
     tab.edge:Hide()
     tab.lip:Hide()
-    tab.glyph = tab:CreateTexture(nil, "ARTWORK")
-    tab.glyph:SetSize(18, 18)
-    tab.glyph:SetPoint("LEFT", 10, 0)
     tab.name = Theme.text(tab, "body", colors.text)
+    tab.name:SetPoint("CENTER")
     tab.name:SetWordWrap(false)
     tab.marker = Theme.rectangle(tab, colors.gold, "ARTWORK")
     tab.marker:SetPoint("BOTTOMLEFT")
@@ -336,10 +309,10 @@ end
 function View:measureTabs(font)
     local used, words = 0, 0
     for _, section in ipairs(sections) do
-        if not section[3] or section[3] == self.build.mode then
+        if not section[2] or section[2] == self.build.mode then
             used = used + 1
             local tab = self:tab(used)
-            tab.section, tab.sign = section[1], section[2]
+            tab.section = section[1]
             Theme.font(tab.name, font)
             Theme.setText(tab.name, L.classGuideSections[section[1]][1])
             tab.words = math.ceil(Theme.textWidth(tab.name, 7))
@@ -349,28 +322,22 @@ function View:measureTabs(font)
     return used, words
 end
 
--- The chapters of the guide in one row: with their signs where there is room,
--- else the names alone, smaller if they must.
+-- The chapters of the guide in one row of names, smaller if they must.
 function View:layoutTabs()
     local used, words = self:measureTabs("body")
-    local signs = words + used * (signRoom + tabPad) <= self.width
-    if not signs and words + used * 12 > self.width then
+    if words + used * 12 > self.width then
         used, words = self:measureTabs("meta")
     end
-    local pad = signs and tabPad or math.max(4, math.min(tabPad, (self.width - words) / used / 2))
+    local pad = math.max(4, math.min(tabPad, (self.width - words) / used / 2))
     local x = 0
     for index, tab in ipairs(self.tabs) do
         tab:SetShown(index <= used)
         if index <= used then
             local chosen = tab.section == self.section
-            tab.glyph:SetShown(signs)
-            Diagram.glyph(tab.glyph, tab.sign, chosen and colors.goldBright or colors.goldTitle)
-            tab.name:ClearAllPoints()
-            tab.name:SetPoint("LEFT", signs and signRoom or pad, 0)
-            tab.name:SetTextColor(unpack(chosen and colors.selectedText or colors.text))
-            tab.fill:SetColorTexture(unpack(chosen and colors.tabSelected or { 0, 0, 0, 0 }))
+            tab.name:SetTextColor(unpack(chosen and colors.selectedText or colors.secondary))
+            tab.fill:SetColorTexture(0, 0, 0, 0)
             tab.marker:SetShown(chosen)
-            tab:SetWidth((signs and signRoom or pad) + tab.words + pad)
+            tab:SetWidth(tab.words + 2 * pad)
             tab:ClearAllPoints()
             tab:SetPoint("TOPLEFT", x, 0)
             x = x + tab:GetWidth()
@@ -429,7 +396,6 @@ function View:refresh()
     if not self.classID then
         self.classID = Guide.get(member.classID) and member.classID or Guide.classes()[1]
         self.band:show(addon.Art.picture(Guide.get(self.classID).cover))
-        Theme.setText(self.className, L.classGuideClassNames[self.classID])
     end
     local own
     if not self.build or (changed and talents and self.build.id == self.ownBuild) then
@@ -445,7 +411,7 @@ function View:refresh()
         self:layoutPanel()
     end
     if self.questMode and self.quests and self:readQuests() and self.width then
-        self:layoutBuilds()
+        self:layoutBand()
         self:layoutList()
         self:layoutPanel()
     end

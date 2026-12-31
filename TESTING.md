@@ -707,7 +707,7 @@ Needs QuestIT 1.0.5 or later. **NOT RUN** on Forever.
 3. In QuestIT choose English and `/reload`: every name in Viperium is back in English. Switch back.
 4. Publish a "Cerco aiuto" group for a quest. A guild member without QuestIT reads its English title.
 5. Disable QuestIT and `/reload`: English names, no Lua errors.
-6. Still without QuestIT, open Classe › Guida PvE › Statistiche, Equipaggiamento, Professioni and Reputazioni: statistics, builds, slots, professions and factions are in English ("Stamina", "Bear", "Trinket"), sentences in Italian, no braces.
+6. Still without QuestIT, open Classe › Guida PvE › Preparazione, Equipaggiamento, Professioni and Reputazioni: statistics, builds, slots, professions and factions are in English ("Stamina", "Bear", "Trinket"), sentences in Italian, no braces.
 7. Enable QuestIT and `/reload`: the same names are in Italian ("Tempra", "Orso", "Monile"). Choose English in QuestIT and `/reload`: English again.
 
 ## Reputation quests completed (2026-12-26)
@@ -860,15 +860,15 @@ Automated tests (`tests/special_quests.lua`) cover not taken, in progress, ready
 
 Automated tests (`tests/class_guide.lua`, `tests/ui_smoke.lua`, preview pages `guida-*`) cover talents, statistics, rotation timing, texts and layout. **NOT RUN** on Forever. In game, on a Druid and then on each other class at hand:
 
-1. Open **Guida di classe** from the side menu (the name reads in full; with the menu collapsed it is the open book): the build you play is chosen (under level 60 a Cat gets **Per salire**). **PvE**/**PvP** and the builds change the whole guide. Every ability has a real icon, not a question mark.
+1. Open **Guida di classe** from the side menu (the name reads in full; with the menu collapsed it is the open book): the build you play is chosen (under level 60 a Cat gets **Per salire**). **Guida PvE**/**Guida PvP** and **Cambia build** change the whole guide; the menu marks your build, and changing it keeps the chapter open. Every ability has a real icon, not a question mark.
 2. **Talenti**: names, places and ranks match the game's talent window; your own points are the first number. Change a point: the page follows.
-3. **Rotazione**: there is time to read each line; a click on a phase plays from there, a click on an icon stops there, **Ripeti fase**, **Pausa**, **Indietro** and **Avanti** work, and it stands still when the page is closed. Report any drop of the frame rate.
-4. **Statistiche**: "Tu: …%" is the value on the character sheet; every statistic has a real icon.
-5. **Consumabili**: hover the items; the tooltip is the item named.
-6. Shrink the window to the minimum: the chapters become icons with a tooltip.
-7. **PvP › Contro ogni classe**: nine classes, each with the icon of its ability. In a battleground check that the stuns and interrupts last as written (Druid: Pounce, Bash and Feral Charge).
+3. **Rotazione**: the choice of the fight, where there are two, is beside the title. With the mouse on an ability of the order its description appears. There is time to read each line; a click on a phase plays from there, a click on an icon stops there, **Ripeti fase**, **Pausa**, **Indietro** and **Avanti** work, and it stands still when the page is closed. Report any drop of the frame rate.
+4. **Preparazione**: "Tu: …%" is the value on the character sheet; every statistic has a real icon.
+5. **Preparazione › Consumabili**: hover the items; the tooltip is the item named.
+6. Shrink the window to the minimum: the chapters stay in one row, and the text under the name of the build does not touch the menu.
+7. **PvP › Avversari**: nine classes, each with the icon of its ability. In a battleground check that the stuns and interrupts last as written (Druid: Pounce, Bash and Feral Charge).
 8. On two characters of different classes, each sees only the guide of its own class.
-9. **PvP**: every specialization of your class has a guide. **Statistiche** names a build such as "Furia · PvP": choose it in **Progressione › Equipaggiamento › Per me**, under **Contro altri giocatori**. The list changes in favor of Tempra; the automatic build comes back with the first entry of the menu.
+9. **PvP**: every specialization of your class has a guide. **Preparazione** names a build such as "Furia · PvP": choose it in **Progressione › Equipaggiamento › Per me**, under **Contro altri giocatori**. The list changes in favor of Tempra; the automatic build comes back with the first entry of the menu.
 10. Report any advice that does not match what you see while playing, with the ability's name.
 
 ## Where to find every recipe (owner, 2026-12-26)

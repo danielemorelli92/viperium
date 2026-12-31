@@ -6501,8 +6501,8 @@ function Fixtures.views(ui, client)
     guide("guida-classe-talenti", "talents")
     guide("guida-classe-talenti-perche", "talents", nil, down(420))
     guide("guida-classe-talenti-60", "talents", "druidBalance")
-    guide("guida-classe-statistiche", "stats", "feralCat")
-    guide("guida-classe-statistiche-orso", "stats", "feralBear")
+    guide("guida-classe-statistiche", "gear", "feralCat")
+    guide("guida-classe-statistiche-orso", "gear", "feralBear")
     guide("guida-classe-rotazione", "rotation", "feralCat", at(7.6))
     -- The controls and the meters, in sight at the minimum size too.
     guide("guida-classe-rotazione-comandi", "rotation", "feralCat", down(200))
@@ -6511,8 +6511,8 @@ function Fixtures.views(ui, client)
     guide("guida-classe-rotazione-cura", "rotation", "druidRestoration", at(6))
     guide("guida-classe-situazioni", "play")
     guide("guida-classe-situazioni-gatto", "play", "feralCat")
-    guide("guida-classe-consumabili", "kit", "feralCat")
-    guide("guida-classe-errori", "mistakes", "feralCat")
+    guide("guida-classe-consumabili", "gear", "feralCat")
+    guide("guida-classe-errori", "overview", "feralCat")
     -- The class quests: `taken` are done (true) or in the journal ("active").
     local function missions(name, classID, race, level, quest, taken, offset, way)
         guide(name, "overview", nil, function(view)
@@ -6584,13 +6584,13 @@ function Fixtures.views(ui, client)
         700
     )
     guide("guida-classe-pvp", "overview", "pvpCat")
-    guide("guida-classe-pvp-statistiche", "stats", "pvpCat")
+    guide("guida-classe-pvp-statistiche", "gear", "pvpCat")
     guide("guida-classe-pvp-rotazione", "rotation", "pvpCat", at(4.5))
     guide("guida-classe-pvp-bandiera", "play", "pvpCarrier")
     guide("guida-classe-pvp-equilibrio", "play", "pvpBalance")
     guide("guida-classe-pvp-cura", "play", "pvpRestoration")
     guide("guida-classe-pvp-classi", "versus", "pvpCat")
-    guide("guida-classe-pvp-oggetti", "kit", "pvpCat")
+    guide("guida-classe-pvp-oggetti", "gear", "pvpCat")
     -- The other classes: the page of a build, its rotation, its situations
     -- and, against players, what to do against each class.
     for _, row in ipairs({
@@ -6622,7 +6622,7 @@ function Fixtures.views(ui, client)
     }) do
         local name = "guida-pvp-" .. row[2]
         guide(name, "overview", row[3], nil, row[1])
-        guide(name .. "-statistiche", "stats", row[3], nil, row[1])
+        guide(name .. "-statistiche", "gear", row[3], nil, row[1])
         guide(name .. "-rotazione", "rotation", row[3], at(9), row[1])
         guide(name .. "-situazioni", "play", row[3], nil, row[1])
     end
