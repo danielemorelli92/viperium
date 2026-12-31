@@ -2,12 +2,12 @@ local _, addon = ...
 -- How the loot of a raid travels, on the channel of the group: who else is in
 -- the group may read it, so it holds only pieces, characters and rolls.
 --   B  a boss           I  a piece as it stands       Q  asks for all of them
---   A  the addon is here
+--   A  the addon is here  L  what a body holds, for who gives the loot
 --   P  a roll is coming  U  more of who takes part    G  it starts
 --   K  who rolls: still here, or what was chosen
 --   W  who is waited for                              E  how it ended
--- All but A, K and Q are heard only from who gives the loot.
-local Wire = { prefix = "ViperiumLOOT", maxNames = 6, maxRows = 6 }
+-- All but A, K, L and Q are heard only from who gives the loot.
+local Wire = { prefix = "ViperiumLOOT", maxNames = 6, maxRows = 6, maxItems = 16 }
 addon.LootWire = Wire
 
 local number = addon.RecordWire.number
@@ -163,13 +163,14 @@ function read.U(f)
     return row.roll and row.people and row
 end
 
+--- passed: the seconds already gone, for who comes back in the middle.
 function pack.G(row)
-    return join("G", row.roll, row.seconds)
+    return join("G", row.roll, row.seconds, row.passed or 0)
 end
 
 function read.G(f)
-    local row = { roll = number(f[2]), seconds = number(f[3]) }
-    return row.roll and addon.isInteger(row.seconds, 1, 60) and row
+    local row = { roll = number(f[2]), seconds = number(f[3]), passed = number(f[4]) }
+    return row.roll and addon.isInteger(row.seconds, 1, 60) and addon.isInteger(row.passed, 0, 600) and row
 end
 
 function pack.K(row)
@@ -185,7 +186,8 @@ function read.K(f)
     return row
 end
 
---- reason: "slow" or "gone", or "still" while the clock stands.
+--- reason: "slow" or "gone", "still" while the clock stands, "out" for who does
+--- not take part.
 function pack.W(row)
     return join("W", row.roll, row.reason, row.seconds, row.guid or "-")
 end
@@ -198,7 +200,7 @@ function read.W(f)
         guid = f[5] ~= "-" and f[5] or nil,
     }
     return row.roll
-        and (row.reason == "slow" or row.reason == "gone" or row.reason == "still")
+        and (row.reason == "slow" or row.reason == "gone" or row.reason == "still" or row.reason == "out" and row.guid)
         and addon.isInteger(row.seconds, 0, 90)
         and (not row.guid or addon.isGUID(row.guid))
         and row
@@ -240,6 +242,22 @@ end
 function read.Q(f)
     local night = number(f[2])
     return night and { night = night }
+end
+
+function pack.L(row)
+    return join("L", table.concat(row.items, ","))
+end
+
+function read.L(f)
+    local items = {}
+    for part in (f[2] or ""):gmatch("[^,]+") do
+        local id = number(part)
+        if not addon.isInteger(id, 1, 9999999) or #items >= Wire.maxItems then
+            return nil
+        end
+        items[#items + 1] = id
+    end
+    return #items > 0 and { items = items }
 end
 
 function pack.A()

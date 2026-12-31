@@ -297,3 +297,24 @@ test("The Scarlet Monastery is the wing of the room, of the map or of the portal
     equal(Model.current(platform), "scarletCathedral")
     enter()
 end)
+
+test("The raids are known by the floor on the map or by their name", function()
+    local floor, name, kind = 1030522, "Tiefen", "raid"
+    local platform = addon.Platform.new({
+        GetInstanceInfo = function()
+            return name, kind, 1, "", 40, 0, false, 987654
+        end,
+        C_Map = {
+            GetBestMapForUnit = function()
+                return floor
+            end,
+        },
+    })
+    equal(Model.current(platform), "barrowDeeps")
+    floor, name = nil, "Hyjal Summit"
+    equal(Model.current(platform), "hyjalSummit")
+    name = "The Hyjal Summit"
+    equal(Model.current(platform), "hyjalSummit")
+    kind = "party"
+    equal(Model.current(platform), nil)
+end)

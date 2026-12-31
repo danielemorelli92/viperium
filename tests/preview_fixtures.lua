@@ -6244,6 +6244,14 @@ function Fixtures.views(ui, client)
             end,
         },
     })
+    -- A client that keeps the lines of `/roll` from the addons.
+    local function hide(_, stage)
+        stage:replace(stage.core.platform.api, "issecretvalue", function(value)
+            return type(value) == "string" and value:find(" rolls ", 1, true) ~= nil
+        end)
+    end
+    loot("nascosto-tiro", "lootReserved", { { 0, hide }, { 8, press("N") }, { 6 } })
+    loot("nascosto-assegna", "lootMaster", { { 0, hide }, { 0, start }, { 16 } })
     loot("tiro-pari", "lootReserved", {
         { 9 },
         {

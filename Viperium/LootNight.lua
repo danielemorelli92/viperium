@@ -13,6 +13,7 @@ local Reserves, Event = addon.RaidReserves, addon.CalendarEvent
 Night.rest = 6 * 3600 -- seconds without loot after which another evening begins
 Night.tradeTime = 7200 -- in which a piece picked up can still be traded
 Night.maxPieces = 400
+Night.glance = 2 -- seconds between two looks at the group while nobody rolls
 local freshKill = 900 -- seconds in which a body is of the last boss beaten
 local freshRaid = 5 -- seconds a reading of the reserves serves
 
@@ -23,9 +24,11 @@ end
 function Night:reset()
     self.heard, self.queue, self.members, self.roll = {}, {}, nil, nil
     self.registered, self.reading, self.present, self.beaten = nil, nil, nil, nil
-    self.masterGuid, self.method, self.body, self.waitingHand, self.chatList = nil, nil, nil, nil, nil
+    self.masterGuid, self.method, self.body, self.hands, self.chatList = nil, nil, nil, nil, nil
     self.serial, self.outcome, self.asked, self.popup = nil, nil, nil, nil
     self.mine, self.tie, self.wait, self.interrupted, self.refused = nil, nil, nil, nil, nil
+    self.askedAt, self.toldAt, self.tellAt, self.tellsRoll, self.lines = nil, nil, nil, nil, nil
+    self.lookedAt, self.told, self.saw = nil, nil, nil
 end
 
 function Night:start()
@@ -120,11 +123,11 @@ local function keepName(self, guid)
     end
 end
 
---- How many of the group have not shown the addon of this version.
+--- How many of who is connected have not shown the addon of this version.
 function Night:without()
     local count = 0
     for _, member in ipairs(self:group()) do
-        if member.guid ~= self.core.character and not self.heard[member.guid] then
+        if member.online and member.guid ~= self.core.character and not self.heard[member.guid] then
             count = count + 1
         end
     end
@@ -132,6 +135,12 @@ function Night:without()
 end
 
 -- What is spoken for --------------------------------------------------------------------
+
+-- A raid often lasts longer than its event of the calendar, an hour unless who
+-- made it wrote more: the reserves count for the whole evening.
+local function going(event, at)
+    return not event.cancelled and at < math.max(Event.finish(event), event.start + Night.rest)
+end
 
 --- The raid of the calendar the group is doing: { key, record, board }. Among
 --- those going on in this place, the one with most of the group.
@@ -147,7 +156,7 @@ function Night:raid()
     local best
     for key, record in pairs(core.calendar:data() or {}) do
         local event, rules = record.current, nil
-        if event.kind == "raid" and Event.live(event, at) and event.start - at < 7200 and record.loot then
+        if event.kind == "raid" and going(event, at) and event.start - at < 7200 and record.loot then
             rules = Reserves.rules(record, at)
         end
         if rules and rules.raid and (not here or rules.raid == here) then
@@ -197,12 +206,24 @@ function Night:claims(piece)
     local members, present = self:group(), there(boss)
     for _, entry in ipairs(raid.board.byItem[piece.item] or {}) do
         local guid = entry.guid
-        local member = members.byGuid[guid] or entry.outside and members.byKey[entry.key]
+        local member = members.byGuid[guid] or entry.outside and Group.byName(members, entry.key)
         if member and not used[member.guid] and (not present or present[member.guid]) then
             holders[#holders + 1] = member.guid
         end
     end
     return #holders > 0 and "S" or "F", holders
+end
+
+--- Who reserved a piece and is not in the group, by name.
+function Night:absent(piece)
+    local raid = self:raid()
+    local members, list = self:group(), {}
+    for _, entry in ipairs(raid and raid.board.byItem[piece.item] or {}) do
+        if not (members.byGuid[entry.guid] or entry.outside and Group.byName(members, entry.key)) then
+            list[#list + 1] = entry.member.target or entry.member.name
+        end
+    end
+    return list
 end
 
 --- Who may roll for a free piece: who was there and can use it.
@@ -298,14 +319,13 @@ end
 
 -- The body ------------------------------------------------------------------------------------
 
---- A boss beaten: who is here now may have its loot.
+--- A boss beaten: who is in the group now may have its loot, also who lost the
+--- connection in the fight.
 function Night:won(name)
     self.members = nil
     local present, at = {}, self.platform:serverTime()
     for _, member in ipairs(self:group()) do
-        if member.online then
-            present[member.guid] = true
-        end
+        present[member.guid] = true
     end
     self.beaten = at and next(present) and { name = name, at = at, present = present } or nil
 end
@@ -341,12 +361,15 @@ local function source(self, rows, at)
     return { name = addon.L.lootNight.common, raid = here, quiet = true }
 end
 
+local list
+
 --- The loot window is open: what is on the body, kept to give it from there. Who
---- gives the loot lists it, once however many times the body is opened.
+--- gives the loot lists it, once however many times the body is opened; another
+--- member tells them what it holds.
 function Night:opened()
     local at = self.platform:serverTime()
     self:look()
-    if not at or not self:gives() or not self.core:ready() then
+    if not at or not self.masterGuid or not self.core:ready() then
         return
     end
     local raid = self:raid()
@@ -357,12 +380,31 @@ function Night:opened()
             rows[#rows + 1] = row
         end
     end
+    if not self:gives() then
+        local items = {}
+        for index = 1, math.min(#rows, Wire.maxItems) do
+            items[index] = rows[index].item
+        end
+        local seen = table.concat(items, ",")
+        if #items > 0 and self.beaten and self.saw ~= seen then
+            self.saw = seen
+            self:send("L", { items = items }, true)
+        end
+        return
+    end
     self.body = rows
-    if #rows == 0 then
+    if #rows > 0 then
+        list(self, rows, at)
+    end
+end
+
+-- Lists what a body holds; `told` when another member opened it.
+function list(self, rows, at, told)
+    local from, beaten = source(self, rows, at)
+    if told and (from.quiet or not beaten) then
         return
     end
     local night = open(self, at)
-    local from, beaten = source(self, rows, at)
     local boss
     for _, known in pairs(night.bosses) do
         -- The same boss may fall again in the evening.
@@ -393,7 +435,7 @@ function Night:opened()
     end
     if #fresh == 0 then
         -- The body opened again brings the list back.
-        self.popup = not boss.quiet and { boss = boss.id, at = at } or self.popup
+        self.popup = not (boss.quiet or told) and { boss = boss.id, at = at } or self.popup
         self:changed()
         return
     end
@@ -496,13 +538,26 @@ function hear.I(self, _, row)
     self:changed()
 end
 
---- Sends all of the evening again, when somebody asks for it.
+local again = 20 -- seconds before the evening is sent once more
+
+--- Somebody arrives in the middle, or has lost something: the roll going on is
+--- told at once, the evening now or as soon as it may be sent again.
 function hear.Q(self)
-    local night, now = self:data(), self.platform:time()
-    if not night or not self:gives() or self.toldAt and now - self.toldAt < 20 then
+    local night, now, at = self:data(), self.platform:time(), self.platform:serverTime()
+    if not night or not at or at - night.at > Night.rest or not self:gives() then
         return
     end
-    self.toldAt = now
+    self.tellsRoll = self.roll ~= nil and self.roll.phase ~= "done" or nil
+    self.tellAt = self.tellAt or math.max(now, (self.toldAt or now - again) + again)
+end
+
+-- Sends all of the evening again.
+local function tellNight(self, now)
+    local night = self:data()
+    self.toldAt, self.tellAt = now, nil
+    if not night or not self:gives() then
+        return
+    end
     for _, boss in pairs(night.bosses) do
         boss.night = night.id
         self:send("B", boss)
@@ -513,10 +568,37 @@ function hear.Q(self)
     end
 end
 
+--- Asks who gives the loot for what the evening gave and for the roll going on.
+function Night:ask()
+    local night, now = self:data(), self.platform:time()
+    if now and not self:gives() and (not self.askedAt or now - self.askedAt >= 10) then
+        self.askedAt = now
+        self:send("Q", { night = night and night.id }, true)
+    end
+end
+
+--- Another member opened a body before who gives the loot: only of the boss just
+--- beaten, and only pieces that the raid drops.
+function hear.L(self, _, row)
+    local at, here = self.platform:serverTime(), addon.DungeonLootModel.current(self.platform)
+    local loot, rows = here and addon.DungeonCatalogue.lootGroups(here), {}
+    if not at or not loot or not self:gives() or not self.core:ready() then
+        return
+    end
+    for _, item in ipairs(row.items) do
+        if loot.sources[item] then
+            rows[#rows + 1] = { item = item }
+        end
+    end
+    if #rows > 0 then
+        list(self, rows, at, true)
+    end
+end
+
 function hear.A() end
 Night.hear = hear
 
-local anybody = { A = true, K = true, Q = true }
+local anybody = { A = true, K = true, L = true, Q = true }
 
 --- A message of the group: `sender` is a member of the guild in the group.
 function Night:receive(message, _, sender, now)
@@ -525,6 +607,10 @@ function Night:receive(message, _, sender, now)
         return
     end
     self.heard[sender] = now
+    if not anybody[kind] and sender ~= self.masterGuid and self.lookedAt ~= now then
+        -- Who gives the loot may have changed since the last look.
+        self:look()
+    end
     if anybody[kind] or sender == self.masterGuid then
         hear[kind](self, sender, row, now)
     end
@@ -534,6 +620,7 @@ end
 
 --- Reads the group and who gives the loot.
 function Night:look()
+    self.lookedAt = self.platform:time()
     local known, members = self.members, Group.members(self.platform)
     if known and members.hidden > 0 then
         -- The client hides somebody for a moment, as in a fight.
@@ -552,9 +639,8 @@ function Night:look()
         self:changed()
         -- Who arrives in the middle asks once for what the evening gave.
         if self.masterGuid and not self:gives() and self.asked ~= self.masterGuid then
-            self.asked = self.masterGuid
-            local night = self:data()
-            self:send("Q", { night = night and night.id })
+            self.asked, self.askedAt = self.masterGuid, nil
+            self:ask()
         end
     end
 end
@@ -587,8 +673,15 @@ function Night:tick(now)
         self.members = nil
         return
     end
-    self:look()
+    -- A raid is forty members with seven questions each: at every beat only while
+    -- somebody rolls.
+    if self.roll or not self.lookedAt or now - self.lookedAt >= Night.glance then
+        self:look()
+    end
     self:flush()
+    if self.tellAt and now >= self.tellAt then
+        tellNight(self, now)
+    end
     self:tickRoll(now)
     self:tickHands(now)
     if self.chatList and now >= self.chatList.at and not self.platform:silenced() then

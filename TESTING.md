@@ -1305,13 +1305,17 @@ Automated: `tests/loot_roll.lua`, `tests/loot_night.lua`, `tests/raid_reserves.l
 1. New files: close and open the game again. **Diagnostica › Prove**, alone: "tira un pezzo prenotato da te", "tira un pezzo libero", "tirano altri", "lo assegni tu", "Master Loot non attivo", "Registro del bottino". The pictures are whole, the die is round and stops on the number that is then in the list.
 2. Two members in a group, any place: A, who leads, turns on Master Loot. B types `/vm bottino`: no error.
 3. In a dungeon with Master Loot, A kills a boss and opens the body. Expected: both see the list; on the pieces of A the buttons **Avvia tiro**. Opening the body again brings the list back.
-4. **READ or HIDDEN**: A starts a roll, both press **Need**. If the die stops on the number that the chat shows, the client lets addons read `/roll`. If the window says "Il gioco nasconde il numero agli addon", it does not: A presses **Scegli a chi** and chooses by hand. Write which of the two.
+   Then B opens the next boss before A: the list comes to both, A gives as usual. Write whether the window opens for B.
+4. **READ or HIDDEN**, inside a dungeon, between one boss and the next (sources disagree, and outside the answer may differ): `/dump C_ChatInfo.InChatMessagingLockdown()` and write what it says. Then A starts a roll, both press **Need**. If the die stops on the number that the chat shows, the client lets addons read `/roll`. If the window says "Il gioco nasconde il numero agli addon", it does not: A presses **Scegli a chi** and chooses by hand. Write which of the two.
 5. On a free piece B presses **Greed** with the higher number and A **Need**: A wins, B reads why.
 6. A presses **Consegna**: the piece arrives in the bags of B and the record says "Consegnati". The same from far away: it stays "da consegnare"; then a trade with the piece brings it to "Consegnati".
-7. A member without the addon in the group: the pieces are listed in the chat, the start and the winner as raid warnings when A leads or assists a raid, and a plain `/roll` counts as Need.
+7. A member without the addon in the group: the pieces are listed in the chat, and a plain `/roll` counts as Need. In a raid, where A leads or assists, two raid warnings must arrive: at **Avvia tiro**, with who may roll and the seconds, and at **Consegna**, with the winner. Write which of the other lines (list, "/roll adesso", "Restano 5 secondi") are missing: those have no click.
 8. An event with soft reserves and the group on Group Loot: A sees "Master Loot non è attivo" and **Attiva** turns it on.
 9. B closes the game during a roll: A sees who is disconnected and may wait or close without them.
-10. A boss pulled during a roll: the window goes away and the piece is still to roll afterwards.
+10. Under the list A changes **Tempo per tirare**: the next roll lasts that long for both.
+11. A soft reserve of a member who is not in the group: A reads "Prenotato da …, non nel gruppo".
+12. In each of the three raids: opening the body names the boss, and `/vm bottino` keeps the name.
+13. A boss pulled during a roll: the window goes away and the piece is still to roll afterwards.
 
 ## The client's own maps in the guides (owner, 2026-12-31)
 

@@ -1,8 +1,7 @@
 local _, addon = ...
 -- The die with a hundred faces: it rolls through the window and stops on the
 -- number of `/roll`. It starts only when the server has given the number, and
--- never shows another one: with a number that the client hides the face stays
--- empty, or the client writes it by itself.
+-- never shows another one: with a number that the client hides it stays empty.
 local Theme, Kit = addon.Theme, addon.LootKit
 local Die = { rolls = 2.25, rests = 0.45, lasts = 4.4 }
 addon.LootDie = Die
@@ -85,13 +84,6 @@ function Die.at(part)
     end
 end
 
-local function write(region, value)
-    -- A hidden number is not ours to read, only to hand to the client.
-    if not pcall(region.SetText, region, value) then
-        region:SetText("")
-    end
-end
-
 --- The die on `parent`, its resting place in the middle of it.
 function Die.new(parent)
     local die = CreateFrame("Frame", nil, parent)
@@ -168,11 +160,11 @@ function Die.new(parent)
         rays:SetAlpha(0.32 * out)
     end
 
-    --- Rolls to `value`, which the client may hide.
-    function die.play(_, value, secret)
-        die.film, die.shown = secret and "A" or Die.film(value), nil
-        write(face, secret and "" or value)
-        write(number, value)
+    --- Rolls to `value`, nil when the client hides it.
+    function die.play(_, value)
+        die.film, die.shown = Die.film(value), nil
+        face:SetText(value or "")
+        number:SetText(value or "")
         die:draw(0)
         die:Show()
     end

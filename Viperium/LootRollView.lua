@@ -46,13 +46,14 @@ function View:state(now)
     end
     if plays and mine and mine.choice ~= "P" and mine.shown then
         local age = now - mine.shown
-        if (person.value or mine.secret) and age < addon.LootDie.lasts then
+        -- With a hidden number the die only rolls: the lines are in the ranking.
+        if person.value and age < addon.LootDie.lasts or mine.hidden and age < addon.LootDie.rolls then
             return "die"
         end
     end
     if roll.phase == "done" and outcome then
         return "end"
-    elseif plays and not person.value and not (mine and (mine.secret or mine.choice == "P")) then
+    elseif plays and not person.value and not (mine and (mine.hidden or mine.choice == "P")) then
         local late = roll.phase ~= "open" and roll.endsAt and now > roll.endsAt
         if mine then
             return night:canPress() and "lost" or "sent"
@@ -435,6 +436,7 @@ local function rank(self, page, rows, now)
         region:SetPoint("RIGHT", -34, 0)
         local mine = row.guid == character
         local name = Kit.name(night, row.guid)
+        region.name:SetPoint("RIGHT", -100, 0)
         region.name:SetText(mine and name .. " " .. Theme.colored(texts.you, colors.soft) or name)
         region.value:SetText(row.away or valueOf(roll, row))
         local best = index == 1 and not row.away and row.mark ~= "L" and not row.late
@@ -447,6 +449,30 @@ local function rank(self, page, rows, now)
         region.own:SetShown(mine and not best)
     end
     return list, now
+end
+
+-- The last lines that the client keeps from the addon, written by the client
+-- itself: whose they are and with what number only the reader knows. Nothing here
+-- may look into a line, not even compare it.
+local function hiddenLines(self, page)
+    local lines = self.night.lines or {}
+    local skipped = math.max(0, #lines - most)
+    for place = 1, math.min(most, #lines) do
+        local region = page:put("row" .. place, 24, place == 1 and 0 or 2)
+        region:ClearAllPoints()
+        region:SetPoint("TOPLEFT", self.frame.panel, "TOPLEFT", 34, -(page.y - 24))
+        region:SetPoint("RIGHT", -34, 0)
+        region.name:SetPoint("RIGHT", -18, 0)
+        if not pcall(region.name.SetText, region.name, lines[skipped + place]) then
+            region.name:SetText("")
+        end
+        region.value:SetText("")
+        region.own:Hide()
+        if region.band then
+            region.band(false)
+        end
+    end
+    return #lines > 0
 end
 
 local faces = {}
@@ -519,7 +545,7 @@ function faces.die(self, page, now)
     local _, person = self.night:playing()
     if self.diePlayed ~= mine then
         self.diePlayed = mine
-        self.die:play(mine.secret or person.value, mine.secret ~= nil)
+        self.die:play(person.value)
         self.die:draw(math.max(0, now - mine.shown))
     end
     self.die:Show()
@@ -529,7 +555,7 @@ function faces.die(self, page, now)
     end
     page.shown.die = true
     page.y = 252
-    if mine.secret then
+    if mine.hidden then
         page:put("note2", 18, 0, texts.hidden)
     elseif now - mine.shown > addon.LootDie.rolls then
         page:put("note2", 18, 0, texts.rolled)
@@ -541,7 +567,8 @@ function faces.rank(self, page, now)
     local rows = roll:ranking()
     rank(self, page, rows, now)
     local wait = night.wait
-    if #rows == 0 and page.y == start then
+    local lines = roll:blind() and hiddenLines(self, page)
+    if #rows == 0 and not lines and page.y == start then
         page:at("glow", 0, 160)
         page:at("count", 0, 160, tostring(math.max(0, math.ceil((roll.endsAt or now) - now))))
         page.y = 204
@@ -644,6 +671,7 @@ local function decide(self, page, now)
         return
     elseif outcome.code == "H" then
         self.frame.about:SetText(texts.hidden)
+        hiddenLines(self, page)
         page:main(texts.choose, other, 10)
         page:put("note2", 34, 10, texts.pickWinner)
         choices[1] = {
@@ -745,6 +773,7 @@ faces["end"] = function(self, page, now)
         )
         page:put("note", 20, 14, mine and texts.tieSoon or texts.tieWait, colors.title)
     elseif outcome.code == "H" then
+        hiddenLines(self, page)
         page:put("note", 20, 14, texts.hidden, colors.warn)
         page:put("note2", 18, 2, texts.hiddenHelp)
     elseif outcome.code == "N" then
@@ -831,7 +860,7 @@ end
 --- The player closes it: this roll does not come back, unless it asks something
 --- of who gives the loot.
 function View:dismiss()
-    self.dismissed = self.roll and self.roll.id
+    self.dismissed, self.dismissedAt = self.roll and self.roll.id, self.face
     self:hide()
     self.desk:refresh()
 end
@@ -869,7 +898,12 @@ function View:draw()
     local piece = roll and data and data.pieces[roll.piece]
     local face = piece and now and self:state(now)
     self.lastRows = night.outcome and night.outcome.rows or self.lastRows
-    if not face or self.dismissed == roll.id or over(self, face, now) then
+    local dismissed = roll and self.dismissed == roll.id
+    if dismissed and night:gives() and (face == "end" or face == "gone") then
+        -- It now asks something of who gives the loot.
+        dismissed = self.dismissedAt == face
+    end
+    if not face or dismissed or over(self, face, now) then
         if self.face then
             self:hide()
         end

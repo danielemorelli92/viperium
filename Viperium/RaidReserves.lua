@@ -92,10 +92,8 @@ end
 --- The place of somebody of another guild in the list, from the name; nil when
 --- it is not one. It stands for the GUID, which nobody of us knows.
 function Reserves.outside(name)
-    local key = type(name) == "string"
-        and #name <= 60
-        and not name:find("[|%d<>%[%]]")
-        and addon.OutsideModel.nameKey(name)
+    name = type(name) == "string" and addon.trim(name):gsub("%s+", " ") or nil
+    local key = name and #name <= 60 and not name:find("[|%d<>%[%]]") and addon.OutsideModel.nameKey(name)
     return key and #key >= 2 and "O" .. key or nil
 end
 
@@ -115,7 +113,7 @@ function Reserves.pack(row)
     end
     local items = #row.items > 0 and table.concat(row.items, ",") or "-"
     if lead == "O" then
-        return table.concat({ "O", row.name, items }, "|")
+        return table.concat({ "O", addon.RecordWire.escape(row.name), items }, "|")
     end
     return table.concat({ "V", row.target, items, row.final and "1" or "0" }, "|")
 end
@@ -169,6 +167,7 @@ end
 -- Of another guild: chosen by who organizes.
 function readers.O(row, text)
     local name, items = text:match("^([^|]+)|([%d,%-]+)$")
+    name = name and addon.RecordWire.unescape(name)
     row.slot, row.name = Reserves.outside(name), name
     return row.slot ~= nil and readItems(row, items)
 end

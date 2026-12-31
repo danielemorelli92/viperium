@@ -54,13 +54,61 @@ local function begin(self, row, people)
     roll.piece, roll.tie, roll.kind = row.piece, row.mode == "T" or nil, row.mode
     roll.giver = self.masterGuid
     self.roll, self.outcome, self.serial = roll, nil, row.roll
-    self.mine = nil
+    self.mine, self.lines = nil, nil
     listen(self)
     self:changed()
     return roll
 end
 
 -- What who gives the loot does -------------------------------------------------------------
+
+-- Says which roll is going on: who follows it already takes no notice.
+local function announce(self, roll, list)
+    local night = self:data()
+    local row = {
+        night = night.id,
+        piece = roll.piece,
+        roll = roll.id,
+        mode = roll.kind,
+        copies = roll.copies,
+        people = list,
+    }
+    self:send("P", row, true)
+    for _, message in ipairs(Wire.others(row)) do
+        self:send("U", message, true)
+    end
+end
+
+local function tellStarted(self, roll, now)
+    local passed = math.floor(math.max(0, now - (roll.endsAt - roll.seconds)))
+    self:send("G", { roll = roll.id, seconds = roll.seconds, passed = math.min(600, passed) }, true)
+end
+
+-- The roll going on, for who comes back in the middle: its boss and its piece
+-- before it, because they may have come meanwhile.
+local function tellRoll(self, now)
+    self.tellsRoll = nil
+    local roll, night = self.roll, self:data()
+    if not roll or roll.phase == "done" or not night then
+        return
+    end
+    local piece = night.pieces[roll.piece]
+    local boss, list = night.bosses[piece.boss], {}
+    boss.night, piece.night = night.id, night.id
+    self:send("B", boss, true)
+    self:send("I", piece, true)
+    if roll.mode ~= "F" then
+        for guid, person in pairs(roll.people) do
+            -- Who has rolled already must not see the buttons again.
+            list[#list + 1] = not person.value and person.choice ~= "P" and guid or nil
+        end
+        table.sort(list)
+    end
+    announce(self, roll, list)
+    if roll.phase ~= "shown" then
+        tellStarted(self, roll, now)
+    end
+end
 
 --- Why a roll cannot start now, nil when it can.
 function Night:rollProblem()
@@ -97,25 +145,21 @@ function Night:startRoll(id, tied, how)
     if not next(people) then
         return "lootNobody"
     end
-    local copies = #self:copies(piece)
-    local row = {
-        night = night.id,
+    local roll = begin(self, {
         piece = id,
         roll = (self.serial or self.platform:serverTime() % 1000000) + 1,
         mode = mode,
-        copies = copies,
-        people = list,
-    }
-    self:send("P", row, true)
-    for _, message in ipairs(Wire.others(row)) do
-        self:send("U", message, true)
-    end
-    local roll = begin(self, row, people)
+        copies = #self:copies(piece),
+    }, people)
+    announce(self, roll, list)
     roll.how = how
+    local members = self:group().byGuid
     for guid in pairs(people) do
         if self.heard[guid] or guid == self.core.character then
             roll.people[guid].heard = roll.shownAt
         end
+        -- For a free piece the group does not wait for who was already offline.
+        roll.people[guid].away = mode == "F" and members[guid] and not members[guid].online or nil
     end
     if tied then
         self:startNow()
@@ -124,11 +168,33 @@ function Night:startRoll(id, tied, how)
     end
 end
 
+--- The seconds to roll, chosen by the player for when it gives the loot.
+function Night:seconds()
+    local chosen = self.core.settings and self.core.settings.lootSeconds
+    for _, seconds in ipairs(Roll.choices) do
+        if seconds == chosen then
+            return seconds
+        end
+    end
+    return Roll.seconds
+end
+
+--- Goes to the next choice.
+function Night:changeSeconds()
+    local now, choices = self:seconds(), Roll.choices
+    for index, seconds in ipairs(choices) do
+        if seconds == now then
+            self.core.settings.lootSeconds = choices[index % #choices + 1]
+            return
+        end
+    end
+end
+
 --- The time to roll begins.
 function Night:startNow()
-    local roll = self.roll
-    roll:start(self.platform:time())
-    self:send("G", { roll = roll.id, seconds = roll.seconds }, true)
+    local roll, now = self.roll, self.platform:time()
+    roll:start(now, roll:lasting(self:seconds()))
+    tellStarted(self, roll, now)
     self:tellStart(self:data().pieces[roll.piece], roll)
     self:changed()
 end
@@ -206,7 +272,7 @@ function Night:choose(id, guid, how)
     if roll and roll.piece == id and roll.phase ~= "done" then
         roll.phase = "done"
     end
-    self:award(piece, guid, how or "M")
+    self:award(piece, guid, how or piece.kind == "H" and "H" or "M")
     if roll and roll.piece == id then
         local rows = self.outcome and self.outcome.rows or {}
         for _, row in ipairs(rows) do
@@ -235,8 +301,14 @@ function Night:toBank(id)
     if self:gives() and piece and piece.state ~= "D" then
         piece.state, piece.target, piece.how, piece.value = "B", nil, "B", nil
         self:write(piece)
-        self.roll, self.outcome = nil, nil
-        listen(self)
+        -- The roll for another piece goes on.
+        local roll = self.roll
+        if roll and roll.piece == id and roll.phase ~= "done" then
+            self:cancelRoll()
+        elseif roll and roll.piece == id then
+            self.roll, self.outcome = nil, nil
+            listen(self)
+        end
     end
 end
 
@@ -378,10 +450,16 @@ function Night:systemLine(text)
     end
     local secret = platform.api.issecretvalue
     if secret and secret(text) then
+        if roll.phase == "shown" then
+            return
+        end
         roll:unread()
+        -- Not to be read, nor compared: whose line it is nobody can tell. The
+        -- client may still write it in a window.
+        self.lines = self.lines or {}
+        self.lines[#self.lines + 1] = text
         if self.mine and self.mine.choice ~= "P" and not self.mine.shown then
-            -- Not to be read, but the client may still write it in a window.
-            self.mine.secret, self.mine.shown = text, platform:time()
+            self.mine.hidden, self.mine.shown = true, platform:time()
         end
         self:changed()
         return
@@ -415,7 +493,11 @@ end
 
 function hear.P(self, _, row)
     local night = self:data()
-    if not night or night.id ~= row.night or not night.pieces[row.piece] then
+    local known = self.roll or self.outcome and self.outcome.roll
+    if known and known.id == row.roll then
+        return
+    elseif not night or night.id ~= row.night or not night.pieces[row.piece] then
+        self:ask()
         return
     end
     local people = {}
@@ -447,22 +529,34 @@ end
 
 function hear.G(self, _, row, now)
     if self.roll and self.roll.id == row.roll then
-        self.roll:start(now, row.seconds)
+        self.roll:start(now - row.passed, row.seconds)
         self:changed()
     end
 end
 
 function hear.K(self, sender, row, now)
-    if self.roll and self.roll.id == row.roll then
-        self.roll:signal(sender, now, row.choice, row.after)
-        if row.choice then
-            self:changed()
-        end
+    local roll = self.roll
+    if not roll or roll.id ~= row.roll then
+        return
+    elseif self:gives() and not roll.people[sender] then
+        -- For a free piece each client works out who may roll: who was not there
+        -- when the boss fell learns it from here.
+        self:send("W", { roll = roll.id, reason = "out", seconds = 0, guid = sender }, true)
+        return
+    end
+    roll:signal(sender, now, row.choice, row.after)
+    if row.choice then
+        self:changed()
     end
 end
 
 function hear.W(self, _, row, now)
-    if self.roll and self.roll.id == row.roll then
+    local roll = self.roll
+    if roll and roll.id == row.roll and row.reason == "out" then
+        roll.count = roll.count - (roll.people[row.guid] and 1 or 0)
+        roll.people[row.guid] = nil
+        self:changed()
+    elseif roll and roll.id == row.roll then
         self.wait = { reason = row.reason, guid = row.guid, till = now + row.seconds }
         if row.reason == "still" and self.roll.phase == "open" then
             self.roll.endsAt = now + row.seconds
@@ -519,6 +613,10 @@ end
 function Night:fight()
     if self.roll and self.roll.phase ~= "done" then
         self.interrupted = self:gives() and self.roll.piece or nil
+        if self:gives() then
+            -- For who is out of the fight and still sees it; it leaves when it can.
+            self:send("E", { roll = self.roll.id, code = "X", rows = {} }, true)
+        end
         self.roll, self.outcome, self.tie = nil, nil, nil
         listen(self)
         self:changed()
@@ -583,7 +681,10 @@ function Night:tickRoll(now)
     end
     local roll = self.roll
     if not roll then
+        self.tellsRoll = nil
         return
+    elseif self.tellsRoll then
+        tellRoll(self, now)
     end
     if roll.giver ~= self.masterGuid then
         -- Who gave the loot is gone or has changed: the piece waits.

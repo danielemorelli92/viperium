@@ -5,7 +5,8 @@ local calendar = assert(loadfile("tests/calendar_world.lua"))(addon, World, equa
 local Loot = {}
 
 Loot.raid = "barrowDeeps"
-Loot.items = addon.DungeonCatalogue.lootGroups(Loot.raid).items
+-- What Sonya Darkhallow gives.
+Loot.items = addon.DungeonCatalogue.lootGroups(Loot.raid).groups[8].items
 
 local function unitOf(group, player, unit)
     if unit == "player" then
@@ -62,8 +63,8 @@ local function extend(world, api, player)
         return world.threshold or 2
     end
     function api.GetInstanceInfo()
-        local map = addon.DungeonData.instances[Loot.raid].map
-        return "Raid", "raid", nil, nil, nil, nil, nil, world.elsewhere or map
+        local name = addon.DungeonData.instances[Loot.raid].names[1]
+        return world.elsewhere and "" or name, "raid", nil, nil, nil, nil, nil, world.elsewhere
     end
     function api.GetNumLootItems()
         return #(world.body or {})

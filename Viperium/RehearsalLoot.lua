@@ -63,8 +63,7 @@ local function group(stage, giver)
         return 2
     end)
     invent("GetInstanceInfo", function()
-        local map = addon.DungeonData.instances.barrowDeeps.map
-        return "", "raid", nil, nil, nil, nil, nil, map
+        return addon.DungeonData.instances.barrowDeeps.names[1], "raid"
     end)
     invent("GetNumLootItems", function()
         return #state.body

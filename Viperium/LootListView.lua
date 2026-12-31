@@ -119,7 +119,9 @@ function List:sections(boss)
             elseif what == "roll" then
                 local classes = addon.LootFit.classNames(self.core.platform, piece.item)
                 row.act = "roll"
+                local absent = piece.kind == "F" and night:absent(piece) or {}
                 row.note = piece.kind == "S" and texts.softOf:format(names(self, piece))
+                    or absent[1] and texts.absent:format(table.concat(absent, ", "))
                     or classes and texts.freeFor:format(classes)
                     or texts.freeRow
                 roll[#roll + 1] = row
@@ -210,6 +212,8 @@ local function act(self, row)
                 night:handOver(copy.id)
             end
         end
+        -- Who had it reserved has it now: an equal piece left is for the others.
+        night:review(piece.boss)
     elseif row.act == "bank" then
         for _, copy in ipairs(night:copies(piece)) do
             night:toBank(copy.id)
@@ -328,7 +332,12 @@ local function build(self)
         self.mode = self.mode == "boss" and "record" or "boss"
         self:draw()
     end)
-    frame.other:SetPoint("BOTTOM", 0, 16)
+    frame.time = Kit.quiet(frame.panel, 13, colors.soft, function()
+        self.night:changeSeconds()
+        self:draw()
+    end)
+    frame.time:SetPoint("BOTTOMRIGHT", -side, 16)
+    Theme.hint(frame.time, texts.timeHelp)
     frame:SetScript("OnUpdate", function(_, elapsed)
         self.passed = (self.passed or 0) + (elapsed or 0)
         if self.passed >= 1 then
@@ -385,6 +394,13 @@ function List:draw()
         )
         frame.other:set(texts.toLoot)
     end
+    local times = self.mode == "boss" and night:gives()
+    frame.time:SetShown(times)
+    if times then
+        frame.time:set(texts.time:format(night:seconds()))
+    end
+    frame.other:ClearAllPoints()
+    frame.other:SetPoint(times and "BOTTOMLEFT" or "BOTTOM", times and side or 0, 16)
     frame.other:SetShown(boss ~= nil)
     frame.medal:set(nil)
     local y, rows, count = 0, 0, 0

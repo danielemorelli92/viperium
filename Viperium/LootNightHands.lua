@@ -6,10 +6,15 @@ local text = addon.L.lootNight
 
 local wait = 4 -- seconds the client has to take a piece away from the body
 
--- The slot of the open body with a piece, nil when it is not there.
+-- The slot of the open body with a piece, nil when it is not there. A slot that
+-- the client is already giving away is not for an equal piece.
 local function slotOf(self, piece)
     for _, row in ipairs(self.body or {}) do
-        if row.item == piece.item and (not piece.source or not row.source or piece.source == row.source) then
+        if
+            row.item == piece.item
+            and not (self.hands and self.hands[row.slot])
+            and (not piece.source or not row.source or piece.source == row.source)
+        then
             return row.slot
         end
     end
@@ -22,16 +27,23 @@ function Night:handOver(id)
     if not self:gives() or not piece or piece.state ~= "W" then
         return "later"
     end
+    self:tellGiven(piece)
+    self.hands = self.hands or {}
+    for _, hand in pairs(self.hands) do
+        if hand.piece == id then
+            return "body"
+        end
+    end
     local member = self:group().byGuid[piece.target]
     local slot = slotOf(self, piece)
     self.refused = nil
     if member and slot then
         -- Before asking: the client may answer at once.
-        self.waitingHand = { slot = slot, piece = id, at = self.platform:time() }
+        self.hands[slot] = { piece = id, at = self.platform:time() }
         if Group.give(self.platform, slot, member) then
             return "body"
         end
-        self.waitingHand = nil
+        self.hands[slot] = nil
     end
     if piece.target == self.core.character then
         if slot then
@@ -72,9 +84,9 @@ function Night:toHand()
 end
 
 function Night:slotCleared(slot)
-    local hand = self.waitingHand
-    if hand and hand.slot == slot then
-        self.waitingHand = nil
+    local hand = self.hands and slot and self.hands[slot]
+    if hand then
+        self.hands[slot] = nil
         self:handed(hand.piece)
     end
     for index, row in ipairs(self.body or {}) do
@@ -86,22 +98,29 @@ function Night:slotCleared(slot)
 end
 
 function Night:tickHands(now)
-    if self.waitingHand and now - self.waitingHand.at > wait then
-        -- Too far, bags full or a piece one may have only once.
-        self.refused = self.waitingHand.piece
-        self.waitingHand = nil
-        self:changed()
+    for slot, hand in pairs(self.hands or {}) do
+        if now - hand.at > wait then
+            -- Too far, bags full or a piece one may have only once.
+            self.refused, self.hands[slot] = hand.piece, nil
+            self:changed()
+        end
     end
 end
 
---- What happens in a trade: both accepted, then the client says it is done.
+--- What happens in a trade: somebody accepts, then the client says it is done.
+--- It tells both together only when the player accepts after the other one.
 function Night:tradeEvent(event, first, second)
     if event == "TRADE_ACCEPT_UPDATE" then
-        if first == 1 and second == 1 then
+        if first == 1 or second == 1 then
             local partner, items = Group.trading(self.platform)
             self.trading = { partner = partner, items = items, at = self.platform:time() }
         end
-    elseif event == "TRADE_SHOW" or event == "TRADE_REQUEST_CANCEL" then
+    elseif
+        event == "TRADE_SHOW"
+        or event == "TRADE_REQUEST_CANCEL"
+        or event == "TRADE_PLAYER_ITEM_CHANGED"
+        or event == "TRADE_TARGET_ITEM_CHANGED"
+    then
         self.trading = nil
     elseif event == "UI_INFO_MESSAGE" then
         local done = self.platform.api.LE_GAME_ERR_TRADE_COMPLETE
@@ -173,11 +192,14 @@ function Night:tellList(id)
     end
 end
 
+-- In a raid the client may drop the lines that no click has asked for: what
+-- matters is said when who gives the loot presses a button, this and tellGiven.
 function Night:tellComing(piece, roll)
+    local seconds = roll:lasting(self:seconds())
     if roll.mode == "S" then
-        say(self, text.chat.comingSoft:format(link(self, piece), names(self, piece.holders)), true)
+        say(self, text.chat.comingSoft:format(link(self, piece), names(self, piece.holders), seconds), true)
     else
-        say(self, text.chat.coming:format(link(self, piece)), true)
+        say(self, text.chat.coming:format(link(self, piece), seconds), true)
     end
 end
 
@@ -198,24 +220,26 @@ function Night:tellEnding(seconds)
     say(self, text.chat.ending:format(seconds))
 end
 
+--- A roll that gives the piece to nobody; tellGiven has the others.
 function Night:tellOutcome(piece)
-    local outcome = self.outcome
-    if outcome.code == "T" then
-        return
-    elseif outcome.code ~= "W" then
-        say(self, text.chat[outcome.code == "H" and "byHand" or "nobody"]:format(link(self, piece)), true)
+    local code = self.outcome.code
+    if code == "N" or code == "H" then
+        say(self, text.chat[code == "H" and "byHand" or "nobody"]:format(link(self, piece)), true)
+    end
+end
+
+--- Who has a piece, once, at the click that hands it over.
+function Night:tellGiven(piece)
+    local key = self:data().id .. piece.target
+    self.told = self.told or {}
+    if self.told[piece.id] == key then
         return
     end
-    for _, guid in ipairs(outcome.winners) do
-        local value
-        for _, row in ipairs(outcome.rows) do
-            value = row.guid == guid and row.value or value
-        end
-        local name = self:nameOf(guid)
-        if value and not outcome.byHand then
-            say(self, text.chat.won:format(link(self, piece), name, value), true)
-        else
-            say(self, text.chat.given:format(link(self, piece), name), true)
-        end
+    self.told[piece.id] = key
+    local name = self:nameOf(piece.target)
+    if piece.value then
+        say(self, text.chat.won:format(link(self, piece), name, piece.value), true)
+    else
+        say(self, text.chat.given:format(link(self, piece), name), true)
     end
 end

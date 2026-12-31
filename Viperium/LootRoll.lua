@@ -9,7 +9,8 @@ local _, addon = ...
 -- signal every two seconds: signals that stop are a slow connection.
 local Roll = {
     lead = 5, -- seconds in which the piece is shown before the start
-    seconds = 10, -- to roll
+    seconds = 10, -- to roll, unless who gives the loot chooses another
+    choices = { 10, 15, 20, 30 },
     slowSeconds = 15, -- when somebody who may roll has no addon
     beat = 2, -- between two signals
     silence = 5, -- without signals: the connection is slow
@@ -47,19 +48,26 @@ end
 --- Whether everybody who may take part has been heard: they have the addon.
 function Roll:allHeard()
     for _, person in pairs(self.people) do
-        if not person.heard then
+        if not person.heard and not person.away then
             return false
         end
     end
     return true
 end
 
+--- How long a roll lasts when who gives the loot wants `chosen` seconds.
+function Roll:lasting(chosen)
+    chosen = chosen or Roll.seconds
+    return self:allHeard() and chosen or math.max(chosen, Roll.slowSeconds)
+end
+
+--- `seconds` from who gives the loot.
 function Roll:start(at, seconds)
     if self.phase ~= "shown" then
         return
     end
     self.phase, self.startedAt = "open", at
-    self.seconds = seconds or (self:allHeard() and Roll.seconds or Roll.slowSeconds)
+    self.seconds = seconds or self:lasting()
     self.endsAt = at + self.seconds
     for _, person in pairs(self.people) do
         person.heard = person.heard and at or nil
@@ -192,11 +200,13 @@ end
 
 -- The clock --------------------------------------------------------------------------
 
--- `blind` when the numbers cannot be read: the press is all that arrives.
+-- `blind` when the numbers cannot be read: the press is all that arrives. Who
+-- was `away` before the start of a roll for everybody is not waited for.
 local function answered(person, blind)
     return person.value ~= nil and not person.unsaid
         or person.choice == "P"
         or person.left == true
+        or person.away == true
         or blind and person.pressed ~= nil
 end
 
@@ -236,6 +246,9 @@ function Roll:check(at, online)
     end
     local before = self.phase
     for guid, person in pairs(self.people) do
+        if person.away and online(guid) ~= false then
+            person.away = nil
+        end
         if not answered(person) then
             local gone = online(guid) == false or nil
             if person.gone and not gone then

@@ -398,18 +398,46 @@ function Model.recall(platform, key)
     end
 end
 
+-- The raids have no known instance number: their floors on the client's maps say
+-- where the character is, or the name of the instance.
+local raidFloors = {
+    [248] = "onyxiasLair",
+    [1029811] = "hyjalSummit",
+    [1029812] = "hyjalSummit",
+    [1029813] = "hyjalSummit",
+    [1029814] = "hyjalSummit",
+    [1030521] = "barrowDeeps",
+    [1030522] = "barrowDeeps",
+    [1030523] = "barrowDeeps",
+}
+
+local function raidInside(platform, name, kind)
+    if platform:plain(kind) ~= "raid" then
+        return nil
+    end
+    local maps = platform.api.C_Map
+    local floor = raidFloors[maps and platform:read(maps.GetBestMapForUnit, "player") or 0]
+    name = platform:plain(name)
+    for _, entry in ipairs(not floor and type(name) == "string" and Catalogue.journal() or {}) do
+        if entry.raid and entry.name:lower():gsub("^the ", "") == name:lower():gsub("^the ", "") then
+            return entry.key
+        end
+    end
+    return floor
+end
+
 -- The dungeon the character is in, or nil.
 function Model.current(platform)
     local native = platform.api.GetInstanceInfo
     if type(native) == "function" then
-        local ok, _, _, _, _, _, _, _, map = pcall(native)
+        local ok, name, kind, _, _, _, _, _, map = pcall(native)
         map = ok and platform:plain(map)
         for _, entry in ipairs(Catalogue.journal()) do
             if map and entry.map == map then
                 return entry.key
             end
         end
-        return wing(platform, map)
+        return wing(platform, map) or ok and raidInside(platform, name, kind) or nil
     end
 end
 
