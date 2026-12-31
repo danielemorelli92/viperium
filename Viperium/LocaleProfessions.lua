@@ -386,6 +386,11 @@ L.farmVendorAction = "Compra %d × %s dal mercante di materiali"
 L.farmNamedVendorAction = "Compra %d × %s da %s · %s"
 L.farmAuctionAction = "Cerca %d × %s all’asta"
 L.farmVerifyReserveAction = "Controlla %s · %s"
+L.farmStopLater = {
+    both = "%d per questa tappa, %d per quelle dopo.",
+    only = "Serve alle tappe dopo questa.",
+    list = "C’è anche ciò che serve alle tappe dopo questa.",
+}
 L.farmUnreadReserves = "Apri banca e posta per contare anche quelle."
 L.farmPrice = "Prezzo"
 L.farmCopper = "%d rame"

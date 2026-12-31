@@ -131,6 +131,20 @@ local function listStop(step, platform, stop)
     end
 end
 
+-- A stop takes what the next stages need too: how much of it is for this one,
+-- because the materials count this one alone.
+local function sayLater(step, stop)
+    local row, later = stop.rows[1], false
+    for _, other in ipairs(stop.rows) do
+        later = later or other.quantity > other.now
+    end
+    if later then
+        step.detail[#step.detail + 1] = #stop.rows > 1 and L.farmStopLater.list
+            or row.now > 0 and L.farmStopLater.both:format(row.now, row.quantity - row.now)
+            or L.farmStopLater.only
+    end
+end
+
 -- The name, the city and the price of a vendor of the catalogue.
 local function nameVendor(step, view, batch, name)
     local id, prices = batch.material.id, view.core.prices
@@ -184,6 +198,9 @@ local function materialStep(view, batch)
     end
     if batch.stop and #batch.stop.rows > 1 then
         listStop(step, platform, batch.stop)
+    end
+    if batch.stop then
+        sayLater(step, batch.stop)
     end
     local inventory = batch.record and batch.record.farmInventory
     if
@@ -259,7 +276,13 @@ local function learnRecipe(view, skill, route, recipeName)
         local trainer = addon.ProfessionAdvice.recipeTrainer(skill.id, minimum, preview.npc, view.capital)
         if trainer then
             view.farmLearnTrainer = trainer
-            return text, { { L.rewardLeatherLearnType.trainer, ui.learningPlace(platform, trainer) } }
+            return text,
+                {
+                    ui.learningSentence(
+                        L.rewardLeatherLearnType.trainer,
+                        ui.learningPlace(platform, trainer)
+                    ),
+                }
         end
     end
     -- A merchant with a known zone gets the map button too.

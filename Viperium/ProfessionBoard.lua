@@ -44,7 +44,7 @@ function Board.placeHeading(box, width)
     local title, meta = box.title, box.meta
     Theme.font(meta, "body")
     local touching = (meta:GetText() or "") ~= ""
-        and Theme.textWidth(title, 9) + Theme.textWidth(meta, 7) + 36 > width
+        and Theme.textWidth(title, 9) + Theme.textWidth(meta, 7) + 60 > width
     title:ClearAllPoints()
     meta:ClearAllPoints()
     if touching then
@@ -244,21 +244,22 @@ function Board.materialRow(parent, choose)
     row.count:SetJustifyH("LEFT")
     row.count:SetWordWrap(false)
     row.source = newSource(row, choose)
-    row.vendor = Theme.text(row, "meta", Theme.colors.secondary)
-    row.vendor:SetText(L.farmSources.vendor)
-    row.vendor:SetPoint("RIGHT", -8, 0)
+    row.only = Theme.text(row, "meta", Theme.colors.secondary)
+    row.only:SetPoint("RIGHT", -8, 0)
     return row
 end
 
---- Shows `source` ("gather" or "auction") as a word to click, or that a
---- merchant sells it, or nothing, and leaves the rest of the row to the texts.
-function Board.setSource(row, source, vendor)
+--- Shows `source` ("gather" or "auction") as a word to click, or the `only`
+--- place it comes from ("vendor" or "auction") as a text, or nothing, and leaves
+--- the rest of the row to the texts.
+function Board.setSource(row, source, only)
     row.source:SetShown(source ~= nil)
-    row.vendor:SetShown(source == nil and vendor == true)
+    row.only:SetShown(source == nil and only ~= nil)
+    Theme.setText(row.only, only and L.farmSources[only] or "")
     if source then
         row.source.select(source)
     end
-    local right = source and row.source or vendor and row.vendor or nil
+    local right = source and row.source or only and row.only or nil
     for _, text in ipairs({ row.name, row.count }) do
         if right then
             text:SetPoint("RIGHT", right, "LEFT", -8, 0)

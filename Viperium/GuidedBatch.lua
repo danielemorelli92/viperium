@@ -466,7 +466,7 @@ function View:presentFarmMaterials(farm, current, preview, choice)
         Board.setSource(
             row,
             canSwitch and (self.farmSource[material.id] or "gather") or nil,
-            vendor and (material.uncovered or 0) > 0 or false
+            (material.uncovered or 0) > 0 and (vendor and "vendor" or auction and "auction") or nil
         )
         Theme.stripeRow(row, count)
         row:Show()

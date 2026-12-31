@@ -1077,12 +1077,18 @@ if arg[2] == "guidami-supply-stop" then
     stock(3, 2, 4)
     expect("Raccogli 11 × Medium Leather")
     assert(farm.zoneRemaining == 11)
+    -- The materials count this stage alone: the step says how much is for later.
+    local function later(text)
+        assert(factsText(farm.action.facts):find(text, 1, true), factsText(farm.action.facts))
+    end
+    later("5 per questa tappa, 6 per quelle dopo.")
     farm.routeToggle:Click()
     expect("Raccogli 11 × Medium Leather")
     stock(5, 2, 4)
     expect("Raccogli 9 × Medium Leather")
     stock(8, 2, 4)
     expect("Raccogli 6 × Medium Leather")
+    later("Serve alle tappe dopo questa.")
     stock(14, 2, 4)
     expect("Crea 1 × Medium Armor Kit")
     assert(not farm.supplyStop)
@@ -1090,6 +1096,7 @@ if arg[2] == "guidami-supply-stop" then
     capture.recipes[2] = nil
     stock(3, 2, 4)
     expect("Raccogli 5 × Medium Leather")
+    assert(not factsText(farm.action.facts):find("tapp", 1, true))
     capture.recipes[2] = recipe(second, 6)
 
     stock(14, 0, 0)
@@ -1101,6 +1108,7 @@ if arg[2] == "guidami-supply-stop" then
         assert(a and b and a < b, text)
     end
     sortedAmounts("Coarse Thread: 2", "Fine Thread: 4")
+    later("C’è anche ciò che serve alle tappe dopo questa.")
     stock(14, 1, 0)
     sortedAmounts("Coarse Thread: 1", "Fine Thread: 4")
     stock(14, 2, 4)

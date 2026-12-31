@@ -484,6 +484,7 @@ ui.convertText = convertText
 ui.farmingAction = farmingAction
 ui.farmingArea = farmingArea
 ui.learningPlace = learningPlace
+ui.learningSentence = learningSentence
 ui.leatherLearningFacts = leatherLearningFacts
 ui.leatherLearningSource = leatherLearningSource
 ui.routeLearning = routeLearning

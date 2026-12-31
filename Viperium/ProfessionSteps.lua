@@ -100,7 +100,7 @@ local function presentReagents(view, reagents, crafts)
         local missing = stock.have and math.max(0, total - stock.have)
         Theme.setText(row.name, addon.Widgets.display(name))
         Theme.setText(row.count, view:countText(stock.id, total, stock.have, missing))
-        Board.setSource(row, nil, false)
+        Board.setSource(row, nil, nil)
         Theme.stripeRow(row, index)
         row:Show()
     end

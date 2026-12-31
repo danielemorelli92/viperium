@@ -143,8 +143,8 @@ function View:presentSources(selected, result)
     for index, row in ipairs(self.reagentRows) do
         local reagent = plan and result.reagents[index]
         local id, can = reagent and reagent.id, false
-        local vendor = id ~= nil and short[id] ~= nil and plan.sources[id] == "vendor"
-        if id and short[id] and not vendor then
+        local only = id and short[id] and plan.sources[id] or nil
+        if id and short[id] and only ~= "vendor" then
             local skill = addon.GatheringPlaces and addon.GatheringPlaces.requirement(id)
             can = selected.gathering ~= nil and skill == selected.gathering.id
                 or self:materialPlace(id) ~= nil
@@ -153,7 +153,11 @@ function View:presentSources(selected, result)
             row.materialID = id
             rows[#rows + 1] = { id, short[id] }
         end
-        Board.setSource(row, can and (self.farmSource[id] or "gather") or nil, vendor)
+        Board.setSource(
+            row,
+            can and (self.farmSource[id] or "gather") or nil,
+            only ~= "gather" and only or nil
+        )
     end
     board.switchable = rows
     Board.presentBuyAll(board.buyAll, self.core.prices, rows, self.farmSource)
