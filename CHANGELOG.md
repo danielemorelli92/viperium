@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 3.107.0
+
+- **Reputazioni** is under **Esplora** in the menu, after **Dungeon**. The page and the links to it are the same.
+
 ## 3.106.0
 
 - **Classe**, tidier guides: the name of the build on top, with what it is good at, and one menu **Cambia build** in place of the row of builds. The chapters are five names, six against players, without icons: **In breve**, **Rotazione**, **Talenti**, **Situazioni**, **Avversari** (PvP), **Preparazione** (statistics and consumables).

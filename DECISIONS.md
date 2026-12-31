@@ -1655,6 +1655,7 @@ It replaces the shell of "Restyling phase 1", the Home and its settings, "Per me
 
 - Owner: the content was squeezed by a header of fixed height and by side bars, sometimes two. Prototype first, approved the same day; approval to develop is not approval to publish a version.
 - **Menu of symbols, narrow by default.** The owner refused a navigation that lives only in the home page, and also six generic verbs ("fa confondere"): twelve entries with concrete names. `settings.railWide` widens it; under 880 units it stays narrow.
+- **Reputazioni is under Esplora** (owner, 2026-12-31), no longer under Migliora: the page lists the reputations, what they give and their guides, and measures no improvement of the character. Its contents stay as they are until the page is redone.
 - **One bar.** `Shell.lua` draws the menu, the flyout and the bar. A view gives its path with `shellPath`; the sub-pages of Eventi keep their own "Indietro" line, because the way back there depends on where the player came from.
 - **No boxes around sections, tables and lists.** `Theme.panel` is a section without box, `Theme.area` an invisible frame, `Theme.dialog` the box of a true dialog, `Theme.plate` the fill of a true card.
 - **Shared parts**: `ListTable` (one table: columns that drop when narrow, rows built only in sight, a row that opens in place), `PictureCard` (dungeons, zones, competitions), `StepList` (numbered steps), `Theme.part`. A new page uses these before drawing its own.

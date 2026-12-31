@@ -992,7 +992,7 @@ Automated: `tests/class_quests.lua`, `tests/ui_smoke.lua` and the previews `miss
 
 Automated: the whole Lua suite, `tests/rehearsals.lua` and the preview lint of every page at the default and the minimum window size. On Forever: **NOT RUN**. The sections above keep the old page names; [docs/TESTER.md](docs/TESTER.md#dove-si-trovano-le-pagine) has the table from old to new.
 
-1. Point at each symbol of the menu: name, description and pages appear, and the pages can be clicked. The button at the bottom widens the menu; `/reload` keeps it.
+1. Point at each symbol of the menu: name, description and pages appear, and the pages can be clicked. Reputazioni is under Esplora, and a reputation opened from Panoramica or from the guide of a piece still opens there. The button at the bottom widens the menu; `/reload` keeps it.
 2. Open every page and tab at the default size and with the smallest window, with UI scale 1 and 0.64. Report cut or overlapping texts, and pages that feel slow to open.
 3. Panoramica: change the guides followed, `/reload`, then log another character: its list is its own.
 4. Equipaggiamento: at most five choices for each piece, each with its effort. Report a choice that makes no sense, or an effort that is wrong, with the name of the piece. Open the guide of one from a quest, one from a dungeon and one from an artisan.

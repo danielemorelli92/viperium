@@ -19,6 +19,12 @@ L.releaseBlocked =
     "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo."
 L.releaseChanges = {
     {
+        version = "3.107.0",
+        lines = {
+            "Reputazioni si trova ora sotto Esplora nel menu, dopo Dungeon. La pagina è la stessa.",
+        },
+    },
+    {
         version = "3.106.0",
         lines = {
             "Guide di classe più ordinate: la build si cambia dal menu «Cambia build» in alto, e i capitoli sono cinque, sei nel PvP.",
