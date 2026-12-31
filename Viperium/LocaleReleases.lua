@@ -19,6 +19,15 @@ L.releaseBlocked =
     "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo."
 L.releaseChanges = {
     {
+        version = "3.116.0",
+        lines = {
+            "Bottino dei Raid, con Master Loot: quando si apre il corpo di un boss tutti vedono i pezzi, i propri soft reserve e quali sono BIS o migliori per la propria build.",
+            "Tiri del bottino con Need, Greed e Pass, a tempo: conta solo il numero di /roll. Il responsabile del bottino avvia il tiro e consegna. /vm bottino mostra chi ha avuto ogni pezzo e perché.",
+            "Soft reserve: chi organizza può prenotare anche per chi non è in gilda, scrivendo il nome.",
+            "Dopo questo aggiornamento chiudi e riapri il gioco: ci sono file e immagini nuovi.",
+        },
+    },
+    {
         version = "3.115.0",
         lines = {
             "App per PC 0.3.13: le guide dell'app hanno le nostre immagini, 687 tra boss, abilità, talenti e consumabili.",

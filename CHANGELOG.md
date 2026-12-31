@@ -2,7 +2,18 @@
 
 ## Unreleased
 
+## 3.116.0
+
 - **Loot of a raid**, new, with Master Loot. When the body of a boss is opened, by the master looter or by another member, everybody in the raid with the addon sees the pieces: reserved by you, free, of others; the free ones say whether they are BIS, better for your build, usable or not for your class. Nothing of this has been tried in the game yet.
+  - The master looter has one button for each piece: **Avvia tiro**, or **Consegna** when only one member has the soft reserve. A hard reserve is given by choice.
+  - The roll: the piece for 5 seconds, then 10 for **Need**, **Greed** or **Pass** (the master looter can choose 15, 20 or 30 under the list; at least 15 when somebody without the addon may roll). Only who has the soft reserve may roll, with **Need** or **Pass**; on a free piece **Need** wins over **Greed**. The number is always the one of `/roll` in the chat: a die with a hundred faces stops on it. Rolls of who may not take part are ignored.
+  - A slow connection is waited for, only when the addon has seen that it is slow. An equal roll is rolled again by who was equal.
+  - The winner reads to go near the master looter, who has one large button **Consegna**. **Ripeti il tiro** and **Scegli un altro** are under **Altro** and ask first. A piece that cannot be given from the body stays "da consegnare" until a trade.
+  - **Bottino della serata**: who had each piece and why, for the whole raid. `/vm bottino` opens it.
+  - Who has no addon reads the pieces and the rolls in the raid chat and in raid warnings.
+  - A free piece reserved by somebody who is not in the group says so to the master looter.
+  - With reserves and no Master Loot, who leads the group sees a strip with **Attiva**.
+  - If the client hides the numbers from the addons, the master looter chooses who won.
 - **Soft reserve**: who organizes can reserve also for somebody who is not in the guild, by name, from **Regole › Scegli per un altro**. A member needs this version to see it.
 - Inside Onyxia's Lair, Hyjal Summit and The Barrow Deeps the addon knows which raid it is in: before, it did not (not tried in the game yet).
 - **Diagnostica › Prove**: six rehearsals of the loot, alone and with invented numbers.
