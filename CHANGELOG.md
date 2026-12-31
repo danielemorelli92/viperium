@@ -7,6 +7,7 @@
   - **Cosa mi manca**: the character sheet with the piece of each place, and the steps to get the one chosen.
   - **I miei «Lo voglio»**: the list of the saved pieces.
 - **Raid di gilda** is the new name of Obiettivi, which keeps only the raids of the guild.
+- **Soft reserve and hard reserve of a raid**, inside its event of the calendar. New files: close and open the game again.
 
 ## 3.91.0
 

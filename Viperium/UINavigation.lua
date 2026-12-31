@@ -302,7 +302,11 @@ end
 local shown = {}
 
 function shown.calendar(ui, notice)
-    ui.calendar:openEvent(notice.entity)
+    if notice.key == "noticeReserves" then
+        ui.calendar:openReserves(notice.entity)
+    else
+        ui.calendar:openEvent(notice.entity)
+    end
 end
 
 function shown.crafting(ui, notice)

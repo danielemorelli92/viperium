@@ -1,0 +1,363 @@
+-- The loot of a raid that is spoken for: soft reserve and hard reserve
+-- (RaidReserves, RaidReservesEdits), from the choice to the line on the item.
+local addon, World, equal, test = ...
+local Reserves, Codec, Event = addon.RaidReserves, addon.CalendarWire, addon.CalendarEvent
+local calendar = assert(loadfile("tests/calendar_world.lua"))(addon, World, equal)
+local create, noticeCount, guild = calendar.create, calendar.noticeCount, calendar.guild
+
+local raid = "barrowDeeps"
+local loot = addon.DungeonCatalogue.lootGroups(raid).items
+
+local function read(core, key)
+    return Reserves.read(core, core.calendar:get(key), core.platform:serverTime())
+end
+
+local function choose(core, key, id, target)
+    return core.calendar:toggleReserve(core.calendar:get(key), id, target)
+end
+
+local function rule(core, key, changes)
+    return core.calendar:setReserveRules(core.calendar:get(key), changes)
+end
+
+-- A raid in two hours with who organizes, two members who come and one who does
+-- not answer; `rules` are those of the loot.
+local function setup(rules, left)
+    local world, players = guild({ { "Leader", 1 }, { "First", 6 }, { "Second", 6 }, { "Silent", 6 } })
+    local cores = {}
+    for index, player in ipairs(players) do
+        cores[index] = world:connect(player)
+    end
+    world:step(8)
+    local start = cores[1].platform:serverTime() + (left or 7200)
+    local key = create(cores[1], { kind = "raid", capacity = 10, start = start, cutoff = start })
+    world:step(8)
+    for index = 2, 3 do
+        equal(
+            cores[index].calendar:respond(cores[index].calendar:get(key), "C", "D"),
+            "calendarResponseSaved"
+        )
+    end
+    if rules then
+        rules.raid = rules.raid or raid
+        equal(rule(cores[1], key, rules), "reservesSaved")
+    end
+    world:step(8)
+    return world, players, cores, key, start
+end
+
+local function advance(world, core, start, left)
+    world.now = world.now + start - core.platform:serverTime() - left
+    world:step(12)
+end
+
+test("the raids start from one or two soft reserves for each member", function()
+    equal(Reserves.advised("onyxiasLair"), 1)
+    equal(Reserves.advised("barrowDeeps"), 2)
+    equal(Reserves.advised("hyjalSummit"), 2)
+end)
+
+test("the rows of the loot travel whole and a malformed one is refused", function()
+    local guid = "Player-1-0000ABCD"
+    for _, row in ipairs({
+        { slot = "S", raid = raid, count = 0, hidden = true, manual = true, closed = 90 },
+        { slot = "S", hidden = false, manual = false },
+        { slot = "H77", item = 77, reason = "T" },
+        { slot = "H77", item = 77 },
+        { slot = "V" .. guid, target = guid, items = { 5, 7 }, final = true },
+        { slot = "V" .. guid, target = guid, items = {} },
+    }) do
+        local back = { at = 100 }
+        assert(Reserves.unpack(back, Reserves.pack(row)))
+        for name, value in pairs(row) do
+            if name == "items" then
+                equal(table.concat(back.items, ","), table.concat(value, ","))
+            else
+                equal(back[name], value, name)
+            end
+        end
+    end
+    for _, text in ipairs({
+        "S|barrowDeeps|6|0|0|0",
+        "S|barrowDeeps|1|0|0|101",
+        "S|barrowDeeps|1|2|0|0",
+        "H|0|T",
+        "H|77|",
+        "V|nobody|5|0",
+        "V|" .. guid .. "|5,5|0",
+        "V|" .. guid .. "|1,2,3,4,5,6|0",
+        "X|1",
+        "",
+    }) do
+        equal(Reserves.unpack({ at = 100 }, text), false, text)
+    end
+end)
+
+test("members choose for themselves and everybody sees the same list", function()
+    local world, players, cores, key = setup({})
+    local first, second = players[2].guid, players[3].guid
+    equal(choose(cores[2], key, loot[1]), "reservesSaved")
+    equal(choose(cores[2], key, loot[2]), "reservesSaved")
+    equal(choose(cores[2], key, loot[3]), "reservesFull")
+    equal(choose(cores[3], key, loot[1]), "reservesSaved")
+    equal(choose(cores[4], key, loot[1]), "reservesNotIn")
+    equal(choose(cores[2], key, 1), "calendarDenied")
+    world:step(10)
+    for _, core in ipairs(cores) do
+        local board = read(core, key)
+        equal(board.rules.count, 2)
+        equal(#board.byItem[loot[1]], 2)
+        equal(board.byItem[loot[2]][1].guid, first)
+        equal(board.byGuid[second].valid, 1)
+        equal(board.chosen, 2)
+        equal(board.missing, 0)
+    end
+    -- The same press gives it up.
+    equal(choose(cores[2], key, loot[1]), "reservesSaved")
+    world:step(10)
+    equal(#read(cores[4], key).byItem[loot[1]], 1)
+    -- Who does not come any more does not count, and is back with the pieces.
+    equal(cores[3].calendar:respond(cores[3].calendar:get(key), "N", "D"), "calendarResponseSaved")
+    world:step(10)
+    equal(read(cores[1], key).byItem[loot[1]], nil)
+    equal(cores[3].calendar:respond(cores[3].calendar:get(key), "R", "D"), "calendarResponseSaved")
+    world:step(10)
+    equal(#read(cores[1], key).byItem[loot[1]], 1)
+end)
+
+test("only who organizes sets the rules, chooses for others and keeps pieces", function()
+    local world, players, cores, key = setup()
+    local record = cores[2].calendar:get(key)
+    equal(choose(cores[2], key, loot[1]), "reservesNoRaid")
+    equal(rule(cores[2], key, { raid = raid }), "calendarDenied")
+    equal(rule(cores[1], key, { raid = raid, count = 1 }), "reservesSaved")
+    world:step(8)
+    equal(cores[2].calendar:keepPiece(record, loot[1], "O"), "calendarDenied")
+    equal(choose(cores[2], key, loot[1], players[3].guid), "calendarDenied")
+    -- A forged row about somebody else, and rules by a member.
+    local at = cores[1].platform:serverTime()
+    for _, row in ipairs({
+        { slot = "V", target = players[3].guid, items = { loot[1] } },
+        { slot = "S", raid = "onyxiasLair" },
+        { slot = "H" .. loot[1], item = loot[1], reason = "O" },
+    }) do
+        row.revision, row.at = 9, at
+        local message = Codec.action("L", record.current, row)
+        cores[1]:receive(Codec.prefix, cores[1].release:encode(message), "GUILD", players[2].name)
+    end
+    world:step(4)
+    equal(read(cores[1], key).rules.raid, raid)
+    equal(next(read(cores[1], key).byItem), nil)
+    equal(next(read(cores[1], key).hard), nil)
+    -- A member without the addon, chosen for by who organizes.
+    equal(choose(cores[1], key, loot[4], players[4].guid), "reservesSaved")
+    world:step(8)
+    local entry = read(cores[3], key).byItem[loot[4]][1]
+    equal(entry.guid, players[4].guid)
+    equal(entry.row.actor, players[1].guid)
+end)
+
+test("a lower count and a piece the guild keeps later leave the choice, but it does not count", function()
+    local world, players, cores, key = setup({ count = 3 })
+    for index = 1, 3 do
+        equal(choose(cores[2], key, loot[index]), "reservesSaved")
+    end
+    world:step(8)
+    equal(rule(cores[1], key, { count = 1 }), "reservesSaved")
+    world:step(8)
+    local items = read(cores[3], key).byGuid[players[2].guid].items
+    equal(items[1].state .. items[2].state .. items[3].state, "okextraextra")
+    equal(cores[1].calendar:keepPiece(cores[1].calendar:get(key), loot[1], "T"), "reservesSaved")
+    world:step(8)
+    local board = read(cores[2], key)
+    items = board.byGuid[players[2].guid].items
+    equal(items[1].state .. items[2].state .. items[3].state, "hardokextra")
+    equal(board.hard[loot[1]], "T")
+    equal(choose(cores[3], key, loot[1]), "reservesHard")
+    equal(cores[1].calendar:keepPiece(cores[1].calendar:get(key), loot[1]), "reservesSaved")
+    world:step(8)
+    equal(next(read(cores[2], key).hard), nil)
+    -- A reason of a later version reads as the generic one.
+    equal(Reserves.reason("Z"), "O")
+    -- No soft reserve at all.
+    equal(rule(cores[1], key, { count = 0 }), "reservesSaved")
+    world:step(8)
+    equal(choose(cores[3], key, loot[5]), "reservesNone")
+end)
+
+test("the choices close by themselves a quarter of an hour before the raid", function()
+    local world, players, cores, key, start = setup({})
+    equal(choose(cores[2], key, loot[1]), "reservesSaved")
+    advance(world, cores[1], start, 800)
+    equal(read(cores[2], key).rules.closed, true)
+    equal(choose(cores[3], key, loot[1]), "reservesClosed")
+    -- A row written after the closing is refused, whoever forwards it.
+    local record = cores[1].calendar:get(key)
+    local row = { slot = "V", target = players[3].guid, items = { loot[2] }, revision = 1 }
+    row.at = cores[1].platform:serverTime()
+    local message = Codec.action("L", record.current, row)
+    cores[1]:receive(Codec.prefix, cores[1].release:encode(message), "GUILD", players[3].name)
+    equal(read(cores[1], key).byItem[loot[2]], nil)
+    -- Who organizes still can, for the others and not for himself.
+    equal(choose(cores[1], key, loot[2], players[3].guid), "reservesSaved")
+    equal(choose(cores[1], key, loot[2]), "reservesClosed")
+    equal(cores[1].calendar:keepPiece(record, loot[1], "O"), "reservesTaken")
+    world:step(8)
+    equal(read(cores[2], key).byItem[loot[2]][1].guid, players[3].guid)
+end)
+
+test("closing by hand fixes the list for everybody and it can be opened again", function()
+    local world, players, cores, key = setup({ manual = true })
+    equal(choose(cores[2], key, loot[1]), "reservesSaved")
+    world:step(8)
+    equal(cores[1].calendar:closeReserves(cores[1].calendar:get(key)), "reservesClosedNow")
+    -- A choice that crossed the closing on its way: here it came first.
+    local record = cores[4].calendar:get(key)
+    local row = { slot = "V", target = players[2].guid, items = { loot[2] }, revision = 2 }
+    row.at = cores[1].platform:serverTime() + 1
+    world.now = world.now + 1
+    local message = Codec.action("L", record.current, row)
+    cores[4]:receive(Codec.prefix, cores[4].release:encode(message), "GUILD", players[2].name)
+    equal(read(cores[4], key).byItem[loot[2]] ~= nil, true)
+    world:step(10)
+    for _, core in ipairs(cores) do
+        local board = read(core, key)
+        equal(board.rules.closed, true)
+        equal(board.byItem[loot[2]], nil)
+        equal(board.byItem[loot[1]][1].guid, players[2].guid)
+    end
+    equal(cores[1].calendar:reopenReserves(cores[1].calendar:get(key)), "reservesSaved")
+    world:step(8)
+    equal(choose(cores[2], key, loot[2]), "reservesSaved")
+    world:step(8)
+    equal(read(cores[4], key).byItem[loot[2]][1].guid, players[2].guid)
+end)
+
+test("a choice that comes before its event waits for it", function()
+    local world, players, cores, key = setup({})
+    equal(choose(cores[2], key, loot[1]), "reservesSaved")
+    world:step(8)
+    local record = cores[1].calendar:get(key)
+    local rows = Reserves.written(record, players[1].guid)
+    local choice = record.loot["V" .. players[2].guid]
+    local late = cores[4]
+    late.calendar:data(true)[key] = nil
+    local function send(row, from)
+        local message = Codec.action("L", record.current, row)
+        late:receive(Codec.prefix, late.release:encode(message), "GUILD", from.name)
+    end
+    send(choice, players[2])
+    send(rows[1], players[1])
+    equal(late.calendar:get(key), nil)
+    calendar.inject(late, record.current, players[1])
+    -- The answer of who chose comes with its own message.
+    late.calendar:get(key).responses[players[2].guid] = record.responses[players[2].guid]
+    equal(read(late, key).byItem[loot[1]][1].guid, players[2].guid)
+end)
+
+test("who logs in later receives the loot also from a member who did not write it", function()
+    local world, players = guild({ { "Leader", 1 }, { "Witness", 6 }, { "Reader", 6 } })
+    world:setPresence(players[3], 3)
+    local leader, witness = world:connect(players[1]), world:connect(players[2])
+    world:step(60)
+    local start = leader.platform:serverTime() + 86400
+    local key = create(leader, { kind = "raid", capacity = 10, start = start, cutoff = start })
+    equal(leader.calendar:respond(leader.calendar:get(key), "C", "D"), "calendarResponseSaved")
+    equal(rule(leader, key, { raid = raid, count = 1 }), "reservesSaved")
+    equal(choose(leader, key, loot[3]), "reservesSaved")
+    equal(leader.calendar:keepPiece(leader.calendar:get(key), loot[9], "B"), "reservesSaved")
+    world:step(20)
+    equal(read(witness, key).byItem[loot[3]][1].guid, players[1].guid)
+    world:logout(players[1])
+    world:step(20)
+    local reader = world:connect(players[3])
+    world:setPresence(players[3], 1)
+    world:step(120)
+    local board = read(reader, key)
+    equal(board.rules.count, 1)
+    equal(board.hard[loot[9]], "B")
+    equal(board.byItem[loot[3]][1].guid, players[1].guid)
+end)
+
+test("a version without reserves reads the new message as nothing", function()
+    -- The pattern of 3.91.0: an unknown lead ends there, without an error.
+    local message = Codec.action(
+        "L",
+        { owner = "Player-1-0000ABCD", id = ("a"):rep(16) },
+        { slot = "S", raid = raid, revision = 1, at = 100 }
+    )
+    equal(message:sub(1, 2), "L|")
+    equal(message:match("^([RP])|"), nil)
+    equal(#message < 224, true)
+end)
+
+test("an hour before the closing who has not chosen is told once", function()
+    local world, _, cores, key, start = setup({}, 14400)
+    equal(choose(cores[2], key, loot[1]), "reservesSaved")
+    advance(world, cores[1], start, 4800)
+    equal(noticeCount(cores[3], "noticeReserves"), 0)
+    advance(world, cores[1], start, 4400)
+    world:step(60)
+    equal(noticeCount(cores[2], "noticeReserves"), 0)
+    equal(noticeCount(cores[3], "noticeReserves"), 1)
+    equal(noticeCount(cores[4], "noticeReserves"), 0)
+end)
+
+test("the item says who has reserved it, or only how many while it is secret", function()
+    local world, _, cores, key, start = setup({ count = 1 })
+    equal(choose(cores[2], key, loot[1]), "reservesSaved")
+    equal(choose(cores[3], key, loot[1]), "reservesSaved")
+    equal(cores[1].calendar:keepPiece(cores[1].calendar:get(key), loot[2], "L"), "reservesSaved")
+    world:step(8)
+    local function rows(core, id)
+        return addon.RaidReservesTooltip.new(core):rows(id, core.platform:serverTime())
+    end
+    local text = addon.L.reserves
+    equal(rows(cores[2], loot[1])[1][1], text.bookedBy)
+    assert(rows(cores[2], loot[1])[1][2]:find("Second", 1, true))
+    equal(rows(cores[2], loot[2])[1][1], text.hard)
+    equal(#rows(cores[2], loot[5]), 0)
+    -- Who does not come has no line.
+    equal(#rows(cores[4], loot[1]), 0)
+    equal(rule(cores[1], key, { hidden = true }), "reservesSaved")
+    world:step(8)
+    equal(rows(cores[2], loot[1])[1][1], text.booked)
+    equal(rows(cores[2], loot[1])[1][2], "2")
+    -- Closed, and while the raid goes on, the names are there.
+    advance(world, cores[1], start, -600)
+    equal(rows(cores[2], loot[1])[1][1], text.bookedBy)
+end)
+
+test("a raid moved closer keeps what was chosen before", function()
+    local world, players, cores, key = setup({}, 14400)
+    equal(choose(cores[2], key, loot[1]), "reservesSaved")
+    world:step(300)
+    local record = cores[1].calendar:get(key)
+    local start = cores[1].platform:serverTime() + 300
+    local input = calendar.draft(cores[1], { kind = "raid", capacity = 10, start = start, cutoff = start })
+    equal(cores[1].calendar:save(input, record, 1), "calendarSaved")
+    world:step(8)
+    local board = read(cores[3], key)
+    equal(board.rules.closed, true)
+    equal(board.byItem[loot[1]][1].guid, players[2].guid)
+    equal(Event.key(record.current.owner, record.current.id), key)
+end)
+
+test("another raid leaves out the pieces kept in the one before, until it is chosen again", function()
+    local world, _, cores, key = setup({})
+    local kept
+    for _, id in ipairs(loot) do
+        if #addon.DungeonCatalogue.sources("onyxiasLair", id) == 0 then
+            kept = id
+            break
+        end
+    end
+    equal(cores[1].calendar:keepPiece(cores[1].calendar:get(key), kept, "T"), "reservesSaved")
+    equal(rule(cores[1], key, { raid = "onyxiasLair" }), "reservesSaved")
+    world:step(8)
+    equal(next(read(cores[1], key).hard), nil)
+    equal(next(read(cores[2], key).hard), nil)
+    equal(rule(cores[1], key, { raid = raid }), "reservesSaved")
+    world:step(8)
+    equal(read(cores[2], key).hard[kept], "T")
+end)

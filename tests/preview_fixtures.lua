@@ -2451,6 +2451,108 @@ function Fixtures.views(ui, client)
     local party =
         { kind = "social", title = "Festa in taverna", tanks = 0, healers = 0, damage = 0, capacity = 40 }
     page("evento-festa", "calendar", { gathering(party, "DDDDDDDDDD", nil, opened) })
+    -- The loot of a raid: who has reserved what, and the rules of who organizes.
+    local function reserves(screen, options)
+        options = options or {}
+        return gathering(
+            { title = "The Barrow Deeps", location = "The Barrow Deeps" },
+            "THHDDDDDD",
+            "CD",
+            function(key, finish)
+                local view, core = ui.calendar, ui.core
+                local at, record = core.platform:serverTime(), core.calendar:data()[key]
+                local event, addon = record.current, Fixtures.context.addon
+                if options.mine then
+                    event.owner, event.actor = core.character, core.character
+                end
+                if options.near then
+                    event.start, event.cutoff = at + 600, at + 300
+                    event.changed = at - 90000
+                end
+                local loot = {}
+                record.loot = loot
+                if not options.empty then
+                    loot.S = {
+                        slot = "S",
+                        actor = event.owner,
+                        at = at - 80000,
+                        revision = 1,
+                        raid = "barrowDeeps",
+                    }
+                    loot.S.hidden, loot.S.count = options.hidden, options.count
+                    local best, people = view:bestPieces(), {}
+                    local wanted, others = {}, {}
+                    for _, id in ipairs(addon.DungeonCatalogue.lootGroups("barrowDeeps").items) do
+                        table.insert(best[id] and best[id] ~= "pre" and wanted or others, id)
+                    end
+                    for guid in pairs(record.responses) do
+                        people[#people + 1] = guid
+                    end
+                    table.sort(people)
+                    for index, guid in ipairs(people) do
+                        local items = { wanted[index % 3 + 1] or others[index], others[index * 7] }
+                        if index % 4 ~= 0 or guid == core.character then
+                            if guid == core.character then
+                                items = options.free and {}
+                                    or { wanted[1], options.free == nil and others[14] or nil }
+                            end
+                            loot["V" .. guid] = {
+                                slot = "V" .. guid,
+                                target = guid,
+                                actor = guid,
+                                at = at - 7000,
+                                revision = 1,
+                                items = items,
+                            }
+                        end
+                    end
+                    for index, reason in ipairs({ "L", "T" }) do
+                        local id = others[#others - index * 3]
+                        loot["H" .. id] = {
+                            slot = "H" .. id,
+                            item = id,
+                            reason = reason,
+                            actor = event.owner,
+                            at = at - 70000,
+                            revision = 1,
+                        }
+                    end
+                end
+                view.key = key
+                view.reserveFor = options.other and event.owner or nil
+                view.screen, view.message = screen, nil
+                view:refresh()
+                if options.filter then
+                    view.reserveFilter = options.filter
+                end
+                client.settle()
+                view:refresh()
+                if options.after then
+                    options.after(view)
+                end
+                view.refresh = function() end
+                finish()
+            end
+        )
+    end
+    page("raid-soft-reserve", "calendar", { reserves("reserves", { free = false }) })
+    page("raid-soft-reserve-bottino", "calendar", { reserves("reserves", { filter = "all" }) })
+    page(
+        "raid-soft-reserve-prenotati",
+        "calendar",
+        { reserves("reserves", { filter = "taken", hidden = true }) }
+    )
+    page("raid-soft-reserve-chiuse", "calendar", { reserves("reserves", { near = true, filter = "taken" }) })
+    page("raid-soft-reserve-nessun-raid", "calendar", { reserves("reserves", { empty = true }) })
+    page("raid-soft-reserve-altro", "calendar", { reserves("reserves", { mine = true, other = true }) })
+    page("raid-regole", "calendar", { reserves("rules", { mine = true }) })
+    page("raid-regole-vuote", "calendar", { reserves("rules", { mine = true, empty = true }) })
+    page("raid-evento-con-reserve", "calendar", { reserves("detail", { mine = true }) })
+    page("raid-nuovo-evento", "calendar", {
+        function()
+            ui.calendar:planRaid("barrowDeeps")
+        end,
+    })
     page("evento-annullato", "calendar", { gathering({ cancelled = true }, "THD", "CT", opened) })
     -- The agenda with a raid that needs people, one the player comes to and one
     -- where the seats are over.

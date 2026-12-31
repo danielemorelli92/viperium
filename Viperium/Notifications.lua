@@ -41,6 +41,7 @@ local registry = {
     noticeCalendarEnd = { "calendar", "high" },
     noticeCalendarSeated = { "calendar", "high" },
     noticeCalendarUnseated = { "calendar", "high" },
+    noticeReserves = { "calendar", "high" },
     noticeAnnouncement = { "announcements", "high" },
     noticeRecipeUpgrade = { "upgrades", "medium" },
     noticeCraftOpportunity = { "upgrades", "low" },

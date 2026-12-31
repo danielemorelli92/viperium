@@ -298,6 +298,7 @@ function View:drawDetailFacts(record, seats, at, width)
     if Event.live(event, at) and Event.reserved(event) > 0 and not Event.reserving(event, at) then
         notes[#notes + 1] = L.calendarQuotaReleased
     end
+    self:reserveNotes(record, at, notes)
     if event.description ~= "" then
         notes[#notes + 1] = display(event.description)
     end

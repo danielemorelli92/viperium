@@ -58,6 +58,13 @@ function Form.new(view)
             self:refresh()
         end
     end)
+    self.loot = addon.RaidReserves.fields(content, view.core.platform, function(raid)
+        self:chooseRaid(raid)
+        self:refresh()
+    end, function(count)
+        self.raidCount = count
+        self:refresh()
+    end)
     self.fields = {
         title = field(content, L.calendarTitle, 70),
     }
@@ -112,6 +119,23 @@ function Form:chooseKind(kind)
         counts.capacity = math.max(partySeats, Event.reserved(counts))
     end
     self.kindChoice = kind
+end
+
+--- The raid whose loot is reserved; it also writes the name and the place while
+--- they are empty or still those of another raid.
+function Form:chooseRaid(raid)
+    local names, name = {}, nil
+    for _, entry in ipairs(addon.RaidReserves.raidList(self.view.core.platform)) do
+        names[entry.name] = true
+        name = entry.key == raid and entry.name or name
+    end
+    self.raidChoice = raid
+    for _, input in ipairs({ self.fields.title, self.fields.location }) do
+        local written = addon.trim(input:GetText() or "")
+        if name and (written == "" or names[written]) then
+            input:SetText(name)
+        end
+    end
 end
 
 function Form:buildSeats(frame)
@@ -262,6 +286,10 @@ function Form:open(record, at, day)
         local value = defaults[key]
         input:SetText((value == 0 and (key == "minimum" or key == "maximum")) and "" or tostring(value or ""))
     end
+    local rules = record and addon.RaidReserves.rules(record, at)
+    self.raidChoice = rules and rules.raid
+    self.raidCount = rules and rules.set and rules.count or nil
+    self.raidBefore, self.countBefore = self.raidChoice, self.raidCount
     self.main.scroll:SetVerticalScroll(0)
     self.seats.scroll:SetVerticalScroll(0)
     self:refresh()
@@ -281,6 +309,9 @@ function Form:layout()
     self.kind:ClearAllPoints()
     self.kind:SetPoint("TOPLEFT", 0, y - 18)
     y = y - 18 - Theme.layoutChoices(self.kind, mainWidth) - 14
+    if self.kindChoice == "raid" then
+        y = self.loot:layout(y, mainWidth)
+    end
     place(self.fields.title, 0, y, mainWidth)
     y = y - 62
     self.startCaption:ClearAllPoints()
@@ -393,6 +424,11 @@ function Form:refresh()
     if not kind then
         Theme.selectChoice(self.kind, nil)
     end
+    self.loot:show(kind == "raid")
+    self.loot:set(
+        self.raidChoice,
+        self.raidChoice and (self.raidCount or addon.RaidReserves.advised(self.raidChoice)) or 0
+    )
     Theme.allow(self.saveButton, kind ~= nil, L.why.eventKind)
     self.cutoff.frame:SetShown(self.customCutoff == true)
     Theme.selectChoice(self.cutoffToggle, self.customCutoff and 2 or 1)
@@ -461,6 +497,24 @@ function Form:refreshPreview()
     Theme.setText(self.preview, L.calendarPreviewInvalid)
 end
 
+-- The raid and the count leave after the event, for every date of a series.
+-- Returns why they did not, nil when all is well.
+function Form:saveLoot(occurrences)
+    if self.kindChoice ~= "raid" or not self.raidChoice then
+        return nil
+    elseif self.raidChoice == self.raidBefore and self.raidCount == self.countBefore then
+        return nil
+    end
+    local service, problem = self.view.service, nil
+    local rules = { raid = self.raidChoice, count = self.raidCount or "none" }
+    for _, occurrence in ipairs(self.record and { self.record.current } or occurrences or {}) do
+        local record = service:get(Event.key(occurrence.owner, occurrence.id))
+        local status = service:setReserveRules(record, rules)
+        problem = status ~= "reservesSaved" and status or problem
+    end
+    return problem
+end
+
 function Form:save()
     local service = self.view.service
     if not service:ready() then
@@ -487,7 +541,7 @@ function Form:save()
         assistant = member.guid
     end
     local repeats = (self.record == nil and self.patternIndex) and self.repeatCount or 1
-    local status, key = service:save({
+    local status, key, occurrences = service:save({
         kind = self.record and self.record.current.kind or self.kindChoice,
         title = fields.title,
         description = fields.description,
@@ -504,6 +558,7 @@ function Form:save()
         assistant = assistant,
     }, self.record, repeats, self.expected, Event.patterns[self.patternIndex or 2])
     if key then
+        status = self:saveLoot(occurrences) or status
         self.view:openEvent(key)
     end
     self.view:result(status)

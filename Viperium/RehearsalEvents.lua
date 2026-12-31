@@ -84,6 +84,53 @@ add("scenes", "raidEvent", function(stage)
     stage:openPage("calendar", addon.CalendarEvent.key(me(stage), record.current.id))
 end, 16)
 
+-- A raid with its loot spoken for: two pieces the guild keeps and the choices of
+-- all but the last two of who comes.
+local function reservedRaid(stage, start, owner)
+    local at, raid = clock(stage), "barrowDeeps"
+    local record = calendarEvent(stage, 1, start, {
+        kind = "raid",
+        title = "The Barrow Deeps",
+        location = "The Barrow Deeps",
+        duration = 180,
+        capacity = addon.CalendarEvent.raidSizes[1],
+        owner = owner,
+        actor = owner,
+    })
+    answer(stage, record, { "CT", "CT", "CH", "CH", "CD", "CD", "CD", "RD" })
+    local loot, ids = {}, addon.DungeonCatalogue.lootGroups(raid).items
+    record.loot = loot
+    local function put(slot, actor, fields)
+        fields.slot, fields.actor, fields.at, fields.revision = slot, actor, at - 3000, 1
+        loot[slot] = fields
+    end
+    put("S", owner, { raid = raid })
+    for index = 1, 6 do
+        local guid = stage.guests[index]
+        put("V" .. guid, guid, { target = guid, items = { ids[index % 3 + 1], ids[index * 9] } })
+    end
+    for index, reason in ipairs({ "L", "T" }) do
+        put("H" .. ids[index * 11], owner, { item = ids[index * 11], reason = reason })
+    end
+    return addon.CalendarEvent.key(owner, record.current.id)
+end
+
+add("notices", "raidReserves", function(stage)
+    reservedRaid(stage, clock(stage) + 4400, stage.guests[1])
+end)
+
+add("scenes", "raidReserve", function(stage)
+    local key = reservedRaid(stage, clock(stage) + 86400, stage.guests[1])
+    stage:openPage("calendar", key)
+    stage.window.views.calendar:openReserves(key)
+end)
+
+add("scenes", "raidRules", function(stage)
+    local key = reservedRaid(stage, clock(stage) + 86400, me(stage))
+    stage:openPage("calendar", key)
+    stage.window.views.calendar:openRaidTab("rules")
+end)
+
 -- What a member misses from the pre-raid list: `lacks` places of the build, the
 -- weapon first.
 local missingOrder = { 15, 5, 1, 13, 9, 3, 7, 11, 2, 10, 4 }
