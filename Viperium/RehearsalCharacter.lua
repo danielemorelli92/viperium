@@ -316,3 +316,8 @@ add("scenes", "wishRoad", function(stage)
     wishes(stage, #wished, 9)
     stage:openPage("bisRoad", "todo")
 end)
+
+add("scenes", "wishDetail", function(stage)
+    wishes(stage, #wished, 9)
+    stage:openPage("bisRoad", "detail")
+end)

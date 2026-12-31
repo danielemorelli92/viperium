@@ -74,6 +74,7 @@ Rehearsal.order = {
     "awardLog",
     "wishList",
     "wishRoad",
+    "wishDetail",
     "collection",
     "missingData",
     "worldEvents",

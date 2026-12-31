@@ -913,3 +913,68 @@ test("bis road: the menu shows the road of another build and nothing else follow
     page.bis:dirty()
     noErrors()
 end)
+
+test("bis road: every card of every build has its detail, whole and closed again", function()
+    open()
+    ui:navigate("bisRoad")
+    tick(1)
+    local page, todo = ui.bisRoad, ui.bisRoad.pages.todo
+    local member, owned = core.roster.members[core.character], runtime.ItemSteps.owned
+    local class, mode = member.classID, core.settings.wishMode
+    runtime.ItemSteps.owned = function() end
+    local opened, kinds = 0, {}
+    for _, classID in ipairs({ 1, 2, 3, 4, 5, 7, 8, 9, 11 }) do
+        member.classID = classID
+        for _, build in ipairs(runtime.BisRoad.builds(core)) do
+            for _, goal in ipairs({ "pre", "raid" }) do
+                core.settings.wishMode = goal
+                page:chooseBuild(nil)
+                page:chooseBuild(build)
+                page:open("todo")
+                local road = page.drawn
+                equal(road.build, build)
+                local keys = {}
+                for _, step in ipairs(road.steps) do
+                    keys[#keys + 1] = runtime.BisDetail.key(step)
+                end
+                for _, row in ipairs(road.meanwhile) do
+                    if row.group then
+                        keys[#keys + 1], kinds[row.group] = runtime.BisDetail.key(row), true
+                    end
+                end
+                for _, key in ipairs(keys) do
+                    todo:showDetail(key)
+                    local detail = todo.detail
+                    assert(detail.frame:IsShown() and not todo.scroll:IsShown(), key)
+                    assert(detail.data.title ~= "" and detail.data.meta ~= "", key)
+                    assert(#detail.data.steps > 0, key)
+                    for _, piece in ipairs(detail.data.pieces) do
+                        assert(#piece.lines > 0, key)
+                        for _, text in ipairs(piece.lines) do
+                            assert(text ~= "" and not text:find("Bottino generico", 1, true), key)
+                        end
+                    end
+                    for _, note in ipairs(detail.data.notes) do
+                        assert(note[1] ~= "" and note[2] and note[2] ~= "", key)
+                    end
+                    opened = opened + 1
+                end
+                todo:closeDetail()
+                assert(todo.scroll:IsShown() and not todo.detail.frame:IsShown())
+            end
+        end
+    end
+    assert(opened > 300, opened)
+    for _, kind in ipairs({ "chain", "reals", "standing", "craft" }) do
+        assert(kinds[kind], kind)
+    end
+    -- A click on the first card opens it, another tab closes it.
+    todo.next:Click()
+    assert(todo.detail.frame:IsShown())
+    page:open("gear")
+    page:open("todo")
+    assert(not todo.detail.frame:IsShown())
+    member.classID, core.settings.wishMode, runtime.ItemSteps.owned = class, mode, owned
+    page:chooseBuild(nil)
+    noErrors()
+end)

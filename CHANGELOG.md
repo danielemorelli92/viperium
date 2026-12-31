@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Percorso BIS › Cosa fare**: every card opens its detail. New files: close and open the game again.
+
 ## 3.99.0
 
 - **Maps of the new dungeons**: the eleven new places of Forever have no map in the game, so behind their ways, in the guides and in **Seguimi**, are now the rooms of the game's own minimap. Three parts of Hyjal Summit, the sewers of Dalaran and the bridge of Blackmaw Hold have no rooms there and keep our drawings. New files: close and open the game again.

@@ -137,8 +137,22 @@ function View:open(tab)
     self:refresh()
 end
 
---- Opens the page on a tab; without one the tab stays.
+-- Opens the detail of the first card of Cosa fare.
+function View:openFirst()
+    self:open("todo")
+    local road = self.pages.todo.road
+    local first = road and (road.steps[1] or road.meanwhile[1])
+    if first then
+        self.pages.todo:showDetail(addon.BisDetail.key(first))
+    end
+end
+
+--- Opens the page on a tab; without one the tab stays. "detail" is the one of
+--- the first card.
 function View:choose(tab)
+    if tab == "detail" then
+        return self:openFirst()
+    end
     self:open(L.bis.tabs[tab] and tab or self.tab)
 end
 

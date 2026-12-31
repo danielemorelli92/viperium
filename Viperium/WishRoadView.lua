@@ -57,8 +57,17 @@ local function buildReason(card)
 end
 
 local function buildNext(self)
-    local card = CreateFrame("Frame", nil, self.scroll.content)
+    local card = CreateFrame("Button", nil, self.scroll.content)
     Theme.rectangle(card, Parts.ground):SetAllPoints()
+    card:SetScript("OnClick", function()
+        self:openStep(card.step)
+    end)
+    card:SetScript("OnEnter", function()
+        card.more:SetTextColor(unpack(colors.goldBright))
+    end)
+    card:SetScript("OnLeave", function()
+        card.more:SetTextColor(unpack(colors.gold))
+    end)
     card.band = addon.PageParts.band(card, self.core, bandHeight, 0.4)
     card.band:SetPoint("TOPLEFT")
     card.band:SetPoint("TOPRIGHT")
@@ -73,6 +82,9 @@ local function buildNext(self)
     card.meta = Parts.line(top, "body", colors.railText)
     card.meta:SetPoint("LEFT", 16, -13)
     card.meta:SetPoint("RIGHT", -12, -13)
+    card.more = Parts.line(top, "meta", colors.gold)
+    card.more:SetPoint("TOPRIGHT", -14, -12)
+    Theme.setText(card.more, L.bis.detail.open)
     card.pieces, card.reasons = {}, {}
     card.rule = Theme.rectangle(card, colors.divider)
     card.rule:SetHeight(1)
@@ -169,7 +181,7 @@ local function buildRow(self)
     return row
 end
 
--- What goes on meanwhile: an errand with its bar, or pieces with a button.
+-- What goes on meanwhile: an errand, with its bar when it can be measured.
 local function buildRun(self)
     local run = CreateFrame("Button", nil, self.scroll.content)
     Theme.rectangle(run, Parts.ground):SetAllPoints()
@@ -190,10 +202,6 @@ local function buildRun(self)
     run.bar = Theme.progress(run, 6, colors.gold)
     run.arrow = Theme.icon(run, "right", 14, colors.gold)
     run.arrow:SetPoint("RIGHT", -10, 0)
-    run.button = Theme.actionButton(run, "secondary", "", 90, function()
-        run.data.open()
-    end, 28)
-    run.button:SetPoint("RIGHT", -12, 0)
     run:SetScript("OnClick", function()
         run.data.open()
     end)
@@ -250,7 +258,12 @@ end
 function View.new(core, parent, top, go)
     local pane = CreateFrame("Frame", nil, parent)
     pane:SetAllPoints()
-    local self = setmetatable({ core = core, go = go, pane = pane }, View)
+    local self = setmetatable({ core = core, pane = pane, top = top }, View)
+    self.go = setmetatable({
+        detail = function(key)
+            self:showDetail(key)
+        end,
+    }, { __index = go })
     self.scroll = Widgets.scrollFrame(pane)
     self.scroll:ClearAllPoints()
     self.scroll:SetPoint("TOPLEFT", 0, -top - 12)
@@ -284,7 +297,24 @@ function View.new(core, parent, top, go)
     return self
 end
 
+-- The detail of a card takes the place of the page until it is closed.
+function View:showDetail(key)
+    self.detail = self.detail
+        or addon.BisDetailView.new(self.core, self.pane, self.top, self.go, function()
+            self:closeDetail()
+        end)
+    self.scroll:SetShown(not self.detail:open(key, self.road, self.facts))
+end
+
+function View:closeDetail()
+    if self.detail then
+        self.detail:close()
+    end
+    self.scroll:Show()
+end
+
 function View:SetShown(shown)
+    self:closeDetail()
     self.pane:SetShown(shown)
     self.all = shown and self.all or nil
 end
@@ -299,8 +329,9 @@ function View:refresh(road, bis)
 end
 
 function View:openStep(step)
-    if step.dungeon then
-        (step.raid and self.go.guide or self.go.dungeon)(step.dungeon)
+    -- Of a single piece outside the dungeons, its guide says it all.
+    if step.dungeon or #step.pieces > 1 then
+        self:showDetail(addon.BisDetail.key(step))
     else
         self.go.piece(Parts.final(step.pieces[1]))
     end
@@ -332,17 +363,6 @@ local function picture(band, step)
         band.subject, band.file = step.key, nil
         band.art:set(step.dungeon and Art.dungeonSubject(step.dungeon) or { zone = step.zone })
     end
-end
-
--- "A, B e C", or "A, B e altri 3".
-local function listed(names)
-    local W, count = L.bis, #names
-    if count > 3 then
-        return W.andLast:format(names[1] .. ", " .. names[2], W.others:format(count - 2))
-    elseif count > 1 then
-        return W.andLast:format(table.concat(names, ", ", 1, count - 1), names[count])
-    end
-    return names[1]
 end
 
 -- Why it is worth going there: { icon, text }.
@@ -381,7 +401,7 @@ function View:reasons(step)
         for index, name in ipairs(step.raises) do
             names[index] = display(name)
         end
-        add("administration", W.raises:format(listed(names)))
+        add("administration", W.raises:format(Parts.listed(names)))
     end
     return rows
 end
@@ -465,7 +485,7 @@ local function purpose(core, pieces)
 end
 
 -- A row of "Nel frattempo": { sign or pieces, name, right, text, fraction,
--- caption, open }.
+-- open }.
 function View:errand(row)
     local core, go, W = self.core, self.go, L.bis
     local id = row.id
@@ -474,6 +494,12 @@ function View:errand(row)
             go.piece(id)
         end,
     }
+    -- What is more than one piece with its own guide has a detail.
+    if row.group and (#row.pieces > 1 or row.group ~= "craft" and row.group ~= "market") then
+        data.open = function()
+            self:showDetail(addon.BisDetail.key(row))
+        end
+    end
     if row.group == "chain" then
         local state, parts = row.cost.state, 4
         data.pieces, data.name = { row }, W.set
@@ -499,19 +525,9 @@ function View:errand(row)
             .. "\n"
             .. W.points:format(Advice.number(standing.missing))
         data.fraction = standing.fraction
-        if go.can and go.can("reputation", standing.faction) then
-            data.open = function()
-                go.reputation(standing.faction)
-            end
-        end
     elseif row.group and #row.pieces > 1 then
         data.pieces, data.name = row.pieces, W[row.group]
         data.text = L.wish.pieces:format(#row.pieces)
-        if row.group == "craft" then
-            data.caption, data.open = L.wish.order, function()
-                go.order(id)
-            end
-        end
     else
         data.pieces, data.item, data.name = { row }, id, Parts.name(core, id)
         data.text = row.group == "market" and W.market or Parts.source(core, row)
@@ -528,8 +544,7 @@ function View:drawRun(run, row)
     end
     run.shown = 0
     for index, icon in ipairs(run.icons) do
-        -- A button leaves room for two.
-        local fact = (index < 3 or not data.caption) and data.pieces and data.pieces[index]
+        local fact = data.pieces and data.pieces[index]
         icon:SetShown(fact and true or false)
         if fact then
             icon:set(fact.id)
@@ -540,15 +555,6 @@ function View:drawRun(run, row)
     Theme.setText(run.right, data.right or "")
     Theme.setText(run.text, data.text or "")
     run.bar:SetShown(data.fraction ~= nil)
-    run.button:SetShown(data.caption ~= nil)
-    -- Several pieces without a button open one by one, from their icons.
-    local opens = data.caption == nil and not (data.pieces and #data.pieces > 1)
-    run.arrow:SetShown(opens)
-    run:EnableMouse(opens)
-    if data.caption then
-        Theme.setText(run.button, data.caption)
-        fit(run.button)
-    end
     run:SetHeight(data.fraction and runHeight or runShort)
 end
 
@@ -611,6 +617,9 @@ function View:draw()
     local road = self.road
     if not road then
         return
+    end
+    if self.detail and self.detail.key and not self.detail:open(self.detail.key, road, self.facts) then
+        self:closeDetail()
     end
     self:drawGoals(road)
     self.chain, self.reals = nil, nil
@@ -779,7 +788,7 @@ end
 local function arrangeRun(run, width)
     local data = run.data
     local left = data.sign and 58 or 12 + run.shown * 46
-    local edge = data.caption and run.button:GetWidth() + 22 or 30
+    local edge = 30
     local room = width - left - edge
     run.right:ClearAllPoints()
     run.right:SetPoint("TOPRIGHT", -edge, -12)
