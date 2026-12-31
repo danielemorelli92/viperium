@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Recruiting by zone, hour and weekday**: the addon starts to count, for each zone and each three hours of the day in Italy, the messages sent, who answered and who came in, with their level. The zone is the one of who sent the message, whoever then invited. Who leads the guild receives the counts; the page that shows them comes later, and earlier campaigns do not have them. New file: close and open the game again.
+
 ## 3.100.0
 
 - **Shadowfang Keep in Seguimi**: every floor on the game's own map. The dining hall and the hall of Springvale have a page of their own, so the courtyard is larger and its names no longer cover each other. A game in Italian, Russian or Spanish (Mexico) keeps our drawing for part of it.

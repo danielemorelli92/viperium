@@ -241,6 +241,7 @@ function Service:whispered(text, name, flag, guid, claimed)
         return false
     end
     me.replies[last.version] = me.replies[last.version] + 1
+    self:tally("replies", last.map, at, 1)
     self:announce(self.core.platform:time() + 5)
     self:contacts(true)[key] = {
         name = name,
@@ -357,6 +358,9 @@ function Service:discard(contact)
     if me and mine(self, contact) and me.replies[contact.version] > 0 then
         me.replies[contact.version] = me.replies[contact.version] - 1
         self:announce(self.core.platform:time() + 5)
+    end
+    if mine(self, contact) and not contact.dropped then
+        self:tally("replies", contact.map, contact.at, -1)
     end
     contact.dropped, contact.text = true, nil
 end
@@ -497,6 +501,9 @@ local function entered(self, contact, at)
     if keeper ~= self.core.character or before == "refused" then
         return
     end
+    -- For the zone of who sent the message, whoever took care of them.
+    local newcomer = self.core.roster.members[contact.member]
+    self:tally("entered", contact.map, contact.at, 1, newcomer and newcomer.level)
     local me = self:own()
     if me then
         count(self, contact)
