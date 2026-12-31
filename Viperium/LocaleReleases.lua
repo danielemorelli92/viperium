@@ -19,6 +19,12 @@ L.releaseBlocked =
     "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo."
 L.releaseChanges = {
     {
+        version = "3.104.0",
+        lines = {
+            "Percorso BIS › Cosa fare: prima trovi ciò che puoi finire al tuo livello, dal più semplice. Poi un passo «Sali al livello» dice cosa si apre salendo.",
+        },
+    },
+    {
         version = "3.103.0",
         lines = {
             "Percorso BIS: corretto l'errore al primo clic su un riquadro di Cosa fare, ora il dettaglio si apre subito.",
