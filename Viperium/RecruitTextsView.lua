@@ -33,7 +33,7 @@ local function field(self, changed)
     input:SetScript("OnTextChanged", changed)
     box:EnableMouse(true)
     box:SetScript("OnMouseDown", function()
-        input:SetFocus()
+        Theme.focus(input)
     end)
     box.input = input
     return box
@@ -94,7 +94,7 @@ function View.new(core, parent, say)
             if self:value(row.key) == "" and not row.adding then
                 row.adding = true
                 self:load()
-                row.box.input:SetFocus()
+                Theme.focus(row.box.input)
                 return
             end
         end

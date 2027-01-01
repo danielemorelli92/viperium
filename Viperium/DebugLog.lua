@@ -412,7 +412,7 @@ function Log.showReport(report, instruction)
     Log.hint:SetText(instruction)
     Log.edit:SetText(report)
     Log.window:Show()
-    Log.edit:SetFocus()
+    addon.Theme.focus(Log.edit)
     Log.edit:HighlightText()
 end
 

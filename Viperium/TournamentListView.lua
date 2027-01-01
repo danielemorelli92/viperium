@@ -175,7 +175,7 @@ function View:offerStageActions(record, stage)
             self:need("editor")
             self.batchInput:SetText("")
             self:open("points")
-            self.batchInput:SetFocus()
+            Theme.focus(self.batchInput)
         end
         showAction(self.primary, L.tournamentEnterPoints, self.primaryAction)
         Theme.styleButton(self.primary, "primary")

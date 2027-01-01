@@ -280,3 +280,29 @@ test("a mark is found on the chat line and on the place a taken entry leaves", f
     end
     equal(table.concat(Windows.marks(cores[2].platform), ","), "bindingSetStack,LAST_ACTIVE_CHAT_EDIT_BOX")
 end)
+
+test("a field of ours never takes the keyboard from the chat with the gamepad interface", function()
+    local _, cores = guild()
+    local api, taken, current = cores[2].platform.api, 0, { chatFrame = {} }
+    local field = {
+        SetFocus = function()
+            taken = taken + 1
+        end,
+    }
+    api.GetCurrentKeyBoardFocus = function()
+        return current
+    end
+    gamepad(api, true)
+    Windows.start(cores[2], window)
+    addon.Theme.focus(field)
+    equal(taken, 0)
+    current = {}
+    addon.Theme.focus(field)
+    current = nil
+    addon.Theme.focus(field)
+    equal(taken, 2)
+    current = { chatFrame = {} }
+    gamepad(api, false)
+    addon.Theme.focus(field)
+    equal(taken, 3)
+end)

@@ -70,12 +70,7 @@ function Window.open(platform, name, text)
     Theme.setText(Window.status, "")
     Window.frame:Show()
     Window.field:SetText(text or "")
-    -- Taking the focus from the chat would run the client's code inside ours:
-    -- then the player presses the field.
-    local focused = platform.api.GetCurrentKeyBoardFocus
-    if type(focused) ~= "function" or platform:read(focused) == nil then
-        Window.field:SetFocus()
-    end
+    Theme.focus(Window.field)
 end
 
 --- Enter or the button: the message leaves, and the chat shows it by itself.

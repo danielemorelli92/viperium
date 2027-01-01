@@ -75,6 +75,8 @@ def problems(sources: dict[str, str], known: set[str], reviewed: dict[str, dict]
             result.append(f"{file} uses a secure template: its frames cannot move, show or hide in combat")
         if "DropdownButton" in text and file != "ChoiceList.lua" and re.search(r"CreateFrame\(\s*\"DropdownButton\"", text):
             result.append(f"{file} makes a menu of the client: use addon.ChoiceList.dropdown")
+        if ":SetFocus(" in text and file != "ThemeControls.lua":
+            result.append(f"{file} takes the keyboard by itself: use Theme.focus")
     return result
 
 

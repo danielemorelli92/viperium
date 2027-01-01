@@ -115,7 +115,7 @@ function Picker:open(title, search, choose, initial, empty, itemName)
     self.search:SetText(initial or "")
     self.pane:Show()
     self:run()
-    self.search:SetFocus()
+    Theme.focus(self.search)
 end
 
 function Picker:close()

@@ -81,7 +81,7 @@ local function buildReference(self, actions)
             self.copyReference:Hide()
             self.reference:SetText("VM-" .. order.id)
             self.reference:Show()
-            self.reference:SetFocus()
+            Theme.focus(self.reference)
             self.reference:HighlightText()
         end
     end, 30)

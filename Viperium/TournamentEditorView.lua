@@ -210,7 +210,7 @@ function View:showWrongLine(wrong)
     local line = (input:GetHeight() or 0) / (breaks + 1)
     local range = scroll:GetVerticalScrollRange() or 0
     scroll:SetVerticalScroll(math.max(0, math.min(range, (wrong.number - 2) * line)))
-    input:SetFocus()
+    Theme.focus(input)
     input:SetCursorPosition(wrong.last)
     input:HighlightText(wrong.first, wrong.last)
 end

@@ -81,6 +81,19 @@ local function clean(text, limit)
     return text ~= "" and text:sub(1, limit) or "unknown"
 end
 
+--- Whether the keyboard is in the chat of the client, with the gamepad
+--- interface. Taking it away from there runs the client's code inside ours,
+--- which leaves the same mark as opening the chat.
+function Windows.chatFocused()
+    local platform = Windows.core and Windows.core.platform
+    local focused = platform and platform.api.GetCurrentKeyBoardFocus
+    if type(focused) ~= "function" or not Windows.gamepad(platform) then
+        return false
+    end
+    local field = platform:read(focused)
+    return type(field) == "table" and field.chatFrame ~= nil
+end
+
 --- Binds the record to the running addon.
 function Windows.start(core, ui)
     Windows.core, Windows.ui, Windows.known = core, ui, {}

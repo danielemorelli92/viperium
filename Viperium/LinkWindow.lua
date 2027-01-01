@@ -98,7 +98,7 @@ end
 
 function Window:select()
     self.field:SetText(self.url)
-    self.field:SetFocus()
+    Theme.focus(self.field)
     self.field:HighlightText()
 end
 
@@ -153,7 +153,7 @@ function Window:open(channel, url, manages, editing)
     self.frame:SetHeight((manages or self.editing) and 178 or 132)
     self.frame:Show()
     self.field:SetText(url or "")
-    self.field:SetFocus()
+    Theme.focus(self.field)
     self.field:HighlightText()
 end
 

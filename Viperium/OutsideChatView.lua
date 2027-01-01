@@ -68,7 +68,7 @@ function View:openChat(chat, greet)
         self.side = "guild"
     end
     self.input:SetText(greet and #chat.lines == 0 and self.service:greeting() or "")
-    self.input:SetFocus()
+    Theme.focus(self.input)
     self.owner:refresh()
 end
 

@@ -204,6 +204,15 @@ local function limitBytes(field, limit)
 end
 Theme.limitBytes = limitBytes
 
+--- Puts the keyboard in a field of ours: the one way to do it. While the
+--- player has the chat open with the gamepad interface the field waits for a
+--- press (GameWindows.chatFocused).
+function Theme.focus(field)
+    if not addon.GameWindows.chatFocused() then
+        field:SetFocus()
+    end
+end
+
 -- A flat dark text field with an optional placeholder.
 function Theme.textField(parent, width, placeholder, limit)
     local field = CreateFrame("EditBox", nil, parent)

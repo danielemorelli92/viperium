@@ -107,7 +107,7 @@ function View:begin(typed)
     if typed then
         self.field:SetText(typed)
     end
-    self.field:SetFocus()
+    Theme.focus(self.field)
     if self.field.HighlightText and not typed then
         self.field:HighlightText()
     end

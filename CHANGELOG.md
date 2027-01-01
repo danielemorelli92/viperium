@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- With the joystick interface, a field of Viperium no longer takes the keyboard from the chat of the game while it is open: press the field to write in it. It could lead to the same "Viperium has been blocked". Found in the code, not seen in the game.
+
 ## 3.127.0
 
 - **"Viperium has been blocked from an action"**: reproduced in the game with **Prova a tappeto**. It came from the buttons that open a whisper: with the joystick interface they now open a small window of Viperium (**Scrivi a …**), and the message leaves without opening the chat of the game. With mouse and keyboard nothing changes. The correction is not tried in the game yet.

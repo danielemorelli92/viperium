@@ -88,7 +88,7 @@ end
 
 function Export:select()
     self.text:SetText(self.parts[self.index])
-    self.text:SetFocus()
+    Theme.focus(self.text)
     self.text:HighlightText()
 end
 
