@@ -243,6 +243,9 @@ function Service:change(record, stage, removed, closed, fields)
     header.closed = closed
     removed = type(removed) == "string" and { removed } or removed or {}
     if stage then
+        -- Another manager's change of this stage may be announced and not here yet: with the
+        -- same revision, half the guild would keep theirs for ever.
+        stage.revision = math.max(stage.revision, (header.stages[stage.id] or 0) + 1)
         header.stages[stage.id] = stage.revision
     end
     for _, id in ipairs(removed) do

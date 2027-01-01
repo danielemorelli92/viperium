@@ -68,15 +68,28 @@ function Service:finalize(record, winner, reason)
     return "competitionDenied"
 end
 
--- An edit made here on a race that was already closed, before this client heard of
--- the closing: nobody else took it (see `revise`), and a longer race must not
--- refuse its seal. The race as the organizer has it is asked for.
-local function editedLate(self, record, row, actor)
+-- An edit made on a race that was already closed, or that made it last past its closing:
+-- who closed it had not heard of it, and neither had the others. Nobody who knows of the
+-- closing takes it (see `revise`), and it must not refuse the seal. The race as the
+-- organizer has it is asked for.
+local function editUnheard(self, record, row, actor)
     local event = record.event
     return actor ~= self.core.character
-        and (event.edited or 0) >= row.at
+        and event.edited ~= nil
+        and Model.unheard(event, row.at)
         and row.at >= event.created
         and (actor == event.owner or self:managesRaces(actor))
+end
+
+-- The organizer's own race as it was at the closing.
+local function takeBack(self, record, at)
+    for _, event in ipairs(record.event.owner == self.core.character and record.before or {}) do
+        if not Model.unheard(event, at) then
+            record.event = event
+            return true
+        end
+    end
+    return false
 end
 
 local function earlier(row, actor, seal)
@@ -104,7 +117,7 @@ function Service:sealedBefore(record, row, actor)
     if
         (row.sequence > seal.sequence or (same and earlier(row, actor, seal)))
         and (
-            editedLate(self, record, row, actor)
+            editUnheard(self, record, row, actor)
             or (row.at >= Model.finish(record.event) and self:canSeal(record, actor, row.at))
         )
     then
@@ -148,7 +161,7 @@ function Service:acceptSeal(record, row, actor)
     if self:sealedBefore(record, row, actor) then
         return true
     end
-    local late = editedLate(self, record, row, actor)
+    local late = editUnheard(self, record, row, actor)
     if
         self:closedShort(record, row, actor)
         or record.seal
@@ -159,7 +172,7 @@ function Service:acceptSeal(record, row, actor)
     then
         return false
     end
-    if late then
+    if late and not takeBack(self, record, row.at) then
         record.lost = true
         self:askUnknown(Model.key(record.event))
     end
@@ -174,7 +187,7 @@ function Service:acceptSeal(record, row, actor)
     end
     -- Cancellation is final: a seal never revives a cancelled competition.
     row.actor = actor
-    record.seal, record.sealedPlayers = row, {}
+    record.seal, record.sealedPlayers, record.before = row, {}, nil
     self.adjustments:apply("C", Model.key(row))
     self:storeOutcome(record)
     return true

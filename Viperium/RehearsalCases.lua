@@ -337,7 +337,7 @@ local function profiles(stage, make)
     for index, member in ipairs(stage.core.roster.namedMembers) do
         held[member.guid] = make(index, member)
     end
-    local service = { stale = {}, requestMemberProfile = function() end }
+    local service = { stale = {}, requestMemberProfile = function() end, requestOld = function() end }
     function service.memberProfile(_, guid)
         return held[guid]
     end

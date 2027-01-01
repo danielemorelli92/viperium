@@ -32,7 +32,7 @@ Use unit tests for deterministic logic, mock adapter integration tests, reproduc
 
 Automated layers in `scripts/check.sh`: the unit and mock-adapter suite (`tests/run.lua`, split into parts that run side by side), the layout lint of the offline preview, the scenarios that start from the login (`tests/page_loading.lua`, `tests/login_preload.lua` and the others named in the script), the handoff fixtures in `checks/` (through `scripts/run_checks.lua`, every fixture plus each mode of `checks/farm-inventory-gate.lua`) and the Python catalogue tests.
 
-What several clients agree on is also played at random (`tests/random_world.lua` explains how): loot of a raid (`random_loot`), soft and hard reserves (`random_reserves`), recruiting (`random_recruiting`), races with tournaments and corrections (`random_races`), events with group searches and announcements (`random_events`), orders (`random_orders`), recipes, pieces given away, wanted ones and names on Discord (`random_offers`). The check plays four evenings of each, always the same. After a change to what the clients tell each other play some hundreds: `SEEDS=1-300 lua tests/run.lua random_loot`, and `STORY=1` with the seed that fails to read what happened in it; the same seed tells the same story alone. With `BOSSES=1` some members go and fight, and the client keeps their addon silent; with it `random_recruiting` can still fail when who knew of a message has left the game. A defect found this way gets its own short test.
+What several clients agree on is also played at random (`tests/random_world.lua` explains how): loot of a raid (`random_loot`), soft and hard reserves (`random_reserves`), recruiting (`random_recruiting`), races with tournaments and corrections (`random_races`), events with group searches, their answers and announcements (`random_events`), orders (`random_orders`), recipes, pieces given away, wanted ones and names on Discord (`random_offers`). The check plays four evenings of each, always the same. After a change to what the clients tell each other play some hundreds: `SEEDS=1-300 lua tests/run.lua random_loot`, and `STORY=1` with the seed that fails to read what happened in it; the same seed tells the same story alone. With `BOSSES=1` some members go and fight, and the client keeps their addon silent; with it `random_recruiting` can still fail when who knew of a message has left the game. A defect found this way gets its own short test.
 
 On 2027-01-01 some thousands of evenings were played, many with bosses. They are a simulation of what the clients say to each other: they say nothing of what the game itself does (chat, trade, Master Loot, `/roll`, mail, invitations).
 
@@ -1232,6 +1232,12 @@ NOT RUN on Forever. Two members, A with a profession that makes bags and B with 
 1. A opens **Compagni › Chi puoi aiutare**. Expected: a row for B with the largest bag that A can make and that is right for the level of B, "Bag · posto vuoto" or "Bag · ora da 6 posti".
 2. B wears a bag as large as that one. Expected: within a few minutes, with the page of A opened again, the row is gone.
 3. B, with A registered as an artisan, opens the same page. Expected: the last row of **Può aiutare te** is the bag. On its left, when there is one, the bag of a quest that B can do now; **Guida** opens it in **Oggetti speciali**.
+
+## Profiles in the Quadro (2027-01-01)
+
+Automated: `tests/guild_board.lua`. NOT RUN on Forever.
+
+1. As the leader, a deputy or the administrator, with other members online who have Viperium and are not artisans: open **Quadro** and leave it there for a few minutes. Expected: the number "con Viperium" goes up by itself to all of them, without opening their pages.
 
 ## Update with the game open (2026-12-30)
 

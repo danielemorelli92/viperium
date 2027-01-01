@@ -34,6 +34,33 @@ L.releaseBlocked =
 -- is in CHANGELOG.md.
 L.releaseChanges = {
     {
+        version = "3.136.0",
+        {
+            "guildBoard",
+            "better",
+            "Quadro e Raid di gilda",
+            "I profili mancanti o vecchi si chiedono automaticamente a chi è online.",
+        },
+        {
+            "dungeonLoot",
+            "better",
+            "Missioni di classe nei Dungeon",
+            "Il libro del {Paladino|Paladin}, Quel'Serrar, il sangue di satiro per lo {Stregone|Warlock} e l'amuleto di Lord Valthalak, anche in Seguimi.",
+        },
+        {
+            "calendar",
+            "better",
+            "Finestre del bottino",
+            "Angoli e pulsanti tondi come nella finestra principale, senza i quattro rombi.",
+        },
+        {
+            "competitions",
+            "fixed",
+            "Gare e tornei",
+            "Corretti i casi rari di una gara cambiata dopo la chiusura.",
+        },
+    },
+    {
         version = "3.135.0",
         {
             "classGuide",

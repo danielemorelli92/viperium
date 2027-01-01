@@ -148,9 +148,10 @@ end
 
 -- Applies a revision. The highest one wins, except when the organizer lost the
 -- one here (see `hearVersion`): then its own does, also as it was created. An
--- edit after a cancellation or a seal is refused. `live` when it is told as it
--- is made: an answer or a copy tells the race as the others have it, and the
--- one here can be another edit with the number before.
+-- edit after a cancellation is refused, and so is one that who closed the race had
+-- not heard of. `live` when it is told as it is made: an answer or a copy tells the
+-- race as the others have it, and the one here can be another edit with the number
+-- before.
 function Service:revise(record, row, actor, at, live)
     local event = record.event
     local current, edited = event.revision or 0, row.edited or event.created
@@ -160,7 +161,6 @@ function Service:revise(record, row, actor, at, live)
         not (lost or supersedes(row, event, organizer and not record.editor))
         or edited < event.created
         or (record.cancelled and edited >= record.cancelled.at)
-        or (record.seal and edited >= record.seal.at)
     then
         return false
     end
@@ -168,11 +168,17 @@ function Service:revise(record, row, actor, at, live)
     local candidate = Model.revise(event, row)
     if
         not Model.valid(candidate, at)
+        or (record.seal and Model.unheard(candidate, record.seal.at))
         or not Model.revisionAllowed(record, candidate, edited, live and row.revision == current + 1)
         -- An organizer who may no longer create races cannot raise the prizes.
         or (not self:managesRaces(actor) and not addon.Scaglie.same(event.prizes, candidate.prizes))
     then
         return false
+    end
+    if event.owner == self.core.character then
+        -- A closing that this client has not heard of undoes the edit, whoever made
+        -- it: nobody else may tell the organizer how the race was.
+        record.before = { event, unpack(record.before or {}, 1, 2) }
     end
     record.event, record.lost = candidate, nil
     if record.seal then
@@ -263,13 +269,14 @@ end
 
 --- Takes a cancellation. A valid one predates any seal, which needs the event
 --- to have ended: clients that sealed first void the stored outcome, so every
---- client converges on the cancellation.
+--- client converges on the cancellation. Who cancels an edited race after its
+--- end may not have heard that it got shorter.
 function Service:acceptCancellation(record, row, actor)
     local event = record.event
     if record.cancelled and record.cancelled.copied then
         record.cancelled = nil
     end
-    if record.cancelled or row.at < event.created or row.at > Model.limit(event) then
+    if record.cancelled or row.at < event.created or (row.at > Model.limit(event) and not event.edited) then
         return false
     end
     record.cancelled = { at = row.at, actor = actor }

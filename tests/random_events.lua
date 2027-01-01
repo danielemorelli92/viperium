@@ -110,6 +110,41 @@ local function search(_, player)
     return service:publish({ kind = "dungeon", activity = 81, xp = true, roles = number(7) })
 end
 
+-- "Mi interessa" on a search of somebody else, with other roles each time.
+local function answer(_, player)
+    local service, found = player.core.groups, {}
+    for _, entry in ipairs(service:list(nil, player.core.platform:serverTime())) do
+        if entry.row.owner ~= player.guid then
+            found[#found + 1] = entry.key
+        end
+    end
+    local key = one(found)
+    if not key then
+        return "nothing to answer"
+    end
+    return key, service:setInterest(key, not service:wants(key, player.guid), number(7))
+end
+
+-- People from outside the guild enter or leave the party of a search.
+local function strangers(_, player)
+    local service = player.core.groups
+    -- Their party is not played: what the client would count there is not told.
+    player.core.outside.announce = function() end
+    for _, entry in ipairs(service:own(player.core.platform:serverTime())) do
+        local key, row = entry.key, entry.row
+        if row.kind == "dungeon" then
+            local known, seats = service:outsiders()[key], { T = 0, H = number(2) - 1, D = number(3) - 1 }
+            local revision = known and known.revision + 1 or 1
+            local packet = addon.SignalWire.outsiders(row.owner, row.id, revision, seats)
+            if service.transport:enqueue({ packet }, nil, "X/" .. key) then
+                service:acceptOutsiders(key, revision, seats, row.owner)
+            end
+            return key, seats.H, seats.D
+        end
+    end
+    return "no search for a dungeon"
+end
+
 local function announce(_, player)
     local core = player.core
     local service, rows = core.announcements, core.announcements:list(core.platform:serverTime())
@@ -146,6 +181,8 @@ local plan = {
     { 14, "decide", decide },
     { 15, "change", change },
     { 10, "search", search },
+    { 14, "answer", answer },
+    { 8, "strangers", strangers },
     { 5, "announce", announce },
     { 4, "pass", pass },
     { 16, "pause", pause },
@@ -180,6 +217,15 @@ local function shown(core)
     end
     for _, entry in ipairs(core.groups:list(nil, at)) do
         say("search %s", entry.key)
+        for guid, interest in pairs(core.groups:interests()[entry.key] or {}) do
+            if interest.active then
+                say("search %s: %s offers %d", entry.key, guid, interest.roles or 0)
+            end
+        end
+        local seats = core.groups:outsiders()[entry.key]
+        if seats and seats.H + seats.D > 0 then
+            say("search %s has %d and %d from outside", entry.key, seats.H, seats.D)
+        end
     end
     for _, row in ipairs(core.announcements:list(at)) do
         say("announcement %s %s", row.id:sub(-4), row.text)
@@ -232,6 +278,7 @@ local function back(world, player)
     world:reload(player)
     player.level, player.zone, player.quests = level, zone, quests
     world:setPresence(player, 1)
+    player.core.outside.announce = function() end
 end
 
 test("events, searches and announcements played at random: every client ends with the same", function()
