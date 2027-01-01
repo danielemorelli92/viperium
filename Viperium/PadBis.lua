@@ -305,6 +305,7 @@ function View.new(core, frame, heading, go)
     -- Only «Altro» opens it: its choices come down from the top of the list.
     self.builds:ClearAllPoints()
     self.builds:SetPoint("BOTTOMLEFT", pane, "TOPLEFT")
+    self.builds.host = pane
     self.builds:Hide()
     local larger = CreateFrame("Frame", nil, pane)
     larger:SetPoint("TOPLEFT")

@@ -322,6 +322,30 @@ test(
                 equal(board.slot, control.slot)
             end
         end
+        -- Another page and back: on the slot left there.
+        local left = board.slot
+        pad.ui:openTab("dungeonLoot")
+        pad.game.client.settle()
+        pad.ui:openTab("upgrades")
+        pad.game.client.settle()
+        pad.wait(0.4)
+        equal(board.slot, left)
+        equal(pad.seen().slot, left)
+        -- A piece worn: the page goes on to the next one, and so does the joystick.
+        local now = pad.game.core.platform:time() or 0
+        for _, row in ipairs(board.model.slots) do
+            if row.wear then
+                board:select(row.slot)
+                board.asked = { id = board.chosen.id, link = board.chosen.link, slot = row.slot, at = now }
+                row.worn, row.wear = board.chosen, nil
+                break
+            end
+        end
+        local worn = board.asked.slot
+        board:draw(board.model, board.reading, now)
+        pad.wait(0.6)
+        assert(board.slot ~= worn, "the next slot")
+        equal(pad.seen().slot, board.slot)
         -- Back to the mouse.
         pad.press("PADBACK")
         pad.ui:show()
@@ -397,6 +421,17 @@ test("Percorso BIS with the joystick: three lists, the goals with LB RB, the det
     pad.wait(0.4)
     assert(list.pane:IsVisible() and view.signed)
     equal(list.shown.key, key)
+    -- «Altro» opens the builds, which stay open until one is chosen.
+    local List = pad.run.ChoiceList
+    pad.press("PAD4")
+    pad.wait(0.1)
+    pad.press("PAD1")
+    List.screen:GetScript("OnUpdate")(List.screen, 0.02)
+    equal(List.owner, view.builds)
+    pad.wait(0.3)
+    pad.press("PAD1")
+    equal(List.owner, nil)
+    equal(view:otherBuild(), nil)
 end)
 
 test("the cross held down goes on by itself", function()

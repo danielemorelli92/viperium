@@ -22,16 +22,28 @@ local function choices(board)
     return bar
 end
 
---- Follows the window on the whole screen and back; true when it changed.
+--- The joystick goes to the slot of the board at the next drawing.
+function Equipment.begin(board)
+    board.begins = board.staged
+end
+
+--- Follows the window on the whole screen and back; true when the board has to
+--- be drawn again.
 function Equipment.dress(board)
     local ui = addon.GamepadPage.ui
     local staged = ui ~= nil and ui.stage ~= nil
     if staged == (board.staged or false) then
-        return false
+        return board.begins == true
     end
     board.staged = staged
     board.frame:SetScale(staged and Equipment.zoom or 1)
-    board.choices = board.choices or choices(board)
+    if not board.choices then
+        board.choices = choices(board)
+        -- Back from another page, on the slot left there.
+        board.frame:HookScript("OnShow", function()
+            Equipment.begin(board)
+        end)
+    end
     board.choices:Hide()
     -- There the cross goes through the slots, which are in a grid.
     local strip = board.strip
@@ -53,7 +65,11 @@ local function placeChoices(board, left, width)
         names[index] = { index, nameOf(choice) }
         at = choice == board.chosen and index or at
     end
-    bar:SetShown(#names > 1)
+    if bar:IsShown() ~= (#names > 1) then
+        -- LT and RT have something to turn, or no longer.
+        bar:SetShown(#names > 1)
+        addon.GamepadPage.settling = true
+    end
     if #names < 2 then
         return 0
     end
@@ -67,12 +83,13 @@ end
 function Equipment.arrange(board, width)
     local left = columns * cellWidth
     local height = board:arrangeStrip(left, columns)
-    if board.begins then
-        -- The joystick starts on the slot that the page opened.
+    local ui = addon.GamepadPage.ui
+    if board.begins and ui then
+        -- The joystick stands on the slot that the page shows.
         board.begins = nil
         for _, cell in ipairs(board.cells) do
-            if cell.slot == board.slot then
-                addon.GamepadPage.ui.frame.begin = cell
+            if cell:IsShown() and cell.slot == board.slot then
+                ui.frame.begin, addon.GamepadPage.settling = cell, true
             end
         end
     end

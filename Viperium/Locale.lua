@@ -426,7 +426,7 @@ L.padCalendar = {
     seats = "Posti",
 }
 L.padBis = {
-    lists = { todo = "Dove andare", meanwhile = "Nel frattempo", gear = "Cosa mi manca" },
+    lists = { todo = "Dove andare", meanwhile = "Intanto", gear = "Mancano" },
     goal = "%s %d/%d",
     take = "Cosa prendi",
     why = "Perché andarci",

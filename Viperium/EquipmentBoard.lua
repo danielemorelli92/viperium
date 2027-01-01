@@ -368,6 +368,7 @@ function Board:afterWearing()
         self.asked = nil
         if self.slot == asked.slot and self.model.ready > 0 and not row.wear then
             self.slot, self.filter, self.picked, self.pickedID = nil, "all", nil, nil
+            addon.PadEquipment.begin(self)
         end
     end
 end
