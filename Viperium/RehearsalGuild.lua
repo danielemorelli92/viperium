@@ -23,6 +23,12 @@ add("notices", "whisperLine", function(stage)
     addon.WhisperWindow.open(stage.core.platform, guestName(stage, 1))
 end)
 
+-- The answer to a whisper, with the sentences ready to be sent.
+add("notices", "whisperAnswer", function(stage)
+    local about = { kind = "reply", text = texts.whisper }
+    addon.WhisperWindow.open(stage.core.platform, guestName(stage, 2), nil, about)
+end)
+
 add("notices", "recipeWanted", function(stage)
     local subject = L.recipeWantedBy:format(guestName(stage, 1), texts.recipe)
     stage.core:notify("noticeRecipeWanted", false, subject, "prova", "recipeExchange")

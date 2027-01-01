@@ -33,7 +33,7 @@ local function entries()
     local Page = addon.GamepadPage
     local found, stop = Page.found, Page.chosen
     local own, page, gold = {}, {}, Page.golden()
-    if Page.covered or not found then
+    if Page.covered or Page.ui.board or not found then
         return own, page
     end
     for _, control in ipairs(stop and stop.inner or {}) do

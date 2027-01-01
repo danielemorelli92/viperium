@@ -1554,7 +1554,7 @@ If the corners are twice as large, or half, the client counts the scale of a tex
 
 ## Viperium with the joystick (owner, 2027-01-01)
 
-Automated: `tests/gamepad_wheel.lua`, `tests/gamepad_pages.lua` (the joystick wanders at random in every page; `PRESSES=500 lua tests/run.lua gamepad_pages` for a long walk), the rehearsal `wheel`, the previews `joystick-*`. In the game the owner saw only the first wheel open. **NOT RUN** on Forever for everything else. There are new files: close and open the game again. With a joystick and its interface on.
+Automated: `tests/gamepad_wheel.lua`, `tests/gamepad_writing.lua`, `tests/gamepad_boards.lua`, `tests/gamepad_pages.lua` (the joystick wanders at random in every page; `PRESSES=500 lua tests/run.lua gamepad_pages` for a long walk), the rehearsal `wheel`, the previews `joystick-*`. In the game the owner saw only the first wheel open. **NOT RUN** on Forever for everything else. There are new files: close and open the game again. With a joystick and its interface on.
 
 The wheel
 
@@ -1572,8 +1572,20 @@ A page
 9. A drop-down opens our list; the first press of A within a third of a second does nothing.
 10. View gives the joystick back and leaves the window open where it stood before. After B and after View every button works in the game, also one held down meanwhile.
 
+Writing
+
+11. A whisper from a friend: a notice with the name and **LT + View Rispondi**. LT + View: the text and the answers; A sends the lit one, the chat shows it and the joystick is back to the game. Again within five minutes of another whisper, with the window open too.
+12. **Scrivi** in a search for a dungeon: the sentence with the name of the dungeon and the role. **Scrivi altro…**: letters, suggested words, X deletes (held, it goes on), Y is a space, B goes back to the sentences.
+13. **Cerca**: the letters open by themselves, only the useful ones are lit, the results are on the right. The field of a search on another page opens the letters and the page follows. A field of numbers changes with left and right.
+
+Over the game
+
+14. A notice: A, X, Y and B do what the line under it says, and its time stops meanwhile. With two notices the cross goes from one to the other.
+15. Seguimi or Guidami, window closed: LT + View takes it; LB and RB change step, Y moves it and A leaves it there, also after a /reload; B gives the joystick back and it stays.
+16. Raid loot, in two or more: A Need, X Greed, B Pass, and the joystick is back to the game.
+
 The game
 
-11. Begin a fight with the wheel open, then with a page: it closes and the abilities answer at once. In the fight LT + Menu writes only one line in the chat.
-12. Then change target ten times: no "has been blocked". As administrator, no new row in **Diagnostica → Blocchi**.
-13. **Opzioni → Joystick** off: LT + Menu and LT + View do what they did before. Off after a /reload too.
+17. Begin a fight with the wheel open, then with a page: it closes and the abilities answer at once. In the fight LT + Menu writes only one line in the chat.
+18. Then change target ten times: no "has been blocked". As administrator, no new row in **Diagnostica → Blocchi**.
+19. **Opzioni → Joystick** off: LT + Menu and LT + View do what they did before. Off after a /reload too.

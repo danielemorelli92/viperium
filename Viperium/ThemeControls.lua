@@ -237,17 +237,30 @@ end
 -- field that counts only letters would accept a text they refuse. One byte
 -- more, because the client may count the end of the text too.
 local function limitBytes(field, limit)
+    field.letterLimit = limit
     if field.SetMaxBytes then
         field:SetMaxBytes(limit + 1)
     end
 end
 Theme.limitBytes = limitBytes
 
+--- Whether the text of a field changed by hand: with the keyboard, which the
+--- client tells, or with the letters of the joystick (Letters.lua).
+function Theme.typed(field, typed)
+    local joystick = field.byJoystick
+    field.byJoystick = nil
+    return typed or joystick or false
+end
+
 --- Puts the keyboard in a field of ours: the one way to do it. While the
 --- player has the chat open with the gamepad interface the field waits for a
---- press (GameWindows.chatFocused).
+--- press (GameWindows.chatFocused). With the joystick in the window there is no
+--- keyboard: the letters open instead.
 function Theme.focus(field)
-    if not addon.GameWindows.chatFocused() then
+    local page = addon.GamepadPage
+    if page and page.ui and page.write(field) then
+        return
+    elseif not addon.GameWindows.chatFocused() then
         field:SetFocus()
     end
 end

@@ -7363,20 +7363,40 @@ function Fixtures.views(ui, client)
             ui.diagnostics.modes.buttons.status:Click()
         end,
     }
-    list[#list + 1] = {
-        name = "joystick-sussurro",
-        page = "diagnostics",
-        open = function()
-            ui:navigate("diagnostics")
-            addon.WhisperWindow.open(core.platform, "Alba Prova", "")
-            addon.WhisperWindow.frame:SetParent(ui.frame)
-            addon.WhisperWindow.status:SetText(addon.L.whisperFailed)
-            client.settle()
-        end,
-        after = function()
-            addon.WhisperWindow.frame:Hide()
-        end,
-    }
+    for _, name in ipairs({ "joystick-sussurro", "joystick-frasi", "joystick-scrivi" }) do
+        list[#list + 1] = {
+            name = name,
+            page = "diagnostics",
+            open = function()
+                local window, whole = addon.WhisperWindow, name == "joystick-sussurro"
+                gamepad(true)
+                addon.GameWindows.core = core
+                ui:navigate("diagnostics")
+                local about = { kind = "group", place = "Scholomance", role = "DPS" }
+                window.open(
+                    core.platform,
+                    core.roster.namedMembers[2].target,
+                    nil,
+                    whole and { kind = "reply", text = "Ciao, stasera vieni a Scholomance con noi?" } or about
+                )
+                if name == "joystick-scrivi" then
+                    window.write("Ciao, per Scho")
+                end
+                client.settle()
+                addon.GamepadWheel.ui = ui
+                addon.GamepadWheel.take(nil, addon.GamepadBoards.host(ui, { frame = window.frame }))
+                client.settle()
+            end,
+            root = function()
+                return (Fixtures.context.env or _G).UIParent
+            end,
+            after = function()
+                addon.GamepadWheel.release()
+                addon.WhisperWindow.frame:Hide()
+                gamepad(false)
+            end,
+        }
+    end
     list[#list + 1] = {
         name = "joystick-elenco",
         page = "diagnostics",
@@ -7435,6 +7455,47 @@ function Fixtures.views(ui, client)
             end,
         }
     end
+    -- What stands over the game with the window closed.
+    for _, name in ipairs({ "avviso", "risposta", "seguimi" }) do
+        list[#list + 1] = {
+            name = "joystick-" .. name,
+            page = "home",
+            open = function()
+                gamepad(true)
+                addon.GameWindows.ui, wheel.ui = ui, ui
+                if ui.frame:IsShown() then
+                    ui:toggle()
+                end
+                if name == "seguimi" then
+                    ui:hideNotices()
+                    ui.dungeonWalk:arrive("sunkenTemple", "")
+                    ui.dungeonWalk:finish()
+                    ui.dungeonWalk:arrive("sunkenTemple", "The Pit of Sacrifice")
+                end
+                client.settle()
+                if name == "avviso" then
+                    wheel.complete = true
+                    addon.GamepadBoards.tick(ui, true, true)
+                else
+                    wheel.answer()
+                    addon.GamepadPage.tick(1)
+                end
+                client.settle()
+            end,
+            root = function()
+                return (Fixtures.context.env or _G).UIParent
+            end,
+            after = function()
+                wheel.release()
+                addon.GamepadBoards.tick(ui, false)
+                ui.dungeonWalk:record().dungeonWalk = nil
+                ui.dungeonWalk:leave()
+                gamepad(false)
+                ui:show()
+                client.settle()
+            end,
+        }
+    end
     -- Pages in the hands of the joystick: where they open and what is pressed.
     local pages = {
         { "pagina", "members", "PADDDOWN" },
@@ -7444,6 +7505,8 @@ function Fixtures.views(ui, client)
         { "classe", "classGuide" },
         { "calendario", "calendar", "PADDDOWN" },
         { "compagni", "groups", "PADDDOWN" },
+        { "lettere", "search", typed = "Ma" },
+        { "campo", "groups", typed = "gra" },
     }
     for _, step in ipairs(pages) do
         list[#list + 1] = {
@@ -7460,6 +7523,15 @@ function Fixtures.views(ui, client)
                 for index = 3, #step do
                     wheel.press(step[index])
                     client.settle()
+                end
+                if step.typed then
+                    local letters = addon.Letters
+                    if not letters.field then
+                        addon.GamepadPage.write(addon.Theme.textField(ui.frame, 200, "Note", 120))
+                    end
+                    letters.write(letters.field, step.typed)
+                    letters.refresh()
+                    wheel.press("PADDRIGHT")
                 end
                 addon.GamepadPage.tick(1)
                 client.settle()

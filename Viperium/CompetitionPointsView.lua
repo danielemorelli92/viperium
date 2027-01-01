@@ -57,7 +57,7 @@ function View:buildPoints(body)
         end
         row.points:SetScript("OnTextChanged", function(input, typed)
             local value = tonumber(input:GetText())
-            if typed and value and self.rules:find(Model.battleground, id) then
+            if Theme.typed(input, typed) and value and self.rules:find(Model.battleground, id) then
                 self.message = self.rules:change(Model.battleground, id, value)
                 self.status:SetText(self.message and L[self.message] or "")
             end

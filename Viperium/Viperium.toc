@@ -142,6 +142,7 @@ LocaleDiagnostics.lua
 LocaleReputations.lua
 LocaleReputationTowns.lua
 LocaleReputationZones.lua
+LocaleJoystick.lua
 Terms.lua
 DebugLog.lua
 Digest.lua
@@ -418,6 +419,8 @@ Facts.lua
 GroupParts.lua
 NoticeCard.lua
 LinkWindow.lua
+Phrases.lua
+Letters.lua
 WhisperWindow.lua
 ReportWindow.lua
 GroupHud.lua
@@ -684,6 +687,7 @@ GamepadKeys.lua
 GamepadStops.lua
 GamepadSheet.lua
 GamepadPage.lua
+GamepadBoards.lua
 GamepadWheel.lua
 QuestGuideButton.lua
 Commands.lua

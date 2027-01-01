@@ -1,6 +1,7 @@
 local _, addon = ...
 local L, Theme, Shell = addon.L, addon.Theme, addon.Shell
 local Keys, Page = addon.GamepadKeys, addon.GamepadPage
+local Boards = addon.GamepadBoards
 local colors = Theme.colors
 
 -- Viperium for who plays with the joystick alone: a wheel of its pages in place
@@ -11,7 +12,7 @@ local colors = Theme.colors
 -- One frame hears the buttons, and only while the wheel is open or a page has
 -- the joystick. The client's own navigation is never touched
 -- (docs/ADDON-RULES.md).
-local Wheel = { hold = 1, beat = 0.5, push = 0.5, rest = 0.2 }
+local Wheel = { hold = 1, beat = 0.5, push = 0.5, rest = 0.2, watched = setmetatable({}, { __mode = "k" }) }
 addon.GamepadWheel = Wheel
 
 -- The wheel stands where the client's own does and is drawn with the same
@@ -432,32 +433,42 @@ end
 -- A page with the joystick ----------------------------------------------------
 
 --- Gives the joystick to the window, opened again where it was.
-function Wheel.take(by)
-    local ui = Wheel.ui
+function Wheel.take(by, board)
+    local ui = board or Wheel.ui
     if not ui or addon.releaseBlocked then
         return
     elseif fighting() then
         addon.Widgets.printLine(L.gamepadWheel.combat)
         return
     end
-    if not ui:onScreen() then
+    if not board and not ui:onScreen() then
         ui:show()
     end
     if not ui:onScreen() then
         return
     end
     Wheel.release(by)
-    if Wheel.watched ~= ui.frame then
-        Wheel.watched = ui.frame
-        -- Closed with the mouse or with Esc: nothing of ours hears any more.
-        ui.frame:HookScript("OnHide", function()
-            if Wheel.mode == "page" then
+    if not Wheel.watched[ui.frame] then
+        Wheel.watched[ui.frame] = true
+        -- Closed with the mouse or with Esc, or a board that did its part:
+        -- nothing of ours hears any more.
+        ui.frame:HookScript("OnHide", function(frame)
+            if Wheel.mode == "page" and Page.ui and Page.ui.frame == frame then
                 Wheel.release()
             end
         end)
     end
     listen("page")
     Page.start(ui)
+end
+
+--- The key that gives the joystick to Viperium: to what waits for an answer,
+--- else to the window where it was.
+function Wheel.answer()
+    local board = Wheel.ui and not fighting() and not addon.releaseBlocked and Boards.first(Wheel.ui)
+    if not (board and Boards.take(Wheel.ui, board)) then
+        Wheel.take()
+    end
 end
 
 local function pressWheel(button)
@@ -498,6 +509,14 @@ end
 local function pressPage(button)
     if button == "PADFORWARD" then
         Wheel.open()
+    elseif
+        button == "PADBACK"
+        and native("IsKeyDown", "PADLTRIGGER") == true
+        and not Page.ui.board
+        and Boards.first(Wheel.ui)
+    then
+        -- The same keys as from the game: something arrived meanwhile.
+        Wheel.answer()
     elseif button == "PADBACK" then
         Wheel.release()
     else
@@ -566,6 +585,7 @@ function Wheel.stop()
     end
     Wheel.release()
     native("ClearOverrideBindings", Wheel.owner)
+    Boards.tick(Wheel.ui, false)
     Wheel.active, Wheel.complete, Wheel.ui = nil, nil, nil
 end
 
@@ -576,7 +596,13 @@ local function watchSticks()
     Wheel.since = both and not fighting() and Wheel.since + Wheel.beat or 0
     if Wheel.since >= Wheel.hold then
         Wheel.since = 0
-        Wheel.open()
+        -- One gesture for both: what waits for an answer comes first.
+        local board = Boards.first(Wheel.ui)
+        if board and board.verb then
+            Boards.take(Wheel.ui, board)
+        else
+            Wheel.open()
+        end
     end
 end
 
@@ -599,5 +625,8 @@ function Wheel.tick(ui)
         Wheel.stop()
     elseif Wheel.active and not Wheel.complete then
         watchSticks()
+    end
+    if Wheel.active then
+        Boards.tick(ui, not Wheel.mode, Wheel.complete)
     end
 end

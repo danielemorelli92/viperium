@@ -176,7 +176,7 @@ local function installCommands()
         addon.GamepadWheel.open()
     end
     _G.ViperiumTake = function()
-        addon.GamepadWheel.take()
+        addon.GamepadWheel.answer()
     end
     if addon.Wishes.enabled then
         _G.BINDING_NAME_VIPERIUM_WISH = addon.L.bindingWish

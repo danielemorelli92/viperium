@@ -237,6 +237,7 @@ local wanted = {
     wishFull = { "wishFull" },
     guildLink = { "link" },
     whisperLine = { "whisper" },
+    whisperAnswer = { "whisper" },
     wheel = { "wheel" },
     recruitInvite = { "recruitCard" },
     recruitBox = { "recruitLine" },

@@ -122,7 +122,10 @@ test("with the joystick the two free keys are taken, and given back when it is t
 end)
 
 test("a key that does something already stays as it is, and the sticks open the wheel", function()
-    local _, wheel, joystick = start()
+    local game, wheel, joystick = start()
+    -- With a notice on screen the sticks would answer it.
+    game.ui:hideNotices()
+    game.ui.pendingNotices = nil
     joystick.bindings["SHIFT-PADFORWARD"] = "TOGGLEGAMEMENU"
     joystick.beat(1)
     equal(joystick.bindings["SHIFT-PADFORWARD"], "TOGGLEGAMEMENU")

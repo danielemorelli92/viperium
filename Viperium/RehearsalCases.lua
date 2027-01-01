@@ -23,6 +23,7 @@ Rehearsal.order = {
     "gathering",
     "guildLink",
     "whisperLine",
+    "whisperAnswer",
     "wheel",
     "announcement",
     "eventReminder",

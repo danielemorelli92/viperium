@@ -48,6 +48,10 @@ function View.new(core, frame, heading, go)
             self:choose(self.first)
         end
     end)
+    field.letterTitle = L.search
+    field.letters = function(text)
+        return self:letters(text)
+    end
     self.field = field
     self.count = line(field, "body", colors.muted)
     self.count:SetPoint("RIGHT", -14, 0)
@@ -181,6 +185,51 @@ function View:detail(entry)
     return display(entry.detail)
 end
 
+-- The picture of a result: of its item, else a sign.
+local function itemOf(entry)
+    return entry.kind and entry.id or entry.spell and entry.item or nil
+end
+
+local function signOf(entry)
+    return entry.icon or entry.member and "members" or entry.spell and "crafting" or "overview"
+end
+
+-- For who searches with the joystick (Letters.lua): the letters that lead to
+-- something, and the first results in one list, the places before the items.
+function View:letters(text)
+    if not self.pages then
+        self:readPages()
+    end
+    local result = self.index:find(text, self.pages)
+    local lists, rows = { self.index:shortcuts(self.pages) }, {}
+    if result then
+        lists = { result.pages, result.members, result.items, result.recipes }
+    end
+    for rank = 0, 3 do
+        for _, list in ipairs(lists) do
+            for _, entry in ipairs(list) do
+                if #rows < addon.Letters.results and (entry.rank or result and 1 or 0) == rank then
+                    rows[#rows + 1] = {
+                        key = entry,
+                        name = display(entry.name),
+                        item = itemOf(entry),
+                        icon = signOf(entry),
+                        detail = self:detail(entry),
+                        color = entry.member and Theme.classColor(entry.member.classID) or nil,
+                        open = function()
+                            self:choose(entry)
+                        end,
+                    }
+                end
+            end
+        end
+    end
+    return self.index:continues(text, self.pages),
+        rows,
+        result and (rows[1] and L.letters.found or self.index:pending() and L.searchWait or L.searchNothing)
+            or L.letters.start
+end
+
 function View:section(kind)
     local section = self.sections[kind]
     if not section then
@@ -250,17 +299,13 @@ function View:draw()
             local row, entry = self:row(section, index), list[index]
             self.first = self.first or result and entry
             row.entry = entry
-            local item = entry.kind and entry.id or entry.spell and entry.item
+            local item = itemOf(entry)
             row.item:SetShown(item ~= nil)
             row.sign:SetShown(item == nil)
             if item then
                 Theme.setItemSlot(row.item, item)
             else
-                Theme.setIcon(
-                    row.sign,
-                    entry.icon or entry.member and "members" or entry.spell and "crafting" or "overview",
-                    colors.gold
-                )
+                Theme.setIcon(row.sign, signOf(entry), colors.gold)
             end
             Theme.setText(row.name, display(entry.name))
             row.name:SetTextColor(
@@ -294,6 +339,7 @@ function View:draw()
         result and result.count == 0 and (loading and L.searchWait or L.searchNothing) or ""
     )
     self:arrange()
+    addon.Letters.refresh(self.field)
 end
 
 -- The shortcuts stand beside one another under their title. Returns the height.

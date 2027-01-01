@@ -335,9 +335,13 @@ L.blockedCommand =
     "Col joystick apri Viperium dal pulsante sulla minimappa: dalla chat il gioco può bloccare l'addon. Se succede, scrivi /reload."
 
 -- The line to write to a player, with the joystick.
-L.whisperTo = "Scrivi a %s"
+L.whisperTo = "Messaggio per %s"
 L.whisperHint = "Messaggio"
 L.whisperSend = "Invia"
+L.whisperRecent = "Usate da poco"
+L.whisperOthers = "Altre frasi"
+L.whisperWrite = "Scrivi altro…"
+L.whisperAnswer = "Ti ha scritto:"
 L.whisperFailed = "Messaggio non inviato: riprova tra poco."
 
 -- Copies of who is offline.
@@ -413,6 +417,7 @@ L.rehearsalShown = {
     off = "Non compare: questi avvisi sono spenti nelle tue opzioni.",
 }
 L.rehearsalTexts = {
+    whisper = "Ciao, stasera vieni a Scholomance con noi?",
     leather = "{Conciatura|Leatherworking}",
     recruiting = {
         names = { "Korvash", "Zanjara", "Mirelle", "Brakka", "Thunor" },
@@ -578,7 +583,11 @@ L.rehearsalCases = {
     },
     whisperLine = {
         "Scrivi a un gildano col joystick",
-        "La finestra che prende il posto della chat del gioco. Scrivi, premi Invia: si chiude. Nella prova non parte nulla.",
+        "La finestra che prende il posto della chat del gioco: frasi pronte, oppure «Scrivi altro…» con le lettere sullo schermo. Nella prova non parte nulla.",
+    },
+    whisperAnswer = {
+        "Rispondi a un sussurro col joystick",
+        "Ciò che si apre con LT + View quando qualcuno ti scrive: il suo messaggio e le risposte pronte. Nella prova non parte nulla.",
     },
     guildLink = {
         "Link di Discord",

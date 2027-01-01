@@ -569,6 +569,10 @@ end
 function handlers.CHAT_MSG_WHISPER(event, text, name, ...)
     local claimed = ui:outsideEvent(event, text, name, ...)
     local flag, guid = select(4, ...), select(10, ...)
+    addon.WhisperWindow.heard(platform, platform:plain(name), platform:plain(text))
+    if not claimed and addon.WhisperWindow.last then
+        addon.GamepadBoards.whispered(ui, addon.WhisperWindow.last.name, addon.WhisperWindow.last.text)
+    end
     ui:recruitEvent(
         "whispered",
         platform:plain(text),
@@ -580,6 +584,7 @@ function handlers.CHAT_MSG_WHISPER(event, text, name, ...)
 end
 
 function handlers.CHAT_MSG_WHISPER_INFORM(event, text, name, ...)
+    addon.WhisperWindow.answered(platform:plain(name))
     ui:outsideEvent(event, text, name, ...)
     ui:recruitEvent("wroteTo", platform:plain(name), platform:plain(text))
 end

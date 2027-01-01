@@ -177,10 +177,10 @@ end
 
 --- Opens a whisper to `name`, for the player to write it: in the chat, or in a
 --- line of ours with the gamepad interface (WhisperWindow.lua). `text` is there
---- to read, change and send.
-function Windows.whisper(platform, name, text)
+--- to read, change and send; `about` is the place it comes from (Phrases.lua).
+function Windows.whisper(platform, name, text, about)
     if Windows.gamepad(platform) then
-        addon.WhisperWindow.open(platform, name, text)
+        addon.WhisperWindow.open(platform, name, text, about)
         return
     end
     local chat = platform.api.ChatFrameUtil

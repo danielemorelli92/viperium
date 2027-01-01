@@ -1305,6 +1305,14 @@ function Client.new(options)
         end
     end
 
+    function Region:SetNumeric(numeric)
+        self._numeric = numeric
+    end
+
+    function Region:IsNumeric()
+        return self._numeric == true
+    end
+
     function Region:HasFocus()
         return client.focus == self
     end
@@ -2361,7 +2369,6 @@ function Client.new(options)
         "SetResizeBounds",
         "SetMaxLetters",
         "SetMaxBytes",
-        "SetNumeric",
         "SetAutoFocus",
         "HighlightText",
         "EnableMouseWheel",
