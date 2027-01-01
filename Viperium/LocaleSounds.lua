@@ -45,9 +45,9 @@ L.soundKinds = {
     raceLead = "Sorpasso in gara",
     recruitAnswer = "Nuova risposta al tuo messaggio",
     recruitLine = "Un contatto ti scrive",
-    recruitTurn = "Puoi scrivere in Generale",
+    recruitTurn = "Puoi scrivere in General",
     recruitStart = "La campagna parte",
-    recruitSend = "Messaggio inviato in Generale",
+    recruitSend = "Messaggio inviato in General",
     wheel = "Ruota di Viperium",
 }
 L.soundChoices = {
