@@ -153,11 +153,12 @@ end
 -- Twelve files of 256 pixels, four in a row.
 local function readFiles(files)
     local pieces = {}
-    for index, file in ipairs(files) do
+    for file in files:gmatch("%d+") do
+        local index = #pieces + 1
         local column, row = (index - 1) % 4, math.floor((index - 1) / 4)
         local width, height = math.min(256, 1002 - column * 256), math.min(256, 668 - row * 256)
         pieces[index] = {
-            file = file,
+            file = tonumber(file),
             x = column * 256,
             y = row * 256,
             width = width,
@@ -169,10 +170,10 @@ local function readFiles(files)
     return pieces
 end
 
---- The client's own map of a floor of a dungeon, as MapArt.read: { map = uiMapID },
---- { map = a name of ours, files = its twelve textures } or, for a place without a
---- map, { map = a number of ours, rooms = the rooms of the minimap }. False where the
---- client has none.
+--- The client's own map of a floor of a dungeon, as MapArt.read: { map = uiMapID or a
+--- name of ours, files = its twelve textures } or, for a place without a map, { map = a
+--- number of ours, rooms = the rooms of the minimap }. False where the client has none.
+--- Never by C_Map: Forever gives no picture for the maps of the dungeons.
 function MapArt.chart(platform, chart)
     local known = charts[platform] or {}
     charts[platform] = known
@@ -183,10 +184,8 @@ function MapArt.chart(platform, chart)
             art = { width = 1002, height = 668, pieces = readRooms(chart.rooms) }
         elseif unpainted[platform:read(platform.api.GetLocale) or ""] then
             art = false
-        elseif chart.files then
-            art = { width = 1002, height = 668, pieces = readFiles(chart.files) }
         else
-            art = MapArt.read(platform, chart.map) or false
+            art = { width = 1002, height = 668, pieces = readFiles(chart.files) }
         end
         known[key] = art
     end

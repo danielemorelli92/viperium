@@ -31,6 +31,7 @@ end
 local essence = { { 7463, "prendi la Hydrospawn Essence" } }
 
 addon.DungeonWalkData.direMaulEast = {
+    closeUp = true,
     known = {},
     routes = {
         {
@@ -99,6 +100,8 @@ addon.DungeonWalkData.direMaulEast = {
             bosses = { { 14327, 345, name = "Lethtendris" } },
             quests = { { 7489, "prendi Lethtendris's Web" } },
             way = { "Indietro, stanza laterale, poi la rampa" },
+            ramp = { 438, 444, 438, 380, 20 },
+            close = { { "stairs", 411, 412, text = "Rampa" } },
             path = {
                 {
                     738,
@@ -117,12 +120,12 @@ addon.DungeonWalkData.direMaulEast = {
                     176,
                     440,
                     212,
-                    452,
-                    290,
-                    452,
-                    450,
+                    388,
+                    250,
+                    388,
+                    456,
                     438,
-                    450,
+                    456,
                     438,
                     340,
                 },
@@ -268,6 +271,7 @@ addon.DungeonWalkData.direMaulEast = {
 local pylon = "Uccidi tutti gli elementali attorno al pilone: si spegne quando muore l'ultimo."
 
 addon.DungeonWalkData.direMaulWest = {
+    closeUp = true,
     known = {},
     ending = "Con The Madness Within tornate dallo Shen'dralar Ancient, sul balcone est.",
     steps = {
@@ -464,6 +468,7 @@ addon.DungeonWalkData.direMaulWest = {
 }
 
 addon.DungeonWalkData.direMaulNorth = {
+    closeUp = true,
     known = {},
     routes = {
         {
@@ -731,7 +736,7 @@ addon.DungeonWalkData.direMaulNorth = {
 -- opens in the court of Tendris. North: the door
 -- west of the courtyard.
 addon.DungeonWalkData.direMaulEast.back = {
-    roads = { { "quarter", { 452, 450, 470, 422, 494, 420 } } },
+    roads = { { "quarter", { 438, 456, 470, 422, 494, 420 } } },
     links = {
         { "quarter", 494, 420, "pool", 625, 554 },
         {

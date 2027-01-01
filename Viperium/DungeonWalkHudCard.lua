@@ -237,6 +237,7 @@ function Hud:hideParts()
         card.shut,
         card.forward,
         card.whole,
+        card.view,
     }) do
         region:Hide()
     end

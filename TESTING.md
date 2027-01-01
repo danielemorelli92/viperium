@@ -1742,3 +1742,12 @@ Automated tests: `tests/raid_roster.lua` (records, forged and old ones, who deci
 4. Close the game of the first player, open it on a third one: once the first is back, the third sees the name within a few minutes.
 5. **Metti in calendario** opens the form on the best evening. With the raid created each name has its answer, and who answers without being in the roster is under «Fuori dal roster».
 6. A member below 60 is under «In arrivo» with the level and is not counted in the evenings.
+
+## The map of Seguimi from close up, and the game's own maps (owner, 2027-01-01)
+
+Automated tests: `tests/map_art.lua`, `tests/dungeon_walk_data.lua`. **NOT RUN** on Forever. In game:
+
+1. Dungeon e Raid > Dire Maul (East) > Mappa e strada: behind the signs there is the brown map of the game, not our grey plan. Nothing bright green.
+2. Seguimi in Dire Maul East at Lethtendris: the platform, the ladder named Rampa, the way from the north. **Tutta** and **Vicino** change the map, also at the next step.
+3. Is the ramp where the map says, and is the way around the platform right?
+4. Blackrock Depths and another Classic dungeon: the game's map there too, whole.

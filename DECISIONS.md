@@ -2079,7 +2079,7 @@ Proposals 5 and 12. The owner first wanted them after a try in the game, then to
 ## The client's own maps behind the guides (owner, 2026-12-31)
 
 - Owner: the paintings "seem too different from the real maps". Of two ways tried on Blackrock Depths and Zul'Farrak, the client's map behind our signs or a painting made from it, the owner chose the first. It takes the place of the paintings, and of our flat plan where the client has the map.
-- **No picture in the addon.** `drawing.chart` holds the number of the map (uiMapID) and the part to show, `C_Map.GetMapArtLayerTextures` gives the client's own files, `MapArt.drawPart` draws them. `scripts/generate_guide_charts.py` writes `ViperiumDB/GuideCharts.lua`.
+- **No picture in the addon.** `drawing.chart` holds the numbers of the client's twelve files and the part to show, `MapArt.drawPart` draws them. *(Until 2027-01-01 the files were asked to `C_Map` by uiMapID: two screenshots of the owner in Dire Maul show our plan, so Forever has no answer there. Forever Dungeon Routes says the same, that the game has no dungeon maps of its own, and uses the files.)* `scripts/generate_guide_charts.py` writes `ViperiumDB/GuideCharts.lua`.
 - **Signs and ways stay ours**, where they were: the plans were measured in the pixels of these maps (1002 by 668). Every drawing was compared with every floor of its dungeon, and the roads fall on the light ground of one floor alone.
 - The upper floor of Blackrock Spire has files but no map of its own: its twelve numbers are in the table.
 - A little darker than in the client (`chartShade`), because names and signs lie over it.
@@ -2602,3 +2602,13 @@ Our choices, from a tour of every page with simulated members wearing real items
 - **The last place.** The search closes twelve seconds after the party is full, not at once: who took the last place reads the own role there, and who leads waits six seconds before setting it.
 - **Refusal.** The documentation of the client marks the function as restricted without saying how; a report of July 2026 on another version says only in combat. If the role has not changed after four seconds it is not asked again by itself, only after a choice of the role in Compagni.
 - Simulated tests only: **NOT RUN** on Forever.
+
+## The map of Seguimi from close up (owner, 2027-01-01)
+
+- Owner, at Lethtendris: show the ramp and the place in the room, "instead of this map too wide and with little detail".
+- **The view holds the boss and as much of the way to him as fits**, from its end back: 260 pixels of the client's map wide (`near` in `DungeonWalkHudMap.lua`), up to 450 when that is enough for the whole way. A floor hardly larger than that stays whole; so do the way back after a wipe and the other floors. The way comes in from the edge, where the group does.
+- **Tutta / Vicino** in a free corner of the map; the choice stays. The text of the step says the turns before the view.
+- The ramp is a ladder in gold (`ramp` of the step) with its name (`close`), because the dark road under the dots covered the one of the client's map. The way now goes round the platform of Lethtendris, as on that map, and not through it.
+- **Not the player's own place**: inside an instance the client does not give it. The estimate that some addons make from other signs was not looked into.
+- Only Dire Maul has it (`closeUp` in the data of the walk), until the owner has seen it. Tried offline also on Blackrock Depths, Ragefire, Scarlet Monastery, Stratholme and Alcaz: the rule needs no change there.
+- Offline previews only: **NOT RUN** on Forever.
