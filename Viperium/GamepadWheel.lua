@@ -12,7 +12,8 @@ local colors = Theme.colors
 -- One frame hears the buttons, and only while the wheel is open or a page has
 -- the joystick. The client's own navigation is never touched
 -- (docs/ADDON-RULES.md).
-local Wheel = { hold = 1, beat = 0.5, push = 0.5, rest = 0.2, watched = setmetatable({}, { __mode = "k" }) }
+local Wheel =
+    { hold = 1, beat = 0.5, push = 0.5, rest = 0.2, ours = {}, watched = setmetatable({}, { __mode = "k" }) }
 addon.GamepadWheel = Wheel
 
 -- The wheel stands where the client's own does and is drawn with the same
@@ -155,8 +156,9 @@ end
 -- for itself only when this switch says so. It is refused in combat; by then
 -- the frame is hidden and hears nothing.
 local function answer(frame, kept)
-    -- The button may have been the one that turns all of this off in Opzioni.
-    if Wheel.ui and not fighting() then
+    -- Of who was listening: the button may have been the one that turns all of
+    -- this off in Opzioni.
+    if not fighting(frame.ui) then
         frame:SetPropagateKeyboardInput(not kept)
     end
     return not kept
@@ -183,15 +185,22 @@ local function buildEar()
     ear:EnableGamePadButton(true)
     ear:EnableGamePadStick(true)
     ear:SetScript("OnGamePadButtonDown", function(frame, button)
-        return answer(frame, Wheel.press(button:match("PAD%w+$") or button))
+        button = button:match("PAD%w+$") or button
+        local kept = Wheel.press(button)
+        Wheel.ours[button] = kept or nil
+        return answer(frame, kept)
     end)
-    ear:SetScript("OnGamePadButtonUp", function(_, button)
+    ear:SetScript("OnGamePadButtonUp", function(frame, button)
         button = button:match("PAD%w+$") or button
         Wheel.held[button] = nil
         if Wheel.mode == "page" then
             Page.release(button)
         end
-        return false
+        -- One that the game saw go down, as a run held since before, must come
+        -- up for it too.
+        local kept = Wheel.ours[button]
+        Wheel.ours[button] = nil
+        return answer(frame, kept)
     end)
     ear:SetScript("OnGamePadStick", function(frame, stick, x, y)
         -- The client tells each move several times: of the stick as it is, of
@@ -230,10 +239,11 @@ local function buildEar()
 end
 
 local function listen(mode)
-    Wheel.mode, Wheel.held = mode, {}
+    Wheel.mode, Wheel.held, Wheel.ours = mode, {}, {}
     -- What the client refuses from here on is written with this beside it.
     addon.GameWindows.did(Wheel.ui.core.platform, "wheel")
     Wheel.ear = Wheel.ear or buildEar()
+    Wheel.ear.ui = Wheel.ui
     Wheel.ear:RegisterEvent("PLAYER_REGEN_DISABLED")
     Wheel.ear:Show()
 end
@@ -616,8 +626,10 @@ local function pressWheel(button)
     elseif button == "PADFORWARD" then
         -- On to the game, which opens its own wheel; with LT it is the key that
         -- opened ours, and would open it again.
+        -- Asked first: a rehearsal's wheel leaves nothing to ask through.
+        local opener = native("IsKeyDown", "PADLTRIGGER") == true
         Wheel.release(button)
-        return native("IsKeyDown", "PADLTRIGGER") == true
+        return opener
     end
     return true
 end

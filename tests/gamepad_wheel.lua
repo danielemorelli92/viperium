@@ -289,6 +289,38 @@ test("the cross, the two faces and the middle of the wheel", function()
     assert(not wheel.ear:IsShown())
 end)
 
+test("a button held since before comes up for the game too", function()
+    local game, wheel, joystick = start()
+    joystick.open()
+    local ear = wheel.ear
+    local passed
+    ear.SetPropagateKeyboardInput = function(_, on)
+        passed = on
+    end
+    -- The wheel opened while the player was jumping.
+    ear:GetScript("OnGamePadButtonUp")(ear, "PAD1")
+    equal(passed, true)
+    ear:GetScript("OnGamePadButtonDown")(ear, "PADLSHOULDER")
+    equal(passed, false)
+    ear:GetScript("OnGamePadButtonUp")(ear, "PADLSHOULDER")
+    equal(passed, false)
+    -- Kept on the wheel, let go and pressed for the game afterwards.
+    ear:GetScript("OnGamePadButtonDown")(ear, "PAD2")
+    wheel.open()
+    ear:GetScript("OnGamePadButtonUp")(ear, "PAD2")
+    equal(passed, true)
+    assert(game.ui)
+end)
+
+test("the wheel of a rehearsal closes without the gamepad interface", function()
+    local game, wheel, joystick = start()
+    wheel.open(setmetatable({ sample = true }, { __index = game.ui }))
+    assert(wheel.frame:IsShown() and not wheel.active)
+    joystick.held.PADLTRIGGER = true
+    equal(joystick.press("PADFORWARD"), false)
+    assert(not wheel.frame:IsShown() and not wheel.ear:IsShown())
+end)
+
 test("a page with the joystick: chapters and the way out", function()
     local game, wheel, joystick = start()
     joystick.open()

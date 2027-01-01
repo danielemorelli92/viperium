@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Joystick**: a button held while the wheel opened, a jump for example, could stay pressed for the game. The wheel of Diagnostica's simulation closes without errors also with the gamepad interface off. Over a thousand evenings played at random with the joystick alone found nothing else. Not tried in the game yet.
+
 ## 3.136.0
 
 - **Dungeon quests of the classes**: the Paladin's book and **Quel'Serrar** (Warrior and Paladin) in Dire Maul and Onyxia's Lair, the blood of the Warlock in Dire Maul East. Each book says its own scholar of the Athenaeum.
