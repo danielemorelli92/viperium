@@ -37,6 +37,7 @@ local sharedKeys = {
 }
 -- The level from which each key serves, on the cards of who is below it.
 local fromLevel = { dalaran = 28, ubrs = 55, scholomance = 55, onyxia = 60, barrow = 60 }
+View.fromLevel = fromLevel
 local stateChips = { ready = "green", locked = "grey", active = "sky", verify = "gold" }
 local cardHeight, cardGap, headHeight = 104, 12, 44
 local sideWidth, columnGap, narrow = 300, 28, 700

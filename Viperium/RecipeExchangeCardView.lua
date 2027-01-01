@@ -107,6 +107,8 @@ local function addOwned(self, recipe, lines)
     return owned
 end
 
+ui.metaOf, ui.addOwned = metaOf, addOwned
+
 -- The listing that was opened: its state, who made it and until when.
 local function addListing(self, row, at, lines)
     local owner, active = self.selection.owner, Model.active(row, at)

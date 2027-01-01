@@ -661,6 +661,9 @@ PadTournaments.lua
 PadTour.lua
 PadQuests.lua
 PadRecruit.lua
+PadDiscord.lua
+PadAccess.lua
+PadRecipes.lua
 PadCompany.lua
 PadGroupForm.lua
 PadLoot.lua

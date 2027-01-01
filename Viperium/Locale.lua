@@ -528,6 +528,28 @@ L.padRules = {
     reopen = "Le prenotazioni sono chiuse",
     contested = "Contesi",
 }
+L.padRecipes = {
+    lists = { bags = "Le tue", W = "Richieste", O = "Disponibili" },
+    search = "Cerca una ricetta",
+    clear = "Togli la ricerca",
+    offers = "Ce l’ha",
+    wants = "La cerca",
+    lasts = "Durata",
+    wishFor = "Cerca in gilda: %s",
+    forever = "senza scadenza",
+}
+L.padAccess = {
+    gate = "Come si entra",
+    done = "Fatto",
+}
+L.padDiscord = {
+    lists = { people = "Chi c’è", channels = "Canali" },
+    channel = "Canale",
+    member = "In gilda",
+    unknown = "Non si sa con che nome gioca.",
+    none = "Nessun link",
+    own = "Il tuo nome su Discord",
+}
 L.padRecruit = {
     lists = {
         campaign = "Campagna",

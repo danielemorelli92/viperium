@@ -68,6 +68,9 @@ local padViews = {
     rewardRecipeMaterials = addon.PadProfessions,
     rewardExperience = addon.PadQuests,
     recruiting = addon.PadRecruit,
+    discord = addon.PadDiscord,
+    rewardAccess = addon.PadAccess,
+    recipeExchange = addon.PadRecipes,
 }
 
 -- The form of a request for an expedition, in "Cerca compagni".
@@ -616,6 +619,8 @@ function makers.discord(ui, make)
         ui:openLink(channel)
     end, function()
         return ui.managesLinks
+    end, function(guid)
+        ui:openMember(guid)
     end)
 end
 

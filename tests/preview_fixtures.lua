@@ -1313,7 +1313,7 @@ function Fixtures.views(ui, client)
     page("artigianato-profilo", "crafting", { "Profilo artigiano" })
     -- Ricette: the Leatherworking patterns still to learn, already read,
     -- grouped by profession rank with the character's Expert group open.
-    local function missingPatterns()
+    local function missingPatterns(view)
         local job = { index = 1, pending = {}, missing = {}, resume = 0 }
         local exchange = ui.core.recipes
         for pattern, rank in pairs(Fixtures.patternRanks) do
@@ -1330,9 +1330,11 @@ function Fixtures.views(ui, client)
             exchange.metadata[pattern] = { recipe, nil, 165 }
         end
         exchange.checklist.jobs[165] = job
-        ui.recipeExchange.profession = 165
-        ui.recipeExchange:refresh()
+        view = type(view) == "table" and view.recipes and view or ui.recipeExchange
+        view.profession = 165
+        view:refresh()
     end
+    Fixtures.missingPatterns = missingPatterns
     page("artigianato-ricette", "recipeExchange", { missingPatterns })
     page("artigianato-ricette-ordinate", "recipeExchange", { missingPatterns, "?ABILITÀ" })
     page("artigianato-ricette-gruppi", "recipeExchange", { missingPatterns, "Journeyman · abilità 76-150" })
@@ -7800,13 +7802,17 @@ function Fixtures.views(ui, client)
         { "reclutamento-testi", "recruiting", form = "recruitTexts" },
         { "reclutamento-modulo", "recruiting", form = "recruitForm" },
         { "reclutamento-tasto", "recruiting", form = "recruitLook" },
+        { "discord", "discord" },
+        { "discord-canali", "discord", form = "discordChannels" },
+        { "accessi-chiave", "rewardAccess", form = "accessKey" },
         { "notifiche", "notifications" },
         { "cerca", "search" },
         { "cerca-trovati", "search", "PADDDOWN", found = "mar" },
         { "opzioni", "options" },
         { "obiettivi", "goals" },
         { "accessi", "rewardAccess" },
-        { "ricette", "recipeExchange" },
+        { "ricette", "recipeExchange", form = "recipes" },
+        { "ricette-gilda", "recipeExchange", form = "recipesAsked" },
         { "calendario", "calendar", "PADDDOWN" },
         { "compagni", "groups", "PADDDOWN" },
         { "compagni-dettaglio", "groups", "PADDDOWN", "PAD1" },
@@ -8089,6 +8095,22 @@ end
 
 --- How each form of the joystick is opened.
 Fixtures.padForms = {
+    recipes = function(ui)
+        Fixtures.missingPatterns(ui:viewOf("recipeExchange"))
+    end,
+    recipesAsked = function(ui)
+        local view = ui:viewOf("recipeExchange")
+        view:turn("O")
+        view:refresh()
+    end,
+    accessKey = function(ui)
+        ui:viewOf("rewardAccess"):choose("scholomance")
+    end,
+    discordChannels = function(ui)
+        local view = ui:viewOf("discord")
+        view.listed = "channels"
+        view:refresh()
+    end,
     announcement = function(ui)
         ui.announcementsPad:compose()
         Fixtures.context.addon.Letters.write(

@@ -209,6 +209,8 @@ local function pointed(self)
     end
     if at then
         self.focus = key
+        -- With the one after in sight too: the last of the page fades.
+        self.table:reveal(math.min(at + 1, #self.entries))
         self.table:reveal(at)
         for _, row in ipairs(self.table.rows) do
             if row.entry == key then

@@ -62,8 +62,9 @@ local function rewardAccessChanged()
     if ui.dashboardPad then
         ui.dashboardPad.model.goalsDirty = true
     end
-    if ui.rewardAccess then
-        ui.rewardAccess.fresh = nil
+    local access = ui:viewOf("rewardAccess")
+    if access then
+        access.fresh = nil
     end
     -- The steps of a specialization follow the same quests.
     if ui.rewardRecipeMaterials then

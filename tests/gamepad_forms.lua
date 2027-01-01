@@ -911,3 +911,158 @@ test("the recruiting card waits behind a page on the whole screen, with its word
     equal(frame:GetAlpha(), 1)
     equal(frame:GetScale(), 1)
 end)
+
+test("Discord with the joystick: who is there, and the code of a channel in its sheet", function()
+    local pad = start()
+    local ui, core = pad.ui, pad.game.core
+    local me = core.roster.members[core.character]
+    core.discord.presence = function()
+        return {
+            at = 1,
+            online = 2,
+            voice = { { name = "Taverna", members = { "Uno" } } },
+            others = { "Due" },
+        }
+    end
+    core.discord.member = function(_, name)
+        return name == "Uno" and me or nil
+    end
+    core.discord.link = function(_, channel)
+        return channel == "D" and "https://discord.gg/esempio" or nil
+    end
+    ui:show()
+    ui:openTab("discord")
+    pad.game.client.settle()
+    pad.wait(0.4)
+    local view = ui:viewOf("discord")
+    equal(view.listed, "people")
+    equal(#view.list.entries, 2)
+    equal(view.list.shown.name, "Uno")
+    assert(not view.plate)
+    pad.trigger("PADRTRIGGER")
+    pad.wait(0.4)
+    equal(view.list.shown.channel, "D")
+    assert(view.plate:IsShown(), "no code to frame")
+    for _ = 1, 3 do
+        pad.press("PADDDOWN")
+        pad.wait(0.4)
+    end
+    equal(view.list.shown.key, "own")
+    assert(not view.plate:IsShown(), "the code stays over the name")
+    pad.trigger("PADLTRIGGER")
+    pad.wait(0.4)
+    pad.press("PAD1")
+    assert(ui:viewOf("members").memberGuid == me.guid, "A does not open the profile")
+end)
+
+test("Accessi with the joystick: LT and RT turn the keys, each opens on its next step", function()
+    local pad = start("rewardAccess")
+    local ui = pad.ui
+    local view = ui:viewOf("rewardAccess")
+    local opened
+    view.mapped = function(_, place)
+        return place ~= nil
+    end
+    view.openPlace = function(_, place)
+        opened = place
+    end
+    view:choose("dalaran")
+    pad.wait(0.4)
+    pad.trigger("PADLTRIGGER")
+    pad.wait(0.4)
+    equal(view.target, "scholomance")
+    local shown = view.list.shown
+    assert(shown.key:find("^step:"), "it opens on " .. shown.key)
+    assert(pad.seen() and shown.primary)
+    pad.press("PAD3")
+    assert(opened, "X shows nothing on the map")
+    for _ = 1, 8 do
+        if view.list.shown.key ~= "gate" then
+            pad.press("PADDUP")
+            pad.wait(0.4)
+        end
+    end
+    equal(view.list.shown.key, "gate")
+    assert(view:more()[1][1] == addon.L.guideFollow)
+    -- A quest that changes is read again.
+    view.fresh = nil
+    ui:refresh()
+    equal(view.target, "scholomance")
+end)
+
+test("Ricette with the joystick: the missing ones, a search, a request and its end in «Altro»", function()
+    local pad = start()
+    local ui, core = pad.ui, pad.game.core
+    local service, words = core.recipes, addon.L.padRecipes
+    local skill = { id = 165, name = "Leatherworking", rank = 100, maximum = 150 }
+    local function recipe(item, name, rank)
+        return {
+            item = item,
+            spell = 900000 + item,
+            name = name,
+            profession = 165,
+            professionName = "Leatherworking",
+            rank = rank,
+            transferable = true,
+        }
+    end
+    local wish = { kind = "W", item = 3, spell = 900003, state = "open", expires = 0 }
+    local rows = {
+        { recipe = recipe(1, "Pattern: Alpha", 40) },
+        { recipe = recipe(2, "Pattern: Beta", 120) },
+        { recipe = recipe(3, "Pattern: Gamma", 130), wish = wish },
+    }
+    service.checklist.professions = function()
+        return { skill }
+    end
+    service.checklist.rows = function()
+        return rows, "recipeMissingEmpty"
+    end
+    service.metadataFor = function(_, item)
+        return rows[item] and rows[item].recipe
+    end
+    local published, cancelled
+    service.publish = function(_, kind, item, days)
+        published = { kind, item, days }
+        return "recipeSaved"
+    end
+    service.cancel = function(_, row)
+        cancelled = row
+        return "recipeSaved"
+    end
+    ui:show()
+    ui:openTab("recipeExchange")
+    pad.game.client.settle()
+    pad.wait(0.4)
+    local view = ui:viewOf("recipeExchange")
+    equal(view.list.shown.entry, rows[2])
+    pad.press("PAD3")
+    equal(table.concat(published, ","), "W,2,14")
+    pad.press("PADDDOWN")
+    pad.wait(0.4)
+    equal(view.list.shown.entry, rows[3])
+    published = nil
+    pad.press("PAD3")
+    assert(not published and not cancelled, "X takes a request back")
+    local first = view:more()[1]
+    equal(first[1], addon.L.recipeCancel)
+    first[2]:GetScript("OnClick")(first[2])
+    equal(cancelled, wish)
+    view.search:SetText("alpha")
+    view.search.wrote(view.search)
+    pad.game.client.settle()
+    equal(#view.list.entries, 1)
+    equal(view:more()[#view:more()][1], words.clear)
+    view.search:SetText("")
+    view.search.wrote(view.search)
+    equal(#view.list.entries, 3)
+    -- The other lists, and back round to the profession.
+    for _, key in ipairs({ "bags", "W", "O", 165 }) do
+        pad.trigger("PADRTRIGGER")
+        pad.wait(0.3)
+        equal(view.list.listed, key)
+    end
+    -- A notice leads to who asks for one.
+    view:open(3, "someone", wish)
+    equal(view.list.listed, "W")
+end)

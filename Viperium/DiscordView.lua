@@ -158,16 +158,17 @@ end
 --- One line for each channel and each person, channels in the server's order.
 function View.lines(presence)
     local lines = {}
-    local function group(caption, names)
+    local function group(caption, names, channel)
         if #names > 0 then
-            lines[#lines + 1] = { heading = L.discordChannel:format(display(caption), #names) }
+            lines[#lines + 1] =
+                { heading = L.discordChannel:format(display(caption), #names), channel = channel }
             for _, name in ipairs(names) do
                 lines[#lines + 1] = { name = name }
             end
         end
     end
     for _, channel in ipairs(presence and presence.voice or {}) do
-        group(channel.name, channel.members)
+        group(channel.name, channel.members, channel.name)
     end
     group(L.discordOthers, presence and presence.others or {})
     return lines

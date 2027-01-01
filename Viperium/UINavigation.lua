@@ -53,7 +53,7 @@ end
 
 function prepare.rewardAccess(ui, target)
     if type(target) == "string" and ui.core:ready() then
-        local view = ui:pageView("rewardAccess")
+        local view = ui:readyView("rewardAccess")
         if view and view.target ~= target then
             view.target, view.fresh = target, nil
         end
@@ -368,7 +368,7 @@ function shown.recipeExchange(ui, notice)
     local at = ui.core.platform:serverTime()
     local row, owner, copy = addon.RecipeDemand.wish(ui.core.recipes, notice.entity, at)
     if row then
-        ui.recipeExchange:open(copy.item, owner, row)
+        ui:viewOf("recipeExchange"):open(copy.item, owner, row)
     end
 end
 
