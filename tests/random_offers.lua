@@ -1,6 +1,6 @@
 -- What the members look for and offer, played at random on several clients: recipes sought
--- and offered, pieces given away, the saved lists ("Lo voglio"), with who leaves the game,
--- comes back or fights a boss. In the end every client shows the same.
+-- and offered, pieces given away, the saved lists ("Lo voglio") and the names on Discord, with
+-- who leaves the game, comes back or fights a boss. In the end every client shows the same.
 local addon, World, _, test = ...
 local Random = assert(loadfile("tests/random_world.lua"))(addon, World)
 local number, one = Random.number, Random.one
@@ -55,6 +55,10 @@ local function wish(player)
     return wishes:get(id) and wishes:remove(id) or wishes:add(id)
 end
 
+local function discord(player)
+    return player.core.discord:setName(number(5) == 1 and "" or "Nome " .. number(9))
+end
+
 local function pause(world, player)
     if player.core and number(2) == 1 then
         world:close(player)
@@ -66,7 +70,7 @@ local function pause(world, player)
 end
 
 local actions = {}
-for index, action in ipairs({ { 25, recipe }, { 20, piece }, { 20, wish }, { 15, pause } }) do
+for index, action in ipairs({ { 25, recipe }, { 20, piece }, { 20, wish }, { 8, discord }, { 15, pause } }) do
     actions[index] = {
         action[1],
         function(world)
@@ -93,7 +97,11 @@ local function shown(player, players)
     for _, row in ipairs(core.gearOffers:list(at)) do
         lines[#lines + 1] = ("%s gives %s"):format(row.owner, row.variant)
     end
+    local discords = (core.guild.discord or {}).identities or {}
     for _, other in ipairs(players) do
+        if discords[other.guid] then
+            lines[#lines + 1] = other.guid .. " is on Discord as " .. discords[other.guid].name
+        end
         for _, row in pairs(core.recipes:rows(other.guid) or {}) do
             if addon.RecipeExchangeModel.active(row, at) then
                 lines[#lines + 1] = ("%s recipe %s %d"):format(other.guid, row.kind, row.item)
@@ -161,6 +169,7 @@ test("recipes, pieces and wishes played at random: every client ends with the sa
         for _ = 1, 2 do
             for _, player in ipairs(world.players) do
                 player.core.recipes:touch()
+                player.core.discord:touch()
                 player.core.gearOffers:touch(player.core.platform:time())
             end
             world:step(120)
@@ -174,5 +183,6 @@ test("recipes, pieces and wishes played at random: every client ends with the sa
                 )
             end
         end
+        addon.Wishes.enabled = enabled
     end)
 end)
