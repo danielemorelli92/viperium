@@ -1,20 +1,22 @@
 local _, addon = ...
 -- The rooms of the client's minimap behind the drawings of the places that have a map
 -- (GuideCharts.lua), for the clients that lack the files of the maps (`unpainted` in
--- MapArt.lua). Written by scripts/generate_guide_rooms.py; format in GuideRooms.lua.
-local lacking = { itIT = true, ruRU = true, esMX = true }
-if not (GetLocale and lacking[GetLocale()]) then
-    return
-end
+-- MapArt.lua), and for the floors whose map leaves out a part of the way. Written by
+-- scripts/generate_guide_rooms.py; format in GuideRooms.lua.
+local lacking = ({ itIT = true, ruRU = true, esMX = true })[GetLocale and GetLocale() or ""]
+-- The map of Wailing Caverns has no tunnels of Skum and Pythas.
+local partial = { wailingCaverns = "east" }
 local guides, walks = addon.DungeonGuideContent.entries, addon.DungeonWalkData
 
 local function rooms(list, key, ...)
     for _, place in ipairs({ ... }) do
-        local drawing = guides[key] and (guides[key].parts or {})[place]
-        drawing = drawing and drawing.draw or walks[key].levels[place]
-        local view = getmetatable(drawing)
-        drawing = view and view.__index or drawing
-        drawing.chart.rooms = list
+        if lacking or partial[key] == place then
+            local drawing = guides[key] and (guides[key].parts or {})[place]
+            drawing = drawing and drawing.draw or walks[key].levels[place]
+            local view = getmetatable(drawing)
+            drawing = view and view.__index or drawing
+            drawing.chart.rooms = list
+        end
     end
 end
 

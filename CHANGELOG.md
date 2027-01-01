@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Mappa e strada, every dungeon and raid**: the ways compared in cards, the road with arrows and the quests on the maps, as in Dire Maul and Blackrock Depths.
+- **Seguimi checked step by step** over the game's own maps. Dire Maul West and North: the ways go round walls, pillars and pylons, the ramp of the hall of Slip'kik is shown from close up, and the map leaves out the signs of the other way and of quests you do not have. Killing every boss of North, the chest of Mizzle is the last step.
+- **Upper Blackrock Spire** showed the map of another floor for the runes and the Rookery. **Wailing Caverns**: the eastern tunnels, which the game's map lacks, are drawn with the pieces of the minimap.
+- The names on the maps stay inside the edge and off the other signs. Not tried in the game.
+
 ## 3.151.0
 
 - **Missioni** is a new page with three chapters. **Giro** works out a round of one zone for the character: the stops in order on the list and on the map, and for each one what to turn in, to do and to take, what not to take and why, and what else gets done meanwhile. It counts experience first, then the dungeons and professions followed in Panoramica and the rewards that improve the equipment, at every level. In a group the elite quests are in it too; with nothing left near one's level it looks a few levels further. **In gruppo** has the elite quests and the dungeons; **Tutte** the quests one by one, as before.

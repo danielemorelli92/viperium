@@ -1726,10 +1726,19 @@ Close the game and open it again first: there are new files. The simulator cover
 2. Blackrock Depths: change **Percorso** among the four; every map follows. Without the Shadowforge Key the gates say «serve la chiave»; with it they do not.
 3. With a quest of one of these dungeons in the journal: its blue sign on the map, the line under **Le tue missioni qui** with its count, and a click on the line opens its page. Accept, finish or abandon one with the page open: the map follows.
 4. With Commander Gor'shak in the journal and complete: blue arrows from Gerstahn to the cells. Without it none.
-5. Another dungeon, such as Maraudon: as before, with numbered lines.
+5. Another dungeon, such as Maraudon or Stratholme: arrows, cards and quests here too, since 2027-01-01.
 6. With a quest that a way does not touch in the journal (Pusillin's on **Dritti ad Alzzin**): its card says that it stays out.
 7. Do the arrows turn with the road, all of them light on dark?
 8. Inside: do Nagmara and the Rugged Traveler stand where the map says?
+
+## Every step of Seguimi over the real map (2027-01-01)
+
+Automated tests: `tests/dungeon_walk_data.lua`, `tests/map_art.lua`. **NOT RUN** on Forever.
+
+1. Dire Maul West and North, both ways of North: is the line always on the floor, and is the ramp of Slip'kik's hall where the map draws it?
+2. Dire Maul North, every boss killed: does Mizzle come, and does his chest close the last step?
+3. Upper Blackrock Spire: do the seven rooms of the runes and the Rookery lie on the right floor?
+4. Wailing Caverns, the tunnel to Pythas and Skum: does the map show it?
 
 ## The nearest anvil, forge or fire (owner, 2027-01-01)
 

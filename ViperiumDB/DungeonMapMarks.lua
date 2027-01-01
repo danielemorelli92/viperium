@@ -11,7 +11,6 @@ local _, addon = ...
 -- map where no token stands.
 -- doors: { level, text of the token, key item }.
 -- parts: { [part of the guide] = level } where the guide has its own drawing of a floor.
--- waiting: ready, but the page does not show it yet.
 
 local west = {
     quests = {
@@ -101,8 +100,8 @@ local function with(quests, more)
     return quests
 end
 
--- The others, ready for when the owner has judged the first two.
-local waiting = {
+-- The others, shown since the owner has judged the first two (2027-01-01).
+local others = {
     maraudon = {
         quests = {
             { 7044, "caves", 362, 64, "work", "prendi la Celebrian Rod da Noxxion" },
@@ -323,8 +322,7 @@ local waiting = {
     scarletArmory = { doors = { { "armory", "Entrata", 7146 } } },
     scarletCathedral = { doors = { { "cathedral", "Entrata", 7146 } } },
 }
-for key, marks in pairs(waiting) do
-    marks.waiting = true
+for key, marks in pairs(others) do
     addon.DungeonMapMarks[key] = marks
 end
 

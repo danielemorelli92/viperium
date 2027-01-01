@@ -63,9 +63,10 @@ test("Every map of a dungeon with marks shows the road, on one of its ways", fun
     end
 end)
 
-test("A dungeon that waits is not offered, one without maps takes those of Seguimi", function()
+test("Every dungeon is offered, one without maps takes those of Seguimi", function()
     equal(Ways.offered("direMaulEast"), true)
-    equal(Ways.offered("maraudon"), false)
+    equal(Ways.offered("maraudon"), true)
+    equal(Ways.offered("nowhere"), false)
     equal(#Ways.maps("gnomeregan"), 4)
     equal(Ways.maps("gnomeregan")[2][1], "Sala")
     equal(#Ways.maps("hallOfThanes"), 1)

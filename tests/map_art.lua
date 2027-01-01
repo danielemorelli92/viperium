@@ -172,7 +172,7 @@ test("dungeon maps: every drawing lies on its floor", function()
             end
         end
     end
-    equal(floors, 77)
+    equal(floors, 76)
 end)
 
 -- The drawings of `database` with rooms: the rooms are whole, and the places named on the
@@ -215,7 +215,7 @@ end
 
 test("rooms of the minimap: every place without a map has them behind its ways", function()
     local floors, named, inside = rooms(addon)
-    equal(floors, 24)
+    equal(floors, 25)
     equal(inside, named)
 end)
 
