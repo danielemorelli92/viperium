@@ -25,18 +25,31 @@ end
 
 local function entry(id, name)
     local words = L.homeData[id]
-    return { id = id, title = name and words[1]:format(name) or words[1], meta = words[2] }
+    return { id = id, title = name and words[1]:format(name) or words[1], meta = words[2], button = words[3] }
+end
+
+local function bankRead(record)
+    return present(record.farmInventory) and present(record.farmInventory.bank) or present(record.bank)
+end
+
+-- What is saved of the character, its profile and its professions; nil while
+-- one of them is not known yet.
+local function known(core)
+    local private = core.private
+    local record = private and type(private.record) == "function" and private:record()
+    local profile = core.profiles and core.profiles:localProfile(core.character)
+    local professions = profile and profile.professions and profile.professions.values
+    if record and professions then
+        return record, profile, professions
+    end
 end
 
 --- The readings missing for the current character, in the order they matter:
 --- { id, title, meta }. Empty until the character's professions are
 --- known, so nothing is asked for by mistake.
 function Data.missing(core)
-    local private = core.private
-    local record = private and type(private.record) == "function" and private:record()
-    local profile = core.profiles and core.profiles:localProfile(core.character)
-    local professions = profile and profile.professions and profile.professions.values
-    if not record or not professions then
+    local record, profile, professions = known(core)
+    if not record then
         return {}
     end
     local learned = {}
@@ -58,7 +71,7 @@ function Data.missing(core)
             end
         end
     end
-    if not present(inventory.bank) and not present(record.bank) then
+    if not bankRead(record) then
         rows[#rows + 1] = entry("bank")
     end
     if #unread > 0 then
@@ -75,4 +88,66 @@ function Data.missing(core)
         rows[#rows + 1] = entry("auction")
     end
     return rows
+end
+
+-- "Primi passi" ------------------------------------------------------------------
+
+-- One word for each character, kept in the settings of this PC: the steps are
+-- "shown", the invite to Discord was "linked" too, or they are "over" for good.
+local function phases(core)
+    local settings = core.settings
+    if type(settings) ~= "table" or not core.character then
+        return nil
+    end
+    settings.firstSteps = type(settings.firstSteps) == "table" and settings.firstSteps or {}
+    return settings.firstSteps
+end
+
+--- What a character new to the addon does first, on top of Panoramica: the
+--- readings `missing`, the guides to follow (`unfollowed`), the guild's Discord.
+--- Only for who opens the page without the bank ever read, and until nothing is
+--- left. `reading`: what is there may still change. { id, title, meta, button }.
+function Data.steps(core, missing, unfollowed, reading)
+    local all, record = phases(core), known(core)
+    if not all or not record or all[core.character] == "over" then
+        return {}
+    end
+    local phase = all[core.character]
+    if not phase then
+        phase = bankRead(record) and "over" or "shown"
+        all[core.character] = phase
+        if phase == "over" then
+            return {}
+        end
+    end
+    local rows, discord = {}, core.discord
+    for index, row in ipairs(missing) do
+        rows[index] = row
+    end
+    if unfollowed and not reading then
+        rows[#rows + 1] = entry("guides")
+    end
+    if phase ~= "linked" and discord and discord:link("D") and discord:ownName() == "" then
+        rows[#rows + 1] = entry("discord")
+    end
+    if #rows == 0 and not reading then
+        all[core.character] = "over"
+    end
+    return rows
+end
+
+--- The invite was opened: that step is done.
+function Data.linked(core)
+    local all = phases(core)
+    if all and all[core.character] == "shown" then
+        all[core.character] = "linked"
+    end
+end
+
+--- "Nascondi": what is missing goes back to the bottom of the page.
+function Data.endSteps(core)
+    local all = phases(core)
+    if all then
+        all[core.character] = "over"
+    end
 end

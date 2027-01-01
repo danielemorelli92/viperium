@@ -2024,6 +2024,17 @@ Proposals 5 and 12. The owner first wanted them after a try in the game, then to
 - **"Sto leggendo…" only while a reading can still bring a guide** (`Guides:waiting`). A list the player emptied is an answer, not a wait: before, each new reading of the quests wrote it again.
 - Simulated tests and offline previews only: **NOT RUN** on Forever.
 
+## Panoramica for who begins (owner, 2027-01-01)
+
+- Owner: approved from pictures, with the other three proposals to make the addon simpler. What the page of a new character said first was "Sali al livello 52" to a level 24, and "Non stai seguendo nessuna guida".
+- **"Primi passi" on top** (`HomeData.steps`): the readings still to make with the words they already had at the bottom, the guides to follow and the invite to Discord. They are shown only to a character that opens the page without its bank ever read; nobody who uses the addon sees them come back. One word for each character in `settings.firstSteps` ("shown", "linked", "over"), never sent.
+- **When they end** they end for good: with the last entry or with "Nascondi". What is missing later stays at the bottom. They do not end while the guides or the professions are still read, because one more entry may come.
+- **Opening the invite is enough**: whether somebody joined is known only with the app, and who has no app would keep the line forever.
+- **The level of the keys is the same for the first card** (`Guides.accessLevel`, 50): below it the best pieces before the raids are not what to do now. The zone is the first of the advice, which is already there: nothing more is worked out. No zone, or no level, no card.
+- **Different from the pictures**: the two steps done in the addon have a button, and every step is 34 high instead of 28 to hold it; the card has the levels of the zone before the quests ("Livelli 15–27 · circa 15 missioni adatte"), the words of "Da scoprire"; its picture is the map of the zone. Without a card and without guides there is no title, because the invitation has its own.
+- **"12 pezzi su 17"** only where pieces are counted: the Tarnished Undermine Reals keep "3 su 10".
+- Simulated tests and offline previews only: **NOT RUN** on Forever.
+
 ## New pictures (owner, 2026-12-30)
 
 - Owner: the pictures are "still a bit ugly" and all of them should be put right for the next version; on whether to leave out maps and icons, "improve them all".

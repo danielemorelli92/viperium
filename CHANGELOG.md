@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Panoramica for who begins**: with the addon just installed the page starts with **Primi passi**: what to open in the game, the guides to choose, the guild's Discord. Each goes away once done; **Nascondi** closes them. Who already uses the addon does not see them. Below level 50 the first card is the zone for the level, with the experience, in place of the road to the best pieces, which now says "12 pezzi su 17". Without followed guides the title is **Adesso**.
+
 ## 3.119.0
 
 - **Dungeon › loot**: armor one kind lighter that may improve one of the character's builds (Battleborn Armbraces for a Fury Warrior) is listed with the own pieces. Before, it was grey under **Per altre classi** and hidden by **Per me**, although the title counted it. Reputazioni and the loot now ask the same rule.

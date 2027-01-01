@@ -64,6 +64,7 @@ Rehearsal.order = {
     "emptyGuild",
     "homeWaiting",
     "homeEmpty",
+    "homeFirst",
     "gearAtHand",
     "raidAnswer",
     "raidEvent",

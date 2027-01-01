@@ -361,6 +361,8 @@ end
 function makers.dashboard(ui, make)
     return make(function(page, card, target)
         ui:navigate(page, card, target)
+    end, function(channel)
+        ui:openLink(channel)
     end)
 end
 

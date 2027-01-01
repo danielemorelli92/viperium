@@ -116,7 +116,7 @@ function Bis:card()
     end
     local row = {
         kind = W.cardKind:format(W.modes[road.mode]),
-        count = W.of:format(goal.done, goal.total),
+        count = Parts.progress(goal),
         fraction = goal.done / goal.total,
         finished = goal.done == goal.total,
         edge = addon.Theme.colors.success,
