@@ -701,6 +701,7 @@ ShellMenu.lua
 ShellBar.lua
 GamepadLesson.lua
 GamepadStops.lua
+GamepadTrail.lua
 GamepadSheet.lua
 GamepadPage.lua
 GamepadBoards.lua

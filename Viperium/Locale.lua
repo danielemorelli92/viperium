@@ -436,6 +436,7 @@ L.padDungeon = {
     second = "Seconda entrata",
     label = "Dungeon",
     none = "Qui non c’è niente di meglio di ciò che indossi.",
+    full = "In Panoramica: già %d, togline una",
 }
 L.gamepadPage = {
     open = "Apri",

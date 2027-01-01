@@ -27,6 +27,11 @@ local function buildWays(self)
     self.second = way(L.padDungeon.second, function()
         go.enter(self.key, 2)
     end)
+    for door, control in ipairs({ self.map, self.second }) do
+        Theme.hint(control, function()
+            return L.entrance.goTip, addon.DungeonEntrance.lines(self.key, door)
+        end)
+    end
     -- Only for who can create one.
     self.event = way(L.calendarSave, function()
         go.plan(self.key)
@@ -57,7 +62,7 @@ local function others(key)
 end
 
 -- What the character would wear, the best first, with who has it; then what the
--- chests hold.
+-- chests hold. Returns also how many pieces are to wear.
 function View:lootSections()
     local platform, from = self.core.platform, {}
     for _, group in ipairs(Catalogue.lootGroups(self.key).groups) do
@@ -88,7 +93,7 @@ function View:lootSections()
             sections[#sections + 1] = { title = Widgets.display(Catalogue.sourceName(group)), rows = own }
         end
     end
-    return sections
+    return sections, #rows
 end
 
 function View:placeChapters()
@@ -114,6 +119,15 @@ function View:drawBosses(width)
     end)
 end
 
+-- Nothing to wear here, or nothing yet: the pieces are compared a few at a time.
+local function nothing(row)
+    local loot = row.loot
+    if row.lootReading or not loot or loot.pending then
+        return L.activityLootLoading
+    end
+    return loot.noEquipment and L.activityLootNoEquipment or L.padDungeon.none
+end
+
 function View:place()
     local sheet, row = self.sheet, self.selected
     if not sheet.width or not row then
@@ -132,7 +146,7 @@ function View:place()
     else
         sheet.chapters:set({}, nil)
     end
-    sheet:place(top)
+    sheet:place(top, self.map:IsShown() or self.event:IsShown())
     local width = math.floor(sheet.width / Sheet.zoom)
     local height
     local quests = self.chapter == "quests" and known
@@ -154,13 +168,13 @@ function View:place()
     elseif self.chapter == "bosses" then
         height = self:drawBosses(width)
     else
-        local used
-        height, used = self.loot:list(self:lootSections(), width, 0)
-        if used == 0 then
+        local sections, wear = self:lootSections()
+        if wear == 0 then
             self.none:SetWidth(width)
+            Theme.setText(self.none, nothing(row))
             self.none:Show()
-            height = 40
         end
+        height = self.loot:list(sections, width, wear == 0 and 34 or 0)
     end
     sheet:sized(width, height + 6)
 end
@@ -213,6 +227,14 @@ function View:refresh()
     end
 end
 
+--- Back from a boss: on the last one seen, also when LT and RT went to another.
+function View:returned()
+    local seen, ui = addon.PadGuide.seen, addon.GamepadPage.ui
+    if ui and ui.frame and self.chapter == "bosses" and seen and seen.key == self.key then
+        ui.frame.begin = self.route:token(seen.stop)
+    end
+end
+
 function View:chooseChapter(chapter)
     self.chapter = chapter
     self.sheet:top()
@@ -233,9 +255,13 @@ function View:more()
     if not id then
         return {}
     end
+    if not guides:follows(id) and guides:full() then
+        -- One has to go first: there they can be taken away.
+        return { { L.padDungeon.full:format(addon.Guides.limit), self.home } }
+    end
     return {
         {
-            L.guideKeep,
+            L.guideFollow,
             self.follow,
             checked = function()
                 return guides:follows(id) ~= nil
@@ -262,7 +288,6 @@ function View.new(core, frame, title, go)
     self.none = Theme.text(sheet.content, "body", colors.secondary)
     self.none:SetWordWrap(true)
     self.none:SetPoint("TOPLEFT", 0, -10)
-    Theme.setText(self.none, L.padDungeon.none)
     self.lower = CreateFrame("Frame", nil, sheet.content)
     self.lower:SetPoint("TOPLEFT")
     self.details = addon.ActivityDetails.new(self.lower, core.platform, function()
@@ -277,5 +302,6 @@ function View.new(core, frame, title, go)
         local guides, id = addon.Guides.of(core), addon.Guides.id("dungeon", self.key)
         guides:follow(id, guides:follows(id) == nil)
     end)
+    self.home = Parts.hidden(sheet.pane, go.home)
     return self
 end

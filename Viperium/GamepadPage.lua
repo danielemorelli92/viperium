@@ -1,6 +1,6 @@
 local _, addon = ...
 local L, Theme = addon.L, addon.Theme
-local Keys, Stops = addon.GamepadKeys, addon.GamepadStops
+local Keys, Stops, Trail = addon.GamepadKeys, addon.GamepadStops, addon.GamepadTrail
 local colors = Theme.colors
 
 -- The window in the hands of the joystick: one thing is chosen, in a gold
@@ -399,8 +399,10 @@ local function previous()
     local link = found.back.link
     if Page.covered then
         return found.back.close or link or true
-    elseif link then
-        return link
+    end
+    local step = not ui.board and Trail.last(ui, link ~= nil)
+    if step or link then
+        return step or link
     end
     local last
     for index = #ui.crumbs, 1, -1 do
@@ -787,7 +789,12 @@ end
 
 --- Presses a control for the player, as «Altro» does for what stands in it.
 function Page.click(control)
+    local ui, page = Page.ui, Page.ui.page
+    local stop = Page.kept[ui.frame]
     click(control)
+    if Page.ui == ui then
+        Trail.add(ui, page, stop)
+    end
     after()
 end
 
@@ -839,6 +846,8 @@ local function back()
         Page.root.stepBack()
     elseif step == true then
         Page.root:Hide()
+    elseif step.from then
+        Page.kept[Page.root] = Trail.back(Page.ui)
     elseif step.open then
         step.open()
     else
@@ -904,6 +913,7 @@ end
 --- let go: with another button they are not theirs.
 function Page.press(button)
     Page.alone = button
+    Trail.look(Page.ui)
     if changed() then
         -- The page moved by itself after the last look: what A and X were pressed
         -- for is no longer there.

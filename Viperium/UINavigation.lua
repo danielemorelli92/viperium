@@ -262,6 +262,16 @@ function UI:navigate(page, card, target)
     end
 end
 
+--- Back to a page as it was left, without a target.
+function UI:returnTo(page)
+    self.waitingPage, self.page = nil, page
+    self:refresh()
+    local view = self:viewOf(page)
+    if view and view.returned then
+        view:returned()
+    end
+end
+
 --- Opens a page from the menu's name of it and gives its view, or nil when
 --- another one stays on screen.
 function UI:goTo(page)

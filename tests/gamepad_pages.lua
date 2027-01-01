@@ -691,6 +691,110 @@ test("a boss with the joystick: LT and RT change boss and keep the chapter", fun
     equal(guide.chosen.name, stops[first].name)
 end)
 
+-- Whether the line of the buttons has these words.
+local function says(pad, words)
+    for _, piece in ipairs(pad.page.strip.parts) do
+        if piece.text:IsShown() and piece.text:GetText() == words then
+            return true
+        end
+    end
+    return false
+end
+
+test("B goes back to the page one came from, on the same thing", function()
+    local pad, view = dungeon("blackrockDepths", "loot")
+    local words = pad.run.L.gamepadPage
+    pad.press("PADDDOWN", "PADDDOWN")
+    local _, piece = pad.seen()
+    assert(piece.entry)
+    pad.press("PAD1")
+    equal(pad.ui.page, "upgrades")
+    assert(says(pad, words.back))
+    pad.press("PAD2")
+    equal(pad.ui.page, "activities")
+    equal(view.chapter, "loot")
+    equal(select(2, pad.seen()).entry, piece.entry)
+    -- The form of a search, asked with X, is left in one press.
+    pad.press("PAD3")
+    equal(pad.ui.page, "groups")
+    pad.press("PAD2")
+    equal(pad.ui.page, "activities")
+    equal(select(2, pad.seen()).entry, piece.entry)
+    -- A page that no press led to begins anew.
+    pad.press("PAD1")
+    pad.ui:openTab("members")
+    pad.game.client.settle()
+    pad.press("PADDDOWN")
+    assert(says(pad, words.close))
+    pad.press("PAD2")
+    assert(not pad.ui:onScreen())
+end)
+
+test("after a boss the dungeon is on the last one seen", function()
+    local pad, view = dungeon("blackrockDepths")
+    pad.press("PADDDOWN", "PADDDOWN", "PAD1")
+    equal(pad.ui.page, "dungeonGuide")
+    local guide = pad.ui.dungeonGuidePad
+    local first = guide.chosen
+    pad.trigger("PADRTRIGGER")
+    pad.trigger("PADRTRIGGER")
+    assert(guide.chosen ~= first)
+    pad.press("PAD2")
+    equal(pad.ui.page, "activities")
+    equal(pad.seen(), view.route:token(guide.chosen))
+    assert(view.sheet.scroll:GetVerticalScroll() > 0, "its row is in sight")
+end)
+
+test("the loot of a dungeon says whether the comparison is over", function()
+    local pad, view = dungeon("blackrockDepths", "loot")
+    local L = pad.run.L
+    assert(not view.none:IsShown())
+    for _, case in ipairs({
+        { { useful = {}, pending = true }, L.activityLootLoading },
+        { { useful = {}, noEquipment = true }, L.activityLootNoEquipment },
+        { { useful = {} }, L.padDungeon.none },
+    }) do
+        view.selected = setmetatable({ loot = case[1] }, { __index = view.selected })
+        view:place()
+        assert(view.none:IsShown())
+        equal(view.none:GetText(), case[2])
+    end
+end)
+
+test("the chapters of a dungeon end above its buttons, also without the golden one", function()
+    local pad, view = dungeon("blackrockDepths", "loot")
+    local place = pad.run.GamepadStops.place
+    for _, key in ipairs({ "blackrockDepths", "ragefireChasm" }) do
+        view:open(key, "loot")
+        pad.game.client.settle()
+        assert(view.map:IsShown())
+        assert(place(view.sheet.scroll)[2] >= place(view.map)[4], key)
+    end
+    assert(not view.group:IsShown(), "nobody looks for company for a dungeon this low")
+end)
+
+test("«Altro» of a dungeon puts its guide in Panoramica, and says when there is no place", function()
+    local pad, view = dungeon("blackrockDepths")
+    local L, guides = pad.run.L, pad.run.Guides.of(pad.game.core)
+    local entry = view:more()[1]
+    equal(entry[1], L.guideFollow)
+    local before = entry.checked()
+    entry[2]:Click("LeftButton")
+    equal(entry.checked(), not before)
+    if entry.checked() then
+        entry[2]:Click("LeftButton")
+    end
+    guides.full = function()
+        return true
+    end
+    entry = view:more()[1]
+    equal(entry.checked, nil)
+    pad.page.click(entry[2])
+    equal(pad.ui.page, "overview")
+    pad.press("PAD2")
+    equal(pad.ui.page, "activities")
+end)
+
 test("every stop of every dungeon has its chapters with the joystick", function()
     local pad = dungeon("blackrockDepths")
     local widest = 0

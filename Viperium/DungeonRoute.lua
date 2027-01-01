@@ -141,6 +141,15 @@ function Route:set(key, all)
     end
 end
 
+--- The token of a stop, which may come from another reading of the dungeon.
+function Route:token(wanted)
+    for index, stop in ipairs(self.stops) do
+        if stop.kind == wanted.kind and stop.group == wanted.group then
+            return self.cells[index]
+        end
+    end
+end
+
 --- count(items): the known upgrades among the loot of a boss.
 function Route:arrange(width, count)
     local stops = self.stops

@@ -77,6 +77,9 @@ end
 -- The way between the list of dungeons, a dungeon and its encounters.
 local function dungeonPages(ui)
     return {
+        home = function()
+            ui:navigate("overview")
+        end,
         list = function()
             ui:navigate("dungeonLoot")
         end,

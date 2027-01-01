@@ -247,6 +247,8 @@ end
 --- The chapter on screen stays while LT and RT go from a boss to the next.
 function View:choose(stop)
     self.chosen = stop
+    -- Where the page of the dungeon goes back to.
+    View.seen = { key = self.key, stop = stop }
     self.sheet:top()
     self:layoutPage()
     if self.onTab then

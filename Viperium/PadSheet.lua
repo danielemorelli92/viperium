@@ -112,9 +112,10 @@ function Sheet:answer(caption, run)
     Parts.write(self.core.platform, self.gold, caption)
 end
 
---- The room of the chapter, from `top` down to the golden button if there is one.
-function Sheet:place(top)
-    local foot = self.gold:IsShown() and footHeight or 12
+--- The room of the chapter, from `top` down to the golden button if there is one,
+--- or to the other buttons the page `keeps` at the foot.
+function Sheet:place(top, keeps)
+    local foot = (keeps or self.gold:IsShown()) and footHeight or 12
     self.scroll:SetPoint("TOPLEFT", -6, -top)
     self.scroll:SetPoint("BOTTOMRIGHT", 6, foot)
     self.room = (self.pane:GetHeight() or 0) - top - foot
