@@ -3,7 +3,7 @@
 
 Flagstones above and rock below, seen from above: black, with how dark each point is as its
 opacity. DungeonGuideDiagram.lua lays it over the ground and the roads, which bring the color.
-Needs Blender as a Python module (`pip install bpy numpy scipy pillow`).
+Needs Blender as a Python module (`pip install bpy numpy scipy pillow`): pictures/ground.py builds the scene.
 Usage:
 
     python3 scripts/generate_guide_floor.py [--sheet preview.png]
@@ -23,12 +23,9 @@ import numpy as np  # noqa: E402
 from PIL import Image  # noqa: E402
 
 import finish  # noqa: E402
-import kit  # noqa: E402
-from kit import ambient, dice, sun  # noqa: E402
-from maps import Floor, ease, shades  # noqa: E402
+from ground import Ground, dice, ease, shades  # noqa: E402
 
 GREY = ("#2c2c2c", "#5c5c5c", "#8c8c8c", "#c0c0c0")
-AREA = (0, 0, 1536, 768)
 # The part of the light that a ground gives back, and how far the relief moves it. The first is
 # `relief` in DungeonGuideDiagram.lua, which draws the colors as much lighter.
 LIGHT, DEPTH = 0.67, 0.13
@@ -61,19 +58,20 @@ def flagstones(floor):
 
 
 def bedrock(floor):
-    height, paint = floor.rock(GREY, 44, 2, 1.0)
-    floor.high, floor.paint = height, paint
+    """Broken rock: stones of two sizes over broad heights."""
+    broad, small = floor.noise(120, 5, 3), floor.noise(13, 4, 4)
+    stone, chance = floor.stones(44, 2)
+    fine, less = floor.stones(44 * 0.38, 7)
+    value = 0.44 + 0.6 * broad + 0.16 * small + 0.12 * (chance[..., 0] - 0.5) + 0.06 * (less[..., 1] - 0.5)
+    floor.paint = shades(value, *GREY) * (0.8 + 0.2 * stone * (0.8 + 0.2 * fine))[..., None]
+    floor.high = 1.5 * broad + 0.42 * stone * (0.2 + chance[..., 1]) + 0.1 * fine * (0.4 + less[..., 0]) + 0.16 * small
 
 
-def draw(ground, seed, folder):
+def draw(shape, seed, folder):
     """How much light each point of a ground gives back, from 0 to 1."""
-    kit.new_scene()
-    floor = Floor(AREA, seed=seed, fine=0.9, lean=0.03)
-    ground(floor)
-    floor.build()
-    ambient("#ffffff", "#808080", 0.55)
-    sun((0.72, -0.42, -0.62), "#ffffff", 3.4, 0.08)
-    light = kit.render(Path(folder) / "floor.exr", 1536, 768, 48)
+    floor = Ground(1536, 768, seed)
+    shape(floor)
+    light = floor.light(Path(folder) / "floor.exr", 48)
     picture = np.asarray(finish.fit(finish.paint(light, left=None, glow=0.0, saturation=0.0, stroke=0.25), 1024, 512).convert("L"), float)
     return (picture - picture.mean()) * (DEPTH / picture.std()) + LIGHT
 
@@ -83,7 +81,7 @@ def main():
     parser.add_argument("--sheet", type=Path, help="also write the texture as a picture")
     options = parser.parse_args()
     with tempfile.TemporaryDirectory() as folder:
-        halves = [draw(ground, seed, folder) for seed, ground in enumerate((flagstones, bedrock))]
+        halves = [draw(shape, seed, folder) for seed, shape in enumerate((flagstones, bedrock))]
     sheet = Image.fromarray((255 * np.clip(np.concatenate(halves), 0, 1)).astype(np.uint8)).convert("RGB")
     if options.sheet:
         sheet.save(options.sheet)
