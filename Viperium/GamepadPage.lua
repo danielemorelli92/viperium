@@ -206,11 +206,17 @@ local function floating()
     if addon.Letters.field then
         return addon.Letters.shade
     end
+    local map
     for _, frame in ipairs(Theme.windows) do
         if frame:IsVisible() then
-            return frame
+            -- A map over the whole page lies under what opens after it.
+            if not frame.signed then
+                return frame
+            end
+            map = frame
         end
     end
+    return map
 end
 
 -- What the joystick moves in now, and whether it lies over a page.

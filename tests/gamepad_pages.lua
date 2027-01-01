@@ -1331,7 +1331,8 @@ end)
 test("the maps of every dungeon with the joystick: LT and RT go through all the stops", function()
     local pad = dungeon("blackrockDepths")
     local guide, maps = nil, 0
-    for _, entry in ipairs(pad.run.DungeonCatalogue.journal()) do
+    local button = pad.run.PadParts.button + 10
+    local function walk(entry, ways)
         pad.ui:navigate("dungeonGuide", nil, { key = entry.key })
         guide = pad.ui.dungeonGuidePad
         guide:choose(guide.stops[#guide.stops])
@@ -1340,28 +1341,61 @@ test("the maps of every dungeon with the joystick: LT and RT go through all the 
                 guide:choose(stop)
             end
         end
-        if guide.chosen.kind == "overview" and guide:hasMaps() then
-            guide.chapter, guide.place = "maps", 1
-            guide:layoutPage()
-            local seen, parts = {}, 0
-            for _ = 1, #guide.bar.names do
-                local part = guide.point.part.index
-                parts = parts + (seen[part] and 0 or 1)
-                seen[part] = true
-                assert((guide.panel.name:GetText() or "") ~= "", entry.key)
-                local text = guide.panel.text
-                local low = text:GetStringHeight() + 98
-                local floor = guide.panel:GetHeight() - (guide.fight:IsShown() and 130 or 78)
-                assert(low < floor, entry.key .. " " .. guide.place .. ": the words are too many")
-                guide.bar.turn(1)
-            end
-            equal(guide.place, 1)
-            local many = #(guide.guide.parts or {})
-            assert(parts == math.max(many, parts) and parts > 0, entry.key .. ": a map is never shown")
-            maps = maps + 1
+        if guide.chosen.kind ~= "overview" or not guide:hasMaps() then
+            return
         end
+        guide.chapter = "maps"
+        guide:layoutPage()
+        equal(guide.place, 1, "a dungeon starts from its first stop")
+        local seen, parts, steps = {}, 0, {}
+        for _ = 1, #guide.bar.names do
+            local point, name = guide.point, entry.key .. " " .. guide.place
+            local part = point.part.index
+            parts = parts + (seen[part] and 0 or 1)
+            seen[part] = true
+            assert((guide.panel.name:GetText() or "") ~= "", name)
+            local text = guide.panel.text
+            -- A map without the steps of Seguimi has something to say all the same.
+            assert(ways or (text:GetText() or "") ~= "", name .. ": nothing beside the map")
+            local low = text:GetStringHeight() + 98
+            local floor = guide.panel:GetHeight()
+                - 22
+                - (guide.fight:IsShown() and button or 0)
+                - (guide.lead:IsShown() and button or 0)
+            assert(low <= floor, name .. ": the words are too many")
+            if ways and point.caption and point.at % 1 == 0 then
+                assert(not steps[point.at], name .. ": the same stop twice")
+                steps[point.at] = true
+            end
+            guide.bar.turn(1)
+        end
+        equal(guide.place, 1)
+        assert(parts >= math.max(1, #(guide.guide.parts or {})), entry.key .. ": a map is never shown")
+        maps = maps + 1
+    end
+    local journal = pad.run.DungeonCatalogue.journal()
+    for _, entry in ipairs(journal) do
+        walk(entry)
     end
     assert(maps > 10, "the dungeons have no maps")
+    -- The bosses of the tavern are drawn on a floor of their own: they have their stops too.
+    guide.routes.blackrockDepths = "all"
+    walk({ key = "blackrockDepths" }, true)
+    local names = {}
+    for _, name in ipairs(guide.bar.names) do
+        names[name[2]] = true
+    end
+    for number = 1, 19 do
+        assert(names[pad.run.L.padGuide.stop:format(number)], "stop " .. number .. " is missing")
+    end
+    guide.routes.blackrockDepths = nil
+    -- As they will be when the page shows the steps of all of them.
+    for _, marks in pairs(pad.run.DungeonMapMarks) do
+        marks.waiting = nil
+    end
+    for _, entry in ipairs(journal) do
+        walk(entry, true)
+    end
     -- From a stop to its boss and back.
     pad.ui:navigate("dungeonGuide", nil, { key = "blackrockDepths" })
     guide:choose(guide.stops[1])
@@ -1388,6 +1422,16 @@ test("the maps of every dungeon with the joystick: LT and RT go through all the 
     equal(guide.chosen, boss)
     equal(guide.chapter, "do")
     assert(not guide.mapPane:IsShown() and guide.sheet.scroll:IsShown())
+    -- B leads back to the stop, also after another boss and another chapter.
+    pad.wait(0.4)
+    pad.trigger("PADRTRIGGER")
+    assert(guide.chosen ~= boss)
+    pad.wait(0.4)
+    pad.press("PADRSHOULDER")
+    pad.press("PAD2")
+    assert(pad.ui.page == "dungeonGuide" and guide.mapPane:IsShown(), "back on the map")
+    equal(guide.place, 1)
+    equal(pad.seen(), guide.fight)
 end)
 
 test("the ways of a dungeon are chosen with the joystick too", function()

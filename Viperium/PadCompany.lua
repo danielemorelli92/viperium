@@ -115,6 +115,7 @@ end
 
 function View:select(key)
     Groups.select(self, key)
+    self.list:point(key)
     if self.screen == "details" then
         self.card:begin()
     end

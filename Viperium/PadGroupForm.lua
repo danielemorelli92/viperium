@@ -288,7 +288,7 @@ function View:refreshForm()
         subject = self.draftSubject,
         rows = self:formRows(at),
         summary = self:formSummary(row, title, at),
-        problem = self.message and L[self.message] or nil,
+        answer = self.message and L[self.message],
         gold = {
             L.signalPublish[category],
             function()

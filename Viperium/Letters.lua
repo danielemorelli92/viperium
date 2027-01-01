@@ -349,13 +349,13 @@ local function build(window)
             end,
             again = true,
         },
-        PAD4 = {
-            L.letters.space,
-            function()
-                Letters.space(Letters.field)
-                Letters.refresh()
-            end,
-        },
+    }
+    shade.blank = {
+        L.letters.space,
+        function()
+            Letters.space(Letters.field)
+            Letters.refresh()
+        end,
     }
     -- A letter that goes dark leaves the choice to the one beside it.
     shade.nearest, shade.fresh = true, true
@@ -490,6 +490,7 @@ function Letters.open(field, window, write)
     Letters.shade.stepBack = write and function()
         Letters.open(field, window)
     end or nil
+    Letters.shade.letterPad.PAD4 = kind ~= "number" and Letters.shade.blank or nil
     Letters.shade.pad = kind ~= "notes" and Letters.shade.letterPad or nil
     Letters.shade.begin = kind == "write" and card.board.pad.middle or nil
     Letters.shade:Show()

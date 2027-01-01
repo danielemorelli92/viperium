@@ -120,7 +120,7 @@ function View:drawForm()
         subject = self.subject,
         rows = rows,
         summary = { title = words.seen, text = text ~= "" and display(text) or words.nothing },
-        problem = self.message and L[self.message] or nil,
+        answer = self.message and L[self.message],
         gold = {
             self.editing and L.announcementPublish or words.publish,
             function()
@@ -194,13 +194,8 @@ end
 --- Chooses an announcement, as when a notice leads here.
 function View:select(record)
     self.editing, self.composing, self.message = nil, nil, nil
-    self.list.focus = keyOf(record)
+    self.list:point(keyOf(record))
     self:refresh()
-    for _, row in ipairs(self.list.table.rows) do
-        if row.entry == self.list.focus then
-            self.frame.begin = row
-        end
-    end
 end
 
 function View:more()

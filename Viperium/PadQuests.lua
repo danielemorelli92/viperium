@@ -26,7 +26,6 @@ function View.new(core, frame, heading, _, openUpgrade)
     }, View)
     self.bar = Parts.chapters(pane, core.platform, function(chapter)
         self:choose(chapter)
-        self.begun = nil
         self:refresh(true)
     end)
     self.tour = addon.PadTour.new(self, pane, heading)
@@ -306,9 +305,8 @@ local function seek(self)
     local wanted = self.exactRecommendation or self.selectedQuest
     self.exactRecommendation, self.selectedQuest = nil, nil
     if wanted and wanted.id then
-        self.list.listed, self.listed = "all", "all"
-        self.list.focus = wanted.id
-        return wanted.id
+        self.listed = "all"
+        self.list:point(wanted.id)
     end
 end
 
@@ -337,13 +335,8 @@ function View:refresh(force)
     elseif self.chapter == "group" then
         drawGroup(self)
     else
-        local wanted = seek(self)
+        seek(self)
         drawAll(self, snapshot, loading)
-        for _, row in ipairs(wanted and self.list.table.rows or {}) do
-            if row.entry == wanted then
-                self.frame.begin = row
-            end
-        end
     end
     -- What is on show changed: the choice begins where its first step is.
     local told = onTour and (self.tour.picking and "zones" or self.tour.round and "round" or "none")

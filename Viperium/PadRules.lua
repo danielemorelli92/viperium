@@ -8,6 +8,9 @@ local display = Widgets.display
 -- who organizes it. Each choice is kept as soon as it is made, as with the mouse
 -- (ReserveRulesView.lua): there is no golden button.
 
+-- What the page already shows when it goes well.
+local done = { reservesSaved = true, reservesClosedNow = true }
+
 function View:buildRules()
     local page = CreateFrame("Frame", nil, self.pane)
     page:SetAllPoints()
@@ -68,10 +71,15 @@ function View:ruleRows(board)
     for index, raid in ipairs(Reserves.raidList(self.core.platform)) do
         raids[index] = { raid.key, display(raid.name) }
     end
+    local first = choice("raid", text.raid, raids, rules.raid, function(raid)
+        self:changeRules({ raid = raid })
+    end)
+    if next(board.byItem) then
+        -- What was reserved goes with the raid: not by a slip of the cross.
+        first.turn = false
+    end
     local rows = {
-        choice("raid", text.raid, raids, rules.raid, function(raid)
-            self:changeRules({ raid = raid })
-        end),
+        first,
         {
             key = "count",
             name = text.count,
@@ -157,6 +165,6 @@ function View:refreshRules(record, at)
             text = View.closingWords(board.rules) .. ".\n" .. missing,
             facts = contested > 0 and { { words.contested, tostring(contested) } } or nil,
         } or { title = text.people, text = board.rules.raid and text.noSoft or text.pickRaid },
-        problem = self.message and self.message ~= "reservesSaved" and L[self.message] or nil,
+        problem = self.message and not done[self.message] and L[self.message] or nil,
     })
 end

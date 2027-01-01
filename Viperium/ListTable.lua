@@ -283,9 +283,9 @@ function Table:draw(row, entry, index, y)
     self.options.draw(row, entry, index)
 end
 
---- Brings the open row, with what it shows, into sight.
-function Table:reveal()
-    local index = self.openIndex
+--- Brings a row into sight, or the open one with what it shows.
+function Table:reveal(index)
+    index = index or self.openIndex
     if not index then
         return
     end

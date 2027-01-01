@@ -1,5 +1,5 @@
 local _, addon = ...
-local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
+local L, Theme = addon.L, addon.Theme
 local Parts, Ways, Diagram = addon.PadParts, addon.DungeonMapWays, addon.DungeonGuideDiagram
 local colors, line = Theme.colors, Parts.line
 local View, words = addon.PadGuide, L.padGuide
@@ -96,27 +96,8 @@ local function pointOf(self, part, stop)
     }
 end
 
--- Without the steps of Seguimi: the bosses, in the order the map has them.
-local function plainPoints(self, part, points)
-    for _, token in ipairs(part.draw.tokens) do
-        local group, boss = nil, nil
-        if type(token[1]) == "number" then
-            group, boss = self:source(token[1])
-        end
-        if group then
-            points[#points + 1] = {
-                part = part,
-                at = #points,
-                name = Widgets.display(addon.DungeonCatalogue.sourceName(group)),
-                quests = {},
-                focus = { [token[1]] = true },
-                boss = boss,
-            }
-        end
-    end
-end
-
--- What the guide says of a map where no stop is: its numbers are on the drawing.
+-- What the guide says of a map without the steps of Seguimi, or where no stop is: its
+-- numbers are on the drawing.
 local function numbered(part)
     local lines = {}
     for index = 2, #part do
@@ -125,9 +106,50 @@ local function numbered(part)
     return lines[1] and table.concat(lines, "\n") or nil
 end
 
--- Everything that LT and RT go through.
+-- Without the steps of Seguimi: what the guide says of the map, then its bosses in the
+-- order of the guide.
+local function plainPoints(self, part, points, text)
+    local own = {
+        text and {
+            part = part,
+            caption = words.map:format(part.index),
+            name = part.name or words.chapters.maps,
+            text = text,
+            quests = {},
+        },
+    }
+    for _, token in ipairs(part.draw.tokens) do
+        local group, boss = nil, nil
+        if type(token[1]) == "number" then
+            group, boss = self:source(token[1])
+        end
+        if group then
+            own[#own + 1] = {
+                part = part,
+                caption = boss.position and words.plain:format(boss.position) or nil,
+                name = boss.name,
+                text = addon.DungeonHead.about(boss),
+                quests = {},
+                focus = { [token[1]] = true },
+                boss = boss,
+            }
+        end
+    end
+    local function place(point)
+        return point.boss and point.boss.position or 0
+    end
+    table.sort(own, function(a, b)
+        return place(a) < place(b)
+    end)
+    for _, point in ipairs(own) do
+        point.at = #points
+        points[#points + 1] = point
+    end
+end
+
+-- Everything that LT and RT go through, each stop once: on the first map that has it.
 local function pointsOf(self)
-    local points, parts, walk = {}, partsOf(self)
+    local points, seen, parts, walk = {}, {}, partsOf(self)
     -- Where the map before this one ends: what has no place of its own follows it.
     local last = 0
     for index, entry in ipairs(parts) do
@@ -137,10 +159,12 @@ local function pointsOf(self)
         part.ways = self:waysOf(entry.draw)
         local before = #points
         for _, stop in ipairs(part.ways and part.ways.stops or {}) do
-            points[#points + 1] = pointOf(self, part, stop)
+            if not seen[stop.at] then
+                seen[stop.at], points[#points + 1] = true, pointOf(self, part, stop)
+            end
         end
         if not part.ways then
-            plainPoints(self, part, points)
+            plainPoints(self, part, points, numbered(entry))
         end
         for position = before + 1, #points do
             last = math.max(last, points[position].at)
@@ -198,7 +222,7 @@ local function build(self)
     panel.text:SetWordWrap(true)
     panel.text:SetSpacing(3)
     self.fight = Theme.actionButton(panel, "secondary", words.boss, 100, function()
-        self.chapter = "do"
+        self.chapter, self.from = "do", self.chosen
         self:choose(self.point.boss)
     end, Parts.button)
     Theme.buttonFont(self.fight, "padBody")
@@ -304,11 +328,18 @@ function View:layoutMaps()
     end
     self.bar:set(names, self.place, side - 2 * padding)
     addon.PadFacts.fit(panel.name, point.name, side - 2 * padding)
-    panel.text:SetWidth(side - 2 * padding)
-    Theme.setText(panel.text, said(point))
     Parts.write(self.core.platform, self.lead, gold)
     self.lead:SetWidth(side - 2 * padding)
-    self.fight:SetPoint("BOTTOMLEFT", padding, padding + (gold and Parts.button + 10 or 0))
+    local low = padding + (gold and Parts.button + 10 or 0)
+    self.fight:SetPoint("BOTTOMLEFT", padding, low)
     self.fight:SetWidth(side - 2 * padding)
     self.fight:SetShown(point.boss ~= nil)
+    low = low + (point.boss and Parts.button + 10 or 0)
+    -- The words go down to the buttons: smaller when they are many.
+    panel.text:SetWidth(side - 2 * padding)
+    Theme.font(panel.text, "padBody")
+    Theme.setText(panel.text, said(point))
+    if (panel.text:GetStringHeight() or 0) > room - 98 - low then
+        Theme.font(panel.text, "padNote")
+    end
 end

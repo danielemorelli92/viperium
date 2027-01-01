@@ -162,6 +162,10 @@ function Picker:build()
     local shade = Theme.rectangle(pane, { 0, 0, 0, 0.55 })
     shade:SetAllPoints()
     local card = Theme.dialog(pane, "")
+    if self.host.solid then
+        -- The larger words of a page for the joystick would show through it.
+        Theme.roundGround(card, Theme.colors.flyout):SetDrawLayer("BACKGROUND", -1)
+    end
     local width = 7 * cellWidth + 6 * cellGap + 2 * Theme.sizes.dialogPadding
     card:SetSize(width, Theme.sizes.panelHeader + 48 + 6 * (cellHeight + cellGap) + 50)
     card:SetPoint("CENTER")

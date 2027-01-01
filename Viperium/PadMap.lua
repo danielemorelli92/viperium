@@ -68,7 +68,10 @@ local function room(onZone)
     panel:SetPoint("TOPRIGHT", -margin, -headHeight)
     panel:SetPoint("BOTTOMLEFT", self.canvas, "BOTTOMRIGHT", between, 0)
     self.panel = panel
+    -- What lives in an area can take two lines.
     self.name = line(panel, "padHead", colors.goldTitle)
+    self.name:SetWordWrap(true)
+    self.name:SetMaxLines(2)
     self.facts = addon.PadFacts.new(panel)
     self.gold = Parts.signed(panel, "primary", "PAD3", function()
         self.onGold()
@@ -82,25 +85,31 @@ local function room(onZone)
     return self
 end
 
--- Gives the map the size the screen leaves. Returns its width and height.
+-- Gives the map the size the screen leaves. Returns its width and height. The window is
+-- measured, which was on screen before this room.
 local function measure(self)
-    local across = self.frame:GetWidth() or 0
-    local down = (self.frame:GetHeight() or 0) - headHeight - zoneHeight - 14
+    local across = self.ui.frame:GetWidth() or 0
+    local down = (self.ui.frame:GetHeight() or 0) - headHeight - zoneHeight - 14
     local width = math.floor(math.min(down * 1.5, across * 0.64))
     local height = math.floor(width * 2 / 3)
     self.canvas:SetSize(width, height)
-    self.inner = math.floor(across - 2 * margin - width - between - 2 * padding)
+    self.across, self.wide, self.tall = across - 2 * margin, width, height + zoneHeight
+    self.inner = math.floor(self.across - width - between - 2 * padding)
     return width, height
 end
 
--- The zones over the map and what the panel says of the chosen place.
-local function write(self, data)
-    addon.PadFacts.fit(self.title, data.title, (self.frame:GetWidth() or 0) - 2 * margin)
-    self.zones:set(data.zones, data.at, self.canvas:GetWidth())
-    self.name:SetPoint("TOPLEFT", padding, -(data.top or 0) - padding + 4)
-    addon.PadFacts.fit(self.name, data.name, self.inner)
-    local floor = (self.panel:GetHeight() or 0) - 2 * Parts.button - 2 * padding
-    self.facts:write(data, padding, (data.top or 0) + padding + 30, self.inner, floor)
+-- The zones over the map and what the panel says of the chosen place. `buttons` says how
+-- many stand under it.
+local function write(self, data, buttons)
+    addon.PadFacts.fit(self.title, data.title, self.across)
+    self.zones:set(data.zones, data.at, self.wide)
+    local y = (data.top or 0) + padding - 4
+    self.name:SetPoint("TOPLEFT", padding, -y)
+    self.name:SetWidth(self.inner)
+    Theme.setText(self.name, data.name)
+    y = y + math.ceil(self.name:GetStringHeight() or 22) + 12
+    local floor = self.tall - buttons * (Parts.button + 10) - padding
+    self.facts:write(data, padding, y, self.inner, floor)
     Parts.write(self.platform, self.gold, data.gold)
     Theme.fitText(self.gold.label, data.gold, "padHead", self.inner - Parts.picture - 40)
     for _, button in ipairs({ self.gold, self.world }) do
@@ -219,6 +228,7 @@ function Farm:draw()
     if state then
         table.insert(facts, 1, { words.zone, state })
     end
+    local turns = goal.canRise and self.item == nil
     write(own, {
         title = L.gatherMapTitle:format(L.gatherMapSkills[self.skill]),
         zones = names,
@@ -228,8 +238,8 @@ function Farm:draw()
         note = lap .. ".",
         facts = facts,
         gold = words.lead,
-    })
-    self.switch:SetShown(goal.canRise and self.item == nil)
+    }, turns and 3 or 2)
+    self.switch:SetShown(turns)
     Theme.setText(self.switch, goal.mode == "rank" and words.gold or words.rank)
     self.switch:SetWidth(own.inner)
     self:presentArt()
@@ -310,7 +320,7 @@ function Map.drawSpots()
         note = many and (view.rare and words.rare or words.many) or words.one,
         facts = { { words.places, tostring(#view.points) } },
         gold = words.lead,
-    })
+    }, 2)
     view:follow()
 end
 

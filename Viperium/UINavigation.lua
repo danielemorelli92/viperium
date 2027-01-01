@@ -238,6 +238,10 @@ function UI:navigate(page, card, target)
     elseif prepare[page] then
         prepare[page](self, target, card)
     end
+    if self.stage then
+        -- A map over the whole page would hide the one chosen in the wheel or in a notice.
+        addon.PadMap.close()
+    end
     self.page = page
     if (card or target) and not self:onScreen() then
         -- A hidden window draws nothing: a link from outside it needs the

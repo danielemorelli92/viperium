@@ -8,7 +8,9 @@ local colors, line = Theme.colors, Parts.line
 -- text. Beside the rows, what comes of them, a word on the chosen one and the
 -- golden button, which X presses from anywhere.
 --
--- data = { title, text, subject, chapters, chapter, rows, summary, problem, gold }.
+-- data = { title, text, subject, chapters, chapter, rows, summary, problem, answer,
+-- gold }. `problem` is what is wrong now; `answer` is what the golden button said of
+-- the choices as they were, and goes away when one of them changes.
 -- rows = a list of { title = text }, a name over those that follow, and of rows: {
 -- key, name, text, value, color, item, about } with one of
 --   choices = generate(menu), a list as those of ChoiceList;
@@ -179,6 +181,15 @@ local function drawRows(self, rows, width)
     return y
 end
 
+-- What is chosen, in one line.
+local function written(rows)
+    local values = {}
+    for index, data in ipairs(rows) do
+        values[index] = data.title or tostring((shownValue(data)))
+    end
+    return table.concat(values, "\n")
+end
+
 -- What comes of them -----------------------------------------------------------------
 
 --- The words on a row, over the golden button: what it changes, or why it cannot.
@@ -215,7 +226,7 @@ local function drawPanel(self, data, width)
         Theme.allow(self.gold, not off, off)
     end
     self.about:SetPoint("BOTTOMLEFT", padding, data.gold and footHeight + 14 or padding)
-    self.problem = data.problem ~= "" and data.problem or nil
+    self.problem = data.problem or self.asked == self.written and data.answer or nil
     local told = self.rows[1] and self.rows[1].data
     for index = 1, self.count do
         told = self.rows[index].entry == self.told and self.rows[index].data or told
@@ -242,6 +253,7 @@ function Form:draw(data)
     sheet.scroll:SetPoint("BOTTOMRIGHT", 6 - side - between, 12)
     local width = sheet.width - side - between
     sheet:sized(width, drawRows(self, data.rows, width))
+    self.written = written(data.rows)
     self.panel:SetPoint("TOPLEFT", sheet.pane, "TOPRIGHT", -side, -top)
     drawPanel(self, data, side)
 end
@@ -347,6 +359,7 @@ function Form.over(parent, pane)
         local holder = CreateFrame("Frame", nil, parent)
         holder:SetAllPoints()
         holder:SetScale(addon.GamepadStage.zoom)
+        holder.solid = true
         parent.padOver = holder
     end
     if pane then
@@ -387,6 +400,7 @@ function Form.new(core, parent, frame, heading, onChapter)
     end
     self.facts = addon.PadFacts.new(panel)
     self.gold = Parts.signed(panel, "primary", "PAD3", function()
+        self.asked = self.written
         self.onGold()
     end)
     self.gold:SetPoint("BOTTOMLEFT", padding, padding - 6)

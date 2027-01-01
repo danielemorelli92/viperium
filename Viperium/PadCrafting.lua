@@ -418,6 +418,11 @@ function View:buildLists()
     self.catalog = Recipes.new(self, self.groups.catalog)
 end
 
+function View:selectOrder(order)
+    Mouse.selectOrder(self, order)
+    self.board.list:point(order.owner .. ":" .. order.id)
+end
+
 --- What «Altro» offers over the two lists.
 function View:more()
     if self.screen == "create" then

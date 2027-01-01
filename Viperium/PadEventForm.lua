@@ -404,7 +404,8 @@ function Form:layout()
         }),
         rows = self:rows(at),
         summary = summary,
-        problem = view.message and L[view.message] or problem,
+        problem = problem,
+        answer = view.message and L[view.message],
         gold = {
             self.record and L.calendarSaveChanges or L.calendarSave,
             function()

@@ -210,6 +210,7 @@ function View:openEvent(key)
         self.lineupRole = nil
     end
     Calendar.openEvent(self, key)
+    self.list:point(key)
     if self.card then
         self.card:begin()
     end

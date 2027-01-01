@@ -38,6 +38,9 @@ function View:buildDraft(pane)
             table.remove(self.formMaterials, index)
             self.materialsModified = true
             self:refreshCreate()
+            -- On what took its place.
+            local after = self.formMaterials[index]
+            self.orderPad:begin(after and "material:" .. after.item or "add")
         end
     end)
 end
@@ -309,7 +312,7 @@ function View:refreshCreate()
         subject = self.picture,
         rows = self:orderRows(),
         summary = self:orderSummary(),
-        problem = said ~= "" and said or nil,
+        answer = said ~= "" and said or nil,
         gold = {
             L.craftCreateSubmit,
             function()

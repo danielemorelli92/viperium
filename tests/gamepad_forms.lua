@@ -123,6 +123,35 @@ test("an event is made with the joystick: each row turns where it stands", funct
     assert(view.screen ~= "form", "B leaves the form")
 end)
 
+test("what was refused is said until a choice changes, and B leads back on what was made", function()
+    local pad = start("calendar")
+    local view, L = pad.ui.calendarPad, pad.run.L
+    view:openForm()
+    pad.wait(0.4)
+    local form = view.form.pad
+    pad.press("PADDRIGHT")
+    onto(pad, form, "tanks")
+    while view.form.counts.tanks < 2 do
+        pad.press("PADDRIGHT")
+    end
+    pad.press("PAD3")
+    equal(form.about:GetText(), L.calendarQuotaTooMany)
+    pad.press("PADDDOWN", "PADDUP")
+    equal(form.about:GetText(), L.calendarQuotaTooMany)
+    pad.press("PADDLEFT")
+    equal(form.about:GetText(), L.padForm.seatsAbout)
+    while view.form.counts.tanks > 1 do
+        pad.press("PADDLEFT")
+    end
+    pad.press("PAD3")
+    equal(view.screen, "detail")
+    local made = view.key
+    pad.wait(0.4)
+    pad.press("PAD2")
+    equal(view.screen, "board")
+    equal(pad.seen().entry, made)
+end)
+
 test("a search is made with the joystick: the kind redraws the rows under the choice", function()
     local pad = start("groups")
     local view = pad.ui.groupsPad
@@ -276,11 +305,17 @@ test("an order is written with the joystick, its materials too", function()
     offered:Click("LeftButton")
     equal(#view.formMaterials, many - 1)
     equal(rowOf(form, "material:" .. item), nil)
+    pad.wait(0.4)
+    equal(pad.seen().entry, "material:" .. view.formMaterials[1].item)
+    view.formMaterials = { view.formMaterials[1] }
+    view:more()[1][2]:Click("LeftButton")
+    pad.wait(0.4)
+    equal(pad.seen().entry, "add")
     pad.press("PAD2")
     assert(view.screen ~= "create", "B leaves the form")
 end)
 
-test("the soft reserves with the joystick: X reserves and gives up, B leaves who one chose for", function()
+test("the soft reserves with the joystick: X reserves and only «Altro» gives up", function()
     local pad = start("calendar")
     local view, L, Reserves = pad.ui.calendarPad, pad.run.L, pad.run.RaidReserves
     local key, service = raid(pad)
@@ -345,8 +380,13 @@ test("the soft reserves with the joystick: X reserves and gives up, B leaves who
     equal(#seat(own).items, 1)
     equal(pad.seen(), row)
     equal(list.shown.key, piece)
-    equal(list.shown.primary[1], L.reserves.drop)
+    -- X pressed twice does not take it back.
+    equal(list.shown.primary, nil)
     pad.press("PAD3")
+    equal(#seat(own).items, 1)
+    local drop = view:more()[1]
+    equal(drop[1], L.reserves.drop)
+    drop[2]:Click("LeftButton")
     equal(#seat(own).items, 0)
     pad.trigger("PADRTRIGGER")
     equal(list.listed, "taken")
@@ -434,6 +474,12 @@ test("«Dove farmare» with the joystick: LT and RT go round the areas, X leaves
     equal(pad.wheel.mode, nil)
     ui:show()
     assert(not farm.room.frame:IsShown(), "the map does not come back with the window")
+    -- Nor does it hide a page chosen in the wheel.
+    pad.wheel.take()
+    assert(ui:openGathering({ skill = 182 }) and farm.room.frame:IsVisible())
+    ui:navigate("members")
+    pad.wait(0.4)
+    assert(not farm.room.frame:IsShown() and pad.page.root == ui.frame, "the page is in sight")
 end)
 
 test("a race with the joystick: joined with X, its standings, and B goes back a step at a time", function()

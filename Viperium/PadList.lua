@@ -194,6 +194,30 @@ function List:tell(entry)
     writeFoot(self)
 end
 
+--- The next time it is drawn the choice is on the entry `key`, when it is there: what
+--- was just made, or opened from elsewhere, is where B leads back.
+function List:point(key)
+    self.wanted = key
+end
+
+-- Goes to that entry. Returns its row, once it is in sight.
+local function pointed(self)
+    local key, at = self.wanted, nil
+    self.wanted = nil
+    for index, entry in ipairs(key and self.entries or {}) do
+        at = entry.key == key and index or at
+    end
+    if at then
+        self.focus = key
+        self.table:reveal(at)
+        for _, row in ipairs(self.table.rows) do
+            if row.entry == key then
+                return row
+            end
+        end
+    end
+end
+
 --- Draws the list `key` of `names` with its entries; `message` when there are
 --- none.
 function List:set(names, key, entries, message)
@@ -215,10 +239,10 @@ function List:set(names, key, entries, message)
     self.bar:set(names, self.at, self.left)
     self.entries = entries
     self.table:set(entries)
-    local ui = addon.GamepadPage.ui
-    if other and entries[1] and ui and ui.frame then
+    local ui, row = addon.GamepadPage.ui, pointed(self)
+    if (row or other) and entries[1] and ui and ui.frame then
         -- Another list begins from its first row, also where the two have one in common.
-        ui.frame.begin = self.table.rows[1]
+        ui.frame.begin = row or self.table.rows[1]
     end
     self.empty:say(message)
     local shown

@@ -6,8 +6,9 @@ local words, text = L.padReserves, L.reserves
 local ui = View.ui
 
 -- The soft reserves of a raid with the joystick: what the player chose, the loot and
--- who has chosen are lists of PadList.lua. X reserves a piece or gives it up. The
--- rules, and what each piece is worth, are as in ReservesView.lua.
+-- who has chosen are lists of PadList.lua. X reserves a piece, «Altro» gives it up: X
+-- never takes back what it did. The rules, and what each piece is worth, are as in
+-- ReservesView.lua.
 
 function View:buildReserves()
     local page = CreateFrame("Frame", nil, self.pane)
@@ -24,6 +25,12 @@ function View:buildReserves()
     page.line:SetPoint("TOPLEFT", page.list.table.frame, "BOTTOMLEFT", 2, -4)
     page.record = Parts.hidden(page, function()
         self.go.lootRecord()
+    end)
+    page.drop = Parts.hidden(page, function()
+        local entry = page.list.shown
+        if entry and entry.reserved then
+            self:book(entry.reserved)
+        end
     end)
     page.own = Parts.hidden(page, function()
         self:openReserves(self.key)
@@ -44,19 +51,19 @@ local function placeOf(self, board, id)
         display(set and L.equipmentSlots[set.part.slot .. "Slot"] or L.dungeonLootSlots[slot] or "")
 end
 
--- Who wants a piece, in two words, and the color they have.
+-- Who wants a piece, in two words.
 local function wanted(self, board, id, mine)
     local many = #(board.byItem[id] or {})
     if mine then
-        return words.mine, colors.successText
+        return words.mine
     elseif board.hard[id] then
-        return text.hard, colors.goldTitle
+        return text.hard
     elseif not Reserves.bookable(self.core, board.rules.raid, id) then
-        return text.notBooked, colors.muted
+        return text.notBooked
     elseif many == 0 then
-        return board.rules.count > 0 and text.open or "", colors.successText
+        return board.rules.count > 0 and text.open or ""
     end
-    return many == 1 and text.one or text.many:format(many), many > 1 and colors.goldTitle or colors.text
+    return many == 1 and text.one or text.many:format(many)
 end
 
 function View:pieceEntry(board, guid, piece)
@@ -65,7 +72,7 @@ function View:pieceEntry(board, guid, piece)
     local name, color = self:pieceName(id)
     local boss, slot = placeOf(self, board, id)
     local state = wanted(self, board, id, mine)
-    local act = self.reserveIssue == nil and (mine or open and not full)
+    local may = self.reserveIssue == nil
     return {
         key = "piece:" .. id,
         item = id,
@@ -77,12 +84,13 @@ function View:pieceEntry(board, guid, piece)
         open = self.go.upgrade and function()
             self.go.upgrade(id)
         end or nil,
-        primary = act and {
-            mine and text.drop or text.book,
+        primary = may and not mine and open and not full and {
+            text.book,
             function()
                 self:book(id)
             end,
         } or nil,
+        reserved = may and mine and id or nil,
         sheet = function()
             local note = mine and ui.choiceWords(self, board, mine, guid)
                 or board.hard[id] and ui.keptWords(board, id)
@@ -240,7 +248,7 @@ function View:refreshReserves(record, at)
         names[#names + 1] = not self.reserveFor and { "best", text.filters.best } or nil
         names[#names + 1] = { "all", text.filters.all }
         names[#names + 1] = { "taken", text.filters.taken }
-        names[#names + 1] = { "people", text.chosen, #board.members }
+        names[#names + 1] = { "people", text.chosen, board.chosen }
         if not self.reserveFor then
             addon.DungeonUpgrades.of(core):measure(Catalogue.equipment(rules.raid) or {})
         end
@@ -273,8 +281,12 @@ end
 --- What «Altro» offers over the reserves.
 function View:reserveChoices()
     local more, night = {}, self.core.lootNight
+    local shown = self.reserves.list.shown
+    if shown and shown.reserved then
+        more[1] = { text.drop, self.reserves.drop, own = true }
+    end
     if self.reserveFor then
-        more[1] = { text.back, self.reserves.own }
+        more[#more + 1] = { text.back, self.reserves.own }
     end
     if self.go.lootRecord and night and night:evenings()[1] then
         more[#more + 1] = { words.record, self.reserves.record }
