@@ -69,6 +69,7 @@ local function rewardAccessChanged()
     -- The steps of a specialization follow the same quests.
     if ui.rewardRecipeMaterials then
         ui.rewardRecipeMaterials.questsChanged = true
+        ui.rewardRecipeMaterials.specializationDue = true
     end
 end
 

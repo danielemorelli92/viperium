@@ -104,7 +104,8 @@ local has = Specializations.has
 
 -- Settings ------------------------------------------------------------------
 
--- { [profession] = path chosen by hand, buy = true } of this character.
+-- { guides = { [profession] = the path chosen }, from = { [profession] = the one
+-- learned when it was chosen }, buy = true } of this character.
 local function choices(core, create)
     local settings = core.settings
     if type(settings) ~= "table" or not core.character then
@@ -133,10 +134,6 @@ end
 
 function Specializations.setMakes(core, makes)
     choices(core, true).buy = not makes and true or nil
-end
-
-function Specializations.choose(core, key)
-    choices(core, true)[Data.paths[key].profession] = key
 end
 
 -- Who it suits ----------------------------------------------------------------
@@ -290,7 +287,7 @@ local function needStep(core, list, path, need, makes)
     local missing = need.count - held
     local step = add(list, T.get:format(need.count, itemName(core, need.item, need.name)), nil, missing == 0)
     step.note = L.guideRank:format(held, need.count)
-    step.item = need.item
+    step.item, step.need = need.item, { have = held, need = need.count }
     if missing == 0 then
         return
     end
@@ -317,6 +314,10 @@ local function needStep(core, list, path, need, makes)
                 actions[1] = action
             end
         end
+        -- Nothing to do for it until the profession gets there.
+        step.blocked = not ready and rank < craft.rank
+        step.craft = { spell = craft.spell, ready = ready, missing = missing, materials = craft.materials }
+        step.source = not ready and parts[1] and table.concat(parts, " · ") or nil
         parts[1] = parts[1] and table.concat(parts, " · ") .. "\n" or ""
         step.meta = parts[1] .. materials(core, craft, missing)
         step.actions = actions
@@ -376,12 +377,12 @@ local function questNow(core, list, path, quest, id, makes, last)
     local reward = last and T.reward:format(Specializations.name(path)) or nil
     if lead.stage == "offer" then
         local meta = addon.joined(lead.meta, otherGiver(core, quest, id))
-        if quest.word then
-            local first = T.word:format(display(addon.GameNames.npc(Data.smith.npc)), quest.word)
-            meta = meta ~= "" and meta .. "\n" .. first or first
+        local word = quest.word and T.word:format(display(addon.GameNames.npc(Data.smith.npc)), quest.word)
+        if word then
+            meta = meta ~= "" and meta .. "\n" .. word or word
         end
         local step = add(list, lead.title, meta, false, map)
-        step.note = lead.state
+        step.note, step.lead, step.extra = lead.state, lead, word
     elseif quest.needs then
         add(list, L.itemStepTake:format(lead.name), nil, true).note = L.itemStepTaken
     end
@@ -412,7 +413,8 @@ local function questNow(core, list, path, quest, id, makes, last)
             map,
             lead.stage == "active" and dungeon or nil
         )
-        step.note = lead.state
+        step.note, step.lead = lead.state, lead
+        step.extra = lead.stage == "active" and quest.sign and T.sign or nil
     end
 end
 
@@ -490,7 +492,8 @@ local function requirements(core, list, path, rank)
     local own, skill = member(core), addon.WorldGear.profession(core, path.profession)
     local level = own and own.level
     if level then
-        add(list, L.itemStepLevel:format(path.level), L.itemStepLevelNow:format(level), level >= path.level)
+        add(list, L.itemStepLevel:format(path.level), L.itemStepLevelNow:format(level), level >= path.level).gate =
+            true
     end
     local now = skill and skill.rank or 0
     add(
@@ -499,7 +502,8 @@ local function requirements(core, list, path, rank)
         L.howToRankNow:format(now),
         now >= rank,
         { "leveling", path.profession, L.specialization.levelling }
-    )
+    ).gate =
+        true
 end
 
 -- The one who sets a smith on a way again, without its quests.
@@ -643,19 +647,17 @@ function Specializations.read(core, key)
         end
         add(list, (path.special and T.recipeLearned or T.learned):format(guide.name), nil, true)
         if key == "weaponsmith" then
-            local best = Specializations.advised(core, 164)
             local taken
             for _, name in ipairs(Data.order[164]) do
                 local row = Data.paths[name]
                 taken = taken or row.parent == key and has(core, name) and name or nil
             end
-            local open = taken or best or "swordsmith"
+            local open = taken or "swordsmith"
             add(
                 list,
                 T.mastery,
                 T.masteryMeta:format(Data.paths[open].level, Data.paths[open].rank),
-                taken ~= nil,
-                { "path", open, Specializations.name(Data.paths[open]) }
+                taken ~= nil
             )
         end
     elseif Data.fixed[path.profession] and (state == "closed" or state == "lost") then
@@ -677,7 +679,8 @@ function Specializations.read(core, key)
                 nil,
                 has(core, path.parent),
                 { "path", path.parent, T.becomeOpen }
-            )
+            ).gate =
+                true
         end
         local quests = {}
         for _, group in ipairs({ plans or {}, path }) do
@@ -709,17 +712,6 @@ function Specializations.crafts(key)
     return false
 end
 
---- The paths of some professions, in the order of the cards.
-function Specializations.keys(professions)
-    local keys = {}
-    for _, profession in ipairs(professions) do
-        for _, key in ipairs(Data.order[profession] or {}) do
-            keys[#keys + 1] = key
-        end
-    end
-    return keys
-end
-
 --- What is left to do for a path, as the lines { name, value, done } of the
 --- choice: what the guide of a path has in common with the others.
 function Specializations.costs(core, guide)
@@ -734,14 +726,13 @@ function Specializations.costs(core, guide)
     if Specializations.makes(core) and path.plans and plansNeeded(core, path) then
         groups = { path.plans, path }
     end
-    local total, left, make, gather, dungeon = 0, 0, 0, 0, nil
+    local total, left, make, gather = 0, 0, 0, 0
     for _, group in ipairs(groups) do
         for _, quest in ipairs(group) do
             local _, over = version(core, quest)
             total = total + 1
             if not over then
                 left = left + 1
-                dungeon = dungeon or quest.dungeon
                 for _, need in ipairs(quest.needs or {}) do
                     local missing = math.max(0, need.count - addon.PieceCosts.held(core, need.item))
                     if need.craft then
@@ -762,69 +753,164 @@ function Specializations.costs(core, guide)
     return rows
 end
 
---- The paths to choose among now: the two ways of a smith, then the masteries
---- once Weaponsmith is learned. Nothing where a profession has no choice.
-function Specializations.options(core, profession)
-    local keys, parent = {}, nil
-    if profession == 164 and has(core, "weaponsmith") then
-        parent = "weaponsmith"
-    end
+-- What to show, and what was chosen ------------------------------------------------
+
+--- Whether a path is shown: the rank is the one the game asks for, or the path
+--- is already of the character.
+function Specializations.shown(core, key)
+    local path = Data.paths[key]
+    local skill = path and addon.WorldGear.profession(core, path.profession)
+    return path ~= nil
+        and (skill ~= nil and skill ~= false and (skill.rank or 0) >= path.rank or has(core, key))
+end
+
+-- The specialization of the character in a profession: a mastery before the way
+-- it stands on.
+local function learnedOf(core, profession)
+    local found
     for _, key in ipairs(Data.order[profession] or {}) do
         local path = Data.paths[key]
-        if not path.special and path.parent == parent then
+        if not path.special and has(core, key) and (not found or path.parent) then
+            found = key
+        end
+    end
+    return found
+end
+
+-- The paths of a profession to show, those that stand on `parent` only.
+local function shownUnder(core, profession, parent)
+    local keys = {}
+    for _, key in ipairs(Data.order[profession] or {}) do
+        local path = Data.paths[key]
+        if not path.special and path.parent == parent and Specializations.shown(core, key) then
             keys[#keys + 1] = key
         end
     end
     return keys
 end
 
---- The path whose guide is open: the one the player has in the game, else the
---- one chosen here. Nil while there is still to choose.
+--- The paths to choose among now: the ways of the profession or, for a
+--- Weaponsmith, the masteries as soon as the rank allows one. With `all`, also
+--- the way given up for it: who compares may want to know what it takes.
+function Specializations.options(core, profession, all)
+    local ways = shownUnder(core, profession, nil)
+    for _, way in ipairs(ways) do
+        local masteries = has(core, way) and shownUnder(core, profession, way) or {}
+        if masteries[1] then
+            for _, other in ipairs(all and ways or {}) do
+                masteries[#masteries + 1] = other ~= way and other or nil
+            end
+            return masteries
+        end
+    end
+    return ways
+end
+
+--- The path whose guide is open: the one chosen here, until the game says that
+--- another one was learned since; else the learned one. Nil while there is
+--- still to choose.
 function Specializations.followed(core, profession)
-    local options = Specializations.options(core, profession)
-    for _, key in ipairs(options) do
-        if has(core, key) then
-            return key
-        end
+    local own, mine = choices(core), learnedOf(core, profession)
+    local guides = type(own.guides) == "table" and own.guides or {}
+    local from = type(own.from) == "table" and own.from[profession] or nil
+    local chosen = guides[profession]
+    local path = Data.paths[chosen]
+    if
+        path
+        and path.profession == profession
+        and chosen ~= mine
+        and (not mine or from == mine)
+        and Specializations.shown(core, chosen)
+    then
+        return chosen
     end
-    local chosen = choices(core).guides
-    chosen = type(chosen) == "table" and chosen[profession] or nil
-    for _, key in ipairs(options) do
-        if key == chosen then
-            return key
-        end
+    -- A Weaponsmith goes on with a mastery.
+    if mine and shownUnder(core, profession, mine)[1] then
+        return nil
     end
+    return mine
 end
 
 function Specializations.follow(core, key)
-    local own = choices(core, true)
+    local own, profession = choices(core, true), Data.paths[key].profession
     own.guides = type(own.guides) == "table" and own.guides or {}
-    own.guides[Data.paths[key].profession] = key
+    own.from = type(own.from) == "table" and own.from or {}
+    own.guides[profession], own.from[profession] = key, learnedOf(core, profession)
 end
 
---- The path to open first: what the player chose, while there is something to
---- do in it, else the one learned last, the one under way, the one advised.
-function Specializations.first(core, professions)
-    local learnedKey, started, advised
+--- The professions of a row of the page: two of them may be joined.
+function Specializations.professions(row)
+    local rows = row.id == "combined" and { row.fishing, row.cooking }
+        or { row, row.farmingSkinning or row.gathering }
+    local ids = {}
+    for index, skill in ipairs(rows) do
+        ids[index] = skill.id
+    end
+    return ids
+end
+
+--- The special quests to show of some professions.
+function Specializations.specials(core, professions)
+    local keys = {}
     for _, profession in ipairs(professions) do
-        local chosen = choices(core)[profession]
-        local stands = Data.paths[chosen] and Specializations.state(core, chosen)
-        if stands and stands ~= "closed" and stands ~= "learned" then
-            return chosen
-        end
         for _, key in ipairs(Data.order[profession] or {}) do
-            local state = Specializations.state(core, key)
-            if state == "learned" and not Data.paths[key].special then
-                learnedKey = key
-            elseif state == "started" then
-                started = started or key
+            if Data.paths[key].special and Specializations.shown(core, key) then
+                keys[#keys + 1] = key
             end
         end
-        advised = advised or Specializations.advised(core, profession)
     end
-    -- A Weaponsmith goes on with a mastery.
-    if learnedKey == "weaponsmith" then
-        learnedKey = nil
+    return keys
+end
+
+--- Whether there is anything to show of some professions: a choice, else the
+--- special quests only.
+function Specializations.any(core, professions)
+    for _, profession in ipairs(professions) do
+        if Specializations.options(core, profession)[1] then
+            return true, false
+        end
     end
-    return learnedKey or started or advised or Specializations.keys(professions)[1]
+    local special = Specializations.specials(core, professions)[1] ~= nil
+    return special, special
+end
+
+--- The path to name for some professions: the followed one, the one under way,
+--- the advised one, a special quest. Nil while nothing is shown.
+function Specializations.first(core, professions)
+    local started, advised
+    for _, profession in ipairs(professions) do
+        local followed = Specializations.followed(core, profession)
+        if followed then
+            return followed
+        end
+        local options = Specializations.options(core, profession)
+        for _, key in ipairs(options) do
+            started = started or Specializations.state(core, key) == "started" and key or nil
+        end
+        advised = advised or options[1] and (Specializations.advised(core, profession) or options[1])
+    end
+    return started or advised or Specializations.specials(core, professions)[1]
+end
+
+--- What Guidami puts before the ranks: the guide of the followed path and the
+--- step to do now with its place in the list. Nil when nothing was chosen, when
+--- it is learned or given up, and while the step waits for a level or a rank:
+--- the profession goes on until then.
+function Specializations.task(core, profession)
+    local key = Specializations.followed(core, profession)
+    local guide = key and Specializations.read(core, key)
+    if not guide or guide.state == "learned" or guide.state == "closed" then
+        return nil
+    end
+    local blocked = false
+    for index, step in ipairs(guide.steps) do
+        if step.state ~= "done" then
+            if step.gate or blocked and not step.need then
+                return nil
+            elseif not step.blocked then
+                return guide, step, index
+            end
+            blocked = true
+        end
+    end
 end

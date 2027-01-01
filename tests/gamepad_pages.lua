@@ -1942,7 +1942,40 @@ test("Professioni with the joystick: a picture each, the guide of one opens over
     equal(#view:more(), 2)
     view.stop:GetScript("OnClick")(view.stop)
     equal(#view:more(), 1)
+    -- No chapter of the specialization before the rank of the game.
+    equal(view:head().chapters, nil)
+    equal(view:head().chapter, "path")
+end)
+
+test("Specializzazione with the joystick: the choice, then its guide, and X starts Guidami on it", function()
+    local pad = start("rewardRecipeMaterials")
+    local core, view, mouse = pad.ui.core, pad.ui.rewardRecipeMaterialsPad, pad.ui.rewardRecipeMaterials
+    core.profiles:localProfile(core.character).professions = {
+        values = { { slot = 1, id = 165, name = "Leatherworking", rank = 284, maximum = 300 } },
+    }
+    core.roster.members[core.character].level = 57
+    mouse:refresh(true)
+    mouse:openSkill(165)
+    view:settle()
+    equal(#view:head().chapters, 2)
     view:show("special")
-    equal(mouse.chapter, 2)
     equal(view:head().chapter, "special")
+    local page = mouse.specialization
+    assert(page.choice.frame:IsShown() and not view:head().gold)
+    pad.page.read()
+    -- The stick reaches the button of each path, and A takes one.
+    local column = page.choice.columns[1]
+    local wanted = column.gold:IsShown() and column.gold or column.plain
+    for _ = 1, 12 do
+        if pad.page.chosen and pad.page.chosen.control == wanted then
+            break
+        end
+        pad.press("PADDDOWN")
+        pad.wait(0.2)
+    end
+    equal(pad.page.chosen.control, wanted)
+    pad.press("PAD1")
+    view:settle()
+    equal(page.key, addon.SpecializationData.order[165][1])
+    assert(mouse.guidamiState.special and view:head().gold)
 end)

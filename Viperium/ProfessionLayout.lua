@@ -1,7 +1,7 @@
 local _, addon = ...
 -- Where everything stands on the page Professioni, for the width of the window:
 -- the cards to choose from, or the banner and the two panels of a guide.
-local Art, Theme, View = addon.Art, addon.Theme, addon.RewardRecipeMaterialsView
+local L, Art, Theme, View = addon.L, addon.Art, addon.Theme, addon.RewardRecipeMaterialsView
 
 function View:updateScroll()
     local scroll = self.scroll
@@ -192,12 +192,30 @@ function View.layoutStepLines(_, card, offset, width)
     return offset
 end
 
+--- The row of the profession on the page.
+function View:shownSkill()
+    for _, skill in ipairs(self.skills or {}) do
+        if skill.id == self.selectedSkill then
+            return skill
+        end
+    end
+end
+
+--- The name of the second chapter, nil while the profession has none to show:
+--- it comes with the rank that the game asks for.
+function View:specialChapter()
+    local skill = self:shownSkill()
+    if not skill then
+        return nil
+    end
+    local Spec = addon.Specializations
+    local any, special = Spec.any(self.core, Spec.professions(skill))
+    return any and (special and L.specialization.special or L.specialization.chapters[2]) or nil
+end
+
 -- The chapter "Specializzazione" under the banner, in the place of the path.
 local function layoutSpecialization(self, width, top)
-    local selected
-    for _, skill in ipairs(self.skills or {}) do
-        selected = selected or skill.id == self.selectedSkill and skill or nil
-    end
+    local selected = self:shownSkill()
     self.legacyGuide:Hide()
     if self.farmingPanel then
         self.farmingPanel.frame:Hide()
@@ -215,7 +233,6 @@ function View:bare(on)
     if self.bared ~= on then
         self.bared = on
         self.guideHeader:SetShown(not on)
-        self.chapters:SetShown(not on)
         self:layout()
     end
 end
@@ -288,8 +305,9 @@ function View:layout(width)
         self:finishLayout(height)
         return
     end
-    local special = self.chapter == 2
-    if special then
+    local chapter = self:specialChapter()
+    local special = self.chapter == 2 and chapter ~= nil
+    if special and not (self.guidamiState and self.guidamiState.special) then
         -- It leads through the ranks: not a thing of this chapter.
         self.guideToggle:Hide()
     end
@@ -305,7 +323,13 @@ function View:layout(width)
     self.chapters:ClearAllPoints()
     self.chapters:SetPoint("TOPLEFT", self.guide, "TOPLEFT", 0, -bannerHeight - 8)
     Theme.selectChoice(self.chapters, special and 2 or 1)
-    local top = self.bared and 0 or bannerHeight + 8 + Theme.layoutChoices(self.chapters, width) + 10
+    self.chapters:SetShown(chapter ~= nil and not self.bared)
+    local strip = 0
+    if chapter then
+        Theme.setText(self.chapters.buttons[2].label, chapter)
+        strip = 8 + Theme.layoutChoices(self.chapters, width)
+    end
+    local top = self.bared and 0 or bannerHeight + strip + 10
     if special then
         layoutSpecialization(self, width, top)
         return

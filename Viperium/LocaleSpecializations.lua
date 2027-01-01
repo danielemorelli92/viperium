@@ -6,6 +6,8 @@ local L = addon.L
 L.specialization = {
     chapters = { "Salire di livello", "Specializzazione" },
     special = "Missione speciale",
+    -- The kind of the step in the window of Guidami.
+    guidami = "SPECIALIZZAZIONE · %d DI %d",
     -- On the card of a path, above its name.
     states = {
         learned = "È la tua",
@@ -78,7 +80,6 @@ L.specialization = {
         questsText = "%d, già fatte %d",
         make = "Oggetti da creare",
         gather = "Altri oggetti da portare",
-        dungeon = "Dungeon",
         mine = "L'hai già",
         none = "niente",
     },
@@ -155,8 +156,4 @@ L.specialization = {
         masters = "Delle tre maestrie se ne può avere una sola.",
         darkIron = "La Black Forge, dove si fonde, è dentro Blackrock Depths.",
     },
-    none = "%s: nessuna specializzazione",
-    noneText = "In Forever qui non c'è nulla da scegliere: tutte le ricette sono aperte a tutti. Segui la guida per salire di livello.",
-    noneSpecial = "%s non ha specializzazioni, ma ha una missione speciale.",
-    both = "%s e %s",
 }

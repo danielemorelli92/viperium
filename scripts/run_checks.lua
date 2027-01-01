@@ -90,6 +90,7 @@ local divided = {
         "GuidamiPathStops",
         "GuidamiPathState",
         "GuidamiPath",
+        "GuidamiSpecialization",
         "ProfessionPages",
     },
     Calendar = { "Calendar", "CalendarEdits", "CalendarArrivals", "CalendarSignups", "CalendarNotices" },
@@ -296,6 +297,9 @@ local function loadSingle(path, ...)
         end
         -- Where the creature of a pattern stands: the fixtures do not ask.
         addon.ItemSources = addon.ItemSources or { area = function() end }
+        -- No specialization to show nor to follow.
+        addon.Specializations = addon.Specializations
+            or { any = function() end, task = function() end, professions = function() end }
         chunk(name, addon)
         -- The addon always has its prices, and plans what is missing with them. A
         -- fixture that looks at that plan asks for them; none was ever read.

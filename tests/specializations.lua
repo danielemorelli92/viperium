@@ -179,19 +179,22 @@ test("specializations: learned, closed, lost, and the mastery after Weaponsmith"
     local core, state = character(4, 55, { skill(164, 260) })
     equal(Spec.first(core, { 164 }), "weaponsmith")
     equal(Spec.read(core, "swordsmith").next.actions[1][2], "weaponsmith")
+    equal(#Spec.options(core, 164), 2)
     state.done[5302], state.spells[9787] = true, true
     equal(Spec.state(core, "weaponsmith"), "learned")
     equal(select(2, Spec.state(core, "armorsmith")), "weaponsmith")
-    -- Nothing in the hand: the class decides, and it is the page to open, also for
-    -- who had pressed the card of what is learned or closed by now.
-    for _, key in ipairs({ "swordsmith", "weaponsmith", "armorsmith" }) do
-        Spec.choose(core, key)
-        equal(Spec.first(core, { 164 }), "swordsmith")
-    end
-    Spec.choose(core, "axesmith")
+    -- Nothing in the hand: the class decides, and there is a mastery to choose.
+    equal(Spec.first(core, { 164 }), "swordsmith")
+    equal(Spec.followed(core, 164), nil)
+    equal(table.concat(Spec.options(core, 164), " "), "swordsmith hammersmith axesmith")
+    equal(#Spec.options(core, 164, true), 4)
+    Spec.follow(core, "axesmith")
     equal(Spec.first(core, { 164 }), "axesmith")
-    Spec.choose(core, "swordsmith")
+    Spec.follow(core, "swordsmith")
+    equal(Spec.followed(core, 164), "swordsmith")
     state.spells[17040] = true
+    -- What is learned in the game wins over an older choice.
+    equal(Spec.followed(core, 164), "hammersmith")
     equal(Spec.state(core, "hammersmith"), "learned")
     equal(Spec.state(core, "swordsmith"), "closed")
     equal(Spec.state(core, "weaponsmith"), "learned")
@@ -240,6 +243,109 @@ test("specializations: two versions of a quest count as one, and the guide can b
     equal(addon.Guides.of(core):read("specialization:nothing"), nil)
 end)
 
+test("specializations: shown from the rank of the game on, and only where there is one", function()
+    local low = character(11, 57, { skill(165, 224), skill(393, 300) })
+    equal(#Spec.options(low, 165), 0)
+    equal(Spec.first(low, { 165 }), nil)
+    equal(Spec.any(low, { 165, 393 }), false)
+    equal(#addon.SearchIndex.new(low):find("specializzazione", {}).pages, 0)
+    local high = character(11, 57, { skill(165, 225) })
+    equal(#Spec.options(high, 165), 3)
+    local any, special = Spec.any(high, { 165, 393 })
+    assert(any and not special)
+    -- A special quest alone names the chapter.
+    local miner = character(1, 57, { skill(186, 250), skill(171, 300) })
+    any, special = Spec.any(miner, { 186 })
+    assert(any and special)
+    equal(Spec.any(miner, { 171 }), false)
+end)
+
+test("specializations: who has one in the game may look at another, and go back", function()
+    local core, state = character(1, 55, { skill(164, 240) })
+    Spec.follow(core, "weaponsmith")
+    equal(Spec.followed(core, 164), "weaponsmith")
+    -- Another one taken in the game since.
+    state.spells[9788] = true
+    equal(Spec.followed(core, 164), "armorsmith")
+    Spec.follow(core, "weaponsmith")
+    equal(Spec.followed(core, 164), "weaponsmith")
+    -- Nobody is sent to give up a profession by Guidami.
+    equal(Spec.task(core, 164), nil)
+    Spec.follow(core, "armorsmith")
+    equal(Spec.followed(core, 164), "armorsmith")
+    equal(Spec.task(core, 164), nil)
+end)
+
+test("specializations: Guidami puts the chosen one first, and waits for the rank", function()
+    local skills = { skill(164, 205) }
+    local core, state = character(1, 46, skills)
+    equal(Spec.task(core, 164), nil)
+    Spec.follow(core, "weaponsmith")
+    local _, now, index = Spec.task(core, 164)
+    equal(now.lead.id, 5302)
+    equal(index, 3)
+    -- Taken: what it wants one by one, what can be done before what cannot.
+    state.taken[5302] = "active"
+    _, now = Spec.task(core, 164)
+    equal(now.item, 3853)
+    equal(now.need.need, 4)
+    state.held = { [3853] = 4, [3855] = 4 }
+    -- 210 and 230 for the other two: the ranks go on until then.
+    equal(Spec.task(core, 164), nil)
+    skills[1].rank = 210
+    _, now = Spec.task(core, 164)
+    equal(now.item, 7941)
+    state.held[7941] = 2
+    equal(Spec.task(core, 164), nil)
+    skills[1].rank = 230
+    _, now = Spec.task(core, 164)
+    equal(now.item, 7945)
+    state.held[7945] = 2
+    state.taken[5302] = "ready"
+    _, now = Spec.task(core, 164)
+    equal(now.lead.stage, "ready")
+    state.taken[5302], state.done[5302] = nil, true
+    equal(Spec.task(core, 164), nil)
+    -- Below the level of the quest too.
+    local young = character(1, 39, { skill(164, 230) })
+    Spec.follow(young, "weaponsmith")
+    equal(Spec.task(young, 164), nil)
+end)
+
+test("specializations: the step of Guidami is the one of the page", function()
+    local core, state = character(8, 46, { skill(165, 240) })
+    local row = { id = 165, name = "Fixture", rank = 240, maximum = 300 }
+    local view = setmetatable(
+        { core = core, requestRouteItem = function() end },
+        { __index = addon.RewardRecipeMaterialsView }
+    )
+    Spec.follow(core, "elemental")
+    local ranks = { title = "ranks" }
+    view:chooseGuided(ranks, row)
+    equal(view.guidamiState.special, "elemental")
+    equal(view.guidamiState.map.quest, 5146)
+    equal(view.guidamiState.kind, T.guidami:format(3, 8))
+    state.taken[5146] = "active"
+    equal(view:renewSpecialization(), false)
+    view.specializationDue = true
+    equal(view:renewSpecialization(), true)
+    local now = view.guidamiState
+    equal(now.item, 7077)
+    equal(now.goal.need, 2)
+    assert(now.map.spots and now.map.x > 1 and now.map.map)
+    equal(now.next.item, 7079)
+    -- Learned: back to the ranks.
+    state.spells[10658] = true
+    local read = false
+    view.refresh = function()
+        read = true
+    end
+    view.specializationDue = true
+    view:renewSpecialization()
+    equal(view.guidamiState, ranks)
+    assert(read)
+end)
+
 test("specializations: Cerca opens the chapter by its word and a path by its name", function()
     local core = character(1, 50, { skill(164, 250), skill(171, 250) })
     local index = addon.SearchIndex.new(core)
@@ -247,5 +353,6 @@ test("specializations: Cerca opens the chapter by its word and a path by its nam
     local chapter = index:find("specializzazione", pages).pages
     equal(#chapter, 1)
     equal(chapter[1].target.id, 164)
+    equal(chapter[1].target.specialization, true)
     equal(index:find("master sw", pages).pages[1].target.specialization, "swordsmith")
 end)

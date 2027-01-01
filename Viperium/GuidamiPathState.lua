@@ -382,9 +382,9 @@ local function raiseFishing(work, selected, shared)
     return true
 end
 
--- The icon of the step and the rank it starts from.
-local function finished(work)
-    local state, skill, recipe, platform = work.state, work.skill, work.recipe, work.view.core.platform
+--- The icon of the step and the rank it starts from.
+function View:finishState(state, skill, recipe)
+    local platform = self.core.platform
     local api = platform.api
     state.icon = state.item
             and platform:read(api.C_Item and api.C_Item.GetItemIconByID or api.GetItemIcon, state.item)
@@ -394,7 +394,7 @@ local function finished(work)
         )
         or professionArt[skill.id]
     if state.item then
-        work.view:requestRouteItem(state.item)
+        self:requestRouteItem(state.item)
     end
     state.profession, state.skill = skillName(skill), state.opens or skill.id
     state.rank, state.maximum = skill.rank, skill.maximum
@@ -432,7 +432,7 @@ local function stepState(self, selected, character, evidence)
     elseif not withoutRecipe(work) then
         return nil
     end
-    return finished(work)
+    return self:finishState(work.state, work.skill, work.recipe)
 end
 
 -- The step of the gathering half of a pair, when it comes before `state`, the

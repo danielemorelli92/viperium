@@ -264,12 +264,15 @@ local function addSpecializations(rows, core, id, name)
             { name = text, detail = detail, go = "specialization", target = target, icon = "upgrades" }
         return rows[#rows]
     end
-    for index, key in ipairs(Data.order[id] or {}) do
-        if index == 1 then
-            local chapter = add(title, L.navigationTabs.rewardRecipeMaterials, Spec.first(core, { id }))
-            addWords(chapter, Words.specialization)
+    -- Nothing to open until the rank is the one the game asks for.
+    if not Spec.any(core, { id }) then
+        return
+    end
+    addWords(add(title, L.navigationTabs.rewardRecipeMaterials, true), Words.specialization)
+    for _, key in ipairs(Data.order[id]) do
+        if Spec.shown(core, key) then
+            add(Spec.name(Data.paths[key]), title, key)
         end
-        add(Spec.name(Data.paths[key]), title, key)
     end
 end
 

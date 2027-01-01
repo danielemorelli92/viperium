@@ -37,7 +37,11 @@ function View:joinedSkill(skills, id)
             return skill.id
         end
     end
+    -- Not while its specialization is still to take.
     local successor = self.guided and Pairs.successor(skills, self.guided)
+    if successor and addon.Specializations.task(self.core, self.guided) then
+        successor = nil
+    end
     if successor then
         id = id == self.guided and successor or id
         self.guided, self.lastGuided = successor, successor
@@ -100,7 +104,8 @@ function View:presentGuidami(selected, profile, faction, level)
     end
     self:presentStep(state, selected.cooking or selected)
     self:presentOpener(self.readProfession, state)
-    self.guidamiState, self.guidamiInputsPending = state, nil
+    self:chooseGuided(state, selected.cooking or selected)
+    state, self.guidamiInputsPending = self.guidamiState, nil
     self.farmDiagnostic = state
             and {
                 mode = self.farmingEnabled and "on" or "off",
