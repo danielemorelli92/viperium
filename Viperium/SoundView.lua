@@ -30,6 +30,8 @@ local function addKind(self, kind)
                     return Sounds.chosen(core, kind) == value
                 end, function(value)
                     Sounds.choose(core, kind, value)
+                    -- The client, or the list of the joystick, brings its own button up to date.
+                    menu.drawn = value
                     self:listen(kind)
                 end, choice)
             end
@@ -104,9 +106,14 @@ function View:refresh()
         for _, row in ipairs(group.kinds) do
             row:SetShown(shown)
             if shown then
-                row.menu:GenerateMenu()
-                local heard = Sounds.chosen(core, row.kind) ~= "none"
-                Theme.allow(row.listen, heard, L.soundPage.silent)
+                local choice = Sounds.chosen(core, row.kind)
+                -- The page is brought up to date at every beat: a list made again then would
+                -- lose the click of who has it open.
+                if row.menu.drawn ~= choice then
+                    row.menu.drawn = choice
+                    row.menu:GenerateMenu()
+                end
+                Theme.allow(row.listen, choice ~= "none", L.soundPage.silent)
                 local unheard = self.unheard == row.kind
                 Theme.setText(row.caption, unheard and L.soundPage.unheard or L.soundKinds[row.kind])
             end

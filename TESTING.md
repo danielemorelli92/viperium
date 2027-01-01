@@ -1815,7 +1815,7 @@ Automated tests: `tests/map_art.lua`, `tests/dungeon_walk_data.lua`. **NOT RUN**
 
 Automated tests (`tests/sounds.lua`, the preview pages `impostazioni-suoni*`) cover what each thing starts with, the choices, the silence, the old switches and the page, also with the gamepad interface. **NOT RUN** on Forever:
 
-1. Opzioni › Suoni: press **Ascolta** on some rows, then choose each sound of the list once. Every one is heard as soon as it is chosen. Tell us which are silent (the row says so), too loud, too long or hardly fit their name.
+1. Opzioni › Suoni: press **Ascolta** on some rows, then choose each sound of the list once. Every one is heard as soon as it is chosen. Tell us which are silent (the row says so), too loud, too long or hardly fit their name; **Salita di livello** is played by its number. Keep a list open for ten seconds and move over it: it does not flicker.
 2. Turn the sound of the game off and press **Ascolta**: the row may say that the game did not play it. Tell us whether it does.
 3. Put **Annunci** on **Nessuno** and **Eventi a cui partecipi** on **Sveglia**, then run their notices from Diagnostica › Prove: the first is silent, the second is the alarm.
 4. Turn **Suoni di Viperium** off: the other rows go away, no notice is heard and, with the joystick, neither is the wheel. Turn it on again: the choices of before are there. **Ripristina** puts them back and goes away.
