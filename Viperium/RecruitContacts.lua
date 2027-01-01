@@ -28,6 +28,8 @@ Service.greeting = 300
 -- Two who take a contact at once: the first wins.
 local TOGETHER = 10
 local MAXIMUM = 200
+-- Who was let go, told to who comes: the last ones, or the queue has no room for the news.
+local REFUSED = 20
 
 local classIDs = {
     WARRIOR = 1,
@@ -241,8 +243,9 @@ local function set(self, contact, state, by)
     share(self, contact)
 end
 
---- A recruiter who has just come hears of the open contacts, from one alone. Who comes
---- back also of the ones closed after `since`, or they would answer them again.
+--- A recruiter who has just come hears of the open contacts, from one alone, then of who
+--- was let go after `since`, or they would answer them again. Who came into the guild is
+--- in the list of everybody.
 function Service:briefRecruiter(guid, since)
     local me = self.joined and self:own()
     if not me or not me.recruiter then
@@ -253,12 +256,20 @@ function Service:briefRecruiter(guid, since)
             return
         end
     end
+    local refused = {}
     for _, contact in pairs(self:contacts()) do
-        local open = Wire.ranks[contact.state] and Wire.ranks[contact.state] < Wire.ranks.refused
-        local closed = since and contact.changed >= since and not contact.untold
-        if contact.state ~= "new" and (open or closed) then
+        local rank = Wire.ranks[contact.state]
+        if rank and rank < Wire.ranks.refused then
             tellPerson(self, contact, guid, contact.shared)
+        elseif contact.state == "refused" and contact.changed >= since and not contact.untold then
+            refused[#refused + 1] = contact
         end
+    end
+    table.sort(refused, function(left, right)
+        return left.changed > right.changed
+    end)
+    for index = 1, math.min(#refused, REFUSED) do
+        tellPerson(self, refused[index], guid)
     end
 end
 
@@ -594,31 +605,27 @@ function Service:heardContact(packet, sender)
         end
         contact = { name = packet.name, changed = 0, state = "open" }
         contacts[key] = contact
-    elseif
-        contact.state == "taken"
+    end
+    -- What was heard last of them counts: that the time ran out is only a guess of here.
+    local changed, state, by = contact.changed, contact.state, contact.by
+    if contact.lapsed then
+        changed, state, by = contact.lapsed, "taken", contact.taker
+    end
+    if
+        state == "taken"
         and packet.state == "taken"
-        and contact.by ~= packet.by
-        and math.abs(packet.changed - contact.changed) <= TOGETHER
+        and by ~= packet.by
+        and math.abs(packet.changed - changed) <= TOGETHER
     then
         -- Two at once: the first keeps it, by name when the second is the same.
-        local first = packet.changed < contact.changed
-            or packet.changed == contact.changed and packet.by < contact.by
-        if not first then
+        if packet.changed > changed or packet.changed == changed and packet.by > by then
             return
         end
-    elseif contact.lapsed and packet.changed == contact.lapsed and packet.state == "taken" then
-        return
-    elseif contact.lapsed and packet.changed > contact.lapsed then
-        -- Heard after the time ran out here, and said before.
-        contact.lapsed = nil
     elseif
-        packet.changed < contact.changed
-        or packet.changed == contact.changed
-            and contact.state ~= "new"
-            and Wire.ranks[packet.state] <= Wire.ranks[contact.state]
+        packet.changed < changed
+        or packet.changed == changed and state ~= "new" and Wire.ranks[packet.state] <= Wire.ranks[state]
     then
-        local behind = packet.changed < contact.changed
-            or Wire.ranks[packet.state] < Wire.ranks[contact.state]
+        local behind = packet.changed < changed or Wire.ranks[packet.state] < Wire.ranks[state]
         if behind and sender and self:recruits() then
             correct(self, contact, sender)
         end
@@ -660,6 +667,7 @@ local function entered(self, contact, at, first)
     -- after the last word.
     contact.came = first and math.min(at, lastWord(contact)) or at
     contact.state, contact.by, contact.changed = "entered", keeper or self.core.character, at
+    contact.lapsed = nil
     -- One more card, to welcome them.
     contact.shut, contact.rung, contact.final = nil, nil, nil
     contact.unkept = not keeper or nil

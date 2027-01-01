@@ -1365,3 +1365,133 @@ test("recruiting: an old word about who has a contact does not come back over a 
         equal(key(services[index]).by, players[2].guid)
     end
 end)
+
+test("recruiting: two words of the same second are not told back and forth", function()
+    local world, players, services = contacted()
+    services[4]:pass(key(services[4]))
+    world:step(5)
+    services[1]:take(key(services[1]))
+    local heard = #services[1].queue
+    services[1]:wroteTo("Oren Dusk", "ciao!")
+    -- The officer misses the second word, and the time runs out for them.
+    while #services[1].queue > heard do
+        table.remove(services[1].queue)
+    end
+    world:step(301)
+    equal(key(services[3]).state, "open")
+    local told = 0
+    local whisper = services[1].whisper
+    services[1].whisper = function(...)
+        told = told + 1
+        return whisper(...)
+    end
+    services[1]:whisper(Wire.contact(key(services[1])), players[3].guid)
+    world:step(60)
+    equal(key(services[3]).state, "written")
+    equal(told, 1)
+end)
+
+test("recruiting: who came into the guild is not offered to a recruiter who starts later", function()
+    local world, _, services = contacted()
+    services[4]:pass(key(services[4]))
+    world:step(5)
+    services[1]:take(key(services[1]))
+    world:step(301)
+    equal(key(services[1]).state, "open")
+    local newcomer = world:player("Oren Dusk", 6)
+    newcomer.classID, newcomer.level = 3, 34
+    for _, player in ipairs(world.players) do
+        if player.core then
+            player.core:rosterChanged()
+        end
+    end
+    world:step(10)
+    equal(key(services[1]).state, "entered")
+    join(world, services, 2)
+    world:step(10)
+    equal(#services[2]:cards(), 0)
+end)
+
+test("recruiting: who starts later hears all who wait, then the last who were let go", function()
+    local world, players, services = contacted()
+    local at = services[1].core.platform:serverTime()
+    local function put(name, state, age)
+        services[1]:contacts(true)[addon.OutsideModel.nameKey(name)] = {
+            name = name,
+            text = "ciao",
+            state = state,
+            by = state ~= "open" and players[1].guid or nil,
+            from = players[1].guid,
+            version = 1,
+            map = ORGRIMMAR,
+            at = at - age,
+            changed = at - age,
+            shared = true,
+        }
+    end
+    for index = 0, 59 do
+        local name = string.char(97 + index % 26) .. string.char(97 + math.floor(index / 26))
+        put("No" .. name, "refused", 600 + index)
+    end
+    for index = 1, 12 do
+        put("Si" .. string.char(96 + index), "open", 60)
+    end
+    join(world, services, 2)
+    world:step(40)
+    local states = {}
+    for _, contact in pairs(services[2]:contacts()) do
+        states[contact.state] = (states[contact.state] or 0) + 1
+    end
+    equal(states.open, 12)
+    equal(states.refused, 20)
+    assert(key(services[2], "Noaa"), "the last who was let go")
+end)
+
+test("recruiting: two clients with different copies of a contact agree after a few words", function()
+    local world, players, services = guild()
+    join(world, services, 1, 3)
+    local at = services[1].core.platform:serverTime() - 2000
+    local copies, mail = {}, nil
+    for _, state in ipairs(Wire.states) do
+        for _, later in ipairs({ 0, 5, 20, 300 }) do
+            for index = 1, state == "open" and 1 or 3 do
+                local by = state ~= "open" and players[index].guid or nil
+                copies[#copies + 1] = { state = state, changed = at + later, by = by }
+            end
+        end
+    end
+    -- Taken by somebody, and the time ran out.
+    for _, later in ipairs({ 0, 5, 20 }) do
+        for index = 1, 3 do
+            local taken, by = at + later, players[index].guid
+            copies[#copies + 1] = { state = "open", changed = taken + 300, lapsed = taken, taker = by }
+        end
+    end
+    for _, index in ipairs({ 1, 3 }) do
+        services[index].whisper = function(_, message, guid)
+            mail[#mail + 1] = { message = message, from = index, to = guid == players[1].guid and 1 or 3 }
+        end
+    end
+    local function put(index, copy)
+        local contact = { name = "Oren Dusk", from = players[1].guid, version = 1, map = ORGRIMMAR, at = at }
+        for field, value in pairs(copy) do
+            contact[field] = value
+        end
+        services[index]:contacts(true)[addon.OutsideModel.nameKey("Oren Dusk")] = contact
+    end
+    for _, left in ipairs(copies) do
+        for _, right in ipairs(copies) do
+            mail = {}
+            put(1, left)
+            put(3, right)
+            services[1]:briefRecruiter(players[3].guid, at)
+            local words = 0
+            while mail[1] do
+                local letter = table.remove(mail, 1)
+                services[letter.to]:heardContact(Wire.unpack(letter.message), players[letter.from].guid)
+                words = words + 1
+                assert(words < 5, left.state .. " and " .. right.state .. " go on for ever")
+            end
+        end
+    end
+end)
