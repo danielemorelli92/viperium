@@ -135,7 +135,9 @@ View.ui = {
     statusChips = statusChips,
 }
 
-function View.new(core, parent, heading, openCompetition)
+--- `go` leads elsewhere: { access(key), pieces(), fights(raid) }; without it the
+--- rows that need it have no button.
+function View.new(core, parent, heading, openCompetition, go)
     local pane = CreateFrame("Frame", nil, parent)
     pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -10)
     pane:SetPoint(
@@ -150,6 +152,7 @@ function View.new(core, parent, heading, openCompetition)
         service = core.calendar,
         parent = parent,
         openCompetition = openCompetition,
+        go = go or {},
         pane = pane,
         screen = "board",
         mode = L.calendarModes[core.settings.calendarMode] and core.settings.calendarMode or "list",

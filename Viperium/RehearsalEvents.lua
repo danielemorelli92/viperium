@@ -120,6 +120,16 @@ add("notices", "raidReserves", function(stage)
     reservedRaid(stage, clock(stage) + 4400, stage.guests[1])
 end)
 
+-- The player comes and has still to choose: the rows before the raid, and the line on
+-- Panoramica.
+add("scenes", "raidReady", function(stage)
+    local at = clock(stage)
+    local key = reservedRaid(stage, at + 86400, stage.guests[1])
+    stage.core.calendar:get(key).responses[me(stage)] =
+        { actor = me(stage), status = "C", role = "D", at = at - 60, revision = 1 }
+    stage:openPage("calendar", key)
+end)
+
 add("scenes", "raidReserve", function(stage)
     local key = reservedRaid(stage, clock(stage) + 86400, stage.guests[1])
     stage:openPage("calendar", key)

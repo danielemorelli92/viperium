@@ -8,6 +8,9 @@
   - What was written by hand stays when the dungeon changes.
 - **Dungeon e Raid**: **Crea evento** beside **Cerca compagni**, for who can create events.
 - **Diagnostica › Prove**: "Nuovo evento".
+- **Page of a raid**: under the answer, **Prima del raid** says what the player still lacks: level and access (the steps to the Drakefire Amulet for Onyxia), the soft reserves with the time left, how many pre-raid pieces they have, the strategies. Each row has the button that leads there. Facts only: nobody is told to be ready or not. A new file: close and open the game again. Not tried in the game yet.
+- **Panoramica**: a line asks for the soft reserves of the next raid the player comes to, while none is chosen and one still can.
+- **Diagnostica › Prove**: "Prima del raid".
 
 ## 3.119.0
 

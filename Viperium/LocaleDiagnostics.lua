@@ -641,6 +641,10 @@ L.rehearsalCases = {
         "Registro del bottino",
         "Il bottino della serata: un pezzo da consegnare con il tempo che resta, gli altri con chi li ha avuti e perché.",
     },
+    raidReady = {
+        "Prima del raid",
+        "Vieni e non hai ancora scelto: sotto la risposta ci sono le quattro righe, in Panoramica la riga per scegliere. «Scegli» apre le soft reserve.",
+    },
     raidReserve = {
         "Soft reserve di un raid",
         "Prenota e togli un pezzo, prova i tre filtri e guarda chi ha scelto. Passa il mouse su un pezzo prenotato: la descrizione dice da chi.",

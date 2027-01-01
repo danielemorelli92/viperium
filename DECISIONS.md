@@ -2173,6 +2173,15 @@ Proposals 5 and 12. The owner first wanted them after a try in the game, then to
 - To bring it back: `Wishes.enabled = true` in `Wishes.lua`, and in `Bindings.xml` the binding `VIPERIUM_WISH` (category `ADDONS`) that calls `ViperiumWish()`.
 - The reserves of a Raid share the hook of the tooltips and go on as before. An older version still sends its list: the prefix is not registered, so nothing arrives.
 
+### Before the raid (owner, 2027-01-01)
+
+- Owner: chose all eight proposals to make the addon simpler, this one among the first two. Four rows under the answer to a raid still to come, for who may come and has not said no.
+- **Two differences from the picture he chose.** "Pezzi pre-raid" and "Strategie" have a sign of their own and not a circle to tick: they are not tasks, and the owner wants no thresholds and no "ready" on raids. The line on Panoramica is there only while no soft reserve is chosen: who took one of two did it on purpose.
+- **One gold button**: "Ci sono" until the answer, then "Scegli". Who sits on the bench may reserve, so for them too the gold goes to "Scegli".
+- **A raid without its raid chosen** has only the pre-raid pieces: the raid is never guessed from the title.
+- The count of the pieces is the one of Percorso BIS, read in slices; Panoramica never asks for it on behalf of this line.
+- "Ne hai scelte" leaves the notes on the left while the rows are there, and comes back when the raid has begun.
+
 ### Handing out the loot (owner, 2026-12-31)
 
 - Owner: with reserves Master Loot is required; the window opens for everybody with the body of the boss; a roll with time, based only on `/roll`; Need, Greed and Pass with the names of the client; a die with a hundred faces that stops on the number; a record. The pictures he approved are the model of the windows.

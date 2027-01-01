@@ -1300,6 +1300,17 @@ Automated: `tests/raid_reserves.lua`, `tests/random_reserves.lua`, `tests/calend
 11. A raid on Hyjal Summit, **Tutto il bottino**: Mossmane Groverunner (The Wild King) says "Non si prenota" and has no button; equipment, a recipe and Tome of Tranquilizing Shot have **Prenota**.
 12. The administrator, **Opzioni › Amministrazione › Raid**: turn on **Soft reserve su tutto il bottino**. Within seconds B can reserve the mount. Turn it off: the mount of B says "Questo non si prenota" and no longer counts.
 
+## Before a raid (owner, 2027-01-01)
+
+Automated: `tests/calendar_pages.lua`, `tests/home_waiting.lua`, `tests/rehearsals.lua`, the previews `raid-prima-*` and `home-soft-reserve`. New file: close and open the game again. **NOT RUN** on Forever.
+
+1. **Diagnostica › Prove › Prima del raid**, alone: four rows under the answer; **Scegli** is the only gold button and opens the soft reserves; **Panoramica** has the line for the raid.
+2. A real event for Onyxia's Lair, with the raid chosen in **Regole**: before the answer "Soft reserve" says "dopo la risposta" and has no button; after **Ci sono** it has **Scegli**, then **Cambia** with one chosen.
+3. "Livello e accesso" with the amulet in the bags says "Puoi entrare"; without it how many steps are done, the same as **Accessi da sbloccare**.
+4. "Pezzi pre-raid" has the same numbers as **Percorso BIS**; they may take a few seconds the first time. **Leggi** opens the first boss.
+5. Panoramica: the line goes away with the first piece chosen; its button opens the tab **Soft reserve** of that raid.
+6. The smallest window: the column scrolls and no text is under a button.
+
 ## Loot of a raid (owner, 2026-12-31)
 
 Automated: `tests/loot_roll.lua`, `tests/loot_night.lua`, `tests/raid_reserves.lua`, `tests/rehearsals.lua`, the previews `bottino-*`. On Forever: **NOT RUN**, nothing of it: Master Loot, the loot window, `/roll`, the trade and the raid warnings were only read about.

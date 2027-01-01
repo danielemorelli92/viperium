@@ -282,7 +282,7 @@ end
 
 --- The facts, the notes of the organizer, who comes and the answers of
 --- Discord, one under the other. Returns their height.
-function View:drawDetailFacts(record, seats, at, width)
+function View:drawDetailFacts(record, seats, at, width, board, counted)
     local event = record.current
     local facts = self:eventFacts(event)
     for index, fact in ipairs(self.facts) do
@@ -298,7 +298,9 @@ function View:drawDetailFacts(record, seats, at, width)
     if Event.live(event, at) and Event.reserved(event) > 0 and not Event.reserving(event, at) then
         notes[#notes + 1] = L.calendarQuotaReleased
     end
-    self:reserveNotes(record, at, notes)
+    if board then
+        self:reserveNotes(record, board, notes, counted)
+    end
     if event.description ~= "" then
         notes[#notes + 1] = display(event.description)
     end
@@ -359,8 +361,8 @@ function View:noteLines(event, at, own, seats, room)
 end
 
 --- Who is missing, the role and the answer of the player, in a column `inner`
---- wide. Returns its height.
-function View:drawAnswer(record, seats, at, inner)
+--- wide, and under them what comes before a raid (`ready`). Returns its height.
+function View:drawAnswer(record, seats, at, inner, ready)
     local event, own = record.current, record.responses[self.core.character]
     local live, y = Event.live(event, at), 4
     local member = self.core.roster.members[self.core.character]
@@ -396,7 +398,15 @@ function View:drawAnswer(record, seats, at, inner)
             )
         end
         local yes, coming = self.answers.C, own ~= nil and own.status == "C"
-        Theme.styleButton(yes, not coming and "primary" or seats.mine == "C" and "chosen" or "waiting")
+        -- One gold button at a time: who sits on the bench has the reserves to choose.
+        local next = false
+        for _, row in ipairs(ready) do
+            next = next or row.gold == true
+        end
+        Theme.styleButton(
+            yes,
+            coming and (seats.mine == "C" and "chosen" or "waiting") or next and "secondary" or "primary"
+        )
         Theme.setText(yes.label, coming and Words.answer(event, seats.mine, own.role) or L.calendarAnswers.C)
         yes:SetWidth(inner)
         put(yes, 40, 8)
@@ -412,7 +422,7 @@ function View:drawAnswer(record, seats, at, inner)
     self.answerNote:SetWidth(inner)
     Theme.setText(self.answerNote, table.concat(self:noteLines(event, at, own, seats, room), "\n"))
     put(self.answerNote, math.ceil(self.answerNote:GetStringHeight() or 0), 4)
-    return y
+    return self:drawReady(ready, y, inner)
 end
 
 --- The buttons this player may use, two on a line from the bottom up; the
@@ -450,13 +460,15 @@ function View:refreshDetail(record, at)
     local event = record.current
     local dates, seats = #self.service:following(record, at), self.service:seating(record, at)
     local inner, facts = self:layoutDetail()
+    local board = event.kind == "raid" and addon.RaidReserves.read(self.core, record, at) or nil
+    local ready = board and self:readyRows(record, board, at) or {}
     self:drawDetailHead(event, at, dates, facts)
     Widgets.fillScroll(self.detailScroll, facts, function(width)
-        return self:drawDetailFacts(record, seats, at, width)
+        return self:drawDetailFacts(record, seats, at, width, board, #ready > 0)
     end)
     self:placeActions(record, at, dates)
     Widgets.fillScroll(self.answerScroll, inner, function(width)
-        return self:drawAnswer(record, seats, at, width)
+        return self:drawAnswer(record, seats, at, width, ready)
     end)
 end
 
