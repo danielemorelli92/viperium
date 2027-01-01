@@ -403,6 +403,116 @@ function Diagram:drawTrail(row)
     end)
 end
 
+-- The dots of the whole road, still: a stretch walked twice has them once.
+function Diagram:drawRoads(ways)
+    local gap, laid, count = 15 * self.scale, {}, 0
+    self.steady = self.steady or {}
+    local function lay(path, color)
+        local rest = gap / 2
+        -- A way that starts beside the road is joined to it.
+        local sx, sy, near, best = path[1] * self.width, path[2] * self.height, nil, nil
+        for _, dot in ipairs(laid) do
+            local far = math.sqrt((dot[1] - sx) ^ 2 + (dot[2] - sy) ^ 2)
+            if not best or far < best then
+                near, best = dot, far
+            end
+        end
+        if near and best > gap and best < 90 * self.scale then
+            local joined = { near[1] / self.width, near[2] / self.height }
+            for _, value in ipairs(path) do
+                joined[#joined + 1] = value
+            end
+            path = joined
+        end
+        for index = 1, #path - 3, 2 do
+            local x, y = path[index] * self.width, path[index + 1] * self.height
+            local dx, dy = path[index + 2] * self.width - x, path[index + 3] * self.height - y
+            local length = math.sqrt(dx * dx + dy * dy)
+            while rest <= length and length > 0 do
+                local px, py, free = x + dx * rest / length, y + dy * rest / length, true
+                for _, dot in ipairs(laid) do
+                    local ox, oy = dot[1] - px, dot[2] - py
+                    if ox * ox + oy * oy < gap * gap * 0.72 then
+                        free = false
+                        break
+                    end
+                end
+                if free then
+                    laid[#laid + 1] = { px, py }
+                    count = count + 1
+                    local dot = self.steady[count]
+                    if not dot then
+                        dot = { Theme.disc(self.middle, 11, colors.frame), Theme.disc(self.middle, 7, colors.frame) }
+                        dot[1]:SetDrawLayer("OVERLAY", 0)
+                        dot[2]:SetDrawLayer("OVERLAY", 1)
+                        self.steady[count] = dot
+                    end
+                    for at, size in ipairs({ 11, 7 }) do
+                        local tone = at == 1 and { 0.02, 0.04, 0.03 } or color
+                        dot[at]:SetVertexColor(tone[1], tone[2], tone[3], at == 1 and 0.75 or 1)
+                        dot[at]:SetSize(size * self.scale, size * self.scale)
+                        dot[at]:ClearAllPoints()
+                        dot[at]:SetPoint("CENTER", self.pane, "TOPLEFT", self.left + px, -py)
+                        dot[at]:Show()
+                    end
+                end
+                rest = rest + gap
+            end
+            rest = rest - length
+        end
+    end
+    for _, path in ipairs(ways and ways.roads or {}) do
+        lay(path, colors.goldBright)
+    end
+    for _, path in ipairs(ways and ways.detours or {}) do
+        lay(path, Diagram.questColor)
+    end
+    for index = count + 1, #self.steady do
+        self.steady[index][1]:Hide()
+        self.steady[index][2]:Hide()
+    end
+end
+Diagram.questColor = Theme.hex("#6CC4F0")
+
+local marks = { take = "!", hand = "?" }
+local function newBadge(parent)
+    local badge = CreateFrame("Frame", nil, parent)
+    badge:SetSize(22, 22)
+    badge.ring = Theme.disc(badge, 22, colors.frame, "BORDER", 0)
+    badge.ring:SetPoint("CENTER")
+    badge.fill = Theme.disc(badge, 18, Theme.hex("#0E1713"), "BORDER", 1)
+    badge.fill:SetPoint("CENTER")
+    badge.text = Theme.text(badge, "body", colors.goldBright)
+    badge.text:SetPoint("CENTER")
+    badge.target = Theme.disc(badge, 9, Diagram.questColor, "ARTWORK")
+    badge.target:SetPoint("CENTER")
+    return badge
+end
+
+-- The number of a stop on the left of its token, what a quest asks on its right.
+function Diagram:badge(x, y, side, text, color)
+    local badge = self:take("badge", 22, newBadge)
+    badge:SetFrameLevel((self.top:GetFrameLevel() or 1) + 6)
+    badge.ring:SetVertexColor(unpack(color))
+    badge.text:SetTextColor(unpack(color))
+    Theme.setText(badge.text, text or "")
+    Theme.setText(badge.label, "")
+    badge.target:SetShown(text == nil)
+    self:place(badge, x + side * 21 * self.scale / self.width, y - 16 * self.scale / self.height)
+end
+
+function Diagram:drawMarks(ways, tokens_)
+    for _, token in ipairs(tokens_) do
+        local number = ways.numbers[token.task or token[1]]
+        if number then
+            self:badge(token[2], token[3], -1, tostring(number), colors.goldTitle)
+        end
+    end
+    for _, mark in ipairs(ways.marks) do
+        self:badge(mark[2], mark[3], 1, marks[mark[1]], Diagram.questColor)
+    end
+end
+
 -- A color under the relief, as much lighter as the relief darkens it.
 function Diagram:under(color)
     local light = 1 / (1 - relief * self.opacity)
@@ -615,6 +725,7 @@ function Diagram:take(kind, size, create)
         token = create(self.top, size)
         token.label = Theme.text(token, "label", colors.text)
         token.label:SetPoint("TOP", token, "BOTTOM", 0, -1)
+        token.label:SetJustifyH("CENTER")
         -- Behind the name on a painted map, to read it over any color.
         token.plate = token:CreateTexture(nil, "BACKGROUND")
         token.plate:SetColorTexture(0.03, 0.05, 0.04, 0.72)
@@ -693,6 +804,7 @@ function Diagram:set(platform, drawing, width, group, resolve, choose)
         self.shapes[index]:Hide()
     end
     self:drawTrail(drawing.trail)
+    self:drawRoads(drawing.ways)
     -- A small window has smaller tokens and only the labels of its own.
     local small, tiny = self.scale < 0.8, self.scale < 0.5
     local named = {}
@@ -726,7 +838,8 @@ function Diagram:set(platform, drawing, width, group, resolve, choose)
                 Diagram.glyph(token.mark, row[4], colors.goldTitle)
             end
             local text = row.text or not named[kind] and L.dungeonGuideTokens[kind] or ""
-            Theme.setText(token.label, text)
+            local note = drawing.ways and drawing.ways.notes[row.text]
+            Theme.setText(token.label, note and text .. "\n|cffE08A7A" .. note .. "|r" or text)
             named[kind] = true
             self:place(token, row[2], row[3])
         end
@@ -734,6 +847,9 @@ function Diagram:set(platform, drawing, width, group, resolve, choose)
     if drawing.boss then
         self:drawBoss(platform, group, drawing.boss, drawing.bossY or 0.5, tiny and 40 or small and 44 or 62)
             :SetAlpha(1)
+    end
+    if drawing.ways then
+        self:drawMarks(drawing.ways, drawing.tokens)
     end
     for key, pool in pairs(self.pools) do
         for _, token in ipairs(pool) do

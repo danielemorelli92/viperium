@@ -115,6 +115,116 @@ function Blocks:drawing(drawing, ...)
     self.y = self.y + pane.diagram:set(self.core.platform, drawing, self.width, ...) + 8
 end
 
+--- One of a few ways to choose from, in a line.
+function Blocks:choice(caption, list, chosen, choose)
+    local row = self:block("choice", function(parent)
+        local pane = CreateFrame("Frame", nil, parent)
+        pane.caption = Theme.text(pane, "meta", colors.goldTitle)
+        pane.caption:SetPoint("LEFT")
+        pane.bar = Theme.segmentedBar(pane, 30, function(id)
+            pane.choose(id)
+        end)
+        pane.bar:SetPoint("LEFT", pane.caption, "RIGHT", 12, 0)
+        return pane
+    end)
+    row:SetSize(self.width, 30)
+    row.choose = choose
+    Theme.setText(row.caption, caption)
+    local items = {}
+    for index, entry in ipairs(list) do
+        items[index] = { entry.id, entry.name }
+    end
+    row.bar.current = chosen
+    row.bar:set(items)
+    self.y = self.y + 38
+end
+
+local questMarks = { take = "!", hand = "?" }
+--- A quest of the player on the map beside: its sign, its name and what to do there.
+function Blocks:quest(platform, quest)
+    local id, about, kind = unpack(quest)
+    local row = self:block("quest", function(parent)
+        local pane = CreateFrame("Frame", nil, parent)
+        Theme.disc(pane, 22, Diagram.questColor, "BORDER", 0):SetPoint("TOPLEFT", 2, -2)
+        Theme.disc(pane, 18, Theme.hex("#0E1713"), "BORDER", 1):SetPoint("TOPLEFT", 4, -4)
+        pane.sign = Theme.text(pane, "body", Diagram.questColor)
+        pane.sign:SetPoint("CENTER", pane, "TOPLEFT", 13, -13)
+        pane.glyph = Theme.disc(pane, 9, Diagram.questColor, "ARTWORK")
+        pane.glyph:SetPoint("CENTER", pane, "TOPLEFT", 13, -13)
+        pane.count = Theme.text(pane, "body", colors.secondary)
+        pane.count:SetPoint("TOPRIGHT", 0, -1)
+        pane.name = Theme.text(pane, "body", colors.goldTitle)
+        pane.name:SetPoint("TOPLEFT", 36, -1)
+        pane.about = Theme.text(pane, "body", colors.text)
+        pane.about:SetPoint("TOPLEFT", 36, -18)
+        pane.about:SetWordWrap(true)
+        return pane
+    end)
+    Theme.setText(row.sign, questMarks[kind] or "")
+    row.glyph:SetShown(not questMarks[kind])
+    Theme.setText(row.count, quest[4] or "")
+    Theme.setText(row.name, Widgets.display(addon.GameNames.quest(id, (addon.DungeonCatalogue.quest(id) or addon.DungeonData.steps[id]).name)))
+    about = about or L.dungeonMapKinds[kind]
+    row.about:SetWidth(self.width - 36)
+    Theme.setText(row.about, (about:gsub("^%l", string.upper)))
+    local height = 18 + Blocks.height(row.about, 16) + 8
+    row:SetSize(self.width, height)
+    self.y = self.y + height
+end
+
+--- What the signs of a map mean: only those that are on it.
+function Blocks:legend(ways)
+    local list, seen = {}, {}
+    if #ways.roads > 0 then
+        list[1] = { "dots", colors.goldBright, L.dungeonMapLegend.road }
+    end
+    if #ways.detours > 0 then
+        list[#list + 1] = { "dots", Diagram.questColor, L.dungeonMapLegend.detour }
+    end
+    for _, mark in ipairs(ways.marks) do
+        if not seen[mark[1]] then
+            seen[mark[1]] = true
+            list[#list + 1] = { mark[1], Diagram.questColor, L.dungeonMapLegend[mark[1]] }
+        end
+    end
+    local x = self.x
+    for _, entry in ipairs(list) do
+        local cell = self:block("legend", function(parent)
+            local pane = CreateFrame("Frame", nil, parent)
+            pane.dots = {}
+            for index = 1, 3 do
+                pane.dots[index] = Theme.disc(pane, 6, colors.frame)
+                pane.dots[index]:SetPoint("LEFT", (index - 1) * 9, 0)
+            end
+            pane.sign = Theme.text(pane, "body", colors.text)
+            pane.sign:SetPoint("LEFT", 8, 0)
+            pane.glyph = Theme.disc(pane, 9, Diagram.questColor, "ARTWORK")
+            pane.glyph:SetPoint("LEFT", 8, 0)
+            pane.text = Theme.text(pane, "meta", colors.secondary)
+            pane.text:SetPoint("LEFT", 30, 0)
+            return pane
+        end)
+        local kind, color = entry[1], entry[2]
+        for _, dot in ipairs(cell.dots) do
+            dot:SetShown(kind == "dots")
+            dot:SetVertexColor(unpack(color))
+        end
+        cell.sign:SetTextColor(unpack(color))
+        Theme.setText(cell.sign, questMarks[kind] or "")
+        cell.glyph:SetShown(kind == "work")
+        Theme.setText(cell.text, entry[3])
+        local width = 30 + (cell.text:GetStringWidth() or 60) + 16
+        if x + width > self.x + self.width + 16 then
+            x, self.y = self.x, self.y + 18
+        end
+        cell:ClearAllPoints()
+        cell:SetPoint("TOPLEFT", x, -self.y)
+        cell:SetSize(width, 18)
+        x = x + width
+    end
+    self.y = self.y + 24
+end
+
 local function newStep(parent)
     local step = CreateFrame("Frame", nil, parent)
     -- What is for the player stands on a panel (`tone` "own").
@@ -126,8 +236,12 @@ local function newStep(parent)
     step.bar:SetPoint("TOPLEFT", step.panel)
     step.bar:SetPoint("BOTTOMLEFT", step.panel)
     step.bar:SetWidth(3)
-    Theme.disc(step, 26, colors.frame, "BORDER", 0):SetPoint("TOPLEFT")
-    Theme.disc(step, 22, Theme.hex("#0E1713"), "BORDER", 1):SetPoint("TOPLEFT", 2, -2)
+    step.ring = Theme.disc(step, 26, colors.frame, "BORDER", 0)
+    step.ring:SetPoint("TOPLEFT")
+    step.hole = Theme.disc(step, 22, Theme.hex("#0E1713"), "BORDER", 1)
+    step.hole:SetPoint("TOPLEFT", 2, -2)
+    step.dot = Theme.disc(step, 6, colors.goldTitle, "BORDER", 1)
+    step.dot:SetPoint("CENTER", step, "TOPLEFT", 13, -13)
     step.number = Theme.text(step, "meta", colors.goldTitle)
     step.number:SetPoint("CENTER", step, "TOPLEFT", 13, -13)
     step.glyph = step:CreateTexture(nil, "ARTWORK")
@@ -159,8 +273,15 @@ function Blocks:step(text, number, glyph, color, label, tone)
     Theme.setText(step.text, text)
     Theme.setText(step.number, number and tostring(number) or "")
     Theme.setText(step.label, label or "")
-    step.glyph:SetShown(glyph ~= nil)
-    if glyph then
+    step.glyph:SetShown(glyph ~= nil and glyph ~= "dot")
+    local plain = glyph == "dot"
+    step.ring:SetShown(not plain)
+    step.hole:SetShown(not plain)
+    step.dot:SetShown(plain)
+    if plain then
+        step.text:SetPoint("TOPLEFT", 28, -5)
+        step.text:SetWidth(width - 28)
+    elseif glyph then
         Diagram.glyph(step.glyph, glyph, color or colors.goldTitle)
         step.label:SetTextColor(unpack(color or colors.goldTitle))
     end

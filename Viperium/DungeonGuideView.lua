@@ -155,16 +155,38 @@ function View:layoutOverview()
     if guide.about then
         blocks:text(guide.about)
     end
+    local active = View.activeQuests or {}
+    addon.DungeonMapWays.counts = View.counts
+    local data = addon.DungeonWalk.data(self.key)
+    local routes = data and data.routes
+    local route = routes and (self.route and self.route[self.key] or routes[1].id)
+    if routes then
+        blocks:choice(L.dungeonMapRoute, routes, route, function(id)
+            self.route = self.route or {}
+            self.route[self.key] = id
+            self:layoutPage()
+        end)
+    end
     for _, part in ipairs(guide.parts or {}) do
         blocks:title(part[1])
+        local ways = part.draw and addon.DungeonMapWays.of(self.key, part.draw, route, active)
         self:beside(function()
             for index, step in ipairs(part) do
                 if index > 1 then
-                    blocks:step(step, index - 1)
+                    blocks:step(step, nil, "dot")
+                end
+            end
+            if ways and #ways.quests > 0 then
+                blocks:title(L.dungeonMapQuests)
+                for _, quest in ipairs(ways.quests) do
+                    blocks:quest(self.core.platform, quest)
                 end
             end
         end, function()
-            self:drawing(part.draw)
+            self:drawing(ways and setmetatable({ ways = ways }, { __index = part.draw }) or part.draw)
+            if ways then
+                blocks:legend(ways)
+            end
         end)
     end
     self:pair(#guide.route > 0 and function()

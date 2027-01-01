@@ -1786,6 +1786,23 @@ function Fixtures.views(ui, client)
             drawing(index),
         })
     end
+    for index, case in ipairs({
+        { "direMaulEast", 1, { [7441] = "on", [7489] = "on", [5526] = "on" } },
+        { "direMaulEast", 2, { [7441] = "on", [7463] = "on", [5526] = "on" } },
+        { "direMaulEast", 3, { [7441] = "on", [7489] = "on", [5526] = "on" } },
+        { "blackrockDepths", 1, { [3981] = "ready", [4081] = "on" } },
+        { "blackrockDepths", 1, {} },
+        { "maraudon", 1, { [7067] = "on", [7044] = "on", [7046]="on", [7028]="on", [7064]="on" } },
+    }) do
+        page("prova-mappa-" .. index, "dungeonGuide", {
+            function()
+                getmetatable(ui.dungeonGuide).activeQuests = case[3]
+                getmetatable(ui.dungeonGuide).counts = { [7441] = "0/1", [7489] = "0/1", [4081] = "12/30", [5526] = "0/1", [7463] = "0/1" }
+            end,
+            guide(case[1]),
+            index ~= 5 and drawing(case[2]) or down(0),
+        })
+    end
     for _, wing in ipairs({
         { "direMaulEast", "quartiere", "vasca", "conservatory" },
         { "direMaulWest", "corte", "fantasmi", "balconi", "prigione" },

@@ -620,6 +620,7 @@ DungeonLootView.lua
 DungeonLootRows.lua
 DungeonLootDrawer.lua
 DungeonLootSearch.lua
+DungeonMapWays.lua
 DungeonGuideView.lua
 DungeonQuests.lua
 DungeonQuestsView.lua
