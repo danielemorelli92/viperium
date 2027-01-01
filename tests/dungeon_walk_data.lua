@@ -401,7 +401,7 @@ test("The close view holds the boss, the end of the way and the stretch that is 
                     end
                 end
             end
-            local view = level and Hud.closeUp(level, way, goals)
+            local view = level and Hud.closeUp(level, way, goals, step.zoom)
             if view then
                 views = views + 1
                 local part = Hud.within(way, view)
