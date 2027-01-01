@@ -207,7 +207,12 @@ test("a long list scrolls under the cross and keeps the thing chosen", function(
 end)
 
 test("X presses the golden button from anywhere, and the cross does not stop on it", function()
-    local pad = start("calendar")
+    local pad = start("groups")
+    local list = pad.ui.groupsPad.list
+    while not (list.shown and list.shown.primary) do
+        pad.press("PADDDOWN")
+        pad.page.tick(1)
+    end
     local gold = pad.page.golden()
     equal(gold.kind, "primary")
     for _, stop in ipairs(pad.page.found.stops) do
@@ -322,7 +327,7 @@ test("A and X do nothing when the page has moved under them, and a list opens ag
     pad.ui:openTab("calendar")
     pad.press("PAD1")
     equal(pad.ui.page, "calendar")
-    equal(pad.ui.calendar.key, nil, "no event was opened in place of what was chosen")
+    equal(pad.ui.calendarPad.key, nil, "no event was opened in place of what was chosen")
 end)
 
 test("the joystick turns itself off in Opzioni, and the pictures follow what is in sight", function()
@@ -381,10 +386,48 @@ end)
 
 test("the page on the whole screen leaves when the game asks something", function()
     local pad = start("members")
+    pad.game.core.settings.joystickTaught = true
+    pad.wheel.tick(pad.ui)
+    pad.wheel.take()
     local ears = pad.ui.stageParts.ears
     ears:GetScript("OnEvent")(ears, "READY_CHECK")
     assert(not pad.ui.frame:IsShown() and not pad.wheel.ear:IsShown())
     equal(pad.ui.stage, nil)
+    -- Back once the question has its answer.
+    local api, shown = pad.game.core.platform.api, true
+    api.ReadyCheckFrame = {
+        IsShown = function()
+            return shown
+        end,
+    }
+    local function look(count)
+        for _ = 1, count do
+            local beat = ears:GetScript("OnUpdate")
+            if beat then
+                beat(ears, 0.5)
+            end
+        end
+    end
+    look(4)
+    assert(not pad.ui.frame:IsShown(), "the question is still there")
+    shown = false
+    look(1)
+    assert(pad.ui.stage and pad.wheel.ear:IsShown(), "the page is back with the joystick")
+    equal(ears:GetScript("OnUpdate"), nil)
+    -- Not when the player went on, nor after a death.
+    shown = true
+    ears:GetScript("OnEvent")(ears, "READY_CHECK")
+    pad.wheel.open()
+    look(2)
+    equal(ears:GetScript("OnUpdate"), nil)
+    shown = false
+    look(2)
+    assert(not pad.ui.frame:IsShown())
+    pad.wheel.release()
+    pad.wheel.take()
+    ears:GetScript("OnEvent")(ears, "PLAYER_DEAD")
+    equal(ears:GetScript("OnUpdate"), nil)
+    assert(not pad.ui.frame:IsShown())
 end)
 
 test("Panoramica with the joystick: the large part follows the choice, A opens, X does", function()
@@ -502,3 +545,52 @@ test("Membri with the joystick: the sheet follows the choice, LT and RT change t
     pad.ui:show()
     equal(pad.ui.activeView, pad.ui.members)
 end)
+
+test(
+    "Compagni and Eventi with the joystick: every list, every sheet, the screens of the mouse under A",
+    function()
+        for page, screen in pairs({ groups = "details", calendar = "detail" }) do
+            local pad = start(page)
+            local view = pad.ui[page .. "Pad"]
+            local list, opened = view.list, 0
+            equal(pad.ui.activeView, view)
+            for _ = 1, #list.names do
+                pad.trigger("PADRTRIGGER")
+                for index = 1, #list.entries do
+                    local _, stop = pad.seen()
+                    equal(stop.entry, list.entries[index].key)
+                    pad.page.tick(1)
+                    equal(list.shown.key, stop.entry)
+                    assert(list.sheet:IsShown() and (list.sheet.title:GetText() or "") ~= "")
+                    pad.press("PADDDOWN")
+                end
+            end
+            for index, entry in ipairs(list.entries) do
+                local leaves = entry.key:find("^activity:") or entry.key == "new"
+                if not leaves and entry.verb ~= addon.L.calendarOpenRace and opened == 0 then
+                    for _ = 1, #list.entries do
+                        pad.press("PADDUP")
+                    end
+                    for _ = 2, index do
+                        pad.press("PADDDOWN")
+                    end
+                    equal(select(2, pad.seen()).entry, entry.key)
+                    pad.press("PAD1")
+                    pad.wait(0.4)
+                    if view.screen == screen then
+                        opened = opened + 1
+                        equal(view.signed, false)
+                        pad.press("PAD2")
+                        equal(view.screen, "board")
+                        equal(select(2, pad.seen()).entry, entry.key, "back on the same one")
+                    end
+                end
+            end
+            equal(#view:more() > 0, true)
+            equal(opened, 1, page)
+            pad.press("PADBACK")
+            pad.ui:show()
+            equal(pad.ui.activeView, pad.ui[page])
+        end
+    end
+)

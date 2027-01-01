@@ -69,3 +69,34 @@ function Parts.writeAnswers(self, entry, x, y)
         x = control:IsShown() and x + control:GetWidth() + 14 or x
     end
 end
+
+--- «Ci sono» for an event, as what X does: only with one role to come with,
+--- otherwise the choice is of the player, on the page of the event.
+function Parts.coming(core, record, done)
+    local role = "D"
+    if addon.CalendarEvent.asksRole(record.current) then
+        local mine, own = core.groups:myRoles(), {}
+        for _, known in ipairs(addon.SignalModel.roles) do
+            if addon.SignalModel.hasRole(mine, known.bit) then
+                own[#own + 1] = known.name
+            end
+        end
+        role = #own == 1 and own[1]
+    end
+    return role
+            and {
+                L.calendarAnswers.C,
+                function()
+                    done(core.calendar:respond(record, "C", role))
+                end,
+            }
+        or nil
+end
+
+--- A button that is never seen, for «Altro» (GamepadSheet.lua).
+function Parts.hidden(parent, run)
+    local button = CreateFrame("Button", nil, parent)
+    button:Hide()
+    button:SetScript("OnClick", run)
+    return button
+end

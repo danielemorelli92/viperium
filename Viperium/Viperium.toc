@@ -602,6 +602,8 @@ PadShelves.lua
 PadList.lua
 PadHome.lua
 PadMembers.lua
+PadGroups.lua
+PadCalendar.lua
 InboxView.lua
 InboxSettings.lua
 AnnouncementsView.lua

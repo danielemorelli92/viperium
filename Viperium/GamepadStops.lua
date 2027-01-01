@@ -212,6 +212,9 @@ function Stops.first(found)
         local value = 1
         if hidden(stop) then
             value = 0
+        elseif stop.control.kind == "red" then
+            -- Never on what cannot be undone.
+            value = 0.5
         elseif stop.scroll and sizes[stop.scroll] * 4 >= largest and kind ~= "EditBox" then
             value = stop.control.selected == true and 4 or 3
         elseif kind ~= "EditBox" and not stop.control.viperiumChoices then

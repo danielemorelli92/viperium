@@ -233,7 +233,6 @@ local function partRow(front)
     row.icon = Theme.icon(row, "quest", 28, colors.goldTitle)
     row.icon:SetPoint("LEFT", 2, 0)
     row.title = line(row, "padBody", colors.text)
-    row.title:SetPoint("TOPLEFT", 42, -3)
     row.text = line(row, "padNote", colors.secondary)
     row.text:SetPoint("TOPLEFT", 42, -25)
     return row
@@ -298,6 +297,7 @@ local function writeSheet(self, entry)
                     end)
                     row:SetPoint("TOPLEFT", padding, -y)
                     row:SetWidth(width)
+                    row.title:SetPoint("LEFT", 42, item[3] and 11 or 0)
                     Theme.setIcon(row.icon, item[1], colors.goldTitle)
                     fit(row.title, item[2], width - 42)
                     fit(row.text, item[3], width - 42)
@@ -334,7 +334,8 @@ function List:set(names, key, entries, message)
     for index, name in ipairs(names) do
         self.at = name[1] == key and index or self.at
     end
-    if self.listed ~= key then
+    local other = self.listed ~= key
+    if other then
         self.listed = key
         self.table.scroll:SetVerticalScroll(0)
         self.focus = nil
@@ -342,6 +343,11 @@ function List:set(names, key, entries, message)
     writeNames(self)
     self.entries = entries
     self.table:set(entries)
+    local ui = addon.GamepadPage.ui
+    if other and entries[1] and ui and ui.frame then
+        -- Another list begins from its first row, also where the two have one in common.
+        ui.frame.begin = self.table.rows[1]
+    end
     self.empty:say(message)
     local shown
     for _, entry in ipairs(entries) do

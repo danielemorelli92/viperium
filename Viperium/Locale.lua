@@ -403,6 +403,28 @@ L.padMembers = {
     together = "Potete farle insieme",
     both = "L'avete presa tutti e due",
 }
+L.padGroups = {
+    all = "Tutte",
+    questing = "In gruppo",
+    help = "Aiuto",
+    dungeon = "Dungeon",
+    battleground = "PvP",
+    why = "Perché no",
+    state = "Chi manca",
+    from = "Capogruppo",
+    about = "Cerca",
+    nobody = "Nessuno lo cerca ancora",
+}
+L.padCalendar = {
+    all = "Tutti",
+    changed = "Cambiati",
+    new = "Invita la gilda a fare qualcosa insieme",
+    seen = "Ho visto i cambiamenti",
+    coming = "Chi viene",
+    answer = "La tua risposta",
+    missing = "Mancano",
+    seats = "Posti",
+}
 L.gamepadPage = {
     open = "Apri",
     choose = "Scegli",

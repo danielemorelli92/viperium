@@ -85,7 +85,8 @@ local function setActions(row, specs)
     end
 end
 
-function View.new(core, frame, heading, go)
+--- `class` is the view that goes on from this one (PadGroups.lua).
+function View.new(core, frame, heading, go, class)
     local pane = CreateFrame("Frame", nil, frame)
     pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -Theme.sizes.gap)
     pane:SetPoint("BOTTOMRIGHT", -22, 18)
@@ -97,7 +98,7 @@ function View.new(core, frame, heading, go)
         screen = "board",
         go = go,
     }
-    local self = setmetatable(fields, View)
+    local self = setmetatable(fields, class or View)
     self.status = label(pane, 0, 0, colors.gold)
     self.status:ClearAllPoints()
     self.status:SetPoint("BOTTOMRIGHT", 0, 6)
@@ -485,7 +486,9 @@ function View:bestOf(entries, at)
     return best
 end
 
-function View:refreshBoard(at)
+--- What the board shows of the kind chosen, the best for the player in self.best;
+--- how many are searches, before the dungeons nobody is looking for yet.
+function View:boardEntries(at)
     local weights = {}
     local entries = ordered(self.service:board(at), self.kind, function(entry)
         if not weights[entry] then
@@ -496,9 +499,7 @@ function View:refreshBoard(at)
         end
         return weights[entry]
     end)
-    selectKind(self.filters, self.kind or "all")
     self.drawnAt, self.best = at, self:bestOf(entries, at)
-    Theme.styleButton(self.create, self.best and "secondary" or "primary")
     local searches = #entries
     if not self.kind or self.kind == "dungeon" then
         for index, row in ipairs(self:suggested(at)) do
@@ -508,6 +509,13 @@ function View:refreshBoard(at)
             entries[#entries + 1] = row
         end
     end
+    return entries, searches
+end
+
+function View:refreshBoard(at)
+    local entries, searches = self:boardEntries(at)
+    selectKind(self.filters, self.kind or "all")
+    Theme.styleButton(self.create, self.best and "secondary" or "primary")
     self.notice:say(#entries == 0 and L.signalEmpty or nil, L.groupsEmptyHint)
     -- With suggestions alone their title says that nobody is looking.
     if searches == 0 and entries[1] then

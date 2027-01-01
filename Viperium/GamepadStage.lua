@@ -16,6 +16,8 @@ local Stage = {
     margin = 44, -- left and right of a page
     widest = 1600, -- on a wider screen the page stays in the middle
     sign = 26, -- the pictures of the buttons
+    look = 0.5, -- seconds between two looks at a question of the client
+    patience = 120, -- how long the page waits for its answer
 }
 addon.GamepadStage = Stage
 
@@ -31,6 +33,53 @@ local asked = {
     "PLAYER_DEAD",
 }
 
+-- Where the client asks it: the page comes back once none of them is there.
+local questions = {
+    "ReadyCheckFrame",
+    "TradeFrame",
+    "GroupLootFrame1",
+    "GroupLootFrame2",
+    "GroupLootFrame3",
+    "GroupLootFrame4",
+    "StaticPopup1",
+    "StaticPopup2",
+    "StaticPopup3",
+    "StaticPopup4",
+}
+
+local function asking(platform)
+    for _, name in ipairs(questions) do
+        local frame = platform.api[name]
+        if type(frame) == "table" and frame.IsShown and frame:IsShown() then
+            return true
+        end
+    end
+    return false
+end
+
+-- Looks twice a second for the answer. The page stays away when the player went
+-- on to something else: a fight, the wheel, a page opened meanwhile, or no
+-- answer for two minutes.
+local function await(ui, ears)
+    local waited, since = 0, 0
+    ears:SetScript("OnUpdate", function(_, elapsed)
+        waited, since = waited + elapsed, since + elapsed
+        if since < Stage.look then
+            return
+        end
+        since = 0
+        local wheel, platform = addon.GamepadWheel, ui.core.platform
+        local over = platform:inCombat() or wheel.mode ~= nil or ui:onScreen() or waited > Stage.patience
+        if not over and asking(platform) then
+            return
+        end
+        ears:SetScript("OnUpdate", nil)
+        if not over and wheel.active then
+            wheel.take()
+        end
+    end)
+end
+
 -- The stone behind the page and the line, and the emblem in place of the menu.
 local function build(ui)
     local frame = ui.frame
@@ -43,8 +92,11 @@ local function build(ui)
     emblem:SetSize(36, 36)
     emblem:SetPoint("LEFT", Stage.margin - Theme.sizes.frame, 0)
     local ears = CreateFrame("Frame")
-    ears:SetScript("OnEvent", function()
+    ears:SetScript("OnEvent", function(_, event)
         frame:Hide()
+        if event ~= "PLAYER_DEAD" then
+            await(ui, ears)
+        end
     end)
     return { ground = ground, emblem = emblem, ears = ears }
 end

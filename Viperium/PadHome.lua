@@ -1,6 +1,6 @@
 local _, addon = ...
 local L, Theme = addon.L, addon.Theme
-local Event, Words = addon.CalendarEvent, addon.CalendarWords
+local Words = addon.CalendarWords
 local Guides, Waiting = addon.Guides, addon.HomeWaiting
 local display = addon.Widgets.display
 
@@ -12,22 +12,6 @@ Home.__index = Home
 addon.PadHome = Home
 
 local rowsShown, discoverCards, findCards = 3, 5, 3
-
--- The role to answer with by one press: the only one the player has. Nil when
--- there are more, and the choice is theirs.
-local function roleFor(core, record)
-    local event = record.current
-    if not Event.asksRole(event) then
-        return "D"
-    end
-    local mine, own = core.groups:myRoles(), {}
-    for _, role in ipairs(addon.SignalModel.roles) do
-        if addon.SignalModel.hasRole(mine, role.bit) then
-            own[#own + 1] = role.name
-        end
-    end
-    return #own == 1 and own[1] or nil
-end
 
 local function goTo(self, page, target)
     return page
@@ -41,7 +25,6 @@ end
 -- An event to answer, with the answer at hand.
 local function eventEntry(self, record, key, at)
     local core, event = self.core, record.current
-    local role = roleFor(core, record)
     local seats = core.calendar:seating(record, at)
     local entry = {
         key = "event:" .. key,
@@ -58,18 +41,12 @@ local function eventEntry(self, record, key, at)
         verb = L.calendarReply,
         open = goTo(self, "calendar", key),
     }
-    if role then
-        entry.primary = {
-            L.calendarAnswers.C,
-            function()
-                local result = core.calendar:respond(record, "C", role)
-                if result ~= "calendarResponseSaved" then
-                    addon.Widgets.printLine(L[result])
-                end
-                self:refresh(true)
-            end,
-        }
-    end
+    entry.primary = addon.PadParts.coming(core, record, function(result)
+        if result ~= "calendarResponseSaved" then
+            addon.Widgets.printLine(L[result])
+        end
+        self:refresh(true)
+    end)
     return entry
 end
 

@@ -136,8 +136,9 @@ View.ui = {
 }
 
 --- `go` leads elsewhere: { access(key), pieces(), fights(raid) }; without it the
---- rows that need it have no button.
-function View.new(core, parent, heading, openCompetition, go)
+--- rows that need it have no button. `class` is the view that goes on from this
+--- one (PadCalendar.lua).
+function View.new(core, parent, heading, openCompetition, go, class)
     local pane = CreateFrame("Frame", nil, parent)
     pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -10)
     pane:SetPoint(
@@ -161,7 +162,7 @@ function View.new(core, parent, heading, openCompetition, go)
         memberPage = 1,
         roleIndex = 3,
         hiddenKinds = {},
-    }, View)
+    }, class or View)
     self:buildBoard()
     self.confirm = addon.PageParts.confirm(pane)
     self.status = Theme.text(pane, "meta", colors.goldTitle)
