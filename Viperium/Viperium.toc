@@ -618,6 +618,7 @@ DungeonEntranceCard.lua
 DungeonShare.lua
 DungeonShareCard.lua
 WishCard.lua
+GainTooltip.lua
 WishCapture.lua
 GatheringMapView.lua
 GuidamiFrame.lua

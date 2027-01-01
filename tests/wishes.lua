@@ -390,6 +390,8 @@ local function capture(shown, bound)
             end
         end,
     })
+    -- What an item is worth has its own tests (gain_tooltip).
+    hooks.game.core.settings.gainRows = false
     return hooks.game, hooks
 end
 

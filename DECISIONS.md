@@ -2254,3 +2254,15 @@ Proposals 5 and 12. The owner first wanted them after a try in the game, then to
 - The pages were compared before and after, all 2,080 drawings: the same.
 - The scripts of the modelled scenes are gone (7,000 lines): every wide picture is painted. `scripts/pictures/ground.py` keeps what the relief of the grounds needs.
 - Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## What a piece is worth, on the tooltip of the game (owner, 2027-01-01)
+
+- Owner chose it among eight proposals; the rows and their cases are in the sheet of the design thread. `GainTooltip.lua` writes them, before those of the reserves.
+- **One number for a piece.** A piece of the bags or of the bank is compared with what is worn (`OwnedGear.toWear`, then the copies of the scan), any other with the best owned pieces, by `DungeonLoot.value`. Nothing is counted in another way, and a test reads every piece of the dungeons and every choice of Equipaggiamento in both places.
+- **With two builds the one in play gives the number**, the second only when it alone improves or the first is an estimate. Equipaggiamento did so, the loot took the higher: in the test data 20 pieces out of 184 had two percentages. The tooltip names the builds ("Fury e Tank +10,9%"). With one build the loot of every dungeon was compared before and after, 707 rows: the same.
+- **"Il tuo è meglio" only when it is sure**: a complete comparison, a lower score, and a piece that is in none of the best sets of the player. The healing set of a tank is not worse, it is for something else. Where a worth is missing (an effect without a value, an enchant that may be counted twice) there is no row.
+- A gain that would be written "0%" is not written.
+- A piece of the lists with an effect that has no value keeps its **Percorso BIS** row: the list is known also when the comparison is not complete.
+- **A piece is compared once** and its words are kept by link, until equipment, level, build or owned pieces change; in a fight only what is known is shown. Outside the game: about 2 ms for the first piece after a change, 0.1 ms for another one, 0.01 ms for the same one again.
+- Different from the picture: no empty line above the rows, which would make every tooltip of the game taller.
+- Simulated tests only: **NOT RUN** on Forever.

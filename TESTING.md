@@ -1388,3 +1388,18 @@ New files: close and open the game again. **NOT RUN** on Forever.
 5. Leatherworking with Skinning, with leather in the bags, in the bank and in the mail: the materials count the bags, the step says bank and mail.
 6. Cooking, Fishing, First Aid and Herbalism: the same look, without the link to all the stages.
 7. All of it in the smallest window: no text under a button.
+
+## What a piece is worth, on its tooltip (owner, 2027-01-01)
+
+Automated: `tests/gain_tooltip.lua`, `tests/activities_loot.lua`. On Forever: **NOT RUN**.
+
+1. After the update close and open the game again: there is a new file.
+2. The pointer on a green or better piece of the bags: **Per te** with a percentage in green, or "il tuo è meglio" in grey. In **Equipaggiamento** the same piece has the same percentage.
+3. The same on a link of the chat, at the auction house, among the rewards of a quest and on the loot of a dungeon in the addon.
+4. A worn piece has no **Per te**; one of the lists of the build has **Percorso BIS** with "pre-raid", "raid" or "pre-raid e raid".
+5. Grey and white pieces, and those the character cannot wear, have neither row.
+6. A piece "of the Bear" and the same one "of the Monkey" have different numbers.
+7. Put a better piece on and go back to the same item: the number is another one.
+8. With two talent groups: the name of the build comes before the number.
+9. Keep the pointer on a piece in the bags for some seconds, also in a fight: no stutter.
+10. **Opzioni › Mentre giochi**: turn **Migliorie nel riquadro degli oggetti** off. The rows go, those of the soft reserves stay.

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Tooltip of an item**, in the bags, in the chat, at the auction house, among the rewards: **Per te** says what the piece is worth for the character ("+4,8%", "come Tank +3,1%", "il tuo è meglio"), **Percorso BIS** the list of the build it is in. The number is the one of the pages. **Opzioni › Mentre giochi › Migliorie nel riquadro degli oggetti** turns the rows off.
+- **Loot of dungeons and raids**, with two builds: a piece good for both has the number of the build in play, as in **Equipaggiamento**. Before, it was the higher of the two, so one piece had two percentages. With one build nothing changes.
+
 ## 3.119.0
 
 - **Dungeon › loot**: armor one kind lighter that may improve one of the character's builds (Battleborn Armbraces for a Fury Warrior) is listed with the own pieces. Before, it was grey under **Per altre classi** and hidden by **Per me**, although the title counted it. Reputazioni and the loot now ask the same rule.

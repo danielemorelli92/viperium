@@ -123,6 +123,31 @@ function PreRaid.pieces(build)
     return sets[build]
 end
 
+--- The best pieces of the player: of the profile `chosen` by hand in Equipaggiamento,
+--- else of the build in play.
+function PreRaid.mine(core, chosen)
+    local member = core.roster.members[core.character]
+    if not member then
+        return {}
+    end
+    if chosen then
+        -- "model:warriorFury" or "generic:TANK".
+        local id = tostring(chosen.key):match(":(%w+)$")
+        return PreRaid.pieces(PreRaid.build(member.classID, id, id))
+    end
+    local profile = core.profiles:localProfile(core.character)
+    local scoring = profile and core.profiles:scoringProfile(core.character, profile)
+    local build = scoring and addon.Upgrade.resolveBuild(member, scoring)
+    if not build then
+        return {}
+    end
+    local scale = build.role
+    if scale == "DAMAGER" then
+        scale = addon.Upgrade.damageKinds[member.classID]
+    end
+    return PreRaid.pieces(PreRaid.build(member.classID, build.variant, scale))
+end
+
 -- The build in words, as the menu of Equipaggiamento names it.
 function PreRaid.buildName(build)
     return addon.L.upgradeManualModelNames[build] or build
