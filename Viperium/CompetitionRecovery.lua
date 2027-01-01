@@ -110,6 +110,9 @@ function Service:touch(login)
     for _, packets in ipairs(seals) do
         self.transport:enqueue(packets, nil, false)
     end
+    if login then
+        self.removals:repeatOwn(self.platform:serverTime() or 0)
+    end
     self.nextProbe = now + 45 + self.platform.jitter()
     return true
 end
@@ -128,8 +131,24 @@ function Service:incomplete(key, record)
     return not record.event.hidden and count(record.ledger) < record.head
 end
 
+-- A race closed now of which this client has never heard: its organizer was away
+-- whenever this member was here. The closing gives Scaglie, so it is asked for
+-- without waiting for somebody to open the page, once for each race.
+function Service:askUnknown(key)
+    local now = self.platform:time()
+    if now and not self.asked[key] then
+        self.asked[key] = { tries = 1, at = now + 1800 }
+        -- What is on its way may still tell it, and the others ask at other times.
+        self.unknownAt = now + 10 + 5 * self.platform.jitter()
+    end
+end
+
 function Service:askMissing(at, now)
     if now < self.nextProbe then
+        return
+    end
+    if self.unknownAt and now >= self.unknownAt and self:touch() then
+        self.unknownAt = nil
         return
     end
     for key, record in pairs(self:data() or {}) do
