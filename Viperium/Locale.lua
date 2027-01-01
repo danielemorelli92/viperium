@@ -441,6 +441,19 @@ L.padScales = {
     amount = "Costo",
     prizes = "Premi",
 }
+L.padGallery = {
+    reputations = { useful = "Utili a te", started = "In corso", all = "Tutte" },
+    artisan = "Crea oggetti per la gilda",
+    orders = "Quelli che puoi fare tu",
+}
+L.padCrafting = {
+    arrived = "Arrivati %d su %d",
+    promised = "Promessi %d su %d",
+    profession = "Professione",
+    ask = "Chiedi un oggetto agli artigiani",
+    choose = "Scegli",
+    clear = "Togli la ricerca",
+}
 L.padBoard = {
     lists = {
         brief = "In breve",

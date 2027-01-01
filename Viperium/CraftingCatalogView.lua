@@ -211,8 +211,8 @@ function List:advance()
     return self:readWorth() or read
 end
 
--- The professions of the recipes in sight, with how many each has.
-local function professionsOf(rows)
+--- The professions of the recipes in sight, with how many each has.
+function List.professionsOf(rows)
     local professions, byID = {}, {}
     for _, row in ipairs(rows) do
         local group = byID[row.profession]
@@ -272,7 +272,7 @@ function List:rows()
             rows[#rows + 1] = row
         end
     end
-    local professions, byID = professionsOf(rows)
+    local professions, byID = List.professionsOf(rows)
     if self.profession and not byID[self.profession] then
         self.profession = nil
     end
@@ -366,8 +366,8 @@ function List:refresh()
     self.table:set(rows)
 end
 
--- "Polsi · Pelle", or the profession of what is not worn.
-local function kindLine(core, row)
+--- "Polsi · Pelle", or the profession of what is not worn.
+function List.kindLine(core, row)
     if row.service then
         return L.craftServiceLabel
     end
@@ -417,7 +417,7 @@ function List:drawRecipe(row, entry)
         "item",
         display(addon.GameNames.recipe(entry.name)),
         entry.service and Theme.qualityColor(4) or color,
-        kindLine(view.core, entry)
+        List.kindLine(view.core, entry)
     )
     row:put("worth", worth and addon.ComparisonPresentation.brief(worth) or "")
     row:put("materials", self:materialLine(entry))

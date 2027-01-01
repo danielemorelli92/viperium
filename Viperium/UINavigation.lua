@@ -75,14 +75,16 @@ end
 
 -- The menu and any link lead to the orders, not to the tab last open.
 function prepare.crafting(ui)
-    if ui.crafting and ui.crafting:shellTab() then
-        ui.crafting:leaveTab()
+    local view = ui:viewOf("crafting")
+    if view and view:shellTab() then
+        view:leaveTab()
     end
 end
 
 function prepare.groups(ui)
-    if ui.groups and ui.groups:shellTab() then
-        ui.groups:open()
+    local view = ui:viewOf("groups")
+    if view and view:shellTab() then
+        view:open()
     end
 end
 
@@ -311,7 +313,7 @@ function UI:openRecipe(recipe, member)
     if recipe.artisan and (recipe.item or recipe.service) and addon.pageAvailable("crafting") then
         self:openTab("crafting#catalog")
         if self.page == "crafting" then
-            self.crafting:selectListing({
+            self:viewOf("crafting"):selectListing({
                 guid = recipe.artisan.guid,
                 member = recipe.artisan.target,
                 profession = recipe.profession,
@@ -337,9 +339,9 @@ local shown = {}
 
 function shown.calendar(ui, notice)
     if notice.key == "noticeReserves" then
-        ui.calendar:openReserves(notice.entity)
+        ui:viewOf("calendar"):openReserves(notice.entity)
     else
-        ui.calendar:openEvent(notice.entity)
+        ui:viewOf("calendar"):openEvent(notice.entity)
     end
 end
 
@@ -347,12 +349,12 @@ function shown.crafting(ui, notice)
     local owner, id = notice.entity:match("^([^/]+)/([^/]+)$")
     local row = owner and ui.core.crafting:get(owner, id)
     if row then
-        ui.crafting:selectOrder(row)
+        ui:viewOf("crafting"):selectOrder(row)
     end
 end
 
 function shown.groups(ui, notice)
-    ui.groups:select(notice.entity)
+    ui:viewOf("groups"):select(notice.entity)
 end
 
 function shown.recipeExchange(ui, notice)

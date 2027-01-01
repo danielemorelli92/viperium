@@ -123,7 +123,7 @@ function View:summarizeSkills(skills, profile, faction, level)
     end
 end
 
-local function cardName(skill)
+function View.cardName(skill)
     return skill.id == "combined" and L.rewardProfessionCombinedChoice
         or skill.farmingSkinning and L.farmLeatherworkingCombined
         or skill.gathering and L.professionPairs[skill.id]
@@ -193,7 +193,7 @@ local function newCard(view)
     return card
 end
 
-local function skillRank(skill)
+function View.skillRank(skill)
     return addon.isInteger(skill.maximum, 1, 65535)
             and addon.isInteger(skill.rank, 0, skill.maximum)
             and ("%d/%d"):format(skill.rank, skill.maximum)
@@ -201,7 +201,7 @@ local function skillRank(skill)
 end
 
 local function setCardRank(rank, profession, named)
-    local text = skillRank(profession)
+    local text = View.skillRank(profession)
     Theme.setText(rank.label, named and ("%s · %s"):format(skillName(profession), text) or text)
     rank.fraction = text ~= L.rewardProfessionSkillUnknown and profession.rank / profession.maximum or nil
     rank.label:Show()
@@ -214,7 +214,7 @@ local function fillCard(card, skill, step)
     local combined = skill.id == "combined"
     card.skillID = skill.id
     card.band:show(Art.professionPicture(combined and 356 or skill.id))
-    Theme.setText(card.label, cardName(skill))
+    Theme.setText(card.label, View.cardName(skill))
     local other = combined and skill.cooking or skill.farmingSkinning or skill.gathering
     setCardRank(card.ranks[1], combined and skill.fishing or skill, other)
     if other then
@@ -274,6 +274,9 @@ function View:presentSkills(skills)
         if self.onTab then
             self.onTab()
         end
+    end
+    if self.onSkills then
+        self.onSkills()
     end
 end
 
@@ -358,12 +361,12 @@ function View:shellPath()
             end,
         },
         {
-            text = cardName(chosen),
+            text = View.cardName(chosen),
             menu = function()
                 local rows = {}
                 for _, skill in ipairs(self.skills or {}) do
                     rows[#rows + 1] = {
-                        text = cardName(skill),
+                        text = View.cardName(skill),
                         selected = skill == chosen,
                         open = function()
                             self:openSkill(skill.id)
@@ -374,6 +377,30 @@ function View:shellPath()
             end,
         },
     }
+end
+
+--- What the guild knows of the player as an artisan, and the professions they
+--- take orders for.
+function View:artisanLine()
+    local core, names = self.core, {}
+    for _, skill in ipairs(self.skills or {}) do
+        for _, row in ipairs({ skill, skill.cooking or false, skill.gathering or false }) do
+            if row and core.crafting:registered(core.character, row.id) then
+                names[#names + 1] = skillName(row)
+            end
+        end
+    end
+    if #names == 0 then
+        return L.professionGuildNone, false
+    end
+    local count = core.crafting:availableCount()
+    return L.professionGuildArtisan:format(
+        table.concat(names, ", "),
+        count == 0 and L.professionGuildNoOrders
+            or count == 1 and L.professionGuildOneOrder
+            or L.professionGuildOrders:format(count)
+    ),
+        true
 end
 
 -- The guild's side of the professions: the orders this character can make,
@@ -403,27 +430,10 @@ function View:presentArtisan(shown)
         box.text:SetPoint("RIGHT", box.open, "LEFT", -14, 0)
         self.artisan = box
     end
-    local names = {}
-    for _, skill in ipairs(self.skills or {}) do
-        for _, row in ipairs({ skill, skill.cooking or false, skill.gathering or false }) do
-            if row and core.crafting:registered(core.character, row.id) then
-                names[#names + 1] = skillName(row)
-            end
-        end
-    end
-    box.registered = #names > 0
-    local count = core.crafting:availableCount()
-    Theme.setText(
-        box.text,
-        #names == 0 and L.professionGuildNone
-            or L.professionGuildArtisan:format(
-                table.concat(names, ", "),
-                count == 0 and L.professionGuildNoOrders
-                    or count == 1 and L.professionGuildOneOrder
-                    or L.professionGuildOrders:format(count)
-            )
-    )
-    Theme.setText(box.open.label, #names == 0 and L.professionGuildJoin or L.professionGuildOpen)
+    local text
+    text, box.registered = self:artisanLine()
+    Theme.setText(box.text, text)
+    Theme.setText(box.open.label, box.registered and L.professionGuildOpen or L.professionGuildJoin)
     box:Show()
 end
 
