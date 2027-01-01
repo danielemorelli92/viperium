@@ -819,7 +819,11 @@ end)
 test("only the ends of adjacent buttons are rounded, also when one is hidden", function()
     local game = boot()
     local Theme = game.runtime.Theme
-    local control = Theme.segmented(game.env.UIParent, { { "a", "A" }, { "b", "B" }, { "c", "C" } }, function() end)
+    local control = Theme.segmented(
+        game.env.UIParent,
+        { { "a", "A" }, { "b", "B" }, { "c", "C" } },
+        function() end
+    )
     local function shapes()
         local list = {}
         for index, option in ipairs(control.order) do
