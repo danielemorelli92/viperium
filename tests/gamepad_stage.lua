@@ -327,3 +327,23 @@ test("a page that is still of the mouse is larger on the stage, and as before wi
     pad.game.client.settle()
     equal(ui.notifications.pane:GetScale(), 1)
 end)
+
+test("an open event on the stage is not drawn from the start while nobody touches it", function()
+    local pad = start("notifications")
+    local ui, Calendar = pad.ui, pad.run.CalendarView
+    pad.wheel.take()
+    ui:navigate("calendar")
+    ui.calendarPad:openEvent(next(pad.game.core.calendar:data()))
+    pad.game.client.settle()
+    local was, anew = Calendar.refresh, 0
+    Calendar.refresh = function(self, quiet)
+        anew = anew + (quiet and 0 or 1)
+        return was(self, quiet)
+    end
+    for _ = 1, 3 do
+        ui:refresh(false, true)
+    end
+    Calendar.refresh = was
+    equal(anew, 0)
+    equal(ui.calendarPad.pane:GetScale(), pad.run.GamepadStage.zoom)
+end)
