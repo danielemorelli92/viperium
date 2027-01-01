@@ -630,7 +630,10 @@ L.padAdmin = {
     guild = "Per tutta la gilda",
     rank = "Il grado della gilda che ha questo ruolo in Viperium. La scelta vale subito per tutti.",
     permission = "Il ruolo più basso che può farlo. La scelta vale subito per tutti.",
+    least = "Minima",
     floor = "Chi ha una versione più vecchia deve aggiornare.",
+    floorAsk = "Chi ha una versione più vecchia della %s deve aggiornare per usare Viperium.",
+    defaultAsk = "I ruoli scelti qui lasciano il posto a quelli del roster, per tutta la gilda.",
     tests = "Versioni di prova",
 }
 L.padQuests = {

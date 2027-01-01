@@ -67,6 +67,24 @@ local function permissionRows(self, rows)
     end
 end
 
+-- What one press would change for the whole guild, its row going away after it: the red
+-- button is held down, or a second A would be for the row that takes its place.
+local function ask(self, title, text, caption, run)
+    self.confirm:ask({
+        title = title,
+        text = text,
+        actions = {
+            {
+                caption,
+                "red",
+                function()
+                    self.mouse:report(run())
+                end,
+            },
+        },
+    })
+end
+
 local function guildRows(self, rows)
     local mouse, core = self.mouse, self.core
     local release, all = core.release, core.discord:allLoot()
@@ -91,7 +109,10 @@ local function guildRows(self, rows)
             off = self.off,
             about = words.floor,
             press = function()
-                mouse:report(release:setFloor(release.current.text))
+                local text = release.current.text
+                ask(self, L.adminFloor, words.floorAsk:format(text), L.adminRaiseFloor, function()
+                    return release:setFloor(text)
+                end)
             end,
         }
     end
@@ -105,7 +126,9 @@ local function guildRows(self, rows)
             off = self.off,
             about = L.rankMappingSaved,
             press = function()
-                mouse:report(core.policy:defaultRanks())
+                ask(self, L.adminRankColumn, words.defaultAsk, L.defaultRanks, function()
+                    return core.policy:defaultRanks()
+                end)
             end,
         }
     end
@@ -132,7 +155,7 @@ local function summaryOf(self)
     return {
         title = L.adminVersions,
         facts = {
-            { L.adminFloor, release.required and release.required.text or L.none },
+            { words.least, release.required and release.required.text or L.none },
             { L.adminInstalled, release.current.text },
             { L.adminScaglieShop, L.adminScaglieShopValue },
         },
@@ -166,8 +189,11 @@ function View.new(core, frame, heading, mouse)
     mouse.pane:Hide()
     self.subject = { file = addon.Art.picture("GuildFire") }
     self.pad = Pad.new(core, pane, frame, heading)
+    self.confirm = addon.PageParts.confirm(pane)
+    Pad.over(pane, self.confirm)
     pane:SetScript("OnHide", function()
         mouse.covered = nil
+        self.confirm:Hide()
     end)
     return self
 end

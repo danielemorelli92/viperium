@@ -477,6 +477,50 @@ test("out of the zone the round says how to get there, and goes on once there", 
     equal(game.settle(), nil)
 end)
 
+test("on the way to the zone another guide keeps the arrow it took", function()
+    local game = hunting()
+    local tours, map, leads = game.core.tours, addon.WorldMap, {}
+    travels(game)
+    game.zone = 1456
+    game.x, game.y = 0.5, 0.5
+    local lead, before = map.lead, map.pointer
+    local pointer = { owner = "entrance" }
+    function pointer.enabled()
+        return true
+    end
+    function pointer:clear()
+        self.owner = nil
+    end
+    map.pointer = pointer
+    map.lead = function(_, zone, _, _, _, owner)
+        leads[#leads + 1], pointer.owner = zone, owner
+    end
+    local ok, problem = pcall(function()
+        -- Who starts the round gives it the arrow, from one zone to the next.
+        tours:start(1449)
+        game.settle()
+        game.zone = 1454
+        game.settle()
+        equal(table.concat(leads, " "), "1456 1454")
+        -- «Portami qui» of a dungeon, then other zones and a flight.
+        pointer.owner = "entrance"
+        for _, zone in ipairs({ 1456, 1446 }) do
+            game.zone, game.flying = zone, zone == 1446
+            equal(game.settle().kind, "travel")
+        end
+        game.zone, game.flying = 1454, false
+        equal(game.settle().kind, "travel")
+        equal(#leads, 2)
+        equal(pointer.owner, "entrance")
+        -- There, the first stop is pointed at.
+        game.zone = 1449
+        equal(game.settle().kind, "stop")
+        equal(leads[3], 1449)
+    end)
+    map.lead, map.pointer = lead, before
+    assert(ok, problem)
+end)
+
 test("the way takes only the flights the character has, and ships between the continents", function()
     local game = hunting()
     travels(game)

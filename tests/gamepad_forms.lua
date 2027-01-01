@@ -1494,6 +1494,45 @@ test("Amministrazione with the joystick: no choice changes by left and right alo
     equal(#asked, 0)
 end)
 
+test("A twice leaves the guild as it was: a list begins on the choice, the rest is asked", function()
+    local pad = start("administration")
+    local core, view = pad.game.core, pad.ui:readyView("administration")
+    local release, floors = core.release, 0
+    for _, key in ipairs({ "rank:4", "createEvent" }) do
+        onto(pad, view.pad, key)
+        local before = pad.seen().value:GetText()
+        pad.press("PAD1")
+        pad.wait(0.4)
+        equal(pad.seen().label:GetText(), before)
+        pad.press("PAD1")
+        pad.wait(0.4)
+        equal(rowOf(view.pad, key).value:GetText(), before)
+    end
+    local set = release.setFloor
+    release.setFloor = function(...)
+        floors = floors + 1
+        return set(...)
+    end
+    onto(pad, view.pad, "floor")
+    local loot = core.discord:allLoot()
+    pad.press("PAD1")
+    pad.wait(0.4)
+    assert(view.confirm:IsShown(), "it was not asked")
+    -- The red button is held down: a short press does nothing.
+    pad.press("PAD1")
+    pad.wait(0.4)
+    pad.press("PAD2")
+    pad.wait(0.4)
+    assert(not view.confirm:IsShown() and floors == 0)
+    equal(core.discord:allLoot(), loot)
+    equal(pad.seen().entry, "floor")
+    pad.press("PAD1")
+    pad.wait(0.4)
+    view.confirm.buttons[2]:Click("LeftButton")
+    equal(floors, 1)
+    equal(release.required.text, release.current.text)
+end)
+
 test("the copies of who is offline with the joystick: X asks the guild, LT and RT turn the kinds", function()
     local pad = start()
     local ui, core = pad.ui, pad.game.core

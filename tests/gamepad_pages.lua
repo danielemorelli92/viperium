@@ -430,6 +430,13 @@ test("Percorso BIS with the joystick: three lists, the goals with LB RB, the det
     List.screen:GetScript("OnUpdate")(List.screen, 0.02)
     equal(List.owner, view.builds)
     pad.wait(0.3)
+    -- It begins on the build shown; the one of the player is the first.
+    for _ = 1, 40 do
+        if pad.seen() ~= List.rows[1] then
+            pad.press("PADDUP")
+            pad.wait(0.3)
+        end
+    end
     pad.press("PAD1")
     equal(List.owner, nil)
     equal(view:otherBuild(), nil)
