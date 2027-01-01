@@ -186,6 +186,8 @@ add("scenes", "homeWaiting", function(stage)
             personalRevision = 0,
             ownedSets = { active = { owner = me(stage), personalRevision = 0, swaps = swaps } },
             loadoutOwned = function() end,
+            -- The reputations ask for the builds, which would write the real set.
+            loadoutBoth = function() end,
         }, { __index = stage.real.upgrades })
     )
     local release = stage.real.release

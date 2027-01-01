@@ -148,8 +148,8 @@ function View:buildShop(pane)
         end
         card.slot:SetPoint("TOP", 0, -8)
         card.name = line(card, "meta", colors.text)
-        card.name:SetPoint("TOPLEFT", 6, -50)
-        card.name:SetPoint("RIGHT", -6, 0)
+        card.name:SetPoint("TOPLEFT", 3, -50)
+        card.name:SetPoint("RIGHT", -3, 0)
         card.name:SetJustifyH("CENTER")
         card.price = line(card, "body", colors.goldBright)
         card.price:SetPoint("TOP", 9, -70)
@@ -219,7 +219,7 @@ function View:nextPrize(at)
 end
 
 function View:layout(width, gives)
-    local left = math.max(250, math.floor((width - columnGap) * 0.42))
+    local left = math.max(250, math.floor((width - columnGap) * 0.38))
     local right = width - left - columnGap
     self.hero:SetWidth(left)
     self.sources:SetWidth(left)
@@ -290,10 +290,12 @@ function View:refresh(quiet)
     self.nextCaption:SetShown(shown)
     self.nextRace:SetShown(shown)
     if shown then
-        Theme.setText(
-            self.nextRace,
-            ("%s · %s"):format(Widget.display(upcoming.title), Look.prizeLine(upcoming.prizes))
-        )
+        local title, prizes = Widget.display(upcoming.title), Look.prizeLine(upcoming.prizes)
+        Theme.setText(self.nextRace, ("%s · %s"):format(title, prizes))
+        -- The prizes stay together: under the title when they do not fit beside it.
+        if Theme.textWidth(self.nextRace) > (self.sources:GetWidth() or 0) then
+            Theme.setText(self.nextRace, title .. "\n" .. prizes)
+        end
     end
     -- Shop preview: item names from the client.
     for _, card in ipairs(self.cards) do

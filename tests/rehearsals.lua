@@ -465,6 +465,15 @@ do
 end
 
 -- A new character finds what to learn and the dungeon to aim at.
+list:start("specialization")
+do
+    local view = list.rehearsal.window.views.rewardRecipeMaterials
+    local guide = runtime.Specializations.read(list.rehearsal.core, "weaponsmith")
+    assert(view.chapter == 2 and view.specialization.key == "weaponsmith")
+    assert(guide.state == "started" and guide.next.note == runtime.L.guideRank:format(1, 4))
+end
+list.rehearsal:finish(true)
+
 list:start("firstProfession")
 local professions = list.rehearsal.window.views.rewardRecipeMaterials
 assert(professions.learning.frame:IsShown() and not professions.choiceMessage:IsShown())

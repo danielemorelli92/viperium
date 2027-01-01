@@ -23,8 +23,8 @@ Service.quiet = 300
 -- Nobody took it: who received it hears so.
 Service.untaken = 120
 Service.keep = 7 * 86400
--- How long the welcome is offered to who invited a newcomer.
-Service.greeting = 3600
+-- How long after they came in a newcomer can be welcomed (owner, 2027-01-01).
+Service.greeting = 300
 -- Two who take a contact at once: the first wins.
 local TOGETHER = 10
 local MAXIMUM = 200
@@ -364,7 +364,7 @@ function Service:write(contact)
     local platform, me = self.core.platform, self.core.character
     local chat = platform.api.ChatFrameUtil
     if chat and type(chat.SendTell) == "function" then
-        platform:read(chat.SendTell, contact.name)
+        addon.GameWindows.whisper(platform, contact.name)
     end
     local held = contact.state == "taken" and contact.by == me
     if not recruiter(self) then
@@ -472,9 +472,13 @@ function Service:inviteLine(contact)
     return "/ginvite " .. contact.name
 end
 
---- Whether the player can welcome who came in with them: once, and only if they want.
+--- Whether the player can welcome who came in with them: once, only if they want and
+--- only while it is news.
 function Service:greets(contact)
+    local at = self.core.platform:serverTime()
     return contact.state == "entered"
+        and at ~= nil
+        and at - (contact.came or contact.changed) < Service.greeting
         and contact.by == self.core.character
         and contact.member ~= nil
         and self.core.roster.members[contact.member] ~= nil
@@ -599,7 +603,8 @@ end
 
 -- As time goes by ----------------------------------------------------------
 
-local function entered(self, contact, at)
+-- `first`: the first look at the guild since the player came into the game.
+local function entered(self, contact, at, first)
     local member = self.core.roster.byName[Model.nameKey(contact.name)]
     if not member then
         return
@@ -610,6 +615,9 @@ local function entered(self, contact, at)
     -- until they came has invited them, and of a new one only its recruiter knows.
     -- Of an open one nobody took care.
     local keeper = contact.by or before == "new" and recruiter(self) and self.core.character
+    -- Who came in while the player was away did it nobody knows when, perhaps right
+    -- after the last word.
+    contact.came = first and math.min(at, lastWord(contact)) or at
     contact.state, contact.by, contact.changed = "entered", keeper or self.core.character, at
     -- One more card, to welcome them.
     contact.shut, contact.rung, contact.final = nil, nil, nil
@@ -636,7 +644,7 @@ end
 
 function Service:tickContacts(at)
     local contacts, roster = self:contacts(), self.core.roster
-    local changed, open = roster ~= self.rosterSeen, false
+    local changed, open, first = roster ~= self.rosterSeen, false, self.rosterSeen == nil
     self.rosterSeen = roster
     for key, contact in pairs(contacts) do
         if type(contact) ~= "table" or not contact.at or at - contact.at > Service.keep then
@@ -649,7 +657,7 @@ function Service:tickContacts(at)
                 asks(contact)
             end
             if changed and contact.state ~= "entered" then
-                entered(self, contact, at)
+                entered(self, contact, at, first)
             end
             -- Who was let go may be invited by hand at any time of the campaign.
             local final = contact.final and self:active()
@@ -716,8 +724,7 @@ local function cardOf(self, contact, at, invites)
     if contact.final then
         return nil
     elseif contact.state == "entered" then
-        local offered = self:greets(contact) and at - contact.changed < Service.greeting
-        return offered and "welcome" or nil
+        return self:greets(contact) and "welcome" or nil
     elseif self:unwritten(contact) then
         return invites and "own" or "helper"
     elseif contact.state == "open" then

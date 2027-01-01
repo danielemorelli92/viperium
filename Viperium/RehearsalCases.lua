@@ -338,6 +338,9 @@ local function profiles(stage, make)
         return held[guid]
     end
     service.localProfile = service.memberProfile
+    function service.scoringProfile(_, _, profile)
+        return profile
+    end
     stage.core.profiles = service
 end
 

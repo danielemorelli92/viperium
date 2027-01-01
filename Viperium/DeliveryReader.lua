@@ -204,7 +204,12 @@ function Reader.draft(core, target, order)
         return "craftMailOpen"
     end
     if platform:read(compose.IsShown, compose) ~= true then
+        -- With the gamepad interface the player changes the tab (GameWindows.lua).
+        if addon.GameWindows.gamepad(platform) then
+            return "craftMailTab"
+        end
         platform:read(api.MailFrameTab_OnClick, api.MailFrameTab2, 2)
+        addon.GameWindows.did(platform, "mail")
     end
     if platform:read(compose.IsShown, compose) ~= true then
         return "craftMailOpen"

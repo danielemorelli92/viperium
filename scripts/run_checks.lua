@@ -175,6 +175,10 @@ local function withDatabase(chunk)
         if not rawget(addon, "MapArt") then
             assert(loadfile51("Viperium/MapArt.lua"))(name, addon)
         end
+        -- What every file that opens a window of the client asks.
+        if not rawget(addon, "GameWindows") then
+            assert(loadfile51("Viperium/GameWindows.lua"))(name, addon)
+        end
         chunk(name, addon)
     end
 end

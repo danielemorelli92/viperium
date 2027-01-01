@@ -139,6 +139,7 @@ L.boardGear = "Equipaggiamento al 60"
 L.boardGearHint = "Pezzi addosso, in borsa e in banca · misurati %d su %d"
 L.boardGearNone = "Nessun gildano è ancora al 60."
 L.boardGearHeads = { "Gildano", "Ruolo", "Da migliorare molto", "% bis", "Aggiornato" }
+L.boardGearMuchShort = "Da migliorare"
 L.boardGearAll = "Tutti (%d)"
 L.boardGearFew = "Solo i primi"
 L.boardGapOwn = "Il suo pezzo migliore"

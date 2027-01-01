@@ -15,6 +15,8 @@ NAMES = re.compile(
     r"|guerrier[oi]|paladin[oi]|orda|alleanza)\b",
     re.IGNORECASE,
 )
+# What a player may type in Cerca, in either language: never shown.
+TYPED = "SearchWords.lua"
 TOKEN = re.compile(r"\{[^{}|]*\|[^{}|]*\}")
 
 
@@ -38,7 +40,8 @@ class TermsTest(unittest.TestCase):
         found = [
             f"{path.relative_to(ROOT)}:{number}: {line.strip()}"
             for path, number, line in lines()
-            if not line.lstrip().startswith("--")
+            if path.name != TYPED
+            and not line.lstrip().startswith("--")
             and any(NAMES.search(text) for text in re.findall(r'"((?:[^"\\]|\\.)*)"', TOKEN.sub("", line)))
         ]
         self.assertEqual(found, [], "write {Italian|English}")

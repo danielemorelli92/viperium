@@ -158,7 +158,7 @@ end
 
 -- The game's own menu, so that it closes with a click elsewhere.
 function View:buildManagement(body)
-    local menu = CreateFrame("DropdownButton", nil, body, "WowStyle1DropdownTemplate")
+    local menu = addon.ChoiceList.dropdown(body)
     menu:SetSize(130, 30)
     menu:SetDefaultText(L.competitionManage)
     menu:SetupMenu(function(_, root)

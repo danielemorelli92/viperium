@@ -1114,7 +1114,7 @@ Automated: `tests/recruiting.lua` (turns, waits, contacts, texts, history, traff
 20. A long conversation with who answered: one card and one sound at first, then one line that nothing moves. Answer from the chat, without **Scrivi**: the same. Close it with the X, go on talking, `/reload`: it does not come back. A second person writes meanwhile: their card is under the line.
 21. **Non riguarda noi** on a card, **Non interessato** in the page: they write again, at once and after twenty minutes, and nothing appears.
 22. Write in General in two zones, receive an answer and invite who answered; after three minutes the client of the leader or of a deputy has in `yields`, in the saved variables, one record of that day with the messages, the answers and the level of the newcomer under the right zone.
-23. A contact accepts the invitation: who invited has one card with **Dai il benvenuto**, the others none. Press it: one line in the chat of the guild and one whisper to the newcomer, both with their first name. Note whether the game lets both leave from one click.
+23. A contact accepts the invitation: who invited has one card with **Dai il benvenuto**, the others none. Press it: one line in the chat of the guild and one whisper to the newcomer, both with their first name. Note whether the game lets both leave from one click. With another, wait five minutes with **Contatti** open: the button goes away by itself.
 24. Talk with a contact, press **Invita**, go on talking: in Contatti a click on the row shows what was said until **Invita** and nothing after. Another recruiter of the campaign reads the same within a minute.
 25. Quadro › Reclutamento › **Rendimento**, as the leader or a deputy: the messages of the last campaign are under their zone, hour and day. Click a zone: the other tables follow it, a second click lets it go.
 
@@ -1487,3 +1487,38 @@ New files: close and open the game again. Simulated only, **NOT RUN** on Forever
 6. **In Panoramica** adds the card; a click on it opens this chapter.
 7. Alchemy, Enchanting, Herbalism, Skinning, Cooking, Fishing, First Aid: one line says there is no specialization.
 8. Changing one (the book in Tanaris, going back to the master for Blacksmithing) is from online guides: to confirm when somebody does it.
+
+## What the client refuses with the gamepad interface (owner, 2027-01-01)
+
+There are new files: close and open the game again. Automated: `tests/blocked_actions.lua`, `tests/test_restricted_functions.py`, the previews `diagnostica-blocchi` and `joystick-elenco`. **NOT RUN** on Forever.
+
+1. In the options of the game, in the gamepad page, turn on the gamepad interface. Whether the page is there without a gamepad connected is not known.
+2. `/reload`, then open Viperium from the minimap, out of combat: **Opzioni › Dati e diagnostica › Blocchi › Prova a tappeto**. Expected: the pages, the map, a quest, a menu and the chat line open by themselves in less than a minute and every line says **OK** or **Saltata**. A line **Causa** names what is still to correct: send a picture of it.
+3. Open a menu (Equipaggiamento, the build): a list of Viperium opens under it. Choose, press elsewhere, change page with the list open, close the window with Esc and open it again: the list is closed each time.
+4. **Mappa** on any page opens the map on the right zone. A quest of the journal opens the map of its zone.
+5. Play for a while changing target after each of these. Expected: no popup. If one comes, it is in **Blocchi** and, for the other members, in **Differenze** with the word **Azione bloccata**.
+6. Turn the gamepad interface off: menus, quests and map are as before.
+
+Not faults: the first time in a session, the window of a profession opened from Viperium may show its first recipe instead of the one asked for, because the game listens for the answer only after it has loaded that window. In combat some refusals are only a line in the chat, without an event: **Blocchi** cannot record them, so note that line by hand if it comes.
+
+## Names in the menu at the first installation (owner, 2027-01-01)
+
+`/reload` is enough. **NOT RUN** on Forever.
+
+1. After the update the menu is as it was before, narrow or wide.
+2. A character of an account that never had the addon (or with `Viperium.lua` and `Viperium.lua.bak` moved out of `SavedVariables` while the game is closed): the menu opens wide, with the names. **Stringi il menu** narrows it, and it stays so after `/reload`.
+3. Make the window narrower than about 880: only the signs. Wider: the names come back.
+4. With a number on **Compagni**, from Panoramica: the click opens **Cerca compagni**, not **Chi puoi aiutare**. With a number on **Eventi**, after having looked at **Tornei**: the click opens **Calendario**. A second click changes nothing.
+
+## Cerca understands everyday words (owner, 2027-01-01)
+
+There is a new file (`SearchWords.lua`): close the game and open it again. **NOT RUN** on Forever.
+
+1. Open Cerca: six shortcuts, with the dungeon of the level and the next event. Each one opens its page.
+2. Type **ubrs**: four rows, the page first. Enter opens it. Go back and open the other three: the access, the quests, the form of a group with the dungeon already chosen.
+3. Type **sm**, **dm**, **sm lib**, **talenti**, **conciatura** (with and without the profession), **quest**, **chiave**, **suono**, **novità**: the first row is what one expects. Tell us every word that finds nothing.
+4. Type slowly the name of an item: the rows do not jump while the names arrive.
+5. In chat **/vm ubrs**: the page opens with the word written, and the next letters go into the field, not into the chat. **/vm cerca** opens it empty, **/vm** opens and closes the window.
+6. **/vm aiuto** lists the commands; **/vm bottino**, **/vm hash**, **/vm sincronizza** do their work.
+7. Right after the login, before the addon has read the guild, **/vm bis**: the page comes with the word as soon as it is ready.
+8. In combat **/vm ubrs** gives no error.

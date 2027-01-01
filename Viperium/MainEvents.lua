@@ -125,6 +125,12 @@ local function clubChanged(event, clubId, memberId)
 end
 
 local handlers = {
+    ADDON_ACTION_FORBIDDEN = function(event, owner, method)
+        addon.GameWindows.refused(event, platform:plain(owner), platform:plain(method))
+    end,
+    ADDON_ACTION_BLOCKED = function(event, owner, method)
+        addon.GameWindows.refused(event, platform:plain(owner), platform:plain(method))
+    end,
     PLAYER_ENTERING_WORLD = function(_, login, reload)
         rewardAccessChanged()
         if addon.DebugLog then

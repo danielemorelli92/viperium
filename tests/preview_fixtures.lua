@@ -919,6 +919,18 @@ function Fixtures.recruitingOver(ui)
     end
 end
 
+-- Every view starts with the narrow menu, or with the wide one on request
+-- (`--wide`), whatever the one before left.
+function Fixtures.setMenu(ui)
+    local settings = ui.core.settings
+    if (settings.railWide or nil) ~= (Fixtures.wide or nil) then
+        settings.railWide = Fixtures.wide or nil
+        if ui.rail then
+            ui:applyRail()
+        end
+    end
+end
+
 -- Every page and sub-view reachable from the shell, in rail order. A view
 -- opens its page and clicks through the shell like a player.
 function Fixtures.views(ui, client)
@@ -933,11 +945,7 @@ function Fixtures.views(ui, client)
             settle = ready and 40 or 0,
             ready = ready,
             open = function()
-                -- Shell: every view starts with the narrow menu.
-                if ui.core.settings.railWide then
-                    ui.core.settings.railWide = nil
-                    ui:applyRail()
-                end
+                Fixtures.setMenu(ui)
                 -- The calendar opens as the first time, on the agenda.
                 ui.core.settings.calendarMode = nil
                 -- A fresh view per preview, so one view's state (an open
@@ -2441,14 +2449,21 @@ function Fixtures.views(ui, client)
         return function()
             local view = ui.search
             view.field:SetText(text)
+            view:draw()
             for _ = 1, 60 do
                 view.index:advance()
             end
+            -- The group finder of the previews knows four dungeons only.
+            view.index:expedition("upperBlackrockSpire")
+            view.index.expeditions.upperBlackrockSpire = { id = 105, name = "Upper Blackrock Spire" }
             view:draw()
         end
     end
     page("cerca", "search")
     page("cerca-risultati", "search", { cerca("ma") })
+    page("cerca-dungeon", "search", { cerca("ubrs") })
+    page("cerca-sigla", "search", { cerca("sm") })
+    page("cerca-capitolo", "search", { cerca("talenti") })
     page("cerca-nulla", "search", { cerca("qwzx") })
     page("avventure-gruppi", "groups")
     local function scholomance()
@@ -7280,6 +7295,89 @@ function Fixtures.views(ui, client)
     page("artigianato-profilo-artigiano", function(view)
         view:openShellTab("registration")
     end)
+    return list
+end
+
+-- What the client refused, and the list that takes the place of its menus
+-- with the gamepad interface.
+local blockedViews = Fixtures.views
+function Fixtures.views(ui, client)
+    local list = blockedViews(ui, client)
+    local addon, core = Fixtures.context.runtime or Fixtures.context.addon, ui.core
+    local api = core.platform.api
+    local function gamepad(on)
+        api.Enum.InputDeviceInterfaceType = { Mkb = 0, Gamepad = 1 }
+        api.C_InputInterfaceStyle = {
+            GetCurrentStyle = function()
+                return on and 1 or 0
+            end,
+        }
+    end
+    list[#list + 1] = {
+        name = "diagnostica-blocchi",
+        page = "diagnostics",
+        open = function()
+            ui:navigate("diagnostics")
+            local at = core.platform:serverTime()
+            core.settings.blockedActions = {
+                {
+                    event = "marked",
+                    method = "currentCoreBindingActive",
+                    page = "dungeonLoot",
+                    after = "whisper",
+                    gamepad = true,
+                    at = at - 9000,
+                    count = 1,
+                },
+                {
+                    event = "forbidden",
+                    method = "SetPreferredGamepadInteractTarget",
+                    page = "rewardExperience",
+                    after = "map",
+                    gamepad = true,
+                    at = at - 7000,
+                    count = 2882,
+                },
+            }
+            local view = ui.diagnostics
+            view.blocked.sweep = {
+                rows = {
+                    { name = "Pagina Dungeon e Raid", state = "ok", marks = {} },
+                    { name = "Mappa", state = "error", marks = { "focusedFrame", "isUIFocused" } },
+                    { name = "Missione nel diario", state = "skipped", marks = {} },
+                },
+            }
+            view.modes.buttons.blocked:Click()
+            client.settle()
+        end,
+        after = function()
+            core.settings.blockedActions, ui.diagnostics.blocked.sweep = nil, nil
+            ui.diagnostics.modes.buttons.status:Click()
+        end,
+    }
+    list[#list + 1] = {
+        name = "joystick-elenco",
+        page = "diagnostics",
+        open = function()
+            gamepad(true)
+            addon.GameWindows.core = core
+            ui:navigate("diagnostics")
+            ui.diagnostics.modes.buttons.log:Click()
+            ui.diagnostics.characterMenu:SetMenuOpen(true)
+            -- The list does not come back with a window closed over it.
+            ui.frame:Hide()
+            ui.frame:Show()
+            assert(not addon.ChoiceList.screen:IsShown(), "the list came back with the window")
+            ui.diagnostics.characterMenu:SetMenuOpen(true)
+            assert(addon.ChoiceList.screen:IsShown(), "the list does not open")
+            client.settle()
+        end,
+        after = function()
+            addon.ChoiceList.close()
+            gamepad(false)
+            ui.diagnostics.modes.buttons.status:Click()
+        end,
+    }
     return list
 end
 

@@ -13,6 +13,22 @@
 - The strip of **Guidami** on the world map stands above the explored areas and the pins.
 - **Diagnostica › Prove**: "Missioni per ottenere un pezzo". A new file: close and open the game again. Not tried in the game yet.
 
+## 3.124.0
+
+- **"Viperium has been blocked from an action"**: the likely cause is found in the game's own code and in the reports of other addons. With the interface for the joystick, an addon that opens a window or a menu of the game leaves its mark on it, and the game refuses its own next step and blames the addon. Not reproduced in the game yet. Now:
+  - The map opens from the game's own code, for everybody.
+  - With the joystick interface the menus of Viperium open in a list of ours, a quest of the journal opens the map of its zone and becomes the followed one, a profession opens from the game's own code, and the player opens the group finder and the tab for sending mail.
+  - With the joystick interface `/viperium` says once a session to use the button at the minimap: a command of the chat leaves the mark and no addon can avoid it.
+- **Every refusal is recorded by itself**, with what was done just before, and reaches the administrator in **Diagnostica › Differenze**. No name of a player is in it.
+- **Diagnostica › Blocchi**: what the game refused, and **Prova a tappeto**, which opens pages and windows one by one and names the one that leaves the mark.
+- New files: close and open the game again. Mouse and keyboard keep the same menus and windows.
+- **Menu**: who installs the addon now starts with the wide menu, signs and names; who already has it keeps the menu as it is. An entry with a number opens the page the number belongs to, and who is already in that entry stays where they are. With the wide menu the pages cut no text that the narrow one shows whole.
+- **Cerca** understands the words players use: **ubrs**, **sm lib**, **talenti**, **conciatura**, **bis**, **quest**, **chiave** open what they mean. The best answer comes first, and Enter opens it.
+  - One dungeon brings its access, its quests and **Cerca compagni per …** with it.
+  - Before typing there are six shortcuts: the dungeon of the level, the guide of the class, Percorso BIS, the next event, Cerca compagni and Opzioni.
+  - From chat **/vm ubrs** searches at once and **/vm cerca** opens the page. The search of the other addons of the guild is now **/vm sincronizza**; **/vm aiuto** lists the commands.
+- **Recruiting, welcome**: **Dai il benvenuto** is there for five minutes from when the person comes in, in the card and in **Contatti**. Then the row says **Entrato in gilda**.
+
 ## 3.123.0
 
 - **Novità**: the notes of an update stand under the entry of the menu they are about, each with what it is (**Nuovo**, **Migliorato**, **Corretto**), a title and a short line. A click on one opens its page. After many skipped versions each entry shows its first three and **Mostra altre** opens the others. No note says to reload or to open the game again: who reads it has already done so. Not tried in the game yet.

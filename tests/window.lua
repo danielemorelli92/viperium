@@ -561,6 +561,7 @@ end)
 test("the menu is laid out again only when something in it changes", function()
     local game = boot()
     local ui = game.ui
+    ui.core.settings.railWide = nil
     ui:show()
     game.tick(60)
     local home = ui.railItems.overview or ui.railItems.home
@@ -592,6 +593,52 @@ test("the menu is laid out again only when something in it changes", function()
     ui.core.settings.railWide = true
     ui:refresh()
     assert(moved > 0 and item.label:IsShown())
+end)
+
+test("the menu starts with its names at the first installation, and an update leaves it alone", function()
+    local game = boot()
+    local ui = game.ui
+    ui:show()
+    game.tick(60)
+    ui.frame:SetSize(1120, 720)
+    game.tick(1)
+    assert(not ui.railCollapsed and ui.railItems.events.label:IsShown())
+    ui.frame:SetSize(879, 720)
+    game.tick(1)
+    assert(ui.railCollapsed and not ui.railToggle:IsShown())
+    local Store = game.runtime.Store
+    equal(Store.open(nil)["local"].railWide, true)
+    equal(Store.open({ schemaVersion = Store.schema, ["local"] = {}, guilds = {} })["local"].railWide, nil)
+end)
+
+test("an entry with a number opens the page that counts, and stays there", function()
+    local game = boot()
+    local ui = game.ui
+    ui:show()
+    game.tick(60)
+    local item = ui.railItems.help
+    local function count(values)
+        ui.railCountCache = { expires = math.huge, character = ui.core.character, values = values }
+        ui:refresh()
+    end
+    -- Without a number the entry opens its first page.
+    count({})
+    item:Click()
+    equal(ui:currentTab(), "groups#help")
+    -- With one, the page it belongs to; who is in the entry does not move.
+    ui:navigate("overview")
+    count({ groups = 2 })
+    item:Click()
+    equal(ui:currentTab(), "groups")
+    ui:openTab("groups#help")
+    item:Click()
+    equal(ui:currentTab(), "groups#help")
+    -- Not the page open there the last time.
+    ui:navigate("tournaments")
+    ui:navigate("overview")
+    count({ calendar = 1 })
+    ui.railItems.events:Click()
+    equal(ui.page, "calendar")
 end)
 
 test("the one-pixel lines are sized again only when their scale or the screen changes", function()
