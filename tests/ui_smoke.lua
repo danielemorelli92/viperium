@@ -29,6 +29,7 @@ local function makeWidget()
         "SetFocus",
         "HighlightText",
         "EnableMouse",
+        "EnableKeyboard",
         "EnableMouseWheel",
         "RegisterForClicks",
         "RegisterForDrag",
@@ -1765,10 +1766,11 @@ do
     -- player brings.
     assert(activeControl("Tela di lino"))
     local material = mainUi.crafting.draftRows[1]
-    equal(material.mine.value.text, "0")
     env.C_Item.GetItemCount = function()
         return 0
     end
+    click(runtime.L.craftSupply.share)
+    equal(material.mine.value.text, "0")
     material.mine.more.scripts.OnClick(material.mine.more)
     equal(material.mine.value.text, "1")
     equal(material.have.text, runtime.L.craftHaveSomeOne:format(0))
@@ -1974,6 +1976,8 @@ do
             },
         },
     })
+    craftingView.supply = "share"
+    craftingView:sharePromises()
     craftingView:show("create")
     local bring = craftingView.draftRows
     bring[1].mine.more.scripts.OnClick(bring[1].mine.more)
@@ -2296,7 +2300,7 @@ local groupsTab = assert(mainUi.tabs.groups)
 do
     groupsTab.scripts.OnClick(groupsTab)
     equal(runtime.L.signalKinds.questing, "Missioni in gruppo")
-    equal(runtime.L.signalKinds.help, "Aiuto per quest")
+    equal(runtime.L.signalKinds.help, "Aiuto per missioni")
     equal(runtime.L.signalKinds.battleground, "Campi di battaglia")
     equal(runtime.L.signalKinds.world, nil)
     local newGroup = assert(activeControl(runtime.L.signalNew))

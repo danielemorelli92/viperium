@@ -121,9 +121,8 @@ local function addWindowRows(self)
         return addSizes(self, line)
     end, L.optionsWindowHint)
     self:addRow(L.optionsShortcut, function(line)
-        self.binding = Theme.text(line, "body", colors.goldTitle)
-        self.binding:SetJustifyH("RIGHT")
-        return self.binding
+        self.shortcut = addon.ShortcutControl.new(core, line, self.pane)
+        return self.shortcut.frame
     end)
     self.minimapRow = self:addRow(L.optionsMinimap, function(line)
         self.minimapToggle = Theme.toggle(line, function(checked)
@@ -172,10 +171,7 @@ local function addVersionRows(self)
     self:addSection(L.optionsVersion)
     local version = self:addRow("", function(line)
         self.news = Theme.actionButton(line, "secondary", L.releaseNews, 96, function()
-            local lines, running = addon.ReleaseNews.current(core.release)
-            if lines then
-                addon.ReleaseNews.show(self.frame, lines, running)
-            end
+            self.window.news()
         end, 30)
         return self.news
     end)
@@ -244,16 +240,6 @@ local function currentPreset(window)
     return nil
 end
 
--- The key that opens the window, as the client writes it.
-local function shortcut()
-    local getKey, getText = _G.GetBindingKey, _G.GetBindingText
-    local key = type(getKey) == "function" and getKey("VIPERIUM_TOGGLE")
-    if type(key) ~= "string" then
-        return nil
-    end
-    return type(getText) == "function" and getText(key, "KEY_") or key
-end
-
 function View:refresh()
     local core, release = self.core, self.core.release
     Theme.setText(
@@ -263,7 +249,7 @@ function View:refresh()
             release.mode == "D" and L.releaseDebug or L.releaseOperational
         )
     )
-    self.news:SetShown(addon.ReleaseNews.current(release) ~= nil)
+    self.news:SetShown(self.window ~= nil and self.window.hasNews())
     local settings = core.settings
     self.preferenceRow:SetShown(settings ~= nil)
     self.preference:SetChecked(settings and settings.hideReleaseNotes ~= true)
@@ -283,9 +269,7 @@ function View:refresh()
     if self.window then
         self.windowSize.select(currentPreset(self.window))
     end
-    local key = shortcut()
-    Theme.setText(self.binding, key or L.optionsShortcutNone)
-    self.binding:SetTextColor(unpack(key and colors.goldTitle or colors.muted))
+    self.shortcut:refresh()
     self.minimapRow:SetShown(self.window ~= nil and self.window.hasMinimap())
     self.minimapToggle:SetChecked(not (settings and settings.minimapHidden))
     self:arrange()

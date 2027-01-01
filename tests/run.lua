@@ -58,6 +58,7 @@ local suites = {
     "group_search",
     "outside",
     "group_pages",
+    "usage_pages",
     "activities",
     "activities_quests",
     "activities_loot",

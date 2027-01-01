@@ -569,7 +569,9 @@ test("wishes: while the list is hidden nothing shows it, and what was saved stay
         words()
     end
     for _, release in ipairs(runtime.L.releaseChanges) do
-        assert(not table.concat(release.lines, " "):find("[Ll]o voglio"), release.version)
+        for _, note in ipairs(release) do
+            assert(not table.concat(note, " "):find("[Ll]o voglio"), release.version)
+        end
     end
     assert(not runtime.L.rehearsalCases.wishList)
 end)

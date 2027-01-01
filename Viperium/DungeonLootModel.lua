@@ -115,7 +115,11 @@ function Model.forClass(facts, classID, level)
     return true
 end
 
+-- The pieces that improve the player first, the largest gain on top.
 local function better(a, b)
+    if a.gain ~= b.gain then
+        return a.gain > b.gain
+    end
     if a.order ~= b.order then
         return a.order < b.order
     end
@@ -125,14 +129,15 @@ end
 local function rowFor(id, group, options)
     local facts = options.facts(id)
     local slot = Model.slot(facts)
-    return { id = id, slot = slot, facts = facts, order = slotOrder[slot], group = group }
+    local gain = options.gain and options.gain(id) or 0
+    return { id = id, slot = slot, facts = facts, order = slotOrder[slot], group = group, gain = gain }
 end
 
 -- The loot of one source in the order it is listed: equipment for the class,
 -- quest items and reagents, equipment of the other classes (only with
--- options.everyone) and recipes. options: classID, level, everyone, facts(id)
--- and contexts(), those of the builds of the character. A member without a
--- known class sees every piece as its own.
+-- options.everyone) and recipes. options: classID, level, everyone, facts(id),
+-- contexts(), those of the builds of the character, and gain(id), how much a
+-- piece improves it. A member without a known class sees every piece as its own.
 function Model.sections(group, options)
     local lists = { mine = {}, other = {}, classes = {}, recipes = {} }
     for _, id in ipairs(group.items) do

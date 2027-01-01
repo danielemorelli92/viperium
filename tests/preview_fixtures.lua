@@ -1093,13 +1093,18 @@ function Fixtures.views(ui, client)
         end,
         "Apri la guida",
     }, upgradesReady)
-    page("progressione-equipaggiamento-elenco", "upgrades", { "Altri elenchi" }, upgradesReady)
-    page("progressione-equipaggiamento-offerte", "upgrades", { "Altri elenchi", "In gilda" }, upgradesReady)
-    page("progressione-equipaggiamento-slot", "upgrades", { "Altri elenchi", "Per slot" }, upgradesReady)
+    page("progressione-equipaggiamento-elenco", "upgrades", { "Tutte le migliorie" }, upgradesReady)
+    page(
+        "progressione-equipaggiamento-offerte",
+        "upgrades",
+        { "Tutte le migliorie", "In gilda" },
+        upgradesReady
+    )
+    page("progressione-equipaggiamento-slot", "upgrades", { "Tutte le migliorie", "Per slot" }, upgradesReady)
     page(
         "progressione-equipaggiamento-ordinata",
         "upgrades",
-        { "Altri elenchi", "Miglior opzione" },
+        { "Tutte le migliorie", "Miglior opzione" },
         upgradesReady
     )
     -- Every source group open: the first one alone starts open.
@@ -1115,7 +1120,7 @@ function Fixtures.views(ui, client)
     page(
         "progressione-equipaggiamento-dettaglio",
         "upgrades",
-        { "Altri elenchi", unfold, "Collana di Gilneas" },
+        { "Tutte le migliorie", unfold, "Collana di Gilneas" },
         upgradesReady
     )
     -- "Come ottenerlo" for each kind of source of ItemSources, on the panel of
@@ -1134,7 +1139,7 @@ function Fixtures.views(ui, client)
         reputazione = { 21326, "r576:8" },
     }) do
         page("progressione-equipaggiamento-ottenere-" .. name, "upgrades", {
-            "Altri elenchi",
+            "Tutte le migliorie",
             unfold,
             "Collana di Gilneas",
             function()
@@ -1184,7 +1189,7 @@ function Fixtures.views(ui, client)
         end
     end
     page("progressione-equipaggiamento-confronta-oggetto", "upgrades", {
-        "Altri elenchi",
+        "Tutte le migliorie",
         unfold,
         "Collana di Gilneas",
         function()
@@ -1195,7 +1200,7 @@ function Fixtures.views(ui, client)
     page(
         "progressione-equipaggiamento-artigiani",
         "upgrades",
-        { "Altri elenchi", "Dagli artigiani" },
+        { "Tutte le migliorie", "Dagli artigiani" },
         upgradesReady
     )
     page("progressione-attunement", "rewardAccess")
@@ -1275,6 +1280,16 @@ function Fixtures.views(ui, client)
     page("artigianato-ordini-dettaglio", "crafting", { "Tutti", item(2580).name, "Passi e storico" })
     page("artigianato-ricetta", "crafting", { "Nuovo ordine", "Tunica di seta" })
     page("artigianato-nuovo-ordine-modulo", "crafting", { "Nuovo ordine", "Tunica di seta", "Ordina" })
+    page(
+        "artigianato-nuovo-ordine-artigiano",
+        "crafting",
+        { "Nuovo ordine", "Tunica di seta", "Ordina", "Li mette l’artigiano" }
+    )
+    page(
+        "artigianato-nuovo-ordine-un-po",
+        "crafting",
+        { "Nuovo ordine", "Tunica di seta", "Ordina", "Un po’ a testa" }
+    )
     page(
         "artigianato-nuovo-ordine-cambia",
         "crafting",
@@ -2447,10 +2462,10 @@ function Fixtures.views(ui, client)
         end,
     })
     page("avventure-gruppi-dungeon", "groups", { "Dungeon" })
-    page("avventure-gruppi-dettaglio", "groups", { "Aiuto per quest", "Legends of Maraudon" })
+    page("avventure-gruppi-dettaglio", "groups", { "Aiuto per missioni", "Legends of Maraudon" })
     page("avventure-gruppi-dettaglio-dungeon", "groups", { scholomance })
     page("avventure-gruppi-nuova", "groups", { "Crea un gruppo", "Missioni in gruppo" })
-    page("avventure-gruppi-nuova-aiuto", "groups", { "Crea un gruppo", "Aiuto per quest" })
+    page("avventure-gruppi-nuova-aiuto", "groups", { "Crea un gruppo", "Aiuto per missioni" })
     page("avventure-gruppi-nuova-dungeon", "groups", {
         "Crea un gruppo",
         function()
@@ -2481,7 +2496,7 @@ function Fixtures.views(ui, client)
     })
     page("avventure-gruppi-missioni-aiuto", "groups", {
         "Crea un gruppo",
-        "Aiuto per quest",
+        "Aiuto per missioni",
         "Scegli una missione dal diario",
     })
     page("avventure-gruppi-nuova-campi", "groups", { "Crea un gruppo", "Campi di battaglia" })
@@ -2936,6 +2951,24 @@ function Fixtures.views(ui, client)
     page("notifiche-lette", "notifications", { "?Segna tutte come lette", "?Segna lette" })
     page("notifiche-preferenze", "notificationSettings")
     page("impostazioni-opzioni", "options")
+    page("impostazioni-opzioni-tasto", "options", {
+        function()
+            ui.options.shortcut:listen()
+        end,
+    })
+    page("impostazioni-opzioni-tasto-occupato", "options", {
+        function()
+            local env, control = Fixtures.context.env or _G, ui.options.shortcut
+            local action = env.GetBindingAction
+            env.GetBindingAction = function()
+                return "OPENALLBAGS"
+            end
+            env.BINDING_NAME_OPENALLBAGS = "Apri tutte le borse"
+            control:listen()
+            control:press("B")
+            env.GetBindingAction = action
+        end,
+    })
     -- Resizing from the page itself keeps the options on screen.
     page("impostazioni-opzioni-compatta", "options", { "Grande", "Compatta" })
     page("impostazioni-opzioni-grande", "options", { "Compatta", "Grande" })
@@ -3000,7 +3033,7 @@ function Fixtures.views(ui, client)
             end
         end,
         chooseProfile,
-        "Altri elenchi",
+        "Tutte le migliorie",
         "Per slot",
         function()
             local view, headings = ui.upgrades, 0
@@ -6495,7 +6528,7 @@ function Fixtures.views(ui, client)
                 ui:toggle()
             end
             ui.page = "options"
-            ui.releaseNotes, ui.releaseNotesPending = Fixtures.context.addon.L.releaseChanges[1].lines, true
+            ui.releaseNotes, ui.releaseNotesPending = Fixtures.context.addon.L.releaseChanges[1], true
             ui:toggle()
             client.settle()
         end,
@@ -6510,7 +6543,7 @@ function Fixtures.views(ui, client)
         open = function()
             local lines = {}
             for _, entry in ipairs(Fixtures.context.addon.L.releaseChanges) do
-                for _, line in ipairs(entry.lines) do
+                for _, line in ipairs(entry) do
                     lines[#lines + 1] = line
                 end
             end

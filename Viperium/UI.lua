@@ -489,7 +489,7 @@ function UI:toggle()
         end
         self:show()
         if news and self.frame and self.frame:IsShown() then
-            addon.ReleaseNews.showUpdate(self.frame, self.core.release, self.releaseNotes)
+            addon.ReleaseNews.showUpdate(self, self.releaseNotes)
             self:releaseNotesSeen()
         end
     end

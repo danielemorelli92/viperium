@@ -295,8 +295,12 @@ function makers.search(ui, make)
             ui:navigate("calendar", nil, key)
         end,
         news = function()
-            local lines, running = addon.ReleaseNews.current(ui.core.release)
-            addon.ReleaseNews.show(ui.frame, lines, running)
+            local notes = addon.ReleaseNews.available(ui)
+            if notes then
+                addon.ReleaseNews.showUpdate(ui, notes)
+            else
+                ui:navigate("options")
+            end
         end,
         typed = function()
             local text = ui.typedSearch
@@ -497,6 +501,12 @@ function makers.options(ui, make)
             ui.preferredWidth, ui.preferredHeight = width, height
             ui:applyWindowBounds()
             ui:saveBounds()
+        end,
+        news = function()
+            addon.ReleaseNews.showUpdate(ui, addon.ReleaseNews.available(ui))
+        end,
+        hasNews = function()
+            return addon.ReleaseNews.available(ui) ~= nil
         end,
         menu = function()
             ui:applyRail()

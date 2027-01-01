@@ -74,12 +74,9 @@ function View:buildRows()
         Theme.line(band, "BOTTOM", colors.frame)
         band:SetHeight(36)
         band:Hide()
-        -- A dungeon group shows a strip of the dungeon's picture on the right
-        -- of its heading, fading in from the header tint.
+        -- A dungeon group shows a strip of the dungeon's picture between its
+        -- heading and its gain, fading in from the header tint.
         local bandArt = band:CreateTexture(nil, "BORDER")
-        bandArt:SetPoint("TOPRIGHT", 0, -1)
-        bandArt:SetPoint("BOTTOMRIGHT", 0, 1)
-        bandArt:SetWidth(260)
         local chevron = Theme.icon(band, "right", 12, colors.goldTitle)
         chevron:SetPoint("LEFT", 10, 0)
         local headingRow = Theme.font(Theme.label(band, "GameFontNormal", colors.goldTitle), "panel")
@@ -163,7 +160,11 @@ end
 local function columnLayout(width, slotInDetail)
     local layout = { gainWidth = 64, gainRight = 12 }
     local right = layout.gainRight + layout.gainWidth + 14
-    layout.replacesWidth = width >= 560 and 150 or width >= 470 and 144 or width >= 430 and 112 or 0
+    -- With a column for the slot the name of the piece needs the room more.
+    layout.replacesWidth = width >= 560 and 150
+        or width >= 470 and slotInDetail and 144
+        or width >= 430 and 112
+        or 0
     layout.replacesRight = right
     if layout.replacesWidth > 0 then
         right = right + layout.replacesWidth + 10
