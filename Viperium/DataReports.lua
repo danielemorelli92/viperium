@@ -2,8 +2,8 @@ local _, addon = ...
 local Records = addon.RecordWire
 
 -- Differences between the published data and the game that only the client of
--- the member who meets them can see: the place of a quest, the loot of a boss
--- and the reputation a quest gives (DataWatch). The addon
+-- the member who meets them can see: the place of a quest, the loot of a boss,
+-- the reputation a quest gives (DataWatch) and what a merchant lacks. The addon
 -- finds them by itself and nobody writes anything. They wait on that client
 -- until the administrator is online, go to that character alone and are kept
 -- there until it takes them out. What FieldData shares with the whole guild
@@ -49,11 +49,13 @@ Reports.pace, Reports.settle, Reports.spread, Reports.wanted = 5, 30, 300, 4
 --   start, finish  who gives a quest and who takes it back
 --   loot           an item of a boss that the data gives to another or to none
 --   gain           the reputation a quest gave
+--   stock          a supply that a merchant of the data does not sell
 local kinds = {
     start = { subject = "quest", place = true },
     finish = { subject = "quest", place = true },
     loot = { subject = "item" },
     gain = { subject = "quest", amount = 100000 },
+    stock = { subject = "item" },
 }
 
 --- { id, at, mark, version, kind, subject, map, x, y, npc, amount, text }: the
@@ -291,6 +293,15 @@ function Reports:quest(role)
     })
 end
 
+--- A merchant (creature ID) whose window lacks a supply that the data gives it.
+function Reports:stock(npc, item)
+    local platform = self.core.platform
+    local name = platform:read(platform.api.UnitName, "npc")
+    if addon.Profile.validText(name, Reports.maximumText) then
+        self:file({ kind = "stock", subject = "item:" .. item, npc = npc, text = Records.clean(name) })
+    end
+end
+
 --- The published places of a quest, by "start" or "finish": one for each
 --- character who gives it or takes it back.
 function Reports.published(id, role)
@@ -324,6 +335,8 @@ function Reports.mark(row)
         return creatures[1] and table.concat(creatures, ",") or "none"
     elseif row.kind == "gain" then
         return tostring(addon.DataWatch.gains(id)[row.npc].gain)
+    elseif row.kind == "stock" then
+        return "sold"
     end
     local places = {}
     for index, place in ipairs(Reports.published(id, row.kind)) do
@@ -340,6 +353,8 @@ function Reports.corrected(platform, row)
     elseif row.kind == "gain" then
         local quest = (addon.DataWatch.gains(id) or {})[row.npc]
         return not quest or addon.DataWatch.agrees(quest.gain, row.amount)
+    elseif row.kind == "stock" then
+        return not addon.contains(addon.RewardRecipeMaterials.merchantStock(row.npc), id)
     end
     return Reports.matches(platform, id, row.kind, row)
 end

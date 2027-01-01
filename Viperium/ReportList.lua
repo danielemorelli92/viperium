@@ -64,6 +64,10 @@ function describe.gain(_, row, id)
         tostring(row.amount)
 end
 
+function describe.stock(_, row)
+    return L.reportSold:format(addon.GameNames.npc(row.text)), L.reportNotSold, "sold", "missing"
+end
+
 -- What single members saw, each thing once.
 local function reports(core, result)
     for _, row in ipairs(core.dataReports:list()) do
