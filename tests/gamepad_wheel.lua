@@ -177,7 +177,7 @@ test("a key that does something already stays as it is, and the sticks open the 
     equal(press("PADFORWARD"), false)
     equal(wheel.mode, "wheel")
     assert(not wheel.gate:IsShown())
-    assert(wheel.trace():find("lt=plain menu=free view=free pressed=PADFORWARD+lt", 1, true))
+    assert(wheel.trace():find("lt=plain menu=free view=free share=free pressed=PADFORWARD+lt", 1, true))
     wheel.release()
     wheel.watch()
     assert(wheel.gate:IsShown())
@@ -243,11 +243,11 @@ end)
 
 test("the report says what the wheel heard and what closed it", function()
     local _, wheel, joystick = start()
-    equal(wheel.trace(), "WHEEL-01 | lt=off menu=taken view=taken pressed=none | not_opened")
+    equal(wheel.trace(), "WHEEL-01 | lt=off menu=taken view=taken share=no pressed=none | not_opened")
     joystick.open()
     equal(
         wheel.trace(),
-        "WHEEL-01 | lt=Shift menu=free view=free pressed=none | pad=Shapes closed_by=still_open | no_stick"
+        "WHEEL-01 | lt=Shift menu=free view=free share=free pressed=none | pad=Shapes closed_by=still_open | no_stick"
     )
     joystick.push(0, 0.6, "Right")
     joystick.push(0, 0.5)
@@ -255,7 +255,7 @@ test("the report says what the wheel heard and what closed it", function()
     joystick.push(0, 0)
     equal(
         wheel.trace(),
-        "WHEEL-01 | lt=Shift menu=free view=free pressed=none | pad=Shapes closed_by=stick | Camera last=0.00 far=0.80 count=3, Right last=0.60 far=0.60 count=1"
+        "WHEEL-01 | lt=Shift menu=free view=free share=free pressed=none | pad=Shapes closed_by=stick | Camera last=0.00 far=0.80 count=3, Right last=0.60 far=0.60 count=1"
     )
     -- On the page the sticks are not written down.
     joystick.push(1, 0, "Movement")
@@ -264,14 +264,14 @@ test("the report says what the wheel heard and what closed it", function()
     joystick.press("PAD2")
     equal(
         wheel.trace(),
-        "WHEEL-01 | lt=Shift menu=free view=free pressed=none | pad=Shapes closed_by=PAD2 | no_stick"
+        "WHEEL-01 | lt=Shift menu=free view=free share=free pressed=none | pad=Shapes closed_by=PAD2 | no_stick"
     )
     wheel.release()
     wheel.open()
     joystick.fight(true)
     equal(
         wheel.trace(),
-        "WHEEL-01 | lt=Shift menu=free view=free pressed=none | pad=Shapes closed_by=combat | no_stick"
+        "WHEEL-01 | lt=Shift menu=free view=free share=free pressed=none | pad=Shapes closed_by=combat | no_stick"
     )
 end)
 
@@ -294,29 +294,39 @@ end)
 test("on a PlayStation joystick Share alone opens the wheel", function()
     local game, wheel, joystick = start()
     joystick.beat(1)
-    local function press(button)
-        joystick.held[button] = true
+    -- The client may tell the press before its state can be read, or after: one
+    -- press does one thing in both cases.
+    local function press(late)
+        local function tell()
+            if wheel.ear and wheel.ear:IsShown() then
+                equal(wheel.ear:GetScript("OnGamePadButtonDown")(wheel.ear, "PADSOCIAL"), true)
+            end
+        end
+        joystick.held.PADSOCIAL = true
+        if not late then
+            tell()
+        end
         wheel.watch()
-        joystick.held[button] = nil
+        if late then
+            tell()
+        end
+        wheel.watch()
+        joystick.held.PADSOCIAL = nil
+        wheel.watch()
     end
-    press("PADSOCIAL")
-    equal(wheel.mode, "wheel")
-    wheel.watch()
-    joystick.held.PADSOCIAL = true
-    joystick.press("PADSOCIAL")
-    wheel.watch()
-    equal(wheel.mode, nil)
-    joystick.held.PADSOCIAL = nil
-    wheel.watch()
-    joystick.held.PADLTRIGGER = true
-    press("PADSOCIAL")
-    equal(wheel.mode, "page")
-    joystick.held.PADLTRIGGER = nil
-    wheel.release()
-    wheel.take()
-    equal(joystick.press("PADSOCIAL"), false)
-    equal(wheel.mode, "wheel")
-    wheel.release()
+    for _, late in ipairs({ false, true }) do
+        press(late)
+        equal(wheel.mode, "wheel")
+        press(late)
+        equal(wheel.mode, nil)
+        joystick.held.PADLTRIGGER = true
+        press(late)
+        equal(wheel.mode, "page")
+        joystick.held.PADLTRIGGER = nil
+        press(late)
+        equal(wheel.mode, "wheel")
+        wheel.release()
+    end
     joystick.beat(1)
     -- On an Xbox one it stays the button of the pictures.
     wheel.stop()
@@ -324,13 +334,15 @@ test("on a PlayStation joystick Share alone opens the wheel", function()
         return { labelStyle = "Letters", sticks = {} }
     end
     joystick.beat(1)
-    press("PADSOCIAL")
+    press()
     equal(wheel.mode, nil)
     wheel.open()
     equal(wheel.frame.home:GetText(), "A Panoramica")
     assert(wheel.about():find("LT + Menu apre", 1, true))
     wheel.release()
     -- The button of the minimap gives the joystick to the window it opens.
+    wheel.take()
+    wheel.release()
     game.ui.frame:Hide()
     game.ui:toggle()
     wheel.clicked(game.ui)

@@ -124,14 +124,10 @@ function Keys.share(platform)
     return Keys.style(platform) == "Shapes"
 end
 
---- The button that `button` stands for on a PlayStation joystick: Share is the
---- one that opens the wheel, with LT the one that goes to the window, and the
---- touchpad does the same on both sides.
-function Keys.plain(platform, button, held)
-    if button ~= "PADSOCIAL" and button ~= "PAD6" or not Keys.share(platform) then
-        return button
-    end
-    return button == "PADSOCIAL" and not held and "PADFORWARD" or "PADBACK"
+--- The button that `button` stands for: on a PlayStation joystick the touchpad
+--- does the same on both sides.
+function Keys.plain(platform, button)
+    return button == "PAD6" and Keys.share(platform) and "PADBACK" or button
 end
 
 --- A button inside a sentence, as the client writes it: with its picture on the

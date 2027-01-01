@@ -207,10 +207,8 @@ local function buildEar()
     ear:EnableGamePadStick(true)
     ear:SetScript("OnGamePadButtonDown", function(frame, button)
         button = button:match("PAD%w+$") or button
-        local plain = Keys.plain(frame.ui.core.platform, button, holding())
-        -- Heard here, so not a new press for who reads its state.
-        Wheel.share = Wheel.share or button == "PADSOCIAL"
-        local kept = Wheel.press(plain)
+        -- Share is read by its state (readShare).
+        local kept = button ~= "PADSOCIAL" and Wheel.press(Keys.plain(frame.ui.core.platform, button))
         Wheel.ours[button] = kept or nil
         return answer(frame, kept)
     end)
@@ -281,9 +279,8 @@ local function buildGate()
             return true
         end
         local heard = button:match("PAD%w+$") or button
-        button = Keys.plain(Wheel.ui.core.platform, heard, true)
-        -- Share is read below: the game does nothing with it.
-        local ours = heard ~= "PADSOCIAL" and holding() and Wheel.free[button]
+        button = Keys.plain(Wheel.ui.core.platform, heard)
+        local ours = holding() and Wheel.free[button]
         if Wheel.free[button] ~= nil then
             Wheel.pressed = heard .. (holding() and "+lt" or "")
         end
@@ -299,19 +296,25 @@ local function buildGate()
     return gate
 end
 
--- Share of a PlayStation joystick opens the wheel, with LT it goes to the
--- window. Its state is only read, so nothing is taken from the game.
+-- Share of a PlayStation joystick opens the wheel and closes it, with LT it goes
+-- to the window. Its state is only read, here and nowhere else, so nothing is
+-- taken from the game: heard by a frame as well, the press that opens the wheel
+-- would also close it if the client tells of it after its state.
 local function readShare()
     local down = native("IsKeyDown", "PADSOCIAL") == true
     local pressed = down and not Wheel.share
     Wheel.share = down
-    if pressed and Wheel.single and not Wheel.mode then
-        Wheel.pressed = "PADSOCIAL"
-        if holding() then
-            Wheel.answer()
-        else
-            Wheel.open()
-        end
+    if not (pressed and Wheel.single) then
+        return
+    end
+    Wheel.pressed = "PADSOCIAL"
+    local button = holding() and "PADBACK" or "PADFORWARD"
+    if Wheel.mode then
+        Wheel.press(button)
+    elseif button == "PADFORWARD" then
+        Wheel.open()
+    else
+        Wheel.answer()
     end
 end
 
@@ -807,10 +810,11 @@ end
 --- the report in Diagnostica.
 function Wheel.trace()
     local free = Wheel.free or {}
-    local waits = ("lt=%s menu=%s view=%s pressed=%s"):format(
+    local waits = ("lt=%s menu=%s view=%s share=%s pressed=%s"):format(
         Wheel.active and (Wheel.made or "plain") or "off",
         free.PADFORWARD and "free" or "taken",
         free.PADBACK and "free" or "taken",
+        Wheel.single and "free" or "no",
         Wheel.pressed or "none"
     )
     if not Wheel.heard then
