@@ -107,7 +107,11 @@ function Parts.names(parent, platform, height, onTurn)
         bar.names, bar.at = names, at
         bar:SetWidth(width)
         local many = #names > 1
-        local side = math.floor((width - 2 * Parts.picture - 24) * 0.3)
+        -- The one shown has the room it needs, the others what is left.
+        Theme.setText(bar.now, caption(names[at]))
+        local free = width - 2 * Parts.picture - 24
+        local own = math.min(Theme.textWidth(bar.now, 12) + 24, free * 0.7)
+        local side = math.floor(math.min(free * 0.3, (free - own) / 2))
         for index, sign in ipairs(bar.signs) do
             sign:SetShown(many)
             sign.draw(platform)
@@ -115,13 +119,13 @@ function Parts.names(parent, platform, height, onTurn)
             local step = index == 1 and -1 or 1
             -- With two lists the other one is named once.
             local named = #names > 2 or many and step == (at == 1 and 1 or -1)
+            local name = named and names[(at - 1 + step) % #names + 1]
             region:SetWidth(side)
-            Theme.fitText(
-                region,
-                named and caption(names[(at - 1 + step) % #names + 1]) or "",
-                "padBody",
-                side
-            )
+            -- The number goes before the name is cut.
+            Theme.setText(region, caption(name))
+            if name and Theme.textWidth(region, 9) > side then
+                Theme.fitText(region, name[2], "padBody", side)
+            end
         end
         local room = width - 2 * (side + Parts.picture + 20)
         bar.now:SetWidth(room)

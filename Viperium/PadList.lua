@@ -11,8 +11,8 @@ local colors, line = Theme.colors, Parts.line
 -- names = { { key, name, count } }. entry = { key, name, color, text, value,
 -- classID, online, item, icon, verb, open, primary = { caption, run }, extra,
 -- sheet }. The `extra` ones are not counted; sheet() gives { title, color, text,
--- subject, facts = { { name, value } }, parts = { { title, { { icon, title,
--- text } } } } } only when it is looked at.
+-- subject, note, facts = { { name, value } }, parts = { { title, { { icon, title,
+-- text, color } } } } } (an icon that is a number is an item) only when it is looked at.
 local List = {}
 List.__index = List
 addon.PadList = List
@@ -138,6 +138,9 @@ local function buildSheet(self)
     sheet.title:SetPoint("TOPLEFT", padding + portrait + 20, -40)
     sheet.text = line(front, "padHead", colors.text)
     sheet.text:SetPoint("TOPLEFT", padding + portrait + 20, -78)
+    sheet.note = line(front, "padBody", colors.text)
+    sheet.note:SetWordWrap(true)
+    sheet.note:SetPoint("TOPLEFT", padding, -136)
     sheet.facts, sheet.parts, sheet.rows = {}, {}, {}
     self.gold = Parts.signed(front, "primary", "PAD3", function()
         local entry = self.shown
@@ -170,6 +173,10 @@ local function partRow(front)
     row:SetHeight(46)
     row.icon = Theme.icon(row, "quest", 28, colors.goldTitle)
     row.icon:SetPoint("LEFT", 2, 0)
+    row.picture = row:CreateTexture(nil, "ARTWORK")
+    row.picture:SetSize(32, 32)
+    row.picture:SetPoint("LEFT")
+    row.around = Theme.pictureEdge(row, row.picture, colors.frame, 32)
     row.title = line(row, "padBody", colors.text)
     row.text = line(row, "padNote", colors.secondary)
     row.text:SetPoint("TOPLEFT", 42, -25)
@@ -202,6 +209,12 @@ local function writeSheet(self, entry)
     fit(sheet.title, data.title, width - portrait - 20)
     fit(sheet.text, data.text, width - portrait - 20)
     local y, floor = 136, (sheet:GetHeight() or 0) - Parts.button - 2 * 18
+    sheet.note:SetShown(data.note ~= nil)
+    if data.note then
+        sheet.note:SetWidth(width)
+        Theme.setText(sheet.note, data.note)
+        y = y + math.ceil(sheet.note:GetStringHeight() or 20) + 12
+    end
     local facts, parts, rows = 0, 0, 0
     for _, fact in ipairs(data.facts or {}) do
         if y + factHeight <= floor then
@@ -236,7 +249,16 @@ local function writeSheet(self, entry)
                     row:SetPoint("TOPLEFT", padding, -y)
                     row:SetWidth(width)
                     row.title:SetPoint("LEFT", 42, item[3] and 11 or 0)
-                    Theme.setIcon(row.icon, item[1], colors.goldTitle)
+                    local piece = type(item[1]) == "number"
+                    row.icon:SetShown(not piece)
+                    row.picture:SetShown(piece)
+                    row.around:SetShown(piece)
+                    if piece then
+                        row.picture:SetTexture(addon.Widgets.itemTexture(item[1]) or 134400)
+                    else
+                        Theme.setIcon(row.icon, item[1], colors.goldTitle)
+                    end
+                    row.title:SetTextColor(unpack(item[4] or colors.text))
                     fit(row.title, item[2], width - 42)
                     fit(row.text, item[3], width - 42)
                     y = y + 46

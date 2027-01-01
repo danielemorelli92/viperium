@@ -465,6 +465,11 @@ local function signed()
     return view ~= nil and view.signed == true and Page.root == Page.ui.frame
 end
 
+-- How long the choice stands on something before it counts as looked at.
+local function patience()
+    return (signed() or Page.chosen.control.swift) and Page.glance or Page.rest
+end
+
 local function legend()
     local line, words, pad = Page.strip, L.gamepadPage, ownPad() or {}
     local moving = Page.moving and L.gamepadBoards
@@ -1064,7 +1069,7 @@ function Page.tick(elapsed)
         end
     end
     Page.since = Page.since + elapsed
-    if Page.chosen and not Page.entered and Page.since >= (signed() and Page.glance or Page.rest) then
+    if Page.chosen and not Page.entered and Page.since >= patience() then
         enter()
         -- A row under the pointer may turn its button golden.
         legend()

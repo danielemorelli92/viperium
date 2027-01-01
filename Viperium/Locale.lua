@@ -425,6 +425,13 @@ L.padCalendar = {
     missing = "Mancano",
     seats = "Posti",
 }
+L.padBis = {
+    lists = { todo = "Dove andare", meanwhile = "Nel frattempo", gear = "Cosa mi manca" },
+    goal = "%s %d/%d",
+    take = "Cosa prendi",
+    why = "Perché andarci",
+}
+L.padEquipment = { place = "Scelta %d di %d" }
 L.padGuide = {
     chapters = { ["do"] = "Cosa fare", phases = "Fasi", abilities = "Abilità", loot = "Bottino" },
     better = "Ti migliora",

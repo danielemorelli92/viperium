@@ -282,16 +282,106 @@ test("LT and RT turn when let go, and only alone", function()
     local pad = start("upgrades")
     local board = pad.ui.upgrades.board
     local slot = board.slot
+    local first = board.chosen
+    assert(#board.shown > 1, "a slot with more than one choice")
+    pad.wait(0.4)
     pad.trigger("PADRTRIGGER")
-    assert(board.slot ~= slot, "the next slot")
+    equal(board.chosen, board.shown[2])
     pad.trigger("PADLTRIGGER")
-    equal(board.slot, slot)
+    equal(board.chosen, first)
     pad.held.PADLTRIGGER = true
     pad.wait(0.05)
     pad.press("PADLSHOULDER")
     pad.held.PADLTRIGGER = nil
     pad.wait(0.05)
+    equal(board.chosen, first)
     equal(board.slot, slot)
+end)
+
+test(
+    "Equipaggiamento with the joystick: a grid of slots, the comparison follows, the mouse has its row",
+    function()
+        local pad = start("upgrades")
+        local board = pad.ui.upgrades.board
+        local _, stop = pad.seen()
+        equal(stop.control.slot, board.slot)
+        local rows = {}
+        for _, cell in ipairs(board.cells) do
+            rows[math.floor(cell:GetTop() + 0.5)] = true
+        end
+        local count = 0
+        for _ in pairs(rows) do
+            count = count + 1
+        end
+        equal(count, 3)
+        for _, button in ipairs({ "PADDRIGHT", "PADDLEFT", "PADDDOWN", "PADDUP" }) do
+            pad.press(button)
+            pad.wait(0.4)
+            local control = pad.seen()
+            if control.slot then
+                equal(board.slot, control.slot)
+            end
+        end
+        -- Back to the mouse.
+        pad.press("PADBACK")
+        pad.ui:show()
+        pad.ui:openTab("upgrades")
+        pad.game.client.settle()
+        pad.ui.upgrades:refresh()
+        equal(board.staged, false)
+        equal(board.frame:GetScale(), 1)
+        assert(board.strip.turn and not board.choices:IsShown())
+    end
+)
+
+test("Percorso BIS with the joystick: three lists, the goals with LB RB, the detail and back", function()
+    local pad = start("bisRoad")
+    local view = pad.ui.bisRoadPad
+    local member = pad.game.core.roster.members[pad.game.core.character]
+    member.classID, member.level = 11, 60
+    view:chooseBuild("feralBear")
+    for _ = 1, 40 do
+        view:refresh()
+        pad.game.client.settle()
+    end
+    pad.wait(0.4)
+    local list = view.list
+    assert(#list.entries > 0, "somewhere to go")
+    equal(list.shown, list.entries[1])
+    assert(list.shown.primary and view.signed)
+    local names = {}
+    for index = 1, #list.names do
+        names[index] = view.tab
+        if view.tab == "gear" then
+            equal(#list.entries, 16)
+            pad.press("PADDDOWN")
+            pad.wait(0.4)
+            equal(list.shown.key, list.entries[2].key)
+            assert(list.shown.primary, "the first step to have the piece")
+        end
+        pad.trigger("PADRTRIGGER")
+        pad.wait(0.4)
+    end
+    equal(table.concat(names, " "), "todo meanwhile gear")
+    equal(view.tab, "todo")
+    local mode = view.reading.mode
+    pad.press("PADRSHOULDER")
+    assert(view.reading.mode ~= mode, "the other goal")
+    pad.press("PADLSHOULDER")
+    equal(view.reading.mode, mode)
+    pad.wait(0.4)
+    -- The chain of the set has a detail of its own.
+    pad.trigger("PADRTRIGGER")
+    pad.wait(0.4)
+    local key = list.shown.key
+    pad.press("PAD1")
+    pad.wait(0.4)
+    assert(view.help.detail and view.help.detail.frame:IsVisible() and not list.pane:IsShown())
+    assert(not view.signed and #view:more() == 0)
+    pad.press("PAD2")
+    pad.wait(0.4)
+    assert(list.pane:IsVisible() and view.signed)
+    equal(list.shown.key, key)
 end)
 
 test("the cross held down goes on by itself", function()

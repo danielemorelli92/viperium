@@ -52,6 +52,7 @@ local padViews = {
     activities = addon.PadDungeon,
     dungeonGuide = addon.PadGuide,
     dungeonLoot = addon.PadDungeons,
+    bisRoad = addon.PadBis,
 }
 
 -- The form of a request for an expedition, in "Cerca compagni".

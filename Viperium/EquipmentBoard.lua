@@ -192,6 +192,7 @@ function Board:cell(index)
     if cell then
         return cell
     end
+    local go = self.go
     cell = CreateFrame("Button", nil, self.strip)
     cell.fill = Theme.rectangle(cell, colors.surface)
     cell.fill:SetAllPoints()
@@ -202,7 +203,17 @@ function Board:cell(index)
     cell.icon = Theme.itemSlot(cell, cellIcon)
     cell.icon:SetPoint("TOP", 0, -11)
     cell:SetScript("OnClick", function()
+        if self.staged and cell.slot == self.slot and self.chosen then
+            return go.guide(self.chosen)
+        end
         self:select(cell.slot)
+    end)
+    cell.swift = true
+    cell:SetScript("OnEnter", function()
+        -- With the joystick the piece shows where the choice stops.
+        if self.staged and cell.slot ~= self.slot then
+            self:select(cell.slot)
+        end
     end)
     cell.name = line(cell, "meta", colors.text)
     cell.name:SetPoint("TOPLEFT", 1, -(cellIcon + 17))
@@ -292,8 +303,10 @@ end
 --- drawn again only now and then, for prices, names and bags that changed.
 function Board:draw(model, reading, now)
     self.frame:Show()
+    local turned = addon.PadEquipment.dress(self)
     if
-        self.model == model
+        not turned
+        and self.model == model
         and self.reading == reading
         and self.current == self:isCurrent(self.chosen)
         and self.wearing == self:wearState(self.chosen)
@@ -745,10 +758,10 @@ local function qualityColor(quality)
     return mixed
 end
 
-function Board:arrangeStrip(width)
+function Board:arrangeStrip(width, columns)
     local count = #self.model.slots
     -- A narrow window takes two rows rather than unreadable names.
-    local columns = width / count >= cellMinimum and count or math.ceil(count / 2)
+    columns = columns or width / count >= cellMinimum and count or math.ceil(count / 2)
     local wide = math.floor(width / columns)
     for index = 1, count do
         local cell = self.cells[index]
@@ -872,6 +885,9 @@ function Board:arrange()
     local content = self.scroll.content
     content:SetWidth(width)
     self:arrangeHead(self.frame:GetWidth() or width)
+    if self.staged then
+        return addon.PadEquipment.arrange(self, width)
+    end
     local y = self:arrangeStrip(width)
     self.panel:ClearAllPoints()
     self.panel:SetPoint("TOPLEFT", 0, -y)
@@ -887,7 +903,11 @@ function Board:arrange()
         height = math.max(height, self:arrangeOptions(width - side - pad, pad, side) + pad - 4)
     end
     self.panel:SetSize(width, height)
-    y = y + height + 20
+    self:arrangeDungeons(y + height + 20, width)
+end
+
+-- The dungeons with more than one piece, under the rest; the page ends there.
+function Board:arrangeDungeons(y, width)
     local count = 0
     for _, card in ipairs(self.cards) do
         count = count + (card.group and 1 or 0)

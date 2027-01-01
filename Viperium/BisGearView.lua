@@ -185,16 +185,26 @@ local function target(stop, mode)
     return stop.pre, done, shown or stop.pre
 end
 
-function View:drawCell(cell, stop)
-    local core, mode = self.core, self.road.mode
+--- What a place shows: its piece, whether it is there and a few words on it.
+function View:shows(stop)
+    local mode = self.road.mode
     local _, done, id = target(stop, mode)
     local better = done and id == stop.worn and id ~= stop.pre and id ~= stop.raid
+    return id,
+        done,
+        done and (better and L.bis.better or L.bis.have) or Parts.short(
+            self.core,
+            self.bis:facts(id, mode == "raid")
+        )
+end
+
+function View:drawCell(cell, stop)
+    local id, done, text = self:shows(stop)
     cell.icon:state(id, done, not done and stop.slot ~= self.slot)
     Theme.setText(cell.label, L.equipmentSlots[stop.slot])
     cell.words = {
-        Parts.name(core, id),
-        done and (better and L.bis.better or L.bis.have)
-            or Parts.short(core, self.bis:facts(id, mode == "raid")),
+        Parts.name(self.core, id),
+        text,
     }
     cell.name:SetTextColor(unpack(Parts.quality(id)))
     cell.text:SetTextColor(unpack(done and colors.successText or colors.secondary))
@@ -220,24 +230,31 @@ local function face(self, index, label, id, kind, done)
     end
 end
 
--- The three pieces, and the one whose steps are below.
-function View:drawPanel(stop)
+--- The pieces of a place after the worn one, and the kind to begin from.
+function View:choices(stop)
     local list = Road.steps(stop)
     if #list == 0 then
         -- Something better is worn and the raids have nothing for the place.
         list[1] = { id = stop.pre, kind = "pre", owned = stop.preOwned }
     end
+    local kind = list[#list].kind
+    for _, step in ipairs(list) do
+        if step.next and (self.road.mode ~= "raid" or step.kind ~= "pre") then
+            kind = step.kind
+        end
+    end
+    return list, kind
+end
+
+-- The three pieces, and the one whose steps are below.
+function View:drawPanel(stop)
+    local list, begins = self:choices(stop)
     local known = false
     for _, step in ipairs(list) do
         known = known or step.kind == self.kind
     end
     if not known then
-        self.kind = list[#list] and list[#list].kind
-        for _, step in ipairs(list) do
-            if step.next and (self.road.mode ~= "raid" or step.kind ~= "pre") then
-                self.kind = step.kind
-            end
-        end
+        self.kind = begins
     end
     face(self, 1, self.road.other and L.bis.mine or L.goalsNow, stop.worn, nil, false)
     local id
@@ -269,10 +286,10 @@ function View:button(step, id)
     return addon.ItemGuideView.buttons({ go = self.go, id = id }, step)[1]
 end
 
-function View:drawSteps(id)
-    local core = self.core
+--- What is left to do for a piece; `kind` is "pre", "raid" or "both".
+function View.stepsOf(core, id, kind)
     -- Of a piece of the raids, the way through its raid.
-    local way = self.kind ~= "pre" and Road.where(core, id, true)
+    local way = kind ~= "pre" and Road.where(core, id, true)
     local ways = way and way.raid and { way.way } or nil
     local guide, list = addon.ItemSteps.read(core, id, ways), {}
     for _, step in ipairs(guide.steps) do
@@ -280,10 +297,16 @@ function View:drawSteps(id)
             list[#list + 1] = step
         end
     end
-    Theme.setText(self.how, L.bis.how:format(Parts.name(core, id)))
     if guide.owned == "worn" then
         list[1] = { title = L.itemGuideWorn }
     end
+    return list
+end
+
+function View:drawSteps(id)
+    local core = self.core
+    local list = View.stepsOf(core, id, self.kind)
+    Theme.setText(self.how, L.bis.how:format(Parts.name(core, id)))
     self.stepCount = #list
     Parts.pool(self.steps, #list, function()
         return buildStep(self)

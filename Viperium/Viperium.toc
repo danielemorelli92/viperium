@@ -601,6 +601,7 @@ PadParts.lua
 PadShelves.lua
 PadList.lua
 PadHome.lua
+PadEquipment.lua
 PadMembers.lua
 PadGroups.lua
 PadCalendar.lua
@@ -635,6 +636,7 @@ PadLoot.lua
 PadGuide.lua
 PadDungeon.lua
 PadDungeons.lua
+PadBis.lua
 DungeonQuests.lua
 DungeonQuestsView.lua
 TalentTrees.lua
