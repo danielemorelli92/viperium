@@ -269,6 +269,18 @@ function MemberProfiles:requestMemberProfile(guid, background)
     self.transport:request(guid, now, candidates, guess and "guess" or background and "background" or "page")
 end
 
+-- Who was away or in a fight does not hear that a profile changed: for the pages that
+-- count the whole guild it is read again after this long.
+local AGE = 12 * 3600
+
+--- Whether the profile of a member has to be read: never received, changed since, or old.
+function MemberProfiles:isOld(guid)
+    local profile, at = self:memberProfile(guid), self.platform:serverTime()
+    return not profile
+        or self.stale[guid] ~= nil
+        or not localProfile(self.core, guid) and at ~= nil and at - (profile.readAt or 0) > AGE
+end
+
 function MemberProfiles:outgoingProfile(owner, offset)
     local core = self.core
     if not core:verified() then

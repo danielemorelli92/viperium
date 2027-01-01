@@ -367,6 +367,7 @@ function View:draw(again)
         self.readAt, self.retries = core.platform:time(), nil
         return
     end
+    self.board:request()
     local data = self.board:read(at, self.days)
     self.data = data
     local loading = self.gear:draw(data)

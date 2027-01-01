@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Quadro**: while the page is open it asks who is in the game for the profiles it lacks or has from half a day before. It counted only the members whose page had been opened, or the artisans. **Raid di gilda** reads the old ones again too.
+- **Races**: an edit that the organizer made without knowing that another had already closed the race is taken back on their client too.
+- Found in simulated evenings and by reading the code. Not tried in the game.
+
 ## 3.135.0
 
 - **Recruiting**: two recruiters whose words fell in the same second could whisper the same contact to each other without end. Who came into the guild no longer shows as a contact to answer. Who starts to recruit hears first of all who wait, then of the last twenty people let go. Not tried in the game.

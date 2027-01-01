@@ -322,7 +322,7 @@ function Squads:request(team)
     for _, row in ipairs(team.rows) do
         if
             row.guid ~= core.character
-            and (row.state == "profile" or core.profiles.stale[row.guid])
+            and (row.state == "profile" or core.profiles:isOld(row.guid))
             and row.member.presence ~= "memberStatusOffline"
         then
             core.profiles:requestMemberProfile(row.guid, true)

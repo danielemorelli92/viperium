@@ -353,6 +353,26 @@ local function watch(self, board, at)
     return rows
 end
 
+--- Asks who is in the game for the profiles that this client never had or has old,
+--- the missing ones first. They come one at a time, while the page is open.
+function Board:request()
+    local core, rows = self.core, {}
+    local profiles = core.profiles
+    for _, member in ipairs(core.roster.namedMembers) do
+        local guid = member.guid
+        if guid ~= core.character and core.sync and core.sync.peers[guid] and profiles:isOld(guid) then
+            local profile = profiles:memberProfile(guid)
+            rows[#rows + 1] = { guid = guid, at = profile and (profile.readAt or 0) or -1 }
+        end
+    end
+    table.sort(rows, function(a, b)
+        return a.at < b.at or a.at == b.at and a.guid < b.guid
+    end)
+    for _, row in ipairs(rows) do
+        profiles:requestMemberProfile(row.guid, true)
+    end
+end
+
 --- The whole board for the last `days`.
 function Board:read(at, days)
     local core = self.core
