@@ -34,6 +34,15 @@ L.releaseBlocked =
 -- is in CHANGELOG.md.
 L.releaseChanges = {
     {
+        version = "3.127.0",
+        {
+            "addon",
+            "fixed",
+            "Blocco dell'addon con il joystick",
+            "Veniva dai pulsanti che scrivono a un giocatore. Con l'interfaccia per il joystick ora scrivi in una finestra di Viperium.",
+        },
+    },
+    {
         version = "3.126.0",
         {
             "rewardRecipeMaterials",

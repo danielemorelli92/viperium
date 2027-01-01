@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.127.0
+
 - **"Viperium has been blocked from an action"**: reproduced in the game with **Prova a tappeto**. It came from the buttons that open a whisper: with the joystick interface they now open a small window of Viperium (**Scrivi a …**), and the message leaves without opening the chat of the game. With mouse and keyboard nothing changes. The correction is not tried in the game yet.
 - **Prova a tappeto** finds also what it missed: it reads the values of the chat, counts what the game refuses at each step and waits a few seconds at the end. **Blocchi** shows only what the running version met.
 - **Diagnostica › Prove**: "Scrivi a un gildano col joystick". A new file: close and open the game again.
