@@ -14,6 +14,7 @@
   - One dungeon brings its access, its quests and **Cerca compagni per …** with it.
   - Before typing there are six shortcuts: the dungeon of the level, the guide of the class, Percorso BIS, the next event, Cerca compagni and Opzioni.
   - From chat **/vm ubrs** searches at once and **/vm cerca** opens the page. The search of the other addons of the guild is now **/vm sincronizza**; **/vm aiuto** lists the commands.
+- **Recruiting, welcome**: **Dai il benvenuto** is there for five minutes from when the person comes in, in the card and in **Contatti**. Then the row says **Entrato in gilda**.
 
 ## 3.123.0
 
