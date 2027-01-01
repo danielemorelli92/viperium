@@ -7,6 +7,8 @@ use std::time::{Duration, Instant};
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
 const LABEL: &str = "banner";
+const WIDTH: f64 = 330.0;
+const HEIGHT: f64 = 25.0;
 /// Enough to read one line twice, also while fighting.
 const SHOWN: Duration = Duration::from_secs(8);
 /// Its middle, in parts of the width of the game: between the corner of the
@@ -46,9 +48,9 @@ fn stay(app: &AppHandle, page: &str, game: &Area) {
     }
     let window = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App(page.into()))
         .title("Viperium: nuova versione")
-        .inner_size(330.0, 25.0)
-        // Without it Windows makes any window as high as a title bar at least.
-        .min_inner_size(330.0, 25.0)
+        .inner_size(WIDTH, HEIGHT)
+        // Or `appear` could not make it lower than a title bar.
+        .min_inner_size(WIDTH, HEIGHT)
         .decorations(false)
         .resizable(false)
         .skip_taskbar(true)
@@ -89,15 +91,16 @@ fn front() -> Option<Area> {
 /// the focus, whatever the window was made with.
 #[cfg(windows)]
 fn appear(window: &WebviewWindow, game: &Area) -> Option<()> {
-    use windows::Win32::UI::WindowsAndMessaging::{SetWindowPos, HWND_TOPMOST, SWP_NOACTIVATE, SWP_NOSIZE, SWP_SHOWWINDOW};
+    use windows::Win32::UI::WindowsAndMessaging::{SetWindowPos, HWND_TOPMOST, SWP_NOACTIVATE, SWP_SHOWWINDOW};
     let handle = window.hwnd().ok()?;
     let Area(left, top, right) = *game;
     let middle = left + (f64::from(right - left) * MIDDLE) as i32;
-    // Twice: on a screen with another scale the first move changes its size.
-    for flags in [SWP_NOACTIVATE | SWP_NOSIZE, SWP_NOACTIVATE | SWP_NOSIZE | SWP_SHOWWINDOW] {
-        let width = window.outer_size().ok()?.width as i32;
-        let start = middle - width / 2;
-        unsafe { SetWindowPos(handle, Some(HWND_TOPMOST), start, top, 0, 0, flags) }.ok()?;
+    // Twice: on a screen with another scale the first move changes its size. The
+    // size is given here because Windows makes every new window as high as a title bar.
+    for flags in [SWP_NOACTIVATE, SWP_NOACTIVATE | SWP_SHOWWINDOW] {
+        let scale = window.scale_factor().ok()?;
+        let (width, height) = ((WIDTH * scale).round() as i32, (HEIGHT * scale).round() as i32);
+        unsafe { SetWindowPos(handle, Some(HWND_TOPMOST), middle - width / 2, top, width, height, flags) }.ok()?;
     }
     Some(())
 }
