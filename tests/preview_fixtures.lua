@@ -7662,6 +7662,7 @@ function Fixtures.views(ui, client)
         { "boss-abilita", "dungeonLoot", "PADRSHOULDER", guide = { "blackrockDepths", "Phalanx" } },
         { "boss-bottino", "dungeonLoot", "PADLSHOULDER", guide = { "blackrockDepths", "Phalanx" } },
         { "boss-fasi", "dungeonLoot", "PADRSHOULDER", guide = { "onyxiasLair", "Onyxia" } },
+        { "boss-percorso", "dungeonLoot", guide = { "blackrockDepths", "" } },
         { "dungeons", "dungeonLoot", "PADDRIGHT" },
         { "dungeon", "dungeonLoot", dungeon = { dungeonKey = "blackrockDepths" } },
         { "dungeon-bottino", "dungeonLoot", dungeon = { dungeonKey = "blackrockDepths", chapter = "loot" } },
@@ -7696,9 +7697,11 @@ function Fixtures.views(ui, client)
                 if step.guide then
                     local found
                     for _, stop in ipairs((addon.DungeonRoute.stops(step.guide[1]))) do
-                        found = stop.name:find(step.guide[2], 1, true) and stop or found
+                        if step.guide[2] ~= "" then
+                            found = stop.name:find(step.guide[2], 1, true) and stop or found
+                        end
                     end
-                    ui:navigate("dungeonGuide", nil, { key = step.guide[1], group = found.group })
+                    ui:navigate("dungeonGuide", nil, { key = step.guide[1], group = found and found.group })
                     for _ = 1, 30 do
                         ui.dungeonGuidePad:refresh()
                     end
