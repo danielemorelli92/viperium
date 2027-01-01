@@ -13320,6 +13320,18 @@
       "objective": true
     },
     {
+      "id": 7581,
+      "npc": "Daio the Decrepit",
+      "name": "The Prison's Bindings",
+      "map": 1419,
+      "minimum": 60,
+      "class": 9,
+      "dungeons": [
+        "direMaulEast"
+      ],
+      "objective": true
+    },
+    {
       "id": 7481,
       "npc": "Sage Korolusk",
       "name": "Elven Legends",
@@ -13417,6 +13429,27 @@
       "within": "onyxiasLair"
     },
     {
+      "id": 7509,
+      "npc": "Lorekeeper Lydros",
+      "name": "The Forging of Quel'Serrar",
+      "map": 1444,
+      "minimum": 60,
+      "classes": [
+        1,
+        2
+      ],
+      "reward": [
+        18348
+      ],
+      "dungeons": [
+        "onyxiasLair"
+      ],
+      "objective": true,
+      "all": [
+        7507
+      ]
+    },
+    {
       "id": 7492,
       "npc": "Warcaller Gorlach",
       "name": "Camp Mojache",
@@ -13474,6 +13507,21 @@
       "class": 8,
       "reward": [
         18468
+      ],
+      "dungeons": [
+        "direMaulNorth"
+      ],
+      "objective": true
+    },
+    {
+      "id": 7501,
+      "npc": "The Light and How To Swing It",
+      "name": "The Light and How To Swing It",
+      "map": 1444,
+      "minimum": 54,
+      "class": 2,
+      "reward": [
+        18472
       ],
       "dungeons": [
         "direMaulNorth"
@@ -13549,6 +13597,21 @@
       "class": 11,
       "reward": [
         18470
+      ],
+      "dungeons": [
+        "direMaulNorth"
+      ],
+      "objective": true
+    },
+    {
+      "id": 7507,
+      "npc": "Nostro's Compendium of Dragon Slaying",
+      "name": "Nostro's Compendium",
+      "map": 1444,
+      "minimum": 60,
+      "classes": [
+        1,
+        2
       ],
       "dungeons": [
         "direMaulNorth"
@@ -14532,6 +14595,10 @@
       "name": "Components of Importance",
       "map": 1415,
       "minimum": 58,
+      "classes": [
+        1,
+        8
+      ],
       "any": [
         8961
       ],
@@ -14552,6 +14619,10 @@
       "name": "Components of Importance",
       "map": 1415,
       "minimum": 58,
+      "classes": [
+        9,
+        11
+      ],
       "any": [
         8961
       ],
@@ -14572,6 +14643,10 @@
       "name": "Components of Importance",
       "map": 1415,
       "minimum": 58,
+      "classes": [
+        3,
+        4
+      ],
       "any": [
         8961
       ],
@@ -14592,6 +14667,11 @@
       "name": "Components of Importance",
       "map": 1415,
       "minimum": 58,
+      "classes": [
+        2,
+        5,
+        7
+      ],
       "any": [
         8961
       ],
@@ -14612,6 +14692,10 @@
       "name": "The Left Piece of Lord Valthalak's Amulet",
       "map": 1415,
       "minimum": 58,
+      "classes": [
+        3,
+        4
+      ],
       "any": [
         8962,
         8963,
@@ -14634,6 +14718,11 @@
       "name": "The Left Piece of Lord Valthalak's Amulet",
       "map": 1415,
       "minimum": 58,
+      "classes": [
+        2,
+        5,
+        7
+      ],
       "any": [
         8962,
         8963,
@@ -14647,6 +14736,195 @@
       ],
       "dungeons": [
         "scholomance"
+      ],
+      "objective": true
+    },
+    {
+      "id": 8966,
+      "npc": "Bodley",
+      "name": "The Left Piece of Lord Valthalak's Amulet",
+      "map": 1415,
+      "minimum": 58,
+      "classes": [
+        1,
+        8
+      ],
+      "any": [
+        8962,
+        8963,
+        8964,
+        8965
+      ],
+      "excluded": [
+        8967,
+        8968,
+        8969
+      ],
+      "dungeons": [
+        "lowerBlackrockSpire"
+      ],
+      "objective": true
+    },
+    {
+      "id": 8967,
+      "npc": "Bodley",
+      "name": "The Left Piece of Lord Valthalak's Amulet",
+      "map": 1415,
+      "minimum": 58,
+      "classes": [
+        9,
+        11
+      ],
+      "any": [
+        8962,
+        8963,
+        8964,
+        8965
+      ],
+      "excluded": [
+        8966,
+        8968,
+        8969
+      ],
+      "dungeons": [
+        "direMaulEast"
+      ],
+      "objective": true
+    },
+    {
+      "id": 8989,
+      "npc": "Bodley",
+      "name": "The Right Piece of Lord Valthalak's Amulet",
+      "map": 1415,
+      "minimum": 58,
+      "classes": [
+        2,
+        7,
+        11
+      ],
+      "any": [
+        8985,
+        8986,
+        8987,
+        8988
+      ],
+      "excluded": [
+        8990,
+        8991,
+        8992
+      ],
+      "dungeons": [
+        "lowerBlackrockSpire"
+      ],
+      "objective": true
+    },
+    {
+      "id": 8990,
+      "npc": "Bodley",
+      "name": "The Right Piece of Lord Valthalak's Amulet",
+      "map": 1415,
+      "minimum": 58,
+      "classes": [
+        1,
+        4
+      ],
+      "any": [
+        8985,
+        8986,
+        8987,
+        8988
+      ],
+      "excluded": [
+        8989,
+        8991,
+        8992
+      ],
+      "dungeons": [
+        "direMaulEast"
+      ],
+      "objective": true
+    },
+    {
+      "id": 8991,
+      "npc": "Bodley",
+      "name": "The Right Piece of Lord Valthalak's Amulet",
+      "map": 1415,
+      "minimum": 58,
+      "classes": [
+        5,
+        8
+      ],
+      "any": [
+        8985,
+        8986,
+        8987,
+        8988
+      ],
+      "excluded": [
+        8989,
+        8990,
+        8992
+      ],
+      "dungeons": [
+        "stratholme"
+      ],
+      "objective": true
+    },
+    {
+      "id": 8992,
+      "npc": "Bodley",
+      "name": "The Right Piece of Lord Valthalak's Amulet",
+      "map": 1415,
+      "minimum": 58,
+      "classes": [
+        3,
+        9
+      ],
+      "any": [
+        8985,
+        8986,
+        8987,
+        8988
+      ],
+      "excluded": [
+        8989,
+        8990,
+        8991
+      ],
+      "dungeons": [
+        "scholomance"
+      ],
+      "objective": true
+    },
+    {
+      "id": 8994,
+      "npc": "Bodley",
+      "name": "Final Preparations",
+      "map": 1415,
+      "minimum": 58,
+      "any": [
+        8989,
+        8990,
+        8991,
+        8992
+      ],
+      "dungeons": [
+        "lowerBlackrockSpire",
+        "upperBlackrockSpire"
+      ],
+      "objective": true
+    },
+    {
+      "id": 8995,
+      "npc": "Bodley",
+      "name": "Mea Culpa, Lord Valthalak",
+      "map": 1415,
+      "minimum": 58,
+      "all": [
+        8994
+      ],
+      "dungeons": [
+        "upperBlackrockSpire"
       ],
       "objective": true
     },

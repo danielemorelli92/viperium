@@ -207,30 +207,37 @@ function Theme.raise(parent, fill, edge)
     return ground, { TOP = line }
 end
 
---- The ground and the frame of the main window. The frame is as wide as
---- sizes.frame and stands over everything, so that the straight corners of the
---- menu, of the bar and of the pages end under it.
+--- The ground of a window with Theme.windowLine around it: its corners are
+--- tighter than those of the line, so it ends under it and not outside.
+function Theme.windowGround(ground)
+    local inset = Theme.roundFill(ground) and 2 * Theme.cornerUnit or 0
+    ground:SetPoint("TOPLEFT", inset, -inset)
+    ground:SetPoint("BOTTOMRIGHT", -inset, inset)
+end
+
+--- The wide frame, as wide as sizes.frame, drawn in the frame it is given.
+function Theme.windowLine(holder, layer)
+    local line = holder:CreateTexture(nil, layer)
+    line:SetAllPoints()
+    if Theme.shape(line, "window") then
+        line:SetColorTexture(unpack(colors.frameOuter))
+        return
+    end
+    line:Hide()
+    Theme.outline(holder, colors.frameOuter, 1, 0, "BORDER")
+    Theme.outline(holder, colors.frameShadow, 1, 1, "BORDER")
+    Theme.outline(holder, colors.frame, 2, 2, "BORDER")
+end
+
+--- The ground and the frame of the main window. The frame stands over
+--- everything, so that the straight corners of the menu, of the bar and of the
+--- pages end under it.
 function Theme.frameWindow(frame, fill)
-    local ground = Theme.rectangle(frame, fill, "BACKGROUND")
+    Theme.windowGround(Theme.rectangle(frame, fill, "BACKGROUND"))
     local holder = CreateFrame("Frame", nil, frame)
     holder:SetAllPoints()
     holder:SetFrameLevel((frame:GetFrameLevel() or 1) + 45)
-    local line = holder:CreateTexture(nil, "OVERLAY")
-    line:SetAllPoints()
-    if not Theme.shape(line, "window") then
-        line:Hide()
-        ground:SetAllPoints()
-        Theme.outline(holder, colors.frameOuter, 1, 0, "BORDER")
-        Theme.outline(holder, colors.frameShadow, 1, 1, "BORDER")
-        Theme.outline(holder, colors.frame, 2, 2, "BORDER")
-        return
-    end
-    line:SetColorTexture(unpack(colors.frameOuter))
-    Theme.roundFill(ground)
-    -- Its corners are tighter than those of the frame: under it, not outside.
-    local inset = 2 * Theme.cornerUnit
-    ground:SetPoint("TOPLEFT", inset, -inset)
-    ground:SetPoint("BOTTOMRIGHT", -inset, inset)
+    Theme.windowLine(holder, "OVERLAY")
     frame.raised = holder
 end
 

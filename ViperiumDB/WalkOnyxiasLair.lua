@@ -35,7 +35,10 @@ addon.DungeonWalkData.onyxiasLair = {
                     { "ring", 740, 215, 62, 62, "safe" },
                 },
             },
-            quests = { { 7490, "la testa si porta a Orgrimmar", true } },
+            quests = {
+                { 7490, "la testa si porta a Orgrimmar", true },
+                { 7509, "pianta la lama a terra dove soffia, poi nel suo corpo" },
+            },
             tip = "Entrate tutti insieme e larghi dalla coda: lancia nelle uova. Prima decidete i Fear Ward.",
         },
     },

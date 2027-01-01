@@ -333,7 +333,7 @@ addon.DungeonWalkData.scholomance = {
             title = "Kormok",
             level = "lab",
             floors = join({ [viewing] = "classes" }, ossuaryFloors),
-            needs = { 8969 },
+            needs = { 8969, 8992 },
             bosses = { { 16118, 3055, name = "Kormok" } },
             way = join({
                 "Nella sala di Ras Frostwhisper",
@@ -343,7 +343,10 @@ addon.DungeonWalkData.scholomance = {
                 way("462,400 412,400 402,410 402,450 405,543"),
                 [viewing] = way("540,392 540,440 520,500 481,544 481,594 424,594"),
             }, ossuaryPath),
-            quests = { { 8969, "usa qui il Brazier of Beckoning" } },
+            quests = {
+                { 8969, "usa qui il Brazier of Beckoning" },
+                { 8992, "usa qui il Brazier of Beckoning" },
+            },
             tip = "Prima uccidete Ras e liberate la sala.",
         },
         chamber({

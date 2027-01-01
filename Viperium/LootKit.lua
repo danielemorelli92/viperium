@@ -1,9 +1,9 @@
 local _, addon = ...
 local Theme, Widgets = addon.Theme, addon.Widgets
 local hex = Theme.hex
--- What the windows of the loot of a raid are made of: the panel with golden
--- edges, the medallion of a piece with its clock, the round buttons of the roll
--- and those with cut corners. Drawn by scripts/generate_loot_art.py.
+-- What the windows of the loot of a raid are made of: the panel, the
+-- medallion of a piece with its clock, the buttons of the roll. Their pictures
+-- are drawn by scripts/generate_loot_art.py.
 local Kit = {}
 addon.LootKit = Kit
 
@@ -29,8 +29,6 @@ local cells = {
     rays = { 0, 1 },
     glow = { 1, 1 },
     skull = { 2, 1 },
-    top = { 3, 1 },
-    bottom = { 0, 2 },
     gift = { 1, 2 },
     die = { 2, 2 },
     gem = { 3, 2 },
@@ -44,10 +42,10 @@ function Kit.sign(parent, name, size, layer, sublevel)
     return texture
 end
 
-function Kit.setSign(texture, name, mirrored)
+function Kit.setSign(texture, name)
     local cell = cells[name]
     local left, top = cell[1] / 4, cell[2] / 4
-    texture:SetTexCoord(mirrored and left + 0.25 or left, mirrored and left or left + 0.25, top, top + 0.25)
+    texture:SetTexCoord(left, left + 0.25, top, top + 0.25)
 end
 
 function Kit.text(parent, size, color, justify)
@@ -85,67 +83,20 @@ end
 
 -- The panel --------------------------------------------------------------------------
 
-local corner = 32
 local high, low = hex("#1B372B"), hex("#0D1511")
-local light, deep = hex("#F6DDA0"), hex("#86602C")
 
---- Gives a frame the ground and the golden edges, at least 64 units high.
+--- Gives a frame the ground and the golden edge of the windows over the game.
+--- The edge belongs to the panel itself: the medallion stands over it.
 function Kit.panel(frame)
-    local top = Theme.rectangle(frame, high, "BACKGROUND")
-    top:SetPoint("TOPLEFT", corner, -4)
-    top:SetPoint("TOPRIGHT", -corner, -4)
-    top:SetHeight(corner - 4)
-    local bottom = Theme.rectangle(frame, low, "BACKGROUND")
-    bottom:SetPoint("BOTTOMLEFT", corner, 4)
-    bottom:SetPoint("BOTTOMRIGHT", -corner, 4)
-    bottom:SetHeight(corner - 4)
-    local middle = frame:CreateTexture(nil, "BACKGROUND")
-    middle:SetPoint("TOPLEFT", 4, -corner)
-    middle:SetPoint("BOTTOMRIGHT", -4, corner)
-    Theme.gradient(middle, low, high)
-    for _, spot in ipairs({
-        { "top", "TOPLEFT" },
-        { "top", "TOPRIGHT", true },
-        { "bottom", "BOTTOMLEFT" },
-        { "bottom", "BOTTOMRIGHT", true },
-    }) do
-        local texture = Kit.sign(frame, spot[1], corner, "BORDER", 2)
-        Kit.setSign(texture, spot[1], spot[3])
-        if spot[1] == "bottom" then
-            -- Drawn as an upper corner.
-            local left, up = cells.bottom[1] / 4, cells.bottom[2] / 4
-            texture:SetTexCoord(
-                spot[3] and left + 0.25 or left,
-                spot[3] and left or left + 0.25,
-                up + 0.25,
-                up
-            )
-        end
-        texture:SetPoint(spot[2])
-    end
-    local black, inner = hex("#050807", 0.8), hex("#E3C07A", 0.32)
-    for _, side in ipairs({ "TOP", "BOTTOM", "LEFT", "RIGHT" }) do
-        local flat = side == "TOP" or side == "BOTTOM"
-        local sign = (side == "TOP" or side == "RIGHT") and -1 or 1
-        for index, line in ipairs({ { 0.5, 7, black }, { 2.5, 3 }, { 9.5, 1, inner } }) do
-            local texture = Theme.rectangle(frame, line[3] or (side == "BOTTOM" and deep or light), "BORDER")
-            if texture.SetDrawLayer then
-                texture:SetDrawLayer("BORDER", index - 1)
-            end
-            if flat then
-                texture:SetPoint(side .. "LEFT", corner, sign * line[1])
-                texture:SetPoint(side .. "RIGHT", -corner, sign * line[1])
-                texture:SetHeight(line[2])
-            else
-                texture:SetPoint("TOP" .. side, sign * line[1], -corner)
-                texture:SetPoint("BOTTOM" .. side, sign * line[1], corner)
-                texture:SetWidth(line[2])
-                if not line[3] then
-                    Theme.gradient(texture, deep, light)
-                end
-            end
-        end
-    end
+    local ground = frame:CreateTexture(nil, "BACKGROUND")
+    Theme.windowGround(ground)
+    Theme.gradient(ground, low, high)
+    Theme.windowLine(frame, "BORDER")
+    local inner = CreateFrame("Frame", nil, frame)
+    inner:SetPoint("TOPLEFT", 7, -7)
+    inner:SetPoint("BOTTOMRIGHT", -7, 7)
+    inner:SetFrameLevel(frame:GetFrameLevel() or 1)
+    Theme.roundLine(inner, hex("#E3C07A", 0.32))
 end
 
 --- A window over the game: a panel with a medallion on its upper edge. The
@@ -301,48 +252,31 @@ function Kit.choice(parent, kind, size, onClick)
     return button
 end
 
+-- The ground from below to above, the line and the words.
 local forms = {
-    primary = { 0, 0, colors.text },
-    plain = { 0.5, 0, colors.title },
-    gold = { 0, 0.125, colors.dark },
-    outline = { 0.5, 0.125, colors.text },
+    primary = { hex("#0F3D2B"), hex("#2F8D65"), hex("#D9AE5F"), colors.text },
+    plain = { hex("#101D17"), hex("#101D17"), hex("#B08A4A"), colors.title },
+    gold = { hex("#B58242"), hex("#EBCB8A"), hex("#FFF0BE"), colors.dark },
 }
 
--- The ends keep their shape, the middle stretches.
-local function plate(frame, height, layer)
-    local cap, list = height / 4, {}
-    for index, part in ipairs({ { 0, 1 / 16 }, { 1 / 16, 7 / 16 }, { 7 / 16, 0.5 } }) do
-        local texture = frame:CreateTexture(nil, layer or "BACKGROUND")
-        texture:SetTexture(sheet)
-        texture.part = part
-        texture:SetHeight(height)
-        if index ~= 2 then
-            texture:SetWidth(cap * 2)
-        end
-        list[index] = texture
-    end
-    list[1]:SetPoint("LEFT")
-    list[3]:SetPoint("RIGHT")
-    list[2]:SetPoint("LEFT", list[1], "RIGHT")
-    list[2]:SetPoint("RIGHT", list[3], "LEFT")
+--- A rounded ground with its line: frame:form(kind) gives the colors,
+--- frame:form("outline", color) those of a thing that is only said.
+local function plate(frame, height)
+    local ground, edges = Theme.roundBox(frame, colors.text, colors.text, height)
     function frame.form(_, kind, tint)
         local form = forms[kind]
-        -- A pixel inside its cell: the client blends in the one beside it.
-        local pixel = 1 / 512
-        for index, texture in ipairs(list) do
-            texture:SetTexCoord(
-                form[1] + texture.part[1] + (index == 1 and pixel or 0),
-                form[1] + texture.part[2] - (index == 3 and pixel or 0),
-                0.75 + form[2] + pixel,
-                0.875 + form[2] - pixel
-            )
-            texture:SetVertexColor(unpack(tint or { 1, 1, 1, 1 }))
+        if form then
+            Theme.gradient(ground, form[1], form[2])
+        else
+            local faint = { tint[1], tint[2], tint[3], 0.16 }
+            Theme.gradient(ground, faint, faint)
         end
-        frame.label:SetTextColor(unpack(kind == "outline" and tint or form[3]))
+        Theme.setOutline(edges, form and form[3] or tint)
+        frame.label:SetTextColor(unpack(form and form[4] or tint))
     end
 end
 
---- A button with cut corners: "primary" or "plain", with a sign or not.
+--- A button: "primary" or "plain", with a sign or not.
 function Kit.button(parent, kind, height, size, onClick, sign)
     local button = CreateFrame("Button", nil, parent)
     button:SetHeight(height)
@@ -360,10 +294,7 @@ function Kit.button(parent, kind, height, size, onClick, sign)
         button.label:SetPoint("LEFT", 8, 0)
         button.label:SetPoint("RIGHT", -8, 0)
     end
-    local shine = button:CreateTexture(nil, "HIGHLIGHT")
-    shine:SetPoint("TOPLEFT", 6, -3)
-    shine:SetPoint("BOTTOMRIGHT", -6, 3)
-    shine:SetColorTexture(1, 1, 1, 0.07)
+    Theme.roundHover(button, height)
     button:SetScript("OnClick", onClick)
     return button
 end

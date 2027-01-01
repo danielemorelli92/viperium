@@ -264,6 +264,91 @@ test("The progress of a class quest follows the journal", function()
     equal(current, nil)
 end)
 
+test("Quel'Serrar is for Warriors and Paladins, in the dungeons and in the walks", function()
+    local Walk = addon.DungeonWalk
+    for id, key in pairs({
+        [7501] = "direMaulWest",
+        [7507] = "direMaulWest",
+        [7509] = "onyxiasLair",
+        [7581] = "direMaulEast",
+    }) do
+        local said = {}
+        for _, quest in ipairs(Walk.questIDs(key)) do
+            said[quest] = true
+        end
+        assert(said[id] and #addon.DungeonQuests.guide(id).work > 0, id)
+    end
+    for class, open in pairs({ [1] = true, [2] = true, [8] = false }) do
+        local who = { class = class, race = 2, level = 60, faction = "Horde" }
+        local platform = { api = {}, read = function() end }
+        local offered = addon.DungeonPlan.takeable(platform, "direMaulNorth", who)
+        equal(addon.contains(offered, 7507), open)
+    end
+end)
+
+test("Each class looks for the amulet of Valthalak where it is sent", function()
+    local platform = { api = {}, read = function() end }
+    local function shows(key, class, id)
+        local plan = addon.DungeonPlan.build(platform, key, { class = class, level = 60, faction = "Horde" })
+        local lists = { plan.pickup, plan.found, plan.later }
+        for _, job in ipairs(plan.groups) do
+            lists[#lists + 1] = job.goals
+        end
+        for _, rows in ipairs(lists) do
+            for _, row in ipairs(rows) do
+                if row.id == id then
+                    return true
+                end
+            end
+        end
+        return false
+    end
+    for class, key in pairs({
+        [1] = "",
+        [2] = "scholomance",
+        [3] = "stratholme",
+        [4] = "stratholme",
+        [7] = "scholomance",
+    }) do
+        equal(shows("stratholme", class, 8968), key == "stratholme")
+        equal(shows("scholomance", class, 8969), key == "scholomance")
+    end
+end)
+
+test("Each piece of Lord Valthalak's Amulet has its dungeon, its classes and its step", function()
+    local Walk, Catalogue = addon.DungeonWalk, addon.DungeonCatalogue
+    local places = {
+        lowerBlackrockSpire = { 8966, 8989 },
+        direMaulEast = { 8967, 8990 },
+        stratholme = { 8968, 8991 },
+        scholomance = { 8969, 8992 },
+    }
+    local left, right = {}, {}
+    for key, pair in pairs(places) do
+        for index, id in ipairs(pair) do
+            local quest, side = Catalogue.quest(id), index == 1 and left or right
+            equal(quest.dungeons[1], key)
+            for _, class in ipairs(quest.classes) do
+                equal(side[class], nil)
+                side[class] = key
+            end
+            local found
+            for _, entry in
+                ipairs(Walk.steps({ key = key, route = "all", done = {}, skipped = {} }, { [id] = "on" }))
+            do
+                if not entry.optional and #Walk.quests(entry.step, { [id] = "on" }) > 0 then
+                    found = entry.step.id
+                end
+            end
+            assert(found, id .. " walk")
+        end
+    end
+    -- Every class has one of each, in two different dungeons.
+    for _, class in ipairs({ 1, 2, 3, 4, 5, 7, 8, 9, 11 }) do
+        assert(left[class] and right[class] and left[class] ~= right[class], class)
+    end
+end)
+
 -- On Forever the Horde has Paladins: their charger goes through three dungeons.
 test("The charger of the Paladin is among the quests of its dungeons and in their walks", function()
     local Walk = addon.DungeonWalk

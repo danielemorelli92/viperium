@@ -2425,7 +2425,8 @@ The owner saw that nearly every box had sharp corners, unlike the rest of the ga
 - **No masks**: a picture stands 1.5 units inside and the line over it hides its corners. The frame of a window goes two units out and one in, so nothing inside had to move.
 - **The mark of a chosen box** with a line around it stands on the left side between the two corners; a box without a line is straight on that side (`right`). The chosen slot of Equipaggiamento is round only on top, because the board below continues it.
 - **The border of a picture is one line over it** (`Theme.pictureEdge`), no longer a larger square behind it. Under 28 units it has the small corners.
-- Bars under 6 units and the plain tracks of the professions stay straight: too low for two corners. So do the scroll bars, the rail and bar of the main window, the plans of the dungeons, and the loot windows, which have corners of their own.
+- Bars under 6 units and the plain tracks of the professions stay straight: too low for two corners. So do the scroll bars, the rail and bar of the main window and the plans of the dungeons.
+- **The windows of the loot** had cut corners with four gems. They follow the main window: the same frame, the thin line inside it, rounded buttons and labels (our reading of the owner's request, 2027-01-01). The small gems beside their headings stay.
 - The windows and the shared controls came first (3.129.0), the boxes of the pages after (3.130.0).
 
 ## Viperium with the joystick (owner, 2027-01-01)
