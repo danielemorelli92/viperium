@@ -34,6 +34,39 @@ L.releaseBlocked =
 -- is in CHANGELOG.md.
 L.releaseChanges = {
     {
+        version = "3.134.0",
+        {
+            "calendar",
+            "better",
+            "Hard reserve con il nome",
+            "Un pezzo tenuto dalla gilda può avere già il nome di chi lo riceve. Quando cade, chi distribuisce il bottino ha il pulsante Consegna.",
+        },
+        {
+            "calendar",
+            "new",
+            "Registro del bottino",
+            "Le ultime 12 serate, con chi ha avuto ogni pezzo e perché. Si apre dalla scheda Soft reserve di un raid e da Cerca.",
+        },
+        {
+            "reputations",
+            "better",
+            "Pagina di una reputazione",
+            "Tre capitoli al posto di sette. Come salire mostra la tappa di adesso, cosa fare e quanti punti dà.",
+        },
+        {
+            "upgrades",
+            "better",
+            "Più oggetti tra i consigli",
+            "Contano i danni di una sola scuola di magia, la Spell Piercing e altri effetti: circa 460 oggetti in più.",
+        },
+        {
+            "addon",
+            "fixed",
+            "Chi rientra in gioco",
+            "Gare, tornei, eventi, soft reserve e reclutamento arrivano giusti anche a chi era offline o impegnato in un boss.",
+        },
+    },
+    {
         version = "3.133.0",
         {
             "addon",
