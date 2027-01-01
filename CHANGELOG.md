@@ -7,6 +7,8 @@
 - **Materials from a merchant**: milk, drinks, flour, seeds, inks and the others that had no merchant now have the name, the zone and the coordinates, 21 in all. Not tried in the game.
 - **Wheel for the joystick, a trial: it closed as soon as the right stick moved** (reported in the game). The game tells each move of a stick under several names, and two of them together looked like a stick pushed and let go; now only the one the wheel of the game reads counts. Found in the code of the game, not tried in it yet.
 - The wheel is now the one of the game: same place, same disc, light and sounds, same distances of the stick, two dots for the two faces, and the click of the right stick takes the choice back. The signs and the names stay those of Viperium.
+- **Fishing and Cooking**: the path no longer sends the character to gather other food, as the clams of Undermine Clam Chowder. It says where to fish and cooks the catch. What is already in the bags or in the bank is cooked first, to the last one. For Cooking 225 the fish is at Tanaris, or in Stranglethorn Vale while Fishing is below 205; below 130 it says where to raise it.
+- **Merchants of Undercity**: Felicia Doan is no longer advised for four dyes and Heavy Silken Thread, which she does not sell; she and Daniel Bartlett are for Bleach, Green Dye and Blue Dye.
 
 ## 3.131.0
 

@@ -192,7 +192,8 @@ local PLENTY = 1000000
 --- and, when another recipe serves better than the fish of the stage, its next
 --- craft as `nextPoints` gives it. Cooking goes on with what is fished: the other
 --- food counts only when what it asks to gather is already owned, and then it is
---- cooked first. The fish within reach costs nothing. Returns the step, that craft or nil, and the comparison.
+--- cooked first, until it ends. The fish within reach costs nothing. Returns the
+--- step, that craft or nil, and the comparison.
 function Choice.combined(core, profile, faction, level, capture, stock)
     local step = addon.RewardRecipeMaterials.combinedStep(profile, faction, level, stock)
     local stage, prices = step.stage, core.prices
@@ -204,7 +205,7 @@ function Choice.combined(core, profile, faction, level, capture, stock)
         skill = row.id == COOKING and row or skill
         fishing = row.id == 356 and row or fishing
     end
-    local within = addon.isInteger(fishing.rank, stage.fishingMinimum or 1, 300)
+    local within = addon.RewardRecipeMaterials.stageWaters(stage, fishing.rank) ~= nil
     local difficulty, places = stage.difficulty, addon.GatheringPlaces
     local skills, caught = { [356] = fishing.rank }, { [stage.raw] = within }
     -- Any fish within reach, not only the one of the stage.
@@ -215,22 +216,21 @@ function Choice.combined(core, profile, faction, level, capture, stock)
         end
         return caught[id]
     end
-    -- Something fished, or already gathered for all the `crafts`; the rest comes
-    -- from a merchant. The second result tells what is gathered and waits only
-    -- to be cooked: it comes before going to fish.
-    local function allows(materials, count, crafts)
-        local fish, gathered = false, false
+    -- How many crafts a recipe can go on for: of something fished without an end,
+    -- of something gathered as many as it is enough for; the rest comes from a
+    -- merchant, and a recipe of that alone has no place here. The second result
+    -- tells what is gathered and waits only to be cooked: it comes before going
+    -- to fish.
+    local function enough(materials, count)
+        local fish, most = false, nil
         for _, row in ipairs(materials) do
             if fished(row[1]) then
                 fish = true
             elseif not addon.ProfessionCosts.supply(row[1]) then
-                if (count(row[1]) or 0) < row[2] * math.ceil(crafts) then
-                    return false
-                end
-                gathered = true
+                most = math.min(most or PLENTY, math.floor((count(row[1]) or 0) / row[2]))
             end
         end
-        return fish or gathered, gathered and not fish
+        return most or fish and PLENTY or 0, most ~= nil and not fish
     end
     local choice = Choice.compare(prices, skill, capture, within and {
         id = stage.spell,
@@ -241,7 +241,7 @@ function Choice.combined(core, profile, faction, level, capture, stock)
             or "easy",
     } or nil, function(id, all)
         return fished(id) and PLENTY or stock(id, all)
-    end, true, true, { key = "fish" .. tostring(fishing.rank), allows = allows })
+    end, true, true, { key = "fish" .. tostring(fishing.rank), enough = enough, stock = stock })
     if not choice then
         return step
     end
@@ -329,8 +329,13 @@ function Choice.facts(prices, choice)
         or nil
     local facts = {
         {
-            title = choice.held and L.priceHeldTitle or L.priceCheapestTitle,
-            hint = choice.held and L.priceHeld or choice.offers and L.priceCheapestAll or L.priceCheapestThis,
+            title = choice.held and L.priceHeldTitle
+                or choice.ready and L.priceReadyTitle
+                or L.priceCheapestTitle,
+            hint = choice.held and L.priceHeld
+                or choice.ready and L.priceReady
+                or choice.offers and L.priceCheapestAll
+                or L.priceCheapestThis,
         },
         {
             labels.point,

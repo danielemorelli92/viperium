@@ -353,20 +353,37 @@ guided("a gathering step of the guided batch opens the map of its zone", functio
     equal(farm.zone.frame:IsShown(), false)
 end)
 
-guided("Cooking waits for Fishing: the step is where to raise it", function()
-    local cook = { id = 185, name = "Cucina", rank = 230, maximum = 300 }
-    local fishing = { id = 356, name = "Pesca", rank = 160, maximum = 225 }
-    learn({ cook, fishing }, { [185] = { food(18238, "Spotted Yellowtail", 6887, 4603) } })
+guided("Cooking waits for Fishing: where to fish, where to raise it, who teaches it", function()
     local profile = core.profiles:localProfile(core.character)
-    local recipes = profile.recipes
-    profile.recipes = { [185] = { values = { [18238] = { name = "Spotted Yellowtail" } } } }
-    local view = open(185)
-    profile.recipes = recipes
-    equal(view.evidence.combined.state, "fishingSkill")
-    local state = view:pathState(view.skills[1], nil, "Horde", 50)
-    equal(state.title, runtime.L.homeGatherWaters.rewardFishingExpertPractice)
-    equal(state.map.map, 1445)
+    local function step(rank, maximum)
+        learn({
+            { id = 185, name = "Cucina", rank = 230, maximum = 300 },
+            { id = 356, name = "Pesca", rank = rank, maximum = maximum },
+        }, { [185] = { food(18238, "Spotted Yellowtail", 6887, 4603) } })
+        local recipes = profile.recipes
+        profile.recipes = { [185] = { values = { [18238] = { name = "Spotted Yellowtail" } } } }
+        local view = open(185)
+        local state = view:pathState(view.skills[1], profile, "Horde", 50)
+        profile.recipes = recipes
+        equal(state.skill, 356)
+        return state, view.evidence.combined.state
+    end
+    local state, shared = step(210, 225)
+    equal(shared, "fish")
+    equal(state.map.map, 1446)
+    state, shared = step(150, 150)
+    equal(shared, "fish")
+    equal(state.map.map, 1434)
+    equal(state.gather.item, 4603)
+    state, shared = step(120, 150)
+    equal(shared, "fishingSkill")
+    equal(state.title, runtime.L.homeGatherWaters.rewardFishingCityPractice)
     equal(state.gather.skill, 356)
+    -- At the cap of its rank there is nothing to raise by fishing.
+    state, shared = step(75, 75)
+    equal(shared, "fishingSkill")
+    equal(state.action, "trainer")
+    equal(state.map.map, 1454)
 end)
 
 guided("the cards of the professions are chosen with the mouse and with the keys", function()

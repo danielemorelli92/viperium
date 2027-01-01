@@ -34,6 +34,10 @@ function Places.leveling(id, rank)
     return names, band[2]
 end
 
+-- Points that a share read from few catches may be wrong by: a water known
+-- better comes before it when they are this close.
+local DOUBT = 3
+
 local function waters(item, rank, field)
     local best = {}
     for map, zone in pairs(addon.FishingData and addon.FishingData.zones or {}) do
@@ -51,9 +55,11 @@ local function waters(item, rank, field)
                 end
             end
             -- What the guild catches there, once it is enough to tell.
-            share = field and addon.FishingLoot.measuredShare(map, item, field:fishing(map)) or share
+            local measured = field and addon.FishingLoot.measuredShare(map, item, field:fishing(map))
+            share = measured or share
             if share and share >= 10 then
-                best[#best + 1] = { map = map, share = share }
+                local sure = measured or (zone.catches or 0) >= addon.FishingLoot.fewCatches
+                best[#best + 1] = { map = map, share = sure and share or share - DOUBT }
             end
         end
     end

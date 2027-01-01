@@ -1572,6 +1572,6 @@ Automated: `tests/gamepad_wheel.lua`, the rehearsal `wheel`, the previews `joyst
 Automated tests: `tests/auction_prices.lua`, `tests/guidami.lua`, `tests/item_sources.lua`. **NOT RUN** on Forever. In game:
 
 1. Fishing and Cooking together at Cooking 225-284, without clams in the bags: the step is to fish Raw Spotted Yellowtail at Tanaris, or to learn its recipe from Gikkix.
-2. With clams already in the bags or in the bank: the step is to cook them, and milk and spices have a merchant, a zone and **Mappa**.
+2. With clams already in the bags or in the bank: the step is to cook them, and milk and spices have a merchant, a zone and **Mappa**. After the last one the step goes fishing: it never asks for more clams.
 3. Ice Cold Milk in Orgrimmar: the merchant the guide names sells it.
-4. With Fishing below 205: the step says to fish at Dustwallow Marsh or Stranglethorn Vale.
+4. With Fishing 130-204: the step is to fish Raw Spotted Yellowtail in Stranglethorn Vale, and the coast there gives it. Below 130 it says where to raise Fishing; at 75/75 it names the trainer.
