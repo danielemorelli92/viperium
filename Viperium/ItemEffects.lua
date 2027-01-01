@@ -306,6 +306,8 @@ local situational = {
     "^the damage increase is ",
     "^damage range and school change ",
     "^damage is doubled in ",
+    "^damage is tripled against ",
+    "^when you have not moved for ",
     "^this effect cannot occur more than once every ",
     "^%a+ are stunned for ",
     "^orcs and ogres are stunned for ",
@@ -732,6 +734,11 @@ function Effects.read(line, facts)
     for _, prefix in ipairs(prefixes) do
         text = text:gsub(prefix, "")
     end
+    -- "270 to 450" is worth its middle.
+    text = text:gsub("(%d[%d,]*%.?%d*) to (%d[%d,]*%.?%d*)", function(low, high)
+        low, high = numberOf(low), numberOf(high)
+        return low and high and ("%g"):format((low + high) / 2)
+    end)
     local cooldown
     cooldown, text = cooldownIn(text)
     -- "... every 1 sec. Lasts for 10 sec." is one sentence for `damage`.

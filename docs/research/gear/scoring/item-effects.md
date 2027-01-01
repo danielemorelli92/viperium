@@ -1,4 +1,4 @@
-# Value of item effects (engine version 18)
+# Value of item effects (engine version 20)
 
 - **Scope/build:** WoW Forever 1.60.1; item and spell facts from build 1.60.1.71427, read on 2026-12-25.
 - **Evidence:** Third-party client export (read only), rates and summons measured in combat logs by WoWSims, assumptions of this addon, simulated tests. **NOT RUN** on Forever.
@@ -68,6 +68,8 @@ Two procs per minute is the most common measured rate of a weapon and stands for
 Dungeon catalogue: 387 of 2,232 equippable items carry an effect that is not a plain stat. Before, all 387 were incomplete; 3.11.0 settled 222, 3.12.0 306, and now all 387 are settled. 13 effect lines have no text in the client, so nothing is shown or read for them.
 
 All equippable items of the export: 1,161 of 1,228 with an effect are settled (772 before), raids, player versus player, crafts, reputations and quests included. The 67 still open are items of older clients (engravings, "Deprecated", "OLD", tests) and a few toys.
+
+Second reading, 2027-01-01: the texts of the WoWSims Forever tooltips at e9a5db4 (`assets/database/tooltips.json`) for the 1,075 effects of the equippable items up to level 60. They write an amount as a range ("375 to 625 mana") where the first export had one number, and 45 lines stayed open because of it: a range is now worth its middle. Eleven more were of new items or toys. Now none is open. What the client itself writes is not seen: both forms are read. The set bonuses were read again from the same file: no set is missing and no value is wrong.
 
 ## Cost in game
 

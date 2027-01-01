@@ -30,6 +30,11 @@ local function onEveryBlow(facts, hit)
     return { meleePower = hit * Effects.attackPowerPerDps / Effects.swing }
 end
 
+-- Then a pause of 20 seconds.
+local function smites(facts, _, chance, hit)
+    return damage(n(hit) / (Effects.swing * 100 / n(chance) + 20), facts)
+end
+
 local function everyBlow(facts, _, hit)
     return onEveryBlow(facts, n(hit))
 end
@@ -217,11 +222,12 @@ Estimates.add({
         end,
     },
     {
+        "^has a #%% chance when landing a harmful spell or attack to smite the target for # %a+ damage",
+        smites,
+    },
+    {
         "^has a #%% chance to smite your target for # %a+ damage when you ",
-        function(facts, _, chance, hit)
-            -- Then a pause of 20 seconds.
-            return damage(n(hit) / (Effects.swing * 100 / n(chance) + 20), facts)
-        end,
+        smites,
     },
     {
         "^grants a chance on striking the enemy for # %a+ damage$",
