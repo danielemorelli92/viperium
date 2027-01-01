@@ -4,7 +4,7 @@ local _, addon = ...
 local L = addon.L
 local View = addon.UpgradeView
 local ui = View.ui
-local damageKinds, flatten, personalRowCurrent = ui.damageKinds, ui.flatten, ui.personalRowCurrent
+local flatten, personalRowCurrent = ui.flatten, ui.personalRowCurrent
 
 --- The first look at the page: the worn pieces and their best choices.
 function View:showBoard()
@@ -244,27 +244,7 @@ end
 
 --- The pieces of the pre-raid list for the build the page compares with.
 function View:preRaidPieces()
-    local core, chosen = self.core, self.manualSelection
-    local member = core.roster.members[core.character]
-    if not member then
-        return {}
-    end
-    if chosen then
-        -- "model:warriorFury" or "generic:TANK".
-        local id = tostring(chosen.key):match(":(%w+)$")
-        return addon.PreRaid.pieces(addon.PreRaid.build(member.classID, id, id))
-    end
-    local profile = core.profiles:localProfile(core.character)
-    local scoring = profile and core.profiles:scoringProfile(core.character, profile)
-    local build = scoring and addon.Upgrade.resolveBuild(member, scoring)
-    if not build then
-        return {}
-    end
-    local scale = build.role
-    if scale == "DAMAGER" then
-        scale = damageKinds[member.classID]
-    end
-    return addon.PreRaid.pieces(addon.PreRaid.build(member.classID, build.variant, scale))
+    return addon.PreRaid.mine(self.core, self.manualSelection)
 end
 
 -- The board in place of the list. The rows on it are the visible ones for

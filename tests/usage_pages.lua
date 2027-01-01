@@ -125,7 +125,8 @@ end)
 
 page("only the first piece that can be reserved has the gold button", "calendar", function(ui, _, core)
     local view = ui.calendar
-    view:planRaid("barrowDeeps")
+    view:plan("barrowDeeps")
+    view.form.fields.minimum:SetText("")
     stage.press(view.form.saveButton)
     local record = core.calendar:get(view.key)
     equal(core.calendar:respond(record, "C", "D"), "calendarResponseSaved")

@@ -125,3 +125,46 @@ test("the lines come in order: the event, the pieces, the new version", function
     -- Nothing to press: the app updates it.
     equal(list[3].page, nil)
 end)
+
+test("Panoramica asks for the soft reserves until one is chosen", function()
+    local core, event = world()
+    local raid = event("raid", 2, { changed = now - day })
+    raid.loot = { S = { slot = "S", raid = "barrowDeeps", at = now - day, actor = "officer" } }
+    core.platform = { api = {}, read = function() end, plain = function() end }
+    core.calendar.lineup = function(_, record)
+        local own = record.responses.me
+        return own and { { guid = "me", status = own.status } } or {}
+    end
+    local function line()
+        for _, entry in ipairs(Waiting.list(core, now)) do
+            if type(entry.target) == "table" and entry.target.reserves then
+                return entry
+            end
+        end
+    end
+    -- First the answer.
+    equal(line(), nil)
+    raid.responses.me = { status = "U", role = "D", at = now }
+    equal(line(), nil)
+    raid.responses.me.status = "R"
+    local entry = line()
+    equal(entry.target.reserves, "raid")
+    equal(entry.primary, true)
+    assert(entry.title:find("soft reserve per", 1, true), entry.title)
+    assert(entry.meta:find("fino a", 1, true), entry.meta)
+    -- A nearer event to answer keeps the gold button.
+    event("other", 1)
+    equal(line().primary, false)
+    -- One is enough: who took fewer did it on purpose.
+    local item = addon.DungeonCatalogue.equipment("barrowDeeps")[1]
+    raid.loot.Vme = { slot = "Vme", target = "me", actor = "me", at = now - 60, items = { item } }
+    equal(line(), nil)
+    raid.loot.Vme.items = {}
+    assert(line())
+    raid.loot.S.count = 0
+    equal(line(), nil)
+    raid.loot.S.count, raid.loot.S.closed = 1, now - 1
+    equal(line(), nil)
+    raid.loot.S.closed, raid.current.cancelled = nil, true
+    equal(line(), nil)
+end)

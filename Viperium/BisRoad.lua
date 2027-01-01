@@ -103,6 +103,12 @@ function Bis:read()
     return road, true
 end
 
+--- How many of the best pieces before the raids the player has, { done, total },
+--- from the last reading; nil before it.
+function Bis:beforeRaids()
+    return self.road and self.character == self.core.character and self.road.goals.pre or nil
+end
+
 --- The first card of Panoramica from the last reading, nil with nothing to say.
 function Bis:card()
     local road, core = self.road, self.core
@@ -116,7 +122,7 @@ function Bis:card()
     end
     local row = {
         kind = W.cardKind:format(W.modes[road.mode]),
-        count = W.of:format(goal.done, goal.total),
+        count = Parts.progress(goal),
         fraction = goal.done / goal.total,
         finished = goal.done == goal.total,
         edge = addon.Theme.colors.success,
@@ -142,10 +148,11 @@ local function sign(card)
     return card and table.concat({ card.kind, card.count, card.title, card.text or "" }, "|") or ""
 end
 
---- Reads the road in slices for Panoramica; `changed` is called when the card
---- says something else.
+--- Reads the road in slices; `changed`, which Panoramica gives once, is called
+--- when its card says something else.
 function Bis:renew(changed)
     local core = self.core
+    self.changed = changed or self.changed
     local now = core.platform:time() or 0
     if self.asked and now >= self.asked and now < self.asked + 10 and self.character == core.character then
         return
@@ -162,7 +169,9 @@ function Bis:renew(changed)
         local said = sign(self:card())
         if said ~= self.said then
             self.said = said
-            changed()
+            if self.changed then
+                self.changed()
+            end
         end
     end)
 end

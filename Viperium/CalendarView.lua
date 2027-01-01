@@ -135,7 +135,9 @@ View.ui = {
     statusChips = statusChips,
 }
 
-function View.new(core, parent, heading, openCompetition)
+--- `go` leads elsewhere: { access(key), pieces(), fights(raid) }; without it the
+--- rows that need it have no button.
+function View.new(core, parent, heading, openCompetition, go)
     local pane = CreateFrame("Frame", nil, parent)
     pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -10)
     pane:SetPoint(
@@ -150,6 +152,7 @@ function View.new(core, parent, heading, openCompetition)
         service = core.calendar,
         parent = parent,
         openCompetition = openCompetition,
+        go = go or {},
         pane = pane,
         screen = "board",
         mode = L.calendarModes[core.settings.calendarMode] and core.settings.calendarMode or "list",
@@ -250,7 +253,7 @@ end
 function View:openForm(record)
     local at = self.core.platform:serverTime()
     if at and self.service:ready() then
-        self.screen, self.message = "form", nil
+        self.screen, self.message, self.formBack = "form", nil, nil
         self.confirm:Hide()
         self:need("form")
         self.form:open(record, at, self.day)
@@ -258,43 +261,31 @@ function View:openForm(record)
     end
 end
 
---- A new raid event with its name and place already written, for the squad
---- of Raid di gilda.
-function View:planRaid(key)
-    if not self.service:canCreate("raid", self.core.character, true) then
+--- A new event for a dungeon or a raid, already chosen in the form; `back` is
+--- where who gives up returns, the calendar without it.
+function View:plan(key, back)
+    if not addon.CalendarPlan.allowed(self.core, key) then
         return
     end
     self:openForm()
     if self.screen == "form" then
-        local name = addon.DungeonCatalogue.name(self.core.platform, key) or ""
-        self.form:chooseKind("raid")
-        self.form.fields.title:SetText(name)
-        self.form.fields.location:SetText(name)
-        self.form:chooseRaid(key)
-        self:refresh()
-    end
-end
-
---- The same for a dungeon, from the pieces that miss on the Quadro.
-function View:planDungeon(key)
-    if not self.service:canCreate("dungeon", self.core.character, true) then
-        return
-    end
-    self:openForm()
-    if self.screen == "form" then
-        local name = addon.DungeonCatalogue.name(self.core.platform, key) or ""
-        self.form:chooseKind("dungeon")
-        self.form.fields.title:SetText(name)
-        self.form.fields.location:SetText(name)
-        self:refresh()
+        self.form:chooseKind(addon.CalendarPlan.kindOf(key))
+        self.form:choosePlace(key)
+        self.form:refresh()
+        self.formBack = back
     end
 end
 
 function View:returnFromForm()
+    local back = self.formBack
+    self.formBack = nil
     if self.form.record and self.key then
         self:openEvent(self.key)
     else
         self:openBoard()
+        if back then
+            back()
+        end
     end
 end
 

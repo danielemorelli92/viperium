@@ -96,6 +96,7 @@ local divided = {
         "CalendarAgendaView",
         "CalendarDayView",
         "CalendarDetailView",
+        "CalendarReadyView",
         "CalendarComingView",
         "CalendarLineupView",
     },

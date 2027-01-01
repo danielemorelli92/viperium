@@ -89,6 +89,14 @@ L.equipmentOffers = "Lo offre %s"
 -- By the list the piece is in: before the raids, with them or in both.
 L.bisChip = { pre = "Bis pre-raid", raid = "Bis dei raid", both = "Bis" }
 L.bisShort = { pre = "Bis pre-raid", raid = "Bis raid", both = "Bis" }
+-- The rows on an item of the game.
+L.gainRows = {
+    you = "Per te",
+    less = "il tuo è meglio",
+    lists = { pre = "pre-raid", raid = "raid", both = "pre-raid e raid" },
+    preference = "Migliorie nel riquadro degli oggetti",
+    preferenceHint = "Dice se un pezzo è meglio del tuo e se è nel tuo Percorso BIS",
+}
 L.bisHint = {
     pre = "Il pezzo migliore di questo posto prima dei raid, per la tua build e secondo le guide pubblicate.",
     raid = "Il pezzo migliore di questo posto con i raid aperti (Onyxia's Lair, Hyjal Summit e The Barrow Deeps), per la tua build e secondo le guide pubblicate.",

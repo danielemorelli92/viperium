@@ -2024,6 +2024,17 @@ Proposals 5 and 12. The owner first wanted them after a try in the game, then to
 - **"Sto leggendo…" only while a reading can still bring a guide** (`Guides:waiting`). A list the player emptied is an answer, not a wait: before, each new reading of the quests wrote it again.
 - Simulated tests and offline previews only: **NOT RUN** on Forever.
 
+## Panoramica for who begins (owner, 2027-01-01)
+
+- Owner: approved from pictures, with the other three proposals to make the addon simpler. What the page of a new character said first was "Sali al livello 52" to a level 24, and "Non stai seguendo nessuna guida".
+- **"Primi passi" on top** (`HomeData.steps`): the readings still to make with the words they already had at the bottom, the guides to follow and the invite to Discord. They are shown only to a character that opens the page without its bank ever read; nobody who uses the addon sees them come back. One word for each character in `settings.firstSteps` ("shown", "linked", "over"), never sent.
+- **When they end** they end for good: with the last entry or with "Nascondi". What is missing later stays at the bottom. They do not end while the guides or the professions are still read, because one more entry may come.
+- **Opening the invite is enough**: whether somebody joined is known only with the app, and who has no app would keep the line forever.
+- **The level of the keys is the same for the first card** (`Guides.accessLevel`, 50): below it the best pieces before the raids are not what to do now. The zone is the first of the advice, which is already there: nothing more is worked out. No zone, or no level, no card.
+- **Different from the pictures**: the two steps done in the addon have a button, and every step is 34 high instead of 28 to hold it; the card has the levels of the zone before the quests ("Livelli 15–27 · circa 15 missioni adatte"), the words of "Da scoprire"; its picture is the map of the zone. Without a card and without guides there is no title, because the invitation has its own.
+- **"12 pezzi su 17"** only where pieces are counted: the Tarnished Undermine Reals keep "3 su 10".
+- Simulated tests and offline previews only: **NOT RUN** on Forever.
+
 ## New pictures (owner, 2026-12-30)
 
 - Owner: the pictures are "still a bit ugly" and all of them should be put right for the next version; on whether to leave out maps and icons, "improve them all".
@@ -2173,6 +2184,15 @@ Proposals 5 and 12. The owner first wanted them after a try in the game, then to
 - To bring it back: `Wishes.enabled = true` in `Wishes.lua`, and in `Bindings.xml` the binding `VIPERIUM_WISH` (category `ADDONS`) that calls `ViperiumWish()`.
 - The reserves of a Raid share the hook of the tooltips and go on as before. An older version still sends its list: the prefix is not registered, so nothing arrives.
 
+### Before the raid (owner, 2027-01-01)
+
+- Owner: chose all eight proposals to make the addon simpler, this one among the first two. Four rows under the answer to a raid still to come, for who may come and has not said no.
+- **Two differences from the picture he chose.** "Pezzi pre-raid" and "Strategie" have a sign of their own and not a circle to tick: they are not tasks, and the owner wants no thresholds and no "ready" on raids. The line on Panoramica is there only while no soft reserve is chosen: who took one of two did it on purpose.
+- **One gold button**: "Ci sono" until the answer, then "Scegli". Who sits on the bench may reserve, so for them too the gold goes to "Scegli".
+- **A raid without its raid chosen** has only the pre-raid pieces: the raid is never guessed from the title.
+- The count of the pieces is the one of Percorso BIS, read in slices; Panoramica never asks for it on behalf of this line.
+- "Ne hai scelte" leaves the notes on the left while the rows are there, and comes back when the raid has begun.
+
 ### Handing out the loot (owner, 2026-12-31)
 
 - Owner: with reserves Master Loot is required; the window opens for everybody with the body of the boss; a roll with time, based only on `/roll`; Need, Greed and Pass with the names of the client; a die with a hundred faces that stops on the number; a record. The pictures he approved are the model of the windows.
@@ -2254,6 +2274,38 @@ Proposals 5 and 12. The owner first wanted them after a try in the game, then to
 - The pages were compared before and after, all 2,080 drawings: the same.
 - The scripts of the modelled scenes are gone (7,000 lines): every wide picture is painted. `scripts/pictures/ground.py` keeps what the relief of the grounds needs.
 - Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## A new event in few clicks (owner, 2027-01-01)
+
+The owner approved the eight proposals to make the addon simpler, the event first. The picture he saw and what was made differ in two things:
+
+- **The maximum level stays empty.** The picture wrote it. An event refuses the signup of who is above it, and a member of a higher level who comes to help is what the guild wants. The recommended levels are on the button of the dungeon. Who wants a limit writes it.
+- **The event has no new field for the dungeon.** The title is the name of the dungeon and is recognized again when the event is opened, in every language of the catalogue, the longest name first. Nothing new travels and earlier versions read the event as before. A raid goes on saying its own with the soft reserves, never guessed from the title (see "Soft reserve and hard reserve"): an older raid event without them opens with no raid chosen, and saving it changes nothing.
+
+How it fills (`CalendarPlan.lua`):
+
+- The five dungeons at hand are those of the last events of the guild, then those of `Catalogue.byLevel`, the same rule as the first dungeon to aim at. One chosen from the list takes the fifth place.
+- Place: the zone of the entrance, not the name of the dungeon as before. Who reads it knows where to go.
+- Seats of a raid: those of the last event for it, if it reserved seats by role; else 10 (2, 2, 6), 20 (2, 5, 13) and 40 (4, 8, 28) from our guides. A raid without reserved seats says nothing of who is needed.
+- Hour: that of the last event created by this character, else 21:00. Today if an hour is left, else tomorrow; the day open in the calendar wins.
+- Another choice rewrites only what is still as the choice before wrote it. A minimum level taken away stays away. Another kind of event starts again from its own seats, also where others were written: two DPS for a dungeon mean nothing for a raid of twenty.
+- In a narrow window the dungeons at hand are those that stand on two lines with **Tutti i dungeon**; the chosen one is always among them.
+- **Indietro** and **Annulla** of a form opened from a dungeon, the Quadro or Raid di gilda go back to that page as it was.
+- **Altre opzioni** starts open when the event being changed uses one of them. An event with the name of the dungeon as place, as earlier versions wrote it, counts as usual.
+- Minutes go by quarters, plus those the event already had. Races and groups keep every minute.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## What a piece is worth, on the tooltip of the game (owner, 2027-01-01)
+
+- Owner chose it among eight proposals; the rows and their cases are in the sheet of the design thread. `GainTooltip.lua` writes them, before those of the reserves.
+- **One number for a piece.** A piece of the bags or of the bank is compared with what is worn (`OwnedGear.toWear`, then the copies of the scan), any other with the best owned pieces, by `DungeonLoot.value`. Nothing is counted in another way, and a test reads every piece of the dungeons and every choice of Equipaggiamento in both places.
+- **With two builds the one in play gives the number**, the second only when it alone improves or the first is an estimate. Equipaggiamento did so, the loot took the higher: in the test data 20 pieces out of 184 had two percentages. The tooltip names the builds ("Fury e Tank +10,9%"). With one build the loot of every dungeon was compared before and after, 707 rows: the same.
+- **"Il tuo è meglio" only when it is sure**: a complete comparison, a lower score, and a piece that is in none of the best sets of the player. The healing set of a tank is not worse, it is for something else. Where a worth is missing (an effect without a value, an enchant that may be counted twice) there is no row.
+- A gain that would be written "0%" is not written.
+- A piece of the lists with an effect that has no value keeps its **Percorso BIS** row: the list is known also when the comparison is not complete.
+- **A piece is compared once** and its words are kept by link, until equipment, level, build or owned pieces change; in a fight only what is known is shown. Outside the game: about 2 ms for the first piece after a change, 0.1 ms for another one, 0.01 ms for the same one again.
+- Different from the picture: no empty line above the rows, which would make every tooltip of the game taller.
+- Simulated tests only: **NOT RUN** on Forever.
 
 ## Who brings the materials of an order (2027-01-01)
 

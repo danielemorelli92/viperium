@@ -545,13 +545,13 @@ function View:refreshReserves(record, at)
     end
 end
 
---- What the page of the event says of the loot, one line for each thing.
-function View:reserveNotes(record, at, notes)
+--- What the page of the event says of the loot, one line for each thing. `counted`
+--- when the choices of the player are already in the rows before the raid.
+function View:reserveNotes(record, board, notes, counted)
     if record.current.kind ~= "raid" then
         return
     end
-    local board = Reserves.read(self.core, record, at)
-    local rules, own = board.rules, board.byGuid[self.core.character]
+    local rules, own = board.rules, not counted and board.byGuid[self.core.character]
     if rules.count > 0 then
         notes[#notes + 1] = (own and text.lineOwn or text.line):format(rules.count, own and own.valid or 0)
             .. " "

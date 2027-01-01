@@ -173,7 +173,7 @@ local function makeView(self, page)
     if page == "overview" then
         return addon.Dashboard.new(core, window, window.anchor, function(target, _, key)
             self:openPage(target, key)
-        end)
+        end, Rehearsal.unavailable)
     elseif page == "upgrades" then
         return addon.RehearsalCases.equipment(self)
     elseif page == "competitions" then
@@ -222,7 +222,13 @@ local function makeView(self, page)
     elseif page == "calendar" then
         return addon.CalendarView.new(core, window, window.anchor, function(key)
             self:openPage("competitions", key)
-        end)
+        end, {
+            access = Rehearsal.unavailable,
+            pieces = function()
+                self:openPage("bisRoad", "todo")
+            end,
+            fights = Rehearsal.unavailable,
+        })
     end
     return addon.InboxView.new(core, window, window.anchor, function(notice)
         self:openPage(addon.Notifications.page(notice.key, notice.page), notice.entity)

@@ -336,6 +336,7 @@ function Rehearsal:reset(count)
     self:invent({})
     -- A case may show what only the officers see.
     core.policy.displayModerates, core.policy.displayDirects = nil, nil
+    core.calendar.canCreate = nil
     local needs = core.groups.needs
     needs.of = function(service, row, at)
         return self.needs or addon.GroupNeeds.of(service, row, at)

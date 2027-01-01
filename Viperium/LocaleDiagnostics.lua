@@ -359,6 +359,7 @@ L.rehearsalShown = {
     off = "Non compare: questi avvisi sono spenti nelle tue opzioni.",
 }
 L.rehearsalTexts = {
+    leather = "{Conciatura|Leatherworking}",
     recruiting = {
         names = { "Korvash", "Zanjara", "Mirelle", "Brakka", "Thunor" },
         lines = {
@@ -601,6 +602,10 @@ L.rehearsalCases = {
         "Panoramica: ciò che aspetta te",
         "In cima un raid a cui non hai risposto, due pezzi migliori nelle borse e una versione nuova. «Rispondi» apre il raid: dopo la risposta la riga sparisce.",
     },
+    homeFirst = {
+        "Panoramica: addon appena installato",
+        "Un personaggio di livello 24: in cima i primi passi, poi la zona adatta al livello. «Scegli» apre le guide, «Apri il link» qui toglie solo la voce, «Nascondi» chiude i primi passi e ciò che manca va in fondo.",
+    },
     homeEmpty = {
         "Panoramica: nessuna guida e gilda ferma",
         "Al posto delle guide c'è un riquadro con due pulsanti: scegliere le guide o usare quelle consigliate. In basso tre riquadri portano a gruppi, richieste e calendario.",
@@ -641,6 +646,10 @@ L.rehearsalCases = {
         "Registro del bottino",
         "Il bottino della serata: un pezzo da consegnare con il tempo che resta, gli altri con chi li ha avuti e perché.",
     },
+    raidReady = {
+        "Prima del raid",
+        "Vieni e non hai ancora scelto: sotto la risposta ci sono le quattro righe, in Panoramica la riga per scegliere. «Scegli» apre le soft reserve.",
+    },
     raidReserve = {
         "Soft reserve di un raid",
         "Prenota e togli un pezzo, prova i tre filtri e guarda chi ha scelto. Passa il mouse su un pezzo prenotato: la descrizione dice da chi.",
@@ -648,6 +657,10 @@ L.rehearsalCases = {
     raidRules = {
         "Regole delle soft reserve",
         "Il raid lo organizzi tu: cambia raid e numero, aggiungi una hard reserve, chiudi e riapri le prenotazioni.",
+    },
+    eventForm = {
+        "Nuovo evento",
+        "Il modulo con Maraudon già scelto: cambia dungeon, tipo e giorno e guarda cosa si compila. Apri «Altre opzioni» e premi Crea evento: resta nella prova.",
     },
     raidSquad = {
         "Squadra raid, vista da un ufficiale",

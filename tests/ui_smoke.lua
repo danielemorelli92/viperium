@@ -2205,6 +2205,11 @@ for index, widget in ipairs(widgets) do
         durationField = widgets[index + 1]
     end
 end
+for _, widget in ipairs(widgets) do
+    if widget.title and widget.title.text == runtime.L.calendarMore then
+        widget.scripts.OnClick(widget)
+    end
+end
 do
     -- A repeating event previews its dates as chips; "Mai" hides them.
     local function previewChips()
@@ -2240,7 +2245,7 @@ assert(titleField and titleField.kind == "EditBox")
 titleField:SetText("Evento di prova")
 assert(durationField and durationField.kind == "EditBox")
 durationField:SetText("1")
-local saveEvent = assert(findControl(runtime.L.calendarSave))
+local saveEvent = assert(activeControl(runtime.L.calendarSave))
 saveEvent.scripts.OnClick(saveEvent)
 local savedEvent = false
 for _, widget in ipairs(widgets) do
@@ -3285,6 +3290,11 @@ do
         activities = {
             snapshot = function()
                 return { dungeons = { nearby }, hasDungeons = true }
+            end,
+        },
+        calendar = {
+            canCreate = function()
+                return false
             end,
         },
         groups = {

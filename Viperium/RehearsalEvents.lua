@@ -120,6 +120,16 @@ add("notices", "raidReserves", function(stage)
     reservedRaid(stage, clock(stage) + 4400, stage.guests[1])
 end)
 
+-- The player comes and has still to choose: the rows before the raid, and the line on
+-- Panoramica.
+add("scenes", "raidReady", function(stage)
+    local at = clock(stage)
+    local key = reservedRaid(stage, at + 86400, stage.guests[1])
+    stage.core.calendar:get(key).responses[me(stage)] =
+        { actor = me(stage), status = "C", role = "D", at = at - 60, revision = 1 }
+    stage:openPage("calendar", key)
+end)
+
 add("scenes", "raidReserve", function(stage)
     local key = reservedRaid(stage, clock(stage) + 86400, stage.guests[1])
     stage:openPage("calendar", key)
@@ -130,6 +140,16 @@ add("scenes", "raidRules", function(stage)
     local key = reservedRaid(stage, clock(stage) + 86400, me(stage))
     stage:openPage("calendar", key)
     stage.window.views.calendar:openRaidTab("rules")
+end)
+
+-- The form of a new event with a dungeon chosen, also for who cannot create one
+-- in the guild.
+add("scenes", "eventForm", function(stage)
+    function stage.core.calendar.canCreate()
+        return true
+    end
+    stage:openPage("calendar")
+    stage.window.views.calendar:plan("maraudon")
 end)
 
 -- What a member misses from the pre-raid list: `lacks` places of the build, the
