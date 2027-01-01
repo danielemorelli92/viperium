@@ -148,6 +148,8 @@ function Theme.tableRow(parent, onClick)
     row:SetHeight(sizes.row)
     row.lip:Hide()
     row.edge:SetColorTexture(unpack(colors.divider))
+    -- The shape first: a color given before it would be lost.
+    Theme.shape(row.fill, "straight")
     row.fill:SetColorTexture(0, 0, 0, 0)
     row.mark = Theme.rectangle(row, colors.selectedEdge, "ARTWORK")
     row.mark:SetPoint("TOPLEFT")

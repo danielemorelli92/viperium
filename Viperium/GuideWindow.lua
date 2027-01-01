@@ -233,12 +233,18 @@ end
 --- window, cut around the point, with the name of the zone in the corner.
 function Window.addMap(card)
     local band = CreateFrame("Frame", nil, card)
-    band:SetClipsChildren(true)
-    band.canvas = CreateFrame("Frame", nil, band)
+    -- Cut a little inside the line, whose corners are round.
+    local cut = CreateFrame("Frame", nil, band)
+    Theme.inside(cut, band)
+    cut:SetClipsChildren(true)
+    band.canvas = CreateFrame("Frame", nil, cut)
     band.tiles = {}
-    band.marks = CreateFrame("Frame", nil, band)
-    band.marks:SetAllPoints()
-    Theme.roundLine(band.marks, colors.dividerStrong)
+    band.marks = CreateFrame("Frame", nil, cut)
+    band.marks:SetAllPoints(band)
+    local over = CreateFrame("Frame", nil, band)
+    over:SetAllPoints()
+    over:SetFrameLevel((band.marks:GetFrameLevel() or 1) + 1)
+    Theme.roundLine(over, colors.dividerStrong)
     band.halo = Theme.disc(band.marks, 18, colors.backdrop, "ARTWORK", 1)
     band.dot = Theme.disc(band.marks, 12, colors.goldBright, "ARTWORK", 2)
     local shade = band.marks:CreateTexture(nil, "ARTWORK")

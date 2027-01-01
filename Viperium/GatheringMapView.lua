@@ -135,13 +135,12 @@ function Map.new(core)
 
     local canvas = CreateFrame("Frame", nil, frame)
     self.canvas = canvas
-    Theme.roundGround(canvas, colors.well, nil, "BACKGROUND")
     -- Above the tiles, so that their order never hides a mark.
     local marks = CreateFrame("Frame", nil, canvas)
     marks:SetAllPoints()
     marks:SetFrameLevel((canvas:GetFrameLevel() or 1) + 2)
     self.marks = marks
-    Theme.roundLine(marks, colors.frame)
+    Theme.roundMap(canvas, marks)
     self.player = Theme.disc(marks, 11, colors.shaman, "OVERLAY", 6)
     self.zoneTitle = line(frame, "panel", colors.goldBright)
     self.zoneMeta = line(frame, "meta", colors.secondary)

@@ -77,6 +77,7 @@ function Comparison.new(platform, parent)
         self.howOpen = not self.howOpen
         self:refreshHow()
     end)
+    Theme.roundSurface(self.howButton)
     self.body = Theme.font(Theme.label(content, "GameFontHighlight", colors.text), "body")
     self.body:SetJustifyV("TOP")
     self.body:SetWordWrap(true)

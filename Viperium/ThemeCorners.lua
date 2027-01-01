@@ -145,6 +145,18 @@ function Theme.pictureEdge(parent, picture, color, size)
     return edge
 end
 
+--- The ground and the line of a map, out of it by as much: the line, on `marks`
+--- above the pieces of the map, hides their straight corners.
+function Theme.roundMap(canvas, marks)
+    local around, out = CreateFrame("Frame", nil, marks), Theme.pictureInset()
+    around:SetPoint("TOPLEFT", canvas, "TOPLEFT", -out, out)
+    around:SetPoint("BOTTOMRIGHT", canvas, "BOTTOMRIGHT", out, -out)
+    local ground = Theme.rectangle(canvas, colors.well)
+    ground:SetAllPoints(around)
+    Theme.roundFill(ground)
+    Theme.roundLine(around, colors.frame)
+end
+
 --- Puts a picture inside a box of this height, under its line.
 function Theme.inside(region, parent, height)
     local inset = Theme.pictureInset(height)

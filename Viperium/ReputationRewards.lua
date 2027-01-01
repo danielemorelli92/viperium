@@ -22,10 +22,8 @@ function Rewards.missing(row, context)
 end
 
 local function listRow(parent, onClick)
-    local row = Theme.surface(parent, onClick)
+    local row = Theme.tableRow(parent, onClick)
     row:SetHeight(rowHeight)
-    row.lip:Hide()
-    Theme.divider(row)
     Widgets.itemIcon(row, 28, 6, true)
     row.name = Theme.text(row, "body", colors.text)
     row.name:SetPoint("TOPLEFT", 42, -5)
@@ -204,8 +202,7 @@ function Rewards:drawList(sections, width)
             local parts = { rank and self:kind(entry) or addon.HomeAdvice.standingName(entry.reward.rank) }
             parts[#parts + 1] = Rewards.missing(entry, context)
             Theme.setText(row.meta, table.concat(parts, " · "))
-            local chosen = self.wide and entry.reward == self.chosen
-            row.fill:SetColorTexture(unpack(chosen and colors.selected or { 0, 0, 0, 0 }))
+            Theme.selectRow(row, self.wide and entry.reward == self.chosen)
         end
     end
     for index = #sections + 1, #self.strips do

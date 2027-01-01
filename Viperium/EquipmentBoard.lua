@@ -172,8 +172,6 @@ function Board:cell(index)
     cell = CreateFrame("Button", nil, self.strip)
     cell.fill = Theme.rectangle(cell, colors.surface)
     cell.fill:SetAllPoints()
-    -- Joined to the board below it.
-    Theme.shape(cell.fill, "top")
     cell.mark = Theme.rectangle(cell, colors.goldTitle, "ARTWORK")
     cell.mark:SetPoint("TOPLEFT", 5, 0)
     cell.mark:SetPoint("TOPRIGHT", -5, 0)
@@ -734,6 +732,10 @@ function Board:arrangeStrip(width)
         cell:SetSize(wide, cellHeight)
         cell:ClearAllPoints()
         cell:SetPoint("TOPLEFT", column * wide, -line_ * cellHeight)
+        -- The row that touches the board is joined to it, over its corners too.
+        local joined = line_ == math.ceil(count / columns) - 1
+        local unit = Theme.shape(cell.fill, joined and "top" or "fill") and Theme.cornerUnit or 1
+        cell.fill:SetPoint("BOTTOMRIGHT", 0, joined and -5 * unit or 0)
         Theme.fitText(cell.name, slotName(self.core, cell.slot), "meta", wide - 2)
         local quality = cell.quality
         cell.bar:SetWidth(wide - 12)

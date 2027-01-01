@@ -892,3 +892,16 @@ test("a bar too low for two corners keeps its straight line", function()
     equal(rounded(5), 0)
     equal(rounded(6), 2)
 end)
+
+test("a row has its color from the first time it is drawn", function()
+    local game = boot()
+    local Theme = game.runtime.Theme
+    local function drawn(selected)
+        local row = Theme.tableRow(game.env.UIParent, function() end)
+        Theme.selectRow(row, selected)
+        return table.concat({ row.fill:GetVertexColor() }, " ")
+    end
+    local red, green, blue = unpack(Theme.colors.selected)
+    equal(drawn(true), table.concat({ red, green, blue, 1 }, " "))
+    equal(drawn(false), "0 0 0 0")
+end)
