@@ -52,6 +52,20 @@ function Form:placeActions(inner)
     end
 end
 
+-- As many dungeons as stand on two lines with the list of all. Returns their
+-- height.
+function Form:layoutDungeons(width)
+    local height
+    for count = Plan.shown, 1, -1 do
+        self:showPlaces(count)
+        height = Theme.layoutChoices(self.which, width)
+        if height <= 2 * self.which.rowHeight + 6 then
+            break
+        end
+    end
+    return height
+end
+
 -- The dungeon, or the raid with its soft reserves.
 function Form:layoutPlace(y, width)
     if self.kindChoice == "raid" then
@@ -61,7 +75,7 @@ function Form:layoutPlace(y, width)
     end
     put(self.whichCaption, 0, y)
     put(self.which, 0, y - 18)
-    return y - 18 - Theme.layoutChoices(self.which, width) - 14
+    return y - 18 - self:layoutDungeons(width) - 14
 end
 
 function Form:layoutNames(y, width)

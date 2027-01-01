@@ -253,7 +253,7 @@ end
 function View:openForm(record)
     local at = self.core.platform:serverTime()
     if at and self.service:ready() then
-        self.screen, self.message = "form", nil
+        self.screen, self.message, self.formBack = "form", nil, nil
         self.confirm:Hide()
         self:need("form")
         self.form:open(record, at, self.day)
@@ -261,8 +261,9 @@ function View:openForm(record)
     end
 end
 
---- A new event for a dungeon or a raid, already chosen in the form.
-function View:plan(key)
+--- A new event for a dungeon or a raid, already chosen in the form; `back` is
+--- where who gives up returns, the calendar without it.
+function View:plan(key, back)
     if not addon.CalendarPlan.allowed(self.core, key) then
         return
     end
@@ -271,14 +272,20 @@ function View:plan(key)
         self.form:chooseKind(addon.CalendarPlan.kindOf(key))
         self.form:choosePlace(key)
         self.form:refresh()
+        self.formBack = back
     end
 end
 
 function View:returnFromForm()
+    local back = self.formBack
+    self.formBack = nil
     if self.form.record and self.key then
         self:openEvent(self.key)
     else
         self:openBoard()
+        if back then
+            back()
+        end
     end
 end
 

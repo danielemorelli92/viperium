@@ -949,9 +949,52 @@ page("another dungeon leaves what the player wrote", function(core, _, view)
     equal(form.places[#form.places], picked)
     equal(form.fields.minimum:GetText(), "")
     -- Another kind of event keeps the title only because the player wrote it.
+    -- The seats start again from its own.
+    form:chooseKind("raid")
+    form:choosePlace("hyjalSummit")
+    equal(form.fields.title:GetText(), "Serata tranquilla")
+    equal(form.counts.tanks .. " " .. form.counts.healers .. " " .. form.counts.damage, "2 5 13")
     form:chooseKind("social")
     equal(form.fields.title:GetText() .. form.fields.location:GetText(), "Serata tranquilla")
     equal(form.counts.tanks, 0)
+end)
+
+page("a small window offers the dungeons of two lines, the chosen one among them", function(_, _, view)
+    stage.resize(724, 542)
+    view:openForm()
+    local form = view.form
+    local buttons = form.which.buttons
+    local function shown()
+        local count, lines = 0, {}
+        for _, control in ipairs(buttons) do
+            if control:IsVisible() then
+                count = count + 1
+                lines[select(5, control:GetPoint(1)) or 0] = true
+            end
+        end
+        local rows = 0
+        for _ in pairs(lines) do
+            rows = rows + 1
+        end
+        equal(rows <= 2, true)
+        equal(buttons[#buttons]:IsVisible(), true)
+        return count
+    end
+    equal(shown() < #buttons, true)
+    for _, key in ipairs({ form.places[5], "ragefireChasm" }) do
+        form:choosePlace(key)
+        form:refresh()
+        shown()
+        local entry = addon.CalendarPlan.entry(key)
+        local selected
+        for index, offered in ipairs(form.offered) do
+            selected = offered == key and buttons[index] or selected
+        end
+        equal(
+            assert(selected).label:GetText():find(("%d-%d"):format(entry.low, entry.high), 1, true) ~= nil,
+            true
+        )
+    end
 end)
 
 page("a raid takes the seats of the last one like it", function(core, _, view)
@@ -1026,9 +1069,25 @@ page("the page of a dungeon opens its event", function(core, ui)
     ui:navigate("activities", nil, { dungeonKey = "maraudon" })
     local button = ui.activities.event
     equal(button:IsVisible(), true)
+    ui.activities:chooseChapter("quests")
     stage.press(button)
     equal(ui.calendar.screen, "form")
     equal(ui.calendar.form.place, "maraudon")
+    -- Who gives up is again on the page, on the same chapter.
+    stage.press(ui.calendar.form.discard)
+    equal(ui.page .. " " .. ui.activities.key .. " " .. ui.activities.chapter, "activities maraudon quests")
+    equal(ui.calendar.screen, "board")
+    -- From the page of a raid of the guild, on the raid it had.
+    ui:navigate("goals", nil, "hyjalSummit")
+    stage.press(ui.goals.main)
+    equal(ui.calendar.form.place, "hyjalSummit")
+    stage.press(ui.calendar.form.back)
+    equal(ui.page .. " " .. ui.goals.raid, "goals hyjalSummit")
+    -- A new event of the calendar goes back to the calendar.
+    ui:navigate("calendar")
+    ui.calendar:openForm()
+    stage.press(ui.calendar.form.discard)
+    equal(ui.page .. " " .. ui.calendar.screen, "calendar board")
     local allowed = core.calendar.canCreate
     core.calendar.canCreate = function()
         return false

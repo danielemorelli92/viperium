@@ -2277,7 +2277,9 @@ How it fills (`CalendarPlan.lua`):
 - Place: the zone of the entrance, not the name of the dungeon as before. Who reads it knows where to go.
 - Seats of a raid: those of the last event for it, if it reserved seats by role; else 10 (2, 2, 6), 20 (2, 5, 13) and 40 (4, 8, 28) from our guides. A raid without reserved seats says nothing of who is needed.
 - Hour: that of the last event created by this character, else 21:00. Today if an hour is left, else tomorrow; the day open in the calendar wins.
-- Another choice rewrites only what is still as the choice before wrote it. A minimum level taken away stays away.
+- Another choice rewrites only what is still as the choice before wrote it. A minimum level taken away stays away. Another kind of event starts again from its own seats, also where others were written: two DPS for a dungeon mean nothing for a raid of twenty.
+- In a narrow window the dungeons at hand are those that stand on two lines with **Tutti i dungeon**; the chosen one is always among them.
+- **Indietro** and **Annulla** of a form opened from a dungeon, the Quadro or Raid di gilda go back to that page as it was.
 - **Altre opzioni** starts open when the event being changed uses one of them. An event with the name of the dungeon as place, as earlier versions wrote it, counts as usual.
 - Minutes go by quarters, plus those the event already had. Races and groups keep every minute.
 - Simulated tests and offline previews only: **NOT RUN** on Forever.

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.120.0
+
 - **Eventi › Nuovo evento**: an event for a dungeon takes five clicks and nothing to type. Choose the dungeon among the five at hand or from **Tutti i dungeon**, the day, and **Crea evento**. Title, place, minimum level, seats, length and hour are already written, from the dungeon and from the last events of the guild; a raid takes the seats of the last one like it.
   - The next four days have a button, **Altro** opens the month, the minutes go by quarters.
   - **Altre opzioni** holds title, place, repetition, closing of the signups and co-organizer; it opens by itself where an event uses one of them.

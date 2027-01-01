@@ -104,12 +104,11 @@ function Form:buildPlaces(content)
     end
     captions[Plan.shown + 1] = L.calendarAllDungeons
     self.which = Theme.choices(content, captions, function(index)
-        local key = self.places[index]
-        if key then
-            self:choosePlace(key)
-            self:refresh()
-        elseif index > Plan.shown then
+        if index > Plan.shown then
             self:pickPlace()
+        elseif self.offered[index] then
+            self:choosePlace(self.offered[index])
+            self:refresh()
         end
     end)
 end
@@ -224,10 +223,14 @@ function Form:write(values)
     self.written = values
 end
 
---- Another kind of event: no place is chosen yet.
+--- Another kind of event: no place is chosen yet, and the seats are its own
+--- also where the player wrote others.
 function Form:chooseKind(kind)
     if kind ~= self.kindChoice then
         self.kindChoice, self.place = kind, nil
+        for key in pairs(self.counts) do
+            self.counts[key] = self.written[key]
+        end
         self:write(Plan.blank(kind))
     end
 end
@@ -405,7 +408,8 @@ function Form:refresh()
     self.loot:show(kind == "raid")
     local raid = kind == "raid" and self.place or nil
     self.loot:set(raid, raid and (self.raidCount or addon.RaidReserves.advised(raid)) or 0)
-    self:refreshPlaces()
+    self.whichCaption:SetShown(kind == "dungeon")
+    self.which:SetShown(kind == "dungeon")
     self:refreshDays()
     Theme.allow(self.saveButton, kind ~= nil, L.why.eventKind)
     self.cutoff.frame:SetShown(self.customCutoff == true)
@@ -435,22 +439,25 @@ function Form:refresh()
     self:layout()
 end
 
-function Form:refreshPlaces()
-    local shown, chosen = self.kindChoice == "dungeon", nil
-    self.whichCaption:SetShown(shown)
-    self.which:SetShown(shown)
-    if not shown then
-        return
+--- Shows at most `count` dungeons; the chosen one is always among them, in place
+--- of the last.
+function Form:showPlaces(count)
+    local platform, chosen, last = self.view.core.platform, nil, math.min(count, #self.places)
+    self.offered = {}
+    for index = 1, last do
+        self.offered[index] = self.places[index]
+        chosen = self.place == self.places[index] and index or chosen
     end
-    local platform = self.view.core.platform
+    if self.place and not chosen and last > 0 then
+        self.offered[last], chosen = self.place, last
+    end
     for index = 1, Plan.shown do
-        local key, control = self.places[index], self.which.buttons[index]
+        local key, control = self.offered[index], self.which.buttons[index]
         control:SetShown(key ~= nil)
         if key then
             local entry = Plan.entry(key)
             local name = Widgets.display(addon.DungeonCatalogue.name(platform, key))
             Theme.setText(control, L.calendarPlace:format(name, entry.low, entry.high))
-            chosen = key == self.place and index or chosen
         end
     end
     Theme.selectChoice(self.which, chosen)

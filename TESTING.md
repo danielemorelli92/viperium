@@ -1410,5 +1410,5 @@ There are new files: close and open the game again. Automated: `tests/calendar_p
 4. **Altro**: choose a day of the next month. The button shows it; **Oggi** goes back.
 5. **Raid**: choose Hyjal Summit: 20 seats, 2, 5 and 13. Create it with other seats, then begin another one: it has the seats of the last.
 6. Open an event made before the update and press **Salva modifiche** without touching anything: nothing changes for who has answered.
-7. **Dungeon e Raid › Maraudon › Crea evento**: the form opens with Maraudon chosen. A member who cannot create events does not see the button.
+7. **Dungeon e Raid › Maraudon › Crea evento**: the form opens with Maraudon chosen. A member who cannot create events does not see the button. **Annulla** goes back to the page of Maraudon, on the same chapter; the same from **Raid di gilda**.
 8. The same in the smallest window: no text under a button, and all of it can be reached by scrolling.

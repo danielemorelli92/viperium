@@ -42,11 +42,15 @@ local pageViews = {
     diagnostics = addon.DiagnosticsView,
 }
 
--- The form of a new event with this dungeon or raid already chosen.
-local function planEvent(ui, key)
+-- The form of a new event with this dungeon or raid already chosen. Who gives
+-- up goes back to the page they come from: `back`, or that page as it was.
+local function planEvent(ui, key, back)
+    local page = ui.page
     local calendar = ui:goTo("calendar")
     if calendar then
-        calendar:plan(key)
+        calendar:plan(key, back or function()
+            ui:navigate(page)
+        end)
     end
 end
 
@@ -298,7 +302,12 @@ function makers.goals(ui, make)
             ui:navigate("calendar", nil, key)
         end,
         plan = function(key)
-            planEvent(ui, key)
+            local scroll = ui.goals.scroll
+            local offset = scroll:GetVerticalScroll()
+            planEvent(ui, key, function()
+                ui:navigate("goals", nil, key)
+                scroll:SetVerticalScroll(offset)
+            end)
         end,
     })
 end
