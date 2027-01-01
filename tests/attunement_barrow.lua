@@ -218,6 +218,21 @@ click(view.onyxia)
 includes(L.accessState.ready)
 print("PASS attunement UBRS and Scholomance")
 
+-- The page opens on the key of the level, until one is chosen.
+local roster = core.roster
+addon.Guides.accessLevel = 50
+for _, case in ipairs({ { 25, "dalaran" }, { 55, "ubrs" } }) do
+    core.roster = { members = { [core.character] = { level = case[1] } } }
+    local fresh = addon.RewardAccessView.new(core, widget(), widget())
+    fresh:refresh(true)
+    assert(fresh.target == case[2], fresh.target)
+    fresh:choose("onyxia")
+    fresh:refresh(true)
+    assert(fresh.target == "onyxia")
+end
+core.roster = roster
+print("PASS attunement opens on the key of the level")
+
 -- Every step of a route has its text, and its place when it has a map.
 for target, route in pairs(addon.RewardKeys.routes) do
     local copy = L.accessKeyRoutes[target]

@@ -4,6 +4,7 @@
 
 - **Dungeon quests of the classes**: the Paladin's book and **Quel'Serrar** (Warrior and Paladin) in Dire Maul and Onyxia's Lair, the blood of the Warlock in Dire Maul East. Each book says its own scholar of the Athenaeum.
 - **Lord Valthalak's Amulet**: both pieces for every class, each in its own dungeon, the bracers of both halves of Blackrock Spire and the last fight in the upper one. **Seguimi** has the step where the brazier is used, Mor Grayhoof in Lower Blackrock Spire included.
+- **Pages as a member sees them** (every class at levels 10, 25, 40, 55 and 60, with and without QuestIT): **Equipaggiamento** called «già ottimi» pieces it had nothing to compare with, below level 15 or before the specialization is read; now it says nothing of them. **Accessi da sbloccare** opens on the key of Dalaran below level 50, not on one of level 55. With QuestIT the professions read from the client are in Italian everywhere. In **Alla tua portata** the zone of a quest comes first, so that a long name does not hide it; gains of 100% and more have no decimals; shorter texts where the end was cut.
 - **Windows of the loot**: round corners as the main window, without the four gems, and round buttons and labels. Not tried in the game yet.
 
 ## 3.135.0

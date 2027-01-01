@@ -46,7 +46,7 @@ function View.new(core, frame, heading)
     local pane = CreateFrame("Frame", nil, frame)
     pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -sizes.gap)
     pane:SetPoint("BOTTOMRIGHT", -22, 18)
-    local self = setmetatable({ core = core, pane = pane, target = targets[1], cards = {} }, View)
+    local self = setmetatable({ core = core, pane = pane, cards = {} }, View)
     local scroll = addon.Widgets.scrollFrame(pane)
     local content = scroll.content
     self.scroll, self.content = scroll, content
@@ -82,6 +82,17 @@ function View.new(core, frame, heading)
         self:refresh(true)
     end)
     return self
+end
+
+-- Until one is chosen the page opens on the key of the level: the others serve
+-- from level 55 on.
+function View:firstTarget()
+    if self.target ~= nil then
+        return
+    end
+    local member = self.core.roster and self.core.roster.members[self.core.character]
+    local level = member and member.level
+    self.target = type(level) == "number" and level < Guides.accessLevel and "dalaran" or targets[1]
 end
 
 --- Shows the way to a key.
@@ -281,6 +292,7 @@ end
 
 function View:refresh(force)
     local core, owner = self.core, self.core.character
+    self:firstTarget()
     if not force and self.fresh and self.owner == owner and self.guild == core.guild then
         return
     end

@@ -106,7 +106,7 @@ end
 
 local function professionEntry(platform, row, step)
     local profession = row.profession
-    local name = display(profession.name)
+    local name = display(addon.GameNames.profession(profession.name))
     local entry = {
         icon = "crafting",
         page = "rewardRecipeMaterials",

@@ -60,6 +60,28 @@ function Names.spell(name)
     return usable(name) and chosen(name, call(module("Interface"), "SpellName", name)) or name
 end
 
+local professionIDs = {
+    ["First Aid"] = 129,
+    Blacksmithing = 164,
+    Leatherworking = 165,
+    Alchemy = 171,
+    Herbalism = 182,
+    Cooking = 185,
+    Mining = 186,
+    Tailoring = 197,
+    Engineering = 202,
+    Enchanting = 333,
+    Fishing = 356,
+    Skinning = 393,
+}
+
+--- A profession as the client or a member names it, in the words of our texts:
+--- Italian with QuestIT, unchanged without it.
+function Names.profession(name)
+    local id = name and professionIDs[name]
+    return id and addon.Terms.italian() and addon.L.professionNames[id] or name
+end
+
 function Names.place(name)
     return usable(name) and chosen(name, call(module("Interface"), "PlaceName", name)) or name
 end

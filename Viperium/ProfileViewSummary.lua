@@ -208,7 +208,7 @@ function ProfileView:renderProfessions(member, saved, current, width)
                 row:SetPoint("RIGHT")
                 self.professionRows[count] = row
             end
-            local name = display(skill.name)
+            local name = display(addon.GameNames.profession(skill.name))
             local previous = skill.observedAt ~= profession.observedAt
             setText(row.name, previous and L.profilePreviousReading:format(name) or name)
             row.name:SetWidth(math.floor(width * 0.3))

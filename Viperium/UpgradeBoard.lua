@@ -247,6 +247,28 @@ function View:preRaidPieces()
     return addon.PreRaid.mine(self.core, self.manualSelection)
 end
 
+-- What is compared for one of these slots answers for both.
+local pairedSlots = {
+    Finger0Slot = "Finger1Slot",
+    Finger1Slot = "Finger0Slot",
+    Trinket0Slot = "Trinket1Slot",
+    Trinket1Slot = "Trinket0Slot",
+    SecondaryHandSlot = "MainHandSlot",
+}
+
+-- A slot for which no piece was compared (a low level, a build the client does
+-- not tell yet) says nothing of the worn one: EquipmentChoices does not call it
+-- good.
+local function nothingCompared(states)
+    local silent = {}
+    for _, slot in ipairs(addon.EquipmentChoices.slots) do
+        silent[slot] = not states[slot] and not (pairedSlots[slot] and states[pairedSlots[slot]])
+    end
+    for slot, value in pairs(silent) do
+        states[slot] = value and addon.EquipmentChoices.nothingCompared or states[slot]
+    end
+end
+
 -- The board in place of the list. The rows on it are the visible ones for
 -- everything that acts on a row.
 function View:refreshBoard()
@@ -262,6 +284,9 @@ function View:refreshBoard()
             state = "upgradePilotNoGain"
         end
         states[slot] = state
+    end
+    if not self.snapshotPages then
+        nothingCompared(states)
     end
     self.visible, self.groupEntries = {}, {}
     for _, entry in ipairs(rows) do

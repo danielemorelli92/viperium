@@ -403,6 +403,9 @@ function Choices.pick(list, limit, lead)
     return picked
 end
 
+-- The state of a slot for which the scan had no piece to compare.
+Choices.nothingCompared = "nothingCompared"
+
 local partners = {
     Finger0Slot = "Finger1Slot",
     Finger1Slot = "Finger0Slot",
@@ -536,7 +539,11 @@ function Choices.build(core, rows, worn, states, pieces, worth, wear)
             row.level = (gain >= Choices.much or not piece) and "much" or "little"
             local count = row.wear and "ready" or row.level
             model[count] = model[count] + 1
-        elseif piece and row.state ~= "rewardComparisonIncomplete" then
+        elseif
+            piece
+            and row.state ~= "rewardComparisonIncomplete"
+            and row.state ~= Choices.nothingCompared
+        then
             row.level, row.quality = "fine", 1
             model.fine = model.fine + 1
         end

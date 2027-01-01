@@ -69,8 +69,11 @@ local function metaOf(recipe)
     local meta = {}
     if recipe.professionName then
         meta[#meta + 1] = recipe.rank
-                and L.recipeRequires:format(Widgets.display(recipe.professionName), recipe.rank)
-            or Widgets.display(recipe.professionName)
+                and L.recipeRequires:format(
+                    Widgets.display(addon.GameNames.profession(recipe.professionName)),
+                    recipe.rank
+                )
+            or Widgets.display(addon.GameNames.profession(recipe.professionName))
     elseif recipe.rank then
         meta[#meta + 1] = L.recipeSkill:format(recipe.rank)
     end

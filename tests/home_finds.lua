@@ -94,7 +94,7 @@ test("Panoramica proposes one thing of each kind before a second one", function(
         equal(ids(Finds.list(core, snapshot, 6)), "1 3 2")
         equal(ids(Finds.list(core, snapshot, 2)), "1 3")
         local first = Finds.list(core, snapshot, 1)[1]
-        equal(first.source, "Missione: Quest 9000001 · Zone")
+        equal(first.source, "Zone · Missione: Quest 9000001")
         -- Unknown to the catalogue: the quest itself says where to go.
         equal(first.page, "rewardExperience")
         equal(first.target, snapshot.quests[1])

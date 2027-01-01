@@ -223,6 +223,16 @@ test("equipment choices: the worn pieces are counted by how much they gain", fun
     equal(model.fine, 1)
     equal(model.bySlot.FeetSlot.level, nil)
     equal(#model.slots, #Choices.slots)
+    -- A slot the scan had nothing to compare for is not called good.
+    model = Choices.build(
+        core,
+        {},
+        worn,
+        { FeetSlot = Choices.nothingCompared, HeadSlot = "upgradePilotNoGain" }
+    )
+    equal(model.bySlot.FeetSlot.level, nil)
+    equal(model.bySlot.HeadSlot.level, "fine")
+    equal(model.fine, 3)
 end)
 
 test("equipment choices: what is already in the bags comes first and is counted apart", function()
