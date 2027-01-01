@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Hard reserves with a name**: in **Regole** of a raid, the menu beside a piece the guild keeps has **A una persona…**, a member or somebody of another guild. The name is on the page of the event, in the list of the loot and on the item. When the piece drops, the master looter has **Consegna** for that person at once; if they are not in the group the list says so and the master looter chooses. Older versions show the reason instead of the name. Not tried in the game yet.
+
 ## 3.131.0
 
 - **The main window has rounded corners too**, and the four gems around it are gone. A new file: close and open the game again. Not tried in the game yet.

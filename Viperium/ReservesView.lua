@@ -30,6 +30,12 @@ local function names(entries, without)
 end
 View.ui.reserveNames = names
 
+--- What is known of a piece the guild keeps: who has it, else the reason.
+function View.ui.keptWords(board, id)
+    local heir = board.heirs[id]
+    return heir and text.keptFor:format((names({ heir }))) or text.reasonLines[board.hard[id]]
+end
+
 -- The tabs of a raid -------------------------------------------------------------
 
 local screens = { detail = true, reserves = true, rules = true }
@@ -398,7 +404,7 @@ function View:drawPiece(row, entry)
     local wanted, reason = board.byItem[id] or {}, board.hard[id]
     local bookable = Reserves.bookable(self.core, rules.raid, id)
     if reason then
-        row:put("who", text.hard, colors.goldTitle, text.reasonLines[reason])
+        row:put("who", text.hard, colors.goldTitle, View.ui.keptWords(board, id))
     elseif not bookable then
         row:put("who", text.notBooked, colors.muted, "")
     elseif #wanted == 0 then
@@ -564,7 +570,8 @@ function View:reserveNotes(record, board, notes, counted)
     table.sort(hard)
     self.pieceRequests = requestsPerRefresh
     for index, id in ipairs(hard) do
-        hard[index] = (self:pieceName(id))
+        local name = self:pieceName(id)
+        hard[index] = board.heirs[id] and text.pieceFor:format(name, (names({ board.heirs[id] }))) or name
     end
     if #hard > 0 then
         notes[#notes + 1] = text.lineHard:format(table.concat(hard, ", "))

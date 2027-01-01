@@ -81,8 +81,14 @@ local function forPlayer(self, row, mine, free, others)
             others[#others + 1] = row
         end
     elseif piece.kind == "H" then
-        row.note = texts.hard
-        others[#others + 1] = row
+        local heir = piece.holders and piece.holders[1]
+        if heir == character then
+            row.note, row.fit = texts.hardYou, self.desk:fit(piece.item)
+            mine[#mine + 1] = row
+        else
+            row.note = heir and texts.hardFor:format(names(self, piece)) or texts.hard
+            others[#others + 1] = row
+        end
     else
         local classes = addon.LootFit.classNames(self.core.platform, piece.item)
         row.fit = self.desk:fit(piece.item)
@@ -127,7 +133,10 @@ function List:sections(boss)
                 roll[#roll + 1] = row
             else
                 row.act = who[1] and "give" or "choose"
-                row.note = who[1] and texts.softOnly:format(names(self, piece))
+                local kept = piece.kind == "H"
+                local absent = kept and not who[1] and night:absent(piece)[1]
+                row.note = who[1] and (kept and texts.hardFor or texts.softOnly):format(names(self, piece))
+                    or absent and texts.hardAbsent:format(absent)
                     or texts.hardFor:format(L.reserves.reasons[piece.reason] or "")
                 give[#give + 1] = row
             end
@@ -208,7 +217,7 @@ local function act(self, row)
         local _, who = night:next(piece)
         for index, copy in ipairs(night:copies(piece)) do
             if who[index] then
-                night:award(copy, who[index], "O")
+                night:award(copy, who[index], copy.kind == "H" and "H" or "O")
                 night:handOver(copy.id)
             end
         end

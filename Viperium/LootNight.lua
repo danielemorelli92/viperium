@@ -183,7 +183,8 @@ local function there(boss)
 end
 
 --- Who may have a piece now: { kind, holders, reason }. A member who already had
---- the same piece tonight through the soft reserve has used it.
+--- the same piece tonight through a reserve has used it. A piece the guild keeps
+--- goes to who is written for it, when they are here.
 function Night:claims(piece)
     local raid = not piece.opened and self:raid()
     local boss = self:data().bosses[piece.boss]
@@ -191,31 +192,31 @@ function Night:claims(piece)
         return "F", {}
     end
     local reason = raid.board.hard[piece.item]
-    if reason then
-        return "H", {}, reason
-    end
     local used, holders = {}, {}
     for _, other in pairs(self:data().pieces) do
-        if other.item == piece.item and (other.how == "S" or other.how == "O") and other.target then
+        local how = other.how
+        if other.item == piece.item and (how == "S" or how == "O" or how == "H") and other.target then
             used[other.target] = true
         end
     end
     local members, present = self:group(), there(boss)
-    for _, entry in ipairs(raid.board.byItem[piece.item] or {}) do
+    for _, entry in ipairs(reason and { raid.board.heirs[piece.item] } or raid.board.byItem[piece.item] or {}) do
         local guid = entry.guid
         local member = members.byGuid[guid] or entry.outside and Group.byName(members, entry.key)
         if member and not used[member.guid] and (not present or present[member.guid]) then
             holders[#holders + 1] = member.guid
         end
     end
-    return #holders > 0 and "S" or "F", holders
+    return reason and "H" or #holders > 0 and "S" or "F", holders, reason
 end
 
---- Who reserved a piece and is not in the group, by name.
+--- Who reserved a piece, or has it by hard reserve, and is not in the group, by
+--- name.
 function Night:absent(piece)
     local raid = self:raid()
     local members, list = self:group(), {}
-    for _, entry in ipairs(raid and raid.board.byItem[piece.item] or {}) do
+    local board = raid and raid.board
+    for _, entry in ipairs(board and (board.byItem[piece.item] or { board.heirs[piece.item] }) or {}) do
         if not (members.byGuid[entry.guid] or entry.outside and Group.byName(members, entry.key)) then
             list[#list + 1] = entry.member.target
         end

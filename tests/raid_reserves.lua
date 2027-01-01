@@ -64,6 +64,9 @@ test("the rows of the loot travel whole and a malformed one is refused", functio
         { slot = "S", hidden = false, manual = false },
         { slot = "H77", item = 77, reason = "T" },
         { slot = "H77", item = 77 },
+        { slot = "N77", piece = 77, heir = guid },
+        { slot = "N77", piece = 77 },
+        { slot = "N77", piece = 77, heir = Reserves.outside("Ospite Lontano"), outsider = "Ospite Lontano" },
         { slot = "V" .. guid, target = guid, items = { 5, 7 }, final = true },
         { slot = "V" .. guid, target = guid, items = {} },
     }) do
@@ -83,6 +86,11 @@ test("the rows of the loot travel whole and a malformed one is refused", functio
         "S|barrowDeeps|1|2|0|0",
         "H|0|T",
         "H|77|",
+        "N|77|nobody",
+        "N|77|O",
+        "N|77|O|x",
+        "N|77|-|Ospite",
+        "N|0|-",
         "V|nobody|5|0",
         "V|" .. guid .. "|5,5|0",
         "V|" .. guid .. "|1,2,3,4,5,6|0",
@@ -353,6 +361,45 @@ test("who logs in later receives the loot also from a member who did not write i
     equal(board.rules.count, 1)
     equal(board.hard[loot[9]], "B")
     equal(board.byItem[loot[3]][1].guid, players[1].guid)
+end)
+
+test("a piece the guild keeps may have a name, from who organizes alone", function()
+    local world, players, cores, key = setup({})
+    local lead, second = cores[1].calendar, players[3].guid
+    local function keepFor(core, heir, outsider)
+        return core.calendar:keepPieceFor(core.calendar:get(key), loot[1], heir, outsider)
+    end
+    equal(keepFor(cores[1], second), "calendarDenied", "not kept yet")
+    equal(lead:keepPiece(lead:get(key), loot[1], "T"), "reservesSaved")
+    equal(keepFor(cores[2], players[2].guid), "calendarDenied")
+    equal(keepFor(cores[1], second), "reservesSaved")
+    world:step(10)
+    for _, core in ipairs(cores) do
+        local board = read(core, key)
+        equal(board.heirs[loot[1]].guid, second)
+        equal(board.hard[loot[1]], "T")
+        equal(#board.members, 2, "a name is no choice")
+    end
+    -- Somebody of another guild.
+    equal(keepFor(cores[1], Reserves.outside("Ospite"), "Ospite"), "reservesSaved")
+    world:step(10)
+    equal(read(cores[2], key).heirs[loot[1]].member.target, "Ospite")
+    -- A reason takes the place of the name, and a piece given back forgets it.
+    equal(lead:keepPiece(lead:get(key), loot[1], "B"), "reservesSaved")
+    world:step(10)
+    equal(read(cores[2], key).heirs[loot[1]], nil)
+    equal(read(cores[2], key).hard[loot[1]], "B")
+    equal(keepFor(cores[1], second), "reservesSaved")
+    equal(lead:keepPiece(lead:get(key), loot[1]), "reservesSaved")
+    equal(lead:keepPiece(lead:get(key), loot[1], "O"), "reservesSaved")
+    world:step(10)
+    equal(read(cores[2], key).heirs[loot[1]], nil)
+    -- A member cannot write one, not even with a message of their own.
+    local event = lead:get(key).current
+    local at = cores[2].platform:serverTime()
+    local row = { slot = "N" .. loot[1], piece = loot[1], heir = players[2].guid, revision = 9, at = at }
+    local kind, action = Codec.decodeAction(Codec.action("L", event, row), at)
+    equal(cores[1].calendar:acceptAction(kind, action, players[2].guid, at), false)
 end)
 
 test("a version without reserves reads the new message as nothing", function()

@@ -24,7 +24,7 @@ end
 function Night:next(piece)
     local copies = self:copies(piece)
     if piece.kind == "H" then
-        return "give", {}
+        return "give", piece.holders or {}
     elseif piece.kind == "S" and #piece.holders <= #copies then
         return "give", piece.holders
     end

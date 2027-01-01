@@ -831,6 +831,15 @@ page("the organizer opens the reserves of a raid and the player books a piece", 
     local kept = rules.picker.matches[1].id
     stage.press(rules.picker.rows[1])
     equal(record.loot["H" .. kept].reason, "O")
+    -- Who has it, by name; then another reason in its place.
+    view:pickHeir(kept)
+    local heir = rules.picker.matches[1]
+    stage.press(rules.picker.rows[1])
+    equal(record.loot["N" .. kept].heir, heir.id)
+    equal(rules.hardRows[1].reason.selection:find(heir.name, 1, true) ~= nil, true)
+    equal(core.calendar:keepPiece(record, kept, "T"), "reservesSaved")
+    view:refresh()
+    equal(rules.hardRows[1].reason.selection, text.reasons.T)
     stage.press(rules.hardRows[1].drop)
     equal(record.loot["H" .. kept].reason, nil)
     stage.press(rules.close)

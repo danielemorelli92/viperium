@@ -35,7 +35,7 @@ function Tooltip:rows(id, at)
     local text, rows = L.reserves, {}
     local wanted, reason = board.byItem[id] or {}, board.hard[id]
     if reason then
-        rows[1] = { text.hard, text.reasonLines[reason] }
+        rows[1] = { text.hard, addon.CalendarView.ui.keptWords(board, id) }
     elseif #wanted > 0 then
         if Reserves.secret(board.rules) then
             rows[1] = { text.booked, tostring(#wanted) }

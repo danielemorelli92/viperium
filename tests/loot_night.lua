@@ -611,6 +611,38 @@ test("the reserves count for the whole raid, also after the end of its event", f
     equal(piece(cores[3], c).how, "H")
 end)
 
+test("a hard reserve with a name goes to who is written, once and when they are here", function()
+    local world, players, cores, key = Loot.start({ "Muzio", "Zunji", "Kuro" }, {}, { [c] = "T", [d] = "B" })
+    local lead = cores[1].calendar
+    equal(lead:keepPieceFor(lead:get(key), c, players[2].guid), "reservesSaved")
+    equal(
+        lead:keepPieceFor(lead:get(key), d, addon.RaidReserves.outside("Ospite"), "Ospite"),
+        "reservesSaved"
+    )
+    world:step(10)
+    Loot.kill(world, cores, { c, c, d })
+    local night = cores[1].lootNight
+    local what, who = night:next(piece(cores[1], c))
+    equal(what, "give")
+    equal(who[1], players[2].guid)
+    equal(#who, 1)
+    equal(piece(cores[3], c).holders[1], players[2].guid, "the others read it too")
+    -- Who is not here leaves the choice to who gives the loot.
+    what, who = night:next(piece(cores[1], d))
+    equal(what, "give")
+    equal(#who, 0)
+    equal(night:absent(piece(cores[1], d))[1], "Ospite")
+    night:award(piece(cores[1], c), players[2].guid, "H")
+    night:review()
+    world:step(2)
+    local left
+    for _, other in ipairs(night:pieces()) do
+        left = other.item == c and other.state == "N" and other or left
+    end
+    equal(left.kind, "H")
+    equal(#left.holders, 0, "the second copy is chosen by hand")
+end)
+
 test("who was not there when the boss fell learns that the roll is not theirs", function()
     local world, players, cores = Loot.start({ "Muzio", "Zunji", "Kuro", "Brakka" })
     local late = table.remove(world.group)

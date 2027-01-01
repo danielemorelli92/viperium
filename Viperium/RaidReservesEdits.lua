@@ -118,7 +118,25 @@ function Calendar:keepPiece(record, id, reason)
             return "calendarDenied"
         end
     end
+    -- Another reason, or none, takes the place of the name.
+    local named = record.loot and record.loot["N" .. id]
+    if named and named.heir then
+        local status = tell(self, record, { slot = named.slot, piece = id }, at)
+        if status ~= "reservesSaved" then
+            return status
+        end
+    end
     return tell(self, record, { slot = "H" .. id, item = id, reason = reason }, at)
+end
+
+--- Writes who has a piece the guild keeps: a member, or `outsider`, the name of
+--- somebody of another guild. Also after the closing.
+function Calendar:keepPieceFor(record, id, heir, outsider)
+    local at, board = open(self, record)
+    if not at or not self:canAct(record.current) or not board.hard[id] then
+        return "calendarDenied"
+    end
+    return tell(self, record, { slot = "N" .. id, piece = id, heir = heir, outsider = outsider }, at)
 end
 
 --- Changes the rules: any of { raid, count, hidden, manual, closed }. A value

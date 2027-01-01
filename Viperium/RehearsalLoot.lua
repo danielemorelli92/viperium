@@ -262,6 +262,14 @@ add("notices", "lootMaster", function(stage)
         at = clock(stage) - 3000,
         revision = 1,
     }
+    loot["N" .. ids[3]] = {
+        slot = "N" .. ids[3],
+        actor = me(stage),
+        piece = ids[3],
+        heir = state.guid(5),
+        at = clock(stage) - 3000,
+        revision = 1,
+    }
     state.body = { unpack(ids, 1, 5) }
     night:won(boss.name)
     night:opened()

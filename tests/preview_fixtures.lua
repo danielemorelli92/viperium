@@ -2707,6 +2707,16 @@ function Fixtures.views(ui, client)
                             at = at - 70000,
                             revision = 1,
                         }
+                        loot["N" .. id] = index == 2
+                                and {
+                                    slot = "N" .. id,
+                                    piece = id,
+                                    heir = people[2],
+                                    actor = event.owner,
+                                    at = at - 69000,
+                                    revision = 1,
+                                }
+                            or nil
                     end
                 end
                 view.key = key
