@@ -793,9 +793,9 @@ end)
 
 page("the organizer opens the reserves of a raid and the player books a piece", function(core, _, view)
     local text, Reserves = L.reserves, addon.RaidReserves
-    view:planRaid("barrowDeeps")
+    view:plan("barrowDeeps")
     local form = view.form
-    equal(form.fields.title:GetText(), form.fields.location:GetText())
+    form.fields.minimum:SetText("")
     stage.press(form.loot.count.less)
     stage.press(form.saveButton)
     equal(view.screen, "detail")
@@ -852,7 +852,7 @@ page("the organizer opens the reserves of a raid and the player books a piece", 
 end)
 
 page("a series of raids gives the raid and its reserves to every date", function(core, _, view)
-    view:planRaid("onyxiasLair")
+    view:plan("onyxiasLair")
     view.form.patternIndex, view.form.repeatCount = 2, 3
     view.form:refresh()
     stage.press(view.form.saveButton)
@@ -862,4 +862,269 @@ page("a series of raids gives the raid and its reserves to every date", function
         dates = dates + 1
     end
     equal(dates, 3)
+end)
+
+-- What the form would save now, in one line.
+local function written(form)
+    local fields, counts = form.fields, form.counts
+    return table.concat({
+        fields.title:GetText(),
+        fields.location:GetText(),
+        fields.minimum:GetText(),
+        fields.maximum:GetText(),
+        fields.duration:GetText(),
+        ("%d: %d %d %d"):format(counts.capacity, counts.tanks, counts.healers, counts.damage),
+    }, " | ")
+end
+
+local function placeName(core, key)
+    return addon.NameCatalog.zoneName(core.platform, addon.CalendarPlan.entry(key).zone)
+end
+
+local function choose(form, name)
+    for _, control in ipairs(form.which.buttons) do
+        if control:IsVisible() and control.label:GetText():find(name, 1, true) then
+            return stage.press(control)
+        end
+    end
+    error(name .. " is not offered")
+end
+
+page("an event for a dungeon takes five clicks", function(core, _, view)
+    create(core, { title = "Maraudon con la gilda", duration = 150 })
+    core.calendar:data()[next(core.calendar:data())].current.created = 1
+    stage.press(view.create)
+    local form = view.form
+    equal(written(form), " |  |  |  | 120 | 5: 0 0 0")
+    equal(form.fields.title:IsVisible(), false)
+    -- Without a dungeon nothing is saved, and the page says what to do.
+    stage.press(form.saveButton)
+    equal(view.screen, "form")
+    equal(view.status:GetText(), L.calendarPickDungeon)
+    choose(form, "Maraudon")
+    stage.press(form.day.buttons[2])
+    stage.press(form.saveButton)
+    equal(view.screen, "detail")
+    local event = core.calendar:get(view.key).current
+    local entry = addon.CalendarPlan.entry("maraudon")
+    equal(event.title .. ", " .. event.location, "Maraudon, " .. placeName(core, "maraudon"))
+    equal(event.minimum .. " " .. event.maximum, entry.low .. " 0")
+    equal(event.capacity .. " " .. event.tanks .. event.healers .. event.damage, "5 113")
+    -- The length of the last one; the hour too, for who has created one.
+    equal(event.duration, 150)
+    equal(Date.midnight(Date.toRome(event.start)), dayAhead(core, 1))
+    equal(event.cutoff, event.start)
+end)
+
+page("another dungeon leaves what the player wrote", function(core, _, view)
+    view:openForm()
+    local form = view.form
+    local first, second = form.places[1], form.places[2]
+    stage.press(form.which.buttons[1])
+    form.fields.title:SetText("Serata tranquilla")
+    form.counts.damage = 2
+    stage.press(form.which.buttons[2])
+    local plan = addon.CalendarPlan.fill(core, second)
+    equal(form.fields.title:GetText(), "Serata tranquilla")
+    equal(form.fields.location:GetText(), plan.location)
+    equal(form.fields.minimum:GetText(), tostring(plan.minimum))
+    equal(form.counts.damage .. " " .. form.counts.tanks, "2 1")
+    -- A level taken away stays away; the last one that is not at hand is.
+    form.fields.minimum:SetText("")
+    stage.press(form.which.buttons[#form.which.buttons])
+    local picked
+    for index, row in ipairs(form.zonePicker.matches) do
+        if not picked and row.key ~= first and row.key ~= second and index <= #form.zonePicker.rows then
+            local offered = false
+            for _, key in ipairs(form.places) do
+                offered = offered or key == row.key
+            end
+            if not offered then
+                picked = row.key
+                stage.press(form.zonePicker.rows[index])
+            end
+        end
+    end
+    equal(form.place, assert(picked))
+    equal(form.places[#form.places], picked)
+    equal(form.fields.minimum:GetText(), "")
+    -- Another kind of event keeps the title only because the player wrote it.
+    form:chooseKind("social")
+    equal(form.fields.title:GetText() .. form.fields.location:GetText(), "Serata tranquilla")
+    equal(form.counts.tanks, 0)
+end)
+
+page("a raid takes the seats of the last one like it", function(core, _, view)
+    view:plan("hyjalSummit")
+    local form = view.form
+    local name = addon.DungeonCatalogue.name(core.platform, "hyjalSummit")
+    local zone = placeName(core, "hyjalSummit")
+    equal(written(form), ("%s | %s | 60 |  | 180 | 20: 2 5 13"):format(name, zone))
+    create(core, {
+        kind = "raid",
+        title = name,
+        capacity = 20,
+        tanks = 3,
+        healers = 6,
+        damage = 11,
+        duration = 210,
+    })
+    view:plan("hyjalSummit")
+    equal(written(form), ("%s | %s | 60 |  | 210 | 20: 3 6 11"):format(name, zone))
+end)
+
+page("an event opened and saved does not change", function(core, _, view)
+    local function same(changes, more)
+        local key = create(core, changes)
+        local record = core.calendar:get(key)
+        local before = {}
+        for name, value in pairs(record.current) do
+            before[name] = value
+        end
+        view:openForm(record)
+        equal(view.form.more, more)
+        stage.press(view.form.saveButton)
+        for name, value in pairs(core.calendar:get(key).current) do
+            if name ~= "revision" and name ~= "changed" then
+                equal(name .. " " .. tostring(value), name .. " " .. tostring(before[name]))
+            end
+        end
+        equal(record.loot and record.loot.S, nil)
+    end
+    local at = core.platform:serverTime()
+    local odd = at - at % 3600 + 2 * hour + 420
+    -- The place as the versions before wrote it: the name of the dungeon.
+    same({ title = "Maraudon", location = "Maraudon", start = odd, cutoff = odd, minimum = 44 }, false)
+    same({ title = "Maraudon", location = "Desolace", tanks = 1, healers = 1 }, false)
+    same({ title = "Serata Maraudon", location = "Da noi", maximum = 52 }, true)
+    same({ title = "Serata di prova" }, true)
+    same({ kind = "social", title = "Riunione", start = odd, cutoff = odd }, false)
+    same({ kind = "social", title = "Riunione", start = odd, cutoff = odd - 1800 }, true)
+    same({ kind = "raid", title = "Onyxia's Lair", capacity = 40 }, true)
+end)
+
+page("the form offers four days and shows the one chosen from the month", function(core, _, view)
+    view:openForm()
+    local form = view.form
+    local buttons = form.day.buttons
+    equal(buttons[1].label:GetText() .. buttons[2].label:GetText(), "OggiDomani")
+    equal(buttons[5].label:GetText(), L.calendarOtherDay)
+    local clock = form.start.hour
+    form.start:pick(dayAhead(core, 9))
+    equal(buttons[5].label:GetText() ~= L.calendarOtherDay, true)
+    equal(form.start.hour, clock)
+    stage.press(buttons[3])
+    equal(form.start.civilDay, dayAhead(core, 2))
+    equal(buttons[5].label:GetText(), L.calendarOtherDay)
+    -- The day open in the calendar is the one proposed.
+    view.day = dayAhead(core, 3)
+    view:openForm()
+    equal(form.start.civilDay, dayAhead(core, 3))
+end)
+
+page("the page of a dungeon opens its event", function(core, ui)
+    ui:navigate("activities", nil, { dungeonKey = "maraudon" })
+    local button = ui.activities.event
+    equal(button:IsVisible(), true)
+    stage.press(button)
+    equal(ui.calendar.screen, "form")
+    equal(ui.calendar.form.place, "maraudon")
+    local allowed = core.calendar.canCreate
+    core.calendar.canCreate = function()
+        return false
+    end
+    ui:navigate("activities", nil, { dungeonKey = "maraudon" })
+    ui.activities:refresh()
+    local shown = button:IsVisible()
+    core.calendar.canCreate = allowed
+    equal(shown, false)
+end)
+
+-- The rows before a raid as they are read: "sign name: text [button]".
+local function ready(view)
+    local found = {}
+    for _, row in ipairs(view.ready and view.ready.rows or {}) do
+        if row.name:IsVisible() then
+            found[#found + 1] = row.data.icon
+                .. " "
+                .. row.name:GetText()
+                .. ": "
+                .. row.text:GetText()
+                .. (row.button:IsShown() and " [" .. row.button.label:GetText() .. "]" or "")
+        end
+    end
+    return found
+end
+
+page("before a raid the page says what the player still lacks", function(core, ui, view)
+    local me, at = core.character, core.platform:serverTime()
+    local member, road = core.roster.members[me], addon.BisRoad.of(core)
+    local level, count = member.level, road.beforeRaids
+    member.level = 60
+    function road.beforeRaids()
+        return { done = 12, total = 17 }
+    end
+    local key = create(core, { kind = "raid", capacity = 10, start = at + 3 * day, cutoff = at + 3 * day })
+    view:openEvent(key)
+    local record = core.calendar:get(key)
+    record.responses[me] = nil
+    view:refresh()
+    -- Without the raid only what is true for every raid.
+    equal(table.concat(ready(view), "\n"), "tournaments Pezzi pre-raid: 12 su 17 [Vedi]")
+    equal(core.calendar:setReserveRules(record, { raid = "barrowDeeps" }), "reservesSaved")
+    view:refresh()
+    local rows = ready(view)
+    equal(rows[1], "check Livello e accesso: Puoi entrare")
+    equal(rows[2], "ring Soft reserve: dopo la risposta")
+    equal(rows[4], "classGuide Strategie: il tuo ruolo, boss per boss [Leggi]")
+    equal(view.answers.C.kind, "primary")
+    -- On the bench the gold goes to the reserves.
+    view:answer("U")
+    equal(ready(view)[2], "ring Soft reserve: con «Ci sono» o «Riserva»")
+    view:answer("R")
+    assert(
+        ready(view)[2]:find("^ring Soft reserve: 0 di 2 · fino a %l+ %d%d:%d%d %[Scegli%]$"),
+        ready(view)[2]
+    )
+    equal(view.answers.C.kind .. " " .. view.ready.rows[2].button.kind, "secondary primary")
+    view:answer("C")
+    assert(not view.detailText:GetText():find("ne hai scelte", 1, true))
+    stage.press(view.ready.rows[2].button)
+    equal(view.screen, "reserves")
+    local items = addon.DungeonCatalogue.equipment("barrowDeeps")
+    equal(core.calendar:toggleReserve(core.calendar:get(key), items[1], me), "reservesSaved")
+    view:openEvent(key)
+    assert(ready(view)[2]:find("^ring Soft reserve: 1 di 2 .*%[Cambia%]$"), ready(view)[2])
+    equal(core.calendar:toggleReserve(core.calendar:get(key), items[2], me), "reservesSaved")
+    view:refresh()
+    assert(ready(view)[2]:find("^check Soft reserve: 2 di 2"), ready(view)[2])
+    equal(core.calendar:closeReserves(core.calendar:get(key)), "reservesClosedNow")
+    view:refresh()
+    equal(ready(view)[2], "check Soft reserve: 2 di 2 · chiuse")
+    -- A level too low, and the amulet of Onyxia.
+    member.level = 58
+    equal(core.calendar:setReserveRules(core.calendar:get(key), { raid = "onyxiasLair" }), "reservesSaved")
+    view:refresh()
+    assert(ready(view)[1]:find("^ring Livello e accesso: Serve il livello 60\n.*%[Vedi%]$"), ready(view)[1])
+    stage.press(view.ready.rows[1].button)
+    equal(ui.page .. " " .. ui.rewardAccess.target, "rewardAccess onyxia")
+    ui:navigate("calendar", nil, key)
+    stage.press(view.ready.rows[#ready(view)].button)
+    equal(ui.page, "dungeonGuide")
+    equal(ui.dungeonGuide.chosen.position, 1)
+    ui:navigate("calendar", nil, { reserves = key })
+    equal(view.screen, "reserves")
+    -- Who does not come, and a raid called off, have nothing to do.
+    view:openEvent(key)
+    view:answer("N")
+    equal(#ready(view), 0)
+    view:answer("C")
+    assert(#ready(view) > 0)
+    equal(core.calendar:cancel(core.calendar:get(key)), "calendarCancelled")
+    view:refresh()
+    equal(#ready(view), 0)
+    local dungeon = create(core)
+    view:openEvent(dungeon)
+    equal(#ready(view), 0)
+    member.level, road.beforeRaids = level, count ~= addon.BisRoad.beforeRaids and count or nil
 end)

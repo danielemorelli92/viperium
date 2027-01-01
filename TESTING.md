@@ -1259,7 +1259,7 @@ Automated: `tests/home_finds.lua`, `tests/guides.lua`, `tests/rehearsals.lua`, t
 
 Automated: `tests/home_advice.lua`, `tests/rehearsals.lua` (levels 10, 24, 49, 50 and 60, with and without guides), the preview `home-primi-passi`. On Forever: **NOT RUN**.
 
-1. After the update `/reload` is enough. With the character you always play open **Panoramica**: no **Primi passi**. From level 50 the first card is **Percorso** and counts "N pezzi su M", like the goals in **Percorso BIS**.
+1. After the update close and open the game again. With the character you always play open **Panoramica**: no **Primi passi**. From level 50 the first card is **Percorso** and counts "N pezzi su M", like the goals in **Percorso BIS**.
 2. With a character that never opened the bank with the addon: **Primi passi** is on top, below what waits for you. Open the bank: within a few seconds its line is gone. The same with the window of a profession.
 3. **Scegli** (only when no guide is followed) opens the choice of the guides; with one guide the line is gone and the title is **Stai seguendo**, without guides **Adesso**.
 4. **Apri il link** opens the window with the invite, and the line is gone. It is not there when the app has read your Discord name.
@@ -1311,6 +1311,17 @@ Automated: `tests/raid_reserves.lua`, `tests/random_reserves.lua`, `tests/calend
 10. A member with 3.91.0 or earlier sees the event as before, with no error.
 11. A raid on Hyjal Summit, **Tutto il bottino**: Mossmane Groverunner (The Wild King) says "Non si prenota" and has no button; equipment, a recipe and Tome of Tranquilizing Shot have **Prenota**.
 12. The administrator, **Opzioni › Amministrazione › Raid**: turn on **Soft reserve su tutto il bottino**. Within seconds B can reserve the mount. Turn it off: the mount of B says "Questo non si prenota" and no longer counts.
+
+## Before a raid (owner, 2027-01-01)
+
+Automated: `tests/calendar_pages.lua`, `tests/home_waiting.lua`, `tests/rehearsals.lua`, the previews `raid-prima-*` and `home-soft-reserve`. New file: close and open the game again. **NOT RUN** on Forever.
+
+1. **Diagnostica › Prove › Prima del raid**, alone: four rows under the answer; **Scegli** is the only gold button and opens the soft reserves; **Panoramica** has the line for the raid.
+2. A real event for Onyxia's Lair, with the raid chosen in **Regole**: before the answer "Soft reserve" says "dopo la risposta" and has no button; after **Ci sono** it has **Scegli**, then **Cambia** with one chosen.
+3. "Livello e accesso" with the amulet in the bags says "Puoi entrare"; without it how many steps are done, the same as **Accessi da sbloccare**.
+4. "Pezzi pre-raid" has the same numbers as **Percorso BIS**; they may take a few seconds the first time. **Leggi** opens the first boss.
+5. Panoramica: the line goes away with the first piece chosen; its button opens the tab **Soft reserve** of that raid.
+6. The smallest window: the column scrolls and no text is under a button.
 
 ## Loot of a raid (owner, 2026-12-31)
 
@@ -1400,3 +1411,16 @@ New files: close and open the game again. **NOT RUN** on Forever.
 5. Leatherworking with Skinning, with leather in the bags, in the bank and in the mail: the materials count the bags, the step says bank and mail.
 6. Cooking, Fishing, First Aid and Herbalism: the same look, without the link to all the stages.
 7. All of it in the smallest window: no text under a button.
+
+## A new event in few clicks (owner, 2027-01-01)
+
+There are new files: close and open the game again. Automated: `tests/calendar_pages.lua`, the previews `evento-*` and `raid-nuovo-evento`. **NOT RUN** on Forever. Alone, without writing to the guild: **Diagnostica › Prove › Nuovo evento**.
+
+1. **Eventi › Nuovo evento › Maraudon › Domani › Crea evento**. Expected: the event is Maraudon, in Desolace, tomorrow, 1 Tank, 1 Healer and 3 DPS, from level 46, without a maximum.
+2. Choose a dungeon, change the title in **Altre opzioni**, then choose another dungeon: the title stays, place and level change.
+3. **Tutti i dungeon**: write a part of a name and choose. The dungeon takes the fifth button.
+4. **Altro**: choose a day of the next month. The button shows it; **Oggi** goes back.
+5. **Raid**: choose Hyjal Summit: 20 seats, 2, 5 and 13. Create it with other seats, then begin another one: it has the seats of the last.
+6. Open an event made before the update and press **Salva modifiche** without touching anything: nothing changes for who has answered.
+7. **Dungeon e Raid › Maraudon › Crea evento**: the form opens with Maraudon chosen. A member who cannot create events does not see the button.
+8. The same in the smallest window: no text under a button, and all of it can be reached by scrolling.

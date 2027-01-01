@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **Eventi › Nuovo evento**: an event for a dungeon takes five clicks and nothing to type. Choose the dungeon among the five at hand or from **Tutti i dungeon**, the day, and **Crea evento**. Title, place, minimum level, seats, length and hour are already written, from the dungeon and from the last events of the guild; a raid takes the seats of the last one like it.
+  - The next four days have a button, **Altro** opens the month, the minutes go by quarters.
+  - **Altre opzioni** holds title, place, repetition, closing of the signups and co-organizer; it opens by itself where an event uses one of them.
+  - What was written by hand stays when the dungeon changes.
+- **Dungeon e Raid**: **Crea evento** beside **Cerca compagni**, for who can create events.
+- **Diagnostica › Prove**: "Nuovo evento".
+- **Page of a raid**: under the answer, **Prima del raid** says what the player still lacks: level and access (the steps to the Drakefire Amulet for Onyxia), the soft reserves with the time left, how many pre-raid pieces they have, the strategies. Each row has the button that leads there. Facts only: nobody is told to be ready or not. A new file: close and open the game again. Not tried in the game yet.
+- **Panoramica**: a line asks for the soft reserves of the next raid the player comes to, while none is chosen and one still can.
+- **Diagnostica › Prove**: "Prima del raid".
 - **Panoramica for who begins**: with the addon just installed the page starts with **Primi passi**: what to open in the game, the guides to choose, the guild's Discord. Each goes away once done; **Nascondi** closes them. Who already uses the addon does not see them. Below level 50 the first card is the zone for the level, with the experience, in place of the road to the best pieces, which now says "12 pezzi su 17". Without followed guides the title is **Adesso**.
 
 ## 3.119.0

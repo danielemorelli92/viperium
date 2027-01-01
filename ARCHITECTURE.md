@@ -105,7 +105,7 @@ Presence is event driven and the guild is silent while idle. Measured in the 100
 | `ProfessionStep` | The kind of the current step of a profession for Home: gathering (words, zone, material) or any other, and whether what it crafts suits the character's level. |
 | `AuctionPurchases` | What the character bought in the auction house and has not taken from the mail: follows confirmed purchases, and brings them in line with the reads of mail and bags. Saved with the character only (`auctionBought`, `mailTaken`); `Private:mailStock` answers for the guides. |
 | `HomeData` | The useful readings never made on this character (bank, profession windows, mailbox, auction house), for the bottom of Panoramica, and the first steps of a new character (`steps`, kept in `settings.firstSteps`), for its top. |
-| `HomeWaiting`, `DashboardWaiting` | What the player can close now (an event to answer, better pieces in the bags, a new version), and its lines on top of Panoramica. |
+| `HomeWaiting`, `DashboardWaiting` | What the player can close now (an event to answer, soft reserves to choose, better pieces in the bags, a new version), and its lines on top of Panoramica. |
 | `HomeFinds`, `DashboardFinds` | What Panoramica proposes to get ("Alla tua portata"): the choice among pieces already compared by Equipaggiamento and by the advice, bags and useful items of quests, and its cards. |
 | `ProfessionRoutes` | The 1–300 leveling routes of the five crafting professions without a farm plan: data and pure step logic, shown by `RewardRecipeMaterialsView`. |
 | `RaceHud` | The race window over the game: reads the running joined competition from the local ledger and presents it; writes only its own place in the private record. |
@@ -227,6 +227,7 @@ The recipe prefix keeps schema 2. The journal is scoped to the verified guild an
 | `CalendarWords` | An event in words, for every page: when, how long, which levels, who is missing, what the player answered. |
 | `CalendarView` | The page Calendario, one class in several files: the frame, the shared helpers (`View.ui`) and the way between its screens. |
 | `CalendarBoardView`, `CalendarAgendaView`, `CalendarDayView` | The month; the rows of the agenda, where the page opens, and of the week; the panel of the chosen day with the events of the game (`CalendarNative`). |
+| `CalendarReadyView` | The rows before a raid, under the answer: `View:readyRows` reads them, `View:drawReady` draws them. |
 | `CalendarDetailView`, `CalendarComingView`, `CalendarLineupView` | One event with the answer of the player and the actions of its organizer; who comes, by role with the free seats; every answer, and the invites. |
 | `CalendarForm` | The form of a new or changed event, with the dates of a series; for a raid also which one and how many soft reserves. |
 | `RaidReserves`, `RaidReservesEdits` | The loot of a raid that is spoken for: its rows (`record.loot`), how everybody reads the same list from them, what may arrive; and what the player does, with the reminder. |

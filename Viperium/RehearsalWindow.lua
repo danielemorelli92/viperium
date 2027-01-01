@@ -222,7 +222,13 @@ local function makeView(self, page)
     elseif page == "calendar" then
         return addon.CalendarView.new(core, window, window.anchor, function(key)
             self:openPage("competitions", key)
-        end)
+        end, {
+            access = Rehearsal.unavailable,
+            pieces = function()
+                self:openPage("bisRoad", "todo")
+            end,
+            fights = Rehearsal.unavailable,
+        })
     end
     return addon.InboxView.new(core, window, window.anchor, function(notice)
         self:openPage(addon.Notifications.page(notice.key, notice.page), notice.entity)

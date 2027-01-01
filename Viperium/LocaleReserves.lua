@@ -106,6 +106,38 @@ L.reserves = {
     tooltipRaid = "%s, %s",
 }
 
+-- The rows before a raid, under the answer.
+L.raidReady = {
+    title = "Prima del raid",
+    access = "Livello e accesso",
+    enter = "Puoi entrare",
+    level = "Serve il livello %d",
+    amulet = "Drakefire Amulet",
+    steps = "%s: %d passi su %d",
+    noAmulet = "%s: non in borsa",
+    unknown = "Apri le borse: cerco %s",
+    reserves = "Soft reserve",
+    chosen = "%d di %d · %s",
+    closes = "fino a %s",
+    closed = "chiuse",
+    byHand = "chiude chi organizza",
+    afterAnswer = "dopo la risposta",
+    ifComing = "con «Ci sono» o «Riserva»",
+    pieces = "Pezzi pre-raid",
+    count = "%d su %d",
+    fights = "Strategie",
+    fightsAbout = "il tuo ruolo, boss per boss",
+    see = "Vedi",
+    choose = "Scegli",
+    change = "Cambia",
+    read = "Leggi",
+    -- On Panoramica.
+    waiting = "Scegli le soft reserve per %s",
+    waitingOne = "Scegli la soft reserve per %s",
+    untilHour = "%s · fino alle %s",
+    untilDay = "%s · fino a %s",
+}
+
 L.reservesSaved = "Salvato."
 L.reservesClosedNow = "Prenotazioni chiuse. La lista è stata mandata a tutti."
 L.reservesNoRaid = L.reserves.noRaid

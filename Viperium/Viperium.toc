@@ -270,6 +270,7 @@ RaidReservesEdits.lua
 GameNames.lua
 NameCatalog.lua
 DungeonCatalogue.lua
+CalendarPlan.lua
 DataWatch.lua
 SignalModel.lua
 SignalWire.lua
@@ -456,11 +457,13 @@ RecipeExchangeView.lua
 RecipeExchangeListView.lua
 RecipeExchangeCardView.lua
 CalendarForm.lua
+CalendarFormLayout.lua
 CalendarView.lua
 CalendarBoardView.lua
 CalendarAgendaView.lua
 CalendarDayView.lua
 CalendarDetailView.lua
+CalendarReadyView.lua
 CalendarComingView.lua
 CalendarLineupView.lua
 ReservesView.lua

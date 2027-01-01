@@ -1,5 +1,6 @@
 local _, addon = ...
--- What waits for the player, on top of Panoramica: an event to answer, better
+-- What waits for the player, on top of Panoramica: an event to answer, the soft
+-- reserves of a raid to choose, better
 -- pieces already in the bags, a new version. One line each, and none when there
 -- is nothing to do.
 local L, Event, Words = addon.L, addon.CalendarEvent, addon.CalendarWords
@@ -48,6 +49,45 @@ function Waiting.event(core, at)
     return found, foundKey
 end
 
+--- The next raid the player comes to without a soft reserve that counts, while
+--- one can choose: its record, its key and its rules. Who took fewer than allowed
+--- did it on purpose.
+function Waiting.reserves(core, at)
+    local Reserves, found, foundKey, foundRules = addon.RaidReserves, nil, nil, nil
+    for key, record in pairs(core.calendar:data() or {}) do
+        local event = record.current
+        if
+            event.kind == "raid"
+            and record.loot
+            and not event.cancelled
+            and event.start > at
+            and event.start < at + Waiting.days * daySeconds
+            and (not found or event.start < found.current.start or (event.start == found.current.start and key < foundKey))
+            and Reserves.enrolled(record, core.character)
+        then
+            local rules = Reserves.rules(record, at)
+            if rules.count > 0 and not rules.closed then
+                local own = Reserves.read(core, record, at).byGuid[core.character]
+                if own and own.valid == 0 then
+                    found, foundKey, foundRules = record, key, rules
+                end
+            end
+        end
+    end
+    return found, foundKey, foundRules
+end
+
+-- "sab 23 gen 21:00 · fino alle 20:45", with the day when it is another one.
+local function choosingTime(start, closes, at)
+    local text, moment = L.raidReady, Words.shortMoment(start, at)
+    if not closes then
+        return moment
+    elseif Words.day(closes) == Words.day(start) then
+        return text.untilHour:format(moment, Words.hour(closes))
+    end
+    return text.untilDay:format(moment, Words.nearMoment(closes, at))
+end
+
 local function identity(row)
     return row.item.identity or tostring(row.item.id)
 end
@@ -93,6 +133,21 @@ function Waiting.list(core, at)
             primary = true,
             page = "calendar",
             target = key,
+        }
+    end
+    local raid, raidKey, rules = Waiting.reserves(core, at)
+    if raid then
+        local name = addon.DungeonCatalogue.name(core.platform, rules.raid) or raid.current.title
+        list[#list + 1] = {
+            icon = "dungeon",
+            title = (rules.count == 1 and L.raidReady.waitingOne or L.raidReady.waiting):format(
+                display(name)
+            ),
+            meta = choosingTime(raid.current.start, rules.closes, at),
+            button = L.raidReady.choose,
+            primary = record == nil,
+            page = "calendar",
+            target = { reserves = raidKey },
         }
     end
     local pieces = Waiting.pieces(core)
