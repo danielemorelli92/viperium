@@ -381,15 +381,21 @@ test("every reputation has a complete guide whose data and Italian texts match",
         equal(#text.sources, #data.sources)
         assert(#text.tips >= 3, faction.name)
         local ends
+        local used = {}
         for _, phase in ipairs(data.phases) do
             assert(phase.from < phase.to and phase.to <= 8, faction.name)
             -- The way up has no holes.
             assert(ends == nil or phase.from == ends, faction.name)
             ends = phase.to
             for _, use in ipairs(phase.use) do
+                used[use] = true
                 local source = assert(data.sources[use], faction.name)
                 assert(not source.upTo or source.upTo > phase.from, faction.name)
             end
+        end
+        -- The page shows a source only in its stages.
+        for index in ipairs(data.sources) do
+            assert(used[index], faction.name .. ": " .. text.sources[index][1])
         end
         local seen = {}
         for _, quest in ipairs(data.quests) do

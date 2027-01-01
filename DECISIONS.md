@@ -2241,7 +2241,7 @@ Proposals 5 and 12. The owner first wanted them after a try in the game, then to
 - What it gives is a row of pictures: the words about each are in the tooltip, for items under those of the game (`itemNote`). The zones of a map are over it, not on it, where they would cover the marks. A quest opens with its open step on screen, one done line over it, when the lines before it would fill more than half of the page. This supersedes the buttons for the other steps in "Names and map" and the order of the page in "Guides of the class quests"; links, numbers and the three rows stay.
 - **Game events**: the event is a choice of the whole page, so it is a menu in the picture, there only with two at once. The kind of a reward (pet, toy) is in its tooltip; "Da fare" is said by the page itself.
 - **Special items**: 18 rewards do not need two rows of filters. The kinds are titles, in the order of their first reward, so what to get first stays on top.
-- **Reputations** wait for a page of their own later (owner, the same day): only two defects were fixed. The next rewards can belong to two standings, and each row names its own.
+- **Reputations** wait for a page of their own later (owner, the same day; done on 2027-01-01, "One road for a reputation"): only two defects were fixed. The next rewards can belong to two standings, and each row names its own.
 - Simulated tests only: **NOT RUN** on Forever.
 
 ## Guides in the app for PC (owner request, 2026-12-30)
@@ -2449,3 +2449,14 @@ The owner saw that nearly every box had sharp corners, unlike the rest of the ga
 - Waters compared for a fish: a share read from fewer than 300 catches counts three points less, so that Stranglethorn Vale (14% of 8,246) comes before Swamp of Sorrows (16% of 122).
 - Cooking without Fishing is chosen by cost as before.
 - Owner, same day: "Compra 58 × Ice Cold Milk" did not say where. The supplies now include the 21 other materials of a recipe that merchants sell without a limit, and an item of no list has the merchants the guild saw selling it. Limited stock has no merchant named: it would be a promise.
+
+## One road for a reputation (2027-01-01)
+
+- The owner had put this page off to later (2026-12-31) and on 2027-01-01 asked to carry on what was left. It follows the picture and the rules of the thread that checks the design ("Tidier guides, all of them"); the owner has not seen it yet.
+- **Three chapters**: Come salire, Missioni, Ricompense. In breve, Percorso, Dove fare punti and Consigli answered the same question, and Personaggi was a list to look for; now they are one page (`ReputationRoad.lua`).
+- **The line of the standings is gone**: the stages say it. Those behind are one line, and a standing the character never had to climb (a town of the goblins under Neutral) is not named. The stage of now starts from the standing of the character.
+- **The thing to do comes from the steps, the rest from the stages**: the gold button is that of the step, the only one of the page. The sources are rows with the points and the times left; how and where open under the row. One that gives nothing more is not shown.
+- Every source must be in a stage, or the page would never show it (`tests/reputations.lua`).
+- What the next standing opens: three rewards of that standing only, the one in the title. The merchant is among the people, no longer repeated.
+- The icons of the advice went away with their cards.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.

@@ -43,21 +43,18 @@ journey[2587] = {
     },
     tips = {
         {
-            "gold",
             "Scegli il gruppo più economico",
             "Ogni cassa accetta da 2 a 5 gruppi di materiali, e il prezzo può cambiare di dieci volte. Riempine uno solo.",
         },
         {
-            "bag",
             "Non buttare le casse vuote",
             "Anche quelle che non ti conviene riempire valgono 50 punti con una Forged Delivery Receipt.",
         },
         {
-            "warn",
             "Spedisci solo casse vuote",
             "Una cassa riempita si lega a te e non si può più dare a un altro personaggio.",
         },
-        { "note", "I Favor si spendono, i punti no", "Comprare ricette non abbassa la reputazione." },
+        { "I Favor si spendono, i punti no", "Comprare ricette non abbassa la reputazione." },
     },
 }
 
@@ -103,17 +100,14 @@ journey[470] = {
     people = { "Ricompense", "Stoffe, sotto Neutral" },
     tips = {
         {
-            "warn",
             "Non toccare i Bruiser",
             "Ogni Ratchet Bruiser ucciso toglie 125 punti, e una parte la perdi anche nelle altre città goblin.",
         },
         {
-            "time",
             "Falla al livello giusto",
             "I nemici troppo bassi per te danno meno reputazione. I pezzi in vendita sono di livello 20.",
         },
         {
-            "bag",
             "Vale anche per le altre",
             "I punti fatti qui danno spesso una parte a Booty Bay, Gadgetzan, Everlook e Powderfuse.",
         },
@@ -163,17 +157,14 @@ journey[21] = {
     people = { "Ricompense", "Stoffe, sotto Neutral", "Missioni di Drowned City, nella locanda" },
     tips = {
         {
-            "warn",
             "I Bloodsail non perdonano",
             "Ogni pirata ucciso toglie 25 punti con i Bloodsail, Stranglethorn Fever ne toglie 1.000. Se vuoi il loro titolo, decidi prima.",
         },
         {
-            "warn",
             "Non toccare i Bruiser",
             "Ogni Booty Bay Bruiser ucciso toglie 125 punti, e una parte anche nelle altre città goblin.",
         },
         {
-            "group",
             "Drowned City rende ovunque",
             "Le due missioni di Krazek danno 175 punti qui e da 125 a 150 in ognuna delle altre città goblin.",
         },
@@ -225,14 +216,12 @@ journey[369] = {
     },
     people = { "Ricompense", "Stoffe, sotto Neutral" },
     tips = {
-        { "warn", "Non toccare i Bruiser", "Ogni Gadgetzan Bruiser ucciso toglie 125 punti." },
+        { "Non toccare i Bruiser", "Ogni Gadgetzan Bruiser ucciso toglie 125 punti." },
         {
-            "bag",
             "Prima i banditi, poi i pirati",
             "I Wastewander si fermano a Friendly: falli all'inizio, insieme alle loro tre missioni.",
         },
         {
-            "note",
             "I pirati e Honored",
             "Una guida dice che i pirati si fermano a Honored, un'altra a Revered. Controlla i primi dopo Honored.",
         },
@@ -278,16 +267,14 @@ journey[577] = {
     people = { "Ricompense", "Stoffe, sotto Neutral" },
     tips = {
         {
-            "bag",
             "Falla insieme a Gadgetzan",
             "Salire a Gadgetzan con i pirati porta avanti anche Everlook, senza fare altro.",
         },
         {
-            "note",
             "Un {monile|Trinket} solo",
             "I tre {monili|Trinket} di Honored non si possono portare insieme: scegline uno.",
         },
-        { "warn", "Attento a chi colpisci", "Umi Rumplesnicker costa 25 punti, Azzleby 125." },
+        { "Attento a chi colpisci", "Umi Rumplesnicker costa 25 punti, Azzleby 125." },
     },
 }
 
@@ -328,26 +315,22 @@ journey[2827] = {
     },
     tips = {
         {
-            "warn",
             "Le missioni sì, i pirati no",
             "Uccidere i pirati di Ratchet, Booty Bay e Tanaris non dà punti con Powderfuse. Le missioni di quelle città invece sì.",
         },
         {
-            "gold",
             "Porta 10 monete d'argento",
             "Servono per la dogana di Steamwheedle Port, in Tazzik's Dues.",
         },
         {
-            "map",
             "La catena esce dalla zona",
             "Dopo Eastwind Shore si va a Tanaris e poi si torna da Friz.",
         },
         {
-            "bag",
             "State Secrets va a Rix Xizzix",
             "Dopo More Valuable Than Gold, ad Alcaz Prison, scegli lui a Booty Bay: 150 punti in ogni città goblin. Se la consegni a Orgrimmar li perdi.",
         },
-        { "note", "La canna non pesca", "La Primitive Fishing Pole è un'arma: non migliora la pesca." },
+        { "La canna non pesca", "La Primitive Fishing Pole è un'arma: non migliora la pesca." },
     },
 }
 
@@ -381,12 +364,11 @@ journey[889] = {
     people = { "Ricompense", "Missione di ogni fascia", "Mark of Honor, nelle capitali" },
     tips = {
         {
-            "group",
             "Scorta chi porta la bandiera",
             "Combattere a centro campo non dà reputazione. Con un gruppo di gilda si chiude in fretta.",
         },
-        { "warn", "Mai più di 30 Mark", "Oltre 30 si perdono: consegnale a fine serata." },
-        { "time", "Resta fino alla fine", "Chi esce da una partita persa rinuncia alla Mark." },
+        { "Mai più di 30 Mark", "Oltre 30 si perdono: consegnale a fine serata." },
+        { "Resta fino alla fine", "Chi esce da una partita persa rinuncia alla Mark." },
     },
 }
 
@@ -423,9 +405,9 @@ journey[510] = {
         "Mark of Honor, nelle capitali",
     },
     tips = {
-        { "group", "Tieni tre basi", "Difendere tre basi rende più che inseguirne cinque." },
-        { "bag", "Fai la missione a ogni fascia", "Chi le salta perde circa 2.200 punti prima del 60." },
-        { "warn", "Mai più di 30 Mark", "Oltre 30 si perdono: consegnale prima di rimetterti in coda." },
+        { "Tieni tre basi", "Difendere tre basi rende più che inseguirne cinque." },
+        { "Fai la missione a ogni fascia", "Chi le salta perde circa 2.200 punti prima del 60." },
+        { "Mai più di 30 Mark", "Oltre 30 si perdono: consegnale prima di rimetterti in coda." },
     },
 }
 
@@ -451,16 +433,14 @@ journey[2798] = {
     people = { "Ricompense", "Missioni per le vittorie", "Mark of Honor, nelle capitali" },
     tips = {
         {
-            "group",
             "In coda con la gilda",
             "Sono 15 contro 15 e vince chi arriva prima a 2.000 punti: conta tenere le basi.",
         },
         {
-            "gold",
             "Le ricompense costano oro",
             "Tra 7 e 37 monete d'oro l'una: mettile da parte prima di arrivare al traguardo.",
         },
-        { "warn", "Mai più di 30 Mark", "Oltre 30 si perdono." },
+        { "Mai più di 30 Mark", "Oltre 30 si perdono." },
     },
 }
 
@@ -502,17 +482,14 @@ journey[729] = {
     },
     tips = {
         {
-            "gold",
             "Cavalcatura: compra fuori",
             "Jekyll Flandring sulle Alterac Mountains la vende a circa 200 monete d'oro. Dentro la valle ne chiedono 800.",
         },
         {
-            "time",
             "Conta quello che tieni alla fine",
             "Nelle partite oltre i 20 minuti, cimiteri e miniere ancora vostri danno punti in più.",
         },
         {
-            "warn",
             "Raccogli dai nemici",
             "Gli oggetti da consegnare lasciati sui corpi non arrivano per posta.",
         },

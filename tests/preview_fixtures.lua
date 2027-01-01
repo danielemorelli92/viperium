@@ -1234,26 +1234,20 @@ function Fixtures.views(ui, client)
     page("progressione-reputazioni-in-corso", "reputations", { "In corso" })
     page("progressione-reputazioni-tutte", "reputations", { "Tutte e 22" })
     page("progressione-reputazioni-dettaglio", "reputations", { "Tutte e 22", "Argent Dawn" })
-    -- The narrow page has shorter captions for some chapters.
-    local function chapter(key)
-        return function()
-            ui.reputations:show(key)
+    page("progressione-reputazioni-guida", "reputations", { "Timbermaw Hold" })
+    page("progressione-reputazioni-guida-aperta", "reputations", {
+        "Timbermaw Hold",
+        function()
+            local detail = ui.reputations.guide
+            for _, kind in ipairs({ "source", "fold" }) do
+                local blocks = kind == "fold" and detail.road or detail.road.pools.stage[1].blocks
+                local row = blocks.pools[kind][#blocks.pools[kind]];
+                (row.onClick or row.action)(row)
+            end
             client.settle()
-        end
-    end
-    page("progressione-reputazioni-guida", "reputations", { "Timbermaw Hold", "Percorso" })
+        end,
+    })
     page("progressione-reputazioni-guida-missioni", "reputations", { "Timbermaw Hold", "Missioni" })
-    page("progressione-reputazioni-guida-punti", "reputations", { "Timbermaw Hold", chapter("sources") })
-    page(
-        "progressione-reputazioni-guida-consigli",
-        "reputations",
-        { "Tutte e 22", "Argent Dawn", "Consigli" }
-    )
-    page(
-        "progressione-reputazioni-guida-personaggi",
-        "reputations",
-        { "Tutte e 22", "Everlook", chapter("people") }
-    )
     page("progressione-reputazioni-ricompense", "reputations", { "Tutte e 22", "The Defilers", "Ricompense" })
     page(
         "progressione-reputazioni-ricompense-oggetto",

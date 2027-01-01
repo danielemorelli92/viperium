@@ -128,28 +128,3 @@ test("one talent point, one material and one event have their own words", functi
     equal(others(2), L.calendarOfflineMoreOne)
     equal(others(3), L.calendarOfflineMore:format(2))
 end)
-
-test("one completion of a reputation is written as one", function()
-    local Guide, Detail = addon.ReputationGuide, addon.ReputationDetailView
-    local context = { level = 60, skills = {} }
-    local function lines(missing, chapter)
-        local standing = { rank = 6, standing = Guide.floors[7] - missing }
-        local texts = {}
-        Detail[chapter]({
-            status = Guide.status(Guide.faction(576), standing, context),
-            context = context,
-            mapped = function() end,
-        }, function(card)
-            for _, line in ipairs(card.lines or {}) do
-                texts[#texts + 1] = line.text
-                texts[#texts + 1] = line.right
-            end
-        end)
-        return table.concat(texts, "\n")
-    end
-    local revered = addon.HomeAdvice.standingName(7)
-    assert(lines(1, "pathCards"):find(L.reputationTimesShortOne, 1, true))
-    assert(lines(1, "sourceCards"):find(L.reputationSourceTimesOne:format(revered), 1, true))
-    assert(lines(500, "pathCards"):find(L.reputationTimesShort:format("100"), 1, true))
-    assert(lines(500, "sourceCards"):find(L.reputationSourceTimes:format("100", revered), 1, true))
-end)

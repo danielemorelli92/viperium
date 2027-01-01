@@ -30,8 +30,8 @@ local journeys = {
         },
         phases = {
             { from = 4, to = 6, use = {} },
-            { from = 6, to = 7, use = { 1, 2 } },
-            { from = 7, to = 8, use = { 1, 2 } },
+            { from = 6, to = 7, use = { 1, 2, 3 } },
+            { from = 7, to = 8, use = { 1, 2, 3 } },
         },
         sources = {
             { kind = "quest", gain = 300, level = 35 },
@@ -2293,8 +2293,8 @@ local journeys = {
         },
         phases = {
             { from = 4, to = 5, use = { 1, 4 } },
-            { from = 5, to = 7, use = { 1, 2, 4 } },
-            { from = 7, to = 8, use = { 1, 2, 4 } },
+            { from = 5, to = 7, use = { 1, 2, 3, 4 } },
+            { from = 7, to = 8, use = { 1, 2, 3, 4 } },
         },
         sources = {
             { kind = "pvp", gain = 350, level = 51 },

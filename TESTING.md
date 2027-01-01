@@ -727,13 +727,14 @@ Needs QuestIT 1.0.5 or later. **NOT RUN** on Forever.
 
 Automated tests (`tests/reputations.lua`, page loading, preview lint) cover the data and texts of all 19 guides, quest and phase states, completions and the first opening. **NOT RUN** on Forever. In game:
 
-1. Progressione › Reputazioni, choose a reputation, press **Guida completa**: picture, standing and the six chapters. Every chapter icon is a real icon, not an empty or green square. "‹ Reputazioni" returns to the same reputation.
-2. **Percorso**: the highlighted phase matches the standing in the game's own panel.
-3. **Missioni**: a quest you completed is under "Fatte". Report one that is not, with its name.
-4. Make one hand-in or kill from **Dove fare punti**: the points gained match the "+N" (without bonuses).
-5. Goblin towns: at Neutral or above, the cloth quest is no longer offered.
-6. A map button in Personaggi opens the right zone and point.
-7. Drag the window to its minimum size: the chapters become icons with a tooltip and nothing overlaps.
+1. **Reputazioni**, a reputation under way: the standing and the points in the picture are those of the game's own panel. Three chapters, no empty or green square.
+2. **Come salire**: the open stage starts from the standing of the character. The gold button leads to the right place.
+3. Click a source: how and where open under it, a second click closes them. Make one hand-in or kill: the points match the "+N" (without bonuses) and the times left go down by one.
+4. Click a later stage: it opens with its words and its sources. At Exalted only one line says **Fatta**.
+5. Goblin towns: at Neutral or above, the cloth quest is not offered and no stage under Neutral is named.
+6. **Cosa ti apre**: a reward opens in **Ricompense**. **Con chi parlare**: a row opens the right zone and point.
+7. **Missioni**: a quest you completed is under "Fatte". Report one that is not, with its name.
+8. Drag the window to its minimum size: nothing overlaps, and rewards and people are under the advice.
 
 ## Fishing loot and long fishing races
 
@@ -1388,7 +1389,7 @@ New files: close and open the game again. **NOT RUN** on Forever.
 1. **Scoperte › Feste del gioco** until 2 January 06:00: the picture says until when, **In Panoramica** is at the end of the chapters. **Già tuoi** opens what the character has. On Sunday between 14:00 and 17:00 **Cambia festa** appears over the picture and changes the guide.
 2. **Missioni** of the event: no label on what is to do, **In corso** on a quest in the journal, **Fatta** on a finished one.
 3. **Oggetti speciali**: titles by kind, the filter at the right of the title. Fill the last small bag place: the title **Borse** goes away with its rows.
-4. **Reputazioni › Argent Dawn**: **Prossime ricompense** has the standing on each row. In the smallest window the sentence under the name is whole.
+4. **Reputazioni**: see "Complete reputation guides".
 
 ## Tidier guides of the class quests (owner, 2026-12-31)
 
