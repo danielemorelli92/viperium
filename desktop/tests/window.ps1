@@ -30,7 +30,10 @@ function Find-Button([string]$Text) {
 }
 function Invoke-Button([string]$Text) {
     $button = Wait-For "button $Text" { Find-Button $Text }
-    $button.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+    # A button that stays pressed (`aria-pressed`) is a switch for Windows.
+    $pattern = $null
+    if ($button.TryGetCurrentPattern([Windows.Automation.TogglePattern]::Pattern, [ref]$pattern)) { $pattern.Toggle() }
+    else { $button.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke() }
 }
 function Find-Switch([string]$Text) {
     $pattern = $null
