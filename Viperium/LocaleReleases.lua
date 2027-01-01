@@ -34,6 +34,27 @@ L.releaseBlocked =
 -- is in CHANGELOG.md.
 L.releaseChanges = {
     {
+        version = "3.125.0",
+        {
+            "upgrades",
+            "better",
+            "Le missioni prima di un pezzo",
+            "Nella guida ogni missione dice se è fatta, in corso, da prendere o da consegnare, e i pulsanti dicono cosa mostrano.",
+        },
+        {
+            "addon",
+            "better",
+            "Mappa e freccia dicono cosa fare lì",
+            "Accanto al punto leggi il nome della missione o del mercante e se è da prendere, da fare o da consegnare.",
+        },
+        {
+            "upgrades",
+            "fixed",
+            "Due catene di missioni corrette",
+            "Per Bloodmaster's Ring e The Wayward Warrior la guida non trovava la prima missione.",
+        },
+    },
+    {
         version = "3.124.0",
         {
             "addon",

@@ -1464,30 +1464,6 @@ New file: close and open the game again. **NOT RUN** on Forever.
 8. **Opzioni › Apri con la combinazione**: **Assegna**, then a free key: it opens the addon, also after `/reload`, and the key of before no longer does. A key of the bags: it says what it is for and asks. Esc gives up and does not close the window. In combat it says that it cannot.
 9. The way back at the top left: a step of Percorso BIS, a recipe, the quests of a group, a piece in the smallest window. In a new order, the path in the top bar.
 
-## What to do for a quest (owner report, 2027-01-01)
-
-A new file: close and open the game again. Simulated only, **NOT RUN** on Forever.
-
-1. Equipaggiamento › a piece that comes from a quest (Thrall's Resolve) › Apri la guida: each quest before it says Fatta, Da prendere, In corso, Da consegnare or Più avanti, as the journal does.
-2. Press the button of the next step: the map opens and a strip on top names the quest, what to do and the zone. In a zone already explored, and in the small map, nothing covers it. It goes away with the map and does not come back when the map is opened by hand.
-3. The arrow has the name of the quest; under it the distance and who to talk to. The mouse on it shows all of it.
-4. Take the quest and go back to the page: within three seconds the step says In corso, with what is missing, and the button leads to where it is done.
-5. With World of Tools: its map has the same words beside the place.
-6. Accessi, Oggetti speciali, Reputazioni: the button of the next step says what it shows.
-
-## Specializations of the professions (owner request, 2027-01-01)
-
-New files: close and open the game again. Simulated only, **NOT RUN** on Forever.
-
-1. Professioni › a profession › Specializzazione: one card is **Consigliata per te** and the side column says why.
-2. Who has a specialization: its card says **È la tua**. If it does not, note the profession and the rank.
-3. The steps agree with the journal and the bags: a quest done is behind, each thing to hand in counts bags and bank.
-4. **Mostra dove si prende**, **Mostra dove prendere la ricetta** and **Mostra i nemici** open the map on the right place.
-5. **Li compro o li ordino**: the steps lead to the orders. The choice stays after /reload.
-6. **In Panoramica** adds the card; a click on it opens this chapter.
-7. Alchemy, Enchanting, Herbalism, Skinning, Cooking, Fishing, First Aid: one line says there is no specialization.
-8. Changing one (the book in Tanaris, going back to the master for Blacksmithing) is from online guides: to confirm when somebody does it.
-
 ## What the client refuses with the gamepad interface (owner, 2027-01-01)
 
 There are new files: close and open the game again. Automated: `tests/blocked_actions.lua`, `tests/test_restricted_functions.py`, the previews `diagnostica-blocchi` and `joystick-elenco`. **NOT RUN** on Forever.
@@ -1522,3 +1498,27 @@ There is a new file (`SearchWords.lua`): close the game and open it again. **NOT
 6. **/vm aiuto** lists the commands; **/vm bottino**, **/vm hash**, **/vm sincronizza** do their work.
 7. Right after the login, before the addon has read the guild, **/vm bis**: the page comes with the word as soon as it is ready.
 8. In combat **/vm ubrs** gives no error.
+
+## What to do for a quest (owner report, 2027-01-01)
+
+A new file: close and open the game again. Simulated only, **NOT RUN** on Forever.
+
+1. Equipaggiamento › a piece that comes from a quest (Thrall's Resolve) › Apri la guida: each quest before it says Fatta, Da prendere, In corso, Da consegnare or Più avanti, as the journal does.
+2. Press the button of the next step: the map opens and a strip on top names the quest, what to do and the zone. In a zone already explored, and in the small map, nothing covers it. It goes away with the map and does not come back when the map is opened by hand.
+3. The arrow has the name of the quest; under it the distance and who to talk to. The mouse on it shows all of it.
+4. Take the quest and go back to the page: within three seconds the step says In corso, with what is missing, and the button leads to where it is done.
+5. With World of Tools: its map has the same words beside the place.
+6. Accessi, Oggetti speciali, Reputazioni: the button of the next step says what it shows.
+
+## Specializations of the professions (owner request, 2027-01-01)
+
+New files: close and open the game again. Simulated only, **NOT RUN** on Forever.
+
+1. Professioni › a profession › Specializzazione: one card is **Consigliata per te** and the side column says why.
+2. Who has a specialization: its card says **È la tua**. If it does not, note the profession and the rank.
+3. The steps agree with the journal and the bags: a quest done is behind, each thing to hand in counts bags and bank.
+4. **Mostra dove si prende**, **Mostra dove prendere la ricetta** and **Mostra i nemici** open the map on the right place.
+5. **Li compro o li ordino**: the steps lead to the orders. The choice stays after /reload.
+6. **In Panoramica** adds the card; a click on it opens this chapter.
+7. Alchemy, Enchanting, Herbalism, Skinning, Cooking, Fishing, First Aid: one line says there is no specialization.
+8. Changing one (the book in Tanaris, going back to the master for Blacksmithing) is from online guides: to confirm when somebody does it.
