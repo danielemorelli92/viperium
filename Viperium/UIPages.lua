@@ -49,6 +49,9 @@ local padViews = {
     members = addon.PadMembers,
     groups = addon.PadGroups,
     calendar = addon.PadCalendar,
+    activities = addon.PadDungeon,
+    dungeonGuide = addon.PadGuide,
+    dungeonLoot = addon.PadDungeons,
 }
 
 -- The form of a request for an expedition, in "Cerca compagni".

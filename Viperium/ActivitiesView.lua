@@ -192,6 +192,8 @@ function View:open(key, chapter)
     self.exactRecommendation, self.target = nil, nil
     self.key, Catalogue.chosen = key, key
     self.scroll:SetVerticalScroll(0)
+    -- Drawn again also when only the chapter is another one.
+    self.selected = nil
     self:refresh()
     self:changed()
 end

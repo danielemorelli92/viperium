@@ -7572,6 +7572,14 @@ function Fixtures.views(ui, client)
         { "calendario-dettaglio", "calendar", "PADDDOWN", "PADDDOWN", "PAD1" },
         { "profilo", "members", "PADDDOWN", "PAD1" },
         { "reputazione", "reputations", "PADDDOWN", "PADDDOWN", reputation = 576 },
+        { "boss", "dungeonLoot", guide = { "blackrockDepths", "Phalanx" } },
+        { "boss-abilita", "dungeonLoot", "PADRSHOULDER", guide = { "blackrockDepths", "Phalanx" } },
+        { "boss-bottino", "dungeonLoot", "PADLSHOULDER", guide = { "blackrockDepths", "Phalanx" } },
+        { "boss-fasi", "dungeonLoot", "PADRSHOULDER", guide = { "onyxiasLair", "Onyxia" } },
+        { "dungeons", "dungeonLoot", "PADDRIGHT" },
+        { "dungeon", "dungeonLoot", dungeon = { dungeonKey = "blackrockDepths" } },
+        { "dungeon-bottino", "dungeonLoot", dungeon = { dungeonKey = "blackrockDepths", chapter = "loot" } },
+        { "dungeon-missioni", "dungeonLoot", dungeon = { dungeonKey = "maraudon", chapter = "quests" } },
         { "lettere", "search", typed = "Ma" },
         { "campo", "groups", typed = "gra" },
         { "note", "groups", typed = "Puntuali.", notes = true },
@@ -7599,6 +7607,29 @@ function Fixtures.views(ui, client)
                 wheel.ui = ui
                 wheel.take()
                 client.settle()
+                if step.guide then
+                    local found
+                    for _, stop in ipairs((addon.DungeonRoute.stops(step.guide[1]))) do
+                        found = stop.name:find(step.guide[2], 1, true) and stop or found
+                    end
+                    ui:navigate("dungeonGuide", nil, { key = step.guide[1], group = found.group })
+                    for _ = 1, 30 do
+                        ui.dungeonGuidePad:refresh()
+                    end
+                    addon.GamepadPage.read()
+                    client.settle()
+                end
+                if step.dungeon then
+                    ui:navigate("activities", nil, step.dungeon)
+                    for _ = 1, 30 do
+                        ui.activitiesPad.upgrades:measure(
+                            addon.DungeonCatalogue.equipment(step.dungeon.dungeonKey)
+                        )
+                        ui.activitiesPad:refresh()
+                    end
+                    addon.GamepadPage.read()
+                    client.settle()
+                end
                 for index = 3, #step do
                     wheel.press(step[index])
                     client.settle()

@@ -594,3 +594,118 @@ test(
         end
     end
 )
+
+-- Opens a dungeon or the guide of one of its stops with the joystick in hand.
+local function dungeon(key, chapter)
+    local pad = start("dungeonLoot")
+    pad.game.core.settings.joystickTaught = true
+    pad.ui:navigate("activities", nil, { dungeonKey = key, chapter = chapter })
+    pad.game.client.settle()
+    pad.page.read()
+    return pad, pad.ui.activitiesPad
+end
+
+test("the dungeons with the joystick: LT and RT change the group, A opens one and B comes back", function()
+    local pad = start("dungeonLoot")
+    local view = pad.ui.dungeonLootPad
+    local names = view.shelves.bar.names
+    assert(#names >= 2)
+    local before = view.group
+    pad.trigger("PADRTRIGGER")
+    assert(view.group ~= before, "another group")
+    local _, stop = pad.seen()
+    local shown = view.shelves.shown.key
+    equal(stop.entry, shown)
+    equal(stop.control, view.shelves.pools.cards[1])
+    pad.press("PAD1")
+    equal(pad.ui.page, "activities")
+    equal(pad.ui.activitiesPad.key, shown)
+    pad.press("PAD2")
+    equal(pad.ui.page, "dungeonLoot")
+    equal(view.group == before, false)
+    equal(view.shelves.shown.key, shown)
+end)
+
+test("a link to a piece opens the chapter of the loot with the joystick", function()
+    local pad = dungeon("blackrockDepths")
+    local boss, chest
+    for _, group in ipairs(pad.run.DungeonCatalogue.lootGroups("blackrockDepths").groups) do
+        boss, chest = boss or group.index and group, chest or not group.index and group
+    end
+    pad.ui:navigate("dungeonLoot", nil, { key = "blackrockDepths", group = boss, item = boss.items[1] })
+    equal(pad.ui.page, "dungeonGuide")
+    equal(pad.ui.dungeonGuidePad.chapter, "loot")
+    equal(pad.ui.dungeonGuidePad.chosen.group, boss)
+    pad.ui:navigate("dungeonLoot", nil, { key = "blackrockDepths", group = chest })
+    equal(pad.ui.page, "activities")
+    equal(pad.ui.activitiesPad.chapter, "loot")
+end)
+
+test("a dungeon with the joystick: LB and RB go through its chapters, A opens a boss", function()
+    local pad, view = dungeon("blackrockDepths")
+    equal(view.chapter, "bosses")
+    pad.press("PADRSHOULDER")
+    equal(view.chapter, "quests")
+    assert(view.questHost:IsVisible() and not view.sheet.scroll:IsShown())
+    pad.press("PADRSHOULDER")
+    equal(view.chapter, "loot")
+    assert(not view.questHost:IsVisible())
+    for _, section in ipairs(view:lootSections()) do
+        for _, item in ipairs(section.rows) do
+            assert(item.group, "a piece says where it comes from")
+        end
+    end
+    pad.press("PADRSHOULDER")
+    equal(view.chapter, "bosses")
+    pad.press("PAD1")
+    equal(pad.ui.page, "dungeonGuide")
+    local guide = pad.ui.dungeonGuidePad
+    equal(guide.chosen.kind, "overview")
+    pad.press("PAD2")
+    equal(pad.ui.page, "activities")
+    pad.ui:navigate("activities", nil, { dungeonKey = "blackrockDepths", chapter = "loot" })
+    assert(not view.route.frame:IsShown(), "the same dungeon, on another chapter")
+end)
+
+test("a boss with the joystick: LT and RT change boss and keep the chapter", function()
+    local pad = dungeon("blackrockDepths")
+    local stops = pad.run.DungeonRoute.stops("blackrockDepths")
+    local first
+    for index, stop in ipairs(stops) do
+        first = not first and stop.kind == "boss" and index or first
+    end
+    pad.ui:navigate("dungeonGuide", nil, { key = "blackrockDepths", group = stops[first].group })
+    pad.game.client.settle()
+    pad.page.read()
+    local guide = pad.ui.dungeonGuidePad
+    equal(guide.chosen.name, stops[first].name)
+    equal(guide.chapter, "do")
+    pad.press("PADLSHOULDER")
+    equal(guide.chapter, "loot")
+    pad.trigger("PADRTRIGGER")
+    equal(guide.chosen.name, stops[first + 1].name)
+    equal(guide.chapter, "loot")
+    pad.trigger("PADLTRIGGER")
+    equal(guide.chosen.name, stops[first].name)
+end)
+
+test("every stop of every dungeon has its chapters with the joystick", function()
+    local pad = dungeon("blackrockDepths")
+    local widest = 0
+    for _, entry in ipairs(pad.run.DungeonCatalogue.journal()) do
+        pad.ui:navigate("dungeonGuide", nil, { key = entry.key })
+        local guide = pad.ui.dungeonGuidePad
+        for _, stop in ipairs(guide.stops) do
+            guide:choose(stop)
+            for _, chapter in ipairs(guide:chapterList()) do
+                guide.chapter = chapter[1]
+                guide:layoutPage()
+                equal(guide.chapter, chapter[1])
+                if chapter[1] == "abilities" then
+                    widest = math.max(widest, guide.sheet.holder:GetHeight() - guide.sheet.room)
+                end
+            end
+        end
+    end
+    assert(widest < 80, "the abilities of a boss are more than a page")
+end)

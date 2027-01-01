@@ -1620,6 +1620,7 @@ Pages made for the joystick
 29. **Altro** of Panoramica: the choice of the followed guides opens and closes with B.
 30. **Membri**: the sheet follows the choice, also while the cross is held down; LT and RT change the list and the names beside say which comes next; A opens the profile and B comes back to the same member. «Altro → Cerca nome» and «Invita nel gruppo».
 31. **Compagni** and **Eventi**: as Membri. X on a search is «Mi interessa», on an event «Ci sono»; A opens the page of the mouse, larger, and B comes back to the same row. The last row begins a group or an event.
+32. **Dungeon e Raid**: LT and RT go through «Al tuo livello», «Tutti» and «Raid»; A opens a dungeon and B comes back to its picture. In a dungeon LB and RB turn Boss, Missioni and Bottino. In a boss LT and RT change boss and keep the chapter, the faces at the sides are those before and after, the right stick scrolls the long guides, A on a piece opens its comparison. The words, the drawings and the frame around a choice must be as large as the rest (they are in a scaled frame).
 
 ## Fishing and Cooking, and every material with its merchant (owner, 2027-01-01)
 

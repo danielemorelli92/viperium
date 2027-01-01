@@ -6,6 +6,8 @@
 - **Panoramica made for the joystick**: shelves of pictures and, large above them, what the chosen one is. An event that waits comes first, and X answers «Ci sono» at once when you have one role only. The other pages follow, group by group; until then they are those of the mouse, on the whole screen.
 - **Membri made for the joystick**: the names on the left and, beside them, who the chosen one is, where, what they play and craft, and the quests you share. LT and RT change the list (Online, Tank, Healer, DPS, Artigiani, Vicino a te, Missioni in comune), X writes, A opens the profile, and «Altro» looks for a name or invites to the group.
 - **Compagni** and **Eventi** have the same list with its sheet: who leads, who is missing and what you find there, with «Mi interessa» or «Ci sono» on X. The page of one search or event and the forms are still those of the mouse, on the whole screen.
+- **Dungeon made for the joystick**: the list is a wall of pictures, and LT RT go from your level to all of them and to the raids. A dungeon has its bosses, quests and loot as chapters turned by LB RB, a boss has «Cosa fare» (your role first, and where to stand), its phases, its abilities and its loot, and LT RT go to the boss before or after. A piece opens its comparison.
+- A link to another chapter of the dungeon already open now draws it, also with the mouse.
 - The left stick moves the choice as the cross does. View closes the page, and LT + View (or Share on a PlayStation joystick, then the wheel) opens it again where it was. Notices over a page stand at the top right, as large as the page. Not tried in the game yet.
 
 ## 3.140.0

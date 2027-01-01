@@ -630,6 +630,11 @@ DungeonLootRows.lua
 DungeonLootDrawer.lua
 DungeonLootSearch.lua
 DungeonGuideView.lua
+PadSheet.lua
+PadLoot.lua
+PadGuide.lua
+PadDungeon.lua
+PadDungeons.lua
 DungeonQuests.lua
 DungeonQuestsView.lua
 TalentTrees.lua

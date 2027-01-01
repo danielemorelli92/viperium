@@ -1,5 +1,5 @@
 local _, addon = ...
-local L, Theme, Keys, Parts = addon.L, addon.Theme, addon.GamepadKeys, addon.PadParts
+local L, Theme, Parts = addon.L, addon.Theme, addon.PadParts
 local colors, line = Theme.colors, Parts.line
 
 -- A list with the sheet of the chosen row beside it, for who plays with the
@@ -20,70 +20,6 @@ local share, between = 0.46, 28
 local headHeight, rowHeight, rowGap, footHeight = 46, 62, 7, 26
 local artHeight, portrait, padding = 150, 76, 26
 local factHeight, nameShare = 36, 0.32
-
--- The names over the list ------------------------------------------------------
-
-local function buildNames(self)
-    local bar = CreateFrame("Frame", nil, self.pane)
-    bar:SetPoint("TOPLEFT")
-    bar:SetHeight(headHeight)
-    -- Turned by LT and RT, whose pictures are its own (GamepadPage.lua).
-    bar.views, bar.padSigned = true, true
-    function bar.turn(step)
-        local names = self.names or {}
-        if #names < 2 then
-            return false
-        end
-        self.onList(names[(self.at - 1 + step) % #names + 1][1])
-        return true
-    end
-    bar.signs = {}
-    for index, button in ipairs({ "PADLTRIGGER", "PADRTRIGGER" }) do
-        local sign = bar:CreateTexture(nil, "ARTWORK")
-        sign:SetSize(Parts.picture, Parts.picture)
-        sign:SetPoint(index == 1 and "LEFT" or "RIGHT", 0, 3)
-        sign.button = button
-        bar.signs[index] = sign
-    end
-    bar.before = line(bar, "padBody", colors.secondary)
-    bar.before:SetPoint("LEFT", Parts.picture + 12, 3)
-    bar.after = line(bar, "padBody", colors.secondary)
-    bar.after:SetPoint("RIGHT", -Parts.picture - 12, 3)
-    bar.after:SetJustifyH("RIGHT")
-    bar.now = line(bar, "padTitle", colors.goldBright)
-    bar.now:SetPoint("CENTER", 0, 3)
-    bar.now:SetJustifyH("CENTER")
-    return bar
-end
-
-local function caption(name)
-    return name and (name[3] and name[2] .. " " .. name[3] or name[2]) or ""
-end
-
-local function writeNames(self)
-    local bar, names, platform = self.bar, self.names, self.core.platform
-    local many = #names > 1
-    local now = names[self.at]
-    local side = math.floor((self.left - 2 * Parts.picture - 24) * 0.3)
-    for index, sign in ipairs(bar.signs) do
-        sign:SetShown(many)
-        sign:SetAtlas(Keys.atlas(platform, sign.button))
-        local region = index == 1 and bar.before or bar.after
-        local step = index == 1 and -1 or 1
-        -- With two lists the other one is named once.
-        local named = #names > 2 or many and step == (self.at == 1 and 1 or -1)
-        region:SetWidth(side)
-        Theme.fitText(
-            region,
-            named and caption(names[(self.at - 1 + step) % #names + 1]) or "",
-            "padBody",
-            side
-        )
-    end
-    local room = self.left - 2 * (side + Parts.picture + 20)
-    bar.now:SetWidth(room)
-    Theme.fitText(bar.now, caption(now), "padTitle", room)
-end
 
 -- The rows ---------------------------------------------------------------------
 
@@ -327,7 +263,6 @@ function List:set(names, key, entries, message)
     local width = math.floor(self.pane:GetWidth() or 0)
     self.left = math.floor(width * share)
     self.right = width - self.left - between
-    self.bar:SetWidth(self.left)
     self.table.frame:SetWidth(self.left)
     self.sheet:SetWidth(self.right)
     self.names, self.at = names, 1
@@ -340,7 +275,7 @@ function List:set(names, key, entries, message)
         self.table.scroll:SetVerticalScroll(0)
         self.focus = nil
     end
-    writeNames(self)
+    self.bar:set(names, self.at, self.left)
     self.entries = entries
     self.table:set(entries)
     local ui = addon.GamepadPage.ui
@@ -363,7 +298,9 @@ function List.new(core, parent, onList)
     pane:SetAllPoints()
     local self = setmetatable({ core = core, pane = pane, onList = onList }, List)
     self.entries, self.left = {}, 1
-    self.bar = buildNames(self)
+    self.bar = Parts.names(pane, core.platform, headHeight, function(key)
+        self.onList(key)
+    end)
     self.table = addon.ListTable.new(pane, {
         columns = {},
         headless = true,
