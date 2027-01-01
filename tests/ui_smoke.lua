@@ -85,6 +85,9 @@ local function makeWidget()
         return 0
     end
     widget.LockHighlight, widget.UnlockHighlight = function() end, function() end
+    widget.GetScale = function()
+        return 1
+    end
     widget.GetWidth = function(self)
         return self.width
     end

@@ -186,7 +186,7 @@ function View:refresh()
     -- The profile is still that of the mouse, without pictures of its own.
     self.signed = not detail
     if detail then
-        self.profileView:render(selected, math.floor(self.pane:GetWidth()))
+        self.profileView:render(selected, math.floor(self.pane:GetWidth() / addon.GamepadStage.zoom))
         return
     end
     local names, shown = self:sort(members)
@@ -230,6 +230,7 @@ function View.new(core, frame, title, openCrafting, openComparison)
     end
     self:buildMore()
     self.profileView = addon.ProfileView.new(core, pane, openCrafting, openComparison)
+    self.profileView.pane:SetScale(addon.GamepadStage.zoom)
     return self
 end
 

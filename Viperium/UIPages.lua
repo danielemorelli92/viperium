@@ -710,6 +710,14 @@ function UI:refreshPage(quiet)
         self.summaryScroll:SetVerticalScroll(0)
     end
     local changedView = self.activeView ~= view
+    if view and view ~= self[name .. "Pad"] then
+        -- On the whole screen a page of the mouse is larger, until it has its
+        -- own. The ones of the joystick see to it themselves (Stage.suit).
+        local zoom = self.stage and addon.GamepadStage.zoom or 1
+        if view.pane:GetScale() ~= zoom then
+            view.pane:SetScale(zoom)
+        end
+    end
     if changedView then
         if self.activeView then
             self.activeView.pane:Hide()

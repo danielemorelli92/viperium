@@ -7652,6 +7652,22 @@ function Fixtures.views(ui, client)
         { "bis-dettaglio", "bisRoad", bis = "detail" },
         { "missioni", "rewardExperience", "PADDDOWN" },
         { "classe", "classGuide" },
+        { "professioni", "rewardRecipeMaterials" },
+        { "artigianato", "crafting" },
+        { "scoperte", "collection" },
+        { "reputazioni", "reputations" },
+        { "gare", "competitions" },
+        { "tornei", "tournaments" },
+        { "scaglie", "treasury" },
+        { "quadro", "guildBoard" },
+        { "annunci", "announcements" },
+        { "reclutamento", "recruiting" },
+        { "notifiche", "notifications" },
+        { "cerca", "search" },
+        { "opzioni", "options" },
+        { "obiettivi", "goals" },
+        { "accessi", "rewardAccess" },
+        { "ricette", "recipeExchange" },
         { "calendario", "calendar", "PADDDOWN" },
         { "compagni", "groups", "PADDDOWN" },
         { "compagni-dettaglio", "groups", "PADDDOWN", "PAD1" },
@@ -7734,6 +7750,7 @@ function Fixtures.views(ui, client)
                 end
                 for index = 3, #step do
                     wheel.press(step[index])
+                    addon.GamepadPage.release(step[index])
                     client.settle()
                 end
                 if step.typed then
@@ -7760,6 +7777,11 @@ function Fixtures.views(ui, client)
                 gamepad(false)
                 -- The next view begins in the window of the mouse.
                 addon.GamepadPage.restore()
+                for _, name in ipairs({ "calendarPad", "groupsPad" }) do
+                    if ui[name] then
+                        ui[name].screen = "board"
+                    end
+                end
                 client.screenWidth, client.screenHeight = unpack(step.screen)
                 if step.restore then
                     step.restore()
