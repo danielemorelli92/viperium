@@ -96,6 +96,7 @@ L.professionChips = {
 L.professionPairs = {
     [164] = "{Forgiatura|Blacksmithing} {ed Estrazione|e Mining}",
     [171] = "{Alchimia|Alchemy} {ed Erbalismo|e Herbalism}",
+    [202] = "{Ingegneria|Engineering} {ed Estrazione|e Mining}",
 }
 L.professionBannerRank = "%d » %d"
 L.professionPathTitle = "Le tappe"

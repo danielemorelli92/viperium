@@ -1700,3 +1700,11 @@ Two new files: close and open the game again. Automated tests: `tests/guidami.lu
 3. Cooking with a campfire kit, or a Simple Wood and a Flint and Tinder, in the bags, far from any fire: no place, only how to light one. Does the kit work where he stands?
 4. Cooking in Orgrimmar: a fire a few steps away, on the ground and reachable.
 5. Inside an instance: the station of the city of the hearthstone.
+
+## Engineering and Mining together (owner, 2027-01-01)
+
+Automated tests: `tests/profession_pairs.lua`, `tests/guidami.lua` and the sweep of the offline preview. **NOT RUN** on Forever. In game, with a character that has both:
+
+1. **Professioni** shows one card, Engineering e Mining, and the page both ranks.
+2. Guidami says where to dig the stone or the ore that is missing, then to smelt the bars beside a forge, then the craft beside an anvil.
+3. With a low Mining the step names the rank to reach and the price at the auction house.

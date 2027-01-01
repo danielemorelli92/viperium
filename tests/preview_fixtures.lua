@@ -3906,6 +3906,8 @@ function Fixtures.views(ui, client)
     local joined = { { id = 164, name = "Forgiatura", rank = 75, maximum = 150 }, miner }
     local ores = { [2770] = { 40, 900 }, [2771] = { 70, 900 }, [2840] = { 55, 900 } }
     profession("progressione-professioni-forgiatura-estrazione", joined, 164, nil, ores)
+    local gears = { { id = 202, name = "Ingegneria", rank = 105, maximum = 150 }, miner }
+    profession("progressione-professioni-ingegneria-estrazione", gears, 202, nil, ores)
     local low = {
         { id = 164, name = "Forgiatura", rank = 12, maximum = 75 },
         { id = 186, name = "Estrazione", rank = 12, maximum = 75 },
@@ -6857,14 +6859,19 @@ function Fixtures.sweep(ui)
     cases[#cases + 1] = { 185, 356 }
     cases[#cases + 1] = { 164, 186 }
     cases[#cases + 1] = { 171, 182 }
-    -- Every recipe of the Blacksmithing route learned, so that it asks for bars.
-    local smithing = { name = "Forgiatura", values = {} }
-    for rank = 1, 299 do
-        local addon = Fixtures.context.runtime or Fixtures.context.addon
-        local step = addon.ProfessionRoutes.step({ id = 164, rank = rank, maximum = 300 }, "Horde")
-        smithing.values[step.recipe.id] = {}
+    cases[#cases + 1] = { 202, 186 }
+    -- Every recipe of the route learned, so that it asks for bars.
+    local function learned(id)
+        local recipes = { name = titles[id], values = {} }
+        for rank = 1, 299 do
+            local addon = Fixtures.context.runtime or Fixtures.context.addon
+            local step = addon.ProfessionRoutes.step({ id = id, rank = rank, maximum = 300 }, "Horde")
+            recipes.values[step.recipe.id] = {}
+        end
+        return recipes
     end
-    -- Mining read, with the smelts that Blacksmithing uses.
+    local smithing, engineering = learned(164), learned(202)
+    -- Mining read, with the smelts that the two use.
     local smelts = { name = "Estrazione", values = {} }
     for recipe, bar in pairs({ [2657] = { 2840, 2770 }, [3304] = { 3576, 2771 }, [3307] = { 3575, 2772 } }) do
         smelts.values[recipe] = {
@@ -6881,7 +6888,7 @@ function Fixtures.sweep(ui)
     end)
     profile.recipes = {}
     for _, case in ipairs(cases) do
-        profile.recipes = case[2] == 186 and { [164] = smithing, [186] = smelts } or {}
+        profile.recipes = case[2] == 186 and { [164] = smithing, [186] = smelts, [202] = engineering } or {}
         for _, level in ipairs({ 5, 30, 60 }) do
             member.level = level
             for _, maximum in ipairs({ 75, 150, 225, 300 }) do
