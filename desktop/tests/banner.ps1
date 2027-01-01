@@ -11,6 +11,8 @@ public static class Screen32 {
     public struct Spot { public int X, Y; }
     [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string kind, string title);
+    [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetWindowText(IntPtr window, System.Text.StringBuilder text, int most);
     [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr window);
     [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr window, out Area area);
     [DllImport("user32.dll")] public static extern IntPtr WindowFromPoint(Spot spot);
@@ -37,6 +39,22 @@ function Get-Banner {
     $window = [Screen32]::FindWindow([NullString]::Value, 'Viperium: nuova versione')
     if ($window -ne [IntPtr]::Zero -and [Screen32]::IsWindowVisible($window)) { $window }
 }
+# Every change of the window in front, until the notice has been there for a while.
+function Watch-Front([int]$Seconds) {
+    $last, $end, $shown = $null, (Get-Date).AddSeconds($Seconds), $null
+    while ((Get-Date) -lt $end -and -not ($shown -and ((Get-Date) - $shown).TotalSeconds -gt 3)) {
+        $front = [Screen32]::GetForegroundWindow()
+        if ($front -ne $last) {
+            $process, $text = [uint32]0, [Text.StringBuilder]::new(200)
+            [Screen32]::GetWindowThreadProcessId($front, [ref]$process) | Out-Null
+            [Screen32]::GetWindowText($front, $text, 200) | Out-Null
+            Write-Host "$(Get-Date -Format 'ss.fff') in front: $front $((Get-Process -Id $process -ErrorAction Ignore).ProcessName) '$text', notice: $(Get-Banner)"
+            $last = $front
+        }
+        if (-not $shown -and (Get-Banner)) { $shown = Get-Date; Write-Host "$(Get-Date -Format 'ss.fff') the notice is there" }
+        Start-Sleep -Milliseconds 30
+    }
+}
 function Test-Banner([bool]$Restart) {
     $case = if ($Restart) { 'restart' } else { 'reload' }
     @{ folder = $game; started = $true; autostart = $false; features = @{ updates = $false } } | ConvertTo-Json | Set-Content "$store\impostazioni.json" -Encoding utf8NoBOM
@@ -45,9 +63,10 @@ function Test-Banner([bool]$Restart) {
     $window = Wait-For 'the window of the game' { $playing.Refresh(); $playing.MainWindowHandle }
     $app = Start-Process $Program '--background' -PassThru
     [Screen32]::SetForegroundWindow($window) | Out-Null
-    $banner = Wait-For "the notice: $case" { Get-Banner } 60
+    Write-Host "the game is $window"
+    Watch-Front 60
+    $banner = Wait-For "the notice: $case" { Get-Banner } 1
     $since = Get-Date
-    Start-Sleep 2
     Save-Picture "banner-$case"
     if ([Screen32]::GetForegroundWindow() -ne $window) { throw 'The notice took the focus from the game' }
     $area, $screen = [Screen32+Area]::new(), [Screen32+Area]::new()
