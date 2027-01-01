@@ -34,6 +34,21 @@ L.releaseBlocked =
 -- is in CHANGELOG.md.
 L.releaseChanges = {
     {
+        version = "3.150.0",
+        {
+            "dungeonLoot",
+            "fixed",
+            "Mappe dei Dungeon classici",
+            "Dietro le guide e dietro Seguimi c'è la mappa vera del gioco.",
+        },
+        {
+            "dungeonLoot",
+            "better",
+            "Seguimi a Dire Maul",
+            "La mappa è da vicino, con la rampa di Lethtendris. Il tasto Tutta mostra il piano intero.",
+        },
+    },
+    {
         version = "3.149.0",
         {
             "calendar",

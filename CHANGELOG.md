@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.150.0
+
 - **Seguimi in Dire Maul, map from close up**: it shows the room of the boss and the last stretch of the way, with the ramp of Lethtendris drawn; **Tutta** goes back to the whole floor. Not tried in the game.
 - **The game's own maps of the dungeons**, chosen on 2026-12-31, never showed: the addon asked the client for them in a way that Forever does not answer. Now they are asked by file, in the guides and in Seguimi. Not tried in the game.
 
