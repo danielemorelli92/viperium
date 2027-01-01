@@ -76,6 +76,8 @@ function Parts.names(parent, platform, height, onTurn)
     bar:SetHeight(height)
     -- The pictures of its buttons are its own (GamepadPage.lua).
     bar.views, bar.padSigned = true, true
+    -- LT and RT, also where no tabs take LB and RB.
+    bar.far = true
     bar.names, bar.at = {}, 1
     function bar.turn(step)
         local names = bar.names

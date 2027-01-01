@@ -59,6 +59,11 @@ function View:buildAdjustment()
     end)
 end
 
+-- What the page of what is given by hand takes the place of.
+function View:parts()
+    return { self.hero, self.sources, self.shop, self.movements }
+end
+
 -- Shows the page of what is given by hand instead of the treasury. False when
 -- it is not open, or this character may no longer decide.
 function View:showAdjustment(width, height)
@@ -70,7 +75,7 @@ function View:showAdjustment(width, height)
     if open or self.adjustment then
         self:showBuilt(open and "adjustment" or nil)
     end
-    for _, part in ipairs({ self.hero, self.sources, self.shop, self.movements }) do
+    for _, part in ipairs(self:parts()) do
         part:SetShown(not open)
     end
     return open
@@ -234,8 +239,8 @@ function View:layout(width, gives)
     end
 end
 
--- A movement as it reads in the list: why, then when and from what.
-local function describe(row, at)
+--- A movement as it reads in the list: why, then when and from what.
+function View.describe(row, at)
     local reason = row.place and L.scagliePlace:format(row.place) or Widget.display(row.reason or "")
     local kind = row.direct and L.treasuryDirect
         or row.kind == "tournament" and L.treasuryTournament
@@ -276,7 +281,7 @@ function View:refresh(quiet)
         if row.at >= at - 7 * 86400 then
             week = week + row.amount
         end
-        entries[index] = describe(row, at)
+        entries[index] = View.describe(row, at)
     end
     Theme.setText(self.balance, Look.signed(balance))
     Theme.setText(

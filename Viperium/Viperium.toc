@@ -640,6 +640,10 @@ PadGuide.lua
 PadDungeon.lua
 PadDungeons.lua
 PadBis.lua
+PadNotices.lua
+PadSearch.lua
+PadScales.lua
+PadBoard.lua
 DungeonQuests.lua
 DungeonQuestsView.lua
 TalentTrees.lua

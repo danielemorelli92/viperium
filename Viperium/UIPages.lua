@@ -53,6 +53,10 @@ local padViews = {
     dungeonGuide = addon.PadGuide,
     dungeonLoot = addon.PadDungeons,
     bisRoad = addon.PadBis,
+    notifications = addon.PadNotices,
+    search = addon.PadSearch,
+    treasury = addon.PadScales,
+    guildBoard = addon.PadBoard,
 }
 
 -- The form of a request for an expedition, in "Cerca compagni".

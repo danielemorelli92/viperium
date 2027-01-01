@@ -994,3 +994,134 @@ test("the ways of a dungeon are chosen with the joystick too", function()
     pad.page.click(found)
     assert(guide:route() ~= first, "another way")
 end)
+
+test("Notifiche with the joystick: A opens and marks as read, «Altro» does it for all", function()
+    local pad = start("notifications")
+    local ui, run, core = pad.ui, pad.run, pad.game.core
+    local view = ui.notificationsPad
+    equal(ui.activeView, view)
+    local unread = view.unread
+    assert(unread > 1, "the fixture has no notices")
+    local notice = view.list.shown.key
+    pad.press("PAD1")
+    assert(ui.page ~= "notifications" and notice.read, "the notice does not open")
+    pad.press("PAD2")
+    equal(ui.page, "notifications")
+    equal(view.list.shown.key, notice)
+    equal(view.unread, unread - 1)
+    pad.wait(0.4)
+    pad.trigger("PADRTRIGGER")
+    equal(view.listed, "unread")
+    equal(#view.list.entries, unread - 1)
+    pad.page.click(view.markRead)
+    equal(view.unread, 0)
+    equal(#view.list.entries, 0)
+    pad.trigger("PADLTRIGGER")
+    equal(view.listed, "all")
+    assert(#run.InboxView.notices(core, core.platform:serverTime()) == #view.list.entries)
+    equal(#view:more(), 2)
+end)
+
+test("Cerca with the joystick keeps what the letters found, by kind", function()
+    local pad = start("search")
+    local ui, letters = pad.ui, pad.run.Letters
+    local view = ui.searchPad
+    equal(letters.field, view.field)
+    letters.write(view.field, "mar")
+    for _ = 1, 400 do
+        view.nextStep, view.nextDraw = 0, 0
+        view:step()
+    end
+    letters.close()
+    pad.page.read()
+    local first = view.list.shown.key
+    pad.press("PADDDOWN")
+    assert(view.list.shown.key ~= first)
+    local chosen = view.list.shown.key
+    -- The names that arrive draw the list again under the choice.
+    view:draw()
+    pad.page.read()
+    equal(view.list.shown.key, chosen)
+    pad.wait(0.4)
+    pad.trigger("PADRTRIGGER")
+    assert(view.listed ~= "pages")
+    pad.press("PAD3")
+    equal(letters.field, view.field)
+    letters.write(view.field, "zzzqqq")
+    letters.close()
+    pad.page.read()
+    equal(view.list.shown.key, "again")
+    pad.wait(0.6)
+    pad.press("PAD1")
+    equal(letters.field, view.field)
+end)
+
+test("Scaglie with the joystick: three lists, and who may gives them from «Altro»", function()
+    local pad = start("treasury")
+    local view = pad.ui.treasuryPad
+    for _, key in ipairs({ "ways", "shop", "movements" }) do
+        pad.trigger("PADRTRIGGER")
+        equal(view.listed, key)
+        assert(view.list.shown and #view.list.shown.sheet().facts >= 2)
+    end
+    -- One more movement does not take the choice away.
+    local function movement(id)
+        return { id = id, at = id, amount = 5, reason = "by hand " .. id, direct = true }
+    end
+    local given = { movement(20), movement(10) }
+    local scaglie = pad.run.Scaglie
+    local movements = scaglie.movements
+    scaglie.movements = function()
+        return given
+    end
+    view:refresh()
+    pad.page.read()
+    for _ = 1, 2 do
+        pad.wait(0.4)
+        pad.press("PADDDOWN")
+    end
+    equal(view.list.shown.name, "by hand 10")
+    table.insert(given, 1, movement(30))
+    view:refresh()
+    pad.page.read()
+    equal(view.list.shown.name, "by hand 10")
+    scaglie.movements = movements
+    view.core.competitions.adjustments.canAdjust = function()
+        return true
+    end
+    view:refresh()
+    equal(#view:more(), 1)
+    pad.page.click(view.give)
+    assert(view.adjusting and not view.list.pane:IsShown())
+    equal(view.pane:GetScale(), pad.run.GamepadStage.zoom)
+    pad.press("PAD2")
+    assert(not view.adjusting and view.list.pane:IsShown(), "B does not come back to Scaglie")
+    equal(view.pane:GetScale(), 1)
+end)
+
+test("Quadro with the joystick: a column at a time, the days and the campaigns in «Altro»", function()
+    local pad = start()
+    local policy = pad.game.core.policy
+    policy.displayModerates = function()
+        return true
+    end
+    policy.displayDirects = policy.displayModerates
+    pad.ui:show()
+    pad.ui:navigate("guildBoard")
+    pad.game.client.settle()
+    pad.page.read()
+    local view = pad.ui.guildBoardPad
+    equal(pad.ui.activeView, view)
+    for _ = 1, 7 do
+        pad.trigger("PADRTRIGGER")
+        assert(view.list.shown == nil or view.list.shown.sheet())
+    end
+    equal(view.listed, "brief")
+    pad.page.click(view.periods[30])
+    equal(view.days, 30)
+    pad.page.click(view.campaigns)
+    assert(view.recruitPlace:IsShown() and not view.list.pane:IsShown())
+    pad.press("PAD2")
+    assert(view.list.pane:IsShown() and not view.recruitPlace:IsShown(), "B does not come back")
+    equal(pad.ui.page, "guildBoard")
+end)
