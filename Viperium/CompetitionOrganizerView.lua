@@ -328,26 +328,31 @@ function View:buildFinal()
         L.competitionSeal,
         158,
         self:onRecord(function(record)
-            local f = values(self.finalFields)
-            local winner
-            if f.winner ~= "" then
-                if record.event.teams > 0 then
-                    winner = f.winner:match("^[1-4]$")
-                else
-                    local member = addon.RosterReader.resolve(self.core.roster, f.winner)
-                    winner = member and member.guid
-                end
-                if not winner then
-                    self:show("final", "competitionInvalidTie")
-                    return
-                end
-            end
-            local result = self.service:finalize(record, winner, f.reason)
-            self:show(result == "competitionFinalized" and "detail" or "final", result)
+            self:closeRace(record)
         end),
         34
     )
     self.finalSave:SetPoint("BOTTOMRIGHT")
+end
+
+--- Closes the race with what was written for a tie.
+function View:closeRace(record)
+    local f = values(self.finalFields)
+    local winner
+    if f.winner ~= "" then
+        if record.event.teams > 0 then
+            winner = f.winner:match("^[1-4]$")
+        else
+            local member = addon.RosterReader.resolve(self.core.roster, f.winner)
+            winner = member and member.guid
+        end
+        if not winner then
+            self:show("final", "competitionInvalidTie")
+            return
+        end
+    end
+    local result = self.service:finalize(record, winner, f.reason)
+    self:show(result == "competitionFinalized" and "detail" or "final", result)
 end
 
 function View:refreshFinal(record)

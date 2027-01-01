@@ -77,7 +77,7 @@ end
 -- Who searches invites: the ones in the game who are not in the group yet.
 function View:inviteActions(people, row, at)
     local core, words = self.core, L.padGroups
-    local actions = { { title = L.groupsWhoWants }, { text = Group.waiting(self.service, row, at) } }
+    local actions = { { title = L.padCompany.invite }, { text = Group.waiting(self.service, row, at) } }
     local able, waiting = Group.canInvite(core), 0
     for _, person in ipairs(people) do
         local free = not person.own and not person.outsider and person.online
@@ -115,6 +115,7 @@ end
 
 function View:select(key)
     Groups.select(self, key)
+    self.list:point(key)
     if self.screen == "details" then
         self.card:begin()
     end
@@ -228,7 +229,7 @@ end
 --- The way back in the bar; nothing where the screens of the mouse have theirs.
 function View:shellPath()
     local row = self.screen == "details" and self.service:get(self.key)
-    if not row then
+    if not row and self.screen ~= "form" then
         return nil
     end
     return {
@@ -238,6 +239,6 @@ function View:shellPath()
                 self:open()
             end,
         },
-        { text = display(self.service:label(row)) },
+        { text = row and display(self.service:label(row)) or L.groupsNewSearch },
     }
 end

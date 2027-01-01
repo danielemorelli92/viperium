@@ -98,6 +98,18 @@ local function questSections(platform, row, sections, service)
     end
 end
 
+--- What a quest gives, as rows { title?, detail, item? }.
+function Details.rewards(platform, row, service)
+    local sections = {}
+    questSections(platform, row, sections, service)
+    for _, part in ipairs(sections) do
+        if part.caption == L.activityDetailRewards then
+            return part.rows
+        end
+    end
+    return {}
+end
+
 -- Steps of a chain shown before "Mostra gli altri N passi".
 local stepsShown = 3
 

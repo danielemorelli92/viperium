@@ -66,14 +66,7 @@ function View:buildPoints(body)
         self.battlegroundRows[id] = row
     end
     self.lootChooser = Theme.actionButton(body, "secondary", L.lootRules, 200, function()
-        if self.kind == 1 then
-            self:show("fishingLoot")
-            return
-        end
-        self.lootZone = self.formZone
-        self.lootZoneName = Catalog.zoneName(self.core.platform, self.lootZone)
-        self.lootDirty = true
-        self:show("lootRules")
+        self:chooseLoot()
     end, 30)
     self.lootChooser:SetPoint("TOPLEFT")
     self.lootChooser:SetPoint("RIGHT")
@@ -103,6 +96,18 @@ function View:buildPoints(body)
     self.publishControl = Theme.actionButton(body, "primary", L.competitionPublish, 170, function()
         self:publish()
     end, 34)
+end
+
+--- The screen where what gives points is chosen.
+function View:chooseLoot()
+    if self.kind == 1 then
+        self:show("fishingLoot")
+        return
+    end
+    self.lootZone = self.formZone
+    self.lootZoneName = Catalog.zoneName(self.core.platform, self.lootZone)
+    self.lootDirty = true
+    self:show("lootRules")
 end
 
 function View:itemInfoUpdated(id)

@@ -127,9 +127,9 @@ local function setBars(self, list, rows)
     end
 end
 
--- What became of who answered. What nobody told this client is a row too, or the sum
--- would not be the answers.
-local function outcomeRows(counts, totals)
+--- What became of who answered. What nobody told this client is a row too, or the sum
+--- would not be the answers.
+function Numbers.outcomeRows(counts, totals)
     local rows, known = {}, 0
     counts.entered = math.max(counts.entered, totals.entered)
     for _, key in ipairs({ "entered", "again", "running", "waiting", "silent", "refused" }) do
@@ -190,7 +190,7 @@ function Numbers:show(campaign, live)
     end
     setBars(self, self.texts, rows)
     self.textCount = #rows
-    rows = outcomeRows(service:outcomes(campaign), totals)
+    rows = Numbers.outcomeRows(service:outcomes(campaign), totals)
     setBars(self, self.outcomes, rows)
     self.outcomeCount = #rows
     rows = {}

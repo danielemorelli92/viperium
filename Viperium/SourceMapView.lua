@@ -218,6 +218,9 @@ function View.window(platform, onOpen)
 
     --- Shows a description of ItemSources from the zone `map` on.
     function window.open(title, how, places, map)
+        if addon.PadMap.wanted() then
+            return addon.PadMap.source(title, how, places, map, onOpen)
+        end
         window.how, view.map = how, map
         Theme.setText(heading, title)
         view:set(places, how.rare)

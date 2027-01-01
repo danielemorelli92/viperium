@@ -350,6 +350,9 @@ function UI:openGathering(request)
     if not addon.GatheringAdvisor.available(self.core, request) then
         return false
     end
+    if addon.PadMap.wanted() then
+        return addon.PadMap.farm(request)
+    end
     self.gatheringMap = self.gatheringMap or addon.GatheringMapView.new(self.core)
     local joystick = addon.GamepadWheel.mode == "page"
     addon.WorldMap.makeRoom()

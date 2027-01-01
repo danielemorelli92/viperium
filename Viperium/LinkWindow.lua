@@ -98,37 +98,27 @@ end
 
 local MODULE, QUIET = 6, 4
 
--- The address as a square to frame with the phone, for who plays with the
--- joystick and cannot copy it. Each line of dark modules is one rectangle.
-local function drawCode(self, url)
-    local rows, size
-    self.field.readOnly = false
-    if url and addon.GameWindows.gamepad(addon.GameWindows.core and addon.GameWindows.core.platform) then
-        rows, size = addon.QRCode.make(url)
-    end
-    local plate = self.plate
+--- The address as a square to frame with the phone, for who plays with the
+--- joystick and cannot copy it. Each line of dark modules is one rectangle.
+--- Returns the plate, made in `parent` the first time, and its side.
+function Window.drawCode(parent, plate, url, module)
+    local rows, size = addon.QRCode.make(url)
     if not rows then
         if plate then
             plate:Hide()
         end
-        return 0
+        return plate, nil
     end
-    -- Nothing to copy with the joystick: what to do is under the code.
-    self.field.readOnly = true
-    Theme.setText(self.hint, "")
     if not plate then
-        plate = CreateFrame("Frame", nil, self.frame)
+        plate = CreateFrame("Frame", nil, parent)
         Theme.rectangle(plate, { 1, 1, 1, 1 }):SetAllPoints()
         plate.words = Theme.text(plate, "body", colors.goldTitle)
         plate.words:SetPoint("TOP", plate, "BOTTOM", 0, -8)
         plate.words:SetText(L.guildLinkFrame)
         plate.bars = {}
-        self.plate = plate
     end
-    local side, used = (size + 2 * QUIET) * MODULE, 0
+    local side, used = (size + 2 * QUIET) * module, 0
     plate:SetSize(side, side)
-    plate:ClearAllPoints()
-    plate:SetPoint("TOP", self.field, "BOTTOM", 0, -14)
     for y = 0, size - 1 do
         local from
         for x = 0, size do
@@ -140,8 +130,8 @@ local function drawCode(self, url)
                 local bar = plate.bars[used] or Theme.rectangle(plate, { 0, 0, 0, 1 }, "ARTWORK")
                 plate.bars[used] = bar
                 bar:ClearAllPoints()
-                bar:SetPoint("TOPLEFT", (from + QUIET) * MODULE, -(y + QUIET) * MODULE)
-                bar:SetSize((x - from) * MODULE, MODULE)
+                bar:SetPoint("TOPLEFT", (from + QUIET) * module, -(y + QUIET) * module)
+                bar:SetSize((x - from) * module, module)
                 bar:Show()
                 from = nil
             end
@@ -151,6 +141,25 @@ local function drawCode(self, url)
         plate.bars[index]:Hide()
     end
     plate:Show()
+    return plate, side
+end
+
+local function drawCode(self, url)
+    local side
+    self.field.readOnly = false
+    if url and addon.GameWindows.gamepad(addon.GameWindows.core and addon.GameWindows.core.platform) then
+        self.plate, side = Window.drawCode(self.frame, self.plate, url, MODULE)
+    elseif self.plate then
+        self.plate:Hide()
+    end
+    if not side then
+        return 0
+    end
+    -- Nothing to copy with the joystick: what to do is under the code.
+    self.field.readOnly = true
+    Theme.setText(self.hint, "")
+    self.plate:ClearAllPoints()
+    self.plate:SetPoint("TOP", self.field, "BOTTOM", 0, -14)
     return side + 24
 end
 

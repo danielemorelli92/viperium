@@ -305,7 +305,9 @@ function Widgets.fillScroll(scroll, width, draw)
     Widgets.fitScroll(scroll, height)
 end
 
+--- Says something in chat and, when a page of the joystick covers it, also at its foot.
 function Widgets.printLine(message)
+    addon.GamepadPage.say(message)
     print(addon.L.title .. " — " .. message)
 end
 

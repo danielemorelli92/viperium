@@ -24,6 +24,10 @@ function Letters.write(field, text)
     end
     field.byJoystick = true
     field:SetText(text)
+    -- A field that is never on screen may not hear of it from the client.
+    if field.wrote then
+        field.wrote(field)
+    end
 end
 
 local function add(field, letters)
@@ -33,6 +37,7 @@ local function add(field, letters)
     Letters.write(field, text .. (start and letters or Letters.lower(letters)))
 end
 
+local above = 100 -- the frame level of the letters, higher than any page is deep
 local small = { ["À"] = "à", ["È"] = "è", ["É"] = "é", ["Ì"] = "ì", ["Ò"] = "ò", ["Ù"] = "ù" }
 
 function Letters.lower(text)
@@ -295,6 +300,8 @@ local function build(window)
     local shade = CreateFrame("Frame", nil, window)
     shade:SetAllPoints()
     shade:SetFrameStrata("FULLSCREEN_DIALOG")
+    -- Over the search of a name too, which lies deeper in its page.
+    shade:SetFrameLevel(above)
     shade:EnableMouse(true)
     Theme.shadeWindow(shade)
     local card = CreateFrame("Frame", nil, shade)
@@ -345,13 +352,13 @@ local function build(window)
             end,
             again = true,
         },
-        PAD4 = {
-            L.letters.space,
-            function()
-                Letters.space(Letters.field)
-                Letters.refresh()
-            end,
-        },
+    }
+    shade.blank = {
+        L.letters.space,
+        function()
+            Letters.space(Letters.field)
+            Letters.refresh()
+        end,
     }
     -- A letter that goes dark leaves the choice to the one beside it.
     shade.nearest, shade.fresh = true, true
@@ -486,6 +493,7 @@ function Letters.open(field, window, write)
     Letters.shade.stepBack = write and function()
         Letters.open(field, window)
     end or nil
+    Letters.shade.letterPad.PAD4 = kind ~= "number" and Letters.shade.blank or nil
     Letters.shade.pad = kind ~= "notes" and Letters.shade.letterPad or nil
     Letters.shade.begin = kind == "write" and card.board.pad.middle or nil
     Letters.shade:Show()

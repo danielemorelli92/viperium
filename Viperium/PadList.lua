@@ -9,7 +9,7 @@ local colors, line = Theme.colors, Parts.line
 -- names, the rows and the sheets; here they are only drawn.
 --
 -- names = { { key, name, count } }. entry = { key, name, color, text, value,
--- classID, online, item, icon, verb, open, primary = { caption, run }, extra,
+-- classID, online, item, file, icon, verb, open, primary = { caption, run }, extra,
 -- sheet }. The `extra` ones are not counted; sheet() gives { title, color, text,
 -- subject } with what PadFacts.lua writes, only when it is looked at.
 local List = {}
@@ -56,10 +56,10 @@ local function buildRow(self, row)
     end)
 end
 
--- One of the three: a class, an item or a sign of ours.
+-- One of the four: a class, an item, a picture of the game or a sign of ours.
 local function writePicture(holder, entry)
     holder.avatar:SetShown(entry.classID ~= nil)
-    holder.picture:SetShown(entry.item ~= nil)
+    holder.picture:SetShown(entry.item ~= nil or entry.file ~= nil)
     holder.around:SetShown(entry.item ~= nil)
     holder.icon:SetShown(entry.icon ~= nil)
     if entry.classID then
@@ -67,6 +67,8 @@ local function writePicture(holder, entry)
         addon.Art.setPortrait(holder.avatar, entry.classID)
     elseif entry.item then
         holder.picture:SetTexture(addon.Widgets.itemTexture(entry.item) or 134400)
+    elseif entry.file then
+        holder.picture:SetTexture(entry.file)
     elseif entry.icon then
         Theme.setIcon(holder.icon, entry.icon, colors.goldTitle)
     end
@@ -192,6 +194,32 @@ function List:tell(entry)
     writeFoot(self)
 end
 
+--- The next time it is drawn the choice is on the entry `key`, when it is there: what
+--- was just made, or opened from elsewhere, is where B leads back.
+function List:point(key)
+    self.wanted = key
+end
+
+-- Goes to that entry. Returns its row, once it is in sight.
+local function pointed(self)
+    local key, at = self.wanted, nil
+    self.wanted = nil
+    for index, entry in ipairs(key and self.entries or {}) do
+        at = entry.key == key and index or at
+    end
+    if at then
+        self.focus = key
+        -- With the one after in sight too: the last of the page fades.
+        self.table:reveal(math.min(at + 1, #self.entries))
+        self.table:reveal(at)
+        for _, row in ipairs(self.table.rows) do
+            if row.entry == key then
+                return row
+            end
+        end
+    end
+end
+
 --- Draws the list `key` of `names` with its entries; `message` when there are
 --- none.
 function List:set(names, key, entries, message)
@@ -213,10 +241,10 @@ function List:set(names, key, entries, message)
     self.bar:set(names, self.at, self.left)
     self.entries = entries
     self.table:set(entries)
-    local ui = addon.GamepadPage.ui
-    if other and entries[1] and ui and ui.frame then
+    local ui, row = addon.GamepadPage.ui, pointed(self)
+    if (row or other) and entries[1] and ui and ui.frame then
         -- Another list begins from its first row, also where the two have one in common.
-        ui.frame.begin = self.table.rows[1]
+        ui.frame.begin = row or self.table.rows[1]
     end
     self.empty:say(message)
     local shown

@@ -819,9 +819,23 @@ function Client.new(options)
         return "MEDIUM"
     end
 
+    -- What is inside keeps its distance, as in the client.
+    local function lift(region, by)
+        for _, child in ipairs(region._children) do
+            if child._level then
+                child._level = child._level + by
+            end
+            lift(child, by)
+        end
+    end
+
     function Region:SetFrameLevel(level)
         assert(type(level) == "number")
+        local by = level - self:GetFrameLevel()
         self._level = level
+        if by ~= 0 then
+            lift(self, by)
+        end
     end
 
     function Region:GetFrameLevel()

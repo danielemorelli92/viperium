@@ -206,11 +206,17 @@ local function floating()
     if addon.Letters.field then
         return addon.Letters.shade
     end
+    local map
     for _, frame in ipairs(Theme.windows) do
         if frame:IsVisible() then
-            return frame
+            -- A map over the whole page lies under what opens after it.
+            if not frame.signed then
+                return frame
+            end
+            map = frame
         end
     end
+    return map
 end
 
 -- What the joystick moves in now, and whether it lies over a page.
@@ -325,7 +331,11 @@ local function wanted()
         end
     end
     if Page.gold or not stop then
-        return Page.gold, Page.goldIn
+        -- Hidden when the chosen entry has nothing for X.
+        if Page.gold and Page.gold:IsVisible() then
+            return Page.gold, Page.goldIn
+        end
+        return
     end
     local parent = stop.control
     while parent do
@@ -476,7 +486,8 @@ end
 -- Whether the page on screen draws the pictures of A and X on its own buttons.
 local function signed()
     local view = Page.ui.activeView
-    return view ~= nil and view.signed == true and Page.root == Page.ui.frame
+    return Page.root ~= nil and Page.root.signed == true
+        or view ~= nil and view.signed == true and Page.root == Page.ui.frame
 end
 
 -- How long the choice stands on something before it counts as looked at.
@@ -484,12 +495,32 @@ local function patience()
     return (signed() or Page.chosen.control.swift) and Page.glance or Page.rest
 end
 
+local SAID = 5
+
+--- What the addon says in chat, which is behind a page on the whole screen: for a few
+--- seconds at the foot, in the place of the notices.
+function Page.say(message)
+    local line = Page.strip
+    if Page.ui and line and line.large then
+        Page.said, Page.saidUntil = message, (Page.ui.core.platform:time() or 0) + SAID
+        Page.late = Page.look
+    end
+end
+
 -- A notice that came over the page, in the room between the buttons: how to
 -- reach it and what it says. Why a button is off comes before it.
 local function writeNews(line)
     local first = line.large and addon.GamepadBoards.first(addon.GamepadWheel.ui)
     local news, many = addon.NoticeCard.news(first and first.frame)
+    if first and first.says and addon.NoticeCard.behind(first.frame) then
+        news, many = first.says, news and many + 1 or 0
+    end
+    local said = Page.said
+    if said and (not line.large or (Page.ui.core.platform:time() or 0) >= Page.saidUntil) then
+        Page.said, said = nil, nil
+    end
     local left, right, lift, taken = unpack(line.room)
+    news, many = said or news, said and 0 or many
     local width = (line:GetWidth() or 0) + right - left
     local shown = news ~= nil and not taken and line.large and width > 220
     for _, region in ipairs({ line.news, line.bell, line.newsPlus, line.newsKeys[1], line.newsKeys[2] }) do
@@ -498,7 +529,7 @@ local function writeNews(line)
     if not shown then
         return
     end
-    local keys = addon.GamepadWheel.complete and true or false
+    local keys = not said and addon.GamepadWheel.complete and true or false
     local before = keys and 92 or 0
     for index, button in ipairs({ "PADLTRIGGER", "PADBACK" }) do
         line.newsKeys[index]:SetShown(keys)
@@ -535,7 +566,8 @@ local function legend()
     elseif control and (control.turn or numbers(control)) then
         say("SIDES", words.change)
     end
-    if moving or control and control.turn then
+    local listed = control and (control.viperiumChoices or control.opens)
+    if moving or control and control.turn and not listed then
         why = nil
     elseif pad.PAD1 then
         say("PAD1", pad.PAD1[1])
@@ -562,9 +594,11 @@ local function legend()
         say("PAD2", pad.PAD2 and pad.PAD2[1] or previous() and words.back or words.close)
     end
     if signed() then
-        -- The page has A and X on its own buttons: not said twice.
+        -- The page has A and X on its own buttons: not said twice. The rows of a form
+        -- (PadForm.lua) do not say what A does with them.
+        local told = control and control.padTold
         for index = #shown, 1, -1 do
-            if shown[index][1] == "PAD1" or shown[index][1] == "PAD3" then
+            if shown[index][1] == "PAD1" and not told or shown[index][1] == "PAD3" then
                 table.remove(shown, index)
             end
         end
@@ -770,7 +804,7 @@ local function go(x, y)
         return scroll and y ~= 0 and Stops.scroll(scroll, -y * 60)
     elseif x ~= 0 and from.control.turn then
         from.control.turn(x)
-        return Page.read()
+        return Page.ui and Page.read()
     elseif x ~= 0 and numbers(from.control) then
         -- Held, it runs.
         Page.run = (Page.run or 0) + 1
@@ -812,7 +846,7 @@ local function click(control)
     elseif control:GetObjectType() == "EditBox" then
         Page.field = control
         Theme.focus(control)
-    elseif control.turn then
+    elseif control.turn and not control.opens then
         control.turn(1)
     elseif control:IsEnabled() and control:HasScript("OnClick") then
         control:Click("LeftButton")
@@ -997,6 +1031,11 @@ function Page.press(button)
     elseif button == "PAD3" then
         follow()
         local gold = wanted()
+        if not gold then
+            -- A list may have written it for the chosen entry after the page was read.
+            Page.read()
+            gold = wanted()
+        end
         if gold and gold:IsEnabled() and not Page.blocked then
             Page.click(gold)
         end

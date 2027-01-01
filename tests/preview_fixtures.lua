@@ -1313,7 +1313,7 @@ function Fixtures.views(ui, client)
     page("artigianato-profilo", "crafting", { "Profilo artigiano" })
     -- Ricette: the Leatherworking patterns still to learn, already read,
     -- grouped by profession rank with the character's Expert group open.
-    local function missingPatterns()
+    local function missingPatterns(view)
         local job = { index = 1, pending = {}, missing = {}, resume = 0 }
         local exchange = ui.core.recipes
         for pattern, rank in pairs(Fixtures.patternRanks) do
@@ -1330,9 +1330,11 @@ function Fixtures.views(ui, client)
             exchange.metadata[pattern] = { recipe, nil, 165 }
         end
         exchange.checklist.jobs[165] = job
-        ui.recipeExchange.profession = 165
-        ui.recipeExchange:refresh()
+        view = type(view) == "table" and view.recipes and view or ui.recipeExchange
+        view.profession = 165
+        view:refresh()
     end
+    Fixtures.missingPatterns = missingPatterns
     page("artigianato-ricette", "recipeExchange", { missingPatterns })
     page("artigianato-ricette-ordinate", "recipeExchange", { missingPatterns, "?ABILITÀ" })
     page("artigianato-ricette-gruppi", "recipeExchange", { missingPatterns, "Journeyman · abilità 76-150" })
@@ -7778,7 +7780,11 @@ function Fixtures.views(ui, client)
         { "bis-frattempo", "bisRoad", bis = "meanwhile" },
         { "bis-manca", "bisRoad", bis = "gear" },
         { "bis-dettaglio", "bisRoad", bis = "detail" },
-        { "missioni", "rewardExperience", "PADDDOWN" },
+        { "missioni", "rewardExperience", form = "tour" },
+        { "missioni-fermata", "rewardExperience", form = "tourStop" },
+        { "missioni-zone", "rewardExperience", form = "tourZones" },
+        { "missioni-gruppo", "rewardExperience", form = "tourGroup" },
+        { "missioni-tutte", "rewardExperience", "PADDDOWN", form = "tourAll" },
         { "classe", "classGuide" },
         { "professioni", "rewardRecipeMaterials" },
         { "professione", "rewardRecipeMaterials", "PAD1" },
@@ -7804,14 +7810,24 @@ function Fixtures.views(ui, client)
         { "quadro-ruoli", "guildBoard", list = "roles" },
         { "quadro-occhio", "guildBoard", list = "watch" },
         { "annunci", "announcements" },
-        { "reclutamento", "recruiting" },
+        { "reclutamento-ferma", "recruiting" },
+        { "reclutamento", "recruiting", form = "recruit" },
+        { "reclutamento-contatti", "recruiting", form = "recruitContacts" },
+        { "reclutamento-numeri", "recruiting", form = "recruitNumbers" },
+        { "reclutamento-testi", "recruiting", form = "recruitTexts" },
+        { "reclutamento-modulo", "recruiting", form = "recruitForm" },
+        { "reclutamento-tasto", "recruiting", form = "recruitLook" },
+        { "discord", "discord" },
+        { "discord-canali", "discord", form = "discordChannels" },
+        { "accessi-chiave", "rewardAccess", form = "accessKey" },
         { "notifiche", "notifications" },
         { "cerca", "search" },
         { "cerca-trovati", "search", "PADDDOWN", found = "mar" },
         { "opzioni", "options" },
         { "obiettivi", "goals" },
         { "accessi", "rewardAccess" },
-        { "ricette", "recipeExchange" },
+        { "ricette", "recipeExchange", form = "recipes" },
+        { "ricette-gilda", "recipeExchange", form = "recipesAsked" },
         { "calendario", "calendar", "PADDDOWN" },
         { "compagni", "groups", "PADDDOWN" },
         { "compagni-dettaglio", "groups", "PADDDOWN", "PAD1" },
@@ -7833,10 +7849,61 @@ function Fixtures.views(ui, client)
         { "boss-bottino", "dungeonLoot", "PADLSHOULDER", guide = { "blackrockDepths", "Phalanx" } },
         { "boss-fasi", "dungeonLoot", "PADRSHOULDER", guide = { "onyxiasLair", "Onyxia" } },
         { "boss-percorso", "dungeonLoot", guide = { "blackrockDepths", "" } },
+        { "boss-mappe", "dungeonLoot", "PADRSHOULDER", guide = { "blackrockDepths", "" } },
+        { "boss-mappe-tappa", "dungeonLoot", "PADRSHOULDER", guide = { "direMaulWest", "" } },
+        { "boss-mappe-semplici", "dungeonLoot", "PADRSHOULDER", guide = { "sunkenTemple", "" } },
         { "dungeons", "dungeonLoot", "PADDRIGHT" },
         { "dungeon", "dungeonLoot", dungeon = { dungeonKey = "blackrockDepths" } },
         { "dungeon-bottino", "dungeonLoot", dungeon = { dungeonKey = "blackrockDepths", chapter = "loot" } },
         { "dungeon-missioni", "dungeonLoot", dungeon = { dungeonKey = "maraudon", chapter = "quests" } },
+        { "evento-modulo", "calendar", form = "event" },
+        { "evento-modulo-elenco", "calendar", "PAD1", form = "event" },
+        { "evento-modulo-raid", "calendar", "PAD1", form = "raid" },
+        { "gruppo-modulo", "groups", form = "group" },
+        { "gruppo-modulo-aiuto", "groups", form = "help" },
+        { "gruppo-modulo-ruoli", "groups", "PADDDOWN", "PAD1", form = "groupDungeon" },
+        {
+            "ordine-modulo",
+            "crafting",
+            "PAD3",
+            "PADDDOWN",
+            "PADDDOWN",
+            "PADDDOWN",
+            "PADDDOWN",
+            "PADDDOWN",
+            "PADDRIGHT",
+            "PADDRIGHT",
+            "PADDDOWN",
+            order = "catalog",
+        },
+        { "ordine-modulo-chi", "crafting", "PAD3", "PADDDOWN", "PAD1", order = "catalog" },
+        { "annunci-modulo", "announcements", form = "announcement" },
+        {
+            "raid-riserve-persone",
+            "calendar",
+            event = { {}, "THDDDDD", "CD" },
+            form = "reservesPeople",
+        },
+        { "raid-riserve-mie", "calendar", event = { {}, "THDDDDD", "CD" }, form = "reservesMine" },
+        { "raid-riserve-bottino", "calendar", event = { {}, "THDDDDD", "CD" }, form = "reserves" },
+        { "dove-farmare", "calendar", form = "farm" },
+        { "dove-trovarlo", "calendar", form = "spots" },
+        { "raid-regole-scelte", "calendar", event = { {}, "THDDDDD", "CD" }, form = "rules" },
+        { "torneo", "tournaments", form = "cup" },
+        { "torneo-tappe", "tournaments", form = "cupStages" },
+        { "torneo-tappa", "tournaments", form = "cupStage" },
+        { "torneo-punti", "tournaments", form = "cupPoints" },
+        { "torneo-modulo", "tournaments", form = "cupForm" },
+        { "gare", "competitions", form = "races" },
+        { "gara", "competitions", form = "race" },
+        { "gara-classifica", "competitions", form = "raceResults" },
+        { "gara-registro", "competitions", form = "raceAudit" },
+        { "gara-risultato", "competitions", form = "raceScore" },
+        { "gara-mancano", "competitions", form = "raceWaiting" },
+        { "gara-chiusura", "competitions", form = "raceFinal" },
+        { "gara-modulo", "competitions", form = "raceForm" },
+        { "gara-modulo-punti", "competitions", form = "raceFish" },
+        { "gara-bottino", "competitions", form = "raceLoot" },
         { "lettere", "search", typed = "Ma" },
         { "campo", "groups", typed = "gra" },
         { "note", "groups", typed = "Puntuali.", notes = true },
@@ -7963,6 +8030,11 @@ function Fixtures.views(ui, client)
                     addon.GamepadPage.read()
                     client.settle()
                 end
+                if step.form then
+                    Fixtures.padForms[step.form](ui, step, addon, client)
+                    addon.GamepadPage.read()
+                    client.settle()
+                end
                 if step.dungeon then
                     ui:navigate("activities", nil, step.dungeon)
                     for _ = 1, 30 do
@@ -8034,6 +8106,300 @@ function Fixtures.views(ui, client)
         }
     end
     return list
+end
+
+--- How each form of the joystick is opened.
+Fixtures.padForms = {
+    recipes = function(ui)
+        Fixtures.missingPatterns(ui:viewOf("recipeExchange"))
+    end,
+    recipesAsked = function(ui)
+        local view = ui:viewOf("recipeExchange")
+        view:turn("O")
+        view:refresh()
+    end,
+    accessKey = function(ui)
+        ui:viewOf("rewardAccess"):choose("scholomance")
+    end,
+    discordChannels = function(ui)
+        local view = ui:viewOf("discord")
+        view.listed = "channels"
+        view:refresh()
+    end,
+    announcement = function(ui)
+        ui.announcementsPad:compose()
+        Fixtures.context.addon.Letters.write(
+            ui.announcementsPad.text,
+            "Stasera alle 21 Onyxia: portate le pozioni."
+        )
+    end,
+    farm = function(ui)
+        local core = ui.core
+        local values = core.profiles:localProfile(core.character).professions.values
+        values[#values + 1] = { slot = 5, id = 182, name = "", rank = 170, maximum = 300 }
+        ui:openGathering({ skill = 182 })
+        values[#values] = nil
+    end,
+    spots = function(_, _, addon)
+        local points = {}
+        for index = 1, 40 do
+            points[index] = { 0.3 + (index * 37 % 50) / 130, 0.25 + (index * 53 % 60) / 110 }
+        end
+        local places = { { map = 1434, points = points }, { map = 1446, points = { { 0.4, 0.6 } } } }
+        addon.PadMap.source("Tunica di seta", {}, places, 1434, function() end)
+    end,
+    reserves = function(ui, _, _, list)
+        local view = ui.calendarPad
+        view:openChapter("rules")
+        view:changeRules({ raid = "onyxiasLair" })
+        view:changeRules({ count = 2 })
+        view:openChapter("reserves")
+        local pieces = view:reserveEntries(view.reserveBoard, "all")
+        view:book(pieces[3].id)
+        view.reserveFilter = list or "all"
+        view:refresh()
+    end,
+    reservesMine = function(ui)
+        Fixtures.padForms.reserves(ui, nil, nil, "mine")
+    end,
+    reservesPeople = function(ui)
+        Fixtures.padForms.reserves(ui, nil, nil, "people")
+    end,
+    rules = function(ui)
+        ui.calendarPad:openChapter("rules")
+        ui.calendarPad:changeRules({ raid = "onyxiasLair" })
+    end,
+    group = function(ui)
+        ui.groupsPad:begin("dungeon")
+    end,
+    help = function(ui)
+        ui.groupsPad:begin("help")
+        ui.groupsPad.input.planned = true
+        ui.groupsPad:refresh()
+    end,
+    groupDungeon = function(ui)
+        local view = ui.groupsPad
+        view:begin("dungeon")
+        local found = {}
+        for _, entry in ipairs(view:dungeonChoices(0)) do
+            found[#found + 1] = entry.activity
+        end
+        view:begin("dungeon", found[1])
+    end,
+    event = function(ui)
+        ui.calendarPad:openForm()
+    end,
+    raid = function(ui)
+        ui.calendarPad:plan("barrowDeeps")
+    end,
+}
+
+-- A race of three battlegrounds: begun when `live`, otherwise over with two members
+-- who still have to play, as in `seriesViews`.
+function Fixtures.seriesRace(ui, live)
+    local core, Model = ui.core, Fixtures.context.addon.CompetitionModel
+    local at, people = core.platform:serverTime(), {}
+    for guid in pairs(core.roster.members) do
+        if guid ~= core.character then
+            people[#people + 1] = guid
+        end
+    end
+    table.sort(people)
+    table.insert(people, 1, core.character)
+    local event = {
+        id = (live and "c" or "d"):rep(16),
+        owner = core.character,
+        title = live and "Onore della settimana" or "Serata campi di battaglia",
+        description = "Si gioca anche in gruppo.",
+        prize = "",
+        created = at - 9000,
+        start = at - 7300,
+        duration = live and 240 or 120,
+        kind = Model.battleground,
+        zone = Model.anyBattleground,
+        teams = 0,
+        minimum = 0,
+        maximum = 0,
+        hidden = false,
+        matches = 3,
+        scoring = Model.scoring.best,
+        prizes = { 100, 50, 25 },
+        rules = { { id = 1, points = 1 }, { id = 2, points = 25 } },
+    }
+    local record =
+        { event = event, players = {}, ledger = {}, index = {}, pending = {}, duels = {}, head = 0 }
+    for place, results in ipairs({ { 612, 480, 733 }, { 905, 310, 655 }, { 540, 720 }, { 388 } }) do
+        record.players[people[place]] = { at = at - 8000, team = 0, revision = 1 }
+        for match, honor in ipairs(results) do
+            local sequence = #record.ledger + 1
+            local id = ("%016x"):format(sequence)
+            record.ledger[sequence] = {
+                id = id,
+                target = people[place],
+                delta = honor,
+                amount = honor,
+                rule = 1,
+                match = match,
+                source = "N",
+                at = at - 600,
+                reason = "",
+            }
+            record.index[id], record.head = sequence, sequence
+        end
+    end
+    local key = Model.key(event)
+    core.guild.competitions[key] = record
+    return key,
+        function()
+            core.guild.competitions[key] = nil
+            core.competitions.archives = nil
+        end
+end
+
+-- The pages of a race, each from `show(view, key)`.
+for name, show in pairs({
+    races = function(view)
+        view:show("board")
+    end,
+    race = function(view, key)
+        view:open(key)
+    end,
+    raceResults = function(view, key)
+        view:open(key)
+        view:show("results")
+    end,
+    raceAudit = function(view, key)
+        view:open(key)
+        view.audit = true
+        view:show("results")
+    end,
+    raceScore = function(view, key)
+        view:open(key)
+        view:openScore(view.service:get(key))
+    end,
+    raceWaiting = function(view, key)
+        view:open(key)
+        view:beginClosing(view.service:get(key))
+    end,
+    raceFinal = function(view, key)
+        view:open(key)
+        view:beginClosing(view.service:get(key))
+        view:show("final")
+    end,
+    raceForm = function(view)
+        view:openForm()
+    end,
+    raceFish = function(view)
+        view:openForm()
+        for index, id in ipairs({ 6291, 6303, 6289, 6358 }) do
+            view.rules:change(1, id, index * 2)
+        end
+        view.formFields.title:SetText("Pesca del venerdì")
+        view:refresh()
+        view:refresh()
+        view.raceForms.form.sheet.scroll:SetVerticalScroll(420)
+    end,
+    raceLoot = function(view)
+        view:openForm()
+        view.kind = 2
+        for _, id in ipairs({ 2589, 2592, 2770 }) do
+            view.rules:change(2, id, 2)
+        end
+        view:refresh()
+        view:chooseLoot()
+    end,
+}) do
+    Fixtures.padForms[name] = function(ui, step)
+        local live = name ~= "raceWaiting" and name ~= "raceFinal"
+        local key, finish = Fixtures.seriesRace(ui, live)
+        step.restore = finish
+        ui.competitionsPad.audit = nil
+        show(ui.competitionsPad, key)
+    end
+end
+
+-- Missioni, once the advice and the round of the zone are worked out.
+for name, chapter in pairs({
+    tour = "tour",
+    tourStop = "tour",
+    tourZones = "tour",
+    tourGroup = "group",
+    tourAll = "all",
+}) do
+    Fixtures.padForms[name] = function(ui, _, _, client)
+        local view, advice = ui.rewardExperiencePad, ui.core.activities
+        for _ = 1, 200 do
+            advice:snapshot()
+            local done = advice.result and advice.result.tours and not advice.job
+            local zone = done and view.tour:current()
+            if zone and ui.core.tours:read(zone) then
+                break
+            end
+            client.tick(0.5)
+        end
+        view.chapter, view.tour.picking = chapter, name == "tourZones"
+        view.tour.selected = name == "tourStop" and 8 or nil
+        view:refresh(true)
+    end
+end
+
+-- Reclutamento with a campaign on, each list, the form of the texts and the looks.
+for name, listed in pairs({
+    recruit = "campaign",
+    recruitContacts = "contacts",
+    recruitNumbers = "numbers",
+    recruitTexts = "texts",
+    recruitForm = "texts",
+    recruitLook = "campaign",
+}) do
+    Fixtures.padForms[name] = function(ui, step)
+        local stage, view = Fixtures.recruiting(ui.core, true), ui.recruitingPad
+        stage.cases.recruitingPage(stage)
+        step.restore = Fixtures.recruitingOver(ui)
+        view.listed, view.composing = listed, nil
+        if name == "recruitContacts" then
+            for _, contact in pairs(ui.core.recruiting:contacts()) do
+                if contact.lines then
+                    view.list:point("contact:" .. contact.name)
+                end
+            end
+        elseif name == "recruitLook" then
+            ui.core.recruiting.joined = nil
+            ui.recruitHud.choosing = "join"
+        end
+        view:refresh()
+        if name == "recruitForm" then
+            view:compose("1")
+        end
+    end
+end
+
+-- The pages of the tournament of the guild, each from `show(view, record)`.
+for name, show in pairs({
+    cup = function() end,
+    cupStages = function(view)
+        view.listed = "stages"
+        view:redraw()
+    end,
+    cupStage = function(view, record)
+        view.stageID = view.service:stages(record, record.header.first, record.header.finish)[1].id
+        view:open("stage")
+    end,
+    cupPoints = function(view, record)
+        local stage = view.service:stages(record, record.header.first, record.header.finish)[1]
+        view.stageID = stage.id
+        view:openPoints(stage)
+    end,
+    cupForm = function(view)
+        view:addEditor("create")
+    end,
+}) do
+    Fixtures.padForms[name] = function(ui)
+        local view = ui.tournamentsPad
+        local record = view.service:list()[1]
+        view:select(record)
+        show(view, record)
+    end
 end
 
 --- The searches are of the character, and the others of the guild answered, or of

@@ -37,12 +37,12 @@ end
 
 -- A link to a quest opens Esperienza also at the level cap.
 function prepare.rewardExperience(ui, target)
-    local view = ui.rewardExperience
+    local view = ui:viewOf("rewardExperience")
     if view then
         view.exactRecommendation = nil
     end
     if type(target) == "table" and target.kind == "quest" and ui.core:ready() then
-        view = ui:pageView("rewardExperience")
+        view = ui:readyView("rewardExperience")
         if view then
             view.questLink = true
         end
@@ -53,7 +53,7 @@ end
 
 function prepare.rewardAccess(ui, target)
     if type(target) == "string" and ui.core:ready() then
-        local view = ui:pageView("rewardAccess")
+        local view = ui:readyView("rewardAccess")
         if view and view.target ~= target then
             view.target, view.fresh = target, nil
         end
@@ -238,6 +238,10 @@ function UI:navigate(page, card, target)
     elseif prepare[page] then
         prepare[page](self, target, card)
     end
+    if self.stage then
+        -- A map over the whole page would hide the one chosen in the wheel or in a notice.
+        addon.PadMap.close()
+    end
     self.page = page
     if (card or target) and not self:onScreen() then
         -- A hidden window draws nothing: a link from outside it needs the
@@ -364,22 +368,22 @@ function shown.recipeExchange(ui, notice)
     local at = ui.core.platform:serverTime()
     local row, owner, copy = addon.RecipeDemand.wish(ui.core.recipes, notice.entity, at)
     if row then
-        ui.recipeExchange:open(copy.item, owner, row)
+        ui:viewOf("recipeExchange"):open(copy.item, owner, row)
     end
 end
 
 function shown.competitions(ui, notice)
     if notice.key == "noticeCompetitionResult" then
-        ui.competitions:openResult(notice.entity)
+        ui:viewOf("competitions"):openResult(notice.entity)
     else
-        ui.competitions:open(notice.entity)
+        ui:viewOf("competitions"):open(notice.entity)
     end
 end
 
 function shown.tournaments(ui, notice)
     local record = ui.core.competitions.tournaments:get(notice.entity)
     if record then
-        ui.tournaments:select(record)
+        ui:viewOf("tournaments"):select(record)
     end
 end
 
@@ -387,7 +391,7 @@ function shown.announcements(ui, notice)
     local at = ui.core.platform:serverTime()
     local row = at and ui.core.announcements:get(notice.entity, at)
     if row then
-        ui.announcements:select(row)
+        ui:viewOf("announcements"):select(row)
     end
 end
 
