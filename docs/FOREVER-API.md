@@ -383,7 +383,7 @@ The search window and cards use `C_PartyInfo.InviteUnit(name)` (a click of the p
 `WishCapture.lua`. Read in the interface code of the `forever` branch (1.60.1.71619), **NOT RUN** on Forever by us.
 
 - `TooltipUtil.GetDisplayedItem(tooltip)` returns name, link and ID of the item under the pointer; without it `tooltip:GetItem()`.
-- `TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, fn)` adds the rows; without it the tooltips stay as they are and the key still works.
+- `TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, fn)` adds the rows; without it the tooltips stay as they are and the key still works. The whole link, for the suffix, comes from `GetDisplayedItem`, else from `data.hyperlink`.
 - `hooksecurefunc` on `DressUpItemLink` and `DressUpItemLocation` (`C_Item.GetItemID(location)`) says what is tried on; `DressUpFrame` holds the button inside its lower edge.
 - `GetBindingKey`, `GetBindingAction`, `SetBinding`, `SaveBindings(GetCurrentBindingSet())` give `ALT-V` once, out of combat. No default binding of the client uses it (`Bindings_Camelot.xml`).
 
