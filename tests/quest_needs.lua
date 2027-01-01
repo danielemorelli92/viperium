@@ -144,6 +144,35 @@ test("the reputation page puts a quest later until the one before it is done", f
     equal(Needs.waits(client({ [2606] = "active" }), 2606), nil)
 end)
 
+test("whether a quest waits is told without the words, and always the same", function()
+    local ids, journal = {}, {}
+    for _, journey in pairs(addon.ReputationJourneyData.journeys) do
+        for _, quest in ipairs(journey.quests or {}) do
+            ids[#ids + 1] = quest.id
+        end
+    end
+    for id in pairs(addon.QuestNeedsData) do
+        ids[#ids + 1] = id
+    end
+    math.randomseed(7)
+    local platform, waiting = client(journal), 0
+    for _ = 1, 6 do
+        for _, id in ipairs(ids) do
+            local entry = addon.ItemSources.quest(id)
+            for _, one in ipairs({ id, unpack(entry and entry.before or {}) }) do
+                local dice = math.random(10)
+                journal[one] = dice <= 5 and "done" or dice == 6 and "active" or nil
+            end
+        end
+        for _, id in ipairs(ids) do
+            local told = Needs.waits(platform, id) ~= nil
+            equal(Needs.blocked(platform, id), told, id)
+            waiting = waiting + (told and 1 or 0)
+        end
+    end
+    assert(waiting > 300 and waiting < 6 * #ids)
+end)
+
 test("every need can be said in words", function()
     for id, row in pairs(addon.QuestNeedsData) do
         assert(next(row), id)

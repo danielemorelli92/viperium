@@ -118,9 +118,11 @@ function readers.visit(platform, need)
     if visited(platform, need) then
         return nil
     end
+    -- Any wing will do: the name is the one of the whole dungeon.
+    local name = addon.DungeonCatalogue.name(platform, need):gsub("%s*%b()$", "")
     return {
         kind = "visit",
-        title = addon.L.questNeedVisit:format(display(addon.DungeonCatalogue.name(platform, need))),
+        title = addon.L.questNeedVisit:format(display(name)),
         meta = addon.L.questNeedVisitHow,
         dungeon = need,
     }
@@ -145,6 +147,19 @@ end
 --- Whether the giver offers it, as far as it is known.
 function Needs.met(platform, id)
     return not Data[id] or #Needs.read(platform, id) == 0
+end
+
+--- Whether something comes before the quest can be taken. `waits` says what: this
+--- one is asked for every quest of every reputation at once.
+function Needs.blocked(platform, id)
+    if Data[id] then
+        return Needs.waits(platform, id) ~= nil
+    end
+    return not (
+        addon.ItemSources.free(platform, id)
+        or finished(platform, id)
+        or addon.Navigation.questStage(platform, id)
+    )
 end
 
 --- What comes before the quest can be taken, in words: the first need or the
