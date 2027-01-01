@@ -310,7 +310,10 @@ end
 
 -- Shows one guide from its top, or the cards without an id.
 function View:openSkill(id)
-    self.chapter, self.specialization.key = nil, nil
+    self.chapter = nil
+    if self.specialization then
+        self.specialization.key = nil
+    end
     self.selectedSkill, self.lastOpenedSkill = id, id or self.lastOpenedSkill
     self.scroll:SetVerticalScroll(0)
     self:refresh(true)

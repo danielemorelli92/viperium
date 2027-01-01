@@ -58,7 +58,6 @@ function View:createBanner(guide)
     self.chapters = Theme.choices(guide, L.specialization.chapters, function(index)
         self:openChapter(index)
     end, true, 30)
-    self.specialization = addon.ProfessionSpecializationView.new(self, guide)
 end
 
 --- Opens a chapter of the guide on the page: 1 the ranks, 2 the specialization.

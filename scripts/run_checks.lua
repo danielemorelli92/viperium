@@ -42,6 +42,7 @@ local divided = {
         "LocaleGear",
         "LocaleWishes",
         "LocaleProfessions",
+        "LocaleSpecializations",
         "LocaleCrafting",
         "LocaleDungeons",
         "LocaleGroups",
@@ -272,6 +273,12 @@ local function loadSingle(path, ...)
             addon.Theme.textWidth = function(region)
                 local text = type(region) == "table" and region.text
                 return type(text) == "string" and #text * 7 or 0
+            end
+        end
+        -- The choice between the two chapters has no height here.
+        if type(rawget(addon.Theme, "layoutChoices")) ~= "function" then
+            addon.Theme.layoutChoices = function()
+                return 0
             end
         end
         if not addon.Facts then
