@@ -3156,10 +3156,7 @@ do
     local activitiesPane = assert(mainUi.activities).pane
     for _, widget in ipairs(widgets) do
         if widget.parent == activitiesPane and widget.scripts.OnClick and shown(widget) then
-            assert(
-                widget.text ~= runtime.L.experienceModes.quests
-                    and widget.text ~= runtime.L.experienceModes.class
-            )
+            assert(widget.text ~= runtime.L.experienceQuests and widget.text ~= runtime.L.experienceClass)
         end
     end
     assert(not activeControl(runtime.L.activityOpenQuest) and not activeControl(runtime.L.activityOpenMap))
@@ -3169,15 +3166,14 @@ do
     experienceTab.scripts.OnClick(experienceTab)
     local experience = assert(mainUi.rewardExperience)
     assert(shown(experience.pane))
-    -- The next steps open first, on the whole page; a card opens a zone and
-    -- a pressed quest its detail.
-    equal(experience.mode, "quests")
-    assert(shown(experience.steps) and not shown(experience.questPanel))
-    experience:setMode("zones")
-    assert(not shown(experience.questPanel))
-    experience.steps.scripts.OnClick(experience.steps)
-    equal(experience.mode, "quests")
-    assert(experience.steps.selected)
+    -- The round opens first; all the quests are in their own chapter, where a
+    -- pressed one opens its detail.
+    experience:choose("tour")
+    assert(shown(experience.tour.frame) and not shown(experience.list))
+    local all = experience.strip.tabs[3]
+    all.scripts.OnClick(all)
+    equal(experience.chapter, "all")
+    assert(shown(experience.list) and not shown(experience.questPanel))
     local firstRow = experience.rows[1]
     equal(firstRow.quest.id, 101)
     firstRow.scripts.OnClick(firstRow)

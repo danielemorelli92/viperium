@@ -187,6 +187,7 @@ local function addStanding(ui, add)
     add(ui.pointer and ui.pointer.card)
     add(ui.gatheringMap and ui.gatheringMap.frame)
     add(ui.entrance and ui.entrance.card and ui.entrance.card.frame)
+    add(ui.tourCard and ui.tourCard.frame, { keep = true })
     add(group and group.card)
     add(ui.raceHud and ui.raceHud.card)
 end

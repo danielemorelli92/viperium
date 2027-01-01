@@ -1691,6 +1691,23 @@ Automated tests: `tests/auction_prices.lua`, `tests/guidami.lua`, `tests/item_so
 4. Head, neck, shoulders, rings and trinkets without a piece: the page says that they come with the dungeons.
 5. No piece of Zephras Isle for who is not there; on the isle they appear.
 
+## The round of Missioni (owner, 2027-01-01)
+
+Close the game and open it again first: there are new files. The simulator covers the rules and the looks; these need the client.
+
+1. Open **Missioni**: a zone that suits the level, its map with the numbers of the list, nothing that the character cannot take. **Cambia zona** lists the others.
+2. **Guidami**: the window opens and the arrow leads to the first stop. Take, finish and turn in a quest: the window and the arrow go on by themselves, within a second or two.
+3. Take a quest of the zone that is not in the round: it joins without a question. Leave the zone: the window hides, and comes back with you. Enter a dungeon: it leaves the place to Seguimi.
+4. `/reload` halfway: the same stops, and the window where it was.
+5. **Salta** twice on a stop: first it goes last, then out, and **Rimetti** brings it back.
+6. **Abbandona** on a grey quest: the confirmation names it, and after it exactly that quest is gone from the journal. Nobody has tried this call in Forever: no "has been blocked" may appear. Try it also right after a fight.
+7. Fight with the window open: no error and no "has been blocked".
+8. With the joystick: LB and RB go through the chapters, LT and RT through the stops.
+9. Abandon a quest of the round that another one follows: both leave the round. In a group an elite quest of the zone is among the stops, and out of the group it is not.
+10. At a new character of level 1 to 5 the zone is the one of the race. **Cambia zona** never has Zephras Isle, unless one is there.
+11. Press **Abbandona** on a quest in the journal of the game and leave its question open; in Missioni open **Abbandona** on another one, answer **Tienila**, then answer yes to the game: only the quest the game asked about is gone.
+12. Hand in the last quest of a round: the window goes from that stop to the next zone, without "giro finito" for a moment in between.
+
 ## What a quest asks before it is offered
 
 `tests/quest_needs.lua` covers the words, the order of the steps and when a need is met. In the game, not tried yet:

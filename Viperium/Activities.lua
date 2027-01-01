@@ -385,6 +385,17 @@ function Service:currentRecommendation(snapshot, target)
     return false
 end
 
+--- Adds the rounds of Missioni to the advice: the pages draw again when it is
+--- another table.
+function Service:keepTours(tours)
+    if self.result then
+        self.result = addon.copy(self.result)
+        self.result.tours = tours
+    end
+end
+
+--- The advice and whether it is being read. The rounds of Missioni are made after
+--- the rest and do not count: only their page waits for them.
 function Service:snapshot()
     local core, now = self.core, self.core.platform:time()
     if not now or not core:ready() then
@@ -451,16 +462,40 @@ function Service:snapshot()
     return self.result, self.job ~= nil
 end
 
+-- One slice of the scan under way. What it reads may ask for the advice in turn:
+-- by then it is no longer due (continueScan).
+function Service:advance(now)
+    self.lastStep = now
+    local ok, issue = coroutine.resume(self.job)
+    if not ok or coroutine.status(self.job) == "dead" then
+        self.job = nil
+        if not ok then
+            self.nextRead = now + 15
+            addon.fault(issue)
+        end
+    end
+end
+
 function Service:continueScan(now)
     if self.job and (not self.lastStep or now >= self.lastStep + 0.1) then
-        self.lastStep = now
-        local ok, issue = coroutine.resume(self.job)
-        if not ok or coroutine.status(self.job) == "dead" then
-            self.job = nil
-            if not ok then
-                self.nextRead = now + 15
-                addon.fault(issue)
-            end
+        self:advance(now)
+    end
+end
+
+--- Somebody is waiting for the rounds: a scan is asked for when none is due, and the
+--- one under way goes on at every frame instead of at every look at the advice.
+function Service:hurry()
+    local slices, job = self.core.slices, self.job
+    if not job then
+        if not self.nextRead and not (slices and slices:busy("tours")) then
+            self:invalidate()
         end
+    elseif slices and not slices:busy("advice") then
+        slices:run("advice", function()
+            while self.job == job do
+                self:advance(self.core.platform:time() or 0)
+                coroutine.yield()
+            end
+        end)
     end
 end

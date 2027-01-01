@@ -242,6 +242,8 @@ add("scenes", "homeFirst", function(stage)
         dungeons = {},
         zones = { { kind = "zone", id = map, map = map, name = name, low = 15, high = 27, potential = 15 } },
     })
+    -- The zone of the sample character, not the rounds of who plays.
+    stage:replace(core.tours, "zones", function() end)
     function core.activities.professionCaptures()
         return {}
     end

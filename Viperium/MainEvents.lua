@@ -351,11 +351,13 @@ local handlers = {
         end
         core.groups:questTurnedIn(id)
         core.activities:turnedIn(id)
+        core.tours:journalChanged()
     end,
     QUEST_LOG_UPDATE = function()
         rewardAccessChanged()
         equipmentQuestLogChanged()
         core.activities:journalChanged()
+        core.tours:journalChanged()
         dungeonWalk("owned")
     end,
     QUESTLINE_UPDATE = function()

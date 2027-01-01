@@ -45,6 +45,39 @@ local function zoneName(platform, map)
     return map and (addon.NameCatalog.zoneName(platform, map) or L.rewardProfessionZones[map]) or nil
 end
 
+--- The zones to quest in, the best first: in the order of the rounds of Missioni
+--- once they are known, so that the two pages name the same one.
+function Advice.zones(core, snapshot)
+    local rounds = core.tours and core.tours:zones()
+    if not rounds then
+        return snapshot and snapshot.zones or {}
+    end
+    local known, zones = {}, {}
+    for _, zone in ipairs(snapshot and snapshot.zones or {}) do
+        known[zone.id] = zone
+    end
+    for index, round in ipairs(rounds) do
+        local own = known[round.id] or {}
+        local zone = {
+            kind = "zone",
+            id = round.id,
+            map = round.id,
+            name = round.name,
+            low = own.low,
+            high = own.high,
+            readyCount = 0,
+            active = 0,
+            available = 0,
+        }
+        for _, mission in ipairs(round.missions) do
+            local count = mission.offered and "available" or mission.ready and "readyCount" or "active"
+            zone[count] = zone[count] + 1
+        end
+        zones[index] = zone
+    end
+    return zones
+end
+
 --- What a zone to quest in has for the character, as a suggestion.
 function Advice.zone(zone)
     local ready = zone.readyCount or 0
@@ -90,7 +123,7 @@ local function leveling(input, add)
             break
         end
     end
-    for index, zone in ipairs(snapshot.zones or {}) do
+    for index, zone in ipairs(input.zones or snapshot.zones or {}) do
         if index > 2 then
             break
         end

@@ -532,6 +532,10 @@ L.rehearsalCases = {
         "Missioni da condividere nel dungeon",
         "Sei a Maraudon con due compagni a cui mancano missioni che hai tu. «Condividi» qui non invia nulla.",
     },
+    questTour = {
+        "Giro delle missioni mentre giochi",
+        "La finestra di un giro a Un'Goro Crater: due fermate, poi una missione che rende poco e la zona dopo. «Abbandona» qui non tocca il tuo diario.",
+    },
     wishSaved = {
         "«Lo voglio» su un oggetto",
         "Un pezzo salvato: prova «Annulla» o «Guidami», poi sposta il riquadro. Sparisce dopo pochi secondi.",

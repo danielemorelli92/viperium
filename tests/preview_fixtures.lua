@@ -1210,20 +1210,35 @@ function Fixtures.views(ui, client)
     page("progressione-attunement-ubrs", "rewardAccess", { "Upper Blackrock Spire" })
     local function questsReady()
         local view = ui.rewardExperience
-        return view and view.snapshot and not view.loading
+        local advice = ui.core.activities
+        -- The rewards the client still has to send bring another reading.
+        if not view or not view.snapshot or view.loading or advice.job or advice.nextRead then
+            return false
+        elseif not (advice.result and advice.result.tours) then
+            return false
+        end
+        local zone = view.chapter == "tour" and view.tour:current()
+        return not zone or view.core.tours:read(zone) ~= nil
     end
     page("progressione-esperienza", "rewardExperience", nil, questsReady)
-    page("progressione-esperienza-zona", "rewardExperience", { "Searing Gorge" }, questsReady)
-    page("progressione-esperienza-offerta", "rewardExperience", { "Ghost-o-plasm" }, questsReady)
-    page("progressione-esperienza-consegna", "rewardExperience", { "Blackmaw Magic" }, questsReady)
-    page("progressione-esperienza-dentro", "rewardExperience", { "Operative Bijou" }, questsReady)
-    page("progressione-esperienza-traccia", "rewardExperience", {
-        "Portami alla prossima missione",
-        -- The press opens the map and closes the window: reopen it to see the state.
+    page("progressione-esperienza-fermata", "rewardExperience", {
         function()
-            ui:show()
+            local view = ui.rewardExperience
+            view.tour.selected = 8
+            view:refresh(true)
         end,
-    })
+    }, questsReady)
+    page("progressione-esperienza-zone", "rewardExperience", { "Cambia zona" }, questsReady)
+    page("progressione-esperienza-gruppo", "rewardExperience", { "In gruppo" }, questsReady)
+    page("progressione-esperienza-tutte", "rewardExperience", { "Tutte" }, questsReady)
+    page(
+        "progressione-esperienza-offerta",
+        "rewardExperience",
+        { "Tutte", "The Pariah's Instructions" },
+        questsReady
+    )
+    page("progressione-esperienza-consegna", "rewardExperience", { "Tutte", "Blackmaw Magic" }, questsReady)
+    page("progressione-esperienza-dentro", "rewardExperience", { "Tutte", "Operative Bijou" }, questsReady)
     page("progressione-professioni", "rewardRecipeMaterials")
     page("progressione-professioni-percorso", "rewardRecipeMaterials", { "Conciatura" })
     page("progressione-collezione", "collection")
@@ -5394,6 +5409,61 @@ function Fixtures.views(ui, client)
         end, function()
             ui.entrance:show(asked)
         end)
+    end
+    -- The window of a round: a stop under way, what to leave, where to go next, while
+    -- it is not known yet and when there is nowhere to go.
+    for name, kind in pairs({
+        fermata = "stop",
+        lascia = "leave",
+        finito = "next",
+        ridotto = "small",
+        attesa = "wait",
+        basta = "over",
+    }) do
+        floating("giro-" .. name, function()
+            return ui.tourCard.frame
+        end, function() end)
+        local view = list[#list]
+        local after = view.after
+        -- The round is worked out in slices, after the advice.
+        view.settle = 200
+        view.ready = function()
+            local tours = core.tours
+            core.activities:snapshot()
+            local zones = tours:zones() or {}
+            if not zones[1] then
+                return false
+            elseif not tours:under() then
+                tours:start(zones[1].id)
+            end
+            local round = tours.round
+            if not round then
+                return false
+            end
+            local state = { kind = kind == "small" and "stop" or kind, round = round }
+            state.stop, state.following = round.stops[2], round.stops[3]
+            if kind == "leave" then
+                state.mission = { id = 544, name = "Prison Break In", xp = 310, full = 3100, share = 0.1 }
+                state.count, state.stop = 2, nil
+                state.following = { name = "Khan Dez'hepah" }
+            elseif kind == "next" then
+                state.row, state.stop = zones[2], nil
+            elseif kind == "wait" or kind == "over" then
+                state.stop, state.following = nil, nil
+            end
+            ui.tourCard:saved().small = kind == "small" or nil
+            tours.tick = function()
+                return state
+            end
+            ui.tourCard:tick()
+            return true
+        end
+        view.after = function()
+            core.tours.tick = nil
+            core.tours:stop()
+            ui.tourCard:close()
+            after()
+        end
     end
     floating("missioni-da-condividere", function()
         return ui.dungeonShare.card.frame

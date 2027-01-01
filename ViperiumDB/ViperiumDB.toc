@@ -18,6 +18,7 @@ ZoneQuestData.lua
 EncounterData.lua
 SpecialQuestData.lua
 QuestPlaceData.lua
+QuestTourData.lua
 ClassQuestPlaceData.lua
 TrainerRecipes.lua
 RecipeSourceData.lua

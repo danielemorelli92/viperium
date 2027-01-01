@@ -756,10 +756,10 @@ local function activeHands(ctx)
         view.openSource = openSource
         checkQuestAction(nil)
         assert(exactQuest and ctx.shown(exactQuest.pane))
-        equal(exactQuest.mode, "quests")
+        equal(exactQuest.chapter, "all")
         equal(exactQuest.selectedQuest, legacyQuest)
         equal(exactQuest.selectedQuest.reward.id, 99302)
-        assert(ctx.shown(exactQuest.questPanel) and not ctx.shown(exactQuest.trackNext))
+        assert(ctx.shown(exactQuest.questPanel))
         -- Esperienza shares the Progressione group: its tab leads back.
         local questBack = assert(ctx.activeControl(r.L.upgrades))
         questBack.scripts.OnClick(questBack)
