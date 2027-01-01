@@ -4249,33 +4249,74 @@ do
     equal(page.cards[1].title:GetText(), "Timbermaw Hold")
     equal(page.cards[1].count:GetText(), runtime.HomeAdvice.standingName(3))
     equal(page.cards[1].data.fraction, 2 / 3)
-    -- A step that waits says only what is missing: neither a level already
-    -- reached nor "0 punti" when just the quests for a group are left.
-    local Reputation, chapter = runtime.ReputationGuide, page.guide
-    local function stepMetas(id, level, rank, completed)
-        local context = { level = level, skills = {}, completed = completed }
-        local row = { rank = rank, standing = Reputation.floors[rank] }
-        chapter:draw(Reputation.status(Reputation.faction(id), row, context), context)
-        local metas = {}
-        for index = 1, #Reputation.faction(id).steps do
-            metas[index] = chapter.steps.rows[index].meta:GetText()
+    -- One road: the stage of now is open with what gives points and how many
+    -- are left, the stages behind are one line and the later ones a click away.
+    local Reputation, guide = runtime.ReputationGuide, page.guide
+    local L, rankName = runtime.L, runtime.HomeAdvice.standingName
+    local function visible(name, field)
+        local texts = {}
+        local pool = (guide.road.pools[name] or {})
+        for _, block in ipairs(pool) do
+            if block.visible then
+                texts[#texts + 1] = (field and block[field] or block):GetText() or ""
+            end
         end
-        return metas
+        return table.concat(texts, "\n")
     end
-    local alone = {}
-    for _, quest in ipairs(runtime.ReputationJourney.get(59).quests) do
-        alone[quest.id or 0] = not quest.group
+    local function sources(field)
+        local texts = {}
+        for _, row in ipairs(guide.road.pools.stage[1].blocks.pools.source) do
+            texts[#texts + 1] = row.visible and row[field]:GetText() or nil
+        end
+        return table.concat(texts, "\n")
     end
-    local metas = stepMetas(59, 60, 5, function(quest)
-        return alone[quest] == true
-    end)
-    local from = runtime.L.reputationStepFrom:format(runtime.HomeAdvice.standingName(6))
-    equal(metas[1], runtime.L.reputationOnce)
-    assert(metas[4]:find(from, 1, true) and not metas[4]:find("livello", 1, true))
-    metas = stepMetas(59, 50, 6, function() end)
-    assert(
-        metas[4]:find(runtime.L.reputationStepLevel:format(60), 1, true) and not metas[4]:find(from, 1, true)
-    )
+    local function road(id, level, rank, missing, completed)
+        local now = { level = level, skills = {}, completed = completed }
+        local row = { rank = rank, standing = Reputation.floors[rank + 1] - missing }
+        guide:draw(Reputation.status(Reputation.faction(id), row, now), now)
+    end
+    guide:show("climb")
+    road(576, 60, 6, 500)
+    equal(guide.standing.rank:GetText(), rankName(6))
+    equal(guide.standing.missing:GetText(), L.reputationMissing:format("500", rankName(7)))
+    equal(visible("past", "title"), L.reputationPhaseRange:format(rankName(3), rankName(5)))
+    equal(visible("stage", "title"), L.reputationPhaseRange:format(rankName(6), rankName(7)))
+    equal(visible("fold", "title"), L.reputationPhaseRange:format(rankName(7), rankName(8)))
+    assert(sources("left"):find(L.reputationTimesShort:format("100"), 1, true))
+    road(576, 60, 6, 1)
+    assert(sources("left"):find(L.reputationTimesShortOne, 1, true))
+    -- A source opens in its place, and closes at a second click.
+    local function texts()
+        local pool, total = guide.road.pools.stage[1].blocks.pools.text, 0
+        for _, text in ipairs(pool) do
+            total = total + (text.visible and 1 or 0)
+        end
+        return total
+    end
+    local before = texts()
+    local rows = guide.road.pools.stage[1].blocks.pools.source
+    rows[#rows].scripts.OnClick(rows[#rows])
+    assert(texts() > before)
+    rows[#rows].scripts.OnClick(rows[#rows])
+    equal(texts(), before)
+    local later = guide.road.pools.fold[1]
+    later.scripts.OnClick(later)
+    assert(visible("source", "name") ~= "")
+    -- At Exalted everything is behind; a reputation that starts at Neutral does
+    -- not speak of the standings under it.
+    local all = { level = 60, skills = {} }
+    guide:draw(Reputation.status(Reputation.faction(470), { rank = 8, standing = 42000 }, all), all)
+    equal(visible("past", "title"), L.reputationPhaseRange:format(rankName(4), rankName(8)))
+    equal(visible("stage", "title"), "")
+    equal(visible("fold", "title"), "")
+    for _, faction in ipairs(Reputation.factions) do
+        for rank = 1, 7 do
+            for _, chapter in ipairs({ "climb", "quests", "rewards" }) do
+                guide.chapter = chapter
+                road(faction.id, 60, rank, 1)
+            end
+        end
+    end
     -- The card of a reward speaks of the version on show, not of the one the
     -- character can already use.
     local rewards, faction, reward = page.rewardsPage, Reputation.faction(889), nil

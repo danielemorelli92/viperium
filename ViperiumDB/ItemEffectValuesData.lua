@@ -47,6 +47,7 @@ addon.ItemEffectValuesData = [=[
 1728 onProc weaponDps=4.43
 1854 onUse none
 1914 onUse strike=0.75
+1973 onUse none
 1979 onEquip armor=45
 1982 onProc weaponDps=7.51
 1986 onProc weaponDps=3.4
@@ -138,6 +139,7 @@ addon.ItemEffectValuesData = [=[
 7717 onProc weaponDps=6.78
 7726 onEquip reflected=19.6
 7730 onProc weaponDps=4.43
+7734 onUse none
 7736 onProc none
 7747 onEquip reflected=40
 7753 onProc weaponDps=3.75
@@ -160,8 +162,8 @@ addon.ItemEffectValuesData = [=[
 8708 onProc weaponDps=3.64
 9372 onProc survival=7.46 weaponDps=7.69
 9379 onProc parry=9.23
-9380 onUse none
 9380 onProc survival=5.6
+9380 onUse none
 9386 onProc weaponDps=2.1
 9394 onUse none
 9397 onUse mana=2.67
@@ -171,22 +173,22 @@ addon.ItemEffectValuesData = [=[
 9418 onProc weaponDps=6.37
 9419 onEquip spellDamage=8.98
 9423 onProc attackSpeed=50
-9425 onProc weaponDps=5.18
 9425 onEquip attackSpeed=-200
+9425 onProc weaponDps=5.18
 9446 onProc weaponDps=1.84
 9449 onUse attackSpeed=83.33
 9453 onProc weaponDps=1.68
 9458 onEquip reflected=32.55
 9465 onProc weaponDps=0.67
-9467 onProc weaponDps=2.87
 9467 onEquip none
+9467 onProc weaponDps=2.87
 9475 onProc weaponDps=5.37
 9477 onProc weaponDps=4.9
 9478 onProc weaponDps=2.33
 9483 onEquip weaponDps=0.2
 9485 onProc weaponDps=0.21
 9486 onProc weaponDps=3.68
-9492 onUse strike=7.56
+9492 onUse strike=9.29
 9511 onProc weaponDps=2.57
 9608 onProc none
 9639 onProc weaponDps=1.4
@@ -225,8 +227,8 @@ addon.ItemEffectValuesData = [=[
 10805 onProc weaponDps=0.63
 10844 onEquip spellDamage=12.09
 10847 onProc weaponDps=11.4
-11086 onUse none
 11086 onProc survival=8.12
+11086 onUse none
 11121 onProc weaponDps=1.38
 11170 onUse none
 11302 onEquip survival=3.46
@@ -315,6 +317,7 @@ addon.ItemEffectValuesData = [=[
 13353 onUse strike=36.4
 13361 onProc weaponDps=7
 13375 onEquip reflected=30.8
+13379 onUse none
 13382 onUse strike=31.36
 13393 onProc strength=35.33
 13399 onProc weaponDps=4.67
@@ -326,8 +329,8 @@ addon.ItemEffectValuesData = [=[
 13937 onUse intellect=20
 13952 onProc weaponDps=3.5
 13953 onProc none
-13965 onUse crit=4.67
 13965 onEquip physicalCrit=14
+13965 onUse crit=4.67
 13966 onUse survival=3.31
 13968 onUse spellHit=4.67
 13983 onProc weaponDps=5.32
@@ -385,11 +388,11 @@ addon.ItemEffectValuesData = [=[
 17073 onProc none
 17075 onProc weaponDps=3.74
 17111 onEquip meleePower=11.2
-17182 onProc weaponDps=4.41
 17182 onEquip reflected=49
+17182 onProc weaponDps=4.41
 17193 onProc weaponDps=1.8
-17223 onUse none
 17223 onProc weaponDps=5
+17223 onUse none
 17564 onEquip none
 17577 onEquip none
 17584 onEquip none
@@ -450,8 +453,8 @@ addon.ItemEffectValuesData = [=[
 18537 onUse none
 18538 onProc weaponDps=5.98
 18587 onUse none
-18608 onUse none
 18608 onEquip spellCrit=28
+18608 onUse none
 18609 onUse none
 18634 onUse none
 18637 onUse mana=5.07 survival=4.44
@@ -461,8 +464,8 @@ addon.ItemEffectValuesData = [=[
 18671 onProc weaponDps=3
 18706 onEquip none
 18755 onProc weaponDps=1.33
-18801 onUse none
 18801 onEquip spellCrit=28
+18801 onUse none
 18815 onEquip reflected=75
 18820 onUse spellPower=29.17
 18825 onEquip reflected=17.5
@@ -483,18 +486,18 @@ addon.ItemEffectValuesData = [=[
 18862 onUse none
 18863 onUse none
 18864 onUse none
-18881 onProc weaponDps=12.6
 18881 onEquip reflected=49
+18881 onProc weaponDps=12.6
 18951 onEquip none
 18971 onEquip spellCrit=30
 19019 onProc survival=26.67 weaponDps=30
-19024 onUse survival=4
 19024 onEquip none
+19024 onUse survival=4
 19099 onProc weaponDps=1.01
 19100 onProc weaponDps=0.98
 19141 onUse none
-19158 onProc weaponDps=12.6
 19158 onEquip reflected=49
+19158 onProc weaponDps=12.6
 19166 onProc none
 19169 onProc spellDamage=21.88
 19170 onProc weaponDps=1.54
@@ -524,7 +527,7 @@ addon.ItemEffectValuesData = [=[
 19621 onEquip none
 19948 onUse armor=166.67 defense=2.5
 19949 onUse attackPower=49
-19950 onUse healing=48.17 spellDamage=30.08
+19950 onUse healing=48.17 spellDamage=24.08
 19951 onUse meleePower=19.83
 19952 onUse spellCrit=11.67
 19953 onUse rangedAttackPower=65
@@ -594,14 +597,14 @@ addon.ItemEffectValuesData = [=[
 22401 onEquip fightMana=3.92
 22402 onEquip none
 22458 onEquip spellDamage=8.49
-22589 onUse none
 22589 onEquip spellCrit=28
-22630 onUse none
+22589 onUse none
 22630 onEquip spellPower=33
-22631 onUse none
+22630 onUse none
 22631 onEquip healing=62
-22632 onUse none
+22631 onUse none
 22632 onEquip feralAttackPower=420 mana=11
+22632 onUse none
 22678 onUse strike=11.9
 22856 onEquip none
 22857 onEquip none
@@ -659,6 +662,7 @@ addon.ItemEffectValuesData = [=[
 219326 onEquip none
 219345 onUse strike=23.52
 220606 onEquip meleePower=60
+221315 onUse none
 226881 onEquip petAttack=29.4 petSpell=7.35
 226883 onEquip petAttack=19.6 petSpell=4.9
 226886 onEquip none
@@ -697,10 +701,11 @@ addon.ItemEffectValuesData = [=[
 263412 onEquip fightMana=2
 263435 onEquip armor=50
 263436 onEquip mana=2
+266153 onEquip healing=42
 267369 onProc weaponDps=1.84
 268873 onUse strike=36.4
-269741 onUse none
 269741 onEquip none
+269741 onUse none
 270226 onUse agility=0.8 intellect=0.8 spirit=0.8 stamina=0.8 strength=0.8
 270276 onEquip none
 271217 onUse none
@@ -796,8 +801,8 @@ addon.ItemEffectValuesData = [=[
 274430 onEquip healing=3.5
 274444 onUse none
 274445 onUse none
-274484 onUse none
 274484 onProc weaponDps=5.88
+274484 onUse none
 274603 onEquip meleePower=5.83
 274608 onEquip reflected=28
 274609 onUse strike=15.17
@@ -828,6 +833,7 @@ addon.ItemEffectValuesData = [=[
 276742 onEquip reflected=35
 276743 onEquip none
 276744 onUse strike=6.88
+276786 onProc attackPower=20
 276895 onUse none
 277518 onUse survival=0.27
 277559 onUse none
@@ -855,7 +861,7 @@ addon.ItemEffectValuesData = [=[
 278461 onProc weaponDps=2.95
 278477 onEquip feralHit=1
 278501 onEquip crit=21
-278506 onEquip reflected=63
+278506 onEquip reflected=42
 278551 onEquip spellDamage=33.57
 278661 onProc spellPower=17.5
 278665 onProc weaponDps=4.9
@@ -864,15 +870,19 @@ addon.ItemEffectValuesData = [=[
 278963 onEquip strike=37.33
 278969 onEquip meleePower=32.67
 278975 onUse none
+278990 onEquip none
 279247 onEquip blockValue=45
 279248 onEquip healing=6.3
 279249 onEquip healing=15.93
 279250 onEquip healing=52.5
 279251 onEquip tankPower=65
+279480 onProc weaponDps=3.5
+279519 onUse none
 279852 onProc weaponDps=2.16
 279876 onProc weaponDps=0.67
 279895 onProc weaponDps=2.07
 280016 onEquip feralHit=1
+280032 onEquip strike=10.5
 280060 onUse dodge=3
 280065 onUse survival=2.69
 280068 onEquip hit=1
@@ -885,6 +895,7 @@ addon.ItemEffectValuesData = [=[
 280311 onUse none
 280312 onUse none
 280313 onUse none
+280573 onEquip none
 280604 onEquip meleePower=40
 280605 onEquip healing=18.4
 280607 onEquip spellDamage=2.92
@@ -909,11 +920,12 @@ addon.ItemEffectValuesData = [=[
 285102 onProc weaponDps=1.62
 285275 onEquip weaponDps=0.83
 285276 onEquip weaponDps=1.58
-285277 onEquip weaponDps=2.48
-285278 onEquip weaponDps=3.08
+285277 onEquip weaponDps=7.42
+285278 onEquip weaponDps=9.2
 285280 onProc none
 285281 onProc none
 285332 onProc weaponDps=3.68
+286014 onUse none
 286430 onProc weaponDps=1.4
 286537 onProc weaponDps=0.77
 286541 onUse none
@@ -927,9 +939,9 @@ addon.ItemEffectValuesData = [=[
 287045 onUse none
 288900 onProc none
 289294 onProc survival=10.67 weaponDps=10
-289295 onProc weaponDps=12.6
 289295 onEquip reflected=45
-289296 onUse none
+289295 onProc weaponDps=12.6
 289296 onEquip spellCrit=20
+289296 onUse none
 289297 onUse none
 ]=]

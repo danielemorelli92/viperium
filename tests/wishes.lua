@@ -87,7 +87,9 @@ test("wishes: the guild sees who looks for a piece, until the option is off", fu
     -- Never oneself.
     equal(#a.wishes:seekers(11815), 0)
     -- Who comes later asks for what it missed.
-    local late = world:connect(world:player("Tardi", 5))
+    local newcomer = world:player("Tardi", 5)
+    local late = world:connect(newcomer)
+    world:setPresence(newcomer, nil)
     world:step(120)
     equal(#late.wishes:seekers(13164), 1)
     a.wishes:setVisible(false)

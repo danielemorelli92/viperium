@@ -1,7 +1,7 @@
 ## Interface: 16001, 16002
 ## Title: Viperium
 ## Notes: Strumenti di collaborazione per la gilda
-## Version: 3.133.0
+## Version: 3.135.0
 ## X-Viperium-Minimum-Version: 3.0.0
 ## IconTexture: Interface\AddOns\Viperium\Emblem.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\MinimapIcon.tga
@@ -307,6 +307,7 @@ LootWire.lua
 LootNight.lua
 LootNightRolls.lua
 LootNightHands.lua
+LootLog.lua
 WorldGear.lua
 PieceCosts.lua
 ItemSources.lua
@@ -561,7 +562,7 @@ CollectionView.lua
 ReputationRewards.lua
 ReputationDetailView.lua
 ReputationDetailCards.lua
-ReputationDetailOverview.lua
+ReputationRoad.lua
 ReputationView.lua
 ProfessionLearning.lua
 ProfessionBoard.lua

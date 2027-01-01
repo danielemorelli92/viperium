@@ -4,6 +4,7 @@ local _, addon = ...
 -- the calendar, in `record.loot`, one row for each thing said:
 --   "S"          the raid and the rules, by who organizes
 --   "H" .. item  a piece the guild keeps, by who organizes
+--   "N" .. item  who has a piece the guild keeps, by who organizes
 --   "V" .. guid  the pieces of a member, by the member or by who organizes
 -- Every client works out the rest from these rows, the same everywhere.
 local Reserves = {}
@@ -110,6 +111,9 @@ function Reserves.pack(row)
         }, "|")
     elseif lead == "H" then
         return ("H|%d|%s"):format(row.item, row.reason or "-")
+    elseif lead == "N" then
+        local name = row.outsider and "|" .. addon.RecordWire.escape(row.outsider) or ""
+        return ("N|%d|%s"):format(row.piece, row.outsider and "O" or row.heir or "-") .. name
     end
     local items = #row.items > 0 and table.concat(row.items, ",") or "-"
     if lead == "O" then
@@ -140,6 +144,24 @@ function readers.H(row, text)
     end
     row.slot, row.reason = ("H%d"):format(row.item), reason ~= "-" and reason or nil
     return true
+end
+
+-- A version before this one ignores it and shows the reason alone. The fields are
+-- not those of a choice: a member does not write who has a piece.
+function readers.N(row, text)
+    local item, heir, name = text:match("^(%d+)|([^|]+)|?([^|]*)$")
+    row.piece = number(item)
+    if not addon.isInteger(row.piece, 1, 9999999) then
+        return false
+    end
+    row.slot = ("N%d"):format(row.piece)
+    if heir == "O" then
+        row.outsider = addon.RecordWire.unescape(name)
+        row.heir = Reserves.outside(row.outsider)
+        return row.heir ~= nil
+    end
+    row.heir = heir ~= "-" and heir or nil
+    return name == "" and (heir == "-" or addon.isGUID(heir))
 end
 
 local function readItems(row, items)
@@ -174,16 +196,18 @@ end
 
 --- Reads into `row` what `pack` wrote; false when it is not valid.
 function Reserves.unpack(row, text)
-    local lead, rest = text:match("^([SHVO])|(.+)$")
+    local lead, rest = text:match("^([SHNVO])|(.+)$")
     return lead ~= nil and readers[lead](row, rest)
 end
 
 --- The rows written by `actor`, the rules first.
 function Reserves.written(record, actor)
     local rows = {}
-    for _, row in pairs(record.loot or {}) do
-        if row.actor == actor then
-            rows[#rows + 1] = row
+    for _, held in ipairs({ record.loot or {}, record.spare or {} }) do
+        for _, row in pairs(held) do
+            if row.actor == actor then
+                rows[#rows + 1] = row
+            end
         end
     end
     table.sort(rows, function(a, b)
@@ -253,6 +277,15 @@ end
 
 -- What everybody chose -------------------------------------------------------------
 
+-- Who a piece the guild keeps goes to, nil when it is not written or has left.
+local function heirOf(row, roster)
+    local heir = row and row.heir
+    if heir and row.outsider then
+        return { guid = heir, member = { target = row.outsider }, outside = true, key = heir:sub(2) }
+    end
+    return heir and roster[heir] and { guid = heir, member = roster[heir] } or nil
+end
+
 local coming = { C = true, W = true, R = true }
 
 --- The loot of the raid as it stands:
@@ -261,12 +294,21 @@ local coming = { C = true, W = true, R = true }
 ---     count, "hard" when the guild keeps it now, "kind" when it is not of those
 ---     one reserves, or "gone" when the raid does not drop it;
 ---   byGuid, the same by GUID; byItem = { [id] = { member rows } }, the choices
----   that count; hard = { [id] = reason }, chosen and missing, how many have a
+---   that count; hard = { [id] = reason }; heirs = { [id] = { guid, member, outside,
+---   key } }, who has a piece the guild keeps, when it is known; chosen and missing, how many have a
 ---   choice that counts and how many have not.
 function Reserves.read(core, record, at)
     local rules = Reserves.rules(record, at)
-    local board =
-        { rules = rules, members = {}, byGuid = {}, byItem = {}, hard = {}, chosen = 0, missing = 0 }
+    local board = {
+        rules = rules,
+        members = {},
+        byGuid = {},
+        byItem = {},
+        hard = {},
+        heirs = {},
+        chosen = 0,
+        missing = 0,
+    }
     local loot, roster = record.loot or {}, core.roster.members
     -- What the guild kept in another raid stays written, for who goes back to it.
     for _, row in pairs(loot) do
@@ -277,6 +319,7 @@ function Reserves.read(core, record, at)
             and #addon.DungeonCatalogue.sources(rules.raid, row.item) > 0
         then
             board.hard[row.item] = Reserves.reason(row.reason)
+            board.heirs[row.item] = heirOf(loot["N" .. row.item], roster)
         end
     end
     local function enter(guid, member, row)
@@ -380,36 +423,82 @@ end
 
 local Calendar = addon.Calendar
 
+-- The two choices for one member, what they wrote and what who organizes wrote for them,
+-- may come in any order, and before or after the rules that say when the choices closed.
+-- So both are kept, the one that counts in `record.loot` and the other in `record.spare`:
+-- every client with the same rows shows the same.
+
+-- Whether the member wrote the row about themselves.
+local function byMember(row)
+    return row.target ~= nil and row.actor == row.target
+end
+
+--- The rows that take the place of `row` or that it replaces: its table and slot.
+function Reserves.place(record, row)
+    local held, spare = record.loot and record.loot[row.slot], record.spare and record.spare[row.slot]
+    if spare and byMember(spare) == byMember(row) or held and byMember(held) ~= byMember(row) then
+        record.spare = record.spare or {}
+        return record.spare, row.slot
+    end
+    record.loot = record.loot or {}
+    return record.loot, row.slot
+end
+
+-- Puts in `record.loot` the choice that counts for a slot.
+local function elect(record, slot)
+    local held, spare = record.loot[slot], record.spare and record.spare[slot]
+    if not spare then
+        return
+    end
+    local own, other = held, spare
+    if not held or not byMember(held) then
+        own, other = spare, held
+    end
+    local counts = not other and own or (late(record, own) or Event.newer(other, own)) and other or own
+    record.loot[slot] = counts
+    if counts == own then
+        -- Nil after the copy of the other was forgotten.
+        record.spare[slot] = other
+    else
+        record.spare[slot] = own
+    end
+end
+
+--- Chooses again what counts, after the rules or the dates of the event changed.
+function Reserves.elect(record)
+    for slot in pairs(record.spare or {}) do
+        elect(record, slot)
+    end
+end
+
+--- The highest revision written about a slot.
+function Reserves.revision(record, slot)
+    local held, spare = record.loot and record.loot[slot], record.spare and record.spare[slot]
+    return math.max(held and held.revision or 0, spare and spare.revision or 0)
+end
+
 --- Stores a row of a raid if its author may write it and it is newer. The
---- caller has already checked the event and its dates. Second result true when
---- it only came after the closing.
+--- caller has already checked the event and its dates. Returns whether it counts.
 function Calendar:acceptLoot(record, row, copied)
     local event, actor = record.current, row.actor
     local members = self.core.roster.members
-    local own = row.target ~= nil and row.target == actor
     if event.kind ~= "raid" or (row.target and not members[row.target]) then
         return false
-    elseif not own and not self:mayManage(event, actor) then
+    elseif not byMember(row) and not self:mayManage(event, actor) then
         return false
     end
-    record.loot = record.loot or {}
-    if own and late(record, row) then
-        return false, true
-    end
-    local held = record.loot[row.slot]
+    local rows, slot = Reserves.place(record, row)
+    local held = rows[slot]
     local previous = held
     if held and held.actor == actor and held.copied and not copied then
         previous = held.base
-    end
-    if previous and previous.target and late(record, previous) then
-        previous = nil
     end
     if not Event.newer(row, previous) then
         return false
     end
     if not held then
         local count = 0
-        for _ in pairs(record.loot) do
+        for _ in pairs(rows) do
             count = count + 1
         end
         if count >= Reserves.maxRows then
@@ -418,6 +507,11 @@ function Calendar:acceptLoot(record, row, copied)
     end
     row.copied = copied or nil
     row.base = copied and held and (held.copied and held.base or not held.copied and held) or nil
-    record.loot[row.slot] = row
-    return true
+    rows[slot] = row
+    if slot == "S" then
+        Reserves.elect(record)
+    else
+        elect(record, slot)
+    end
+    return record.loot[slot] == row and not (byMember(row) and late(record, row))
 end

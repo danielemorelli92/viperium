@@ -1022,7 +1022,7 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - **Class filter**: supersedes "below level 40" for Warriors and Paladins, who keep mail until 46. With the real catalogue and the 71346 item export, levels 40 to 46 had no item for the waist, and at times none for hands, shoulders and legs.
 - **Real-item check** (offline, same export): from level 30 every specialization has a dungeon item with a scored stat for each armor slot and weapon at levels 30, 40, 50 and 60, except the shoulders of Holy Paladins (30) and the wrist of Restoration Druids (40 and 50). 113 catalogue items are missing from that export and were not counted. Trinkets with stats for physical roles start after 30. Relics have no stats and are not ranked. At level 20 heads and some shoulders are missing. These are gaps of the game's loot, not of the addon.
 - **Training estimate**: later ranks of a talent count only when the character has the talent.
-- Still open: single-school damage has no verified stat key; Rogue poisons are read only at the trainer; other members' talents are not verified by the client, so they are compared with the class table.
+- Still open: single-school damage has no verified stat key (scored since 2027-01-01, "Damage of one school of magic"); Rogue poisons are read only at the trainer; other members' talents are not verified by the client, so they are compared with the class table.
 - Simulated tests only: **NOT RUN** on Forever.
 
 ## The addon works out the step, the guides check it (owner, 2026-12-24)
@@ -2199,6 +2199,8 @@ Proposals 5 and 12. The owner first wanted them after a try in the game, then to
 - **One client decides.** The one of the master looter, as the game says it: it lists the pieces, counts the rolls and writes the record. Messages that decide something are accepted only from that member; everybody else can only ask, say to be there and say what a roll is for.
 - **Who opens the body** may be any member (owner): the client of who opened it sends the item numbers (`L`), and the master looter's client lists them only within minutes of a boss, only when they belong to a boss of the raid it is in. The piece still leaves the body from the master looter alone.
 - **Seconds of a roll**: 10, or 15, 20, 30 as the master looter chooses; the message of the start carries them, so no rule of the event changes. With somebody without the addon never less than 15.
+- **The evenings gone by** (`LootLog.lua`): the owner wants the hand-over registered "for the log", and a new evening erased the one before. Our choice: the last twelve, on the clients that were there, never sent again; only what went to somebody or to the bank. They go away with the data of the guild.
+- **Who has a hard reserve** is written before, as proposed to the owner with the rest: a row of its own (`N`), which older versions ignore, so they go on showing the reason. A reason chosen later takes the place of the name. It can be written also after the closing. With a second copy of the piece, or when that person is not there, the master looter chooses.
 - **Words in the chat at a click.** In a raid the client may drop lines written without a press: who may roll and for how long is in the line of **Avvia tiro**, the winner in that of **Consegna**. The lines of the clock are only a help.
 - **Which raid it is**: `DungeonLootModel.current` goes by the instance number, published but not checked in the game; if it were wrong, by the floor of Onyxia on the client's map or the English name of the instance.
 - **The number is never ours.** The button sends `/roll`; the value comes from the line of the chat, on every client. The die starts only when the line has arrived and has no number of its own until then.
@@ -2239,7 +2241,7 @@ Proposals 5 and 12. The owner first wanted them after a try in the game, then to
 - What it gives is a row of pictures: the words about each are in the tooltip, for items under those of the game (`itemNote`). The zones of a map are over it, not on it, where they would cover the marks. A quest opens with its open step on screen, one done line over it, when the lines before it would fill more than half of the page. This supersedes the buttons for the other steps in "Names and map" and the order of the page in "Guides of the class quests"; links, numbers and the three rows stay.
 - **Game events**: the event is a choice of the whole page, so it is a menu in the picture, there only with two at once. The kind of a reward (pet, toy) is in its tooltip; "Da fare" is said by the page itself.
 - **Special items**: 18 rewards do not need two rows of filters. The kinds are titles, in the order of their first reward, so what to get first stays on top.
-- **Reputations** wait for a page of their own later (owner, the same day): only two defects were fixed. The next rewards can belong to two standings, and each row names its own.
+- **Reputations** wait for a page of their own later (owner, the same day; done on 2027-01-01, "One road for a reputation"): only two defects were fixed. The next rewards can belong to two standings, and each row names its own.
 - Simulated tests only: **NOT RUN** on Forever.
 
 ## Guides in the app for PC (owner request, 2026-12-30)
@@ -2267,7 +2269,7 @@ Proposals 5 and 12. The owner first wanted them after a try in the game, then to
 - **What several clients agree on is played at random.** Reading the code found two of the thirteen; the other eleven came from thousands of evenings in which simulated members join, leave, reload and press in any order, with late messages. The players stay in the tests (TESTING.md, `tests/random_*.lua`), and each defect has its own short test.
 - **The evening of the loot is as who gives the loot now has it** (`hear.I`): the revisions of a piece count only among the words of one member. When the loot passes, who takes it over tells the evening again.
 - **What comes after a closing that this client knows waits**, in place of being refused (`early` in `CalendarArrivals.lua`): the word that moved the event may still be on its way. A copy of the calendar is believed at once, as before.
-- **Who starts to recruit hears of every held zone** (`tellZones`): from who wrote, also when they write alone, and for who has left the game from the first of the campaign, with the name of who wrote. Who comes back hears also of the people let go or invited while they were away (`briefRecruiter`).
+- **Who starts to recruit hears of every held zone** (`tellZones`): from who wrote, also when they write alone, and for who has left the game from the first of the campaign, with the name of who wrote. Who comes back hears also of the people let go while they were away (`briefRecruiter`).
 - Known and left as they are, because they heal alone: a piece known to the others but not to who has just taken over the loot; a member and who gives the loot who come back in the same few seconds (the next roll brings the evening); a recruiter who presses in the first seconds after the login, before the others have answered.
 - **One helper for what the pages repeated.** A line of text is `Theme.textLine`, the title of a block `Theme.blockTitle`; the width and the rows of a scroll come from `Widgets.layScroll`, a row that opens something from `Widgets.openingRow`, a count in words from `Widgets.counted`, facts on one line from `addon.joined`. About forty copies of these are gone.
 - **A member of the roster has `target`, never `name`.** `Widgets.memberName` shows it, `Service:memberName` for who is known only by its GUID (recruiting). Who is not in the guild takes the same shape (`RaidReserves`), so a page never asks which one it has.
@@ -2464,3 +2466,39 @@ The owner saw that nearly every box had sharp corners, unlike the rest of the ga
 - Waters compared for a fish: a share read from fewer than 300 catches counts three points less, so that Stranglethorn Vale (14% of 8,246) comes before Swamp of Sorrows (16% of 122).
 - Cooking without Fishing is chosen by cost as before.
 - Owner, same day: "Compra 58 × Ice Cold Milk" did not say where. The supplies now include the 21 other materials of a recipe that merchants sell without a limit, and an item of no list has the merchants the guild saw selling it. Limited stock has no merchant named: it would be a promise.
+
+## One road for a reputation (2027-01-01)
+
+- The owner had put this page off to later (2026-12-31) and on 2027-01-01 asked to carry on what was left. It follows the picture and the rules of the thread that checks the design ("Tidier guides, all of them"); the owner has not seen it yet.
+- **Three chapters**: Come salire, Missioni, Ricompense. In breve, Percorso, Dove fare punti and Consigli answered the same question, and Personaggi was a list to look for; now they are one page (`ReputationRoad.lua`).
+- **The line of the standings is gone**: the stages say it. Those behind are one line, and a standing the character never had to climb (a town of the goblins under Neutral) is not named. The stage of now starts from the standing of the character.
+- **The thing to do comes from the steps, the rest from the stages**: the gold button is that of the step, the only one of the page. The sources are rows with the points and the times left; how and where open under the row. One that gives nothing more is not shown.
+- Every source must be in a stage, or the page would never show it (`tests/reputations.lua`).
+- What the next standing opens: three rewards of that standing only, the one in the title. The merchant is among the people, no longer repeated.
+- The icons of the advice went away with their cards.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## Damage of one school of magic (2027-01-01)
+
+- Found while going through what had stayed open: "+88 Shadow Damage" was an unknown stat, so the comparison was partial and the item was never recommended. 287 entries of the item database have one, among them the weapons a Shadow Priest or a Warlock looks for.
+- It had been left out until the key of the client was verified. The strings of the Forever client name all six (`ITEM_MOD_SHADOW_DAMAGE_DONE_SHORT`); holy was already read that way. Waiting for a proof in the game helped nobody: the owner's rule is to start from what is found online and correct it with the game.
+- **A point counts for the share of the damage that the build deals with that school**, published where a source has it and an estimate elsewhere (`specialization-weights.md`). It never counts for a healer.
+- The same held for Spell Piercing, Physical Damage and Health every 5 seconds (about 180 more entries): the first two have a weight, the third is known and weighs nothing. An unknown stat leaves the whole item out, so a stat of little worth is still better known than not.
+- The data of the world equipment hold it too, in capital letters, generated again from the same two sources; five books and rings that had no other stat came in.
+- Simulated tests only: **NOT RUN** on Forever.
+
+## Evenings played at random: what every client must agree on (2027-01-01)
+
+Races, tournaments, events, group searches, announcements, orders, recipes, pieces given away, reserves, loot and recruiting, played at random on three to nine simulated clients with lag, reloads, closed games and bosses (`tests/random_*.lua`). What they found was corrected in these ways. Nothing of it was seen in the game: **NOT RUN** on Forever.
+
+- **The first closing of a race is the one**: when two people close it, or one closes it while another edits it, every client keeps the earlier seal (then the lower GUID), also in place of one it had. An edit later than that seal is undone and asked for again.
+- **A race closed while one was away** was known only once its organizer came back or the page was opened, so the Scaglie were missing. A seal for a race that a client does not have makes it ask, once in a session.
+- **Who has no tournaments asks for them too** at login: one short packet more. Everybody asks for them also after a silence, as for the rest.
+- **Who enrols after an end it had not heard of** is out of the race once the edit arrives, and its results stop leaving: for the others the enrolment never counted.
+- **Deletions are repeated**: at login a client tells the guild its own of the last three days (eight at most), and who opens the calendar or logs in gets those known to who may delete, on the guild channel when several wait. Before, an event stayed for who came back while the author of the deletion was away.
+- **Silence of a boss, again**. Who comes out of an instance asks what it missed, but who is still fighting does not hear it. So who comes out also says when it heard nothing (`Z|from|to|...`, one packet on the prefix of the calendar: ten spans, and the last one goes on over what follows), and only who asked in one of those spans and had no answer whispers `Z` to have one. Older versions ignore both. Who logged in during the silence is answered by what it asked, no longer by whether it was heard in some way since.
+- **Two rows for one member in the reserves**: what the member chose and what who organizes wrote for them are both kept (`loot` has the one that counts, `spare` the other) and compared again whenever the rules, the date or the closing change. Before, the one that had lost was thrown away, and a closing heard later brought nothing back. It replaces, for these rows, the wait of what came after a closing.
+- **Recruiting**: a message holds its zone also when who wrote it cannot invite and the listener does not know of the campaign, and after a silence one asks the others again.
+- **A contact that came from the others stays theirs too**: what a recruiter does with it outside the campaign is told as in it. And a client that hears of a contact in an older state than its own answers with what it knows: the last word may have been lost with a closed game, and the briefing of who joins again went only one way.
+- **A list of wanted pieces is told at login** ("Lo voglio", hidden for now): who asked before its author came had no other way to know it.
+- **A contact that ran out on its own** ("taken" for five minutes without a word) is only a guess of that client: it compares what it hears with the take, never with the guess, or two clients would correct each other for ever. What happened after the take still wins, also when it is heard later. Who joins a campaign for the first time hears first of all who wait, then of the last twenty people let go in the last day, because the list may hold them from an earlier one: the queue takes sixty packets, and the news of who takes a contact wait in it. Who came into the guild is not told: each client sees them in the list of its members.

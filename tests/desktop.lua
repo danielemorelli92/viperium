@@ -355,7 +355,9 @@ test("only the administrator gives the guild its links", function()
     equal(#c.discord.transport.queue, 0)
 
     -- Who comes online later gets them, and a removal reaches the guild.
-    local late = world:connect(world:player("Tardi", 6))
+    local newcomer = world:player("Tardi", 6)
+    local late = world:connect(newcomer)
+    world:setPresence(newcomer, nil)
     world:step(Discord.linkPause + 60)
     equal(late.discord:link("T"), "https://t.me/+AbCdEf123456")
     equal(a.discord:setLink("T", " "), "guildLinkRemoved")

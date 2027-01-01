@@ -24,7 +24,7 @@ end
 function Night:next(piece)
     local copies = self:copies(piece)
     if piece.kind == "H" then
-        return "give", {}
+        return "give", piece.holders or {}
     elseif piece.kind == "S" and #piece.holders <= #copies then
         return "give", piece.holders
     end
@@ -40,6 +40,12 @@ local function listen(self)
             self.core.lootWatch(on)
         end
     end
+end
+
+--- Another evening has begun: the last roll was for pieces that it does not have.
+function Night:forgetRolls()
+    self.roll, self.outcome, self.tie, self.interrupted = nil, nil, nil, nil
+    listen(self)
 end
 
 local function begin(self, row, people)

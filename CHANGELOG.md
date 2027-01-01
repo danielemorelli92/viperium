@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+## 3.135.0
+
+- **Recruiting**: two recruiters whose words fell in the same second could whisper the same contact to each other without end. Who came into the guild no longer shows as a contact to answer. Who starts to recruit hears first of all who wait, then of the last twenty people let go. Not tried in the game.
 - **Class guides**: the Combat Rogue has the talents of today's best players, and all three Rogues new finishers (**Eviscerate** in place of Rupture, **Garrote** for Subtlety); with daggers it says to use **Backstab**. The melee Hunter has a second way to play, in and out of melee without a pet. Arms uses **Hamstring** when nothing else is ready, Enhancement keeps **Magma Totem** down. Marksmanship plays without a pet; Bear, Protection Warrior, Restoration Shaman and Holy Priest have the talents most used in raids.
 - **Chances to drop**: brought to what players had seen by 1 January, for dungeons, raids and the open world. Fourteen crafts ask for the rank their trainer asks for, and no common piece sends to the first zones of the Alliance.
 - **Quests of Mount Hyjal**: where many objectives are, and which quest comes first. Places of over a hundred quests corrected.
@@ -13,6 +16,21 @@
 - **Quests of the dungeons**: twenty details corrected from Alcaz Prison to Blackrock Spire. New: The Princess Saved? and the three dungeon steps of the Paladin's charger, also in **Seguimi**.
 - **Dungeon quests of the classes**: the Paladin's book and **Quel'Serrar** (Warrior and Paladin) in Dire Maul and Onyxia's Lair, the blood of the Warlock in Dire Maul East. Each book says its own scholar of the Athenaeum.
 - **Herbs**: each place gives twice as many since 17 December, and a point of Herbalism stays likely for longer. Five more herds to skin.
+
+## 3.134.0
+
+- **Hard reserves with a name**: in **Regole** of a raid, the menu beside a piece the guild keeps has **A una persona…**, a member or somebody of another guild. The name is on the page of the event, in the list of the loot and on the item. When the piece drops, the master looter has **Consegna** for that person at once; if they are not in the group the list says so and the master looter chooses. Older versions show the reason instead of the name. Not tried in the game yet.
+- **Record of the loot**: the last twelve evenings stay, with who had each piece and why; **Serata prima** and **Serata dopo** leaf through them. It opens from the tab **Soft reserve** of a raid (**Registro del bottino**) and from **Cerca**, not only with `/vm bottino`. Each client keeps the evenings it was there for. A new file: close and open the game again. Not tried in the game yet.
+- **Page of a reputation, in order like the other guides**: three chapters in place of seven. **Come salire** is one road from a standing to the next: what is behind is one line, the stage of now is open with what to do and what gives points, how many times are left and, on a click, how; the later stages open on a click. Beside it what the next standing opens and who to talk to. **Missioni** and **Ricompense** have their number in the name. The standing and the points to the next are in the picture. Two sources that were in no stage (the filled crates, the hand-ins inside Alterac Valley) now are. A new file: close and open the game again. Not tried in the game yet.
+- **Equipment of who casts spells**: items with the damage of one school ("+88 Shadow Damage") were left out of every suggestion, about 280 of them, weapons included. Now each counts for how much the build uses that school: all for a Shadow Priest or a Fire Mage, in part for a Warlock or a Shaman, nothing for a healer. The same for about 180 items with Spell Piercing, Physical Damage or Health every 5 seconds. An effect written as a range ("375 to 625 mana") is read too: all the special effects up to level 60 now have a value or a reason to have none. Not tried in the game yet.
+- **Races**: a race closed while one was out of the game is there at the next login with its Scaglie, and two closings at the same time no longer leave two different results. Who enrolled without knowing that a race had just been ended no longer sees themselves in it alone.
+- **Tournaments** reach also who was away when they were made and had none.
+- **Calendar**: a deleted event goes away also for who was out of the game at the deletion.
+- **During a boss** the addon hears and says nothing. What was missed now arrives also when several fought at different times, and who logs in meanwhile is always answered: events, races, reserves, orders, recipes.
+- **Soft reserve**: what who organizes chose for a member is no longer lost when that member had chosen late.
+- **Recruiting**: after a dungeon the button knows at once what the others have written in the zone. Who takes care of a contact outside the campaign no longer looks free to the others, and who comes back into it corrects what they had of its contacts.
+- **Recruiting, who comes back**: somebody already invited or refused while you were away no longer looks free, also for who joins the campaign later.
+- Found in some thousands of simulated evenings. Not tried in the game.
 
 ## 3.133.0
 

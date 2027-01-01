@@ -137,6 +137,7 @@ Estimates.add({
 -- Healing of the others.
 Estimates.add({
     { "^heal %a+ ?%a* target for #", heals },
+    { "^your healing spells have a chance to bestow a wisp onto your target which heals them for #", heals },
     {
         "^while in combat, your healing spells have a chance to grant an ally # armor for # sec$",
         function(_, every, armor, lasts)
@@ -168,6 +169,7 @@ Estimates.add({
 -- What the wearer suffers less, and armor.
 Estimates.add({
     { "^reduces target enemy's attack power by # for # sec$", weakens },
+    { "^reduces the target enemy's attack power by # for # sec$", weakens },
     { "^reduces t?h?e? ?e?n?e?m?y? ?target's attack power by # for # sec$", weakens },
     { "^chance on harmful spell cast to reduce target's attack power by # for # sec$", weakens },
     { "^lowers the attack power of the target by # for # min$", weakensMinutes },

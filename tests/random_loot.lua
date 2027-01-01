@@ -163,6 +163,18 @@ local function fight(world)
             nightOf(player):fight()
         end
     end
+    -- The client keeps the addons silent until the boss is dead or has won.
+    if number(3) > 1 then
+        local fighters = { unpack(world.group) }
+        for _, player in ipairs(fighters) do
+            player.silenced = true
+        end
+        world:step(number(90))
+        for _, player in ipairs(fighters) do
+            player.silenced = nil
+        end
+        world:tell("the boss ends")
+    end
 end
 
 local actions = {
@@ -174,7 +186,7 @@ local actions = {
     { 4, connection },
     { 3, comeAndGo },
     { 3, takeOver },
-    { 2, fight },
+    { 4, fight },
 }
 
 -- Who can roll does it sooner or later, who has no addon in the chat.
@@ -261,6 +273,22 @@ local function compare(world, wrong)
     end
 end
 
+local function beat(world, wrong)
+    Random.act(actions, world, nightOf(giver(world)))
+    answer(world, nightOf(giver(world)))
+    checkWinner(nightOf(giver(world)), wrong)
+    world:step(number(3))
+end
+
+local function allBack(world)
+    for _, player in ipairs(world.players) do
+        if player.dropped then
+            player.dropped = nil
+            world:reload(player)
+        end
+    end
+end
+
 test("loot played at random: every client ends with the same evening", function()
     Random.play(4, function(wrong)
         local count, plain = 4 + number(5), number(3) - 1
@@ -277,19 +305,78 @@ test("loot played at random: every client ends with the same evening", function(
             player.plain = index > count - plain
         end
         for _ = 1, 90 do
-            local night = nightOf(giver(world))
-            Random.act(actions, world, night)
-            answer(world, nightOf(giver(world)))
-            checkWinner(nightOf(giver(world)), wrong)
-            world:step(number(3))
+            beat(world, wrong)
         end
-        for _, player in ipairs(players) do
-            if player.dropped then
-                player.dropped = nil
-                world:reload(player)
-            end
-        end
+        allBack(world)
         world:step(150)
         compare(world, wrong)
+    end)
+end)
+
+-- Several evenings in a row ---------------------------------------------------------
+
+-- What is known of each piece given on each evening: { [evening] = { [piece] = text } }.
+local function given(evenings, list)
+    for _, evening in ipairs(evenings) do
+        local own = list[evening.id] or {}
+        list[evening.id] = own
+        for id, piece in pairs(evening.pieces) do
+            own[id] = piece.state ~= "N"
+                    and table.concat({
+                        piece.item,
+                        piece.state,
+                        piece.how or "",
+                        piece.target or "",
+                        piece.value or "",
+                    }, " ")
+                or nil
+        end
+    end
+    return list
+end
+
+local function remember(world)
+    for _, player in ipairs(world.players) do
+        local night = nightOf(player)
+        player.seen = given({ night and night:data() }, player.seen or {})
+    end
+end
+
+test("several evenings at random: every client keeps what it saw given", function()
+    Random.play(2, function(wrong)
+        local world = Loot.start({ unpack(names, 1, 4 + number(3)) }, {}, {})
+        world.lag = number(4)
+        for evening = 1, 3 do
+            if evening > 1 then
+                world:tell("another evening")
+                allBack(world)
+                world.beaten = 0
+                world.now = world.now + one({ 7, 20 }) * 3600
+                world:step(5)
+                if number(4) == 1 then
+                    takeOver(world)
+                    world:step(5)
+                end
+                kill(world, nightOf(giver(world)))
+            end
+            for _ = 1, 45 do
+                beat(world, wrong)
+                remember(world)
+            end
+            world:step(40)
+            remember(world)
+        end
+        for _, player in ipairs(world.players) do
+            local night = nightOf(player)
+            local kept = given(night and night:evenings() or {}, {})
+            for id, own in pairs(night and player.seen or {}) do
+                for piece, text in pairs(own) do
+                    local now = kept[id] and kept[id][piece]
+                    if now ~= text then
+                        wrong(("%s saw %s and keeps %s"):format(player.name, text, tostring(now)))
+                    end
+                end
+            end
+        end
     end)
 end)

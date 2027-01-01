@@ -133,6 +133,19 @@ local function supersedes(row, event, own)
     return table.concat(Codec.revision(row)) > table.concat(Codec.revision(event))
 end
 
+-- Who enrolled after the new end, without knowing of it, is not in the race: for who
+-- knew it the enrolment never counted.
+local function dropLate(self, record)
+    for guid, player in pairs(record.players) do
+        if player.at >= Model.finish(record.event) then
+            record.players[guid] = nil
+            if guid == self.core.character then
+                record.pending = {}
+            end
+        end
+    end
+end
+
 -- Applies a revision. The highest one wins, except when the organizer lost the
 -- one here (see `hearVersion`): then its own does, also as it was created. An
 -- edit after a cancellation or a seal is refused. `live` when it is told as it
@@ -165,6 +178,8 @@ function Service:revise(record, row, actor, at, live)
     if record.seal then
         -- Heard after the closing: the outcome has the prizes of before.
         self:restoreOutcome(record)
+    else
+        dropLate(self, record)
     end
     -- Who has the revision besides the organizer, who may be offline.
     record.editor = not organizer and actor or nil

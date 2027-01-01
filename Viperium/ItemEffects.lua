@@ -106,8 +106,15 @@ local flat = {
     ["shadow resistance"] = { "shadowResistance" },
     ["arcane resistance"] = { "arcaneResistance" },
 }
+flat["spell piercing"], flat["spell penetration"] = { "spellPiercing" }, { "spellPiercing" }
+flat["physical damage"] = { "physicalDamage" }
 local resistances =
     { "fireResistance", "natureResistance", "frostResistance", "shadowResistance", "arcaneResistance" }
+for _, school in ipairs({ "holy", "fire", "nature", "frost", "shadow", "arcane" }) do
+    local stat = { school .. "Damage" }
+    flat[school .. " damage"], flat[school .. " spell damage"], flat[school .. " damage done"] =
+        stat, stat, stat
+end
 flat["all resistances"], flat["resist all"], flat["resistances"] = resistances, resistances, resistances
 
 -- Percent bonuses: the canonical stat and the rating whose conversion it uses.
@@ -299,6 +306,8 @@ local situational = {
     "^the damage increase is ",
     "^damage range and school change ",
     "^damage is doubled in ",
+    "^damage is tripled against ",
+    "^when you have not moved for ",
     "^this effect cannot occur more than once every ",
     "^%a+ are stunned for ",
     "^orcs and ogres are stunned for ",
@@ -725,6 +734,12 @@ function Effects.read(line, facts)
     for _, prefix in ipairs(prefixes) do
         text = text:gsub(prefix, "")
     end
+    -- "270 to 450" is worth its middle. The point after it ends the sentence.
+    text = text:gsub("(%d[%d,]*%.?%d*) to (%d[%d,]*%.?%d*)", function(low, high)
+        local point = high:match("%.$") or ""
+        low, high = numberOf(low), numberOf(high)
+        return low and high and ("%g"):format((low + high) / 2) .. point
+    end)
     local cooldown
     cooldown, text = cooldownIn(text)
     -- "... every 1 sec. Lasts for 10 sec." is one sentence for `damage`.

@@ -30,6 +30,12 @@ local function names(entries, without)
 end
 View.ui.reserveNames = names
 
+--- What is known of a piece the guild keeps: who has it, else the reason.
+function View.ui.keptWords(board, id)
+    local heir = board.heirs[id]
+    return heir and text.keptFor:format((names({ heir }))) or text.reasonLines[board.hard[id]]
+end
+
 -- The tabs of a raid -------------------------------------------------------------
 
 local screens = { detail = true, reserves = true, rules = true }
@@ -147,6 +153,9 @@ function View:buildReserves()
         self.reserveFilter = key
         page.list.scroll:SetVerticalScroll(0)
         self:refresh()
+    end)
+    page.record = Theme.link(page, L.lootNight.openRecord, function()
+        self.go.lootRecord()
     end)
     page.list = self:reserveList(page)
     page.empty = Theme.text(page.list.frame, "body", colors.muted)
@@ -398,7 +407,7 @@ function View:drawPiece(row, entry)
     local wanted, reason = board.byItem[id] or {}, board.hard[id]
     local bookable = Reserves.bookable(self.core, rules.raid, id)
     if reason then
-        row:put("who", text.hard, colors.goldTitle, text.reasonLines[reason])
+        row:put("who", text.hard, colors.goldTitle, View.ui.keptWords(board, id))
     elseif not bookable then
         row:put("who", text.notBooked, colors.muted, "")
     elseif #wanted == 0 then
@@ -508,6 +517,7 @@ function View:refreshReserves(record, at)
     local main = wide and width - sideWidth - 24 or width
     page.side:SetShown(wide)
     page.filters:SetShown(rules.raid ~= nil)
+    page.record:Hide()
     page.list.frame:SetShown(rules.raid ~= nil)
     if not rules.raid then
         for _, box in ipairs(page.cards) do
@@ -528,6 +538,10 @@ function View:refreshReserves(record, at)
     page.filters:select(self.reserveFilter)
     page.filters:ClearAllPoints()
     page.filters:SetPoint("TOPLEFT", 0, -y)
+    local night = core.lootNight
+    page.record:SetShown(self.go.lootRecord ~= nil and night ~= nil and night:evenings()[1] ~= nil)
+    page.record:ClearAllPoints()
+    page.record:SetPoint("TOPLEFT", main - page.record:GetWidth(), -y - 4)
     page.list.frame:ClearAllPoints()
     page.list.frame:SetPoint("TOPLEFT", 0, -y - 40)
     page.list.frame:SetPoint("BOTTOM", 0, 22)
@@ -564,7 +578,8 @@ function View:reserveNotes(record, board, notes, counted)
     table.sort(hard)
     self.pieceRequests = requestsPerRefresh
     for index, id in ipairs(hard) do
-        hard[index] = (self:pieceName(id))
+        local name = self:pieceName(id)
+        hard[index] = board.heirs[id] and text.pieceFor:format(name, (names({ board.heirs[id] }))) or name
     end
     if #hard > 0 then
         notes[#notes + 1] = text.lineHard:format(table.concat(hard, ", "))

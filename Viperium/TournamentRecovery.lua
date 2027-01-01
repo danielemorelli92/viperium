@@ -9,9 +9,8 @@ local Service, copy = addon.Tournaments, addon.copy
 Service.settleDelay = 25
 
 function Service:start(now)
-    if next(self:data() or {}) then
-        self.probe, self.settleAt = now + self.core.platform.jitter(), now + Service.settleDelay
-    end
+    -- Also without tournaments: who was away at the first one has all to receive.
+    self.probe, self.settleAt = now + self.core.platform.jitter(), now + Service.settleDelay
 end
 
 function Service:maintain(at, now)

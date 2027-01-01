@@ -32,7 +32,9 @@ Use unit tests for deterministic logic, mock adapter integration tests, reproduc
 
 Automated layers in `scripts/check.sh`: the unit and mock-adapter suite (`tests/run.lua`, split into parts that run side by side), the layout lint of the offline preview, the scenarios that start from the login (`tests/page_loading.lua`, `tests/login_preload.lua` and the others named in the script), the handoff fixtures in `checks/` (through `scripts/run_checks.lua`, every fixture plus each mode of `checks/farm-inventory-gate.lua`) and the Python catalogue tests.
 
-What several clients agree on is also played at random: `tests/random_loot.lua`, `tests/random_reserves.lua`, `tests/random_recruiting.lua` (`tests/random_world.lua` explains them). The check plays four evenings of each, always the same. After a change to what the clients tell each other play some hundreds: `SEEDS=1-300 lua tests/run.lua random_loot`, and `STORY=1` with the seed that fails to read what happened in it. A defect found this way gets its own short test.
+What several clients agree on is also played at random (`tests/random_world.lua` explains how): loot of a raid (`random_loot`), soft and hard reserves (`random_reserves`), recruiting (`random_recruiting`), races with tournaments and corrections (`random_races`), events with group searches and announcements (`random_events`), orders (`random_orders`), recipes, pieces given away, wanted ones and names on Discord (`random_offers`). The check plays four evenings of each, always the same. After a change to what the clients tell each other play some hundreds: `SEEDS=1-300 lua tests/run.lua random_loot`, and `STORY=1` with the seed that fails to read what happened in it; the same seed tells the same story alone. With `BOSSES=1` some members go and fight, and the client keeps their addon silent; with it `random_recruiting` can still fail when who knew of a message has left the game. A defect found this way gets its own short test.
+
+On 2027-01-01 some thousands of evenings were played, many with bosses. They are a simulation of what the clients say to each other: they say nothing of what the game itself does (chat, trade, Master Loot, `/roll`, mail, invitations).
 
 Release gate: all mandatory tests pass or explicit owner-approved limitation with safe fallback, no unverified automatic completion advertised as working, no critical errors or privacy violations. Tests not run must be labeled NOT RUN. Regression tests required for bugs.
 
@@ -727,13 +729,14 @@ Needs QuestIT 1.0.5 or later. **NOT RUN** on Forever.
 
 Automated tests (`tests/reputations.lua`, page loading, preview lint) cover the data and texts of all 19 guides, quest and phase states, completions and the first opening. **NOT RUN** on Forever. In game:
 
-1. Progressione › Reputazioni, choose a reputation, press **Guida completa**: picture, standing and the six chapters. Every chapter icon is a real icon, not an empty or green square. "‹ Reputazioni" returns to the same reputation.
-2. **Percorso**: the highlighted phase matches the standing in the game's own panel.
-3. **Missioni**: a quest you completed is under "Fatte". Report one that is not, with its name.
-4. Make one hand-in or kill from **Dove fare punti**: the points gained match the "+N" (without bonuses).
-5. Goblin towns: at Neutral or above, the cloth quest is no longer offered.
-6. A map button in Personaggi opens the right zone and point.
-7. Drag the window to its minimum size: the chapters become icons with a tooltip and nothing overlaps.
+1. **Reputazioni**, a reputation under way: the standing and the points in the picture are those of the game's own panel. Three chapters, no empty or green square.
+2. **Come salire**: the open stage starts from the standing of the character. The gold button leads to the right place.
+3. Click a source: how and where open under it, a second click closes them. Make one hand-in or kill: the points match the "+N" (without bonuses) and the times left go down by one.
+4. Click a later stage: it opens with its words and its sources. At Exalted only one line says **Fatta**.
+5. Goblin towns: at Neutral or above, the cloth quest is not offered and no stage under Neutral is named.
+6. **Cosa ti apre**: a reward opens in **Ricompense**. **Con chi parlare**: a row opens the right zone and point.
+7. **Missioni**: a quest you completed is under "Fatte". Report one that is not, with its name.
+8. Drag the window to its minimum size: nothing overlaps, and rewards and people are under the advice.
 
 ## Fishing loot and long fishing races
 
@@ -1339,8 +1342,10 @@ Automated: `tests/loot_roll.lua`, `tests/loot_night.lua`, `tests/raid_reserves.l
 9. B closes the game during a roll: A sees who is disconnected and may wait or close without them.
 10. Under the list A changes **Tempo per tirare**: the next roll lasts that long for both.
 11. A soft reserve of a member who is not in the group: A reads "Prenotato da …, non nel gruppo".
-12. In each of the three raids: entering opens Seguimi, which never happened there before (`/dump select(8, GetInstanceInfo())` gives 249 in Onyxia's Lair, 2981 in Hyjal Summit, 3052 in The Barrow Deeps); opening the body names the boss, and `/vm bottino` keeps the name.
-13. A boss pulled during a roll: the window goes away and the piece is still to roll afterwards.
+12. Before the raid A opens **Regole**, and beside a piece the guild keeps chooses **A una persona…** and B. Expected: B reads "Per …" with their name on the page of the event and on the item. When the piece drops A has **Consegna** and the row names B, who reads "Hard reserve: è per te". Out of the group: "per …, non nel gruppo", and A chooses.
+13. In each of the three raids: entering opens Seguimi, which never happened there before (`/dump select(8, GetInstanceInfo())` gives 249 in Onyxia's Lair, 2981 in Hyjal Summit, 3052 in The Barrow Deeps); opening the body names the boss, and `/vm bottino` keeps the name.
+14. The evening after (more than six hours without loot), with one piece given: **Calendario**, a raid, **Soft reserve › Registro del bottino**. Expected: **Serata prima** shows the pieces of the last time with the names. Alone: **Diagnostica › Prove › Registro del bottino**.
+15. A boss pulled during a roll: the window goes away and the piece is still to roll afterwards.
 
 ## The client's own maps in the guides (owner, 2026-12-31)
 
@@ -1386,7 +1391,7 @@ New files: close and open the game again. **NOT RUN** on Forever.
 1. **Scoperte › Feste del gioco** until 2 January 06:00: the picture says until when, **In Panoramica** is at the end of the chapters. **Già tuoi** opens what the character has. On Sunday between 14:00 and 17:00 **Cambia festa** appears over the picture and changes the guide.
 2. **Missioni** of the event: no label on what is to do, **In corso** on a quest in the journal, **Fatta** on a finished one.
 3. **Oggetti speciali**: titles by kind, the filter at the right of the title. Fill the last small bag place: the title **Borse** goes away with its rows.
-4. **Reputazioni › Argent Dawn**: **Prossime ricompense** has the standing on each row. In the smallest window the sentence under the name is whole.
+4. **Reputazioni**: see "Complete reputation guides".
 
 ## Tidier guides of the class quests (owner, 2026-12-31)
 
@@ -1607,3 +1612,12 @@ Automated tests: `tests/auction_prices.lua`, `tests/guidami.lua`, `tests/item_so
 2. With clams already in the bags or in the bank: the step is to cook them, and milk and spices have a merchant, a zone and **Mappa**. After the last one the step goes fishing: it never asks for more clams.
 3. Ice Cold Milk in Orgrimmar: the merchant the guide names sells it.
 4. With Fishing 130-204: the step is to fish Raw Spotted Yellowtail in Stranglethorn Vale, and the coast there gives it. Below 130 it says where to raise Fishing; at 75/75 it names the trainer.
+
+## Damage of one school of magic (2027-01-01)
+
+`/reload` is enough. **NOT RUN** on Forever. Needs a Mage, a Warlock, a Shadow Priest, a Balance Druid or an Elemental Shaman.
+
+1. **Equipaggiamento**, open an item with "+N Fire Damage" (or another school), in the bags or from a link: the comparison has a line **Fire Damage** with that number, and no warning that something is missing.
+2. A Fire Mage gains from it, a Frost Mage does not; the other way round with Frost Damage.
+3. An item with Spell Piercing (Banshee Finger, Boots of the Shrieker) has its line for a caster and is suggested as the others.
+4. **Impostazioni › Diagnostica**, the probe of the worn items: no key with `?` such as `?ITEM_MOD_FIRE_DAMAGE…`. Report it with its name if there is one.

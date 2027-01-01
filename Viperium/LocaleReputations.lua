@@ -4,7 +4,6 @@ local L = addon.L
 -- Italian texts of the reputation guide. The steps follow the order of
 -- ReputationGuide.lua; names of quests, items and NPCs stay as in the game.
 L.reputations = "Reputazioni"
-L.reputationLater = "Più avanti"
 L.reputationFactions = "Fazioni"
 L.reputationFilters = { useful = "Utili a te", started = "In corso", all = "Tutte e %d" }
 L.reputationUsefulCount = "%d con ricompense utili a te"
@@ -13,12 +12,7 @@ L.reputationNoneUseful = "Per ora nessuna fazione ha ricompense nuove per te."
 L.reputationCard = "%d ricompense a %s"
 L.reputationCardOne = "1 ricompensa a %s"
 L.reputationCardDone = "Tutte le ricompense sbloccate"
-L.reputationNextRewards = "Prossime ricompense"
-L.reputationStepsTitle = "I passi"
-L.reputationHere = "Sei qui"
-L.reputationIn = "tra %s punti"
 L.reputationGainPoints = "%s punti"
-L.reputationVendorMap = "Mappa del venditore"
 L.reputationFromLevel = "Dal livello %d"
 L.reputationUnknown = "Da iniziare"
 L.reputationStandings =
@@ -41,10 +35,7 @@ L.reputationBack = "Ricompense"
 L.reputationRecipe = "Ricetta"
 L.reputationConsumables = "Consumabili"
 L.reputationNoRewards = "Nessun'altra ricompensa per te."
-L.reputationTimes = "ancora %d volte circa"
 L.reputationOnce = "una volta sola"
-L.reputationStepLevel = "dal livello %d"
-L.reputationStepFrom = "da %s"
 L.reputationMap = "Mostra sulla mappa"
 L.reputationVendor = "Venditore: %s"
 L.reputationPrice = "Prezzo: circa %s"
@@ -261,30 +252,17 @@ L.reputationGuide = {
 -- The complete guide of a reputation (ReputationJourney.lua): its chapters, its
 -- quests and its sources of points. The words of each faction are in
 -- LocaleReputationTowns.lua and LocaleReputationZones.lua.
-L.reputationQuestsLeft = "Missioni fatte: %d su %d · altri %s punti"
-L.reputationQuestsAll = "Missioni: tutte fatte"
-L.reputationChapters = {
-    overview = "In breve",
-    path = "Percorso",
-    quests = "Missioni",
-    sources = "Dove fare punti",
-    tips = "Consigli",
-    people = "Personaggi",
-    rewards = "Ricompense",
-}
-L.reputationChaptersShort = { sources = "Punti", people = "Persone" }
-L.reputationChapterInfo = {
-    path = "Tappa %d di %d",
-    pathDone = "Completato",
-    quests = "Fatte: %d su %d",
-    sources = "%d ripetibili",
-    noSources = "Solo missioni",
-    noQuests = "Solo ripetibili",
-}
+L.reputationChapters = { climb = "Come salire", quests = "Missioni", rewards = "Ricompense" }
+L.reputationStageNow = "Adesso"
+L.reputationStageDone = "Fatta"
+L.reputationOpens = "Cosa ti apre %s"
+L.reputationTips = "Da sapere"
+L.reputationPeople = "Con chi parlare"
+L.reputationQuestsDone = "Fatte: %d su %d"
 L.reputationPhaseRange = "%s › %s"
-L.reputationQuestsNow = "Missioni da fare adesso: %d"
-L.reputationTimesShort = "%s volte"
-L.reputationTimesShortOne = "1 volta"
+L.reputationQuestsNow = "Missioni da fare adesso"
+L.reputationTimesShort = "ancora %s volte"
+L.reputationTimesShortOne = "ancora una volta"
 L.reputationQuestLevel = "Livello %d"
 L.reputationQuestFrom = "Da %s"
 L.reputationQuestGroups = { group = "In gruppo", dungeon = "Dungeon", pvp = "PvP" }
@@ -300,9 +278,5 @@ L.reputationSourceGain = "+%s"
 L.reputationSourceLevel = "Dal livello %d"
 L.reputationSourceFrom = "Da %s"
 L.reputationSourceUpTo = "Fino a %s"
-L.reputationSourceTimes = "Ancora %s volte fino a %s"
-L.reputationSourceTimesOne = "Ancora una volta fino a %s"
 L.reputationSourceItems = "%s × %s"
-L.reputationSourceDone = "Non dà più punti"
-L.reputationSourceNone = "Qui si sale con le missioni."
 L.reputationJourney = {}

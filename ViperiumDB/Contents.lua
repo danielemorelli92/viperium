@@ -6,5 +6,5 @@ local _, addon = ...
 
 -- The packager keeps it equal to the version of Viperium: the two addons only
 -- work together at the same version.
-addon.databaseVersion = "3.133.0"
+addon.databaseVersion = "3.135.0"
 _G.ViperiumData = addon

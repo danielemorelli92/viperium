@@ -101,13 +101,14 @@ function Calendar:forgetCopies(actor)
                 Calendar.settle(record, actor, record.authored or record.origin)
             end
         end
-        for _, rows in ipairs({ record.responses, record.decisions, record.loot }) do
-            for guid, row in pairs(rows) do
+        for _, name in ipairs({ "responses", "decisions", "loot", "spare" }) do
+            for guid, row in pairs(record[name] or {}) do
                 if row.copied and row.actor == actor then
-                    rows[guid] = row.base
+                    record[name][guid] = row.base
                 end
             end
         end
+        addon.RaidReserves.elect(record)
     end
 end
 
@@ -198,6 +199,7 @@ function Calendar:acceptSnapshot(event, actor, at, channel)
     if actor == event.owner then
         record.authored = event
     end
+    addon.RaidReserves.elect(record)
     if shown.revision ~= event.revision or shown.changed ~= event.changed then
         self:tellChange(key, record, actor)
     end
@@ -235,14 +237,7 @@ function Calendar:acceptAction(lead, action, actor, at, channel)
     end
     action.actor = actor
     if lead == "L" then
-        local accepted, late = self:acceptLoot(record, action, copied)
-        if late then
-            return early(self, key, lead, action, actor, at, copied)
-        elseif accepted and action.slot == "S" then
-            -- The choices may be open again.
-            self:applyPending(key, at)
-        end
-        return accepted
+        return self:acceptLoot(record, action, copied)
     elseif lead == "R" then
         local held = record.responses[actor]
         local previous = direct(held, copied)

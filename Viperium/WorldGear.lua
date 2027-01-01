@@ -56,6 +56,14 @@ local letters = {
     s = "mana",
     t = "weaponDps",
     u = "rangedAttackPower",
+    A = "arcaneDamage",
+    P = "spellPiercing",
+    D = "physicalDamage",
+    F = "fireDamage",
+    R = "frostDamage",
+    H = "holyDamage",
+    N = "natureDamage",
+    S = "shadowDamage",
 }
 local kinds = {
     q = "quest",
@@ -104,7 +112,7 @@ end
 --- What the stats of a row are worth to `weights`, with room for an effect.
 function World.value(row, weights, ranged)
     local sum = row.effect and row.level * World.effectPerLevel or 0
-    for letter, amount in row.stats:gmatch("(%l)([%d%.]+)") do
+    for letter, amount in row.stats:gmatch("(%a)([%d%.]+)") do
         sum = sum + weightOf(weights, letters[letter], ranged) * tonumber(amount)
     end
     return sum

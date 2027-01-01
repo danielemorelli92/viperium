@@ -373,7 +373,7 @@ test("U17 requires explicit general power before suggesting healing upgrades", f
     equal(suggestion(1008).id, 1008)
 end)
 
-test("U17 keeps school-only equipment out of Mage automatic advice, unlike general spell power", function()
+test("U17 damage of one school counts for its share of the build, unlike general spell power", function()
     local world = World.new()
     local player = world:player("MageFireFrostBoundary", 1)
     player.classID, player.level = 8, 60
@@ -398,28 +398,29 @@ test("U17 keeps school-only equipment out of Mage automatic advice, unlike gener
     local profile, at = core.profiles:localProfile(player.guid), core.platform:serverTime()
     profile.equipment = { ChestSlot = { id = 1201, link = items[1201].link, observedAt = at } }
     local service = core.upgrades
-    for _, id in ipairs({ 1202, 1203 }) do
-        -- Versioned labels, synthetic API return values; those are not native API evidence.
-        local view = assert(service:compare(id))
-        equal(view.deltaPartial, true)
-        equal(view.changes.spellPower, nil)
-        equal(Upgrade.isRecommendation(view), false)
-    end
     local general = assert(service:compare(1204))
     equal(general.changes.spellPower.delta, 20)
     equal(Upgrade.isRecommendation(general), true)
+    -- A Mage without talents casts both Fire and Frost: half of each.
+    for id, stat in pairs({ [1202] = "frostDamage", [1203] = "fireDamage" }) do
+        local view = assert(service:compare(id))
+        equal(view.deltaPartial, false)
+        equal(view.changes.spellPower, nil)
+        equal(view.changes[stat].delta, 20)
+        equal(view.changes[stat].points, general.changes.spellPower.points / 2)
+        equal(Upgrade.isRecommendation(view), true)
+    end
     core.private:record().bags = {
         observedAt = at,
         containers = { { slots = { { id = 1202 }, { id = 1203 }, { id = 1204 } } } },
     }
     local rows = addon.UpgradeSuggestions.inventory(service, nil, core.platform:time()).rows
-    equal(#rows, 1)
-    equal(rows[1].id, 1204)
+    equal(#rows, 3)
     profile.equipment.ChestSlot = { id = 1205, link = items[1205].link, observedAt = at }
     service:dirty(true)
     local replacement = assert(service:compare(1204))
-    equal(replacement.deltaPartial, true)
-    equal(Upgrade.isRecommendation(replacement), false)
+    equal(replacement.deltaPartial, false)
+    equal(replacement.changes.fireDamage.delta, -20)
 end)
 
 test("U17 Arcane Mind changes Intellect advice without converting mana or spell damage", function()
@@ -5778,10 +5779,14 @@ test("probe 3.2.1: resistances and attack power against humanoids are known, unw
         equal(reader.statName("RESISTANCE" .. index .. "_NAME"), stat)
     end
     equal(reader.statName("RESISTANCE0_NAME"), "armor")
+    equal(reader.statName("ITEM_MOD_SPELL_PENETRATION_SHORT"), "spellPiercing")
+    equal(reader.statName("ITEM_MOD_PHYSICAL_DAMAGE_DONE_SHORT"), "physicalDamage")
+    equal(reader.statName("ITEM_MOD_HEALTH_REGENERATION_SHORT"), "healthRegen")
     equal(reader.statName("ATTACK_POWER_VS_UNDEAD"), "attackPowerVsUndead")
     equal(reader.statName("ITEM_MOD_ATTACK_POWER_VS_BEAST_SHORT"), "attackPowerVsBeast")
-    -- School spell damage stays deliberately unknown (class-specific value).
-    equal(reader.statName("ITEM_MOD_FIRE_DAMAGE_DONE_SHORT"), nil)
+    for _, school in ipairs({ "HOLY", "FIRE", "NATURE", "FROST", "SHADOW", "ARCANE" }) do
+        equal(reader.statName("ITEM_MOD_" .. school .. "_DAMAGE_DONE_SHORT"), school:lower() .. "Damage")
+    end
     -- The green "Equip:" line of conditional attack power is that stat, not
     -- an unscored effect.
     local undead = entry(960010, 40, { ATTACK_POWER_VS_UNDEAD = 9, STAMINA = 4 }, {

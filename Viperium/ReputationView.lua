@@ -134,7 +134,7 @@ function View:incomplete()
                 return true
             end
         end
-        return pictureLoading(platform, self.guide.banner.picture)
+        return pictureLoading(platform, self.guide.band.art.picture)
     end
     local height = self.scroll:GetHeight() or 0
     for _, card in ipairs(self.cards) do

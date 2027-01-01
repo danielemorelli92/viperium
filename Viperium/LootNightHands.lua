@@ -184,7 +184,8 @@ function Night:tellList(id)
     for _, piece in ipairs(list) do
         local about = text.chat.free
         if piece.kind == "H" then
-            about = text.chat.hard
+            about = piece.holders and piece.holders[1] and text.chat.hardOf:format(names(self, piece.holders))
+                or text.chat.hard
         elseif piece.kind == "S" then
             about = text.chat.soft:format(names(self, piece.holders or {}))
         end

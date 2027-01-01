@@ -474,6 +474,44 @@ test("a Druid tank uses the Bear model without talent evidence", function()
     equal(unknown.modelKind, "generic")
 end)
 
+test("damage of one school counts only for the builds that cast it", function()
+    local function weights(classID, key)
+        return assert(Upgrade.manualContext({ classID = classID, level = 60 }, "model:" .. key)).weights
+    end
+    equal(weights(5, "priestShadow").shadowDamage, 1)
+    equal(weights(5, "priestShadow").holyDamage, nil)
+    equal(weights(5, "priestHoly").holyDamage, nil)
+    equal(weights(8, "mageFire").fireDamage, 1)
+    equal(weights(8, "mageFire").frostDamage, nil)
+    equal(weights(7, "shamanElemental").natureDamage, 0.69)
+    equal(weights(1, "warriorFury").fireDamage, nil)
+    -- No build gets more from the schools together than from every school at once.
+    local schools = { "holy", "fire", "nature", "frost", "shadow", "arcane" }
+    for classID, rows in pairs(addon.ClassSpecs.list) do
+        for _, spec in ipairs(rows) do
+            local sum, own = 0, weights(classID, spec.id)
+            for _, school in ipairs(schools) do
+                sum = sum + (own[school .. "Damage"] or 0)
+            end
+            assert(sum <= (own.spellDamage or 0) + 0.001, spec.id)
+        end
+    end
+    -- Against players the shares are those of the same build.
+    equal(weights(8, "pvpMageFrost").frostDamage, weights(8, "pvpMageFrost").spellDamage)
+end)
+
+test("piercing and the damage of each blow count only for who uses them", function()
+    local function weights(classID, key)
+        return assert(Upgrade.manualContext({ classID = classID, level = 60 }, "model:" .. key)).weights
+    end
+    equal(weights(5, "priestShadow").spellPiercing, 2.49)
+    equal(weights(8, "mageFire").spellPiercing, 2)
+    equal(weights(5, "priestHoly").spellPiercing, nil)
+    equal(weights(1, "warriorFury").spellPiercing, nil)
+    equal(weights(4, "rogueCombat").physicalDamage, 8 * weights(4, "rogueCombat").attackPower)
+    equal(weights(8, "mageFire").physicalDamage, nil)
+end)
+
 test("Retribution uses hybrid damage weights and compares weapon damage for Seal of Command", function()
     local member = { classID = 2, level = 39 }
     local combat = { role = "DAMAGER", primary = 4 }
@@ -1458,7 +1496,7 @@ test("class weights and talent multipliers follow the documented Forever sources
     equal(#warriorTank.talents, 0)
     local parry = gear(91, "INVTYPE_CHEST", { parry = 10 })
     assert(math.abs(assert(Upgrade.compare(parry, { ChestSlot = false }, warriorTank)).delta - 1.3) < 1e-9)
-    equal(Upgrade.version, 19)
+    equal(Upgrade.version, 20)
 end)
 
 test("weight versions, coalesced item arrivals, bounded requests and a two-generation cache", function()

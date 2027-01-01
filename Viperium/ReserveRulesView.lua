@@ -167,11 +167,14 @@ function View:hardRow(index)
     row.reason = addon.NamePicker.dropdown(row, text.reason, 132, 0, 0, function(_, menu)
         for _, letter in ipairs(Reserves.reasons) do
             menu:CreateRadio(text.reasons[letter], function(value)
-                return value == row.letter
+                return not row.heir and value == row.letter
             end, function(value)
                 self:result(self.service:keepPiece(self.service:get(self.key), row.id, value))
             end, letter)
         end
+        menu:CreateButton(text.toPerson, function()
+            self:pickHeir(row.id)
+        end)
     end)
     row.reason:ClearAllPoints()
     row.reason:SetPoint("TOPLEFT", 48, -27)
@@ -241,25 +244,40 @@ function View:pickHard()
     end)
 end
 
--- Any member, to choose in their place.
-function View:pickMember()
+-- Asks for a member, without the player unless `own`, or for the name of somebody
+-- of another guild: choose(guid or place, name of the outsider).
+local function pickPerson(self, title, outside, own, choose)
     local rows = {}
     for guid, member in pairs(self.core.roster.members) do
         local name = member.target
-        if name and guid ~= self.core.character then
+        if name and (own or guid ~= self.core.character) then
             rows[#rows + 1] = { id = guid, name = name, detail = member.className }
         end
     end
-    self.rules.picker:open(text.chooseOther, function(query)
+    self.rules.picker:open(title, function(query)
         local found = { unpack((addon.NameCatalog.results(rows, query))) }
         local outsider = Reserves.outside(query)
         local member = outsider and self.core.roster.byName[outsider:sub(2)]
         if outsider and not member then
-            found[#found + 1] = { id = outsider, name = query, detail = text.outsiderAdd, outsider = query }
+            found[#found + 1] = { id = outsider, name = query, detail = outside, outsider = query }
         end
         return found
     end, function(row)
-        self:openReserves(self.key, row.id, row.outsider)
+        choose(row.id, row.outsider)
+    end)
+end
+
+-- Any member, to choose in their place.
+function View:pickMember()
+    pickPerson(self, text.chooseOther, text.outsiderAdd, false, function(guid, outsider)
+        self:openReserves(self.key, guid, outsider)
+    end)
+end
+
+-- Who has a piece the guild keeps.
+function View:pickHeir(id)
+    pickPerson(self, text.toPersonTitle, text.toOutsider, true, function(guid, outsider)
+        self:result(self.service:keepPieceFor(self.service:get(self.key), id, guid, outsider))
     end)
 end
 
@@ -375,7 +393,7 @@ function View:drawHard(board, inner)
     local top = math.ceil(page.hardHelp:GetStringHeight() or 32) + 8
     for index, id in ipairs(ids) do
         local row = self:hardRow(index)
-        row.id, row.letter = id, board.hard[id]
+        row.id, row.letter, row.heir = id, board.hard[id], board.heirs[id]
         row:ClearAllPoints()
         row:SetPoint("TOPLEFT", 0, -top - (index - 1) * hardHeight)
         row:SetWidth(inner)
@@ -384,8 +402,11 @@ function View:drawHard(board, inner)
         local name, color = self:pieceName(id)
         Theme.fitText(row.name, name, "body", inner - 80)
         row.name:SetTextColor(unpack(color))
-        addon.NamePicker.caption(row.reason, text.reasons[row.letter])
-        Theme.hint(row.reason, text.reason, { text.reasonLines[row.letter] })
+        addon.NamePicker.caption(
+            row.reason,
+            row.heir and (View.ui.reserveNames({ row.heir })) or text.reasons[row.letter]
+        )
+        Theme.hint(row.reason, text.reason, { View.ui.keptWords(board, id) })
     end
     for index = #ids + 1, #page.hardRows do
         page.hardRows[index]:Hide()

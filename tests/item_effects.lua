@@ -111,6 +111,36 @@ test("item effects: a weapon proc is damage per second at the rate of the weapon
     )
 end)
 
+test("item effects: a range is worth its middle, and the lines read on 2027-01-01 are known", function()
+    local equip, use = { trigger = "onEquip" }, { trigger = "onUse", cooldown = 300 }
+    local _, range = Effects.read("Use: Restores 375 to 625 mana.", use)
+    local _, middle = Effects.read("Use: Restores 500 mana.", use)
+    assert(next(range))
+    for stat, value in pairs(middle) do
+        equal(range[stat], value)
+    end
+    -- At the end of a sentence it leaves the next one alone.
+    local _, ended =
+        Effects.read("Use: Heals you for 120 to 180. Increases your armor by 320 for 20 sec.", use)
+    assert(ended.armor)
+    for _, line in ipairs({
+        "Equip: Has a 15% chance when landing a harmful spell or attack to Smite the target for 101 to 123 Holy damage. Damage is tripled against Undead.",
+        "Equip: Your healing spells have a chance to bestow a wisp onto your target which heals them for 720 health over 18 sec. If brought below 20% health, it flourishes to instantly heal for its remaining potential.",
+        "Equip: Reduces the target enemy's attack power by 60 for 30 sec.",
+        "Equip: Deals 20 to 30 Physical damage every time you block.",
+    }) do
+        equal(Effects.read(line, equip), "counted")
+    end
+    equal(
+        Effects.read(
+            "Equip: Harmful spell casts against Demons have a chance to deal 368 to 416 Shadowflame damage.",
+            equip
+        ),
+        "neutral"
+    )
+    equal(Effects.read("Equip: Something nobody wrote yet for 3 to 5 damage.", equip), "unknown")
+end)
+
 test("item effects: a chance on hit that is not of a weapon goes off like an effect of any item", function()
     local proc = { trigger = "onProc", weapon = false }
     local equip = { trigger = "onEquip", itemLevel = 1000 }

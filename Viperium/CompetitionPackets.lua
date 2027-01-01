@@ -149,6 +149,9 @@ function Service:acceptSnapshot(row, actor, at, channel)
     if not record then
         if not copied then
             self:defer(key, lead, row, actor, at, channel)
+            if lead == "F" then
+                self:askUnknown(key)
+            end
         end
         return false
     end

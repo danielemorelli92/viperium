@@ -64,6 +64,9 @@ test("the rows of the loot travel whole and a malformed one is refused", functio
         { slot = "S", hidden = false, manual = false },
         { slot = "H77", item = 77, reason = "T" },
         { slot = "H77", item = 77 },
+        { slot = "N77", piece = 77, heir = guid },
+        { slot = "N77", piece = 77 },
+        { slot = "N77", piece = 77, heir = Reserves.outside("Ospite Lontano"), outsider = "Ospite Lontano" },
         { slot = "V" .. guid, target = guid, items = { 5, 7 }, final = true },
         { slot = "V" .. guid, target = guid, items = {} },
     }) do
@@ -83,6 +86,11 @@ test("the rows of the loot travel whole and a malformed one is refused", functio
         "S|barrowDeeps|1|2|0|0",
         "H|0|T",
         "H|77|",
+        "N|77|nobody",
+        "N|77|O",
+        "N|77|O|x",
+        "N|77|-|Ospite",
+        "N|0|-",
         "V|nobody|5|0",
         "V|" .. guid .. "|5,5|0",
         "V|" .. guid .. "|1,2,3,4,5,6|0",
@@ -355,6 +363,45 @@ test("who logs in later receives the loot also from a member who did not write i
     equal(board.byItem[loot[3]][1].guid, players[1].guid)
 end)
 
+test("a piece the guild keeps may have a name, from who organizes alone", function()
+    local world, players, cores, key = setup({})
+    local lead, second = cores[1].calendar, players[3].guid
+    local function keepFor(core, heir, outsider)
+        return core.calendar:keepPieceFor(core.calendar:get(key), loot[1], heir, outsider)
+    end
+    equal(keepFor(cores[1], second), "calendarDenied", "not kept yet")
+    equal(lead:keepPiece(lead:get(key), loot[1], "T"), "reservesSaved")
+    equal(keepFor(cores[2], players[2].guid), "calendarDenied")
+    equal(keepFor(cores[1], second), "reservesSaved")
+    world:step(10)
+    for _, core in ipairs(cores) do
+        local board = read(core, key)
+        equal(board.heirs[loot[1]].guid, second)
+        equal(board.hard[loot[1]], "T")
+        equal(#board.members, 2, "a name is no choice")
+    end
+    -- Somebody of another guild.
+    equal(keepFor(cores[1], Reserves.outside("Ospite"), "Ospite"), "reservesSaved")
+    world:step(10)
+    equal(read(cores[2], key).heirs[loot[1]].member.target, "Ospite")
+    -- A reason takes the place of the name, and a piece given back forgets it.
+    equal(lead:keepPiece(lead:get(key), loot[1], "B"), "reservesSaved")
+    world:step(10)
+    equal(read(cores[2], key).heirs[loot[1]], nil)
+    equal(read(cores[2], key).hard[loot[1]], "B")
+    equal(keepFor(cores[1], second), "reservesSaved")
+    equal(lead:keepPiece(lead:get(key), loot[1]), "reservesSaved")
+    equal(lead:keepPiece(lead:get(key), loot[1], "O"), "reservesSaved")
+    world:step(10)
+    equal(read(cores[2], key).heirs[loot[1]], nil)
+    -- A member cannot write one, not even with a message of their own.
+    local event = lead:get(key).current
+    local at = cores[2].platform:serverTime()
+    local row = { slot = "N" .. loot[1], piece = loot[1], heir = players[2].guid, revision = 9, at = at }
+    local kind, action = Codec.decodeAction(Codec.action("L", event, row), at)
+    equal(cores[1].calendar:acceptAction(kind, action, players[2].guid, at), false)
+end)
+
 test("a version without reserves reads the new message as nothing", function()
     -- The pattern of 3.91.0: an unknown lead ends there, without an error.
     local message = Codec.action(
@@ -492,4 +539,61 @@ test("the administrator lets the whole guild reserve everything, and back", func
     -- The next choice leaves it behind.
     equal(choose(first, key, addon.DungeonCatalogue.equipment("hyjalSummit")[2]), "reservesSaved")
     equal(#read(first, key).byGuid[guid].items, 2)
+end)
+
+-- Two rows for one member: what they chose after a closing they had not heard of, and what
+-- who organizes had written for them. They come with the rules in any order.
+test("what who organizes chose for a member stays, whatever came first with the closing", function()
+    local world, players, cores, key = setup({ manual = true })
+    local record, at = cores[1].calendar:get(key), cores[1].platform:serverTime()
+    world.now = world.now + 30
+    local target = players[2].guid
+    local rows = {
+        {
+            players[1],
+            {
+                slot = "S",
+                raid = raid,
+                hidden = false,
+                manual = true,
+                closed = at + 10,
+                revision = 2,
+                at = at + 10,
+            },
+        },
+        { players[1], { slot = "V", target = target, items = { loot[1] }, revision = 1, at = at + 20 } },
+        { players[2], { slot = "V", target = target, items = { loot[2] }, revision = 2, at = at + 20 } },
+    }
+    for index, order in ipairs({ { 1, 2, 3 }, { 2, 3, 1 }, { 3, 2, 1 }, { 3, 1, 2 } }) do
+        local core = cores[4]
+        local own = core.calendar:get(key)
+        own.loot, own.spare = { S = record.loot.S }, nil
+        for _, which in ipairs(order) do
+            local message = Codec.action("L", record.current, rows[which][2])
+            core:receive(Codec.prefix, core.release:encode(message), "GUILD", rows[which][1].name)
+        end
+        local board = read(core, key)
+        equal(board.rules.closed, true)
+        equal(
+            index .. ":" .. tostring(board.byItem[loot[1]] and board.byItem[loot[1]][1].guid),
+            index .. ":" .. target
+        )
+        equal(board.byItem[loot[2]], nil)
+    end
+end)
+
+test("a choice whose copy is forgotten leaves the other one alone in its place", function()
+    local _, players, cores, key = setup({ manual = true })
+    local record, at = cores[4].calendar:get(key), cores[4].platform:serverTime()
+    local target = players[2].guid
+    local mine = { slot = "V" .. target, target = target, items = { loot[1] }, revision = 1, at = at }
+    local theirs = { slot = mine.slot, target = target, items = { loot[2] }, revision = 2, at = at }
+    mine.actor, theirs.actor = target, players[1].guid
+    cores[4].calendar:acceptLoot(record, mine)
+    equal(cores[4].calendar:acceptLoot(record, theirs, true), true)
+    equal(#Reserves.written(record, target), 1)
+    cores[4].calendar:forgetCopies(players[1].guid)
+    equal(record.loot[mine.slot], mine)
+    equal(next(record.spare), nil)
+    equal(#Reserves.written(record, target), 1)
 end)

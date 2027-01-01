@@ -343,6 +343,16 @@ function Service:askZones()
     self:whisper(Wire.single(nil, true))
 end
 
+--- After a silence of the client (ReplyTurns.lua) the others say again what they did.
+function Service:hearAgain(now)
+    if self.joined and self.campaign then
+        self.asks = true
+        self:announce(now)
+    elseif self.solo then
+        self:askZones()
+    end
+end
+
 function Service:resumeSession(now)
     local sessions = self:table("sessions")
     local saved, at = sessions and sessions[self.core.character], self.core.platform:serverTime()
@@ -769,6 +779,12 @@ local function heardBeacon(self, packet, sender, now)
     if not at or packet.start > at + 300 or packet.joined > at + 300 then
         return
     end
+    -- A zone is held also when nobody here knows of the campaign, as after a long fight.
+    for _, send in ipairs(packet.sends) do
+        if send.at <= at + 5 then
+            hold(self, sender, send)
+        end
+    end
     if not self.campaign then
         if not packet.recruiter then
             return
@@ -782,7 +798,8 @@ local function heardBeacon(self, packet, sender, now)
     local known = campaign.people[sender]
     -- Who reloads is never missed by the others, but hears nothing meanwhile.
     local fresh = not known or known.left ~= nil or packet.asks
-    local since = known and (known.left or at) - Service.silence
+    -- Who was not here yet may have the contacts of the campaigns of the last day.
+    local since = known and (known.left or at) - Service.silence or at - 86400
     local entry = person(self, sender, campaign)
     for _, field in ipairs({ "recruiter", "away", "idle", "map", "joined", "sends", "stamp" }) do
         entry[field] = packet[field]
@@ -796,7 +813,6 @@ local function heardBeacon(self, packet, sender, now)
     entry.seen, entry.left = now, nil
     for _, send in ipairs(packet.sends) do
         if send.at <= at + 5 then
-            hold(self, sender, send)
             count(campaign, sender, send)
         end
     end
@@ -864,7 +880,7 @@ function Service:receive(message, channel, sender, now)
     elseif packet.kind == "H" then
         self:heardHello(sender, packet.stamp, now)
     elseif packet.kind == "C" then
-        self:heardContact(packet)
+        self:heardContact(packet, sender)
     else
         self:heardLine(packet)
     end

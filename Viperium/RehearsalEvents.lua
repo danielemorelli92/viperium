@@ -112,6 +112,8 @@ local function reservedRaid(stage, start, owner)
     for index, reason in ipairs({ "L", "T" }) do
         put("H" .. ids[index * 11], owner, { item = ids[index * 11], reason = reason })
     end
+    -- The second one has a name.
+    put("N" .. ids[22], owner, { piece = ids[22], heir = stage.guests[2] })
     return addon.CalendarEvent.key(owner, record.current.id)
 end
 Cases.reservedRaid = reservedRaid

@@ -60,8 +60,8 @@ function Kit.text(parent, size, color, justify)
 end
 
 --- A name of the group in the color of its class.
-function Kit.name(night, guid)
-    local name, classID = night:nameOf(guid)
+function Kit.name(night, guid, evening)
+    local name, classID = night:nameOf(guid, evening)
     return Theme.colored(name, Theme.classColor(classID))
 end
 

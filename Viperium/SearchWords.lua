@@ -108,6 +108,11 @@ addon.SearchWords = {
         { pages = { "goals" }, words = { "raid" } },
         { pages = { "goals" }, place = "reserves", words = { "soft reserve", "reserve", "sr" } },
         { pages = { "calendar" }, words = { "evento", "eventi", "serata" } },
+        {
+            pages = { "calendar" },
+            place = "lootRecord",
+            words = { "registro del bottino", "registro bottino", "master loot" },
+        },
         { pages = { "worldEvents", "calendar" }, words = { "festa", "feste" } },
         { pages = { "competitions" }, words = { "gara" } },
         { pages = { "tournaments" }, words = { "torneo" } },

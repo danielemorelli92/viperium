@@ -28,6 +28,8 @@ Service.greeting = 300
 -- Two who take a contact at once: the first wins.
 local TOGETHER = 10
 local MAXIMUM = 200
+-- Who was let go, told to who comes: the last ones, or the queue has no room for the news.
+local REFUSED = 20
 
 local classIDs = {
     WARRIOR = 1,
@@ -102,7 +104,15 @@ function Service:unwritten(contact)
 end
 
 local function tellPerson(self, contact, guid, withLine)
-    self:whisper(Wire.contact(contact), guid)
+    local told = contact
+    if contact.lapsed then
+        -- Only what was heard is told: that the time ran out each client sees by itself.
+        told = setmetatable(
+            { state = "taken", by = contact.taker, changed = contact.lapsed },
+            { __index = contact }
+        )
+    end
+    self:whisper(Wire.contact(told), guid)
     if withLine and contact.text then
         self:whisper(Wire.line(contact), guid)
     end
@@ -140,16 +150,21 @@ function Service:others(contact)
     return list
 end
 
--- The recruiters hear of a contact, and who received it. Without a campaign only
--- of one that was handed over.
+-- Without a campaign the others hear only of a contact that they know already: one
+-- that was handed over, or that came from them.
+local function told(self, contact)
+    return self.joined or contact.shared or contact.heard
+end
+
+-- The recruiters hear of a contact, and who received it.
 local function share(self, contact, withLine)
-    local told = { [self.core.character] = true }
-    for _, guid in ipairs((self.joined or contact.shared) and self:others(contact) or {}) do
-        told[guid] = true
+    local done = { [self.core.character] = true }
+    for _, guid in ipairs(told(self, contact) and self:others(contact) or {}) do
+        done[guid] = true
         tellPerson(self, contact, guid, withLine)
     end
     local member = self.core.roster.members[contact.from]
-    if not told[contact.from] and member and not addon.RosterReader.away(member) then
+    if not done[contact.from] and member and not addon.RosterReader.away(member) then
         tellPerson(self, contact, contact.from)
     end
 end
@@ -169,7 +184,7 @@ end
 
 -- The conversation goes to who already hears of the contact.
 local function tellTalk(self, contact)
-    if not contact.lines or not self.outbox or not (self.joined or contact.shared) then
+    if not contact.lines or not self.outbox or not told(self, contact) then
         return
     end
     local body = Wire.packTalk(contact.name, contact.lines)
@@ -223,13 +238,14 @@ function Service:heardTalk(talk)
 end
 
 local function set(self, contact, state, by)
-    contact.state, contact.by = state, by
+    contact.state, contact.by, contact.lapsed = state, by, nil
     contact.changed = math.max(self.core.platform:serverTime() or 0, contact.changed or 0)
     share(self, contact)
 end
 
---- A recruiter who has just come hears of the open contacts, from one alone. Who comes
---- back also of the ones closed after `since`, or they would answer them again.
+--- A recruiter who has just come hears of the open contacts, from one alone, then of who
+--- was let go after `since`, or they would answer them again. Who came into the guild is
+--- in the list of everybody.
 function Service:briefRecruiter(guid, since)
     local me = self.joined and self:own()
     if not me or not me.recruiter then
@@ -240,12 +256,20 @@ function Service:briefRecruiter(guid, since)
             return
         end
     end
+    local refused = {}
     for _, contact in pairs(self:contacts()) do
-        local open = Wire.ranks[contact.state] and Wire.ranks[contact.state] < Wire.ranks.refused
-        local closed = since and contact.changed >= since and not contact.untold
-        if contact.state ~= "new" and (open or closed) then
+        local rank = Wire.ranks[contact.state]
+        if rank and rank < Wire.ranks.refused then
             tellPerson(self, contact, guid, contact.shared)
+        elseif contact.state == "refused" and contact.changed >= since and not contact.untold then
+            refused[#refused + 1] = contact
         end
+    end
+    table.sort(refused, function(left, right)
+        return left.changed > right.changed
+    end)
+    for index = 1, math.min(#refused, REFUSED) do
+        tellPerson(self, refused[index], guid)
     end
 end
 
@@ -400,7 +424,7 @@ function Service:pass(contact)
         return "recruitNobody"
     end
     contact.state, contact.by, contact.shared = "open", nil, true
-    contact.talk, contact.again = nil, nil
+    contact.talk, contact.again, contact.lapsed = nil, nil, nil
     asks(contact)
     contact.changed = math.max(self.core.platform:serverTime(), contact.changed)
     share(self, contact, true)
@@ -553,7 +577,20 @@ end
 
 -- What the others say ------------------------------------------------------
 
-function Service:heardContact(packet)
+-- The sender knows less than this client: it missed the rest in a fight, or the last
+-- word left nobody's client before the game closed. It hears it now, and with it the
+-- others when the word was of this player.
+local function correct(self, contact, sender)
+    if not told(self, contact) or contact.untold or contact.unkept or contact.state == "new" then
+        return
+    elseif contact.by == self.core.character then
+        share(self, contact)
+    else
+        tellPerson(self, contact, sender)
+    end
+end
+
+function Service:heardContact(packet, sender)
     local core = self.core
     local at, key = core.platform:serverTime(), Model.nameKey(packet.name)
     local contacts = self:contacts(true)
@@ -568,26 +605,37 @@ function Service:heardContact(packet)
         end
         contact = { name = packet.name, changed = 0, state = "open" }
         contacts[key] = contact
-    elseif contact.state == "taken" and packet.state == "taken" and contact.by ~= packet.by then
+    end
+    -- What was heard last of them counts: that the time ran out is only a guess of here.
+    local changed, state, by = contact.changed, contact.state, contact.by
+    if contact.lapsed then
+        changed, state, by = contact.lapsed, "taken", contact.taker
+    end
+    if
+        state == "taken"
+        and packet.state == "taken"
+        and by ~= packet.by
+        and math.abs(packet.changed - changed) <= TOGETHER
+    then
         -- Two at once: the first keeps it, by name when the second is the same.
-        local first = packet.changed < contact.changed
-            or packet.changed == contact.changed and packet.by < contact.by
-        if math.abs(packet.changed - contact.changed) <= TOGETHER and not first then
+        if packet.changed > changed or packet.changed == changed and packet.by > by then
             return
         end
     elseif
-        packet.changed < contact.changed
-        or packet.changed == contact.changed
-            and contact.state ~= "new"
-            and Wire.ranks[packet.state] <= Wire.ranks[contact.state]
+        packet.changed < changed
+        or packet.changed == changed and state ~= "new" and Wire.ranks[packet.state] <= Wire.ranks[state]
     then
+        local behind = packet.changed < changed or Wire.ranks[packet.state] < Wire.ranks[state]
+        if behind and sender and self:recruits() then
+            correct(self, contact, sender)
+        end
         return
     end
     for _, field in ipairs({ "state", "by", "from", "version", "map", "at", "changed" }) do
         contact[field] = packet[field]
     end
-    contact.guid = packet.guid or contact.guid
-    contact.talk, contact.again = nil, nil
+    contact.guid, contact.lapsed = packet.guid or contact.guid, nil
+    contact.talk, contact.again, contact.heard = nil, nil, true
     asks(contact)
     if packet.state == "invited" or packet.state == "entered" then
         contact.absent = nil
@@ -619,6 +667,7 @@ local function entered(self, contact, at, first)
     -- after the last word.
     contact.came = first and math.min(at, lastWord(contact)) or at
     contact.state, contact.by, contact.changed = "entered", keeper or self.core.character, at
+    contact.lapsed = nil
     -- One more card, to welcome them.
     contact.shut, contact.rung, contact.final = nil, nil, nil
     contact.unkept = not keeper or nil
@@ -651,7 +700,9 @@ function Service:tickContacts(at)
             contacts[key] = nil
         else
             if contact.state == "taken" and at - contact.changed >= Service.hold then
-                -- Every client comes to the same without a word.
+                -- Every client comes to the same without a word. It is only a guess of who
+                -- was away: what really happened after the take still counts.
+                contact.lapsed, contact.taker = contact.changed, contact.by
                 contact.state, contact.by, contact.changed = "open", nil, contact.changed + Service.hold
                 contact.talk, contact.again = nil, nil
                 asks(contact)

@@ -10,8 +10,8 @@ local max = 4294967295
 -- Writes one row about `record`, here and to the guild. A row still waiting to
 -- leave is replaced by the next one about the same thing.
 local function tell(self, record, row, at)
-    local event, held = record.current, record.loot and record.loot[row.slot]
-    row.revision, row.at = held and held.revision + 1 or 1, at
+    local event = record.current
+    row.revision, row.at = Reserves.revision(record, row.slot) + 1, at
     if row.revision > max then
         return "calendarLimit"
     end
@@ -118,7 +118,25 @@ function Calendar:keepPiece(record, id, reason)
             return "calendarDenied"
         end
     end
+    -- Another reason, or none, takes the place of the name.
+    local named = record.loot and record.loot["N" .. id]
+    if named and named.heir then
+        local status = tell(self, record, { slot = named.slot, piece = id }, at)
+        if status ~= "reservesSaved" then
+            return status
+        end
+    end
     return tell(self, record, { slot = "H" .. id, item = id, reason = reason }, at)
+end
+
+--- Writes who has a piece the guild keeps: a member, or `outsider`, the name of
+--- somebody of another guild. Also after the closing.
+function Calendar:keepPieceFor(record, id, heir, outsider)
+    local at, board = open(self, record)
+    if not at or not self:canAct(record.current) or not board.hard[id] then
+        return "calendarDenied"
+    end
+    return tell(self, record, { slot = "N" .. id, piece = id, heir = heir, outsider = outsider }, at)
 end
 
 --- Changes the rules: any of { raid, count, hidden, manual, closed }. A value

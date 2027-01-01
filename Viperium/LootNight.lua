@@ -50,18 +50,25 @@ function Night:changed()
     end
 end
 
-local function open(self, at)
-    local night = self:data()
-    if not night or at - night.at > Night.rest then
-        night = { id = at, at = at, bosses = {}, pieces = {} }
-        self.core.guild.lootNight = night
-    end
+-- Another evening takes the place of this one.
+local function begin(self, id, at)
+    self:archive()
+    self:forgetRolls()
+    local night = { id = id, at = at, bosses = {}, pieces = {} }
+    self.core.guild.lootNight = night
     return night
 end
 
---- The pieces, in the order they came: all, or of one boss.
-function Night:pieces(boss)
-    local night, list = self:data(), {}
+local function open(self, at)
+    local night = self:data()
+    return night and at - night.at <= Night.rest and night or begin(self, at, at)
+end
+
+--- The pieces, in the order they came: all, or of one boss; of `night`, one of
+--- the evenings, or of this one.
+function Night:pieces(boss, night)
+    night = night or self:data()
+    local list = {}
     for _, piece in pairs(night and night.pieces or {}) do
         if not boss or piece.boss == boss then
             list[#list + 1] = piece
@@ -100,11 +107,12 @@ function Night:gives()
     return self.masterGuid ~= nil and self.masterGuid == self.core.character
 end
 
---- The name of somebody, also of who has left the group.
-function Night:nameOf(guid)
+--- The name of somebody, also of who has left the group, or the guild after an
+--- evening gone by (`night`).
+function Night:nameOf(guid, night)
     local member = self:group().byGuid[guid]
     local known = self.core.roster and self.core.roster.members[guid]
-    local night = self:data()
+    night = night or self:data()
     local kept = night and night.names and night.names[guid]
     return member and member.name or known and known.target or kept and kept.name or addon.L.none,
         member and member.classID or known and known.classID or kept and kept.classID
@@ -183,7 +191,8 @@ local function there(boss)
 end
 
 --- Who may have a piece now: { kind, holders, reason }. A member who already had
---- the same piece tonight through the soft reserve has used it.
+--- the same piece tonight through a reserve has used it. A piece the guild keeps
+--- goes to who is written for it, when they are here.
 function Night:claims(piece)
     local raid = not piece.opened and self:raid()
     local boss = self:data().bosses[piece.boss]
@@ -191,31 +200,31 @@ function Night:claims(piece)
         return "F", {}
     end
     local reason = raid.board.hard[piece.item]
-    if reason then
-        return "H", {}, reason
-    end
     local used, holders = {}, {}
     for _, other in pairs(self:data().pieces) do
-        if other.item == piece.item and (other.how == "S" or other.how == "O") and other.target then
+        local how = other.how
+        if other.item == piece.item and (how == "S" or how == "O" or how == "H") and other.target then
             used[other.target] = true
         end
     end
     local members, present = self:group(), there(boss)
-    for _, entry in ipairs(raid.board.byItem[piece.item] or {}) do
+    for _, entry in ipairs(reason and { raid.board.heirs[piece.item] } or raid.board.byItem[piece.item] or {}) do
         local guid = entry.guid
         local member = members.byGuid[guid] or entry.outside and Group.byName(members, entry.key)
         if member and not used[member.guid] and (not present or present[member.guid]) then
             holders[#holders + 1] = member.guid
         end
     end
-    return #holders > 0 and "S" or "F", holders
+    return reason and "H" or #holders > 0 and "S" or "F", holders, reason
 end
 
---- Who reserved a piece and is not in the group, by name.
+--- Who reserved a piece, or has it by hard reserve, and is not in the group, by
+--- name.
 function Night:absent(piece)
     local raid = self:raid()
     local members, list = self:group(), {}
-    for _, entry in ipairs(raid and raid.board.byItem[piece.item] or {}) do
+    local board = raid and raid.board
+    for _, entry in ipairs(board and (board.byItem[piece.item] or { board.heirs[piece.item] }) or {}) do
         if not (members.byGuid[entry.guid] or entry.outside and Group.byName(members, entry.key)) then
             list[#list + 1] = entry.member.target
         end
@@ -487,7 +496,7 @@ end
 
 local hear = {}
 
--- Another evening told by who gives the loot takes the place of this one.
+-- The evening told by who gives the loot, also when it is not the one here.
 local function follow(self, id)
     local night, at = self:data(), self.platform:serverTime()
     if night and night.id == id then
@@ -495,9 +504,7 @@ local function follow(self, id)
     elseif not at or id > at + 120 or at - id > 86400 then
         return nil
     end
-    night = { id = id, at = at, bosses = {}, pieces = {} }
-    self.core.guild.lootNight = night
-    return night
+    return begin(self, id, at)
 end
 
 function hear.B(self, _, row)
@@ -554,9 +561,11 @@ end
 
 -- Sends all of the evening again.
 local function tellNight(self, now)
-    local night = self:data()
+    local night, at = self:data(), self.platform:serverTime()
     self.toldAt, self.tellAt = now, nil
-    if not night or not self:gives() then
+    -- An evening gone by is not told: who was away for part of it would take from
+    -- the others what they saw given.
+    if not night or not at or at - night.at > Night.rest or not self:gives() then
         return
     end
     for _, boss in pairs(night.bosses) do

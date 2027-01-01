@@ -45,6 +45,15 @@ local function keep(core, record)
     return id and core.calendar:keepPiece(record, id, number(3) > 1 and "O" or nil)
 end
 
+local function keepFor(core, record, world)
+    local board = Reserves.read(core, record, core.platform:serverTime())
+    local id = next(board.hard)
+    if number(4) == 1 then
+        return id and core.calendar:keepPieceFor(record, id, Reserves.outside("Ospite"), "Ospite")
+    end
+    return id and core.calendar:keepPieceFor(record, id, one(world.players).guid)
+end
+
 local function change(core, record)
     local service, what = core.calendar, number(5)
     if what == 1 then
@@ -70,6 +79,7 @@ local actions = {
     { 25, respond },
     { 35, choose },
     { 8, keep, true },
+    { 8, keepFor, true },
     { 8, change, true },
     { 4, chooseOutside, true },
     { 4, move, true },
@@ -111,7 +121,11 @@ local function shown(core, key)
         lines[#lines + 1] = field .. " " .. tostring(board.rules[field])
     end
     for id, reason in pairs(board.hard) do
-        lines[#lines + 1] = ("%d kept %s"):format(id, reason)
+        lines[#lines + 1] = ("%d kept %s for %s"):format(
+            id,
+            reason,
+            board.heirs[id] and board.heirs[id].guid or "-"
+        )
     end
     for _, entry in ipairs(board.members) do
         for _, item in ipairs(entry.items) do
@@ -137,6 +151,7 @@ test("reserves played at random: every client ends with the same", function()
         end
         world:step(8)
         world.lag = number(5)
+        world.bosses = os.getenv("BOSSES") ~= nil
         local lead = players[1].core
         local start = lead.platform:serverTime() + 1500 + number(3000)
         world.key = calendar.create(lead, { kind = "raid", capacity = 40, start = start, cutoff = start })
@@ -146,6 +161,7 @@ test("reserves played at random: every client ends with the same", function()
             Random.act(actions, world)
             world:step(number(40))
         end
+        world:calm()
         for _, player in ipairs(players) do
             if not player.core then
                 world:reload(player)
