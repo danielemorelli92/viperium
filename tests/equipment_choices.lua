@@ -223,6 +223,16 @@ test("equipment choices: the worn pieces are counted by how much they gain", fun
     equal(model.fine, 1)
     equal(model.bySlot.FeetSlot.level, nil)
     equal(#model.slots, #Choices.slots)
+    -- A slot the scan had nothing to compare for is not called good.
+    model = Choices.build(
+        core,
+        {},
+        worn,
+        { FeetSlot = Choices.nothingCompared, HeadSlot = "upgradePilotNoGain" }
+    )
+    equal(model.bySlot.FeetSlot.level, nil)
+    equal(model.bySlot.HeadSlot.level, "fine")
+    equal(model.fine, 3)
 end)
 
 test("equipment choices: what is already in the bags comes first and is counted apart", function()
@@ -388,6 +398,17 @@ test("equipment choices: the stronger ring is judged by the second best choice",
     equal(model.bySlot.Finger0Slot.level, "fine")
     equal(model.bySlot.Finger0Slot.better, nil)
     equal(model.bySlot.Finger0Slot.keeps, "Finger1Slot")
+    -- The rings compared were all better, so neither place has a refusal: they answer
+    -- for both all the same. Without any ring, neither is called good.
+    local silent = { Finger0Slot = Choices.nothingCompared, Finger1Slot = Choices.nothingCompared }
+    model = Choices.build(core, { first, second }, worn, silent, nil, worth)
+    equal(model.bySlot.Finger0Slot.better, "Finger1Slot")
+    model = Choices.build(core, {}, worn, silent, nil, worth)
+    equal(model.fine, 0)
+    equal(model.bySlot.Finger0Slot.silent, true)
+    -- What was refused for the weaker one was compared with the stronger one too.
+    silent.Finger1Slot = "upgradePilotNoGain"
+    equal(Choices.build(core, {}, worn, silent, nil, worth).fine, 2)
 end)
 
 test("equipment choices: the owner's two healing trinkets, one with a value and one without", function()

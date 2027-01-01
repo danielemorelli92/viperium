@@ -3,6 +3,7 @@
 ## Unreleased
 
 - **Joystick**: the release of a button goes to the game whenever its press did, as for a jump held while the wheel opens. The wheel of Diagnostica's simulation closes without errors also with the gamepad interface off. Over a thousand evenings played at random with the joystick alone found nothing else. Not tried in the game yet.
+- **Pages as a member sees them** (every class at levels 10, 25, 40, 55 and 60, with and without QuestIT): **Equipaggiamento** called «già ottimi» pieces it had nothing to compare with, below level 15 or before the specialization is read; now it says nothing of them. **Accessi da sbloccare** opens on the key of Dalaran below level 50, not on one of level 55. With QuestIT the professions read from the client are in Italian everywhere. In **Alla tua portata** the zone of a quest comes first, so that a long name does not hide it; gains of 100% and more have no decimals; shorter texts where the end was cut.
 
 ## 3.136.0
 

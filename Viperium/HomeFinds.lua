@@ -54,10 +54,11 @@ end
 local function sourceText(kind, place, zone)
     local caption = L.upgradePilotSourceKinds[kind]
     local text = place ~= "" and place or nil
-    if text and zone and zone ~= "" then
-        text = L.signalListRow:format(text, zone)
-    end
-    return caption and text and caption ~= text and L.homeFindFrom:format(caption, text) or text or caption
+    local from = caption and text and caption ~= text and L.homeFindFrom:format(caption, text)
+        or text
+        or caption
+    -- The zone comes first: a long name is cut at its end.
+    return text and zone and zone ~= "" and L.signalListRow:format(zone, from) or from
 end
 
 -- A better piece: { id, link, name, slot, percent, effort, kind, place, zone,

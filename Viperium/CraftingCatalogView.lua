@@ -217,7 +217,7 @@ local function professionsOf(rows)
     for _, row in ipairs(rows) do
         local group = byID[row.profession]
         if not group then
-            group = { id = row.profession, name = row.professionName, count = 0 }
+            group = { id = row.profession, name = addon.GameNames.profession(row.professionName), count = 0 }
             byID[row.profession], professions[#professions + 1] = group, group
         end
         group.count = group.count + 1
@@ -377,7 +377,7 @@ local function kindLine(core, row)
     subtype, place = ok and core.platform:plain(subtype) or nil, ok and core.platform:plain(place) or nil
     local worn = type(place) == "string" and place ~= "" and _G[place]
     if type(worn) ~= "string" then
-        return display(row.professionName)
+        return display(addon.GameNames.profession(row.professionName))
     end
     return type(subtype) == "string" and L.craftKindLine:format(worn, display(subtype)) or worn
 end

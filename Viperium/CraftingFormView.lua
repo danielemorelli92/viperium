@@ -570,7 +570,7 @@ function View:refreshCreate()
         scope = L.craftTarget:format(display(self:name(self.target)))
     end
     if self.formProfessionName then
-        scope = display(self.formProfessionName) .. " · " .. scope
+        scope = display(addon.GameNames.profession(self.formProfessionName)) .. " · " .. scope
     end
     Theme.setText(self.createScope, scope)
     self.scopeChoice:set({ { "guild", L.craftWholeGuild }, { "one", L.craftOneArtisanChoice } })
