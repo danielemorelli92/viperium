@@ -56,7 +56,10 @@ function Button:native(id)
     end
     local shown = Button.target(self.ui.core, id) ~= nil
     if shown and not self.nativeButton then
-        self.nativeButton = create(self, details)
+        -- Made outside and put there after: the client's gamepad code follows
+        -- every CreateFrame inside its own windows.
+        self.nativeButton = create(self, self.api.UIParent)
+        self.nativeButton:SetParent(details)
         self.nativeButton:SetPoint("TOPRIGHT", details, "TOPRIGHT", -8, -8)
         self.nativeButton:SetFrameLevel(details:GetFrameLevel() + 20)
     end

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **"Viperium has been blocked from an action"**: the likely cause is found in the game's own code and in the reports of other addons. With the interface for the joystick, an addon that opens a window or a menu of the game leaves its mark on it, and the game refuses its own next step and blames the addon. Not reproduced in the game yet. Now:
+  - The map opens from the game's own code, for everybody.
+  - With the joystick interface the menus of Viperium open in a list of ours, a quest of the journal opens the map of its zone and becomes the followed one, a profession opens from the game's own code, and the player opens the group finder and the tab for sending mail.
+  - With the joystick interface `/viperium` says once a session to use the button at the minimap: a command of the chat leaves the mark and no addon can avoid it.
+- **Every refusal is recorded by itself**, with what was done just before, and reaches the administrator in **Diagnostica › Differenze**. No name of a player is in it.
+- **Diagnostica › Blocchi**: what the game refused, and **Prova a tappeto**, which opens pages and windows one by one and names the one that leaves the mark.
+- New files: close and open the game again. Mouse and keyboard keep the same menus and windows.
+
 ## 3.120.0
 
 - **Eventi › Nuovo evento**: an event for a dungeon takes five clicks and nothing to type. Choose the dungeon among the five at hand or from **Tutti i dungeon**, the day, and **Crea evento**. Title, place, minimum level, seats, length and hour are already written, from the dungeon and from the last events of the guild; a raid takes the seats of the last one like it.

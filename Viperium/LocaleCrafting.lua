@@ -17,6 +17,7 @@ L.craftTransferUnknown =
     "Questo oggetto potrebbe non essere cedibile, o il gioco non l’ha ancora caricato. Riprova tra poco."
 L.craftLimit = "Hai raggiunto il numero massimo di ordini."
 L.craftDraftMail = "Prepara la posta"
+L.craftMailTab = "Passa alla scheda per inviare la posta e riprova."
 L.craftMailOpen = "Apri la cassetta della posta fuori dal combattimento."
 L.craftMailOccupied = "La posta contiene già una bozza. Finiscila o svuotala prima di procedere."
 L.craftMailDrafted = "Bozza pronta. Controlla il destinatario, allega gli oggetti e inviala."

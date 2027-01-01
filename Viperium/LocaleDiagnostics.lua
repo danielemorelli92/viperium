@@ -272,7 +272,9 @@ L.reportQuest = "Missione %d"
 L.reportGain = "%d punti con %s"
 L.reportSpots = "Manca nei dati: %s."
 L.reportSpotsMore = "Manca nei dati: %s. Altri posti: %d."
+L.reportClient = "Gioco %d"
 L.reportKinds = {
+    blocked = "Azione bloccata",
     start = "Dove si prende",
     finish = "Dove si consegna",
     loot = "Bottino",
@@ -285,6 +287,45 @@ L.reportKinds = {
     fish = "Frequenza",
     spots = "Raccolta",
 }
+
+-- What the client refused to the addon.
+L.blockedTab = "Blocchi"
+L.blockedRun = "Prova a tappeto"
+L.blockedNote =
+    "Apre una alla volta le pagine e le finestre del gioco e trova quale provoca il blocco. Dura meno di un minuto."
+L.blockedEmpty = "Il gioco non ha bloccato nulla su questo account."
+L.blockedCombat = "Non si può fare in combattimento."
+L.blockedNoGamepad =
+    "Prima attiva l'interfaccia per il joystick nelle opzioni del gioco: con mouse e tastiera il blocco non esce."
+L.blockedBefore = "Prima della prova"
+L.blockedPage = "Pagina %s"
+L.blockedWhere = "Dove"
+L.blockedFound = "Causa"
+L.blockedSkipped = "Saltata"
+L.blockedNothing = "Questo personaggio non ha nulla da aprire qui."
+L.blockedMarks = "Valori toccati: %s"
+L.blockedOnce = "1 volta"
+L.blockedTimes = "%d volte"
+L.blockedGamepad = "joystick"
+L.blockedMouse = "mouse e tastiera"
+L.blockedDetail = {
+    refused = "Dopo: %s · %s · pagina %s · %s",
+    marked = "Dopo: %s · valore toccato: %s · pagina %s · %s",
+}
+L.blockedActions = {
+    none = "nessuna azione",
+    map = "Mappa",
+    quest = "Missione nel diario",
+    profession = "Finestra del mestiere",
+    finder = "Cerca gruppo",
+    mail = "Posta",
+    menu = "Menu a tendina",
+    command = "Comando in chat",
+    whisper = "Sussurro",
+    dressing = "Camerino",
+}
+L.blockedCommand =
+    "Col joystick apri Viperium dal pulsante sulla minimappa: dalla chat il gioco può bloccare l'addon."
 
 -- Copies of who is offline.
 L.relayCategory = "Che cosa cercare"

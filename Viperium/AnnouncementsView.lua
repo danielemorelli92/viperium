@@ -56,7 +56,7 @@ end
 function View:whisper(record)
     local member = self.core.roster.members[record.owner]
     if member and member.target and record.owner ~= self.core.character then
-        self.core.platform:read(self.core.platform.api.ChatFrameUtil.SendTell, member.target)
+        addon.GameWindows.whisper(self.core.platform, member.target)
     end
 end
 

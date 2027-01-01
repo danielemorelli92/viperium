@@ -364,7 +364,7 @@ function View:cardActions(entry)
             #specs == 0 and "secondary" or "plain",
             L.groupsWhisper,
             function()
-                self.core.platform:read(util.SendTell, member.target)
+                addon.GameWindows.whisper(self.core.platform, member.target)
             end,
             refusal,
         }

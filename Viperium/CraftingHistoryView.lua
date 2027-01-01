@@ -46,7 +46,7 @@ end
 
 -- The deadline and the way of delivery are chosen from a menu.
 local function buildMenus(self, actions)
-    self.extendMenu = CreateFrame("DropdownButton", nil, actions, "WowStyle1DropdownTemplate")
+    self.extendMenu = addon.ChoiceList.dropdown(actions)
     self.extendMenu:SetSize(110, 26)
     self.extendMenu:SetDefaultText(L.craftActionNames.extend)
     self.extendMenu:SetupMenu(function(_, menu)
@@ -56,7 +56,7 @@ local function buildMenus(self, actions)
             end)
         end
     end)
-    self.methodMenu = CreateFrame("DropdownButton", nil, actions, "WowStyle1DropdownTemplate")
+    self.methodMenu = addon.ChoiceList.dropdown(actions)
     self.methodMenu:SetSize(110, 26)
     self.methodMenu:SetDefaultText(L.craftCreateMethod)
     self.methodMenu:SetupMenu(function(_, menu)

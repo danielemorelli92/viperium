@@ -144,6 +144,7 @@ Permissions.lua
 Sync.lua
 Platform.lua
 Slices.lua
+GameWindows.lua
 WorldMap.lua
 RosterReader.lua
 Profile.lua
@@ -409,6 +410,7 @@ ReportWindow.lua
 GroupHud.lua
 GroupAlert.lua
 GroupQuestsView.lua
+ChoiceList.lua
 NamePicker.lua
 DatePicker.lua
 MemberDirectory.lua
@@ -582,6 +584,7 @@ ReleaseNews.lua
 ReleaseView.lua
 ReportListView.lua
 DiagnosticsView.lua
+BlockedView.lua
 ActivityDetails.lua
 BossPortrait.lua
 DungeonGuideDiagram.lua
@@ -662,5 +665,6 @@ QuestGuideButton.lua
 Commands.lua
 LiveSurfaceChecks.lua
 LiveChecks.lua
+BlockedSweep.lua
 MainEvents.lua
 Main.lua

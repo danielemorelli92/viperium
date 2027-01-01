@@ -2283,3 +2283,17 @@ How it fills (`CalendarPlan.lua`):
 - **Altre opzioni** starts open when the event being changed uses one of them. An event with the name of the dungeon as place, as earlier versions wrote it, counts as usual.
 - Minutes go by quarters, plus those the event already had. Races and groups keep every minute.
 - Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## What the client refuses to the addon (owner, 2027-01-01)
+
+The owner asked for the cause of the popup that only the member with the gamepad sees, for a sweep in Diagnostica that finds it, and for a local list of the forbidden functions with the rules for addons.
+
+- **The cause is an inference**, from the interface code of build 71619 and from what authors of other addons traced in the game (REFERENCES.md). Nobody has reproduced it with Viperium. That is why the addon records by itself what was refused and after what.
+- **One place for the client's own windows**: `GameWindows.lua` says whether the gamepad interface is on and notes what the addon opened. It is asked at each use, because the player can change it while the game runs.
+- **Mouse and keyboard change in one thing only**: the map opens with `C_Map.OpenWorldMap` instead of the older global.
+- **The dropdowns stay the client's control**; only what a press opens changes with the gamepad interface (`ChoiceList.lua`). Pages describe a menu once.
+- **The refusals travel with Differenze**, as a report of kind `blocked`: one for each different refusal and version, however often it repeats. An administrator with an older version rejects it, and the member asks again more and more rarely.
+- **The chat command stays**, with a hint: taking it away could leave a member without a way to open the window.
+- **Not settled**: whether a whisper opened by a button leaves the mark. It is the last step of the sweep.
+- **The list fails the checks**: a new use of a listed function needs its reason in `catalogues/restricted_uses.json` (docs/ADDON-RULES.md).
+- Simulated tests and offline previews only: **NOT RUN** on Forever.

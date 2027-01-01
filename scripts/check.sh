@@ -35,6 +35,7 @@ list_parts() {
     class_quest_places; do
     echo "catalogue-$name python3 scripts/generate_$name.py --check"
   done
+  echo "restricted-functions python3 scripts/check_restricted_functions.py"
   echo "catalogue-app_guides python3 scripts/generate_app_guides.py --check"
   # Handoff fixtures (written for Lua 5.3, run under 5.1 through a compat runner).
   for file in checks/*.lua; do

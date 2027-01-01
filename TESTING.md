@@ -1412,3 +1412,14 @@ There are new files: close and open the game again. Automated: `tests/calendar_p
 6. Open an event made before the update and press **Salva modifiche** without touching anything: nothing changes for who has answered.
 7. **Dungeon e Raid › Maraudon › Crea evento**: the form opens with Maraudon chosen. A member who cannot create events does not see the button. **Annulla** goes back to the page of Maraudon, on the same chapter; the same from **Raid di gilda**.
 8. The same in the smallest window: no text under a button, and all of it can be reached by scrolling.
+
+## What the client refuses with the gamepad interface (owner, 2027-01-01)
+
+There are new files: close and open the game again. Automated: `tests/blocked_actions.lua`, `tests/test_restricted_functions.py`, the previews `diagnostica-blocchi` and `joystick-elenco`. **NOT RUN** on Forever.
+
+1. In the options of the game, in the gamepad page, turn on the gamepad interface. Whether the page is there without a gamepad connected is not known.
+2. `/reload`, then open Viperium from the minimap, out of combat: **Opzioni › Dati e diagnostica › Blocchi › Prova a tappeto**. Expected: the pages, the map, a quest, a menu and the chat line open by themselves in less than a minute and every line says **OK** or **Saltata**. A line **Causa** names what is still to correct: send a picture of it.
+3. Open a menu (Equipaggiamento, the build): a list of Viperium opens under it. Choose, press elsewhere, change page with the list open: it closes each time.
+4. **Mappa** on any page opens the map on the right zone. A quest of the journal opens the map of its zone.
+5. Play for a while changing target after each of these. Expected: no popup. If one comes, it is in **Blocchi** and, for the other members, in **Differenze** with the word **Azione bloccata**.
+6. Turn the gamepad interface off: menus, quests and map are as before.

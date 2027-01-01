@@ -52,7 +52,7 @@ function View:contactParty(order)
     local member = other and self.core.roster.members[other]
     local chat = self.core.platform.api.ChatFrameUtil
     if member and chat then
-        self.core.platform:read(chat.SendTell, member.target)
+        addon.GameWindows.whisper(self.core.platform, member.target)
     end
 end
 

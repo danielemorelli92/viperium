@@ -376,7 +376,7 @@ end
 function Parts.whisper(core, person)
     local member = person and core.roster and core.roster.members[person.guid]
     if member and member.target and Parts.canWhisper(core) then
-        core.platform:read(core.platform.api.ChatFrameUtil.SendTell, member.target)
+        addon.GameWindows.whisper(core.platform, member.target)
     end
 end
 

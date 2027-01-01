@@ -7031,4 +7031,81 @@ function Fixtures.views(ui, client)
     return list
 end
 
+-- What the client refused, and the list that takes the place of its menus
+-- with the gamepad interface.
+local blockedViews = Fixtures.views
+function Fixtures.views(ui, client)
+    local list = blockedViews(ui, client)
+    local addon, core = Fixtures.context.addon, ui.core
+    local api = core.platform.api
+    local function gamepad(on)
+        api.Enum.InputDeviceInterfaceType = { Mkb = 0, Gamepad = 1 }
+        api.C_InputInterfaceStyle = {
+            GetCurrentStyle = function()
+                return on and 1 or 0
+            end,
+        }
+    end
+    list[#list + 1] = {
+        name = "diagnostica-blocchi",
+        page = "diagnostics",
+        open = function()
+            ui:navigate("diagnostics")
+            local at = core.platform:serverTime()
+            core.settings.blockedActions = {
+                {
+                    event = "marked",
+                    method = "currentCoreBindingActive",
+                    page = "dungeonLoot",
+                    after = "whisper",
+                    gamepad = true,
+                    at = at - 9000,
+                    count = 1,
+                },
+                {
+                    event = "forbidden",
+                    method = "SetPreferredGamepadInteractTarget",
+                    page = "rewardExperience",
+                    after = "map",
+                    gamepad = true,
+                    at = at - 7000,
+                    count = 2882,
+                },
+            }
+            local view = ui.diagnostics
+            view.blocked.sweep = {
+                rows = {
+                    { name = "Pagina Dungeon e Raid", state = "ok", marks = {} },
+                    { name = "Mappa", state = "error", marks = { "focusedFrame", "isUIFocused" } },
+                    { name = "Missione nel diario", state = "skipped", marks = {} },
+                },
+            }
+            view.modes.buttons.blocked:Click()
+            client.settle()
+        end,
+        after = function()
+            core.settings.blockedActions, ui.diagnostics.blocked.sweep = nil, nil
+            ui.diagnostics.modes.buttons.status:Click()
+        end,
+    }
+    list[#list + 1] = {
+        name = "joystick-elenco",
+        page = "diagnostics",
+        open = function()
+            gamepad(true)
+            addon.GameWindows.core = core
+            ui:navigate("diagnostics")
+            ui.diagnostics.modes.buttons.log:Click()
+            ui.diagnostics.characterMenu:SetMenuOpen(true)
+            client.settle()
+        end,
+        after = function()
+            addon.ChoiceList.close()
+            gamepad(false)
+            ui.diagnostics.modes.buttons.status:Click()
+        end,
+    }
+    return list
+end
+
 return Fixtures

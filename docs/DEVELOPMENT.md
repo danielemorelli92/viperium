@@ -49,6 +49,10 @@ Diagnostica › Prove lets the owner see in the game what is hard to wait for: a
 
 A service or a page the sandbox does not have yet needs its own instance in `Rehearsal.new` and `services`, or a line in `pages` and `makeView` of `RehearsalWindow.lua`. Without its own instance the sandbox would reach the real service, which can send.
 
+## Functions the client refuses
+
+[ADDON-RULES.md](ADDON-RULES.md) has Blizzard's rules for addons, the functions an addon cannot freely call and how the checks use the list.
+
 ## Architecture and operating constraints
 
 - `Main` binds client events and the slash command. `Platform` reads Forever APIs and handles restricted/absent values. `Core` gates domain calls and discards its session queues when authorization is lost. The native window is built on first use.

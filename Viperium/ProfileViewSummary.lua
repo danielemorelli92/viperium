@@ -76,7 +76,7 @@ end
 
 function ProfileView:buildCharacterSettings()
     local core, parent = self.core, self.settings.body
-    local chooser = CreateFrame("DropdownButton", nil, parent, "WowStyle1DropdownTemplate")
+    local chooser = addon.ChoiceList.dropdown(parent)
     chooser:SetPoint("TOPLEFT")
     chooser:SetHeight(22)
     chooser:SetupMenu(function(_, menu)
@@ -118,7 +118,7 @@ function ProfileView:buildCharacterSettings()
             end
         end
     end)
-    local role = CreateFrame("DropdownButton", nil, parent, "WowStyle1DropdownTemplate")
+    local role = addon.ChoiceList.dropdown(parent)
     role:SetPoint("TOPRIGHT")
     role:SetHeight(22)
     role:SetupMenu(function(_, menu)

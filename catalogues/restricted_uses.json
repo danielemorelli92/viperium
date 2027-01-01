@@ -1,0 +1,262 @@
+{
+ ":SetPropagateKeyboardInput": {
+  "files": [
+   "ProfessionCards.lua",
+   "ReleaseNews.lua",
+   "RewardRecipeMaterialsView.lua"
+  ],
+  "why": "Restricted in combat. Each call follows a look at InCombatLockdown, on frames of ours."
+ },
+ "C_AuctionHouse.PlaceBid": {
+  "files": [
+   "AuctionPurchases.lua"
+  ],
+  "why": "Only listened to with hooksecurefunc, never called."
+ },
+ "C_AuctionHouse.SendBrowseQuery": {
+  "files": [
+   "AuctionPricesHouse.lua",
+   "ForeverProbe.lua"
+  ],
+  "why": "Only listened to with hooksecurefunc, never called. ForeverProbe only asks whether it exists."
+ },
+ "C_AuctionHouse.SendSearchQuery": {
+  "files": [
+   "ForeverProbe.lua"
+  ],
+  "why": "ForeverProbe only asks whether it exists."
+ },
+ "C_ChatInfo.SendChatMessage": {
+  "files": [
+   "LootGroup.lua",
+   "OutsideChats.lua",
+   "RecruitContacts.lua",
+   "Recruiting.lua",
+   "RehearsalRecruiting.lua"
+  ],
+  "why": "Called by a click of the player: loot of a raid, answers and phrases of the recruiting. The rehearsals replace it with nothing."
+ },
+ "C_LFGList.CreateListing": {
+  "files": [
+   "OutsideSearch.lua"
+  ],
+  "why": "From the click on Pubblica, never in combat, inside pcall; a refusal offers the client's own window."
+ },
+ "C_LFGList.RemoveListing": {
+  "files": [
+   "OutsideSearch.lua"
+  ],
+  "why": "From a click or when the search of this character ends, inside pcall."
+ },
+ "C_Map.GetPlayerMapPosition": {
+  "files": [
+   "FieldObservations.lua",
+   "ForeverProbe.lua",
+   "RewardRecipeMaterialsPlaces.lua"
+  ],
+  "why": "Gives nothing inside an instance; each reader expects it."
+ },
+ "C_Map.OpenWorldMap": {
+  "files": [
+   "ForeverProbe.lua",
+   "WorldMap.lua"
+  ],
+  "why": "Restricted in combat, where WorldMap.show returns first. It opens the map from the client's own code."
+ },
+ "C_PartyInfo.ConvertToRaid": {
+  "files": [
+   "Platform.lua"
+  ],
+  "why": "From the click that invites, never in combat, inside pcall."
+ },
+ "C_PartyInfo.SetLootMethod": {
+  "files": [
+   "LootGroup.lua"
+  ],
+  "why": "From the click that asks for Master Loot, inside pcall."
+ },
+ "C_TradeSkillUI.OpenTradeSkill": {
+  "files": [
+   "ForeverProbe.lua",
+   "ProfessionSteps.lua",
+   "RecipeExchangeLearning.lua",
+   "UIGuidami.lua"
+  ],
+  "why": "Wants a click of the player: only buttons call it, never in combat. Left out of the sweep for that."
+ },
+ "ChatFrameUtil.GetActiveWindow": {
+  "files": [
+   "BlockedSweep.lua",
+   "GroupParts.lua"
+  ],
+  "why": "Only makes or reads values; no window, no saved state of the client."
+ },
+ "ChatFrameUtil.SendTell": {
+  "files": [
+   "AnnouncementsView.lua",
+   "GameWindows.lua",
+   "GroupParts.lua",
+   "GroupsView.lua",
+   "ProfileView.lua",
+   "RecruitContacts.lua"
+  ],
+  "why": "RISK with the gamepad interface, not settled: writes which chat line is active. Called only by GameWindows.whisper, from a click; the other files ask whether it exists."
+ },
+ "CreateColor": {
+  "files": [
+   "Theme.lua",
+   "UpgradeListRow.lua"
+  ],
+  "why": "Only makes or reads values; no window, no saved state of the client."
+ },
+ "CreateVector2D": {
+  "files": [
+   "Pointer.lua"
+  ],
+  "why": "Only makes or reads values; no window, no saved state of the client."
+ },
+ "DressUpItemLink": {
+  "files": [
+   "ForeverProbe.lua",
+   "WishCapture.lua"
+  ],
+  "why": "Only listened to with hooksecurefunc, never called."
+ },
+ "DressUpItemLocation": {
+  "files": [
+   "WishCapture.lua"
+  ],
+  "why": "Only listened to with hooksecurefunc, never called."
+ },
+ "GameTooltip_ShowCompareItem": {
+  "files": [
+   "Widgets.lua"
+  ],
+  "why": "The comparison beside a tooltip; the client wants its tooltips used like this."
+ },
+ "GetPlayerFacing": {
+  "files": [
+   "Pointer.lua"
+  ],
+  "why": "Gives nothing inside an instance; the arrow expects it."
+ },
+ "GetUnitName": {
+  "files": [
+   "DeliveryReader.lua",
+   "LiveSurfaceChecks.lua",
+   "LootGroup.lua",
+   "OutsideSearch.lua",
+   "RehearsalFinder.lua",
+   "RehearsalLoot.lua"
+  ],
+  "why": "Only makes or reads values; no window, no saved state of the client."
+ },
+ "GetWeaponEnchantInfo": {
+  "files": [
+   "ForeverProbe.lua"
+  ],
+  "why": "Only makes or reads values; no window, no saved state of the client."
+ },
+ "GroupFinderVanillaStyle_LoadUI": {
+  "files": [
+   "OutsideSearch.lua"
+  ],
+  "why": "Only after a refused listing, with mouse and keyboard, never in combat."
+ },
+ "HandleModifiedItemClick": {
+  "files": [
+   "ForeverProbe.lua",
+   "Widgets.lua"
+  ],
+  "why": "RISK with the gamepad interface, unlikely there: it wants Shift or Ctrl held. Never in combat for the dressing room."
+ },
+ "LFGVanilla_ToggleFrame": {
+  "files": [
+   "OutsideSearch.lua"
+  ],
+  "why": "Only after a refused listing, with mouse and keyboard, never in combat. With the gamepad interface the player is asked to open it."
+ },
+ "MailFrameTab_OnClick": {
+  "files": [
+   "DeliveryReader.lua"
+  ],
+  "why": "Only with mouse and keyboard, never in combat. With the gamepad interface the player changes the tab."
+ },
+ "OpenWorldMap": {
+  "files": [
+   "WorldMap.lua"
+  ],
+  "why": "Only where the client lacks C_Map.OpenWorldMap."
+ },
+ "PixelUtil.SetHeight": {
+  "files": [
+   "Theme.lua"
+  ],
+  "why": "Sizes a region of ours; no window, no saved state of the client."
+ },
+ "PixelUtil.SetWidth": {
+  "files": [
+   "Theme.lua"
+  ],
+  "why": "Sizes a region of ours; no window, no saved state of the client."
+ },
+ "ProfessionsUtil.OpenProfessionFrameToRecipe": {
+  "files": [
+   "ForeverProbe.lua",
+   "UIGuidami.lua"
+  ],
+  "why": "Only with mouse and keyboard, from a click, never in combat. With the gamepad interface C_TradeSkillUI opens it."
+ },
+ "QuestMapFrame_OpenToQuestDetails": {
+  "files": [
+   "ActivityDetails.lua",
+   "DungeonQuestsView.lua",
+   "ForeverProbe.lua",
+   "Navigation.lua",
+   "RewardExperienceQuest.lua"
+  ],
+  "why": "Called only by Navigation.openQuest, with mouse and keyboard and never in combat. The other files ask whether it exists."
+ },
+ "QuestMapFrame_ShowQuestDetails": {
+  "files": [
+   "QuestGuideButton.lua"
+  ],
+  "why": "Only listened to with hooksecurefunc, never called."
+ },
+ "SendMail": {
+  "files": [
+   "Main.lua"
+  ],
+  "why": "Only listened to with hooksecurefunc, never called."
+ },
+ "SetBinding": {
+  "files": [
+   "WishCapture.lua"
+  ],
+  "why": "Once for each character, out of combat, and only with the list of wishes, which is off."
+ },
+ "TooltipDataProcessor.AddTooltipPostCall": {
+  "files": [
+   "WishCapture.lua"
+  ],
+  "why": "The way the client gives addons to add lines to a tooltip."
+ },
+ "TooltipUtil.GetDisplayedItem": {
+  "files": [
+   "WishCapture.lua"
+  ],
+  "why": "Only makes or reads values; no window, no saved state of the client."
+ },
+ "UiMapPoint.CreateFromCoordinates": {
+  "files": [
+   "WorldMap.lua"
+  ],
+  "why": "Only makes or reads values; no window, no saved state of the client."
+ },
+ "print": {
+  "files": [
+   "DebugLog.lua"
+  ],
+  "why": "Writes a line of the debug log."
+ }
+}

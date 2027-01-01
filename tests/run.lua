@@ -122,6 +122,7 @@ local suites = {
     "guild_copies",
     "field_data",
     "data_reports",
+    "blocked_actions",
     "gathering",
     "navigation",
     "window",

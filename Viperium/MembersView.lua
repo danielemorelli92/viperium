@@ -48,7 +48,7 @@ end
 function MembersView:buildMemberFilters(pane)
     local function dropdown(key, field, labelField, allLabel, optionLabel)
         self[key] = false
-        local control = CreateFrame("DropdownButton", nil, pane, "WowStyle1DropdownTemplate")
+        local control = addon.ChoiceList.dropdown(pane)
         control:SetHeight(22)
         control:SetupMenu(function(_, menu)
             local function selected(value)

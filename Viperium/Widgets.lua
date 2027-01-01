@@ -129,6 +129,9 @@ local function tryOn(link)
         return Widgets.printLine(addon.L.why.combat)
     end
     _G.HandleModifiedItemClick(wholeLink(link) or link)
+    if addon.GameWindows.core then
+        addon.GameWindows.did(addon.GameWindows.core.platform, "dressing")
+    end
     local room = dressingRoom()
     if room and not layers[room] then
         room:HookScript("OnHide", function()

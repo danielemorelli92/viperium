@@ -9,7 +9,7 @@ local stateChips = { ok = "green", warn = "gold", busy = "sky", error = "red" }
 local logKinds = { "access", "chat", "send" }
 
 -- A scrolling table: fixed columns, rows built on demand.
-local function scrollTable(parent, columns)
+function View.scrollTable(parent, columns)
     local sizes = Theme.sizes
     local panel = Theme.area(parent)
     local header = Theme.tableHeader(panel)
@@ -103,6 +103,7 @@ function View.new(core, frame, heading, redraw)
         { "log", L.diagnosticsLog },
         { "reports", L.reports },
         { "rehearsals", L.rehearsals },
+        { "blocked", L.blockedTab },
     }, function(mode)
         self.mode = mode
         self:refresh()
@@ -118,7 +119,7 @@ function View.new(core, frame, heading, redraw)
         self.tiles[index] = tile
         self.tiles[key] = tile
     end
-    self.checks = scrollTable(pane, {
+    self.checks = View.scrollTable(pane, {
         { caption = L.diagnosticsCheck, width = 150, color = colors.text },
         { caption = L.diagnosticsDetail, color = colors.secondary, reserve = 120 },
         { caption = L.diagnosticsState, width = 100, chip = true },
@@ -127,7 +128,7 @@ function View.new(core, frame, heading, redraw)
     self.checks:SetPoint("BOTTOMRIGHT")
 
     -- Technical log of one character.
-    local character = CreateFrame("DropdownButton", nil, pane, "WowStyle1DropdownTemplate")
+    local character = addon.ChoiceList.dropdown(pane)
     character:SetSize(170, 30)
     character:SetPoint("TOPLEFT", 0, -34 - sizes.gap - 1)
     character:SetDefaultText(L.diagnosticsCharacter)
@@ -165,7 +166,7 @@ function View.new(core, frame, heading, redraw)
         end
     end, 30)
     self.copy:SetPoint("RIGHT", self.clear, "LEFT", -8, 0)
-    self.log = scrollTable(pane, {
+    self.log = View.scrollTable(pane, {
         { caption = L.diagnosticsTime, width = 110, color = colors.muted },
         { caption = L.diagnosticsKind, width = 90, color = colors.text },
         { caption = L.diagnosticsDetail, color = colors.secondary, reserve = 100 },
@@ -186,6 +187,11 @@ function View.new(core, frame, heading, redraw)
     self.rehearsals = addon.RehearsalView.new(core, pane, frame)
     self.rehearsals.frame:SetPoint("TOPLEFT", 0, -34 - sizes.gap)
     self.rehearsals.frame:SetPoint("BOTTOMRIGHT")
+
+    -- What the client refused to the addon.
+    self.blocked = addon.BlockedView.new(core, pane)
+    self.blocked.frame:SetPoint("TOPLEFT", 0, -34 - sizes.gap)
+    self.blocked.frame:SetPoint("BOTTOMRIGHT")
     return self
 end
 
@@ -476,7 +482,7 @@ function View:refresh()
     -- A narrow toolbar keeps its room for the rank preview, Copia log and Svuota.
     local narrow = (self.pane:GetWidth() or 0) < 640
     if self.narrow ~= narrow then
-        -- Beside the four tabs there is no room for the buttons of the log:
+        -- Beside the five tabs there is no room for the buttons of the log:
         -- they take a line of their own under its filters.
         self.narrow = narrow
         local line = 34 + Theme.sizes.gap + 34 + Theme.sizes.gap
@@ -520,6 +526,7 @@ function View:refresh()
     end
     self.rehearsals.frame:SetShown(self.mode == "rehearsals")
     self.reports.frame:SetShown(self.mode == "reports")
+    self.blocked.frame:SetShown(self.mode == "blocked")
     if self.mode == "reports" then
         self.reports:refresh()
     else
@@ -529,5 +536,7 @@ function View:refresh()
         self:refreshStatus()
     elseif self.mode == "rehearsals" then
         self.rehearsals:refresh()
+    elseif self.mode == "blocked" then
+        self.blocked:refresh()
     end
 end
