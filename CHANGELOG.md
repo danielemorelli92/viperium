@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- **Joystick**: a button held while the wheel opened, a jump for example, could stay pressed for the game. The wheel of Diagnostica's simulation closes without errors also with the gamepad interface off. Over a thousand evenings played at random with the joystick alone found nothing else. Not tried in the game yet.
+- **Joystick**: the release of a button goes to the game whenever its press did, as for a jump held while the wheel opens. The wheel of Diagnostica's simulation closes without errors also with the gamepad interface off. Over a thousand evenings played at random with the joystick alone found nothing else. Not tried in the game yet.
 
 ## 3.136.0
 

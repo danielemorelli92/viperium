@@ -139,7 +139,7 @@
   "files": [
    "Widgets.lua"
   ],
-  "why": "The comparison beside a tooltip; the client wants its tooltips used like this."
+  "why": "The comparison beside a tooltip: it only asks the client, which draws it from an event of its own (C_TooltipComparison.CompareItem)."
  },
  "GetBindingName": {
   "files": [
