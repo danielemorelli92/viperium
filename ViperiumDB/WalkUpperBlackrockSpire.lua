@@ -41,7 +41,10 @@ addon.DungeonWalkData.upperBlackrockSpire = {
                 way("373,222 373,160"),
                 [dragonspire] = way("373,222 373,150 352,118 334,112 333,96"),
             },
-            quests = { { 6569, "20 Black Dragonspawn Eye: dai dragonspawn, da qui in poi" } },
+            quests = {
+                { 6569, "20 Black Dragonspawn Eye: dai dragonspawn, da qui in poi" },
+                { 8994, "40 Blackrock Bracers: dagli orchi, da qui in poi" },
+            },
             tip = "Senza orchi la runa della stanza si spegne. Spente tutte, si apre la porta in fondo.",
         },
         {

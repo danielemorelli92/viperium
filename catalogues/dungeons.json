@@ -14897,6 +14897,24 @@
       "objective": true
     },
     {
+      "id": 8994,
+      "npc": "Bodley",
+      "name": "Final Preparations",
+      "map": 1415,
+      "minimum": 58,
+      "any": [
+        8989,
+        8990,
+        8991,
+        8992
+      ],
+      "dungeons": [
+        "lowerBlackrockSpire",
+        "upperBlackrockSpire"
+      ],
+      "objective": true
+    },
+    {
       "id": 8995,
       "npc": "Bodley",
       "name": "Mea Culpa, Lord Valthalak",

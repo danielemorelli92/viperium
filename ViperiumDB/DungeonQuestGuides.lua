@@ -258,6 +258,7 @@ addon.DungeonQuestGuides = {
     [2342] = "Prendi il Garrett Family Treasure~Garrett Family Chest, nella South Common Hall",
     [2418] = "Raccogli 8 Dentrium Power Stone|Raccogli 8 An'Alleum Power Stone|!Le lasciano nani e trogg, anche fuori dal dungeon.",
     -- Upper Blackrock Spire
+    [8994] = "Raccogli 40 Blackrock Bracers~Dagli orchi di Blackrock Spire, sotto e sopra|Procurati una Flask of Supreme Power~Da un alchimista di gilda o all'asta",
     [8995] = "Usa il Brazier of Beckoning per evocare *Lord Valthalak*~Nella sala di The Beast, dopo averla liberata|Usa Lord Valthalak's Amulet sul suo corpo~Prima di uscire dal dungeon|=Parla con lo Spirit of Lord Valthalak~Compare lì, sul posto",
     [4735] = "Usa il Collectronic Module su 8 Rookery Egg~Nella sala delle uova|!Le uova vicine possono schiudersi: avvisate il gruppo.|#upperBlackrockSpire:2",
     [4743] = "Indebolisci Emberstrife~A Dustwallow Marsh, nel Wyrmbog|Appoggia l'Unforged Seal of Ascension davanti a lui|Usa l'Orb of Draconic Energy e fai soffiare il fuoco sul sigillo~Forged Seal of Ascension|!Si fa fuori dal dungeon, in gruppo.",

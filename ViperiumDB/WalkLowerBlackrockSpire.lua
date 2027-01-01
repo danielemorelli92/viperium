@@ -33,6 +33,7 @@ addon.DungeonWalkData.lowerBlackrockSpire = {
                 { 4867, "prendete la testa di Omokk e la picca" },
                 { 4742, "Gemstone of Spirestone, da Omokk" },
                 { 4903, "Omokk è uno dei tre bersagli" },
+                { 8994, "40 Blackrock Bracers: dagli orchi, da qui in poi" },
             },
             tip = "Volete Urok? Servono la testa di Omokk e la picca nella sala degli ogre.",
             bosses = { { 9196, 267, name = "Highlord Omokk" } },

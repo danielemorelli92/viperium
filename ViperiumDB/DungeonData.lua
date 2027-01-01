@@ -4824,6 +4824,15 @@ addon.DungeonData = {
             any = { 8985, 8986, 8987, 8988 },
             excluded = { 8989, 8990, 8991 },
         },
+        [8994] = {
+            name = "Final Preparations",
+            npc = "Bodley",
+            map = 1415,
+            minimum = 58,
+            objective = true,
+            dungeons = { "lowerBlackrockSpire", "upperBlackrockSpire" },
+            any = { 8989, 8990, 8991, 8992 },
+        },
         [8995] = {
             name = "Mea Culpa, Lord Valthalak",
             npc = "Bodley",
@@ -6117,7 +6126,6 @@ addon.DungeonData = {
         [8986] = { name = "More Components of Importance", npc = "Bodley", map = 1415, minimum = 58, classes = { 2, 7, 11 }, any = { 8970 }, excluded = { 8985, 8987, 8988 } },
         [8987] = { name = "More Components of Importance", npc = "Bodley", map = 1415, minimum = 58, classes = { 5, 8 }, any = { 8970 }, excluded = { 8985, 8986, 8988 } },
         [8988] = { name = "More Components of Importance", npc = "Bodley", map = 1415, minimum = 58, classes = { 3, 9 }, any = { 8970 }, excluded = { 8985, 8986, 8987 } },
-        [8994] = { name = "Final Preparations", npc = "Bodley", map = 1415, minimum = 58, any = { 8989, 8990, 8991, 8992 } },
         [9015] = { name = "The Challenge", npc = "Falrin Treeshaper", map = 1444, minimum = 58, any = { 8950 } },
         [79360] = { name = "Elemental Aid", npc = "Prate Cloudseer", map = 1441, minimum = 30, class = 7, any = { 1531, 1532, 96136 } },
         [84155] = { name = "An Earnest Proposition", npc = "Mokvar", map = 1454, minimum = 58, class = 11, excluded = { 84156, 84157, 84158, 84159, 84160, 84161, 84162, 97411 } },
