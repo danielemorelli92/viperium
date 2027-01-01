@@ -374,6 +374,11 @@ function View:refreshSide(day, at, height)
     self.sidePrev:SetShown(#starts > 1)
     self.sideNext:SetShown(#starts > 1)
     self.sideTitle:SetPoint("RIGHT", #starts > 1 and -64 or -10, 0)
+    -- Beside the two arrows a narrow panel has room for the short date only.
+    local room = (self.side:GetWidth() or 0) - 14 - (#starts > 1 and 64 or 10)
+    if room > 0 and Theme.textWidth(self.sideTitle, 9) > room then
+        Theme.setText(self.sideTitle, Words.sentence(Words.shortDate(day, at)))
+    end
     self.sidePrev:SetEnabled(self.sidePage > 1)
     self.sideNext:SetEnabled(self.sidePage < #starts)
     self:drawEntries(views, starts[self.sidePage], (starts[self.sidePage + 1] or #views + 1) - 1)

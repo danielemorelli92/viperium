@@ -15,7 +15,7 @@ L.calendarActivity = "Tipo"
 L.calendarGameEvents = "Eventi di gioco"
 L.calendarUpcomingShort = "Prossimi"
 L.calendarUpcomingRow = "%s · %s"
-L.calendarRoleShort = { T = "T", H = "G", D = "D" }
+L.calendarRoleShort = { T = "T", H = "H", D = "D" }
 L.calendarDetails = "Dettagli"
 L.calendarTodayKicker = "OGGI"
 L.calendarStateCancelled = "Annullato"

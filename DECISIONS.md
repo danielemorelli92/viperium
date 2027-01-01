@@ -2307,6 +2307,40 @@ How it fills (`CalendarPlan.lua`):
 - Different from the picture: no empty line above the rows, which would make every tooltip of the game taller.
 - Simulated tests only: **NOT RUN** on Forever.
 
+## Who brings the materials of an order (2027-01-01)
+
+- Proposal 6 of the thread that checks the design, approved by the owner on 2027-01-01: one choice over the materials in place of a + and − on every row.
+- **Li do io** is the first choice: an order with its materials is easier to take. Before, every material began on the artisan.
+- **Un po’ a testa** begins from what is in the bags when the choice is made or the quantity changes; what the player sets by hand stays. The numbers do not follow the bags while the form is open, or they would change under the player.
+- With **Li mette l’artigiano** a missing material is grey and not gold: nothing is asked of the player.
+- Without known materials the choice is not there. The window for a material added by hand asks for the promised amount only with **Un po’ a testa**.
+- The two columns are side by side only where each has the room of its choices: in the compact window (900) the materials go under the order.
+- Only the form changed: the published order has the same fields.
+- Simulated tests only: **NOT RUN** on Forever.
+
+## Eleven refinements of the pages (2027-01-01)
+
+- Proposal 8 of the thread that checks the design, approved by the owner on 2027-01-01.
+- **One way back.** Where the path in the top bar leads back, the path is the way and the page adds nothing: **Annulla** of a new order and the back button of the lists of Equipaggiamento are gone. Everywhere else `Theme.backLink`, at the top left. The detail of a piece that covers the list of the small window has the link, because the path does not know that step.
+- **Loot of a source.** The order by gain waits until the whole source is compared and the pointer is out of the list: a row never moves while it is read. The open source is compared before the rest of its dungeon. In a search the order stays the one of the dungeons.
+- **Signs of the quests.** Two files of the client, `AvailableQuestIcon` and `ActiveQuestIcon`; the grey one is the second without its colour. A quest only known from the catalogue has the sign of one to accept.
+- **Soft reserve.** "The first free" is the first row of **Migliori per me** that can be reserved now: a piece the guild keeps, one already chosen and one nobody reserves do not count. In the other lists no button is gold.
+- **Publish button.** In the dungeon search the list takes the height of its dungeons, so the button follows it; it reaches the bottom only when the list fills the page.
+- **Picture of a dungeon.** It ends before the gain, and is not there when less than 90 points are left.
+- **Chi puoi aiutare.** The words take two lines, with a wider column: shortened they would say less than the numbers did.
+- **Filters of the events.** The second row costs 28 points of the month in the small window.
+- **Key of the window.** The new key takes the place of the old one. A taken key is asked about and never taken in silence. Not in combat, when the game refuses it. The game's own page of the keys shows the same one.
+
+## Novità by entry of the menu (owner, 2027-01-01)
+
+- Owner: more schematic than a plain list, perhaps by category, the details left to us. And no advice to reload or to open the game again: who sees the list has already done it, or the new notes would not be there. A start without some of its files still says it in the chat, in place of the addon (`Main.lua`).
+- **By entry of the menu, then by kind.** A member looks for what they use; the versions in which it came say nothing to them. In an entry what is new comes first, then better, then fixed, the latest version before.
+- **Only what this member can open.** A note about a page they do not have (Quadro, Reclutamento for who does not recruit) is left out and not counted; the app and what is everywhere stay. With nothing left the window does not open and the notes count as read.
+- **Opzioni › Novità** opens the whole update again for the session, because a click on a note closes the window; afterwards the notes of the running version.
+- **A note is data**: `{ page, kind, title, detail }` in `LocaleReleases.lua`, whose comment has the rules. A test holds the page, the kind, the lengths and the missing advice. Instructions for the update belong to the notes on GitHub.
+- The notes before 3.65.0 left the addon: that entry already sums up what came before it, and CHANGELOG.md has them all. What a later trial corrected or replaced is not told.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.
+
 ## What to do for a quest, said in words (owner report, 2027-01-01)
 
 - Owner, on the guide of Thrall's Resolve: he could not tell whether the three quests before it were done, taken or still to take, and the map showed a point without saying what for. "Improve it for similar goals too."

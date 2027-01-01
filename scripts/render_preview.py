@@ -35,6 +35,9 @@ FONTS = {
 }
 
 
+# The signs of the quests are in the client only.
+QUEST_SIGNS = {"availablequesticon": "!", "activequesticon": "?"}
+
 def css_color(color, alpha=1.0, vertex=None):
     if not color:
         return "transparent"
@@ -152,7 +155,14 @@ def texture_html(region, assets):
         texture = region["texture"]
         key = texture.replace("\\", "/").rsplit("/", 1)[-1].split(".")[0].lower()
         asset = assets.get(key) if "viperium" in texture.lower() else None
-        if asset:
+        if key in QUEST_SIGNS:
+            style += "color:%s;font:bold %dpx serif;text-align:center;line-height:%dpx;text-shadow:1px 1px 1px #000;" % (
+                "#9a9a9a" if region.get("desaturated") else "#ffd100",
+                region["h"],
+                region["h"],
+            )
+            inner = QUEST_SIGNS[key]
+        elif asset:
             l, r, t, b = region.get("texCoord") or [0, 1, 0, 1]
             # The client mirrors a texture whose coordinates run backwards.
             flip = []

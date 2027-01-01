@@ -25,17 +25,36 @@ local function entryItem(view, entry, personal)
     return view.screen == "offers" and entry.comparison.item or nil
 end
 
--- Only a dungeon group has a picture behind its name. It fades in from the
--- left, behind the gain and the group action, so the name and its count stay on
--- plain ground.
-local function drawBandPicture(view, row, group, height)
+-- Where the gain of a group ends: before the button of the group, or in the
+-- column of the gains.
+local function gainEnd(list, action)
+    return action and 12 + 120 or list.layout.actionWidth + list.layout.gainRight
+end
+
+-- Only a dungeon group has a picture behind its name. It fades in from the left
+-- and ends before the gain, so the name, its count and the number stay on plain
+-- ground. A narrow list has no room for it.
+local nameRoom, widestArt, narrowestArt = 250, 260, 90
+
+local function drawBandPicture(view, list, row, group, height, action)
     local dungeon = group and group.kind == "dungeon" and dungeonByName(group.caption)
+    local right = gainEnd(list, action) + list.layout.gainWidth + 8
+    local width = math.min(widestArt, (view.table:GetWidth() or 0) - right - nameRoom)
+    dungeon = width >= narrowestArt and dungeon or nil
     local file = dungeon
         and addon.Art.setFirst(row.bandArt, addon.Art.dungeonFiles(view.core.platform, dungeon, nil, "wide"))
     if not dungeon then
         row.bandArt:SetTexture(nil)
     elseif file then
-        addon.Art.coverFile(row.bandArt, file, 260, height)
+        local place = right .. ":" .. width
+        if row.artPlace ~= place then
+            row.artPlace = place
+            row.bandArt:ClearAllPoints()
+            row.bandArt:SetPoint("TOPRIGHT", -right, -1)
+            row.bandArt:SetPoint("BOTTOMRIGHT", -right, 1)
+            row.bandArt:SetWidth(width)
+        end
+        addon.Art.coverFile(row.bandArt, file, width, height)
         if CreateColor then
             row.bandArt:SetGradient("HORIZONTAL", CreateColor(1, 1, 1, 0), CreateColor(1, 1, 1, 0.5))
         else
@@ -65,19 +84,12 @@ end
 
 -- The button of a source group, for its best item, and the best gain: under the
 -- gain column, or before the button when there is one.
-local function drawGroupAction(view, list, row, group)
-    local action = group and group.entry and rowActionCaption(group.entry, true)
+local function drawGroupAction(view, list, row, group, action)
     row.groupAction:SetShown(not not action)
     if row.groupGainAction ~= (action and true or false) then
         row.groupGainAction = action and true or false
         row.groupGain:ClearAllPoints()
-        row.groupGain:SetPoint(
-            "RIGHT",
-            row.band,
-            "RIGHT",
-            action and -(12 + 120) or -(list.layout.actionWidth + list.layout.gainRight),
-            0
-        )
+        row.groupGain:SetPoint("RIGHT", row.band, "RIGHT", -gainEnd(list, action), 0)
     end
     if not action then
         return
@@ -214,13 +226,14 @@ function View:drawListRow(list, row, entry, top)
     if not isEntry then
         row.replacesIcon:Hide()
     end
-    drawBandPicture(self, row, group, height)
+    local groupAction = group and group.entry and rowActionCaption(group.entry, true)
+    drawBandPicture(self, list, row, group, height, groupAction)
     if isHeading then
         placeHeading(self, row, group, top)
     end
     local action = isEntry and not list.bySource and rowActionCaption(entry, list.personal)
     row.action:SetShown(not not action)
-    drawGroupAction(self, list, row, group)
+    drawGroupAction(self, list, row, group, groupAction)
     if isEntry then
         placeEntry(self, list, row, top, height)
         drawEntry(self, list, row, entry, action, top, shownLink)

@@ -1,13 +1,16 @@
 local _, addon = ...
 -- The form of a new order: the recipe, how many, who can take it, how and until
--- when, and which materials the player brings.
+-- when, and who brings the materials.
 local L, Order, Theme = addon.L, addon.Order, addon.Theme
 local colors = Theme.colors
 local display = addon.Widgets.display
 local Names, Picker = addon.NameCatalog, addon.NamePicker
 local View = addon.CraftingView
 local ui = View.ui
-local materialHeight, twoColumns = 46, 760
+local materialHeight = 46
+-- The line of the three choices over the materials, with the room under it.
+local supplyHeight = 44
+local fieldLeft, columnGap = 118, 36
 
 function View:openForm(row, personal)
     if not addon.pageAvailable("crafting") then
@@ -22,7 +25,7 @@ function View:openForm(row, personal)
     local form = self.inputs
     form.quantity:SetText("1")
     form.notes:SetText("")
-    self.method, self.duration = 0, Order.defaultDuration
+    self.method, self.duration, self.supply = 0, Order.defaultDuration, "mine"
     self:applyRecipe(row, false)
     self:show("create")
 end
@@ -78,9 +81,28 @@ function View:scaleMaterials()
     then
         local fields, partial = Order.recipeMaterials(self.recipeOutput, quantity)
         self.formMaterials, self.partialMaterials = Order.materials(fields) or {}, partial
-        for _, row in ipairs(self.formMaterials) do
-            row.promised = math.min(row.needed, self.formPromises[row.item] or 0)
+        self:sharePromises()
+    end
+end
+
+--- How many of an item the bags hold; nil when the client does not say.
+function View:inBags(item)
+    local api, platform = self.core.platform.api, self.core.platform
+    local have = platform:read(api.C_Item and api.C_Item.GetItemCount or api.GetItemCount, item, false)
+    return type(have) == "number" and have or nil
+end
+
+--- What the player brings of each material: all of it, nothing, or a part. The
+--- part is what the bags hold, until the player changes it.
+function View:sharePromises()
+    for _, row in ipairs(self.formMaterials) do
+        local promised = row.needed
+        if self.supply == "maker" then
+            promised = 0
+        elseif self.supply == "share" then
+            promised = math.min(row.needed, self.formPromises[row.item] or self:inBags(row.item) or 0)
         end
+        row.promised = promised
     end
 end
 
@@ -190,8 +212,6 @@ local function field(parent, name, height)
     row.rule = Theme.line(row, "BOTTOM", colors.divider)
     return row
 end
-
-local fieldLeft = 118
 
 -- The recipe: what is asked and how many can make it.
 local function buildCard(self, details)
@@ -318,7 +338,6 @@ local function buildDraftRow(self, body, index)
     end, 96)
     row.mine:SetPoint("RIGHT")
     row.count = ui.text(row, "body", colors.text)
-    row.count:SetPoint("RIGHT", row.mine, "LEFT", -16, 0)
     row.count:SetJustifyH("RIGHT")
     row.count:SetWidth(40)
     row.name = Theme.button(row, "", 100, 20, function()
@@ -338,12 +357,14 @@ local function buildDraftRow(self, body, index)
     row.have:SetPoint("TOPLEFT", 38, -26)
     row.have:SetPoint("RIGHT", row.count, "LEFT", -6, 0)
     row.have:SetWordWrap(false)
-    row:SetPoint("TOPLEFT", 0, -20 - (index - 1) * materialHeight)
-    row:SetPoint("TOPRIGHT", 0, -20 - (index - 1) * materialHeight)
+    local top = supplyHeight + 20 + (index - 1) * materialHeight
+    row:SetPoint("TOPLEFT", 0, -top)
+    row:SetPoint("TOPRIGHT", 0, -top)
     return row
 end
 
--- The materials: how many are needed and how many the player brings.
+-- The materials: who brings them, how many are needed and, when each brings a
+-- part, how many are the player's.
 local function buildDraftMaterials(self, options)
     local add = Theme.link(options.header, L.craftAddShort, function()
         self:addMaterial()
@@ -360,9 +381,19 @@ local function buildDraftMaterials(self, options)
     for index, text in ipairs({ L.craftColumnMaterial, L.craftColumnNeeded, L.craftIProvide }) do
         self.materialHeads[index]:SetText(text)
     end
-    self.materialHeads[1]:SetPoint("TOPLEFT")
-    self.materialHeads[2]:SetPoint("TOPRIGHT", -112, 0)
-    self.materialHeads[3]:SetPoint("TOPRIGHT")
+    self.materialHeads[1]:SetPoint("TOPLEFT", 0, -supplyHeight)
+    self.materialHeads[3]:SetPoint("TOPRIGHT", 0, -supplyHeight)
+    self.supplyChoice = Theme.segmentedBar(body, 32, function(key)
+        self.supply = key
+        self:sharePromises()
+        self:refresh()
+    end)
+    self.supplyChoice:SetPoint("TOPLEFT")
+    self.supplyChoice:set({
+        { "mine", L.craftSupply.mine },
+        { "maker", L.craftSupply.maker },
+        { "share", L.craftSupply.share },
+    })
     self.draftRows = {}
     for index = 1, Order.maxMaterials do
         self.draftRows[index] = buildDraftRow(self, body, index)
@@ -389,9 +420,6 @@ function View:buildDraft(pane)
     self.draftSubmit = Theme.actionButton(pane, "primary", L.craftCreateSubmit, 140, function()
         self:submit()
     end, 34)
-    self.draftBack = Theme.actionButton(pane, "secondary", L.craftCancelForm, 100, function()
-        self:show("catalog")
-    end, 34)
     scroll:HookScript("OnSizeChanged", function()
         if pane:IsVisible() then
             self:layoutDraft(self.width or 600)
@@ -400,17 +428,21 @@ function View:buildDraft(pane)
 end
 
 -- The order beside its materials, or one above the other on a narrow page,
--- where the buttons stay in sight below.
+-- where the button stays in sight below.
 function View:layoutDraft(width)
     if not self.draftDetails or not self.formMaterials then
         return
     end
-    local wide = width >= twoColumns
+    local room = width - 14
+    -- Each column is at least as wide as its choices.
+    local fields = fieldLeft + math.max(self.scopeChoice:GetWidth(), self.methodChoice:GetWidth())
+    local materialsWidth = self.supplyChoice:GetWidth()
+    local wide = room >= fields + columnGap + materialsWidth
     self.draftNarrow = not wide
     self.draftScroll:SetPoint("BOTTOMRIGHT", -14, wide and 20 or 62)
-    local room = width - 14
     self.draftScroll.content:SetWidth(room)
-    local left = wide and math.floor((room - 36) * 0.55) or room
+    local left = wide and math.min(math.floor((room - columnGap) * 0.55), room - columnGap - materialsWidth)
+        or room
     local y = 82 + 6
     for _, row in ipairs(self.draftFields) do
         row:ClearAllPoints()
@@ -423,70 +455,79 @@ function View:layoutDraft(width)
     self.draftDetails:SetSize(left, y)
     local materials = self:refreshDraftMaterials() + Theme.sizes.partHeader + Theme.sizes.partGap
     self.draftOptions:ClearAllPoints()
-    self.draftOptions:SetPoint("TOPLEFT", wide and left + 36 or 0, wide and 0 or -y - 12)
-    self.draftOptions:SetSize(wide and room - left - 36 or room, materials)
+    self.draftOptions:SetPoint("TOPLEFT", wide and left + columnGap or 0, wide and 0 or -y - 12)
+    self.draftOptions:SetSize(wide and room - left - columnGap or room, materials)
     self.draftSubmit:ClearAllPoints()
-    self.draftBack:ClearAllPoints()
     if wide then
         self.draftSubmit:SetParent(self.draftScroll.content)
-        self.draftBack:SetParent(self.draftScroll.content)
         self.draftSubmit:SetPoint("TOPLEFT", self.draftOptions, "BOTTOMLEFT", 0, -20)
-        self.draftBack:SetPoint("LEFT", self.draftSubmit, "RIGHT", 8, 0)
         addon.Widgets.fitScroll(self.draftScroll, math.max(y, materials + 60))
     else
         self.draftSubmit:SetParent(self.groups.create)
-        self.draftBack:SetParent(self.groups.create)
         self.draftSubmit:SetPoint("BOTTOMRIGHT", 0, 20)
-        self.draftBack:SetPoint("RIGHT", self.draftSubmit, "LEFT", -8, 0)
         addon.Widgets.fitScroll(self.draftScroll, y + 12 + materials)
     end
 end
 
--- What the player brings is checked against the bags; the rest is on the
--- artisan. Returns the height of the list.
-function View:refreshDraftMaterials()
-    local count = #self.formMaterials
-    self.materialChoice:SetShown(count == 0)
-    for _, head in ipairs(self.materialHeads) do
-        head:SetShown(count > 0)
+-- What a material says under its name: how many the bags hold of what is asked of
+-- the player. Nothing is missing when the artisan brings it all.
+local function bagWords(have, wanted, supply)
+    if wanted == 0 then
+        return L.craftArtisanCovers, colors.muted
+    elseif not have then
+        return "", colors.muted
+    elseif have >= wanted then
+        return L.craftHaveAll:format(have), colors.mint
     end
+    local short = wanted - have
+    return short == 1 and L.craftHaveSomeOne:format(have) or L.craftHaveSome:format(have, short),
+        supply == "maker" and colors.muted or colors.goldTitle
+end
+
+function View:drawDraftRow(row, material)
+    local share = self.supply == "share"
+    local color = Theme.setItemSlot(row.slot, material.item)
+    local name = display(self:itemName(material.item))
+    row.name:SetText(name)
+    Theme.setText(row.name.label, name)
+    row.name.label:SetTextColor(unpack(color))
+    Theme.setText(row.count, tostring(material.needed))
+    row.count:ClearAllPoints()
+    row.count:SetPoint("RIGHT", share and -112 or 0, 0)
+    row.mine:SetShown(share)
+    Theme.setStepper(row.mine, material.promised, 0, material.needed)
+    local line, tone =
+        bagWords(self:inBags(material.item), share and material.promised or material.needed, self.supply)
+    Theme.setText(row.have, line)
+    row.have:SetTextColor(unpack(tone))
+end
+
+-- Who brings the materials, and each of them. Returns the height of the list.
+function View:refreshDraftMaterials()
+    local count, share = #self.formMaterials, self.supply == "share"
+    self.materialChoice:SetShown(count == 0)
+    self.supplyChoice:SetShown(count > 0)
+    self.supplyChoice:select(self.supply)
+    for index, head in ipairs(self.materialHeads) do
+        head:SetShown(count > 0 and (index < 3 or share))
+    end
+    self.materialHeads[2]:SetPoint("TOPRIGHT", share and -112 or 0, -supplyHeight)
     local quantity = tonumber(self.inputs.quantity:GetText()) or 1
     self.draftOptions.count:SetText(
         self.formService and "" or quantity == 1 and L.craftOneCraft or L.craftCraftCount:format(quantity)
     )
-    local api, platform = self.core.platform.api, self.core.platform
-    local readCount = api.C_Item and api.C_Item.GetItemCount or api.GetItemCount
     local left = 0
     for index, row in ipairs(self.draftRows) do
         local material = self.formMaterials[index]
         row:SetShown(material ~= nil)
         if material then
-            local color = Theme.setItemSlot(row.slot, material.item)
-            local name = display(self:itemName(material.item))
-            row.name:SetText(name)
-            Theme.setText(row.name.label, name)
-            row.name.label:SetTextColor(unpack(color))
-            Theme.setText(row.count, tostring(material.needed))
-            Theme.setStepper(row.mine, material.promised, 0, material.needed)
+            self:drawDraftRow(row, material)
             left = left + material.needed - material.promised
-            local have = platform:read(readCount, material.item, false)
-            local line, tone = "", colors.muted
-            if material.promised == 0 then
-                line = L.craftArtisanCovers
-            elseif type(have) == "number" and have >= material.promised then
-                line, tone = L.craftHaveAll:format(have), colors.mint
-            elseif type(have) == "number" then
-                local short = material.promised - have
-                line = short == 1 and L.craftHaveSomeOne:format(have) or L.craftHaveSome:format(have, short)
-                tone = colors.goldTitle
-            end
-            Theme.setText(row.have, line)
-            row.have:SetTextColor(unpack(tone))
         end
     end
-    local y = count == 0 and 26 or 20 + count * materialHeight + 10
+    local y = count == 0 and 26 or supplyHeight + 20 + count * materialHeight + 10
     local notes = {}
-    if left > 0 then
+    if share and left > 0 then
         notes[1] = L.craftLeftToArtisan
     end
     if self.partialMaterials then

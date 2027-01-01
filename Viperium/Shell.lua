@@ -132,6 +132,11 @@ function UI:hasPage(page) -- luacheck: ignore 212
     return pageGroups[page] ~= nil
 end
 
+--- The entry of the menu that holds a page ("page" or "page#screen").
+function Shell.groupOf(key)
+    return pageGroups[(split(key))]
+end
+
 function Shell.caption(group)
     return group.label and L[group.label] or L.navigationNames[group.key]
 end

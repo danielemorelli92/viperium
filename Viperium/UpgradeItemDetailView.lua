@@ -3,6 +3,8 @@ local _, addon = ...
 -- it gives, how to get it and what changes, as UpgradeItemDetail reads it.
 local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
 local Reading, colors = addon.UpgradeItemDetail, Theme.colors
+-- The item, and the line of the way back over it.
+local headerHeight, backHeight = 64, 26
 local worseColor = Theme.hex("#F2A08F")
 local Detail = {}
 Detail.__index = Detail
@@ -32,19 +34,18 @@ function Detail.new(platform, parent)
     local band = CreateFrame("Frame", nil, pane)
     band:SetPoint("TOPLEFT", 1, -1)
     band:SetPoint("TOPRIGHT", -1, -1)
-    band:SetHeight(64)
+    band:SetHeight(headerHeight + backHeight)
     Theme.line(band, "BOTTOM", colors.divider)
     self.band = band
-    self.back = Theme.button(band, L.upgradeDetailBack, 150, 26, function()
+    self.back = Theme.backLink(band, L.calendarBack, function()
         self:backToList()
-    end, true)
-    Theme.styleButton(self.back, "secondary")
-    Theme.buttonFont(self.back, "meta")
-    self.back:SetPoint("RIGHT", -8, 0)
+    end)
+    self.back:SetPoint("TOPLEFT", 10, -4)
     self.header = CreateFrame("Button", nil, band)
     self.header:EnableMouse(true)
-    self.header:SetPoint("TOPLEFT", 0, 0)
-    self.header:SetPoint("BOTTOMRIGHT", self.back, "BOTTOMLEFT", -6, -7)
+    self.header:SetPoint("BOTTOMLEFT")
+    self.header:SetPoint("BOTTOMRIGHT", -8, 0)
+    self.header:SetHeight(headerHeight)
     self.iconFrame = CreateFrame("Frame", nil, self.header)
     self.iconFrame:SetSize(42, 42)
     self.iconFrame:SetPoint("LEFT", 10, 0)
@@ -85,7 +86,7 @@ function Detail.new(platform, parent)
     self.compare:SetPoint("BOTTOMLEFT", 12, 12)
     self.compare:SetPoint("BOTTOMRIGHT", -12, 12)
     local scroll = CreateFrame("ScrollFrame", nil, pane, "UIPanelScrollFrameTemplate")
-    scroll:SetPoint("TOPLEFT", 12, -76)
+    scroll:SetPoint("TOPLEFT", 12, -(headerHeight + backHeight + 12))
     scroll:SetPoint("BOTTOMRIGHT", -30, 56)
     self.scroll = scroll
     self.content = CreateFrame("Frame", nil, scroll)
@@ -122,13 +123,9 @@ end
 function Detail:setDocked(docked)
     self.wide = docked
     self.back:SetShown(not docked)
-    self.header:ClearAllPoints()
-    self.header:SetPoint("TOPLEFT", 0, 0)
-    if docked then
-        self.header:SetPoint("BOTTOMRIGHT", self.band, "BOTTOMRIGHT", -8, 0)
-    else
-        self.header:SetPoint("BOTTOMRIGHT", self.back, "BOTTOMLEFT", -6, -7)
-    end
+    local height = headerHeight + (docked and 0 or backHeight)
+    self.band:SetHeight(height)
+    self.scroll:SetPoint("TOPLEFT", 12, -(height + 12))
 end
 
 function Detail:row(index)

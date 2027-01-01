@@ -94,7 +94,7 @@ test("item steps: every quest before the reward says how it stands", function()
     -- More than three behind stand on one line.
     finish(journal, 4001, 4002)
     journal.taken[4003] = "active"
-    _, guide = notes()
+    guide = select(2, notes())
     equal(guide.steps[2].title, L.itemStepPassed:format(5))
     equal(guide.next.note, states.active)
     -- The last one: in the journal it keeps its button until the hand-in.
