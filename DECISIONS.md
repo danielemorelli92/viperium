@@ -2448,3 +2448,19 @@ The owner saw that nearly every box had sharp corners, unlike the rest of the ga
 - Waters compared for a fish: a share read from fewer than 300 catches counts three points less, so that Stranglethorn Vale (14% of 8,246) comes before Swamp of Sorrows (16% of 122).
 - Cooking without Fishing is chosen by cost as before.
 - Owner, same day: "Compra 58 × Ice Cold Milk" did not say where. The supplies now include the 21 other materials of a recipe that merchants sell without a limit, and an item of no list has the merchants the guild saw selling it. Limited stock has no merchant named: it would be a promise.
+
+## Evenings played at random: what every client must agree on (2027-01-01)
+
+Races, tournaments, events, group searches, announcements, orders, recipes, pieces given away, reserves, loot and recruiting, played at random on three to nine simulated clients with lag, reloads, closed games and bosses (`tests/random_*.lua`). What they found was corrected in these ways. Nothing of it was seen in the game: **NOT RUN** on Forever.
+
+- **The first closing of a race is the one**: when two people close it, or one closes it while another edits it, every client keeps the earlier seal (then the lower GUID), also in place of one it had. An edit later than that seal is undone and asked for again.
+- **A race closed while one was away** was known only once its organizer came back or the page was opened, so the Scaglie were missing. A seal for a race that a client does not have makes it ask, once in a session.
+- **Who has no tournaments asks for them too** at login: one short packet more.
+- **Who enrols after an end it had not heard of** is out of the race once the edit arrives, and its results stop leaving: for the others the enrolment never counted.
+- **Deletions are repeated**: at login a client tells the guild its own of the last three days (eight at most), and who opens the calendar or logs in gets those known to who may delete, on the guild channel when several wait. Before, an event stayed for who came back while the author of the deletion was away.
+- **Silence of a boss, again**. Who comes out of an instance asks what it missed, but who is still fighting does not hear it. So who comes out also says when it heard nothing (`Z|from|to|...`, one packet on the prefix of the calendar, at most eleven spans), and only who asked in one of those spans and had no answer whispers `Z` to have one. Older versions ignore both. Who logged in during the silence is answered by what it asked, no longer by whether it was heard in some way since.
+- **Two rows for one member in the reserves**: what the member chose and what who organizes wrote for them are both kept (`loot` has the one that counts, `spare` the other) and compared again whenever the rules, the date or the closing change. Before, the one that had lost was thrown away, and a closing heard later brought nothing back. It replaces, for these rows, the wait of what came after a closing.
+- **Recruiting**: a message holds its zone also when who wrote it cannot invite and the listener does not know of the campaign, and after a silence one asks the others again.
+- **A list of wanted pieces is told at login** ("Lo voglio", hidden for now): who asked before its author came had no other way to know it.
+
+Left as it is: of two people who give the points of the same tournament stage by hand in the same minutes, a third who was fighting may keep the version of the first until somebody changes the tournament again or closes it. It was seen in one evening of some hundreds, and would need one more field in every tournament.

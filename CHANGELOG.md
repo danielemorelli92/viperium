@@ -4,6 +4,13 @@
 
 - Joystick wheel: the buttons are written with their picture on the joystick in use, and the middle says which one opens Panoramica.
 - Report of Diagnostica: what the wheel heard and what closed it, in case it happens again.
+- **Races**: a race closed while one was out of the game is there at the next login with its Scaglie, and two closings at the same time no longer leave two different results. Who enrolled without knowing that a race had just been ended no longer sees themselves in it alone.
+- **Tournaments** reach also who was away when they were made and had none.
+- **Calendar**: a deleted event goes away also for who was out of the game at the deletion.
+- **During a boss** the addon hears and says nothing. What was missed now arrives also when several fought at different times, and who logs in meanwhile is always answered: events, races, reserves, orders, recipes.
+- **Soft reserve**: what who organizes chose for a member is no longer lost when that member had chosen late.
+- **Recruiting**: after a dungeon the button knows at once what the others have written in the zone.
+- Found in some thousands of simulated evenings. Not tried in the game.
 
 ## 3.132.0
 
