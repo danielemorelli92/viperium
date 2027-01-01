@@ -186,7 +186,7 @@ function View:drawSkill(row, skill, profile)
     local active = self.service:registered(self.core.character, skill.id)
     local takes, known = ordered[skill.id], recipesOf(profile, skill.id)
     row.skill = skill.id
-    Theme.setText(row.name, display(skill.name))
+    Theme.setText(row.name, display(addon.GameNames.profession(skill.name)))
     local maximum = addon.isInteger(skill.maximum, 1, 65535) and skill.maximum
     local rank = addon.isInteger(skill.rank, 0, maximum or 65535) and skill.rank
     Theme.setText(row.rank, rank and maximum and L.goalsOf:format(rank, maximum) or "")

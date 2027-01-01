@@ -67,7 +67,7 @@ function Data.missing(core)
             -- Crafts and lessons retire a capture until the next open, which the
             -- page of the profession asks for: here only a window never read.
             if not captures[id] and not present(recipes[id]) then
-                unread[#unread + 1] = addon.Widgets.display(skill.name)
+                unread[#unread + 1] = addon.Widgets.display(addon.GameNames.profession(skill.name))
             end
         end
     end

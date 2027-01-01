@@ -79,7 +79,7 @@ function MembersView:buildMemberFilters(pane)
                             and addon.isInteger(skill.id, 1, 4294967295)
                             and type(skill.name) == "string"
                         then
-                            add(skill.id, skill.name)
+                            add(skill.id, addon.GameNames.profession(skill.name))
                         end
                     end
                 elseif field == "combat" then
@@ -581,7 +581,10 @@ function MembersView:craftLine(member)
     for index = 1, math.min(2, #skills) do
         -- A secondary profession only for who has no main one.
         if index == 1 or not Directory.isSecondary(skills[index]) then
-            names[#names + 1] = L.craftSkillShort:format(display(skills[index].name), skills[index].rank)
+            names[#names + 1] = L.craftSkillShort:format(
+                display(addon.GameNames.profession(skills[index].name)),
+                skills[index].rank
+            )
         end
     end
     return table.concat(names, ", ")

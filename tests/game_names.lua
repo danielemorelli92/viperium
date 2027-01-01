@@ -99,6 +99,21 @@ test("names stay original without QuestIT, with it in English or with changed in
     with(broken, expectOriginals)
 end)
 
+test("a profession read from the client is named as in our texts", function()
+    equal(Names.profession("Cooking"), "Cooking")
+    local italian, cooking = addon.Terms.italian, addon.L.professionNames[185]
+    addon.Terms.italian = function()
+        return true
+    end
+    addon.L.professionNames[185] = "Cucina"
+    local cooked, other, none =
+        Names.profession("Cooking"), Names.profession("Sartoria"), Names.profession(nil)
+    addon.Terms.italian, addon.L.professionNames[185] = italian, cooking
+    equal(cooked, "Cucina")
+    equal(other, "Sartoria")
+    equal(none, nil)
+end)
+
 test("names follow QuestIT and its settings", function()
     local settings = {}
     with(questIT(settings), function()

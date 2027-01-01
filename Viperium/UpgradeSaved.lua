@@ -118,12 +118,14 @@ function View:savedSnapshot()
         end
     end
     self.snapshotSource, self.snapshotProjection = saved, #pages > 0 and pages or nil
+    self.snapshotStates = type(saved.states) == "table" and saved.states or nil
     return self.snapshotProjection
 end
 
 -- Keeps the complete automatic list of all sources once the scan is done:
--- the one of the first look, which the longer list does not replace.
-function View:saveSnapshot(pages, first)
+-- the one of the first look, which the longer list does not replace. `states`
+-- are its slots without an answer.
+function View:saveSnapshot(pages, first, states)
     if
         self.snapshotSaved == pages
         or self.manualSelection
@@ -183,5 +185,6 @@ function View:saveSnapshot(pages, first)
             end
         end
     end
-    record.upgradeSnapshot = { key = key, rows = rows, first = first, at = self.core.platform:serverTime() }
+    record.upgradeSnapshot =
+        { key = key, rows = rows, states = states, first = first, at = self.core.platform:serverTime() }
 end

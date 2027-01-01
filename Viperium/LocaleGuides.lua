@@ -295,7 +295,7 @@ L.specialQuests = {
         "Prendi il buono da Sage Truthseeker e portalo a Bena Winterhoof, a Thunder Bluff.",
     },
     postalBag = {
-        benefit = "Con lei arriva Hyjal Postal Clasp: +5% di velocità a piedi e a nuoto.",
+        benefit = "Con Hyjal Postal Clasp: +5% di velocità a piedi e a nuoto.",
         "Sebelia è la locandiera del campo in cima a Mount Hyjal. Porta la posta a Everlook.",
         "Raccogli 4 Missing Mail dagli Ice Thistle Yeti, a est di Everlook.",
         "Riporta la posta a Sebelia, a Mount Hyjal (70,8 · 51,4).",

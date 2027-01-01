@@ -77,7 +77,7 @@ function View.new(core, parent, heading)
     self.skills:SetSize(170, 30)
     self.skills:SetupMenu(function(_, menu)
         for _, skill in ipairs(self.professions or {}) do
-            menu:CreateRadio(Widgets.display(skill.name), function(id)
+            menu:CreateRadio(Widgets.display(addon.GameNames.profession(skill.name)), function(id)
                 return id == self.profession
             end, function(id)
                 self.profession, self.page, self.status = id, 1, nil
@@ -210,7 +210,8 @@ function View:refresh()
         end
         if listShown then
             self:refreshList(at)
-            local caption = self.skill and Widgets.display(self.skill.name) or L.recipeChooseProfession
+            local caption = self.skill and Widgets.display(addon.GameNames.profession(self.skill.name))
+                or L.recipeChooseProfession
             if self.skillCaption ~= caption then
                 self.skillCaption = caption
                 self.skills:SetDefaultText(caption)
@@ -232,7 +233,7 @@ function View:refreshOpenSkill(shown)
     control:SetShown(skill and true or false)
     self.statusText:ClearAllPoints()
     if skill then
-        local caption = L.recipeOpenProfession:format(Widgets.display(skill.name))
+        local caption = L.recipeOpenProfession:format(Widgets.display(addon.GameNames.profession(skill.name)))
         Theme.setText(control.label, caption)
         control:SetWidth(math.ceil(Theme.textWidth(control.label, 7)) + 28)
         self.statusText:SetPoint("LEFT", control, "RIGHT", 10, 0)

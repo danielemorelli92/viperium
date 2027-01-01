@@ -261,7 +261,7 @@ function Board:registrations()
     local names = {}
     for _, skill in ipairs(profile and profile.professions and profile.professions.values or {}) do
         if service:registered(core.character, skill.id) then
-            names[#names + 1] = display(skill.name)
+            names[#names + 1] = display(addon.GameNames.profession(skill.name))
         end
     end
     return names

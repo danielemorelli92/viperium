@@ -81,7 +81,7 @@ function Board.new(core, parent, go)
     for index, color in ipairs({ colors.mint, colors.goldTitle, colors.gold, colors.secondary }) do
         self.counts[index] = line(frame, "body", color)
     end
-    self.lists = Theme.actionButton(frame, "secondary", L.equipmentLists, 110, function()
+    self.lists = Theme.actionButton(frame, "secondary", L.equipmentLists, 136, function()
         go.lists()
     end, 28)
     Theme.hint(self.lists, L.equipmentLists, { L.equipmentListsHint })

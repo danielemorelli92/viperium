@@ -90,7 +90,7 @@ function readers.profession(self, id)
                 and step.crafted
                 and addon.NameCatalog.itemName(core.platform, step.crafted)
             return {
-                title = display(skill.name),
+                title = display(addon.GameNames.profession(skill.name)),
                 subject = { file = Art.professionPicture(id) },
                 page = "rewardRecipeMaterials",
                 target = { id = id },

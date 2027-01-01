@@ -157,7 +157,7 @@ L.homeGatherZone = {
 }
 L.homeProfessionFirst = "Impara una professione"
 L.homeProfessionSecond = "Impara una seconda professione"
-L.homeProfessionLearn = "Puoi averne due principali. Gli istruttori sono nelle capitali"
+L.homeProfessionLearn = "Puoi averne due. Gli istruttori sono nelle capitali"
 L.homeProfessionStart = "Inizia %s"
 L.homeSecondary = {
     [129] = "{Primo Soccorso|First Aid}",
@@ -189,7 +189,7 @@ L.homeStepsMeta = "ogni voce sparisce quando è fatta"
 L.homeStepsHide = "Nascondi"
 L.homeNow = "Adesso"
 L.homeAtLevel = "Al tuo livello"
-L.homeLevelShare = "%d%% verso il %d"
+L.homeLevelShare = "%d%% verso il livello %d"
 L.homeAnd = "%s e %s"
 L.homeForBuild = "per %s"
 L.homeAnyDungeon = "Scegli un dungeon"

@@ -237,7 +237,7 @@ function View:drawOthers(upcoming, at)
             }
         else
             rows[#rows + 1] = {
-                name = L.goalsCraft:format(display(goal.name)),
+                name = L.goalsCraft:format(display(addon.GameNames.profession(goal.name))),
                 share = goal.count / goal.total,
                 count = L.goalsCraftCount:format(Widgets.memberName(goal.member), goal.count),
                 open = self.go.members,

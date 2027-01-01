@@ -110,7 +110,8 @@ function Presentation.percent(value)
     if not finite(value) then
         return nil
     end
-    return Presentation.number(value, 1, true) .. "%"
+    -- Three figures are enough: a decimal more would not fit the big number.
+    return Presentation.number(value, math.abs(value) >= 99.95 and 0 or 1, true) .. "%"
 end
 
 -- The points and the percentage of a gain, as text. `value` is a comparison, or

@@ -9,7 +9,8 @@ addon.RewardRecipeMaterialsView = View
 
 local function skillName(skill)
     local entry = addon.ProfessionAdvice.rankEntry(skill.id)
-    return entry and entry.label and L[entry.label] or addon.Widgets.display(skill.name)
+    return entry and entry.label and L[entry.label]
+        or addon.Widgets.display(addon.GameNames.profession(skill.name))
 end
 
 -- The current character's profession reads (live or saved), nil for others.

@@ -2508,3 +2508,11 @@ Races, tournaments, events, group searches, announcements, orders, recipes, piec
 - **A contact that came from the others stays theirs too**: what a recruiter does with it outside the campaign is told as in it. And a client that hears of a contact in an older state than its own answers with what it knows: the last word may have been lost with a closed game, and the briefing of who joins again went only one way.
 - **A list of wanted pieces is told at login** ("Lo voglio", hidden for now): who asked before its author came had no other way to know it.
 - **A contact that ran out on its own** ("taken" for five minutes without a word) is only a guess of that client: it compares what it hears with the take, never with the guess, or two clients would correct each other for ever. What happened after the take still wins, also when it is heard later. Who joins a campaign for the first time hears first of all who wait, then of the last twenty people let go in the last day, because the list may hold them from an earlier one: the queue takes sixty packets, and the news of who takes a contact wait in it. Who came into the guild is not told: each client sees them in the list of its members.
+
+## Pages as a member sees them (2027-01-01)
+
+Our choices, from a tour of every page with simulated members wearing real items of the game, not tried in the game.
+
+- **Nothing compared is not «good»**: a slot counts as «già ottimo» only when the scan compared at least one piece for it, or for the slot paired with it (rings, trinkets, main hand for the off hand). The catalogue has few pieces below level 15, and nothing is compared until the client tells the specialization. A gain is an answer as much as a refusal: with two weak rings every ring is a gain for the weaker one, and the stronger one still reads that it can be improved. Pieces that the character cannot wear are no answer. The list kept for the next login remembers the slots without one.
+- **Accessi da sbloccare** opens on the key that suits the level: Dalaran below `Guides.accessLevel`, the first of the list from there on. What is chosen stays.
+- **Professions** keep the client's name in what is stored and sent; `GameNames.profession` changes it only on screen and only with QuestIT. The steps of a guide that waits for the profession window keep the client's name, which is the one to look for.
