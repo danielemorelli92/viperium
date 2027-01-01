@@ -1818,7 +1818,7 @@ test("the auction search covers the patterns of the professions still growing", 
     )
 end)
 
-test("Cooking with Fishing: the fish is free while Fishing grows, other food can win", function()
+test("Cooking with Fishing goes on with the fish, never with food to gather elsewhere", function()
     local Choice = addon.ProfessionChoice
     local prices = learner(185, {}, { 7755, 3376 })
     local profile = prices.core.profiles.localProfile(nil, "A")
@@ -1857,14 +1857,30 @@ test("Cooking with Fishing: the fish is free while Fishing grows, other food can
     equal(other, nil)
     assert(choice.fished and choice.cost <= 0)
     prices.platform.api.C_Item = nil
-    -- At the rank cap of Fishing the fish has to be bought: the omelet wins.
+    -- At the rank cap of Fishing too: the food needs it.
     fishing.rank = 225
     step, other, choice = combined()
     equal(step.stage.raw, 6308)
+    equal(step.state, "fish")
+    equal(other, nil)
+    assert(choice.fished)
+    -- What is already gathered is cooked first, and only for as long as it lasts.
+    other, choice = select(
+        2,
+        combined(function(id)
+            return id == 3685 and 12 or 0
+        end)
+    )
     equal(other.recipe.id, 3376)
-    equal(other.state, "short")
+    assert(other.craftCount >= 5 and other.craftCount <= 12, other.craftCount)
     assert(not choice.fished)
-    assert(not reason(prices, choice):find(addon.L.priceFished, 1, true))
+    other = select(
+        2,
+        combined(function(id)
+            return id == 3685 and 2 or 0
+        end)
+    )
+    equal(other, nil)
     -- Without a reading of the recipes the guide stays as it was.
     capture.rank = 100
     step, other = combined()
@@ -1872,32 +1888,52 @@ test("Cooking with Fishing: the fish is free while Fishing grows, other food can
     equal(other, nil)
 end)
 
-test("the last point of Fishing changes the advice at once, also a moment after a loot", function()
-    local prices = learner(185, {}, { 7755, 3376 })
+test("Cooking 225 with Fishing: fish at Tanaris, not the clams of the chowder", function()
+    local Choice, L = addon.ProfessionChoice, addon.L
+    local prices = learner(185, {}, { 18238, 20626 })
     local profile = prices.core.profiles.localProfile(nil, "A")
-    local fishing = { id = 356, name = "Pesca", rank = 224, maximum = 225 }
-    profile.professions = { values = { { id = 185, name = "Cucina", rank = 135, maximum = 225 }, fishing } }
+    local fishing = { id = 356, name = "Pesca", rank = 225, maximum = 225 }
+    profile.professions = { values = { { id = 185, name = "Cucina", rank = 235, maximum = 300 }, fishing } }
+    -- The clams cost less than the fish at the auction house.
     prices:store().items = {
-        [6308] = { p = 200, q = 99, t = NOW },
-        [3685] = { p = 80, q = 99, t = NOW },
-        [2692] = { p = 40, q = 99, t = NOW },
+        [4603] = { p = 900, q = 99, t = NOW },
+        [7974] = { p = 5, q = 999, t = NOW },
     }
     local capture = {
-        rank = 135,
-        maximum = 225,
+        rank = 235,
+        maximum = 300,
         recipes = {
-            known(7755, "optimal", { { 6308, 1 } }, "gated", {}),
-            known(3376, "optimal", { { 3685, 1 }, { 2692, 1 } }, "gated", {}),
+            known(18238, "optimal", { { 4603, 1 } }, "gated", {}),
+            known(20626, "optimal", { { 7974, 2 }, { 2692, 1 }, { 1179, 1 } }, "gated", {}),
         },
     }
-    -- The running addon: the fish is looted, then the point arrives.
-    prices.core.prices, prices.core.slices, prices.core.upgrades = prices, {}, { bagRevision = 1 }
-    local function advised()
-        return select(2, addon.ProfessionChoice.combined(prices.core, profile, "Horde", 40, capture, none))
+    prices.core.prices = prices
+    local function combined(stock)
+        return Choice.combined(prices.core, profile, "Horde", 50, capture, stock or none)
     end
-    equal(advised(), nil)
-    fishing.rank = 225
-    equal(advised().recipe.id, 3376)
+    local step, other = combined(function()
+        return 0
+    end)
+    equal(step.state, "fish")
+    equal(step.map, 1446)
+    equal(other, nil)
+    -- The clams the owner had already gathered: only milk and spices to buy.
+    _, other = combined(function(id)
+        return id == 7974 and 116 or 0
+    end)
+    equal(other.recipe.id, 20626)
+    equal(other.shortages[7974], nil)
+    assert(other.shortages[1179])
+    local seller = addon.RewardRecipeMaterials.guidamiMerchantSource(prices.core, 1179)
+    assert(seller.name and seller.map and seller.x, "milk")
+    -- Fishing too low for that water: where to raise it.
+    fishing.rank, fishing.maximum = 180, 225
+    step, other = combined(function()
+        return 0
+    end)
+    equal(step.state, "fishingSkill")
+    equal(other, nil)
+    assert(L[step.fishingHint] and L.homeGatherWaters[step.fishingHint])
 end)
 
 test("materials name a zone, and the creature to kill or skin", function()

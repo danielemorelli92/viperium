@@ -1566,3 +1566,12 @@ Automated: `tests/gamepad_wheel.lua`, the rehearsal `wheel`, the previews `joyst
 8. Begin a fight with the wheel open, then with a page: it closes and the abilities answer at once. In the fight LT + Menu writes only one line in the chat.
 9. Then change target ten times: no "has been blocked". As administrator, no new row in **Diagnostica → Blocchi**.
 10. **Termina** in Opzioni, or /reload: LT + Menu and LT + View do what they did before.
+
+## Fishing and Cooking, and every material with its merchant (owner, 2027-01-01)
+
+Automated tests: `tests/auction_prices.lua`, `tests/guidami.lua`, `tests/item_sources.lua`. **NOT RUN** on Forever. In game:
+
+1. Fishing and Cooking together at Cooking 225-284, without clams in the bags: the step is to fish Raw Spotted Yellowtail at Tanaris, or to learn its recipe from Gikkix.
+2. With clams already in the bags or in the bank: the step is to cook them, and milk and spices have a merchant, a zone and **Mappa**.
+3. Ice Cold Milk in Orgrimmar: the merchant the guide names sells it.
+4. With Fishing below 205: the step says to fish at Dustwallow Marsh or Stranglethorn Vale.

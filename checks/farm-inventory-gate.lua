@@ -945,7 +945,7 @@ if arg[2] == "guidami-vendor" then
         -- covered by tests/battleground_honor.lua and is inert here.
         addon.BattlegroundHonor = {maintain = noop}
         -- Shared observations are covered by tests/field_data.lua.
-        core.fieldData = {moved = noop}
+        core.fieldData = {moved = noop, prices = function() return {} end}
         core.platform.serverTime = core.platform.serverTime or function() return 0 end
         core.release = {current = {text = "test"}, mode = "D", canInspect = function() return false end}
         ui:toggle()

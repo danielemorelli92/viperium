@@ -3,6 +3,8 @@
 ## Unreleased
 
 - **"Binding header VIPERIUM was attempted to be loaded more than once"**: the two keys of the joystick wheel repeated the header of the group, which the client takes once. Reported in the game with 3.130.0. The automatic checks now stop it. Not tried in the game yet.
+- **Fishing and Cooking**: the path no longer sends the character to gather other food, as the clams of Undermine Clam Chowder. It says where to fish and cooks the catch. What is already in the bags or in the bank is cooked first. With Fishing too low it says where to raise it.
+- **Materials from a merchant**: milk, drinks, flour, seeds, inks and the others that had no merchant now have the name, the zone and the coordinates, 21 in all. Not tried in the game.
 
 ## 3.131.0
 
