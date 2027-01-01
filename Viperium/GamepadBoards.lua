@@ -172,7 +172,11 @@ end
 local function addStanding(ui, add)
     local recruit, walk, group = ui.recruitHud, ui.dungeonWalk, ui.groupHud
     if recruit then
-        add(recruit.card and recruit.card.frame, { keep = true, verb = words.answer })
+        local card = recruit.card
+        add(
+            card and card.frame,
+            { keep = true, verb = words.answer, says = card and card.frame and card:says() or nil }
+        )
         add(recruit.menu, { keep = true })
         add(recruit.shown)
     end

@@ -23,7 +23,8 @@ local _, addon = ...
 --            and `near` a room without a caption shows the strategy
 --   path     the way on the map of the level from each room: x, y, x, y...
 --   signs    more shapes on that map for a room; [1] for everywhere else
---   ramp     a ramp drawn on the close view: { foot x, y, top x, y, width }; close: its tokens there
+--   ramps    ramps drawn on the map: { foot x, y, top x, y, width }; close: their tokens there
+--   zoom     the width of the close view in pixels of the client's map, on a small floor
 --   stay     the room of its floor: after the kill the group is still there, also
 --            where the client gives another name
 --   floors   the level to show instead, for the rooms that are on another floor

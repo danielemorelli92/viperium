@@ -255,6 +255,7 @@ function Diagram.known(kind, name)
 end
 
 local canvasWidth, canvasHeight = 530, 190
+Diagram.canvas = { canvasWidth, canvasHeight }
 -- The dots of a way: the space between them, how far they go in a second, and the
 -- seconds between two moves.
 local trailGap, trailSpeed, trailStep = 24, 26, 1 / 30
@@ -813,9 +814,10 @@ local function cross(a, b)
     return a[1] < b[2] and b[1] < a[2] and a[3] < b[4] and b[3] < a[4]
 end
 
--- Two names over one another cannot be read: the second goes above its token, or away where
--- there is no room either. The token to reach keeps its name. Only on a map: where to stand
--- in a fight is drawn with its names in place.
+-- Two names over one another, over the token of another or beyond the edge cannot be read:
+-- a name goes below its token or above it, within the map, where it covers least. Where only
+-- another name is, it goes away; the token to reach always keeps its own. Only on a map: where
+-- to stand in a fight is drawn with its names in place.
 function Diagram:partLabels(map)
     local list, discs, taken = {}, {}, {}
     for key, pool in pairs(self.pools) do
@@ -842,8 +844,8 @@ function Diagram:partLabels(map)
         local x, disc = token.spot[1], discs[token]
         -- The dark plate behind the words is wider than them by 4 on each side.
         local half, high = (token.label:GetStringWidth() or 0) / 2 + 4, token.label:GetStringHeight() or 0
-        local box = { x - half, x + half, disc[4] + 1, disc[4] + 1 + high }
-        local function hits(others)
+        local shift = math.max(0, half - x) - math.max(0, x + half - self.width)
+        local function covers(box, others)
             for other, row in pairs(others) do
                 if other ~= token and cross(box, row) then
                     return true
@@ -851,17 +853,26 @@ function Diagram:partLabels(map)
             end
             return false
         end
-        if hits(taken) then
-            box = { x - half, x + half, disc[3] - 1 - high, disc[3] - 1 }
-            if box[3] < 0 or hits(taken) or hits(discs) then
-                box = nil
-                Theme.setText(token.label, "")
-            else
-                token.label:ClearAllPoints()
-                token.label:SetPoint("BOTTOM", token, "TOP", 0, 1)
+        local best, box, above
+        for side, top in ipairs({ disc[4] + 1, disc[3] - 1 - high }) do
+            local place = { x + shift - half, x + shift + half, top, top + high }
+            local cost = (covers(place, taken) and 4 or 0) + (covers(place, discs) and 1 or 0)
+            cost = cost + ((top < 0 or top + high > self.height) and 2 or 0)
+            if not best or cost < best then
+                best, box, above = cost, place, side == 2
             end
         end
-        taken[token] = box
+        if best >= 4 and not token.goal then
+            Theme.setText(token.label, "")
+        else
+            taken[token] = box
+            token.label:ClearAllPoints()
+            if above then
+                token.label:SetPoint("BOTTOM", token, "TOP", shift, 1)
+            else
+                token.label:SetPoint("TOP", token, "BOTTOM", shift, -1)
+            end
+        end
     end
 end
 

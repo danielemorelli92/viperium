@@ -167,6 +167,8 @@ function View:refreshBoard(at)
     self.list:set(names, self.kind or "all", entries)
 end
 
+local signed = { board = true, details = true, form = true }
+
 --- What «Altro» offers over the board.
 function View:more()
     if self.screen ~= "board" then
@@ -187,7 +189,7 @@ end
 function View:refresh(quiet)
     Groups.refresh(self, quiet)
     -- The other screens are still those of the mouse.
-    if addon.GamepadStage.suit(self, self.screen == "board" or self.screen == "details") then
+    if addon.GamepadStage.suit(self, signed[self.screen] == true) then
         Groups.refresh(self)
     end
     if self.onTab and self.told ~= self.screen then

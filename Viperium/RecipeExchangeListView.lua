@@ -240,6 +240,8 @@ local function whereText(entry, missing, core)
     return "", colors.secondary
 end
 
+ui.whereText = whereText
+
 -- Sorts a copy of entries by the chosen column; ties keep name, then item.
 local function sorted(entries, sort, missing, core)
     local keys, rows = {}, {}

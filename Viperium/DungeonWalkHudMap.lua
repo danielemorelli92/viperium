@@ -31,10 +31,10 @@ end
 local near = { width = 260, most = 450, shape = 0.72, edge = 0.14 }
 
 -- The part of a floor to look at: the boss and as much of the way to him as fits, from its
--- end back. Nil where the floor is hardly larger than that, or what matters is all over it.
-function Hud.closeUp(level, way, goals)
-    local area = level.area
-    if not (area and way) or area[3] < near.width * 1.25 then
+-- end back; `own` is the width for a step of a small floor. Nil where the floor is hardly larger than that, or what matters is all over it.
+function Hud.closeUp(level, way, goals, own)
+    local area, least = level.area, own or near.width
+    if not (area and way) or area[3] < least * 1.25 then
         return nil
     end
     local wide, tall = area[3], area[4]
@@ -51,13 +51,13 @@ function Hud.closeUp(level, way, goals)
     for _, goal in ipairs(goals) do
         left, right, top, bottom = grow(goal[2], goal[3])
     end
-    if not fits(left, right, top, bottom, near.width) then
+    if not fits(left, right, top, bottom, least) then
         return nil
     end
-    local width = near.width
+    local width = least
     for index = #way - 3, 1, -2 do
         local l, r, t, b = grow(way[index], way[index + 1])
-        if not fits(l, r, t, b, near.width) then
+        if not fits(l, r, t, b, least) then
             break
         end
         left, right, top, bottom = l, r, t, b
@@ -68,7 +68,7 @@ function Hud.closeUp(level, way, goals)
         l, r = math.min(l, way[index] * wide), math.max(r, way[index] * wide)
         t, b = math.min(t, way[index + 1] * tall), math.max(b, way[index + 1] * tall)
     end
-    local most = math.min(near.most, wide * 0.8)
+    local most = own or math.min(near.most, wide * 0.8)
     if fits(l, r, t, b, most) then
         left, right, top, bottom = l, r, t, b
         local room = 1 - 2 * near.edge
@@ -148,7 +148,7 @@ end
 -- A ramp as a ladder, from its foot to its top, in the units of a close drawing: { x, y, x, y,
 -- its width as a share of the floor }.
 local function ladder(ramp, move, wide, height)
-    local points = move({ unpack(ramp, 1, 4) })
+    local points = move and move({ unpack(ramp, 1, 4) }) or ramp
     local x1, y1, x2, y2 = points[1] * 530, points[2] * height, points[3] * 530, points[4] * height
     local long = math.max(1, math.sqrt((x2 - x1) ^ 2 + (y2 - y1) ^ 2))
     local half = ramp[5] / wide * 530 / 2
@@ -273,18 +273,22 @@ function Hud:drawMap(plan, y)
     for _, boss in ipairs(not step.list and step.bosses or {}) do
         wanted[boss[1]] = not self.run.done[boss[1]]
     end
+    local absent = Walk.absent(self.run, self.active)
     for _, token in ipairs(level.tokens) do
         if wanted[token.task or token[1]] then
             shapes[#shapes + 1] = { "ring", token[2], token[3], 82, 82, "gold" }
             goals[#goals + 1] = token
         end
-        tokens[#tokens + 1] = token
+        if not absent[token.task or token[1]] then
+            tokens[#tokens + 1] = token
+        end
         tied[token[1]] = token.with
     end
-    local height, plans, ramp = level.height, level.plan, {}
-    local view = not page and Hud.closeUp(level, way, goals)
+    local height, plans = level.height, level.plan
+    local move, across = nil, 1
+    local view = not page and Hud.closeUp(level, way, goals, step.zoom)
     if view and not self:saved().whole then
-        local move, placed
+        local placed
         move, placed, plans = enlarge(level, view)
         for _, token in ipairs(step.close or {}) do
             tokens[#tokens + 1] = token
@@ -292,8 +296,17 @@ function Hud:drawMap(plan, y)
         shapes, tokens, way = placed(shapes), placed(tokens), move(Hud.within(way, view))
         picture = picture and partOf(picture, view)
         height = 530 * near.shape
-        ramp = step.ramp and ladder(step.ramp, move, view[2] - view[1], height) or {}
-        for _, stroke in ipairs(plans and ramp or {}) do
+        across = view[2] - view[1]
+    end
+    local ramp = {}
+    for _, row in ipairs(way and not page and (self.floor or floor) == step.level and step.ramps or {}) do
+        for _, stroke in ipairs(ladder(row, move, across, height)) do
+            ramp[#ramp + 1] = stroke
+        end
+    end
+    if plans and #ramp > 0 then
+        plans = { unpack(plans) }
+        for _, stroke in ipairs(ramp) do
             plans[#plans + 1] = stroke
         end
     end

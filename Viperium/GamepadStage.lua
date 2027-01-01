@@ -201,6 +201,7 @@ function Stage.close(ui)
         return
     end
     ui.stage = nil
+    addon.PadMap.close()
     ui.stageParts.ears:UnregisterAllEvents()
     addon.NoticeCard.onPage(nil)
     frame:SetScale(1)

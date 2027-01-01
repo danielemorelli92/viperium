@@ -114,7 +114,10 @@ function Card:press(button, run)
     for _, place in ipairs(self.placed) do
         from = place.control == button and place or from
     end
+    self.left = button.entry
     run()
+    -- Nothing else was opened from here.
+    self.left = not self.pane:IsVisible() and self.left or nil
     local best, least
     for _, place in ipairs(from and self.pane:IsVisible() and self.placed or {}) do
         local away = math.abs(place.x - from.x) + math.abs(place.y - from.y)
@@ -202,10 +205,14 @@ function Card:draw(data)
 end
 
 --- Another thing begins from its top, with the choice on the golden button, or on
---- the first one.
+--- the first one. Back from what a button opened, the choice is on that button.
 function Card:begin()
     self.sheet:top()
-    self.root.begin = self.gold:IsShown() and self.gold or self.placed[1] and self.placed[1].control
+    local begin = self.gold:IsShown() and self.gold or self.placed[1] and self.placed[1].control
+    for _, place in ipairs(self.left and self.placed or {}) do
+        begin = place.control.entry == self.left and place.control or begin
+    end
+    self.root.begin, self.left = begin, nil
 end
 
 --- `parent` holds the page, which begins under `heading` of the window `frame`.

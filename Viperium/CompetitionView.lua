@@ -65,7 +65,8 @@ View.ui = {
     enrolled = enrolled,
 }
 
-function View.new(core, parent, heading)
+--- `class` is the page of who plays with the joystick, made on this one.
+function View.new(core, parent, heading, class)
     local pane = CreateFrame("Frame", nil, parent)
     pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -10)
     pane:SetPoint(
@@ -83,7 +84,7 @@ function View.new(core, parent, heading)
         screen = "board",
         page = 1,
         team = 1,
-    }, View)
+    }, class or View)
     self.picker = addon.NamePicker.new(pane)
     self.rules = addon.CompetitionRuleDraft.new(core)
     self.dates = addon.DatePicker.new(pane, core.platform)

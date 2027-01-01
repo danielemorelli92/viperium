@@ -7,7 +7,8 @@ local colors, line = Theme.colors, Parts.line
 -- (PadList.lua) writes what has room, a page of its own (PadCard.lua) all of it.
 --
 -- data = { note, facts = { { name, value } }, parts = { { title, { { icon, title,
--- text, color } }, columns } } }; an icon that is a number is an item.
+-- text, color } }, columns } } }; an icon that is a number is an item, and one with a
+-- path is a picture of the game. A part may have no title.
 local Facts = {}
 Facts.__index = Facts
 addon.PadFacts = Facts
@@ -56,11 +57,12 @@ local function writeRow(row, item, width)
     row:SetWidth(width)
     row.title:SetPoint("LEFT", 42, item[3] and 11 or 0)
     local piece = type(item[1]) == "number"
-    row.icon:SetShown(not piece)
-    row.picture:SetShown(piece)
+    local file = not piece and item[1]:find("\\", 1, true) ~= nil
+    row.icon:SetShown(not piece and not file)
+    row.picture:SetShown(piece or file)
     row.around:SetShown(piece)
-    if piece then
-        row.picture:SetTexture(addon.Widgets.itemTexture(item[1]) or 134400)
+    if piece or file then
+        row.picture:SetTexture(file and item[1] or addon.Widgets.itemTexture(item[1]) or 134400)
     else
         Theme.setIcon(row.icon, item[1], colors.goldTitle)
     end
@@ -96,14 +98,16 @@ function Facts:write(data, x, y, width, floor)
         end
     end
     for _, part in ipairs(data.parts or {}) do
-        if y + titleHeight + rowHeight <= floor then
-            titles = titles + 1
-            local title = take(self.titles, titles, function()
-                return line(front, "padHead", colors.goldTitle)
-            end)
-            title:SetPoint("TOPLEFT", x, -y - 16)
-            fit(title, part[1], width)
-            y = y + titleHeight
+        if y + (part[1] and titleHeight or 0) + rowHeight <= floor then
+            if part[1] then
+                titles = titles + 1
+                local title = take(self.titles, titles, function()
+                    return line(front, "padHead", colors.goldTitle)
+                end)
+                title:SetPoint("TOPLEFT", x, -y - 16)
+                fit(title, part[1], width)
+                y = y + titleHeight
+            end
             local columns = part[3] or 1
             local wide = math.floor((width - (columns - 1) * gap) / columns)
             for index, item in ipairs(part[2]) do

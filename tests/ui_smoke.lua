@@ -40,6 +40,7 @@ local function makeWidget()
         "SetHighlightTexture",
         "SetHitRectInsets",
         "SetTexCoord",
+        "SetRotation",
         "SetDrawLayer",
         "SetThickness",
         "SetStartPoint",

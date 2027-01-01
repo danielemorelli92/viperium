@@ -129,6 +129,8 @@ local function build(window)
     shade:SetScript("OnHide", function()
         shade:Hide()
     end)
+    -- Always from the first answer: on another page the same row does something else.
+    shade.fresh = true
     Sheet.shade, Sheet.card = shade, card
 end
 
