@@ -27,7 +27,7 @@ ROOT = Path(__file__).resolve().parent.parent
 ASSETS = (
     "InterfaceIcons", "SectionIcons", "Emblem", "MinimapIcon", "Disc", "Scales", "GuideTokens", "GuideFloor",
     "Pointer", "LootSigns", "LootRing",
-    "CornerFill", "CornerLine", "CornerFillLeft", "CornerFillRight", "CornerFillSmall", "CornerLineSmall",
+    "CornerFill", "CornerLine", "CornerFillLeft", "CornerFillRight", "CornerFillSmall", "CornerFillTop", "CornerGlow", "CornerLineSmall",
     "CornerFrame",
 ) + tuple(sorted(path.stem for path in (ROOT / "Viperium").glob("*.blp")))
 # Friz Quadrata (body) and Morpheus (titles) are client fonts; DejaVu Serif
@@ -192,9 +192,8 @@ def texture_html(region, assets):
                 ground = "linear-gradient(%s,%s,%s)" % (
                     direction, css_color(gradient["from"], alpha), css_color(gradient["to"], alpha)
                 )
-                style += "background:%s;-webkit-mask-box-image:url(%s) %d fill / %.1fpx stretch;" % (
-                    ground, asset, kept, shown
-                )
+                # A mask in nine parts would show its joints: these are four round corners.
+                style += "background:%s;border-radius:%.1fpx;" % (ground, shown)
             else:
                 style += "opacity:%.3f;border-style:solid;border-width:%.1fpx;border-image:url(%s) %d fill stretch;" % (
                     alpha * (vertex[3] if vertex else 1), shown, tinted(asset, vertex), kept

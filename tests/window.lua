@@ -854,3 +854,41 @@ test("without the parts of the client the boxes keep their straight corners", fu
     Region.SetTextureSliceMargins = saved
     assert(ok, problem)
 end)
+
+test("a chosen row is straight where its mark is and hides its line", function()
+    local game = boot()
+    local Theme = game.runtime.Theme
+    local row = Theme.tableRow(game.env.UIParent, function() end)
+    Theme.selectRow(row, true)
+    equal(row.fill.corners, "right")
+    equal(row.edge:IsShown(), false)
+    Theme.selectRow(row, false)
+    equal(row.fill.corners, "straight")
+    equal(row.edge:IsShown(), true)
+end)
+
+test("the border of an item leaves with its picture", function()
+    local game = boot()
+    local Widgets = game.runtime.Widgets
+    local row = game.env.CreateFrame("Button", nil, game.env.UIParent)
+    Widgets.itemIcon(row, 28, 6, true)
+    Widgets.setItem(row, 2589)
+    equal(row.itemEdge:IsShown(), true)
+    equal(row.itemEdge.corners, "line")
+    Widgets.setItem(row, nil)
+    equal(row.itemEdge:IsShown(), false)
+end)
+
+test("a bar too low for two corners keeps its straight line", function()
+    local game = boot()
+    local Theme = game.runtime.Theme
+    local function rounded(height)
+        local count = 0
+        for _, region in ipairs({ Theme.progress(game.env.UIParent, height):GetRegions() }) do
+            count = count + (region.corners and 1 or 0)
+        end
+        return count
+    end
+    equal(rounded(5), 0)
+    equal(rounded(6), 2)
+end)

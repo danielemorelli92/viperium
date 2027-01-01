@@ -1546,5 +1546,7 @@ Simulated tests and offline pictures only: **NOT RUN** on Forever. New files: cl
 3. Change the UI scale (small, normal, large) and the size of the window. Expected: lines of the same weight on the four sides, neither missing nor blurred; corners of the same size, not stretched on wide buttons.
 4. **Opzioni**: switches, selectors with two or more parts, number fields. Expected: only the two ends of a selector are round.
 5. **Diagnostica › Prove**: a notice, the race window, the group window, the recruiting. Expected: the same frame.
+6. **Panoramica**, **Equipaggiamento**, **Percorso BIS**, **Dungeon e Raid**: cards with a picture. Expected: the picture never sticks out of the round corners; the chosen slot is joined to the board below; the chosen card has a thick round line.
+7. **Classe › Talenti** and **Missioni di classe**, **Calendario**, **Compagni › Cerca compagni**: icons, days, chosen rows. Expected: the gold mark of a chosen row stands inside the corners, the pointer lights a round box.
 
 If the corners are twice as large, or half, the client counts the scale of a texture in another way: say so with a picture.

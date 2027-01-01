@@ -27,10 +27,8 @@ end
 -- one. Items have the tooltip of the game, the others their name and `lines`.
 function View.newQuestIcon(parent)
     local tile = CreateFrame("Button", nil, parent)
-    tile.back = Theme.rectangle(tile, colors.frame, "BORDER")
-    tile.back:SetSize(30, 30)
-    tile.back:SetPoint("LEFT")
-    Widgets.itemIcon(tile, 28, 1)
+    Widgets.itemIcon(tile, 27, 1.5)
+    tile.back = Theme.pictureEdge(tile, tile.itemIcon, colors.frame, 28)
     tile.itemIcon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     tile.name = Theme.text(tile, "meta", colors.text)
     tile.name:SetPoint("LEFT", 38, 0)

@@ -22,7 +22,7 @@ function View:buildDetails()
     band:SetPoint("TOPRIGHT", 0, -34)
     band:SetHeight(detailBanner)
     self.detailBand = band
-    Theme.outline(band.top, colors.frame)
+    Theme.roundLine(band.top, colors.frame)
     self.detailKindIcon = Theme.icon(band.top, "groups", 16, colors.goldTitle)
     self.detailKindIcon:SetPoint("TOPLEFT", 16, -14)
     self.detailKind = label(band.top, 38, -15, colors.goldTitle, "meta")

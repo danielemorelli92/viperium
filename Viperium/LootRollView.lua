@@ -109,6 +109,7 @@ local function buildRow(panel, index)
     end
     row.own = Theme.rectangle(row, Theme.hex("#D9AE5F", 0.1), "BACKGROUND")
     row.own:SetAllPoints()
+    Theme.roundFill(row.own)
     row.name = Kit.text(row, 15, colors.text, "LEFT")
     row.name:SetPoint("LEFT", 18, 0)
     row.name:SetPoint("RIGHT", -100, 0)
@@ -263,8 +264,7 @@ function View:buildMenu()
     menu:SetWidth(210)
     menu:SetFrameLevel((self.frame:GetFrameLevel() or 1) + 20)
     Theme.solid(menu)
-    Theme.rectangle(menu, Theme.hex("#0D1511")):SetAllPoints()
-    Theme.outline(menu, Theme.hex("#A57C3E"))
+    Theme.raise(menu, Theme.hex("#0D1511"))
     menu.entries = {}
     for index = 1, 5 do
         local entry = CreateFrame("Button", nil, menu)

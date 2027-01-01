@@ -406,11 +406,10 @@ end
 function Art.iconTile(parent, size)
     local tile = CreateFrame("Frame", nil, parent)
     tile:SetSize(size, size)
-    Theme.rectangle(tile, Theme.colors.frameShadow, "BORDER"):SetAllPoints()
-    tile.edges = Theme.outline(tile, Theme.colors.frame)
+    tile.edges =
+        select(2, Theme.roundBox(tile, Theme.colors.frameShadow, Theme.colors.frame, size, "OVERLAY"))
     tile.icon = tile:CreateTexture(nil, "ARTWORK")
-    tile.icon:SetPoint("TOPLEFT", 1, -1)
-    tile.icon:SetPoint("BOTTOMRIGHT", -1, 1)
+    Theme.inside(tile.icon, tile, size)
     tile.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     return tile
 end

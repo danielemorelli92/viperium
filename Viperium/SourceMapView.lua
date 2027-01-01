@@ -30,7 +30,7 @@ function View.new(parent, platform, onPress)
     end
     local canvas = CreateFrame("Button", nil, frame)
     self.canvas = canvas
-    Theme.rectangle(canvas, colors.well, "BACKGROUND"):SetAllPoints()
+    Theme.roundGround(canvas, colors.well, nil, "BACKGROUND")
     canvas:EnableMouse(onPress ~= nil)
     if onPress then
         canvas:SetScript("OnClick", onPress)
@@ -43,7 +43,7 @@ function View.new(parent, platform, onPress)
     marks:SetAllPoints()
     marks:SetFrameLevel((canvas:GetFrameLevel() or 1) + 2)
     self.marks = marks
-    Theme.outline(marks, colors.frame)
+    Theme.roundLine(marks, colors.frame)
     self.caption = Theme.text(frame, "meta", colors.muted)
     self.caption:SetJustifyH("LEFT")
     self.caption:SetWordWrap(true)

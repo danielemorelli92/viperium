@@ -56,7 +56,7 @@ local function buildRow(self, index)
             self:present()
         end
     end)
-    row.edges = Theme.outline(row, colors.divider)
+    Theme.roundSurface(row, colors.divider)
     row.name = line(row, "body", colors.text)
     row.name:SetPoint("TOPLEFT", 10, -7)
     row.meta = line(row, "meta", colors.muted)
@@ -135,13 +135,13 @@ function Map.new(core)
 
     local canvas = CreateFrame("Frame", nil, frame)
     self.canvas = canvas
-    Theme.rectangle(canvas, colors.well, "BACKGROUND"):SetAllPoints()
+    Theme.roundGround(canvas, colors.well, nil, "BACKGROUND")
     -- Above the tiles, so that their order never hides a mark.
     local marks = CreateFrame("Frame", nil, canvas)
     marks:SetAllPoints()
     marks:SetFrameLevel((canvas:GetFrameLevel() or 1) + 2)
     self.marks = marks
-    Theme.outline(marks, colors.frame)
+    Theme.roundLine(marks, colors.frame)
     self.player = Theme.disc(marks, 11, colors.shaman, "OVERLAY", 6)
     self.zoneTitle = line(frame, "panel", colors.goldBright)
     self.zoneMeta = line(frame, "meta", colors.secondary)

@@ -253,7 +253,10 @@ local function buildChooser(self)
             frame.chosen = id
             self:drawChooser()
         end)
-        icon.glow = Theme.outline(icon, colors.goldBright, 2, -3, "OVERLAY")
+        local around = CreateFrame("Frame", nil, icon)
+        around:SetPoint("TOPLEFT", -3, 3)
+        around:SetPoint("BOTTOMRIGHT", 3, -3)
+        icon.glow = Theme.roundGlow(around, colors.goldBright)
         icon:SetPoint(
             "TOPLEFT",
             36 + (index - 1) % columns * cell,

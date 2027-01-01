@@ -214,7 +214,7 @@ function MembersView:build(frame, heading, openCrafting, openComparison)
     end)
     self.filtersToggle:SetPoint("TOPRIGHT", 0, -titleHeight - 8)
     local filters = CreateFrame("Frame", nil, directory)
-    Theme.rectangle(filters, colors.surface):SetAllPoints()
+    Theme.roundGround(filters, colors.surface)
     filters:SetHeight(92)
     self.filtersPanel = filters
     self:buildMemberFilters(filters)

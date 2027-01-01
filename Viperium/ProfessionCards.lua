@@ -160,6 +160,7 @@ local function newCard(view)
     local card = Theme.surface(view.content, function(button)
         view:openSkill(button.skillID)
     end)
+    Theme.roundSurface(card)
     card.band = addon.PageParts.band(card, view.core, 10, 0.34)
     card.band:SetAllPoints()
     local top = card.band.top
@@ -175,8 +176,7 @@ local function newCard(view)
     card.nextStep = Theme.text(top, "meta", Theme.colors.text)
     card.nextStep:SetWordWrap(false)
     card.focusLine = Theme.rectangle(top, Theme.colors.gold, "OVERLAY")
-    card.focusLine:SetPoint("TOPLEFT")
-    card.focusLine:SetPoint("BOTTOMLEFT")
+    Theme.sideMark(card.focusLine, top)
     card.focusLine:SetWidth(3)
     card.ranks = { newRank(top, true), newRank(top, false) }
     card:SetScript("OnEnter", function(button)
@@ -388,7 +388,7 @@ function View:presentArtisan(shown)
         return
     end
     if not box then
-        box = Theme.surface(self.content)
+        box = Theme.roundSurface(Theme.surface(self.content))
         box:SetHeight(72)
         box.name = Theme.text(box, "body", Theme.colors.text)
         box.name:SetPoint("TOPLEFT", 18, -17)

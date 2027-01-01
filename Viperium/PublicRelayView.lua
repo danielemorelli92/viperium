@@ -94,7 +94,7 @@ function View.new(core, frame, heading)
         local top = -27 - (index - 1) * rowHeight
         row:SetPoint("TOPLEFT", 1, top)
         row:SetPoint("TOPRIGHT", -1, top)
-        Widgets.itemIcon(row, 28, 12)
+        Widgets.itemIcon(row, 28, 12, true)
         row.title = Theme.text(row, "body", colors.text)
         row.title:SetPoint("TOPLEFT", 50, -8)
         row.title:SetPoint("TOPRIGHT", -12, -8)

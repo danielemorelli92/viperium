@@ -154,6 +154,7 @@ function Theme.tableRow(parent, onClick)
     row.mark:SetPoint("BOTTOMLEFT")
     row.mark:SetWidth(2)
     row.mark:Hide()
+    Theme.shape(row.hover, "right")
     return row
 end
 
@@ -169,6 +170,10 @@ function Theme.selectRow(row, selected)
     row.fill:SetColorTexture(
         unpack(selected and colors.selected or row.striped and colors.stripe or { 0, 0, 0, 0 })
     )
+    -- Straight where the mark is, rounded on the right, without the line that
+    -- would stick out under the corner.
+    Theme.shape(row.fill, selected and "right" or "straight")
+    row.edge:SetShown(not selected)
     row.mark:SetShown(selected)
 end
 
@@ -298,9 +303,16 @@ end
 -- A thin progress bar: dark track, colored fill sized by the caller's width.
 function Theme.progress(parent, height, color)
     local bar = CreateFrame("Frame", nil, parent)
-    bar:SetHeight(height or 6)
-    -- The line goes over the fill and hides its straight corners.
-    Theme.roundBox(bar, hex("#0E1411"), colors.dividerStrong, height or 6, "OVERLAY")
+    height = height or 6
+    bar:SetHeight(height)
+    if height < 6 then
+        -- Too low for two corners.
+        Theme.rectangle(bar, hex("#0E1411")):SetAllPoints()
+        Theme.outline(bar, colors.dividerStrong)
+    else
+        -- The line goes over the fill and hides its straight corners.
+        Theme.roundBox(bar, hex("#0E1411"), colors.dividerStrong, height, "OVERLAY")
+    end
     bar.fill = Theme.rectangle(bar, color or colors.gold, "ARTWORK")
     bar.fill:SetPoint("TOPLEFT", 1, -1)
     bar.fill:SetPoint("BOTTOMLEFT", 1, 1)

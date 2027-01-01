@@ -69,8 +69,7 @@ end
 
 local function buildPiece(self)
     local row = CreateFrame("Button", nil, self.scroll.content)
-    Theme.rectangle(row, Parts.ground):SetAllPoints()
-    row.edges = Theme.outline(row, colors.panelEdge)
+    row.edges = select(2, Theme.roundBox(row, Parts.ground, colors.panelEdge))
     row.icon = Parts.icon(row, 42, self.go.piece)
     row.icon:SetPoint("TOPLEFT", 12, -12)
     row.name = Theme.textLine(row, "body", colors.text)
@@ -96,7 +95,7 @@ end
 
 local function buildNote(self)
     local note = CreateFrame("Frame", nil, self.scroll.content)
-    Theme.rectangle(note, colors.surface):SetAllPoints()
+    Theme.roundGround(note, colors.surface)
     note.title = Theme.text(note, "body", colors.goldTitle)
     note.title:SetWordWrap(true)
     note.title:SetPoint("TOPLEFT", pad, -11)

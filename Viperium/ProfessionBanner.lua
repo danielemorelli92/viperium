@@ -30,12 +30,12 @@ function View:createBanner(guide)
     self.guideHeader = header
     -- The picture is darkened where the texts and the bars are.
     local picture = header:CreateTexture(nil, "BORDER")
-    picture:SetPoint("TOPLEFT", 1, -1)
-    picture:SetPoint("BOTTOMRIGHT", -1, 1)
+    Theme.inside(picture, header)
     self.guidePicture = picture
     local shade = header:CreateTexture(nil, "BORDER", nil, 1)
     shade:SetAllPoints(picture)
     Theme.gradient(shade, Theme.hex("#0A0F0D", 0.96), Theme.hex("#0A0F0D", 0.2), "HORIZONTAL")
+    header.edges = Theme.roundLine(header, Theme.colors.divider, nil, "ARTWORK")
     self.guideName = Theme.text(header, "panel", Theme.colors.goldBright)
     Theme.font(self.guideName, "panel")
     self.guideName:SetWordWrap(false)

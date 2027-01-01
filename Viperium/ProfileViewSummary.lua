@@ -175,7 +175,8 @@ function ProfileView:renderWorn(saved, width)
         local item = equipment[slot.key]
         local id = type(item) == "table" and Profile.id(item.id) or nil
         slot:SetSize(size, size)
-        slot.itemIcon:SetSize(size - 2, size - 2)
+        local inside = size - 2 * Theme.pictureInset(size)
+        slot.itemIcon:SetSize(inside, inside)
         slot:SetPoint(
             "TOPLEFT",
             (index - 1) % perRow * (size + gap),

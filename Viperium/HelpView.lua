@@ -32,7 +32,7 @@ end
 local function box(parent, icon, onClick)
     local frame = CreateFrame("Frame", nil, parent)
     frame:SetHeight(boxHeight)
-    Theme.rectangle(frame, colors.surface):SetAllPoints()
+    Theme.roundGround(frame, colors.surface)
     frame.icon = Theme.icon(frame, icon, 36)
     frame.text = line(frame, "body", colors.secondary)
     frame.text:SetPoint("TOP", frame.icon, "BOTTOM", 0, -8)

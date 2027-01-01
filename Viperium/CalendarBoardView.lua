@@ -45,10 +45,8 @@ function View:buildLegend(board)
     self.legend = {}
     local function chip(key, caption, color, onClick)
         local control = Theme.button(board, caption, 80, 24, onClick)
-        control.lip:Hide()
-        control.edge:Hide()
+        Theme.roundSurface(control, colors.dividerStrong)
         control.fill:SetColorTexture(0, 0, 0, 0.3)
-        Theme.outline(control, colors.dividerStrong)
         control.swatch = Theme.swatch(control, color, 10, key == "game")
         if key == "game" then
             control.swatch.fill:SetColorTexture(gameColor[1], gameColor[2], gameColor[3], 0.35)
@@ -105,7 +103,7 @@ local lineTop, lineStep, tallStep, tallest, narrowDay = 20, 18, 38, 44, 80
 
 local function buildLine(cell, line)
     local row = CreateFrame("Frame", nil, cell)
-    Theme.rectangle(row, { 0, 0, 0, 0.35 }):SetAllPoints()
+    Theme.shape(Theme.roundGround(row, { 0, 0, 0, 0.35 }), "right")
     row.bar = Theme.rectangle(row, colors.gold, "ARTWORK")
     row.bar:SetPoint("TOPLEFT")
     row.bar:SetPoint("BOTTOMLEFT")
@@ -152,17 +150,14 @@ end
 
 function View:buildCell(index)
     local cell = CreateFrame("Button", nil, self.grid)
-    cell.fill = Theme.rectangle(cell, colors.surface)
-    cell.fill:SetAllPoints()
-    cell.edges = Theme.outline(cell, colors.divider)
-    local hover = Theme.rectangle(cell, colors.hover, "HIGHLIGHT")
-    hover:SetAllPoints()
-    cell:SetHighlightTexture(hover, "BLEND")
+    cell.fill, cell.edges = Theme.roundBox(cell, colors.surface, colors.divider)
+    cell:SetHighlightTexture(Theme.roundHover(cell), "BLEND")
     cell.number = bold(Theme.text(cell, "body", colors.text), 13)
     cell.number:SetPoint("TOPLEFT", 6, -4)
     cell.badge = Theme.rectangle(cell, colors.goldTitle, "ARTWORK")
-    cell.badge:SetPoint("TOPLEFT", cell.number, "TOPLEFT", -4, 2)
-    cell.badge:SetPoint("BOTTOMRIGHT", cell.number, "BOTTOMRIGHT", 4, -2)
+    local unit = Theme.roundFill(cell.badge, 20) and Theme.cornerUnit or 1
+    cell.badge:SetPoint("TOPLEFT", cell.number, "TOPLEFT", -4 * unit, 2 * unit)
+    cell.badge:SetPoint("BOTTOMRIGHT", cell.number, "BOTTOMRIGHT", 4 * unit, -2 * unit)
     cell.lines = {}
     cell.more = Theme.text(cell, "label", colors.muted)
     cell.more:SetPoint("BOTTOMRIGHT", -5, 3)

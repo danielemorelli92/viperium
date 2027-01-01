@@ -66,6 +66,8 @@ def main():
     flat("CornerLine", 32, (5, 5, 5, 5), LINE)
     flat("CornerFillLeft", 32, (5, 0, 0, 5))
     flat("CornerFillRight", 32, (0, 5, 5, 0))
+    flat("CornerFillTop", 32, (5, 5, 0, 0))
+    flat("CornerGlow", 32, (5, 5, 5, 5), 2.2)
     flat("CornerFillSmall", 16, (3, 3, 3, 3))
     flat("CornerLineSmall", 16, (3, 3, 3, 3), LINE)
     frame("CornerFrame", 64, 8)

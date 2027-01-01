@@ -171,7 +171,7 @@ function Board:buildStrip()
     strip:SetPoint("BOTTOMLEFT", 0, 20)
     strip:SetPoint("BOTTOMRIGHT", 0, 20)
     strip:SetHeight(stripHeight)
-    Theme.rectangle(strip, colors.surface):SetAllPoints()
+    Theme.roundGround(strip, colors.surface)
     local title = line(strip, "body", colors.text)
     title:SetPoint("TOPLEFT", 16, -11)
     title:SetText(L.craftStripTitle)
@@ -185,8 +185,7 @@ end
 function Board:buildDetail()
     local view = self.owner
     local detail = CreateFrame("Frame", nil, self.pane)
-    Theme.rectangle(detail, colors.surface):SetAllPoints()
-    Theme.line(detail, "BOTTOM", colors.frame)
+    Theme.roundGround(detail, colors.surface)
     self.detail = detail
     self.materialsTitle = line(detail, "panel", colors.goldTitle)
     self.materialsTitle:SetText(L.craftCreateMaterials)

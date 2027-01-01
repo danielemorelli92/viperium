@@ -33,7 +33,7 @@ function Widgets.openingRow(parent, height, onClick)
     local row = CreateFrame("Button", nil, parent)
     row:SetHeight(height)
     Theme.line(row, "BOTTOM", Theme.colors.divider)
-    Theme.rectangle(row, Theme.colors.hover, "HIGHLIGHT"):SetAllPoints()
+    Theme.roundHover(row)
     row:SetScript("OnClick", function()
         onClick(row.entry)
     end)
@@ -192,11 +192,15 @@ end
 
 --- The picture of an item, with its tooltip and its clicks, on a button or on a
 --- plain frame. A button that gets its own click later sets it with setItemClick.
-function Widgets.itemIcon(control, size, inset)
+--- `edged` rounds it with a thin line, where it stands in no box of its own.
+function Widgets.itemIcon(control, size, inset, edged)
     local icon = control:CreateTexture(nil, "ARTWORK")
     icon:SetSize(size, size)
     icon:SetPoint("LEFT", inset, 0)
     control.itemIcon = icon
+    if edged then
+        control.itemEdge = addon.Theme.pictureEdge(control, icon, addon.Theme.colors.dividerStrong, size)
+    end
     control:HookScript("OnEnter", showItemTooltip)
     control:HookScript("OnLeave", hideItemTooltip)
     control:HookScript("OnHide", hideItemTooltip)
@@ -231,6 +235,9 @@ function Widgets.setItem(control, id, link)
     else
         control.itemLink = nil
         control.itemIcon:Hide()
+    end
+    if control.itemEdge then
+        control.itemEdge:SetShown(control.itemLink ~= nil)
     end
     if previous and previous ~= control.itemLink and GameTooltip and GameTooltip:IsOwned(control) then
         if control.itemLink then

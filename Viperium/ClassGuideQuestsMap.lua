@@ -69,16 +69,18 @@ end
 
 function Map.new(parent)
     local pane = CreateFrame("Frame", nil, parent)
-    local back = Theme.rectangle(pane, colors.well)
     local canvas = CreateFrame("Frame", nil, pane)
-    canvas:SetPoint("TOPLEFT", 1, -1)
-    back:SetPoint("TOPLEFT", canvas, -1, 1)
-    back:SetPoint("BOTTOMRIGHT", canvas, 1, -1)
+    canvas:SetPoint("TOPLEFT", Theme.pictureInset(), -Theme.pictureInset())
     -- Above the tiles, so that their order never hides a mark.
     local over = CreateFrame("Frame", nil, pane)
-    over:SetAllPoints(canvas)
+    local out = Theme.pictureInset()
+    over:SetPoint("TOPLEFT", canvas, -out, out)
+    over:SetPoint("BOTTOMRIGHT", canvas, out, -out)
     over:SetFrameLevel((canvas:GetFrameLevel() or 1) + 3)
-    Theme.outline(over, colors.frame)
+    local back = Theme.rectangle(pane, colors.well)
+    back:SetAllPoints(over)
+    Theme.roundFill(back)
+    Theme.roundLine(over, colors.frame)
     local self =
         setmetatable({ pane = pane, canvas = canvas, over = over, tiles = {}, marks = {}, rows = {} }, Map)
     pane.map = self

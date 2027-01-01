@@ -49,7 +49,7 @@ function Numbers.new(core, parent)
     for index, name in ipairs(L.recruit.tiles) do
         local tile = CreateFrame("Frame", nil, content)
         tile:SetHeight(TILE)
-        Theme.rectangle(tile, colors.surface):SetAllPoints()
+        Theme.roundGround(tile, colors.surface)
         tile.value = line(tile, "banner", colors.goldBright)
         tile.value:SetPoint("TOPLEFT", 14, -8)
         tile.name = line(tile, "body", colors.text)

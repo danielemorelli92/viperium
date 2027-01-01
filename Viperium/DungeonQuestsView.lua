@@ -37,8 +37,9 @@ end
 local function rewardIcon(parent, size)
     local icon = CreateFrame("Button", nil, parent)
     icon:SetSize(size, size)
-    Widgets.itemIcon(icon, size - 2, 1)
-    icon.edges = Theme.outline(icon, colors.divider)
+    local inset = Theme.pictureInset(size)
+    Widgets.itemIcon(icon, size - 2 * inset, inset)
+    icon.edges = Theme.roundLine(icon, colors.divider, size, "OVERLAY")
     return icon
 end
 

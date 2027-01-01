@@ -11,12 +11,10 @@ addon.GuidePictures = Pictures
 local function picture(parent, size)
     local icon = CreateFrame("Frame", nil, parent)
     icon:SetSize(size, size)
-    icon.edge = Theme.rectangle(icon, colors.frame, "BORDER")
-    icon.edge:SetPoint("TOPLEFT", -2, 2)
-    icon.edge:SetPoint("BOTTOMRIGHT", 2, -2)
     icon.texture = icon:CreateTexture(nil, "ARTWORK")
     icon.texture:SetAllPoints()
     icon.texture:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    icon.edge = Theme.pictureEdge(icon, icon.texture, colors.frame, size)
     icon:EnableMouse(true)
     Theme.hint(icon, function(control)
         return control.name
@@ -41,8 +39,7 @@ end
 
 local function newFlow(parent)
     local pane = CreateFrame("Frame", nil, parent)
-    Theme.rectangle(pane, colors.well):SetAllPoints()
-    Theme.outline(pane, colors.divider)
+    Theme.roundBox(pane, colors.well, colors.divider)
     pane.icons, pane.arrows, pane.captions = {}, {}, {}
     return pane
 end
@@ -196,8 +193,7 @@ end
 
 local function newMistake(parent)
     local row = CreateFrame("Frame", nil, parent)
-    Theme.rectangle(row, colors.surface):SetAllPoints()
-    Theme.outline(row, colors.divider)
+    Theme.roundBox(row, colors.surface, colors.divider)
     row.icon = picture(row, 44)
     row.icon.edge:SetColorTexture(unpack(colors.danger))
     -- On a frame of its own, above the icon.

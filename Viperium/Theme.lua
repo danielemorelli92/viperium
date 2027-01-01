@@ -505,8 +505,7 @@ end
 
 function Theme.plate(parent)
     local panel = CreateFrame("Frame", nil, parent)
-    Theme.rectangle(panel, colors.surface):SetAllPoints()
-    panel.edges = Theme.outline(panel, { 0, 0, 0, 0 })
+    panel.edges = select(2, Theme.roundBox(panel, colors.surface, { 0, 0, 0, 0 }))
     return panel
 end
 

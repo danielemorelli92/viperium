@@ -12,8 +12,10 @@ local shapes = {
     fill = { folder .. "CornerFill.tga", 10 },
     left = { folder .. "CornerFillLeft.tga", 10 },
     right = { folder .. "CornerFillRight.tga", 10 },
+    top = { folder .. "CornerFillTop.tga", 10 },
     straight = { "Interface\\Buttons\\WHITE8X8", 0 },
     line = { folder .. "CornerLine.tga", 10 },
+    glow = { folder .. "CornerGlow.tga", 10 },
     smallFill = { folder .. "CornerFillSmall.tga", 6 },
     smallLine = { folder .. "CornerLineSmall.tga", 6 },
     frame = { folder .. "CornerFrame.tga", 20 },
@@ -91,6 +93,69 @@ function Theme.roundBox(parent, fill, edge, height, layer)
     ground:SetAllPoints()
     Theme.roundFill(ground, height)
     return ground, Theme.roundLine(parent, edge, height, layer)
+end
+
+--- A ground alone: a box told from the page by its color.
+function Theme.roundGround(parent, color, height, layer)
+    local ground = Theme.rectangle(parent, color, layer)
+    ground:SetAllPoints()
+    Theme.roundFill(ground, height)
+    return ground
+end
+
+--- What the pointer lights of a rounded box.
+function Theme.roundHover(parent, height)
+    return Theme.roundGround(parent, colors.hover, height, "HIGHLIGHT")
+end
+
+--- Turns a button of Theme.surface into a rounded box: the line takes the place
+--- of its lip and its divider. Without a line it is a ground alone.
+function Theme.roundSurface(control, edge, height)
+    height = height or control:GetHeight()
+    Theme.roundFill(control.fill, height)
+    Theme.roundFill(control.hover, height)
+    control.lip:Hide()
+    control.edge:Hide()
+    control.edges = edge and Theme.roundLine(control, edge, height)
+    return control
+end
+
+--- The line of two units around what is chosen or lit.
+function Theme.roundGlow(parent, color)
+    local line = parent:CreateTexture(nil, "OVERLAY")
+    if not Theme.shape(line, "glow") then
+        line:Hide()
+        return Theme.outline(parent, color, 2, 0, "OVERLAY")
+    end
+    line:SetAllPoints()
+    line:SetColorTexture(unpack(color))
+    return { TOP = line }
+end
+
+--- The border of a picture of this size, as one region over it.
+function Theme.pictureEdge(parent, picture, color, size)
+    local edge = Theme.rectangle(parent, color, "BORDER")
+    local out = Theme.pictureInset(size)
+    if Theme.shape(edge, size < 28 and "smallLine" or "line") then
+        edge:SetDrawLayer("OVERLAY")
+        out = out * Theme.cornerUnit
+    end
+    edge:SetPoint("TOPLEFT", picture, "TOPLEFT", -out, out)
+    edge:SetPoint("BOTTOMRIGHT", picture, "BOTTOMRIGHT", out, -out)
+    return edge
+end
+
+--- Puts a picture inside a box of this height, under its line.
+function Theme.inside(region, parent, height)
+    local inset = Theme.pictureInset(height)
+    region:SetPoint("TOPLEFT", parent, "TOPLEFT", inset, -inset)
+    region:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -inset, inset)
+end
+
+--- Puts the mark of a chosen box on its left side, between the two corners.
+function Theme.sideMark(mark, parent)
+    mark:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, -5)
+    mark:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", 0, 5)
 end
 
 --- How far inside a box of this height a picture stands, so that the line over

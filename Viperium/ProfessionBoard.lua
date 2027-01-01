@@ -93,7 +93,7 @@ end
 --- materials; `toggled` places the page again.
 function Board.laterCard(parent, toggled)
     local card = CreateFrame("Button", nil, parent)
-    card.edges = Theme.outline(card, Theme.colors.dividerStrong)
+    card.edges = Theme.roundLine(card, Theme.colors.dividerStrong)
     numbered(card, -20)
     card.title = Theme.text(card, "body", Theme.colors.text)
     card.title:SetPoint("LEFT", card, "TOPLEFT", 46, -20)
@@ -166,8 +166,8 @@ end
 -- a sentence, then a remark. The materials are in their own panel.
 function Board.currentCard(parent)
     local card = Theme.plate(parent)
-    Theme.rectangle(card, Theme.hex("#3A3018", 0.35), "BORDER"):SetAllPoints()
-    Theme.outline(card, Theme.colors.gold, 1, 0, "ARTWORK")
+    Theme.roundGround(card, Theme.hex("#3A3018", 0.35), nil, "BORDER")
+    Theme.setOutline(card.edges, Theme.colors.gold)
     addon.Widgets.itemIcon(card, 26, 12)
     card.itemIcon:ClearAllPoints()
     card.itemIcon:SetPoint("TOPLEFT", 46, -11)

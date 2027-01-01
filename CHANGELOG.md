@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Rounded corners on every page**: cards with a picture, panels, rows, lists, days of the calendar, icons of items, abilities and talents, maps, menus and choosers. Icons have a thinner border. New files: close and open the game again. Not tried in the game yet.
+
 ## 3.129.0
 
 - **Rounded corners**, as the game has them. The windows over the game (**Guidami**, **Seguimi**, notices, race, groups, recruiting, maps, Novità, confirmations) have a raised golden frame; buttons, fields, labels, selectors, switches, progress bars and item slots have a thin rounded line. The boxes of the pages follow in the next version. New files: close and open the game again. Not tried in the game yet.

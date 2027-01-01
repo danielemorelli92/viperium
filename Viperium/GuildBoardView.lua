@@ -63,7 +63,7 @@ function View.new(core, frame, heading, go)
     for index = 1, 4 do
         local tile = CreateFrame("Frame", nil, content)
         tile:SetHeight(tileHeight)
-        Theme.rectangle(tile, colors.surface):SetAllPoints()
+        Theme.roundGround(tile, colors.surface)
         tile.value = line(tile, "banner", colors.goldBright)
         tile.value:SetPoint("TOPLEFT", 14, -8)
         tile.name = line(tile, "body", colors.text)

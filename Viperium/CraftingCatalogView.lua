@@ -302,9 +302,7 @@ function List:drawChips(professions, width)
                 self:toTop()
                 self:refresh()
             end, true)
-            chip.edge:Hide()
-            chip.lip:Hide()
-            chip.edges = Theme.outline(chip, colors.frame)
+            Theme.roundSurface(chip, colors.frame)
             Theme.buttonFont(chip, "body")
             self.chips[index] = chip
         end

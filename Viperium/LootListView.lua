@@ -527,12 +527,15 @@ function Pick:open(id, people)
             button.label:SetPoint("LEFT", 6, 0)
             button.label:SetPoint("RIGHT", -6, 0)
             button.label:SetWordWrap(false)
-            local ground = Theme.rectangle(button, Theme.hex("#050B08", 0.55))
-            ground:SetPoint("TOPLEFT", 2, -2)
-            ground:SetPoint("BOTTOMRIGHT", -2, 2)
-            local shine = button:CreateTexture(nil, "HIGHLIGHT")
-            shine:SetAllPoints(ground)
-            shine:SetColorTexture(0.17, 0.5, 0.35, 0.5)
+            for layer, color in pairs({
+                BACKGROUND = Theme.hex("#050B08", 0.55),
+                HIGHLIGHT = { 0.17, 0.5, 0.35, 0.5 },
+            }) do
+                local ground = Theme.rectangle(button, color, layer)
+                local out = 2 * (Theme.roundFill(ground) and Theme.cornerUnit or 1)
+                ground:SetPoint("TOPLEFT", out, -out)
+                ground:SetPoint("BOTTOMRIGHT", -out, out)
+            end
             button:SetScript("OnClick", function()
                 self:close()
                 self.desk.say(night:choose(self.piece, button.guid))

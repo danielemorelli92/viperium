@@ -238,7 +238,7 @@ function Window.addMap(card)
     band.tiles = {}
     band.marks = CreateFrame("Frame", nil, band)
     band.marks:SetAllPoints()
-    Theme.outline(band.marks, colors.dividerStrong)
+    Theme.roundLine(band.marks, colors.dividerStrong)
     band.halo = Theme.disc(band.marks, 18, colors.backdrop, "ARTWORK", 1)
     band.dot = Theme.disc(band.marks, 12, colors.goldBright, "ARTWORK", 2)
     local shade = band.marks:CreateTexture(nil, "ARTWORK")

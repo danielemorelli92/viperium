@@ -20,7 +20,7 @@ end
 local function listRow(parent, onClick)
     local row = Theme.tableRow(parent, onClick)
     row:SetHeight(rowHeight)
-    addon.Widgets.itemIcon(row, iconSize, 6)
+    addon.Widgets.itemIcon(row, iconSize, 6, true)
     row.name = Theme.text(row, "body", colors.text)
     row.name:SetPoint("TOPLEFT", 58, -9)
     row.name:SetWordWrap(false)

@@ -46,7 +46,7 @@ function View:buildBand()
     band:SetPoint("TOPLEFT")
     band:SetPoint("TOPRIGHT")
     band:SetHeight(BAND)
-    Theme.rectangle(band, colors.surface):SetAllPoints()
+    Theme.roundGround(band, colors.surface)
     band.state = line(band, "body", colors.successText)
     band.state:SetPoint("TOPLEFT", 14, -9)
     band.about = line(band, "meta", colors.secondary)
@@ -308,8 +308,7 @@ local stepNames = { discard = "discardShort", refuse = "refuseShort" }
 -- What was said with a contact, under its row: when, who and the words.
 function View:buildTalk()
     local talk = CreateFrame("Frame", nil, self.body)
-    talk.fill = Theme.rectangle(talk, colors.surface)
-    talk.fill:SetAllPoints()
+    talk.fill = Theme.roundGround(talk, colors.surface)
     talk.rows = {}
     self.talk = talk
     return talk
@@ -646,9 +645,7 @@ function View:buildChoice()
     frame.cards = {}
     for index, style in ipairs(addon.Recruiting.styles) do
         local card = CreateFrame("Button", nil, frame)
-        card.fill = Theme.rectangle(card, colors.surface)
-        card.fill:SetAllPoints()
-        card.edges = Theme.outline(card, colors.dividerStrong, 1)
+        card.fill, card.edges = Theme.roundBox(card, colors.surface, colors.dividerStrong)
         card.name = line(card, "bar", colors.goldTitle)
         card.name:SetPoint("TOPLEFT", 14, -12)
         card.name:SetText(texts.styles[style])

@@ -64,10 +64,9 @@ end
 
 local function buildCell(self, slot)
     local cell = CreateFrame("Button", nil, self.scroll.content)
-    Theme.rectangle(cell, Parts.ground):SetAllPoints()
-    Theme.rectangle(cell, colors.hover, "HIGHLIGHT"):SetAllPoints()
-    cell.edges = Theme.outline(cell, colors.panelEdge)
-    cell.glow = Theme.outline(cell, colors.goldBright, 2, 0, "OVERLAY")
+    cell.edges = select(2, Theme.roundBox(cell, Parts.ground, colors.panelEdge))
+    Theme.roundHover(cell)
+    cell.glow = Theme.roundGlow(cell, colors.goldBright)
     cell.icon = gear(cell, cellIcon)
     cell.label = Theme.textLine(cell, "label", colors.muted)
     cell.label:SetPoint("TOPLEFT", 60, -7)
@@ -112,9 +111,8 @@ end
 
 local function buildStep(self)
     local step = CreateFrame("Frame", nil, self.scroll.content)
-    Theme.rectangle(step, Parts.ground):SetAllPoints()
-    step.edges = Theme.outline(step, colors.panelEdge)
-    step.glow = Theme.outline(step, colors.success, 2, 0, "OVERLAY")
+    step.edges = select(2, Theme.roundBox(step, Parts.ground, colors.panelEdge))
+    step.glow = Theme.roundGlow(step, colors.success)
     step.badge = Parts.badge(step, 26)
     step.badge:SetPoint("LEFT", 12, 0)
     step.title = Theme.text(step, "body", colors.text)
@@ -151,8 +149,7 @@ function View.new(core, parent, top, go)
     end
     self.place, self.how = Theme.blockTitle(content, ""), Theme.blockTitle(content, "")
     self.panel = CreateFrame("Frame", nil, content)
-    Theme.rectangle(self.panel, Parts.ground):SetAllPoints()
-    Theme.outline(self.panel, colors.panelEdge)
+    Theme.roundBox(self.panel, Parts.ground, colors.panelEdge)
     self.faces, self.steps = {}, {}
     for index = 1, 3 do
         self.faces[index] = buildFace(self, index)

@@ -20,8 +20,7 @@ function Seats.new(parent)
     self.title:SetPoint("TOPLEFT")
     for index, role in ipairs(Event.roles) do
         local block = CreateFrame("Frame", nil, self.frame)
-        Theme.rectangle(block, colors.surface):SetAllPoints()
-        block.edges = Theme.outline(block, colors.divider)
+        block.edges = select(2, Theme.roundBox(block, colors.surface, colors.divider))
         block.role, block.boxes = role, {}
         block.name = line(block, "bar", roleColors[role])
         block.name:SetPoint("TOPLEFT", inset, -11)

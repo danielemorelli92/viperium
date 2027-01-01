@@ -13,6 +13,8 @@
 ## X-Viperium-Texture: Interface\AddOns\Viperium\CornerLine.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\CornerFillLeft.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\CornerFillRight.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CornerFillTop.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CornerGlow.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\CornerFillSmall.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\CornerLineSmall.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\CornerFrame.tga
