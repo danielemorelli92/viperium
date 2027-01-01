@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.137.0
+
 - **Sets of the raids**: the guide of a piece says everything it takes, not only the boss: the corrupted piece he leaves, the quest of **Loren Ravenlock** on Mount Hyjal and the one or two things to bring from a dungeon. So does **Percorso BIS**. With the corrupted piece in the bags both go on from the quest and the dungeon, without sending you back to the raid. In the soft reserve and when the loot is rolled, the corrupted piece that becomes one of your best pieces has the sign **BIS**, and a piece you already have has it no longer.
 - **Best pieces**, after the lists of the last days: a ring of the Protection Warrior, the chest of the Protection Paladin, a trinket of the Assassination and Subtlety Rogue and of the Restoration Druid, the weapon of the Balance Druid with the raids; before the raids the bow of two Hunters, the staff of the Elemental Shaman, the bracers of the Balance Druid, and the bracers, a ring and the off hand of the Restoration Druid.
 - **Crafted pieces**: eleven say where the recipe is learned (Ornate Mithril, Mooncloth Boots, Onyxia Scale Cloak, Sandstalker, Spitfire); eight that nobody can craft are no longer suggested. Valiant's Waistguard is no longer said to drop in Hyjal Summit. Not tried in the game.

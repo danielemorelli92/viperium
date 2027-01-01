@@ -34,6 +34,45 @@ L.releaseBlocked =
 -- is in CHANGELOG.md.
 L.releaseChanges = {
     {
+        version = "3.137.0",
+        {
+            "upgrades",
+            "better",
+            "Pezzi dei set dei Raid",
+            "Dice come si ottengono davvero, e dove si imparano undici ricette.",
+        },
+        {
+            "upgrades",
+            "fixed",
+            "Pezzo già ottimo",
+            "Lo dice solo se il pezzo è stato confrontato con altri.",
+        },
+        {
+            "bisRoad",
+            "better",
+            "Percorso BIS",
+            "Aggiornati quindici posti nei BIS delle build.",
+        },
+        {
+            "rewardAccess",
+            "better",
+            "Accessi da sbloccare",
+            "Sotto il livello 50 si apre sulla chiave di Dalaran.",
+        },
+        {
+            "overview",
+            "better",
+            "Alla tua portata",
+            "Prima la zona, poi la missione.",
+        },
+        {
+            "addon",
+            "fixed",
+            "Professioni con QuestIT",
+            "I nomi sono in italiano in tutte le pagine.",
+        },
+    },
+    {
         version = "3.136.0",
         {
             "guildBoard",
