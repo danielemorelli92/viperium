@@ -5,6 +5,7 @@
 - **The other pages are larger with the joystick**: until each has a version of its own, the pages of the mouse are shown a third larger on the whole screen, and so are the page of an event, of a search and of a member. Notifiche, Gare, Scaglie and Accessi da sbloccare keep their texts apart when there is little room. Not tried in the game yet.
 - **Notifiche, Cerca, Scaglie and Quadro made for the joystick**, each a list with its sheet turned by LT and RT. A notice opens what it speaks of, and «Altro» marks all as read. Cerca opens on the letters and keeps what they found in a list by kind; X writes again. Scaglie always says the balance. Quadro has a column at a time, and the sheet of a member says which pieces are missing and where they are; the other days and the campaigns are in «Altro».
 - The letters, the ready notes and the search are larger on the whole screen. Not tried in the game yet.
+- **Roster of the raids** in **Raid di gilda**: who wants to come enters with a click and says which evenings (Friday, Saturday, Sunday); the role comes from the profile. Without a raid in the calendar the page says on which evening most can come and who is missing, and «Metti in calendario» opens the form on that day. With one, each name has its answer beside it, and who answered from outside the roster is listed too. Who is not 60 yet is under «In arrivo» with the level. Who creates the raids can add a member or take one away. New files: close and open the game again. Not tried in the game.
 
 ## 3.147.0
 

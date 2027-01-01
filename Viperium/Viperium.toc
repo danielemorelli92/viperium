@@ -270,6 +270,7 @@ DesktopData.lua
 GuildLinks.lua
 Discord.lua
 Wishes.lua
+RaidRoster.lua
 DiscordCodec.lua
 DiscordNames.lua
 DiscordLinks.lua
@@ -514,6 +515,7 @@ WishRoadView.lua
 BisGearView.lua
 BisView.lua
 GoalsSeats.lua
+GoalsRoster.lua
 GoalsView.lua
 RecruitLooks.lua
 RecruitNumbers.lua

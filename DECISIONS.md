@@ -2575,3 +2575,15 @@ Our choices, from a tour of every page with simulated members wearing real items
 - A camp feature (Tanning Rack, Loom, Master Forge) has no place on the map: it is named, with where a player puts it.
 - The station is part of the craft, not a step of its own: it is looked for again each time the step is worked out.
 - Simulated tests only: **NOT RUN** on Forever.
+
+## The roster of the raids (owner, 2027-01-01)
+
+- Owner: approved from pictures, with "Sì, entra chi vuole": everybody enters with a click, an officer can add or take away and chooses who comes only when the seats are not enough.
+- **Who is up for it, not who was chosen**: at 60 there are few, and the trouble is filling the seats. So no "Titolari" and "Panchina", only «Al 60» and «In arrivo» with the level. Candidatures, seats kept, people from outside and attendance are left out.
+- **One roster, without a raid in its name**, in Raid di gilda: the event says which raid. `Event.lineup` does not change; who comes when the seats are short is still decided in the event.
+- **Evenings** are Friday, Saturday and Sunday only, to choose a date. They are counted for members at 60, for the seats of the raid that needs the fewest people while none is in the calendar. The best evening fills most seats, then has most people. A member with more roles counts for the one with the largest part of its seats free.
+- **Its own small message** (`VIPERIUMRR1`) and not a line of the profile: profiles are heavy and only travel when asked for. Each client tells its own word and the decisions it took, nothing of the others.
+- **The later one holds** between the word of a member and the decision of an officer, so who was taken away can come back with a click. A decision the member answered later is not told any more.
+- **Who has not entered the game for 14 days** is neither shown nor counted (our choice); the page says so.
+- Who answered the raid without being in the roster is listed under «Fuori dal roster»: otherwise the page would hide somebody who comes.
+- Simulated tests only: **NOT RUN** on Forever.

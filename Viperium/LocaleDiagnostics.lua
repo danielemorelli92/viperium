@@ -744,6 +744,10 @@ L.rehearsalCases = {
         "Nuovo evento",
         "Il modulo con Maraudon già scelto: cambia dungeon, tipo e giorno e guarda cosa si compila. Apri «Altre opzioni» e premi Crea evento: resta nella prova.",
     },
+    raidRoster = {
+        "Roster dei Raid",
+        "Raid di gilda senza date: le sere con più gildani e chi vuole venire. Scegli le tue sere, entra nel roster e poi esci. Chi crea i Raid prova anche «Aggiungi o togli».",
+    },
     raidSquad = {
         "Squadra raid, vista da un ufficiale",
         "Raid di gilda con una squadra per Onyxia: chi è pronto, chi quasi, chi è indietro e chi non ha risposto. In fondo il dettaglio per nome.",

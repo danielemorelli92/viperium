@@ -1993,6 +1993,31 @@ function Fixtures.views(ui, client)
                 }
             or { state = index % 2 == 0 and "level" or "profile", at = math.huge }
     end
+    -- The roster: each one with the evenings and the roles; the first five have said
+    -- nothing of the raid yet.
+    local function roster(empty)
+        return function()
+            local core = ui.core
+            local data, at = core.raidRoster:data(true), core.platform:serverTime()
+            local index = 0
+            local roles = { "T", "H", "DT", "D", "D", "H", "D", "TD", "D" }
+            for _, member in ipairs(core.roster.namedMembers) do
+                index = index + 1
+                data.members[member.guid] = not empty
+                        and {
+                            at = at,
+                            changed = at,
+                            evenings = index % 7 + 1,
+                            roles = roles[index % #roles + 1],
+                        }
+                    or nil
+            end
+            ui.goals:refresh()
+            return function()
+                data.members = {}
+            end
+        end
+    end
     -- The next raid with who signed up and how close each one is to the list.
     local function squad(officer)
         return function()
@@ -2290,10 +2315,11 @@ function Fixtures.views(ui, client)
             end),
         })
     end
-    page("obiettivi", "goals")
+    page("obiettivi", "goals", { roster(true) })
+    page("obiettivi-roster", "goals", { roster() })
     page("bis-manca", "bisRoad", { road })
-    page("obiettivi-squadra", "goals", { squad(false) })
-    page("obiettivi-squadra-ufficiale", "goals", { squad(true) })
+    page("obiettivi-squadra", "goals", { roster(), squad(false) })
+    page("obiettivi-squadra-ufficiale", "goals", { roster(), squad(true) })
     -- The board of who leads the guild, with a guild larger than the fixtures'.
     local function quadro(days, change)
         return function()

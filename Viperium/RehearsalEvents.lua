@@ -175,8 +175,28 @@ end
 
 -- A squad seen by an officer: from who has the whole pre-raid list to who
 -- misses most of it, one still below 60 and one whose profile never arrived.
+-- The invented members in the roster, each with some evenings and a role.
+local function fillRoster(stage, at)
+    local data, roles = stage.core.raidRoster:data(true), { "T", "H", "D", "DT", "D", "H", "D" }
+    for index = 1, 12 do
+        data.members[stage.guests[index]] = {
+            at = at - index,
+            changed = at - index,
+            evenings = index % 7 + 1,
+            roles = roles[index % #roles + 1],
+        }
+    end
+end
+
+-- No raid in the calendar: the evenings, the best one and who wants to come.
+add("scenes", "raidRoster", function(stage)
+    fillRoster(stage, clock(stage))
+    stage:openPage("goals")
+end, 12)
+
 add("scenes", "raidSquad", function(stage)
     local at = clock(stage)
+    fillRoster(stage, at)
     local percents = { 100, 91, 84, 77, 72, 88, 63, 95, 81, 69 }
     local squads = addon.Squads.of(stage.core)
     stage:replace(squads, "advance", function()

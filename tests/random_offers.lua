@@ -59,6 +59,15 @@ local function discord(player)
     return player.core.discord:setName(number(5) == 1 and "" or "Nome " .. number(9))
 end
 
+local function roster(player, world)
+    local service = player.core.raidRoster
+    if service:decides() and number(2) == 1 then
+        local target = one(world.players).guid
+        return service:decide(target, number(2) == 1, one({ "T", "H", "D" }))
+    end
+    return service:say(number(8) - 1)
+end
+
 local function pause(world, player)
     if player.core and number(2) == 1 then
         world:close(player)
@@ -70,7 +79,14 @@ local function pause(world, player)
 end
 
 local actions = {}
-for index, action in ipairs({ { 25, recipe }, { 20, piece }, { 20, wish }, { 8, discord }, { 15, pause } }) do
+for index, action in ipairs({
+    { 25, recipe },
+    { 20, piece },
+    { 20, wish },
+    { 8, discord },
+    { 20, roster },
+    { 15, pause },
+}) do
     actions[index] = {
         action[1],
         function(world)
@@ -78,7 +94,7 @@ for index, action in ipairs({ { 25, recipe }, { 20, piece }, { 20, wish }, { 8, 
             if action[2] == pause then
                 world:tell(player.name, pause(world, player))
             elseif player.core then
-                world:tell(player.name, index, action[2](player))
+                world:tell(player.name, index, action[2](player, world))
             end
         end,
     }
@@ -117,6 +133,13 @@ local function shown(player, players)
                 unpack((core.wishes:data() or {})[other.guid] and core.wishes:data()[other.guid].ids or {}),
             }
         end
+        local inside, evenings, roles = core.raidRoster:of(other.guid)
+        lines[#lines + 1] = ("%s in the roster %s %d %s"):format(
+            other.guid,
+            tostring(inside),
+            evenings,
+            roles
+        )
         table.sort(list)
         lines[#lines + 1] = other.guid .. " wishes " .. table.concat(list, ",")
     end
