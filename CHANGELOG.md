@@ -3,7 +3,8 @@
 ## Unreleased
 
 - **Quadro**: while the page is open it asks who is in the game for the profiles it lacks or has from half a day before. It counted only the members whose page had been opened, or the artisans. **Raid di gilda** reads the old ones again too.
-- **Races**: an edit that the organizer made without knowing that another had already closed the race is taken back on their client too.
+- **Races**: an edit that the organizer made without knowing that another had already closed the race is taken back on their client too. A closing stands for everybody also when who made it had not heard that the race got longer: before, it stayed open on the clients that knew. The same for who cancels a race without knowing that it got shorter, and for who closes one without knowing that a member had left: that member stays in the standings, and everybody has the outcome.
+- **Tournaments**: a stage that somebody missed is asked of each manager in the game in turn, and of who changed the tournament last only the first time: if that client missed it too, it never came. A stage changed by a manager who did not have its last change is the same for everybody again.
 - Found in simulated evenings and by reading the code. Not tried in the game.
 
 ## 3.135.0

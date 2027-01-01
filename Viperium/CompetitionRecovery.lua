@@ -208,10 +208,16 @@ function Service:rewind(record, held, other)
 end
 
 -- Whether this client tells the race with its results: its organizer, or the
--- manager who sealed it, since the organizer may be gone.
+-- manager who sealed it, since the organizer may be gone. A seal is of who tells
+-- it: an organizer with another roster or other results, who cannot make its
+-- outcome, leaves it to who made it.
 function Service:answersFor(record)
-    local me = self.core.character
-    return record.event.owner == me or (record.seal ~= nil and record.seal.actor == me)
+    local me, seal = self.core.character, record.seal
+    if not seal or seal.actor == me then
+        return record.event.owner == me or seal ~= nil
+    end
+    return record.event.owner == me
+        and (self.core.guild.competitionResults or {})[Model.key(record.event)] ~= nil
 end
 
 local function lacks(held, sequence)
@@ -296,6 +302,9 @@ end
 function Service:hearVersion(record, held, actor)
     local edited = record.event.edited or 0
     if actor ~= (record.editor or record.event.owner) then
+        return
+    elseif record.seal and Model.unheard(record.event, record.seal.at) then
+        -- Its author has not heard of the closing yet: the edit stays void.
         return
     elseif held.edited >= edited then
         record.lost = nil

@@ -328,6 +328,9 @@ function ProfileSync:finishPage(request, position, sender, now)
         profile.nextOffset = nil
         self.silences[request.owner] = nil
         self.callbacks.accept(request.owner, profile, sender, at, not nextOffset, request.startedAt)
+    else
+        -- What cannot be read would come again, whole, every half minute.
+        self:unanswered(request, now)
     end
 end
 

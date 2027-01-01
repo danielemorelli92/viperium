@@ -22,10 +22,18 @@ end
 function Service:accept(row, actor, copied)
     if not self.competitions:ready() or not self:manages(actor) then
         return false
-    elseif row.packet == "T" then
-        return self:acceptHeader(row, actor, copied)
     end
-    return self:acceptStage(row, actor, copied)
+    local accepted
+    if row.packet == "T" then
+        accepted = self:acceptHeader(row, actor, copied)
+    else
+        accepted = self:acceptStage(row, actor, copied)
+    end
+    local asked = accepted and (self.requests or {})[row.owner .. ":" .. (row.tournament or row.id)]
+    if asked then
+        asked.turn = 0
+    end
+    return accepted
 end
 
 function Service:acceptHeader(row, actor, copied)

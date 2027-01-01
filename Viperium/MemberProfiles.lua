@@ -281,6 +281,24 @@ function MemberProfiles:isOld(guid)
         or not localProfile(self.core, guid) and at ~= nil and at - (profile.readAt or 0) > AGE
 end
 
+--- Asks in the background, one member at a time, for the profiles that have to be read:
+--- first those never received, then those read longest ago.
+function MemberProfiles:requestOld(guids)
+    local sync, rows = self.core.sync, {}
+    for _, guid in ipairs(guids) do
+        if guid ~= self.core.character and sync and sync.peers[guid] and self:isOld(guid) then
+            local profile = self:memberProfile(guid)
+            rows[#rows + 1] = { guid = guid, at = profile and (profile.readAt or 0) or -1 }
+        end
+    end
+    table.sort(rows, function(a, b)
+        return a.at < b.at or a.at == b.at and a.guid < b.guid
+    end)
+    for _, row in ipairs(rows) do
+        self:requestMemberProfile(row.guid, true)
+    end
+end
+
 function MemberProfiles:outgoingProfile(owner, offset)
     local core = self.core
     if not core:verified() then
