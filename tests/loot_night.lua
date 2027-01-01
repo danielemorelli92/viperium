@@ -678,6 +678,56 @@ test("the evenings gone by stay in the record, the names of who left the guild t
     equal(cores[1].guild.lootLog[1].id, before + 15 * 30000)
 end)
 
+test("an evening gone by is not told again, and told in part it stays whole", function()
+    local world, players, cores = Loot.start({ "Muzio", "Zunji", "Kuro" }, {})
+    Loot.kill(world, cores, { a, c })
+    local first, second = cores[1].lootNight, cores[2].lootNight
+    first:award(piece(cores[1], a), players[2].guid, "M")
+    first:award(piece(cores[1], c), players[3].guid, "M")
+    world:step(2)
+    local before = first:data()
+    local evening = before.id
+    world:step(addon.LootNight.rest + 60)
+    Loot.kill(world, cores, { b })
+    first:award(piece(cores[1], b), players[3].guid, "M")
+    world:step(2)
+    local tonight = first:data().id
+    -- Who was away when this evening began takes over the loot.
+    cores[2].guild.lootNight = before
+    world.giver = 2
+    world:step(40)
+    equal(second:data().id, evening)
+    equal(first:data().id, tonight, "the evening of before does not come back")
+    equal(#first:evenings(), 2)
+    -- A copy with one piece only does not take the other from the archive.
+    first.core.guild.lootNight = { id = evening, at = before.at, bosses = {}, pieces = { before.pieces[1] } }
+    first:archive()
+    local kept = first.core.guild.lootLog[#first.core.guild.lootLog]
+    equal(kept.id, evening)
+    equal(#first:pieces(nil, kept), 2)
+    equal(kept.names[players[3].guid].name, players[3].name)
+end)
+
+test("another evening forgets the last roll, whose pieces are no longer there", function()
+    local world, players, cores = Loot.start({ "Muzio", "Zunji", "Kuro" })
+    Loot.kill(world, cores, { a, b, c })
+    local night = cores[1].lootNight
+    night:startRoll(3)
+    world:step(6)
+    world.numbers = { 70 }
+    cores[2].lootNight:press("N")
+    cores[1].lootNight:press("P")
+    cores[3].lootNight:press("P")
+    world:step(20)
+    equal(night.outcome.winners[1], players[2].guid)
+    world:step(addon.LootNight.rest + 60)
+    Loot.kill(world, cores, { d })
+    for _, core in ipairs(cores) do
+        equal(core.lootNight.outcome, nil)
+    end
+    equal(night:repeatRoll(), "lootGone")
+end)
+
 test("who was not there when the boss fell learns that the roll is not theirs", function()
     local world, players, cores = Loot.start({ "Muzio", "Zunji", "Kuro", "Brakka" })
     local late = table.remove(world.group)

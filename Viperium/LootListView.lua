@@ -205,7 +205,7 @@ function List:record(evening)
     local sections = {}
     section(sections, texts.toGive, left)
     section(sections, texts.handed, done)
-    return sections, #left
+    return sections
 end
 
 -- The window ----------------------------------------------------------------------------------
@@ -410,7 +410,7 @@ function List:draw()
     if self.mode == "boss" and not boss then
         self.mode = "record"
     end
-    local sections, left
+    local sections
     local before, after = false, false
     if self.mode == "boss" then
         sections = self:sections(boss.id)
@@ -431,18 +431,14 @@ function List:draw()
         local evenings = night:evenings()
         local index = self:eveningAt(evenings)
         local evening = evenings[index]
-        sections, left = self:record(evening)
+        sections = self:record(evening)
         frame.title:SetText(texts.record)
-        -- With others to leaf through, the day; else how it stands.
-        local day = evenings[2] and addon.CalendarWords.day(evening.at)
-        local key = day and night.raidOf(evening)
+        -- The day it began: a raid may end after midnight. Also when it is the only
+        -- evening, which may be of a week ago.
+        local day = evening and addon.CalendarWords.day(evening.id) or ""
+        local key = evening and night.raidOf(evening)
         local raid = key and addon.DungeonCatalogue.name(self.core.platform, key)
-        frame.about:SetText(
-            day and (raid and texts.evening:format(day, raid) or day)
-                or #sections == 0 and ""
-                or left > 0 and texts.recordLeft:format(left)
-                or texts.recordNone
-        )
+        frame.about:SetText(raid and texts.evening:format(day, raid) or day)
         before, after = evenings[index + 1] ~= nil, index > 1
         frame.other:set(texts.toLoot)
     end

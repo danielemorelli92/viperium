@@ -129,8 +129,6 @@ L.lootNight = {
     tieSoon = "Tra poco tirate di nuovo solo voi",
     -- The record.
     record = "Bottino della serata",
-    recordLeft = "%d da consegnare",
-    recordNone = "Tutto consegnato",
     handed = "Consegnati",
     to = "A %s",
     bankLine = "Banca di gilda",

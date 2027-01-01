@@ -42,6 +42,12 @@ local function listen(self)
     end
 end
 
+--- Another evening has begun: the last roll was for pieces that it does not have.
+function Night:forgetRolls()
+    self.roll, self.outcome, self.tie, self.interrupted = nil, nil, nil, nil
+    listen(self)
+end
+
 local function begin(self, row, people)
     local now = self.platform:time()
     local roll = Roll.new({

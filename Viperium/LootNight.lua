@@ -50,14 +50,18 @@ function Night:changed()
     end
 end
 
+-- Another evening takes the place of this one.
+local function begin(self, id, at)
+    self:archive()
+    self:forgetRolls()
+    local night = { id = id, at = at, bosses = {}, pieces = {} }
+    self.core.guild.lootNight = night
+    return night
+end
+
 local function open(self, at)
     local night = self:data()
-    if not night or at - night.at > Night.rest then
-        self:archive()
-        night = { id = at, at = at, bosses = {}, pieces = {} }
-        self.core.guild.lootNight = night
-    end
-    return night
+    return night and at - night.at <= Night.rest and night or begin(self, at, at)
 end
 
 --- The pieces, in the order they came: all, or of one boss; of `night`, one of
@@ -492,7 +496,7 @@ end
 
 local hear = {}
 
--- Another evening told by who gives the loot takes the place of this one.
+-- The evening told by who gives the loot, also when it is not the one here.
 local function follow(self, id)
     local night, at = self:data(), self.platform:serverTime()
     if night and night.id == id then
@@ -500,10 +504,7 @@ local function follow(self, id)
     elseif not at or id > at + 120 or at - id > 86400 then
         return nil
     end
-    self:archive()
-    night = { id = id, at = at, bosses = {}, pieces = {} }
-    self.core.guild.lootNight = night
-    return night
+    return begin(self, id, at)
 end
 
 function hear.B(self, _, row)
@@ -560,9 +561,11 @@ end
 
 -- Sends all of the evening again.
 local function tellNight(self, now)
-    local night = self:data()
+    local night, at = self:data(), self.platform:serverTime()
     self.toldAt, self.tellAt = now, nil
-    if not night or not self:gives() then
+    -- An evening gone by is not told: who was away for part of it would take from
+    -- the others what they saw given.
+    if not night or not at or at - night.at > Night.rest or not self:gives() then
         return
     end
     for _, boss in pairs(night.bosses) do

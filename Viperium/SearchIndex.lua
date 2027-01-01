@@ -318,7 +318,7 @@ function spots.lootRecord(index, page)
     return last
         and {
             name = L.searchLootRecord,
-            detail = addon.CalendarWords.day(last.at),
+            detail = addon.CalendarWords.day(last.id),
             go = "lootRecord",
             icon = page.icon,
         }

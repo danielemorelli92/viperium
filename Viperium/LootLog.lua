@@ -14,14 +14,15 @@ local function gave(night)
     return false
 end
 
---- The raid of an evening, nil when it was none.
+--- The raid of an evening, the one of its last boss; nil when it was none.
 function Night.raidOf(evening)
-    for _, boss in pairs(evening.bosses or {}) do
-        if boss.raid then
-            return boss.raid
+    local raid, last = evening.raid, 0
+    for id, boss in pairs(evening.bosses or {}) do
+        if boss.raid and id > last then
+            raid, last = boss.raid, id
         end
     end
-    return evening.raid
+    return raid
 end
 
 --- Puts the evening away before another takes its place.
@@ -55,6 +56,16 @@ function Night:archive()
     for _, old in ipairs(guild.lootLog or {}) do
         if old.id ~= kept.id then
             log[#log + 1] = old
+        else
+            -- Told again in part by who was not there for all of it.
+            for id, piece in pairs(old.pieces) do
+                if not night.pieces[id] then
+                    kept.pieces[id] = piece
+                    if piece.target and not kept.names[piece.target] then
+                        kept.names[piece.target] = old.names[piece.target]
+                    end
+                end
+            end
         end
     end
     log[#log + 1] = kept
