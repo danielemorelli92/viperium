@@ -367,3 +367,71 @@ test("the soft reserves with the joystick: X reserves and gives up, B leaves who
     pad.press("PAD2")
     equal(view.screen, "board")
 end)
+
+test("the map of a piece with the joystick: LB and RB turn the zones, B closes it, X leads there", function()
+    local pad = start("calendar")
+    local run, opened = pad.run, 0
+    local places = {
+        { map = 1434, points = { { 0.3, 0.3 }, { 0.31, 0.3 }, { 0.7, 0.7 } } },
+        { map = 1446, points = { { 0.4, 0.6 } } },
+    }
+    local function open()
+        run.SourceMapView.shared(pad.game.core).open("Robe", {}, places, 1434)
+        opened = opened + 1
+        pad.wait(0.4)
+    end
+    open()
+    local map = run.PadMap.spots
+    assert(map.frame:IsVisible() and pad.page.root == map.frame, "the map has the joystick")
+    equal(map.view.map, 1434)
+    pad.press("PADRSHOULDER")
+    equal(map.view.map, 1446)
+    equal(pad.ui.page, "calendar")
+    pad.press("PAD2")
+    assert(not map.frame:IsShown() and pad.ui:onScreen(), "B closes only the map")
+    open()
+    local led
+    local lead = run.WorldMap.lead
+    run.WorldMap.lead = function(_, zone, x)
+        led = { zone, x }
+    end
+    pad.press("PAD3")
+    run.WorldMap.lead = lead
+    equal(led[1], 1434)
+    assert(led[2] < 40, "where most of them are")
+    assert(not map.frame:IsShown() and not pad.ui.frame:IsShown(), "the game is in sight")
+    equal(opened, 2)
+end)
+
+test("«Dove farmare» with the joystick: LT and RT go round the areas, X leaves the small map", function()
+    local pad = start("calendar")
+    local core, run, ui = pad.game.core, pad.run, pad.ui
+    local values = core.profiles:localProfile(core.character).professions.values
+    values[#values + 1] = { slot = 5, id = 182, name = "", rank = 170, maximum = 300 }
+    assert(ui:openGathering({ skill = 182 }))
+    pad.wait(0.4)
+    local farm = run.PadMap.gathering
+    local areas = #farm.route.areas
+    assert(areas > 1 and #farm.zones > 1, "several areas and zones")
+    equal(farm.target, 1)
+    pad.trigger("PADRTRIGGER")
+    equal(farm.target, 2)
+    pad.wait(0.4)
+    pad.press("PADRSHOULDER")
+    equal(farm.map, farm.zones[2].map)
+    equal(farm.target, 1)
+    pad.wait(0.4)
+    pad.press("PADLSHOULDER")
+    pad.wait(0.4)
+    pad.trigger("PADRTRIGGER")
+    local map = farm.map
+    pad.wait(0.4)
+    pad.press("PAD3")
+    assert(not farm.room.frame:IsShown() and not ui.frame:IsShown())
+    assert(ui.gatheringMap.frame:IsShown() and ui.gatheringMap.small)
+    equal(ui.gatheringMap.map, map)
+    equal(ui.gatheringMap.target, 2)
+    equal(pad.wheel.mode, nil)
+    ui:show()
+    assert(not farm.room.frame:IsShown(), "the map does not come back with the window")
+end)

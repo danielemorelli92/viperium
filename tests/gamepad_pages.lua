@@ -1328,6 +1328,68 @@ test("every stop of every dungeon has its chapters with the joystick", function(
     assert(widest < 80, "the abilities of a boss are more than a page")
 end)
 
+test("the maps of every dungeon with the joystick: LT and RT go through all the stops", function()
+    local pad = dungeon("blackrockDepths")
+    local guide, maps = nil, 0
+    for _, entry in ipairs(pad.run.DungeonCatalogue.journal()) do
+        pad.ui:navigate("dungeonGuide", nil, { key = entry.key })
+        guide = pad.ui.dungeonGuidePad
+        guide:choose(guide.stops[#guide.stops])
+        for _, stop in ipairs(guide.stops) do
+            if stop.kind == "overview" then
+                guide:choose(stop)
+            end
+        end
+        if guide.chosen.kind == "overview" and guide:hasMaps() then
+            guide.chapter, guide.place = "maps", 1
+            guide:layoutPage()
+            local seen, parts = {}, 0
+            for _ = 1, #guide.bar.names do
+                local part = guide.point.part.index
+                parts = parts + (seen[part] and 0 or 1)
+                seen[part] = true
+                assert((guide.panel.name:GetText() or "") ~= "", entry.key)
+                local text = guide.panel.text
+                local low = text:GetStringHeight() + 98
+                local floor = guide.panel:GetHeight() - (guide.fight:IsShown() and 130 or 78)
+                assert(low < floor, entry.key .. " " .. guide.place .. ": the words are too many")
+                guide.bar.turn(1)
+            end
+            equal(guide.place, 1)
+            local many = #(guide.guide.parts or {})
+            assert(parts == math.max(many, parts) and parts > 0, entry.key .. ": a map is never shown")
+            maps = maps + 1
+        end
+    end
+    assert(maps > 10, "the dungeons have no maps")
+    -- From a stop to its boss and back.
+    pad.ui:navigate("dungeonGuide", nil, { key = "blackrockDepths" })
+    guide:choose(guide.stops[1])
+    for _, stop in ipairs(guide.stops) do
+        if stop.kind == "overview" then
+            guide:choose(stop)
+        end
+    end
+    pad.page.read()
+    pad.wait(0.4)
+    pad.press("PADRSHOULDER")
+    equal(guide.chapter, "maps")
+    equal(guide.place, 1)
+    pad.wait(0.4)
+    pad.trigger("PADRTRIGGER")
+    equal(guide.place, 2)
+    pad.wait(0.4)
+    pad.trigger("PADLTRIGGER")
+    equal(guide.place, 1)
+    assert(guide.point.boss and pad.seen() == guide.fight)
+    pad.wait(0.4)
+    local boss = guide.point.boss
+    pad.press("PAD1")
+    equal(guide.chosen, boss)
+    equal(guide.chapter, "do")
+    assert(not guide.mapPane:IsShown() and guide.sheet.scroll:IsShown())
+end)
+
 test("the ways of a dungeon are chosen with the joystick too", function()
     local pad = dungeon("blackrockDepths")
     pad.ui:navigate("dungeonGuide", nil, { key = "blackrockDepths" })

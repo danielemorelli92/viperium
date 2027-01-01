@@ -476,7 +476,8 @@ end
 -- Whether the page on screen draws the pictures of A and X on its own buttons.
 local function signed()
     local view = Page.ui.activeView
-    return view ~= nil and view.signed == true and Page.root == Page.ui.frame
+    return Page.root ~= nil and Page.root.signed == true
+        or view ~= nil and view.signed == true and Page.root == Page.ui.frame
 end
 
 -- How long the choice stands on something before it counts as looked at.

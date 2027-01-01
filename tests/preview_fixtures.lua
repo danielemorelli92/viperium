@@ -7733,6 +7733,9 @@ function Fixtures.views(ui, client)
         { "boss-bottino", "dungeonLoot", "PADLSHOULDER", guide = { "blackrockDepths", "Phalanx" } },
         { "boss-fasi", "dungeonLoot", "PADRSHOULDER", guide = { "onyxiasLair", "Onyxia" } },
         { "boss-percorso", "dungeonLoot", guide = { "blackrockDepths", "" } },
+        { "boss-mappe", "dungeonLoot", "PADRSHOULDER", guide = { "blackrockDepths", "" } },
+        { "boss-mappe-tappa", "dungeonLoot", "PADRSHOULDER", guide = { "direMaulWest", "" } },
+        { "boss-mappe-semplici", "dungeonLoot", "PADRSHOULDER", guide = { "sunkenTemple", "" } },
         { "dungeons", "dungeonLoot", "PADDRIGHT" },
         { "dungeon", "dungeonLoot", dungeon = { dungeonKey = "blackrockDepths" } },
         { "dungeon-bottino", "dungeonLoot", dungeon = { dungeonKey = "blackrockDepths", chapter = "loot" } },
@@ -7767,6 +7770,8 @@ function Fixtures.views(ui, client)
         },
         { "raid-riserve-mie", "calendar", event = { {}, "THDDDDD", "CD" }, form = "reservesMine" },
         { "raid-riserve-bottino", "calendar", event = { {}, "THDDDDD", "CD" }, form = "reserves" },
+        { "dove-farmare", "calendar", form = "farm" },
+        { "dove-trovarlo", "calendar", form = "spots" },
         { "raid-regole-scelte", "calendar", event = { {}, "THDDDDD", "CD" }, form = "rules" },
         { "lettere", "search", typed = "Ma" },
         { "campo", "groups", typed = "gra" },
@@ -7895,7 +7900,7 @@ function Fixtures.views(ui, client)
                     client.settle()
                 end
                 if step.form then
-                    Fixtures.padForms[step.form](ui)
+                    Fixtures.padForms[step.form](ui, nil, addon)
                     addon.GamepadPage.read()
                     client.settle()
                 end
@@ -7980,6 +7985,21 @@ Fixtures.padForms = {
             ui.announcementsPad.text,
             "Stasera alle 21 Onyxia: portate le pozioni."
         )
+    end,
+    farm = function(ui)
+        local core = ui.core
+        local values = core.profiles:localProfile(core.character).professions.values
+        values[#values + 1] = { slot = 5, id = 182, name = "", rank = 170, maximum = 300 }
+        ui:openGathering({ skill = 182 })
+        values[#values] = nil
+    end,
+    spots = function(_, _, addon)
+        local points = {}
+        for index = 1, 40 do
+            points[index] = { 0.3 + (index * 37 % 50) / 130, 0.25 + (index * 53 % 60) / 110 }
+        end
+        local places = { { map = 1434, points = points }, { map = 1446, points = { { 0.4, 0.6 } } } }
+        addon.PadMap.source("Tunica di seta", {}, places, 1434, function() end)
     end,
     reserves = function(ui, list)
         local view = ui.calendarPad

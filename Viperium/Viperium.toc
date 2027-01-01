@@ -651,6 +651,7 @@ PadCompany.lua
 PadGroupForm.lua
 PadLoot.lua
 PadGuide.lua
+PadRoute.lua
 PadDungeon.lua
 PadDungeons.lua
 PadBis.lua
@@ -692,6 +693,7 @@ WishCard.lua
 GainTooltip.lua
 WishCapture.lua
 GatheringMapView.lua
+PadMap.lua
 GuidamiFrame.lua
 GuidamiFrameContent.lua
 RaceHud.lua

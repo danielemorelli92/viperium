@@ -509,6 +509,18 @@ L.padReserves = {
     line = "Scelte %d su %d",
     record = "Registro del bottino",
 }
+L.padMap = {
+    world = "Apri la mappa del gioco",
+    gold = "Mostra dove guadagnare",
+    rank = "Mostra dove salire",
+    lead = "Portami qui",
+    zone = "Zona",
+    levels = "Livelli",
+    places = "Punti noti",
+    many = "I punti sono dove si trovano.",
+    one = "Il punto è dove si trova.",
+    rare = "Può comparire in uno di questi punti.",
+}
 L.padRules = {
     about = "Chi si prende cosa: ogni scelta vale subito",
     shownAbout = "Quando ognuno vede le scelte degli altri.",
@@ -593,7 +605,22 @@ L.padBoard = {
 }
 L.padEquipment = { place = "Scelta %d di %d" }
 L.padGuide = {
-    chapters = { ["do"] = "Cosa fare", phases = "Fasi", abilities = "Abilità", loot = "Bottino" },
+    chapters = {
+        ["do"] = "Cosa fare",
+        phases = "Fasi",
+        abilities = "Abilità",
+        loot = "Bottino",
+        way = "Percorso",
+        maps = "Mappe",
+    },
+    stop = "Tappa %d",
+    detour = "Deviazione",
+    quests = "Missioni",
+    here = "Missioni qui",
+    of = "Mappa %d di %d",
+    map = "Mappa %d",
+    several = "Più boss",
+    boss = "Cosa fare qui",
     better = "Ti migliora",
     see = "Vedi l'oggetto",
     level = "Livello %s",

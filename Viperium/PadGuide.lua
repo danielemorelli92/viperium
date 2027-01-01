@@ -82,9 +82,12 @@ function View:drawBetter(x)
     card.sign.draw(self.core.platform)
 end
 
---- The chapters of a stop; the way through and the enemies have only one.
+--- The chapters of a stop; the enemies have only one, the way through also its maps.
 function View:chapterList()
     local stop, names = self.chosen, L.padGuide.chapters
+    if stop.kind == "overview" then
+        return self:hasMaps() and { { "do", names.way }, { "maps", names.maps } } or { { "do", names.way } }
+    end
     if stop.kind ~= "boss" then
         return { { "do", names["do"] } }
     end
@@ -231,6 +234,11 @@ function View:layoutPage()
         after = self:neighbour(1),
     })
     sheet.chapters:set(chapters, self.chapter)
+    local maps = stop.kind == "overview" and self.chapter == "maps"
+    self:showMaps(maps)
+    if maps then
+        return self:layoutMaps()
+    end
     self:answer(stop)
     sheet:place(top)
     local width = math.floor(sheet.width / Sheet.zoom)

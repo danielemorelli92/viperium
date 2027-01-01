@@ -255,6 +255,7 @@ function Diagram.known(kind, name)
 end
 
 local canvasWidth, canvasHeight = 530, 190
+Diagram.canvas = { canvasWidth, canvasHeight }
 -- The dots of a way: the space between them, how far they go in a second, and the
 -- seconds between two moves.
 local trailGap, trailSpeed, trailStep = 24, 26, 1 / 30

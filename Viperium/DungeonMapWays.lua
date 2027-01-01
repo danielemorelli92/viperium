@@ -264,6 +264,27 @@ local function questsOf(data, entries, marks, active, id)
     return rows
 end
 
+-- The steps of the walk that have their place on a level, in order: { at, step, detour,
+-- number, tokens = { [name] = true } }.
+local function stopsOf(data, entries, numbers, id)
+    local stops = {}
+    for at, entry in ipairs(entries) do
+        local stop
+        for _, token in ipairs(entry.step.level == id and data.levels[id].tokens or {}) do
+            local name = token.task or token[1]
+            for _, boss in ipairs(entry.step.bosses) do
+                if boss[1] == name then
+                    stop = stop or { at = at, step = entry.step, detour = entry.detour, tokens = {} }
+                    stop.tokens[name] = true
+                    stop.number = stop.number or numbers[name]
+                end
+            end
+        end
+        stops[#stops + 1] = stop
+    end
+    return stops
+end
+
 -- One sign for each place, with the quests it stands for.
 local function signsOf(quests)
     local signs, at = {}, {}
@@ -283,7 +304,7 @@ local function signsOf(quests)
 end
 
 --- What the map `drawing` of a dungeon shows, or nil when no road is on it: { dots,
---- detours, numbers, quests, signs, doors }. `route` is the way chosen where there is
+--- detours, numbers, stops, quests, signs, doors }. `route` is the way chosen where there is
 --- more than one, `active` = { [quest] = "offer", "on" or "ready" }, `held` the keys.
 function Ways.of(key, drawing, route, active, held)
     local data = Walk.data(key)
@@ -322,6 +343,7 @@ function Ways.of(key, drawing, route, active, held)
     end
     result.dots = Ways.dots(ways, level.height)
     result.numbers = numbersOf(data, entries)[id] or {}
+    result.stops = stopsOf(data, entries, result.numbers, id)
     result.quests = questsOf(data, entries, marks, active, id)
     result.signs = signsOf(result.quests)
     for _, door in ipairs(addon.DungeonMapMarks[key].doors or {}) do
