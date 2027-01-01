@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.130.0
+
 - **Rounded corners on every page**: cards with a picture, panels, rows, lists, days of the calendar, icons of items, abilities and talents, maps, menus and choosers. Icons have a thinner border. New files: close and open the game again. Not tried in the game yet.
 - **Wheel for the joystick, a trial**: with the joystick interface on, **Opzioni** has the row **Ruota per il joystick (prova)**. **Prova** opens a wheel with the pages, two faces of eight. The right stick points and opens when let go; the cross and A do the same; LB and RB turn it, B closes it. During the trial LT + Menu opens the wheel and LT + View gives the joystick to the window, only where those keys are free; otherwise both sticks held for a second. On a page the joystick does four things for now: B, LB and RB, Menu, View. Everything closes as a fight begins, and a /reload ends the trial. With mouse and keyboard nothing changes. Not tried in the game.
 - **Diagnostica › Prove**: "Ruota per il joystick (prova)". New files: close and open the game again.

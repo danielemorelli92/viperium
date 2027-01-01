@@ -34,6 +34,21 @@ L.releaseBlocked =
 -- is in CHANGELOG.md.
 L.releaseChanges = {
     {
+        version = "3.130.0",
+        {
+            "addon",
+            "better",
+            "Angoli smussati in tutte le pagine",
+            "Schede, pannelli, elenchi, icone, mappe e menu hanno gli angoli tondi, come le finestre della versione precedente.",
+        },
+        {
+            "addon",
+            "new",
+            "Ruota per il joystick (prova)",
+            "Con l'interfaccia joystick accesa, si avvia da Opzioni e apre una ruota con le pagine.",
+        },
+    },
+    {
         version = "3.129.0",
         {
             "addon",
