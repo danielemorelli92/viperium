@@ -229,7 +229,7 @@ function Gain:describe(tooltip, link, id)
             tone[3]
         )
     end
-    if entry and entry.bis then
+    if entry and entry.bis and addon.BisRoad.open(core) then
         local list = L.gainRows.lists[entry.bis]
         tooltip:AddDoubleLine(L.bisRoad, list, gold[1], gold[2], gold[3], text[1], text[2], text[3])
     end

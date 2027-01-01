@@ -2030,7 +2030,7 @@ Proposals 5 and 12. The owner first wanted them after a try in the game, then to
 - **"Primi passi" on top** (`HomeData.steps`): the readings still to make with the words they already had at the bottom, the guides to follow and the invite to Discord. They are shown only to a character that opens the page without its bank ever read; nobody who uses the addon sees them come back. One word for each character in `settings.firstSteps` ("shown", "linked", "over"), never sent.
 - **When they end** they end for good: with the last entry or with "Nascondi". What is missing later stays at the bottom. They do not end while the guides or the professions are still read, because one more entry may come.
 - **Opening the invite is enough**: whether somebody joined is known only with the app, and who has no app would keep the line forever.
-- **The level of the keys is the same for the first card** (`Guides.accessLevel`, 50): below it the best pieces before the raids are not what to do now. The zone is the first of the advice, which is already there: nothing more is worked out. No zone, or no level, no card.
+- **The level of the keys is the same for the first card** (`Guides.accessLevel`, 50; since later the same day 56, `BisRoad.level`): below it the best pieces before the raids are not what to do now. The zone is the first of the advice, which is already there: nothing more is worked out. No zone, or no level, no card.
 - **Different from the pictures**: the two steps done in the addon have a button, and every step is 34 high instead of 28 to hold it; the card has the levels of the zone before the quests ("Livelli 15–27 · circa 15 missioni adatte"), the words of "Da scoprire"; its picture is the map of the zone. Without a card and without guides there is no title, because the invitation has its own.
 - **"12 pezzi su 17"** only where pieces are counted: the Tarnished Undermine Reals keep "3 su 10".
 - Simulated tests and offline previews only: **NOT RUN** on Forever.
@@ -2134,6 +2134,7 @@ Proposals 5 and 12. The owner first wanted them after a try in the game, then to
 
 ## Percorso BIS (owner, 2026-12-31)
 
+- **From level 56 only** (owner, 2027-01-01): at level 10 the page spoke of dungeons of level 55. `BisRoad.open` is the one rule, and `addon.pageAvailable` asks it, so menu, search, links and Novità follow; an unknown level counts as too low. Our reading of the same words: also the first card of Panoramica, "Hai i pezzi" before a raid, the guide of a raid of the guild (it opens that page) and the line of the tooltip. In the wheel the places never move, so its own stays empty: nothing lights up there, and letting the stick go opens nothing. The signs "BIS" on the choices of Equipaggiamento and the rehearsals of Diagnostica stay.
 - Owner: the road was "very hidden and not clear". The layout was approved from pictures ("Sì, sviluppala"): an entry of the menu, the first card of Panoramica, the tabs Cosa fare, Cosa mi manca, I miei «Lo voglio». Obiettivi becomes Raid di gilda.
 - **The goal**: a saved choice stays. Who never chose sees the own pieces when some are followed, else the pre-raid list.
 - **Personalizzato counts** the followed pieces found since the list was last empty, because a piece found leaves the list.
