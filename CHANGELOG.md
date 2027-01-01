@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.131.0
+
 - **The main window has rounded corners too**, and the four gems around it are gone. A new file: close and open the game again. Not tried in the game yet.
 
 ## 3.130.0
