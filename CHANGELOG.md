@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Joystick**: the release of a button goes to the game whenever its press did, as for a jump held while the wheel opens. The wheel of Diagnostica's simulation closes without errors also with the gamepad interface off. Over a thousand evenings played at random with the joystick alone found nothing else. Not tried in the game yet.
+
 ## 3.137.0
 
 - **Sets of the raids**: the guide of a piece says everything it takes, not only the boss: the corrupted piece he leaves, the quest of **Loren Ravenlock** on Mount Hyjal and the one or two things to bring from a dungeon. So does **Percorso BIS**. With the corrupted piece in the bags both go on from the quest and the dungeon, without sending you back to the raid. In the soft reserve and when the loot is rolled, the corrupted piece that becomes one of your best pieces has the sign **BIS**, and a piece you already have has it no longer.
