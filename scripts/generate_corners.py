@@ -48,15 +48,15 @@ def flat(name, side, radii, line=None):
     save(name, np.ones((side, side)), shrink(shape.astype(float)))
 
 
-def frame(name, side, radius):
-    """One unit of dark, two of metal: bright above and on the left, dim below."""
+def frame(name, side, radius, seam=0):
+    """One unit of dark, two of metal: bright above and on the left, dim below; then a dark seam."""
     inside, across, down = box(side, (radius,) * 4)
     middle = side / SCALE / 2
     slope = np.clip(((down - middle) + 0.35 * (across - middle)) / (1.35 * (middle - 2)), -1, 1)
     metal = 0.8 - 0.2 * slope
     metal = np.where(inside > 2.4, metal * 0.72, metal)
-    light = np.where(inside > 1, metal, 0.04)
-    shape = ((inside > 0) & (inside <= 3)).astype(float)
+    light = np.where((inside > 1) & (inside <= 3), metal, 0.04)
+    shape = ((inside > 0) & (inside <= 3 + seam)).astype(float)
     opacity = shrink(shape)
     save(name, shrink(light * shape) / np.maximum(opacity, 1e-6), opacity)
 
@@ -71,6 +71,7 @@ def main():
     flat("CornerFillSmall", 16, (3, 3, 3, 3))
     flat("CornerLineSmall", 16, (3, 3, 3, 3), LINE)
     frame("CornerFrame", 64, 8)
+    frame("CornerWindow", 64, 10, 1)
 
 
 if __name__ == "__main__":

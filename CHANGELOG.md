@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **The main window has rounded corners too**, and the four gems around it are gone. A new file: close and open the game again. Not tried in the game yet.
+
 ## 3.130.0
 
 - **Rounded corners on every page**: cards with a picture, panels, rows, lists, days of the calendar, icons of items, abilities and talents, maps, menus and choosers. Icons have a thinner border. New files: close and open the game again. Not tried in the game yet.

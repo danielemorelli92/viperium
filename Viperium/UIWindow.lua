@@ -92,7 +92,7 @@ end
 -- The frame itself: its size, its place and what it does when it opens, closes
 -- or finds another screen.
 local function buildFrame(self)
-    local frame = CreateFrame("Frame", "ViperiumMainFrame", UIParent, "BackdropTemplate")
+    local frame = CreateFrame("Frame", "ViperiumMainFrame", UIParent)
     self.frame = frame
     -- The native Escape handler closes frames listed here.
     local special = _G.UISpecialFrames
@@ -159,11 +159,10 @@ local function buildFrame(self)
     return frame
 end
 
--- The stone with its scales, the gold frame and the four gems.
+-- The stone with its scales and the gold frame, rounded as the other windows.
 local function buildStone(frame)
     local sizes = Theme.sizes
-    frame:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8" })
-    frame:SetBackdropColor(unpack(colors.window))
+    Theme.frameWindow(frame, colors.window)
     -- A faint viper-scale pattern over the stone, tiled at its own size.
     local scales = frame:CreateTexture(nil, "BACKGROUND", nil, 1)
     scales:SetPoint("TOPLEFT", sizes.frame, -sizes.frame)
@@ -172,32 +171,6 @@ local function buildStone(frame)
     frame:HookScript("OnSizeChanged", function(_, width, height)
         scales:SetTexCoord(0, (width or 256) / 256, 0, (height or 256) / 256)
     end)
-    -- Gold frame: an outer light line, a dark seam and the 2px frame.
-    Theme.outline(frame, colors.frameOuter, 1, 0, "BORDER")
-    Theme.outline(frame, colors.frameShadow, 1, 1, "BORDER")
-    Theme.outline(frame, colors.frame, 2, 2, "BORDER")
-
-    -- Diamond ornaments on the four corners of the gold frame.
-    local ornaments = CreateFrame("Frame", nil, frame)
-    ornaments:SetAllPoints()
-    if ornaments.SetFrameLevel and frame.GetFrameLevel then
-        ornaments:SetFrameLevel((frame:GetFrameLevel() or 0) + 40)
-    end
-    for _, corner in ipairs({ "TOPLEFT", "TOPRIGHT", "BOTTOMLEFT", "BOTTOMRIGHT" }) do
-        local x = corner:find("LEFT") and 1 or -1
-        local y = corner:find("TOP") and -1 or 1
-        local shadow = Theme.icon(ornaments, "diamond", 24, colors.frameShadow)
-        shadow:SetPoint("CENTER", frame, corner, x, y)
-        local gem = Theme.icon(ornaments, "diamond", 20, colors.frameOuter)
-        gem:SetPoint("CENTER", shadow, "CENTER")
-        local core = Theme.icon(ornaments, "diamond", 10, colors.emerald)
-        core:SetPoint("CENTER", shadow, "CENTER")
-        if gem.SetDrawLayer then
-            gem:SetDrawLayer("OVERLAY", 1)
-            core:SetDrawLayer("OVERLAY", 2)
-            shadow:SetDrawLayer("OVERLAY", 0)
-        end
-    end
 end
 
 -- Home footer: last sync on the left, the version on the right.
@@ -311,7 +284,7 @@ local function buildCorner(self, frame)
     local resize = CreateFrame("Button", nil, frame)
     self.resizeHandle = resize
     resize:SetSize(16, 16)
-    resize:SetPoint("BOTTOMRIGHT", -5, 5)
+    resize:SetPoint("BOTTOMRIGHT", -6, 6)
     resize:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
     resize:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
     resize:RegisterForDrag("LeftButton")
