@@ -2434,3 +2434,11 @@ The owner saw that nearly every box had sharp corners, unlike the rest of the ga
 - **The game comes first**: the left stick and the clicks of the sticks always go on to it, Menu on the wheel opens its own, and the start of a fight gives everything back.
 - **Kept apart**: one file, two pictures, two keys and a row of Opzioni, so that it goes away whole if the wheel does not work.
 - Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## Cooking goes on with the fish (owner, 2027-01-01)
+
+- Owner, at Cooking 235: the joined path of Fishing and Cooking sent him to gather 116 Zesty Clam Meat for Undermine Clam Chowder. It must say where to fish, and cook the catch. Supersedes, for the joined path, "other food can win" and "at the cap of Fishing the fish has its auction price": a recipe counts only when what it asks for is fished within reach, or already gathered, and the rest is sold by merchants.
+- What is already gathered is cooked before going to fish, as long as it lasts: `ready` comes before the cost. A recipe still to learn is never `ready`.
+- With Fishing too low for the fish of the stage, the step is where to raise Fishing, no longer to buy the fish.
+- Cooking without Fishing is chosen by cost as before.
+- Owner, same day: "Compra 58 × Ice Cold Milk" did not say where. The supplies now include the 21 other materials of a recipe that merchants sell without a limit, and an item of no list has the merchants the guild saw selling it. Limited stock has no merchant named: it would be a promise.

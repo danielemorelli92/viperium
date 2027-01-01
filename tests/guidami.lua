@@ -353,6 +353,22 @@ guided("a gathering step of the guided batch opens the map of its zone", functio
     equal(farm.zone.frame:IsShown(), false)
 end)
 
+guided("Cooking waits for Fishing: the step is where to raise it", function()
+    local cook = { id = 185, name = "Cucina", rank = 230, maximum = 300 }
+    local fishing = { id = 356, name = "Pesca", rank = 160, maximum = 225 }
+    learn({ cook, fishing }, { [185] = { food(18238, "Spotted Yellowtail", 6887, 4603) } })
+    local profile = core.profiles:localProfile(core.character)
+    local recipes = profile.recipes
+    profile.recipes = { [185] = { values = { [18238] = { name = "Spotted Yellowtail" } } } }
+    local view = open(185)
+    profile.recipes = recipes
+    equal(view.evidence.combined.state, "fishingSkill")
+    local state = view:pathState(view.skills[1], nil, "Horde", 50)
+    equal(state.title, runtime.L.homeGatherWaters.rewardFishingExpertPractice)
+    equal(state.map.map, 1445)
+    equal(state.gather.skill, 356)
+end)
+
 guided("the cards of the professions are chosen with the mouse and with the keys", function()
     local aid = { id = 129, name = "Pronto soccorso", rank = 200, maximum = 225 }
     local fishing = { id = 356, name = "Pesca", rank = 91, maximum = 150 }

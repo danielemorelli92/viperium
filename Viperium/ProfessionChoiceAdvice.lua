@@ -189,10 +189,10 @@ end
 local PLENTY = 1000000
 
 --- Cooking and Fishing raised together: the RewardRecipeMaterials.combinedStep
---- and, when another recipe costs less for each point than cooking the fish of
---- the stage, its next craft as `nextPoints` gives it. The fish is free while
---- Fishing can still grow there; otherwise it costs what the auction house
---- asks. Returns the step, that craft or nil, and the comparison.
+--- and, when another recipe serves better than the fish of the stage, its next
+--- craft as `nextPoints` gives it. Cooking goes on with what is fished: the other
+--- food counts only when what it asks to gather is already owned, and then it is
+--- cooked first. The fish within reach costs nothing. Returns the step, that craft or nil, and the comparison.
 function Choice.combined(core, profile, faction, level, capture, stock)
     local step = addon.RewardRecipeMaterials.combinedStep(profile, faction, level, stock)
     local stage, prices = step.stage, core.prices
@@ -204,36 +204,51 @@ function Choice.combined(core, profile, faction, level, capture, stock)
         skill = row.id == COOKING and row or skill
         fishing = row.id == 356 and row or fishing
     end
-    local free = addon.isInteger(fishing.rank, stage.fishingMinimum or 1, 299)
-        and addon.isInteger(fishing.maximum, fishing.rank + 1, 300)
+    local within = addon.isInteger(fishing.rank, stage.fishingMinimum or 1, 300)
     local difficulty, places = stage.difficulty, addon.GatheringPlaces
-    local skills, caught = { [356] = fishing.rank }, {}
+    local skills, caught = { [356] = fishing.rank }, { [stage.raw] = within }
     -- Any fish within reach, not only the one of the stage.
     local function fished(id)
         if caught[id] == nil then
-            local place = id ~= stage.raw
-                and places
-                and places.material(id, level, skills, prices.core.fieldData)
-            caught[id] = id == stage.raw or place and place.kind == "fish" or false
+            local place = places and places.material(id, level, skills, prices.core.fieldData)
+            caught[id] = place ~= nil and place.kind == "fish"
         end
         return caught[id]
     end
-    local choice = Choice.compare(prices, skill, capture, {
+    -- Something fished, or already gathered for all the `crafts`; the rest comes
+    -- from a merchant. The second result tells what is gathered and waits only
+    -- to be cooked: it comes before going to fish.
+    local function allows(materials, count, crafts)
+        local fish, gathered = false, false
+        for _, row in ipairs(materials) do
+            if fished(row[1]) then
+                fish = true
+            elseif not addon.ProfessionCosts.supply(row[1]) then
+                if (count(row[1]) or 0) < row[2] * math.ceil(crafts) then
+                    return false
+                end
+                gathered = true
+            end
+        end
+        return fish or gathered, gathered and not fish
+    end
+    local choice = Choice.compare(prices, skill, capture, within and {
         id = stage.spell,
         name = stage.batch.name,
         materials = { { stage.raw, 1 } },
         colour = skill.rank < difficulty[2] and "optimal"
             or skill.rank < difficulty[3] and "medium"
             or "easy",
-        -- What `stock` says of the fish depends on it.
-        fishing = free and fishing.rank or nil,
-    }, function(id, all)
-        return free and fished(id) and PLENTY or stock(id, all)
-    end, true, true)
+    } or nil, function(id, all)
+        return fished(id) and PLENTY or stock(id, all)
+    end, true, true, { key = "fish" .. tostring(fishing.rank), allows = allows })
     if not choice then
         return step
     end
-    choice.fished = free
+    choice.fished = not choice.recipe
+    for _, row in ipairs(choice.recipe and addon.AuctionPrices.materials(choice.recipe.materials) or {}) do
+        choice.fished = choice.fished or fished(row[1])
+    end
     return step, choice.recipe and batch(skill, choice, stock) or nil, choice
 end
 

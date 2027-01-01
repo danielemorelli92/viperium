@@ -79,6 +79,24 @@ local function go(work, kind, title, map, npc, source)
     end
 end
 
+-- The fish of the stage is out of reach: where to raise Fishing meanwhile.
+local practiceMaps = {
+    rewardFishingStarterPractice = 1411,
+    rewardFishingCityPractice = 1454,
+    rewardFishingExpertPractice = 1445,
+}
+
+local function raiseFishing(work, selected, shared)
+    local hint, state = shared.fishingHint, work.state
+    local map = practiceMaps[hint]
+    work.skill = selected.fishing or work.skill
+    go(work, "gather", L.homeGatherWaters[hint], map)
+    state.gather = { skill = 356, map = map }
+    state.facts = addon.copy(L[hint])
+    state.lines = { L.rewardProfessionCombinedFishingSkill:format(shared.stage.fishingMinimum) }
+    state.steps = { { lines = {} } }
+end
+
 -- The recipe of the fish of `stage` is still to learn.
 local function learnFish(work, stage)
     local state, labels, craft = work.state, L.guidamiFacts, L.professionNext.craft
@@ -396,6 +414,8 @@ local function stepState(self, selected, character, evidence)
     local cooks = shared and (shared.state == "cook" or shared.state == "bridgeCook")
     if shared and shared.stage and (shared.state == "verifyRecipe" or shared.state == "learn") then
         learnFish(work, shared.stage)
+    elseif shared and shared.state == "fishingSkill" and shared.fishingHint then
+        raiseFishing(work, selected, shared)
     elseif shared and shared.stage and shared.state ~= "cap" and not cooks then
         fishFirst(work, selected, shared)
     elseif recipe and (result.learn or evidence.progress.state == "trainer") then

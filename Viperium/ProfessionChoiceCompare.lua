@@ -124,6 +124,7 @@ local function forecast(prices, skill, seen, saved, stock, first, options, limit
         entry = prices:cheapest(later, left, {
             makes = options.makes,
             stations = options.stations,
+            only = options.only,
             offers = addon.RecipeOffers and addon.RecipeOffers.list(
                 prices,
                 { id = skill.id, rank = rank, maximum = skill.maximum },
@@ -155,6 +156,7 @@ local function steps(prices, skill, seen, saved, stock, first, options)
         ("%.3f %.3f"):format(first.cost, first.lot),
         #(seen.recipes or {}),
         options.stations and 1 or 0,
+        options.only and options.only.key or "",
         first.underWay and 1 or 0,
     }, "|")
     local owner = prices.origin or prices
@@ -187,7 +189,7 @@ end
 
 -- Everything a comparison depends on, except the counts of the items, the
 -- reading and the saved recipes, which are compared apart.
-local function question(prices, skill, guide, stations, ahead, open)
+local function question(prices, skill, guide, stations, ahead, open, only)
     local core, offers = prices.core or {}, addon.RecipeOffers
     local parts = {
         core.character or "",
@@ -201,9 +203,10 @@ local function question(prices, skill, guide, stations, ahead, open)
         stations and 1 or 0,
         ahead and 1 or 0,
         open and open.made or 0,
+        only and only.key or "",
     }
     if guide then
-        for _, field in ipairs({ "id", "name", "item", "colour", "perPoint", "fishing" }) do
+        for _, field in ipairs({ "id", "name", "item", "colour", "perPoint" }) do
             parts[#parts + 1] = tostring(guide[field])
         end
         for _, row in ipairs(guide.materials or {}) do
@@ -443,6 +446,7 @@ local function work(prices, asked)
     local best, skipped, unpriced = prices:cheapest(seen, owned, {
         makes = makes,
         stations = asked.stations,
+        only = asked.only,
         noResale = guide and not outputOf(prices.platform, guide) and not captured(seen, guide.id),
         offers = offers,
         guide = guide and guide.id,
@@ -470,7 +474,7 @@ local function work(prices, asked)
         skipped = skipped,
     }
     if asked.ahead then
-        local options = { makes = makes, stations = asked.stations }
+        local options = { makes = makes, stations = asked.stations, only = asked.only }
         result.steps = steps(prices, skill, seen, saved, owned, first, options)
         if result.steps[1] then
             withinCap(skill, result.steps[1])
@@ -505,9 +509,11 @@ end
 --- With `ahead` the comparison goes on to the cap: `steps` has what to make and
 --- until which rank, the first of them for the recipe chosen, and a step already
 --- begun (`openStep`) keeps its recipe (`held`) until its last craft.
+--- `only` { key, allows } compares only some recipes (Prices:cheapest); the key
+--- changes with what it allows.
 --- Costs are net of `resale`, the income of the recipe shown. When the product
 --- of the guide's recipe is unknown, both costs are without it.
-function Choice.compare(prices, skill, capture, guide, stock, stations, ahead)
+function Choice.compare(prices, skill, capture, guide, stock, stations, ahead, only)
     if not prices or not skill then
         return nil
     end
@@ -528,6 +534,7 @@ function Choice.compare(prices, skill, capture, guide, stock, stations, ahead)
         saved = saved,
         stations = stations,
         ahead = ahead,
+        only = only,
     }
     local now = platform and platform:read(platform.api.GetServerTime)
     if not now or type(prices.snapshot) ~= "function" then
@@ -550,7 +557,7 @@ function Choice.compare(prices, skill, capture, guide, stock, stations, ahead)
     comparisons[origin] = cache
     local rows = cache[skill.id] or {}
     cache[skill.id] = rows
-    local key = question(prices, skill, guide, stations, ahead, openStep(prices, skill, now))
+    local key = question(prices, skill, guide, stations, ahead, openStep(prices, skill, now), only)
     local bags = prices.core.upgrades and prices.core.upgrades.bagRevision
     local known = remembered(rows, key, capture, saved, now, bags, count)
     if known then

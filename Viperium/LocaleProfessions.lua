@@ -224,7 +224,7 @@ L.rewardProfessionCombinedDustwallow = "le acque di Dustwallow Marsh"
 L.rewardProfessionCombinedTanaris = "la costa di Tanaris"
 L.rewardProfessionCombinedSteamwheedle = "Porto di Acqualunga"
 L.rewardProfessionCombinedFishingSkill =
-    "A Tanaris serve {Pesca|Fishing} %d. Intanto puoi comprare il pesce e cucinarlo."
+    "Per pescare a Tanaris serve {Pesca|Fishing} %d: prima alza il grado pescando."
 L.rewardProfessionCombinedFishingUnknown =
     "Apri {Pesca|Fishing} per leggere il grado prima di andare a Tanaris."
 L.rewardProfessionCombinedArtisan = {

@@ -336,5 +336,9 @@ function RecipeMaterials.combinedStep(profile, faction, level, stock)
     then
         result.fishingUnlock = RecipeMaterials.progress(profile, faction, level, 356)
     end
+    if state == "fishingSkill" then
+        -- Where to raise Fishing until the fish of the stage is within reach.
+        result.fishingHint = RecipeMaterials.progress(profile, faction, level, 356).fishingHint
+    end
     return result
 end

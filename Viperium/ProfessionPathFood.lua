@@ -49,6 +49,7 @@ function View:presentCombined(result, choice, limit)
             end
         elseif state == "fishingSkill" then
             message = L.rewardProfessionCombinedFishingSkill:format(stage.fishingMinimum)
+            addGroup(facts, nil, L[result.fishingHint or ""])
         elseif state == "fishingUnknown" then
             message = L.rewardProfessionCombinedFishingUnknown
         elseif state == "bridgeCook" then
