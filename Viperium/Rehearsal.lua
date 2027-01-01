@@ -65,6 +65,8 @@ local function sandboxPlatform(core, sandbox)
         SendChatMessage = nothingSent,
         LFGVanilla_ToggleFrame = nothingSent,
         QuestLogPushQuest = nothingSent,
+        -- The roles of the real party are not those of the invented one.
+        UnitSetRole = false,
     }
     -- The invented party and the invented group finder.
     for name, read in pairs(sandbox.finder:party(real.api)) do

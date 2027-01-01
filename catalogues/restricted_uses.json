@@ -273,6 +273,12 @@
   ],
   "why": "Only makes or reads values; no window, no saved state of the client."
  },
+ "UnitSetRole": {
+  "files": [
+   "PartyRoles.lua"
+  ],
+  "why": "Refused in combat, where PartyRoles waits. Inside pcall, once for each role; a role that does not change is not asked again by itself. The rehearsals take it away."
+ },
  "print": {
   "files": [
    "DebugLog.lua"

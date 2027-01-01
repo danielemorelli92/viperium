@@ -888,3 +888,9 @@ Searched and not found: another dungeon quest that wants its dungeon entered fir
 - Lower Blackrock Spire: the Scarshield Infiltrator on a platform on the left entering Hordemar City ([Warcraft Wiki](https://warcraft.wiki.gg/wiki/Scarshield_Infiltrator), [Method](https://www.method.gg/wow-forever/how-to-get-the-seal-of-ascension-for-upper-blackrock-spire-in-wow-forever)): marked at the entrance of the map, low. Warosh near the bridge, he wanders ([Warcraft Wiki](https://warcraft.wiki.gg/wiki/Warosh), [Icy Veins](https://www.icy-veins.com/wow-forever/lower-blackrock-spire-quests)): medium.
 - Not marked: the chests of Solution to Doom and Reclaimed Treasures, outside the instance of Uldaman ([1](https://warcraft.wiki.gg/wiki/Ancient_Chest), [2](https://warcraft.wiki.gg/wiki/Garrett_Family_Chest)); the Crest of Lordaeron, in one of [five places](https://vgtimes.com/guides/174790-wow-forever-crest-of-lordaeron-quest-guide-all-five-crest-locations.html).
 - The Titan Relic falls from the Relic Guardian: [Warcraft Tavern](https://www.warcrafttavern.com/forever/guides/excavation-site-wetlands-quests/). The Ghostly Attendant in the first hall: our estimate inside it, medium.
+
+## Roles of the party (read 2027-01-01)
+
+- Generated documentation of build 1.60.1 (71619), `UnitRoleDocumentation.lua` ([Gethe](https://github.com/Gethe/wow-ui-source), branch `forever`): `UnitSetRole` and `UnitSetRoleEnum` have `HasRestrictions`, without the kind. The client's own menus call them on the player and on other units of the party.
+- [UnitSetRole regression while in combat](https://us.forums.blizzard.com/en/wow/t/classic-tbc-unitsetrole-regression-while-in-combat/2330227), player report of 2026-07-26 on client 2.5.6.68775: refused to addons in combat with `ADDON_ACTION_BLOCKED`. No answer of Blizzard read. Nothing found about Forever.
+- [API UnitSetRole](https://warcraft.wiki.gg/wiki/API_UnitSetRole): a class cannot take a role it is not capable of.

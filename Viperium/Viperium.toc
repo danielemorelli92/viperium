@@ -358,6 +358,7 @@ GroupInterests.lua
 GroupModeration.lua
 GroupNotices.lua
 OutsideSearch.lua
+PartyRoles.lua
 OutsideFinder.lua
 OutsideChats.lua
 Scaglie.lua

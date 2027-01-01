@@ -44,9 +44,11 @@ Model.composition = { T = 1, H = 1, D = 3 }
 
 --- Seats people in a dungeon group by the roles they can play. `people` are
 --- { roles = mask, ... } in order of arrival. Who plays a single role is
---- seated first, so a flexible member takes what is still missing. Returns
---- the seats by role, who has no seat (no role told, or role already full)
---- and the seats still free by role.
+--- seated first, so a flexible member takes what is still missing. Who is
+--- `present`, already in the party, comes before who only would like to join and
+--- always holds a place, whatever the role. Returns the seats by role, who has
+--- no seat (no role told, or role already full) and the seats still free by
+--- role.
 function Model.seat(people)
     local seats, others, free = {}, {}, {}
     local order = {}
@@ -61,7 +63,9 @@ function Model.seat(people)
         order[index] = { person = person, options = options, index = index }
     end
     table.sort(order, function(a, b)
-        if a.options ~= b.options then
+        if a.person.present ~= b.person.present then
+            return a.person.present == true
+        elseif a.options ~= b.options then
             return a.options < b.options
         end
         return a.index < b.index
@@ -89,10 +93,40 @@ function Model.seat(people)
         end
         return false
     end
-    for _, entry in ipairs(order) do
-        if not settle(entry.person, {}) then
-            others[#others + 1] = entry.person
+    -- The party is made: who is in it with a role already taken, or with none
+    -- told, holds one of the places left, a damage dealer's first.
+    local function sit(person)
+        for index = #Model.roles, 1, -1 do
+            local role = Model.roles[index].name
+            if free[role] > 0 then
+                free[role] = free[role] - 1
+                table.insert(seats[role], person)
+                return true
+            end
         end
+        return false
+    end
+    local standing, seated = {}, false
+    local function seatStanding()
+        for _, person in ipairs(standing) do
+            if not sit(person) then
+                others[#others + 1] = person
+            end
+        end
+        seated = true
+    end
+    for _, entry in ipairs(order) do
+        local person = entry.person
+        if not person.present and not seated then
+            seatStanding()
+        end
+        if not settle(person, {}) then
+            local list = person.present and standing or others
+            list[#list + 1] = person
+        end
+    end
+    if not seated then
+        seatStanding()
     end
     return seats, others, free
 end

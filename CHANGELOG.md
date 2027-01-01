@@ -6,7 +6,8 @@
 - **Notifiche, Cerca, Scaglie and Quadro made for the joystick**, each a list with its sheet turned by LT and RT. A notice opens what it speaks of, and «Altro» marks all as read. Cerca opens on the letters and keeps what they found in a list by kind; X writes again. Scaglie always says the balance. Quadro has a column at a time, and the sheet of a member says which pieces are missing and where they are; the other days and the campaigns are in «Altro».
 - The letters, the ready notes and the search are larger on the whole screen. Not tried in the game yet.
 - **Roster of the raids** in **Raid di gilda**: who wants to come enters with a click and says which evenings (Friday, Saturday, Sunday); the role comes from the profile. Without a raid in the calendar the page says on which evening most can come and who is missing, and «Metti in calendario» opens the form on that day. With one, each name has its answer beside it, and who answered from outside the roster is listed too. Who is not 60 yet is under «In arrivo» with the level. Who creates the raids can add a member or take one away. New files: close and open the game again. Not tried in the game.
-
+- **Compagni, who is really in the group**: everybody in the party of a dungeon search holds a place, also who was invited by hand, never answered in the addon or does not have it. The places missing are right for the whole guild, the members of the guild with their name and the others as «Esterno». Who is in the party comes before who would only like to join.
+- **Roles**: the role chosen in the addon becomes the role in the game's party, by itself and out of combat. Who leads the party also sets that of the guild members whose addon did not. A role changed by hand stays. One new file: close and open the game again. Not tried in the game.
 
 ## 3.147.0
 
