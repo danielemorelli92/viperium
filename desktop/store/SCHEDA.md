@@ -21,7 +21,7 @@ Viperium è un progetto gratuito di un appassionato. Non è affiliato a Blizzard
 
 ## Descrizione breve
 
-Installa l'addon Viperium per World of Warcraft: Forever e lo tiene aggiornato. Con promemoria degli eventi di gilda ed elenco di chi è su Discord, se li attivi.
+Installa l'addon Viperium per World of Warcraft: Forever, lo tiene aggiornato e contiene le guide di dungeon, raid e classi. Con promemoria degli eventi di gilda ed elenco di chi è su Discord, se li attivi.
 
 ## Funzionalità del prodotto
 
@@ -35,9 +35,8 @@ Installa l'addon Viperium per World of Warcraft: Forever e lo tiene aggiornato. 
 
 ## Novità di questa versione
 
-- Guide di dungeon e raid: percorso, nemici e boss
-- Guide di tutte le classi: PvE, PvP e missioni
-- Le guide si aggiornano insieme all'addon
+- Se l'addon si aggiorna mentre giochi, un piccolo avviso sopra il gioco ti dice se basta /reload o se devi riaprirlo
+- Guide di dungeon, raid e classi corrette
 
 ## Termini di ricerca
 
@@ -55,10 +54,16 @@ You do not need the game to test it:
 5. Closing the window leaves the app in the notification area. Right-click its icon and choose "Esci" to quit.
 6. "Disinstalla…" (Uninstall), in the page "Opzioni", removes the addon.
 
+The pages "Dungeon e Raid" (dungeons and raids) and "Classi" (classes) are guides to read; they work without the game. Their pictures are our own drawings, not files of the game.
+
+When the app installs a new version of the addon while the game is open, it shows a small notice at the top of the screen for 12 seconds, once for each version. It is a normal window of the app: it takes neither the focus nor the clicks, and nothing is added to the game. You cannot see it without the game.
+
 The addon is installed only after the user presses "Installa". Automatic updates of the addon can be turned off with the switch "Aggiorna l'addon automaticamente" of the first page.
 
 This app is a fan project, not affiliated with Blizzard Entertainment.
 
 ## Why the app needs runFullTrust
 
-Viperium is a Win32 desktop app (Rust, Tauri and WebView2) packaged as MSIX. It needs full trust to write the addon in the game's folder, which the user chooses and which is outside the package; to read the calendar file that the game saves there; to find the game's folder in the registry; to see whether the game is running; and to stay in the notification area. It does not ask for administrator rights and does not read or change the game's process.
+The field takes 500 characters at most.
+
+Viperium is a Win32 desktop app (Rust, Tauri, WebView2) packaged as MSIX. It needs full trust to write the addon in the game's folder, chosen by the user and outside the package; to read the calendar file the game saves there; to find that folder in the registry; to see whether the game is running and, after an update, in front; and to stay in the notification area. It does not ask for administrator rights and does not read or change the game's process.
