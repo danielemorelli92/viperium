@@ -262,6 +262,130 @@ test("Opzioni with the joystick: what is of the mouse is not there, a switch tur
     equal(pad.seen(), control)
 end)
 
+test("Suoni with the joystick: a choice is heard, X plays it again and never changes it", function()
+    local pad = start()
+    local api, played = pad.game.core.platform.api, {}
+    api.SOUNDKIT = { UI_BNET_TOAST = 7, MAP_PING = 8, RAID_WARNING = 9, GAMEPAD_RADIAL_MENU_OPEN = 11 }
+    api.PlaySound = function(id)
+        played[#played + 1] = id
+        return id ~= 9
+    end
+    pad.ui:show()
+    pad.ui:navigate("sounds")
+    pad.game.client.settle()
+    pad.wheel.take()
+    local view, run, core = pad.ui.soundsPad, pad.run, pad.game.core
+    local words, Sounds = run.L.soundPage, run.Sounds
+    equal(pad.ui.activeView, view)
+    equal(view.pad.gold:IsShown(), false)
+    equal(#view:more(), 0)
+    onto(pad, view.pad, "orders")
+    equal(view.pad.gold:IsShown(), true)
+    played = {}
+    pad.press("PADDRIGHT")
+    equal(Sounds.chosen(core, "orders"), "ping")
+    pad.press("PAD3", "PAD3")
+    equal(table.concat(played, ","), "8,8,8")
+    equal(Sounds.chosen(core, "orders"), "ping")
+    equal(pad.seen().entry, "orders")
+    -- The list of all the sounds; the game does not play this one.
+    pad.press("PAD1")
+    equal(run.ChoiceList.owner, rowOf(view.pad, "orders"))
+    pad.press("PAD2")
+    Sounds.choose(core, "orders", "raid")
+    view:listen("orders")
+    equal(rowOf(view.pad, "orders").text:GetText(), words.unheard)
+    pad.press("PADDDOWN")
+    pad.wait(0.4)
+    equal(view.pad.text:GetText(), words.padAbout)
+    -- Nothing to hear where there is silence.
+    onto(pad, view.pad, "racePoints")
+    equal(view.pad.gold:IsEnabled(), false)
+    equal(view:more()[1][1], words.padReset)
+    view:more()[1][2]:Click()
+    equal(Sounds.chosen(core, "orders"), "pop")
+    equal(#view:more(), 0)
+    Sounds.setOn(core, false)
+    view:refresh()
+    equal(view.pad.count, 1)
+end)
+
+test("Avvisi with the joystick: when, where and how long, and a notice to try", function()
+    local pad = start("notificationSettings")
+    local view, run, core = pad.ui.notificationSettingsPad, pad.run, pad.game.core
+    local Notice = run.Notifications
+    equal(pad.ui.activeView, view)
+    onto(pad, view.pad, "orders")
+    pad.press("PADDRIGHT")
+    equal(Notice.explicitMode(core.settings, "orders"), "popup")
+    pad.press("PADDLEFT")
+    equal(Notice.preferences(core.settings).orders, nil)
+    onto(pad, view.pad, "duration")
+    pad.press("PADDRIGHT")
+    equal(Notice.duration(core.settings), 8)
+    onto(pad, view.pad, "eventPersistent")
+    pad.press("PADDRIGHT")
+    equal(Notice.preferences(core.settings).eventPersistent, false)
+    local shown = 0
+    core.previewNotice = function()
+        shown = shown + 1
+    end
+    view:refresh()
+    pad.press("PAD3")
+    equal(shown, 1)
+    onto(pad, view.pad, "sounds")
+    pad.press("PAD1")
+    equal(pad.ui.page, "sounds")
+    pad.press("PAD2")
+    equal(pad.ui.page, "notificationSettings")
+    equal(pad.seen().entry, "sounds")
+end)
+
+test("a feast and a quest of a dungeon have the head of the joystick, and lose it with the mouse", function()
+    local pad = start("overview")
+    local ui, platform = pad.ui, pad.game.core.platform
+    platform.serverTime = function()
+        return 1798286400 -- 26 December 13:00.
+    end
+    ui:navigate("worldEvents", nil, "winterVeil")
+    pad.game.client.settle()
+    local feast, mouse = ui.worldEventsPad, ui.worldEvents
+    equal(ui.activeView, feast)
+    assert(feast.cover.sheet.pane:IsShown() and not mouse.band:IsShown() and not mouse.strip:IsShown())
+    pad.press("PADRSHOULDER")
+    equal(mouse.section, 1)
+    equal(feast:head().chapter, 1)
+    equal(feast:more()[1][1], pad.run.L.guideFollow)
+    ui:navigate("dungeonQuests", nil, { key = "maraudon", quest = 7067 })
+    pad.game.client.settle()
+    assert(mouse.band:IsShown() and mouse.strip:IsShown())
+    local quest = ui.dungeonQuestsPad
+    equal(ui.activeView, quest)
+    equal(quest:head().title, quest.mouse:row(7067).title)
+    assert(not quest.mouse.name:IsShown() and not quest.mouse.next:IsShown())
+    pad.trigger("PADRTRIGGER")
+    assert(quest.mouse.quest and quest.mouse.quest ~= 7067 or #quest.mouse.quests == 1)
+end)
+
+test("every page has its own for the joystick, but the one with texts to copy", function()
+    local pad = start("overview")
+    local ui, left = pad.ui, {}
+    for _, section in ipairs(pad.run.Shell.groups) do
+        for _, page in ipairs(section.pages) do
+            page = page == "overview" and "dashboard" or page:match("^[^#]+")
+            if pad.run.pageAvailable(page) then
+                ui:readyView(page)
+                if ui:viewOf(page) == ui[page] then
+                    left[#left + 1] = page
+                end
+            end
+        end
+    end
+    table.sort(left)
+    -- Equipaggiamento is one board with two dresses (PadEquipment.lua).
+    equal(table.concat(left, ","), "diagnostics,upgrades")
+end)
+
 test("an order is written with the joystick, its materials too", function()
     local pad = start("crafting")
     local view = pad.ui.craftingPad

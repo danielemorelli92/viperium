@@ -2506,6 +2506,7 @@ The owner saw that nearly every box had sharp corners, unlike the rest of the ga
 - **The page of an order** (`PadOrder.lua`) never asks for a number to be written: how many are sent or received is turned with two buttons from all that is left. After a step X waits a second, because the step that follows comes on the same button.
 - **Amministrazione** is a form where the cross changes nothing: each choice goes to the whole guild at once, so it is made only from its list.
 - **Diagnostica** keeps the page of the mouse, larger: it is a tool for who develops the addon, with texts to be copied with a keyboard.
+- **Suoni and Avvisi** (`PadSounds.lua`, `PadNoticeOptions.lua`) are forms of their own, because their pages of the mouse are tables of small buttons. X belongs to the chosen sound and only plays it; on the switch of all the sounds there is none. **Feste del gioco and a quest of a dungeon** (`PadOver.lua`) keep what is drawn for the mouse under the head of the joystick. A test goes through the pages of the menu: a new one without its own for the joystick makes it fail.
 - **The guide of a profession and the page of a discovery** keep the steps drawn for the mouse under the head of the joystick (`PadCover.lua`), since what they say is already one thing after the other.
 
 ## Cooking goes on with the fish (owner, 2027-01-01)

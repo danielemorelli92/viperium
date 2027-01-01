@@ -12,6 +12,7 @@ local groups = {
     { "crafting", "orders", "recipes", "upgrades" },
     { "races", "competitions", "competitionPoints", "results", "scaglie" },
 }
+View.groups = groups
 
 -- One preference row: a caption and a compact segmented control.
 local function preferenceRow(parent, caption, items, onSelect)
