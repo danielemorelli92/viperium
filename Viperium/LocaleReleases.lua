@@ -34,6 +34,39 @@ L.releaseBlocked =
 -- is in CHANGELOG.md.
 L.releaseChanges = {
     {
+        version = "3.148.0",
+        {
+            "goals",
+            "new",
+            "Roster dei Raid",
+            "Scegli le tue sere ed entra con un clic. La pagina dice in quale sera siete di più e quali ruoli mancano.",
+        },
+        {
+            "groups",
+            "better",
+            "Chi c'è davvero nel gruppo",
+            "Chi è nel gruppo occupa un posto anche se l'hai invitato a mano o non ha l'addon. I posti mancanti sono giusti per tutti.",
+        },
+        {
+            "groups",
+            "new",
+            "Ruoli nel gruppo",
+            "Il ruolo scelto in Viperium diventa automaticamente quello del gruppo nel gioco, fuori dal combattimento.",
+        },
+        {
+            "addon",
+            "new",
+            "Altre pagine per il joystick",
+            "Notifiche, Cerca, Scaglie, Quadro, Artigianato, Professioni, Reputazioni e Scoperte a tutto schermo. Tutte le altre sono più grandi.",
+        },
+        {
+            "addon",
+            "fixed",
+            "Testi sovrapposti",
+            "Notifiche, Gare, Scaglie e Accessi da sbloccare si leggono bene anche quando c'è poco spazio.",
+        },
+    },
+    {
         version = "3.147.0",
         {
             "bisRoad",
