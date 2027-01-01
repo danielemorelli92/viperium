@@ -80,6 +80,9 @@ function Test-Banner([bool]$Restart) {
         $dot = $picture.GetPixel($x, $y)
         if ([Math]::Abs($dot.R - 230) + [Math]::Abs($dot.G - 201) + [Math]::Abs($dot.B - 138) -lt 40) { $gold++ }
     } }
+    $corner = $picture.GetPixel(0, 0)
+    Write-Host "corner $($corner.R),$($corner.G),$($corner.B), inside $($picture.GetPixel(12, 12).R)"
+    if ($corner.G -lt 90) { throw 'The corners are not cut' }
     $words = [Windows.Automation.AutomationElement]::FromHandle($banner).FindAll('Descendants', [Windows.Automation.Condition]::TrueCondition) | ForEach-Object { $_.Current.Name }
     Write-Host "gold dots $gold, words: $($words -join ' | ')"
     if ($gold -lt 200) { throw 'The notice is empty' }

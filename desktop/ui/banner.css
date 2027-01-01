@@ -1,9 +1,9 @@
 /* The notice over the game, in the colors of style.css. */
 [hidden] { display: none !important; }
-html { height: 100%; background: #141b18; }
+html { height: 100%; }
 body {
   display: flex; align-items: center; gap: 16px; box-sizing: border-box; height: 100%; margin: 0; padding: 0 20px;
-  overflow: hidden; border: 1px solid #9c7f48; color: #f4eedc; font: 16px/1.4 "Segoe UI", system-ui, sans-serif;
+  overflow: hidden; border: 1px solid #9c7f48; border-radius: 8px; background: #141b18; color: #f4eedc; font: 16px/1.4 "Segoe UI", system-ui, sans-serif;
   animation: come .4s ease-out;
 }
 img { width: 52px; height: 52px; }

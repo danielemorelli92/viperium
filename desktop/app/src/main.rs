@@ -409,7 +409,7 @@ fn work(app: AppHandle, requests: std::sync::mpsc::Receiver<Request>, failed: Op
                     let _ = app.emit("page", page(&app));
                 }
                 // Once for each check, and never under the eyes of who is using the window.
-                if try_app && app.get_webview_window("main").is_none() && updates_itself(&shared) {
+                if try_app && !banner::showing() && app.get_webview_window("main").is_none() && updates_itself(&shared) {
                     try_app = false;
                     let found = shared.update.lock().unwrap().as_ref().map(|update| update.version().to_string());
                     // One that failed waits for a click, or it would start again forever.
