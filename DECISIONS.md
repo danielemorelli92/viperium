@@ -2387,3 +2387,11 @@ The owner asked for the cause of the popup that only the member with the gamepad
 - Both strips stand at `WorldMap.noteLevel` (9500): the client draws the explored areas as a pin as large as the map (level 2002) and other pins up to 9000, in the same strata. The strip is 360 wide, clear of the floor menu on the small map.
 - No quest may wait for itself: 95183 and 95427 closed a circle in the item database, so `generate_world_gear.py` takes theirs from `catalogues/zone_quests.json` (`BEFORE`). Should another appear, the first quest of a chain always counts as one that can be taken.
 - Simulated tests and offline previews only: **NOT RUN** on Forever. To look at first: the strip on the real map, and with World of Tools.
+
+## Merchants that lack a supply (owner, 2027-01-01)
+
+- Owner, in the game: Shadi Mistrunner does not sell Rune Thread, which the guide sent him to buy from her. The stocks of QuestieDB are those of Classic; `generate_supply_merchants.py` now corrects them with one rule for all the merchants of trade goods (REFERENCES.md).
+- The addon corrects the rest from the merchant windows the player opens: a supply of the data that is not there is remembered for that merchant, and the next one is named. A sold out item stays in the window, so limited stock is not mistaken for a missing item. A window not read whole, or with none of the supplies of that merchant, proves nothing: a filter or a reputation may hide them.
+- If nobody is left for a supply, all of its merchants are named again: a doubtful place is better than none.
+- The guild is not told: each finding goes once to the administrator with the slow traffic of `DataReports` (kind `stock`), and the next version corrects it for everybody. A new row of `FieldData` would be sent by every member to every other.
+- A merchant that sells a supply the data does not give it is not reported: there are many, and they send nobody to the wrong place.

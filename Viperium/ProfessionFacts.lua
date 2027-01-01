@@ -421,7 +421,7 @@ function View:supplyFacts(wanted)
         local unit = prices:unit(id)
         local vendor = unit
             and unit.source == "vendor"
-            and addon.RewardRecipeMaterials.guidamiMerchantSource(platform, id)
+            and addon.RewardRecipeMaterials.guidamiMerchantSource(self.core, id)
         if vendor then
             local stop = byName[vendor.name]
             if not stop then

@@ -1464,6 +1464,15 @@ New file: close and open the game again. **NOT RUN** on Forever.
 8. **Opzioni › Apri con la combinazione**: **Assegna**, then a free key: it opens the addon, also after `/reload`, and the key of before no longer does. A key of the bags: it says what it is for and asks. Esc gives up and does not close the window. In combat it says that it cannot.
 9. The way back at the top left: a step of Percorso BIS, a recipe, the quests of a group, a piece in the smallest window. In a new order, the path in the top bar.
 
+## Merchants that lack a supply (owner, 2027-01-01)
+
+Automated tests: `tests/data_reports.lua` and `tests/item_sources.lua`. **NOT RUN** on Forever. In game:
+
+1. In Thunder Bluff, with a recipe that needs Rune Thread: the guide names Mahu, 43.8 45.1. He sells it.
+2. Open a merchant the guide names for a material and that does not sell it: the guide names another one within some seconds. After /reload it still does.
+3. As administrator open **Diagnostica → Differenze**: a row **Venditore** says that the merchant does not sell that material.
+4. Open a merchant that sells all its materials, also with one sold out: no row appears and the guide still names it.
+
 ## What the client refuses with the gamepad interface (owner, 2027-01-01)
 
 There are new files: close and open the game again. Automated: `tests/blocked_actions.lua`, `tests/test_restricted_functions.py`, the previews `diagnostica-blocchi` and `joystick-elenco`. **NOT RUN** on Forever.

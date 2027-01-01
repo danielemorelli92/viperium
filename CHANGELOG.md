@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Merchants of the professions**: Shadi Mistrunner and the other merchants of general trade goods are no longer advised for Rune Thread, Imbued Vials and (most of them) Crystal Vials, which on Forever only the specialists sell. Meilosh, who sells to friends of Timbermaw Hold only, is no longer advised for dyes and threads.
+- **A merchant without the material**: when the window of a merchant lacks something the guide sent the character to buy, the guide names another merchant at once and does not advise that one for it again. The administrator finds it in **Differenze**. Not tried in the game.
+
 ## 3.125.0
 
 - **Guide of a piece**: each quest before the reward has its own line and says how it stands: **Fatta**, **Da prendere**, **In corso** (with what is still missing), **Da consegnare**, **Più avanti**. Before, one line said "Completa le 3 missioni che vengono prima". Long chains group what is behind and what is far ahead. The last quest keeps its map button while it is in the journal.

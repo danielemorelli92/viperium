@@ -326,11 +326,11 @@ test("every supply has a merchant with its place, in each city of the Horde", fu
     local model = addon.RewardRecipeMaterials
     local core = connected(1)
     for item in pairs(addon.ProfessionCostsData.supplies) do
-        local vendor = assert(model.guidamiMerchantSource(core.platform, item), item)
+        local vendor = assert(model.guidamiMerchantSource(core, item), item)
         equal(vendor.map, 1454, item)
         assert(vendor.x > 0 and vendor.x < 1 and vendor.y > 0 and vendor.y < 1)
         assert(vendor.place:find("%d+%.%d, %d+%.%d"), vendor.place)
     end
-    equal(model.guidamiMerchantSource(core.platform, 1), nil)
+    equal(model.guidamiMerchantSource(core, 1), nil)
     equal(addon.ProfessionAdvice.merchant("Werg Thickblade").map, 1420)
 end)
