@@ -49,8 +49,9 @@ function UI:buildBar(frame)
     local bar = CreateFrame("Frame", nil, frame)
     bar:SetHeight(sizes.bar)
     self.titleBar = bar
-    Theme.rectangle(bar, colors.railSolid):SetAllPoints()
-    Theme.line(bar, "BOTTOM", colors.barLine, 1, "ARTWORK")
+    local ground = Theme.rectangle(bar, colors.railSolid)
+    ground:SetAllPoints()
+    self.barGround = { ground, Theme.line(bar, "BOTTOM", colors.barLine, 1, "ARTWORK") }
     bar:EnableMouse(true)
     bar:RegisterForDrag("LeftButton")
     bar:SetScript("OnDragStart", function()
@@ -73,6 +74,7 @@ function UI:buildBar(frame)
         frame:Hide()
     end, 22)
     close:SetPoint("RIGHT", -4, 0)
+    self.closeButton = close
     -- The own balance of Scaglie: the leaf mark and the number.
     local scaglie = Theme.button(bar, "", 60, sizes.bar, function()
         if addon.pageAvailable("treasury") and self.core.state == "authorized" then
@@ -141,7 +143,11 @@ function UI:layoutTabs(tabs)
     local bar = math.floor((self.frame:GetWidth() or 0) - Theme.sizes.contentLeft + Theme.sizes.padX)
     bar = bar - self:barButtonsWidth() - 12
     -- With the joystick the picture of LB stands between the name and the tabs.
-    local titled = 20 + math.ceil(Theme.textWidth(heading, 11)) + 16 + (self.legendRoom and 14 or 0)
+    local titled = (self.barStart or 20)
+        + math.ceil(Theme.textWidth(heading, 11))
+        + 16
+        + (self.stage and 34 or 0)
+    local large = self.stage and "rail" or "tab"
     local function textSum(style)
         local sum = 0
         for _, tab in ipairs(tabs) do
@@ -166,16 +172,18 @@ function UI:layoutTabs(tabs)
     end
     captions(false)
     local count, left, pad = #tabs, titled, 28
-    local sum = textSum("tab")
+    local sum = textSum(large)
     if bar > 0 and left + sum + pad * count > bar then
         pad = math.floor((bar - left - sum) / count)
         if pad < 16 then
-            heading:Hide()
-            left = 8
+            if not self.stage then
+                heading:Hide()
+                left = 8
+            end
             pad = math.min(28, math.floor((bar - left - sum) / count))
             if pad < 12 then
                 captions(true)
-                sum = textSum("tab")
+                sum = textSum(large)
                 pad = math.min(28, math.floor((bar - left - sum) / count))
             end
             if pad < 12 then
@@ -210,11 +218,19 @@ function UI:layoutTabs(tabs)
         x = x + width
     end
     strip:ClearAllPoints()
-    strip:SetPoint("LEFT", left, 0)
+    if self.stage then
+        strip:SetPoint("RIGHT", -self:barButtonsWidth(), 0)
+    else
+        strip:SetPoint("LEFT", left, 0)
+    end
     strip:SetWidth(math.max(1, x))
 end
 
 function UI:barButtonsWidth()
+    if self.stage then
+        -- None is there: the margin, and the picture of RB after the names.
+        return addon.GamepadStage.margin + 34
+    end
     return 4 + 4 * 42 + (self.scaglieBox:IsShown() and self.scaglieBox:GetWidth() or 0)
 end
 
@@ -285,6 +301,7 @@ function UI:layoutPath(path)
         crumb.label:Show()
         crumb.separator:SetShown(index > 1)
     end
+    room = room - (self.barStart or 0)
     local sum = self:measurePath(count, widths, "bar")
     if sum > room and count > 1 then
         self.crumbs[1].back:Show()
@@ -304,7 +321,7 @@ function UI:layoutPath(path)
             widths[longest], sum = widths[longest] - cut, sum - cut
         end
     end
-    local x = 10
+    local x = self.barStart and self.barStart - 8 or 10
     for index = 1, count do
         local crumb = self.crumbs[index]
         crumb:SetWidth(widths[index])
@@ -436,7 +453,7 @@ end
 function UI:refreshScaglie(memberAccess)
     local standing = memberAccess and self:scaglieStanding()
     local box = self.scaglieBox
-    box:SetShown(standing ~= nil and standing ~= false)
+    box:SetShown(standing ~= nil and standing ~= false and not self.stage)
     self.settingsButton:ClearAllPoints()
     if standing then
         Theme.setText(box.value, addon.ScaglieUI.amount(standing.balance))
@@ -450,7 +467,7 @@ end
 --- Tabs or path, whichever the open page has.
 function UI:refreshBar()
     self:markTabs()
-    local view = self[self.page]
+    local view = self:viewOf(self.page)
     local path = view and view.shellPath and view:shellPath()
     self:layoutPath(path)
     if path then

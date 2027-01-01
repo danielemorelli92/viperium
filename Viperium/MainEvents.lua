@@ -59,6 +59,9 @@ local function rewardAccessChanged()
     if ui.dashboard then
         ui.dashboard.goalsDirty = true
     end
+    if ui.dashboardPad then
+        ui.dashboardPad.model.goalsDirty = true
+    end
     if ui.rewardAccess then
         ui.rewardAccess.fresh = nil
     end

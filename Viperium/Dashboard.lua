@@ -239,6 +239,14 @@ local function fillColumn(frame, entries, empty, width, open)
     return headHeight + math.min(columnRows, #entries) * rowHeight
 end
 
+--- What the page knows, without the page: for the one of the joystick too.
+function Dashboard.model(core)
+    -- The session's comparison of reputation rewards: the login preload ran
+    -- it, Core:tick keeps it current; Home only reads it.
+    core.reputationGains = core.reputationGains or addon.ReputationGains.new(core)
+    return setmetatable({ core = core, guides = Guides.of(core), cards = {} }, Dashboard)
+end
+
 --- `open(page, card, target)` goes to a page, `openLink(channel)` shows an invite.
 function Dashboard.new(core, frame, title, open, openLink)
     local sizes = Theme.sizes
@@ -424,7 +432,7 @@ function Dashboard:helpRows(data, at)
     return rows
 end
 
-local function eventRows(data, at)
+function Dashboard.eventRows(data, at)
     local rows = {}
     for _, event in ipairs(data.events) do
         rows[#rows + 1] = {
@@ -696,7 +704,7 @@ function Dashboard:drawDiscoveries(width, top, at, shown)
 end
 
 function Dashboard:drawGuild(width, top, at, data)
-    local lists = { self:guildRows(data, at), self:helpRows(data, at), eventRows(data, at) }
+    local lists = { self:guildRows(data, at), self:helpRows(data, at), Dashboard.eventRows(data, at) }
     local empty = { L.homeNoGroups, L.homeNoHelp, L.homeNoEvents }
     local across = width >= 600 and 3 or 1
     local gap = 28
@@ -718,17 +726,12 @@ function Dashboard:drawGuild(width, top, at, data)
     return across == 3 and top + tallest or y
 end
 
-function Dashboard:refresh(force)
+--- What the page is drawn from, and whether it has changed since the last time;
+--- `width` nil where it does not matter. Shared with the page of the joystick
+--- (PadHome.lua). Returns whether to draw, the snapshot of the activities, the
+--- readings missing and whether something is still being read.
+function Dashboard:look(at, width, force)
     local core = self.core
-    local at = core.platform:serverTime()
-    if not at or not core:ready() then
-        return
-    end
-    local sizes = Theme.sizes
-    local width = math.floor(self.pane:GetWidth() or 0)
-    if width <= 1 then
-        width = math.floor(self.frame:GetWidth() - sizes.contentLeft - sizes.padX - 16)
-    end
     core.announcements:touch()
     -- Opened or clicked: everything now. Else the professions may take a few
     -- frames, and the page stays as it is until they are read.
@@ -768,15 +771,33 @@ function Dashboard:refresh(force)
         changed = changed or state[key] == nil
     end
     if not changed and self.drawn and self.width == width and at < (self.nextRead or 0) then
-        return
+        return false
     end
     if changed then
         guides:dirty()
     end
     self.goalsDirty, self.state, self.width, self.drawn = nil, state, width, true
     self.nextRead = at + 5
-    self.content:SetWidth(width)
     self.cards = guides:cards()
+    return true, snapshot, missing, loading
+end
+
+function Dashboard:refresh(force)
+    local core = self.core
+    local at = core.platform:serverTime()
+    if not at or not core:ready() then
+        return
+    end
+    local sizes = Theme.sizes
+    local width = math.floor(self.pane:GetWidth() or 0)
+    if width <= 1 then
+        width = math.floor(self.frame:GetWidth() - sizes.contentLeft - sizes.padX - 16)
+    end
+    local draw, snapshot, missing, loading = self:look(at, width, force)
+    if not draw then
+        return
+    end
+    self.content:SetWidth(width)
     local top = self:drawWaiting(width, 0, at)
     local steps = self:steps(missing, loading)
     top = self:drawSteps(steps, width, top)

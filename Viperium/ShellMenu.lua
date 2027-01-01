@@ -291,7 +291,7 @@ function UI:applyRail()
     self.railCollapsed, self.railRoom, self.menuState = not wide, room, nil
     local width = wide and sizes.rail or sizes.railCollapsed
     self.rail:SetWidth(width)
-    sizes.contentLeft = sizes.frame + width + sizes.padX
+    sizes.contentLeft = self.stage and addon.GamepadStage.margin or sizes.frame + width + sizes.padX
     self:placeBar(self.rail:IsShown())
     self.contentAnchor:ClearAllPoints()
     -- Views hang one gap below this line.

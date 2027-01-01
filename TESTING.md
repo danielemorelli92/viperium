@@ -1581,12 +1581,12 @@ The wheel
 
 A page
 
-5. The window goes to the middle, larger where the screen has room, with the line of the buttons under it. The cross moves the gold frame: everything on the page can be reached, and what is chosen is always in sight. Held down, it goes on by itself.
+5. The page takes the whole screen, with the line of the buttons at its foot; nothing of the game is seen behind it and nothing is cut at the sides, also with another scale of the interface. The cross, or the left stick, moves the gold frame: everything on the page can be reached, and what is chosen is always in sight. Held down, it goes on by itself.
 6. A opens, B comes back to the same row, and from the first page closes. X presses the golden button. Y opens **Altro** from the right; there left and right change a choice, and B closes it.
 7. LB and RB, LT and RT turn the names that carry their picture. LT + Menu and LT + View do not turn anything.
-8. The right stick scrolls and the left one still walks. The words of an item or of a button appear by themselves beside the window.
+8. The right stick scrolls. Open the page while walking: the character goes on until the left stick is let go, and only then the stick moves the choice. The words of an item or of a button appear by themselves beside the window.
 9. A drop-down opens our list; the first press of A within a third of a second does nothing.
-10. View gives the joystick back and leaves the window open and as large as it is, until it closes: the line under it says how to come back. After B and after View every button works in the game, also one held down meanwhile.
+10. View closes the page and gives the joystick back; LT + View opens it where it was. Opened then with the mouse, the window is small again, in its place, with its menu and its buttons. After B and after View every button works in the game, also one held down meanwhile.
 
 Writing
 
@@ -1602,7 +1602,7 @@ Over the game. **Diagnostica → Prove** shows each of them without waiting for 
 
 The game
 
-17. Begin a fight with the wheel open, then with a page, then with the page left open by View: it closes and the abilities answer at once; LT + View after the fight brings the page back. A whisper that came in the fight has its notice after it. In the fight LT + Menu writes only one line in the chat.
+17. Begin a fight with the wheel open, then with a page: it closes and the abilities answer at once; LT + View after the fight brings the page back. A whisper that came in the fight has its notice after it. In the fight LT + Menu writes only one line in the chat.
 18. Then change target ten times: no "has been blocked". As administrator, no new row in **Diagnostica → Blocchi**.
 19. **Opzioni → Joystick** off: LT + Menu and LT + View do what they did before. Off after a /reload too.
 
@@ -1614,6 +1614,15 @@ Later additions
 23. Discord and Telegram in the menu of the guild: the phone reads the code from the screen.
 24. The joystick shakes shortly with the raid loot and a search for companions; not with the option off.
 25. In **Missioni** LT and RT go from one zone to the next; in **Membri** the search lights only the letters that go on, and A opens one of the members on the right.
+
+Pages made for the joystick
+
+26. **Panoramica**: the large part follows the choice at once, with its picture; A does what its button says. With an event to answer it is the first card, and X signs you up with your role; with two roles there is only «Rispondi».
+27. With a page open: an invite to a group, a loot to roll, a trade, a quest shared by a companion. The page leaves and the question of the game answers to the joystick. Once answered, the page comes back by itself within a second. With a ready check, a summon, a resurrection or a duel it leaves and stays away, as after a fight or a death. Open a page while running: the character stops when the stick is let go.
+28. A notice with a page open: at the top right, and LT + View reaches it.
+29. **Altro** of Panoramica: the choice of the followed guides opens and closes with B.
+30. **Membri**: the sheet follows the choice, also while the cross is held down; LT and RT change the list and the names beside say which comes next; A opens the profile and B comes back to the same member. «Altro → Cerca nome» and «Invita nel gruppo».
+31. **Compagni** and **Eventi**: as Membri. X on a search is «Mi interessa», on an event «Ci sono»; on the own search X does nothing, and «Altro» has «Ferma la ricerca» under its name; A opens the page of the mouse, larger, and B comes back to the same row. The last row begins a group or an event.
 
 ## Fishing and Cooking, and every material with its merchant (owner, 2027-01-01)
 

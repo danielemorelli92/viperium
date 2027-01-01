@@ -7605,6 +7605,10 @@ function Fixtures.views(ui, client)
     end
     -- Pages in the hands of the joystick: where they open and what is pressed.
     local pages = {
+        { "panoramica", "overview", "PADDDOWN" },
+        { "panoramica-stretta", "overview", wide = 907 },
+        { "panoramica-evento", "overview", waits = true },
+        { "panoramica-sotto", "overview", "PADDDOWN", "PADDDOWN", "PADDDOWN" },
         { "pagina", "members", "PADDDOWN" },
         { "altro", "members", "PADDDOWN", "PAD4" },
         { "equipaggiamento", "upgrades", "PADDDOWN", "PADDDOWN" },
@@ -7612,6 +7616,9 @@ function Fixtures.views(ui, client)
         { "classe", "classGuide" },
         { "calendario", "calendar", "PADDDOWN" },
         { "compagni", "groups", "PADDDOWN" },
+        { "compagni-dettaglio", "groups", "PADDDOWN", "PAD1" },
+        { "calendario-dettaglio", "calendar", "PADDDOWN", "PADDDOWN", "PAD1" },
+        { "profilo", "members", "PADDDOWN", "PAD1" },
         { "reputazione", "reputations", "PADDDOWN", "PADDDOWN", reputation = 576 },
         { "lettere", "search", typed = "Ma" },
         { "campo", "groups", typed = "gra" },
@@ -7624,6 +7631,14 @@ function Fixtures.views(ui, client)
             open = function()
                 gamepad(true)
                 addon.GameWindows.ui = ui
+                -- The window there is scaled to the screen; here at its own size.
+                step.screen = { client.screenWidth, client.screenHeight }
+                client.screenWidth, client.screenHeight = step.wide or 1209, 680
+                ui.core.settings.joystickTaught = true
+                if step.waits then
+                    step.restore = select(2, Fixtures.waitingEvent(addon, ui.core))
+                end
+                ui.frame:Hide()
                 ui:openTab(step[2])
                 if step.reputation then
                     ui.reputations:select(step.reputation)
@@ -7656,10 +7671,33 @@ function Fixtures.views(ui, client)
             after = function()
                 wheel.release()
                 gamepad(false)
+                client.screenWidth, client.screenHeight = unpack(step.screen)
+                if step.restore then
+                    step.restore()
+                end
             end,
         }
     end
     return list
+end
+
+--- An event of the calendar that the character has not answered, on Panoramica.
+function Fixtures.waitingEvent(addon, core)
+    local found
+    for key, record in pairs(core.calendar:data()) do
+        found = record.current.kind == "dungeon" and key or found
+    end
+    local Waiting, record = addon.HomeWaiting, core.calendar:get(found)
+    local event, list = Waiting.event, Waiting.list
+    Waiting.event = function()
+        return record, found
+    end
+    Waiting.list = function()
+        return { { page = "calendar", target = found, icon = "calendar", title = record.current.title } }
+    end
+    return record, function()
+        Waiting.event, Waiting.list = event, list
+    end
 end
 
 return Fixtures
