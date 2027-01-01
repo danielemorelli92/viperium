@@ -1066,6 +1066,17 @@ Automated: `tests/outside.lua`, the rehearsal "Ricerca fuori gilda" and the prev
 10. Fill the fifth place: the search in the guild ends, the window says **Pronti a partire** and offers to remove the listing.
 11. Party member who is not leading, raid, combat, inside a dungeon: a short sentence says why the action cannot be done, never an error in red.
 
+## The party and the roles of a dungeon search (2027-01-01)
+
+Automated: `tests/outside.lua`. On Forever: **NOT RUN**. Close and open the game again first: there is a new file.
+
+1. A starts a dungeon search as Healer, B presses **Mi interessa** as Tank. Invite B, a guild member who did not answer and somebody without the addon, all by hand. In Compagni, A, B and a member outside the party see all four, and the same places missing.
+2. Within a few seconds the party shows A as healer and B as tank, with no click. Report any "has been blocked" message, in a window or in chat: `UnitSetRole` is the function. Do it with the gamepad interface too.
+3. Change the own role from the menu of the game: it stays. Choose a role again in Compagni: the party follows.
+4. With an older addon on A and B as leader: about six seconds later B's client sets A's role.
+5. Somebody leaves the party: the place is free again for everybody.
+6. The fifth enters: the role is set like for the others, and about twelve seconds later the search closes by itself.
+
 ## The windows that follow step by step, new look (2026-12-28, NOT RUN)
 
 1. After the update close and open the game again: there is a new file.
@@ -1627,7 +1638,10 @@ Pages made for the joystick
 33. **B goes back where you were**: A on a piece of a dungeon, then B: the same loot, on the same piece. A on a boss, RT twice, B: the dungeon, on the boss seen last. X «Cerca compagni» and B: the same dungeon. A card of Panoramica and B: Panoramica, on that card. A page chosen from the wheel: B closes it, or goes up its path. In a dungeon far below your level, without «Cerca compagni», the last row of the loot ends above «Portami qui».
 34. **Equipaggiamento**: the page opens on a slot of the grid and what stands beside follows the choice. LT and RT change the choice of the slot, when it has more than one; X puts on what is in the bags (also in the game: the piece is worn, and the page and the choice go on to the next slot with something to put on), A opens the guide and B comes back to the same slot. Taking the mouse the page is that of before, not enlarged.
 35. **Percorso BIS**: LT and RT go through «Dove andare», «Intanto» and «Mancano»; LB and RB change the goal and its numbers. X is «Portami qui» or the first step of a piece, A opens the detail, larger, and B comes back to the same row. «Altro → Scegli la build» opens the list of the builds, closed by B.
-36. **The pages still of the mouse** (Professioni, Artigianato, Reputazioni, Scoperte, Notifiche, Gare, Scaglie, Quadro, Opzioni, the page of an event or of a search, a profile): every word as large as those around the page, nothing cut at the right or under the line at the foot, the frame around what is chosen, lists and tooltips as large as the page. Taking the mouse they are as before.
+36. **The pages still of the mouse** (the guide of a profession, a reputation, the form and the page of an order in Artigianato, Gare, Opzioni, the page of an event or of a search, a profile): every word as large as those around the page, nothing cut at the right or under the line at the foot, the frame around what is chosen, lists and tooltips as large as the page. Taking the mouse they are as before.
+37. **Notifiche, Cerca, Scaglie, Quadro**: LT and RT turn the lists, also where LB and RB do nothing. A on a notice opens it and B comes back to it, now read. Cerca from the wheel opens on the letters; «B» shows what was found, by kind, X writes again, A opens a result and B comes back to it. In Scaglie, who may, gives them from «Altro», and B comes back. In Quadro the names of the missing pieces arrive after a moment; «Altro → Ultimi 30 giorni» changes the numbers.
+38. **Artigianato**: LT and RT turn the orders; the sheet says who gives the materials and how many arrived. X takes an order or does its next step, and the frame stays on that order. «Annulla» and «Rinuncia» are only in «Altro» and ask first; B keeps the order. In «Cosa si può ordinare» the professions are among the lists, X opens the form, «Altro → Cerca una ricetta» opens the letters and the list takes the words as its name. «Cambia» in the form, then A on another recipe, leads back to the form with the rest as it was. A notice of an order opens that order.
+39. **Professioni, Reputazioni, Scoperte**: the large picture follows the choice and never covers the tabs; the picture of a discovery is the map of its zone. LT and RT change the group where there is one. A opens one over the pictures, B comes back to the same picture. In Professioni, Guidami goes on while the page is closed, and a new rank is on the picture. Opening Viperium with the mouse right after, the page is as before.
 
 ## Fishing and Cooking, and every material with its merchant (owner, 2027-01-01)
 
@@ -1723,3 +1737,14 @@ Needs the app 0.3.16. Automated: `cargo test -p viperium-desktop-core` and `desk
 1. With the game open and in front, wait for the app to install a new version: at the top of the game a notice for 12 seconds with the version, and `/reload` or close and reopen. The character keeps moving and the clicks reach the game.
 2. The same in full screen and in a window.
 3. With the game behind another window: the Windows notification at once, the notice when the game comes back in front.
+
+## The roster of the raids (2027-01-01)
+
+Automated tests: `tests/raid_roster.lua` (records, forged and old ones, who decides, damaged data), `tests/raid_roster_page.lua` (the buttons of the page) and, with many clients, `tests/random_offers.lua`. Rehearsals **Roster dei Raid** and **Squadra raid, vista da un ufficiale**. **NOT RUN** on Forever. In game, with Viperium on two characters at least, one of an officer:
+
+1. **Raid di gilda** without a raid in the calendar: «Entra nel roster» is off until an evening is chosen. Choose one and enter: the name appears under its role with the letter of the evening lit. Within half a minute the other player sees it.
+2. Change the evenings, then the role in the profile: the other player sees both, without another click.
+3. The officer takes the name away with **Aggiungi o togli** and it leaves both pages; its player enters again with a click and is back on both.
+4. Close the game of the first player, open it on a third one: once the first is back, the third sees the name within a few minutes.
+5. **Metti in calendario** opens the form on the best evening. With the raid created each name has its answer, and who answers without being in the roster is under «Fuori dal roster».
+6. A member below 60 is under «In arrivo» with the level and is not counted in the evenings.

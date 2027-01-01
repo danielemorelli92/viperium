@@ -109,6 +109,24 @@ local function buildCard(self)
     return card
 end
 
+-- A name too long for its line takes a second one, rather than lose its end.
+-- Returns how much higher it stands.
+local function writeTitle(title, text, room)
+    if title.written ~= text or title.room ~= room then
+        title.written, title.room, title.fit, title.more = text, room, nil, 0
+        title:SetWidth(room)
+        title:SetWordWrap(false)
+        Theme.fitText(title, text, title.style, room)
+        if Theme.textWidth(title) > room then
+            title:SetWordWrap(true)
+            title:SetMaxLines(2)
+            title.fit, title.more = nil, 20
+            Theme.fitText(title, text, "padBody", room)
+        end
+    end
+    return title.more
+end
+
 local function writeCard(card, entry, width)
     local room = width - 24
     if card.subject ~= entry.subject then
@@ -126,10 +144,9 @@ local function writeCard(card, entry, width)
         y = 44
     end
     card.title:SetPoint("BOTTOMLEFT", 12, y)
-    card.kind:SetPoint("BOTTOMLEFT", 12, y + 24)
+    card.kind:SetPoint("BOTTOMLEFT", 12, y + 24 + writeTitle(card.title, entry.title or "", room))
     for region, text in pairs({
         [card.kind] = entry.kind or "",
-        [card.title] = entry.title or "",
         [card.text] = entry.count or entry.text or "",
     }) do
         region:SetWidth(room)
@@ -237,8 +254,9 @@ function Shelves:fresh()
     end
 end
 
---- Draws the shelves; those without entries are left out.
-function Shelves:set(shelves)
+--- Draws the shelves; those without entries are left out. `message` when there
+--- are none.
+function Shelves:set(shelves, message)
     self.width = math.floor(self.pane:GetWidth() or 0)
     if self.width <= 1 then
         self.width = math.floor(self.frame:GetWidth() - 2 * addon.GamepadStage.margin)
@@ -269,6 +287,7 @@ function Shelves:set(shelves)
     -- Also the last shelf can stand right under the large part, as the others.
     self.content:SetSize(self.width, math.max(top, lastTop - 4 + self.scroll:GetHeight()))
     tell(self, focused or first)
+    Theme.setText(self.message, message or "")
     addon.GamepadPage.settling = true
 end
 
@@ -300,6 +319,8 @@ function Shelves.new(core, frame, title)
     local content = CreateFrame("Frame", nil, holder)
     content:SetPoint("TOPLEFT", 6, 0)
     self.scroll, self.holder, self.content = scroll, holder, content
+    self.message = line(pane, "padHead", colors.secondary)
+    self.message:SetPoint("TOPLEFT", scroll, 6, -12)
     content:SetScript("OnSizeChanged", function(_, width, height)
         holder:SetSize(width + 12, height)
     end)

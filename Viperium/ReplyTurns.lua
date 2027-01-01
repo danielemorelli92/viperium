@@ -56,6 +56,7 @@ local asking = {
     "gearOffers",
     "discord",
     "wishes",
+    "raidRoster",
 }
 
 -- Who is online now and was not all along since the silence began.
@@ -116,7 +117,15 @@ local function ask(core, state)
     if core.gearOffers.outbox and core.roster.size > 1 then
         core.gearOffers.outbox:enqueue({ "H" })
     end
-    for _, key in ipairs({ "calendar", "groups", "announcements", "crafting", "discord", "wishes" }) do
+    for _, key in ipairs({
+        "calendar",
+        "groups",
+        "announcements",
+        "crafting",
+        "discord",
+        "wishes",
+        "raidRoster",
+    }) do
         local transport = core[key].transport
         if transport then
             transport:enqueue({ "H" })

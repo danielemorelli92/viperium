@@ -2,9 +2,24 @@
 
 ## Unreleased
 
-- **The other pages are larger with the joystick**: until each has a version of its own, the pages of the mouse are shown a third larger on the whole screen, and so are the page of an event, of a search and of a member. Notifiche, Gare, Scaglie and Accessi da sbloccare keep their texts apart when there is little room. Not tried in the game yet.
-
 - App per PC 0.3.16: **a new version is told over the game**. When the app updates the addon with the game open, a small notice comes at the top of the game window for 12 seconds and says whether `/reload` is enough or the game must be closed and opened again. Once for each version; it takes neither the focus nor the clicks. Tried on Windows with a stand-in for the game, not with the game yet.
+
+## 3.148.0
+
+- **The other pages are larger with the joystick**: until each has a version of its own, the pages of the mouse are shown a third larger on the whole screen, and so are the page of an event, of a search and of a member. Notifiche, Gare, Scaglie and Accessi da sbloccare keep their texts apart when there is little room. Not tried in the game yet.
+- **Notifiche, Cerca, Scaglie and Quadro made for the joystick**, each a list with its sheet turned by LT and RT. A notice opens what it speaks of, and «Altro» marks all as read. Cerca opens on the letters and keeps what they found in a list by kind; X writes again. Scaglie always says the balance. Quadro has a column at a time, and the sheet of a member says which pieces are missing and where they are; the other days and the campaigns are in «Altro».
+- The letters, the ready notes and the search are larger on the whole screen. Not tried in the game yet.
+- **Roster of the raids** in **Raid di gilda**: who wants to come enters with a click and says which evenings (Friday, Saturday, Sunday); the role comes from the profile. Without a raid in the calendar the page says on which evening most can come and who is missing, and «Metti in calendario» opens the form on that day. With one, each name has its answer beside it, and who answered from outside the roster is listed too. Who is not 60 yet is under «In arrivo» with the level. Who creates the raids can add a member or take one away. New files: close and open the game again. Not tried in the game.
+- **Compagni, who is really in the group**: everybody in the party of a dungeon search holds a place, also who was invited by hand, never answered in the addon or does not have it. The places missing are right for the whole guild, the members of the guild with their name and the others as «Esterno». Who is in the party comes before who would only like to join.
+- **Roles**: the role chosen in the addon becomes the role in the game's party, by itself and out of combat. Who leads the party also sets that of the guild members whose addon did not. A role changed by hand stays. One new file: close and open the game again. Not tried in the game.
+- **Artigianato made for the joystick**: the orders (to make, yours, all, the register) and what can be ordered (everything, what helps you, each profession) are lists with their sheet, turned by LT and RT. X does the next step of an order or orders a recipe; to extend, give up or cancel, to write to the other side and to look for a recipe there is «Altro». A new file: close and open the game again.
+- **Professioni, Reputazioni and Scoperte made for the joystick**: a large picture of what is chosen, with what comes next, and under it the others. LT and RT go from the useful reputations to those begun and to all, and from what is to get to what you have; X leads to a bag or a toy without opening its page. What A opens is as with the mouse, larger. A new file: close and open the game again.
+- With the joystick a notice of an order, an event, a reserve or a search opened the page without what it speaks of, when the page of the mouse had not been opened yet.
+
+## 3.147.0
+
+The stable version after 3.86.0. It is 3.146.0 with one change: **Novità** sums up what the trials brought, in place of their single notes.
+Close and open the game after this update: from 3.86.0 many files are new.
 
 ## 3.146.0
 

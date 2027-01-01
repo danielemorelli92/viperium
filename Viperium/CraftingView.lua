@@ -31,7 +31,8 @@ end
 
 View.ui = { text = text, caption = caption }
 
-function View.new(core, parent, heading, openUpgrade)
+--- `class` is the page of the joystick (PadCrafting), which draws the two lists.
+function View.new(core, parent, heading, openUpgrade, class)
     if not addon.pageAvailable("crafting") then
         return
     end
@@ -49,7 +50,7 @@ function View.new(core, parent, heading, openUpgrade)
         filter = "forMe",
         duration = Order.defaultDuration,
         method = 0,
-    }, View)
+    }, class or View)
     self.picker = Picker.new(pane)
     self:build()
     local initialWidth, initialHeight = pane:GetWidth(), pane:GetHeight()
@@ -188,6 +189,11 @@ function View:layout(width, height)
     self.catalog:resize(width)
 end
 
+function View:buildLists()
+    self.board = addon.CraftingBoardView.new(self, self.groups.board)
+    self.catalog = addon.CraftingCatalogView.new(self, self.groups.catalog)
+end
+
 function View:build()
     local pane = self.pane
     self.status = Theme.text(pane, "meta", colors.goldTitle)
@@ -195,8 +201,7 @@ function View:build()
     self.status:SetPoint("BOTTOMRIGHT", -200, 2)
     self.status:SetWordWrap(false)
     self.groups = { board = group(pane), catalog = group(pane) }
-    self.board = addon.CraftingBoardView.new(self, self.groups.board)
-    self.catalog = addon.CraftingCatalogView.new(self, self.groups.catalog)
+    self:buildLists()
     self.waiting = text(pane, "body", colors.muted)
     self.waiting:SetPoint("TOPLEFT", 0, -4)
     self.waiting:SetText(L.craftWaitingRoster)

@@ -364,6 +364,7 @@ The search window and cards use `C_PartyInfo.InviteUnit(name)` (a click of the p
 - `CreateListing({ activityIDs, generalPlaystyle, newPlayerFriendly, ... })` from a click; `LFG_LIST_ACTIVE_ENTRY_UPDATE` with `HasActiveEntryInfo()` confirms it and `LFG_LIST_ENTRY_CREATION_FAILED` refuses it. `RemoveListing()` removes it. Otherwise `GroupFinderVanillaStyle_LoadUI()` and `LFGVanilla_ToggleFrame(1)` open the game's window.
 - `C_ChatInfo.SendChatMessage(text, "WHISPER", nil, name)` from a click, never while `C_ChatInfo.InChatMessagingLockdown()` is true. `CHAT_MSG_WHISPER` and `CHAT_MSG_WHISPER_INFORM` fill the conversations.
 - `party1..4` with `UnitGUID`, `GetUnitName`, `UnitClass`, `UnitLevel` and `UnitGroupRolesAssigned` tell guildmates from outsiders.
+- `UnitSetRole(unit, "TANK" | "HEALER" | "DAMAGER")` sets the role in the party (`PartyRoles.lua`), from a timer and never in combat; `UnitGroupRolesAssigned` confirms it. `UnitGetAvailableRoles(unit)` says what the class can take, unless `AreClassRolesSoftSuggestions()`. **NOT RUN** (REFERENCES.md, "Roles of the party").
 
 ## Recruiting campaigns
 

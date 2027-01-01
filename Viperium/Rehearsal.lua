@@ -65,6 +65,8 @@ local function sandboxPlatform(core, sandbox)
         SendChatMessage = nothingSent,
         LFGVanilla_ToggleFrame = nothingSent,
         QuestLogPushQuest = nothingSent,
+        -- The roles of the real party are not those of the invented one.
+        UnitSetRole = false,
     }
     -- The invented party and the invented group finder.
     for name, read in pairs(sandbox.finder:party(real.api)) do
@@ -226,6 +228,7 @@ function Rehearsal.new(core)
     sandbox.recruiting = addon.Recruiting.new(sandbox)
     sandbox.announcements = addon.Announcements.new(sandbox)
     sandbox.wishes = addon.Wishes.new(sandbox)
+    sandbox.raidRoster = addon.RaidRoster.new(sandbox)
     function sandbox.lootWatch() end
     sandbox.lootNight = addon.LootNight.new(sandbox)
     self.ui = addon.UI.new(sandbox)
@@ -252,8 +255,16 @@ function Rehearsal:adaptUi()
     end
 end
 
-local services =
-    { "groups", "calendar", "competitions", "announcements", "recruiting", "wishes", "lootNight" }
+local services = {
+    "groups",
+    "calendar",
+    "competitions",
+    "announcements",
+    "recruiting",
+    "wishes",
+    "raidRoster",
+    "lootNight",
+}
 
 -- Seconds between the main window closing and the notice, so that the player
 -- sees it arrive; and with nothing on screen before the strip offers the way

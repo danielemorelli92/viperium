@@ -52,6 +52,7 @@ function Store.open(saved)
             "discord",
             "recruiting",
             "wishes",
+            "raidRoster",
             "signals",
             "finalizations",
             "privateFinalizations",

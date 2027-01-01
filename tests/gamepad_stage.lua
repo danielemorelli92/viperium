@@ -308,12 +308,12 @@ test("the cross stops on a row that came after the page was read, and reaches th
 end)
 
 test("a page that is still of the mouse is larger on the stage, and as before without it", function()
-    local pad = start("notifications")
+    local pad = start("competitions")
     local ui = pad.ui
     local zoom = pad.run.GamepadStage.zoom
-    equal(ui.notifications.pane:GetScale(), 1)
+    equal(ui.competitions.pane:GetScale(), 1)
     pad.wheel.take()
-    equal(ui.notifications.pane:GetScale(), zoom)
+    equal(ui.competitions.pane:GetScale(), zoom)
     ui:navigate("calendar")
     local view = ui.calendarPad
     equal(view.pane:GetScale(), 1)
@@ -321,11 +321,11 @@ test("a page that is still of the mouse is larger on the stage, and as before wi
     equal(view.pane:GetScale(), zoom)
     view:openBoard()
     equal(view.pane:GetScale(), 1)
-    ui:navigate("notifications")
+    ui:navigate("competitions")
     pad.style = 0
     pad.wheel.tick(ui)
     pad.game.client.settle()
-    equal(ui.notifications.pane:GetScale(), 1)
+    equal(ui.competitions.pane:GetScale(), 1)
 end)
 
 test("an open event on the stage is not drawn from the start while nobody touches it", function()

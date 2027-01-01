@@ -515,6 +515,13 @@ function Groups:recover(recipient, now, at)
             self.transport:enqueue({ packet }, recipient)
         end
     end
+    for key, party in pairs(self:parties()) do
+        local row = self:get(key)
+        if row and row.owner == self.core.character then
+            local packet = Codec.party(row.owner, row.id, party.revision, Codec.partyList(party.members))
+            self.transport:enqueue({ packet }, recipient)
+        end
+    end
     for key, entries in pairs(self:interests()) do
         local row, interest = self:get(key), entries[self.core.character]
         if row and interest then
@@ -567,6 +574,11 @@ function Groups:maintain(at)
             self:outsiders()[key] = nil
         end
     end
+    for key in pairs(self:parties()) do
+        if not Model.active(data and data[key], at) then
+            self:parties()[key] = nil
+        end
+    end
     if not data or not next(data) then
         return
     end
@@ -599,6 +611,11 @@ function Groups:receive(message, channel, sender, now)
         local key, revision, seats = Codec.decodeOutsiders(message)
         if key and self:ready() then
             self:acceptOutsiders(key, revision, seats, sender)
+        end
+    elseif type(message) == "string" and message:sub(1, 2) == "P|" then
+        local key, revision, members = Codec.decodeParty(message)
+        if key and self:ready() then
+            self:acceptParty(key, revision, members, sender)
         end
     elseif type(message) == "string" and message:sub(1, 2) == "M|" then
         local key, moderatedAt = Codec.decodeModeration(message)

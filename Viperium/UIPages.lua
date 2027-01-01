@@ -53,6 +53,14 @@ local padViews = {
     dungeonGuide = addon.PadGuide,
     dungeonLoot = addon.PadDungeons,
     bisRoad = addon.PadBis,
+    notifications = addon.PadNotices,
+    search = addon.PadSearch,
+    treasury = addon.PadScales,
+    guildBoard = addon.PadBoard,
+    crafting = addon.PadCrafting,
+    reputations = addon.PadReputations,
+    collection = addon.PadDiscoveries,
+    rewardRecipeMaterials = addon.PadProfessions,
 }
 
 -- The form of a request for an expedition, in "Cerca compagni".
@@ -64,14 +72,15 @@ local function beginGroup(ui, activity)
 end
 
 -- The form of a new event with this dungeon or raid already chosen. Who gives
--- up goes back to the page they come from: `back`, or that page as it was.
-local function planEvent(ui, key, back)
+-- up goes back to the page they come from: `back`, or that page as it was. `day`
+-- is the one to start from, when the page knows a good one.
+local function planEvent(ui, key, back, day)
     local page = ui.page
     local calendar = ui:goTo("calendar")
     if calendar then
         calendar:plan(key, back or function()
             ui:navigate(page)
-        end)
+        end, day)
     end
 end
 
@@ -379,13 +388,16 @@ function makers.goals(ui, make)
         event = function(key)
             ui:navigate("calendar", nil, key)
         end,
-        plan = function(key)
+        member = function(guid)
+            ui:openMember(guid)
+        end,
+        plan = function(key, day)
             local scroll = ui.goals.scroll
             local offset = scroll:GetVerticalScroll()
             planEvent(ui, key, function()
                 ui:navigate("goals", nil, key)
                 scroll:SetVerticalScroll(offset)
-            end)
+            end, day)
         end,
     })
 end
@@ -611,7 +623,11 @@ local function makePage(ui, key)
     end
     local maker = makers[name]
     local view
-    if maker then
+    if class.overMouse then
+        -- It stands over the view of the mouse, which is the one the addon knows.
+        local mouse = ui:pageView(name)
+        view = mouse and make(mouse)
+    elseif maker then
         view = maker(ui, make)
     else
         view = make()

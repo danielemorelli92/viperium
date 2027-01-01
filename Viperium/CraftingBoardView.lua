@@ -250,6 +250,18 @@ function Board:toTop()
     self.register.scroll:SetVerticalScroll(0)
 end
 
+--- What the player can look at, and how many orders each has; `lists` and how many
+--- are open come from orders().
+function Board:listed(lists, audits)
+    local view = self.owner
+    -- Only who takes orders has something to make.
+    local makes = #self:registrations() > 0 or #lists.forMe > 0
+    if view.filter == "audit" and not audits or view.filter == "forMe" and not makes then
+        view.filter = makes and "forMe" or "mine"
+    end
+    return makes
+end
+
 local function counted(caption, count)
     return count > 0 and L.craftCounted:format(caption, count) or caption
 end
@@ -267,7 +279,8 @@ function Board:registrations()
     return names
 end
 
-function Board:drawTotals(open)
+--- How many artisans, recipes and open orders the guild has.
+function Board:totalsLine(open)
     local view = self.owner
     local artisans = 0
     for guid in pairs(view.core.roster.members) do
@@ -279,7 +292,7 @@ function Board:drawTotals(open)
         parts[#parts + 1] = L.craftRecipes[recipes == 1 and 1 or 2]:format(recipes)
     end
     parts[#parts + 1] = L.craftOpenOrders[open == 1 and 1 or 2]:format(open)
-    Theme.setText(self.totals, table.concat(parts, " · "))
+    return table.concat(parts, " · ")
 end
 
 function Board:refresh()
@@ -288,8 +301,7 @@ function Board:refresh()
     local names = self:registrations()
     local artisan = #names > 0
     local items = {}
-    -- Only who takes orders has something to make.
-    local makes = artisan or #lists.forMe > 0
+    local makes = self:listed(lists, audits)
     if makes then
         items[1] = { "forMe", counted(L.craftForMe, #lists.forMe) }
     end
@@ -298,13 +310,10 @@ function Board:refresh()
     if audits then
         items[#items + 1] = { "audit", L.craftAuditShort }
     end
-    if view.filter == "audit" and not audits or view.filter == "forMe" and not makes then
-        view.filter = makes and "forMe" or "mine"
-    end
     local filter = view.filter
     self.filters:set(items)
     self.filters:select(filter)
-    self:drawTotals(open)
+    Theme.setText(self.totals, self:totalsLine(open))
 
     local caption = artisan and L.craftProfile or L.craftRegister
     self.profile:SetText(caption)
@@ -346,18 +355,13 @@ function Board:refresh()
 end
 
 function Board:drawTitle(row, order)
-    local view = self.owner
     local color = Theme.setItemSlot(row.item, order.item ~= 0 and order.item or nil, order.variant)
-    local title = display(view:orderTitle(order))
-    if not order.service and order.quantity > 1 then
-        title = L.craftOrderQuantity:format(title, order.quantity)
-    end
-    row:put("item", title, order.service and Theme.qualityColor(4) or color)
+    row:put("item", self:titleOf(order), order.service and Theme.qualityColor(4) or color)
 end
 
--- The other side of an order: the artisan of what the player asked, else who
--- asked for it.
-local function party(view, order)
+--- The other side of an order: the artisan of what the player asked, else who
+--- asked for it.
+function Board.party(view, order)
     if order.owner ~= view.core.character then
         return display(view:name(order.owner)), colors.text
     elseif order.assignee then
@@ -368,19 +372,46 @@ local function party(view, order)
     return L.craftAnybody, colors.muted
 end
 
-function Board:drawOrder(row, order)
-    local view, now = self.owner, self.now
-    self:drawTitle(row, order)
-    row:put("who", party(view, order))
-    local materials, ready = Board.materialState(order)
-    row:put("materials", materials, ready and colors.mint or colors.secondary)
-    local style, caption = Board.stateChip(view, order, now)
+--- How an order stands for the player, and its color.
+function Board:stateOf(order)
+    local view = self.owner
+    local style, caption = Board.stateChip(view, order, self.now)
     if order.assignee == view.core.character and (style == "sky" or style == "red") then
         caption = L.craftYours:format(caption)
     elseif self.matching[order] and view.filter ~= "forMe" then
         caption, style = L.craftCanMake, "green"
     end
-    row:put("state", caption, stateColors[style])
+    return caption, stateColors[style]
+end
+
+--- The name of what is ordered, with how many.
+function Board:titleOf(order)
+    local title = display(self.owner:orderTitle(order))
+    if not order.service and order.quantity > 1 then
+        title = L.craftOrderQuantity:format(title, order.quantity)
+    end
+    return title
+end
+
+--- Who gives the materials, in words.
+function Board:givenBy(order)
+    local promised = 0
+    for _, material in ipairs(order.materials) do
+        promised = promised + material.promised
+    end
+    return #order.materials == 0 and L.craftMaterialsUnlisted
+        or promised == 0 and L.craftMaterialsByMaker
+        or order.owner == self.owner.core.character and L.craftMaterialsByYou
+        or L.craftMaterialsByOwner:format(display(self.owner:name(order.owner)))
+end
+
+function Board:drawOrder(row, order)
+    local view, now = self.owner, self.now
+    self:drawTitle(row, order)
+    row:put("who", Board.party(view, order))
+    local materials, ready = Board.materialState(order)
+    row:put("materials", materials, ready and colors.mint or colors.secondary)
+    row:put("state", self:stateOf(order))
     row:put("due", Order.open(order, now) and view:remaining(Order.workUntil(order) - now) or "")
 end
 
@@ -500,7 +531,7 @@ local detailTop = 4
 -- The materials: what arrived once taken, what is promised before.
 local function drawMaterials(self, order, left, width)
     local view = self.owner
-    local y, promised = detailTop, 0
+    local y = detailTop
     self.materialsTitle:ClearAllPoints()
     self.materialsTitle:SetPoint("TOPLEFT", left, -y)
     y = y + 26
@@ -515,7 +546,6 @@ local function drawMaterials(self, order, left, width)
         row.count:SetTextColor(unpack(have >= material.needed and colors.mint or colors.text))
         row:Show()
         y = y + 21
-        promised = promised + material.promised
     end
     for index = #order.materials + 1, #self.materials do
         self.materials[index]:Hide()
@@ -523,13 +553,7 @@ local function drawMaterials(self, order, left, width)
     self.materialsNote:SetWidth(width)
     self.materialsNote:ClearAllPoints()
     self.materialsNote:SetPoint("TOPLEFT", left, -y - 3)
-    Theme.setText(
-        self.materialsNote,
-        #order.materials == 0 and L.craftMaterialsUnlisted
-            or promised == 0 and L.craftMaterialsByMaker
-            or order.owner == view.core.character and L.craftMaterialsByYou
-            or L.craftMaterialsByOwner:format(display(view:name(order.owner)))
-    )
+    Theme.setText(self.materialsNote, self:givenBy(order))
     return y + 3 + (self.materialsNote:GetStringHeight() or 14)
 end
 

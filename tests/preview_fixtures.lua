@@ -1993,6 +1993,31 @@ function Fixtures.views(ui, client)
                 }
             or { state = index % 2 == 0 and "level" or "profile", at = math.huge }
     end
+    -- The roster: each one with the evenings and the roles; the first five have said
+    -- nothing of the raid yet.
+    local function roster(empty)
+        return function()
+            local core = ui.core
+            local data, at = core.raidRoster:data(true), core.platform:serverTime()
+            local index = 0
+            local roles = { "T", "H", "DT", "D", "D", "H", "D", "TD", "D" }
+            for _, member in ipairs(core.roster.namedMembers) do
+                index = index + 1
+                data.members[member.guid] = not empty
+                        and {
+                            at = at,
+                            changed = at,
+                            evenings = index % 7 + 1,
+                            roles = roles[index % #roles + 1],
+                        }
+                    or nil
+            end
+            ui.goals:refresh()
+            return function()
+                data.members = {}
+            end
+        end
+    end
     -- The next raid with who signed up and how close each one is to the list.
     local function squad(officer)
         return function()
@@ -2290,14 +2315,15 @@ function Fixtures.views(ui, client)
             end),
         })
     end
-    page("obiettivi", "goals")
+    page("obiettivi", "goals", { roster(true) })
+    page("obiettivi-roster", "goals", { roster() })
     page("bis-manca", "bisRoad", { road })
-    page("obiettivi-squadra", "goals", { squad(false) })
-    page("obiettivi-squadra-ufficiale", "goals", { squad(true) })
+    page("obiettivi-squadra", "goals", { roster(), squad(false) })
+    page("obiettivi-squadra-ufficiale", "goals", { roster(), squad(true) })
     -- The board of who leads the guild, with a guild larger than the fixtures'.
     local function quadro(days, change)
         return function()
-            local addon, view = Fixtures.context.addon, ui.guildBoard
+            local addon, view = Fixtures.context.addon, ui.stage and ui.guildBoardPad or ui.guildBoard
             local function member(name, class, level)
                 return { guid = name, target = name, classID = class, level = level }
             end
@@ -2420,6 +2446,7 @@ function Fixtures.views(ui, client)
             view:draw()
         end
     end
+    Fixtures.guildState = quadro(7)
     page("quadro", "guildBoard", { quadro(7) })
     page("quadro-mese", "guildBoard", { quadro(30), "Tutti (6)" })
     page("quadro-gildano", "guildBoard", {
@@ -7653,17 +7680,33 @@ function Fixtures.views(ui, client)
         { "missioni", "rewardExperience", "PADDDOWN" },
         { "classe", "classGuide" },
         { "professioni", "rewardRecipeMaterials" },
-        { "artigianato", "crafting" },
+        { "professione", "rewardRecipeMaterials", "PAD1" },
+        { "artigianato", "crafting", order = "all" },
+        { "artigianato-miei", "crafting", "PAD4", order = "mine" },
+        { "artigianato-registro", "crafting", order = "audit" },
+        { "artigianato-ordine", "crafting", "PAD1", order = "all" },
+        { "artigianato-ricette", "crafting", "PADDDOWN", order = "catalog" },
+        { "artigianato-ricetta", "crafting", "PAD1", order = "catalog" },
+        { "artigianato-modulo", "crafting", "PAD3", order = "catalog" },
         { "scoperte", "collection" },
+        { "scoperta", "collection", "PADDRIGHT", "PAD1" },
         { "reputazioni", "reputations" },
         { "gare", "competitions" },
         { "tornei", "tournaments" },
         { "scaglie", "treasury" },
+        { "scaglie-come", "treasury", list = "ways" },
+        { "scaglie-bottega", "treasury", list = "shop" },
         { "quadro", "guildBoard" },
+        { "quadro-sessanta", "guildBoard", list = "gear" },
+        { "quadro-sotto", "guildBoard", list = "under" },
+        { "quadro-aiutare", "guildBoard", list = "help" },
+        { "quadro-ruoli", "guildBoard", list = "roles" },
+        { "quadro-occhio", "guildBoard", list = "watch" },
         { "annunci", "announcements" },
         { "reclutamento", "recruiting" },
         { "notifiche", "notifications" },
         { "cerca", "search" },
+        { "cerca-trovati", "search", "PADDDOWN", found = "mar" },
         { "opzioni", "options" },
         { "obiettivi", "goals" },
         { "accessi", "rewardAccess" },
@@ -7710,6 +7753,75 @@ function Fixtures.views(ui, client)
                 wheel.ui = ui
                 wheel.take()
                 client.settle()
+                if step.order == "catalog" then
+                    ui:openTab("crafting#catalog")
+                    for _ = 1, 40 do
+                        ui.craftingPad.catalog.nextStep = 0
+                        ui.craftingPad.catalog:advance()
+                    end
+                elseif step.order then
+                    ui.craftingPad.filter = step.order
+                end
+                if step.order then
+                    ui.craftingPad:refresh()
+                    addon.GamepadPage.read()
+                    client.settle()
+                end
+                if step[2] == "guildBoard" or step[2] == "treasury" or step.found then
+                    local view, movements = ui[step[2] .. "Pad"], addon.Scaglie.movements
+                    view.listed = step.list or view.listed
+                    if step.found then
+                        addon.Letters.close()
+                        view.field:SetText(step.found)
+                        for _ = 1, 200 do
+                            view.nextStep, view.nextDraw = 0, 0
+                            view:step()
+                        end
+                    elseif step[2] == "guildBoard" then
+                        Fixtures.guildState()
+                    else
+                        local at = ui.core.platform:serverTime()
+                        addon.Scaglie.movements = function()
+                            return {
+                                {
+                                    id = "a",
+                                    at = at - 7200,
+                                    amount = 50,
+                                    direct = true,
+                                    reason = "Aiuto dato in banca",
+                                },
+                                {
+                                    id = "b",
+                                    at = at - 90000,
+                                    amount = 150,
+                                    title = "Caccia nelle Paludi",
+                                    place = 1,
+                                },
+                                {
+                                    id = "c",
+                                    at = at - 900000,
+                                    amount = 75,
+                                    kind = "tournament",
+                                    title = "Torneo delle Vipere",
+                                    place = 3,
+                                },
+                                {
+                                    id = "d",
+                                    at = at - 990000,
+                                    amount = -20,
+                                    direct = true,
+                                    reason = "Date per errore",
+                                },
+                            }
+                        end
+                        view:refresh()
+                    end
+                    addon.GamepadPage.read()
+                    client.settle()
+                    step.restore = function()
+                        addon.Scaglie.movements = movements
+                    end
+                end
                 if step.guide then
                     local found
                     for _, stop in ipairs((addon.DungeonRoute.stops(step.guide[1]))) do
@@ -7777,7 +7889,12 @@ function Fixtures.views(ui, client)
                 gamepad(false)
                 -- The next view begins in the window of the mouse.
                 addon.GamepadPage.restore()
-                for _, name in ipairs({ "calendarPad", "groupsPad" }) do
+                if step[1] == "scoperta" or step[1] == "reputazione" then
+                    ui[step[2]]:select(nil)
+                elseif step[1] == "professione" then
+                    ui.rewardRecipeMaterials:showCards()
+                end
+                for _, name in ipairs({ "calendarPad", "groupsPad", "craftingPad" }) do
                     if ui[name] then
                         ui[name].screen = "board"
                     end
