@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.141.0
+
 - **Reclutamento › Contatti**: a conversation nobody goes on with for half an hour closes by itself as **Senza seguito**; a word of either side opens it again. A new button, **Ci pensa**, in the page and on the line of who you are talking with, keeps who may come in the group **Da risentire** for seven days, where every recruiter can write to them, invite them or close them. Who did not answer an invitation and who is still in another guild go there by themselves. **Non interessato** is only for who says no, and stays final. Who nobody has answered yet stays among **Da contattare**.
 - **Contatti**: the last message is there to read also when another recruiter talks with them: it arrives when the conversation pauses.
 - **Statistiche**, and the campaigns that are over in Quadro: how it ended with who answered, with **Senza seguito** and **Non interessati** counted apart.
