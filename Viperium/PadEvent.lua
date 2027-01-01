@@ -13,11 +13,7 @@ local others = { "U", "R", "N" }
 
 function View:buildDetail()
     self.card = addon.PadCard.new(self.core, self.pane, self.parent, self.heading, function(chapter)
-        if chapter == "lineup" then
-            self:openLineup()
-        else
-            self:openRaidTab(chapter)
-        end
+        self:openChapter(chapter)
     end)
     self.detail = self.card.pane
     local function hidden(run)
@@ -37,8 +33,8 @@ function View:buildDetail()
     end)
 end
 
--- The chapters of an event; the reserves and their rules are still of the mouse.
-local function chaptersOf(self, record)
+--- The chapters of an event; the reserves and their rules are still of the mouse.
+function View:chaptersOf(record)
     local words, tabs = L.padEvent, L.reserves.tabs
     local list = { { "detail", words.event }, { "lineup", words.answers } }
     if record.current.kind == "raid" then
@@ -48,6 +44,14 @@ local function chaptersOf(self, record)
         end
     end
     return list
+end
+
+function View:openChapter(chapter)
+    if chapter == "lineup" then
+        self:openLineup()
+    else
+        self:openRaidTab(chapter)
+    end
 end
 
 -- The people with a seat and the free places, by role when some are reserved.
@@ -188,7 +192,7 @@ function View:refreshDetail(record, at)
         title = display(event.title),
         text = Words.sentence(Words.moment(event.start)) .. " · " .. state,
         subject = self:subjectOf(event),
-        chapters = chaptersOf(self, record),
+        chapters = self:chaptersOf(record),
         chapter = "detail",
         note = notes[1] and table.concat(notes, "\n") or nil,
         facts = facts,
@@ -236,9 +240,7 @@ function View:buildLineup()
     lineup:SetAllPoints()
     self.lineup = lineup
     self.lineupChapters = Parts.chapters(lineup, self.core.platform, function(chapter)
-        if chapter ~= "lineup" then
-            self:openRaidTab(chapter)
-        end
+        self:openChapter(chapter)
     end)
     self.answered = addon.PadList.new(self.core, lineup, function(key)
         self.lineupRole = key
@@ -314,7 +316,7 @@ function View:refreshLineup(record, at)
         end
     end
     self.managed, self.seats = manage, seats
-    self.lineupChapters:set(chaptersOf(self, record), "lineup")
+    self.lineupChapters:set(self:chaptersOf(record), "lineup")
     self.answered:set(names, listed, entries, not entries[1] and L.calendarEmptyLineup or nil)
 end
 
@@ -332,7 +334,7 @@ end
 
 --- The path in the bar, whose place the chapters take.
 function View:shellPath()
-    local own = self.screen == "detail" or self.screen == "lineup"
+    local own = self.screen ~= "board" and self.screen ~= "form"
     local record = own and self.service:get(self.key)
     if not record then
         return nil

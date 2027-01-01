@@ -7722,6 +7722,8 @@ function Fixtures.views(ui, client)
         { "raid-risposto", "calendar", event = { { minimum = 58 }, "THDDDDD", "CT" } },
         { "raid-risposte", "calendar", "PADRSHOULDER", "PADDDOWN", event = { {}, "THDDDDD", "CD" } },
         { "raid-altro", "calendar", "PAD4", event = { {}, "THDDDDD", "CD" } },
+        { "raid-riserve", "calendar", "PADRSHOULDER", "PADRSHOULDER", event = { {}, "THDDDDD", "CD" } },
+        { "raid-regole", "calendar", "PADLSHOULDER", event = { {}, "THDDDDD", "CD" } },
         { "profilo", "members", "PADDDOWN", "PAD1" },
         { "profilo-proprio", "members", member = true },
         { "profilo-equip", "members", "PADRSHOULDER", member = true },

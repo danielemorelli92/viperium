@@ -200,18 +200,53 @@ function View:more()
     return more
 end
 
--- The chapters of these are in the bar, those of the mouse over the others.
+-- These draw their chapters. The other two of an event are still of the mouse, and
+-- larger than the rest: their chapters stand in the bar where the others have them.
 local signed = { board = true, detail = true, lineup = true }
 
 function View:drawRaidTabs(record)
-    if record and not signed[self.screen] then
-        Calendar.drawRaidTabs(self, record)
-    elseif self.raidTabs then
-        self.raidTabs:Hide()
+    local bar, stage = self.raidTabs, addon.GamepadStage
+    local over = record ~= nil and not signed[self.screen]
+    if over and not bar then
+        local more = stage.zoom - 1
+        bar = addon.PadParts.chapters(self.pane, self.core.platform, function(chapter)
+            self:openChapter(chapter)
+        end)
+        bar:SetScale(1 / stage.zoom)
+        bar:SetPoint(
+            "BOTTOMRIGHT",
+            self.pane,
+            "TOPRIGHT",
+            stage.margin * more,
+            20 + addon.Theme.sizes.gap * more
+        )
+        self.raidTabs = bar
+    end
+    if over then
+        bar:set(self:chaptersOf(record), self.screen)
+    elseif bar then
+        bar:Hide()
     end
 end
 
+-- The bar says what they are about and the way back: the line that says it with the
+-- mouse stays out, over them.
+local function inBar(name, build)
+    return function(self)
+        build(self)
+        local page = self[name]
+        page:SetPoint("TOPLEFT", 0, 34)
+        page.back:Hide()
+        page.back.trail:Hide()
+    end
+end
+View.buildReserves = inBar("reserves", Calendar.buildReserves)
+View.buildRules = inBar("rules", Calendar.buildRules)
+
 function View:openEvent(key)
+    if key ~= self.key then
+        self.lineupRole = nil
+    end
     Calendar.openEvent(self, key)
     if self.card then
         self.card:begin()

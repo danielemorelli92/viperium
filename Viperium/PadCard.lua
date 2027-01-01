@@ -10,7 +10,8 @@ local colors, line = Theme.colors, Parts.line
 -- actions = a list of, from the top: { title = text }, { text = text }, { roles =
 -- mask, pick = fn(mask) } for more than one role, { choices = { caption }, at =
 -- index, pick = fn(index) } for one, and the buttons, { caption, run, gold, chosen,
--- off = why not, share }, two with a `share` of the line being side by side.
+-- off = why not, share, key }, two with a `share` of the line being side by side.
+-- The `key` tells apart those with the same caption.
 local Card = {}
 Card.__index = Card
 addon.PadCard = Card
@@ -91,12 +92,15 @@ local function writeButton(self, action, x, y, width)
         Theme.fitText(control.label, action[1], "padHead", width - Parts.picture - 46)
     else
         control = take(self, "button")
-        control.action, control.entry = action, action[1]
-        Theme.styleButton(control, action.chosen and "chosen" or "secondary", true)
+        control.action = action
         control:SetText(action[1])
         Theme.buttonFont(control, Theme.fitText(control.label, action[1], "padBody", width - 16))
         Theme.allow(control, not action.off, action.off)
+        -- Last: the font brings its own color, also to the words of one that is off.
+        Theme.styleButton(control, action.chosen and "chosen" or "secondary", true)
     end
+    -- The choice stays on the same answer, whatever button it is written on.
+    control.entry = action.key or action[1]
     control:ClearAllPoints()
     control:SetPoint("TOPLEFT", x, -y)
     control:SetWidth(width)
@@ -118,7 +122,8 @@ function Card:press(button, run)
             best, least = place.control, away
         end
     end
-    self.root.begin = best
+    -- Another page that was opened has its own.
+    self.root.begin = best or self.root.begin
 end
 
 -- Writes the answers from the top of the panel.

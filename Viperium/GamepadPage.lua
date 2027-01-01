@@ -267,8 +267,9 @@ local function rows(found)
         return (a:GetTop() or 0) > (b:GetTop() or 0)
     end)
     local near = chapters
+    local view = Page.ui.activeView
     if tabbed() then
-        if near then
+        if near or view and view.farTabs then
             far = far or Page.ui.tabStrip
         else
             near = Page.ui.tabStrip
@@ -944,7 +945,6 @@ local function turn(bar, step)
     else
         turnPlaces(bar, step)
     end
-    Page.past = {}
     after()
 end
 

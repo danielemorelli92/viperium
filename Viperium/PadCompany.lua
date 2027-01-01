@@ -99,6 +99,7 @@ function View:inviteActions(people, row, at)
                         Group.whisper(core, person, nil, Group.about(core, row))
                     end,
                     share = 0.3,
+                    key = "whisper:" .. person.guid,
                     off = not Group.canWhisper(core) and L.why.combat or nil,
                 }
             end

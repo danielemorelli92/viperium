@@ -793,10 +793,34 @@ test("Classe with the joystick: the chapters, the three guides and another build
     view:openShellTab("quests")
     equal(mouse.questMode, true)
     equal(sheet.chapters:IsShown(), false)
+    pad.page.read()
+    pad.trigger("PADLTRIGGER")
+    equal(mouse.questMode, false, "one leaves the quests with the button that led there")
+    pad.trigger("PADRTRIGGER")
+    equal(mouse.questMode, true)
     pad.press("PADBACK")
     pad.ui:show()
     equal(mouse.band:IsShown(), true)
     equal(mouse.pane:GetScale(), 1)
+end)
+
+test("B goes back on the one that was opened, also after turning its chapters", function()
+    for _, page in ipairs({ "members", "reputations" }) do
+        local pad = start(page)
+        pad.wait(0.6)
+        local first = pad.page.chosen.entry
+        pad.press("PADDDOWN", "PADDDOWN")
+        pad.wait(0.4)
+        local opened = pad.page.chosen.entry
+        assert(opened ~= first)
+        pad.press("PAD1")
+        pad.wait(0.4)
+        pad.press("PADRSHOULDER")
+        pad.trigger("PADRTRIGGER")
+        pad.wait(0.4)
+        pad.press("PAD2")
+        equal(pad.page.chosen.entry, opened, page)
+    end
 end)
 
 test("a profile with the joystick: X writes, the sections are in the bar, LT and RT change member", function()
@@ -935,6 +959,36 @@ test("who organizes a raid with the joystick: a place, an invitation, the end as
     equal(done.decided, done.guid .. "W")
 end)
 
+test("the four chapters of a raid are turned by the same buttons, also those of the mouse", function()
+    local pad = start("calendar")
+    local view = pad.ui.calendarPad
+    local service, key = view.service, nil
+    for _, entry in ipairs(view.list.entries) do
+        key = service:get(entry.key) and entry.key or key
+    end
+    local current = service:get(key).current
+    current.kind, current.title, current.location = "raid", "Onyxia's Lair", "Onyxia's Lair"
+    service.canAct = function()
+        return true
+    end
+    view:openEvent(key)
+    pad.page.read()
+    local walked = {}
+    for index = 1, 4 do
+        pad.wait(0.4)
+        walked[index] = view.screen
+        equal(pad.ui.page, "calendar")
+        equal(#view:shellPath(), 2)
+        pad.press("PADRSHOULDER")
+    end
+    equal(table.concat(walked, " "), "detail lineup reserves rules")
+    equal(view.screen, "detail")
+    pad.press("PADLSHOULDER")
+    equal(view.screen, "rules")
+    pad.press("PAD2")
+    equal(view.screen, "board")
+end)
+
 test("a search with the joystick: X joins, the choice stays, and «Altro» takes it back", function()
     local pad = start("groups")
     local view, L = pad.ui.groupsPad, pad.run.L
@@ -966,6 +1020,46 @@ test("a search with the joystick: X joins, the choice stays, and «Altro» takes
     equal(interested, false)
     pad.press("PAD2")
     equal(view.screen, "board")
+end)
+
+test("one's own search with the joystick: the choice stays on the same person", function()
+    local pad = start("groups")
+    local view = pad.ui.groupsPad
+    local service, guild = view.service, view.core.roster.namedMembers
+    local me, get, key, party = view.core.character, service.get, nil, {}
+    for _, entry in ipairs(view.list.entries) do
+        key = get(service, entry.key) and entry.key or key
+    end
+    service.get = function(...)
+        return setmetatable({ owner = me, kind = "help" }, { __index = get(...) })
+    end
+    service.people = function()
+        local people = {}
+        for index = 1, 5 do
+            local member = guild[index]
+            people[index] = { guid = member.guid, member = member, own = member.guid == me, online = true }
+        end
+        return people
+    end
+    view.core.platform.inOwnGroup = function(_, guid)
+        return party[guid] == true
+    end
+    view:select(key)
+    pad.page.read()
+    pad.wait(0.4)
+    pad.press("PADDRIGHT", "PADDDOWN")
+    local _, stop = pad.seen()
+    local entry, top = stop.entry, stop.control:GetTop()
+    assert(entry:find("^whisper:"), entry)
+    view:refresh()
+    pad.page.read()
+    equal(select(2, pad.seen()).entry, entry)
+    -- Who enters the group leaves the list: the others move up, the choice with them.
+    party[guild[1].guid] = true
+    view:refresh()
+    pad.page.read()
+    equal(select(2, pad.seen()).entry, entry)
+    assert(pad.seen():GetTop() > top)
 end)
 
 test("Compagni and Eventi with the joystick: every list, every sheet, the page of one under A", function()

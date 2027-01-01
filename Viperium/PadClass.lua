@@ -7,6 +7,9 @@ local L = addon.L
 -- is the page of the mouse, larger (PadCover.lua).
 local View = addon.PadGallery.page()
 View.under = true
+-- LT and RT turn the three also in the quests, which have no chapters: one goes
+-- back with the button that led there.
+View.farTabs = true
 addon.PadClass = View
 
 function View.opened()
