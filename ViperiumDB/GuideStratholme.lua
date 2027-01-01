@@ -180,8 +180,8 @@ add("stratholme", {
         },
         {
             "3 · I non morti",
-            "Da fuori si entra con la Key to the City: basta che l'abbia uno di voi. Dai viventi si passa dal cancello a est, senza chiave.",
-            "Barthilas è subito dopo quel cancello e lascia la chiave. Se scappa, lo ritrovate davanti al mattatoio.",
+            "Da fuori si entra con la Key to the City: basta che l'abbia uno di voi. Dai viventi si passa dal cancello a est, di solito senza chiave.",
+            "Barthilas lascia la chiave, che apre anche il cancello a nord. Dai viventi è davanti alla cappella. Da fuori scappa appena aprite: lo ritrovate davanti al mattatoio.",
             "Tre ziggurat: Nerub'enkan a sinistra, poi Anastari, poi Maleki. In ognuna uccidete il boss e tutti gli Acolyte dentro.",
             draw = undead,
         },

@@ -23,7 +23,7 @@ addon.DungeonWalkData.kroldokStronghold = {
         {
             id = "key",
             name = "Dritti a Mugg",
-            about = "Dal Krol'dok Gate: salta Nar'gurk e il ponte. Serve la Krol'dok Compound Key.",
+            about = "Dal Krol'dok Gate: salta Nar'gurk e il ponte. Serve la Krol'dok Compound Key o un {ladro|Rogue} di livello 51.",
             item = 267089,
             itemText = "Hai la chiave",
             steps = { "grox", "zarmok", "ashka", "gate", "kroog", "mugg" },
@@ -162,7 +162,7 @@ addon.DungeonWalkData.kroldokStronghold = {
                     312,
                 },
             },
-            tip = "La chiave apre anche la porta dietro Zarmok. Senza, serve un {ladro|Rogue} con 255 di Lockpicking.",
+            tip = "La chiave apre anche la porta dietro Zarmok. Senza: {ladro|Rogue} con 255 di {Scasso|Lockpicking}.",
         },
         {
             id = "nargurk",

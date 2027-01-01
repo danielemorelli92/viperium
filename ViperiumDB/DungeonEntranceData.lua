@@ -60,7 +60,7 @@ local needs = {
         item = 12382,
         title = "Key to the City",
         open = "Basta uno nel gruppo.",
-        without = "{Ladro|Rogue} ({Scasso|Lockpicking} 275) o entrata principale.",
+        without = "{Ladro|Rogue} ({Scasso|Lockpicking} 300) o entrata principale.",
         get = "La lascia Magistrate Barthilas, dentro Stratholme.",
     },
     amulet = {

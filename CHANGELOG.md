@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- **Guides of the dungeons**, doubts answered with sources: in **Stratholme** the gate from the living to the undead needs no key, and Barthilas drops his also when he runs to the Slaughterhouse; in **Krol'dok Stronghold** a Rogue opens the doors of the Compound Key; in **Shaper's Terrace** Nanaya waits for the four bosses, and each crystal of Crystalline Elements is near the panel of its colour; in the **Hall of Thanes** the lever is also the quick way out. Not tried in the game yet.
+- **Guides of the dungeons**, doubts answered with sources: in **Stratholme** who comes from the living usually passes without a key, that of Barthilas also opens the gate to the ziggurats, and a Rogue needs 300 Lockpicking, not 275; in **Krol'dok Stronghold** a level 51 Rogue opens the doors of the Compound Key; in **Shaper's Terrace** Nanaya waits for the four bosses, and each crystal of Crystalline Elements has its panel; in the **Hall of Thanes** the lever is also the quick way out. Not tried in the game yet.
 
 ## 3.138.0
 

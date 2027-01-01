@@ -1637,3 +1637,13 @@ Automated tests: `tests/auction_prices.lua`, `tests/guidami.lua`, `tests/item_so
 3. Soft reserve of a raid, filter of the best pieces: the corrupted piece of the class is there with **BIS** and its slot when the list of the build has a piece of the set.
 4. At the hand-in: is the piece chosen among the versions of the class? If not, tell us: the addon says so.
 5. After the hand-in the corrupted piece is no longer among the best pieces of the soft reserve, nor **BIS** in the window of the loot. Can the quest be taken again for another version? The addon goes by what the client says of it.
+
+## Open doubts of the dungeon guides (2027-01-01)
+
+`/reload` is enough. What the sources could not settle, to look at when you are there. **NOT RUN** on Forever.
+
+1. Stratholme from the main entrance, without the Key to the City: does the gate in the east of the city open? With the mouse on it the game says what it asks.
+2. Beyond it Barthilas is in front of the chapel and does not run away. Does the gate in the north, to the ziggurats, ask for his key?
+3. From the service entrance he runs as soon as it opens, and waits before the Slaughterhouse.
+4. Krol'dok Stronghold, the Krol'dok Gate and the door behind Zarmok: which key and how much Lockpicking does the game ask (255 expected)? Does the whole group pass with one key?
+5. Shaper's Terrace with the four panels fed and Vitrix still alive: does the Titan Panel work?

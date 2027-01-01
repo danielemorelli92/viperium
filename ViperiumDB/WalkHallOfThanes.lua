@@ -15,7 +15,7 @@ local Plans = addon.DungeonPlans
 
 addon.DungeonWalkData.hallOfThanes = {
     known = { rest, ingress, reliquary },
-    ending = "In una volta dell'ultima sala c'è una leva: apre la porta verso la sala di Faldrim, la via breve per uscire.",
+    ending = "Dietro una delle porte dell'ultima sala c'è una leva: apre il passaggio verso la sala di Faldrim, la via breve per uscire.",
     steps = {
         {
             id = "faldrim",
