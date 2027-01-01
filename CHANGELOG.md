@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Cerca gruppo in two clicks**: the button beside the minimap is always there and opens a small panel already filled in, with who in the guild is looking for companions now, the last Dungeon searched and those with something for you. Choose the role and press the gold button: **Cerca gruppo**, or **Mi interessa** when a guildmate already searches for that Dungeon. The way through Compagni and through the page of a Dungeon stays. With the joystick it is **Y** (Triangolo) on the wheel, then **X**.
+- **A search of a guildmate waits for an answer**: its card stays on the screen until **Mi interessa**, **Non ora** or **Silenzia per oggi** (until six in the morning), with the places still free. It never comes during a fight, in a Dungeon, a Raid, a battleground or while you are in a group: the button has the number, and when you are done the searches still open come one at a time.
+- The button **pulses** until you have looked, never while you are busy. One sound for each search, and the icon of the game flashes in the bar of Windows when the game is behind another window; both can be turned off in Opzioni, and so can the button.
+- Only who is of the right level and has a role still free is called; the same person starting the same search again within half an hour is not news. New files: close and open the game again. Not tried in the game.
 - **Opzioni › Suoni** is a new page: for each thing that makes a sound (annunci, eventi, who looks for companions, orders, races, recruiting and the others) the player chooses which sound of the game it is, hears it with **Ascolta**, or takes **Nessuno**. **Suoni di Viperium** silences everything, the wheel of the joystick included, and keeps the choices; **Ripristina** puts every sound back as it was at the start, which is how the addon sounded until now. The three switches of **Avvisi** are gone: who had turned them off keeps the silence. Two notices with the same sound within eight seconds are heard once; with different sounds both are heard. It works with the joystick. New files: close and open the game again. Not tried in the game.
 
 ## 3.152.0

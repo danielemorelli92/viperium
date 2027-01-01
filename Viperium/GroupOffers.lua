@@ -178,8 +178,7 @@ function Groups:offers(at)
         end
     end
     table.sort(list, function(a, b)
-        local first, second =
-            Notice.tier(a.record.notice) == "high", Notice.tier(b.record.notice) == "high"
+        local first, second = Notice.tier(a.record.notice) == "high", Notice.tier(b.record.notice) == "high"
         if first ~= second then
             return first
         elseif a.row.created ~= b.row.created then

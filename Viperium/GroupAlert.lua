@@ -286,17 +286,16 @@ end
 
 -- The same line of a search to answer: who looks for company and whom for.
 local function offerDetail(row, person, free, at)
-    local member = person.member
-    local parts = { Parts.classed(member and member.target, member and member.classID) }
+    local member, texts = person.member, L.groupQuick
+    local name = Parts.classed(member and member.target, member and member.classID)
+    local lacking = free and Parts.lacking(free)
+    local line = lacking and L.groupsLooking:format(name, lacking)
+        or (row.kind == "help" and texts.helping or texts.company):format(name)
     if row.start > at then
-        table.insert(
-            parts,
-            1,
-            addon.CalendarWords.sentence(addon.CalendarWords.shortMoment(row.start, at))
-        )
+        local moment = addon.CalendarWords.shortMoment(row.start, at)
+        return addon.CalendarWords.sentence(moment) .. " · " .. line
     end
-    parts[#parts + 1] = free and Parts.lacking(free) or nil
-    return table.concat(parts, " · ")
+    return line
 end
 
 -- The whole line below: what the player finds there, or the role that who wants
@@ -447,6 +446,7 @@ function Alert:show(notice, entry, record, position)
         seconds = interest and SECONDS or nil,
         wrap = false,
     })
+    Theme.fitText(card.detail, card.detail:GetText(), "meta")
     Theme.setText(card.position, position or "")
     card.why:SetShown(why ~= "")
     Theme.setText(card.why, Widgets.display(why))

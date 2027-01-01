@@ -279,7 +279,7 @@ local function drawRow(self, control, entry, at)
 end
 
 -- What the gold button does for the chosen row, and the line over it.
-local function offer(self, at)
+local function offer(self)
     local service, entry = self.core.groups, self.chosen
     local row = entry.row
     if entry.own then
@@ -341,7 +341,7 @@ function Quick:refresh()
     card.all:SetPoint("TOPLEFT", PAD + 2, -(y + 2))
     card.others:SetPoint("TOPRIGHT", -PAD - 2, -(y + 2))
     y = y + 32
-    local does = self.chosen and offer(self, at)
+    local does = self.chosen and offer(self)
     card.roles:SetShown(does and does.roles or false)
     if does and does.roles then
         card.roles:SetPoint("TOPLEFT", PAD, -y)

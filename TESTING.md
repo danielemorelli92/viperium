@@ -1817,3 +1817,17 @@ Automated tests (`tests/sounds.lua`, the preview pages `impostazioni-suoni*`) co
 5. `/reload`: the choices stay.
 6. With the joystick: reach a list with the cross, A opens it, the cross and A choose, B closes it without changing anything.
 7. Who had turned off "Suono degli avvisi" before the update finds the notices on **Nessuno**.
+
+## The quick group search and the searches that wait (owner, 2027-01-01)
+
+Automated tests (`tests/group_offers.lua`, `tests/group_calls.lua`, `tests/rehearsals.lua`, the preview pages `gruppo-rapido*` and `gruppo-proposta*`) cover who is called, the answers, the silence, being busy, the pulse, the sound, the panel and the joystick. Alone, from Diagnostica › Prove: **Due ricerche mentre sei occupato**, **Riquadro rapido**, **Dungeon che ti serve**. **NOT RUN** on Forever:
+
+1. The button with the two heads is beside the minimap without any search, and covers neither the one of Viperium nor those of the game. Opzioni › Generali › "Cerca gruppo accanto alla minimappa" takes it away.
+2. Click it: the panel opens beside it. Choose a Dungeon and a role, press **Cerca gruppo**: the search starts and the panel closes. Stop it and click again: that Dungeon is the first, with "Ultimo cercato". Drag the panel by its title: it opens there from now on. Escape closes it.
+3. With a guildmate (A searches, B reads): B hears one sound, the button pulses with "1", the card stays. Leave it for five minutes: it is still there and silent. **Mi interessa**: A gets "Vuole unirsi al tuo gruppo".
+4. B fights when A searches: no card and no sound, the number without the pulse. Some seconds after the fight the card comes with "Mentre eri occupato". The same in a Dungeon, a battleground and in a group with somebody else.
+5. A withdraws the search while B is busy: nothing comes afterwards, and the number goes.
+6. B with the game behind another window: the icon of the game flashes in the bar of Windows until B goes back to it. Tell us also if it does not. Opzioni › Avvisi › "Icona che lampeggia per i gruppi" stops it.
+7. **Silenzia per oggi**: the next search changes only the number. In the panel **Riattiva** ends the silence.
+8. Two searches together: "1 di 2", then "2 di 2" after the answer.
+9. With the joystick: the wheel, Triangolo (Y), then Quadrato (X) starts the search. On the card X (A) answers, Cerchio (B) is "Non ora", R1 (RB) is the silence. No "Viperium has been blocked".

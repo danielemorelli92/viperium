@@ -81,23 +81,18 @@ function Parts.missing(free)
     return #names > 0 and L.groupsSeeking:format(table.concat(names, ", ")) or L.groupsComplete
 end
 
---- "mancano Tank e 2 DPS": the same inside a sentence.
+--- "Tank, Healer e 2 DPS": the same inside a sentence.
 function Parts.lacking(free)
-    local names, count = {}, 0
+    local names = {}
     for _, role in ipairs(Model.roles) do
         local places = free[role.name]
         if places > 0 then
             local name = L.calendarRoles[role.name]
             names[#names + 1] = places > 1 and L.groupsSeekingMany:format(places, name) or name
-            count = count + places
         end
     end
-    if count == 0 then
-        return L.groupsComplete
-    end
     local last = table.remove(names)
-    local all = #names > 0 and L.groupsLackingAnd:format(table.concat(names, ", "), last) or last
-    return (count == 1 and L.groupsLackingOne or L.groupsLacking):format(all)
+    return #names > 0 and L.groupsLackingAnd:format(table.concat(names, ", "), last) or last
 end
 
 function Parts.interested(count)

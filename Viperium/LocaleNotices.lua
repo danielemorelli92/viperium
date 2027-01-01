@@ -74,7 +74,8 @@ L.noticeGroups = {
 L.noticeDurationLabel = "Quanto restano a schermo"
 L.noticeEventKeep = "Tieni aperti gli avvisi degli eventi"
 L.noticeGroupFlash = "Icona che lampeggia per i gruppi"
-L.noticeGroupFlashHint = "Nella barra di Windows, quando un gildano cerca compagni e il gioco è dietro altre finestre"
+L.noticeGroupFlashHint =
+    "Nella barra di Windows, quando un gildano cerca compagni e il gioco è dietro altre finestre"
 L.noticeUnread = "Da leggere"
 L.noticeUnreadCount = "Da leggere · %d"
 L.noticeMarkRead = "Segna tutte come lette"
