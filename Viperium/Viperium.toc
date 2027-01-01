@@ -354,7 +354,6 @@ QuestTourPlan.lua
 ActivitiesScan.lua
 QuestTourStops.lua
 QuestTours.lua
-RewardExperience.lua
 SignalCopies.lua
 GroupNeeds.lua
 GroupQuests.lua
@@ -564,6 +563,9 @@ RewardAccessView.lua
 RewardExperienceView.lua
 RewardExperienceRows.lua
 RewardExperienceQuest.lua
+QuestTourWords.lua
+QuestTourPage.lua
+QuestTourGroup.lua
 CollectionView.lua
 ReputationRewards.lua
 ReputationDetailView.lua
@@ -650,6 +652,7 @@ RecruitHud.lua
 Pointer.lua
 DungeonEntrance.lua
 DungeonEntranceCard.lua
+QuestTourCard.lua
 DungeonShare.lua
 DungeonShareCard.lua
 WishCard.lua

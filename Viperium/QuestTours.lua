@@ -3,8 +3,7 @@ local _, addon = ...
 -- is worked out again only when something happens (a quest taken, an objective
 -- done, a quest handed in or abandoned, a level, another scan), never with
 -- time, and the stop under way stays until it is done, skipped or gone.
-local Stops, Plan, Reader, Signals =
-    addon.QuestTourStops, addon.QuestTourPlan, addon.ActivityReader, addon.SignalReader
+local Stops, Signals = addon.QuestTourStops, addon.SignalReader
 local Tours = {
     owner = "tour",
     -- Seconds the line of a quest that joined the round is shown.
@@ -332,6 +331,15 @@ end
 
 -- What the player does -----------------------------------------------------------
 
+--- From the first time somebody looks at a round the rewards of its quests are
+--- asked to the client too: at login Equipaggiamento has its own to ask for.
+function Tours:look()
+    if not self.looked then
+        self.looked = true
+        self.core.activities:invalidate()
+    end
+end
+
 --- Follows the round of a zone.
 function Tours:start(zone)
     local record = self:record()
@@ -414,7 +422,10 @@ function Tours:leaves()
     local result = self.core.activities.result
     local kept, rows = self:list("questTourKept"), {}
     for _, mission in ipairs(result and result.tours and result.tours.leave or {}) do
-        if not kept[mission.id] and addon.Navigation.questStage(self.core.platform, mission.id) == "active" then
+        if
+            not kept[mission.id]
+            and addon.Navigation.questStage(self.core.platform, mission.id) == "active"
+        then
             rows[#rows + 1] = mission
         end
     end
@@ -504,9 +515,7 @@ function Tours:crowded(stop)
     for _, task in ipairs(stop.tasks) do
         taking = taking or task.kind == "take"
     end
-    return taking
-        and addon.isInteger(limit, 10, 200)
-        and #(addon.NameCatalog.quests(platform) or {}) >= limit
+    return taking and addon.isInteger(limit, 10, 200) and #(addon.NameCatalog.quests(platform) or {}) >= limit
 end
 
 --- What the window shows: nil when it stays away, else { kind = "stop", stop,
@@ -604,11 +613,12 @@ function Tours:follow()
     local core = self.core
     local journal = journalOf(core.platform) .. "/" .. tostring(core.groups:level())
     if self.journal ~= journal then
-        self.journal, self.wanted = journal, core.activities.result or false
+        local result = core.activities.result
+        self.journal, self.wanted = journal, result and result.tours or false
     end
     if self.wanted ~= nil then
-        local result, busy = core.activities:snapshot()
-        if result and result ~= self.wanted and not busy then
+        local result = core.activities:snapshot()
+        if result and result.tours and result.tours ~= self.wanted then
             self.wanted = nil
             self.dirty = true
         end

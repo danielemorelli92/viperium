@@ -59,11 +59,22 @@ function Plan.useful(comparison)
     return type(baseline) == "number" and (baseline <= 0 or comparison.delta >= baseline * Plan.gain)
 end
 
+-- Whether an item can be compared without asking the client for it, or the
+-- rounds are looked at and it is worth asking.
+local function ready(scan, item)
+    local items = scan.api.C_Item
+    return scan.core.tours ~= nil and scan.core.tours.looked == true
+        or scan.platform:read(items and items.IsItemDataCachedByID, item) == true
+end
+
 local function bestPiece(scan, id, more)
     local best, gain
     for _, items in ipairs({ questPieces(scan.step)[id] or {}, more or {} }) do
         for _, item in ipairs(items) do
-            local comparison, name = scan:measure(item)
+            local comparison, name
+            if ready(scan, item) then
+                comparison, name = scan:measure(item)
+            end
             if Plan.useful(comparison) and name and (not gain or comparison.delta > gain) then
                 best, gain = { id = item, name = name, slot = comparison.slot }, comparison.delta
             end
@@ -209,6 +220,14 @@ end
 -- "elite", "escort", "poor", "nothing", "level" or "away" with the zone.
 local function against(scan, mission, zone)
     local inside, elsewhere = stays(mission.id, zone)
+    -- Only for who may be taken: each reward is asked to the client.
+    local function piece()
+        if mission.offered and mission.measured == nil then
+            mission.measured = true
+            mission.piece = bestPiece(scan, mission.id)
+        end
+        return mission.piece
+    end
     if mission.elite and not scan.grouped then
         return "elite"
     elseif mission.escort then
@@ -217,7 +236,7 @@ local function against(scan, mission, zone)
         return "level"
     elseif not inside then
         return "away", elsewhere
-    elseif mission.piece or mission.followed then
+    elseif piece() or mission.followed then
         return nil
     elseif mission.share <= Plan.poor then
         return "poor"
@@ -253,7 +272,6 @@ local function offerMission(scan, fact)
         known = newMission(scan, fact.id, questName(scan, fact.id), fact.level)
         known.offered = true
         known.elite = known.elite or fact.elite == true
-        known.piece = bestPiece(scan, fact.id)
         known.dungeon, known.followed = dungeonOf(scan, fact.id)
         scan.offered[fact.id] = known
     end
@@ -319,7 +337,8 @@ local function addOffers(scan, row, room)
                 local reason, zone = against(scan, mission, row.id)
                 if reason then
                     refused[fact.id] = true
-                    row.refused[#row.refused + 1] = { id = fact.id, name = mission.name, reason = reason, zone = zone }
+                    row.refused[#row.refused + 1] =
+                        { id = fact.id, name = mission.name, reason = reason, zone = zone }
                 elseif mission.name and room > 0 then
                     local first, second = wanted(scan, row.id, facts, mission, 2)
                     if not best or first > merit or first == merit and second > xp then

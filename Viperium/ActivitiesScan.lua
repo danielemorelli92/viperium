@@ -732,6 +732,14 @@ function Scan:addLoot(row)
     return completed
 end
 
+-- The rounds come last: they look at the rewards of many quests, and the rest of
+-- the advice must not wait for them. The ones before stay meanwhile.
+function Scan:planTours()
+    local completed = addon.copy(self.service.result or self.result)
+    completed.tours = addon.QuestTourPlan.read(self)
+    self:publish(completed)
+end
+
 -- The loot of the expeditions takes the longest: a list already on screen is
 -- replaced by the complete one.
 function Scan:compareLoot()
@@ -762,7 +770,6 @@ function Service:scan(member, level, now)
     end
     scan:planDungeons()
     scan:planZones()
-    scan.result.tours = addon.QuestTourPlan.read(scan)
     self.questRequests = scan.requests
     scan:requestMaterials()
     if not self.result then
@@ -771,7 +778,11 @@ function Service:scan(member, level, now)
     if not scan.result.hasJournal or not scan.result.hasDungeons then
         self.nextRead = math.min(self.nextRead or now + 15, now + 15)
     end
+    scan.result.tours = self.result and self.result.tours
     scan:compareLoot()
+    -- Nothing else of the advice changes from here on (Service:snapshot).
+    self.touring = true
+    scan:planTours()
     -- Finish the existing cooperative job, including pending data requests.
     -- Never publish across revisions; schedule one ordinary deferred rescan.
     if not scan:current() then

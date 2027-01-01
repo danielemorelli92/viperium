@@ -54,6 +54,7 @@
   "files": [
    "FieldObservations.lua",
    "ForeverProbe.lua",
+   "QuestTours.lua",
    "RewardRecipeMaterialsPlaces.lua"
   ],
   "why": "Gives nothing inside an instance; each reader expects it."

@@ -106,8 +106,9 @@ end)
 
 page("a quest shows the sign that the game gives to its state", "rewardExperience", function(ui)
     local view = ui.rewardExperience
+    view:choose("all")
     local entries = {}
-    for index, evidence in ipairs({ "offer", "active", "turnIn", "catalogued" }) do
+    for index, evidence in ipairs({ "offer", "active", "turnIn", "other" }) do
         entries[index] = { title = evidence, place = "", state = "", evidence = evidence }
     end
     view:fill(entries)

@@ -228,6 +228,7 @@ function Rehearsal.new(core)
     sandbox.wishes = addon.Wishes.new(sandbox)
     function sandbox.lootWatch() end
     sandbox.lootNight = addon.LootNight.new(sandbox)
+    sandbox.tours = addon.QuestTours.new(sandbox)
     self.ui = addon.UI.new(sandbox)
     self:adaptUi()
     return self
@@ -338,6 +339,7 @@ function Rehearsal:reset(count)
     end
     core.awardLog:reset()
     core.outside:reset()
+    core.tours:reset()
     self:invent({})
     -- A case may show what only the officers see.
     core.policy.displayModerates, core.policy.displayDirects = nil, nil
@@ -404,6 +406,7 @@ function Rehearsal:hide()
     end
     ui.pointer:clear()
     ui.entrance:finish()
+    ui.tourCard:close()
     ui.dungeonShare:rest()
     ui.dungeonWalk:leave()
     ui.lootDesk:hide()
@@ -541,6 +544,7 @@ function Rehearsal:visible()
         ui.pointer and ui.pointer.card,
         ui.dungeonWalk.card,
         ui.entrance.card and ui.entrance.card.frame,
+        ui.tourCard.frame,
         ui.dungeonShare.card and ui.dungeonShare.card.frame,
         ui.groupHud and ui.groupHud.card,
         ui.raceHud and ui.raceHud.card,

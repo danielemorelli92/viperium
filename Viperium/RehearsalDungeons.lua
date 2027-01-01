@@ -128,6 +128,73 @@ add("notices", "dungeonShare", function(stage)
     end)
 end)
 
+-- A round of Un'Goro Crater, without the journal of the player: its stops, a
+-- quest that gives too little and the next zone. No button reaches the client.
+add("notices", "questTour", function(stage)
+    local tours, card = stage.core.tours, stage.ui.tourCard
+    local platform, zone = stage.core.platform, 1449
+    local missions, stages = {}, {}
+    for _, row in ipairs({
+        { 4291, "The Scent of Lar'korwi", "active" },
+        { 4292, "The Bait for Lar'korwi", before = { 4291 } },
+        { 4289, "The Apes of Un'Goro", "active" },
+        { 4501, "Beware of Pterrordax" },
+    }) do
+        local id = row[1]
+        missions[#missions + 1] = { id = id, name = row[2], before = row.before, offered = row[3] == nil }
+        stages[id] = row[3]
+    end
+    local name = addon.NameCatalog.zoneName(platform, zone) or "Un'Goro Crater"
+    local row = { id = zone, name = name, missions = missions, refused = {} }
+    local tasks, meanwhile = addon.QuestTourStops.tasks(platform, zone, missions, stages, {})
+    local round = addon.QuestTourStops.read(platform, row, tasks, meanwhile, {})
+    local state
+    local function stop(index)
+        round.done = index - 1
+        state =
+            { kind = "stop", round = round, stop = round.stops[index], following = round.stops[index + 1] }
+        tours.version = tours.version + 1
+        card:tick()
+    end
+    stage:replace(tours, "tick", function()
+        return state
+    end)
+    stage:replace(tours, "stop", function()
+        state = nil
+    end)
+    stage:replace(tours, "lost", function()
+        return {}
+    end)
+    for _, method in ipairs({ "canAbandon", "abandon" }) do
+        stage:replace(tours, method, function()
+            return true
+        end)
+    end
+    stop(1)
+    stage:after(7, function()
+        if state then
+            stop(2)
+        end
+    end)
+    stage:after(14, function()
+        if state then
+            local mission = { id = 8365, name = "Pirate Hats Ahoy!", xp = 390, full = 3900, share = 0.1 }
+            state = { kind = "leave", round = round, mission = mission, count = 1 }
+            card:tick()
+        end
+    end)
+    stage:after(21, function()
+        if state then
+            state = { kind = "next", round = round, row = row }
+            card:tick()
+        end
+    end)
+    stage:after(30, function()
+        state = nil
+        card:close()
+    end)
+end)
+
 -- Blackrock Depths: the choice of the way, the list of the steps, a detour.
 add("notices", "dungeonWalkLong", function(stage)
     local walk, key = stage.ui.dungeonWalk, "blackrockDepths"

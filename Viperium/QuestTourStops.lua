@@ -246,15 +246,14 @@ local function distinct(tasks, field)
 end
 
 local function title(platform, zone, stop)
-    local L, names = addon.L.tours, nil
+    local L = addon.L.tours
+    local names = distinct(stop.tasks, stop.field and "target" or "npc")
     if stop.field then
-        names = distinct(stop.tasks, "target")
         for index, name in ipairs(names) do
             names[index] = addon.GameNames.npc(name, true) or name
         end
         return names[1] and joined(names) or stop.tasks[1].mission.name or L.place
     end
-    names = distinct(stop.tasks, "npc")
     if #names > 1 then
         local best, away
         for _, town in ipairs(townsOf(platform, zone)) do

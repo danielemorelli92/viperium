@@ -385,6 +385,8 @@ function Service:currentRecommendation(snapshot, target)
     return false
 end
 
+--- The advice and whether it is being read. The rounds of Missioni, read after the
+--- rest, do not count: only their page waits for them.
 function Service:snapshot()
     local core, now = self.core, self.core.platform:time()
     if not now or not core:ready() then
@@ -442,13 +444,13 @@ function Service:snapshot()
         end
     end
     if not self.job and (not self.result and not self.nextRead or self.nextRead and now >= self.nextRead) then
-        self.nextRead = nil
+        self.nextRead, self.touring = nil, nil
         self.job = coroutine.create(function()
             self:scan(member, level, now)
         end)
     end
     self:continueScan(now)
-    return self.result, self.job ~= nil
+    return self.result, self.job ~= nil and not self.touring
 end
 
 function Service:continueScan(now)

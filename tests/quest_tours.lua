@@ -118,7 +118,16 @@ local function crater(journal)
     local core = world:connect(player)
     local api = core.platform.api
     core.slices = addon.Slices.new(core.platform, { SetScript = function() end })
-    local game = { journal = journal, world = world, core = core, api = api, done = {}, zone = 1449, x = 0.7, y = 0.76 }
+    local game = {
+        journal = journal,
+        world = world,
+        core = core,
+        api = api,
+        done = {},
+        zone = 1449,
+        x = 0.7,
+        y = 0.76,
+    }
     local function entry(id)
         for _, quest in ipairs(journal) do
             if quest.id == id then
