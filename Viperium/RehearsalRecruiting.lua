@@ -118,7 +118,7 @@ local function contact(stage, index, fields)
     local at = clock(stage)
     local entry = {
         name = texts.names[index],
-        classID = ({ 1, 8, 5, 3, 7 })[index],
+        classID = ({ 1, 8, 5, 3, 7, 11, 4, 8 })[index],
         text = texts.lines[index],
         state = "new",
         from = me(stage),
@@ -197,6 +197,33 @@ function Cases.recruitingPage(stage)
         at = at - 1900,
         changed = at - 1500,
         wrote = at - 1900,
+    })
+    -- Kept for later by another recruiter, left without a word, and a no.
+    contact(stage, 6, {
+        state = "thinking",
+        by = guests[1],
+        from = guests[1],
+        at = at - 9000,
+        changed = at - 7400,
+        wrote = at - 9000,
+    })
+    contact(stage, 7, {
+        state = "written",
+        by = guests[1],
+        from = guests[1],
+        map = UNDERCITY,
+        at = at - 26000,
+        changed = at - 25000,
+        wrote = at - 26000,
+    })
+    contact(stage, 8, {
+        state = "refused",
+        by = me(stage),
+        final = true,
+        map = BARRENS,
+        at = at - 30000,
+        changed = at - 29000,
+        wrote = at - 30000,
     })
     local edits = service:table("edits", true)
     edits[1] = { key = "1", at = at - 90000, actor = guests[1], text = texts.edits[1] }

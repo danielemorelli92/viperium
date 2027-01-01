@@ -874,3 +874,10 @@ Read on 2027-01-01. `scripts/extend_quest_needs.py` writes `ViperiumDB/QuestNeed
 - **Barkskin Breakout** (91698) comes after Balance Through Strength (93952), in both databases.
 
 Searched and not found: another dungeon quest that wants its dungeon entered first. Read for it: the quest lists of [wowclassicforever.info](https://wowclassicforever.info/quests/dungeons/) for Dire Maul and Blackrock Depths, and of [Warcraft Tavern](https://www.warcrafttavern.com/forever/guides/scholomance-quests/) for Scholomance, Stratholme (undead side) and Dire Maul West, besides web searches on hidden requirements. The chains of every dungeon quest were compared with ForeverDB, QuestieDB and the chains of OneForAll 6.23.0: nothing else is missing on the Horde side. Left out on purpose: The Windwatcher (1791) and The Hunter's Charm (8151), which only lead to the next quest; Anthion's Parting Words of the Alliance; the specializations of 5305, 5306 and 5307, which have their own page; the highest standing of Syndicate Emblems.
+
+## Places of the quests on the maps of the guides (read 2027-01-01)
+
+- Who gives and takes the quests: `DungeonData` and `QuestPlaceData`, already listed. Their places are those of the tokens of our maps (Gor'shak, Kharan, Knot, Kreeg, Kromcrush, Moira, the Shen'dralar Ancient): as certain as those.
+- Mistress Nagmara: a barmaid in the Grim Guzzler ([Warcraft Wiki](https://warcraft.wiki.gg/wiki/Mistress_Nagmara)); the point inside the room is our estimate, low.
+- Rugged Traveler: a secret room below Shadowforge City ([Warcraft Wiki](https://warcraft.wiki.gg/wiki/Rugged_Traveler)), which agrees with the ledge under the bridge east of the arena that our special quest already names; the point along the bridge is our estimate, medium.
+- The scholars of the Athenaeum are marked at its stairs, in Dire Maul West.

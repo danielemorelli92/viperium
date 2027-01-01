@@ -1,7 +1,7 @@
 ## Interface: 16001, 16002
 ## Title: ViperiumDB
 ## Notes: I dati del gioco usati da Viperium
-## Version: 3.140.0
+## Version: 3.142.0
 ## Group: Viperium
 ## IconTexture: Interface\AddOns\ViperiumDB\Database.tga
 ## X-Viperium-Project: ViperiumDB
@@ -114,6 +114,7 @@ GuideMapPictures.lua
 GuideCharts.lua
 GuideRooms.lua
 GuideRoomsClassic.lua
+DungeonMapMarks.lua
 ClassGuideScenes.lua
 ClassGuideWarrior.lua
 ClassGuidePaladin.lua

@@ -34,6 +34,42 @@ L.releaseBlocked =
 -- is in CHANGELOG.md.
 L.releaseChanges = {
     {
+        version = "3.142.0",
+        {
+            "dungeonLoot",
+            "new",
+            "Mappa e strada",
+            "Dire Maul e Blackrock Depths: la strada da seguire, le tue missioni e, se serve, la deviazione per farle.",
+        },
+    },
+    {
+        version = "3.141.0",
+        {
+            "recruiting",
+            "better",
+            "Conversazioni senza seguito",
+            "Dopo mezz'ora di silenzio un contatto si chiude automaticamente. Se riscrive, torna In corso.",
+        },
+        {
+            "recruiting",
+            "new",
+            "Ci pensa",
+            "Tiene per 7 giorni chi può entrare in Da risentire, dove ogni reclutatore può scrivere, invitare o chiudere.",
+        },
+        {
+            "recruiting",
+            "better",
+            "Ultimo messaggio",
+            "Si legge anche quando parla un altro reclutatore, appena la conversazione si ferma.",
+        },
+        {
+            "recruiting",
+            "better",
+            "Statistiche",
+            "Senza seguito e Non interessati sono due numeri separati.",
+        },
+    },
+    {
         version = "3.140.0",
         {
             "calendar",

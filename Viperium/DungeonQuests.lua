@@ -578,18 +578,23 @@ function Quests.rows(platform, plan)
     return rows, quests
 end
 
---- The plan of a dungeon now: the catalogue, the journal and what only the
---- client knows of this expedition.
-function Quests.plan(core, key)
+--- The character as the plans read it, or nil while the client does not tell.
+function Quests.character(core)
     local platform, upgrades = core.platform, addon.DungeonUpgrades.of(core)
     local level = upgrades:level()
-    local who = level
+    return level
         and Plan.character(
             platform,
             upgrades:member(),
             level,
             platform:read(platform.api.UnitFactionGroup, "player")
         )
+end
+
+--- The plan of a dungeon now: the catalogue, the journal and what only the
+--- client knows of this expedition.
+function Quests.plan(core, key)
+    local platform, who = core.platform, Quests.character(core)
     local snapshot, known = core.activities:snapshot(), {}
     for _, row in ipairs(snapshot and snapshot.dungeons or {}) do
         known = row.dungeonKey == key and row or known

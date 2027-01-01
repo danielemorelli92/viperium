@@ -665,3 +665,17 @@ L.questHow = {
     [98477] = "I Mote of Unstable Magic cadono dai nemici che usano la magia dal livello 55 circa: Lower Blackrock Spire, Scholomance, Stratholme e i Blackmaw.",
     [99199] = "La Runecloth cade dagli umanoidi e dai non morti dal livello 50 circa, oppure cercala all'asta.",
 }
+
+-- The road and the quests on the maps of a guide.
+L.dungeonMap = {
+    route = "Percorso",
+    quests = "Le tue missioni qui",
+    locked = "serve la chiave",
+    legend = {
+        road = "Strada",
+        detour = "Deviazione per una missione",
+        take = "Si prende",
+        hand = "Si consegna",
+        work = "Da fare",
+    },
+}
