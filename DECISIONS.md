@@ -2598,7 +2598,7 @@ The owner asked for a page that says quest by quest what to take, to leave and t
 - The library of Dire Maul North has no drawn door: its quests are in the list only.
 - Owner, after seeing them in the game (2027-01-01): make clear what taking one way rather than another means, and show the direction. So each way is a card: what it gives, what it leaves out, how long, when it suits, which of the player's quests stay out. All of them are on the page together, because they are there to be compared; the name alone («Salto») said nothing and is now «Dritti ad Alzzin».
 - **Small arrows instead of dots**, still: an animation on up to eight maps of one page would cost time at every frame for what an arrow already says. A stretch walked both ways points as the first time; the numbers say the rest.
-- The other dungeons and raids are written (`waiting` in `DungeonMapMarks`) and not shown until the owner has judged these two. The previews and the tests show them already. The twelve short guides take the maps of Seguimi, with the way in words beside the first.
+- The other dungeons and raids were shown on 2027-01-01, when the owner asked to go on with all those left. The twelve short guides take the maps of Seguimi, with the way in words beside the first.
 - Simulated tests and offline previews only: **NOT RUN** on Forever.
 
 ## The nearest anvil, forge or fire (owner, 2027-01-01)
@@ -2656,3 +2656,12 @@ The owner asked for a page that says quest by quest what to take, to leave and t
 - **The card says how a step ends** when the client does not tell (`Walk.ending`): by hand, by voice, or by opening the body of a boss that is no encounter. Not where the tip already speaks of Fatto.
 - Names on a map that fall on one another: the one to reach keeps its place, the other goes above its token, or away (`Diagram:partLabels`).
 - **NOT RUN** on Forever.
+
+## Every step of Seguimi over the real map (owner, 2027-01-01)
+
+The owner asked to check the other wings of Dire Maul, then every other dungeon and raid.
+
+- Every way was laid over the client's map of its floor, outside the repository, and moved where it crossed a wall. Dungeons without a client map could not be checked this way: theirs follow our drawings.
+- A floor that the client's map lacks (`partial` in `scripts/generate_guide_rooms.py`) is drawn with the rooms of the minimap for everyone.
+- `Walk.absent` decides what the map of a run leaves out: the things to do of another way and the steps whose quest the player has not. A boss left alive on purpose stays on the map, because the group meets him.
+- A step may give the width of its close view (`zoom`) where the floor is small, and its `ramps` are drawn in both views.

@@ -34,6 +34,63 @@ L.releaseBlocked =
 -- is in CHANGELOG.md.
 L.releaseChanges = {
     {
+        version = "3.152.0",
+        {
+            "dungeonLoot",
+            "better",
+            "Mappa e strada",
+            "In tutti i Dungeon e Raid: strada con le freccette, percorsi a confronto e missioni sulla mappa.",
+        },
+        {
+            "dungeonLoot",
+            "fixed",
+            "Strade di Seguimi",
+            "A Dire Maul West e North girano attorno a muri e piloni. Corrette le mappe di Upper Blackrock Spire e Wailing Caverns.",
+        },
+        {
+            "dungeonLoot",
+            "fixed",
+            "Nomi sulle mappe",
+            "Restano dentro il bordo e non coprono gli altri segni.",
+        },
+        {
+            "addon",
+            "new",
+            "Altre pagine per il joystick",
+            "Annunci, Gare, Tornei, Reclutamento, Discord e Telegram, Accessi da sbloccare e Ricette a tutto schermo.",
+        },
+        {
+            "rewardExperience",
+            "new",
+            "Missioni con il joystick",
+            "Il giro su una mappa grande: LT e RT scelgono la fermata, X apre Guidami.",
+        },
+        {
+            "dungeonLoot",
+            "new",
+            "Mappe con il joystick",
+            "Percorso e mappe a tutto schermo, una tappa alla volta con LT e RT.",
+        },
+        {
+            "goals",
+            "new",
+            "Soft reserve con il joystick",
+            "I tuoi pezzi, tutto il bottino e chi ha scelto, in elenchi girati da LT e RT.",
+        },
+        {
+            "calendar",
+            "new",
+            "Moduli con il joystick",
+            "Eventi, ricerche, ordini, annunci e Opzioni: una riga per ogni scelta.",
+        },
+        {
+            "addon",
+            "fixed",
+            "Tasto X del joystick",
+            "In Eventi, Compagni e Gare a volte non rispondeva.",
+        },
+    },
+    {
         version = "3.151.0",
         {
             "rewardExperience",

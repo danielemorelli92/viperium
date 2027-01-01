@@ -306,6 +306,24 @@ function Walk.ending(step)
     return loot and "loot" or nil
 end
 
+--- What the map of a run leaves out: the things to do of another way, and the bosses and
+--- the things of a step that wants a quest the player has not. { [creature or task] = true }.
+function Walk.absent(run, active)
+    local here, away = {}, {}
+    for _, entry in ipairs(Walk.steps(run, active)) do
+        for _, boss in ipairs(entry.step.bosses) do
+            here[boss[1]] = true
+        end
+    end
+    for _, step in ipairs(Walk.data(run.key).steps) do
+        for _, boss in ipairs(step.bosses) do
+            local leave = step.needs or type(boss[1]) == "string"
+            away[boss[1]] = leave and not here[boss[1]] or nil
+        end
+    end
+    return away
+end
+
 --- Marks one boss as dead, or alive again.
 function Walk.tick(run, creature, now)
     if run.done[creature] then

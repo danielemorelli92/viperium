@@ -13,11 +13,9 @@ local units, gap, reach = 530, 18, 90
 -- Which sign wins where several quests share a place.
 local first = { hand = 1, take = 2, work = 3 }
 
---- Whether the maps of a dungeon show the road and the quests. One with `waiting` is
---- ready but not shown yet.
+--- Whether the maps of a dungeon show the road and the quests.
 function Ways.offered(key)
-    local marks = addon.DungeonMapMarks[key]
-    return marks ~= nil and not marks.waiting and Walk.data(key) ~= nil
+    return addon.DungeonMapMarks[key] ~= nil and Walk.data(key) ~= nil
 end
 
 --- The maps of a dungeon whose guide has none of its own, those of Seguimi: { name, draw }.

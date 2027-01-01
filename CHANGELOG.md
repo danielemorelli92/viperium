@@ -6,6 +6,13 @@
 - **Artigianato, the pages that open, made for the joystick**: an order has what there is to know on the left and the next step on the right, with X; how many is chosen with two buttons, and cancelling, extending and the way of delivery are in «Altro». A recipe has X to order it, and the profile of the artisan has one row for each profession.
 - **The guide of a profession and the page of a discovery** have the head of the joystick, with the chapters turned by LB and RB and the golden button in the corner. X starts Guidami and never stops it: that is in «Altro».
 - **Registro delle Scaglie made for the joystick**: from a character to the movements to all there is to know of one of them, and B goes back to the row it came from. New files: close and open the game again. Not tried in the game yet.
+
+## 3.152.0
+
+- **Mappa e strada, every dungeon and raid**: the ways compared in cards, the road with arrows and the quests on the maps, as in Dire Maul and Blackrock Depths.
+- **Seguimi checked step by step** over the game's own maps. Dire Maul West and North: the ways go round walls, pillars and pylons, the ramp of the hall of Slip'kik is shown from close up, and the map leaves out the signs of the other way and of quests you do not have. Killing every boss of North, the chest of Mizzle is the last step.
+- **Upper Blackrock Spire** showed the map of another floor for the runes and the Rookery. **Wailing Caverns**: the eastern tunnels, which the game's map lacks, are drawn with the pieces of the minimap.
+- The names on the maps stay inside the edge and off the other signs. Not tried in the game.
 - With the joystick what the addon writes in chat, which is behind the page, is also at the foot of the screen for five seconds.
 - **Missioni with the joystick**: the stop has the same number in the panel and on the map, X says «Comincia il giro» or «Continua il giro» and, once the round is over, leads to another zone; «Portami qui» always leaves the screen to the game; a quest opened from elsewhere is the first of the list also when no list has it; a zone without a round says so.
 - **The forms made for the joystick**: a new event, a search for companions, an order, an announcement, the rules of the loot of a raid and Opzioni have one row for each choice. Left and right change it where it stands, A opens all there is to choose or the letters, and beside the rows there is what comes of them with the golden button, which X presses from anywhere. The month is turned by LB and RB. In an order the materials are rows too, and «Altro» takes one away. What is of the window of the mouse (menu, size, shortcut) is not in Opzioni with the joystick.

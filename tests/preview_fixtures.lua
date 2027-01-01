@@ -2062,7 +2062,7 @@ function Fixtures.views(ui, client)
                 damage = 13,
                 cancelled = false,
             }
-            local record, index = { current = event, origin = event, responses = {}, decisions = {} }, 0
+            local record, index = { origin = event, current = event, responses = {}, decisions = {} }, 0
             for _, member in ipairs(core.roster.namedMembers) do
                 index = index + 1
                 record.responses[member.guid] = {
@@ -2686,7 +2686,7 @@ function Fixtures.views(ui, client)
             for name, value in pairs(changes) do
                 event[name] = value
             end
-            local record = { current = event, origin = event, responses = {}, decisions = {} }
+            local record = { origin = event, current = event, responses = {}, decisions = {} }
             local function respond(guid, status, role, since)
                 record.responses[guid] =
                     { actor = guid, status = status, role = role, at = at - since, revision = 1 }
@@ -4667,6 +4667,21 @@ function Fixtures.views(ui, client)
         maul(name, index - 1)
     end
     maul("lethtendris-tutta", 1, true)
+    for _, wing in ipairs({
+        { "maul-west-", "direMaulWest", nil, 11 },
+        { "maul-tributo-", "direMaulNorth", "tribute", 7 },
+        { "maul-ogre-", "direMaulNorth", "all", 7 },
+    }) do
+        key = wing[2]
+        for index = 1, wing[4] do
+            moment(wing[1] .. index, "", 0, function()
+                walk:choose(wing[3])
+                for _ = 2, index do
+                    walk:finish()
+                end
+            end)
+        end
+    end
     key = "alcazPrison"
     local below = "Maximum Security"
     moment("alcaz-entrata", "", 0)
