@@ -431,6 +431,7 @@ L.padCalendar = {
     missing = "Mancano",
     seats = "Posti",
 }
+L.padClass = { own = "La tua build", other = "Un'altra build" }
 L.padEvent = {
     event = "L'evento",
     answers = "Risposte",

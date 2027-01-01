@@ -85,6 +85,7 @@ function Detail.new(core, parent, openMap)
     local body = CreateFrame("Frame", nil, pane)
     body:SetPoint("TOPLEFT", self.strip, "BOTTOMLEFT", 0, -14)
     body:SetPoint("BOTTOMRIGHT")
+    self.body = body
     self.scroll = CreateFrame("ScrollFrame", nil, body, "UIPanelScrollFrameTemplate")
     self.scroll:SetPoint("TOPLEFT")
     self.scroll:SetPoint("BOTTOMRIGHT", -20, 0)
@@ -100,6 +101,43 @@ function Detail.new(core, parent, openMap)
     self.road = addon.GuideBlocks.new(core, road)
     self.rewards = addon.ReputationRewards.new(core, body, 0, openMap)
     return self
+end
+
+--- Without its picture and the names of its chapters, which the page of the
+--- joystick has over it (PadCover.lua).
+function Detail:bare(on)
+    if self.covered == on then
+        return
+    end
+    self.covered = on
+    self.band:SetShown(not on)
+    self.strip:SetShown(not on)
+    self.body:SetPoint(
+        "TOPLEFT",
+        on and self.pane or self.strip,
+        on and "TOPLEFT" or "BOTTOMLEFT",
+        0,
+        on and 0 or -14
+    )
+end
+
+--- The chapters as { { key, name, count } }.
+function Detail.chapters(status)
+    local names = L.reputationChapters
+    return {
+        { "climb", names.climb },
+        { "quests", names.quests, #addon.ReputationJourney.get(status.faction.id).quests },
+        { "rewards", names.rewards, #status.faction.rewards },
+    }
+end
+
+--- "1.150 punti a Friendly", or nothing at the end.
+function Detail.missing(status)
+    return status.complete and ""
+        or L.reputationMissing:format(
+            addon.HomeAdvice.number(status.size - status.current),
+            standingName(status.rank + 1)
+        )
 end
 
 --- Opens a chapter from its top.
@@ -161,14 +199,7 @@ end
 function Detail:drawStanding()
     local status, panel = self.status, self.standing
     Theme.setText(panel.rank, status.known and standingName(status.rank) or L.reputationUnknown)
-    Theme.setText(
-        panel.missing,
-        status.complete and ""
-            or L.reputationMissing:format(
-                addon.HomeAdvice.number(status.size - status.current),
-                standingName(status.rank + 1)
-            )
-    )
+    Theme.setText(panel.missing, Detail.missing(status))
     Theme.setProgress(panel.bar, status.complete and 1 or status.known and status.progress or 0, statusWidth)
 end
 
@@ -187,12 +218,7 @@ function Detail:draw(status, context)
     Theme.setText(self.summary, L.reputationGuide[faction.id].summary)
     self:drawStanding()
     addon.FollowButton.set(self.follow, addon.Guides.id("reputation", faction.id))
-    local names, quests = L.reputationChapters, #addon.ReputationJourney.get(faction.id).quests
-    self.strip:set({
-        { "climb", names.climb },
-        { "quests", names.quests, quests },
-        { "rewards", names.rewards, #faction.rewards },
-    }, self.chapter)
+    self.strip:set(Detail.chapters(status), self.chapter)
     self.strip:arrange(width)
     self:drawChapter()
 end

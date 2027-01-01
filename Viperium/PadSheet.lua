@@ -64,8 +64,8 @@ local function buildFaces(self, onTurn)
     self.faces = bar
 end
 
---- What the sheet is about: { title, text, about, subject, before, stop, after },
---- the last three being stops of DungeonRoute, or nil for a sheet without faces.
+--- What the sheet is about: { title, color, text, about, subject, before, stop,
+--- after }, the last three being stops of DungeonRoute, or nil for a sheet without faces.
 --- Returns the height it takes.
 function Sheet:head(data)
     local platform, width = self.core.platform, self.width
@@ -90,6 +90,7 @@ function Sheet:head(data)
         region:SetWidth(room)
         Theme.fitText(region, written, region.style, room)
     end
+    self.title:SetTextColor(unpack(data.color or colors.goldBright))
     self.title:SetPoint("TOPLEFT", left, data.stop and -18 or -6)
     self.text:SetPoint("TOPLEFT", left, data.stop and -64 or -52)
     local top = data.stop and faceSize + 12 or 86

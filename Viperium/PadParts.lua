@@ -235,3 +235,30 @@ function Parts.hidden(parent, run)
     button:SetScript("OnClick", run)
     return button
 end
+
+--- «In Panoramica» for «Altro»: more(id) gives its entries, and when there is no
+--- place for another guide the way to where they can be taken away, `home`.
+function Parts.following(core, parent, home)
+    local chosen
+    local follow = Parts.hidden(parent, function()
+        local guides = addon.Guides.of(core)
+        guides:follow(chosen, guides:follows(chosen) == nil)
+    end)
+    local leave = Parts.hidden(parent, home)
+    return function(id)
+        local guides = addon.Guides.of(core)
+        chosen = id
+        if not guides:follows(id) and guides:full() then
+            return { { L.padDungeon.full:format(addon.Guides.limit), leave } }
+        end
+        return {
+            {
+                L.guideFollow,
+                follow,
+                checked = function()
+                    return guides:follows(id) ~= nil
+                end,
+            },
+        }
+    end
+end

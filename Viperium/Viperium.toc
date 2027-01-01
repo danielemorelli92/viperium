@@ -649,7 +649,9 @@ PadSearch.lua
 PadScales.lua
 PadBoard.lua
 PadCrafting.lua
+PadCover.lua
 PadGallery.lua
+PadClass.lua
 DungeonQuests.lua
 DungeonQuestsView.lua
 TalentTrees.lua

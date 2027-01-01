@@ -136,12 +136,67 @@ end
 --- What «Altro» offers: a name to look for, and the chosen one in the group.
 function View:more()
     if self.memberGuid then
-        return {}
+        return self:profileActions()
     end
     local more, member = { { L.membersSearch, self.find } }, self.list.shown
     member = member and self.core.roster.members[member.key]
     if member and member.guid ~= self.core.character and online(member) then
         more[2] = { L.padMembers.invite, self.invite, own = true }
+    end
+    return more
+end
+
+-- Who the profile is of, over its chapters: X writes to them.
+function View:drawProfile(member)
+    local profile = self.profileView
+    local width = math.floor(self.pane:GetWidth() / addon.GamepadStage.zoom)
+    profile:render(member, width)
+    if not member then
+        return
+    end
+    local zone = online(member) and member.zone
+    local status = addon.ProfileView.memberStatus(member) .. (zone and " · " .. display(zone) or "")
+    local guide = addon.ClassGuide.get(member.classID)
+    local room = self.cover:dress({
+        title = display(member.target),
+        color = Theme.classColor(member.classID),
+        text = profile.about .. " · " .. status,
+        subject = guide and self:picture(guide.cover),
+        chapters = profile.shownSections,
+        chapter = profile.section,
+        gold = member.guid ~= self.core.character and profile.canContact and {
+            L.profileContact,
+            function()
+                profile.contact:Click()
+            end,
+        } or nil,
+    })
+    if room then
+        profile:render(member, width)
+        self.cover:fade()
+    end
+end
+
+-- The same table for the same class, so that its picture is drawn once.
+function View:picture(cover)
+    if not self.subject or self.subject.cover ~= cover then
+        self.subject = { file = addon.Art.picture(cover), cover = cover }
+    end
+    return self.subject
+end
+
+-- The other buttons of a profile, when they can be pressed.
+function View:profileActions()
+    local profile, more = self.profileView, {}
+    for _, action in ipairs({
+        { L.craftPersonalWith, profile.order },
+        { L.padMembers.invite, profile.invite },
+        { L.upgradeCompare, profile.compare },
+    }) do
+        local control = action[2]
+        if control:IsShown() and control:IsEnabled() then
+            more[#more + 1] = action
+        end
     end
     return more
 end
@@ -183,12 +238,13 @@ function View:refresh()
     local detail = self.memberGuid ~= nil
     self.list.pane:SetShown(not detail)
     self.profileView.pane:SetShown(detail)
-    -- The profile is still that of the mouse, without pictures of its own.
+    -- The chapters of the profile are those of the mouse, without pictures of their own.
     self.signed = not detail
     if detail then
-        self.profileView:render(selected, math.floor(self.pane:GetWidth() / addon.GamepadStage.zoom))
+        self:drawProfile(selected)
         return
     end
+    self.cover.sheet.pane:Hide()
     local names, shown = self:sort(members)
     self.table.entries = shown
     local entries = {}
@@ -229,8 +285,14 @@ function View.new(core, frame, title, openCrafting, openComparison)
         return self:letters(text)
     end
     self:buildMore()
-    self.profileView = addon.ProfileView.new(core, pane, openCrafting, openComparison)
-    self.profileView.pane:SetScale(addon.GamepadStage.zoom)
+    local profile = addon.ProfileView.new(core, pane, openCrafting, openComparison, true)
+    self.profileView = profile
+    self.cover = addon.PadCover.new(core, frame, title, profile.pane, function(section)
+        profile:selectTab(section)
+        self:refresh()
+    end)
+    self.cover.sheet.pane:SetParent(pane)
+    self.cover:scrolls(profile.scroll, profile.table.scroll)
     return self
 end
 

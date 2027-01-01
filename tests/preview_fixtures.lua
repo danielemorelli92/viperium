@@ -7697,6 +7697,8 @@ function Fixtures.views(ui, client)
         { "raid-risposte", "calendar", "PADRSHOULDER", "PADDDOWN", event = { {}, "THDDDDD", "CD" } },
         { "raid-altro", "calendar", "PAD4", event = { {}, "THDDDDD", "CD" } },
         { "profilo", "members", "PADDDOWN", "PAD1" },
+        { "profilo-proprio", "members", member = true },
+        { "profilo-equip", "members", "PADRSHOULDER", member = true },
         { "reputazione", "reputations", "PADDDOWN", "PADDDOWN", reputation = 576 },
         { "boss", "dungeonLoot", guide = { "blackrockDepths", "Phalanx" } },
         { "boss-abilita", "dungeonLoot", "PADRSHOULDER", guide = { "blackrockDepths", "Phalanx" } },
@@ -7814,6 +7816,11 @@ function Fixtures.views(ui, client)
                     for _ = 1, 30 do
                         ui.dungeonGuidePad:refresh()
                     end
+                    addon.GamepadPage.read()
+                    client.settle()
+                end
+                if step.member then
+                    ui:openMember(ui.core.character)
                     addon.GamepadPage.read()
                     client.settle()
                 end
