@@ -7,16 +7,7 @@ local navigation, inCombat, canOpenMap = ui.navigation, ui.inCombat, ui.canOpenM
 local questState, evidenceStyles = ui.questState, ui.evidenceStyles
 
 -- The open quest of the page Missioni, on the right half: its facts, rewards
--- and actions, and what "Traccia" does with a quest or with the next one.
-
--- The first quest of the zone on show, else the first of the next steps.
-function View:nextStop(snapshot)
-    local rows = snapshot and snapshot.quests
-    if self.zoneMode then
-        return self.firstQuest
-    end
-    return rows and rows[1] or nil
-end
+-- and actions, and what "Portami qui" does.
 
 -- Tracks a quest: the journal quest goes to the objective tracker, an offer
 -- opens the map on its zone (a waypoint only at verified coordinates).
@@ -62,37 +53,11 @@ function View:track(row)
     return done
 end
 
-function View:trackNextStop()
-    local snapshot = self.core.activities:snapshot()
-    local row = self:nextStop(snapshot)
-    if not row then
-        local zone = self.shownZone
-        if zone then
-            navigation().openMap(self.core.platform, zone)
-        end
-        return
-    end
-    if not self.zoneMode then
-        self.mode, self.selected = "quests", nil
-    end
-    self.exactRecommendation, self.selectedQuest = nil, row
-    local done = self:track(row)
-    -- The map shows where to go, also when the quest was already tracked.
-    if
-        done.watched
-        and not done.map
-        and not navigation().openQuest(self.core.platform, row.id)
-        and row.map
-    then
-        navigation().openMap(self.core.platform, row.map)
-    end
-end
-
 -- The quest column: state, place and source facts, the rewards and the
 -- actions (Traccia, journal or map, help from the guild, comparison).
 function View:makeQuestPanel()
     local sizes = Theme.sizes
-    local panel = Theme.panel(self.pane, "")
+    local panel = Theme.panel(self.list, "")
     self.close = Theme.link(panel.header, L.experienceClose, function()
         self.selectedQuest, self.exactRecommendation = nil, nil
         self:refresh(true, true)

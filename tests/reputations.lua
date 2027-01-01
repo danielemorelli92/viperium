@@ -278,10 +278,18 @@ test("the class filter reads item types and the classes a trinket names", functi
         [272105] = { "INVTYPE_SHOULDER", 4, 2 },
         [272107] = { "INVTYPE_SHOULDER", 4, 4 },
     }, { [272060] = "Classi: Mago, Druido", [272061] = "Classi: Mago, Prete" })
-    local use = {}
+    -- What the client says of an item is kept for the session, and another suite
+    -- may have asked a client of its own about these.
+    local Catalogue, use = addon.DungeonCatalogue, {}
+    local original = Catalogue.itemFacts
+    Catalogue.itemFacts = function(platform, id)
+        local item, _, _, slot, _, class, subclass = platform.api.C_Item.GetItemInfoInstant(id)
+        return item and { invType = slot, class = class, subclass = subclass }
+    end
     for _, reward in ipairs(Guide.faction(2798).rewards) do
         use[reward.item] = Guide.usable(reward, context)
     end
+    Catalogue.itemFacts = original
     equal(use[272060], "yes")
     equal(use[272061], "no")
     equal(use[272103], "no")

@@ -162,6 +162,7 @@ local function run(id)
                 and stage.ui.recruitHud.lineWindow
                 and stage.ui.recruitHud.lineWindow.frame,
             entrance = stage.ui.entrance.card and stage.ui.entrance.card.frame,
+            tour = stage.ui.tourCard.frame,
             share = stage.ui.dungeonShare.card and stage.ui.dungeonShare.card.frame,
             wish = stage.ui.wishCard and stage.ui.wishCard.toast,
             wishFull = stage.ui.wishCard and stage.ui.wishCard.chooser,
@@ -229,6 +230,7 @@ local wanted = {
     pointer = { "pointer" },
     entrance = { "entrance" },
     dungeonShare = { "share" },
+    questTour = { "tour" },
     dungeonWalk = { "walk" },
     dungeonWalkLong = { "walk" },
     dungeonNeeded = { "alert" },
@@ -954,6 +956,28 @@ do
         walk:finish()
     end
     assert(walk.plan.step == nil and card.way:IsShown() and not card.peek:IsShown())
+    walk:leave()
+    walk:record().dungeonWalk = nil
+end
+
+-- Old Ironbark: two names side by side are parted, the card says how the step ends, and
+-- his words close it. A line the client keeps secret changes nothing.
+do
+    local walk, card = ui.dungeonWalk, ui.dungeonWalk.card
+    walk:record().dungeonWalk = nil
+    walk:arrive("direMaulEast", "")
+    walk:choose("all")
+    for _ = 1, 4 do
+        walk:finish()
+    end
+    walk:refresh()
+    assert(walk.plan.step.id == "ironbark" and card.ending:IsShown())
+    walk:heard(nil)
+    walk:heard("At last... Freed from his cursed grasp!")
+    assert(walk.plan.step.id == "ironbark")
+    walk:heard("Ironbark the Redeemed bashes the door in.")
+    assert(walk.plan.step.id ~= "ironbark" and walk.plan.step.id == "alzzin")
+    walk:handed(5525)
     walk:leave()
     walk:record().dungeonWalk = nil
 end

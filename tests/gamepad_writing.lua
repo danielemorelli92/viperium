@@ -353,21 +353,21 @@ test("the search of the members lights the letters that go on, and opens one fro
     equal(view.memberGuid, first.guid)
 end)
 
-test("LT and RT go through the zones of Missioni", function()
+test("LT and RT go through the stops of a round", function()
     local pad = start()
     pad.ui:show()
     pad.ui:navigate("rewardExperience")
     pad.game.client.settle()
     pad.wheel.take()
     local view = pad.ui.activeView
-    view.steps:Show()
-    view.zones[1]:Show()
-    view.zones[1].zoneID = 1446
-    pad.run.PictureCard.mark(view.steps, true)
-    local chosen
-    view.chooseZone = function(_, id)
-        chosen = id
+    local page, chosen = view.tour, nil
+    local Theme = pad.run.Theme
+    for index = 1, 2 do
+        page.rows[index] = Theme.tableRow(page.scroll.content, function()
+            chosen = index
+        end)
     end
-    assert(view.cards.far and view.cards.turn(1))
-    equal(chosen, 1446)
+    Theme.selectRow(page.rows[1], true)
+    assert(page.scroll.far and page.scroll.turn(1))
+    equal(chosen, 2)
 end)

@@ -282,7 +282,7 @@ function Hud:drawMap(plan, y)
         tied[token[1]] = token.with
     end
     local height, plans, ramp = level.height, level.plan, {}
-    local view = data.closeUp and not page and Hud.closeUp(level, way, goals)
+    local view = not page and Hud.closeUp(level, way, goals)
     if view and not self:saved().whole then
         local move, placed
         move, placed, plans = enlarge(level, view)
@@ -299,6 +299,7 @@ function Hud:drawMap(plan, y)
     end
     -- On a painted map the dots lie on a dark road.
     local road = way and { { width = 20, points = way, tint = "dark" }, unpack(ramp) }
+    local corner = view and addon.DungeonGuideDiagram.corner(way, tokens) or nil
     height = self:draw(
         {
             ground = level.ground,
@@ -306,7 +307,10 @@ function Hud:drawMap(plan, y)
             plan = plans,
             picture = picture,
             road = road,
+            -- Where to say that the north is up, away from the sign of the view.
+            north = level.area and addon.DungeonGuideDiagram.corner(way or {}, tokens, corner),
             room = plan.room,
+            goals = wanted,
             shapes = shapes,
             tokens = tokens,
             trail = way and {
@@ -326,7 +330,7 @@ function Hud:drawMap(plan, y)
         end
     )
     if view then
-        self:viewButton(way, tokens)
+        self:viewButton(corner)
     end
     for _, pool in pairs(self.card.map.pools) do
         for _, token in ipairs(pool) do
@@ -338,33 +342,8 @@ function Hud:drawMap(plan, y)
     return height
 end
 
--- The corner of a map with nothing in it, the top right one first: { point, x, y }.
-local function freeCorner(way, tokens)
-    local corners =
-        { { "TOPRIGHT", 1, 0 }, { "TOPLEFT", 0, 0 }, { "BOTTOMRIGHT", 1, 1 }, { "BOTTOMLEFT", 0, 1 } }
-    local function taken(corner, x, y)
-        return math.abs(x - corner[2]) < 0.27 and math.abs(y - corner[3]) < 0.2
-    end
-    for _, corner in ipairs(corners) do
-        local free = true
-        for _, token in ipairs(tokens) do
-            free = free and not taken(corner, token[2], token[3])
-        end
-        for index = 1, #way - 3, 2 do
-            local x1, y1, x2, y2 = unpack(way, index, index + 3)
-            for step = 0, 10 do
-                free = free and not taken(corner, x1 + (x2 - x1) * step / 10, y1 + (y2 - y1) * step / 10)
-            end
-        end
-        if free then
-            return corner
-        end
-    end
-    return corners[1]
-end
-
 -- The sign over a corner of the map: from the close view to the whole floor and back.
-function Hud:viewButton(way, tokens)
+function Hud:viewButton(corner)
     local card = self.card
     local control = card.view
     if not control then
@@ -379,7 +358,6 @@ function Hud:viewButton(way, tokens)
     Theme.setText(control.label, self:saved().whole and texts.nearView or texts.wholeView)
     control:SetWidth(math.ceil(control.label:GetStringWidth()) + 16)
     control:ClearAllPoints()
-    local corner = freeCorner(way, tokens)
     control:SetPoint(
         corner[1],
         card.map.pane,

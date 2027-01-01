@@ -308,12 +308,13 @@ local activityCore = {
         end,
     },
 }
+activityCore.tours = addon.QuestTours.new(activityCore)
 -- Quest recommendations live in Progressione › Esperienza.
 local activity = addon.RewardExperienceView.new(activityCore, parent, parent, nil, function(row, selectedItem)
     activityTarget = { row = row, item = selectedItem }
 end)
 activity.scroll:SetWidth(600)
-activity:setMode("quests")
+activity:choose("all")
 activity.selectedQuest = quest
 activity.questScroll:SetWidth(220)
 local function renderPublished(expected)

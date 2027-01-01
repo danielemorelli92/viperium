@@ -385,3 +385,42 @@ test("the window opened over a card of a rehearsal is not left without the joyst
     assert(pad.ui:onScreen())
     equal(pad.ui.stage ~= nil, pad.wheel.mode == "page", "on the whole screen only with the joystick in it")
 end)
+
+test("pressing A again and again on Abbandona keeps the quest", function()
+    local pad = start()
+    local tours, card, gone = pad.ui.core.tours, pad.ui.tourCard, 0
+    local mission = { id = 2875, name = "WANTED", xp = 10, full = 100, share = 0.1, part = 0 }
+    local state = { kind = "leave", count = 1, mission = mission, round = { zone = 1446, name = "Tanaris" } }
+    tours.tick = function()
+        return state
+    end
+    tours.lost = function()
+        return {}
+    end
+    tours.canAbandon = function()
+        return true
+    end
+    tours.abandon = function()
+        gone = gone + 1
+        return true
+    end
+    tours.keep = function() end
+    local now = 100
+    card.core.platform.time = function()
+        return now
+    end
+    card:tick()
+    pad.game.client.settle()
+    pad.boards.take(pad.ui, { frame = card.frame, keep = true })
+    pad.wait(0.4)
+    pad.run.GamepadPage.click(card.frame.abandon)
+    equal(card.asked, 2875)
+    pad.wait(0.4)
+    equal(pad.run.GamepadPage.current(), card.frame.keep)
+    -- Too soon to be an answer, with the mouse too.
+    card.frame.abandon:Click("LeftButton")
+    equal(gone, 0)
+    now = 101
+    card.frame.abandon:Click("LeftButton")
+    equal(gone, 1)
+end)

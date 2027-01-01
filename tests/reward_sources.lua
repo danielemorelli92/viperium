@@ -1,6 +1,5 @@
 -- Recovered from the 2.18 equipment checkpoint (tests/recovered_c16.lua).
 local addon, World, equal, test = ...
-local model = addon.RewardExperience
 test("Guardian Gloves require an observed learned recipe and preserve unknown bag stock", function()
     local open, learned = false, false
     local function no()
@@ -478,73 +477,4 @@ test("the slots without a list of their own have one reviewed piece and its boss
     equal(kind, nil)
     equal(#sources, 0)
     equal(candidates, nil)
-end)
-
-test("observed Alliance details prioritize ready quests within the detail limit", function()
-    local mapReads = 0
-
-    local platform = addon.Platform.new({
-        UnitFactionGroup = function()
-            return "Alliance"
-        end,
-        UnitLevel = function()
-            return 20
-        end,
-        C_QuestLog = {
-            IsOnQuest = function()
-                return true
-            end,
-        },
-        GetQuestUiMapID = function()
-            mapReads = mapReads + 1
-            return 100
-        end,
-        C_Map = {
-            GetMapInfo = function()
-                return { mapID = 100, mapType = 3, name = "Elwynn" }
-            end,
-        },
-        Enum = {
-            UIMapType = { Zone = 3, Dungeon = 4 },
-        },
-    })
-
-    local function check(count, readyFrom, expected)
-        local quests = {}
-        mapReads = 0
-
-        for i = 1, count do
-            quests[i] = {
-                id = 99000 + i,
-                name = "Quest " .. i,
-                kind = "quest",
-                goal = "level",
-                ready = i >= readyFrom,
-                xp = 100,
-            }
-        end
-
-        local result = model.withObservedAlliance({
-            hasJournal = true,
-            quests = quests,
-        }, platform)
-
-        local rows = model.details(result, 100)
-
-        equal(#rows, #expected)
-        assert(mapReads <= 16)
-
-        for index, questIndex in ipairs(expected) do
-            local ready = questIndex >= readyFrom
-
-            equal(rows[index].id, 99000 + questIndex)
-            equal(rows[index].evidence, ready and "turnIn" or "active")
-            equal(rows[index].xp, ready and 100 or nil)
-        end
-    end
-
-    check(9, 9, { 9, 1, 2, 3, 4, 5, 6, 7 })
-    check(10, 9, { 9, 10, 1, 2, 3, 4, 5, 6 })
-    check(9, 10, { 1, 2, 3, 4, 5, 6, 7, 8 })
-    check(9, 1, { 1, 2, 3, 4, 5, 6, 7, 8 })
 end)

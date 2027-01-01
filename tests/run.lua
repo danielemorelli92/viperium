@@ -44,6 +44,7 @@ local suites = {
     "home_finds",
     "home_waiting",
     "guides",
+    "quest_tours",
     "special_quests",
     "upgrades",
     "recipes",

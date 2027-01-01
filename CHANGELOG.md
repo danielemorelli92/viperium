@@ -8,6 +8,17 @@
 - **Annunci made for the joystick**: a list with the whole text beside it. New files: close and open the game again. Not tried in the game yet.
 - **Gare and Tornei made for the joystick**: the races on and over are lists turned by LT and RT, with the sheet of the chosen one. A race has «La gara» and «Classifica» as chapters in the bar; X does what comes next (take part, enter a result, close). Its form, the points, the prizes, the loot that counts, a result by hand and the closing have one row for each choice. A tournament has «Classifica» and «Tappe», and who organizes finds the points, the sources and a new stage in «Altro». Closing and removing ask first. New files: close and open the game again. Not tried in the game yet.
 
+## 3.151.0
+
+- **Missioni** is a new page with three chapters. **Giro** works out a round of one zone for the character: the stops in order on the list and on the map, and for each one what to turn in, to do and to take, what not to take and why, and what else gets done meanwhile. It counts experience first, then the dungeons and professions followed in Panoramica and the rewards that improve the equipment, at every level. In a group the elite quests are in it too; with nothing left near one's level it looks a few levels further. **In gruppo** has the elite quests and the dungeons; **Tutte** the quests one by one, as before.
+- **While playing**: **Guidami** opens a small window with the stop of now, and the arrow goes on by itself to the next. It changes only when something happens (taken, done, turned in, abandoned, a level). **Salta** puts a stop at the end, and the second time out of the round. Out of the zone the window hides, in a dungeon it leaves the place to Seguimi, after /reload the round is the same.
+- **What to abandon**: old quests worth little, one at a time and only after a confirmation that says what is lost; **Tienila** is remembered. Never class quests, keys, accesses or what is followed.
+- With the joystick LT and RT go from one stop to the next. Not tried in the game yet. New files: the game must be closed and opened again.
+- App per PC 0.3.16: **a new version is told over the game**. When the app updates the addon with the game open, a small notice comes at the top of the game window for 12 seconds and says whether `/reload` is enough or the game must be closed and opened again. Once for each version; it takes neither the focus nor the clicks. Tried on Windows with a stand-in for the game, not with the game yet.
+- **Seguimi goes on by itself after Old Ironbark**: the step closes when he breaks the door, whoever of the group spoke to him. The same for the cages and the door of Weegli in Zul'Farrak, for Deathstalker Adamant in Shadowfang Keep, and for Knot in Dire Maul North when you hand in his quest. Where the game gives no sign, the window now says to press **Fatto**. Not tried in the game.
+- **Seguimi from close up in every dungeon**, and an **N** on the maps: the north is at the top, as on the minimap.
+- Two names over one another on a map, as Hydrospawn and Zevrim, are parted.
+
 ## 3.150.0
 
 - **Seguimi in Dire Maul, map from close up**: it shows the room of the boss and the last stretch of the way, with the ramp of Lethtendris drawn; **Tutta** goes back to the whole floor. Not tried in the game.

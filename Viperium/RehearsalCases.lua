@@ -43,6 +43,7 @@ Rehearsal.order = {
     "dungeonWalk",
     "entrance",
     "dungeonShare",
+    "questTour",
     "dungeonWalkLong",
     "pointer",
     "race",

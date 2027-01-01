@@ -55,6 +55,8 @@ function Scan.new(service, member, level, now)
         preparation = {},
         turnIns = {},
         zoneQuests = {},
+        -- The quests of the journal with what was found, for the rounds.
+        judged = {},
         mapNames = {},
     }, Scan)
     service.items = self.items
@@ -89,6 +91,10 @@ end
 function Scan:publish(result)
     local service = self.service
     if self:current() then
+        -- The rounds are made after the rest (planTours): those of before stay
+        -- meanwhile. At the last level there are none.
+        local before = self.level < addon.QuestTourPlan.last and service.result
+        result.tours = before and before.tours or nil
         service:publish(result)
         service.publishedRevision = self.revision
         service.publishedProfile = self.chosenProfile
@@ -557,6 +563,9 @@ function Scan:judge(quest)
     self:addToDungeons(quest, found)
     found.area = self:area(quest, found)
     self:addToZones(quest, found)
+    if not offered then
+        self.judged[#self.judged + 1] = { quest, found }
+    end
     self:addRow(quest, found)
     self.step()
 end
@@ -730,6 +739,30 @@ function Scan:addLoot(row)
     return completed
 end
 
+-- The rounds come last, out of the scan: they look at many quests, and the rest of
+-- the advice must not wait for them.
+function Scan:planTours()
+    local service, slices = self.service, self.core.slices
+    if self.level >= addon.QuestTourPlan.last then
+        return
+    end
+    local function keep(tours)
+        if self:current() then
+            service:keepTours(tours)
+        else
+            service:invalidate()
+        end
+    end
+    if not slices then
+        keep(addon.QuestTourPlan.read(self))
+        return
+    end
+    slices:run("tours", function()
+        self.step = addon.breathe
+        return addon.QuestTourPlan.read(self)
+    end, keep, true)
+end
+
 -- The loot of the expeditions takes the longest: a list already on screen is
 -- replaced by the complete one.
 function Scan:compareLoot()
@@ -769,6 +802,7 @@ function Service:scan(member, level, now)
         self.nextRead = math.min(self.nextRead or now + 15, now + 15)
     end
     scan:compareLoot()
+    scan:planTours()
     -- Finish the existing cooperative job, including pending data requests.
     -- Never publish across revisions; schedule one ordinary deferred rescan.
     if not scan:current() then

@@ -359,6 +359,62 @@ function Diagram:layTrail()
     end
 end
 
+local corners = { { "TOPRIGHT", 1, 0 }, { "TOPLEFT", 0, 0 }, { "BOTTOMRIGHT", 1, 1 }, { "BOTTOMLEFT", 0, 1 } }
+
+--- The corner of a map with nothing in it, the top right one first and never `other`:
+--- { point, x, y }. `way` is x, y, x, y...
+function Diagram.corner(way, tokenList, other)
+    local function taken(corner, x, y)
+        return math.abs(x - corner[2]) < 0.27 and math.abs(y - corner[3]) < 0.2
+    end
+    local spare
+    for _, corner in ipairs(corners) do
+        local free = corner ~= other
+        spare = spare or free and corner
+        for _, token in ipairs(tokenList) do
+            free = free and not taken(corner, token[2], token[3])
+        end
+        for index = 1, #way - 3, 2 do
+            local x1, y1, x2, y2 = unpack(way, index, index + 3)
+            for step = 0, 10 do
+                free = free and not taken(corner, x1 + (x2 - x1) * step / 10, y1 + (y2 - y1) * step / 10)
+            end
+        end
+        if free then
+            return corner
+        end
+    end
+    return spare
+end
+
+-- "N" under an arrow: every map has the north at the top, as the minimap.
+function Diagram:drawNorth(corner)
+    local sign = self.north
+    if not sign then
+        if not corner then
+            return
+        end
+        sign = CreateFrame("Frame", nil, self.top)
+        sign:SetSize(20, 30)
+        sign.plate = sign:CreateTexture(nil, "BACKGROUND")
+        sign.plate:SetColorTexture(0.03, 0.05, 0.04, 0.72)
+        sign.plate:SetAllPoints()
+        sign.arrow = Diagram.arrow(sign, 12)
+        for _, part in ipairs(sign.arrow) do
+            part:SetPoint("CENTER", sign, "TOP", 0, -8)
+        end
+        sign.text = Theme.text(sign, "label", colors.goldBright)
+        sign.text:SetPoint("BOTTOM", 0, 2)
+        Theme.setText(sign.text, L.dungeonMap.north)
+        self.north = sign
+    end
+    sign:SetShown(corner ~= nil)
+    if corner then
+        sign:ClearAllPoints()
+        sign:SetPoint(corner[1], self.pane, corner[1], corner[2] == 1 and -4 or 4, corner[3] == 1 and 4 or -4)
+    end
+end
+
 -- The way to go: a line of dots that flow towards its end. It moves only while the
 -- drawing is on screen, a few times a second, and moves the same textures.
 function Diagram:drawTrail(row)
@@ -751,6 +807,63 @@ end
 function Diagram:place(region, x, y)
     region:ClearAllPoints()
     region:SetPoint("CENTER", self.pane, "TOPLEFT", self.left + x * self.width, -y * self.height)
+    region.spot, region.goal = { x * self.width, y * self.height }, nil
+end
+
+local function cross(a, b)
+    return a[1] < b[2] and b[1] < a[2] and a[3] < b[4] and b[3] < a[4]
+end
+
+-- Two names over one another cannot be read: the second goes above its token, or away where
+-- there is no room either. The token to reach keeps its name. Only on a map: where to stand
+-- in a fight is drawn with its names in place.
+function Diagram:partLabels(map)
+    local list, discs, taken = {}, {}, {}
+    for key, pool in pairs(self.pools) do
+        for index = 1, self.used[key] or 0 do
+            local token = pool[index]
+            token.label:ClearAllPoints()
+            token.label:SetPoint("TOP", token, "BOTTOM", 0, -1)
+            if map and token.spot then
+                local x, y, half = token.spot[1], token.spot[2], (token:GetHeight() or 0) / 2
+                discs[token] = { x - half, x + half, y - half, y + half }
+                if (token.label:GetText() or "") ~= "" then
+                    list[#list + 1] = token
+                end
+            end
+        end
+    end
+    table.sort(list, function(a, b)
+        if a.goal ~= b.goal then
+            return a.goal == true
+        end
+        return a.spot[2] == b.spot[2] and a.spot[1] < b.spot[1] or a.spot[2] < b.spot[2]
+    end)
+    for _, token in ipairs(list) do
+        local x, disc = token.spot[1], discs[token]
+        -- The dark plate behind the words is wider than them by 4 on each side.
+        local half, high = (token.label:GetStringWidth() or 0) / 2 + 4, token.label:GetStringHeight() or 0
+        local box = { x - half, x + half, disc[4] + 1, disc[4] + 1 + high }
+        local function hits(others)
+            for other, row in pairs(others) do
+                if other ~= token and cross(box, row) then
+                    return true
+                end
+            end
+            return false
+        end
+        if hits(taken) then
+            box = { x - half, x + half, disc[3] - 1 - high, disc[3] - 1 }
+            if box[3] < 0 or hits(taken) or hits(discs) then
+                box = nil
+                Theme.setText(token.label, "")
+            else
+                token.label:ClearAllPoints()
+                token.label:SetPoint("BOTTOM", token, "TOP", 0, 1)
+            end
+        end
+        taken[token] = box
+    end
 end
 
 function Diagram:drawShape(index, row)
@@ -824,19 +937,13 @@ function Diagram:set(platform, drawing, width, group, resolve, choose)
     for _, row in ipairs(drawing.tokens) do
         local kind = row[1]
         if type(kind) == "number" then
-            self
-                :drawBoss(
-                    platform,
-                    resolve(kind),
-                    row[2],
-                    row[3],
-                    tiny and 28 or small and 32 or 44,
-                    row.text
-                        or drawing.walk
-                            and addon.Widgets.display(addon.DungeonCatalogue.sourceName(resolve(kind))),
-                    choose
-                )
-                :SetAlpha(drawing.focus and not drawing.focus[kind] and 0.4 or 1)
+            local text = row.text
+                or drawing.walk
+                    and addon.Widgets.display(addon.DungeonCatalogue.sourceName(resolve(kind)))
+            local size = tiny and 28 or small and 32 or 44
+            local boss = self:drawBoss(platform, resolve(kind), row[2], row[3], size, text, choose)
+            boss:SetAlpha(drawing.focus and not drawing.focus[kind] and 0.4 or 1)
+            boss.goal = drawing.goals and drawing.goals[kind] or nil
         else
             local look = tokens[kind] or { kind, tints[row.color] or colors.gold }
             local token = self:take("token", tiny and 23 or small and 26 or 36, newToken)
@@ -866,8 +973,18 @@ function Diagram:set(platform, drawing, width, group, resolve, choose)
             Theme.setText(token.label, text)
             named[kind] = true
             self:place(token, row[2], row[3])
+            token.goal = drawing.goals and drawing.goals[row.task or kind] or nil
         end
     end
+    local north = drawing.north
+    if drawing.area then
+        local way = {}
+        for _, dot in ipairs(ways and ways.dots or {}) do
+            way[#way + 1], way[#way + 2] = dot.x, dot.y
+        end
+        north = Diagram.corner(way, drawing.tokens)
+    end
+    self:drawNorth(north)
     if drawing.boss then
         self:drawBoss(platform, group, drawing.boss, drawing.bossY or 0.5, tiny and 40 or small and 44 or 62)
             :SetAlpha(1)
@@ -875,6 +992,7 @@ function Diagram:set(platform, drawing, width, group, resolve, choose)
     if ways then
         self:drawSigns(ways, drawing.tokens)
     end
+    self:partLabels(drawing.area ~= nil or drawing.goals ~= nil)
     for key, pool in pairs(self.pools) do
         for _, token in ipairs(pool) do
             token.plate:SetShown(picture ~= nil and (token.label:GetText() or "") ~= "")

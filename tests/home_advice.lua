@@ -292,3 +292,52 @@ test("the class quest of Home opens its guide", function()
     equal(row.page, "rewardExperience")
     equal(row.target.id, 1498)
 end)
+
+test("Panoramica names the zones in the order of the rounds of Missioni", function()
+    local snapshot = { zones = { { id = 1, low = 40, high = 50 }, { id = 2, low = 44, high = 51 } } }
+    local rounds = {
+        { id = 2, name = "Two", missions = { { offered = true }, { ready = true }, {} } },
+        { id = 3, name = "Three", missions = {} },
+    }
+    local core = { tours = {} }
+    function core.tours.zones()
+        return rounds
+    end
+    local zones = Advice.zones(core, snapshot)
+    equal(#zones, 2)
+    equal(zones[1].id, 2)
+    equal(zones[1].low, 44)
+    equal(zones[1].readyCount, 1)
+    equal(zones[1].active, 1)
+    equal(zones[1].available, 1)
+    equal(Advice.zone(zones[1]).target.kind, "zone")
+    -- Until they are worked out, those of the advice.
+    rounds = nil
+    equal(Advice.zones(core, snapshot)[1].id, 1)
+end)
+
+test("a zone without a round opens the list of the others and says so", function()
+    local rounds
+    local page = setmetatable({
+        core = {
+            tours = {
+                under = function() end,
+                zones = function()
+                    return rounds
+                end,
+                row = function(_, id)
+                    return rounds and rounds[1].id == id and rounds[1] or nil
+                end,
+            },
+        },
+    }, addon.QuestTourPage)
+    page:open(5)
+    equal(page:current(), nil)
+    rounds = { { id = 2 } }
+    equal(page:current(), 2)
+    equal(page.picking, true)
+    equal(page.without, 5)
+    page:open(2)
+    equal(page:current(), 2)
+    equal(page.picking, false)
+end)

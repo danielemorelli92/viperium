@@ -34,6 +34,45 @@ L.releaseBlocked =
 -- is in CHANGELOG.md.
 L.releaseChanges = {
     {
+        version = "3.151.0",
+        {
+            "rewardExperience",
+            "new",
+            "Giro di missioni",
+            "Una zona adatta a te, fermata per fermata: cosa prendere, cosa fare e cosa consegnare. In gruppo ci sono anche le élite.",
+        },
+        {
+            "rewardExperience",
+            "new",
+            "Guidami",
+            "Una piccola finestra dice la fermata di adesso. La freccia passa automaticamente a quella dopo.",
+        },
+        {
+            "rewardExperience",
+            "new",
+            "Missioni da lasciare",
+            "Quelle vecchie che rendono poco, una alla volta e solo dopo la tua conferma.",
+        },
+        {
+            "dungeonLoot",
+            "fixed",
+            "Seguimi dopo Old Ironbark",
+            "La tappa si chiude automaticamente quando risponde o sfonda la porta. Così anche a Zul'Farrak, Shadowfang Keep e Dire Maul North.",
+        },
+        {
+            "dungeonLoot",
+            "better",
+            "Seguimi da vicino",
+            "In tutti i Dungeon, con «Tutta» per il piano intero. Una N segna il nord e i nomi vicini non si coprono più.",
+        },
+        {
+            "app",
+            "new",
+            "Avviso di aggiornamento",
+            "L'app per PC 0.3.16 dice sopra il gioco quando c'è una versione nuova e cosa fare per vederla.",
+        },
+    },
+    {
         version = "3.150.0",
         {
             "dungeonLoot",

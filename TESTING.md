@@ -1695,6 +1695,23 @@ Automated tests: `tests/auction_prices.lua`, `tests/guidami.lua`, `tests/item_so
 4. Head, neck, shoulders, rings and trinkets without a piece: the page says that they come with the dungeons.
 5. No piece of Zephras Isle for who is not there; on the isle they appear.
 
+## The round of Missioni (owner, 2027-01-01)
+
+Close the game and open it again first: there are new files. The simulator covers the rules and the looks; these need the client.
+
+1. Open **Missioni**: a zone that suits the level, its map with the numbers of the list, nothing that the character cannot take. **Cambia zona** lists the others.
+2. **Guidami**: the window opens and the arrow leads to the first stop. Take, finish and turn in a quest: the window and the arrow go on by themselves, within a second or two.
+3. Take a quest of the zone that is not in the round: it joins without a question. Leave the zone: the window hides, and comes back with you. Enter a dungeon: it leaves the place to Seguimi.
+4. `/reload` halfway: the same stops, and the window where it was.
+5. **Salta** twice on a stop: first it goes last, then out, and **Rimetti** brings it back.
+6. **Abbandona** on a grey quest: the confirmation names it, and after it exactly that quest is gone from the journal. Nobody has tried this call in Forever: no "has been blocked" may appear. Try it also right after a fight.
+7. Fight with the window open: no error and no "has been blocked".
+8. With the joystick: LB and RB go through the chapters, LT and RT through the stops.
+9. Abandon a quest of the round that another one follows: both leave the round. In a group an elite quest of the zone is among the stops, and out of the group it is not.
+10. At a new character of level 1 to 5 the zone is the one of the race. **Cambia zona** never has Zephras Isle, unless one is there.
+11. Press **Abbandona** on a quest in the journal of the game and leave its question open; in Missioni open **Abbandona** on another one, answer **Tienila**, then answer yes to the game: only the quest the game asked about is gone.
+12. Hand in the last quest of a round: the window goes from that stop to the next zone, without "giro finito" for a moment in between.
+
 ## What a quest asks before it is offered
 
 `tests/quest_needs.lua` covers the words, the order of the steps and when a need is met. In the game, not tried yet:
@@ -1736,6 +1753,14 @@ Automated tests: `tests/profession_pairs.lua`, `tests/guidami.lua` and the sweep
 2. Guidami says where to dig the stone or the ore that is missing, then to smelt the bars beside a forge, then the craft beside an anvil.
 3. With a low Mining the step names the rank to reach and the price at the auction house.
 
+## A new version told over the game (owner, 2027-01-01)
+
+Needs the app 0.3.16. Automated: `cargo test -p viperium-desktop-core` and `desktop/tests/banner.ps1` on Windows, with a full-screen window that stands for the game. **NOT RUN** with Forever:
+
+1. With the game open and in front, wait for the app to install a new version: at the top of the game a notice for 12 seconds with the version, and `/reload` or close and reopen. The character keeps moving and the clicks reach the game.
+2. The same in full screen and in a window.
+3. With the game behind another window: the Windows notification at once, the notice when the game comes back in front.
+
 ## The roster of the raids (2027-01-01)
 
 Automated tests: `tests/raid_roster.lua` (records, forged and old ones, who decides, damaged data), `tests/raid_roster_page.lua` (the buttons of the page) and, with many clients, `tests/random_offers.lua`. Rehearsals **Roster dei Raid** and **Squadra raid, vista da un ufficiale**. **NOT RUN** on Forever. In game, with Viperium on two characters at least, one of an officer:
@@ -1746,6 +1771,17 @@ Automated tests: `tests/raid_roster.lua` (records, forged and old ones, who deci
 4. Close the game of the first player, open it on a third one: once the first is back, the third sees the name within a few minutes.
 5. **Metti in calendario** opens the form on the best evening. With the raid created each name has its answer, and who answers without being in the roster is under «Fuori dal roster».
 6. A member below 60 is under «In arrivo» with the level and is not counted in the evenings.
+
+## Steps of Seguimi that end with words (owner, 2027-01-01)
+
+Status: **NOT RUN** on Forever.
+
+1. Dire Maul East, Old Ironbark: one of the group speaks to him, the others do not. When he breaks the door the window goes to Alzzin for everybody. Once more speaking to him before the window is on his step, and with a `/reload` after. If it stays, run `/dump C_ChatInfo.InChatMessagingLockdown()` there and write the answer, with the exact words he said.
+2. The same in Zul'Farrak (opening the cages; Weegli who goes to the door) and in Shadowfang Keep (Adamant who leaves).
+3. Dire Maul North, all the bosses: hand in the quest of Knot, his step closes.
+4. A step without a sign, as the jump of Dire Maul East, has in gold that Fatto is to be pressed.
+5. Floor Vasca: Hydrospawn and Zevrim can both be read.
+6. Any dungeon: the map is from close up, with **Tutta** in a corner and the N in another. Compare it with a minimap that does not turn.
 
 ## The map of Seguimi from close up, and the game's own maps (owner, 2027-01-01)
 

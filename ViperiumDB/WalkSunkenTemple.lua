@@ -41,14 +41,15 @@ local _, addon = ...
 --   needs    a step only for who has one of these quests
 --   leaves   steps passed over when this one is over: the group is beyond them
 --   over     rooms beyond it: being there proves that it is done
+--   says     what a creature says or does when it is done, in English: hearing it closes it
 --   tip      one advice under the map; `tips` another one for a room
 --   after    steps to do before, because this one shuts the way to them: until
 --            then being in its room does not put it in front
 --   shut     what changes when the step `by` is over before this one and has
 --            shut its way: { by, way, path, tip, floors }
 -- A thing to do without a boss is a name in place of the creature: { "lock" }. It
--- is ticked by hand, by `over` or by having the item `item`; a token of the map
--- with `task` is its place.
+-- is ticked by hand, by `says`, by `over`, by handing in a quest marked true in `quests`
+-- or by having the item `item`; a token of the map with `task` is its place.
 -- routes: the ways to choose from, { id, name, about, steps, detours, ending }.
 -- `steps` are in the order to do them, which may differ from way to way.
 -- `detours` are the steps not needed on that way. `item` or `quest`, with

@@ -16,7 +16,9 @@ The pages **Dungeon e Raid** and **Classi** (`ui/guides.js`, `ui/guides.css`) dr
 - Our pictures of abilities, items and bosses: `python3 scripts/cut_guide_pictures.py FOLDER`, then the generator. They go in `ui/img/pictures/`, their names in `catalogues/guide_pictures.tsv`; several names may share one. The app finds a picture by the name on the page, and without one shows a sign, a letter or the name only. In `guides.json` a picture is a file; `package.py` puts its content there (WebP in base64), so new ones reach the apps from 0.3.12 with the addon. `AppGuides.lua` stays under 16 MB.
 - Pictures of the pages: `scripts/cut_app_guides.py` cuts covers, floors, maps and signs from the textures of the addon into `ui/img/guides/`. A new dungeon needs it, and a new version of the app. Nothing comes from the game.
 
-What it never does: read the game's memory or screen, touch its process or traffic, press keys, or give combat information. It lists the running programs by name, only to know whether the game is open.
+What it never does: read the game's memory or screen, touch its process or traffic, press keys, or give combat information. It lists the running programs by name, only to know whether the game is open, and reads which program has the window in front only while a new version waits to be told.
+
+**A new version with the game open** (`Engine::tell_in_game`, `app/src/banner.rs`, `ui/banner.html`): besides the Windows notification, which Windows holds back while a game fills the screen, a small window of the app comes over the game for 12 seconds, once for each version, as soon as the game is in front. It says whether `/reload` is enough. It takes neither the focus nor the clicks. The app cannot know about combat, so it stays small, silent and at the upper edge. `desktop/tests/banner.ps1` tries it on Windows with a window that stands for the game.
 
 | Path | Use |
 |---|---|

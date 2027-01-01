@@ -2558,6 +2558,26 @@ Our choices, from a tour of every page with simulated members wearing real items
 - **Accessi da sbloccare** opens on the key that suits the level: Dalaran below `Guides.accessLevel`, the first of the list from there on. What is chosen stays. The card of a key says from which level it serves, only to who is below it.
 - **Professions** keep the client's name in what is stored and sent; `GameNames.profession` changes it only on screen and only with QuestIT. The steps of a guide that waits for the profession window keep the client's name, which is the one to look for.
 
+## The round of Missioni (owner, 2027-01-01)
+
+The owner asked for a page that says quest by quest what to take, to leave and to abandon, as RestedXP does, and approved the pictures with the window in the rounded corners of the addon. It replaces the zone cards and "Prossime tappe"; `RewardExperience` is gone. Not tried in the game.
+
+- **One zone at a time**, chosen by experience, then by what is followed (dungeons, gathering) and by useful rewards. A reward counts when it fills an empty slot or is a fifth better than what is worn; below level 40 only a weapon weighs on the zone.
+- **Which zones**: those with quests for the level, the starting ones only for the race of the character or for who is there, Zephras Isle (a paid pack) only for who is there. A zone is worth what can be handed in, half of what is only done there and a quarter of what is still to be taken. The one where the character stands counts half more and one on another continent less (0.7, 0.5 below level 20): a round that gives a little more does not pay a journey. Before, who was level 3 was sent to the starting zone of another race, and the proposed zone changed at every quest. A zone whose quests lead nowhere in it is left out: its round would be over before it begins.
+- **With nothing left near the level it looks again** (`scan.wide`): quests up to five levels above, escorts, those that end in another zone, and every other zone that has a quest for the level, as the few of level 29 in Mulgore. Before, who had done the quests of their level found an empty page between 14 and 29. Simulated characters of the four races, who do all they are proposed, now get to 59 without one when they also kill what they meet, and to 46 when they fight almost only for the quests: there the quests are really finished, and the window says so and names the dungeons.
+- **What is in a round**: all that can be handed in, up to twelve quests to do, and up to six of those still to be taken. What was in it stays after a /reload, a level and another scan, its zone is always among the proposed ones, and it is never among what to abandon. A quest leaves when it is abandoned or skipped twice, and what follows it leaves with it. One is taken after those it follows, all of `all` and one of `any`; of those that exclude each other one is proposed; `QuestNeeds` says what else it asks.
+- **Consegna only when nothing is missing**: an objective whose place nobody knows is among what is done meanwhile, and its quest has no stop to hand it in until the client says it is ready.
+- **Salta is about now**: the stop goes after all that does not wait for it, and when its turn has come it stays. Who takes a skipped quest all the same has it in the round as the others.
+- **In a group** the elite quests are in the round too; alone again they leave it.
+- **Stops, not quests, are numbered**: the same number in the list, on the map and in the window. Words: Prendi, Non prendere (with the reason), Abbandona.
+- **Nothing changes by time.** Only a fact changes the round, and the stop of now stays until it is done, skipped or impossible. So the arrow never jumps.
+- **No time is shown**, because it would be our guess: the page says which part of a level the round is worth.
+- **Abandoning** is proposed at the end of a round, or before only when the journal has no room. One quest at a time, after a click and a confirmation with what is lost; never class quests, keys, accesses, dungeons or what is followed.
+- **The rounds wait for the rest of the login**: they are worked out last and ask the client for the rewards it does not know only from the first time the page is looked at, or for the round under way. Asking before made Equipaggiamento late by two seconds in the simulator.
+- **When they are worked out**: for other quests in the journal, another level or a group (`Plan.sign`), not at each creature killed. They are a job of `Slices` after the advice, which waits for whatever the player is looking at (`patient`); who waits for them has the scan go on at every frame (`Activities:hurry`). After the last stop the window waits for them too, and does not say that the round is over just before it proposes the next one.
+- **The question of the client comes first**: `SetAbandonQuest` also chooses what the client's own "Abbandona" asks about. After the items of a quest are named, or a quest is abandoned here, the one it was asking about is put back, or its "Yes" would take away ours.
+- At level 60 the page stays closed, as before, and a round under way ends.
+
 ## Road and quests on the maps of the guides (owner request, 2027-01-01)
 
 - Owner: on the maps of the dungeons the road to follow, where quests are taken and handed in, and optional ways for the quests one is doing. He saw the pictures and chose to try **Dire Maul and Blackrock Depths first**, then the others. A dungeon gets it with an entry in `DungeonMapMarks` (ViperiumDB), also an empty one.
@@ -2613,5 +2633,17 @@ Our choices, from a tour of every page with simulated members wearing real items
 - **Tutta / Vicino** in a free corner of the map; the choice stays. The text of the step says the turns before the view.
 - The ramp is a ladder in gold (`ramp` of the step) with its name (`close`), because the dark road under the dots covered the one of the client's map. The way now goes round the platform of Lethtendris, as on that map, and not through it.
 - **Not the player's own place**: inside an instance the client does not give it. The estimate that some addons make from other signs was not looked into.
-- Only Dire Maul has it (`closeUp` in the data of the walk), until the owner has seen it. Tried offline also on Blackrock Depths, Ragefire, Scarlet Monastery, Stratholme and Alcaz: the rule needs no change there.
+- Approved by the owner on 2027-01-01 ("va bene ma orientala verso nord"): on in every dungeon.
+- **North**: the maps already had it at the top. Compared with the owner's two screenshots, whose minimap does not turn: platform, ramp, corridors and the round hall of Alzzin lie the same way. What was missing is the sign, an N in a free corner (`Diagram.corner`), only on maps drawn from the client's ones.
 - Offline previews only: **NOT RUN** on Forever.
+
+## How a step of Seguimi without a boss ends (owner, 2027-01-01)
+
+- Owner, in the hall of Alzzin with the window still on Old Ironbark: "Perché qui non mi aggiorna?". The step waited for Fatto and did not say so.
+- **The words of the creature close it** (`says` in the data of the walk, `Walk.hear`): `CHAT_MSG_MONSTER_SAY`, `_YELL` and `_EMOTE` reach everybody near, so also who did not speak to him. Ironbark has three: what he answers to who speaks to him, the emote at the door and the line after it. They count before his step is in front, before a way is chosen and with the window closed, and stay after a reload; who was not near is left with Fatto. Only phrases found in a source are used, never guessed ones; Mizzle has none that surely comes with the chest.
+- These events are `SecretInChatMessagingLockdown`: outside that lockdown the text can be read, in it nothing happens. Whether it is on between one boss and the next of a dungeon is not known (TESTING.md asks it already): so Fatto stays, and the card says to press it if the step does not go on.
+- Not used: `GOSSIP_SHOW`, which only who speaks receives; what lives beyond the door, because its Warpwood Crushers are elsewhere in the wing too.
+- **Handing in a quest** closes the thing to do where it is handed in (third field of `quests`): Knot.
+- **The card says how a step ends** when the client does not tell (`Walk.ending`): by hand, by voice, or by opening the body of a boss that is no encounter. Not where the tip already speaks of Fatto.
+- Names on a map that fall on one another: the one to reach keeps its place, the other goes above its token, or away (`Diagram:partLabels`).
+- **NOT RUN** on Forever.

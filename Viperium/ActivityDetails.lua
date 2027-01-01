@@ -230,7 +230,7 @@ local function questPanels(platform, row, sections, expanded)
         end
     end
     if #sections == 0 then
-        line(panel(L.experienceModes.quests), L.activityDetailDungeonQuestEmpty)
+        line(panel(L.experienceQuests), L.activityDetailDungeonQuestEmpty)
     end
     return plan
 end

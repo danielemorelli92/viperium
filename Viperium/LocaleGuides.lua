@@ -385,39 +385,17 @@ L.specialQuests = {
 
 -- Esperienza: quests worth doing at this level.
 L.rewardExperience = "Esperienza"
-L.experienceLevel = "livello %d"
 L.experiencePercent = "%d%% verso il livello %d"
 L.experienceBar = "%s / %s esperienza"
-L.experienceReady = "+%s esperienza da ritirare"
-L.experienceZones = "Zone al tuo livello"
-L.experienceSteps = "Prossime tappe"
-L.experienceRange = "Liv. %d–%d"
-L.experienceToTurnIn = "%d da consegnare"
--- On the card of a zone, for one quest and for more.
-L.experienceZoneCount = {
-    turnIn = { "1 finita", "%d finite" },
-    active = { "1 in corso", "%d in corso" },
-    offer = { "1 nuova", "%d nuove" },
-}
-L.experienceQuestOne = "1 missione"
-L.experienceQuestCount = "%d missioni"
-L.experienceModes = { zones = "Zone", quests = "Missioni", class = "Di classe" }
+L.experienceQuests = "Missioni"
+L.experienceClass = "Di classe"
 L.experienceOffer = "Da accettare"
 L.experienceZoneMap = "Mostra sulla mappa"
 L.experienceCompare = "Confronta"
-L.rewardZoneNoMap = "Nel diario delle missioni"
-L.rewardZoneChoose = "Scegli una zona per vedere le missioni suggerite."
-L.rewardZoneNoQuests = "Nessuna missione nota per questa zona."
-L.rewardZoneUnavailable = "Nessuna zona da consigliare per questo personaggio."
-L.rewardQuestPickupZone = "Zona in cui cercare l’NPC: %s"
-L.rewardQuestEliteOptional = "Opzionale, bersaglio élite"
 L.rewardQuestEvidence = {
     turnIn = "Da consegnare",
     active = "Nel diario",
-    suggested = "Consigliata",
-    catalogued = "Da accettare",
 }
-L.experienceTrackNext = "Portami alla prossima missione"
 L.experienceTrack = "Portami qui"
 L.experienceTracked = "Già tracciata"
 L.experienceTrackDone = "Ti porto a: %s"

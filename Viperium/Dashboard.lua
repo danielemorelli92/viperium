@@ -498,7 +498,10 @@ function Dashboard:discoveries(at, limit, shown)
         -- is among the things to get, and the zone of the first card is there.
         local known = row.section == "extras"
             or row.section ~= "gear" and shown and shown[row.item or 0]
-            or self.leadZone ~= nil and row.target == self.leadZone
+            or self.leadZone ~= nil
+                and type(row.target) == "table"
+                and row.target.kind == "zone"
+                and row.target.id == self.leadZone.id
         if not known then
             add(row.section, Guides.adviceID(row), {
                 title = row.title,
@@ -590,7 +593,7 @@ function Dashboard:leadCard(snapshot)
         end)
         return road:card()
     end
-    local zone = snapshot and snapshot.zones and snapshot.zones[1]
+    local zone = addon.HomeAdvice.zones(core, snapshot)[1]
     if not zone then
         return nil
     end

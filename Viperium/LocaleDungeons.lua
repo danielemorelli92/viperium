@@ -203,6 +203,11 @@ L.dungeonWalk = {
     skip = "Salta",
     skipTip = "Passa al prossimo passo senza fare questo.",
     done = "Fatto",
+    endings = {
+        hand = "Questa tappa non avanza automaticamente: quando è finita, premi «Fatto».",
+        voice = "Di solito avanza automaticamente. Se resta qui, premi «Fatto».",
+        loot = "Avanza automaticamente se apri il suo corpo. Altrimenti premi «Fatto».",
+    },
     doneTip = "Segna questo passo come finito e passa al prossimo.",
     back = "Indietro",
     backTip = "Riapre l'ultimo passo finito.",
@@ -672,6 +677,7 @@ L.questHow = {
 -- The road and the quests on the maps of a guide.
 L.dungeonMap = {
     route = "Percorso",
+    north = "N",
     quests = "Le tue missioni qui",
     locked = "serve la chiave",
     ways = {

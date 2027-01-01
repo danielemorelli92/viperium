@@ -192,27 +192,3 @@ test("a dungeon plan keeps the quests that only the client knows", function()
     equal(ids(plan.groups[1].steps), "4")
     equal(plan.total, 3)
 end)
-
-test("offered quests keep their number without counting as under way", function()
-    local details = addon.RewardExperience.details({
-        zones = {
-            {
-                kind = "zone",
-                goal = "level",
-                id = 1411,
-                name = "Durotar",
-                level = { 1, 12 },
-                examples = {
-                    { id = 837, name = "Encroachment", catalogued = true },
-                    { id = 788, name = "Cutting Teeth", offered = true },
-                    { id = 789, name = "Sting of the Scorpid" },
-                },
-            },
-        },
-    }, 1411)
-    local evidence = {}
-    for index, quest in ipairs(details) do
-        evidence[index] = quest.id .. quest.evidence
-    end
-    equal(table.concat(evidence, " "), "837catalogued 788suggested 789active")
-end)

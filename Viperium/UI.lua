@@ -17,10 +17,16 @@ function UI.new(core)
         setmetatable({ core = core, page = "overview", toasts = {}, admin = addon.AdminView.new(core) }, UI)
     self.pointer = addon.Pointer and addon.Pointer.new(self)
     self.entrance = addon.DungeonEntrance and addon.DungeonEntrance.new(self)
+    self.tourCard = addon.QuestTourCard and addon.QuestTourCard.new(self)
     self.dungeonShare = addon.DungeonShare and addon.DungeonShare.new(self)
     self.lootDesk = addon.LootDesk and core.lootNight and addon.LootDesk.new(self) or nil
     self.dungeonWalk = addon.DungeonWalkHud and addon.DungeonWalkHud.new(self)
     self.wishCapture = addon.WishCapture and addon.WishCapture.new(self)
+    if core.tours then
+        core.tours.changed = function()
+            self:refreshTours()
+        end
+    end
     core.wishFound = function(id)
         self:wishes():found(id)
     end
@@ -91,6 +97,9 @@ function UI:refreshFloating()
     if self.entrance then
         self.entrance:tick()
     end
+    if self.tourCard then
+        self.tourCard:tick()
+    end
     if self.dungeonShare then
         self.dungeonShare:tick()
     end
@@ -105,6 +114,13 @@ function UI:refreshFloating()
         self.dungeonWalk:besideMinimap()
     end
     self:refreshRace()
+end
+
+--- Redraws the page Missioni when the round changes under it.
+function UI:refreshTours()
+    if self.page == "rewardExperience" and self.rewardExperience and self:onScreen() then
+        self.rewardExperience:refresh()
+    end
 end
 
 --- Redraws the page of the player's own search, when it is the one open.
@@ -469,6 +485,7 @@ function UI:suspendRelease(required)
         self.pointer and self.pointer.card,
         self.dungeonWalk and self.dungeonWalk.card,
         self.entrance and self.entrance.card and self.entrance.card.frame,
+        self.tourCard and self.tourCard.frame,
         self.dungeonShare and self.dungeonShare.card and self.dungeonShare.card.frame,
         self.groupHud and self.groupHud.card,
         self.groupHud and self.groupHud.minimap,

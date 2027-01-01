@@ -143,11 +143,6 @@ test("Traccia focuses the quest, says so and the next step opens the map", funct
         calls[#calls + 1] = "quest:" .. id
     end
     local row = { id = 3, name = "Seed of Life", map = 1443 }
-    core.activities = {
-        snapshot = function()
-            return { quests = { row } }
-        end,
-    }
     local refreshed, lines = 0, {}
     local view = setmetatable({
         core = core,
@@ -161,18 +156,15 @@ test("Traccia focuses the quest, says so and the next step opens the map", funct
     end
     -- Watched by the client already, but not the followed quest.
     equal(Navigation.isTracked(core.platform, 3), false)
-    view:trackNextStop()
+    view:track(row)
     equal(focused, 3)
-    equal(calls[#calls], "quest:3")
     equal(lines[1], addon.L.experienceTrackDone:format("Seed of Life"))
-    -- A second press opens the map again instead of doing nothing.
-    view:trackNextStop()
-    equal(#calls, 2)
+    local before = #calls
     state.combat = true
-    view:trackNextStop()
-    equal(#calls, 2)
+    view:track(row)
+    equal(#calls, before)
     equal(lines[#lines], addon.L.experienceTrackCombat)
-    equal(refreshed, 2)
+    equal(refreshed, 1)
     addon.Widgets.printLine = printLine
 end)
 
