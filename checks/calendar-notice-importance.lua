@@ -36,8 +36,8 @@ addon.NoticeCard = {
         return card
     end,
     facts = function() return {} end,
-    sound = noop,
 }
+addon.Sounds = {play = noop}
 
 local at, member, guild = 1780000000, "Player-1-AAAA", "guild"
 local function run(preferences, start)

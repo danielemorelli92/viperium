@@ -74,26 +74,28 @@ function Test-Banner([bool]$Restart) {
     [Screen32]::GetWindowRect($banner, [ref]$area) | Out-Null
     [Screen32]::GetWindowRect($window, [ref]$screen) | Out-Null
     Write-Host "notice at $($area.Left),$($area.Top) to $($area.Right),$($area.Bottom) of $($screen.Right)x$($screen.Bottom)"
-    if ([Math]::Abs(($area.Left + $area.Right) - ($screen.Left + $screen.Right)) -gt 4 -or $area.Top -lt $screen.Top) { throw 'The notice is not in its place' }
+    $middle = $screen.Left + 0.4 * ($screen.Right - $screen.Left)
+    if ([Math]::Abs(($area.Left + $area.Right) / 2 - $middle) -gt 2 -or $area.Top -ne $screen.Top) { throw 'The notice is not in its place' }
+    if ($area.Bottom - $area.Top -gt 30) { throw 'The notice is too high' }
     # Its words really drawn, in the gold of the title.
     $picture = [Drawing.Bitmap]::new($area.Right - $area.Left, $area.Bottom - $area.Top)
     [Drawing.Graphics]::FromImage($picture).CopyFromScreen($area.Left, $area.Top, 0, 0, $picture.Size)
     $gold = 0
-    foreach ($x in 80..($picture.Width - 2)) { foreach ($y in 2..($picture.Height - 2)) {
+    foreach ($x in 25..($picture.Width - 2)) { foreach ($y in 2..($picture.Height - 2)) {
         $dot = $picture.GetPixel($x, $y)
         if ([Math]::Abs($dot.R - 230) + [Math]::Abs($dot.G - 201) + [Math]::Abs($dot.B - 138) -lt 40) { $gold++ }
     } }
-    $corner = $picture.GetPixel(0, 0)
+    $corner = $picture.GetPixel(0, $picture.Height - 1)
     Write-Host "corner $($corner.R),$($corner.G),$($corner.B), inside $($picture.GetPixel(12, 12).R)"
     if ($corner.G -lt 90) { throw 'The corners are not cut' }
     $words = [Windows.Automation.AutomationElement]::FromHandle($banner).FindAll('Descendants', [Windows.Automation.Condition]::TrueCondition) | ForEach-Object { $_.Current.Name }
     Write-Host "gold dots $gold, words: $($words -join ' | ')"
-    if ($gold -lt 200) { throw 'The notice is empty' }
+    if ($gold -lt 60) { throw 'The notice is empty' }
     $spot = [Screen32+Spot]@{ X = ($area.Left + $area.Right) / 2; Y = ($area.Top + $area.Bottom) / 2 }
     if ([Screen32]::WindowFromPoint($spot) -ne $window) { throw 'The notice takes the clicks of the game' }
     if ($Restart) {
         # The X closes it at once; a button already down when the mouse gets there does not.
-        $x, $y = ($area.Right - 20), $spot.Y
+        $x, $y = ($area.Right - 15), $spot.Y
         [Screen32]::SetCursorPos($spot.X, $y) | Out-Null
         [Screen32]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero)
         Start-Sleep -Milliseconds 100

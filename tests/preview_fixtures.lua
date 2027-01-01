@@ -833,6 +833,7 @@ Fixtures.pageViewNames = {
     awardLog = "AwardLogView",
     notifications = "InboxView",
     notificationSettings = "InboxView",
+    sounds = "SoundView",
     publicCopies = "PublicRelayView",
     options = "ReleaseView",
     administration = "AdminView",
@@ -3093,6 +3094,18 @@ function Fixtures.views(ui, client)
     page("notifiche", "notifications")
     page("notifiche-lette", "notifications", { "?Segna tutte come lette", "?Segna lette" })
     page("notifiche-preferenze", "notificationSettings")
+    -- This client plays every sound of the game.
+    ui.core.platform.api.SOUNDKIT = setmetatable({}, {
+        __index = function()
+            return 1
+        end,
+    })
+    page("impostazioni-suoni", "sounds")
+    page("impostazioni-suoni-spenti", "sounds", {
+        function()
+            ui.sounds.all:Click()
+        end,
+    })
     page("impostazioni-opzioni", "options")
     page("impostazioni-opzioni-tasto", "options", {
         function()

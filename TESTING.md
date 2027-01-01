@@ -752,7 +752,7 @@ Automated tests (`tests/fishing_loot.lua`, `tests/ui_smoke.lua`, preview lint) c
 
 ## Notices over the game
 
-Automated tests (`tests/ui_smoke.lua`, `tests/notifications.lua`, `tests/rehearsals.lua`) cover the column, the waiting notices, the time, the texts, the saved place and the sound switches. In the game, with Impostazioni › Diagnostica › Prove:
+Automated tests (`tests/ui_smoke.lua`, `tests/notifications.lua`, `tests/rehearsals.lua`) cover the column, the waiting notices, the time, the texts and the saved place. In the game, with Impostazioni › Diagnostica › Prove:
 
 1. Run every notice of the list: each card is at the left over the chat, its texts are inside it, and one soft sound plays.
 2. Run the notices in a row: three cards at most, one over the other, and the next comes when one goes.
@@ -1771,10 +1771,10 @@ Automated tests: `tests/profession_pairs.lua`, `tests/guidami.lua` and the sweep
 
 Needs the app 0.3.16; the owner saw the notice in the game on 2027-01-01 (3.152.0). Automated: `cargo test -p viperium-desktop-core` and `desktop/tests/banner.ps1` on Windows, with a full-screen window that stands for the game. The rest is **NOT RUN** with Forever:
 
-1. With the game open and in front, wait for the app to install a new version: at the top of the game a notice for 12 seconds with the version, and `/reload` or close and reopen. The character keeps moving and the clicks reach the game.
+1. With the game open and in front, wait for the app to install a new version: at the top of the game a notice for 8 seconds (12 before 0.3.17) with the version, and `/reload` or close and reopen. The character keeps moving and the clicks reach the game.
 2. The same in full screen and in a window.
 3. With the game behind another window: the Windows notification at once, the notice when the game comes back in front.
-4. From the app 0.3.17: a click on the X closes it, the next key still moves the character, and a click on the rest of the notice reaches the game. Turning the view with the mouse over the X does not close it.
+4. From the app 0.3.17: a click on the X closes it, the next key still moves the character, and a click on the rest of the notice reaches the game. Turning the view from elsewhere and ending over the X does not close it.
 
 ## The roster of the raids (2027-01-01)
 
@@ -1806,3 +1806,15 @@ Automated tests: `tests/map_art.lua`, `tests/dungeon_walk_data.lua`. **NOT RUN**
 2. Seguimi in Dire Maul East at Lethtendris: the platform, the ladder named Rampa, the way from the north. **Tutta** and **Vicino** change the map, also at the next step.
 3. Is the ramp where the map says, and is the way around the platform right?
 4. Blackrock Depths and another Classic dungeon: the game's map there too, whole.
+
+## The sounds of the addon (owner, 2027-01-01)
+
+Automated tests (`tests/sounds.lua`, the preview pages `impostazioni-suoni*`) cover what each thing starts with, the choices, the silence, the old switches and the page, also with the gamepad interface. **NOT RUN** on Forever:
+
+1. Opzioni › Suoni: press **Ascolta** on some rows, then choose each sound of the list once. Every one is heard as soon as it is chosen. Tell us which are silent (the row says so), too loud, too long or hardly fit their name; **Salita di livello** is played by its number. Keep a list open for ten seconds and move over it: it does not flicker.
+2. Turn the sound of the game off and press **Ascolta**: the row may say that the game did not play it. Tell us whether it does.
+3. Put **Annunci** on **Nessuno** and **Eventi a cui partecipi** on **Sveglia**, then run their notices from Diagnostica › Prove: the first is silent, the second is the alarm.
+4. Turn **Suoni di Viperium** off: the other rows go away, no notice is heard and, with the joystick, neither is the wheel. Turn it on again: the choices of before are there. **Ripristina** puts them back and goes away.
+5. `/reload`: the choices stay.
+6. With the joystick: reach a list with the cross, A opens it, the cross and A choose, B closes it without changing anything.
+7. Who had turned off "Suono degli avvisi" before the update finds the notices on **Nessuno**.

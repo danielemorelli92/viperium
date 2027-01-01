@@ -3,7 +3,8 @@ local L, Notice, Theme, colors = addon.L, addon.Notifications, addon.Theme, addo
 local View = addon.InboxView
 
 -- The options of the notices in InboxView: when each category is shown, and
--- where, how big, how long and with which sounds a notice comes.
+-- where, how big and how long a notice comes. The sounds have their own page
+-- (SoundView.lua).
 
 -- The categories in the order of the page, under what they are about.
 local groups = {
@@ -168,7 +169,12 @@ function View:buildStyle(body)
     end)
     self.duration:SetPoint("TOPLEFT", self.scale, "BOTTOMLEFT", 0, -6)
     self.duration:SetPoint("TOPRIGHT", self.scale, "BOTTOMRIGHT", 0, -6)
-    self:buildSounds(style.body)
+    self.eventPersistent = checkRow(style.body, L.noticeEventKeep, self.duration, function(checked)
+        local stored = settings(self)
+        if stored then
+            stored.eventPersistent = kept(checked)
+        end
+    end)
     self.sample = Theme.actionButton(style.body, "secondary", L.noticeSample, 200, function()
         core.previewNotice()
     end, 32)
@@ -176,43 +182,21 @@ function View:buildStyle(body)
     self.sample.label:SetTextColor(unpack(Theme.buttonStyles.secondary.text))
     self.sample:SetPoint("TOPLEFT", self.eventPersistent, "BOTTOMLEFT", 0, -8)
     self.sample:SetPoint("TOPRIGHT", self.eventPersistent, "BOTTOMRIGHT", 0, -8)
+    if self.openMore then
+        self.soundsButton =
+            Theme.actionButton(style.body, "secondary", L.soundPage.open, 200, self.openMore, 32)
+        Theme.buttonFont(self.soundsButton, "meta")
+        self.soundsButton.label:SetTextColor(unpack(Theme.buttonStyles.secondary.text))
+        self.soundsButton:SetPoint("TOPLEFT", self.sample, "BOTTOMLEFT", 0, -8)
+        self.soundsButton:SetPoint("TOPRIGHT", self.sample, "BOTTOMRIGHT", 0, -8)
+    end
     self:buildVibration(style.body)
-    self.styleHeight = sizes.panelHeader + 2 * sizes.panelPadding + 3 * 62 + 2 * 6 + 4 * 34 + 40
-end
-
--- The sounds, and the notices of events that stay open.
-function View:buildSounds(parent)
-    self.sound = checkRow(parent, L.noticeSound, self.duration, function(checked)
-        local stored = settings(self)
-        if stored then
-            -- The race sounds used to follow this one: keep what they were.
-            stored.raceSounds = addon.RaceHud.soundsOn(stored)
-            stored.sound = kept(checked)
-        end
-    end)
-    self.groupSounds = checkRow(parent, L.noticeGroupSounds, self.sound, function(checked)
-        local stored = settings(self)
-        if stored then
-            stored.groupSounds = kept(checked)
-        end
-    end)
-    self.raceSounds = checkRow(parent, L.noticeRaceSounds, self.groupSounds, function(checked)
-        local stored = settings(self)
-        if stored then
-            stored.raceSounds = checked and true or false
-        end
-    end)
-    self.eventPersistent = checkRow(parent, L.noticeEventKeep, self.raceSounds, function(checked)
-        local stored = settings(self)
-        if stored then
-            stored.eventPersistent = kept(checked)
-        end
-    end)
+    self.styleHeight = sizes.panelHeader + 2 * sizes.panelPadding + 3 * 62 + 2 * 6 + 34 + 2 * 40
 end
 
 -- Only with the joystick, which is the one that shakes.
 function View:buildVibration(parent)
-    self.vibration = checkRow(parent, L.noticeVibration, self.sample, function(checked)
+    self.vibration = checkRow(parent, L.noticeVibration, self.soundsButton or self.sample, function(checked)
         local stored = settings(self)
         if stored then
             stored.vibration = kept(checked)
@@ -270,11 +254,8 @@ function View:refreshSettings()
     self.position.control.select(addon.NoticeCard.placement(look))
     self.scale.control.select(addon.NoticeCard.scale(look))
     self.duration.control.select(core.settings and Notice.duration(core.settings))
-    self.sound.control:SetChecked(not (stored and stored.sound == false))
-    self.groupSounds.control:SetChecked(not (stored and stored.groupSounds == false))
     self.vibration:SetShown(addon.GameWindows.gamepad(core.platform))
     self.vibration.control:SetChecked(not (stored and stored.vibration == false))
-    self.raceSounds.control:SetChecked(stored ~= nil and addon.RaceHud.soundsOn(stored))
     self.eventPersistent.control:SetChecked(not (stored and stored.eventPersistent == false))
     self:layoutSettings()
 end

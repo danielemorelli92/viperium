@@ -22,6 +22,7 @@ local suites = {
     "load_order",
     "milestone09",
     "notifications",
+    "sounds",
     "crafting",
     "crafting_pages",
     "random_orders",

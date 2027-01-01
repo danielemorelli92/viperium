@@ -2,7 +2,12 @@
 
 ## Unreleased
 
-- App per PC 0.3.17: **the notice over the game has an X** that closes it before its 12 seconds. The rest still lets the clicks through to the game, and the X does not take the keyboard away from it. **Opzioni > Avviso sopra il gioco** turns the notice off; the Windows notification stays.
+- App per PC 0.3.17: **the notice over the game has an X** that closes it before, and is one line that hangs from the upper edge for 8 seconds, away from the buffs. The rest still lets the clicks through to the game, and the X does not take the keyboard away from it. **Opzioni > Avviso sopra il gioco** turns the notice off; the Windows notification stays.
+
+## 3.153.0
+
+- **Opzioni › Suoni** is a new page: for each thing that makes a sound (annunci, eventi, who looks for companions, orders, races, recruiting and the others) the player chooses which sound of the game it is, hears it with **Ascolta**, or takes **Nessuno**. **Suoni di Viperium** silences everything, the wheel of the joystick included, and keeps the choices; **Ripristina** puts every sound back as it was at the start, which is how the addon sounded until now. The three switches of **Avvisi** are gone: who had turned them off keeps the silence. Two notices with the same sound within eight seconds are heard once; with different sounds both are heard. It works with the joystick. New files: close and open the game again. Not tried in the game.
+- **Seguimi in Dire Maul North**: with every boss killed the last step no longer asks to hand in the Gauntlet to Kromcrush, who is dead by then. Not tried in the game.
 
 ## 3.152.0
 

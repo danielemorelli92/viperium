@@ -80,6 +80,12 @@ function UI:notify(key, subject, points, entry, importance)
     end
 end
 
+-- The sound of a notice is the one of its category.
+local function sound(core, key)
+    local kind = key == "noticeGroupInterest" and "interest" or addon.Notifications.category(key)
+    addon.Sounds.play(core, kind)
+end
+
 --- Shows a notice now. Returns false when it has to wait for room.
 function UI:showNotice(notice)
     local core, Notice, Card = self.core, addon.Notifications, addon.NoticeCard
@@ -97,11 +103,7 @@ function UI:showNotice(notice)
         self.groupAlert = alert
         if alert:show(key, entry) then
             addon.GamepadKeys.shake(core)
-            if key == "noticeGroupInterest" then
-                addon.GroupParts.sound(core, "interest")
-            elseif addon.GroupParts.soundsOn(core.settings) then
-                Card.sound(core)
-            end
+            sound(core, key)
             return true
         end
     end
@@ -137,7 +139,7 @@ function UI:showNotice(notice)
         seconds = not pinned and Notice.duration(core.settings) or nil,
     })
     if not updates then
-        Card.sound(core)
+        sound(core, key)
     end
     return true
 end
@@ -267,7 +269,7 @@ function UI:previewNotice()
         seconds = 15,
     })
     sample.sample = true
-    addon.NoticeCard.sound(self.core)
+    addon.Sounds.play(self.core, "announcements")
 end
 
 --- Shows the notices that waited for room, for the end of a fight or for the

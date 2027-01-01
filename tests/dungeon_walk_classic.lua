@@ -576,7 +576,8 @@ test("Dire Maul North: the tribute leaves the guards alive, the other way does n
     dead(366)
     shown("chorush")
     dead(368)
-    done("tribute")
+    equal(shown("chest").step.quests, nil)
+    done("chest")
     shown(nil)
 end)
 

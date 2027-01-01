@@ -7,13 +7,15 @@ use std::time::{Duration, Instant};
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
 const LABEL: &str = "banner";
-/// Enough to read it twice, also while fighting.
-const SHOWN: Duration = Duration::from_secs(12);
-/// From the top of the game, in parts of its height.
-const TOP: f64 = 0.03;
+/// Enough to read one line twice, also while fighting.
+const SHOWN: Duration = Duration::from_secs(8);
+/// Its middle, in parts of the width of the game: between the corner of the
+/// character and the buffs, which may reach the centre.
+#[cfg(windows)]
+const MIDDLE: f64 = 0.4;
 /// The side of the square at the right end that closes it, as in `ui/banner.css`.
 #[cfg(windows)]
-const CLOSE: f64 = 44.0;
+const CLOSE: f64 = 30.0;
 /// Shorter than any click.
 #[cfg(windows)]
 const LOOK: Duration = Duration::from_millis(15);
@@ -44,7 +46,7 @@ fn stay(app: &AppHandle, page: &str, game: &Area) {
     }
     let window = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App(page.into()))
         .title("Viperium: nuova versione")
-        .inner_size(430.0, 84.0)
+        .inner_size(330.0, 25.0)
         .decorations(false)
         .resizable(false)
         .skip_taskbar(true)
@@ -64,8 +66,8 @@ fn stay(app: &AppHandle, page: &str, game: &Area) {
     let _ = window.destroy();
 }
 
-/// Left, top, right and bottom of the window of the game.
-struct Area(i32, i32, i32, i32);
+/// Left, top and right of the window of the game.
+struct Area(i32, i32, i32);
 
 #[cfg(windows)]
 fn front() -> Option<Area> {
@@ -73,7 +75,7 @@ fn front() -> Option<Area> {
     use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowRect};
     let mut area = RECT::default();
     unsafe { GetWindowRect(GetForegroundWindow(), &mut area) }.ok()?;
-    Some(Area(area.left, area.top, area.right, area.bottom))
+    Some(Area(area.left, area.top, area.right))
 }
 
 #[cfg(not(windows))]
@@ -81,18 +83,18 @@ fn front() -> Option<Area> {
     None
 }
 
-/// In the middle of the upper edge of the game. The `show`
-/// of Tauri would give it the focus, whatever the window was made with.
+/// Hanging from the upper edge of the game. The `show` of Tauri would give it
+/// the focus, whatever the window was made with.
 #[cfg(windows)]
 fn appear(window: &WebviewWindow, game: &Area) -> Option<()> {
     use windows::Win32::UI::WindowsAndMessaging::{SetWindowPos, HWND_TOPMOST, SWP_NOACTIVATE, SWP_NOSIZE, SWP_SHOWWINDOW};
     let handle = window.hwnd().ok()?;
-    let Area(left, top, right, bottom) = *game;
-    let top = top + (f64::from(bottom - top) * TOP) as i32;
+    let Area(left, top, right) = *game;
+    let middle = left + (f64::from(right - left) * MIDDLE) as i32;
     // Twice: on a screen with another scale the first move changes its size.
     for flags in [SWP_NOACTIVATE | SWP_NOSIZE, SWP_NOACTIVATE | SWP_NOSIZE | SWP_SHOWWINDOW] {
         let width = window.outer_size().ok()?.width as i32;
-        let start = (left + right - width) / 2;
+        let start = middle - width / 2;
         unsafe { SetWindowPos(handle, Some(HWND_TOPMOST), start, top, 0, 0, flags) }.ok()?;
     }
     Some(())
@@ -104,14 +106,18 @@ fn appear(window: &WebviewWindow, game: &Area) -> Option<()> {
 #[cfg(windows)]
 fn wait(window: &WebviewWindow, end: Instant) {
     use windows::Win32::Foundation::{POINT, RECT};
-    use windows::Win32::UI::Input::KeyboardAndMouse::{EnableWindow, GetAsyncKeyState, VK_LBUTTON, VK_RBUTTON};
+    use windows::Win32::UI::Input::KeyboardAndMouse::{EnableWindow, GetAsyncKeyState, VK_LBUTTON, VK_MBUTTON, VK_RBUTTON, VK_XBUTTON1, VK_XBUTTON2};
     use windows::Win32::UI::WindowsAndMessaging::{
         GetCursorPos, GetWindow, GetWindowLongPtrW, GetWindowRect, SetWindowLongPtrW, GWL_EXSTYLE, GW_CHILD, WS_EX_TRANSPARENT,
     };
     let (Ok(handle), Ok(scale)) = (window.hwnd(), window.scale_factor()) else { return };
     let side = (CLOSE * scale) as i32;
-    // Either button: for who swaps them the main one is the right.
-    let down = || unsafe { GetAsyncKeyState(i32::from(VK_LBUTTON.0)) < 0 || GetAsyncKeyState(i32::from(VK_RBUTTON.0)) < 0 };
+    // Any button: one held in the game must be let go there. Not only the sign:
+    // a touch may be shorter than a look. All are read, to forget the old ones.
+    let down = || {
+        let buttons = [VK_LBUTTON, VK_RBUTTON, VK_MBUTTON, VK_XBUTTON1, VK_XBUTTON2];
+        buttons.into_iter().filter(|button| unsafe { GetAsyncKeyState(i32::from(button.0)) } != 0).count() > 0
+    };
     if let Ok(page) = unsafe { GetWindow(handle, GW_CHILD) } {
         let _ = unsafe { EnableWindow(page, false) };
     }
