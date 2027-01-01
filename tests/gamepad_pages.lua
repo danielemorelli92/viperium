@@ -1125,3 +1125,154 @@ test("Quadro with the joystick: a column at a time, the days and the campaigns i
     assert(view.list.pane:IsShown() and not view.recruitPlace:IsShown(), "B does not come back")
     equal(pad.ui.page, "guildBoard")
 end)
+
+-- Artigianato with a tailor in the guild, who makes a robe, and what they ordered.
+local function workshop()
+    local pad = start()
+    local core = pad.game.core
+    local service, other = core.crafting, nil
+    for guid in pairs(core.roster.members) do
+        other = guid ~= core.character and (not other or guid < other) and guid or other
+    end
+    local at = core.platform:serverTime()
+    local function order(id, owner)
+        return {
+            owner = owner,
+            id = id,
+            item = "2580",
+            variant = "2580",
+            quantity = 2,
+            profession = 197,
+            recipe = 12,
+            method = 0,
+            status = "open",
+            created = at,
+            expires = at + 86400,
+            revision = 1,
+            sent = 0,
+            received = 0,
+            notes = "Per il raid",
+            materials = { { item = "401", needed = 10, promised = 7, received = 0, returned = 0 } },
+            history = {},
+        }
+    end
+    local orders = { order("1", core.character), order("2", other) }
+    service.list = function()
+        return orders
+    end
+    service.get = function(_, owner, id)
+        for _, row in ipairs(orders) do
+            if row.owner == owner and row.id == id then
+                return row
+            end
+        end
+    end
+    pad.ui:show()
+    pad.ui:navigate("crafting")
+    pad.game.client.settle()
+    pad.page.read()
+    return pad, pad.ui.craftingPad, orders, other
+end
+
+test("Artigianato with the joystick: the orders by list, A opens one and B comes back", function()
+    local pad, view, orders = workshop()
+    equal(pad.ui.activeView, view)
+    equal(view.filter, "mine")
+    equal(view.list, nil)
+    local list = view.board.list
+    equal(list.shown.order, orders[1])
+    local sheet = list.shown.sheet()
+    assert(sheet.parts[1][2][1][3]:find("7", 1, true), "what is promised is not told")
+    -- What takes back is never on X.
+    equal(list.shown.primary, nil)
+    local offered = {}
+    for _, row in ipairs(view:more()) do
+        offered[row[1]] = row[2]
+    end
+    assert(offered["Annulla"] and offered["Proroga"] and offered["Nuovo ordine"])
+    pad.press("PAD1")
+    equal(view.screen, "detail")
+    assert(not view.signed and view.pane:GetScale() > 1)
+    pad.press("PAD2")
+    equal(view.screen, "board")
+    equal(view.pane:GetScale(), 1)
+    equal(list.shown.order, orders[1])
+    pad.wait(0.4)
+    pad.trigger("PADRTRIGGER")
+    equal(view.filter, "all")
+    pad.page.click(offered["Annulla"])
+    -- It asks first, and B keeps the order.
+    equal(view.board.confirm:IsShown(), true)
+    pad.page.read()
+    pad.wait(0.6)
+    pad.press("PAD2")
+    equal(view.board.confirm:IsShown(), false)
+    equal(view.screen, "board")
+end)
+
+test("a notice of an order opens its page, and the menu the list, with the joystick", function()
+    local pad, view, orders = workshop()
+    view:selectOrder(orders[2])
+    equal(view.screen, "detail")
+    pad.ui:openTab("crafting#catalog")
+    pad.ui:navigate("crafting")
+    equal(view.screen, "board")
+    equal(pad.ui.crafting, nil)
+end)
+
+test("what can be ordered with the joystick: by profession, X orders, the letters search", function()
+    local pad, view = workshop()
+    local function recipe(id, profession, name)
+        return {
+            guid = "x",
+            member = "Dante",
+            profession = profession,
+            professionName = profession == 197 and "Tailoring" or "Leatherworking",
+            recipe = id,
+            item = 2580 + id,
+            name = name,
+            words = name:lower(),
+            makers = { { guid = "x", name = "Dante" } },
+            output = {
+                item = 2580 + id,
+                minimum = 1,
+                maximum = 1,
+                materials = { { quantity = 3, options = { { id = 401 } } } },
+            },
+        }
+    end
+    local catalog = view.catalog
+    catalog.advance = function() end
+    view.service.hasSupplier = function()
+        return true
+    end
+    pad.ui:openTab("crafting#catalog")
+    local recipes = { recipe(1, 197, "Robe"), recipe(2, 165, "Boots"), recipe(3, 197, "Cloak") }
+    catalog.all = recipes
+    catalog:find()
+    view:refresh()
+    pad.page.read()
+    equal(#catalog.board.entries, 3)
+    assert(catalog.board.shown.sheet().parts[1][2][1][1] == 401)
+    pad.trigger("PADRTRIGGER")
+    equal(catalog.usefulOnly, true)
+    equal(#catalog.board.entries, 0)
+    pad.wait(0.4)
+    pad.trigger("PADRTRIGGER")
+    assert(catalog.profession, "the professions are not among the lists")
+    catalog.search:SetText("robe")
+    equal(#catalog.board.entries, 1)
+    equal(#view:more(), 2)
+    pad.page.read()
+    pad.wait(0.6)
+    pad.press("PAD3")
+    equal(view.screen, "create")
+    -- Another recipe for the order being written goes straight to it.
+    view:changeRecipe()
+    catalog.all = recipes
+    catalog:find()
+    view:refresh()
+    equal(catalog.board.shown.primary, nil)
+    catalog.board.shown.open()
+    equal(view.screen, "create")
+end)

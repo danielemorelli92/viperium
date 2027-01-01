@@ -7654,7 +7654,13 @@ function Fixtures.views(ui, client)
         { "missioni", "rewardExperience", "PADDDOWN" },
         { "classe", "classGuide" },
         { "professioni", "rewardRecipeMaterials" },
-        { "artigianato", "crafting" },
+        { "artigianato", "crafting", order = "all" },
+        { "artigianato-miei", "crafting", "PAD4", order = "mine" },
+        { "artigianato-registro", "crafting", order = "audit" },
+        { "artigianato-ordine", "crafting", "PAD1", order = "all" },
+        { "artigianato-ricette", "crafting", "PADDDOWN", order = "catalog" },
+        { "artigianato-ricetta", "crafting", "PAD1", order = "catalog" },
+        { "artigianato-modulo", "crafting", "PAD3", order = "catalog" },
         { "scoperte", "collection" },
         { "reputazioni", "reputations" },
         { "gare", "competitions" },
@@ -7719,6 +7725,20 @@ function Fixtures.views(ui, client)
                 wheel.ui = ui
                 wheel.take()
                 client.settle()
+                if step.order == "catalog" then
+                    ui:openTab("crafting#catalog")
+                    for _ = 1, 40 do
+                        ui.craftingPad.catalog.nextStep = 0
+                        ui.craftingPad.catalog:advance()
+                    end
+                elseif step.order then
+                    ui.craftingPad.filter = step.order
+                end
+                if step.order then
+                    ui.craftingPad:refresh()
+                    addon.GamepadPage.read()
+                    client.settle()
+                end
                 if step[2] == "guildBoard" or step[2] == "treasury" or step.found then
                     local view, movements = ui[step[2] .. "Pad"], addon.Scaglie.movements
                     view.listed = step.list or view.listed

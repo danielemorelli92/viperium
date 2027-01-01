@@ -4,6 +4,8 @@
 
 - **The other pages are larger with the joystick**: until each has a version of its own, the pages of the mouse are shown a third larger on the whole screen, and so are the page of an event, of a search and of a member. Notifiche, Gare, Scaglie and Accessi da sbloccare keep their texts apart when there is little room. Not tried in the game yet.
 - **Notifiche, Cerca, Scaglie and Quadro made for the joystick**, each a list with its sheet turned by LT and RT. A notice opens what it speaks of, and «Altro» marks all as read. Cerca opens on the letters and keeps what they found in a list by kind; X writes again. Scaglie always says the balance. Quadro has a column at a time, and the sheet of a member says which pieces are missing and where they are; the other days and the campaigns are in «Altro».
+- **Artigianato made for the joystick**: the orders (to make, yours, all, the register) and what can be ordered (everything, what helps you, each profession) are lists with their sheet, turned by LT and RT. X does the next step of an order or orders a recipe; to extend, give up or cancel, to write to the other side and to look for a recipe there is «Altro». A new file: close and open the game again.
+- With the joystick a notice of an order, an event, a reserve or a search opened the page without what it speaks of, when the page of the mouse had not been opened yet.
 - The letters, the ready notes and the search are larger on the whole screen. Not tried in the game yet.
 ## 3.146.0
 

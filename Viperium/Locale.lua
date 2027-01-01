@@ -441,6 +441,14 @@ L.padScales = {
     amount = "Costo",
     prizes = "Premi",
 }
+L.padCrafting = {
+    arrived = "Arrivati %d su %d",
+    promised = "Promessi %d su %d",
+    profession = "Professione",
+    ask = "Chiedi un oggetto agli artigiani",
+    choose = "Scegli",
+    clear = "Togli la ricerca",
+}
 L.padBoard = {
     lists = {
         brief = "In breve",

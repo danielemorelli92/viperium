@@ -113,7 +113,7 @@ function Parts.names(parent, platform, height, onTurn)
         Theme.setText(bar.now, caption(names[at]))
         local free = width - 2 * Parts.picture - 24
         local own = math.min(Theme.textWidth(bar.now, 12) + 24, free * 0.7)
-        local side = math.floor(math.min(free * 0.3, (free - own) / 2))
+        local side = math.floor((free - own) / 2)
         for index, sign in ipairs(bar.signs) do
             sign:SetShown(many)
             sign.draw(platform)

@@ -57,6 +57,7 @@ local padViews = {
     search = addon.PadSearch,
     treasury = addon.PadScales,
     guildBoard = addon.PadBoard,
+    crafting = addon.PadCrafting,
 }
 
 -- The form of a request for an expedition, in "Cerca compagni".
