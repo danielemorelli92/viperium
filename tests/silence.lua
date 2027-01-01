@@ -187,3 +187,26 @@ test("silence: a tournament made during a fight reaches who fought", function()
     world:step(120)
     equal(#fighter.core.competitions.tournaments:list(), 1)
 end)
+
+test("silence: after a night of many attempts who comes out tells of the last one too", function()
+    local world, players = tools.guild(3)
+    local fighter, inside = players[3], true
+    world:step(150)
+    fighter.core.platform.api.IsInInstance = function()
+        return inside, inside and "raid" or "none"
+    end
+    for _ = 1, 20 do
+        fighter.silenced = true
+        world:step(5)
+        fighter.silenced = nil
+        world:step(5)
+    end
+    local ended = fighter.core.platform:serverTime() - 6
+    inside, world.traffic = false, {}
+    world:step(90)
+    local told
+    for _, packet in ipairs(world.traffic) do
+        told = packet.from == fighter and packet.message:match("^Z|.*|(%d+)$") or told
+    end
+    assert(told and tonumber(told) >= ended, tostring(told))
+end)

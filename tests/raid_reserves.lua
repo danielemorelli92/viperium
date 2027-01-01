@@ -534,3 +534,19 @@ test("what who organizes chose for a member stays, whatever came first with the 
         equal(board.byItem[loot[2]], nil)
     end
 end)
+
+test("a choice whose copy is forgotten leaves the other one alone in its place", function()
+    local _, players, cores, key = setup({ manual = true })
+    local record, at = cores[4].calendar:get(key), cores[4].platform:serverTime()
+    local target = players[2].guid
+    local mine = { slot = "V" .. target, target = target, items = { loot[1] }, revision = 1, at = at }
+    local theirs = { slot = mine.slot, target = target, items = { loot[2] }, revision = 2, at = at }
+    mine.actor, theirs.actor = target, players[1].guid
+    cores[4].calendar:acceptLoot(record, mine)
+    equal(cores[4].calendar:acceptLoot(record, theirs, true), true)
+    equal(#Reserves.written(record, target), 1)
+    cores[4].calendar:forgetCopies(players[1].guid)
+    equal(record.loot[mine.slot], mine)
+    equal(next(record.spare), nil)
+    equal(#Reserves.written(record, target), 1)
+end)

@@ -124,14 +124,17 @@ local function ask(core, state)
     end
 end
 
--- As many as fit in a packet, and the seconds a packet may be on its way.
-local maxSpans, late = 11, 10
+-- As many as fit in a packet of 224 bytes, and the seconds a packet may be on its way.
+local maxSpans, late = 10, 10
 
 -- From when to when this client heard nothing, while it is in an instance.
 local function remember(state, at)
     local spans = state.spans
     if at and state.from and #spans < 2 * maxSpans then
         spans[#spans + 1], spans[#spans + 2] = ("%d"):format(state.from), ("%d"):format(at)
+    elseif at and state.from then
+        -- A night of many attempts: the last one goes on, the pauses with it.
+        spans[#spans] = ("%d"):format(at)
     end
     state.from = nil
 end
