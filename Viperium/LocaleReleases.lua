@@ -34,6 +34,15 @@ L.releaseBlocked =
 -- is in CHANGELOG.md.
 L.releaseChanges = {
     {
+        version = "3.123.0",
+        {
+            "addon",
+            "better",
+            "Novità più ordinate",
+            "Per pagina del menu, con un clic che la apre.",
+        },
+    },
+    {
         version = "3.122.0",
         {
             "crafting",

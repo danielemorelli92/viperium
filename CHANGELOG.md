@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.123.0
+
 - **Novità**: the notes of an update stand under the entry of the menu they are about, each with what it is (**Nuovo**, **Migliorato**, **Corretto**), a title and a short line. A click on one opens its page. After many skipped versions each entry shows its first three and **Mostra altre** opens the others. No note says to reload or to open the game again: who reads it has already done so. Not tried in the game yet.
 
 ## 3.122.0
