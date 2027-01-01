@@ -425,6 +425,15 @@ local function offered(entry, source)
     return found and found[1], found and tonumber(found[2]) or 0
 end
 
+--- The IDs of the merchants of a piece.
+function Sources.merchants(id)
+    local entry, found = Sources.read(id), {}
+    for _, row in ipairs(entry and entry.facts or {}) do
+        found[#found + 1] = row.letter == "v" and tonumber(row[1]) or nil
+    end
+    return found
+end
+
 local function merchant(entry, source)
     local npc, price = offered(entry, source)
     return npc and Sources.creature(npc), price

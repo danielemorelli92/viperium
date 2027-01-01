@@ -116,6 +116,7 @@ L.equipmentStrongerKeeps =
 L.equipmentTwoHands = "La tua arma è a due mani: questo posto resta vuoto."
 L.equipmentReading = "Sto ancora leggendo gli oggetti per questo posto."
 L.equipmentEmptyText = "Non ho trovato oggetti adatti a questo posto."
+L.equipmentLaterText = "Al tuo livello quasi nulla va in questo posto: i primi pezzi arrivano con i Dungeon."
 L.equipmentDungeons = "Dungeon con più pezzi per te"
 L.equipmentDungeonsHint = "un solo dungeon, più miglioramenti"
 L.equipmentPieces = "%d pezzi per te"

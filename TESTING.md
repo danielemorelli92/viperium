@@ -1647,3 +1647,13 @@ Automated tests: `tests/auction_prices.lua`, `tests/guidami.lua`, `tests/item_so
 3. From the service entrance he runs as soon as it opens, and waits before the Slaughterhouse.
 4. Krol'dok Stronghold, the Krol'dok Gate and the door behind Zarmok: which key and how much Lockpicking does the game ask (255 expected)? Does the whole group pass with one key?
 5. Shaper's Terrace with the four panels fed and Vitrix still alive: does the Titan Panel work?
+
+## Equipment of the low levels (2027-01-01)
+
+`/reload` is enough. **NOT RUN** on Forever. Needs a Horde character below level 10 and one between 10 and 15.
+
+1. **Equipaggiamento** below level 10: after a few seconds most slots have a piece or **Qui sei già a posto**. If all of them stay empty, send **Impostazioni › Diagnostica**: the client names the build in a way we did not expect.
+2. Open a quest reward: the quest, the ones before it and who gives it are right, and the character can take it.
+3. Open a piece of a merchant: he is in the land where the character is, where the map says, and sells it at that price. Is a piece he sells bound when bought?
+4. Head, neck, shoulders, rings and trinkets without a piece: the page says that they come with the dungeons.
+5. No piece of Zephras Isle for who is not there; on the isle they appear.
