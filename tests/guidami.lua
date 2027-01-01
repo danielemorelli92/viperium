@@ -438,3 +438,132 @@ guided("the cards say their next step when the profession on the page is unlearn
     -- What the page works out stays out of the saved profile.
     equal(core.profiles:localProfile(core.character).professions.values[1].nextLine, nil)
 end)
+
+guided("the craft says where the nearest anvil, forge or fire is, or how to light one", function()
+    local smithing = { id = 164, name = "Forgiatura", rank = 120, maximum = 150 }
+    -- Bronze Axe (an anvil), all its materials in the bags.
+    local axe = food(2741, "Bronze Axe", 2849, 2841)
+    local where
+    api.UnitPosition = function()
+        if where then
+            return where[1], where[2], 0, where[3]
+        end
+    end
+    api.GetPlayerFacing = function()
+        return 0
+    end
+    bags[2841], bags[12184] = 50, 50
+    learn({ smithing, cooking }, { [164] = { axe }, [185] = { raptor } })
+
+    -- Between Razor Hill and Orgrimmar: Razor Hill, with the arrow.
+    where = { 600, -4700, 1 }
+    local state = open(164).guidamiState
+    equal(state.action, "craft")
+    equal(state.map.map, 1411)
+    equal(state.map.x, 52)
+    equal(state.map.label, addon.L.craftStations[1])
+    equal(fact(ui.rewardRecipeMaterials, addon.L.craftStations[1]):find("52.0, 40.5", 1, true) ~= nil, true)
+    -- Another land, then a place where the client hides the position.
+    where = { 2200, 300, 0 }
+    core.guidamiInputsChanged = true
+    equal(open(164).guidamiState.map.map, 1420)
+    where = nil
+    core.guidamiInputsChanged = true
+    equal(open(164).guidamiState.map.map, 1454)
+
+    -- Cooking, far from any fire: who has the wood lights one on the spot.
+    where = { 600, -3000, 1 }
+    bags[4470] = 1
+    core.guidamiInputsChanged = true
+    -- The wood alone does not do without the flint.
+    equal(open(185).guidamiState.map ~= nil, true)
+    bags[4471] = 1
+    core.guidamiInputsChanged = true
+    state = open(185).guidamiState
+    equal(state.action, "craft")
+    equal(state.map, nil)
+    equal(state.facts[#state.facts]:find("Puoi accenderlo dove sei, all’aperto: crea", 1, true), 1)
+    bags[279981] = 1
+    core.guidamiInputsChanged = true
+    state = open(185).guidamiState
+    equal(state.facts[#state.facts]:find("Puoi accenderlo dove sei, all’aperto: usa", 1, true), 1)
+    -- Without wood the nearest fire has the arrow, as one a few steps away.
+    bags[4470], bags[279981] = nil, nil
+    core.guidamiInputsChanged = true
+    equal(open(185).guidamiState.map ~= nil, true)
+    bags[4470], where = 1, { 1785, -4440, 1 }
+    core.guidamiInputsChanged = true
+    equal(open(185).guidamiState.map.map, 1454)
+    -- Beside it the step has its place and no arrow.
+    where = { 1785, -4494, 1 }
+    core.guidamiInputsChanged = true
+    state = open(185).guidamiState
+    equal(state.map, nil)
+    equal(state.place ~= nil, true)
+
+    -- What the recipes ask for, by their spell.
+    local Stations = addon.ProfessionStations
+    equal(Stations.of(2741, 164), 1)
+    equal(Stations.of(nil, 186), 3)
+    equal(Stations.of(2963, 197), nil)
+    local step = {}
+    Stations.add(ui.rewardRecipeMaterials, step, 19066, 165)
+    equal(step.map, nil)
+    bags[2841], bags[12184], bags[4470], bags[4471] = nil, nil, nil, nil
+    api.UnitPosition, api.GetPlayerFacing = nil, nil
+end)
+
+guided("Mining followed alone goes on with Engineering once it is learned", function()
+    local mining = { id = 186, name = "Estrazione", rank = 40, maximum = 75 }
+    learn({ mining })
+    local view = follow(186)
+    equal(view.guided, 186)
+    learn({ mining, { id = 202, name = "Ingegneria", rank = 1, maximum = 75 } })
+    view = open(186)
+    equal(view.guided, 202)
+    equal(view.guidamiState ~= nil, true)
+    view:setGuidamiActive(false)
+end)
+
+guided("what an engineer makes of what is dug can be bought instead, and made again", function()
+    local function makes(item, material)
+        local slots = { { quantity = 1, options = { { id = material } } } }
+        return { output = { item = item, minimum = 1, materials = slots } }
+    end
+    learn({
+        { id = 202, name = "Ingegneria", rank = 65, maximum = 75 },
+        { id = 186, name = "Estrazione", rank = 70, maximum = 75 },
+    })
+    local profile = core.profiles:localProfile(core.character)
+    local recipes = profile.recipes
+    profile.recipes = {
+        [202] = { name = "Ingegneria", values = { [3918] = makes(4357, 2835), [3922] = makes(4359, 2840) } },
+    }
+    price({ [4357] = 1, [4359] = 1, [2835] = 500, [2840] = 500, [2770] = 500 })
+    local view = open(202)
+    local function row()
+        for _, one in ipairs(view.reagentRows) do
+            if one:IsShown() and one.materialID == 4359 then
+                return one
+            end
+        end
+    end
+    local function made()
+        for _, line in ipairs(view.placeFacts) do
+            if type(line) == "table" and line.detail == addon.L.makeDugWhy then
+                return true
+            end
+        end
+        return false
+    end
+    equal(made(), true)
+    equal(row().source:IsShown(), true)
+    view.farmSource[4359] = "auction"
+    view:refresh(true)
+    equal(row().source:IsShown(), true)
+    view.farmSource[4359] = "gather"
+    view:refresh(true)
+    equal(made(), true)
+    view.farmSource[4359] = nil
+    profile.recipes = recipes
+end)

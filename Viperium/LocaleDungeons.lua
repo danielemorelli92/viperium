@@ -91,6 +91,11 @@ L.dungeonQuestGain = "%s per te"
 L.dungeonQuestCount = "%d di %d"
 L.dungeonQuestPrequestOne = "1 prequest"
 L.dungeonQuestPrequests = "%d prequest"
+L.dungeonQuestNeeds = "Manca un requisito"
+-- What a giver wants before offering a quest (QuestNeeds).
+L.questNeedVisit = "Entra una volta in %s"
+L.questNeedVisitHow = "Basta varcare l’ingresso, poi torna da chi dà la missione"
+L.questNeedProfession = "Impara %s"
 L.dungeonQuestSections = {
     deliver = "Da consegnare",
     take = "Da prendere prima di entrare",
@@ -659,4 +664,28 @@ L.questHow = {
     [98476] = "I Mote of Unstable Magic cadono dai nemici che usano la magia dal livello 55 circa: Lower Blackrock Spire, Scholomance, Stratholme e i Blackmaw.",
     [98477] = "I Mote of Unstable Magic cadono dai nemici che usano la magia dal livello 55 circa: Lower Blackrock Spire, Scholomance, Stratholme e i Blackmaw.",
     [99199] = "La Runecloth cade dagli umanoidi e dai non morti dal livello 50 circa, oppure cercala all'asta.",
+}
+
+-- The road and the quests on the maps of a guide.
+L.dungeonMap = {
+    route = "Percorso",
+    quests = "Le tue missioni qui",
+    locked = "serve la chiave",
+    ways = {
+        gives = "Ottieni",
+        skips = "Salti",
+        suits = "Conviene",
+        quests = "Le missioni",
+        nothing = "Niente",
+        all = "Le fai tutte",
+        some = "Ne fai %d su %d. Resta fuori: %s",
+        you = "Per te",
+    },
+    legend = {
+        road = "Strada",
+        detour = "Deviazione per una missione",
+        take = "Si prende",
+        hand = "Si consegna",
+        work = "Da fare",
+    },
 }

@@ -1120,6 +1120,9 @@ Automated: `tests/recruiting.lua` (turns, waits, contacts, texts, history, traff
 23. A contact accepts the invitation: who invited has one card with **Dai il benvenuto**, the others none. Press it: one line in the chat of the guild and one whisper to the newcomer, both with their first name. Note whether the game lets both leave from one click. With another, wait five minutes with **Contatti** open: the button goes away by itself.
 24. Talk with a contact, press **Invita**, go on talking: in Contatti a click on the row shows what was said until **Invita** and nothing after. Another recruiter of the campaign reads the same within a minute.
 25. Quadro › Reclutamento › **Rendimento**, as the leader or a deputy: the messages of the last campaign are under their zone, hour and day. Click a zone: the other tables follow it, a second click lets it go.
+26. Two recruiters with this version. One talks with a contact and stops: within six minutes the other reads the last message in Contatti; after half an hour both have it among **Chiusi**, **Senza seguito**. The contact writes again: the line is back on screen and the row among **In corso**.
+27. **Ci pensa** on the line of who you talk with: the line goes away, both recruiters have them in **Da risentire**. The other one writes to them: the row has the name of the other. An invitation without an answer is there after half an hour.
+28. Statistiche: **Com'è andata con chi ha risposto** agrees with the page Contatti; the same in Quadro once the campaign is over.
 
 ## Wished pieces and their road (owner, 2026-12-29)
 
@@ -1671,3 +1674,44 @@ Automated tests: `tests/auction_prices.lua`, `tests/guidami.lua`, `tests/item_so
 3. Open a piece of a merchant: he is in the land where the character is, where the map says, and sells it at that price. Is a piece he sells bound when bought?
 4. Head, neck, shoulders, rings and trinkets without a piece: the page says that they come with the dungeons.
 5. No piece of Zephras Isle for who is not there; on the isle they appear.
+
+## What a quest asks before it is offered
+
+`tests/quest_needs.lua` covers the words, the order of the steps and when a need is met. In the game, not tried yet:
+
+1. With Dire Maul never entered, **Dungeon & Raid** › Dire Maul (East) › **Missioni** › Shards of the Felvine: the first step is to enter Dire Maul once, any wing, and its button leads to the entrance.
+2. Enter and leave. The step is gone, and Rabine Saturna in Silithus offers A Reliquary of Purity. If she does not, write what was done before she did.
+3. Blackmaw Hold › The Twin Bears with a character below Neutral with Timbermaw Hold: the first step is the standing, and its button opens the page of the reputation.
+4. Lower Blackrock Spire › Warlord's Command with a character who never spoke to Warlord Goretooth: Blood and Thunder comes first.
+5. **Reputazioni**, a chain half done: the next quest is under «Da fare», the ones after it under «Più avanti» with the one that comes first.
+
+## Road and quests on the maps of the guides (2027-01-01)
+
+**NOT RUN** on Forever.
+
+1. Dungeon e Raid > Dire Maul (East) > Mappa e strada: light arrows from the entrance, 1 on Pusillin, 2 on Lethtendris, and so on over the three maps. Under **Percorso** two cards side by side, with what each gives, leaves out and lasts; a click on **Dritti ad Alzzin** and the road starts from the drop.
+2. Blackrock Depths: change **Percorso** among the four; every map follows. Without the Shadowforge Key the gates say «serve la chiave»; with it they do not.
+3. With a quest of one of these dungeons in the journal: its blue sign on the map, the line under **Le tue missioni qui** with its count, and a click on the line opens its page. Accept, finish or abandon one with the page open: the map follows.
+4. With Commander Gor'shak in the journal and complete: blue arrows from Gerstahn to the cells. Without it none.
+5. Another dungeon, such as Maraudon: as before, with numbered lines.
+6. With a quest that a way does not touch in the journal (Pusillin's on **Dritti ad Alzzin**): its card says that it stays out.
+7. Do the arrows turn with the road, all of them light on dark?
+8. Inside: do Nagmara and the Rugged Traveler stand where the map says?
+
+## The nearest anvil, forge or fire (owner, 2027-01-01)
+
+Two new files: close and open the game again. Automated tests: `tests/guidami.lua`. **NOT RUN** on Forever. In game:
+
+1. Blacksmithing or Engineering with all the materials in the bags, away from a city: the step names the nearest anvil, **Portami qui** leads there and the craft works beside it.
+2. The same for a bar to smelt: a forge.
+3. Cooking with a campfire kit, or a Simple Wood and a Flint and Tinder, in the bags, far from any fire: no place, only how to light one. Does the kit work where he stands?
+4. Cooking in Orgrimmar: a fire a few steps away, on the ground and reachable.
+5. Inside an instance: the station of the city of the hearthstone.
+
+## Engineering and Mining together (owner, 2027-01-01)
+
+Automated tests: `tests/profession_pairs.lua`, `tests/guidami.lua` and the sweep of the offline preview. **NOT RUN** on Forever. In game, with a character that has both:
+
+1. **Professioni** shows one card, Engineering e Mining, and the page both ranks.
+2. Guidami says where to dig the stone or the ore that is missing, then to smelt the bars beside a forge, then the craft beside an anvil.
+3. With a low Mining the step names the rank to reach and the price at the auction house.

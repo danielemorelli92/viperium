@@ -976,3 +976,21 @@ test("every stop of every dungeon has its chapters with the joystick", function(
     end
     assert(widest < 80, "the abilities of a boss are more than a page")
 end)
+
+test("the ways of a dungeon are chosen with the joystick too", function()
+    local pad = dungeon("blackrockDepths")
+    pad.ui:navigate("dungeonGuide", nil, { key = "blackrockDepths" })
+    local guide = pad.ui.dungeonGuidePad
+    equal(guide.chosen.kind, "overview")
+    local first, routes = guide:route()
+    assert(guide.active and #routes > 1)
+    pad.page.read()
+    local found
+    for _, stop in ipairs(pad.page.found.stops) do
+        local card = stop.control
+        found = found or card.chosen and not card.chosen:IsShown() and card
+    end
+    assert(found, "the second way is a stop")
+    pad.page.click(found)
+    assert(guide:route() ~= first, "another way")
+end)

@@ -139,7 +139,8 @@ local function decides(world, player, service)
     if not contact then
         return
     end
-    local what = one({ "write", "wroteTo", "pass", "take", "refuse", "discard", "hide", "invite", "invite" })
+    local what =
+        one({ "write", "wroteTo", "pass", "take", "think", "refuse", "discard", "hide", "invite", "invite" })
     if contact.state == "entered" then
         what = "hide"
     end

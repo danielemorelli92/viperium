@@ -298,14 +298,16 @@ function View:refresh()
     local own = group and group.items or {}
     self.upgrades:measure(not self.upgrades:done(own) and own or Catalogue.equipment(self.key) or {})
     local drawn = self.chapter == "loot" or self.chapter == "abilities"
-    if self.sheet:measure() or drawn and (self.loot.pending or self:progress() ~= self.measured) then
+    -- A quest taken or done changes the map of the way through.
+    local ways = self:readWays() and self.chosen.kind == "overview"
+    if self.sheet:measure() or ways or drawn and (self.loot.pending or self:progress() ~= self.measured) then
         self:layoutPage()
     end
     addon.BossPortrait.settle(self.core.platform)
 end
 
 function View.new(core, frame, title, go)
-    local self = setmetatable({ core = core, go = go, signed = true }, View)
+    local self = setmetatable({ core = core, go = go, signed = true, routes = {} }, View)
     self.upgrades = addon.DungeonUpgrades.of(core)
     self.sheet = Sheet.new(core, frame, title, function(chapter)
         self.chapter = chapter

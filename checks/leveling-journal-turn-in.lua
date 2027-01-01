@@ -22,6 +22,8 @@ local platform = {
     serverTime = function() return 100 end,
 }
 local function noop() end
+-- Nothing asked before a quest here: tests/quest_needs.lua has it.
+addon.QuestNeeds = { met = function() return true end }
 unpack = table.unpack or unpack
 local function frame()
     local methods = {

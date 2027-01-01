@@ -115,6 +115,9 @@ local function dungeonPages(ui)
         enter = function(key, door)
             return ui.entrance:lead(key, door)
         end,
+        reputation = function(faction)
+            ui:navigate("reputations", nil, faction)
+        end,
         walk = function(key)
             ui.frame:Hide()
             ui.dungeonWalk:open(key)

@@ -220,6 +220,9 @@ function Hud:look()
         -- The roster is only being read again: the group is still in here.
         return
     end
+    if not self.pending then
+        addon.QuestNeeds.remember(self:record(), self.inside)
+    end
     local key = not self.pending and self.inside
     if not Walk.data(key) then
         if self.key then

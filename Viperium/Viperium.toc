@@ -1,7 +1,7 @@
 ## Interface: 16001, 16002
 ## Title: Viperium
 ## Notes: Strumenti di collaborazione per la gilda
-## Version: 3.140.0
+## Version: 3.146.0
 ## X-Viperium-Minimum-Version: 3.0.0
 ## IconTexture: Interface\AddOns\Viperium\Emblem.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\MinimapIcon.tga
@@ -546,6 +546,7 @@ CompetitionFormView.lua
 CompetitionPointsView.lua
 RewardEquipmentView.lua
 Navigation.lua
+QuestNeeds.lua
 QuestLead.lua
 PictureCard.lua
 Guides.lua
@@ -582,6 +583,7 @@ GuidedBatchState.lua
 ProfessionPathFood.lua
 ProfessionPathRoute.lua
 ProfessionPath.lua
+ProfessionStations.lua
 GuidamiPathStops.lua
 GuidamiPathState.lua
 GuidamiPath.lua
@@ -630,6 +632,7 @@ DungeonLootView.lua
 DungeonLootRows.lua
 DungeonLootDrawer.lua
 DungeonLootSearch.lua
+DungeonMapWays.lua
 DungeonGuideView.lua
 PadSheet.lua
 PadLoot.lua

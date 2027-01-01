@@ -285,7 +285,7 @@ end
 -- Who answered -------------------------------------------------------------
 
 -- What a recruiter can do with a contact, the main step last.
-local function stepsOf(service, contact)
+local function stepsOf(service, contact, place)
     local mine = contact.by == service.core.character
     if service:greets(contact) then
         return { "welcome" }
@@ -293,12 +293,12 @@ local function stepsOf(service, contact)
         return { "discard", "write", "invite" }
     elseif contact.state == "open" then
         return { "take" }
-    elseif mine and contact.state == "otherGuild" then
-        return { "release", "write", "retry" }
-    elseif
-        mine and (contact.state == "taken" or contact.state == "written" or contact.state == "invited")
-    then
-        return { "refuse", "release", "write", "invite" }
+    elseif place == "again" then
+        -- Of every recruiter, whoever talked with them.
+        return { "refuse", "write", "invite" }
+    elseif mine and place == "running" then
+        local other = ({ taken = "release", written = "think" })[contact.state]
+        return other and { "refuse", other, "write", "invite" } or { "refuse", "write", "invite" }
     end
     return {}
 end
@@ -381,7 +381,7 @@ local function buildContact(self, row)
         local button
         button = Theme.actionButton(row, "secondary", "", 70, function()
             local step, contact = button.step, row.entry.contact
-            if step == "invite" or step == "retry" then
+            if step == "invite" then
                 hudOf(self):invite(contact)
             else
                 self:say(service[step](service, contact))
@@ -401,7 +401,7 @@ local function drawSteps(row, steps)
         button:SetShown(step ~= nil)
         if step then
             local caption = L.recruit[stepNames[step] or step]
-            local kind = index == 1 and step ~= "retry" and "primary" or "secondary"
+            local kind = index == 1 and "primary" or "secondary"
             if button:GetText() ~= caption or button.kind ~= kind then
                 button:SetText(caption)
                 Theme.setText(button.label, caption)
@@ -417,14 +417,15 @@ end
 
 local function drawContact(self, row, entry)
     local texts, service, contact = L.recruit, self.core.recruiting, entry.contact
-    local steps = contact and stepsOf(service, contact) or {}
+    local place = contact and service:groupOf(contact, entry.at)
+    local steps = contact and stepsOf(service, contact, place) or {}
     row.avatar:SetShown(contact ~= nil)
     row.result:SetShown(contact ~= nil and #steps == 0)
     drawSteps(row, steps)
     if not contact then
         return
     end
-    local closed = contact.state == "refused" or contact.state == "entered"
+    local closed = place == "closed"
     local color = Theme.classColor(service:classOf(contact))
     local name = Widgets.display(contact.name)
     Theme.setRoundAvatar(row.avatar, name, color)
@@ -434,7 +435,16 @@ local function drawContact(self, row, entry)
     local meta = texts.wroteTo:format(from, zone, View.ago(contact.at, entry.at))
     local state = contact.by == self.core.character and texts.states[contact.state]
     if state and (#steps > 0 or not closed) then
-        meta = texts.counts:format(state, meta)
+        -- The row has four buttons: what is known already gives them the room.
+        meta = texts.counts:format(state, place == "running" and View.ago(contact.changed, entry.at) or meta)
+    end
+    if place == "again" then
+        local who = contact.by == self.core.character and texts.wroteToYou or service:memberName(contact.by)
+        meta = texts.againAbout:format(
+            contact.state == "invited" and texts.unanswered or texts.states[contact.state],
+            who,
+            View.ago(contact.changed, entry.at)
+        )
     end
     if readable(contact) then
         local words = self.reading == contact and texts.talkClose or texts.talkOpen:format(#contact.lines)
@@ -443,17 +453,17 @@ local function drawContact(self, row, entry)
     row:put("line", service:quote(contact), colors.text, meta)
     Theme.setText(
         row.result,
-        closed and texts.states[contact.state]
+        closed and (contact.state == "written" and texts.silent or texts.states[contact.state])
             or contact.by and texts.handedTo:format(service:memberName(contact.by))
             or ""
     )
     row.result:SetTextColor(unpack(contact.state == "entered" and colors.successText or colors.secondary))
 end
 
--- The contacts under the heading of what waits, goes on or is closed.
+-- The contacts under the heading of what waits, goes on, is to hear again or is closed.
 local function contactRows(service, at)
     local rows, groups = {}, service:lists()
-    for _, key in ipairs({ "waiting", "running", "closed" }) do
+    for _, key in ipairs({ "waiting", "running", "again", "closed" }) do
         if #groups[key] > 0 then
             rows[#rows + 1] = { heading = L.recruit.groups[key]:format(#groups[key]) }
             for _, contact in ipairs(groups[key]) do
@@ -473,7 +483,7 @@ function View:contactsPanel()
         },
         rowHeight = 50,
         lead = 44,
-        trail = 346,
+        trail = 366,
         detail = self:buildTalk(),
         openDetail = function(entry, width)
             return self:drawTalk(entry.contact, width)

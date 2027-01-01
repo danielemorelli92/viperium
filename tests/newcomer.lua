@@ -148,7 +148,8 @@ test("a dungeon plan tells what is taken inside and what waits", function()
     end
     -- A prequest done in another dungeon says which one. A Hunter: Warriors have Quel'Serrar too.
     plan = planOf("onyxiasLair", {}, { level = 60, class = 3, race = 2 })
-    equal(plan.groups[1].steps[1].dungeon, "lowerBlackrockSpire")
+    equal(plan.groups[1].steps[1].id, 98325)
+    equal(plan.groups[1].steps[2].dungeon, "lowerBlackrockSpire")
     -- Below the level everything waits, and says for what.
     plan = planOf("ragefireChasm", {}, { level = 5, class = 11, race = 6 })
     equal(plan.total, 0)

@@ -42,7 +42,11 @@ function Journey.questState(quest, rank, context)
     local completed = context.completed
     if quest.id and completed and done(quest, completed) then
         return "done"
-    elseif context.level < (quest.level or 1) or rank < (quest.from or 1) then
+    elseif
+        context.level < (quest.level or 1)
+        or rank < (quest.from or 1)
+        or quest.id and context.waits and context.waits(quest.id)
+    then
         return "locked"
     end
     return quest.id and "open" or "unknown"

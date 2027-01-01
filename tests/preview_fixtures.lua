@@ -1650,7 +1650,7 @@ function Fixtures.views(ui, client)
         end
     end
     -- The journal with some quests taken: { [id] = "active" or "ready" }.
-    local function questPage(key, id, taken, offset)
+    local function takeQuests(taken)
         return function()
             restoreJournal()
             local api = ui.core.platform.api
@@ -1682,6 +1682,11 @@ function Fixtures.views(ui, client)
                         or { { text = "Amulet of Union: 0/1", numFulfilled = 0, numRequired = 1 } }
                 end,
             }, { __index = journal })
+        end
+    end
+    local function questPage(key, id, taken, offset)
+        return function()
+            takeQuests(taken)()
             ui:navigate("dungeonQuests", nil, { key = key, quest = id })
             local view = ui.dungeonQuests
             for _ = 1, 20 do
@@ -1701,6 +1706,8 @@ function Fixtures.views(ui, client)
         { "-consegna", "maraudon", 7029, taken },
         { "-boss", "scarletLibrary", 1048, taken },
         { "-prequest", "blackrockDepths", 4003 },
+        { "-requisito", "direMaulEast", 5526 },
+        { "-requisiti", "direMaulEast" },
         { "-statue", "sunkenTemple", 3447 },
         { "-zona", "maraudon", 7067, nil, 330 },
         { "-dentro", "blackrockDepths", 3982, { [3981] = "ready" }, 330 },
@@ -1785,6 +1792,46 @@ function Fixtures.views(ui, client)
             guide("blackrockDepths"),
             drawing(index),
         })
+    end
+    -- The road with the quests of the player: { name, dungeon, drawing, journal, way chosen }.
+    for _, case in ipairs({
+        { "quartiere", "direMaulEast", 1, { [7441] = "active", [7489] = "active" } },
+        { "alzzin", "direMaulEast", 3, { [5526] = "active" } },
+        { "salto", "direMaulEast", 2, { [7463] = "active" }, "jump" },
+        { "corte", "direMaulWest", 1, { [97182] = "ready" } },
+        { "balconi", "direMaulWest", 3, { [7461] = "ready" } },
+        { "prigione", "direMaulWest", 4, { [7481] = "active", [7505] = "active", [7461] = "active" } },
+        { "halls", "direMaulNorth", 2, { [5518] = "active", [5525] = "ready" } },
+        { "prigioni", "blackrockDepths", 1, { [3981] = "ready", [4081] = "active" } },
+        { "chiave", "blackrockDepths", 2, { [3802] = "active", [4123] = "active" }, "key" },
+        { "strada", "blackrockDepths", 3, { [3907] = "active", [4024] = "active" }, "key" },
+        { "guarnigioni", "blackrockDepths", 4, { [4132] = "active", [4063] = "active" }, "emperor" },
+        { "taverna", "blackrockDepths", 5, { [4134] = "active", [4201] = "active" }, "emperor" },
+        { "trono", "blackrockDepths", 6, { [4003] = "active", [4083] = "active" }, "emperor" },
+        { "percorso", "blackrockDepths", 1, { [4003] = "active", [4081] = "active" } },
+        { "percorso-maul", "direMaulEast", 1, { [7441] = "active", [5526] = "active" }, "jump" },
+        { "maraudon", "maraudon", 1, { [7044] = "active", [7068] = "active", [7028] = "active" } },
+        { "stratholme", "stratholme", 4, { [5125] = "active", [8945] = "ready", [9017] = "active" } },
+        { "spire", "lowerBlackrockSpire", 1, { [4742] = "ready", [4867] = "ready", [4903] = "active" } },
+        { "tempio", "sunkenTemple", 1, { [3447] = "active", [3446] = "active" } },
+        { "alcaz", "alcazPrison", 3, { [96335] = "ready", [95309] = "active" } },
+        { "hyjal", "hyjalSummit", 5, { [93314] = "ready", [99600] = "ready" } },
+        { "gnomeregan", "gnomeregan", 1, { [2841] = "active", [2904] = "active", [4602] = "active" } },
+        { "gnomeregan-fine", "gnomeregan", 4, { [2841] = "active" } },
+        { "shadowfang", "shadowfangKeep", 1, { [1098] = "active", [1013] = "active" } },
+        { "thanes", "hallOfThanes", 1, { [96395] = "ready" } },
+        { "dalaran", "cityOfDalaran", 2, { [96987] = "active", [96988] = "active" } },
+    }) do
+        local name, key, index, log, route = unpack(case, 1, 5)
+        page("avventure-strada-" .. name, "dungeonGuide", {
+            takeQuests(log),
+            function()
+                ui.dungeonGuide.routes[key] = route
+            end,
+            guide(key),
+            name:find("^percorso") and down(0) or drawing(index),
+        })
+        list[#list].after = restoreJournal
     end
     for _, wing in ipairs({
         { "direMaulEast", "quartiere", "vasca", "conservatory" },
@@ -3798,8 +3845,9 @@ function Fixtures.views(ui, client)
         reset()
     end, window)
     -- Other professions of this character for one view, and the one shown.
-    local function profession(name, skills, shown, recipes, prices, guided)
+    local function profession(name, skills, shown, recipes, prices, guided, held)
         local profile, saved
+        local items, itemCount = core.platform.api.C_Item, nil
         derived(name, function()
             profile = core.profiles:localProfile(core.character)
             saved = profile.professions
@@ -3810,6 +3858,12 @@ function Fixtures.views(ui, client)
                         and recipes[skill.id]
                         and { rank = skill.rank, maximum = skill.maximum, recipes = recipes[skill.id] }
                     or captures[skill.id]
+            end
+            itemCount = items.GetItemCount
+            if held then
+                items.GetItemCount = function(id)
+                    return held[id] or 0
+                end
             end
             Fixtures.prices(core, prices)
             reread()
@@ -3822,7 +3876,7 @@ function Fixtures.views(ui, client)
             if guided then
                 reset()
             end
-            profile.professions = saved
+            profile.professions, items.GetItemCount = saved, itemCount
             for id in pairs(recipes or {}) do
                 core.activities:professionCaptures()[id] = nil
             end
@@ -3866,11 +3920,19 @@ function Fixtures.views(ui, client)
     profession("guidami-erbalismo-grado", { full }, 182, nil, nil, true)
     local smith = { id = 164, name = "Forgiatura", rank = 130, maximum = 150 }
     profession("guidami-forgiatura", { smith }, 164, nil, nil, true)
+    -- All the materials are here: where the anvil is, and how to light a fire.
+    local axes = { [164] = { food(2741, "Bronze Axe", 2849, { { 2841, 7 }, { 2880, 4 }, { 2319, 1 } }) } }
+    local bars = { [2841] = 200, [2880] = 200, [2319] = 200 }
+    profession("guidami-incudine", { smith }, 164, axes, nil, true, bars)
+    local fuel = { [12184] = 60, [2692] = 60, [8365] = 60, [4470] = 3, [4471] = 1 }
+    profession("guidami-fuoco", { cooking }, 185, meals, markets, true, fuel)
     -- A crafting profession with the one that gathers for it.
     local miner = { id = 186, name = "Estrazione", rank = 104, maximum = 150 }
     local joined = { { id = 164, name = "Forgiatura", rank = 75, maximum = 150 }, miner }
     local ores = { [2770] = { 40, 900 }, [2771] = { 70, 900 }, [2840] = { 55, 900 } }
     profession("progressione-professioni-forgiatura-estrazione", joined, 164, nil, ores)
+    local gears = { { id = 202, name = "Ingegneria", rank = 105, maximum = 150 }, miner }
+    profession("progressione-professioni-ingegneria-estrazione", gears, 202, nil, ores)
     local low = {
         { id = 164, name = "Forgiatura", rank = 12, maximum = 75 },
         { id = 186, name = "Estrazione", rank = 12, maximum = 75 },
@@ -6822,14 +6884,19 @@ function Fixtures.sweep(ui)
     cases[#cases + 1] = { 185, 356 }
     cases[#cases + 1] = { 164, 186 }
     cases[#cases + 1] = { 171, 182 }
-    -- Every recipe of the Blacksmithing route learned, so that it asks for bars.
-    local smithing = { name = "Forgiatura", values = {} }
-    for rank = 1, 299 do
-        local addon = Fixtures.context.runtime or Fixtures.context.addon
-        local step = addon.ProfessionRoutes.step({ id = 164, rank = rank, maximum = 300 }, "Horde")
-        smithing.values[step.recipe.id] = {}
+    cases[#cases + 1] = { 202, 186 }
+    -- Every recipe of the route learned, so that it asks for bars.
+    local function learned(id)
+        local recipes = { name = titles[id], values = {} }
+        for rank = 1, 299 do
+            local addon = Fixtures.context.runtime or Fixtures.context.addon
+            local step = addon.ProfessionRoutes.step({ id = id, rank = rank, maximum = 300 }, "Horde")
+            recipes.values[step.recipe.id] = {}
+        end
+        return recipes
     end
-    -- Mining read, with the smelts that Blacksmithing uses.
+    local smithing, engineering = learned(164), learned(202)
+    -- Mining read, with the smelts that the two use.
     local smelts = { name = "Estrazione", values = {} }
     for recipe, bar in pairs({ [2657] = { 2840, 2770 }, [3304] = { 3576, 2771 }, [3307] = { 3575, 2772 } }) do
         smelts.values[recipe] = {
@@ -6846,7 +6913,7 @@ function Fixtures.sweep(ui)
     end)
     profile.recipes = {}
     for _, case in ipairs(cases) do
-        profile.recipes = case[2] == 186 and { [164] = smithing, [186] = smelts } or {}
+        profile.recipes = case[2] == 186 and { [164] = smithing, [186] = smelts, [202] = engineering } or {}
         for _, level in ipairs({ 5, 30, 60 }) do
             member.level = level
             for _, maximum in ipairs({ 75, 150, 225, 300 }) do
@@ -7611,6 +7678,7 @@ function Fixtures.views(ui, client)
         { "boss-abilita", "dungeonLoot", "PADRSHOULDER", guide = { "blackrockDepths", "Phalanx" } },
         { "boss-bottino", "dungeonLoot", "PADLSHOULDER", guide = { "blackrockDepths", "Phalanx" } },
         { "boss-fasi", "dungeonLoot", "PADRSHOULDER", guide = { "onyxiasLair", "Onyxia" } },
+        { "boss-percorso", "dungeonLoot", guide = { "blackrockDepths", "" } },
         { "dungeons", "dungeonLoot", "PADDRIGHT" },
         { "dungeon", "dungeonLoot", dungeon = { dungeonKey = "blackrockDepths" } },
         { "dungeon-bottino", "dungeonLoot", dungeon = { dungeonKey = "blackrockDepths", chapter = "loot" } },
@@ -7645,9 +7713,11 @@ function Fixtures.views(ui, client)
                 if step.guide then
                     local found
                     for _, stop in ipairs((addon.DungeonRoute.stops(step.guide[1]))) do
-                        found = stop.name:find(step.guide[2], 1, true) and stop or found
+                        if step.guide[2] ~= "" then
+                            found = stop.name:find(step.guide[2], 1, true) and stop or found
+                        end
                     end
-                    ui:navigate("dungeonGuide", nil, { key = step.guide[1], group = found.group })
+                    ui:navigate("dungeonGuide", nil, { key = step.guide[1], group = found and found.group })
                     for _ = 1, 30 do
                         ui.dungeonGuidePad:refresh()
                     end

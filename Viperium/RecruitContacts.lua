@@ -20,6 +20,11 @@ Service.hold = 300
 -- A conversation without a word from either side leaves the screen after `quiet`; who
 -- writes again after `window` starts another.
 Service.quiet = 300
+-- A conversation without a word for this long is closed, and an invitation without an
+-- answer is for another day (owner, 2027-01-01).
+Service.silence = 1800
+-- A conversation that never pauses is told to the others this often.
+local TELLS = 900
 -- Nobody took it: who received it hears so.
 Service.untaken = 120
 Service.keep = 7 * 86400
@@ -84,7 +89,36 @@ local function comesBack(contact, at)
 end
 
 local function lastWord(contact)
-    return math.max(contact.wrote or 0, contact.spoke or 0, contact.changed or 0)
+    local lines = contact.lines
+    local said = lines and lines[#lines] and lines[#lines].at or 0
+    return math.max(contact.wrote or 0, contact.spoke or 0, contact.changed or 0, said)
+end
+
+--- Whether the conversation went out by itself: nobody said no, and a word of either
+--- opens it again. Every client comes to it alone, from the lines it was told.
+function Service.silent(_, contact, at)
+    return contact.state == "written" and not contact.again and at - lastWord(contact) >= Service.silence
+end
+
+local places = {
+    new = "waiting",
+    open = "waiting",
+    taken = "running",
+    thinking = "again",
+    otherGuild = "again",
+    refused = "closed",
+    entered = "closed",
+}
+
+--- Where a contact is in the page: "waiting" for somebody, "running", to hear "again"
+--- or "closed".
+function Service:groupOf(contact, at)
+    if contact.state == "written" then
+        return self:silent(contact, at) and "closed" or "running"
+    elseif contact.state == "invited" then
+        return at - contact.changed >= Service.silence and "again" or "running"
+    end
+    return places[contact.state]
 end
 
 -- Whether the player takes care of who answers: as a recruiter of the campaign, or
@@ -151,9 +185,9 @@ function Service:others(contact)
 end
 
 -- Without a campaign the others hear only of a contact that they know already: one
--- that was handed over, or that came from them.
+-- that was handed over, that came from them or that they heard of in the campaign.
 local function told(self, contact)
-    return self.joined or contact.shared or contact.heard
+    return self.joined or contact.shared or contact.heard or contact.spread
 end
 
 -- The recruiters hear of a contact, and who received it.
@@ -161,6 +195,7 @@ local function share(self, contact, withLine)
     local done = { [self.core.character] = true }
     for _, guid in ipairs(told(self, contact) and self:others(contact) or {}) do
         done[guid] = true
+        contact.spread = contact.spread or self.joined and true or nil
         tellPerson(self, contact, guid, withLine)
     end
     local member = self.core.roster.members[contact.from]
@@ -187,10 +222,29 @@ local function tellTalk(self, contact)
     if not contact.lines or not self.outbox or not told(self, contact) then
         return
     end
+    contact.toldLine, contact.toldAt = contact.lines[#contact.lines].at, self.core.platform:serverTime()
     local body = Wire.packTalk(contact.name, contact.lines)
     local frames = body and addon.RecordWire.frames(body, Wire.maxParts)
     for _, guid in ipairs(frames and self:others(contact) or {}) do
         self.outbox:enqueue(frames, guid, "talk" .. contact.name)
+    end
+end
+
+-- The recruiters read the last words of each other: a conversation is told when it
+-- pauses, not line by line.
+local function tellPause(self, contact, at)
+    local lines = contact.lines
+    local last = lines and lines[#lines]
+    if
+        not last
+        or contact.sealed
+        or contact.by ~= self.core.character
+        or contact.state == "taken"
+        or contact.toldLine and last.at <= contact.toldLine
+    then
+        return
+    elseif at - last.at >= Service.quiet or at - (contact.toldAt or contact.changed) >= TELLS then
+        tellTalk(self, contact)
     end
 end
 
@@ -243,6 +297,22 @@ local function set(self, contact, state, by)
     share(self, contact)
 end
 
+-- A word of either side with who was left: the conversation went out, the invitation had
+-- no answer, or another recruiter keeps them for later. From now on they are of this
+-- player. Returns whether it was so.
+local function resume(self, contact, at)
+    local me = self.core.character
+    if self:silent(contact, at) then
+        set(self, contact, "written", me)
+    elseif self:groupOf(contact, at) == "again" and (contact.by ~= me or contact.state == "invited") then
+        contact.toldg = true
+        set(self, contact, contact.state == "otherGuild" and "otherGuild" or "thinking", me)
+    else
+        return false
+    end
+    return true
+end
+
 --- A recruiter who has just come hears of the open contacts, from one alone, then of who
 --- was let go after `since`, or they would answer them again. Who came into the guild is
 --- in the list of everybody.
@@ -260,7 +330,7 @@ function Service:briefRecruiter(guid, since)
     for _, contact in pairs(self:contacts()) do
         local rank = Wire.ranks[contact.state]
         if rank and rank < Wire.ranks.refused then
-            tellPerson(self, contact, guid, contact.shared)
+            tellPerson(self, contact, guid, contact.shared or rank >= Wire.ranks.written)
         elseif contact.state == "refused" and contact.changed >= since and not contact.untold then
             refused[#refused + 1] = contact
         end
@@ -301,9 +371,20 @@ function Service:whispered(text, name, flag, guid, claimed)
     text = Model.plainText(text)
     local contact = self:contacts()[key]
     if contact and contact.state ~= "entered" and (self:active() or self:recruits()) then
+        local silence = at - lastWord(contact)
+        local late = silence > Service.window
+        local left = self:silent(contact, at) or self:groupOf(contact, at) == "again"
+        if left and not recruiter(self) then
+            -- Who cannot invite gives them back to the recruiters.
+            note(contact, nil, text, at)
+            contact.text, contact.wrote = text or contact.text, at
+            self:pass(contact)
+            return true
+        elseif left then
+            resume(self, contact, at)
+        end
         note(contact, nil, text, at)
         local own = contact.by == self.core.character and recruiter(self)
-        local late = at - lastWord(contact) > Service.window
         local refused = contact.state == "refused"
         -- Who was let go by hand, here or by another, stays so: only who declined an
         -- invitation of this player may ask for it again.
@@ -314,7 +395,9 @@ function Service:whispered(text, name, flag, guid, claimed)
             -- One more line of a conversation says nothing new. After a long silence, or
             -- when the invitation went wrong, they ask for something again.
             local failed = refused or contact.state == "otherGuild" and contact.toldg
-            if late or failed and not contact.talk then
+            -- The goodbye of who thinks it over brings nobody back.
+            local thought = contact.state == "thinking" and silence >= Service.quiet
+            if late or (failed or thought) and not contact.talk then
                 comesBack(contact, at)
             end
             if refused then
@@ -365,6 +448,9 @@ function Service:wroteTo(name, text)
     local key, me = Model.nameKey(name), self.core.character
     local contact = key and self:contacts()[key]
     local at = self.core.platform:serverTime()
+    if contact and at and recruiter(self) and resume(self, contact, at) then
+        contact.talk, contact.shut = at, nil
+    end
     if contact and contact.state ~= "entered" then
         note(contact, me, type(text) == "string" and Model.plainText(text) or nil, at)
     end
@@ -447,6 +533,13 @@ function Service:release(contact)
     self:hide(contact)
 end
 
+--- They may come: they stay among who is to hear again, for every recruiter.
+function Service:think(contact)
+    contact.talk, contact.again = nil, nil
+    set(self, contact, "thinking", self.core.character)
+    tellTalk(self, contact)
+end
+
 function Service:refuse(contact)
     contact.talk, contact.again, contact.final = nil, nil, true
     set(self, contact, "refused", self.core.character)
@@ -491,6 +584,8 @@ end
 function Service:inviteLine(contact)
     if contact.state == "new" or contact.state == "open" then
         set(self, contact, "taken", self.core.character)
+    else
+        resume(self, contact, self.core.platform:serverTime())
     end
     seal(self, contact)
     return "/ginvite " .. contact.name
@@ -596,7 +691,7 @@ function Service:heardContact(packet, sender)
     local contacts = self:contacts(true)
     local contact = contacts[key]
     local concerns = self:recruits() or packet.from == core.character and contact
-    if not key or not concerns or packet.changed > at + 300 or at - packet.at > Service.keep then
+    if not key or not concerns or packet.changed > at + 300 or at - packet.changed > Service.keep then
         return
     end
     if not contact then
@@ -696,7 +791,8 @@ function Service:tickContacts(at)
     local changed, open, first = roster ~= self.rosterSeen, false, self.rosterSeen == nil
     self.rosterSeen = roster
     for key, contact in pairs(contacts) do
-        if type(contact) ~= "table" or not contact.at or at - contact.at > Service.keep then
+        if type(contact) ~= "table" or not contact.at or at - lastWord(contact) > Service.keep then
+            self:keepOutcome(contact)
             contacts[key] = nil
         else
             if contact.state == "taken" and at - contact.changed >= Service.hold then
@@ -707,6 +803,15 @@ function Service:tickContacts(at)
                 contact.talk, contact.again = nil, nil
                 asks(contact)
             end
+            local unsure = contact.by == self.core.character and (contact.sealed or contact.absent)
+            if unsure and self:silent(contact, at) then
+                -- The player wanted to invite them: that is no end. It counts from when the
+                -- silence was enough, or it would cover what others did meanwhile.
+                contact.state, contact.changed = "thinking", lastWord(contact) + Service.silence
+                contact.talk, contact.absent = nil, nil
+                share(self, contact)
+            end
+            tellPause(self, contact, at)
             if changed and contact.state ~= "entered" then
                 entered(self, contact, at, first)
             end
@@ -860,22 +965,12 @@ function Service.news(_, cards, talks)
     return fresh
 end
 
-local places = {
-    new = "waiting",
-    open = "waiting",
-    taken = "running",
-    written = "running",
-    invited = "running",
-    otherGuild = "running",
-    refused = "closed",
-    entered = "closed",
-}
-
---- The contacts of the page: { waiting, running, closed }, the newest first.
+--- The contacts of the page: { waiting, running, again, closed }, the newest first.
 function Service:lists()
-    local result = { waiting = {}, running = {}, closed = {} }
+    local result = { waiting = {}, running = {}, again = {}, closed = {} }
+    local at = self.core.platform:serverTime() or 0
     for _, contact in pairs(self:contacts()) do
-        local list = result[places[contact.state]]
+        local list = result[self:groupOf(contact, at)]
         if list and not contact.dropped then
             list[#list + 1] = contact
         end

@@ -1,7 +1,7 @@
 ## Interface: 16001, 16002
 ## Title: ViperiumDB
 ## Notes: I dati del gioco usati da Viperium
-## Version: 3.140.0
+## Version: 3.146.0
 ## Group: Viperium
 ## IconTexture: Interface\AddOns\ViperiumDB\Database.tga
 ## X-Viperium-Project: ViperiumDB
@@ -23,6 +23,7 @@ TrainerRecipes.lua
 RecipeSourceData.lua
 RecipeMerchantsData.lua
 SupplyMerchantsData.lua
+CraftStationsData.lua
 WorldGearData.lua
 PreRaidData.lua
 ItemSourceData.lua
@@ -57,6 +58,7 @@ RewardRecipeMaterialsData.lua
 GuideContents.lua
 WorldEventGuides.lua
 DungeonQuestFacts.lua
+QuestNeedsData.lua
 DungeonEntranceData.lua
 DungeonQuestGuides.lua
 DungeonGuideLow.lua
@@ -113,6 +115,7 @@ GuideMapPictures.lua
 GuideCharts.lua
 GuideRooms.lua
 GuideRoomsClassic.lua
+DungeonMapMarks.lua
 ClassGuideScenes.lua
 ClassGuideWarrior.lua
 ClassGuidePaladin.lua

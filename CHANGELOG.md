@@ -2,17 +2,49 @@
 
 ## Unreleased
 
-- **Viperium on the whole screen with the joystick**: while it has the joystick a page takes the whole screen, with large words, no side menu and no buttons of the mouse; the line of the buttons is at the foot. With the mouse nothing changes. The page leaves by itself in a fight, at a death and when the game asks something. After an invite, the roles, a loot to roll, a trade or a shared quest it comes back once answered; after a ready check, a summon, a resurrection or a duel it stays away, because one plays.
-- **Panoramica made for the joystick**: shelves of pictures and, large above them, what the chosen one is. An event that waits comes first, and X answers «Ci sono» at once when you have one role only. The other pages follow, group by group; until then they are those of the mouse, a third larger, on the whole screen. The event just answered stays there with «Ci sei» until the page is left.
-- **Membri made for the joystick**: the names on the left and, beside them, who the chosen one is, where, what they play and craft, and the quests you share. LT and RT change the list (Online, Tank, Healer, DPS, Artigiani, Vicino a te, Missioni in comune), X writes, A opens the profile, and «Altro» looks for a name or invites to the group.
-- **Compagni** and **Eventi** have the same list with its sheet: who leads, who is missing and what you find there, with «Mi interessa» or «Ci sono» on X. What takes something back («Ferma la ricerca», «Rinuncia») is only in «Altro», under the name of the chosen row. The page of one search or event and the forms are still those of the mouse, a third larger.
+- **The other pages are larger with the joystick**: until each has a version of its own, the pages of the mouse are shown a third larger on the whole screen, and so are the page of an event, of a search and of a member. Notifiche, Gare, Scaglie and Accessi da sbloccare keep their texts apart when there is little room. Not tried in the game yet.
+## 3.146.0
+
+- **Panoramica** with the joystick: the event just answered stays there with «Ci sei» until the page is left.
 - **Dungeon made for the joystick**: the list is a wall of pictures, and LT RT go from your level to all of them and to the raids. A dungeon has its bosses, quests and loot as chapters turned by LB RB, a boss has «Cosa fare» (your role first, and where to stand), its phases, its abilities and its loot, and LT RT go to the boss before or after. A piece opens its comparison.
 - **Equipaggiamento made for the joystick**: the slots in a grid on the left and, large beside them, the best piece for the one where the choice stands, with what changes and how to get it. LT and RT go through the choices of the slot, X puts on or opens the guide.
 - **Percorso BIS made for the joystick**: «Dove andare», «Intanto» and «Mancano» are three lists with their sheet, turned by LT and RT; LB and RB turn the goal, which says how far it is. Another build is in «Altro».
 - **B goes back where you were**: to the page you came from and on the same thing, also when a card or a piece led to another part of the addon. After a boss the dungeon is on the last one seen.
 - A link to another chapter of the dungeon already open now draws it, also with the mouse.
+- A notice that comes over a page for the joystick is a line at the foot, with the buttons that open it, and covers nothing. Not tried in the game yet.
+- The ways of a dungeon, its road and the quests on the maps are there with the joystick too.
+- **Engineering and Mining** are one path for who has both, as Blacksmithing and Mining: where to dig stones and ores, the bars to smelt, the rank of Mining a material asks for. What is made of things one digs (powders, bolts, casings, also the grinding stones of Blacksmithing) is made, as the bars are, and no longer bought when the auction sells it for less. Not tried in the game.
+- **Maps of Dire Maul and Blackrock Depths**: under **Percorso** each way is a card that says what it gives, what it leaves out, how long it takes, when it suits and which of the player's quests stay out. The road is made of small arrows that point where to go. In Dire Maul East «Salto» is now **Dritti ad Alzzin**. Not tried in the game.
+
+## 3.145.0
+
+- **Professions**: when a craft needs an anvil, a forge or a cooking fire, the step says where the nearest one is, with the coordinates, **Portami qui** and the map. Who can light a fire on the spot is told how, instead of being sent far away. Recipes of a camp feature (Tanning Rack, Loom and the others) name it. Two new files: close and open the game again. Not tried in the game.
+
+## 3.144.0
+
+- **Viperium on the whole screen with the joystick**: while it has the joystick a page takes the whole screen, with large words, no side menu and no buttons of the mouse; the line of the buttons is at the foot. With the mouse nothing changes. The page leaves by itself in a fight, at a death and when the game asks something. After an invite, the roles, a loot to roll, a trade or a shared quest it comes back once answered; after a ready check, a summon, a resurrection or a duel it stays away, because one plays.
+- **Panoramica made for the joystick**: shelves of pictures and, large above them, what the chosen one is. An event that waits comes first, and X answers «Ci sono» at once when you have one role only. The other pages follow, group by group; until then they are those of the mouse, on the whole screen.
+- **Membri made for the joystick**: the names on the left and, beside them, who the chosen one is, where, what they play and craft, and the quests you share. LT and RT change the list (Online, Tank, Healer, DPS, Artigiani, Vicino a te, Missioni in comune), X writes, A opens the profile, and «Altro» looks for a name or invites to the group.
+- **Compagni** and **Eventi** have the same list with its sheet: who leads, who is missing and what you find there, with «Mi interessa» or «Ci sono» on X. What takes something back («Ferma la ricerca», «Rinuncia») is only in «Altro», under the name of the chosen row. The page of one search or event and the forms are still those of the mouse, on the whole screen.
 - With the wheel open over a card of Viperium (a whisper, a notice that waits), B goes back to the card and no longer opens the page.
-- The left stick moves the choice as the cross does. View closes the page, and LT + View (or Share on a PlayStation joystick, then the wheel) opens it again where it was. A notice that comes over a page is a line at the foot, with the buttons that open it, and covers nothing. Not tried in the game yet.
+- The left stick moves the choice as the cross does. View closes the page, and LT + View (or Share on a PlayStation joystick, then the wheel) opens it again where it was. Notices over a page stand at the top right, as large as the page. Not tried in the game yet.
+
+## 3.143.0
+
+- **What a quest asks before it is offered**: a dungeon quest said to go to its giver also when something else was missing (owner, A Reliquary of Purity). Now the first step says it: a dungeon to have entered once, with the way to its entrance, a standing, the rank of a profession, another quest to have taken. 166 quests of the addon ask something of this kind, most of them Timbermaw Hold, the centaur clans and the crafting quests. The same words are wherever one quest is named, and **Portami lì** no longer leads to a giver who would offer nothing.
+- **Warlord's Command** comes after **Blood and Thunder**, the questions of the same Warlord Goretooth.
+- **Reputazioni**: a quest whose previous one is not done is under «Più avanti» and says which comes first, instead of under «Da fare». Not tried in the game.
+
+## 3.142.0
+
+- **Maps of the dungeon guides**, in the three wings of **Dire Maul** and in **Blackrock Depths** first: **Mappa e strada** shows the road to follow with the order of the stops, a choice of the way where there is more than one, and the player's quests in blue: where one is taken, done or handed in, with a list beside the map that opens the page of the quest, and the detour that only who has the quest needs. A closed door says «serve la chiave» to who has no key. Not tried in the game.
+
+## 3.141.0
+
+- **Reclutamento › Contatti**: a conversation nobody goes on with for half an hour closes by itself as **Senza seguito**; a word of either side opens it again. A new button, **Ci pensa**, in the page and on the line of who you are talking with, keeps who may come in the group **Da risentire** for seven days, where every recruiter can write to them, invite them or close them. Who did not answer an invitation and who is still in another guild go there by themselves. **Non interessato** is only for who says no, and stays final. Who nobody has answered yet stays among **Da contattare**.
+- **Contatti**: the last message is there to read also when another recruiter talks with them: it arrives when the conversation pauses.
+- **Statistiche**, and the campaigns that are over in Quadro: how it ended with who answered, with **Senza seguito** and **Non interessati** counted apart.
+- Who has an older version does not see **Ci pensa** and keeps reading those contacts among In corso. Not tried in the game yet.
 
 ## 3.140.0
 

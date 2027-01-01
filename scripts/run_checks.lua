@@ -85,6 +85,8 @@ local divided = {
         "ProfessionPathFood",
         "ProfessionPathRoute",
         "ProfessionPath",
+        "Pointer",
+        "ProfessionStations",
         "GuidamiPathStops",
         "GuidamiPathState",
         "GuidamiPath",

@@ -122,6 +122,10 @@ local game = Game.start(addon, World, {
     end,
     loaded = function(game)
         game.env.UnitClass = unitClass
+        -- The maps that the page does not show yet are here to be seen.
+        for _, marks in pairs(game.runtime.DungeonMapMarks) do
+            marks.waiting = nil
+        end
         tagViews(game.client, game.runtime)
         sizeAtOnce(game.client, game.runtime)
     end,

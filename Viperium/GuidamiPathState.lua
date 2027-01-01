@@ -5,7 +5,7 @@ local L, Names, Pairs, View = addon.L, addon.GameNames, addon.ProfessionPairs, a
 local ui = View.ui
 local destinationName, gatherRequest, itemLabel = ui.destinationName, ui.gatherRequest, ui.itemLabel
 local nextStepLine, professionArt, recipeLabel = ui.nextStepLine, ui.professionArt, ui.recipeLabel
-local skillName = ui.skillName
+local skillName, Stations = ui.skillName, addon.ProfessionStations
 
 --- The facts of the page for a step that has none of its own: a recipe nobody
 --- has read yet (where it is learned, what it takes), what to disenchant.
@@ -223,6 +223,9 @@ local function firstStop(work, order, groups, titleOf)
     if first.kind == "convert" then
         state.kind, state.facts = L.guidamiKinds.convert, first.facts
         state.lines, state.linesTitle = first.inputs, L.guidamiMaterials
+        if not first.swap then
+            Stations.add(work.view, state, first.recipe, first.skill)
+        end
     elseif rows[2] then
         listStop(work, rows, groups.mail)
     else
@@ -235,7 +238,7 @@ end
 
 -- Everything is here: the craft, its materials and the recipe that follows.
 local function craftNow(work, craft)
-    local state, result, recipe = work.state, work.result, work.recipe
+    local view, state, result, recipe = work.view, work.state, work.result, work.recipe
     go(work, "craft", craft)
     state.item, state.recipe, state.openProfession = recipe.item, recipe.id, true
     state.linesTitle = L.guidamiMaterials
@@ -254,7 +257,7 @@ local function craftNow(work, craft)
                 item = coming.recipe.item,
             }
         or nil
-    state.facts = (result.fire or work.skill.id == 185) and { L.professionNeedsFire } or nil
+    Stations.add(view, state, recipe.id, work.skill.id)
 end
 
 -- A recipe to craft: the stops before it, if any, then the craft.

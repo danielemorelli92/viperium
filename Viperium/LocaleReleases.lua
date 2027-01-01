@@ -34,6 +34,132 @@ L.releaseBlocked =
 -- is in CHANGELOG.md.
 L.releaseChanges = {
     {
+        version = "3.146.0",
+        {
+            "dungeonLoot",
+            "better",
+            "Mappe di Dire Maul e Blackrock Depths",
+            "Per ogni percorso leggi che cosa ottieni, che cosa salti e quanto dura. Sulla mappa le freccette indicano la direzione.",
+        },
+        {
+            "dungeonLoot",
+            "new",
+            "Dungeon e boss per il joystick",
+            "Una parete di immagini, poi boss, missioni e bottino. Per ogni boss, prima cosa fare nel tuo ruolo.",
+        },
+        {
+            "upgrades",
+            "new",
+            "Equipaggiamento per il joystick",
+            "Le caselle a sinistra e, accanto, il pezzo migliore con ciò che cambia e come ottenerlo.",
+        },
+        {
+            "bisRoad",
+            "new",
+            "Percorso BIS per il joystick",
+            "Tre elenchi con la loro scheda: Dove andare, Intanto e Mancano.",
+        },
+        {
+            "addon",
+            "better",
+            "Indietro e avvisi con il joystick",
+            "Indietro riporta alla pagina e al punto da cui arrivi. Gli avvisi stanno in una riga in basso e non coprono ciò che leggi.",
+        },
+        {
+            "rewardRecipeMaterials",
+            "new",
+            "Engineering e Mining insieme",
+            "Una guida unica per chi ha entrambe. Ciò che si fa con i materiali che estrai si crea, non si compra.",
+        },
+    },
+    {
+        version = "3.145.0",
+        {
+            "rewardRecipeMaterials",
+            "new",
+            "Incudine, forgia o fuoco più vicini",
+            "Quando una lavorazione li chiede, la guida mostra il posto più vicino, con freccia e Mappa.",
+        },
+    },
+    {
+        version = "3.144.0",
+        {
+            "addon",
+            "new",
+            "Con il joystick, a tutto schermo",
+            "Le pagine sono a tutto schermo e con testi più grandi. Con il mouse non cambia nulla.",
+        },
+        {
+            "overview",
+            "new",
+            "Panoramica per il joystick",
+            "Immagini da scorrere e, in grande, i dettagli di quella scelta. Con X rispondi agli eventi.",
+        },
+        {
+            "members",
+            "new",
+            "Membri, Compagni ed Eventi per il joystick",
+            "L'elenco a sinistra e la scheda di chi o cosa hai scelto accanto.",
+        },
+    },
+    {
+        version = "3.143.0",
+        {
+            "rewardExperience",
+            "better",
+            "Cosa chiede una missione",
+            "Il primo passo dice cosa serve prima: un Dungeon in cui essere entrati, una reputazione, una professione o un'altra missione.",
+        },
+        {
+            "rewardExperience",
+            "fixed",
+            "Portami lì",
+            "Non porta più da chi non ti offrirebbe ancora la missione.",
+        },
+        {
+            "reputations",
+            "better",
+            "Missioni in ordine",
+            "Una missione che ne aspetta un'altra sta in Più avanti e dice quale viene prima.",
+        },
+    },
+    {
+        version = "3.142.0",
+        {
+            "dungeonLoot",
+            "new",
+            "Mappa e strada",
+            "Dire Maul e Blackrock Depths: la strada da seguire, le tue missioni e, se serve, la deviazione per farle.",
+        },
+    },
+    {
+        version = "3.141.0",
+        {
+            "recruiting",
+            "better",
+            "Conversazioni senza seguito",
+            "Dopo mezz'ora di silenzio un contatto si chiude automaticamente. Se riscrive, torna In corso.",
+        },
+        {
+            "recruiting",
+            "new",
+            "Ci pensa",
+            "Tiene per 7 giorni chi può entrare in Da risentire, dove ogni reclutatore può scrivere, invitare o chiudere.",
+        },
+        {
+            "recruiting",
+            "better",
+            "Ultimo messaggio",
+            "Si legge anche quando parla un altro reclutatore, appena la conversazione si ferma.",
+        },
+        {
+            "recruiting",
+            "better",
+            "Statistiche",
+            "Senza seguito e Non interessati sono due numeri separati.",
+        },
+    },
+    {
         version = "3.140.0",
         {
             "calendar",

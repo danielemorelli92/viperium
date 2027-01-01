@@ -2,7 +2,7 @@ local _, addon = ...
 local L, Theme, Widgets, Date = addon.L, addon.Theme, addon.Widgets, addon.CalendarDate
 local colors = Theme.colors
 -- The numbers of one campaign, on now or over: what was sent, who answered, was
--- invited and came, then text by text, zone by zone and who took part. Who takes
+-- invited and came, then text by text, how it ended, zone by zone and who took part. Who takes
 -- part is in order of name: this is no ranking.
 local Numbers = {}
 Numbers.__index = Numbers
@@ -40,7 +40,8 @@ function Numbers.hour(at)
 end
 
 function Numbers.new(core, parent)
-    local self = setmetatable({ core = core, tiles = {}, texts = {}, zones = {}, people = {} }, Numbers)
+    local self =
+        setmetatable({ core = core, tiles = {}, texts = {}, outcomes = {}, zones = {}, people = {} }, Numbers)
     self.scroll = Widgets.scrollFrame(parent)
     self.scroll:ClearAllPoints()
     self.scroll:SetPoint("TOPLEFT")
@@ -64,6 +65,7 @@ function Numbers.new(core, parent)
     self.titles = {}
     for key, text in pairs({
         texts = L.recruit.byText,
+        outcomes = L.recruit.byOutcome,
         zones = L.recruit.byZone,
         people = L.recruit.byPerson,
     }) do
@@ -125,6 +127,23 @@ local function setBars(self, list, rows)
     end
 end
 
+-- What became of who answered. What nobody told this client is a row too, or the sum
+-- would not be the answers.
+local function outcomeRows(counts, totals)
+    local rows, known = {}, 0
+    counts.entered = math.max(counts.entered, totals.entered)
+    for _, key in ipairs({ "entered", "again", "running", "waiting", "silent", "refused" }) do
+        known = known + counts[key]
+        if counts[key] > 0 or key ~= "running" and key ~= "waiting" then
+            rows[#rows + 1] = { name = L.recruit.outcomes[key], count = counts[key] }
+        end
+    end
+    if totals.replies > known then
+        rows[#rows + 1] = { name = L.recruit.outcomes.unknown, count = totals.replies - known }
+    end
+    return rows
+end
+
 local personFields = { "sent", "replies", "invited", "entered" }
 
 local function personRow(self, index)
@@ -171,6 +190,9 @@ function Numbers:show(campaign, live)
     end
     setBars(self, self.texts, rows)
     self.textCount = #rows
+    rows = outcomeRows(service:outcomes(campaign), totals)
+    setBars(self, self.outcomes, rows)
+    self.outcomeCount = #rows
     rows = {}
     for index = 1, math.min(12, #totals.zones) do
         local zone = totals.zones[index]
@@ -235,7 +257,9 @@ function Numbers:arrange()
         return y
     end
     put(self.titles.texts, 0, top)
-    local below = bars(self.texts, self.textCount, 0, top + 26)
+    local below = bars(self.texts, self.textCount, 0, top + 26) + 18
+    put(self.titles.outcomes, 0, below)
+    below = bars(self.outcomes, self.outcomeCount, 0, below + 26)
     local x, y = 0, below + 18
     if columns == 4 then
         x, y = half + GAP, top
