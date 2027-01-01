@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- The wheel is now the one of the game: same place, same disc, light and sounds, same distances of the stick, two dots for the two faces, and the click of the right stick takes the choice back. The signs and the names stay those of Viperium. The buttons are written with their picture on the joystick in use, and the middle says which one opens Panoramica.
+- Joystick wheel: the buttons are written with their picture on the joystick in use, and the middle says which one opens Panoramica.
 - Report of Diagnostica: what the wheel heard and what closed it, in case it happens again.
 
 ## 3.132.0
