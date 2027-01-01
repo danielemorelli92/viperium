@@ -136,7 +136,7 @@ end
 --- phase, when that is still ahead) to the end of the phase, and the items
 --- they take. nil without a published gain or when nothing is left.
 function Journey.completions(source, status, phase)
-    if not source.gain then
+    if not source.gain or source.once then
         return nil
     end
     local floors = addon.ReputationGuide.floors

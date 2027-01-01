@@ -198,7 +198,8 @@ Data.chain = {
 
 -- What a quest asks for that its chain does not say: `item` and how many,
 -- `dungeon` where the way goes, `effort` when the quest alone looks shorter
--- than it is, `event` the only days it can be handed in (WorldEvents), `note`
+-- than it is, `currency` the same thing where the client keeps it as a currency,
+-- `event` the only days it can be handed in (WorldEvents), `note`
 -- a text of L.pieceNotes.
 local function classBook(item, name)
     return { item = item, name = name, count = 1, dungeon = "direMaulNorth", note = "book" }
@@ -209,6 +210,7 @@ end
 local function tickets()
     return {
         item = 19182,
+        currency = 515,
         name = "Darkmoon Faire Prize Ticket",
         count = 1200,
         effort = "long",

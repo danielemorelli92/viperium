@@ -18,8 +18,9 @@ local WALK, RIDE, RIDING_LEVEL = 7, 11.2, 40 -- yards a second
 local DETOUR = 1.3 -- walked over straight yards
 local RESPAWN = 600 -- a lap is worth no more than one harvest in this time
 -- Seconds at one place, share of the places taken, units it gives.
+-- The herbs of a place doubled on 17 December 2026.
 Advisor.harvest = {
-    [HERBALISM] = { 5, 0.3, 2 },
+    [HERBALISM] = { 5, 0.3, 4 },
     [MINING] = { 8, 0.3, 3 },
     [SKINNING] = { 30, 0.8, 1 },
     [FISHING] = { 45, 0.4, 3 },
@@ -83,10 +84,11 @@ local function gives(node, item)
     return false
 end
 
--- The chance of a skill point: sure up to 25 ranks above the place, as in Classic.
-local function chance(rank, required)
-    local above = rank - required
-    return above < 0 and 0 or above < 25 and 1 or above < 50 and 0.75 or above < 100 and 0.25 or 0
+-- The chance of a skill point: sure up to 25 ranks above the place, high up to
+-- 50 as in Classic, or up to 65 for the herbs of Forever, low up to 100.
+local function chance(skill, rank, required)
+    local above, high = rank - required, skill == HERBALISM and 65 or 50
+    return above < 0 and 0 or above < 25 and 1 or above < high and 0.75 or above < 100 and 0.25 or 0
 end
 
 --- What is known of the character: { level, ranks = { [skill] = { rank, maximum } } }.
@@ -172,7 +174,7 @@ local function valueOf(core, goal, required, items, values)
     if goal.rank < required then
         return nil
     elseif goal.mode == "rank" then
-        local share = goal.skill == FISHING and 1 or chance(goal.rank, required)
+        local share = goal.skill == FISHING and 1 or chance(goal.skill, goal.rank, required)
         return share > 0 and share or nil
     end
     local best

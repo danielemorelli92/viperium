@@ -251,7 +251,7 @@ addon.ClassGuideContent.addQuests(2, {
                             sign = "Lumina esce e si incammina.",
                         },
                         {
-                            "Seguila oltre il cortile e l'ingresso della fortezza, fino al molo, e tieni gli gnoll su di te.",
+                            "Seguila oltre il cortile e l'ingresso della fortezza, fino al molo, e tieni gli gnoll su di te: due volte ne spuntano due insieme.",
                             where = "Restale vicino per tutta la strada: se ti allontani troppo la scorta può fallire.",
                             sign = "Lumina dice che siete fuori dalla fortezza e corre verso il molo.",
                         },

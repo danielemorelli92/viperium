@@ -541,6 +541,7 @@ local enhancement = {
         { spells.flameShock, "Se è finito.", from = 10 },
         { spells.storm, "Appena è pronto.", from = 25 },
         { spells.bolt, "Con Maelstrom Weapon a 5.", from = 40 },
+        { spells.magma, "Se non hai un totem di fuoco a terra: serve anche a Fire Nova.", from = 26 },
         { spells.earthShock, "Se Flame Shock è attivo.", from = 4 },
         { spells.nova, "In tutti gli altri casi. Prima di tutto con più nemici.", from = 12 },
     },

@@ -238,6 +238,37 @@ local pvpTraps = {
     },
 }
 
+-- In and out of melee: the instant shots outside, the strikes inside.
+local weaveRotation = {
+    gcd = 1.5,
+    track = { "serpent", "trap", "mark" },
+    spells = {
+        mark = { spells.mark, lasts = 120 },
+        serpent = { spells.serpent, lasts = 15 },
+        arcane = { spells.arcane, cooldown = 6 },
+        multi = { spells.multi, cooldown = 8 },
+        raptor = { spells.raptor, instant = true, cooldown = 6 },
+        trap = { spells.immolation, lasts = 15, cooldown = 18 },
+        mongoose = { spells.mongoose, cooldown = 5 },
+        clip = { spells.clip },
+    },
+    steps = {
+        { "mark", "Hunter’s Mark e Aspect of the Hawk, senza compagno.", phase = "Da lontano" },
+        { "serpent", "Serpent Sting." },
+        { "multi", "Multi-Shot, poi corri dentro." },
+        { "raptor", "Raptor Strike: parte con il prossimo colpo.", phase = "Dentro" },
+        { "trap", "Immolation Trap ai tuoi piedi." },
+        { "mongoose", "Mongoose Bite quando si accende." },
+        { "arcane", "Esci oltre 8 metri: uno sparo automatico e Arcane Shot.", phase = "Fuori" },
+        { "raptor", "Rientra: Raptor Strike è di nuovo pronto.", phase = "Ripeti" },
+        { "mongoose", "Mongoose Bite di nuovo acceso." },
+        { "clip", "Niente è pronto? Wing Clip, poi esci." },
+        { "multi", "Fuori: sparo automatico e Multi-Shot." },
+        { "serpent", "Serpent Sting quando è finito.", after = "serpent" },
+        { "raptor", "Di nuovo dentro." },
+    },
+}
+
 local versus = {
     { 1, "Rallentalo prima che carichi. Tieni una trappola per la sua carica." },
     { 2, "Allontanati finché dura la bolla. Viper Sting: senza mana è finito." },
@@ -562,25 +593,32 @@ local melee = {
         { spells.immolation, "Un nemico", "Brucia per 15 secondi.", from = 16 },
         { spells.explosive, "Due nemici o più", "Prende il posto di Immolation Trap.", from = 34 },
     },
-    layouts = { { "Al 60", text = "53200005001-005005-5002302300500221" } },
+    layouts = {
+        { "Sempre in mischia", text = "53200005001-005005-5002302300500221" },
+        { "Dentro e fuori", text = "-00530501114-500230230050221051" },
+    },
     why = {
         { 1310627, "{Critici|Crit} più forti e seconda arma migliore." },
         { 1317257, "Danno, e la corsa per uscire a tirare." },
         { 1310496, "Trappole pronte il 40% prima." },
         { 1310532, "Accende Mongoose Bite senza {dover schivare|un Dodge}." },
         { 19290, "3% di {impatto|Hit} gratis." },
+        { 415370, "Solo per Dentro e fuori: più danno senza compagno." },
     },
     statNotes = {
         weaponDps = "Due armi: la più lenta nella mano principale.",
         agility = "{Critico|Crit} e {potenza d’attacco|Attack Power} insieme.",
     },
-    rotations = { { "Contro un boss", meleeRotation } },
+    rotations = { { "Sempre in mischia", meleeRotation }, { "Dentro e fuori", weaveRotation } },
     priority = {
         { spells.explosive, "Con due nemici o più.", from = 34 },
         { spells.raptor, "Appena è pronto." },
         { spells.immolation, "Appena è pronta.", from = 16 },
         { spells.mongoose, "Quando si accende.", from = 16 },
         { spells.kick, "Appena è pronto.", from = 30 },
+        { spells.serpent, "Se è finito, quando sei fuori.", from = 4 },
+        { spells.multi, "Se entri ed esci: ogni volta che sei fuori.", from = 18 },
+        { spells.arcane, "Se entri ed esci: fuori, quando Multi-Shot non è pronto.", from = 6 },
         { spells.hawk, "Se niente altro è pronto.", from = 25 },
         { spells.clip, "Per ultimo.", from = 12 },
     },
@@ -594,6 +632,15 @@ local melee = {
                 { spells.raptor, "Torna dentro" },
             },
         },
+        {
+            "Quale delle due",
+            flow = {
+                { spells.raptor, "Mischia: più facile" },
+                { spells.auto, "Dentro e fuori: più danno" },
+                { spells.multi, "Fuori, mentre aspetti" },
+            },
+            "Dentro e fuori si gioca senza compagno: entri per i colpi in mischia, esci per ogni sparo automatico.",
+        },
     },
     kit = {
         { 13452, "{Agilità|Agility} e {critico|Crit}." },
@@ -606,7 +653,11 @@ local melee = {
             "Freezing Trap in mezzo al gruppo.",
             "Il danno la rompe subito: usa Immolation Trap.",
         },
-        { spells.hawkAspect, "Restare con Aspect of the Hawk.", "In mischia serve Aspect of the Beast." },
+        {
+            spells.hawkAspect,
+            "Restare sempre in mischia con Aspect of the Hawk.",
+            "Serve Aspect of the Beast. Hawk solo se entri ed esci.",
+        },
         { spells.serpent, "Uscire per Serpent Sting senza mana.", "Sotto il 30% resta in mischia." },
     },
 }

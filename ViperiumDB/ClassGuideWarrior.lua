@@ -529,6 +529,11 @@ local arms = {
         { spells.rend, "Se è finito." },
         { spells.spear, "Se il resto non è pronto.", from = 25 },
         { spells.heroic, "Solo sopra 80 di {rabbia|Rage}." },
+        {
+            spells.hamstring,
+            "Se niente altro è pronto, sopra il 20% di vita: con Windfury Totem può dare colpi in più.",
+            from = 8,
+        },
     },
     play = {
         {

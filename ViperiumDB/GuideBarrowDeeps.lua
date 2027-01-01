@@ -597,7 +597,7 @@ add("barrowDeeps", {
                         1310753,
                         "Mark of the Raven",
                         "kite",
-                        "Il raggio insegue un giocatore: portatelo in giro senza farlo passare sugli altri.",
+                        "Il raggio insegue un giocatore: portatelo in giro senza farlo passare sugli altri. Una colonna lo ferma.",
                     },
                     draw = {
                         ground = "temple",
@@ -659,6 +659,20 @@ add("barrowDeeps", {
                         "Bersaglio unico di tutti. I suoi spiriti non si possono uccidere e fanno sempre più male, ma spariscono con lui.",
                         "Ability_Racial_Avatar",
                     },
+                    {
+                        0,
+                        "Spell Mantle",
+                        "watch",
+                        "Per 3 secondi l'Avatar riflette le magie: chi lancia si ferma.",
+                        "Spell_Shadow_AntiShadow",
+                    },
+                    {
+                        0,
+                        "Assimilate",
+                        "watch",
+                        "Morto l'Avatar, Sonya resta stordita 10 secondi e subisce più danni: usate quello che resta.",
+                        "Spell_Shadow_GatherShadows",
+                    },
                     draw = {
                         ground = "temple",
                         shapes = { { "ring", 0.4, 0.45, 110, 110, "danger" } },
@@ -703,7 +717,7 @@ add("barrowDeeps", {
                         1295767,
                         "Mark of Chaos",
                         "move",
-                        "Sul giocatore a caso evoca un infernale: portatelo in fondo alla sala. Il tank lascia pozze: si sposta di continuo.",
+                        "Chi ce l'ha corre in fondo alla sala e solo lì si dissolve: nasce un infernale che resta. Il tank lascia pozze: si sposta di continuo.",
                     },
                     { 1295719, "Rain of Chaos", "heal", "Danno a tutti per 6 secondi: cure ad area." },
                     draw = {

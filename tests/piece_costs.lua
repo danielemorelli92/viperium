@@ -38,7 +38,8 @@ local function character(classID)
     }
     api.C_CurrencyInfo = {
         GetCurrencyInfo = function(id)
-            return id == Reals.currency and client.reals and { quantity = client.reals } or nil
+            local quantity = id == Reals.currency and client.reals or id == 515 and client.tickets
+            return quantity and { quantity = quantity } or nil
         end,
     }
     api.C_Reputation = {
@@ -203,6 +204,12 @@ test("piece costs: quests say the item they want and when they can be handed in"
         equal(Road.facts(core, id).meanwhile, true)
     end
     equal(Road.facts(core, 12544).dungeon, "blackrockDepths")
+    -- The tickets of the fair are a currency.
+    client.tickets = 340
+    equal(Costs.quest(core, 7981).held, 340)
+    client.tickets = 1300
+    equal(Costs.quest(core, 7981).held, 1200)
+    equal(Costs.quest(core, 7981).ready, true)
 end)
 
 test("piece costs: a random epic takes days until somebody sells it", function()

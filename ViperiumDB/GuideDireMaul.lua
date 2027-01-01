@@ -254,7 +254,7 @@ add("direMaulEast", {
             "adds",
             { 17145, "Blast Wave", "range", "Fuoco su chi è vicino." },
             { 15242, "Fireball", "interrupt", "Interrompi le palle di fuoco." },
-            { 22735, "Spirit of Runn Tum", "watch", "Si rafforza." },
+            { 22735, "Spirit of Runn Tum", "watch", "Attacca più in fretta e può riflettere le magie." },
         },
         [14327] = {
             "Uccidi prima il suo imp Pimgib, poi lei.",
@@ -274,7 +274,7 @@ add("direMaulEast", {
             "Solleva un giocatore e lo prosciuga: curatelo subito.",
             "simple",
             { 22651, "Sacrifice", "heal", "Tutte le cure sul bersaglio." },
-            { 22478, "Intense Pain", "heal", "Danno ad area." },
+            { 22478, "Intense Pain", "dispel", "Danno d'ombra nel tempo su più di voi: dissolvilo." },
             steps = {
                 "Distanza e healer alla massima portata.",
                 "Quando porta un compagno sull'altare tutte le cure vanno su di lui. Divine Shield e Ice Block lo liberano.",

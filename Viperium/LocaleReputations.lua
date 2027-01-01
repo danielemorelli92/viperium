@@ -185,8 +185,8 @@ L.reputationGuide = {
         summary = "Ricette a Honored e Revered, mantelli di resistenza per i raid.",
         steps = {
             "Argent Dawn Commission: prendi il {monile|Trinket} al Bulwark e tienilo addosso contro i non morti.",
-            "Elimina i non morti delle Plaguelands: 5 punti l'uno, fino a Friendly.",
-            "Fai Scholomance e Stratholme: fino a Honored contano anche i nemici comuni, circa 450 punti a giro.",
+            "Elimina i non morti delle Plaguelands: 5 punti l'uno, fino a Honored.",
+            "Fai Scholomance e Stratholme: fino a Revered contano anche i nemici comuni, circa 450 punti a giro.",
             "Consegna le Scourgestone messe da parte e continua con i boss dei due dungeon.",
         },
     },
