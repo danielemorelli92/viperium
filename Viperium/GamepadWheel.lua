@@ -92,21 +92,32 @@ local function trigger()
     end
 end
 
--- Gives the two keys for this session. A key that does something already is
--- left alone. Returns whether both are ours.
+-- What a key does now: under the overrides of the addons, for the client, and
+-- in the separate set of keys of its gamepad interface.
+local function purpose(chord)
+    local enum = Wheel.ui.core.platform.api.Enum
+    local contexts = type(enum) == "table" and enum.BindingContext
+    local set = type(contexts) == "table" and contexts.GamepadModeInGameCore
+    local action = native("GetBindingAction", chord, true)
+    if (not action or action == "") and set then
+        action = native("GetBindingAction", chord, true, set)
+    end
+    return action or ""
+end
+
+-- Gives the two keys until the trial ends. They are laid over the keys of the
+-- player, which stay as they are: the client never saves these, not even when
+-- the player changes a key meanwhile. A key that does something already is left
+-- alone. Returns whether both are ours.
 local function assign()
     local held, both = trigger(), true
+    Wheel.owner = Wheel.owner or CreateFrame("Frame", nil, UIParent)
     for _, key in ipairs(keys) do
         local chord = held and held .. key[1]
-        local taken = chord and native("GetBindingAction", chord)
-        if not chord or taken and taken ~= "" and taken ~= key[2] then
-            both = false
-        elseif taken == key[2] or native("SetBinding", chord, key[2]) then
-            -- Ours already when somebody saved the keys during a trial.
-            Wheel.keys[#Wheel.keys + 1] = chord
-        else
-            both = false
+        if chord and purpose(chord) == "" then
+            native("SetOverrideBinding", Wheel.owner, true, chord, key[2])
         end
+        both = both and chord ~= nil and purpose(chord) == key[2]
     end
     return both
 end
@@ -130,6 +141,9 @@ end
 
 local function buildEar()
     local ear = CreateFrame("Frame", nil, UIParent)
+    -- Above the client's own listeners, which take the right stick while the
+    -- bags, the map or its wheel are open.
+    ear:SetFrameStrata("TOOLTIP")
     ear:SetSize(1, 1)
     ear:SetPoint("TOPLEFT")
     ear:Hide()
@@ -158,6 +172,8 @@ end
 
 local function listen(mode)
     Wheel.mode, Wheel.held = mode, {}
+    -- What the client refuses from here on is written with this beside it.
+    addon.GameWindows.did(Wheel.ui.core.platform, "wheel")
     Wheel.ear = Wheel.ear or buildEar()
     Wheel.ear:RegisterEvent("PLAYER_REGEN_DISABLED")
     Wheel.ear:Show()
@@ -281,7 +297,10 @@ function Wheel.open()
         addon.Widgets.printLine(L.gamepadWheel.combat)
         return
     end
+    -- Opened over a page, B goes back to it.
+    local back = Wheel.mode == "page"
     Wheel.release()
+    Wheel.back = back
     Wheel.frame = Wheel.frame or buildWheel()
     Wheel.face, Wheel.chosen, Wheel.pushed = 1, nil, false
     -- A stick already pushed when the wheel opens chooses nothing until it rests.
@@ -344,8 +363,7 @@ local function buildStrip()
     strip:SetFrameStrata("FULLSCREEN")
     strip:SetSize(680, 44)
     strip:SetPoint("BOTTOM", 0, 40)
-    Theme.rectangle(strip, colors.window):SetAllPoints()
-    Theme.outline(strip, colors.goldTitle)
+    Theme.raise(strip, colors.window, colors.goldTitle)
     strip.help = Theme.text(strip, "panel", colors.text)
     strip.help:SetPoint("LEFT", 16, 0)
     strip.help:SetText(L.gamepadWheel.page)
@@ -419,14 +437,18 @@ local function pressWheel(button)
     elseif button == "PAD1" then
         Wheel.enter()
     elseif button == "PADLSHOULDER" or button == "PADRSHOULDER" then
-        Wheel.face, Wheel.chosen = 3 - Wheel.face, nil
+        -- The same place stays lit: the stick may still point to it.
+        Wheel.face = 3 - Wheel.face
         draw()
+    elseif button == "PAD2" and Wheel.back then
+        Wheel.take()
     elseif button == "PAD2" or button == "PADBACK" then
         Wheel.release()
     elseif button == "PADFORWARD" then
-        -- On to the game, which opens its own wheel.
+        -- On to the game, which opens its own wheel; with LT it is the key that
+        -- opened ours, and would open it again.
         Wheel.release()
-        return false
+        return native("IsKeyDown", "PADLTRIGGER") == true
     end
     return true
 end
@@ -499,10 +521,8 @@ function Wheel.start(ui)
     if Wheel.active or fighting() or not UIParent or not addon.GameWindows.gamepad(ui.core.platform) then
         return false
     end
-    Wheel.keys = {}
     Wheel.active, Wheel.complete = true, assign()
     watchSticks()
-    addon.GameWindows.did(ui.core.platform, "wheel")
     Wheel.open()
     return true
 end
@@ -513,11 +533,9 @@ function Wheel.stop()
         return
     end
     Wheel.release()
-    for _, key in ipairs(Wheel.keys) do
-        native("SetBinding", key)
-    end
+    native("ClearOverrideBindings", Wheel.owner)
     if Wheel.ticker then
         Wheel.ticker:Cancel()
     end
-    Wheel.active, Wheel.complete, Wheel.ticker, Wheel.keys = nil, nil, nil, {}
+    Wheel.active, Wheel.complete, Wheel.ticker = nil, nil, nil
 end

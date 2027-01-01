@@ -339,7 +339,7 @@ function Client.new(options)
     client.resolve = resolve
 
     local function explicitWidth(region)
-        local w = region._width
+        local w = region._width and region._width * (region._scale or 1)
         if region._kind == "FontString" and w == 0 then
             return nil
         end
@@ -372,8 +372,8 @@ function Client.new(options)
             local h, v = horizontal(rp), vertical(rp)
             local x = h == "L" and rl or h == "R" and rl + rw or rl + rw / 2
             local y = v == "B" and rb or v == "T" and rb + rh or rb + rh / 2
-            hx[horizontal(name)] = x + anchor.x
-            vy[vertical(name)] = y + anchor.y
+            hx[horizontal(name)] = x + anchor.x * (region._scale or 1)
+            vy[vertical(name)] = y + anchor.y * (region._scale or 1)
         end
         local left, width
         if hx.L and hx.R then
@@ -404,7 +404,7 @@ function Client.new(options)
         if vy.T and vy.B then
             bottom, height = vy.B, vy.T - vy.B
         else
-            height = region._height
+            height = region._height and region._height * (region._scale or 1)
             if not height then
                 if region._kind == "FontString" then
                     local constrained = (hx.L and hx.R) or explicitWidth(region)
@@ -1418,6 +1418,28 @@ function Client.new(options)
 
     function Region:SetVertexColor(r, g, b, a)
         self._vertexColor = { r or 1, g or 1, b or 1, a or 1 }
+        self._gradient = nil
+    end
+
+    function Region:GetVertexColor()
+        return unpack(self._vertexColor or { 1, 1, 1, 1 })
+    end
+
+    -- The corners of a texture that the client keeps while it stretches the rest.
+    function Region:SetTextureSliceMargins(left, top, right, bottom)
+        self._slice = { left, top, right, bottom }
+    end
+
+    function Region:ClearTextureSlice()
+        self._slice = nil
+    end
+
+    -- A texture has a scale of its own; the frames here are all at one.
+    function Region:SetScale(scale)
+        if self._isRegion then
+            self._scale = scale
+            touch()
+        end
     end
 
     function Region:SetRotation(radians)
@@ -2286,6 +2308,9 @@ function Client.new(options)
                     entry.swipe = swipe()
                 end
                 entry.round = region._round
+                if region._slice then
+                    entry.slice = { kept = region._slice[1], scale = region._scale or 1 }
+                end
                 if region._texCoord then
                     entry.texCoord = {
                         round(region._texCoord[1]),
@@ -2364,7 +2389,6 @@ function Client.new(options)
         "UnlockHighlight",
         "SetButtonState",
         "SetID",
-        "SetScale",
         "SetIgnoreParentAlpha",
         "SetIgnoreParentScale",
         "CloseMenu",

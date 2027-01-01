@@ -29,8 +29,7 @@ end
 local function ground(frame)
     frame:SetWidth(WIDTH)
     Theme.solid(frame)
-    Theme.rectangle(frame, { 0.043, 0.063, 0.055, 0.97 }, "BACKGROUND"):SetAllPoints()
-    Theme.outline(frame, colors.frame)
+    Theme.raise(frame, { 0.043, 0.063, 0.055, 0.97 })
 end
 
 -- One contact the player talks with. It drags the whole card, like the header.

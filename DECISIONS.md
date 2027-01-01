@@ -2411,11 +2411,23 @@ The owner asked for the cause of the popup that only the member with the gamepad
 - The guild is not told: each finding goes once to the administrator with the slow traffic of `DataReports` (kind `stock`), and the next version corrects it for everybody. A new row of `FieldData` would be sent by every member to every other.
 - A merchant that sells a supply the data does not give it is not reported: there are many, and they send nobody to the wrong place.
 
+## Rounded corners (owner, 2027-01-01)
+
+The owner saw that nearly every box had sharp corners, unlike the rest of the game. He chose the proposal with pictures on 2027-01-01.
+
+- **What stands over the game has a raised frame, what stands inside a page a thin line.** Over the world the relief detaches the window and resembles the frames around it; on a page with forty boxes it would draw the eye away from the content. The main window keeps its frame and gems.
+- **Corners**: 8 units on the windows, 5 on boxes, buttons and fields, 3 under 24 units of height (labels, low buttons, small slots).
+- **Straight on purpose**: the inner sides of adjacent buttons, the side of a chosen row with the gold mark, the side of a tab joined to the board under it, lines of tables.
+- **One white picture, tinted**, whose corners the client keeps (`SetTextureSliceMargins`, in Blizzard's documentation of the `forever` branch): one texture where there were four lines. Pictures are twice as large as shown, with a scale of one half, to stay sharp. Without that function the boxes keep their straight corners.
+- **The color of a rounded texture is a tint**: `Theme.shape` replaces its `SetColorTexture`, which would take the picture away, so that no page has to know.
+- **No masks**: a picture stands 1.5 units inside and the line over it hides its corners. The frame of a window goes two units out and one in, so nothing inside had to move.
+- First the windows and the shared controls, in a trial version the owner looks at on his screen; then the boxes of the pages.
+
 ## Wheel for the joystick, a trial (owner, 2027-01-01)
 
-- Owner: whoever plays everything with the joystick, without other addons, must move in Viperium easily, with a wholly different approach to menus. He chose the wheel over the side menu with the cross. The rest of the proposal waits for what this trial shows.
+- Owner: whoever plays everything with the joystick, without other addons, must move in Viperium easily, with a wholly different approach to menus. The owner chose the wheel over the side menu with the cross. The rest of the proposal waits for what this trial shows.
 - **A frame of ours hears the buttons**, and only while the wheel is open or a page has the joystick. The navigation of the client is not entered: code of an addon there leaves the mark that ends in "has been blocked" (docs/ADDON-RULES.md).
-- **Two keys, not a frame that always listens**: LT + Menu and LT + View, because the client can make Shift, Ctrl or Alt of LT. Only free keys are taken, for the session, and the settings of the client are not changed. Both sticks held for a second take their place.
+- **Two keys, not a frame that always listens**: LT + Menu and LT + View, because the client can make Shift, Ctrl or Alt of LT. Only free keys are taken, and free means also in the separate set of keys of the gamepad interface. They are laid over the keys of the player (`SetOverrideBinding`, as other joystick addons do) and never saved, so nothing of the player is changed. Both sticks held for a second take their place.
 - **The game comes first**: the left stick and the clicks of the sticks always go on to it, Menu on the wheel opens its own, and the start of a fight gives everything back.
 - **Kept apart**: one file, two pictures, two keys and a row of Opzioni, so that it goes away whole if the wheel does not work.
 - Simulated tests and offline previews only: **NOT RUN** on Forever.

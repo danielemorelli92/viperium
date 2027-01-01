@@ -17,10 +17,7 @@ local GAP = 6
 
 --- The ground and the edge of a window.
 function Window.ground(card, alpha)
-    local base = Theme.rectangle(card, { 0.043, 0.063, 0.055, alpha or 0.95 }, "BACKGROUND")
-    base:SetAllPoints()
-    card.base = base
-    card.edges = Theme.outline(card, colors.frame)
+    card.base, card.edges = Theme.raise(card, { 0.043, 0.063, 0.055, alpha or 0.95 })
     card.pieces = {}
 end
 

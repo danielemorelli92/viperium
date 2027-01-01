@@ -81,7 +81,7 @@ local function paint(control)
         if control.edges then
             Theme.setOutline(control.edges, style.edge)
         else
-            control.edges = Theme.outline(control, style.edge)
+            control.edges = Theme.roundLine(control, style.edge, control:GetHeight())
         end
     end
     if control.edges then
@@ -101,6 +101,10 @@ function Theme.styleButton(control, kind, keepFont)
     end
     control.kind = kind
     if not painted[control] then
+        Theme.roundFill(control.fill, control:GetHeight())
+        Theme.roundFill(control.hover, control:GetHeight())
+        control.lip:SetPoint("TOPLEFT", 5, 0)
+        control.lip:SetPoint("TOPRIGHT", -5, 0)
         painted[control] = true
         Theme.listen(control, "OnEnable", paint)
         Theme.listen(control, "OnDisable", paint)
@@ -132,6 +136,10 @@ end
 function Theme.iconButton(parent, name, caption, size, onClick)
     local control = Theme.button(parent, "", size, size, onClick, true)
     control.tooltip = caption
+    Theme.roundFill(control.fill, size)
+    Theme.roundFill(control.hover, size)
+    control.edge:Hide()
+    control.lip:Hide()
     control.icon = Theme.icon(control, name, size - 7)
     control.icon:SetPoint("CENTER")
     local function dim(button)
@@ -224,8 +232,7 @@ function Theme.textField(parent, width, placeholder, limit)
     if field.SetTextInsets then
         field:SetTextInsets(10, 8, 0, 0)
     end
-    Theme.rectangle(field, colors.content):SetAllPoints()
-    field.edges = Theme.outline(field, hex("#6B5A36"))
+    field.edges = select(2, Theme.roundBox(field, colors.content, hex("#6B5A36")))
     field.placeholder = Theme.text(field, "body", hex("#7F8A80"))
     field.placeholder:SetPoint("LEFT", 10, 0)
     field.placeholder:SetText(placeholder or "")
@@ -240,9 +247,7 @@ end
 function Theme.input(parent, width, limit, height)
     local input = CreateFrame("EditBox", nil, parent)
     input:SetSize(width or 120, height or 30)
-    input.fill = Theme.rectangle(input, colors.well)
-    input.fill:SetAllPoints()
-    input.edges = Theme.outline(input, colors.wellEdge)
+    input.fill, input.edges = Theme.roundBox(input, colors.well, colors.wellEdge, height)
     input:SetFontObject(Theme.fontObject("body") or "ChatFontNormal")
     input:SetTextColor(unpack(colors.text))
     if input.SetTextInsets then
@@ -267,8 +272,7 @@ end
 function Theme.stepper(parent, onStep, width)
     local stepper = CreateFrame("Frame", nil, parent)
     stepper:SetSize(width or 96, 30)
-    Theme.rectangle(stepper, colors.well):SetAllPoints()
-    Theme.outline(stepper, colors.wellEdge)
+    Theme.roundFill(Theme.rectangle(stepper, colors.well))
     local function side(caption, delta, point)
         local control = Theme.button(stepper, caption, 30, 30, function()
             onStep(delta)
@@ -282,6 +286,14 @@ function Theme.stepper(parent, onStep, width)
     end
     stepper.less = side("-", -1, "LEFT")
     stepper.more = side("+", 1, "RIGHT")
+    Theme.roundEnds({ stepper.less, stepper.more })
+    -- One box with two lines in it, over the two buttons.
+    local frame = CreateFrame("Frame", nil, stepper)
+    frame:SetAllPoints()
+    frame:SetFrameLevel((stepper.less:GetFrameLevel() or 1) + 2)
+    Theme.roundLine(frame, colors.wellEdge)
+    Theme.line(stepper.less, "RIGHT", colors.wellEdge, 1, "ARTWORK")
+    Theme.line(stepper.more, "LEFT", colors.wellEdge, 1, "ARTWORK")
     stepper.value = Theme.text(stepper, "body", colors.text)
     stepper.value:SetPoint("CENTER")
     stepper.value:SetJustifyH("CENTER")
@@ -306,15 +318,14 @@ end
 function Theme.chipButton(parent, style, text, onClick)
     local chip = CreateFrame("Button", nil, parent)
     chip:SetHeight(sizes.chip + 4)
-    chip.fill = Theme.rectangle(chip, colors.content)
-    chip.fill:SetAllPoints()
-    chip.edges = Theme.outline(chip, colors.gold)
+    chip.fill, chip.edges = Theme.roundBox(chip, colors.content, colors.gold, sizes.chip)
     chip.label = Theme.text(chip, "chip")
     chip.label:SetPoint("CENTER")
     chip.label:SetWordWrap(false)
     chip:SetFontString(chip.label)
     local hover = Theme.rectangle(chip, colors.hover, "HIGHLIGHT")
     hover:SetAllPoints()
+    Theme.roundFill(hover, sizes.chip)
     chip:SetHighlightTexture(hover, "BLEND")
     chip:SetScript("OnClick", onClick)
     Theme.setChip(chip, style, text or "")
@@ -327,7 +338,9 @@ function Theme.filterChip(parent, caption, width, onClick, height)
     local control = Theme.button(parent, caption, width, height or 26, onClick, true)
     control.lip:Hide()
     control.edge:Hide()
-    control.edges = Theme.outline(control, colors.gold)
+    Theme.roundFill(control.fill)
+    Theme.roundFill(control.hover)
+    control.edges = Theme.roundLine(control, colors.gold)
     Theme.buttonFont(control, "meta")
     Theme.selectFilterChip(control, false)
     return control
@@ -346,7 +359,7 @@ end
 function Theme.segmentedBar(parent, height, onSelect)
     local group = CreateFrame("Frame", nil, parent)
     group:SetHeight(height or 34)
-    group.edges = Theme.outline(group, colors.frame, 1, 0, "OVERLAY")
+    group.edges = Theme.roundLine(group, colors.frame, nil, "OVERLAY")
     group.buttons, group.order = {}, {}
     function group.set(_, items)
         local x = 1
@@ -377,6 +390,11 @@ function Theme.segmentedBar(parent, height, onSelect)
             x = x + control:GetWidth()
             group.order[index] = key
         end
+        local shown = {}
+        for index, key in ipairs(group.order) do
+            shown[index] = group.buttons[key]
+        end
+        Theme.roundEnds(shown)
         group:SetWidth(x + 1)
         group:select(group.current)
     end
@@ -397,7 +415,7 @@ end
 function Theme.segmented(parent, items, onSelect, height)
     local control = CreateFrame("Frame", nil, parent)
     control:SetHeight(height or 34)
-    control.edges = Theme.outline(control, colors.frame, 1, 0, "OVERLAY")
+    control.edges = Theme.roundLine(control, colors.frame, nil, "OVERLAY")
     control.buttons, control.order = {}, {}
     local left = 1
     for _, item in ipairs(items) do
@@ -414,6 +432,7 @@ function Theme.segmented(parent, items, onSelect, height)
         control.order[#control.order + 1] = option
     end
     function control.layout()
+        local shown = {}
         left = 1
         for _, option in ipairs(control.order) do
             if option:IsShown() then
@@ -421,8 +440,10 @@ function Theme.segmented(parent, items, onSelect, height)
                 option:ClearAllPoints()
                 option:SetPoint("TOPLEFT", left, -1)
                 left = left + option:GetWidth()
+                shown[#shown + 1] = option
             end
         end
+        Theme.roundEnds(shown)
         control:SetWidth(left + 1)
     end
     function control.select(key)
@@ -464,7 +485,7 @@ function Theme.choices(parent, captions, onSelect, joined, height)
     group.rowHeight = height or (joined and 32 or 30)
     group:SetHeight(group.rowHeight)
     if group.joined then
-        group.frame = Theme.outline(group, colors.frame)
+        group.frame = Theme.roundLine(group, colors.frame)
     end
     for index, caption in ipairs(captions) do
         local control = Theme.button(group, caption, 60, group.rowHeight, function()
@@ -472,13 +493,18 @@ function Theme.choices(parent, captions, onSelect, joined, height)
         end, true)
         control.edge:Hide()
         control.lip:Hide()
-        control.edges = Theme.outline(control, colors.divider)
-        if group.joined and index > 1 then
+        if not group.joined then
+            Theme.roundFill(control.fill)
+            Theme.roundFill(control.hover)
+            control.edges = Theme.roundLine(control, colors.divider)
+        elseif index > 1 then
             control.separator = Theme.line(control, "LEFT", colors.wellEdge, 1, "ARTWORK")
-            Theme.showOutline(control.edges, false)
         end
         Theme.buttonFont(control, "body")
         group.buttons[index] = control
+    end
+    if group.joined then
+        Theme.roundEnds(group.buttons)
     end
     Theme.selectChoice(group, nil)
     return group
@@ -564,7 +590,8 @@ function Theme.checkbox(parent, size)
     Theme.hideArt(control)
     control.well = Theme.rectangle(control, colors.well, "BORDER")
     control.well:SetAllPoints()
-    control.edges = Theme.outline(control, colors.frame, 1, 0, "ARTWORK")
+    Theme.roundFill(control.well, size)
+    control.edges = Theme.roundLine(control, colors.frame, size, "ARTWORK")
     control.mark = control:CreateTexture(nil, "OVERLAY")
     control.mark:SetSize(size - 4, size - 4)
     Theme.setIcon(control.mark, "check", colors.goldTitle)
@@ -572,6 +599,7 @@ function Theme.checkbox(parent, size)
     control.mark:Hide()
     local hover = control:CreateTexture(nil, "HIGHLIGHT")
     hover:SetAllPoints()
+    Theme.roundFill(hover, size)
     hover:SetColorTexture(unpack(colors.railHover))
     local base = control.SetChecked
     function control.SetChecked(self, checked)
@@ -592,9 +620,11 @@ function Theme.toggle(parent, onToggle)
     control:SetSize(40, 22)
     control.fill = Theme.rectangle(control, colors.content, "BORDER")
     control.fill:SetAllPoints()
-    control.edges = Theme.outline(control, colors.frame, 1, 0, "ARTWORK")
+    Theme.roundFill(control.fill)
+    control.edges = Theme.roundLine(control, colors.frame, nil, "ARTWORK")
     control.knob = Theme.rectangle(control, colors.muted, "OVERLAY")
-    control.knob:SetSize(16, 16)
+    local unit = Theme.roundFill(control.knob, 16) and Theme.cornerUnit or 1
+    control.knob:SetSize(16 * unit, 16 * unit)
     function control.SetChecked(self, checked)
         self.checked = checked and true or false
         local palette = Theme.chipStyles[self.checked and "green" or "grey"]
@@ -602,7 +632,7 @@ function Theme.toggle(parent, onToggle)
         Theme.setOutline(self.edges, self.checked and colors.success or hex("#6B5A36"))
         self.knob:SetColorTexture(unpack(self.checked and colors.successText or hex("#6B7A70")))
         self.knob:ClearAllPoints()
-        self.knob:SetPoint(self.checked and "RIGHT" or "LEFT", self.checked and -3 or 3, 0)
+        self.knob:SetPoint(self.checked and "RIGHT" or "LEFT", (self.checked and -3 or 3) * unit, 0)
     end
     function control.GetChecked(self)
         return self.checked

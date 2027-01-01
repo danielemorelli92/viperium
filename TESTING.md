@@ -1537,13 +1537,25 @@ New files: close and open the game again. Simulated only, **NOT RUN** on Forever
 10. After an update of the game, whether Leatherworking can be changed: then take `[165]` out of `Data.fixed` and put it in `Data.book.professions`.
 11. Blacksmithing and Mining together: from Panoramica Smelt Dark Iron opens its own card. In Cerca, **specializzazione** and the name of a path open the chapter.
 
+## Rounded corners (owner, 2027-01-01)
+
+Simulated tests and offline pictures only: **NOT RUN** on Forever. New files: close and open the game.
+
+1. Open **Guidami** and **Seguimi** over a light ground (snow, sand). Expected: round corners, a golden frame in relief with a thin dark line all around, nothing square sticking out of the corners.
+2. Look at the gold button and the dark one. Expected: round corners, the shade of the gold from bottom to top without bands or cuts; under the pointer no square appears.
+3. Change the UI scale (small, normal, large) and the size of the window. Expected: lines of the same weight on the four sides, neither missing nor blurred; corners of the same size, not stretched on wide buttons.
+4. **Opzioni**: switches, selectors with two or more parts, number fields. Expected: only the two ends of a selector are round.
+5. **Diagnostica › Prove**: a notice, the race window, the group window, the recruiting. Expected: the same frame.
+
+If the corners are twice as large, or half, the client counts the scale of a texture in another way: say so with a picture.
+
 ## Wheel for the joystick, a trial (owner, 2027-01-01)
 
 Automated: `tests/gamepad_wheel.lua`, the rehearsal `wheel`, the previews `joystick-ruota-1`, `joystick-ruota-2` and `joystick-pagina`. **NOT RUN** on Forever. There are new files: close and open the game again. Five minutes, with a joystick and its interface on, out of combat:
 
 1. **Opzioni → Ruota per il joystick (prova) → Prova**: the wheel opens. Without the row, the addon does not see the joystick interface. Note what the line under the name says now: keys with LT, or the two sticks.
 2. Point the right stick at a segment and let go: that page opens. The camera does not turn meanwhile. Again with the cross and A.
-3. LB and RB turn the wheel; B closes it; Menu closes it and the wheel of the game opens, at the first press.
+3. LB and RB turn the wheel; B closes it, or goes back to the page it was opened from; Menu closes it and the wheel of the game opens, at the first press. LT + Menu with the wheel open closes it and it stays closed.
 4. On a page, press A, X, Y, the cross, LT and RT: the strip at the bottom names each one, and the character does nothing. LB and RB change the chapter. The left stick still walks.
 5. B closes the window; View leaves it open. After both, every button works in the game, also one held down meanwhile.
 6. **LT + Menu** opens the wheel, **LT + View** goes back to the window. Again with the bags or the map of the game open.

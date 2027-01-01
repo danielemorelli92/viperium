@@ -103,6 +103,12 @@
   ],
   "why": "Never with the gamepad interface: it writes which chat line is active, and the client then refuses its own actions until a /reload (seen in the game, 2027-01-01). Called only by GameWindows.whisper, from a click; the other files ask whether it exists."
  },
+ "ClearOverrideBindings": {
+  "files": [
+   "GamepadWheel.lua"
+  ],
+  "why": "Never in combat. When the player starts or ends the trial of the joystick wheel in Opzioni: two free keys, until the trial ends, never saved."
+ },
  "CreateColor": {
   "files": [
    "Theme.lua",
@@ -238,11 +244,16 @@
  },
  "SetBinding": {
   "files": [
-   "GamepadWheel.lua",
    "ShortcutControl.lua",
    "WishCapture.lua"
   ],
-  "why": "Never in combat. In Opzioni, when the player has just pressed the key to assign, or starts the trial of the joystick wheel, which takes free keys only and saves nothing; for the list of wishes, which is off, once for each character."
+  "why": "Never in combat. In Opzioni, when the player has just pressed the key to assign; for the list of wishes, which is off, once for each character."
+ },
+ "SetOverrideBinding": {
+  "files": [
+   "GamepadWheel.lua"
+  ],
+  "why": "Never in combat. When the player starts or ends the trial of the joystick wheel in Opzioni: two free keys, until the trial ends, never saved."
  },
  "TooltipDataProcessor.AddTooltipPostCall": {
   "files": [

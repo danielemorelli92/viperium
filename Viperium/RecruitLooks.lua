@@ -59,8 +59,7 @@ end
 local function ground(parent)
     local frame = CreateFrame("Frame", nil, parent)
     frame:SetWidth(Looks.width)
-    Theme.rectangle(frame, { 0.043, 0.063, 0.055, 0.95 }, "BACKGROUND"):SetAllPoints()
-    frame.edges = Theme.outline(frame, colors.frame)
+    frame.edges = select(2, Theme.raise(frame, { 0.043, 0.063, 0.055, 0.95 }))
     return frame
 end
 

@@ -34,6 +34,15 @@ L.releaseBlocked =
 -- is in CHANGELOG.md.
 L.releaseChanges = {
     {
+        version = "3.129.0",
+        {
+            "addon",
+            "better",
+            "Angoli smussati come nel gioco",
+            "Finestre, pulsanti, campi ed etichette hanno gli angoli tondi. Le finestre sopra il gioco hanno una cornice dorata in rilievo.",
+        },
+    },
+    {
         version = "3.128.0",
         {
             "rewardRecipeMaterials",
