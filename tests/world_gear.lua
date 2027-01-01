@@ -319,6 +319,56 @@ test("world gear: what Zephras Isle gives is for who is there", function()
     end)
 end)
 
+test("world gear: who just began finds the merchants and the quests of their own land", function()
+    local cities = { [1411] = 1454, [1412] = 1456, [1420] = 1458 }
+    local function read(core, candidates, map)
+        local maps, before = core.platform.api.C_Map or {}, core.platform.api.C_Map
+        local real = maps.GetBestMapForUnit
+        core.platform.api.C_Map, maps.GetBestMapForUnit = maps, function()
+            return map
+        end
+        local merchants, quests = {}, {}
+        for _, slot in ipairs({ "ChestSlot", "LegsSlot", "FeetSlot" }) do
+            for _, row in ipairs(candidates(slot, 3)) do
+                for _, source in ipairs(row.sources) do
+                    if source.kind == "vendor" then
+                        merchants[row.id] = addon.ItemSources.creature(source.number).place.map
+                    elseif source.kind == "quest" then
+                        quests[source.questID] = true
+                    end
+                end
+            end
+        end
+        maps.GetBestMapForUnit, core.platform.api.C_Map = real, before
+        return merchants, quests
+    end
+    local weights = { strength = 1, armor = 0.02, stamina = 0.2 }
+    character(1, 4, weights, function(core, candidates)
+        for map, city in pairs(cities) do
+            local merchants, quests = read(core, candidates, map)
+            assert(next(merchants) and next(quests))
+            for id, place in pairs(merchants) do
+                assert(place == map or place == city, map .. " " .. id)
+            end
+            -- Night Web's Hollow is a quest of Deathknell.
+            equal(quests[380] == true, map == 1420)
+        end
+    end)
+    -- From level 10 on one travels; the merchant named is still the nearest.
+    character(1, 12, weights, function(core, candidates)
+        local near, quests = read(core, candidates, 1411)
+        local far, all = read(core, candidates, 1420)
+        for quest in pairs(all) do
+            assert(quests[quest], quest)
+        end
+        local moved = 0
+        for id, place in pairs(near) do
+            moved = moved + (far[id] and far[id] ~= place and 1 or 0)
+        end
+        assert(moved > 0)
+    end)
+end)
+
 test("world gear: a slot where the worn piece wins says that pieces exist", function()
     character(1, 10, { strength = 1, armor = 0.02, stamina = 0.2 }, function(_, candidates, loadout)
         loadout.equipment.FeetSlot = { stats = { strength = 500 } }

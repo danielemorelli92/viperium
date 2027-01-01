@@ -142,6 +142,8 @@ def cells(points, grid):
 class HowTo:
     """How to get each item, from the tables of ForeverDB."""
 
+    shops = 2
+
     def __init__(self, folder, names):
         self.lua, self.names = lua_reader(), names
         text = (ROOT / "ViperiumDB" / "RecipeSourceData.lua").read_text(encoding="utf-8")
@@ -405,7 +407,7 @@ class HowTo:
             if code[0] == "q":
                 self.quest(int(code[1:].split("@")[0]))
         if letters & {"v", "r", "p"}:
-            for npc in self.merchants(number)[:2]:
+            for npc in self.merchants(number)[: self.shops]:
                 self.creature(npc)
                 facts.append(f"v{npc}:{self.price(npc, number)}")
         if letters & {"c", "b"}:

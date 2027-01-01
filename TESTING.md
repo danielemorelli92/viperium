@@ -1643,6 +1643,6 @@ Automated tests: `tests/auction_prices.lua`, `tests/guidami.lua`, `tests/item_so
 
 1. **Equipaggiamento** below level 10: after a few seconds most slots have a piece or **Qui sei già a posto**. If all of them stay empty, send **Impostazioni › Diagnostica**: the client names the build in a way we did not expect.
 2. Open a quest reward: the quest, the ones before it and who gives it are right, and the character can take it.
-3. Open a piece of a merchant: he is where the map says and sells it at that price. Is a piece he sells bound when bought?
+3. Open a piece of a merchant: he is in the land where the character is, where the map says, and sells it at that price. Is a piece he sells bound when bought?
 4. Head, neck, shoulders, rings and trinkets without a piece: the page says that they come with the dungeons.
 5. No piece of Zephras Isle for who is not there; on the isle they appear.

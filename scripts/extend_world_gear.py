@@ -61,6 +61,11 @@ NEAR = {
 # the Alliance: Redridge Mountains, Duskwood and Wetlands.
 gear.ALLIANCE_LANDS |= {1431, 1433, 1437}
 HOMES = {1411, 1412, 1413, 1420, 1421, 1454, 1456, 1458}
+# The first lands, each with its city. All of them sell the same goods: a merchant
+# of each is kept, and WorldGear.lua names the nearest one.
+LANDS = {1411: "D", 1454: "D", 1412: "M", 1456: "M", 1420: "T", 1458: "T", 2521: "Z"}
+# The part of the journal where the quests of a class are: some lack its mask.
+JOURNAL = {-61: 256, -81: 1, -82: 64, -141: 2, -161: 128, -162: 8, -261: 4, -262: 16, -263: 1024}
 # Crafted pieces only their maker can wear: they ask for Engineering. The last two
 # are like the third, whose page names it.
 BOUND = {4368, 4373, 285275, 285279, 250602}
@@ -96,7 +101,9 @@ def stats_of(text):
 
 
 class HowTo(gear.HowTo):
-    """The merchants a young character can reach, the nearest first."""
+    """The merchants a young character can reach: one of each first land, then the others."""
+
+    shops = 4
 
     def reach(self, npc):
         maps = self.places(f"c{npc}")
@@ -104,7 +111,11 @@ class HowTo(gear.HowTo):
 
     def merchants(self, item):
         near = [npc for npc in super().merchants(item) if self.reach(npc) in NEAR and not self.has("nevent", npc)]
-        return sorted(near, key=lambda npc: self.reach(npc) not in HOMES)
+        near.sort(key=lambda npc: self.reach(npc) not in HOMES)
+        firsts = {}
+        for npc in near:
+            firsts.setdefault(LANDS.get(self.reach(npc), npc), npc)
+        return [*firsts.values(), *(npc for npc in near if npc not in firsts.values())]
 
 
 class Extra:
@@ -123,13 +134,13 @@ class Extra:
         self.names, self.quests = {}, {}
 
     def quest(self, number):
-        """The row and the zone of a quest every Horde character can take."""
+        """The row, the zone and the classes of a quest the Horde can take without a profession."""
         how = self.how
         row, more = how.get("quest", number), how.get("qx", number) or {}
         side = how.tables["qflag"].get(number, "")
         if not row or not row.get(2) or "A" in side or how.has("qnoclient", number) or how.has("qgone", number):
             return None
-        if more.get(1) and more[1] & HORDE != HORDE:
+        if more.get(14) or more.get(1) and more[1] & HORDE != HORDE:
             return None
         givers = re.findall(r"c(\d+)", how.tables["qg"].get(number, ""))
         if not givers or all(how.has("nevent", int(npc)) for npc in givers):
@@ -137,25 +148,26 @@ class Extra:
         zone = more.get(11) or 0
         if zone in self.foreign:
             return None
-        return row, zone if zone > 0 else 0, more.get(2)
+        return row, zone if zone > 0 else 0, more.get(2) or JOURNAL.get(zone) or 0
 
     def place(self, npc):
         best = self.how.reach(npc)
         return self.area.get(best), best
 
     def sources(self, item, quality, level, needs, stats):
-        how, codes, opens, classes = self.how, [], 0, None
-        for quest in how.values("rew", item):
-            found = self.quest(quest)
-            if found:
-                row, zone, mask = found
-                self.quests[quest] = row[1]
-                codes.append((row[2], f"q{quest}@{zone}" if zone else f"q{quest}"))
-                opens = min(opens or 99, row.get(3) or 1)
-                classes = mask
-        codes = [code for _, code in sorted(codes)][:2]
-        # What only some quest gives is not bound to the class of its quest.
-        classes = classes if len(codes) == 1 else None
+        how, codes, opens, classes = self.how, [], 0, 0
+        found = {quest: self.quest(quest) for quest in how.values("rew", item)}
+        found = {quest: facts for quest, facts in found.items() if facts}
+        # The quest of a class is not for the others: one for everybody comes alone,
+        # else the one for most of them first.
+        found = {quest: facts for quest, facts in found.items() if not facts[2]} or found
+        order = sorted(found, key=lambda quest: (-found[quest][2].bit_count(), found[quest][0][2], f"q{quest}"))
+        for quest in order[:2]:
+            row, zone, mask = found[quest]
+            self.quests[quest] = row[1]
+            codes.append(f"q{quest}@{zone}" if zone else f"q{quest}")
+            opens = min(opens or 99, row.get(3) or 1)
+            classes |= mask
         merchants = [npc for npc in how.merchants(item) if how.price(npc, item) and NEAR[how.reach(npc)] <= needs]
         if merchants and item not in self.guarded:
             npc = merchants[0]
@@ -252,8 +264,12 @@ def merge(text, title, rows, indent):
     return head + f"{indent}{title} = [[\n" + "\n".join(lines) + "\n]]," + tail
 
 
+def in_order(squares):
+    return "".join(sorted(squares, key=lambda square: [gear.ALPHABET.index(sign) for sign in square]))
+
+
 def widen(text, rows):
-    """Adds to the ground of the random drops the levels it lacks."""
+    """Adds to the ground of the random drops the levels and the squares it lacks."""
     head, rest = text.split("    ground = [[\n", 1)
     body, tail = rest.split("]],", 1)
     found = collections.defaultdict(dict)
@@ -261,11 +277,9 @@ def widen(text, rows):
         area, packed = line.split(";")
         for part in packed.split(","):
             level, squares = part.split(":")
-            # Both lists come from the same places: the longer holds the other.
-            if len(squares) >= len(found[int(area)].get(int(level), "")):
-                found[int(area)][int(level)] = squares
+            found[int(area)].setdefault(int(level), set()).update(re.findall("..", squares))
     lines = [
-        f"{area};" + ",".join(f"{level}:{levels[level]}" for level in sorted(levels))
+        f"{area};" + ",".join(f"{level}:{in_order(levels[level])}" for level in sorted(levels))
         for area, levels in sorted(found.items())
     ]
     return head + "    ground = [[\n" + "\n".join(lines) + "\n]]," + tail
