@@ -286,6 +286,35 @@ test("Quel'Serrar is for Warriors and Paladins, in the dungeons and in the walks
     end
 end)
 
+test("Each class looks for the amulet of Valthalak where it is sent", function()
+    local platform = { api = {}, read = function() end }
+    local function shows(key, class, id)
+        local plan = addon.DungeonPlan.build(platform, key, { class = class, level = 60, faction = "Horde" })
+        local lists = { plan.pickup, plan.found, plan.later }
+        for _, job in ipairs(plan.groups) do
+            lists[#lists + 1] = job.goals
+        end
+        for _, rows in ipairs(lists) do
+            for _, row in ipairs(rows) do
+                if row.id == id then
+                    return true
+                end
+            end
+        end
+        return false
+    end
+    for class, key in pairs({
+        [1] = "",
+        [2] = "scholomance",
+        [3] = "stratholme",
+        [4] = "stratholme",
+        [7] = "scholomance",
+    }) do
+        equal(shows("stratholme", class, 8968), key == "stratholme")
+        equal(shows("scholomance", class, 8969), key == "scholomance")
+    end
+end)
+
 -- On Forever the Horde has Paladins: their charger goes through three dungeons.
 test("The charger of the Paladin is among the quests of its dungeons and in their walks", function()
     local Walk = addon.DungeonWalk

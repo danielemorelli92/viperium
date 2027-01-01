@@ -14595,6 +14595,10 @@
       "name": "Components of Importance",
       "map": 1415,
       "minimum": 58,
+      "classes": [
+        1,
+        8
+      ],
       "any": [
         8961
       ],
@@ -14615,6 +14619,10 @@
       "name": "Components of Importance",
       "map": 1415,
       "minimum": 58,
+      "classes": [
+        9,
+        11
+      ],
       "any": [
         8961
       ],
@@ -14635,6 +14643,10 @@
       "name": "Components of Importance",
       "map": 1415,
       "minimum": 58,
+      "classes": [
+        3,
+        4
+      ],
       "any": [
         8961
       ],
@@ -14655,6 +14667,11 @@
       "name": "Components of Importance",
       "map": 1415,
       "minimum": 58,
+      "classes": [
+        2,
+        5,
+        7
+      ],
       "any": [
         8961
       ],
@@ -14675,6 +14692,10 @@
       "name": "The Left Piece of Lord Valthalak's Amulet",
       "map": 1415,
       "minimum": 58,
+      "classes": [
+        3,
+        4
+      ],
       "any": [
         8962,
         8963,
@@ -14697,6 +14718,11 @@
       "name": "The Left Piece of Lord Valthalak's Amulet",
       "map": 1415,
       "minimum": 58,
+      "classes": [
+        2,
+        5,
+        7
+      ],
       "any": [
         8962,
         8963,

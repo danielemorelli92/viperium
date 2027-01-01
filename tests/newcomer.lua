@@ -165,6 +165,7 @@ test("a dungeon plan leaves out what the character can never take", function()
                 for _, step in ipairs(job.steps) do
                     local quest = addon.DungeonData.quests[step.id] or addon.DungeonData.steps[step.id]
                     assert(not quest.class or quest.class == class, step.id)
+                    assert(not quest.classes or addon.contains(quest.classes, class), step.id)
                     assert(not quest.profession, step.id)
                     first = first or step.now
                 end

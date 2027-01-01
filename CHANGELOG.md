@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- **Dungeon quests of the classes**: the Paladin's book and **Quel'Serrar** (Warrior and Paladin) in Dire Maul and Onyxia's Lair, the blood of the Warlock in Dire Maul East. Each book says its own scholar of the Athenaeum.
+- **Dungeon quests of the classes**: the Paladin's book and **Quel'Serrar** (Warrior and Paladin) in Dire Maul and Onyxia's Lair, the blood of the Warlock in Dire Maul East. Each book says its own scholar of the Athenaeum. The left piece of **Lord Valthalak's Amulet** is shown in Stratholme only to Hunter and Rogue, in Scholomance only to Paladin, Priest and Shaman.
 
 ## 3.135.0
 
