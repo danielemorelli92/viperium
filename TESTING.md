@@ -1578,14 +1578,6 @@ Writing
 12. **Scrivi** in a search for a dungeon: the sentence with the name of the dungeon and the role. **Scrivi altro…**: letters, suggested words, X deletes (held, it goes on), Y is a space, B goes back to the sentences.
 13. **Cerca**: the letters open by themselves, only the useful ones are lit, the results are on the right. The field of a search on another page opens the letters and the page follows. A field of numbers changes with left and right.
 
-Later additions
-
-20. The first page opened with the joystick shows the sheet of the buttons, once; A closes it. Again from **Opzioni → Tasti del joystick**. The pictures are those of the joystick in use.
-21. The card beside the wheel follows the lit page and covers nothing.
-22. The note of an order and of an event: ready lines go in and out, B keeps them.
-23. Discord and Telegram in the menu of the guild: the phone reads the code from the screen.
-24. The joystick shakes shortly with the raid loot and a search for companions; not with the option off.
-
 Over the game
 
 14. A notice: A, X, Y and B do what the line under it says, and its time stops meanwhile. With two notices the cross goes from one to the other.
@@ -1597,3 +1589,20 @@ The game
 17. Begin a fight with the wheel open, then with a page: it closes and the abilities answer at once. In the fight LT + Menu writes only one line in the chat.
 18. Then change target ten times: no "has been blocked". As administrator, no new row in **Diagnostica → Blocchi**.
 19. **Opzioni → Joystick** off: LT + Menu and LT + View do what they did before. Off after a /reload too.
+
+Later additions
+
+20. The first page opened with the joystick shows the sheet of the buttons, once; A closes it. Again from **Opzioni → Tasti del joystick**. The pictures are those of the joystick in use.
+21. The card beside the wheel follows the lit page and covers nothing.
+22. The note of an order and of an event: ready lines go in and out, B keeps them.
+23. Discord and Telegram in the menu of the guild: the phone reads the code from the screen.
+24. The joystick shakes shortly with the raid loot and a search for companions; not with the option off.
+
+## Fishing and Cooking, and every material with its merchant (owner, 2027-01-01)
+
+Automated tests: `tests/auction_prices.lua`, `tests/guidami.lua`, `tests/item_sources.lua`. **NOT RUN** on Forever. In game:
+
+1. Fishing and Cooking together at Cooking 225-284, without clams in the bags: the step is to fish Raw Spotted Yellowtail at Tanaris, or to learn its recipe from Gikkix.
+2. With clams already in the bags or in the bank: the step is to cook them, and milk and spices have a merchant, a zone and **Mappa**. After the last one the step goes fishing: it never asks for more clams.
+3. Ice Cold Milk in Orgrimmar: the merchant the guide names sells it.
+4. With Fishing 130-204: the step is to fish Raw Spotted Yellowtail in Stranglethorn Vale, and the coast there gives it. Below 130 it says where to raise Fishing; at 75/75 it names the trainer.
