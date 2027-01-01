@@ -1439,3 +1439,14 @@ Automated: `tests/gain_tooltip.lua`, `tests/activities_loot.lua`. On Forever: **
 8. With two talent groups: the name of the build comes before the number.
 9. Keep the pointer on a piece in the bags for some seconds, also in a fight: no stutter.
 10. **Opzioni › Durante il gioco**: turn **Migliorie nel riquadro degli oggetti** off. The rows go, those of the soft reserves stay.
+
+## What to do for a quest (owner report, 2027-01-01)
+
+A new file: close and open the game again. Simulated only, **NOT RUN** on Forever.
+
+1. Equipaggiamento › a piece that comes from a quest (Thrall's Resolve) › Apri la guida: each quest before it says Fatta, Da prendere, In corso, Da consegnare or Più avanti, as the journal does.
+2. Press the button of the next step: the map opens and a strip on top names the quest, what to do and the zone. It goes away with the map and does not come back when the map is opened by hand.
+3. The arrow has the name of the quest; under it the distance and who to talk to. The mouse on it shows all of it.
+4. Take the quest and go back to the page: within three seconds the step says In corso, with what is missing, and the button leads to where it is done.
+5. With World of Tools: its map has the same words beside the place.
+6. Accessi, Oggetti speciali, Reputazioni: the button of the next step says what it shows.

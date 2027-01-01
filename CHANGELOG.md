@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Guide of a piece**: each quest before the reward has its own line and says how it stands: **Fatta**, **Da prendere**, **In corso** (with what is still missing), **Da consegnare**, **Più avanti**. Before, one line said "Completa le 3 missioni che vengono prima". Long chains group what is behind and what is far ahead. The last quest keeps its map button while it is in the journal.
+- **Map buttons of the quests** say what they show: where a quest is taken, done or handed in, or the entrance of its dungeon. The map, the arrow, TomTom and World of Tools name the quest and what to do there, where the point had no words. The same holds for merchants.
+- The same words in the chain of the second dungeon set, the keys of the dungeons, **Oggetti speciali**, **Reputazioni** and "Come ottenerlo".
+- A quest that asks for several others counts them all (In Dreams has ten before it, not eight).
+- **Diagnostica › Prove**: "Missioni per ottenere un pezzo". A new file: close and open the game again. Not tried in the game yet.
+
 ## 3.121.0
 
 - **Panoramica for who begins**: with the addon just installed the page starts with **Primi passi**: what to open in the game, the guides to choose, the guild's Discord. Each goes away once done; **Nascondi** closes them. Who already uses the addon does not see them. Below level 50 the first card is the zone for the level, with the experience, in place of the road to the best pieces, which now says "12 pezzi su 17". Without followed guides the title is **Adesso**.

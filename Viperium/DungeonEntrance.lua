@@ -167,15 +167,16 @@ function Entrance:label(point)
 end
 
 --- Starts the way to a dungeon and opens the map on it. False when there is
---- nothing to lead to: in combat, or inside that dungeon already.
-function Entrance:lead(key, door)
+--- nothing to lead to: in combat, or inside that dungeon already. `reason` is
+--- what to do there ("Prendi la missione …"), said by the map and the arrow.
+function Entrance:lead(key, door, reason)
     local platform = self.core.platform
     local data = Entrance.data(key)
     door = data and data.doors[door or 1] and (door or 1)
     if not door or platform:inCombat() or addon.DungeonLootModel.current(platform) == key then
         return false
     end
-    self.way = { key = key, door = door, stage = 1, at = platform:serverTime() or 0 }
+    self.way = { key = key, door = door, stage = 1, at = platform:serverTime() or 0, reason = reason }
     local point = self:point()
     self.led = point
     local record = self:record()
@@ -183,8 +184,15 @@ function Entrance:lead(key, door)
         record.entrance = self.way
     end
     self.resumed = self.core.character
-    local opened =
-        addon.WorldMap.open(platform, point.map, point.x, point.y, self:label(point), Entrance.owner)
+    local opened = addon.WorldMap.open(
+        platform,
+        point.map,
+        point.x,
+        point.y,
+        self:label(point),
+        Entrance.owner,
+        self.way.reason
+    )
     self:look()
     return opened
 end
@@ -289,7 +297,15 @@ function Entrance:tick()
         local point = self:point()
         if point ~= self.led then
             self.led = point
-            addon.WorldMap.lead(platform, point.map, point.x, point.y, self:label(point), Entrance.owner)
+            addon.WorldMap.lead(
+                platform,
+                point.map,
+                point.x,
+                point.y,
+                self:label(point),
+                Entrance.owner,
+                self.way.reason
+            )
         end
     end
     self:look()

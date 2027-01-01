@@ -77,7 +77,8 @@ local function rowButton(row, index)
 end
 
 --- Draws the steps from `top` in a column `width` wide; the height reached.
---- step = { title, meta, state = "done" | "current" | "todo", note, buttons =
+--- step = { title, meta, state = "done" | "current" | "todo", note, waiting = the
+--- note is of something that comes later, buttons =
 --- { { caption, action, disabled = } }, side = { caption, action } for a small
 --- button on the right }. The next step is `chosen`, or the first one not
 --- done.
@@ -104,7 +105,9 @@ function List:draw(steps, width, left, top, chosen)
             Theme.setText(row.number, tostring(index))
             local note = step.note or done and L.stepDone or ahead and L.stepNext or ""
             Theme.setText(row.state, note)
-            row.state:SetTextColor(unpack(done and colors.successText or colors.goldTitle))
+            row.state:SetTextColor(
+                unpack(done and colors.successText or step.waiting and colors.muted or colors.goldTitle)
+            )
             row.state:ClearAllPoints()
             local edge = ahead and 14 or 2
             local taken = placeSide(row, step.side, edge)

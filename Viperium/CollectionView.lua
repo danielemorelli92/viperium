@@ -275,6 +275,15 @@ local function facts(platform, row)
     return table.concat(parts, "\n")
 end
 
+local function stageOf(row)
+    return row.ready and "ready" or row.active and "active" or "offer"
+end
+
+-- What the map and the arrow say of the quest to do now.
+local function questWords(platform, row)
+    return addon.QuestLead.words(platform, row.id, stageOf(row), row, row.name)
+end
+
 -- The quests in order and, after them, the pieces to put together.
 function View:stepsOf(row, buttons)
     local texts, entry = L.specialQuests[row.special.key], row.special
@@ -295,6 +304,12 @@ function View:stepsOf(row, buttons)
             ) or L.specialPieces:format(pieces.count, piecesName(self.core.platform, pieces)),
             meta = hint,
             state = done and "done" or current and "current" or "todo",
+            note = current
+                    and not done
+                    and step
+                    and row.state == "now"
+                    and L.dungeonQuestStates[stageOf(row)]
+                or nil,
             buttons = current and not done and buttons or nil,
         }
     end
@@ -318,7 +333,7 @@ function View:actionsOf(row)
             disabled = fighting or tracked,
         },
         {
-            row.active and not map and L.activityOpenQuest or L.activityOpenMap,
+            row.active and not map and L.activityOpenQuest or L.questLeadMap[stageOf(row)],
             function()
                 self:openPlace()
             end,
@@ -392,11 +407,14 @@ function View:track()
         return
     end
     addon.SpecialQuests.update(self.core.platform, row)
+    local label, detail = questWords(self.core.platform, row)
     local done = addon.Navigation.track(self.core, {
         quest = row.active and row.id or nil,
         map = row.map,
         x = row.x,
         y = row.y,
+        label = label,
+        detail = detail,
     })
     if done.waypoint == "placed" then
         self.tracked[stop(row)] = true
@@ -423,7 +441,8 @@ function View:openPlace()
     end
     addon.SpecialQuests.update(platform, row)
     if row.map then
-        addon.WorldMap.open(platform, row.map, row.x, row.y, row.npc)
+        local label, detail = questWords(platform, row)
+        addon.WorldMap.open(platform, row.map, row.x, row.y, label or row.npc, nil, detail)
     elseif row.active then
         addon.Navigation.explainQuest(platform, row.id)
         addon.Navigation.openQuest(platform, row.id)

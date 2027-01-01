@@ -109,8 +109,64 @@ local function money(core, id)
     return seen and addon.L.howToAuctionPrice:format(core.prices:money(seen.price)) or nil
 end
 
+local joined
 local function add(list, title, meta, done, ...)
     list[#list + 1] = { title = title, meta = meta, state = done and "done" or "todo", actions = { ... } }
+end
+
+-- The step of one quest: what to do now for it and how it stands. Only what is
+-- already done is behind.
+local function questStep(list, lead, ...)
+    add(list, lead.title, joined(lead.meta, ...), lead.stage == "done", lead.caption and {
+        "quest",
+        lead.id,
+        lead.caption,
+    })
+    list[#list].note = lead.state
+    return list[#list]
+end
+
+-- Quests named one by one before "and N more".
+local shownQuests = 3
+
+local function questNames(platform, ids, first)
+    local names = {}
+    for index = first, #ids do
+        names[#names + 1] = addon.QuestLead.name(platform, ids[index])
+    end
+    return table.concat(names, ", ")
+end
+
+-- The quests that come before the one with the reward, each with its state.
+local function beforeSteps(core, list, waiting, passed)
+    local L, Lead, platform = addon.L, addon.QuestLead, core.platform
+    if #passed > shownQuests then
+        add(list, L.itemStepPassed:format(#passed), questNames(platform, passed, 1), true)
+        list[#list].note = L.itemStepPassedNote
+    else
+        for _, id in ipairs(passed) do
+            add(list, Lead.name(platform, id) or L.questUnnamed, nil, true)
+            list[#list].note = L.dungeonQuestStates.done
+        end
+    end
+    local shown = #waiting > shownQuests + 1 and shownQuests or #waiting
+    for index = 1, shown do
+        local row = waiting[index]
+        if row.open then
+            questStep(list, Lead.read(platform, row.id))
+        else
+            add(list, L.itemStepFinish:format(Lead.name(platform, row.id) or L.questUnnamed), nil, false)
+            list[#list].note, list[#list].waiting = L.dungeonQuestStates.later, true
+        end
+    end
+    if #waiting > shown then
+        local ids = {}
+        for index, row in ipairs(waiting) do
+            ids[index] = row.id
+        end
+        add(list, L.itemStepMore:format(#waiting - shown), questNames(platform, ids, shown + 1), false)
+        list[#list].note, list[#list].waiting = L.dungeonQuestStates.later, true
+    end
 end
 
 local function levelStep(core, list, needed)
@@ -120,7 +176,7 @@ local function levelStep(core, list, needed)
     end
 end
 
-local function joined(...)
+function joined(...)
     local parts = {}
     for index = 1, select("#", ...) do
         local value = select(index, ...)
@@ -174,6 +230,14 @@ function builders.dungeon(core, id, source, list, needed)
     )
 end
 
+-- Where a merchant stands, with what he is for.
+local function sellerPlace(core, id, npc, name)
+    local place = addon.ItemSources.withName(npc.place, name)
+    local item = addon.NameCatalog.itemName(core.platform, id)
+    place.detail = item and addon.L.itemStepSells:format(display(item)) or nil
+    return place
+end
+
 local function buyStep(core, id, source, list, entry)
     local Sources, L = addon.ItemSources, addon.L
     local npc, price = Sources.merchant(entry, source)
@@ -191,7 +255,7 @@ local function buyStep(core, id, source, list, entry)
         L.itemStepBuy:format(name),
         joined(zone, cost),
         false,
-        npc.place and { "map", Sources.withName(npc.place, name) }
+        npc.place and { "map", sellerPlace(core, id, npc, name), L.itemStepSeller }
     )
 end
 
@@ -215,16 +279,16 @@ local function standingSteps(core, list, faction, name, rank, ready)
 end
 
 -- One quest of the chain: which one, what it wants, where it is taken.
-local function chainStep(list, cost, own)
+local function chainStep(core, list, cost, own)
     local L, state = addon.L, cost.state
-    local name = display(addon.GameNames.quest(state.id, state.quest.name))
-    add(
+    local lead = addon.QuestLead.read(core.platform, state.id, state.quest.name)
+    local step = questStep(
         list,
-        own and L.itemStepHandIn:format(name) or L.itemStepChain:format(name),
-        joined(L.itemStepChainAt:format(state.index, state.total), L.pieceChainNeeds[state.index]),
-        false,
-        { "quest", state.id }
+        lead,
+        L.itemStepChainAt:format(state.index, state.total),
+        L.pieceChainNeeds[state.index]
     )
+    step.title = own and L.itemStepHandIn:format(lead.name) or L.itemStepChain:format(lead.name)
 end
 
 -- The second set: the piece of the first one, the reputation of the last part,
@@ -263,7 +327,7 @@ local function chainSteps(core, id, source, list, entry, cost)
     if state.index <= asks and (cost.part == 4 or cost.passed) then
         standingSteps(core, list, Data.faction, Data.factionName, Data.rank)
     end
-    chainStep(list, cost, cost.turnIn)
+    chainStep(core, list, cost, cost.turnIn)
     if cost.passed then
         add(list, L.itemStepChainEnd, L.itemStepChainOther, false)
         return buyStep(core, id, source, list, entry)
@@ -286,15 +350,8 @@ end
 local function realSteps(core, id, source, list, entry, cost, needed)
     local L, Data = addon.L, addon.PieceCostData.reals
     levelStep(core, list, Data.level)
-    local quest = addon.PieceCosts.finished(core, Data.quest)
     if not cost.ready then
-        add(
-            list,
-            L.itemStepFinish:format(display(addon.GameNames.quest(Data.quest, Data.questName))),
-            L.itemStepRealsQuest,
-            quest,
-            { "quest", Data.quest }
-        )
+        questStep(list, addon.QuestLead.read(core.platform, Data.quest, Data.questName), L.itemStepRealsQuest)
     end
     local rich = {}
     for index, key in ipairs(addon.PieceCosts.richest()) do
@@ -350,13 +407,8 @@ function builders.quest(core, _, source, list, needed)
     local L, Sources, platform = addon.L, addon.ItemSources, core.platform
     local quest = Sources.quest(source.questID)
     levelStep(core, list, quest and quest.level)
-    local first, count = Sources.nextQuest(platform, source.questID)
-    local log = platform.api.C_QuestLog
-    local taken = log and platform:read(log.IsOnQuest, first) == true
-    local place = addon.QuestPlaces.start(first)
-    local giver = place and place.npc and display(addon.GameNames.npc(place.npc))
-    local zone = Sources.zoneName(core, place and place.map) or source.zone
-    local own = Sources.questName(source.questID, source.name)
+    local waiting, passed = Sources.chain(platform, source.questID)
+    local lead = addon.QuestLead.read(platform, source.questID, source.name)
     local cost = addon.PieceCosts.quest(core, source.questID)
     if cost and cost.row.item then
         local name = addon.NameCatalog.itemName(platform, cost.row.item) or cost.row.name
@@ -367,27 +419,26 @@ function builders.quest(core, _, source, list, needed)
             cost.ready
         )
     end
-    if count > 0 then
-        add(
-            list,
-            count == 1 and L.itemStepBeforeOne or L.itemStepBefore:format(count),
-            joined(L.itemStepFirst:format(Sources.questName(first)), giver, zone),
-            false,
-            { "quest", first }
-        )
-        add(list, L.itemStepTake:format(own), nil, false)
+    beforeSteps(core, list, waiting, passed)
+    local offer = lead.stage == "offer"
+    if #waiting > 0 then
+        add(list, L.itemStepTake:format(lead.name), nil, false)
+        list[#list].note, list[#list].waiting = L.dungeonQuestStates.later, true
+    elseif offer then
+        questStep(list, lead)
     else
-        add(list, L.itemStepTake:format(own), joined(giver, zone), taken, { "quest", first })
+        add(list, L.itemStepTake:format(lead.name), nil, true)
+        list[#list].note = L.itemStepTaken
     end
     if cost and cost.row.event then
         add(list, L.itemStepFair, cost.open and L.itemStepFairOpen or L.itemStepFairClosed, cost.open)
     end
-    add(
-        list,
-        L.itemStepFinish:format(own),
-        joined(cost and not cost.row.item and L.pieceNotes[cost.row.note], L.itemStepReward),
-        false
-    )
+    local note = cost and not cost.row.item and L.pieceNotes[cost.row.note]
+    if offer then
+        add(list, L.itemStepFinish:format(lead.name), joined(note, L.itemStepReward), false)
+    else
+        questStep(list, lead, lead.stage ~= "done" and note, lead.stage ~= "done" and L.itemStepReward)
+    end
     -- The quests can be done before the piece can be worn.
     if needed and needed > (quest and quest.level or 0) then
         levelStep(core, list, needed)
@@ -413,7 +464,7 @@ function builders.pvp(core, id, source, list, needed, entry)
             L.itemStepBuy:format(name),
             Sources.zoneName(core, npc.place and npc.place.map),
             false,
-            npc.place and { "map", Sources.withName(npc.place, name) }
+            npc.place and { "map", sellerPlace(core, id, npc, name), L.itemStepSeller }
         )
     end
 end

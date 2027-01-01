@@ -57,15 +57,18 @@ function Detail:drawSteps(width)
     for index, entry in ipairs(status.steps) do
         local now = status.step == entry
         chosen = now and index or chosen
+        local quest = now and (entry.step.quest or entry.step.questID)
+        local lead = quest and addon.QuestLead.read(self.core.platform, quest, nil, entry.step)
         done = done + (entry.state == "done" and 1 or 0)
         steps[index] = {
             title = texts[index],
             meta = stepMeta(entry, status, self.context),
             state = entry.state == "done" and "done" or now and "current" or "todo",
-            note = entry.state == "locked" and L.reputationLater or nil,
+            note = entry.state == "locked" and L.reputationLater or lead and lead.state or nil,
+            waiting = entry.state == "locked",
             buttons = now and self:mapped(entry.step) and {
                 {
-                    L.reputationMap,
+                    lead and lead.caption or L.reputationMap,
                     function()
                         self.openMap(entry.step)
                     end,

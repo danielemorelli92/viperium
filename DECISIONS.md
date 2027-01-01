@@ -2306,3 +2306,12 @@ How it fills (`CalendarPlan.lua`):
 - **A piece is compared once** and its words are kept by link, until equipment, level, build or owned pieces change; in a fight only what is known is shown. Outside the game: about 2 ms for the first piece after a change, 0.1 ms for another one, 0.01 ms for the same one again.
 - Different from the picture: no empty line above the rows, which would make every tooltip of the game taller.
 - Simulated tests only: **NOT RUN** on Forever.
+
+## What to do for a quest, said in words (owner report, 2027-01-01)
+
+- Owner, on the guide of Thrall's Resolve: he could not tell whether the three quests before it were done, taken or still to take, and the map showed a point without saying what for. "Improve it for similar goals too."
+- **One reading for every page**: `QuestLead.read` gives the state, the title, who or what, where, and the caption of the map button; the place is still the one of `Navigation.questPlace` ("Where a quest leads").
+- **One line for each quest** (`Sources.chain`): up to four ahead, else three and "Poi altre N missioni"; up to three behind, else one line with their names. Only the next step has buttons, as before.
+- All the quests a quest asks for count, not only the first missing one. Where one of several is enough, the one done counts, then the one in the journal.
+- **The point has words**: a strip on top of the client's map, outside its canvas like the one of Guidami, until the map closes; the same words go to the arrow, TomTom and World of Tools. Nothing is drawn on the map itself.
+- Simulated tests and offline previews only: **NOT RUN** on Forever. To look at first: the strip on the real map, and with World of Tools.

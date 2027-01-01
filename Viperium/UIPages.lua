@@ -122,7 +122,7 @@ local function guidePages(ui)
             if name == "group" then
                 return addon.pageAvailable("groups") and expedition(target) ~= nil
             elseif name == "quest" then
-                return place(target) ~= nil
+                return place(target) ~= nil or addon.Navigation.questStage(core.platform, target) ~= nil
             elseif name == "source" then
                 return target.zone ~= nil or target.letter ~= nil
             elseif name == "reputation" then
@@ -162,12 +162,18 @@ local function guidePages(ui)
         end,
         quest = function(id)
             local start = place(id)
-            if start then
-                addon.Navigation.openQuestPlace(core.platform, id, start, nil, start.npc)
-            end
+            addon.Navigation.openQuestPlace(core.platform, id, start, nil, start and start.npc)
         end,
         map = function(target)
-            addon.WorldMap.open(core.platform, target.map, target.x, target.y, target.label)
+            addon.WorldMap.open(
+                core.platform,
+                target.map,
+                target.x,
+                target.y,
+                target.label,
+                nil,
+                target.detail
+            )
         end,
         -- "Lo voglio" of the guide of a piece.
         wish = function(id)

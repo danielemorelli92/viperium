@@ -80,5 +80,13 @@ function Keys.read(platform, target)
             end
         end
     end
+    -- The quest to take for the next step, when none of its own is in the log.
+    local ahead = result.next and not result.steps[result.next].quest and route.steps[result.next]
+    for _, id in ipairs(ahead and ahead.quests or {}) do
+        if not completed(id) then
+            result.steps[result.next].offer = id
+            break
+        end
+    end
     return result
 end

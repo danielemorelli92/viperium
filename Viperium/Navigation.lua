@@ -33,8 +33,8 @@ end
 -- Places a user waypoint at verified coordinates (percent or fractions),
 -- under WorldMap's ownership rule. Returns "placed", "kept" (the player's
 -- own waypoint stays) or nil.
-function Navigation.placeWaypoint(core, map, x, y, label)
-    return addon.WorldMap.lead(core.platform, map, percent(x), percent(y), label)
+function Navigation.placeWaypoint(core, map, x, y, label, detail)
+    return addon.WorldMap.lead(core.platform, map, percent(x), percent(y), label, nil, detail)
 end
 
 -- Adds a quest of the journal to the objective tracker. A quest already
@@ -135,8 +135,8 @@ local function marked(platform, id)
     end
 end
 
--- The objectives the client lists, as plain values.
-local function objectives(platform, id)
+--- The objectives the client lists, as plain values.
+function Navigation.objectives(platform, id)
     local rows = platform:read(platform.api.C_QuestLog.GetQuestObjectives, id)
     local list = {}
     for index = 1, type(rows) == "table" and math.min(#rows, 32) or 0 do
@@ -151,6 +151,7 @@ local function objectives(platform, id)
     end
     return list
 end
+local objectives = Navigation.objectives
 
 -- A point of the data as the place of something inside a dungeon, or nil when
 -- it is out in the world. Its point is the entrance.
@@ -215,13 +216,14 @@ function Navigation.questPlace(platform, id, start, finish, work)
 end
 
 --- Leads to the entrance of the dungeon a place is in. False when it is not in
---- a known one, or when the player is already inside.
-function Navigation.enter(place)
+--- a known one, or when the player is already inside. `reason` is what to do
+--- there, for the map and the arrow.
+function Navigation.enter(place, reason)
     local entrance = addon.WorldMap.entrance
     return type(place) == "table"
         and type(place.inside) == "string"
         and entrance ~= nil
-        and entrance:lead(place.inside) == true
+        and entrance:lead(place.inside, nil, reason) == true
 end
 
 --- Says in the chat how to go on with a quest in progress that has no place
@@ -239,15 +241,17 @@ function Navigation.explainQuest(platform, id)
 end
 
 --- Opens the map on questPlace. A quest in progress without a place opens its
---- journal page and says how to go on. What every map button of a quest calls.
+--- journal page and says how to go on. What every map button of a quest calls:
+--- the map and the arrow say which quest it is and what to do there.
 function Navigation.openQuestPlace(platform, id, start, finish, label, owner)
     local place, stage = Navigation.questPlace(platform, id, start, finish)
-    if Navigation.enter(place) then
+    local reason, detail = addon.QuestLead.words(platform, id, stage, place)
+    if Navigation.enter(place, reason) then
         return true
     end
     if place and place.map then
-        local name = not stage and label or place.npc
-        return addon.WorldMap.open(platform, place.map, place.x, place.y, name, owner)
+        local name = reason or not stage and label or place.npc
+        return addon.WorldMap.open(platform, place.map, place.x, place.y, name, owner, detail)
     end
     if not stage then
         return false
@@ -270,7 +274,8 @@ function Navigation.track(core, target)
         done.focused = done.watched and Navigation.focusQuest(platform, target.quest)
     end
     if target.map then
-        done.waypoint = Navigation.placeWaypoint(core, target.map, target.x, target.y, target.label)
+        done.waypoint =
+            Navigation.placeWaypoint(core, target.map, target.x, target.y, target.label, target.detail)
         if not done.watched or done.waypoint then
             done.map = Navigation.openMap(platform, target.map, percent(target.x), percent(target.y))
         end

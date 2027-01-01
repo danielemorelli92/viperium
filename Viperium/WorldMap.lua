@@ -159,12 +159,13 @@ function WorldMap.dropPin(platform)
 end
 
 --- Leads to a place: the pin on the map and the arrow (Pointer.lua). `owner`
---- is for a guide that moves the arrow on by itself. Returns what placePin does.
-function WorldMap.lead(platform, map, x, y, label, owner)
+--- is for a guide that moves the arrow on by itself, `detail` says what to do
+--- there. Returns what placePin does.
+function WorldMap.lead(platform, map, x, y, label, owner, detail)
     local pin = WorldMap.placePin(platform, map, x, y)
     x, y = coordinate(x), coordinate(y)
     if WorldMap.pointer and x and y and addon.isInteger(map, 1, 100000) and not platform:inCombat() then
-        WorldMap.pointer:follow(map, x, y, label, owner)
+        WorldMap.pointer:follow(map, x, y, label, owner, detail)
     end
     return pin
 end
@@ -174,11 +175,73 @@ function WorldMap.available(platform)
     return nativeOpener(platform.api) ~= nil
 end
 
+-- The point on the client's map has no words: a strip at the top of the map
+-- says what it is for, until the map closes.
+local noteWidth = 420
+local function createNote()
+    local Theme = addon.Theme
+    local note = Theme.plate(UIParent)
+    note:EnableMouse(false)
+    Theme.setOutline(note.edges, Theme.colors.gold)
+    note.title = Theme.text(note, "body", Theme.colors.goldTitle)
+    note.title:SetPoint("TOPLEFT", 12, -8)
+    note.detail = Theme.text(note, "meta", Theme.colors.text)
+    for _, text in ipairs({ note.title, note.detail }) do
+        text:SetJustifyH("LEFT")
+        text:SetWordWrap(true)
+        text:SetWidth(noteWidth - 24)
+    end
+    note.detail:SetPoint("TOPLEFT", note.title, "BOTTOMLEFT", 0, -3)
+    return note
+end
+
+local function explain(platform, map, label, detail)
+    local api = platform.api
+    local frame, registry = api.WorldMapFrame, api.EventRegistry
+    if WorldMap.note then
+        WorldMap.note:Hide()
+    end
+    if
+        not label
+        or type(frame) ~= "table"
+        or type(frame.IsShown) ~= "function"
+        or not frame:IsShown()
+        or type(registry) ~= "table"
+        or type(registry.RegisterCallback) ~= "function"
+    then
+        return
+    end
+    local note = WorldMap.note
+    if not note then
+        note = createNote()
+        WorldMap.note = note
+        registry:RegisterCallback("WorldMapOnHide", function()
+            note:Hide()
+        end, WorldMap)
+    end
+    local zone = addon.NameCatalog.zoneName(platform, map)
+    zone = zone and addon.Widgets.display(zone)
+    addon.Theme.setText(note.title, label)
+    addon.Theme.setText(note.detail, addon.joined(detail, zone ~= label and zone))
+    local container = type(frame.GetCanvasContainer) == "function"
+        and platform:read(frame.GetCanvasContainer, frame)
+    note:ClearAllPoints()
+    note:SetPoint("TOP", container or frame, "TOP", 0, -12)
+    note:SetFrameStrata(frame:GetFrameStrata())
+    note:SetFrameLevel(frame:GetFrameLevel() + 20)
+    note:SetSize(
+        noteWidth,
+        20 + math.ceil(note.title:GetStringHeight() or 16) + math.ceil(note.detail:GetStringHeight() or 14)
+    )
+    note:Show()
+end
+
 --- Opens the map on a zone (uiMapID), centered on the coordinates (0-100)
 --- where the map can. `label` names the place on World of Tools' map (the
---- zone's name by default). Returns true when a map was asked to open;
---- nothing happens in combat.
-function WorldMap.show(platform, map, x, y, label)
+--- zone's name by default), `detail` what to do there: both are written on the
+--- client's map too. Returns true when a map was asked to open; nothing happens
+--- in combat.
+function WorldMap.show(platform, map, x, y, label, detail)
     local open = nativeOpener(platform.api)
     if not open or not addon.isInteger(map, 1, 100000) or platform:inCombat() then
         return false
@@ -188,16 +251,18 @@ function WorldMap.show(platform, map, x, y, label)
         x, y = nil, nil
     end
     WorldMap.makeRoom()
-    announce(platform, map, x, y, label)
+    local both = addon.joined(label, detail)
+    announce(platform, map, x, y, both ~= "" and both or nil)
     platform:read(open, map)
+    explain(platform, map, label, detail)
     return true
 end
 
 --- What a map button calls: show() and, with coordinates, the pin and the arrow.
-function WorldMap.open(platform, map, x, y, label, owner)
-    if not WorldMap.show(platform, map, x, y, label) then
+function WorldMap.open(platform, map, x, y, label, owner, detail)
+    if not WorldMap.show(platform, map, x, y, label, detail) then
         return false
     end
-    WorldMap.lead(platform, map, x, y, label, owner)
+    WorldMap.lead(platform, map, x, y, label, owner, detail)
     return true
 end

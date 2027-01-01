@@ -41,14 +41,16 @@ function View:track(row)
         )
         return {}
     end
-    local entered = nav.enter(place)
+    local label, detail = addon.QuestLead.words(self.core.platform, row.id, stage, place, row.name)
+    local entered = nav.enter(place, label)
     local target = not entered and place or {}
     local done = nav.track(self.core, {
         quest = (stage or not row.source) and row.id or nil,
         map = target.map,
         x = target.x,
         y = target.y,
-        label = target.npc or name,
+        label = label or target.npc or name,
+        detail = detail,
     })
     done.map = done.map or entered or nil
     local followed = done.watched or done.waypoint or done.map

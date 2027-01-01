@@ -301,13 +301,13 @@ assert(collection.actions[1][1] == runtime.L.experienceTrack)
 openReward("compass")
 assert(not collection.actions and #collection:shellPath() == 2)
 openReward("sleepingBag")
-assert(collection.actions[2][1] == runtime.L.activityOpenMap)
+assert(collection.actions[2][1] == runtime.L.questLeadMap.ready)
 assert(
     collection.facts:GetText():find("37,4 · 50,7", 1, true)
         or collection.facts:GetText():find("37.4", 1, true)
 )
 openReward("stopwatch")
-assert(collection.current.map ~= nil and collection.actions[2][1] == runtime.L.activityOpenMap)
+assert(collection.current.map ~= nil and collection.actions[2][1] == runtime.L.questLeadMap.active)
 openReward("disguise")
 assert(collection.status:GetText() == runtime.L.specialPiecesHeld:format(1, 6))
 local parts = collection.steps.rows
@@ -485,6 +485,16 @@ assert(plan.steps == 5 and plan.groups[1].done == 2 and #plan.deliver == 1)
 assert(adventures.chapter == "quests")
 assert(adventures.quests.ready.strip.title:GetText() == runtime.L.planBefore)
 assert(adventures.quests.plan == plan and adventures.quests.rows[1].heading)
+list.rehearsal:finish(true)
+
+list:start("questPiece")
+do
+    local guide = list.rehearsal.window.views.upgrades.guide
+    local states = runtime.L.dungeonQuestStates
+    local now = guide.data.next
+    assert(now.note == states.active and now.buttons[1][1] == runtime.L.dungeonQuestGate)
+    assert(now.meta:find("Moira Bronzebeard: 0/1", 1, true) and now.meta:find("Blackrock Depths", 1, true))
+end
 list.rehearsal:finish(true)
 
 list:start("dungeonQuest")

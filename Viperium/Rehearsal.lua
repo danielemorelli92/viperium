@@ -258,7 +258,7 @@ local LEAD, PAUSE = 2, 4
 --- What the invented group finder and party show from now on, and what the
 --- invented character owns.
 function Rehearsal:invent(scene)
-    for _, field in ipairs({ "listings", "party", "reply", "gear" }) do
+    for _, field in ipairs({ "listings", "party", "reply", "gear", "piece" }) do
         self.invented[field] = scene[field]
     end
     self.finder.entry = scene.entry
