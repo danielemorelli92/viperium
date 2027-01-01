@@ -351,6 +351,14 @@ local function sameTalents(rows, confirmed)
     return true
 end
 
+-- Before the first talent there is no specialization to name: the build is
+-- known, the plain one of the class.
+local FIRST_TALENT = 10
+local function untrained(platform, rows)
+    local level = platform:read(platform.api.UnitLevel, "player")
+    return #rows == 0 and addon.isInteger(level, 1, FIRST_TALENT - 1)
+end
+
 function ProfileReader.talents(platform, observedAt)
     local identity, reason = talentIdentity(platform)
     if not identity then
@@ -372,7 +380,8 @@ function ProfileReader.talents(platform, observedAt)
     if not sameIdentity(identity, talentIdentity(platform)) or not sameTalents(rows, confirmed) then
         return nil, "changed"
     end
-    local status = identity.specialization and "committed" or "unknown-specialization"
+    local status = (identity.specialization or untrained(platform, rows)) and "committed"
+        or "unknown-specialization"
     return {
         group = identity.group,
         configID = identity.configID,
@@ -493,7 +502,8 @@ function ProfileReader.build(platform, observedAt, previous)
     then
         return nil, nil, "changed"
     end
-    if status ~= "committed" or not combat or not combat.role then
+    local plain = untrained(platform, talents.values)
+    if status ~= "committed" or not combat or not (combat.role or plain) then
         return talents, combat, status == "committed" and "incomplete-combat" or status
     end
     return talents, combat, "committed"

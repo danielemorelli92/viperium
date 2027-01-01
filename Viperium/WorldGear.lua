@@ -202,10 +202,21 @@ end
 
 World.source = source
 
+-- Zephras Isle, on its two maps: only for who is already there, as in
+-- GatheringAdvisor.
+local ISLAND, islandMaps = "@16593", { [2521] = true, [2665] = true }
+local function onIsland(platform)
+    local maps = platform.api.C_Map
+    return islandMaps[maps and platform:read(maps.GetBestMapForUnit, "player") or 0] == true
+end
+
 -- Whether the character can use a source now: a recipe only its maker can wear
 -- asks for the profession, a quest for its level.
 local function open(core, code, level)
     local letter, number = code:match("^(%l)(%d*)")
+    if code:sub(-#ISLAND) == ISLAND and not onIsland(core.platform) then
+        return false
+    end
     if letter == "b" then
         return World.profession(core, tonumber(number)) ~= nil
     elseif letter == "q" then
@@ -226,7 +237,8 @@ end
 
 --- The items of a slot worth comparing for the character: the best of each
 --- kind of source by the weights of the build, above what is worn. `step`
---- lets the page pause its scan between rows.
+--- lets the page pause its scan between rows. Also whether a piece for the slot
+--- is known and adds nothing to what is worn.
 function World.candidates(core, slot, loadout, step)
     local member = core.roster and core.roster.members[core.character]
     local level, classID = member and member.level, member and member.classID
@@ -239,7 +251,17 @@ function World.candidates(core, slot, loadout, step)
     local worn = weaponSlots[slot] and 0 or World.wornValue(loadout, slot)
     -- A piece of the pre-raid list is always worth comparing.
     local pieces = addon.PreRaid.pieces(addon.PreRaid.of(loadout.context))
-    local best = {}
+    local best, beaten = {}, false
+    local function fitting(row)
+        local facts = addon.DungeonCatalogue.itemFacts(platform, row.id)
+        return facts
+                and facts.invType
+                and addon.UpgradeSuggestions.fits(slot, facts.invType)
+                and addon.UpgradeSuggestions.wearable(facts, loadout.context, classID, level)
+                and addon.UpgradeSuggestions.proficient(facts, loadout.context.skills)
+                and facts
+            or nil
+    end
     for _, name in ipairs(slotLists[slot]) do
         for index, row in ipairs(list(name)) do
             if step and index % 40 == 0 then
@@ -251,22 +273,18 @@ function World.candidates(core, slot, loadout, step)
                 and (row.classes == "" or row.classes:find(class, 1, true))
             then
                 local value = World.value(row, weights, slot == "RangedSlot")
-                if value > worn or pieces[row.id] then
-                    local facts = addon.DungeonCatalogue.itemFacts(platform, row.id)
-                    local fits = facts
-                        and facts.invType
-                        and addon.UpgradeSuggestions.fits(slot, facts.invType)
-                        and addon.UpgradeSuggestions.wearable(facts, loadout.context, classID, level)
-                        and addon.UpgradeSuggestions.proficient(facts, loadout.context.skills)
-                    if fits then
-                        local hand = handOf(slot, facts)
-                        for code in row.sources:gmatch("[^,]+") do
-                            local kind = kinds[code:sub(1, 1)]
-                            local group = best[kind] or {}
-                            best[kind] = group
-                            group[#group + 1] = { row = row, code = code, value = value, hand = hand }
-                        end
+                local wanted = value > worn or pieces[row.id] ~= nil
+                local facts = wanted and fitting(row)
+                if facts then
+                    local hand = handOf(slot, facts)
+                    for code in row.sources:gmatch("[^,]+") do
+                        local kind = kinds[code:sub(1, 1)]
+                        local group = best[kind] or {}
+                        best[kind] = group
+                        group[#group + 1] = { row = row, code = code, value = value, hand = hand }
                     end
+                elseif not wanted and not beaten then
+                    beaten = fitting(row) ~= nil
                 end
             end
         end
@@ -298,7 +316,7 @@ function World.candidates(core, slot, loadout, step)
             end
         end
     end
-    return entries
+    return entries, beaten
 end
 
 --- The plain value of what is worn in the slot: of the weaker one for rings

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Equipaggiamento below level 15**: over 850 pieces of the first levels, rewards of the Horde's quests, goods of the merchants near home, crafts and drops, each with its way. Below level 10 the page proposed nothing at all, because a character without talents has no specialization: now it uses the plain build of the class. A slot where what is worn is the best says so, and the slots the game fills only from the first dungeons say that too. What Zephras Isle gives shows only to who is there. Not tried in the game.
 - **Joystick**: the release of a button goes to the game whenever its press did, as for a jump held while the wheel opens. The wheel of Diagnostica's simulation closes without errors also with the gamepad interface off. Over a thousand evenings played at random with the joystick alone found nothing else. Not tried in the game yet.
 
 ## 3.137.0

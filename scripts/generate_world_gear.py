@@ -11,7 +11,8 @@ run:
 
 The first gives the items and what kind of source they have, the second how to
 get each one: ItemSourceData.lua. Only facts are read: IDs, names, levels,
-stats, places, chances and prices. Nothing is executed.
+stats, places, chances and prices. Nothing is executed. Then run
+extend_world_gear.py, which adds the pieces of the low levels this database lacks.
 """
 
 import collections

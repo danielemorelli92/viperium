@@ -684,6 +684,18 @@ test("local talent reader rejects staged, changing and incomplete captures", fun
     snapshot, status = addon.ProfileReader.talents(platform, 42)
     equal(status, "unknown-specialization")
     equal(#snapshot.values, 0)
+    -- Before level 10 there is no talent to learn: the plain build is known.
+    platform.api.UnitLevel = function()
+        return 9
+    end
+    snapshot, status = addon.ProfileReader.talents(platform, 42)
+    equal(status, "committed")
+    equal(snapshot.specialization, nil)
+    platform.api.UnitLevel = function()
+        return 10
+    end
+    status = select(2, addon.ProfileReader.talents(platform, 42))
+    equal(status, "unknown-specialization")
     platform.api.C_SpecializationInfo.GetSpecialization = nil
     rejected(platform, "unknown-specialization")
     platform.api.C_Traits = nil

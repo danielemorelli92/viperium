@@ -263,3 +263,71 @@ test("world gear: the second build asks for its own pieces, shields included", f
     addon.DungeonCatalogue.itemFacts = real
     assert(ok, problem)
 end)
+
+test("world gear: a character below level 15 has pieces to get alone in every common slot", function()
+    local common = { "Back", "Chest", "Wrist", "Hands", "Waist", "Legs", "Feet", "Weapon", "Ranged" }
+    for _, name in ipairs(common) do
+        for _, level in ipairs({ 5, 10, 14 }) do
+            local found = 0
+            for _, row in ipairs(Gear.list(name)) do
+                if row.needs <= level and row.sources:match("^[qvd]") then
+                    found = found + 1
+                end
+            end
+            assert(found >= 2, name .. " " .. level)
+        end
+    end
+    -- The goods of the first merchants and the rewards of the first quests.
+    character(1, 5, { strength = 1, armor = 0.02, stamina = 0.2 }, function(_, candidates)
+        local kinds = {}
+        for _, row in ipairs(candidates("FeetSlot", 3)) do
+            for _, source in ipairs(row.sources) do
+                kinds[source.kind] = true
+            end
+        end
+        assert(kinds.vendor and kinds.quest)
+    end)
+end)
+
+test("world gear: what Zephras Isle gives is for who is there", function()
+    character(1, 10, { strength = 1, armor = 0.02, stamina = 0.2 }, function(core, candidates)
+        local function island()
+            local count = 0
+            for _, slot in ipairs({ "ChestSlot", "WaistSlot", "FeetSlot" }) do
+                for _, row in ipairs(candidates(slot, 3)) do
+                    for _, source in ipairs(row.sources) do
+                        count = count + (source.key:find("@16593", 1, true) and 1 or 0)
+                        local _, quest = source.key:match("^(quest):(%d+)")
+                        quest = tonumber(quest)
+                        count = count + (quest and quest > 92000 and quest < 93000 and 1 or 0)
+                    end
+                end
+            end
+            return count
+        end
+        local maps = core.platform.api.C_Map or {}
+        local before, real = core.platform.api.C_Map, maps.GetBestMapForUnit
+        core.platform.api.C_Map, maps.GetBestMapForUnit = maps, function()
+            return 1411
+        end
+        equal(island(), 0)
+        maps.GetBestMapForUnit = function()
+            return 2521
+        end
+        assert(island() > 0)
+        maps.GetBestMapForUnit, core.platform.api.C_Map = real, before
+    end)
+end)
+
+test("world gear: a slot where the worn piece wins says that pieces exist", function()
+    character(1, 10, { strength = 1, armor = 0.02, stamina = 0.2 }, function(_, candidates, loadout)
+        loadout.equipment.FeetSlot = { stats = { strength = 500 } }
+        local rows, beaten = candidates("FeetSlot", 3)
+        equal(#rows, 0)
+        equal(beaten, true)
+        loadout.equipment.FeetSlot = nil
+        rows, beaten = candidates("FeetSlot", 3)
+        assert(#rows > 0)
+        equal(beaten, false)
+    end)
+end)
