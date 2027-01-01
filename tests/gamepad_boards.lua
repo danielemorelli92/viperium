@@ -424,3 +424,49 @@ test("pressing A again and again on Abbandona keeps the quest", function()
     card.frame.abandon:Click("LeftButton")
     equal(gone, 1)
 end)
+
+test("the window of a round takes the size it is given, and says what matters in a low one", function()
+    local pad = start()
+    local tours, card = pad.ui.core.tours, pad.ui.tourCard
+    local function mission(id, name)
+        return { id = id, name = name, xp = 3000, level = 41 }
+    end
+    local justice = mission(1690, "Wastewander Justice")
+    local stop = {
+        number = 1,
+        field = true,
+        x = 62,
+        y = 35,
+        title = "Wastewander Bandit",
+        lines = {},
+        tags = {},
+        tasks = { { kind = "work", quest = 1690, mission = justice } },
+    }
+    local round = {
+        zone = 1446,
+        name = "Tanaris",
+        total = 3,
+        done = 0,
+        stops = { stop },
+        meanwhile = {},
+        row = { missions = { justice }, refused = {} },
+    }
+    tours.tick = function()
+        return { kind = "stop", round = round, stop = stop }
+    end
+    card:tick()
+    pad.game.client.settle()
+    local width, height = card.frame:GetWidth(), card.frame:GetHeight()
+    equal(width, 348)
+    card:resize(5000, nil)
+    equal(card.frame:GetWidth(), 680)
+    card:resize(300, 20)
+    equal(card.frame:GetWidth(), 300)
+    equal(select(2, card:measures()), 120)
+    assert(card.frame:GetHeight() < height, "a low window leaves out what matters less")
+    -- It is there again at the next login, and a double click puts it back.
+    equal(card:saved().width, 300)
+    card:resize(nil)
+    equal(card.frame:GetWidth(), width)
+    equal(card.frame:GetHeight(), height)
+end)

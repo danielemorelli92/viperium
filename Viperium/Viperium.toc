@@ -296,6 +296,7 @@ OutsideModel.lua
 ActivityReader.lua
 QuestPlaces.lua
 QuestFacts.lua
+QuestDetails.lua
 QuestRoute.lua
 SpecialQuests.lua
 QuestZones.lua
@@ -356,6 +357,8 @@ Activities.lua
 QuestTourPlan.lua
 ActivitiesScan.lua
 QuestTourStops.lua
+QuestTourDeeds.lua
+QuestTourPack.lua
 Journey.lua
 QuestTours.lua
 SignalCopies.lua
@@ -708,6 +711,7 @@ RecruitHud.lua
 Pointer.lua
 DungeonEntrance.lua
 DungeonEntranceCard.lua
+QuestTourSheet.lua
 QuestTourCard.lua
 DungeonShare.lua
 DungeonShareCard.lua

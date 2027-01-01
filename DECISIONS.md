@@ -2683,3 +2683,14 @@ The owner asked to check the other wings of Dire Maul, then every other dungeon 
 - Owner: "ogni ricorrenza di Seguimi chiamiamola Guidami". The player never reads "Seguimi" again, in the older notes of Novità too.
 - Where the two stood together the name says what for: "Guidami nelle professioni" and "Guidami nei Dungeon" in Opzioni and beside the minimap. Each keeps its own switch and its own button.
 - The code, its comments and the older entries here and in CHANGELOG.md still say Seguimi for the guide of a dungeon (`DungeonWalk`). A test (`tests/search_words.lua`) keeps the word out of the texts; only the search knows it.
+
+## The window of Guidami for the quests (owner, 2027-01-01)
+
+The owner asked for what is needed to do the quest, short and clear, prettier, and resizable. Approved on pictures (two rounds: in the first one the name of a quest read as an order).
+
+- The first line is always an action with its number, then who or what, then «Missione: name» with the yellow sign. A name of a quest never stands alone.
+- The preparation looks at every quest of the round, not at the next one, and only before the first journey: once in the zone, skipped or answered, it does not come back. The choice between buying and farming is the player's, so there is no advice, only the price and its age.
+- What can be traded is what the data marks as goods or what has a price, unless the client says that it binds when picked up. An item to be used that is missing is not named: only the quest gives it.
+- In a low window the parts go in this order: reward and what comes after, what is done meanwhile, the map, the steps, the other things to do here (a line with how many), the large figure, the quest and what follows. What not to take becomes a line with the count, never nothing.
+- The figure is `PlayerModel:SetCreature` over an icon: if the client refuses or has not loaded it, the icon stays.
+- Instructions are written by hand, at most three steps and one warning, and only where creature, item and count do not say enough.

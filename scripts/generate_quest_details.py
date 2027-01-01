@@ -32,6 +32,8 @@ STRONG = {1, 3}
 SEASON = range(200000, 242000)
 # Something that can be traded is not looked for where it is this rare.
 RARE = 10
+# Who else leaves an item, at most.
+OTHERS = 10
 # An elite creature this near, in hundredths of the map, is worth a warning.
 AROUND = 4
 
@@ -85,7 +87,8 @@ def asked(reference, chances, kind, entities, place):
     near = npc and place and close(reference.entity("Npc", npc).get(place[0], ()), place[1:])
     if npc and (near or not lying):
         chance = chances.get(entity, {}).get(npc, 0)
-        return [*row, str(round(chance)) if chance >= 1 else "", *creature(reference, npc)]
+        others = [str(one) for one in items(record.get("2")) if one != npc and one not in SEASON][:OTHERS]
+        return [*row, str(round(chance)) if chance >= 1 else "", *creature(reference, npc), ",".join(others)]
     if lying:
         return [*row, "o", "", "", clean(reference.name("Object", lying[0]))]
     if items(record.get("14")):
@@ -183,7 +186,7 @@ def render(lines):
                       "-- One line per quest, read by QuestDetails.lua: S and E who gives it and who",
                       "-- takes it back, then one part for each thing it asks for: m a creature with its",
                       "-- levels (+ elite), o an object, i an item (g when it can be traded, how often it",
-                      "-- is left out of a hundred, by whom; o when it lies there, v when it is sold), e",
+                      "-- is left out of a hundred, by whom and by whom else; o when it lies there, v when it is sold), e",
                       "-- a place; u an item to use, w an elite creature that stands there.",
                       "addon.QuestDetailData = [==[", "",
                       *(f"{quest}|{line}" for quest, line in sorted(lines.items())), "]==]", ""])

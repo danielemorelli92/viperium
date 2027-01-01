@@ -4,7 +4,7 @@ local _, addon = ...
 -- One line per quest, read by QuestDetails.lua: S and E who gives it and who
 -- takes it back, then one part for each thing it asks for: m a creature with its
 -- levels (+ elite), o an object, i an item (g when it can be traded, how often it
--- is left out of a hundred, by whom; o when it lies there, v when it is sold), e
+-- is left out of a hundred, by whom and by whom else; o when it lies there, v when it is sold), e
 -- a place; u an item to use, w an elite creature that stands there.
 addon.QuestDetailData = [==[
 
@@ -22,11 +22,11 @@ addon.QuestDetailData = [==[
 63|S;5901|i;7812;Corrupt Manifestation's Bracers;;100;5894;22;Corrupt Minor Manifestation of Water|u;7811;Remaining Drops of Purest Water
 77|S;7801|i;8684;Hinterlands Honey Ripple;;o;;;Horde Supply Crate
 81|S;7801|E;6986
-82|S;7724|E;5594|i;8587;Centipaar Insect Parts;;50;5458;48-49;Centipaar Worker
+82|S;7724|E;5594|i;8587;Centipaar Insect Parts;;50;5458;48-49;Centipaar Worker;5455,5456,5457,5459,5460
 96|S;5895|E;5901|u;7813;Shard of Water
-99|S;1938|i;3218;Pyrewood Shackle;;80;1894;14-15+;Pyrewood Sentry
+99|S;1938|i;3218;Pyrewood Shackle;;80;1894;14-15+;Pyrewood Sentry;1891,1892,1893,1895,1896,3528,3529,3530,3531,3532
 100|E;5895
-103|S;392|i;814;Flask of Oil;g;45;480;9-10;Rusty Harvest Golem
+103|S;392|i;814;Flask of Oil;g;45;480;9-10;Rusty Harvest Golem;36,114,115,573,1030,1031,1032,1033,1731,3286
 104|S;392|i;3636;Scale of Old Murk-Eye;;100;391;20;Old Murk-Eye
 110|S;7724|E;5594
 113|S;5594|E;7724
@@ -35,7 +35,7 @@ addon.QuestDetailData = [==[
 186|S;717|m;682;32-33;Stranglethorn Tiger
 187|S;717|m;1085;34-35;Elder Stranglethorn Tiger
 188|S;717|i;3879;Paw of Sin'Dall;;100;729;37;Sin'Dall
-189|S;737|i;1519;Bloodscalp Ear;;80;701;34-35;Bloodscalp Mystic
+189|S;737|i;1519;Bloodscalp Ear;;80;701;34-35;Bloodscalp Mystic;587,588,595,597,660,671,694,697,699,702
 190|S;718|m;683;30-31;Young Panther
 191|S;718|m;736;32-33;Panther
 192|S;718|m;684;37-38;Shadowmaw Panther|w;731;43+;King Bangalash
@@ -46,7 +46,7 @@ addon.QuestDetailData = [==[
 197|S;715|i;3877;Talon of Tethis;;100;730;43+;Tethis
 201|S;773|e
 208|S;715|i;3880;Head of Bangalash;;100;731;43+;King Bangalash
-209|S;737|i;1524;Skullsplitter Tusk;;21;667;39-40;Skullsplitter Warrior
+209|S;737|i;1524;Skullsplitter Tusk;;21;667;39-40;Skullsplitter Warrior;669,670,672,696,780,781,782,783,784,1059
 213|S;737|i;4106;Tumbled Crystal;;52;1096;34-36;Venture Co. Geologist|w;728;40+;Bhag'thera
 216|S;12757|m;3925;23-24;Thistlefur Avenger|m;3924;23-24;Thistlefur Shaman
 220|S;5899|E;5901|u;7810;Vial of Purest Water
@@ -62,13 +62,13 @@ addon.QuestDetailData = [==[
 341|S;716|i;2742;Green Hills of Stranglethorn - Page 18;g|i;2744;Green Hills of Stranglethorn - Page 20;g|i;2745;Green Hills of Stranglethorn - Page 21;g|i;2748;Green Hills of Stranglethorn - Page 24;g
 342|S;716|i;2749;Green Hills of Stranglethorn - Page 25;g|i;2750;Green Hills of Stranglethorn - Page 26;g|i;2751;Green Hills of Stranglethorn - Page 27;g
 348|S;2486|i;2797;Heart of Mokk;;100;1514;44;Mokk the Savage
-349|S;1449|i;2799;Gorilla Fang;;46;1511;41-42;Enraged Silverback Gorilla
+349|S;1449|i;2799;Gorilla Fang;;46;1511;41-42;Enraged Silverback Gorilla;1108,1114,1557,1558,1559,2521,5260,5262,6513,6514
 351|E;7784
 354|S;1500|i;2829;Gregor's Remains;;100;1654;10;Gregor Agamand|i;2828;Nissa's Remains;;100;1655;10;Nissa Agamand|i;2830;Thurman's Remains;;100;1656;10;Thurman Agamand
 355|S;1500|E;1499
 356|S;1495|m;1529;9-10;Bleeding Horror|m;1532;10-11;Wandering Spirit
 357|S;1498|i;2833;The Lich's Spellbook;;o;;;Gunther's Books
-358|S;1499|m;1941;6-7;Rot Hide Graverobber|m;1675;7-8;Rot Hide Mongrel|i;2834;Embalming Ichor;;40;1941;6-7;Rot Hide Graverobber
+358|S;1499|m;1941;6-7;Rot Hide Graverobber|m;1675;7-8;Rot Hide Mongrel|i;2834;Embalming Ichor;;40;1941;6-7;Rot Hide Graverobber;1674,1675
 359|S;1499|E;1495
 360|S;1495|E;1499
 361|E;1560
@@ -77,22 +77,22 @@ addon.QuestDetailData = [==[
 364|S;1569|m;1501;1;Mindless Zombie|m;1502;1-2;Wretched Zombie
 365|S;1519|E;1518|i;2846;Tirisfal Pumpkin;;o;;;Tirisfal Pumpkin
 366|S;1498|E;1497|u;3016;Gunther's Spellbook
-367|S;1518|i;2858;Darkhound Blood;;35;1547;5-6;Decrepit Darkhound
-368|S;1518|i;2859;Vile Fin Scale;;;250282;9-10;Vile Fin Seer
+367|S;1518|i;2858;Darkhound Blood;;35;1547;5-6;Decrepit Darkhound;1548,1549,257615
+368|S;1518|i;2859;Vile Fin Scale;;;250282;9-10;Vile Fin Seer;1543,1544,1545,1541,250283
 369|S;1518|i;2872;Vicious Night Web Spider Venom;;50;1555;9-10;Vicious Night Web Spider|w;276020;13+;Riptear
 370|S;1515|m;1662;9;Captain Perrine|m;1537;8-9;Scarlet Zealot|m;1536;7-8;Scarlet Missionary
 371|S;1515|m;1664;11;Captain Vachon|m;1538;9-10;Scarlet Friar
 372|S;1515|m;1665;12;Captain Melrache|m;1660;8;Scarlet Bodyguard
-374|S;1652|i;2875;Scarlet Insignia Ring;;;259433;10-11;Tarnished Zealot
-375|S;1521|i;2876;Duskbat Pelt;;33;1553;6-7;Greater Duskbat|i;2320;Coarse Thread;g;v
-376|S;1661|i;3265;Scavenger Paw;;75;1509;2-3;Ragged Scavenger|i;3264;Duskbat Wing;;75;1512;1-2;Duskbat
-379|S;7407|i;8483;Wastewander Water Pouch;g;53;5617;41-43;Wastewander Shadow Mage
+374|S;1652|i;2875;Scarlet Insignia Ring;;;259433;10-11;Tarnished Zealot;1535,1536,1537,1538,1539,1540,1660,1662,1664,1665
+375|S;1521|i;2876;Duskbat Pelt;;33;1553;6-7;Greater Duskbat;1554|i;2320;Coarse Thread;g;v
+376|S;1661|i;3265;Scavenger Paw;;75;1509;2-3;Ragged Scavenger;1508|i;3264;Duskbat Wing;;75;1512;1-2;Duskbat;1513,10716
+379|S;7407|i;8483;Wastewander Water Pouch;g;53;5617;41-43;Wastewander Shadow Mage;5615,5616,5618,5623,7805,7883
 380|S;1570|m;1504;2-3;Young Night Web Spider|m;1505;3-4;Night Web Spider
-381|S;1570|i;3266;Scarlet Armband;;80;1506;3;Scarlet Convert
+381|S;1570|i;3266;Scarlet Armband;;80;1506;3;Scarlet Convert;1507,1667
 382|S;1570|i;2885;Scarlet Crusade Documents;;100;1667;5;Meven Korgal
 383|S;1570|E;1515|u;2885;Scarlet Crusade Documents
 398|E;1515|i;3635;Maggot Eye's Paw;;100;1753;11;Maggot Eye
-404|S;1496|i;2855;Putrid Claw;;33;1525;5-6;Rotting Dead
+404|S;1496|i;2855;Putrid Claw;;33;1525;5-6;Rotting Dead;1526
 405|S;1499|E;1498|u;3017;Sevren's Orders
 407|S;1518|E;1931|u;3035;Laced Pumpkin
 408|S;1499|m;1534;9-10;Wailing Ancestor|m;1530;10-11;Rotting Ancestor|i;3082;Dargol's Skull;;100;1658;13;Captain Dargol
@@ -104,10 +104,10 @@ addon.QuestDetailData = [==[
 423|S;1938|i;3156;Glutton Shackle;;80;1779;12-13;Moonrage Glutton|i;3157;Darksoul Shackle;;80;1782;13-14;Moonrage Darksoul
 424|S;1938|i;3634;Head of Grimson;;100;1972;15;Grimson the Pale
 425|S;1950|i;3621;Ivar's Head;;100;1971;13;Ivar the Foul
-426|S;1496|i;3162;Notched Rib;;40;1523;8-9;Cracked Skull Soldier|i;3163;Blackened Skull;;40;1522;7-8;Darkeye Bonecaster
+426|S;1496|i;3162;Notched Rib;;40;1523;8-9;Cracked Skull Soldier;1520|i;3163;Blackened Skull;;40;1522;7-8;Darkeye Bonecaster;260432
 427|S;1515|m;1535;6-7;Scarlet Warrior
 428|S;1952|E;1950
-429|S;1950|E;1937|i;3164;Discolored Worg Heart;g;39;12431;13;Gorefang
+429|S;1950|E;1937|i;3164;Discolored Worg Heart;g;39;12431;13;Gorefang;1765,1766,1923
 430|S;1937|E;1951|u;3165;Quinn's Potion
 435|S;1978|E;1950|e
 437|S;1952|i;3622;Essence of Nightlash;;100;1983;14;Nightlash|e
@@ -116,19 +116,19 @@ addon.QuestDetailData = [==[
 440|S;1952|E;1499|u;3234;Deliah's Ring
 441|S;1499|E;2050|u;3234;Deliah's Ring
 442|S;1952|i;3623;Thule's Head;;100;1947;24+;Thule Ravenclaw
-443|S;1952|E;1937|i;3236;Rot Hide Ichor;;30;1943;18-19;Raging Rot Hide|w;1947;24+;Thule Ravenclaw
+443|S;1952|E;1937|i;3236;Rot Hide Ichor;;30;1943;18-19;Raging Rot Hide;1939,1940,1942,1944|w;1947;24+;Thule Ravenclaw
 444|S;1937|E;1498|u;3237;Sample Ichor
 445|S;1518|E;1937|u;3238;Johaan's Findings
 446|S;1498|E;1937|u;3250;Bethor's Scroll
-447|S;1937|E;2055|i;3253;Grizzled Bear Heart;;80;1778;11-12;Ferocious Grizzled Bear|i;3254;Skittering Blood;;80;1780;12-13;Moss Stalker
+447|S;1937|E;2055|i;3253;Grizzled Bear Heart;;80;1778;11-12;Ferocious Grizzled Bear;1797,12432,248299|i;3254;Skittering Blood;;80;1780;12-13;Moss Stalker;1781,12433
 448|S;1937|E;1952
 449|S;1950|E;1952|u;3252;Deathstalker Report
 450|S;2055|E;1937|i;3255;Berard's Journal;;o;;;Berard's Bookshelf|w;2106;16+;Apothecary Berard
-451|S;1937|E;2055|i;3256;Lake Skulker Moss;;60;1953;15-16;Lake Skulker|i;3257;Lake Creeper Moss;;50;1955;17-18;Lake Creeper|i;3258;Hardened Tumor;;5;1957;16-17;Vile Fin Shorecreeper
+451|S;1937|E;2055|i;3256;Lake Skulker Moss;;60;1953;15-16;Lake Skulker;1954|i;3257;Lake Creeper Moss;;50;1955;17-18;Lake Creeper;1956|i;3258;Hardened Tumor;;5;1957;16-17;Vile Fin Shorecreeper;1767,1768,1908,1909,1958
 452|S;2058|m;2060;12+;Councilman Smithers
 477|S;2121
 478|E;2121
-479|S;2121|i;3354;Dalaran Pendant;;80;1912;14-15;Dalaran Protector
+479|S;2121|i;3354;Dalaran Pendant;;80;1912;14-15;Dalaran Protector;1914,1915
 480|S;2121|i;3515;Ataeric's Staff;;100;2120;22;Archmage Ataeric
 481|S;2121|E;1938|u;3353;Rune-inscribed Pendant
 482|S;1938|E;2121
@@ -138,10 +138,10 @@ addon.QuestDetailData = [==[
 493|S;1937|E;2216|u;3468;Renferrel's Findings
 494|S;2214|E;2215
 495|S;2227|E;2278
-496|S;2216|i;3476;Gray Bear Tongue;;80;2354;22-23;Vicious Gray Bear|i;3477;Creeper Ichor;;100;2348;26-27;Elder Moss Creeper
+496|S;2216|i;3476;Gray Bear Tongue;;80;2354;22-23;Vicious Gray Bear;2351,2356,14280|i;3477;Creeper Ichor;;100;2348;26-27;Elder Moss Creeper;2349,2350,14279
 498|S;2229|o;1721;Locked ball and chain|o;1722;Locked ball and chain
 499|S;2216|E;2230|u;3495;Elixir of Suffering
-501|S;2216|i;3496;Mountain Lion Blood;;15;2384;23-24;Starving Mountain Lion
+501|S;2216|i;3496;Mountain Lion Blood;;15;2384;23-24;Starving Mountain Lion;2385,2406,2407
 502|S;2216|E;2274|u;3497;Elixir of Pain
 503|S;2229|E;2316|m;2316;25;Gol'dir|i;3704;Rusted Iron Key;;100;2431;37;Jailor Borhuin|e
 506|S;2316|E;2229
@@ -149,7 +149,7 @@ addon.QuestDetailData = [==[
 508|S;2317|E;2229
 509|S;2216|i;3502;Mudsnout Blossoms;;o;;;Mudsnout Blossom
 513|S;2216|E;2055|u;3506;Mudsnout Composite
-515|S;2055|E;2216|i;3388;Strong Troll's Blood Potion|i;3509;Daggerspine Scale;;80;2368;28-29;Daggerspine Shorestalker|i;3510;Torn Fin Eye;;80;2374;28-29;Torn Fin Muckdweller|u;3508;Mudsnout Mixture
+515|S;2055|E;2216|i;3388;Strong Troll's Blood Potion|i;3509;Daggerspine Scale;;80;2368;28-29;Daggerspine Shorestalker;2369,2370,2371,14277|i;3510;Torn Fin Eye;;80;2374;28-29;Torn Fin Muckdweller;2375,2376,2377,14276|u;3508;Mudsnout Mixture
 516|S;2121|m;1974;19-20;Ravenclaw Drudger|m;1973;20-21;Ravenclaw Guardian
 517|S;2216|i;3517;Keg of Shindigger Stout;;o;;;Keg of Shindigger Stout|w;2345;29-30+;Dun Garok Rifleman
 518|S;2278|m;2254;36-37+;Crushridge Mauler
@@ -162,39 +162,39 @@ addon.QuestDetailData = [==[
 529|S;2215|m;2404;26;Blacksmith Verringtan|m;2265;24-25;Hillsbrad Apprentice Blacksmith|i;3564;Shipment of Iron;;o;;;Shipment of Iron
 530|S;2050|i;3613;Valdred's Hands;;100;2332;21;Valdred Moray|w;259897;25+;Old Fire-Eye
 532|S;2215|m;2335;30;Magistrate Burnside|m;2387;25-26;Hillsbrad Councilman|o;1761;Hillsbrad Proclamation|i;3657;Hillsbrad Town Registry;;o;;;Hillsbrad Town Registry
-533|S;2229|i;3601;Syndicate Missive;;33;2240;32-33;Syndicate Footpad
+533|S;2229|i;3601;Syndicate Missive;;33;2240;32-33;Syndicate Footpad;2241
 535|S;2333|i;3703;Southshore Stout;;97;2440;32-33;Drunken Footpad
 539|S;2215|m;2305;30;Foreman Bonds|m;2269;26-27;Hillsbrad Miner
 541|S;2215|m;2344;28-29+;Dun Garok Mountaineer|m;2345;29-30+;Dun Garok Rifleman|m;2346;29-30+;Dun Garok Priest|m;2304;32+;Captain Ironhill
 544|S;2410|i;3691;Bloodstone Wedge;;100;2413;33-34;Dermot|i;3689;Bloodstone Marble;;100;2411;33;Ricter|i;3690;Bloodstone Shard;;100;2412;33;Alina|i;3688;Bloodstone Oval;;100;2414;33-35;Kegan Darkmar|w;275164;55+;Arcane Sentry
 545|S;2410|m;2358;32-35;Dalaran Summoner|m;2359;32-34;Elemental Slave
-546|S;2418|i;3692;Hillsbrad Human Skull;;75;2360;22-23;Hillsbrad Farmhand
-547|S;2419|i;3693;Humbert's Sword;;8;2344;28-29+;Dun Garok Mountaineer
+546|S;2418|i;3692;Hillsbrad Human Skull;;75;2360;22-23;Hillsbrad Farmhand;232,2244,2260,2261,2264,2265,2266,2267,2268,2269
+547|S;2419|i;3693;Humbert's Sword;;8;2344;28-29+;Dun Garok Mountaineer;2345,2346,14275
 549|E;2215|m;2260;21-22;Syndicate Rogue|m;2261;20-21;Syndicate Watchman
 550|S;2215|E;2425|u;3701;Darthalia's Sealed Commendation
-552|S;2429|i;3708;Helcular's Rod;;6;2248;30-31;Cave Yeti
+552|S;2429|i;3708;Helcular's Rod;;6;2248;30-31;Cave Yeti;2249,2250,2251
 553|S;2429|o;1768;Flame of Azel|o;1769;Flame of Veraz|o;1770;Flame of Uzel|u;3710;Rod of Helcular|w;13602;36+;The Abominable Greench
-556|S;2437|i;3714;Worn Stone Token;;80;2271;31-32;Dalaran Shield Guard
+556|S;2437|i;3714;Worn Stone Token;;80;2271;31-32;Dalaran Shield Guard;2272,2358,2415,2628
 557|S;2437|i;3715;Bracers of Earth Binding;;80;2359;32-34;Elemental Slave
 566|E;2215|i;3626;Head of Baron Vardus;;100;2306;40;Baron Vardus
 567|E;2215|m;2448;26;Clerk Horrace Whitesteed|m;2449;25;Citizen Wilkes|m;2450;29;Miner Hackett|m;2451;25;Farmer Kalaba
 568|S;2464|m;686;35-36;Lashtail Raptor|w;2635;38+;Elder Saltwater Crocolisk
 569|S;2464|m;1142;36-37;Mosh'Ogg Brute|m;1144;36-37;Mosh'Ogg Witch Doctor
-570|S;2465|i;3838;Shadowmaw Claw;;80;684;37-38;Shadowmaw Panther|i;3839;Pristine Tigress Fang;;15;772;37-38;Stranglethorn Tigress|w;731;43+;King Bangalash
+570|S;2465|i;3838;Shadowmaw Claw;;80;684;37-38;Shadowmaw Panther;1713|i;3839;Pristine Tigress Fang;;15;772;37-38;Stranglethorn Tigress|w;731;43+;King Bangalash
 571|S;2465|i;3862;Aged Gorilla Sinew;;5;1557;40-41;Elder Mistvale Gorilla
 572|S;2465|i;3863;Jungle Stalker Feather;;25;687;40-41;Jungle Stalker|w;730;43+;Tethis
 573|S;2465|m;1907;43-44;Naga Explorer|i;737;Holy Spring Water;;o;;;The Holy Spring
 575|S;2495|i;4053;Large River Crocolisk Skin;;34;1150;30-31;River Crocolisk
-576|S;2493|i;3897;Dizzy's Eye;;10;4505;43-44;Bloodsail Deckhand
+576|S;2493|i;3897;Dizzy's Eye;;10;4505;43-44;Bloodsail Deckhand;1561,1562,1563,1564,1565,1653,2546,2548,2549,2550
 577|S;2495|i;4104;Snapjaw Crocolisk Skin;;30;1152;35-36;Snapjaw Crocolisk
 580|S;2491|i;3900;Pupellyverbos Port;;o;;;Pupellyverbos Port
-581|S;2497|i;3901;Bloodscalp Tusk;;37;701;34-35;Bloodscalp Mystic
+581|S;2497|i;3901;Bloodscalp Tusk;;37;701;34-35;Bloodscalp Mystic;587,588,595,597,660,671,694,697,699,702
 582|S;2497|i;1532;Shrunken Head;;80;671;36-37;Bloodscalp Headhunter
 583|S;716|E;715
 584|S;2497|i;3904;Gan'zulah's Head;;100;1061;41;Gan'zulah|i;3905;Nezzliok's Head;;100;1062;40;Nezzliok the Dire
 585|i;3906;Balia'mah Trophy;;o;;;Balia'mah Trophy Skulls|i;3907;Ziata'jai Trophy;;o;;;Ziata'jai Trophy Skulls|i;3908;Zul'Mamwe Trophy;;o;;;Zul'Mamwe Trophy Skulls|w;709;41-42+;Mosh'Ogg Warmonger
 586|m;669;41-42;Skullsplitter Hunter|m;781;43-44;Skullsplitter Headhunter|m;783;43-44;Skullsplitter Berserker|i;3909;Broken Armor of Ana'thek;;100;1059;45;Ana'thek the Cruel|w;1060;44+;Mogh the Undying
-587|S;2488|i;3910;Snuff;;25;1563;41-43;Bloodsail Swashbuckler
+587|S;2488|i;3910;Snuff;;25;1563;41-43;Bloodsail Swashbuckler;1561,1562,1564,1565,1653,2545,2546,2547,2548,2549
 588|E;2519
 589|S;2519|i;3911;Pulsing Blue Shard;;80;1551;43-44;Ironjaw Basilisk
 590|S;6784|m;6784;5;Calvin Montague
@@ -203,30 +203,30 @@ addon.QuestDetailData = [==[
 593|S;2530|i;3912;Soul Gem
 594|E;2634
 595|S;2490
-596|S;2519|i;3915;Bloody Bone Necklace;;17;701;34-35;Bloodscalp Mystic
+596|S;2519|i;3915;Bloody Bone Necklace;;17;701;34-35;Bloodscalp Mystic;587,588,595,597,660,671,694,697,699,702
 597|E;2490
-598|S;2519|i;3916;Split Bone Necklace;;10;667;39-40;Skullsplitter Warrior
+598|S;2519|i;3916;Split Bone Necklace;;10;667;39-40;Skullsplitter Warrior;669,670,672,696,780,781,782,783,784,1059
 599|S;2490|E;2487
-600|S;2498|i;3917;Singing Blue Crystal;;80;674;40-41;Venture Co. Strip Miner
+600|S;2498|i;3917;Singing Blue Crystal;;80;674;40-41;Venture Co. Strip Miner;675,676,677
 604|S;2487|m;1563;41-43;Bloodsail Swashbuckler|i;3920;Bloodsail Charts;;o;;;Bloodsail Charts|i;3921;Bloodsail Orders;;o;;;Bloodsail Orders
-605|S;2498|i;3918;Singing Crystal Shard;;80;1551;43-44;Ironjaw Basilisk
+605|S;2498|i;3918;Singing Crystal Shard;;80;1551;43-44;Ironjaw Basilisk;688,689,690,1550
 606|S;2501|E;2502|i;3919;Mistvale Giblets;;20;1557;40-41;Elder Mistvale Gorilla
 607|S;2502|E;2501|u;3922;Shaky's Payment
 608|S;2487|m;2550;45-46;Captain Stillwater|m;2548;46-47;Captain Keelhaul|m;2546;48;Fleet Master Firallon
 609|S;2501|i;3924;Maury's Clubbed Foot;;100;2535;43-44;Maury "Club Foot" Wilkins|i;3925;Jon-Jon's Golden Spyglass;;100;2536;43-44;Jon-Jon the Crow|i;3926;Chucky's Huge Ring;;100;2537;43-44;Chucky "Ten Thumbs"
-613|S;2501|i;3930;Maury's Key;;40;680;45+;Mosh'Ogg Lord
+613|S;2501|i;3930;Maury's Key;;40;680;45+;Mosh'Ogg Lord;678,679,709,710,723
 617|S;2494|i;4029;Akiris Reed;;30;1907;43-44;Naga Explorer
 618|i;3935;Smotts' Cutlass;g;100;1494;52+;Negolash
 619|i;4457;Barbecued Buzzard Wing|i;4595;Junglevine Wine;;14;14322;59+;Stomper Kreeg
-621|S;2498|i;4016;Zanzil's Mixture;;33;1491;44;Zanzil Naga
+621|S;2498|i;4016;Zanzil's Mixture;;33;1491;44;Zanzil Naga;1488,1489,1490,2530,2534,2535,2536,2537
 628|S;2495|i;4105;Elder Crocolisk Skin;;80;2635;38+;Elder Saltwater Crocolisk
 629|S;2519|i;4094;Tablet Shard;;o;;;Gri'lek the Wanderer|w;871;35-36+;Saltscale Warrior
 630|S;2634|i;4103;Shackle Key;;100;1559;51+;King Mukla
 638|S;2497|E;2703
-639|S;2703|i;4440;Sigil of Strom;;3;2590;35-36+;Syndicate Conjuror
-640|S;2703|E;2706|i;4450;Sigil Fragment;;80;2583;37-38+;Stromgarde Troll Hunter
+639|S;2703|i;4440;Sigil of Strom;;3;2590;35-36+;Syndicate Conjuror;2588,2591
+640|S;2703|E;2706|i;4450;Sigil Fragment;;80;2583;37-38+;Stromgarde Troll Hunter;2584,2585
 641|S;2706|E;2703|u;4453;Sigil of Thoradin
-642|i;4435;Mote of Myzrael;;50;2574;36-37;Drywhisker Digger
+642|i;4435;Mote of Myzrael;;50;2574;36-37;Drywhisker Digger;2572,2573
 643|S;2703|i;4458;Sigil of Arathor;;100;2612;38+;Lieutenant Valorcall
 644|S;2703|i;4466;Sigil of Trollbane;;100;2607;44+;Prince Galen Trollbane
 645|S;2703
@@ -248,8 +248,8 @@ addon.QuestDetailData = [==[
 668|S;2774|E;2610|u;4493;Elven Gems
 669|S;2610|E;2487|u;4502;Sample Elven Gem
 670|S;2487|E;2610
-671|S;2706|i;4495;Bloodstone Amulet;;38;2589;31-32;Syndicate Mercenary
-672|S;2706|i;4512;Highland Raptor Eye;;33;2559;30-31;Highland Strider
+671|S;2706|i;4495;Bloodstone Amulet;;38;2589;31-32;Syndicate Mercenary;2586,2587,267065
+672|S;2706|i;4512;Highland Raptor Eye;;33;2559;30-31;Highland Strider;2560
 673|S;2706|i;4510;Befouled Bloodstone Orb;;100;2783;40+;Marez Cowl
 674|S;2706|E;2792|u;4526;Raptor Talon Amulet
 675|S;2792|E;2706
@@ -261,11 +261,11 @@ addon.QuestDetailData = [==[
 687|S;2787|E;2785
 688|E;2787
 692|S;2785|i;4518;Torn Scroll Fragment;;33;2791;42-43;Enraged Rock Elemental|i;4519;Crumpled Scroll Fragment;;33;2791;42-43;Enraged Rock Elemental|i;4520;Singed Scroll Fragment;;33;2791;42-43;Enraged Rock Elemental
-698|S;5591|E;5592|i;6169;Unprepared Sawtooth Flank;;25;1087;41-42;Sawtooth Snapper
+698|S;5591|E;5592|i;6169;Unprepared Sawtooth Flank;;25;1087;41-42;Sawtooth Snapper;1082
 699|S;5592|i;6168;Sawtooth Snapper Claw;;80;1087;41-42;Sawtooth Snapper
 701|S;2706|i;4513;Raptor Heart;;33;2561;36-37;Highland Fleshstalker
 702|S;2706|E;2792|u;4528;Tor'gan's Orb
-703|S;2817|i;3404;Buzzard Wing;g;35;2831;39-41;Giant Buzzard
+703|S;2817|i;3404;Buzzard Wing;g;35;2831;39-41;Giant Buzzard;1809,2578,2579,2580,2829,2830,2931,4692,4693,4694
 705|S;2817|i;4611;Blue Pearl;g;o;;;Giant Clam|w;871;35-36+;Saltscale Warrior
 709|S;2785|i;4631;Tablet of Ryun'eh;;o;;;Ancient Chest|w;2932;38+;Magregan Deepshadow
 710|S;2921|i;4626;Small Stone Shard;;40;2735;37-39;Lesser Rock Elemental
@@ -273,19 +273,19 @@ addon.QuestDetailData = [==[
 712|S;2921|i;4628;Bracers of Rock Binding;;80;2736;42-44;Greater Rock Elemental
 713|S;2921|i;3829;Frost Oil
 714|S;2921|i;4389;Gyrochronatom;g;v
-715|S;2920|i;929;Healing Potion;;;2743;38-39;Shadowforge Warrior|i;3823;Lesser Invisibility Potion|w;2745;42+;Ambassador Infernus
+715|S;2920|i;929;Healing Potion;;;2743;38-39;Shadowforge Warrior;3,48,202,203,205,206,210,212,213,215|i;3823;Lesser Invisibility Potion|w;2745;42+;Ambassador Infernus
 716|S;2920|i;2868;Patterned Bronze Bracers;g
 728|S;2785|E;2934|u;4648;Sigil of the Hammer
 734|S;2921|E;2920
 736|S;2934|i;4646;Star of Xil'yeh;;100;2417;39+;Grel'borg the Miser|i;4641;Hand of Dagun;;100;2937;43+;Dagun the Ravenous|i;4644;The Legacy Heart;;100;1060;44+;Mogh the Undying|u;4650;Bel'dugur's Note
 737|S;2934|E;2785|u;4647;Yagyin's Digest
 742|S;10881|E;12696
-743|S;2985|i;4751;Windfury Talon;;80;2962;7-8;Windfury Harpy
+743|S;2985|i;4751;Windfury Talon;;80;2962;7-8;Windfury Harpy;2963
 744|S;2987|i;4752;Azure Feather;;80;2964;9-10;Windfury Sorceress|i;4753;Bronze Feather;;80;2965;10-11;Windfury Matriarch
 745|S;2993|m;2949;5-6;Palemane Tanner|m;2950;6-7;Palemane Skinner|m;2951;7-8;Palemane Poacher
 746|S;2993|i;4703;Broken Tools;;o;;;Forge|u;4702;Prospector's Pick
 747|S;2980|i;4739;Plainstrider Meat;;80;2955;1-2;Plainstrider|i;4740;Plainstrider Feather;;80;2955;1-2;Plainstrider
-748|S;2948|i;4758;Prairie Wolf Paw;;40;2958;5-6;Prairie Wolf|i;4759;Plainstrider Talon;;50;2957;8-9;Elder Plainstrider
+748|S;2948|i;4758;Prairie Wolf Paw;;40;2958;5-6;Prairie Wolf;2959,2960,268558|i;4759;Plainstrider Talon;;50;2957;8-9;Elder Plainstrider;2955,2956,3068,3244,3245,3246
 749|S;2988
 750|S;2980|i;4742;Mountain Cougar Pelt;;80;2961;3;Mountain Cougar
 751|E;2988|u;4834;Venture Co. Documents
@@ -294,15 +294,15 @@ addon.QuestDetailData = [==[
 754|S;2948|e|u;5411;Winterhoof Cleansing Totem
 755|S;2981|E;2982
 756|S;2948|i;4801;Stalker Claws;;44;2959;7-8;Prairie Stalker|i;4802;Cougar Claws;;44;3035;7-8;Flatland Cougar
-757|S;2982|E;2981|i;4770;Bristleback Belt;;80;2952;3-4;Bristleback Quilboar
+757|S;2982|E;2981|i;4770;Bristleback Belt;;80;2952;3-4;Bristleback Quilboar;2953
 758|S;2948|e|u;5415;Thunderhorn Cleansing Totem
 759|S;2948|i;4803;Prairie Alpha Tooth;;36;2960;9-10;Prairie Wolf Alpha
 760|S;2948|e|u;5416;Wildmane Cleansing Totem
-761|S;2947|i;4769;Trophy Swoop Quill;;70;2970;7-9;Swoop
+761|S;2947|i;4769;Trophy Swoop Quill;;70;2970;7-9;Swoop;2969,2971
 763|S;2981|E;2993|u;4783;Totem of Hawkwind
 764|S;2988|m;2978;8-9;Venture Co. Worker|m;2979;9-10;Venture Co. Supervisor
 765|S;2988|i;4819;Fizsprocket's Clipboard;;100;3051;12;Supervisor Fizsprocket
-766|S;3055|i;4804;Prairie Wolf Heart;;10;2960;9-10;Prairie Wolf Alpha|i;4805;Flatland Cougar Femur;;7;3035;7-8;Flatland Cougar|i;4806;Plainstrider Scale;;8;2957;8-9;Elder Plainstrider|i;4807;Swoop Gizzard;;8;2971;8-10;Taloned Swoop
+766|S;3055|i;4804;Prairie Wolf Heart;;10;2960;9-10;Prairie Wolf Alpha;2958,2959,268558|i;4805;Flatland Cougar Femur;;7;3035;7-8;Flatland Cougar|i;4806;Plainstrider Scale;;8;2957;8-9;Elder Plainstrider;2956,3068|i;4807;Swoop Gizzard;;8;2971;8-10;Taloned Swoop;2969,2970
 767|S;2993|E;3054
 768|S;3050|i;2318;Light Leather;g
 769|S;3050|i;2318;Light Leather;g|i;2320;Coarse Thread;g;v
@@ -314,16 +314,16 @@ addon.QuestDetailData = [==[
 776|S;3057|i;4841;Horn of Arra'chea;;100;3058;11;Arra'chea
 777|S;2920|E;2921|u;4846;Cog #5
 778|S;2921|i;4847;Lotwil's Shackles of Elemental Binding;;100;2919;45;Fam'retor Guardian
-780|S;2980|i;4848;Battleboar Snout;;80;2966;3-4;Battleboar|i;4849;Battleboar Flank;;80;2954;4-5;Bristleback Battleboar
+780|S;2980|i;4848;Battleboar Snout;;80;2966;3-4;Battleboar;2954|i;4849;Battleboar Flank;;80;2954;4-5;Bristleback Battleboar;2966
 781|E;2981|u;4850;Bristleback Attack Plans
 782|S;1068|i;4640;Sign of the Earth;;100;2944;41-42;Boss Tho'grun|w;269756;42+;Malevolent Mirage
 784|S;3139|m;3128;5-6;Kul Tiras Sailor|m;3129;6-7;Kul Tiras Marine|m;3192;8;Lieutenant Benedict|w;278863;30+;Infernal
 786|S;3140|o;3189;Attack Plan: Valley of Trials|o;3190;Attack Plan: Sen'jin Village|o;3192;Attack Plan: Orgrimmar
 787|S;3144|E;3143
 788|S;3143|m;3098;1-2;Mottled Boar
-789|S;3143|i;4862;Scorpid Worker Tail;;80;3124;3;Scorpid Worker
+789|S;3143|i;4862;Scorpid Worker Tail;;80;3124;3;Scorpid Worker;3281
 790|S;3287|i;4905;Sarkoth's Mangled Claw;;100;3281;4;Sarkoth
-791|S;3147|i;4870;Canvas Scraps;;30;3128;5-6;Kul Tiras Sailor|w;278863;30+;Infernal
+791|S;3147|i;4870;Canvas Scraps;;30;3128;5-6;Kul Tiras Sailor;3119,3120,3129,3192,5808,5809|w;278863;30+;Infernal
 792|S;3145|m;3101;3-4;Vile Familiar
 793|S;1068|i;4615;Blacklash's Bindings;;100;2757;50+;Blacklash|i;4645;Chains of Hematus;;100;2759;50+;Hematus|u;4640;Sign of the Earth|u;4843;Amethyst Runestone|u;4844;Opal Runestone|u;4845;Diamond Runestone
 794|S;3145|i;4859;Burning Blade Medallion;;100;3183;5;Yarrog Baneshadow
@@ -334,19 +334,19 @@ addon.QuestDetailData = [==[
 808|S;3188|i;4864;Minshina's Skull;;o;;;Imprisoned Darkspear
 809|S;3216|E;3521|e
 812|S;3190|i;4904;Venomtail Antidote;;;3189;7;Kor'ghan
-813|S;3189|i;4886;Venomtail Poison Sac;;40;3127;9-10;Venomtail Scorpid|w;278863;30+;Infernal
+813|S;3189|i;4886;Venomtail Poison Sac;;40;3127;9-10;Venomtail Scorpid;3226,5823|w;278863;30+;Infernal
 815|S;3191|i;4890;Taillasher Egg;;o;;;Taillasher Eggs
-816|S;3193|i;4891;Kron's Amulet;;10;3110;9-11;Dreadmaw Crocolisk
-817|S;3194|i;4892;Durotar Tiger Fur;;35;3121;7-8;Durotar Tiger
-818|S;3304|i;4887;Intact Makrura Eye;;65;3103;6-7;Makrura Clacker|i;4888;Crawler Mucus;;50;3106;5-6;Pygmy Surf Crawler
+816|S;3193|i;4891;Kron's Amulet;;10;3110;9-11;Dreadmaw Crocolisk;3231
+817|S;3194|i;4892;Durotar Tiger Fur;;35;3121;7-8;Durotar Tiger;276198
+818|S;3304|i;4887;Intact Makrura Eye;;65;3103;6-7;Makrura Clacker;3104,3105,3141,6020|i;4888;Crawler Mucus;;50;3106;5-6;Pygmy Surf Crawler;3107,3108,3228
 819|E;3292|u;4926;Chen's Empty Keg
-821|S;3292|i;4893;Savannah Lion Tusk;;55;3425;14-15;Savannah Prowler|i;4894;Plainstrider Kidney;;40;3244;11-12;Greater Plainstrider|i;4895;Thunder Lizard Horn;;20;3238;22-23;Stormhide
-822|S;3292|i;4898;Lightning Gland;;50;3238;22-23;Stormhide|i;4897;Thunderhawk Saliva Gland;;80;3249;23-24;Greater Thunderhawk|i;4896;Kodo Liver;;80;5827;27;Brontus|w;268623;23+;Outraged Pillager
+821|S;3292|i;4893;Savannah Lion Tusk;;55;3425;14-15;Savannah Prowler;3241,3243,3415,3416,5828,5865|i;4894;Plainstrider Kidney;;40;3244;11-12;Greater Plainstrider;3245,3246|i;4895;Thunder Lizard Horn;;20;3238;22-23;Stormhide;3239,3240,3473
+822|S;3292|i;4898;Lightning Gland;;50;3238;22-23;Stormhide|i;4897;Thunderhawk Saliva Gland;;80;3249;23-24;Greater Thunderhawk|i;4896;Kodo Liver;;80;5827;27;Brontus;3234,3235,3236,3237,3474|w;268623;23+;Outraged Pillager
 823|S;3188|E;3142
 824|S;12737|E;12736|u;16408;Befouled Water Globe
 825|S;3139|i;4863;Gnomish Tools;;o;;;Gnomish Toolbox
 826|S;3188|m;3207;8-9;Hexed Troll|m;3206;8-9;Voodoo Troll|i;4866;Zalazane's Head;;100;3205;10;Zalazane
-827|S;3208|i;4871;Searing Collar;;100;3197;9-10;Burning Blade Fanatic
+827|S;3208|i;4871;Searing Collar;;100;3197;9-10;Burning Blade Fanatic;3195,3196,3198,3199
 828|S;3142|E;3208
 829|S;3208|E;3216|u;6658;Example Collar
 830|E;3139|u;4883;Admiral Proudmoore's Orders
@@ -359,12 +359,12 @@ addon.QuestDetailData = [==[
 837|S;3139|m;3111;6-7;Razormane Quilboar|m;3112;7-8;Razormane Scout|m;3113;8-9;Razormane Dustrunner|m;3114;9-10;Razormane Battleguard|w;278863;30+;Infernal
 838|S;10837|E;11057
 840|S;3336|E;3337|u;4992;Recruitment Letter
-841|S;7407|i;8483;Wastewander Water Pouch;g;53;5617;41-43;Wastewander Shadow Mage
+841|S;7407|i;8483;Wastewander Water Pouch;g;53;5617;41-43;Wastewander Shadow Mage;5615,5616,5618,5623,7805,7883
 842|S;3337|E;3338
 843|S;3341|m;3374;21-22;Bael'dun Excavator|m;3375;22-23;Bael'dun Foreman|i;5006;Khazgorm's Journal;;100;3392;26;Prospector Khazgorm|w;7873;33-34+;Razorfen Battleguard
-844|S;3338|i;5087;Plainstrider Beak;;80;3244;11-12;Greater Plainstrider
-845|S;3338|i;5086;Zhevra Hooves;;80;3242;13-14;Zhevra Runner|w;3634;15-16+;Deviate Stalker
-846|S;3341|i;5017;Nitroglycerin;;40;3376;23-24;Bael'dun Soldier|i;5018;Wood Pulp;;40;3376;23-24;Bael'dun Soldier|i;5019;Sodium Nitrate;;40;3376;23-24;Bael'dun Soldier
+844|S;3338|i;5087;Plainstrider Beak;;80;3244;11-12;Greater Plainstrider;3245,3246
+845|S;3338|i;5086;Zhevra Hooves;;80;3242;13-14;Zhevra Runner;3426,3466|w;3634;15-16+;Deviate Stalker
+846|S;3341|i;5017;Nitroglycerin;;40;3376;23-24;Bael'dun Soldier;3377,3378,6668|i;5018;Wood Pulp;;40;3376;23-24;Bael'dun Soldier;3377,3378,6668|i;5019;Sodium Nitrate;;40;3376;23-24;Bael'dun Soldier;3377,3378,6668
 847|S;2792|E;2706
 848|S;3390|i;5012;Fungal Spores;;o;;;Laden Mushroom|w;3630;15-16+;Deviate Coiler
 849|S;3341|o;3644;Bael Modan Flying Machine|w;7873;33-34+;Razorfen Battleguard
@@ -373,7 +373,7 @@ addon.QuestDetailData = [==[
 852|S;3389|i;5025;Hezrul's Head;;100;3396;19;Hezrul Bloodmark
 853|S;3390|E;3419|u;5027;Rendered Spores
 854|S;3418|E;3429
-855|S;3389|i;5030;Centaur Bracers;;100;3395;18;Verog the Dervish|w;3634;15-16+;Deviate Stalker
+855|S;3389|i;5030;Centaur Bracers;;100;3395;18;Verog the Dervish;3272,3273,3274,3275,3394,3396,3397,5837,5838,5841|w;3634;15-16+;Deviate Stalker
 857|S;3421|i;5038;Tear of the Moons;;o;;;General Twinbraid's Strongbox
 858|S;3439|i;5050;Ignition Key;;100;3445;18;Supervisor Lugwizzle|w;7288;23+;Grand Foreman Puzik Gallywix
 860|S;3441|E;3338
@@ -381,11 +381,11 @@ addon.QuestDetailData = [==[
 862|S;3443|i;5051;Dig Rat;;97;3444;1;Dig Rat|w;7873;33-34+;Razorfen Battleguard
 863|S;3439|E;3442|e|w;7288;23+;Grand Foreman Puzik Gallywix
 864|S;7407|E;5204|u;8527;Sealed Field Testing Kit
-865|S;3446|i;5055;Intact Raptor Horn;;80;3256;16-18;Sunscale Scytheclaw
+865|S;3446|i;5055;Intact Raptor Horn;;80;3256;16-18;Sunscale Scytheclaw;3257,5842
 866|S;3446|i;5056;Root Sample;;o;;;Peacebloom|w;3634;15-16+;Deviate Stalker
-867|S;3449|i;5064;Witchwing Talon;;39;3278;16-17;Witchwing Slayer
+867|S;3449|i;5064;Witchwing Talon;;39;3278;16-17;Witchwing Slayer;3276,3277,3279,3280,3452
 868|S;3428|i;5058;Silithid Egg;;o;;;Silithid Mound|u;5059;Digging Claw
-869|S;3464|i;5062;Raptor Head;;80;3256;16-18;Sunscale Scytheclaw
+869|S;3464|i;5062;Raptor Head;;80;3256;16-18;Sunscale Scytheclaw;3254,3255,3257,5842
 870|S;3448|e
 871|S;3429|m;3267;10-11;Razormane Water Seeker|m;3268;10-11;Razormane Thornweaver|m;3265;11-12;Razormane Hunter|w;267308;18-19+;Razormane Flesheater
 872|S;3429|m;3269;12-13;Razormane Geomancer|m;3266;12-13;Razormane Defender|i;5063;Kreenig Snarlsnout's Tusk;;100;3438;15;Kreenig Snarlsnout|w;267308;18-19+;Razormane Flesheater
@@ -405,34 +405,34 @@ addon.QuestDetailData = [==[
 886|S;5769|E;3448
 887|S;3391|m;3381;12-13;Southsea Brigand|m;3382;13-14;Southsea Cannoneer
 888|S;3391|i;5076;Shipment of Boots;;o;;;Drizzlik's Emporium|i;5077;Telescopic Lens;;o;;;Fragile - Do Not Drop
-889|S;3430|i;5075;Blood Shard;g;54;3263;19-20;Bristleback Geomancer
+889|S;3430|i;5075;Blood Shard;g;54;3263;19-20;Bristleback Geomancer;3258,3260,3261,3266,3280,3286,3458,3459,3461
 890|S;3391|E;3453|u;5080;Gazlowe's Ledger
-891|S;3339|m;3393;20;Captain Fairmount|m;3455;19;Cannoneer Whessan|m;3454;19;Cannoneer Smythe|i;5078;Theramore Medal;;80;3385;15-16;Theramore Marine|w;269453;55+;Theramore Elite
+891|S;3339|m;3393;20;Captain Fairmount|m;3455;19;Cannoneer Whessan|m;3454;19;Cannoneer Smythe|i;5078;Theramore Medal;;80;3385;15-16;Theramore Marine;3386,3393,3454,3455|w;269453;55+;Theramore Elite
 892|S;3453|E;3391|u;5080;Gazlowe's Ledger
-893|S;3433|i;5093;Razormane Backstabber;g;27;3456;20-21;Razormane Pathfinder|i;5092;Charred Razormane Wand;g;26;3458;23-24;Razormane Seer|i;5094;Razormane War Shield;g;25;3459;24-25;Razormane Warfrenzy
+893|S;3433|i;5093;Razormane Backstabber;g;27;3456;20-21;Razormane Pathfinder;3457|i;5092;Charred Razormane Wand;g;26;3458;23-24;Razormane Seer|i;5094;Razormane War Shield;g;25;3459;24-25;Razormane Warfrenzy
 894|S;3442
 895|E;3391|i;5084;Baron Longshore's Head;;100;3467;16;Baron Longshore
-896|S;3453|i;5097;Cats Eye Emerald;;10;3283;14-17;Venture Co. Enforcer
+896|S;3453|i;5097;Cats Eye Emerald;;10;3283;14-17;Venture Co. Enforcer;3286,9336
 897|E;3387|u;5138;Harvester's Head
 898|S;3465|E;3339|e|w;5434;46-47+;Coral Shark
-899|S;3432|i;5085;Bristleback Quilboar Tusk;;80;3258;17-18;Bristleback Hunter
+899|S;3432|i;5085;Bristleback Quilboar Tusk;;80;3258;17-18;Bristleback Hunter;3260,3261,3263,3259,3262
 900|o;4072;Main Control Valve|o;61936;Fuel Control Valve|o;61935;Regulator Valve
 901|i;5089;Console Key;;100;3471;16;Tinkerer Sniggles
 902|E;3442|u;5054;Samophlange
 903|S;3338|i;5096;Prowler Claws;;80;3425;14-15;Savannah Prowler|w;3655;18+;Mad Magglish
 905|S;3338|o;6907;Blue Raptor Nest|o;6908;Yellow Raptor Nest|o;6906;Red Raptor Nest|u;5165;Sunscale Feather
 906|S;3430|E;3429|u;5072;Lok's Skull
-907|S;3387|i;5143;Thunder Lizard Blood;;80;3239;20-21;Thunderhead
-913|S;3387|i;5164;Thunderhawk Wings;;100;3249;23-24;Greater Thunderhawk|w;268623;23+;Outraged Pillager
-914|S;5770|i;9738;Gem of Cobrahn;;100;3669;20+;Lord Cobrahn|i;9739;Gem of Anacondra;;100;3671;20+;Lady Anacondra|i;9740;Gem of Pythas;;100;3670;21+;Lord Pythas|i;9741;Gem of Serpentis;;100;3673;21+;Lord Serpentis
+907|S;3387|i;5143;Thunder Lizard Blood;;80;3239;20-21;Thunderhead;3238,3240
+913|S;3387|i;5164;Thunderhawk Wings;;100;3249;23-24;Greater Thunderhawk;3247,3424|w;268623;23+;Outraged Pillager
+914|S;5770|i;9738;Gem of Cobrahn;;100;3669;20+;Lord Cobrahn;5791|i;9739;Gem of Anacondra;;100;3671;20+;Lady Anacondra|i;9740;Gem of Pythas;;100;3670;21+;Lord Pythas|i;9741;Gem of Serpentis;;100;3673;21+;Lord Serpentis
 924|S;3521|o;3525;The Altar of Fire|u;4986;Flawed Power Stone
 936|S;6929|E;5769
 959|S;3665|i;5334;99-Year-Old Port;;100;3655;18+;Mad Magglish
 962|S;3419|i;5339;Serpentbloom;;o;;;Serpentbloom|w;3633;16-17+;Deviate Slayer
-964|S;11057|i;14619;Skeletal Fragments;;80;1789;55-56;Skeletal Acolyte|w;1788;56-57+;Skeletal Warlord
+964|S;11057|i;14619;Skeletal Fragments;;80;1789;55-56;Skeletal Acolyte;1783,1784,1785,1787,1788,15121|w;1788;56-57+;Skeletal Warlord
 972|S;5901
 974|S;10302|o;148503;Fire Plume Ridge Hot Spot|w;9376;56+;Blazerunner
-977|S;10305|i;12367;Pristine Yeti Horn;;10;7459;56-57;Ice Thistle Matriarch|w;10738;59+;High Chief Winterfall
+977|S;10305|i;12367;Pristine Yeti Horn;;10;7459;56-57;Ice Thistle Matriarch;7460|w;10738;59+;High Chief Winterfall
 980|S;10302|E;9298
 992|S;7724|i;8585;Tapped Dowsing Widget;;o;;;Sandsorrow Watch Water Hole|u;8584;Untapped Dowsing Widget|w;5647;43-44+;Sandfury Firecaller
 996|i;11516;Cenarion Plant Salve
@@ -440,12 +440,12 @@ addon.QuestDetailData = [==[
 1000|S;10881|E;5769
 1004|S;10879|E;5769
 1013|S;2934|i;6283;The Book of Ur;;o;;;The Book of Ur|w;2529;24-25+;Son of Arugal
-1014|S;1938|i;5442;Head of Arugal;;100;4275;26+;Archmage Arugal
+1014|S;1938|i;5442;Head of Arugal;;100;4275;26+;Archmage Arugal;10000
 1018|S;10880|E;5769
 1048|S;2425|m;3977;42+;High Inquisitor Whitemane|m;3976;42+;Scarlet Commander Mograine|m;3975;40+;Herod|m;3974;34+;Houndmaster Loksey
 1049|S;3978|i;5535;Compendium of the Fallen;;o;;;Compendium of the Fallen|w;3974;34+;Houndmaster Loksey
 1051|S;3981|E;3982|i;5538;Vorrel's Wedding Ring;;100;3984;33+;Nancy Vishas
-1058|S;3995|i;5582;Stonetalon Sap;;80;4020;22-23;Sap Beast|i;5584;Twilight Whisker;;80;4067;23-24;Twilight Runner|i;5585;Courser Eye;;80;4018;22-23;Antlered Courser|i;5583;Fey Dragon Scale;;80;4016;24-25;Fey Dragon|w;4407;55+;Teloren
+1058|S;3995|i;5582;Stonetalon Sap;;80;4020;22-23;Sap Beast|i;5584;Twilight Whisker;;80;4067;23-24;Twilight Runner|i;5585;Courser Eye;;80;4018;22-23;Antlered Courser;4019|i;5583;Fey Dragon Scale;;80;4016;24-25;Fey Dragon;4017,4066|w;4407;55+;Teloren
 1060|S;3449|E;3995|u;5594;Letter to Jin'Zil
 1061|S;4047|E;4049
 1062|S;4049|m;3989;18-19;Venture Co. Logger
@@ -469,19 +469,19 @@ addon.QuestDetailData = [==[
 1098|S;1952|E;4444
 1102|S;4451|i;5793;Razorflank's Heart;;100;4421;33+;Charlga Razorflank
 1103|S;7007|i;6637;Water Sapta;;v|w;5434;46-47+;Coral Shark
-1104|S;4454|i;5794;Salty Scorpid Venom;;29;4140;31-32;Scorpid Reaver
-1105|S;4453|i;5795;Hardened Tortoise Shell;;30;4143;34-35;Sparkleshell Snapper
+1104|S;4454|i;5794;Salty Scorpid Venom;;29;4140;31-32;Scorpid Reaver;4139,5937
+1105|S;4453|i;5795;Hardened Tortoise Shell;;30;4143;34-35;Sparkleshell Snapper;4142,4144
 1106|S;4454|E;4618
-1107|S;4453|i;5796;Encrusted Tail Fin;;80;877;35-36+;Saltscale Forager
-1108|S;4618|i;5797;Indurium Flake;;60;2893;39-40;Stonevault Bonesnapper
-1109|S;2055|i;5801;Kraul Guano;;80;4538;30-31+;Kraul Bat
+1107|S;4453|i;5796;Encrusted Tail Fin;;80;877;35-36+;Saltscale Forager;871,873,875,879
+1108|S;4618|i;5797;Indurium Flake;;60;2893;39-40;Stonevault Bonesnapper;6733,2894,2892,2889,2890,2891,5868
+1109|S;2055|i;5801;Kraul Guano;;80;4538;30-31+;Kraul Bat;4539,4425
 1110|S;4452|i;5798;Rocket Car Parts;;o;;;Rocket Car Rubble
 1111|S;4452|E;3453|u;5799;Kravel's Parts Order
 1112|S;3453|E;4452|u;5800;Kravel's Parts
-1113|S;2055|i;5805;Heart of Zeal;;80;4281;29-30+;Scarlet Scout
+1113|S;2055|i;5805;Heart of Zeal;;80;4281;29-30+;Scarlet Scout;3974,3975,3976,3977,3983,4280,4282,4283,4284,4285
 1114|S;4452|E;4454|u;5802;Delicate Car Parts
 1115|S;4452|E;773
-1116|S;773|i;5803;Speck of Dream Dust;;20;740;34-35;Adolescent Whelp
+1116|S;773|i;5803;Speck of Dream Dust;;20;740;34-35;Adolescent Whelp;741,742,744,745,746,14445
 1117|S;773|E;4452|u;5804;Goblin Rumors
 1118|S;4452|E;2498|u;5826;Kravel's Scheme
 1119|S;2498|E;4452|u;5806;Fool's Stout
@@ -492,7 +492,7 @@ addon.QuestDetailData = [==[
 1124|S;11801|E;13220|u;17355;Rabine's Letter
 1125|S;13220|m;12178;55-56;Tortured Druid|m;12179;56-57;Tortured Sentinel
 1126|S;13220|i;17346;Encrusted Silithid Object;;100;13301;56-57;Hive'Ashi Ambusher
-1127|S;2498|i;4016;Zanzil's Mixture;;33;1491;44;Zanzil Naga
+1127|S;2498|i;4016;Zanzil's Mixture;;33;1491;44;Zanzil Naga;1488,1489,1490,2530,2534,2535,2536,2537
 1130|S;3387|E;3441
 1131|S;3441|i;5837;Steelsnap's Rib;;100;4548;30;Steelsnap
 1136|S;3441|i;5811;Frostmaw's Mane;;100;4504;37;Frostmaw|w;13602;36+;The Abominable Greench
@@ -501,26 +501,26 @@ addon.QuestDetailData = [==[
 1145|S;3428|E;4485|u;5846;Korran's Sealed Note
 1146|S;4485|E;4483|u;5850;Belgrom's Sealed Note
 1147|S;4483|m;4130;32-33;Silithid Searcher|m;4133;33-34;Silithid Hive Drone|m;4131;34-35;Silithid Invader
-1148|E;3428|i;5855;Silithid Heart;;30;4133;33-34;Silithid Hive Drone|i;5854;Silithid Talon;;80;4133;33-34;Silithid Hive Drone|i;5853;Intact Silithid Carapace;;80;4133;33-34;Silithid Hive Drone
+1148|E;3428|i;5855;Silithid Heart;;30;4133;33-34;Silithid Hive Drone;4130,4131,4132|i;5854;Silithid Talon;;80;4133;33-34;Silithid Hive Drone;4130,4131,4132|i;5853;Intact Silithid Carapace;;80;4133;33-34;Silithid Hive Drone;4130,4131,4132
 1149|S;2986
 1150|S;2986|i;5843;Grenka's Claw;;100;4490;31;Grenka Bloodscreech
 1151|S;2986|i;5844;Fragments of Rok'Alim;;100;4499;30+;Rok'Alim the Pounder
 1152|S;2986|E;4489
-1153|S;3433|i;5842;Unrefined Ore Sample;;20;4113;28-29;Gravelsnout Digger|w;4499;30+;Rok'Alim the Pounder
+1153|S;3433|i;5842;Unrefined Ore Sample;;20;4113;28-29;Gravelsnout Digger;4116,14427|w;4499;30+;Rok'Alim the Pounder
 1154|S;4489|i;5860;Legacy of the Aspects;;o;;;The Legacy of the Aspects
 1159|S;4489|E;4488
 1160|S;4488|i;5861;Beginnings of the Undead Threat;;o;;;Beginnings of the Undead Threat|w;3974;34+;Houndmaster Loksey
 1164|S;4486|i;5830;Kenata's Head;;100;4480;35;Kenata Dabyrie|i;5832;Marcel's Head;;100;4481;34;Marcel Dabyrie|i;5831;Fardel's Head;;100;4479;33;Fardel Dabyrie
 1166|S;4500|i;5834;Mok'Morokk's Snuff;;o;;;Mok'Morokk's Snuff|i;5835;Mok'Morokk's Grog;;o;;;Mok'Morokk's Grog|i;5836;Mok'Morokk's Strongbox;;o;;;Mok'Morokk's Strongbox
 1168|S;4502|m;4329;41-42;Firemane Scout|m;4331;42-43;Firemane Ash Tail|m;4328;43-44;Firemane Scalebane|w;10184;63+;Onyxia
-1169|S;4501|i;5840;Searing Tongue;;25;4323;41-42;Searing Hatchling|i;5841;Searing Heart;;25;4323;41-42;Searing Hatchling
+1169|S;4501|i;5840;Searing Tongue;;25;4323;41-42;Searing Hatchling;4324|i;5841;Searing Heart;;25;4323;41-42;Searing Hatchling;4324
 1170|S;4501|E;4500
 1171|S;4500|E;4501
 1172|S;4501|o;20359;Egg of Onyxia
 1173|S;4500|E;4501|m;4500;45+;Overlord Mok'Morokk
 1175|S;4629|m;4147;30-31;Saltstone Basilisk|m;4151;32-33;Saltstone Crystalhide|m;4150;34-35;Saltstone Gazer
-1176|S;4630|i;5848;Hollow Vulture Bone;;100;4154;30-32;Salt Flats Scavenger
-1177|S;4503|i;5847;Mirefin Head;;33;4359;35-36;Mirefin Murloc|w;269453;55+;Theramore Elite
+1176|S;4630|i;5848;Hollow Vulture Bone;;100;4154;30-32;Salt Flats Scavenger;4158
+1177|S;4503|i;5847;Mirefin Head;;33;4359;35-36;Mirefin Murloc;4363,4362,4360,4358,4361|w;269453;55+;Theramore Elite
 1178|S;4630|E;3391
 1180|S;3391|E;4631
 1181|S;4631|E;2496
@@ -534,7 +534,7 @@ addon.QuestDetailData = [==[
 1189|S;4708|E;4706|u;5865;Modified Seaforium Booster
 1190|S;4630
 1191|S;4709
-1192|S;4630|i;5833;Indurium Ore;;;4847;39-40+;Shadowforge Relic Hunter
+1192|S;4630|i;5833;Indurium Ore;;;4847;39-40+;Shadowforge Relic Hunter;4850,4852,4855,4860,4861,4863,7011,7012,7022,7023
 1194|E;4630|u;5866;Sample of Indurium Ore
 1195|S;4721|i;5868;Filled Etched Phial;;o;;;Ashenvale Moonwell|u;5867;Etched Phial
 1196|S;4721|E;4722|u;5868;Filled Etched Phial
@@ -544,14 +544,14 @@ addon.QuestDetailData = [==[
 1202|S;4791|i;5882;Captain's Documents;;o;;;Captain's Footlocker
 1203|S;4792|i;3853;Moonsteel Broadsword;g
 1205|S;3441|i;5945;Deadmire's Tooth;;100;4841;45;Deadmire|w;4394;39-40+;Bubbling Swamp Ooze
-1206|S;4792|i;5884;Unpopped Darkmist Eye;;100;4379;38-39;Darkmist Silkspinner
+1206|S;4792|i;5884;Unpopped Darkmist Eye;;100;4379;38-39;Darkmist Silkspinner;4376,4377,4378,4380
 1218|S;4792|i;3713;Soothing Spices;g;v
 1221|S;3446|i;5876;Blueleaf Tuber;;o;;;Blueleaf Tuber|i;5880;Crate With Holes;;o;;;Crate with Holes|i;5897;Snufflenose Owner's Manual;;o;;;Snufflenose Owner's Manual|i;6684;Snufflenose Command Stick;;o;;;Snufflenose Command Sticks|w;4420;32+;Overlord Ramtusk
 1238|E;4791|u;5917;Spy's Report
 1239|E;4791|u;5918;Defiant Orc Head
 1240|S;4791|E;2519|u;5918;Defiant Orc Head
 1251|E;4926|u;5919;Blackened Iron Shield
-1261|E;4791|i;5942;Jeweled Pendant;;5;4403;41-42;Muckshell Pincer
+1261|E;4791|i;5942;Jeweled Pendant;;5;4403;41-42;Muckshell Pincer;4405,4401,4404,4402,14236
 1262|S;4791|E;4047|u;5942;Jeweled Pendant
 1268|E;4926
 1269|E;4926|u;5950;Reethe's Badge
@@ -559,14 +559,14 @@ addon.QuestDetailData = [==[
 1273|S;4983|E;4926|m;4980;35;Paval Reethe
 1276|S;4926|E;4943|u;5919;Blackened Iron Shield
 1321|S;4926|E;5087|u;5919;Blackened Iron Shield
-1322|S;5087|i;5959;Acidic Venom Sac;;10;4412;38-39;Darkfang Creeper
+1322|S;5087|i;5959;Acidic Venom Sac;;10;4412;38-39;Darkfang Creeper;4411,4413,4414,4415
 1323|S;5087|E;4926
 1358|S;5204|E;3390|u;6016;Wolf Heart Sample
 1359|S;1937|E;5204|u;10283;Wolf Heart Samples
 1361|S;3230|E;3389
 1362|S;3389|E;5395
 1365|S;5395|i;6066;Khan Dez'hepah's Head;;100;5600;35;Khan Dez'hepah
-1366|S;5395|i;6067;Centaur Ear;;20;4640;33-34;Magram Wrangler
+1366|S;5395|i;6067;Centaur Ear;;20;4640;33-34;Magram Wrangler;4632,4633,4634,4635,4636,4637,4638,4639,4641,4642
 1367|S;5412|E;5398
 1368|S;5412|E;5397
 1369|S;5398|i;6083;Broken Tears;;o;;;Tear of Theradras
@@ -578,7 +578,7 @@ addon.QuestDetailData = [==[
 1375|S;5398|i;6073;Khan Shaka's Head;;100;5602;37;Khan Shaka
 1380|S;5397|i;6077;Maraudine Key Fragment;;100;5402;42+;Khan Hratha
 1381|S;5398|i;6077;Maraudine Key Fragment;;100;5402;42+;Khan Hratha
-1383|S;5414|i;6080;Shadow Panther Heart;;35;768;39-40;Shadow Panther|i;6081;Mire Lord Fungus;;100;1081;42;Mire Lord|i;6082;Deepstrider Tumor;;100;4686;38-39+;Deepstrider Giant
+1383|S;5414|i;6080;Shadow Panther Heart;;35;768;39-40;Shadow Panther|i;6081;Mire Lord Fungus;;100;1081;42;Mire Lord|i;6082;Deepstrider Tumor;;100;4686;38-39+;Deepstrider Giant;4687
 1388|S;5414|E;5418|u;6086;Faustin's Truth Serum
 1389|S;1776|i;6071;Draenethyst Crystal;;o;;;Draenethyst Crystals
 1391|S;5418|E;5416|u;6089;Zraedus's Brew
@@ -586,7 +586,7 @@ addon.QuestDetailData = [==[
 1393|S;5391|e
 1394|S;4488|E;2986
 1418|S;1442|E;5394
-1419|S;5394|i;6166;Coyote Jawbone;;80;2728;37-38;Feral Crag Coyote
+1419|S;5394|i;6166;Coyote Jawbone;;80;2728;37-38;Feral Crag Coyote;2727,2729,2730
 1420|S;5394|E;1442|u;6167;Neeka's Report
 1422|S;5592|E;5593
 1424|S;1443|i;6175;Atal'ai Artifact;;o;;;Atal'ai Artifact|w;5226;47-48+;Murk Worm
@@ -599,10 +599,10 @@ addon.QuestDetailData = [==[
 1432|S;5640|E;5641
 1433|S;5641|E;4498
 1434|S;5641|m;4670;31-32;Hatefury Rogue|m;4672;31-32;Hatefury Felsworn|m;4673;32-33;Hatefury Betrayer|m;4675;32-33;Hatefury Hellcaller
-1435|S;4498|i;6435;Infused Burning Gem;;;4663;30-31;Burning Blade Augur|u;6436;Burning Gem
+1435|S;4498|i;6435;Infused Burning Gem;;;4663;30-31;Burning Blade Augur;4664,4665,4666,4667,4668,4705,13019|u;6436;Burning Gem
 1436|S;5641|E;5640
 1444|S;5598|E;1443
-1445|S;1443|i;6181;Fetish of Hakkar;;40;5256;48-49+;Atal'ai Warrior
+1445|S;1443|i;6181;Fetish of Hakkar;;40;5256;48-49+;Atal'ai Warrior;5243,5259,5261,5263,5267,5269,5270,5271,5273,5399
 1446|S;5598|i;6212;Head of Jammal'an;;100;5710;54+;Jammal'an the Prophet
 1462|S;5888
 1463|S;5887
@@ -620,14 +620,14 @@ addon.QuestDetailData = [==[
 1483|S;3442|E;4201
 1484|S;4498|E;5641
 1485|S;5765|i;6487;Vile Familiar Head;;80;3101;3-4;Vile Familiar
-1486|S;5767|i;6443;Deviate Hide;;80;3633;16-17+;Deviate Slayer
+1486|S;5767|i;6443;Deviate Hide;;80;3633;16-17+;Deviate Slayer;3630,3631,3632,3634,3636,3637,3641,3653,3654,3674
 1487|S;5768|m;3636;18-19+;Deviate Ravager|m;5755;20+;Deviate Viper|m;5761;19-20+;Deviate Shambler|m;5056;20-21+;Deviate Dreadfang
 1488|S;5641|m;5760;40+;Lord Azrethoc|m;5771;40;Jugkar Grim'rod
 1489|S;3448|E;5769
 1490|S;5769|E;5770
-1491|S;3446|i;6464;Wailing Essence;;100;3638;16-17+;Devouring Ectoplasm
+1491|S;3446|i;6464;Wailing Essence;;100;3638;16-17+;Devouring Ectoplasm;3640,5763,5776,5777,5778
 1492|S;3390|E;3453|u;6462;Secure Crate
-1498|S;5810|i;6486;Singed Scale;;80;3130;9-10;Thunder Lizard|w;278863;30+;Infernal
+1498|S;5810|i;6486;Singed Scale;;80;3130;9-10;Thunder Lizard;3131|w;278863;30+;Infernal
 1499|S;5765|E;3145
 1501|S;5875|i;6535;Tablet of Verga;;o;;;Burning Blade Stash
 1502|S;5810|E;5878
@@ -653,8 +653,8 @@ addon.QuestDetailData = [==[
 1522|S;5892|E;5907
 1523|S;5906|E;5907
 1524|S;5907|E;5900|u;6653;Torch of the Dormant Flame
-1525|S;5900|i;5026;Fire Tar;;100;3267;10-11;Razormane Water Seeker|i;6652;Reagent Pouch;;100;3199;10-11;Burning Blade Cultist|w;267308;18-19+;Razormane Flesheater
-1526|S;5900|i;6655;Glowing Ember;;100;5893;12;Minor Manifestation of Fire
+1525|S;5900|i;5026;Fire Tar;;100;3267;10-11;Razormane Water Seeker;3268,3269,3271,1174,3458|i;6652;Reagent Pouch;;100;3199;10-11;Burning Blade Cultist;1166|w;267308;18-19+;Razormane Flesheater
+1526|S;5900|i;6655;Glowing Ember;;100;5893;12;Minor Manifestation of Fire;268763
 1527|E;5907
 1528|S;5892|E;5901
 1529|S;5906|E;5901
@@ -669,10 +669,10 @@ addon.QuestDetailData = [==[
 1656|S;6775|E;6747|u;7626;Bundle of Furs
 1690|S;7407|m;5618;41-42;Wastewander Bandit|m;5616;40-41;Wastewander Thief
 1691|S;7407|m;5615;43-44;Wastewander Rogue|m;5623;44-45;Wastewander Assassin|m;5617;41-43;Wastewander Shadow Mage
-1707|S;7408|i;8483;Wastewander Water Pouch;g;53;5617;41-43;Wastewander Shadow Mage
-1712|S;6176|i;3357;Liferoot;g;o;;;Liferoot|i;3901;Bloodscalp Tusk;;37;587;33-34;Bloodscalp Warrior|i;6851;Essence of the Exile|u;6929;Bath'rah's Parchment
+1707|S;7408|i;8483;Wastewander Water Pouch;g;53;5617;41-43;Wastewander Shadow Mage;5615,5616,5618,5623,7805,7883
+1712|S;6176|i;3357;Liferoot;g;o;;;Liferoot|i;3901;Bloodscalp Tusk;;37;587;33-34;Bloodscalp Warrior;588,595,597,660,671,694,697,699,701,702|i;6851;Essence of the Exile|u;6929;Bath'rah's Parchment
 1713|S;6176|i;6894;Whirlwind Heart;;100;6239;40+;Cyclonian
-1714|i;4480;Thundering Charm;;39;2762;38-39;Thundering Exile|i;4479;Burning Charm;;34;2760;38-39;Burning Exile|i;4481;Cresting Charm;;32;2761;38-39;Cresting Exile
+1714|i;4480;Thundering Charm;;39;2762;38-39;Thundering Exile;2572,2573,2574|i;4479;Burning Charm;;34;2760;38-39;Burning Exile;2572,2573,2574|i;4481;Cresting Charm;;32;2761;38-39;Cresting Exile;2572,2573,2574
 1718|S;3354|E;6236
 1719|S;6236|m;6238;33;Big Will|e
 1740|S;6247|i;6914;Soran'ruk Fragment;;100;4809;24-25+;Twilight Acolyte|i;6915;Large Soran'ruk Fragment;;100;3855;21+;Shadowfang Darksoul
@@ -683,29 +683,29 @@ addon.QuestDetailData = [==[
 1799|S;6266|E;6546|i;7291;Infernal Orb;;55;4668;38-39;Burning Blade Summoner
 1801|S;6251|E;6293
 1803|S;6293|i;6931;Moldy Tome;;o;;;Tome of the Cabal|i;6997;Tattered Manuscript;;o;;;Damaged Chest
-1805|S;6293|E;6251|i;6930;Rod of Channeling;;80;1057;27;Dragonmaw Bonewarder|u;7006;Reconstructed Tome|w;260804;28-29+;Highland Lurker
+1805|S;6293|E;6251|i;6930;Rod of Channeling;;80;1057;27;Dragonmaw Bonewarder;1038,275046|u;7006;Reconstructed Tome|w;260804;28-29+;Highland Lurker
 1818|S;2131|E;1496
 1819|S;1496|m;6390;11;Ulag the Cleaver
 1820|S;1496|E;1500
 1821|S;1500|i;7567;Agamand Family Axe;;o;;;Agamand Weapon Rack|i;7568;Agamand Family Dagger;;o;;;Agamand Weapon Rack|i;7569;Agamand Family Mace;;o;;;Agamand Weapon Rack|i;7566;Agamand Family Sword;;o;;;Agamand Weapon Rack
 1822|S;1500
 1823|S;3354|E;6394
-1824|S;6394|i;7119;Twitching Antenna;;100;3252;21-22;Silithid Swarmer
+1824|S;6394|i;7119;Twitching Antenna;;100;3252;21-22;Silithid Swarmer;3250,3251,3253,3503
 1825|S;6394|E;5878
-1838|S;5878|i;7126;Smoky Iron Ingot;;80;3999;21-22;Windshear Digger|i;7127;Powdered Azurite;;80;2269;26-27;Hillsbrad Miner|i;3575;Iron Bar;g|i;6841;Vial of Phlogiston;;100;6168;28+;Roogug
+1838|S;5878|i;7126;Smoky Iron Ingot;;80;3999;21-22;Windshear Digger;3998,4001,4002,4003,4004|i;7127;Powdered Azurite;;80;2269;26-27;Hillsbrad Miner|i;3575;Iron Bar;g|i;6841;Vial of Phlogiston;;100;6168;28+;Roogug
 1839|S;5878|E;6408
 1840|S;5878|E;6410
 1841|S;5878|E;6411
-1842|S;6408|i;7128;Uncloven Satyr Hoof;;80;3770;27-28;Bleakheart Shadowstalker
+1842|S;6408|i;7128;Uncloven Satyr Hoof;;80;3770;27-28;Bleakheart Shadowstalker;3752,3754,3755,3757,3758,3759,3762,3763,3765,3767
 1843|S;6408
 1844|S;6410|i;6840;Galvanized Horn;;80;6167;28;Chimaera Matriarch
 1845|S;6410
-1846|S;6411|i;7134;Sturdy Dragonmaw Shinbone;;;1034;26-27;Dragonmaw Raider|u;7131;Dragonmaw Shinbone
+1846|S;6411|i;7134;Sturdy Dragonmaw Shinbone;;;1034;26-27;Dragonmaw Raider;1035,1036,1038,1057|u;7131;Dragonmaw Shinbone
 1847|S;6411
 1848|S;5878
 1858|S;6446|i;7295;Tazan's Logbook|u;7209;Tazan's Satchel|u;7208;Tazan's Key
 1859|S;3170|E;6446
-1878|S;7408|i;8483;Wastewander Water Pouch;g;53;5617;41-43;Wastewander Shadow Mage
+1878|S;7408|i;8483;Wastewander Water Pouch;g;53;5617;41-43;Wastewander Shadow Mage;5615,5616,5618,5623,7805,7883
 1881|S;2128|E;4568
 1882|S;4568|i;7227;Balnir Snapdragons;;o;;;Balnir Snapdragons
 1883|S;7311|E;5880
@@ -733,7 +733,7 @@ addon.QuestDetailData = [==[
 1958|S;6546
 1959|S;5880|E;4568
 1960|S;4568|i;7292;Filled Containment Coffer;;o;;;Filled Containment Coffer|i;7247;Chest of Containment Coffers;;o;;;Chest of Containment Coffers|i;7308;Cantation of Manifestation;;o;;;Cantation of Manifestation
-1961|S;4568|E;4576|i;2589;Linen Cloth;g;o;;;Hidden Strongbox|i;7293;Dalaran Mana Gem;;80;1867;13-14;Dalaran Apprentice
+1961|S;4568|E;4576|i;2589;Linen Cloth;g;o;;;Hidden Strongbox|i;7293;Dalaran Mana Gem;;80;1867;13-14;Dalaran Apprentice;1888,1889,1912,1913,1914,1915,3577,3578,246668,246692
 1962|S;11049
 1963|S;6446|i;7209;Tazan's Satchel;g;100;6494;13;Tazan
 1978|S;6467|E;2425|u;7294;Andron's Ledger
@@ -742,10 +742,10 @@ addon.QuestDetailData = [==[
 2161|S;6786|E;6928|u;7629;Ukor's Burden
 2202|S;6868|i;8047;Magenta Fungus Cap;;o;;;Magenta Cap Clusters
 2203|S;6868|i;7867;Vessel of Dragon's Blood;;;2726;43-45+;Scorched Guardian|u;7870;Thaumaturgy Vessel Lockbox
-2258|S;6868|i;7847;Buzzard Gizzard;;20;2831;39-41;Giant Buzzard|i;7846;Crag Coyote Fang;;80;2729;38-40;Elder Crag Coyote|i;7848;Rock Elemental Shard;;20;2735;37-39;Lesser Rock Elemental
+2258|S;6868|i;7847;Buzzard Gizzard;;20;2831;39-41;Giant Buzzard;2829,2830,6013|i;7846;Crag Coyote Fang;;80;2729;38-40;Elder Crag Coyote;2727,2728,2730|i;7848;Rock Elemental Shard;;20;2735;37-39;Lesser Rock Elemental;92,2736,2745,2752,2791,2919,8278
 2278|m;7172;60;Lore Keeper of Norgannon|w;2748;47+;Archaedas
 2280|E;3978
-2283|S;6986|i;7666;Shattered Necklace;;14;4852;37-38+;Stonevault Oracle
+2283|S;6986|i;7666;Shattered Necklace;;14;4852;37-38+;Stonevault Oracle;4844,4845,4846,4851,4856
 2284|S;6986|E;6912
 2318|S;6912|E;6868
 2338|S;6868
@@ -759,26 +759,26 @@ addon.QuestDetailData = [==[
 2381|S;7161|i;7968;Southsea Treasure;;;7168;18;Polly|u;7970;E.C.A.C.|u;5060;Thieves' Tools
 2382|S;3402|E;7161
 2383|S;3143|E;3153|u;12635;Simple Parchment
-2418|S;2817|i;8009;Dentrium Power Stone;;40;4846;35-36+;Shadowforge Digger|i;8052;An'Alleum Power Stone;;55;4844;35-36+;Shadowforge Surveyor
+2418|S;2817|i;8009;Dentrium Power Stone;;40;4846;35-36+;Shadowforge Digger;4844,4845,4847,4848,4849,7030,7091,7290|i;8052;An'Alleum Power Stone;;55;4844;35-36+;Shadowforge Surveyor;4845,4846,4847,4848,4849,7030,7091,7290
 2440|S;3978|E;3009|u;8070;Reward Voucher
 2458|S;3401|E;7233|u;8051;Flare Gun
 2460|S;3401|m;3401;60;Shenthul
 2478|S;7233|E;3401|m;7310;25;Mutated Venture Co. Drone|m;7307;23;Venture Co. Lookout|m;7308;22;Venture Co. Patroller|i;8074;Gallywix's Head;;100;7288;23+;Grand Foreman Puzik Gallywix|i;8072;Silixiz's Tower Key;;100;7287;22;Foreman Silixiz|i;8073;Cache of Zanzil's Altered Mixture;;o;;;Gallywix's Lockbox
 2479|S;3401|E;2391
 2480|S;2391|e
-2521|S;7363|i;8244;Flawless Draenethyst Sphere;;;5993;52-53;Helboar
-2522|S;7363|i;8244;Flawless Draenethyst Sphere;;;5993;52-53;Helboar
+2521|S;7363|i;8244;Flawless Draenethyst Sphere;;;5993;52-53;Helboar;5974,5975,5976,5977,5978,5979,5981,5982,5983,5984
+2522|S;7363|i;8244;Flawless Draenethyst Sphere;;;5993;52-53;Helboar;5974,5975,5976,5977,5978,5979,5981,5982,5983,5984
 2523|i;11516;Cenarion Plant Salve
-2581|S;7505|i;8391;Snickerfang Jowl;;37;8300;51;Ravage|i;8392;Blasted Boar Lung;;39;5993;52-53;Helboar|i;8393;Scorpok Pincer;;31;8301;53;Clack the Reaver
-2582|S;7505|i;8391;Snickerfang Jowl;;37;8300;51;Ravage|i;8392;Blasted Boar Lung;;39;5993;52-53;Helboar|i;8393;Scorpok Pincer;;31;8301;53;Clack the Reaver
-2583|S;7505|i;8392;Blasted Boar Lung;;39;5993;52-53;Helboar|i;8393;Scorpok Pincer;;31;8301;53;Clack the Reaver|i;8394;Basilisk Brain;;38;5990;46-48;Redstone Basilisk
-2584|S;7505|i;8392;Blasted Boar Lung;;39;5993;52-53;Helboar|i;8393;Scorpok Pincer;;31;8301;53;Clack the Reaver|i;8394;Basilisk Brain;;38;5990;46-48;Redstone Basilisk
-2585|S;7505|i;8393;Scorpok Pincer;;37;5988;50-51;Scorpok Stinger|i;8396;Vulture Gizzard;;34;5982;46-48;Black Slayer|i;8392;Blasted Boar Lung;;39;5993;52-53;Helboar
-2586|S;7505|i;8393;Scorpok Pincer;;37;5988;50-51;Scorpok Stinger|i;8396;Vulture Gizzard;;34;5982;46-48;Black Slayer|i;8392;Blasted Boar Lung;;39;5993;52-53;Helboar
-2601|S;7506|i;8394;Basilisk Brain;;34;8302;49;Deatheye|i;8396;Vulture Gizzard;;34;5982;46-48;Black Slayer
-2602|S;7506|i;8394;Basilisk Brain;;34;8302;49;Deatheye|i;8396;Vulture Gizzard;;34;5982;46-48;Black Slayer
-2603|S;7506|i;8396;Vulture Gizzard;;34;5982;46-48;Black Slayer|i;8391;Snickerfang Jowl;;37;8300;51;Ravage
-2604|S;7506|i;8396;Vulture Gizzard;;34;5982;46-48;Black Slayer|i;8391;Snickerfang Jowl;;37;8300;51;Ravage
+2581|S;7505|i;8391;Snickerfang Jowl;;37;8300;51;Ravage;5984,5985|i;8392;Blasted Boar Lung;;39;5993;52-53;Helboar;5992,8303|i;8393;Scorpok Pincer;;31;8301;53;Clack the Reaver;5988
+2582|S;7505|i;8391;Snickerfang Jowl;;37;8300;51;Ravage;5984,5985|i;8392;Blasted Boar Lung;;39;5993;52-53;Helboar;5992,8303|i;8393;Scorpok Pincer;;31;8301;53;Clack the Reaver;5988
+2583|S;7505|i;8392;Blasted Boar Lung;;39;5993;52-53;Helboar;5992,8303|i;8393;Scorpok Pincer;;31;8301;53;Clack the Reaver;5988|i;8394;Basilisk Brain;;38;5990;46-48;Redstone Basilisk;5991,8302
+2584|S;7505|i;8392;Blasted Boar Lung;;39;5993;52-53;Helboar;5992,8303|i;8393;Scorpok Pincer;;31;8301;53;Clack the Reaver;5988|i;8394;Basilisk Brain;;38;5990;46-48;Redstone Basilisk;5991,8302
+2585|S;7505|i;8393;Scorpok Pincer;;37;5988;50-51;Scorpok Stinger;8301|i;8396;Vulture Gizzard;;34;5982;46-48;Black Slayer;5983|i;8392;Blasted Boar Lung;;39;5993;52-53;Helboar;5992,8303
+2586|S;7505|i;8393;Scorpok Pincer;;37;5988;50-51;Scorpok Stinger;8301|i;8396;Vulture Gizzard;;34;5982;46-48;Black Slayer;5983|i;8392;Blasted Boar Lung;;39;5993;52-53;Helboar;5992,8303
+2601|S;7506|i;8394;Basilisk Brain;;34;8302;49;Deatheye;5990,5991|i;8396;Vulture Gizzard;;34;5982;46-48;Black Slayer;5983
+2602|S;7506|i;8394;Basilisk Brain;;34;8302;49;Deatheye;5990,5991|i;8396;Vulture Gizzard;;34;5982;46-48;Black Slayer;5983
+2603|S;7506|i;8396;Vulture Gizzard;;34;5982;46-48;Black Slayer;5983|i;8391;Snickerfang Jowl;;37;8300;51;Ravage;5984,5985
+2604|S;7506|i;8396;Vulture Gizzard;;34;5982;46-48;Black Slayer;5983|i;8391;Snickerfang Jowl;;37;8300;51;Ravage;5984,5985
 2605|S;7564|i;8428;Laden Dew Gland;;10;5481;47-48;Thistleshrub Dew Collector
 2606|S;7564|E;7583
 2621|S;7572|E;7623
@@ -792,7 +792,7 @@ addon.QuestDetailData = [==[
 2702|S;7572|E;7750
 2721|S;7572|E;7729
 2742|S;7780|e
-2751|S;7790|i;2868;Patterned Bronze Bracers;g|i;7957;Bronze Greatsword;g|i;5635;Sharp Claw;g;21;3791;29-30;Terrowulf Shadow Weaver
+2751|S;7790|i;2868;Patterned Bronze Bracers;g|i;7957;Bronze Greatsword;g|i;5635;Sharp Claw;g;21;3791;29-30;Terrowulf Shadow Weaver;205,206,213,335,441,521,533,565,628,833
 2752|S;7790|i;7958;Bronze Battle Axe;g|i;7956;Bronze Warhammer;g
 2753|S;7790|i;3836;Green Iron Helm;g|i;3835;Green Iron Bracers;g|i;3842;Green Iron Leggings;g
 2754|S;7790|i;3851;Solid Iron Maul;g|i;3482;Silvered Bronze Boots;g|i;3483;Silvered Bronze Gauntlets;g
@@ -816,7 +816,7 @@ addon.QuestDetailData = [==[
 2782|E;7825
 2784|S;7572|m;7572;60;Fallen Hero of the Horde
 2801|S;7572|m;7572;60;Fallen Hero of the Horde
-2822|S;7854|i;8973;Thick Yeti Hide;;60;5292;43-44;Feral Scar Yeti
+2822|S;7854|i;8973;Thick Yeti Hide;;60;5292;43-44;Feral Scar Yeti;5293,5295,5346,7848
 2841|S;3412|i;9153;Rig Blueprints;;o;;;Thermaplugg's Safe|i;9299;Thermaplugg's Safe Combination;;100;7800;34+;Mekgineer Thermaplugg
 2842|S;3413|E;7853
 2843|S;7853|m;7853;30;Scooty|w;2859;55+;Gyll
@@ -829,7 +829,7 @@ addon.QuestDetailData = [==[
 2859|S;7854|i;8191;Turtle Scale Helm;g|i;8198;Turtle Scale Bracers;g|i;8153;Wildvine;g;o;;;Purple Lotus
 2860|S;7854|E;3007|u;9236;Jangdor's Letter
 2861|S;5885|E;6546
-2862|S;7875|i;9237;Woodpaw Gnoll Mane;;60;5254;42-43;Woodpaw Mystic
+2862|S;7875|i;9237;Woodpaw Gnoll Mane;;60;5254;42-43;Woodpaw Mystic;5249,5251,5253,5255,5258
 2863|S;7875|m;5258;43-44;Woodpaw Alpha
 2864|S;773|E;7876
 2865|S;7876|i;9238;Uncracked Scarab Shell;;80;7269;44-46;Scarab|w;5648;43-44+;Sandfury Shadowcaster
@@ -839,7 +839,7 @@ addon.QuestDetailData = [==[
 2875|E;7882|i;9246;Firebeard's Head;;100;7883;45;Andre Firebeard|w;12124;52+;Great Shark
 2876|E;7882|u;9250;Ship Schedule
 2878|i;11516;Cenarion Plant Salve
-2882|i;9275;Cuergo's Key;;100;7899;44-45;Treasure Hunting Pirate|w;5432;48-50+;Giant Surf Glider
+2882|i;9275;Cuergo's Key;;100;7899;44-45;Treasure Hunting Pirate;7901,7902|w;5432;48-50+;Giant Surf Glider
 2902|S;7875
 2903|E;7875|u;9266;Woodpaw Battle Plans
 2904|S;7850|E;7853|e|w;6206;25-27+;Caverndeep Burrower
@@ -853,15 +853,15 @@ addon.QuestDetailData = [==[
 2945|u;9326;Grime-Encrusted Ring
 2949|E;3412
 2950|S;3412|i;2842;Silver Bar;g;o;;;Battered Chest|i;1206;Moss Agate;g;o;;;Tin Vein|u;9362;Brilliant Gold Ring
-2951|i;9308;Grime-Encrusted Object;;49;6224;29-30;Leprous Machinesmith|w;6210;24-25+;Caverndeep Pillager
-2953|i;9308;Grime-Encrusted Object;;49;6224;29-30;Leprous Machinesmith|w;6210;24-25+;Caverndeep Pillager
+2951|i;9308;Grime-Encrusted Object;;49;6224;29-30;Leprous Machinesmith;6206,6207,6208,6209,6210,6211,6212,6213,6222,6223|w;6210;24-25+;Caverndeep Pillager
+2953|i;9308;Grime-Encrusted Object;;49;6224;29-30;Leprous Machinesmith;6206,6207,6208,6209,6210,6211,6212,6213,6222,6223|w;6210;24-25+;Caverndeep Pillager
 2954|S;7918|m;7918;60;Stone Watcher of Norgannon|w;5469;48-49+;Dune Smasher
 2965|S;3978|E;5770
 2966|S;5770|u;6064;Miniature Platinum Discs
 2967|E;5770
 2968|S;5770|E;3978
-2973|S;4544|i;9369;Iridescent Sprite Darter Wing;;19;5278;43-45;Sprite Darter|w;11443;52-53+;Gordok Ogre-Mage
-2974|S;4544|i;9460;Grimtotem Horn;;80;7726;41-42;Grimtotem Naturalist
+2973|S;4544|i;9369;Iridescent Sprite Darter Wing;;19;5278;43-45;Sprite Darter;7997|w;11443;52-53+;Gordok Ogre-Mage
+2974|S;4544|i;9460;Grimtotem Horn;;80;7726;41-42;Grimtotem Naturalist;7725,7727
 2975|S;7777|m;5229;40-41;Gordunni Ogre|m;5237;41-42;Gordunni Ogre Mage|m;5232;42-43;Gordunni Brute
 2976|S;4544|E;4485|u;9462;Crate of Grimtotem Horns
 2978|E;7777|u;9370;Gordunni Scroll
@@ -877,7 +877,7 @@ addon.QuestDetailData = [==[
 2996|S;5875|E;6251
 3001|S;5675|E;6251
 3002|S;7777|E;7311|u;9371;Gordunni Orb
-3042|S;7804|i;9523;Troll Temper;;55;5648;43-44+;Sandfury Shadowcaster
+3042|S;7804|i;9523;Troll Temper;;55;5648;43-44+;Sandfury Shadowcaster;5649,5650,7246,7247,7267,7272,7274,7276,7286,7791
 3062|S;7776|i;9528;Edana's Dark Heart;;100;8075;50+;Edana Hatetalon
 3063|S;7776|m;5362;48-49;Northspring Harpy|m;5363;48-49;Northspring Roguefeather|m;5364;49-50;Northspring Slayer|m;5366;49-50;Northspring Windcaller
 3065|S;3143|E;3153|u;6488;Simple Tablet
@@ -901,12 +901,12 @@ addon.QuestDetailData = [==[
 3099|S;1569|E;2126|u;9578;Tainted Scroll
 3121|S;8115|E;3216
 3122|S;3216|E;8115|u;9628;Neeru's Herb Pouch
-3123|S;8115|i;9594;Wildkin Muisek;;;2929;46-47;Savage Owlbeast|u;9618;Wildkin Muisek Vessel
-3124|S;8115|i;9595;Hippogryph Muisek;;;5305;45-46;Frayfeather Skystormer|u;9619;Hippogryph Muisek Vessel
-3125|S;8115|i;9596;Faerie Dragon Muisek;;;5278;43-45;Sprite Darter|u;9620;Faerie Dragon Muisek Vessel
+3123|S;8115|i;9594;Wildkin Muisek;;;2929;46-47;Savage Owlbeast;2927,2928|u;9618;Wildkin Muisek Vessel
+3124|S;8115|i;9595;Hippogryph Muisek;;;5305;45-46;Frayfeather Skystormer;5300,5304,5306|u;9619;Hippogryph Muisek Vessel
+3125|S;8115|i;9596;Faerie Dragon Muisek;;;5278;43-45;Sprite Darter;5276|u;9620;Faerie Dragon Muisek Vessel
 3126|S;8115|i;9593;Treant Muisek;;;7584;44-46;Wandering Forest Walker|u;9606;Treant Muisek Vessel|w;5357;48-49+;Land Walker
-3127|S;8115|i;9597;Mountain Giant Muisek;;;5357;48-49+;Land Walker|u;9621;Mountain Giant Muisek Vessel
-3128|S;8115|i;9590;Splintered Log;;80;7584;44-46;Wandering Forest Walker|i;9589;Encrusted Minerals;;80;5357;48-49+;Land Walker|i;9591;Resilient Sinew;;80;2927;42-43;Vicious Owlbeast|i;9592;Metallic Fragments;;80;5357;48-49+;Land Walker
+3127|S;8115|i;9597;Mountain Giant Muisek;;;5357;48-49+;Land Walker;5358,14604,14640|u;9621;Mountain Giant Muisek Vessel
+3128|S;8115|i;9590;Splintered Log;;80;7584;44-46;Wandering Forest Walker|i;9589;Encrusted Minerals;;80;5357;48-49+;Land Walker;5276,5278,5358,7997,14604,14640|i;9591;Resilient Sinew;;80;2927;42-43;Vicious Owlbeast;2928,2929,5300,5304,5305,5306,5347,7808|i;9592;Metallic Fragments;;80;5357;48-49+;Land Walker;2927,2928,2929,5300,5304,5305,5306,5347,5358,7584
 3129|S;8115
 3141|S;7783|m;7783;60;Loramus Thalipedes|w;6144;54-55+;Son of Arkkoroc
 3161|S;7771|i;8443;Gahz'ridian Ornament;;o;;;Gahz'ridian
@@ -929,18 +929,18 @@ addon.QuestDetailData = [==[
 3402|S;8439|E;6568
 3421|S;8399
 3441|S;8479|m;8479;55+;Velarok Windblade
-3442|S;8479|i;10509;Heart of Flame;;29;5850;45-47;Blazing Elemental|i;10511;Golem Oil;;30;5855;46-48;Magma Elemental
-3443|S;8479|i;10551;Thorium Plated Dagger;;80;5843;45-47;Slave Worker|w;8504;48+;Dark Iron Sentry
+3442|S;8479|i;10509;Heart of Flame;;29;5850;45-47;Blazing Elemental;5852,5855|i;10511;Golem Oil;;30;5855;46-48;Magma Elemental;5853,5854
+3443|S;8479|i;10551;Thorium Plated Dagger;;80;5843;45-47;Slave Worker;5839,5840,5844,5846,8337,8504,8566,8637,8338|w;8504;48+;Dark Iron Sentry
 3444|S;7771|i;10556;Stone Circle;;o;;;Marvon's Chest|w;5434;46-47+;Coral Shark
 3446|S;7771
 3447|S;7771
-3452|S;8479|i;10552;Symbol of Ragnaros;;100;5861;48-49+;Twilight Fire Guard
+3452|S;8479|i;10552;Symbol of Ragnaros;;100;5861;48-49+;Twilight Fire Guard;5860,5862,8419
 3453|S;8479|m;8479;55+;Velarok Windblade
 3454|S;8479
 3462|S;8479|E;8509
 3463|S;8509|o;149025;Sentry Brazier|o;149030;Sentry Brazier|o;149031;Sentry Brazier|o;149032;Sentry Brazier|u;10515;Torch of Retribution|w;8504;48+;Dark Iron Sentry
-3501|S;7363|i;10593;Imperfect Draenethyst Fragment;;3;5977;53-54;Dreadmaul Mauler
-3502|S;7363|i;10593;Imperfect Draenethyst Fragment;;3;5977;53-54;Dreadmaul Mauler
+3501|S;7363|i;10593;Imperfect Draenethyst Fragment;;3;5977;53-54;Dreadmaul Mauler;5974,5975,5976,5978,5979,5981,5982,5983,5984,5985
+3502|S;7363|i;10593;Imperfect Draenethyst Fragment;;3;5977;53-54;Dreadmaul Mauler;5974,5975,5976,5978,5979,5981,5982,5983,5984,5985
 3503|S;8395
 3504|S;4485|E;8576|u;10643;Sealed Letter to Ag'tor
 3505|S;8576|E;247449|m;6199;52-53;Blood Elf Reclaimer|m;6198;51-52;Blood Elf Surveyor|e
@@ -959,7 +959,7 @@ addon.QuestDetailData = [==[
 3523|S;8516
 3525|S;8516|e|w;7335;35-36+;Death's Head Geomancer
 3526|S;4586|E;8126|u;10789;Manual of Engineering Disciplines
-3527|S;8579|i;10660;First Mosh'aru Tablet;;100;7272;46+;Theka the Martyr|i;10661;Second Mosh'aru Tablet;;100;7795;46+;Hydromancer Velratha
+3527|S;8579|i;10660;First Mosh'aru Tablet;;100;7272;46+;Theka the Martyr;7791|i;10661;Second Mosh'aru Tablet;;100;7795;46+;Hydromancer Velratha
 3528|S;8579|i;10662;Filled Egg of Hakkar|u;10465;Egg of Hakkar|w;5226;47-48+;Murk Worm
 3541|S;8587|E;8659|u;10539;Tablet of Jin'yael
 3542|S;8587|E;6522|u;10540;Tablet of Markri
@@ -993,7 +993,7 @@ addon.QuestDetailData = [==[
 3761|S;5769|E;9076|i;11018;Un'Goro Soil;g;o;;;Un'Goro Dirt Pile
 3762|S;6746|E;5769
 3782|S;5769|E;9087|u;11103;Seed Voucher
-3783|S;10305|i;12366;Thick Yeti Fur;;33;7458;55-56;Ice Thistle Yeti
+3783|S;10305|i;12366;Thick Yeti Fur;;33;7458;55-56;Ice Thistle Yeti;7457
 3784|S;6741|E;5769
 3786|S;9087|i;11040;Morrowgrain|u;11020;Evergreen Pouch|u;11018;Un'Goro Soil|u;11022;Packet of Tharlendris Seeds
 3801|S;8888
@@ -1003,7 +1003,7 @@ addon.QuestDetailData = [==[
 3822|S;9136|E;9082|i;11058;Sha'ni's Nose-Ring;;100;8977;54;Krom'Grul
 3845|E;8737|i;11104;Large Compass|i;11105;Curled Map Parchment|i;11106;Lion-headed Key
 3881|S;9270|i;11113;Crate of Foodstuffs;;o;;;Crate of Foodstuffs|i;11112;Research Equipment;;o;;;Research Equipment|w;6502;52-54+;Plated Stegodon
-3882|S;9272|i;11114;Dinosaur Bone;;28;9164;53-55;Elder Diemetradon|w;6503;53-54+;Spiked Stegodon
+3882|S;9272|i;11114;Dinosaur Bone;;28;9164;53-55;Elder Diemetradon;6501,6502,6503,6504,9162,9163|w;6503;53-54+;Spiked Stegodon
 3883|S;9271|i;11131;Hive Wall Sample;;o;;;Gorishi Hive Hatchery|u;11132;Unused Scraping Vial
 3884|E;9270
 3901|S;1569|m;1890;2-3;Rattlecage Skeleton
@@ -1034,15 +1034,15 @@ addon.QuestDetailData = [==[
 4023|S;9459|i;10575;Black Dragonflight Molt;g|w;9461;54+;Frenzied Black Drake
 4024|S;9459|i;11230;Encased Fiery Essence;;;9016;54+;Bael'Gar|u;11231;Altered Black Dragonflight Molt
 4041|S;7775|i;11242;Evoroot;;o;;;Evoroot|w;5319;60+;Jademir Tree Warder
-4061|S;9079|i;11266;Fractured Elemental Shard;;50;7039;53-55;War Reaver
+4061|S;9079|i;11266;Fractured Elemental Shard;;50;7039;53-55;War Reaver;7032,8981
 4062|S;9079|E;2921|u;11267;Elemental Shard Sample
-4063|S;2921|i;11268;Head of Argelmach;;100;8983;57+;Golem Lord Argelmach|i;11269;Intact Elemental Core;;80;8905;53-54+;Warbringer Construct
+4063|S;2921|i;11268;Head of Argelmach;;100;8983;57+;Golem Lord Argelmach|i;11269;Intact Elemental Core;;80;8905;53-54+;Warbringer Construct;8906,8907,8908,278644
 4081|E;9077|m;8891;50-51+;Anvilrage Guardsman|m;8890;49-50+;Anvilrage Warden|m;8892;51-52+;Anvilrage Footman
 4082|E;9077|m;8894;52-53+;Anvilrage Medic|m;8893;52-53+;Anvilrage Soldier|m;8895;53-54+;Anvilrage Officer
 4083|i;7910;Star Ruby;g;o;;;Small Thorium Vein|i;3577;Gold Bar;g;o;;;Battered Chest|i;6037;Truesilver Bar;g;o;;;Solid Chest|w;8504;48+;Dark Iron Sentry
-4084|S;9116|i;11172;Silvery Claws;;45;8959;47-48;Felpaw Wolf|i;11173;Irontree Heart;;45;7138;52-53;Irontree Wanderer
-4102|S;9529|i;11503;Blood Amber;;80;7100;52-53;Warpwood Moss Flayer
-4108|S;9529|i;11515;Corrupted Soul Shard;;35;7120;53-54;Jaedenar Warlock
+4084|S;9116|i;11172;Silvery Claws;;45;8959;47-48;Felpaw Wolf;8956,8957,8958,8960,8961,14339,14344|i;11173;Irontree Heart;;45;7138;52-53;Irontree Wanderer;7139
+4102|S;9529|i;11503;Blood Amber;;80;7100;52-53;Warpwood Moss Flayer;7101,7104
+4108|S;9529|i;11515;Corrupted Soul Shard;;35;7120;53-54;Jaedenar Warlock;7086,7092,7093,7097,7098,7099,7100,7101,7104,7105
 4109|S;9529|i;11513;Tainted Vitriol;;o;;;Small Thorium Vein
 4110|S;9529|i;11514;Fel Creep;;o;;;Arthas' Tears|w;7135;53-54+;Infernal Bodyguard
 4111|S;9529|i;11512;Patch of Tainted Skin
@@ -1060,13 +1060,13 @@ addon.QuestDetailData = [==[
 4123|S;9536|i;11309;The Heart of the Mountain;;o;;;Heart of the Mountain|w;8889;48-49+;Anvilrage Overseer
 4132|S;9077|m;9033;57+;General Angerforge
 4133|S;5204|E;9078
-4134|S;9078|i;11312;Lost Thunderbrew Recipe;;100;9537;55+;Hurley Blackbreath
+4134|S;9078|i;11312;Lost Thunderbrew Recipe;;100;9537;55+;Hurley Blackbreath;9541
 4136|S;9544|i;11313;Ribbly's Head;;100;9543;53+;Ribbly Screwspigot
 4145|S;9118|m;6509;48-49;Bloodpetal Lasher|m;6512;52-53;Bloodpetal Trapper|m;6510;51-52;Bloodpetal Flayer|m;6511;49-50;Bloodpetal Thresher
-4146|S;8496|E;9118|i;11318;Atal'ai Haze;;80;8384;47-49+;Deep Lurker|u;11319;Unloaded Zapper
+4146|S;8496|E;9118|i;11318;Atal'ai Haze;;80;8384;47-49+;Deep Lurker;5226,5228|u;11319;Unloaded Zapper
 4147|S;9118|E;8496
-4148|S;9118|i;11315;Bloodpetal Sprout;;100;6513;51-52;Un'Goro Stomper
-4201|S;9500|i;8846;Gromsblood;g;o;;;Gromsblood|i;11405;Giant Silver Vein;;80;6146;54-55+;Cliff Breaker|i;11413;Nagmara's Filled Vial;;o;;;Golakka Crater
+4148|S;9118|i;11315;Bloodpetal Sprout;;100;6513;51-52;Un'Goro Stomper;6498,6499,6500,6501,6502,6503,6505,6506,6507,6508
+4201|S;9500|i;8846;Gromsblood;g;o;;;Gromsblood|i;11405;Giant Silver Vein;;80;6146;54-55+;Cliff Breaker;6147,6148|i;11413;Nagmara's Filled Vial;;o;;;Golakka Crater
 4221|i;11516;Cenarion Plant Salve
 4222|i;11516;Cenarion Plant Salve
 4243|S;9618|E;9623
@@ -1076,15 +1076,15 @@ addon.QuestDetailData = [==[
 4285|S;9117|o;164955;Northern Crystal Pylon
 4287|S;9117|o;164957;Eastern Crystal Pylon
 4288|S;9117|o;164956;Western Crystal Pylon
-4289|S;9619|i;11478;Un'Goro Gorilla Pelt;;100;6514;50-51;Un'Goro Gorilla|i;11479;Un'Goro Stomper Pelt;;100;6513;51-52;Un'Goro Stomper|i;11480;Un'Goro Thunderer Pelt;;100;6516;52-53;Un'Goro Thunderer
+4289|S;9619|i;11478;Un'Goro Gorilla Pelt;;100;6514;50-51;Un'Goro Gorilla;242137|i;11479;Un'Goro Stomper Pelt;;100;6513;51-52;Un'Goro Stomper|i;11480;Un'Goro Thunderer Pelt;;100;6516;52-53;Un'Goro Thunderer
 4290|S;9619|i;11504;Piece of Threshadon Carcass;;o;;;Fresh Threshadon Carcass
 4291|S;9619|i;11509;Ravasaur Pheromone Gland;;100;9683;49-50;Lar'korwi Mate
 4292|S;9619|i;11510;Lar'korwi's Head;;100;9684;56;Lar'korwi|u;11568;Torwa's Pouch
 4293|S;10136|i;12234;Corrupted Felwood Sample;;o;;;Testing Equipment|u;12230;Felwood Slime Sample
 4294|S;10136|i;12236;Pure Un'Goro Sample;;o;;;Testing Equipment|u;12235;Un'Goro Slime Sample
-4295|S;9503|i;11325;Dark Iron Ale Mug;;;8895;53-54+;Anvilrage Officer
+4295|S;9503|i;11325;Dark Iron Ale Mug;;;8895;53-54+;Anvilrage Officer;275,9545,9547,9554,10043
 4296|S;9536|i;11470;Tablet Transcript;;o;;;Tablet of the Seven
-4300|S;8659|i;11477;White Ravasaur Claw;;20;6505;48-49;Ravasaur
+4300|S;8659|i;11477;White Ravasaur Claw;;20;6505;48-49;Ravasaur;6506,6507,6508,6581,9683,9684
 4301|S;9619|i;11476;U'cha's Pelt;;100;9622;55;U'cha
 4321|S;9117
 4324|S;9706|E;9544
@@ -1123,11 +1123,11 @@ addon.QuestDetailData = [==[
 4491|S;9999|E;9997|e|u;11804;Spraggle's Canteen
 4492|S;9997|E;9999|e
 4494|S;7010|E;5594
-4496|S;5594|i;11837;Gorishi Scent Gland;;8;6553;51-53;Gorishi Reaver|i;11018;Un'Goro Soil;g;o;;;Un'Goro Dirt Pile
+4496|S;5594|i;11837;Gorishi Scent Gland;;8;6553;51-53;Gorishi Reaver;6551,6552,6554,6555,10040,10041|i;11018;Un'Goro Soil;g;o;;;Un'Goro Dirt Pile
 4501|E;9997|m;9166;50-52;Pterrordax|m;9167;51-54;Frenzied Pterrordax
-4502|S;8496|i;11829;Un'Goro Ash;;100;6521;54-55;Living Blaze|w;9376;56+;Blazerunner
-4503|S;9998|i;11830;Webbed Diemetradon Scale;;20;9163;51-52;Diemetradon|i;11831;Webbed Pterrordax Scale;;20;9165;48-50;Fledgling Pterrordax
-4504|S;7876|i;11834;Super Sticky Tar;;33;6519;53-54;Tar Lord
+4502|S;8496|i;11829;Un'Goro Ash;;100;6521;54-55;Living Blaze;6520,9376,14460,14461|w;9376;56+;Blazerunner
+4503|S;9998|i;11830;Webbed Diemetradon Scale;;20;9163;51-52;Diemetradon;9162,9164|i;11831;Webbed Pterrordax Scale;;20;9165;48-50;Fledgling Pterrordax;9166,9167
+4504|S;7876|i;11834;Super Sticky Tar;;33;6519;53-54;Tar Lord;6517,6518,6527
 4505|S;9996|i;12567;Filled Flasket;;o;;;Corrupted Moonwell Spell Focus (DND)
 4506|S;9996|m;9937;1;Common Kitten
 4507|S;5594|i;11835;Gorishi Queen Brain;;100;10041;56;Gorishi Hive Queen
@@ -1135,14 +1135,14 @@ addon.QuestDetailData = [==[
 4511|S;7010|E;3309|u;11843;Bank Voucher
 4521|S;10306|m;7451;54-56;Raging Owlbeast|m;7450;53-55;Ragged Owlbeast
 4542|S;10079|E;10537|u;11886;Urgent Message
-4561|i;12235;Un'Goro Slime Sample;;100;6559;52-54;Glutinous Ooze|w;6501;52-53+;Stegodon
-4601|i;9308;Grime-Encrusted Object;;49;6224;29-30;Leprous Machinesmith|w;6210;24-25+;Caverndeep Pillager
-4602|i;9308;Grime-Encrusted Object;;49;6224;29-30;Leprous Machinesmith|w;6210;24-25+;Caverndeep Pillager
-4603|i;9308;Grime-Encrusted Object;;49;6224;29-30;Leprous Machinesmith|w;6210;24-25+;Caverndeep Pillager
-4604|i;9308;Grime-Encrusted Object;;49;6224;29-30;Leprous Machinesmith|w;6210;24-25+;Caverndeep Pillager
+4561|i;12235;Un'Goro Slime Sample;;100;6559;52-54;Glutinous Ooze;6556,6557|w;6501;52-53+;Stegodon
+4601|i;9308;Grime-Encrusted Object;;49;6224;29-30;Leprous Machinesmith;6206,6207,6208,6209,6210,6211,6212,6213,6222,6223|w;6210;24-25+;Caverndeep Pillager
+4602|i;9308;Grime-Encrusted Object;;49;6224;29-30;Leprous Machinesmith;6206,6207,6208,6209,6210,6211,6212,6213,6222,6223|w;6210;24-25+;Caverndeep Pillager
+4603|i;9308;Grime-Encrusted Object;;49;6224;29-30;Leprous Machinesmith;6206,6207,6208,6209,6210,6211,6212,6213,6222,6223|w;6210;24-25+;Caverndeep Pillager
+4604|i;9308;Grime-Encrusted Object;;49;6224;29-30;Leprous Machinesmith;6206,6207,6208,6209,6210,6211,6212,6213,6222,6223|w;6210;24-25+;Caverndeep Pillager
 4641|S;10176|E;3143
-4642|S;10136|i;12291;Merged Ooze Sample;;100;9621;50-51;Gargantuan Ooze
-4661|i;12230;Felwood Slime Sample;;100;7092;51-52;Tainted Ooze
+4642|S;10136|i;12291;Merged Ooze Sample;;100;9621;50-51;Gargantuan Ooze;6557
+4661|i;12230;Felwood Slime Sample;;100;7092;51-52;Tainted Ooze;7086,14345,260975
 4721|S;10306|m;7454;58-59;Berserk Owlbeast
 4724|S;9081|m;10220;59+;Halycon
 4726|S;10267|i;12283;Broodling Essence;;o;;;Broodling Essence|u;12284;Draco-Incarcinatrix 900|w;7040;52-53+;Black Dragonspawn
@@ -1154,14 +1154,14 @@ addon.QuestDetailData = [==[
 4770|S;10427|E;10428|e
 4781|S;6266|E;2670|i;3577;Gold Bar;g;o;;;Battered Chest
 4782|S;2670|E;6266
-4783|S;6266|i;6989;Vial of Hatefury Blood;;40;4675;32-33;Hatefury Hellcaller|i;6990;Lesser Infernal Stone;;50;4676;36-37;Lesser Infernal
+4783|S;6266|i;6989;Vial of Hatefury Blood;;40;4675;32-33;Hatefury Hellcaller;4670,4671,4672,4673,4674,14225|i;6990;Lesser Infernal Stone;;50;4676;36-37;Lesser Infernal;11937
 4784|S;6266|i;12293;Fine Gold Thread;;;2670;43;Xizk Goodstitch|i;6991;Smoldering Coal;;30;2760;38-39;Burning Exile|i;6265;Soul Shard;g|w;2859;55+;Gyll
 4785|S;2670
 4786|S;6266|m;6266;50;Menara Voidrender
 4787|S;8579|i;12402;Ancient Egg;;o;;;Ancient Egg|w;10802;51+;Hitah'ya the Keeper
 4788|S;10460|i;12740;Fifth Mosh'aru Tablet;;o;;;Fifth Mosh'aru Tablet|i;12741;Sixth Mosh'aru Tablet;;o;;;Sixth Mosh'aru Tablet|w;8889;48-49+;Anvilrage Overseer
 4808|S;10267|E;10468|u;12438;Tinkee's Letter
-4809|S;10468|i;12444;Uncracked Chillwind Horn;;20;7449;57-59;Chillwind Ravager
+4809|S;10468|i;12444;Uncracked Chillwind Horn;;20;7449;57-59;Chillwind Ravager;7447,7448
 4810|S;10468|E;10267|u;12445;Felnok's Package
 4821|S;10539|i;12467;Alien Egg;;o;;;Alien Egg|w;270094;30+;Stormheart
 4841|S;10537|m;4094;24-25;Galak Scout|m;4093;25-26;Galak Wrangler|m;4096;24-25;Galak Windchaser
@@ -1194,15 +1194,15 @@ addon.QuestDetailData = [==[
 5021|S;10778
 5023|E;10781
 5041|S;3429|i;12708;Crossroads' Supply Crates;;o;;;Crossroads' Supply Crates|w;267308;18-19+;Razormane Flesheater
-5042|S;3430|i;5075;Blood Shard;g;54;3263;19-20;Bristleback Geomancer
-5043|S;3430|i;5075;Blood Shard;g;54;3263;19-20;Bristleback Geomancer
-5044|S;3430|i;5075;Blood Shard;g;54;3263;19-20;Bristleback Geomancer
-5045|S;3430|i;5075;Blood Shard;g;54;3263;19-20;Bristleback Geomancer
-5046|S;3430|i;5075;Blood Shard;g;54;3263;19-20;Bristleback Geomancer
+5042|S;3430|i;5075;Blood Shard;g;54;3263;19-20;Bristleback Geomancer;3258,3260,3261,3266,3280,3286,3458,3459,3461
+5043|S;3430|i;5075;Blood Shard;g;54;3263;19-20;Bristleback Geomancer;3258,3260,3261,3266,3280,3286,3458,3459,3461
+5044|S;3430|i;5075;Blood Shard;g;54;3263;19-20;Bristleback Geomancer;3258,3260,3261,3266,3280,3286,3458,3459,3461
+5045|S;3430|i;5075;Blood Shard;g;54;3263;19-20;Bristleback Geomancer;3258,3260,3261,3266,3280,3286,3458,3459,3461
+5046|S;3430|i;5075;Blood Shard;g;54;3263;19-20;Bristleback Geomancer;3258,3260,3261,3266,3280,3286,3458,3459,3461
 5049|S;10781|E;8403
 5050|S;8403|E;10778|u;12721;Good Luck Half-Charm
 5051|S;10778|i;12723;Good Luck Charm|w;10996;58-59+;Fallen Hero
-5052|S;3430|i;5075;Blood Shard;g;54;3263;19-20;Bristleback Geomancer
+5052|S;3430|i;5075;Blood Shard;g;54;3263;19-20;Bristleback Geomancer;3258,3260,3261,3266,3280,3286,3458,3459,3461
 5054|S;10303|m;10806;56+;Ursius
 5055|S;10303|m;10807;58+;Brumeran
 5059|i;12738;Dalson Outhouse Key;;66;10816;55;Wandering Skeleton|w;10996;58-59+;Fallen Hero
@@ -1227,11 +1227,11 @@ addon.QuestDetailData = [==[
 5128|S;9298|E;10920|u;12842;Crudely-written Log
 5142|S;10927|E;10926
 5145|S;7867|i;8203;Tough Scorpid Breastplate;g|i;8204;Tough Scorpid Gloves;g|i;8165;Worn Dragonscale;g
-5146|S;7869|i;7077;Heart of Fire;g|i;7079;Globe of Water;g;67;14457;60;Princess Tempestria|i;7075;Core of Earth;g;65;14464;58;Avalanchion|i;7081;Breath of Wind;g|w;5360;47-49+;Deep Strider
+5146|S;7869|i;7077;Heart of Fire;g|i;7079;Globe of Water;g;67;14457;60;Princess Tempestria;5461,5462,7132,8519,8520,8521,8522,8837,11881,13160|i;7075;Core of Earth;g;65;14464;58;Avalanchion;2736,2752,2755,2791,2919,5465,7031,7032,7135,7136|i;7081;Breath of Wind;g|w;5360;47-49+;Deep Strider
 5147|E;10537|i;12884;Arnak's Hoof;;100;10896;29;Arnak Grimtotem|w;7874;33-34+;Razorfen Thornweaver
 5148|S;7871|i;8211;Wild Leather Vest;g|i;8214;Wild Leather Helmet;g
 5149|S;10926|i;12885;Pamela's Doll|w;10946;60+;Horgus the Ravager
-5150|S;9274|i;11315;Bloodpetal Sprout;;100;6513;51-52;Un'Goro Stomper
+5150|S;9274|i;11315;Bloodpetal Sprout;;100;6513;51-52;Un'Goro Stomper;6498,6499,6500,6501,6502,6503,6505,6506,6507,6508
 5151|S;10941|i;12946;Hypercapacitor Gizmo;;100;10992;30+;Enraged Panther|u;12942;Panther Cage Key
 5152|S;10926|E;10927
 5153|S;10927|E;10667|i;12894;Joseph's Wedding Ring;;o;;;Joseph Redpath's Monument
@@ -1250,10 +1250,10 @@ addon.QuestDetailData = [==[
 5204|S;11019|E;11020|m;9518;56;Rakaiah
 5210|S;10667|E;11063|u;13202;Extended Annals of Darrowshire
 5211|S;11063|m;11064;57;Darrowshire Spirit|w;12263;58+;Slaughterhouse Protector
-5218|i;13320;Arcane Quickener;;v|i;13357;Osseous Agitator;;9;1852;61+;Araj the Summoner|i;14047;Runecloth;g;o;;;Heavy Fel Iron Chest
-5221|i;13320;Arcane Quickener;;v|i;13356;Somatic Intensifier;;28;1850;58;Putridius|i;14047;Runecloth;g;o;;;Heavy Fel Iron Chest|w;10996;58-59+;Fallen Hero
-5224|i;13320;Arcane Quickener;;v|i;13356;Somatic Intensifier;;28;1850;58;Putridius|i;14047;Runecloth;g;o;;;Heavy Fel Iron Chest|w;10996;58-59+;Fallen Hero
-5227|i;13320;Arcane Quickener;;v|i;13354;Ectoplasmic Resonator;;28;1804;56-57;Wailing Death|i;14047;Runecloth;g;o;;;Heavy Fel Iron Chest|w;10996;58-59+;Fallen Hero
+5218|i;13320;Arcane Quickener;;v|i;13357;Osseous Agitator;;9;1852;61+;Araj the Summoner;1783,1784,1785,1787,1788,1789,10816,11076,11077|i;14047;Runecloth;g;o;;;Heavy Fel Iron Chest
+5221|i;13320;Arcane Quickener;;v|i;13356;Somatic Intensifier;;28;1850;58;Putridius;1791,1793,1794,1795,1796,1805,1847,1852,4474,4475|i;14047;Runecloth;g;o;;;Heavy Fel Iron Chest|w;10996;58-59+;Fallen Hero
+5224|i;13320;Arcane Quickener;;v|i;13356;Somatic Intensifier;;28;1850;58;Putridius;1791,1793,1794,1795,1796,1805,1847,1852,4474,4475|i;14047;Runecloth;g;o;;;Heavy Fel Iron Chest|w;10996;58-59+;Fallen Hero
+5227|i;13320;Arcane Quickener;;v|i;13354;Ectoplasmic Resonator;;28;1804;56-57;Wailing Death;1800,1801,1802,1852,4472,4476,10411,11078,11873|i;14047;Runecloth;g;o;;;Heavy Fel Iron Chest|w;10996;58-59+;Fallen Hero
 5228|S;10837|E;11055
 5229|S;11055|i;13194;Felstone Field Cauldron Key;;100;11075;53;Cauldron Lord Bilemaw|u;13186;Empty Felstone Field Bottle|w;10996;58-59+;Fallen Hero
 5230|E;11055|u;13190;Filled Felstone Field Bottle
@@ -1273,30 +1273,30 @@ addon.QuestDetailData = [==[
 5385|S;11020|E;11019|u;13562;Remains of Trey Lightforge
 5386|S;11259|i;13546;Bloodbelly Fish;;;11317;37;Jinar'Zillen
 5401|S;10840
-5402|S;10840|i;12840;Minion's Scourgestone;;40;1794;54-55;Soulless Ghoul|w;10996;58-59+;Fallen Hero
-5403|S;10840|i;12841;Invader's Scourgestone;;44;10472;58-59+;Scholomance Occultist
-5404|S;10840|i;12843;Corruptor's Scourgestone;;94;10432;60+;Vectus
+5402|S;10840|i;12840;Minion's Scourgestone;;40;1794;54-55;Soulless Ghoul;1783,1784,1785,1787,1789,1791,1793,1795,1796,1800|w;10996;58-59+;Fallen Hero
+5403|S;10840|i;12841;Invader's Scourgestone;;44;10472;58-59+;Scholomance Occultist;1788,1805,1848,4472,8528,8529,8532,8539,8542,8544
+5404|S;10840|i;12843;Corruptor's Scourgestone;;94;10432;60+;Vectus;1850,1852,1853,10393,10433,10435,10436,10437,10438,10439
 5405|S;10839
-5406|S;10839|i;12843;Corruptor's Scourgestone;;94;10432;60+;Vectus
-5407|S;10839|i;12841;Invader's Scourgestone;;44;10472;58-59+;Scholomance Occultist
-5408|S;10839|i;12840;Minion's Scourgestone;;40;1794;54-55;Soulless Ghoul|w;10996;58-59+;Fallen Hero
+5406|S;10839|i;12843;Corruptor's Scourgestone;;94;10432;60+;Vectus;1850,1852,1853,10393,10433,10435,10436,10437,10438,10439
+5407|S;10839|i;12841;Invader's Scourgestone;;44;10472;58-59+;Scholomance Occultist;1788,1805,1848,4472,8528,8529,8532,8539,8542,8544
+5408|S;10839|i;12840;Minion's Scourgestone;;40;1794;54-55;Soulless Ghoul;1783,1784,1785,1787,1789,1791,1793,1795,1796,1800|w;10996;58-59+;Fallen Hero
 5421|S;11317|i;13545;Shellfish;g;o;;;Shellfish Trap
 5441|S;11378|m;10556;4;Lazy Peon|u;16114;Foreman's Blackjack
 5481|S;10666|E;10665|i;12737;Gloom Weed;;o;;;Gloom Weed
 5482|S;10665|i;13702;Doom Weed;;o;;;Doom Weed
 5501|S;11438|i;13703;Kodo Bone;;o;;;Kodo Bones
 5503|S;11039
-5508|S;11039|i;12843;Corruptor's Scourgestone;;88;10809;60;Stonespine|w;10381;56-57+;Ravaged Cadaver
-5509|S;11039|i;12841;Invader's Scourgestone;;43;8544;58-59;Gangled Golem
-5510|S;11039|i;12840;Minion's Scourgestone;;45;8551;55-56;Dark Summoner|w;10996;58-59+;Fallen Hero
+5508|S;11039|i;12843;Corruptor's Scourgestone;;88;10809;60;Stonespine;1850,1852,1853,10393,10432,10433,10435,10436,10437,10438|w;10381;56-57+;Ravaged Cadaver
+5509|S;11039|i;12841;Invader's Scourgestone;;43;8544;58-59;Gangled Golem;1788,1805,1848,4472,8528,8529,8532,8539,8542,8545
+5510|S;11039|i;12840;Minion's Scourgestone;;45;8551;55-56;Dark Summoner;1783,1784,1785,1787,1789,1791,1793,1794,1795,1796|w;10996;58-59+;Fallen Hero
 5514|S;11057|E;5411|u;14628;Imbued Skeletal Fragments
 5529|S;11035|m;10678;57-59;Plagued Hatchling|w;1853;61+;Darkmaster Gandling
-5534|S;8420|i;13815;Some Rune;;8;6195;50-52;Spitelash Siren
+5534|S;8420|i;13815;Some Rune;;8;6195;50-52;Spitelash Siren;6196,7885,7886
 5535|S;11548|m;6116;45-46;Highborne Apparition|m;6117;46-47;Highborne Lichling
 5536|S;11548|m;6125;45-46;Haldarr Satyr|m;6126;45-47;Haldarr Trickster|m;6127;46-47;Haldarr Felsworn
 5542|S;1855|m;8596;53-54;Plaguehound Runt|m;8597;55-56;Plaguehound|m;8598;57-58;Frenzied Plaguehound|w;10996;58-59+;Fallen Hero
 5543|S;1855|m;8600;53-55;Plaguebat
-5544|S;1855|i;13853;Slab of Carrion Worm Meat;;80;8603;54-55;Carrion Grub|w;10996;58-59+;Fallen Hero
+5544|S;1855|i;13853;Slab of Carrion Worm Meat;;80;8603;54-55;Carrion Grub;8605|w;10996;58-59+;Fallen Hero
 5561|S;11596|m;4701;35-36;Dying Kodo|u;13892;Kodo Kombobulator
 5581|S;11624|m;11937;38-39;Demon Portal Guardian
 5582|E;11035|u;13920;Healthy Dragon Scale
@@ -1324,8 +1324,8 @@ addon.QuestDetailData = [==[
 5722|S;11833|E;11834
 5723|S;11833|m;11318;13-15+;Ragefire Trogg|m;11319;13-15+;Ragefire Shaman
 5724|S;11834|E;11833|u;14381;Grimtotem Satchel
-5725|S;2425|i;14395;Spells of Shadow;;5;11322;13-15+;Searing Blade Cultist|i;14396;Incantations from the Nether;;5;11322;13-15+;Searing Blade Cultist
-5726|S;4949|i;14544;Lieutenant's Insignia;;20;3197;9-10;Burning Blade Fanatic
+5725|S;2425|i;14395;Spells of Shadow;;5;11322;13-15+;Searing Blade Cultist;11324|i;14396;Incantations from the Nether;;5;11322;13-15+;Searing Blade Cultist;11324
+5726|S;4949|i;14544;Lieutenant's Insignia;;20;3197;9-10;Burning Blade Fanatic;3198
 5727|S;4949|m;3216;37;Neeru Fireblade|u;14544;Lieutenant's Insignia|w;11318;13-15+;Ragefire Trogg
 5728|S;4949|m;11519;16+;Bazzalan|m;11518;16+;Jergosh the Invoker
 5729|S;4949|E;3216
@@ -1345,7 +1345,7 @@ addon.QuestDetailData = [==[
 5847|E;11945|u;14651;Deathknell Gift Voucher
 5863|S;11758|m;5474;46-48;Dunemaul Brute|m;5472;46-47;Dunemaul Enforcer|m;12046;49;Gor'marok the Ravager
 5881|S;11860|E;12576
-5887|S;9529|i;11515;Corrupted Soul Shard;;35;7120;53-54;Jaedenar Warlock
+5887|S;9529|i;11515;Corrupted Soul Shard;;35;7120;53-54;Jaedenar Warlock;7086,7092,7093,7097,7098,7099,7100,7101,7104,7105
 5888|S;9529|i;11513;Tainted Vitriol;;o;;;Small Thorium Vein
 5889|S;9529|i;11514;Fel Creep;;o;;;Arthas' Tears|w;7135;53-54+;Infernal Bodyguard
 5890|S;9529|i;11512;Patch of Tainted Skin
@@ -1391,14 +1391,14 @@ addon.QuestDetailData = [==[
 6089|S;3065|E;3039
 6126|S;262560|E;11802
 6127|S;11802|E;3448|i;15843;Filled Dreadmist Peak Sampler;;o;;;Dreadmist Peak Pool|u;15842;Empty Dreadmist Peak Sampler
-6128|S;3448|i;2449;Earthroot;g;o;;;Earthroot|i;15852;Kodo Horn;;80;3234;14-15;Lost Barrens Kodo
+6128|S;3448|i;2449;Earthroot;g;o;;;Earthroot|i;15852;Kodo Horn;;80;3234;14-15;Lost Barrens Kodo;3236
 6129|S;3448|E;11802|m;12296;3;Sickly Gazelle|u;15826;Curative Animal Salve|w;267314;18-19+;Razormane Berserker
 6130|S;11802|E;3033
 6132|S;12277|E;6019|e|w;11786;41-42+;Ambereye Reaver
 6134|S;6019|i;15849;Ghost-o-plasm;;80;11560;38-39;Centaur Spectre|u;15848;Crate of Ghost Magnets
 6142|S;12031|i;15924;Soft-shelled Clam Meat;;100;12347;30-32;Enraged Reef Crawler|u;15874;Soft-shelled Clam
 6143|S;12340|m;4714;34-35;Slitherblade Myrmidon|m;4711;32-33;Slitherblade Naga|m;4712;32-33;Slitherblade Sorceress|w;4687;39-40+;Deepstrider Searcher
-6161|i;15878;Rackmore's Silver Key;;15;11562;33-34;Drysnap Crawler|i;15881;Rackmore's Golden Key;;55;4711;32-33;Slitherblade Naga
+6161|i;15878;Rackmore's Silver Key;;15;11562;33-34;Drysnap Crawler;11563|i;15881;Rackmore's Golden Key;;55;4711;32-33;Slitherblade Naga;4712,4713,4714,4715,4716,4718,4719,4717
 6162|S;9620|i;15879;Overlord Ror's Claw;;100;9464;51;Overlord Ror
 6164|S;12384|i;15884;Augustus' Receipt Book;;o;;;Augustus' Receipt Book
 6282|S;11860|m;4022;23-24;Bloodfury Harpy|m;4025;23-24;Bloodfury Ambusher|m;4024;25-26;Bloodfury Slayer|m;4023;25-26;Bloodfury Roguefeather|w;12579;26+;Bloodfury Ripper
@@ -1421,13 +1421,13 @@ addon.QuestDetailData = [==[
 6385|S;6929|E;3310|u;16307;Gryshka's Letter
 6386|S;3310|E;3489|u;16307;Gryshka's Letter
 6390|E;11615|u;15044;Barrel of Plagueland Termites
-6393|S;11862|i;16312;Incendrites;;80;4038;26-27;Burning Destroyer
+6393|S;11862|i;16312;Incendrites;;80;4038;26-27;Burning Destroyer;4036,4037
 6394|S;11378|i;16332;Thazz'ril's Pick;;o;;;Thazz'ril's Pick
 6395|S;1661|o;178090;Marla's Grave
 6401|S;11857|E;11864
 6421|S;11861|i;16581;Resonite Crystal;;o;;;Resonite Crystal|e|w;11920;20+;Goggeroc
-6441|S;12724|i;5481;Satyr Horns;;50;3770;27-28;Bleakheart Shadowstalker
-6442|S;12719|i;5490;Wrathtail Head;;100;3944;20-21;Wrathtail Priestess
+6441|S;12724|i;5481;Satyr Horns;;50;3770;27-28;Bleakheart Shadowstalker;3752,3754,3755,3757,3758,3759,3762,3763,3765,3767
+6442|S;12719|i;5490;Wrathtail Head;;100;3944;20-21;Wrathtail Priestess;3711,3712,3713,3715,3717
 6461|S;12816|m;4005;16-17;Deepmoss Creeper|m;4007;17-18;Deepmoss Venomspitter
 6462|S;12721|i;16602;Troll Charm;;o;;;Troll Chest
 6481|S;11861|m;11920;20+;Goggeroc|u;16603;Enchanted Resonite Crystal
@@ -1450,13 +1450,13 @@ addon.QuestDetailData = [==[
 6563|S;12736|i;16784;Sapphire of Aku'Mai;;o;;;Sapphire of Aku'Mai|w;4788;20-21+;Fallenroot Satyr
 6564|E;12736|u;16790;Damp Note
 6565|S;12736|m;12902;26+;Lorgus Jett
-6571|S;11820|i;16742;Warsong Saw Blades;;;12724;34;Pixel|i;16745;Warsong Axe Shipment;;o;;;Warsong Axe Shipment|i;16744;Warsong Oil;;o;;;Warsong Oil|i;16743;Logging Rope;;10;3743;23-24;Foulweald Warrior|w;1493;50+;Mok'rash
+6571|S;11820|i;16742;Warsong Saw Blades;;;12724;34;Pixel|i;16745;Warsong Axe Shipment;;o;;;Warsong Axe Shipment|i;16744;Warsong Oil;;o;;;Warsong Oil|i;16743;Logging Rope;;10;3743;23-24;Foulweald Warrior;3745,3746,3748,3749,3750,3921,3922,3923,3924,3925|w;1493;50+;Mok'rash
 6581|S;12724|i;4369;Deadly Blunderbuss;g
 6603|S;11754|E;9298
 6605|S;11755|E;9996
 6607|S;12919|i;16967;Feralas Ahi;;o;;;Feralas Ahi Fishing Location|i;16970;Misty Reed Mahi Mahi;;o;;;Misty Reed Mahi Mahi Fishing Location|i;16968;Sar'theris Striker;;o;;;Sar'theris Striker Fishing Location|i;16969;Savage Coast Blue Sailfin;;o;;;Savage Coast Blue Sailfin Fishing Location|w;2635;38+;Elder Saltwater Crocolisk
 6608|S;3332|E;12919
-6610|S;8125|i;12207;Giant Egg;g;34;8207;46;Greater Firebird|i;7974;Zesty Clam Meat;g|i;8932;Alterac Swiss;;v|w;5432;48-50+;Giant Surf Glider
+6610|S;8125|i;12207;Giant Egg;g;34;8207;46;Greater Firebird;1809,2927,2928,2929,2931,5428,5429,5430,5982,5983|i;7974;Zesty Clam Meat;g|i;8932;Alterac Swiss;;v|w;5432;48-50+;Giant Surf Glider
 6611|S;3399|E;8125
 6621|S;12757|i;16976;Murgut's Totem;;o;;;Murgut's Totem Basket|u;16972;Karang's Banner
 6622|S;12920|m;12923;43;Injured Soldier|u;16991;Triage Bandage
@@ -1467,7 +1467,7 @@ addon.QuestDetailData = [==[
 6629|S;11857|m;11858;18;Grundig Darkcloud|m;11912;15-16;Grimtotem Brute
 6641|S;12717|E;12863|m;12940;22;Vorsha the Lasher
 6681|E;6707|m;13936;1;Ravenholdt|u;17125;Seal of Ravenholdt
-6804|S;13278|i;17309;Discordant Bracers;;;8520;55-56;Plague Ravager|u;17310;Aspect of Neptulon|w;10996;58-59+;Fallen Hero
+6804|S;13278|i;17309;Discordant Bracers;;;8520;55-56;Plague Ravager;8519,8521,8522,13279|u;17310;Aspect of Neptulon|w;10996;58-59+;Fallen Hero
 6805|S;13278|m;11744;55-57;Dust Stormer|m;11746;56-58;Desert Rumbler
 6844|S;13220|E;11939|u;17346;Encrusted Silithid Object
 6845|S;11939|E;11801
@@ -1475,26 +1475,26 @@ addon.QuestDetailData = [==[
 6922|E;12736|u;16782;Strange Water Globe
 6981|E;8418|m;3442;15;Sputtervalve|u;10441;Glowing Shard|w;5434;46-47+;Coral Shark
 6985|S;12097|i;17522;Irondeep Supplies;;o;;;Irondeep Supplies|w;14284;59+;Stormpike Battleguard
-7003|S;14637|i;18956;Miniaturization Residue;;100;14640;49;Zapped Cliff Giant|u;18904;Zorbin's Ultra-Shrinker|w;5357;48-49+;Land Walker
-7028|S;13656|i;17684;Theradric Crystal Carving;;80;13718;41+;The Nameless Prophet
+7003|S;14637|i;18956;Miniaturization Residue;;100;14640;49;Zapped Cliff Giant;5357,5358,5359,5360,5361,14603,14604,14638,14639|u;18904;Zorbin's Ultra-Shrinker|w;5357;48-49+;Land Walker
+7028|S;13656|i;17684;Theradric Crystal Carving;;80;13718;41+;The Nameless Prophet;11688,11790,11791,11792,11793,11794,12201,12203,12206,12207
 7029|S;11823|m;13696;45-46;Noxxious Scion|i;17696;Filled Cerulean Vial;;o;;;Maraudon Orange Crystal Pool|u;17693;Coated Cerulean Vial|w;11784;47-48+;Theradrim Guardian
-7044|S;13697|E;13716|i;17703;Celebrian Diamond;;100;12236;47+;Lord Vyletongue|i;17702;Celebrian Rod;;100;13282;48+;Noxxion
+7044|S;13697|E;13716|i;17703;Celebrian Diamond;;100;12236;47+;Lord Vyletongue|i;17702;Celebrian Rod;;100;13282;48+;Noxxion;13456
 7046|S;13716|o;178965;Incantation of Celebras|w;11784;47-48+;Theradrim Guardian
 7064|S;13699|m;12201;51+;Princess Theradras
 7066|S;12238|E;11832|u;17760;Seed of Life
 7067|S;13717|i;17758;Amulet of Union|u;17781;The Pariah's Instructions|w;13718;41+;The Nameless Prophet
-7068|S;7311|i;17756;Shadowshard Fragment;;80;11777;40-41+;Shadowshard Rumbler
-7201|S;9078|i;11129;Essence of the Elements;;33;8905;53-54+;Warbringer Construct
-7321|S;2393|i;3712;Turtle Meat;g;41;4399;42-43;Mudrock Borer|i;3713;Soothing Spices;g;v
+7068|S;7311|i;17756;Shadowshard Fragment;;80;11777;40-41+;Shadowshard Rumbler;11778,11779
+7201|S;9078|i;11129;Essence of the Elements;;33;8905;53-54+;Warbringer Construct;8908,8906,8909,8910,8911,8923,9017,9025,9026,9156
+7321|S;2393|i;3712;Turtle Meat;g;41;4399;42-43;Mudrock Borer;2408,2505,4142,4143,4144,4396,4397,4398,4400,4824|i;3713;Soothing Spices;g;v
 7441|S;14355|i;18261;Book of Incantations;;100;14354;57+;Pusillin
 7489|S;7776|i;18426;Lethtendris's Web;;100;14327;57+;Lethtendris
 7492|S;10880|E;7776
 7541|S;4047
 7562|S;12807|E;14436
-7563|S;14436|i;18590;Raging Beast's Blood;;35;7453;57-58;Moontouched Owlbeast
+7563|S;14436|i;18590;Raging Beast's Blood;;35;7453;57-58;Moontouched Owlbeast;7450,7451,7452,7454
 7564|S;14436|E;14437|u;18591;Case of Blood
 7601|S;14469|E;14470
-7602|S;14470|i;18624;Flawless Fel Essence (Azshara);;75;6200;51-52;Legashi Satyr|i;18622;Flawless Fel Essence (Jaedenar);;75;9862;55;Jaedenar Legionnaire|i;18623;Flawless Fel Essence (Dark Portal);;75;6011;54-55;Felguard Sentry|w;8718;60+;Manahound
+7602|S;14470|i;18624;Flawless Fel Essence (Azshara);;75;6200;51-52;Legashi Satyr;6201,6202,244129|i;18622;Flawless Fel Essence (Jaedenar);;75;9862;55;Jaedenar Legionnaire|i;18623;Flawless Fel Essence (Dark Portal);;75;6011;54-55;Felguard Sentry|w;8718;60+;Manahound
 7603|S;14470|E;14469|m;14467;55+;Kroshius|i;18625;Kroshius' Infernal Core;;100;14467;55+;Kroshius|u;18626;Fel Fire
 7623|S;14437|E;9516
 7624|S;9516|i;18719;The Traitor's Heart;;100;14523;57;Ulathek
@@ -1506,19 +1506,19 @@ addon.QuestDetailData = [==[
 7665|S;7952|i;8586;Whistle of the Mottled Red Raptor;g
 7701|E;14634|i;18946;Head of Overseer Maltorius;;100;14621;50+;Overseer Maltorius
 7704|E;14628|u;18950;Chambermaid Pillaclencher's Pillow
-7721|S;14637|i;18958;Water Elemental Core;;50;5462;47-48;Sea Spray|w;5360;47-49+;Deep Strider
+7721|S;14637|i;18958;Water Elemental Core;;50;5462;47-48;Sea Spray;5461|w;5360;47-49+;Deep Strider
 7722|S;14624|i;18922;Secret Plans: Fiery Flux;;o;;;Secret Plans: Fiery Flux|w;8504;48+;Dark Iron Sentry
 7723|S;14627|m;5854;47-49;Heavy War Golem
 7724|S;14627|m;5858;47-49;Searing Lava Spider
-7725|S;14637|i;18956;Miniaturization Residue;;100;14640;49;Zapped Cliff Giant|u;18904;Zorbin's Ultra-Shrinker|w;5357;48-49+;Land Walker
-7726|S;14637|i;18958;Water Elemental Core;;50;5462;47-48;Sea Spray|w;5360;47-49+;Deep Strider
+7725|S;14637|i;18956;Miniaturization Residue;;100;14640;49;Zapped Cliff Giant;5357,5358,5359,5360,5361,14603,14604,14638,14639|u;18904;Zorbin's Ultra-Shrinker|w;5357;48-49+;Land Walker
+7726|S;14637|i;18958;Water Elemental Core;;50;5462;47-48;Sea Spray;5461|w;5360;47-49+;Deep Strider
 7727|S;14627|m;9318;47-49;Incendosaur
 7728|E;14626|i;18959;Smithing Tuyere;;10;5840;46-47;Dark Iron Steamsmith|i;18960;Lookout's Spyglass;;10;8566;47-48;Dark Iron Lookout|w;8504;48+;Dark Iron Sentry
 7729|E;14626|m;5846;47-48;Dark Iron Taskmaster|m;5844;45-46;Dark Iron Slaver|w;8504;48+;Dark Iron Sentry
-7730|S;7875|i;18961;Zukk'ash Carapace;;100;5247;45-46;Zukk'ash Tunneler
+7730|S;7875|i;18961;Zukk'ash Carapace;;100;5247;45-46;Zukk'ash Tunneler;5244,5245,5246,14661
 7731|S;7875|i;18962;Stinglasher's Glands;;100;14661;47;Stinglasher
 7732|S;7875|E;7010|u;19020;Camp Mojache Zukk'ash Report
-7734|S;7854|i;18947;Rage Scar Yeti Hide;;70;5296;46-47;Rage Scar Yeti
+7734|S;7854|i;18947;Rage Scar Yeti Hide;;70;5296;46-47;Rage Scar Yeti;5297,5299,7848
 7738|E;7854|u;18972;Perfect Yeti Hide
 7741|S;10920
 7789|i;20558;Warsong Gulch Mark of Honor
@@ -1533,7 +1533,7 @@ addon.QuestDetailData = [==[
 7839|S;14737|i;19033;Slagtree's Lost Tools;;o;;;Slagtree's Lost Tools
 7840|S;14731|i;19034;Lard's Lunch;;100;14748;49;Vilebranch Kidnapper
 7841|S;14738|m;2692;44-45;Highvale Scout|m;2691;43-44;Highvale Outrunner|m;2694;46-47;Highvale Ranger|m;2693;45-46;Highvale Marksman
-7842|S;14738|i;4589;Long Elegant Feather;g;32;2657;40-42;Trained Razorbeak
+7842|S;14738|i;4589;Long Elegant Feather;g;32;2657;40-42;Trained Razorbeak;2347,2473,2474,2651,2658,2659,5300,6375
 7843|S;14738|e|u;19036;Final Message to the Wildhammer|w;8018;55+;Guthrum Thunderfist
 7844|S;14739|m;4466;46-47;Vilebranch Scalper|m;4467;46-47;Vilebranch Soothsayer|w;7996;50+;Qiaga the Keeper
 7845|S;14736|E;14757
@@ -1573,19 +1573,19 @@ addon.QuestDetailData = [==[
 8171|S;15021|m;15005;1;PvP ALT-N Credit Marker|m;15004;1;PvP ALT-S Credit Marker|m;15002;1;PvP Mid Credit Marker|m;15001;1;PvP A-Mid Credit Marker
 8181|S;10460|E;8579
 8182|S;10460|E;14875
-8231|S;8405|i;20087;Wavethrasher Scales;g;29;6348;52-53;Wavethrasher
+8231|S;8405|i;20087;Wavethrasher Scales;g;29;6348;52-53;Wavethrasher;6347,6349
 8232|S;8405|i;20019;Tooth of Morphaz;g;100;5719;52+;Morphaz
 8233|S;3328|E;6768
 8234|S;6768|E;8379|i;19775;Sealed Azure Bag;g
 8235|S;8379|i;20023;Encoded Fragment;;80;8766;52-53;Forest Ooze|w;6147;53-54+;Cliff Thunderer
 8236|S;8379|E;6768|i;20022;Azure Key;g;100;5719;52+;Morphaz
 8250|S;7311|E;8395
-8251|S;8379|i;20028;Glittering Dust;;80;6199;52-53;Blood Elf Reclaimer
+8251|S;8379|i;20028;Glittering Dust;;80;6199;52-53;Blood Elf Reclaimer;6198,8581,246920,250448,259620
 8252|S;8379|i;20029;Enchanted Coral;;80;6195;50-52;Spitelash Siren
 8253|S;8379|i;20085;Arcane Shard;g;100;5719;52+;Morphaz
 8254|S;6018|E;8405
 8255|S;8405|i;20027;Healthy Courser Gland;;33;8761;52-53;Mosshoof Courser|w;6147;53-54+;Cliff Thunderer
-8256|S;8405|i;7972;Ichor of Undeath;g;10;7864;48-50;Lingering Highborne
+8256|S;8405|i;7972;Ichor of Undeath;g;10;7864;48-50;Lingering Highborne;1488,1489,1783,1784,1785,1787,1788,1789,1791,1793
 8257|S;8405|E;10922|i;20025;Blood of Morphaz;;100;5719;52+;Morphaz
 8263|S;15126
 8264|S;15126
@@ -1605,26 +1605,26 @@ addon.QuestDetailData = [==[
 8307|S;15174
 8313|E;15174|u;20467;Torn Recipe Page
 8317|S;15174|i;20452;Smoked Desert Dumplings
-8323|S;15194|i;20404;Encrypted Twilight Text;;34;11882;59-60;Twilight Stonecaller|w;15203;63+;Prince Skaldrenox
-8324|S;15194|i;20404;Encrypted Twilight Text;;34;11882;59-60;Twilight Stonecaller|w;15203;63+;Prince Skaldrenox
-8365|S;15165|i;20519;Southsea Pirate Hat;;10;7858;44-45;Southsea Swashbuckler|w;12124;52+;Great Shark
+8323|S;15194|i;20404;Encrypted Twilight Text;;34;11882;59-60;Twilight Stonecaller;11804,11880,11881,11883,14479,15201,15213,15308,15541,15542|w;15203;63+;Prince Skaldrenox
+8324|S;15194|i;20404;Encrypted Twilight Text;;34;11882;59-60;Twilight Stonecaller;11804,11880,11881,11883,14479,15201,15213,15308,15541,15542|w;15203;63+;Prince Skaldrenox
+8365|S;15165|i;20519;Southsea Pirate Hat;;10;7858;44-45;Southsea Swashbuckler;7855,7856,7857,7883,8203|w;12124;52+;Great Shark
 8366|S;7882|m;7855;44-45;Southsea Pirate|m;7856;44-45;Southsea Freebooter|m;7857;44-45;Southsea Dock Worker|m;7858;44-45;Southsea Swashbuckler
 8368|S;15350|i;20558;Warsong Gulch Mark of Honor
 8370|S;15350|i;20559;Arathi Basin Mark of Honor
 8389|S;15350|i;20558;Warsong Gulch Mark of Honor
 8390|S;15350|i;20559;Arathi Basin Mark of Honor
-8410|S;13417|E;6176|i;7069;Elemental Air;g|i;7068;Elemental Fire;g;73;14461;58;Baron Charr|i;7067;Elemental Earth;g;66;14464;58;Avalanchion|i;7070;Elemental Water;g;66;14457;60;Princess Tempestria|w;8889;48-49+;Anvilrage Overseer
-8411|S;6176|i;7069;Elemental Air;g|i;7067;Elemental Earth;g;66;14464;58;Avalanchion|i;7068;Elemental Fire;g;73;14461;58;Baron Charr|i;7070;Elemental Water;g;66;14457;60;Princess Tempestria|w;8889;48-49+;Anvilrage Overseer
-8412|S;6176|i;20610;Bloodshot Spider Eye;g|i;20611;Thick Black Claw;g;20;1809;50-52;Carrion Vulture|w;10996;58-59+;Fallen Hero
-8413|S;6176|i;20606;Amber Voodoo Feather;g;100;5713;51+;Gasher|i;20607;Blue Voodoo Feather;g;100;5715;52+;Hukku|i;20608;Green Voodoo Feather;g;100;5712;51+;Zolo
+8410|S;13417|E;6176|i;7069;Elemental Air;g|i;7068;Elemental Fire;g;73;14461;58;Baron Charr;2745,2760,4036,4037,4038,5850,5852,5855,6520,6521|i;7067;Elemental Earth;g;66;14464;58;Avalanchion;92,2258,2359,2592,2735,2736,2752,2755,2791,2919|i;7070;Elemental Water;g;66;14457;60;Princess Tempestria;691,2761,2794,3917,4978,5461,5462,6220,7079,7132|w;8889;48-49+;Anvilrage Overseer
+8411|S;6176|i;7069;Elemental Air;g|i;7067;Elemental Earth;g;66;14464;58;Avalanchion;92,2258,2359,2592,2735,2736,2752,2755,2791,2919|i;7068;Elemental Fire;g;73;14461;58;Baron Charr;2745,2760,4036,4037,4038,5850,5852,5855,6520,6521|i;7070;Elemental Water;g;66;14457;60;Princess Tempestria;691,2761,2794,3917,4978,5461,5462,6220,7079,7132|w;8889;48-49+;Anvilrage Overseer
+8412|S;6176|i;20610;Bloodshot Spider Eye;g|i;20611;Thick Black Claw;g;20;1809;50-52;Carrion Vulture;1815,1816,1810,1811|w;10996;58-59+;Fallen Hero
+8413|S;6176|i;20606;Amber Voodoo Feather;g;100;5713;51+;Gasher;5716|i;20607;Blue Voodoo Feather;g;100;5715;52+;Hukku;5717|i;20608;Green Voodoo Feather;g;100;5712;51+;Zolo;5714
 8417|S;3354|E;7572
 8419|S;3326|E;14470|i;14256;Felcloth;g;v
 8420|S;14470|i;14256;Felcloth;g;v
-8421|S;14470|i;20613;Rotting Wood;g;26;7149;55-56;Withered Protector|i;20614;Bloodvenom Essence;g;20;7092;51-52;Tainted Ooze
-8422|S;14470|i;20606;Amber Voodoo Feather;g;100;5713;51+;Gasher|i;20607;Blue Voodoo Feather;g;100;5715;52+;Hukku|i;20608;Green Voodoo Feather;g;100;5712;51+;Zolo
+8421|S;14470|i;20613;Rotting Wood;g;26;7149;55-56;Withered Protector;7138,7139|i;20614;Bloodvenom Essence;g;20;7092;51-52;Tainted Ooze;260975
+8422|S;14470|i;20606;Amber Voodoo Feather;g;100;5713;51+;Gasher;5716|i;20607;Blue Voodoo Feather;g;100;5715;52+;Hukku;5717|i;20608;Green Voodoo Feather;g;100;5712;51+;Zolo;5714
 8423|S;7572|m;5993;52-53;Helboar
 8424|S;7572|m;6006;52-53;Shadowsworn Adept|m;6004;51-52;Shadowsworn Cultist|m;6005;52-53;Shadowsworn Thug|w;7666;58+;Archmage Allistarj
-8425|S;7572|i;20606;Amber Voodoo Feather;g;100;5713;51+;Gasher|i;20607;Blue Voodoo Feather;g;100;5715;52+;Hukku|i;20608;Green Voodoo Feather;g;100;5712;51+;Zolo
+8425|S;7572|i;20606;Amber Voodoo Feather;g;100;5713;51+;Gasher;5716|i;20607;Blue Voodoo Feather;g;100;5715;52+;Hukku;5717|i;20608;Green Voodoo Feather;g;100;5712;51+;Zolo;5714
 8426|S;15350|i;20558;Warsong Gulch Mark of Honor
 8427|S;15350|i;20558;Warsong Gulch Mark of Honor
 8428|S;15350|i;20558;Warsong Gulch Mark of Honor
@@ -1644,9 +1644,9 @@ addon.QuestDetailData = [==[
 8462|S;11554|E;15395
 8464|S;11556|m;7439;56-57;Winterfall Shaman|m;7440;55-56;Winterfall Den Watcher|m;7438;57-58;Winterfall Ursa|w;10738;59+;High Chief Winterfall
 8465|S;15395|E;11556
-8466|S;11554|i;21377;Deadwood Headdress Feather;;49;7158;53-54;Deadwood Shaman
-8467|S;15395|i;21377;Deadwood Headdress Feather;;49;7158;53-54;Deadwood Shaman
-8469|S;11556|i;21383;Winterfall Spirit Beads;;41;7440;55-56;Winterfall Den Watcher|w;10738;59+;High Chief Winterfall
+8466|S;11554|i;21377;Deadwood Headdress Feather;;49;7158;53-54;Deadwood Shaman;7153,7154,7155,7156,7157,9462,9464,14342
+8467|S;15395|i;21377;Deadwood Headdress Feather;;49;7158;53-54;Deadwood Shaman;7153,7154,7155,7156,7157,9462,9464,14342
+8469|S;11556|i;21383;Winterfall Spirit Beads;;41;7440;55-56;Winterfall Den Watcher;7438,7439,7441,7442,10738,10916|w;10738;59+;High Chief Winterfall
 8470|E;11558|u;20741;Deadwood Ritual Totem
 8471|E;11558|u;20742;Winterfall Ritual Totem
 8551|S;2500|i;3932;Smotts' Chest;;100;1492;46-47+;Gorlash
@@ -1663,12 +1663,12 @@ addon.QuestDetailData = [==[
 8854|S;15700|i;21438;Horde Commendation Signet;g
 8893|i;8564;Hippogryph Egg;;o;;;Hippogryph Egg
 9051|S;9619|m;6498;54-55+;Devilsaur|u;22432;Devilsaur Barb
-9052|S;9619|i;22435;Gorishi Sting;g;15;6551;51-52;Gorishi Wasp|i;22434;Bloodcap;g;o;;;Bloodpetal Sprout
+9052|S;9619|i;22435;Gorishi Sting;g;15;6551;51-52;Gorishi Wasp;6554|i;22434;Bloodcap;g;o;;;Bloodpetal Sprout
 9053|S;9619|i;22444;Putrid Vine;g;100;8580;50+;Atal'alarion
 9063|S;12042|E;9619
-9263|S;16493|i;22892;Dim Necrotic Stone;;35;16422;6-7;Skeletal Soldier|e|w;278863;30+;Infernal
-9264|S;16490|i;22892;Dim Necrotic Stone;;35;16422;6-7;Skeletal Soldier|e|w;278863;30+;Infernal
-9265|S;16494|i;22892;Dim Necrotic Stone;;35;16422;6-7;Skeletal Soldier|e|w;278863;30+;Infernal
+9263|S;16493|i;22892;Dim Necrotic Stone;;35;16422;6-7;Skeletal Soldier;16423,16437,16438|e|w;278863;30+;Infernal
+9264|S;16490|i;22892;Dim Necrotic Stone;;35;16422;6-7;Skeletal Soldier;16423,16437,16438|e|w;278863;30+;Infernal
+9265|S;16494|i;22892;Dim Necrotic Stone;;35;16422;6-7;Skeletal Soldier;16423,16437,16438|e|w;278863;30+;Infernal
 9272|S;2546
 9388|S;16818|E;16788|o;181561;Flame of Ashenvale|o;181560;Flame of the Barrens|o;181563;Flame of Darkshore|o;181562;Flame of Stonetalon
 9389|S;16818|E;16788|o;181566;Flame of Hillsbrad|o;181564;Flame of Silverpine|o;181565;Flame of Westfall|o;181567;Flame of the Wetlands|w;271460;32+;Modr
@@ -1676,7 +1676,7 @@ addon.QuestDetailData = [==[
 65597|S;5675|m;185335;20;Summoned Incubus|u;190181;Lovers' Hearts
 65601|S;5909|E;3363
 65604|S;5875|m;185335;20;Summoned Incubus|u;190187;Withered Scarf|w;11318;13-15+;Ragefire Trogg
-65610|S;3363|E;5875|i;190232;Withered Scarf;;;3782;25-26;Shadethicket Stone Mover|w;14715;55+;Silverwing Elite
+65610|S;3363|E;5875|i;190232;Withered Scarf;;;3782;25-26;Shadethicket Stone Mover;3784,3931|w;14715;55+;Silverwing Elite
 76156|S;205729|i;206157;Seaforium Mining Charge;;o;;;Blasting Supplies
 76160|S;205729|i;206175;Pine Salve|u;206176;Mortar and Pestle|u;206170;Windfury Cone
 76240|S;205729|i;206345;Fish Chunks|u;206344;Knife Set|u;6291;Raw Brilliant Smallfish
@@ -1694,9 +1694,9 @@ addon.QuestDetailData = [==[
 78149|E;211022|i;209851;Fury of the Land;g;o;;;Scrolls
 78150|S;211022
 78261|m;4086;24;Veenix|i;210183;Horn of Xelthos;;o;;;Ornamented Chest|w;2529;24-25+;Son of Arugal
-78270|S;4086|i;210187;Venture Co. Work Order;;;3989;18-19;Venture Co. Logger
+78270|S;4086|i;210187;Venture Co. Work Order;;;3989;18-19;Venture Co. Logger;3991,3988,3992,3993,5931
 78676|i;210953;Eye of Bhossca;;o;;;Padlocked Reliquary|w;3974;34+;Houndmaster Loksey
-78823|E;715|i;211269;Primitive Drawing;;;2717;41-42;Dustbelcher Mauler
+78823|E;715|i;211269;Primitive Drawing;;;2717;41-42;Dustbelcher Mauler;2701,2715,2716,2718,2719,2720,2892,2893,2894,2906
 78830|S;715|i;211293;Crimson Trophy Quill
 78917|E;9087
 79091|S;211022|i;203754;Archmage Antonidas: The Unabridged Autobiography;g;o;;;Library Book
@@ -1711,15 +1711,15 @@ addon.QuestDetailData = [==[
 79236|S;215643|i;4600;Cherry Grog;;v|w;2859;55+;Gyll
 79242|S;215643|m;215655;40;Illari Duskfeather
 79360|S;5905|E;4722|i;274463;Tattered Note;;;4421;33+;Charlga Razorflank
-79361|S;5905|i;274046;Twisted Water Totem;;;4359;35-36;Mirefin Murloc|i;274045;Twisted Earth Totem;;;755;34-35;Lost One Mudlurker|i;274044;Twisted Fire Totem;;;2701;38-39;Dustbelcher Ogre|i;274047;Twisted Air Totem;;;4654;37-38;Maraudine Scout|w;269453;55+;Theramore Elite
+79361|S;5905|i;274046;Twisted Water Totem;;;4359;35-36;Mirefin Murloc;4358,4360,4361,4362,4363|i;274045;Twisted Earth Totem;;;755;34-35;Lost One Mudlurker;757,759,760,761,762,763,1106,5622|i;274044;Twisted Fire Totem;;;2701;38-39;Dustbelcher Ogre;2891,2893,2894,2715,2716,2717,2718,2719,2720,2892|i;274047;Twisted Air Totem;;;4654;37-38;Maraudine Scout;4655,4656,4657,4658,4659,4704|w;269453;55+;Theramore Elite
 79364|S;4722|E;5905
 79365|S;6176|E;4722
 79366|S;5905|E;4722|i;212792;Eye of the Tempest|u;268582;Corrupted Totems
 79442|S;4722|E;6176|u;212792;Eye of the Tempest
 79535|E;211022|i;213165;Basilisks: Should Petrification be Feared?;g;o;;;Research Notes
 79536|S;211022
-79624|E;217300|i;213422;Illegible Recipe;;;2562;32-33;Boulderfist Ogre
-79677|S;217300|i;213526;Hybrid Haunch;;;2347;40;Wild Gryphon|i;213527;Smuggler's Spice Blend;;o;;;Sealed Barrel
+79624|E;217300|i;213422;Illegible Recipe;;;2562;32-33;Boulderfist Ogre;2564,2566,2567,2569,2570,2571
+79677|S;217300|i;213526;Hybrid Haunch;;;2347;40;Wild Gryphon;2473,2474|i;213527;Smuggler's Spice Blend;;o;;;Sealed Barrel
 79678|S;217300
 79731|E;715
 79947|E;211022|i;215683;Geomancy: The Stone-Cold Truth;g;o;;;Scrolls
@@ -1756,7 +1756,7 @@ addon.QuestDetailData = [==[
 81746|S;221471
 81747|S;221471
 81900|E;7506
-81917|S;7506|i;220214;Infernal Chain Link;;;6004;51-52;Shadowsworn Cultist|w;7666;58+;Archmage Allistarj
+81917|S;7506|i;220214;Infernal Chain Link;;;6004;51-52;Shadowsworn Cultist;6005,6006,6007,6008,6009|w;7666;58+;Archmage Allistarj
 81919|S;7506|i;220213;Fel Lifeblood
 81924|S;221985|m;221935;50;Treant Avatar|m;221933;50;Moonkin Avatar|m;221928;50;Hippogryph Avatar|w;11440;53-54+;Gordok Enforcer
 81947|E;211022|i;220345;Sanguine Sorcery;g;o;;;Book|w;5226;47-48+;Murk Worm
@@ -1769,17 +1769,17 @@ addon.QuestDetailData = [==[
 81956|E;211022|i;220353;Conjurer's Codex;g;o;;;Book
 82062|S;222530
 82068|S;221479
-82084|S;211022|i;221359;Pristine Owlbeast Quill;;;2929;46-47;Savage Owlbeast|i;221361;Zukk'ash Resin;;;5244;45-46;Zukk'ash Stinger|i;221360;Farraki Papyrus;;o;;;Shallow Grave|w;5648;43-44+;Sandfury Shadowcaster
+82084|S;211022|i;221359;Pristine Owlbeast Quill;;;2929;46-47;Savage Owlbeast;2927,2928|i;221361;Zukk'ash Resin;;;5244;45-46;Zukk'ash Stinger;5245,5246,5247|i;221360;Farraki Papyrus;;o;;;Shallow Grave|w;5648;43-44+;Sandfury Shadowcaster
 82208|S;211022
 82656|S;7854
 84318|S;228619|E;228619|i;227686;Ornate Warhammer;;o;;;Orthas's Hammer|w;10996;58-59+;Fallen Hero
-84319|S;228619|i;227689;Partially-Digested Plate Armor;;;8543;57-58;Stitched Horror|w;12263;58+;Slaughterhouse Protector
+84319|S;228619|i;227689;Partially-Digested Plate Armor;;;8543;57-58;Stitched Horror;8545|w;12263;58+;Slaughterhouse Protector
 84330|S;228619|E;229018|i;227690;Necrotic Runestone;;;10438;61+;Maleki the Pallid
 84394|S;7825
 84414|S;229018|m;228935;60;Enraged Spirit|w;10996;58-59+;Fallen Hero
 85712|S;11177|i;7937;Ornate Mithril Helm;g|i;7936;Ornate Mithril Boots;g|i;7935;Ornate Mithril Breastplate;g
-86576|S;11860|E;11861|i;277936;Glittering Sunstone;;;4026;24-25;Bloodfury Windcaller
-86577|S;10920|i;277958;Putrescent Bear Organs;;;8956;47-48;Angerclaw Bear|i;277959;Putrescent Wolf Organs;;;8959;47-48;Felpaw Wolf
+86576|S;11860|E;11861|i;277936;Glittering Sunstone;;;4026;24-25;Bloodfury Windcaller;4022,4023,4024,4025,4027,5930,12579
+86577|S;10920|i;277958;Putrescent Bear Organs;;;8956;47-48;Angerclaw Bear;8957,8958|i;277959;Putrescent Wolf Organs;;;8959;47-48;Felpaw Wolf;8960,8961
 86612|E;9996|u;277973;Stag Lord's Bauble
 86746|S;235903|m;6200;51-52;Legashi Satyr|m;6201;51-53;Legashi Rogue|m;6202;52-53;Legashi Hellcaller
 86747|S;235903
@@ -1796,16 +1796,16 @@ addon.QuestDetailData = [==[
 86812|S;235906|m;6378;50-51;Thunderhead Skystormer|u;235509;Satyrweed Tincture
 86813|S;235906|m;235909;50;Furze|u;235510;Bramblesnap's Panacea
 86814|S;11555|E;236573|m;235892;55+;Prince Halanox|u;235518;Timbermaw War Banner
-86925|i;235645;Legashi Firewater Recipe;;;6200;51-52;Legashi Satyr
+86925|i;235645;Legashi Firewater Recipe;;;6200;51-52;Legashi Satyr;6201,6202,244129
 86926|i;235470;Satyrweed;;o;;;Satyrweed Bramble|i;235471;Fel Mote;;o;;;Fel Mote
 86927|E;235906|u;235472;Legashi Firewater
 87346|S;11555|i;236631;Bloodmaw's Basher;;;9462;56;Chieftain Bloodmaw
 87451|E;7623|u;280390;Carved Stone Trinket
 87492|S;9619|i;280417;Damaged Blue Crystal;;o;;;Damaged Blue Crystal
-87494|E;9619|i;280459;Crystal Infused Scale;;;9167;51-54;Frenzied Pterrordax
+87494|E;9619|i;280459;Crystal Infused Scale;;;9167;51-54;Frenzied Pterrordax;6505,6506,6507,6508,9162,9163,9164,9165,9166,279811
 90487|S;256222|E;248366
 90647|S;256222|E;40833|u;267079;Staff of the Mountain
-90854|S;244511|i;15564;Rugged Armor Kit;;;5427;47-48;Rabid Blisterpaw|i;15407;Cured Rugged Hide;g
+90854|S;244511|i;15564;Rugged Armor Kit;;;5427;47-48;Rabid Blisterpaw;6520,9118|i;15407;Cured Rugged Hide;g
 90865|S;264089|i;273322;Watcher's Eye;;;249237;57-58;Eternal Sentry
 90902|S;244808|m;259377;1;Injured Deathguard
 91208|S;244808|m;246143;3;Frightened Paladin
@@ -1815,8 +1815,8 @@ addon.QuestDetailData = [==[
 91294|S;246349|E;246378|m;246389;55;Hilda the Breaker|m;246393;55;Jorin Croge|m;246394;20;Ander Solliden|m;246378;61+;Danitha Morr
 91316|S;246393|i;246213;Sturdy Lumber;;o;;;Lumber Pile
 91317|S;246378|m;259434;10-11;Tarnished Drudge|m;259433;10-11;Tarnished Zealot|i;270435;Rudolph Gelhardt's Head;;;259431;12;Rudolph Gelhardt
-91488|S;3621|i;238463;Mosshoof Hide;;;8761;52-53;Mosshoof Courser|w;6147;53-54+;Cliff Thunderer
-91497|S;247449|i;246725;Seal of the Warden;;;247006;53;Lieutenant Suncrest|i;246721;Seal of the Warrior;;;246991;53;Magister Hawkhelm|i;246722;Seal of the Ranger;;;247013;53;Ranger Lydrea
+91488|S;3621|i;238463;Mosshoof Hide;;;8761;52-53;Mosshoof Courser;8759,8760|w;6147;53-54+;Cliff Thunderer
+91497|S;247449|i;246725;Seal of the Warden;;;247006;53;Lieutenant Suncrest|i;246721;Seal of the Warrior;;;246991;53;Magister Hawkhelm|i;246722;Seal of the Ranger;;;247013;53;Ranger Lydrea;252865
 91500|S;247449|E;8576|i;10597;Head of Magus Rimtori;;100;8578;55;Magus Rimtori|u;249390;Seals of the Sin'dorei
 91531|S;8576|E;4485|u;10597;Head of Magus Rimtori
 91538|S;247449|E;8587|u;246770;Sin'dorei Tome of Summoning
@@ -1824,10 +1824,10 @@ addon.QuestDetailData = [==[
 91548|S;3326|i;246780;Heart of Vek'zol;;;247015;55+;Vek'zol|u;246778;Sin'dorei Tome of Summoning
 91568|S;247473|i;246684;Highborne Treasure Fragment;;;247470;50-51;Makrinni Burrower|u;246683;Treasure Trowel 3000
 91569|S;247473|i;246680;Mana-Siphoning Wand;;;246920;52-53;Blood Elf Arcanist
-91607|E;247473|i;246888;Humongous Crystal;;;6146;54-55+;Cliff Breaker
+91607|E;247473|i;246888;Humongous Crystal;;;6146;54-55+;Cliff Breaker;6147,6148
 91608|S;3621|i;238503;Wild Honey|u;238501;Pellet Gun|w;6148;52-53+;Cliff Walker
 91610|S;3621|i;13755;Raw Winter Squid
-91611|S;3621|i;238507;Mammoth Shark Steak;;;12125;54+;Mammoth Shark
+91611|S;3621|i;238507;Mammoth Shark Steak;;;12125;54+;Mammoth Shark;267072
 91685|S;247473|i;246938;Tear of Mennar;;;247972;54+;Celegosa|u;247238;Mana-Siphoning Wand
 91696|S;244425|E;256978|e
 91697|S;256646|E;256627|m;256650;61;Elder Pinespeaker|m;256627;61;Elder Mistpaw
@@ -1839,15 +1839,15 @@ addon.QuestDetailData = [==[
 91754|S;248367|i;247889;Untainted Soil;;o;;;Untainted Soil
 91755|S;248367|i;247892;Verdant Leaves;;;248395;55-56;Tainted Shrubbery
 91770|S;248367|E;248366|m;248366;60+;Fraxinus
-91794|S;265788|i;253249;Horde Flag;;o;;;Horde Flag|i;274949;Scrap of Horde Heraldry;;;249229;58-59;Felguard Sentinel|w;249236;58-59+;Doomguard
+91794|S;265788|i;253249;Horde Flag;;o;;;Horde Flag|i;274949;Scrap of Horde Heraldry;;;249229;58-59;Felguard Sentinel;249236,252457,255183,263394,267439|w;249236;58-59+;Doomguard
 91858|S;246378|E;248840
 91859|S;248840|E;259611
 91860|S;259611|o;566037;Charred Remains
 91861|E;248755
-91862|S;248755|i;267412;Fenris Isle Key;;;1943;18-19;Raging Rot Hide|w;1947;24+;Thule Ravenclaw
+91862|S;248755|i;267412;Fenris Isle Key;;;1943;18-19;Raging Rot Hide;1942,1944,1948|w;1947;24+;Thule Ravenclaw
 91877|S;7783|E;267097
-91883|S;254131|i;268998;Omnuron's Spear;;;260826;59;Zarrat Wormwing
-91920|S;1951|E;1937|i;730;Murloc Eye;g;50;1958;17-18;Vile Fin Tidecaller
+91883|S;254131|i;268998;Omnuron's Spear;;;260826;59;Zarrat Wormwing;263919
+91920|S;1951|E;1937|i;730;Murloc Eye;g;50;1958;17-18;Vile Fin Tidecaller;1259,1418,127,2206,2207,517,2203,456,2202,2205
 91921|S;1937|E;1951|u;248930;Quinn's Potion
 91923|S;265586|i;282028;Broken Frond of Celastrus;;;249051;57+;Celastrus the Bitter
 91952|S;10922|E;256222
@@ -1859,21 +1859,21 @@ addon.QuestDetailData = [==[
 92066|S;249853|i;249694;Totem of Ursoc;;o;;;Totem of Ursoc|i;249693;Totem of Ursol;;o;;;Totem of Ursol|w;247237;55-57+;Blackmaw Berserker
 92067|S;249717
 92069|S;8405|i;249697;Claws of the Great Bear;;;247195;;Withermaw|i;249696;Tusks of the Unbroken;;;247198;;Bonesnout the Unbroken|w;247237;55-57+;Blackmaw Berserker
-92070|E;249855|i;249698;Feathered Charm Necklace;;;255347;55-57+;Legashi Slayer
+92070|E;249855|i;249698;Feathered Charm Necklace;;;255347;55-57+;Legashi Slayer;247206,247235,247248,258668,268864,272307,247234,280426,280427
 92100|S;255009
 92101|S;255038|e
 92102|S;255191|E;265375|m;265375;61+;Veteran of the Third War|u;274795;Embroidered Scabbard
 92111|S;256978|E;256646
-92147|S;260825|i;268997;Wormwing Pinfeather;;;249220;57-58;Wormwing Harpy
+92147|S;260825|i;268997;Wormwing Pinfeather;;;249220;57-58;Wormwing Harpy;249221,249222,249223,249473,260826,263919
 92169|S;40833|m;264570;60;Blackthorne Adept|m;264570;60;Blackthorne Adept|u;267079;Staff of the Mountain
 92171|S;256222|E;254131
-92317|S;267113|E;256222|i;272973;Drop of Stolen Life;;;249228;57-58;Fleshflay Ravener
+92317|S;267113|E;256222|i;272973;Drop of Stolen Life;;;249228;57-58;Fleshflay Ravener;249226,249247,267125
 92328|S;249235|m;250812;60+;Battery|m;250783;60+;Gear Adjustment
 92335|S;259695|E;256222|i;253239;Azgalor's Ashes;;o;;;Azgalor's Remains|w;249236;58-59+;Doomguard
 92343|S;5770|i;250773;Nordrassil Root Cap;;o;;;Nordrassil Root Cap|w;247237;55-57+;Blackmaw Berserker
 92346|S;8587|E;5770
 92401|S;250686|e
-92421|S;266484|i;268580;Intact Limbs;;;250618;;Skeleton
+92421|S;266484|i;268580;Intact Limbs;;;250618;;Skeleton;250621,250622,250623,250624,250626,250627,250630,250656,250689,255109
 92422|S;251001|m;250657;;Rath'mael
 92434|S;2410|E;269127|m;269127;60;Image of Archmage Modera
 92460|S;251362|E;251361
@@ -1882,7 +1882,7 @@ addon.QuestDetailData = [==[
 92463|S;251368|m;251404;3;Cirrusfly Queen
 92464|S;251361|E;249363
 92465|S;249363|m;251160;2-3;Al'Aketh Convert|m;251143;2-3;Roiling Winds
-92466|S;251374|i;251924;Signet of Akir;;;251145;4;Al'Aketh Brute
+92466|S;251374|i;251924;Signet of Akir;;;251145;4;Al'Aketh Brute;251160,251448,252076,252077,252157,252666,264712
 92467|S;251374|E;251166|u;6635;Earth Sapta
 92468|S;251166|E;251374|u;6656;Rough Quartz
 92469|S;249363|E;251361
@@ -1907,14 +1907,14 @@ addon.QuestDetailData = [==[
 92532|S;251361|E;251964|u;282419;Crumpled Note
 92544|S;252095|m;251145;4;Al'Aketh Brute|m;251448;4;Al'Aketh Neophyte|m;256935;5;Malduko Cloudcrush
 92550|S;251523|m;252068;7-8;Al'Aketh Stormcaller|m;251662;7-8;Living Lightning|i;252661;Commander Cyclas's Head;;;251966;8;Commander Cyclas
-92551|S;252172|i;252760;Stolen Shen'dar Supplies;;;254596;9-10;Al'Aketh Healer
+92551|S;252172|i;252760;Stolen Shen'dar Supplies;;;254596;9-10;Al'Aketh Healer;252068,259385,259398
 92553|S;251905|i;6889;Small Egg;g|i;5469;Strider Meat;g
 92579|S;251523|E;252383|u;253152;Aonda's Written Report
 92592|S;244511|i;268573;Reanimator's Amulet;;;260148;59-60;Scourge Reanimator|u;274411;Survivor's Torch
 92594|S;249235|m;248395;55-56;Tainted Shrubbery
 92595|S;251902|m;251902;20;Illaya Amberwind
 92598|S;251487|o;460001;Elemental Convergence
-92609|S;244511|i;253341;Hyjal Owl Feather;;;249053;56-57;Hyjal Owl
+92609|S;244511|i;253341;Hyjal Owl Feather;;;249053;56-57;Hyjal Owl;261914
 92612|S;256222|E;11802
 92640|S;252476|E;252383|m;252383;20;Valennia Stormfist|m;251968;;Ayessa Dawnsinger|m;252475;;Elaadrin Evengale|w;278858;33+;Voracious
 92642|S;252378|m;254596;9-10;Al'Aketh Healer|m;270201;8-10;Al'Aketh Brawler
@@ -1978,19 +1978,19 @@ addon.QuestDetailData = [==[
 93159|S;251684|m;251684;10;Strange Hermit
 93160|S;251684|i;257128;Zephyrseed;;o;;;Zephyrseed Cone
 93162|i;221257;Left Arm of the Obliterator;g;o;;;Giant Golem Arm|i;221256;Right Arm of the Obliterator;g;o;;;Giant Golem Arm|i;221259;Left Foot of the Obliterator;g;o;;;Giant Golem Foot|i;221258;Right Foot of the Obliterator;g;o;;;Giant Golem Foot
-93165|S;254151|i;258771;Al'Aketh Cultist's Ear;;;252762;10-11;Al'Aketh Guardian
+93165|S;254151|i;258771;Al'Aketh Cultist's Ear;;;252762;10-11;Al'Aketh Guardian;252664,252665,252763,252764,252765,252767,253195,253511,256966,257196
 93172|S;251684|m;251676;10-11;Wind Hollow|w;251461;63+;Altairus
 93176|S;217412|i;213566;Arbor Tarantula Specimen|i;213568;Hay Weevil Specimen|i;213567;Flesh Picker Specimen|u;213565;Entomology Starter Kit|u;213562;Bug Catching Net|u;213563;Field Guide|w;728;40+;Bhag'thera
 93188|S;253851|E;253136
 93196|S;253136|E;254357|m;254357;42;Khan Jehn
 93197|S;243815|E;11118
-93225|S;5412|i;254432;Carved Centaur Totem;;;255560;39-41;Magram Guardian
+93225|S;5412|i;254432;Carved Centaur Totem;;;255560;39-41;Magram Guardian;4632,4633,4634,4635,4636,4637,4638,4639,4640,4641
 93226|E;253139|u;257685;Totem Tote
 93227|S;253140|u;257685;Totem Tote
 93269|S;11118|E;243815
 93317|S;257006|i;257941;Windsong Crawler Meat;;;254588;8-9;Windsong Crawler
 93318|E;252172|i;257942;Vulgara's Head;;;254589;8+;Vulgara the Insatiable
-93319|S;251906|i;257945;Pilfered Windstone;;;251918;7;Highlands Bandit
+93319|S;251906|i;257945;Pilfered Windstone;;;251918;7;Highlands Bandit;255534
 93320|S;252383|E;252378
 93341|S;254578|e
 93362|S;254578|m;254566;41-42;Rowdy Rose|m;254567;41-42;Terrible Tulip|m;254572;41-42;Malevolent Marigold
@@ -2000,7 +2000,7 @@ addon.QuestDetailData = [==[
 93429|S;254775|m;759;36-37;Lost One Hunter
 93430|S;254770|i;258530;Lucky Lure;;;757;35-36;Lost One Fisherman
 93450|S;254717|i;258735;Phantasmal Blade|w;253275;45+;Outcast Necrokhan
-93459|S;254151|i;258771;Al'Aketh Cultist's Ear;;;252762;10-11;Al'Aketh Guardian
+93459|S;254151|i;258771;Al'Aketh Cultist's Ear;;;252762;10-11;Al'Aketh Guardian;252664,252665,252763,252764,252765,252767,253195,253511,256966,257196
 93464|S;1776|E;11863
 93465|S;11863|i;258774;Gimashi's Findings;;;255003;40;Gimashi
 93510|S;255038|m;255305;61+;Veteran of the Third War
@@ -2018,35 +2018,35 @@ addon.QuestDetailData = [==[
 93609|E;254578|i;260247;Forlorn Necklace
 93615|S;255683|m;255685;60;Solstice|m;255771;60;Whisperfur|m;255773;60;Brie
 93617|S;255693|m;256809;57-58;Predatory Hyjal Stag
-93644|E;253471|i;260347;Tattered Journal;;;253272;42-43;Magram Necromancer|w;253274;45+;Magram Necrokhan
+93644|E;253471|i;260347;Tattered Journal;;;253272;42-43;Magram Necromancer;11559|w;253274;45+;Magram Necrokhan
 93663|S;5591|E;1776|i;260452;Courier's Shipment;;;255831;30;Mangled Corpse
 93678|S;11863|E;1776
 93679|S;1776|e
 93680|S;2410|i;279469;Grimy Key;;o;;;Warden's Footlocker
 93684|S;1776|E;7363
-93685|S;7363|i;8244;Flawless Draenethyst Sphere;;;5993;52-53;Helboar
-93686|S;7363|i;8244;Flawless Draenethyst Sphere;;;5993;52-53;Helboar
+93685|S;7363|i;8244;Flawless Draenethyst Sphere;;;5993;52-53;Helboar;5974,5975,5976,5977,5978,5979,5981,5982,5983,5984
+93686|S;7363|i;8244;Flawless Draenethyst Sphere;;;5993;52-53;Helboar;5974,5975,5976,5977,5978,5979,5981,5982,5983,5984
 93735|S;251968|E;256083
 93736|S;254344|i;262357;Wind Hollow Essence;;;251676;10-11;Wind Hollow|w;251461;63+;Altairus
 93737|S;256083|m;256083;12;Riaani Nightwind|i;260881;Crystallized Lightning;;o;;;Construct Parts|i;260883;Enchanted Gyrozephyr;;o;;;Construct Parts|i;260880;Air Construct Core;;o;;;Construct Parts|w;278863;30+;Infernal
 93738|S;256083|E;251968
 93739|S;4949|m;3230;62;Nazgrel|m;10540;60+;Vol'jin|m;3057;63+;Cairne Bloodhoof|m;10181;63+;Lady Sylvanas Windrunner|u;285357;Advisor Nazgrel's Instructions
-93740|S;251968|i;255658;Al'Aketh Windstone Charm;;;252762;10-11;Al'Aketh Guardian
+93740|S;251968|i;255658;Al'Aketh Windstone Charm;;;252762;10-11;Al'Aketh Guardian;252664,252665,252763,252764,252765,252767,253195,253511,256966,270201
 93746|S;251968|m;256247;10;Belathaan Brightwish
 93747|S;256222|o;642327;Ruined War Machinery|o;642498;Ruined War Machinery|o;642501;Ruined War Machinery
-93759|S;256222|i;251641;Hyjal Venison Cut;;;256809;57-58;Predatory Hyjal Stag|i;267289;Scarlet Dart Tuber;;o;;;Scarlet Dart Tuber
+93759|S;256222|i;251641;Hyjal Venison Cut;;;256809;57-58;Predatory Hyjal Stag;248041|i;267289;Scarlet Dart Tuber;;o;;;Scarlet Dart Tuber
 93773|S;11802|E;256222
 93786|S;256418|m;256383;35-36;Meadowsbrook Farmhand
 93787|S;256418|i;262640;Feed Satchel;;o;;;Feed Satchel
 93788|S;256657|i;263972;Woodworker's Axe;;;256434;37-38;Turner's Mill Lumberjack|w;263380;42+;Ghostmaw
 93825|S;260661|i;262802;Moonveil Moss;;o;;;Moonveil Moss
 93826|S;256627|E;256650|m;252116;56-57;Deadwood Totemic|m;252096;56-57;Deadwood Fel-Tender
-93827|S;256660|i;263028;Enchanted Harpy Amulet;;;249220;57-58;Wormwing Harpy
+93827|S;256660|i;263028;Enchanted Harpy Amulet;;;249220;57-58;Wormwing Harpy;249221,249222,260826,263919
 93828|S;256626|o;617129;Dried Hanging Herbs
 93830|S;256626|i;263030;Filled Hyjal Waterskin;;o;;;Deadwood Pond
 93831|S;256646|i;262818;Bear Berries;;o;;;Bear Berries
 93832|S;256627|m;249237;57-58;Eternal Sentry
-93833|S;256650|i;262816;Intact Owl Body;;;261914;55;Tainted Hyjal Owl
+93833|S;256650|i;262816;Intact Owl Body;;;261914;55;Tainted Hyjal Owl;249053
 93834|S;256629|i;262803;Burrow Beetle Bits;;;256714;56-57;Burrow Beetle
 93836|S;251968|E;252476|m;252476;13;Talaanis Shadowsong
 93925|S;256978
@@ -2071,7 +2071,7 @@ addon.QuestDetailData = [==[
 94435|S;257648|E;246378
 94436|S;246378|E;257655
 94438|S;257655|E;257663|u;6866;Symbol of Life
-94440|S;257663|E;257655|i;264693;Scarlet Crusade Attack Plans;;;1537;8-9;Scarlet Zealot|w;276020;13+;Riptear
+94440|S;257663|E;257655|i;264693;Scarlet Crusade Attack Plans;;;1537;8-9;Scarlet Zealot;1538,250287,259433|w;276020;13+;Riptear
 94441|S;257655|E;246378
 94479|E;256222
 94480|S;256418|E;256655|u;265065;Stolen Feed
@@ -2080,7 +2080,7 @@ addon.QuestDetailData = [==[
 94484|S;252359|E;257944
 94485|S;257944|i;265105;Lady's Tear Moss;;o;;;Lady's Tear Moss
 94486|S;257944|i;265140;Pristine Shriekling Feather;;;256092;10-11;Shadowgale Shriekling
-94487|S;257944|i;265141;Bloody Heirloom;;;252664;10-11;Al'Aketh Stormchaser
+94487|S;257944|i;265141;Bloody Heirloom;;;252664;10-11;Al'Aketh Stormchaser;252665
 94488|S;257944|i;265475;Commander Haalien's Severed Head;;;253622;10;Commander Haalien
 94489|S;257944|m;258130;10;Jorel Windsinger|m;258134;10;Naaleos Leafwhisper
 94490|E;257944|u;265476;Ripped Missive
@@ -2089,7 +2089,7 @@ addon.QuestDetailData = [==[
 94504|S;256627
 94532|S;258031|m;255770;36-37;Redridge Mystic|m;255772;36-37;Redridge Trapper|m;255769;37-38;Redridge Brute
 94533|S;258031|i;265357;Snargl's Snout;;;255906;40+;Snargl
-94535|S;256657|i;265358;Stolen Ore;;;255769;37-38;Redridge Brute
+94535|S;256657|i;265358;Stolen Ore;;;255769;37-38;Redridge Brute;255770,255772,255774,255906
 94556|S;258048|E;255829|e
 94568|S;252476|m;252476;13;Talaanis Shadowsong
 94638|S;255853|m;258443;10;Ur'endra
@@ -2116,7 +2116,7 @@ addon.QuestDetailData = [==[
 94911|S;259118|E;3033
 94913|S;3033|E;11802
 94930|E;255897|u;276067;Lost Shipping Crate
-94961|S;259158|i;267073;Twilight Finger Bone;;;256798;37-38;Twilight Neophyte
+94961|S;259158|i;267073;Twilight Finger Bone;;;256798;37-38;Twilight Neophyte;254560,256952,260969
 94962|S;257062|m;255892;42+;Bonegnaw
 94963|S;259158|e
 94964|S;257062|m;258626;43+;Mog'thar
@@ -2126,7 +2126,7 @@ addon.QuestDetailData = [==[
 94972|S;256710|i;267104;Tome of Twilight;;;258964;;Nar'gurk
 94973|E;256657
 94974|S;256657|i;4304;Thick Leather;g;v|i;3575;Iron Bar;g|w;278863;30+;Infernal
-94975|S;258570|i;267091;Cultist Ear;;;258042;;Twilight Grunt
+94975|S;258570|i;267091;Cultist Ear;;;258042;;Twilight Grunt;258100,258102,258104,258972,268423
 94978|S;252389|m;254588;8-9;Windsong Crawler|u;267272;Taming Rod
 94979|S;252389|m;251707;8-9;Ornery Galestrider|u;267298;Taming Rod|w;278863;30+;Infernal
 95006|S;216289|E;11802|m;216289;62;Orokai
@@ -2134,7 +2134,7 @@ addon.QuestDetailData = [==[
 95033|S;263190|E;8115
 95034|S;259620|m;259620;20;Lumina Windsinger
 95036|S;259620|E;248840|i;267454;Trevan's Weapon Notes|i;6994;Whitestone Oak Lumber;;100;641;18-19+;Goblin Woodcarver|i;267361;Enchanted Silver Ingot;;o;;;Enchanted Silver Ingot|i;272448;Purified Kor Gem
-95042|S;259649|i;6995;Corrupted Kor Gem;;50;4802;20-21+;Blackfathom Tide Priestess
+95042|S;259649|i;6995;Corrupted Kor Gem;;50;4802;20-21+;Blackfathom Tide Priestess;4803,4805
 95062|S;255897|E;256418|u;276066;Frazzlespark's Crate
 95063|S;257062|E;255829|m;257059;45+;Chub'chob
 95107|S;256627|E;256650|m;259875;58;Chieftain Deeproar|i;268507;Broken Staff;;;259875;58;Chieftain Deeproar
@@ -2143,7 +2143,7 @@ addon.QuestDetailData = [==[
 95118|S;259961|m;256801;40-41;Murloc Warrior|m;255898;38-39;Murloc Oracle
 95119|S;259961|m;257901;41-42;Eastsea Buccaneer|m;257910;42-43;Eastsea Musketeer
 95120|E;259961|i;268341;Rot-Covered Harpoon;;;257001;42+;Old Rot-Chum
-95121|S;259962|i;268344;Saltwater Murloc Eye;;;256801;40-41;Murloc Warrior|i;268345;Sand Crawler Meat;;;255901;36-37;Sand Crawler
+95121|S;259962|i;268344;Saltwater Murloc Eye;;;256801;40-41;Murloc Warrior;255898,255899,255900,255903,255904|i;268345;Sand Crawler Meat;;;255901;36-37;Sand Crawler;256807
 95122|S;259961|m;257915;44-45;Eastsea Raider|m;257916;43-44;Eastsea Bombardier|w;260211;42+;Scoutmaster Vargas
 95123|S;259961|i;268346;Eastsea Powder Keg;;o;;;Powder Keg
 95124|S;259961|m;257861;45;Admiral Lamora|i;268506;Lamora's Loot;;o;;;Admiral's Treasure Chest
@@ -2162,14 +2162,14 @@ addon.QuestDetailData = [==[
 95248|S;244511|E;254915
 95254|E;259962|i;268586;Trapclaw's Pincer;;;260235;42;Trapclaw
 95260|E;260231
-95261|S;260231|i;268632;Beast Entrails;;;263343;37-38;Low Plains Buzzard|i;268664;Rotflesh Mushroom;;o;;;Rotflesh Mushroom|w;263315;41+;Ombassa
+95261|S;260231|i;268632;Beast Entrails;;;263343;37-38;Low Plains Buzzard;255851,255901,256807,257017,258331,258522,258617,259046,259054,259055|i;268664;Rotflesh Mushroom;;o;;;Rotflesh Mushroom|w;263315;41+;Ombassa
 95267|S;260231|i;268633;Sea Monster's Head;;;260244;42;Monstrous Threshadon|u;268647;Big Ball o' Bait|w;257001;42+;Old Rot-Chum
 95273|S;256626|m;265026;59+;Murkborn Elemental|u;274373;Barkskin Purification Tonic
 95278|S;258570|E;256418
 95283|S;3144|E;4791
 95284|S;4791|E;260383
 95285|S;260383|m;260383;55+;Sergeant Ulka
-95288|S;255897|i;268796;Smuggled Goods;;;257901;41-42;Eastsea Buccaneer
+95288|S;255897|i;268796;Smuggled Goods;;;257901;41-42;Eastsea Buccaneer;257910
 95293|S;255897|E;260390|u;268824;The Friz Special
 95294|S;260391|E;255897
 95295|S;255897|E;3945
@@ -2192,7 +2192,7 @@ addon.QuestDetailData = [==[
 95350|S;259119|E;4949
 95378|S;263757|i;273291;Bones of Tyaeha Darkoath;;;260444;58;Tyaeha Darkoath|i;273292;Bones of Dazka Shadowsleep;;;260443;58;Dazka Shadowsleep|i;273290;Bones of Frezzlie Popwhiz;;;260818;58;Frezzlie Popwhiz
 95379|S;263757|m;260440;58;Brashann Grimdark
-95380|S;257753|i;273008;Fel-Slime Ooze;;;243509;56-57;Noxious Slime|w;264306;58+;Awakened Fel Ash Slime
+95380|S;257753|i;273008;Fel-Slime Ooze;;;243509;56-57;Noxious Slime;262539|w;264306;58+;Awakened Fel Ash Slime
 95383|S;260405|E;260857
 95384|E;260873|i;213127;Partial Mystical Notes;;;780;39-40;Skullsplitter Mystic
 95385|E;260873
@@ -2209,7 +2209,7 @@ addon.QuestDetailData = [==[
 95454|S;260386|m;255702;;Blazeroar|o;630604;Perfumed Note|w;4366;59-61+;Strashaz Serpent Guard
 95472|S;260857|E;255897
 95483|S;264663|E;4949
-95494|S;3682|i;269715;Savannah Lion Hide;;;3416;17-18;Savannah Matriarch
+95494|S;3682|i;269715;Savannah Lion Hide;;;3416;17-18;Savannah Matriarch;3241
 95495|S;3682|E;261366|u;269718;Bundle of Hides
 95507|S;3682|i;269719;Trapped Game;;o;;;Sprung Trap
 95508|S;261366|m;261367;19;Terry Longdrink
@@ -2223,7 +2223,7 @@ addon.QuestDetailData = [==[
 95663|S;2787|E;13155
 95664|E;9087|i;270866;Titan Relic;;;260326;;Relic Guardian|w;260797;27+;Elder Crocolisk
 95682|S;13155|m;275045;;Dragonmaw Saboteur|m;275044;;Dragonmaw Warder|i;284844;Dragonmaw Dispatch;;;275046;;Dragonmaw Thaumaturgist|w;260797;27+;Elder Crocolisk
-95697|S;3368|i;271100;Thicket Raptor Meat;;;260325;;Shadetooth|w;260797;27+;Elder Crocolisk
+95697|S;3368|i;271100;Thicket Raptor Meat;;;260325;;Shadetooth;260800,260801,271732|w;260797;27+;Elder Crocolisk
 95748|S;2519|i;2007;The Third Troll Legend;;o;;;Fall of Gurubashi
 95753|S;222856|E;222857|e
 95766|S;248366|E;257753
@@ -2233,15 +2233,15 @@ addon.QuestDetailData = [==[
 95774|S;3432|i;277277;Olgra's Adornments;;;268624;16-19;Razormane Raider
 95775|S;2519|i;270308;The First Tablet of I'lalai;;o;;;The First Tablet of I'lalai|i;270309;The Second Tablet of I'lalai;;o;;;The Second Tablet of I'lalai|i;270310;The Third Tablet of I'lalai;;o;;;The Third Tablet of I'lalai|i;270311;The Fourth Tablet of I'lalai;;o;;;The Fourth Tablet of I'lalai|w;877;35-36+;Saltscale Forager
 95776|S;2464|m;258924;;Var'Taka|w;877;35-36+;Saltscale Forager
-95789|S;773|i;270333;Voodoo-Infused Artifact;;;259979;;Saltseer Murderer|w;877;35-36+;Saltscale Forager
+95789|S;773|i;270333;Voodoo-Infused Artifact;;;259979;;Saltseer Murderer;270912,259981,259987,260353|w;877;35-36+;Saltscale Forager
 95791|S;773|m;260042;;Captain Dreadrise|m;260353;;Saltseer Coroner|w;877;35-36+;Saltscale Forager
 95792|S;262399|m;262473;39-40;Cinderscale Whelp|m;262477;41-42;Cinderscale Warrior
 95793|S;249052|m;249229;58-59;Felguard Sentinel|w;249236;58-59+;Doomguard
 95803|S;246378|E;10181
 95805|S;2982
-95882|E;258031|i;268581;Scoutmaster's Eye;;;260211;42+;Scoutmaster Vargas
-95883|i;271350;Tortured Soul;;;1973;20-21;Ravenclaw Guardian
-95884|i;271343;Note Scrap;;;1973;20-21;Ravenclaw Guardian
+95882|E;258031|i;268581;Scoutmaster's Eye;;;260211;42+;Scoutmaster Vargas;260215
+95883|i;271350;Tortured Soul;;;1973;20-21;Ravenclaw Guardian;1974
+95884|i;271343;Note Scrap;;;1973;20-21;Ravenclaw Guardian;1974
 95885|m;212753;20+;Tortured Soul|o;645153;Offering Stone|u;210713;Tortured Soul
 95934|S;262399|i;271611;Cubic Draconia;;o;;;Cubic Draconia
 95936|E;256418|i;271613;Head of Scaldaron;;;263141;43;Scaldaron
@@ -2267,7 +2267,7 @@ addon.QuestDetailData = [==[
 96105|S;258031|i;281052;Ombassa's Hide;;;263315;41+;Ombassa|u;271779;Tallstrider Call
 96107|S;258031|i;271793;Plains Buzzard Feather;;;263343;37-38;Low Plains Buzzard
 96108|S;258031|i;271776;Glade Viper Venom;;;263307;37-38;Glade Viper
-96109|S;258031|i;266888;Prized Lion Hide;;;259055;38-39;Wildplains Huntress|w;263315;41+;Ombassa
+96109|S;258031|i;266888;Prized Lion Hide;;;259055;38-39;Wildplains Huntress;259054|w;263315;41+;Ombassa
 96130|S;3065|i;270302;Chakuyak's Pelt;;;268558;5-6;Chakuyak
 96131|S;257753|E;256222
 96136|S;259119|E;5905
@@ -2287,7 +2287,7 @@ addon.QuestDetailData = [==[
 96321|S;278305|E;257753|u;273845;Faintly Glowing Staff
 96322|S;263757|E;257753|m;263757;56;Felflick
 96332|S;260383|m;255995;;Strashaz Soldier|m;255373;;Strashaz Enchantress|i;273883;Ca'zass's Head;;;255997;;Tidemistress Ca'zass|w;4366;59-61+;Strashaz Serpent Guard
-96334|S;260383|E;3144|i;274028;Blood Red Bandana;;;255262;;Alcaz Chaplain|w;4366;59-61+;Strashaz Serpent Guard
+96334|S;260383|E;3144|i;274028;Blood Red Bandana;;;255262;;Alcaz Chaplain;255271,255276,255309,255364,255377,255391,256236,257016,271780,271784|w;4366;59-61+;Strashaz Serpent Guard
 96335|S;264770|i;274029;Ornate Shackle Key;;;256236;;The Questioner|w;4366;59-61+;Strashaz Serpent Guard
 96337|S;264770|o;653847;Loose Floorboard|u;274077;Mason's Note
 96369|E;260386
@@ -2328,14 +2328,14 @@ addon.QuestDetailData = [==[
 96825|S;3191|i;275718;Prickly Pear Fruit;;o;;;Prickly Pear Fruit
 96830|S;266802|E;244512
 96873|S;266881|i;247884;Luminous Residue;g
-96874|S;10266|i;275719;Weathered Spine;;;3130;9-10;Thunder Lizard|i;3470;Rough Grinding Stone;g|w;278863;30+;Infernal
-96875|S;5811|i;275720;Rough Lizard Hide;;;3130;9-10;Thunder Lizard|i;4231;Cured Light Hide;g|w;278863;30+;Infernal
+96874|S;10266|i;275719;Weathered Spine;;;3130;9-10;Thunder Lizard;3131,266852|i;3470;Rough Grinding Stone;g|w;278863;30+;Infernal
+96875|S;5811|i;275720;Rough Lizard Hide;;;3130;9-10;Thunder Lizard;3131,266852|i;4231;Cured Light Hide;g|w;278863;30+;Infernal
 96876|E;6786
 96877|E;5811|u;275723;Halikor's Hoof
 96895|S;1738|E;267009
 96896|S;267008
 96897|S;267009|m;267006;11-12;Dark Neophyte|m;275437;10-12;Dark Enforcer
-96898|S;267009|i;275851;Necrotic Crystal Fragment;;;275437;10-12;Dark Enforcer
+96898|S;267009|i;275851;Necrotic Crystal Fragment;;;275437;10-12;Dark Enforcer;267006
 96899|S;267009|E;267008
 96930|S;256222|E;257753
 96931|S;257753|E;267158
@@ -2350,7 +2350,7 @@ addon.QuestDetailData = [==[
 96984|S;269127|E;2410|i;251961;Arcane Mote;;;246020;;Shade of the Archmage|w;256273;28+;Sairuh Maryla
 96986|S;2278|m;247126;;Atrexis the Grave Knight|w;256273;28+;Sairuh Maryla
 96987|S;268743|i;275996;The Founding of Dalaran;;o;;;Dalaran Tome|w;256273;28+;Sairuh Maryla
-96988|S;11044|i;275997;Cracked Sentry Core;;;246017;;Unstable Sentinel|w;256273;28+;Sairuh Maryla
+96988|S;11044|i;275997;Cracked Sentry Core;;;246017;;Unstable Sentinel;246664|w;256273;28+;Sairuh Maryla
 96989|S;7952|m;267291;1;Emerald Riding Raptor|m;267297;1;Turquoise Riding Raptor|m;267298;1;Violet Riding Raptor
 96991|S;267109|E;264795
 96994|S;3362|m;267299;1;Brown Riding Wolf|m;267300;1;Dire Riding Wolf|m;267301;1;Timber Riding Wolf|m;267302;1;Black Riding Wolf
@@ -2365,7 +2365,7 @@ addon.QuestDetailData = [==[
 97009|S;267097|i;276100;Felhound Spike;;;249230;58-59;Defiling Hound|w;249236;58-59+;Doomguard
 97010|S;267097|e|u;276145;Explosive Runeshard|w;249236;58-59+;Doomguard
 97022|S;246344|E;246378
-97047|S;218230|i;216616;Compound Cage Key;;;939;36-37;Kurzen Elite|i;216617;Kurzen Fighter's Uniform;;o;;;Kurzen Supply Crate|w;813;39-40+;Colonel Kurzen
+97047|S;218230|i;216616;Compound Cage Key;;;939;36-37;Kurzen Elite;813,978|i;216617;Kurzen Fighter's Uniform;;o;;;Kurzen Supply Crate|w;813;39-40+;Colonel Kurzen
 97048|S;218230|E;218229
 97119|S;244512|i;250065;Savory Stag Sliders
 97194|S;4752|E;3362|m;4752;50;Kildar
@@ -2392,7 +2392,7 @@ addon.QuestDetailData = [==[
 97275|S;3347|E;11046|u;277566;Yelmak's Potion
 97279|S;3143|E;3159|i;277653;Abandoned Training Weapon;;o;;;Abandoned Training Weapon
 97281|E;3293
-97282|S;3293|i;277665;Charged Thunder Lizard Organ;;;3130;9-10;Thunder Lizard|w;278863;30+;Infernal
+97282|S;3293|i;277665;Charged Thunder Lizard Organ;;;3130;9-10;Thunder Lizard;3131,266852|w;278863;30+;Infernal
 97286|S;211022
 97287|S;2410|E;269127
 97288|E;2055|u;280438;Abominable Head
@@ -2403,7 +2403,7 @@ addon.QuestDetailData = [==[
 97319|S;10839|E;266802
 97326|S;268684|i;277952;Smooth Boulder;;o;;;Smooth Boulder
 97328|E;4631|i;277953;Stolen Shipment;;o;;;Stolen Shipment
-97329|S;268992|i;277957;Primitive Key;;;701;34-35;Bloodscalp Mystic
+97329|S;268992|i;277957;Primitive Key;;;701;34-35;Bloodscalp Mystic;588,595,597,660,671,699
 97331|S;268992|E;4631|e
 97332|S;4631|E;259961|u;277974;Twice Reordered Package
 97378|S;3441|i;277972;Mirrorscale's Wing;;;269057;48;Mirrorscale
@@ -2413,14 +2413,14 @@ addon.QuestDetailData = [==[
 97446|S;269152|m;269139;1;Grey Riding Kodo|m;269140;1;Brown Riding Kodo|m;269138;1;White Riding Kodo|m;269141;1;Lavender Riding Kodo
 97453|S;269166|E;1148|m;269175;36-38;Carnivorous Weed
 97485|S;269068|o;665373;Incense Burner|i;278078;Prepared Incense|u;278079;Bundle of Herbs|u;278081;Sinew Thread|u;278083;Ceremonial Flint and Tinder
-97530|S;7882|i;278186;Brilliantly Polished Bangle;;;5474;46-48;Dunemaul Brute
+97530|S;7882|i;278186;Brilliantly Polished Bangle;;;5474;46-48;Dunemaul Brute;5471,5472,5473,5475
 97534|S;11756|i;278191;Desert Debris;;o;;;Gnomish Garbage|w;7823;55+;Bera Stonehammer
 97538|S;3024|i;278201;Mirkweed Pods;;o;;;Mirkweed
-97539|S;12920|i;278225;Surgical Spidersilk;;;2563;32-33;Plains Creeper
+97539|S;12920|i;278225;Surgical Spidersilk;;;2563;32-33;Plains Creeper;2565
 97540|S;5955
-97558|S;3549|i;278242;Duskbat Wing Membrane;;;1553;6-7;Greater Duskbat|i;278243;Darkhound Hide;;;1548;7-8;Cursed Darkhound|i;278244;Vile Fin Murloc Skin;;;1544;8-9;Vile Fin Minor Oracle
+97558|S;3549|i;278242;Duskbat Wing Membrane;;;1553;6-7;Greater Duskbat;1554|i;278243;Darkhound Hide;;;1548;7-8;Cursed Darkhound;1547|i;278244;Vile Fin Murloc Skin;;;1544;8-9;Vile Fin Minor Oracle;1545
 97583|S;269452|i;278265;Nutritious Slime Sludge;;v
-97663|S;269647|o;668003;Etched Stone|o;668004;Etched Stone|i;278515;Mus'hale's Stolen Supplies;;;2701;38-39;Dustbelcher Ogre
+97663|S;269647|o;668003;Etched Stone|o;668004;Etched Stone|i;278515;Mus'hale's Stolen Supplies;;;2701;38-39;Dustbelcher Ogre;2715
 97821|E;269577|i;278744;Mirage Mirror;;;269756;42+;Malevolent Mirage
 97884|S;5819|i;278868;Tremayne Family Blacksmithing Techniques;;o;;;Tremayne Family Blacksmithing Techniques|w;256899;41+;Chogg'Zac
 97891|S;7683|E;11044|m;11044;25;Doctor Martin Felben|u;279020;Unstable Potion
@@ -2475,10 +2475,10 @@ addon.QuestDetailData = [==[
 98094|S;2215|E;270438
 98095|S;270438|m;270573;;Credit|m;270574;;Credit|m;270575;;Credit|u;279395;Apothecary Vials|w;2345;29-30+;Dun Garok Rifleman
 98109|S;2614|E;11706
-98192|S;4883|i;279601;Intact Raptor Hide;;;4357;40-41;Bloodfen Lashtail
+98192|S;4883|i;279601;Intact Raptor Hide;;;4357;40-41;Bloodfen Lashtail;4356
 98203|S;270780|i;279913;Ti'ik's Head;;;270772;49;Witch Doctor Ti'ik
 98205|S;270723|m;4323;41-42;Searing Hatchling|m;4324;42-43;Searing Whelp
-98215|S;270723|i;279934;Shed Dark Dragonscale;;;4323;41-42;Searing Hatchling
+98215|S;270723|i;279934;Shed Dark Dragonscale;;;4323;41-42;Searing Hatchling;4324,4329,4331
 98231|S;270727|i;280092;Wyrmtail;;o;;;Wyrmtail
 98251|S;267214|m;3817;22-23;Shadowhorn Stag|m;3809;21-22;Ashenvale Bear|w;12836;35+;Wandering Protector
 98252|S;267214|E;271181|e
@@ -2519,7 +2519,7 @@ addon.QuestDetailData = [==[
 98911|S;263570
 99048|S;3142|E;275657
 99049|S;275657|E;3142|i;286012;Orcish Dagger;;o;;;Abandoned Dagger|i;286011;Banner Scrap;;o;;;Strange Debris|i;286010;Broken Bone Trident;;o;;;Weapon Piece|w;278858;33+;Voracious
-99051|S;3142|i;286008;Naga Spinefin;;;275662;9-10;Spitelash Scout
+99051|S;3142|i;286008;Naga Spinefin;;;275662;9-10;Spitelash Scout;275663
 99052|S;3142|i;286009;Aggor's Belt;;;275666;11+;Aggor the Young
 99079|S;3222|E;275789
 99080|S;2993|m;2967;8-9;Galak Centaur|m;2968;9-10;Galak Outrunner|i;286075;Herak's Head;;;275767;11;Herak the Pillager
@@ -2532,7 +2532,7 @@ addon.QuestDetailData = [==[
 99141|S;1515|i;286200;Dillinger's Report;;;1496;22;Deathguard Dillinger|i;286201;Kristof's Report;;;251001;55;Deathguard Kristof|i;286202;Gordo's Report;;;10666;30;Gordo
 99142|S;10665|i;286204;Tomb Weed;;o;;;Tomb Weed
 99144|S;275954|E;246152|e
-99152|S;246389|i;286259;Faintly Glowing Bone;;;260428;10-12;Shadowvale Lurcher
+99152|S;246389|i;286259;Faintly Glowing Bone;;;260428;10-12;Shadowvale Lurcher;260430,260432
 99153|S;259190|i;286269;Glowing Crystal Fragment;;o;;;Glowing Crystal Fragment
 99156|S;1495|i;286326;Riptear's Heart;;;276020;13+;Riptear
 99187|S;276110|i;286415;Reliquary of Tyr;;;247209;;Elder Shaman Bloodmane|w;247237;55-57+;Blackmaw Berserker
