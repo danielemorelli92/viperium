@@ -17,6 +17,16 @@ local function supersedes(row, before)
     return Codec.headerBody(row) > Codec.headerBody(before)
 end
 
+-- Which of two contents of a stage with the same revision stays: results that close by
+-- themselves come again, what a person chose meanwhile does not. `order` decides the rest.
+local function precedes(row, other, order)
+    local closed, before = row.source and row.confirmed, other.source and other.confirmed
+    if (closed or false) ~= (before or false) then
+        return not closed
+    end
+    return order
+end
+
 --- Takes a tournament (T) or one of its stages (U) from who may manage them.
 --- `copied` when a third member hands it over for its organizer.
 function Service:accept(row, actor, copied)
@@ -110,9 +120,19 @@ function Service:acceptStage(row, actor, copied)
         return false
     end
     local own, verified = record.stages[row.id], Service.verified(record, row.id, actor)
+    local clash = false
     if own and own.revision == row.revision then
         local mine, theirs = Codec.stageBody(own), Codec.stageBody(row)
-        if mine == theirs or (not verified and (record.header.closed or mine > theirs)) then
+        if mine == theirs or (not verified and record.header.closed) then
+            return false
+        end
+        -- Two managers changed it without knowing of each other, and the members have one or the
+        -- other under the same number: who sees both gives the same one to everybody.
+        clash = not copied and not record.copied and not record.base and self:canEdit(record)
+        if not verified and not precedes(row, own, theirs > mine) then
+            if clash then
+                self:change(record, copy(own))
+            end
             return false
         end
     end
@@ -123,6 +143,9 @@ function Service:acceptStage(row, actor, copied)
     end
     record.stages[row.id] = row
     self:moved(record, own, row)
+    if clash then
+        self:change(record, copy(row))
+    end
     if record.header.closed then
         addon.Scaglie.notify(self.core)
         addon.AwardLog.touch(self.core)

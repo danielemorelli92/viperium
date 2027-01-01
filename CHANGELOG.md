@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+## 3.140.0
+
+- **Guides of the dungeons**, doubts answered with sources: in **Stratholme** who comes from the living usually passes without a key, that of Barthilas also opens the gate to the ziggurats, and a Rogue needs 300 Lockpicking, not 275; in **Krol'dok Stronghold** a level 51 Rogue opens the doors of the Compound Key; in **Shaper's Terrace** Nanaya waits for the four bosses, and each crystal of Crystalline Elements has its panel; in the **Hall of Thanes** the lever is also the quick way out. Not tried in the game yet.
+- **After a boss**: what a member chose or answered while another was fighting could be missing for good on the client of who came out, or of who logged in meanwhile, when the two moments crossed by a few seconds. The last question of each service now counts, not the last one alone.
+- **Tournaments**: when two people changed two stages in the same moment, the change of the organizer could be lost and the stage be missing for most of the guild. It goes out again. The organizer's client keeps asking for the stage of the other person when it was lost on the way, and when both changed the same stage without knowing of each other everybody ends with the same version.
+- All of this was found in simulated evenings with bosses. Not tried in the game.
+
+## 3.139.0
+
+- **Equipaggiamento below level 15**: over 850 pieces of the first levels, rewards of the Horde's quests, goods of the merchants near home, crafts and drops, each with its way. Below level 10 the page proposed nothing at all, because a character without talents has no specialization: now it uses the plain build of the class. A slot where what is worn is the best says so, and the slots the game fills only from the first dungeons say that too. What Zephras Isle gives shows only to who is there, and below level 10 so does what is in Durotar, Mulgore and Tirisfal Glades. Of the merchants who sell a piece the nearest is named. Not tried in the game.
+
 ## 3.138.0
 
 - **Percorso BIS** is there from level 56. Before it the menu, the wheel of the joystick, the search, Panoramica, the raid you sign up to, its guide and the tooltip of an item say nothing of it, and Panoramica keeps the zone of your level. Not tried in the game yet.

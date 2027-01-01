@@ -26,7 +26,7 @@ function Transport:enqueue(packets, recipient, key)
         return false
     end
     if packets[1] == "H" then
-        addon.Silence.asks(self.core)
+        addon.Silence.asks(self.core, self.codec.prefix)
         -- One question is enough, however long it waits to leave.
         for _, batch in ipairs(self.queue) do
             if batch.packets[1] == "H" then

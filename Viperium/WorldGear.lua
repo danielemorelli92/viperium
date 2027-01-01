@@ -14,6 +14,8 @@ World.perKind = 4
 World.effectPerLevel = 0.3
 -- Items this far below the character's level are left out.
 World.levelsBelow = 25
+-- Below this level nobody crosses the world for a piece.
+World.travelLevel = 10
 
 local slotLists = {
     HeadSlot = { "Head" },
@@ -141,6 +143,60 @@ local function standing(rank)
     return addon.Profile.validText(label, 80) and label or nil
 end
 
+-- The first lands of the Horde, each with its city and with where one walks from
+-- there: Durotar, Mulgore, Tirisfal Glades and Zephras Isle. By map, and by the
+-- zone written in the codes.
+local function landsOf(groups)
+    local found = {}
+    for land, ids in pairs(groups) do
+        for _, id in ipairs(ids) do
+            found[id] = land
+        end
+    end
+    return found
+end
+local mapLands = landsOf({
+    D = { 1411, 1454 },
+    M = { 1412, 1456 },
+    DM = { 1413, 1440, 1441, 1442 },
+    T = { 1420, 1421, 1424, 1458 },
+    Z = { 2521, 2665 },
+})
+local zoneLands = landsOf({
+    D = { 14, 363, 1637, 2437 },
+    M = { 215, 220, 1638 },
+    DM = { 17, 331, 400, 406, 718 },
+    T = { 85, 130, 154, 267, 1497, 16611 },
+    Z = { 16593 },
+})
+
+local function playerMap(platform)
+    local maps = platform.api.C_Map
+    return maps and platform:read(maps.GetBestMapForUnit, "player") or 0
+end
+
+local function near(land, other)
+    return land ~= nil and other ~= nil and land:find("[" .. other .. "]") ~= nil
+end
+
+-- The merchant of a piece nearest to the character, and his map: the first lands
+-- sell the same goods. The one of the code when none is near.
+local function merchant(id, number, here)
+    local best, place, distance
+    for _, npc in ipairs(addon.ItemSources.merchants(id)) do
+        local found = addon.ItemSources.creature(npc)
+        local map = found and found.place and found.place.map
+        local away = map == here and 1
+            or map and near(mapLands[map], mapLands[here]) and 2
+            or npc == number and 3
+            or 4
+        if not distance or away < distance then
+            best, place, distance = npc, map, away
+        end
+    end
+    return best or number, place
+end
+
 -- One source of a row as the slot lists show it, nil once its quest is done.
 local function source(core, id, code)
     local L, platform = addon.L, core.platform
@@ -188,7 +244,16 @@ local function source(core, id, code)
         if addon.isInteger(rank, 1, 8) and needed then
             result.state = rank >= needed and "ready" or "locked"
         end
-    elseif letter == "v" or letter == "d" then
+    elseif letter == "v" then
+        local npc, map = merchant(id, number, playerMap(platform))
+        if npc ~= number then
+            number, result.number = npc, npc
+            result.zone = map and addon.NameCatalog.zoneName(platform, map) or nil
+        end
+        local found = addon.ItemSources.creature(number)
+        result.name = data.creatures[number] or found and found.name
+        result.detail = result.zone
+    elseif letter == "d" then
         result.name = data.creatures[number]
         result.detail = result.zone
     elseif letter == "w" then
@@ -203,9 +268,19 @@ end
 World.source = source
 
 -- Whether the character can use a source now: a recipe only its maker can wear
--- asks for the profession, a quest for its level.
-local function open(core, code, level)
+-- asks for the profession, a quest for its level. What is on Zephras Isle is only
+-- for who is there, as in GatheringAdvisor, and the other first lands are too far
+-- for who just began.
+local function open(core, id, code, level, here)
     local letter, number = code:match("^(%l)(%d*)")
+    local land, mine = zoneLands[tonumber(code:match("@(%d+)")) or 0], mapLands[here]
+    if letter == "v" then
+        local _, map = merchant(id, tonumber(number), here)
+        land = map and mapLands[map] or land
+    end
+    if land and not near(land, mine) and (land == "Z" or mine and level < World.travelLevel) then
+        return false
+    end
     if letter == "b" then
         return World.profession(core, tonumber(number)) ~= nil
     elseif letter == "q" then
@@ -226,7 +301,8 @@ end
 
 --- The items of a slot worth comparing for the character: the best of each
 --- kind of source by the weights of the build, above what is worn. `step`
---- lets the page pause its scan between rows.
+--- lets the page pause its scan between rows. Also whether a piece for the slot
+--- is known and adds nothing to what is worn.
 function World.candidates(core, slot, loadout, step)
     local member = core.roster and core.roster.members[core.character]
     local level, classID = member and member.level, member and member.classID
@@ -235,11 +311,21 @@ function World.candidates(core, slot, loadout, step)
         return {}
     end
     local platform = core.platform
-    local class = ("%x"):format(classID)
+    local class, here = ("%x"):format(classID), playerMap(platform)
     local worn = weaponSlots[slot] and 0 or World.wornValue(loadout, slot)
     -- A piece of the pre-raid list is always worth comparing.
     local pieces = addon.PreRaid.pieces(addon.PreRaid.of(loadout.context))
-    local best = {}
+    local best, beaten = {}, false
+    local function fitting(row)
+        local facts = addon.DungeonCatalogue.itemFacts(platform, row.id)
+        return facts
+                and facts.invType
+                and addon.UpgradeSuggestions.fits(slot, facts.invType)
+                and addon.UpgradeSuggestions.wearable(facts, loadout.context, classID, level)
+                and addon.UpgradeSuggestions.proficient(facts, loadout.context.skills)
+                and facts
+            or nil
+    end
     for _, name in ipairs(slotLists[slot]) do
         for index, row in ipairs(list(name)) do
             if step and index % 40 == 0 then
@@ -251,22 +337,18 @@ function World.candidates(core, slot, loadout, step)
                 and (row.classes == "" or row.classes:find(class, 1, true))
             then
                 local value = World.value(row, weights, slot == "RangedSlot")
-                if value > worn or pieces[row.id] then
-                    local facts = addon.DungeonCatalogue.itemFacts(platform, row.id)
-                    local fits = facts
-                        and facts.invType
-                        and addon.UpgradeSuggestions.fits(slot, facts.invType)
-                        and addon.UpgradeSuggestions.wearable(facts, loadout.context, classID, level)
-                        and addon.UpgradeSuggestions.proficient(facts, loadout.context.skills)
-                    if fits then
-                        local hand = handOf(slot, facts)
-                        for code in row.sources:gmatch("[^,]+") do
-                            local kind = kinds[code:sub(1, 1)]
-                            local group = best[kind] or {}
-                            best[kind] = group
-                            group[#group + 1] = { row = row, code = code, value = value, hand = hand }
-                        end
+                local wanted = value > worn or pieces[row.id] ~= nil
+                local facts = wanted and fitting(row)
+                if facts then
+                    local hand = handOf(slot, facts)
+                    for code in row.sources:gmatch("[^,]+") do
+                        local kind = kinds[code:sub(1, 1)]
+                        local group = best[kind] or {}
+                        best[kind] = group
+                        group[#group + 1] = { row = row, code = code, value = value, hand = hand }
                     end
+                elseif not wanted and not beaten then
+                    beaten = fitting(row) ~= nil
                 end
             end
         end
@@ -284,7 +366,9 @@ function World.candidates(core, slot, loadout, step)
         for _, option in ipairs(group) do
             local id, hand = option.row.id, option.hand
             local full = (count[hand] or 0) >= World.perKind and not kept[id] and not pieces[id]
-            local found = not full and open(core, option.code, level) and source(core, id, option.code)
+            local found = not full
+                and open(core, id, option.code, level, here)
+                and source(core, id, option.code)
             if found then
                 if not kept[id] then
                     kept[id], count[hand] = true, (count[hand] or 0) + 1
@@ -298,7 +382,7 @@ function World.candidates(core, slot, loadout, step)
             end
         end
     end
-    return entries
+    return entries, beaten
 end
 
 --- The plain value of what is worn in the slot: of the weaker one for rings

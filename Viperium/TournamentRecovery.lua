@@ -13,6 +13,18 @@ function Service:start(now)
     self.probe, self.settleAt = now + self.core.platform.jitter(), now + Service.settleDelay
 end
 
+-- When another manager changes the tournament in the same moment and that change wins, it
+-- names a stage that this client has already written over, and nobody else may have it: the
+-- stage goes out again in its place.
+function Service:rewrite(record)
+    for id, revision in pairs(copy(record.header.stages)) do
+        local stage = record.stages[id]
+        if stage and stage.revision > revision then
+            self:change(record, copy(stage))
+        end
+    end
+end
+
 function Service:maintain(at, now)
     local me = self.core.character
     if self.probe and now and now >= self.probe and self:discover(now) then
@@ -25,9 +37,14 @@ function Service:maintain(at, now)
     for _, record in pairs(self:data() or {}) do
         local header = record.header
         if header.owner == me and not header.closed and self:canEdit(record) then
-            if record.editor and not select(2, Model.stages(record, header.first, header.finish)) then
+            self:rewrite(record)
+            local complete = select(2, Model.stages(record, header.first, header.finish))
+            -- Also when this client has changed the tournament since: what somebody else
+            -- changed in the same moment may not be here yet.
+            if not complete then
                 self:request(record, now)
-            else
+            end
+            if complete or not record.editor then
                 self:settle(record, at)
             end
         end
@@ -54,11 +71,13 @@ end
 -- asks for the results that are missing.
 function Service:settle(record, at)
     local linked, orphans = {}, {}
-    for id in pairs(record.header.stages) do
+    for id, revision in pairs(record.header.stages) do
         local stage = record.stages[id]
-        if stage and self:orphan(stage) then
+        -- One whose last change is not here yet would be written over.
+        local held = stage and stage.revision >= revision
+        if held and self:orphan(stage) then
             orphans[#orphans + 1] = id
-        elseif stage and stage.source and not stage.confirmed then
+        elseif held and stage.source and not stage.confirmed then
             linked[#linked + 1] = stage
         end
     end

@@ -11,7 +11,8 @@ run:
 
 The first gives the items and what kind of source they have, the second how to
 get each one: ItemSourceData.lua. Only facts are read: IDs, names, levels,
-stats, places, chances and prices. Nothing is executed.
+stats, places, chances and prices. Nothing is executed. Then run
+extend_world_gear.py, which adds the pieces of the low levels this database lacks.
 """
 
 import collections
@@ -140,6 +141,8 @@ def cells(points, grid):
 
 class HowTo:
     """How to get each item, from the tables of ForeverDB."""
+
+    shops = 2
 
     def __init__(self, folder, names):
         self.lua, self.names = lua_reader(), names
@@ -404,7 +407,7 @@ class HowTo:
             if code[0] == "q":
                 self.quest(int(code[1:].split("@")[0]))
         if letters & {"v", "r", "p"}:
-            for npc in self.merchants(number)[:2]:
+            for npc in self.merchants(number)[: self.shops]:
                 self.creature(npc)
                 facts.append(f"v{npc}:{self.price(npc, number)}")
         if letters & {"c", "b"}:

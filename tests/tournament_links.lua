@@ -310,6 +310,111 @@ test("who changes a stage without having the last change of it gives theirs to e
     end
 end)
 
+test("two people change two stages in the same moment and both changes stay", function()
+    local t = setup()
+    local first, second = t.a.competitions.tournaments, t.b.competitions.tournaments
+    equal(first:setDouble(first:get(t.key), t.id, true), "tournamentSaved")
+    -- Two changes, so that the version of the vice wins.
+    for _, double in ipairs({ true, false }) do
+        equal(second:setDouble(second:get(t.key), t.manual, double), "tournamentSaved")
+    end
+    t.world:step(60)
+    for _, core in ipairs({ t.a, t.b, t.c, t.d }) do
+        local stage, held = stageOf(core, t)
+        equal(stage and stage.revision, held.header.stages[t.id])
+        equal(stage.double, true)
+        equal(held.stages[t.manual].revision, held.header.stages[t.manual])
+    end
+end)
+
+for _, case in ipairs({
+    { "the organizer asks for the stage that another changed in the same moment", "id", "manual" },
+    { "a linked stage waits for the change of another before it follows its race", "manual", "id" },
+}) do
+    test(case[1], function()
+        local t = setup()
+        local own, other = t[case[2]], t[case[3]]
+        local first, second = t.a.competitions.tournaments, t.b.competitions.tournaments
+        equal(first:setDouble(first:get(t.key), own, true), "tournamentSaved")
+        for _, double in ipairs({ true, false, true }) do
+            equal(second:setDouble(second:get(t.key), other, double), "tournamentSaved")
+        end
+        -- The version of the vice arrives, its stage does not.
+        local lost = {}
+        for _, packet in ipairs(Wire.stage(second:get(t.key).stages[other])) do
+            lost[packet] = true
+        end
+        t.world.drop = function(packet)
+            return packet.channel == "GUILD" and lost[packet.message]
+        end
+        edit(t, { title = "PvP con un altro nome" })
+        t.world:step(60)
+        for _, core in ipairs({ t.a, t.b }) do
+            local linked, held = stageOf(core, t)
+            equal(linked.title, "PvP con un altro nome")
+            for _, id in ipairs({ own, other }) do
+                equal(held.stages[id].revision, held.header.stages[id])
+                equal(held.stages[id].double, true)
+            end
+        end
+    end)
+end
+
+-- Two people change a stage while one of them is not heard, and then the guild has one version
+-- and that person the other, under the same number.
+local function clash(id, quiet, heard, unheard)
+    local t = setup()
+    local a = unheard == "b" and t.b or t.a
+    local b = a == t.a and t.b or t.a
+    local first, second = a.competitions.tournaments, b.competitions.tournaments
+    t.world.drop = function(packet)
+        return packet.from.core == a
+    end
+    quiet(t, first, first:get(t.key))
+    t.world:step(15)
+    t.world.drop = nil
+    heard(t, second, second:get(t.key))
+    t.world:step(90)
+    local held = first:get(t.key)
+    for _, core in ipairs({ t.a, t.b, t.c, t.d }) do
+        local _, record = stageOf(core, t)
+        equal(record.header.revision, held.header.revision)
+        for stage, revision in pairs(held.header.stages) do
+            equal(record.stages[stage].revision, revision)
+            equal(Wire.stageBody(record.stages[stage]), Wire.stageBody(held.stages[stage]))
+        end
+    end
+    return held.stages[t[id]]
+end
+
+local function double(id)
+    return function(t, service, record)
+        equal(service:setDouble(record, t[id], true), "tournamentSaved")
+    end
+end
+
+local function reopen(t, service, record)
+    equal(service:confirm(record, t.manual), "tournamentSaved")
+end
+
+local function close(t, service, record)
+    local linked = record.stages[t.id]
+    service:confirmLinked(record, linked, { [t.member.guid] = 10 }, linked.start)
+end
+
+for _, unheard in ipairs({ "a", "b" }) do
+    local who = unheard == "a" and "the organizer" or "another manager"
+    test("two versions of a stage with the same number become one: " .. who .. " was not heard", function()
+        clash("manual", double("manual"), reopen, unheard)
+        clash("manual", reopen, double("manual"), unheard)
+    end)
+
+    test("a stage made double stays so when its results close then: " .. who .. " was not heard", function()
+        equal(clash("id", close, double("id"), unheard).double, true)
+        equal(clash("id", double("id"), close, unheard).double, true)
+    end)
+end
+
 test("stage records carry their void state and visibility on the wire", function()
     local at = 1800000000
     local row = {

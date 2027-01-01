@@ -165,7 +165,7 @@ add("kroldokStronghold", {
             "Oltre il cancello la strada porta al recinto di War Handler Ashka, con i suoi due lupi.",
             "Poco dopo c'è la forgia di Tunk. Lascia il Krol'dok Moulding, che inizia la missione della Compound Key.",
             "Segui la strada sotto il ponte. Al bivio vai a sinistra, supera Zalfan Moonshadow e gira ancora a sinistra: Nar'gurk è nel cerchio rituale.",
-            "Con la chiave, il Krol'dok Gate è sul sentiero a sinistra di Tunk e porta verso Mugg.",
+            "Con la chiave, o con un {ladro|Rogue} di livello 51 (255 di {Scasso|Lockpicking}), il Krol'dok Gate a sinistra di Tunk porta verso Mugg.",
             draw = village,
         },
         {

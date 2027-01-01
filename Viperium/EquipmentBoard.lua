@@ -44,6 +44,22 @@ local function slotName(core, slot)
 end
 Board.slotName = slotName
 
+-- The places for which the game has almost nothing before the first dungeons.
+local firstPieces = 15
+local lateSlots = {
+    HeadSlot = true,
+    NeckSlot = true,
+    ShoulderSlot = true,
+    Finger0Slot = true,
+    Finger1Slot = true,
+    Trinket0Slot = true,
+    Trinket1Slot = true,
+}
+local function later(core, slot)
+    local member = core.roster and core.roster.members[core.character]
+    return lateSlots[slot] and member and type(member.level) == "number" and member.level < firstPieces
+end
+
 -- The outline of an empty slot, as on the character sheet.
 local function slotTexture(core, slot)
     local api = core.platform.api
@@ -547,6 +563,7 @@ function Board:renderChosen()
                 or row.covered and L.equipmentTwoHands
                 or row.level == "fine" and L.equipmentFineText
                 or reading and L.equipmentReading
+                or later(self.core, row.slot) and L.equipmentLaterText
                 or L.equipmentEmptyText
         )
         self.changed = {}

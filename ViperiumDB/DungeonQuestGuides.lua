@@ -115,7 +115,7 @@ addon.DungeonQuestGuides = {
     -- Krol'dok Stronghold
     [94968] = "Sconfiggi *Overlord Mugg*~Eye of Mugg",
     [94972] = "Sconfiggi *Nar'gurk*~Tome of Twilight",
-    [94974] = "Porta 4 Thick Leather e 12 Iron Bar~Da un artigiano di gilda o all'asta|!La scorciatoia la apre anche un {ladro|Rogue} con {Scasso|Lockpicking} 255.",
+    [94974] = "Porta 4 Thick Leather e 12 Iron Bar~Da un artigiano di gilda o all'asta|!La scorciatoia la apre anche un {ladro|Rogue} di livello 51, con 255 di {Scasso|Lockpicking}.",
     [94975] = "Raccogli 15 Cultist Ear~Dal Twilight's Hammer|#kroldokStronghold:2",
     -- Lower Blackrock Spire
     [8966] = "Usa il Brazier of Beckoning per evocare *Mor Grayhoof*~Nella sala di War Master Voone, dopo averlo ucciso|Sconfiggilo e prendi il pezzo dell'amuleto~Left Piece of Lord Valthalak's Amulet|!Riporta a Bodley anche il braciere.",
@@ -211,7 +211,7 @@ addon.DungeonQuestGuides = {
     [78307] = "Leggi il messaggio del Dead Drop e segui le istruzioni~Sono nel diario",
     -- Shaper's Terrace
     [95926] = "Prendi un Drained Crystal Fragment~Vicino all'Achromatic Crystal, nel catrame|#shapersTerrace:5",
-    [95928] = "Prendi un Moist Crystal|Prendi un Charged Crystal|Prendi un Noxious Crystal|Prendi un Fiery Crystal|!Sono quattro frammenti da cliccare, uno per colore.",
+    [95928] = "Prendi un Moist Crystal~Vicino al pannello blu|Prendi un Charged Crystal~Vicino al pannello giallo|Prendi un Noxious Crystal~Vicino al pannello verde|Prendi un Fiery Crystal~Vicino al pannello rosso|!Sono quattro frammenti da cliccare.",
     [97049] = "Raccogli 8 Seeping Slime Essence~Dai Seeping Slime, attorno al catrame|#shapersTerrace:5",
     -- Stratholme
     [5125] = "Trova il Medallion of Faith~Nella cassa accanto a Malor the Zealous|=Consegnalo ad Aurius~Nella cappella della parte dei non morti|!Consegnatelo prima di affrontare Baron Rivendare: Aurius vi aiuterà.|#stratholme:3",
