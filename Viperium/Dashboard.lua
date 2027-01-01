@@ -203,6 +203,7 @@ local function fillColumn(frame, entries, empty, width, open)
         row.entry = entry
         if entry then
             row.title.fit = nil
+            row.title:SetWordWrap(false)
             Theme.font(row.title, "body")
             row.title:SetWidth(0)
             row.meta:SetWidth(0)
@@ -220,6 +221,10 @@ local function fillColumn(frame, entries, empty, width, open)
             row.title:SetWidth(math.max(1, room - meta))
             row.meta:SetWidth(math.max(1, meta))
             Theme.fitText(row.title, entry.title, "body", entry.message and 0 or math.max(1, room - meta))
+            -- A title too long also in the smallest letters takes two lines.
+            if not entry.message and Theme.textWidth(row.title) > room - meta then
+                row.title:SetWordWrap(true)
+            end
         end
     end
     frame.empty:SetShown(#entries == 0)
@@ -228,7 +233,7 @@ local function fillColumn(frame, entries, empty, width, open)
         frame.head.link:SetShown(#entries > 0)
     end
     if #entries == 0 then
-        Theme.setText(frame.empty.text, empty)
+        Theme.fitText(frame.empty.text, empty, "body", math.max(1, width - 64))
         return headHeight + 4 + frame.empty:GetHeight()
     end
     return headHeight + math.min(columnRows, #entries) * rowHeight

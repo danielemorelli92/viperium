@@ -11,7 +11,7 @@ local frame = View.ui.frame
 local text = L.reserves
 
 local top, cardHeight, cardGap = 34, 54, 8
-local tabsHeight, sideWidth, sideFrom, seatHeight = 28, 280, 780, 36
+local tabsHeight, sideWidth, sideFrom, seatHeight = 28, 250, 780, 36
 local requestsPerRefresh = 20
 
 local line = Theme.textLine
@@ -166,8 +166,8 @@ function View:reserveList(page)
     local list
     list = addon.ListTable.new(page, {
         columns = {
-            { key = "piece", caption = text.piece, share = 6, meta = true },
-            { key = "who", caption = text.who, share = 5, meta = true },
+            { key = "piece", caption = text.piece, share = 11, meta = true },
+            { key = "who", caption = text.who, share = 10, meta = true },
         },
         headless = true,
         rowHeight = 50,

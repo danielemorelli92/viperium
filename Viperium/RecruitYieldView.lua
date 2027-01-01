@@ -197,14 +197,15 @@ function View:arrange()
     end
     top = top + 4 / columns * (TILE + 2) + 14
     local half = wide and math.floor((width - GAP) / 2) or width
-    local name = math.min(150, math.floor(half * 0.32))
-    local cell = { rate = 34, sent = 56, entered = 60, level = 80 }
+    local name = math.min(150, math.floor(half * 0.27))
+    local cell = { rate = 34, sent = 56, entered = 60, level = 72 }
     local track = math.max(16, half - name - 8 - cell.rate - cell.sent - cell.entered - cell.level - 4)
     local function draw(block, x, y)
         put(block.title, x, y)
         y = y + 24
         put(block.heads.name, x + 4, y + 3, name)
         put(block.heads.rate, x + name + 8, y + 3, track + cell.rate)
+        Theme.fitText(block.heads.rate, L.recruit.yieldColumns.rate, "meta")
         local at = name + 8 + track + cell.rate
         for _, key in ipairs({ "sent", "entered", "level" }) do
             put(block.heads[key], x + at, y + 3, cell[key])

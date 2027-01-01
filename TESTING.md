@@ -1388,3 +1388,12 @@ New files: close and open the game again. **NOT RUN** on Forever.
 5. Leatherworking with Skinning, with leather in the bags, in the bank and in the mail: the materials count the bags, the step says bank and mail.
 6. Cooking, Fishing, First Aid and Herbalism: the same look, without the link to all the stages.
 7. All of it in the smallest window: no text under a button.
+
+## Names in the menu at the first installation (owner, 2027-01-01)
+
+`/reload` is enough. **NOT RUN** on Forever.
+
+1. After the update the menu is as it was before, narrow or wide.
+2. A character of an account that never had the addon (or with `Viperium.lua` and `Viperium.lua.bak` moved out of `SavedVariables` while the game is closed): the menu opens wide, with the names. **Stringi il menu** narrows it, and it stays so after `/reload`.
+3. Make the window narrower than about 880: only the signs. Wider: the names come back.
+4. With a number on **Compagni**, from Panoramica: the click opens **Cerca compagni**, not **Chi puoi aiutare**. With a number on **Eventi**, after having looked at **Tornei**: the click opens **Calendario**. A second click changes nothing.

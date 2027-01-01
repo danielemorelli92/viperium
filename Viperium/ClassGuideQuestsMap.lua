@@ -173,9 +173,9 @@ function Map:set(platform, zone, shown, room)
             Theme.setText(control.number, tostring(place.number))
             control:Show()
         end
-        Theme.setText(row.name, row.shown)
         Theme.setText(row.kind, L.classQuestMapKinds[place.kind])
         row.name:SetWidth(room - 32 - (place.kind == "work" and 8 or 130))
+        Theme.fitText(row.name, row.shown, "body")
         light(mark, false)
         y = y + rowHeight
     end

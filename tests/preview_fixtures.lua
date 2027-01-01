@@ -919,6 +919,18 @@ function Fixtures.recruitingOver(ui)
     end
 end
 
+-- Every view starts with the narrow menu, or with the wide one on request
+-- (`--wide`), whatever the one before left.
+function Fixtures.setMenu(ui)
+    local settings = ui.core.settings
+    if (settings.railWide or nil) ~= (Fixtures.wide or nil) then
+        settings.railWide = Fixtures.wide or nil
+        if ui.rail then
+            ui:applyRail()
+        end
+    end
+end
+
 -- Every page and sub-view reachable from the shell, in rail order. A view
 -- opens its page and clicks through the shell like a player.
 function Fixtures.views(ui, client)
@@ -931,11 +943,7 @@ function Fixtures.views(ui, client)
             settle = ready and 40 or 0,
             ready = ready,
             open = function()
-                -- Shell: every view starts with the narrow menu.
-                if ui.core.settings.railWide then
-                    ui.core.settings.railWide = nil
-                    ui:applyRail()
-                end
+                Fixtures.setMenu(ui)
                 -- The calendar opens as the first time, on the agenda.
                 ui.core.settings.calendarMode = nil
                 -- A fresh view per preview, so one view's state (an open

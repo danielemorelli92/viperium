@@ -181,8 +181,8 @@ function View:buildBoard()
     arrange(pane, pane:GetWidth())
     self.table = addon.ListTable.new(self.grid, {
         columns = {
-            { key = "where", caption = L.groupsColumns.where, share = 32, meta = true },
-            { key = "leader", caption = L.groupsColumns.leader, share = 17, from = 640, meta = true },
+            { key = "where", caption = L.groupsColumns.where, share = 36, meta = true },
+            { key = "leader", caption = L.groupsColumns.leader, share = 16, from = 640, meta = true },
             { key = "state", caption = L.groupsColumns.state, share = 40, meta = true },
         },
         rowHeight = rowHeight,
@@ -406,6 +406,16 @@ function View:drawRow(control, entry)
         warning and colors.muted or colors.text,
         meta ~= "" and kind .. " · " .. meta or kind
     )
+    -- Where the line is short the name says already that it is a dungeon.
+    local second = control.metas.where
+    if
+        row.kind == "dungeon"
+        and not entry.own
+        and meta ~= ""
+        and Theme.textWidth(second) > second:GetWidth()
+    then
+        Theme.fitText(second, meta, second.style)
+    end
     control.metas.where:SetTextColor(unpack(entry.own and colors.goldTitle or colors.muted))
     control:put(
         "leader",

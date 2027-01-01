@@ -2071,6 +2071,16 @@ function Client.new(options)
     end
     client.isDescendant = isDescendant
 
+    --- The whole text of a region, also where a dump shows it cut.
+    function client.textOf(id)
+        for _, object in ipairs(client.objects) do
+            if object._id == id then
+                return object._text or ""
+            end
+        end
+        return ""
+    end
+
     -- Every visible, drawable region under `root`, in paint order, with
     -- window-relative rectangles (origin at the root's top left, y down).
     function client.dump(root)

@@ -190,7 +190,6 @@ function View:drawEntry(index, entry, x, y, wide)
     row.itemIcon:SetAlpha(later and 0.6 or 1)
     row.name:SetTextColor(unpack(later and colors.secondary or colors.text))
     Theme.setText(row.name, self:itemName(entry))
-    Theme.setText(row.meta, addon.HomeAdvice.specialBenefit(entry) or "")
     local status = statusText(entry)
     local begun = entry.state == "now" and status ~= ""
     Theme.setText(row.place, begun and status or zoneOf(platform, entry) or "")
@@ -209,6 +208,19 @@ function View:drawEntry(index, entry, x, y, wide)
     row.level:SetWidth(math.max(1, taken))
     row.name:SetWidth(math.max(1, wide - 58 - taken - 20))
     row.meta:SetWidth(math.max(1, wide - 58 - taken - 20))
+    local benefit = addon.HomeAdvice.specialBenefit(entry) or ""
+    local function write(lines)
+        if row.meta.SetMaxLines then
+            row.meta:SetMaxLines(lines)
+        end
+        row.meta.fit = nil
+        return Theme.fitText(row.meta, benefit, "meta")
+    end
+    -- The smallest letters have room for a third line.
+    if write(2) == "label" and row.meta.IsTruncated and row.meta:IsTruncated() then
+        write(3)
+        Theme.font(row.meta, "label")
+    end
 end
 
 -- The kinds follow the order of the rewards: the one with the first to get is

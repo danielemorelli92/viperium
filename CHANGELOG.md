@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Menu**: who installs the addon now starts with the wide menu, signs and names; who already has it keeps the menu as it is. An entry with a number opens the page the number belongs to, and who is already in that entry stays where they are. With the wide menu the pages cut no text that the narrow one shows whole.
+
 ## 3.119.0
 
 - **Dungeon › loot**: armor one kind lighter that may improve one of the character's builds (Battleborn Armbraces for a Fury Warrior) is listed with the own pieces. Before, it was grey under **Per altre classi** and hidden by **Per me**, although the title counted it. Reputazioni and the loot now ask the same rule.

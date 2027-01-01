@@ -2254,3 +2254,12 @@ Proposals 5 and 12. The owner first wanted them after a try in the game, then to
 - The pages were compared before and after, all 2,080 drawings: the same.
 - The scripts of the modelled scenes are gone (7,000 lines): every wide picture is painted. `scripts/pictures/ground.py` keeps what the relief of the grounds needs.
 - Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## Names in the menu at the first installation (owner, 2027-01-01)
+
+- Owner: all eight proposals for an easier addon (Max, 2027-01-01), this is the seventh. It changes "Menu of symbols, narrow by default" only for who has no saved data: `Store.open` creates the settings with `railWide`. An update changes nothing, because the settings are there already.
+- **A number is a promise**: a click on the entry opens what was counted (`UI:openGroup`), not the first page nor the last one seen. Inside the entry the click does nothing while there is a number, so that it never takes away what one is reading.
+- The wide menu takes 146 pixels from every page. In the normal window seventeen places cut a text that the narrow menu showed whole. They now give it room, a second line or smaller letters; only two change words: "Da migliorare molto" loses "molto" where the column of the Quadro is short, and a group for a dungeon leaves out the word "Dungeon" where the line is short.
+- Not solved: between 880 and 900 pixels, the narrowest window with the wide menu, the tabs of Opzioni of the administrator and one sentence are still cut. The menu can be narrowed there.
+- `check.sh` draws every page also with the wide menu (`--wide`).
+- Simulated tests and offline previews only: **NOT RUN** on Forever.

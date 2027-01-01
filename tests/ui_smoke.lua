@@ -4343,8 +4343,9 @@ do
             names.guild,
         }, ",")
     )
-    -- Narrow until the player asks; the names come with the wide menu, which
-    -- a small window does not have room for.
+    -- Who had the addon before keeps the narrow menu until they ask; the names
+    -- come with the wide one, which a small window does not have room for.
+    mainUi.core.settings.railWide = nil
     window:SetSize(1120, 720)
     tick()
     local toggle, helpItem = mainUi.railToggle, mainUi.railItems.dungeons

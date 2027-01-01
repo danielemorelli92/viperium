@@ -163,7 +163,7 @@ end
 local function columnLayout(width, slotInDetail)
     local layout = { gainWidth = 64, gainRight = 12 }
     local right = layout.gainRight + layout.gainWidth + 14
-    layout.replacesWidth = width >= 560 and 150 or width >= 430 and 112 or 0
+    layout.replacesWidth = width >= 560 and 150 or width >= 470 and 144 or width >= 430 and 112 or 0
     layout.replacesRight = right
     if layout.replacesWidth > 0 then
         right = right + layout.replacesWidth + 10
@@ -405,7 +405,7 @@ end
 -- on the left as before.
 function View:placeBuildMenu()
     local menu, board = self.pilotBuildMenu, self:onBoard()
-    local width = board and math.min(230, math.max(150, math.floor((self.pane:GetWidth() or 700) * 0.24)))
+    local width = board and math.min(230, math.max(150, math.floor((self.pane:GetWidth() or 700) * 0.27)))
         or self.narrow and 168
         or 250
     if self.menuPlace == tostring(board) .. width then
