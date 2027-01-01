@@ -19,6 +19,14 @@ L.releaseBlocked =
     "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo."
 L.releaseChanges = {
     {
+        version = "3.119.0",
+        lines = {
+            "I ruoli si chiamano ovunque Tank, Healer e DPS, anche nelle guide e nell'app per PC.",
+            "Bottino dei Dungeon: un pezzo di armatura più leggera che può migliorarti ora sta tra i tuoi, non più sotto «Per altre classi».",
+            "Equipaggiamento: un pezzo che hai in borsa mostra la stessa percentuale in tutte le pagine.",
+        },
+    },
+    {
         version = "3.118.0",
         lines = {
             "Bottino del raid: chi entra a serata iniziata vede anche i pezzi già usciti. Due pezzi uguali non si confondono più. Se cambia chi distribuisce, tutti vedono la stessa serata.",
