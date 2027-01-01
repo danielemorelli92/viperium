@@ -5736,16 +5736,48 @@ function Fixtures.views(ui, client)
             ui.groups:refresh()
         end,
     }
-    local function proposal(notice, entity, scope)
+    local function proposal(notice, entity, scope, record, position)
         ui.groupAlert = ui.groupAlert or Fixtures.context.addon.GroupAlert.new(ui)
-        assert(ui.groupAlert:show(notice, { entity = entity, scope = scope }))
+        assert(ui.groupAlert:show(notice, { entity = entity, scope = scope }, record, position))
+    end
+    -- A search that came during something else.
+    local function busy(entity, value)
+        for _, offer in ipairs(core.groups:offers(core.platform:serverTime())) do
+            if offer.key == entity then
+                offer.record.busy = value
+            end
+        end
+    end
+    local function quick()
+        ui.groupAlert:finish()
+        assert(ui.groupQuick:open())
+    end
+    local function quickCard()
+        return ui.groupQuick.card
+    end
+    floating("gruppo-rapido", quickCard, quick)
+    floating("gruppo-rapido-cerca", quickCard, function()
+        quick()
+        local control = ui.groupQuick.card.rows[3]
+        control._scripts.OnClick(control, "LeftButton")
+        core.groups:mute(core.platform:serverTime())
+        ui.groupQuick:refresh()
+    end)
+    for index = #list - 1, #list do
+        local after = list[index].after
+        list[index].after = function()
+            core.groups:unmute()
+            ui.groupQuick:close()
+            after()
+        end
     end
     floating("gruppo-proposta", function()
         return ui.groupAlert.card
     end, function()
         for _, entry in ipairs(core.groups:list("dungeon", core.platform:serverTime())) do
             if not entry.own then
-                proposal("noticeSignalDungeonNeeded", entry.key)
+                busy(entry.key, true)
+                proposal("noticeSignalDungeonNeeded", entry.key, nil, { busy = true }, "1 di 3")
             end
         end
     end)
@@ -5754,7 +5786,8 @@ function Fixtures.views(ui, client)
     end, function()
         for _, entry in ipairs(core.groups:list("dungeon", core.platform:serverTime())) do
             if not entry.own then
-                proposal("noticeSignalDungeonNeeded", entry.key)
+                busy(entry.key, nil)
+                proposal("noticeSignalDungeonNeeded", entry.key, nil, {}, "1 di 3")
                 ui.groupAlert:expand(true)
             end
         end
@@ -6984,7 +7017,8 @@ function Fixtures.views(ui, client)
         samples["avviso-annuncio"]()
         for _, entry in ipairs(core.groups:list("dungeon", core.platform:serverTime())) do
             if not entry.own then
-                notify("noticeSignalDungeonNeeded", "groups", entry.key)
+                ui.groupAlert = ui.groupAlert or Fixtures.context.addon.GroupAlert.new(ui)
+                assert(ui.groupAlert:show("noticeSignalDungeonNeeded", { entity = entry.key }, {}, ""))
                 break
             end
         end

@@ -50,6 +50,16 @@ function Platform:inCombat()
     return value == true or value == 1
 end
 
+--- Whether the player is in a party or in a raid.
+function Platform:inGroup()
+    return self:read(self.api.IsInGroup) == true or self:read(self.api.IsInRaid) == true
+end
+
+--- Whether the player is in a dungeon, a raid or a battleground.
+function Platform:inInstance()
+    return self:read(self.api.IsInInstance) == true
+end
+
 local function clubKey(id)
     if addon.isInteger(id, 1, 9007199254740991) then
         id = string.format("%.0f", id)

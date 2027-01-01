@@ -175,13 +175,20 @@ function View:buildStyle(body)
             stored.eventPersistent = kept(checked)
         end
     end)
+    self.groupFlash = checkRow(style.body, L.noticeGroupFlash, self.eventPersistent, function(checked)
+        local stored = settings(self)
+        if stored then
+            stored.groupFlash = kept(checked)
+        end
+    end)
+    Theme.hint(self.groupFlash.control, L.noticeGroupFlash, { L.noticeGroupFlashHint })
     self.sample = Theme.actionButton(style.body, "secondary", L.noticeSample, 200, function()
         core.previewNotice()
     end, 32)
     Theme.buttonFont(self.sample, "meta")
     self.sample.label:SetTextColor(unpack(Theme.buttonStyles.secondary.text))
-    self.sample:SetPoint("TOPLEFT", self.eventPersistent, "BOTTOMLEFT", 0, -8)
-    self.sample:SetPoint("TOPRIGHT", self.eventPersistent, "BOTTOMRIGHT", 0, -8)
+    self.sample:SetPoint("TOPLEFT", self.groupFlash, "BOTTOMLEFT", 0, -8)
+    self.sample:SetPoint("TOPRIGHT", self.groupFlash, "BOTTOMRIGHT", 0, -8)
     if self.openMore then
         self.soundsButton =
             Theme.actionButton(style.body, "secondary", L.soundPage.open, 200, self.openMore, 32)
@@ -191,7 +198,7 @@ function View:buildStyle(body)
         self.soundsButton:SetPoint("TOPRIGHT", self.sample, "BOTTOMRIGHT", 0, -8)
     end
     self:buildVibration(style.body)
-    self.styleHeight = sizes.panelHeader + 2 * sizes.panelPadding + 3 * 62 + 2 * 6 + 34 + 2 * 40
+    self.styleHeight = sizes.panelHeader + 2 * sizes.panelPadding + 3 * 62 + 2 * 6 + 2 * 34 + 2 * 40
 end
 
 -- Only with the joystick, which is the one that shakes.
@@ -257,5 +264,6 @@ function View:refreshSettings()
     self.vibration:SetShown(addon.GameWindows.gamepad(core.platform))
     self.vibration.control:SetChecked(not (stored and stored.vibration == false))
     self.eventPersistent.control:SetChecked(not (stored and stored.eventPersistent == false))
+    self.groupFlash.control:SetChecked(not (stored and stored.groupFlash == false))
     self:layoutSettings()
 end

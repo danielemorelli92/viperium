@@ -218,6 +218,8 @@ end)
 -- An own search with the card of its first interested member on screen.
 local function interested()
     ui.pendingNotices = nil
+    -- The searches of the sample guild wait for the end of the test.
+    core.groups:mute(core.platform:serverTime())
     if ui.groupAlert then
         ui.groupAlert:finish()
     end

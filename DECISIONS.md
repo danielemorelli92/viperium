@@ -2679,3 +2679,18 @@ The owner asked to check the other wings of Dire Maul, then every other dungeon 
 - A floor that the client's map lacks (`partial` in `scripts/generate_guide_rooms.py`) is drawn with the rooms of the minimap for everyone.
 - `Walk.absent` decides what the map of a run leaves out: the things to do of another way and the steps whose quest the player has not. A boss left alive on purpose stays on the map, because the group meets him.
 - A step may give the width of its close view (`zoom`) where the floor is small, and its `ramps` are drawn in both views.
+
+## The group search in two clicks and the searches that wait (owner, 2027-01-01)
+
+- Owner, after using it in the game: the way to a search "va bene ma non deve essere l'unico modo di arrivarci perché alla lunga stanca", and guildmates with the addon "spesso non si sono nemmeno accorti che cercavamo gruppo"; something to close on purpose, put off when one is already in a battleground, a Dungeon, a Raid or a fight. Approved on images, with "una pulse o simile oltre al numero", off in fights and in Dungeons.
+- **Measured before**: five clicks from any page, seven buttons with the joystick; the card went away after 25 seconds, and in an instance it came and was lost.
+- **The button is always beside the minimap.** With a search of one's own it is as before; otherwise it opens the quick panel (`GroupQuick`). The first row is what a click is most likely for: a search of the guild with a place for you, then the last Dungeon searched, then the closest to the level. A Dungeon that somebody already searches for is joined, so the guild does not split in two groups of two. The choice stays under the pointer while the list changes.
+- **What waits is kept, not queued** (`Groups:offers`): each search with its state (open, joined, later), whether it was heard, looked at and came while busy. It is read again each second, so a group that fills up or closes simply is not there any more, and a `/reload` loses nothing. Older versions of the addon need nothing: all of it is on the client of who reads.
+- **Busy is a fight, an instance or any group.** Who is in a group that is not full still gets only the number: a card would ask them to leave it. After that, four seconds of calm before the first card. A fight leaves an open card where it is; an instance or a group takes it away.
+- **No timer and no cross** on a search: a cross would leave open whether it was refused. Who wants to join one's own group still goes after its time, because the list in Compagni keeps them.
+- **One sound and one flash for each batch**, not for those that follow an answer. The sound is the one of its category in Opzioni › Suoni.
+- **A place for the player** (`fittingRoles`): with the roles they chose, otherwise with those of the class. When only another role of the class is free, the answer carries that one.
+- The same person, the same kind and the same activity within thirty minutes: the answer to the first holds, without a second sound. Who had joined the first is asked again, because their answer went with it.
+- "Per oggi" ends at six in the morning of Rome: who plays after midnight is still in the same evening.
+- `FlashClientIcon` only asks Windows for attention and does nothing when the game is in front.
+- **NOT RUN** on Forever.
