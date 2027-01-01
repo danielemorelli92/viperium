@@ -51,12 +51,13 @@ function Hud:resize(width, height)
 end
 
 --- Puts away the map of the road, or where everyone stands at a boss, or brings it back. Each
---- is remembered by itself. Where it does not fit, the window grows for that step only.
+--- is remembered by itself. Where it does not fit, the window grows for that step only, and
+--- closing it again changes nothing: in a larger window the map is there.
 function Hud:toggleFigure()
     Theme.hideTooltip()
     local saved, key = self:saved(), self.facing and "unplaced" or "unmapped"
     local shown = self.figured
-    saved[key] = shown or nil
+    saved[key] = shown and not self.peeked or nil
     self.grown = not shown and self.plan.step or nil
     self:refresh()
 end
@@ -97,7 +98,11 @@ function Hud:shaping(y)
     if not row then
         row = Window.shapeRow(card, texts.shape, texts.shapes, function(id)
             Theme.hideTooltip()
+            -- Each shape says where the map is: one put away before comes back.
+            local saved = self:saved()
+            saved.unmapped, saved.unplaced, self.grown = nil, nil, nil
             self:resize(shapes[id][1], shapes[id][2])
+            self:refresh()
         end)
         card.shapeRow = row
     end
@@ -143,11 +148,13 @@ local function buildHeader(self, card)
     Window.addGrip(card, {
         tip = texts.resize,
         lines = texts.resizeTip,
+        -- The lines under the sign of the look are not part of the height chosen, and neither
+        -- is that of the folded window or of a list.
         start = function()
-            return card:GetWidth(), card:GetHeight()
+            return card:GetWidth(), card:GetHeight() - self.tuned
         end,
         change = function(width, height)
-            self:resize(width, height)
+            self:resize(width, self.sized and height or nil)
         end,
         reset = function()
             self:resize(nil)

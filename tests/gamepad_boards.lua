@@ -462,6 +462,15 @@ test("the guide in a dungeon: its shapes, its map and the steps with the joystic
     end
     -- In a low window the way back has no button: the shoulder still does it.
     local after = walk.plan.step
+    -- Not where the step is not shown: nothing would tell what it did.
+    for _, open in ipairs({ "listing", "collapsed" }) do
+        local holder = open == "listing" and walk or saved
+        holder[open] = true
+        walk:refresh()
+        equal(shoulder(), nil)
+        holder[open] = nil
+    end
+    walk:refresh()
     assert(shoulder(), "no way back")
     shoulder()[2]()
     assert(walk.plan.step ~= after)

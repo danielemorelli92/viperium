@@ -213,11 +213,14 @@ function Hud:fitted(plan, subject, top, ceiling)
     else
         parts = step and self:wayParts(plan, subject, beside) or { { "kind", space.kind } }
     end
-    -- The map asked for with its button does not take the place of the words.
+    local shown, rest = Window.choose(room, parts)
+    -- The map asked for with its button, where there is no room: it does not take the place of
+    -- the words, the window grows.
     local grown = self.figure
         and self.wanted
         and not beside
         and not subject.fight
+        and not shown.figure
         and (self.grown == step or subject.asked)
     if grown then
         for index = #parts, 1, -1 do
@@ -225,8 +228,9 @@ function Hud:fitted(plan, subject, top, ceiling)
                 table.remove(parts, index)
             end
         end
+        shown, rest = Window.choose(room, parts)
     end
-    local shown, rest = Window.choose(room, parts)
+    self.peeked = grown and not subject.asked or nil
     self:hideParts()
     self.figured = beside or grown or shown.figure or false
     local limit = grown and math.max(figure.asked, rest - 8)
@@ -369,7 +373,8 @@ function Hud:refresh()
     self.facing = subject.strategy and true or false
     self.wanted = not (self.facing and saved.unplaced or not self.facing and saved.unmapped)
     local top = self:tuning(start)
-    self.tuned = top - start
+    self.tuned, self.peeked = top - start, nil
+    self.sized = not collapsed and not subject.choosing and not subject.listing
     if collapsed then
         return self:settle(self:folded(plan, subject, top))
     end

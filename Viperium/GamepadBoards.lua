@@ -126,8 +126,9 @@ end
 -- Seguimi: the step before and the one after beside the other buttons.
 local function walkPad(walk)
     local pad = {}
-    -- Also in a low window, where their buttons are not shown.
-    if walk.able and walk.able.back then
+    -- Also in a low window, where their buttons are not shown; not on a folded one or a list.
+    local able = walk.sized and walk.able or {}
+    if able.back then
         pad.PADLSHOULDER = {
             words.before,
             function()
@@ -135,7 +136,7 @@ local function walkPad(walk)
             end,
         }
     end
-    if walk.able and walk.able.skip then
+    if able.skip then
         pad.PADRSHOULDER = {
             words.after,
             function()
