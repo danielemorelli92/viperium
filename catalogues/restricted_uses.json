@@ -1,6 +1,7 @@
 {
  ":SetPropagateKeyboardInput": {
   "files": [
+   "GamepadWheel.lua",
    "ProfessionCards.lua",
    "ReleaseNews.lua",
    "RewardRecipeMaterialsView.lua"
@@ -237,10 +238,11 @@
  },
  "SetBinding": {
   "files": [
+   "GamepadWheel.lua",
    "ShortcutControl.lua",
    "WishCapture.lua"
   ],
-  "why": "Never in combat. In Opzioni, when the player has just pressed the key to assign; for the list of wishes, which is off, once for each character."
+  "why": "Never in combat. In Opzioni, when the player has just pressed the key to assign, or starts the trial of the joystick wheel, which takes free keys only and saves nothing; for the list of wishes, which is off, once for each character."
  },
  "TooltipDataProcessor.AddTooltipPostCall": {
   "files": [

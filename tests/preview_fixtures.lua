@@ -7400,6 +7400,49 @@ function Fixtures.views(ui, client)
             ui.diagnostics.modes.buttons.status:Click()
         end,
     }
+    local wheel = addon.GamepadWheel
+    for face = 1, 2 do
+        list[#list + 1] = {
+            name = "joystick-ruota-" .. face,
+            page = "home",
+            open = function()
+                ui:navigate("home")
+                wheel.ui = ui
+                wheel.open()
+                if face == 2 then
+                    wheel.press("PADRSHOULDER")
+                end
+                wheel.press(face == 1 and "PADDRIGHT" or "PADDDOWN")
+                client.settle()
+            end,
+            root = function()
+                return wheel.frame
+            end,
+            after = function()
+                wheel.release()
+            end,
+        }
+    end
+    list[#list + 1] = {
+        name = "joystick-pagina",
+        page = "options",
+        open = function()
+            gamepad(true)
+            addon.GameWindows.ui = ui
+            ui:navigate("options")
+            wheel.ui = ui
+            wheel.take()
+            wheel.press("PAD1")
+            client.settle()
+        end,
+        root = function()
+            return wheel.strip
+        end,
+        after = function()
+            wheel.release()
+            gamepad(false)
+        end,
+    }
     return list
 end
 

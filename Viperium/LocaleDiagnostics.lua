@@ -328,6 +328,7 @@ L.blockedActions = {
     menu = "Menu a tendina",
     command = "Comando in chat",
     whisper = "Sussurro",
+    wheel = "Ruota di prova",
     dressing = "Camerino",
 }
 L.blockedCommand =
@@ -570,6 +571,10 @@ L.rehearsalCases = {
     gathering = {
         "Dove farmare",
         "La finestra con le zone migliori per un erborista del tuo livello. Le zone sono vere, il grado è inventato.",
+    },
+    wheel = {
+        "Ruota per il joystick (prova)",
+        "Le pagine in cerchio, due facce da otto. Col joystick: la levetta destra o la croce sceglie, LB e RB girano, B chiude. Qui non apre le pagine e si chiude dopo pochi secondi.",
     },
     whisperLine = {
         "Scrivi a un gildano col joystick",

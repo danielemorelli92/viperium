@@ -1536,3 +1536,18 @@ New files: close and open the game again. Simulated only, **NOT RUN** on Forever
 9. Who begins Engineering again: at 225 the book in Tanaris offers the choice. Blacksmithing: Krathok does.
 10. After an update of the game, whether Leatherworking can be changed: then take `[165]` out of `Data.fixed` and put it in `Data.book.professions`.
 11. Blacksmithing and Mining together: from Panoramica Smelt Dark Iron opens its own card. In Cerca, **specializzazione** and the name of a path open the chapter.
+
+## Wheel for the joystick, a trial (owner, 2027-01-01)
+
+Automated: `tests/gamepad_wheel.lua`, the rehearsal `wheel`, the previews `joystick-ruota-1`, `joystick-ruota-2` and `joystick-pagina`. **NOT RUN** on Forever. There are new files: close and open the game again. Five minutes, with a joystick and its interface on, out of combat:
+
+1. **Opzioni → Ruota per il joystick (prova) → Prova**: the wheel opens. Without the row, the addon does not see the joystick interface. Note what the line under the name says now: keys with LT, or the two sticks.
+2. Point the right stick at a segment and let go: that page opens. The camera does not turn meanwhile. Again with the cross and A.
+3. LB and RB turn the wheel; B closes it; Menu closes it and the wheel of the game opens, at the first press.
+4. On a page, press A, X, Y, the cross, LT and RT: the strip at the bottom names each one, and the character does nothing. LB and RB change the chapter. The left stick still walks.
+5. B closes the window; View leaves it open. After both, every button works in the game, also one held down meanwhile.
+6. **LT + Menu** opens the wheel, **LT + View** goes back to the window. Again with the bags or the map of the game open.
+7. Both sticks held for a second open the wheel. They also start the run and the ping: say whether it annoys.
+8. Begin a fight with the wheel open, then with a page: it closes and the abilities answer at once. In the fight LT + Menu writes only one line in the chat.
+9. Then change target ten times: no "has been blocked". As administrator, no new row in **Diagnostica → Blocchi**.
+10. **Termina** in Opzioni, or /reload: LT + Menu and LT + View do what they did before.

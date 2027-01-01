@@ -2410,3 +2410,12 @@ The owner asked for the cause of the popup that only the member with the gamepad
 - If nobody is left for a supply, all of its merchants are named again: a doubtful place is better than none.
 - The guild is not told: each finding goes once to the administrator with the slow traffic of `DataReports` (kind `stock`), and the next version corrects it for everybody. A new row of `FieldData` would be sent by every member to every other.
 - A merchant that sells a supply the data does not give it is not reported: there are many, and they send nobody to the wrong place.
+
+## Wheel for the joystick, a trial (owner, 2027-01-01)
+
+- Owner: whoever plays everything with the joystick, without other addons, must move in Viperium easily, with a wholly different approach to menus. He chose the wheel over the side menu with the cross. The rest of the proposal waits for what this trial shows.
+- **A frame of ours hears the buttons**, and only while the wheel is open or a page has the joystick. The navigation of the client is not entered: code of an addon there leaves the mark that ends in "has been blocked" (docs/ADDON-RULES.md).
+- **Two keys, not a frame that always listens**: LT + Menu and LT + View, because the client can make Shift, Ctrl or Alt of LT. Only free keys are taken, for the session, and the settings of the client are not changed. Both sticks held for a second take their place.
+- **The game comes first**: the left stick and the clicks of the sticks always go on to it, Menu on the wheel opens its own, and the start of a fight gives everything back.
+- **Kept apart**: one file, two pictures, two keys and a row of Opzioni, so that it goes away whole if the wheel does not work.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.

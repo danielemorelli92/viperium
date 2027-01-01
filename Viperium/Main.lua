@@ -169,6 +169,15 @@ local function installCommands()
             ui:toggle()
         end
     end
+    -- The trial of the joystick wheel (GamepadWheel.lua).
+    _G.BINDING_NAME_VIPERIUM_WHEEL = addon.L.gamepadWheel.bindingWheel
+    _G.BINDING_NAME_VIPERIUM_TAKE = addon.L.gamepadWheel.bindingTake
+    _G.ViperiumWheel = function()
+        addon.GamepadWheel.open()
+    end
+    _G.ViperiumTake = function()
+        addon.GamepadWheel.take()
+    end
     if addon.Wishes.enabled then
         _G.BINDING_NAME_VIPERIUM_WISH = addon.L.bindingWish
         _G.ViperiumWish = function()
