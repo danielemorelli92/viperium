@@ -34,6 +34,27 @@ L.releaseBlocked =
 -- is in CHANGELOG.md.
 L.releaseChanges = {
     {
+        version = "3.143.0",
+        {
+            "rewardExperience",
+            "better",
+            "Cosa chiede una missione",
+            "Il primo passo dice cosa serve prima: un Dungeon in cui essere entrati, una reputazione, una professione o un'altra missione.",
+        },
+        {
+            "rewardExperience",
+            "fixed",
+            "Portami lì",
+            "Non porta più da chi non ti offrirebbe ancora la missione.",
+        },
+        {
+            "reputations",
+            "better",
+            "Missioni in ordine",
+            "Una missione che ne aspetta un'altra sta in Più avanti e dice quale viene prima.",
+        },
+    },
+    {
         version = "3.142.0",
         {
             "dungeonLoot",
