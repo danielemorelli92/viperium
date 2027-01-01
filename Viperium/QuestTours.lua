@@ -766,9 +766,22 @@ function Tours.says(stop)
 end
 
 -- Points at the stop under way, once for each: who chooses another place, or
--- closes the arrow, keeps it until the next stop.
+-- closes the arrow, keeps it until the next stop. On the way to the zone they keep
+-- it until they are there, whatever zones and flights they pass: «Portami qui» of a
+-- dungeon gives up when another guide takes the arrow.
 function Tours:point(state)
     local stop = state and state.stop
+    local pointer = addon.WorldMap.pointer
+    if
+        stop
+        and (state.kind == "travel" or state.kind == "prepare")
+        and self.led
+        and pointer
+        and pointer:enabled()
+        and pointer.owner ~= Tours.owner
+    then
+        return
+    end
     if not stop or state.way and state.way.flying then
         self:release()
         return

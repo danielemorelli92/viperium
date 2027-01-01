@@ -12,6 +12,8 @@ addon.QuestTourCard = Card
 local Window, Words, Deeds = addon.GuideWindow, addon.QuestTourWords, addon.QuestTourDeeds
 local Details, Sheet = addon.QuestDetails, addon.QuestTourSheet
 local PAD, LINE, MAP = 12, 20, 158
+-- Below this height a map says nothing.
+local LEAST_MAP = 96
 -- The width and the height the player may give it, and the width from which it has
 -- the map, what comes after and where to hand in.
 local SIZE = { default = 348, least = 264, most = 680, low = 120, high = 900, wide = 440 }
@@ -225,6 +227,25 @@ function Card:answer()
     self:tick()
 end
 
+-- Draws the content within the height the player chose, or as tall as it is without one.
+-- `paint(level, map)` places the parts left at that level, with the map no taller than
+-- `map`, and returns the height reached and that of a map that may be made smaller.
+-- First the map shrinks, then the parts go.
+local function fit(ceiling, paint)
+    local height, map = paint(0)
+    for level = 1, LEVELS.last do
+        local left = ceiling and height > ceiling and map and map - (height - ceiling)
+        if left and left >= LEAST_MAP then
+            height = paint(level - 1, left)
+        end
+        if not ceiling or height <= ceiling + 2 then
+            break
+        end
+        height, map = paint(level)
+    end
+    return height
+end
+
 -- Drawing -----------------------------------------------------------------------
 
 -- A line of the window: a word in gold, the text and a count.
@@ -398,7 +419,7 @@ function draw.travel(self, state, y)
         subject = { sign = RIDES[state.way.flying and "flight" or leg and leg.kind] or RIDES.walk },
         verb = texts.reach:format(display(name)),
         title = (rows[1].lead and rows[1].lead .. " " or "") .. rows[1].text,
-        how = after[1] and table.concat(after, ", ") or nil,
+        how = after[1] and table.concat(after, "\n") or nil,
     })
     return foot(self, y + 10, display(state.stop.title), state.stop.zone ~= nil)
 end
@@ -737,7 +758,7 @@ function Card:show(state)
     -- A low and wide window has the map on the left of the words.
     self.wide = width >= SIZE.wide
     self.beside = self.wide and ceiling ~= nil and Window.beside(width, ceiling) and ceiling < width * 0.7
-    local bottom = Window.fit(ceiling, LEVELS.last, function(level, height)
+    local bottom = fit(ceiling, function(level, height)
         for _, control in ipairs({ frame.skip, frame.abandon, frame.keep, frame.go, frame.other }) do
             control:Hide()
         end
@@ -752,7 +773,7 @@ function Card:show(state)
         if aside then
             local across = math.floor(self.inner * 0.42)
             local deed = self:spot(state)
-            local tall = math.max(Window.leastMap, ceiling - top - PAD)
+            local tall = math.max(LEAST_MAP, ceiling - top - PAD)
             if map(self, top, state, deed, PAD, across, tall) > top then
                 self.left, self.inner = PAD + across + 11, self.inner - across - 11
             end

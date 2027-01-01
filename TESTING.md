@@ -1805,7 +1805,7 @@ Automated tests: `tests/map_art.lua`, `tests/dungeon_walk_data.lua`. **NOT RUN**
 1. In a town, open the map of the flight master and close it. In **Missioni** choose a zone that is not where you are and press **Guidami**: the window says «Raggiungi …» with a flight you have. Without that flight it names another town.
 2. Is the arrow on the flight master, and then on the ship or the zeppelin? In flight the window says «In volo» and the arrow is hidden.
 3. Land, then walk into the zone: «Raggiungi …» goes away by itself and the first stop is near where you came in.
-4. Leave the zone halfway: the window says how to go back. Come back: the stop is the one of before.
+4. Leave the zone halfway: the window says how to go back. Press **Portami qui** of a dungeon: the arrow stays on the dungeon from zone to zone. Come back: the stop is the one of before.
 5. Finish a round with a quest to hand in elsewhere: the last stop is there. **Salta** ends the round.
 6. At Thunder Bluff, does the arrow take the lift into account? Write what it does.
 
