@@ -124,14 +124,22 @@ function Page:current()
     local tours = self.core.tours
     local under, zones = tours:under(), tours:zones() or {}
     if self.zone and (tours:row(self.zone) or under and under.zone == self.zone) then
+        self.asked = nil
         return self.zone
     end
-    self.zone = nil
+    if self.asked and not tours:zones() then
+        return nil
+    elseif self.asked and zones[1] then
+        -- The zone somebody asked for has no round: the others, and why.
+        self.picking, self.without = true, self.zone
+    end
+    self.zone, self.asked = nil, nil
     return under and under.zone or zones[1] and zones[1].id
 end
 
 function Page:open(zone)
     self.zone, self.picking, self.selected = zone, zone == nil, nil
+    self.asked, self.without = zone ~= nil, nil
 end
 
 function Page:follow()
@@ -155,8 +163,8 @@ function Page:reason(row, place)
     if row.dungeon then
         local name = display(addon.DungeonCatalogue.name(self.core.platform, row.dungeon))
         reason = texts.reasons.dungeon:format(name)
-    elseif row.gather then
-        reason = texts.reasons.skins
+    elseif row.gather and L.professionNames[row.gather] then
+        reason = texts.reasons.gather:format(L.professionNames[row.gather])
     elseif row.piece and self.core.groups:level() >= addon.QuestTourPlan.settled then
         reason = texts.reasons.piece
     elseif row.skins then
@@ -680,11 +688,12 @@ function Page:draw()
     if self.picking and zones and #zones > 0 then
         self.change:SetPoint("TOPRIGHT", 0, 0)
         Theme.setText(self.title, texts.zones)
-        Theme.setText(self.why, texts.changeTip)
+        local without = self.without and addon.NameCatalog.zoneName(self.core.platform, self.without)
+        Theme.setText(self.why, without and texts.noTour:format(display(without)) or texts.changeTip)
         drawWithout(self, width, height)
         return
     end
-    self.picking = false
+    self.picking, self.without = false, nil
     local round
     if zone then
         round = tours:read(zone)

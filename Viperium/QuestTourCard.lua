@@ -14,6 +14,9 @@ local WIDTH, PAD, LINE = 320, 12, 20
 local INNER = WIDTH - 2 * PAD
 -- Quests better left named at most, before "e altre N".
 local NAMED = 2
+-- Seconds before "Abbandona" takes its confirmation: a second press in a row is
+-- not an answer.
+Card.pause = 0.5
 local display = addon.Widgets.display
 
 function Card.new(ui)
@@ -128,6 +131,11 @@ function Card:answer()
     end
     if self.asked ~= mission.id then
         self.asked, self.items = mission.id, tours:lost(mission.id)
+        self.askedAt = self.core.platform:time()
+        -- The joystick goes to the button that keeps it (GamepadPage.read).
+        self.frame.begin = self.frame.keep
+    elseif (self.core.platform:time() or 0) - (self.askedAt or 0) < Card.pause then
+        return
     else
         self.asked = nil
         local name = display(mission.name)
@@ -356,7 +364,7 @@ function Card:show(state)
     local frame = self.frame or build(self)
     self.state = state
     if state.kind ~= "leave" or state.mission.id ~= self.asked then
-        self.asked = nil
+        self.asked, frame.begin = nil, nil
     end
     local said = sign(self, state)
     if self.drawn == said and frame:IsShown() then

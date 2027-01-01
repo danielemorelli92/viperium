@@ -17,12 +17,16 @@ function Guides:advice()
     if not context then
         return {}
     end
+    -- "Non ora" changes the order of the rounds without another reading.
+    local first = core.tours and core.tours:zones()
+    local rounds = first and first[1] and first[1].id
     local kept = self.advised
     if
         kept
         and kept.snapshot == snapshot
         and kept.gains == gains
         and kept.reputations == reputations
+        and kept.rounds == rounds
         -- A reading under way matters only while there is nothing to advise.
         and (kept.loading == loading or not addon.HomeAdvice.bare(kept.rows))
     then
@@ -36,6 +40,7 @@ function Guides:advice()
         classID = member and member.classID,
         raceID = member and member.raceID,
         snapshot = snapshot,
+        zones = addon.HomeAdvice.zones(core, snapshot),
         loading = loading,
         skills = context.skills,
         reputations = reputations,
@@ -45,8 +50,14 @@ function Guides:advice()
             return self:professionStep(id, context)
         end,
     }, 10)
-    self.advised =
-        { snapshot = snapshot, gains = gains, reputations = reputations, loading = loading, rows = rows }
+    self.advised = {
+        snapshot = snapshot,
+        gains = gains,
+        reputations = reputations,
+        rounds = rounds,
+        loading = loading,
+        rows = rows,
+    }
     return rows
 end
 

@@ -31,6 +31,7 @@ addon.L.tours = {
     -- The page.
     change = "Cambia zona",
     changeTip = "Le zone che ti convengono adesso.",
+    noTour = "%s non ha un giro per te adesso. Ecco le zone che ti convengono.",
     zones = "Dove andare",
     back = "Torna al giro",
     choose = "Scegli",
@@ -42,7 +43,7 @@ addon.L.tours = {
     follows = "%s, con %s",
     reasons = {
         skins = "pelli da raccogliere",
-        gather = "materiali per {%s}",
+        gather = "materiali per %s",
         dungeon = "missioni per %s",
         piece = "un pezzo utile",
     },
