@@ -8,7 +8,11 @@
 - **Quadro › Reclutamento, Dati di chi è offline and Amministrazione made for the joystick**: the campaigns that are over and what each zone, hour and day gave are lists turned by LT and RT; the copies have one for each kind, and X asks for more. In Amministrazione each rank and permission is a row, changed only from its list and never by left and right alone.
 - **Registro delle Scaglie made for the joystick**: from a character to the movements to all there is to know of one of them, and B goes back to the row it came from. New files: close and open the game again. Not tried in the game yet.
 - **Suoni, Avvisi, Feste del gioco and the page of a quest of a dungeon made for the joystick**. In Suoni and Avvisi each choice is a row: left and right change it, and a sound is heard at once; X plays it again or shows a notice to try, and the sounds of the start are in «Altro». A feast has its chapters with LB and RB; from a quest LT and RT lead to the one before and after. Every page has now its own but Diagnostica.
+
+## 3.153.0
+
 - **Opzioni › Suoni** is a new page: for each thing that makes a sound (annunci, eventi, who looks for companions, orders, races, recruiting and the others) the player chooses which sound of the game it is, hears it with **Ascolta**, or takes **Nessuno**. **Suoni di Viperium** silences everything, the wheel of the joystick included, and keeps the choices; **Ripristina** puts every sound back as it was at the start, which is how the addon sounded until now. The three switches of **Avvisi** are gone: who had turned them off keeps the silence. Two notices with the same sound within eight seconds are heard once; with different sounds both are heard. It works with the joystick. New files: close and open the game again. Not tried in the game.
+- **Seguimi in Dire Maul North**: with every boss killed the last step no longer asks to hand in the Gauntlet to Kromcrush, who is dead by then. Not tried in the game.
 
 ## 3.152.0
 
