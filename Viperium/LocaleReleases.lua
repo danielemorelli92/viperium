@@ -34,6 +34,21 @@ L.releaseBlocked =
 -- is in CHANGELOG.md.
 L.releaseChanges = {
     {
+        version = "3.153.0",
+        {
+            "sounds",
+            "new",
+            "Scegli i suoni",
+            "In Opzioni, per ogni avviso scegli il suono, lo ascolti o lo togli. Un interruttore silenzia tutto.",
+        },
+        {
+            "dungeonLoot",
+            "fixed",
+            "Seguimi a Dire Maul North",
+            "Uccisi tutti i boss, non chiede più di consegnare una missione a Kromcrush.",
+        },
+    },
+    {
         version = "3.152.0",
         {
             "dungeonLoot",

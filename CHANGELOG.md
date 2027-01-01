@@ -2,8 +2,10 @@
 
 ## Unreleased
 
-- **Opzioni › Suoni** is a new page: for each thing that makes a sound (annunci, eventi, who looks for companions, orders, races, recruiting and the others) the player chooses which sound of the game it is, hears it with **Ascolta**, or takes **Nessuno**. **Suoni di Viperium** silences everything, the wheel of the joystick included, and keeps the choices; **Ripristina** puts every sound back as it was at the start, which is how the addon sounded until now. The three switches of **Avvisi** are gone: who had turned them off keeps the silence. Two notices with the same sound within eight seconds are heard once; with different sounds both are heard. It works with the joystick. New files: close and open the game again. Not tried in the game.
+## 3.153.0
 
+- **Opzioni › Suoni** is a new page: for each thing that makes a sound (annunci, eventi, who looks for companions, orders, races, recruiting and the others) the player chooses which sound of the game it is, hears it with **Ascolta**, or takes **Nessuno**. **Suoni di Viperium** silences everything, the wheel of the joystick included, and keeps the choices; **Ripristina** puts every sound back as it was at the start, which is how the addon sounded until now. The three switches of **Avvisi** are gone: who had turned them off keeps the silence. Two notices with the same sound within eight seconds are heard once; with different sounds both are heard. It works with the joystick. New files: close and open the game again. Not tried in the game.
+- **Seguimi in Dire Maul North**: with every boss killed the last step no longer asks to hand in the Gauntlet to Kromcrush, who is dead by then. Not tried in the game.
 
 ## 3.152.0
 
