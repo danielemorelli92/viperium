@@ -7564,6 +7564,7 @@ function Fixtures.views(ui, client)
         { "classe", "classGuide" },
         { "calendario", "calendar", "PADDDOWN" },
         { "compagni", "groups", "PADDDOWN" },
+        { "reputazione", "reputations", "PADDDOWN", "PADDDOWN", reputation = 576 },
         { "lettere", "search", typed = "Ma" },
         { "campo", "groups", typed = "gra" },
         { "note", "groups", typed = "Puntuali.", notes = true },
@@ -7576,6 +7577,9 @@ function Fixtures.views(ui, client)
                 gamepad(true)
                 addon.GameWindows.ui = ui
                 ui:openTab(step[2])
+                if step.reputation then
+                    ui.reputations:select(step.reputation)
+                end
                 client.settle()
                 wheel.ui = ui
                 wheel.take()
