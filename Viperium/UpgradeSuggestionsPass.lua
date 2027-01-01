@@ -190,9 +190,10 @@ local function readCatalogue(pass)
     pass.skills, pass.listed = trainedSkills(pass), {}
     local covered = handsCovered(loadout)
     for _, slot in ipairs(Suggestions.pilotSlots) do
-        local candidates, invType, quests
+        local candidates, invType, quests, beaten
         if not (covered and slot == "SecondaryHandSlot") then
-            candidates, invType, quests = Suggestions.catalogueCandidates(slot, core, loadout, pass.step)
+            candidates, invType, quests, beaten =
+                Suggestions.catalogueCandidates(slot, core, loadout, pass.step)
         end
         for id, available in pairs(quests or {}) do
             observed.rewardQuests[id] = available
@@ -200,6 +201,9 @@ local function readCatalogue(pass)
         local diagnostic = pass.diagnostic and pass.diagnostic.slots[slot]
         if diagnostic then
             diagnostic.catalogue = candidates and "present" or "absent"
+        end
+        if beaten and pass.worn.equipment[slot] then
+            note(groupFor(pass, slot), "upgradePilotNoGain")
         end
         if candidates then
             groupFor(pass, slot)

@@ -130,7 +130,7 @@ addon.DungeonWalkData.stratholme = {
         {
             id = "undead",
             name = "I non morti",
-            about = "Dall'ingresso di servizio a Baron Rivendare. Serve la Key to the City o un {ladro|Rogue}.",
+            about = "Dall'ingresso di servizio a Baron Rivendare. Serve la Key to the City o un {ladro|Rogue} di livello 60.",
             item = 12382,
             itemText = "Hai la chiave",
             steps = undead,
@@ -341,7 +341,10 @@ addon.DungeonWalkData.stratholme = {
                 },
                 [festival] = { points("822,128 822,190 850,214 916,208") },
             },
-            tip = "Se il cancello è chiuso serve la Key to the City o un {ladro|Rogue}.",
+            tip = "Di solito si passa senza chiave. Se è chiuso: Key to the City o {ladro|Rogue} (300 di {Scasso|Lockpicking}).",
+            tips = {
+                [elders] = "Uccidetelo prima di proseguire: la sua chiave apre il cancello a nord, verso gli ziggurat.",
+            },
         },
         {
             id = "aurius",
@@ -435,7 +438,7 @@ addon.DungeonWalkData.stratholme = {
             bosses = { { 10435, 482, name = "Magistrate Barthilas" } },
             way = { "A ovest, al cancello della piazza" },
             path = { toSquare },
-            tip = "È scappato qui quando avete aperto l'ingresso di servizio.",
+            tip = "È scappato qui quando avete aperto l'ingresso di servizio. Lascia lo stesso la Key to the City.",
         },
         {
             id = "ramstein",

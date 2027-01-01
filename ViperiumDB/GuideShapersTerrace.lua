@@ -172,7 +172,7 @@ add("shapersTerrace", {
         {
             "6 · Nanaya",
             "Dal catrame vai a nord-est e passa il ponte a nord del lago, fino al Pillar of Assimilation.",
-            "Il Titan Panel al centro funziona solo dopo tutti e quattro i pannelli colorati.",
+            "Il Titan Panel al centro funziona quando i quattro boss dei pannelli colorati sono morti.",
             draw = part(maps.east, 261809),
         },
     },

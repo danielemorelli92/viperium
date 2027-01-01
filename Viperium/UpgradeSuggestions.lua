@@ -258,7 +258,8 @@ local function reviewedCandidates(slot, core, contexts)
     end
 end
 
--- The dungeon catalogue and the best of the other sources (WorldGear).
+-- The dungeon catalogue and the best of the other sources (WorldGear). The last
+-- answer: whether these have a piece for the slot that is no better.
 function Suggestions.catalogueCandidates(slot, core, loadout, step)
     local builds, contexts = Suggestions.buildsOf(loadout), {}
     for index, build in ipairs(builds) do
@@ -274,8 +275,11 @@ function Suggestions.catalogueCandidates(slot, core, loadout, step)
         end
         rows[#rows + 1], byID[row.id] = row, row
     end
+    local beaten = false
     for _, build in ipairs(builds) do
-        for _, found in ipairs(addon.WorldGear.candidates(core, slot, build, step)) do
+        local others, weaker = addon.WorldGear.candidates(core, slot, build, step)
+        beaten = beaten or weaker
+        for _, found in ipairs(others) do
             local known = byID[found.id]
             if not known then
                 rows[#rows + 1], byID[found.id] = found, found
@@ -292,7 +296,7 @@ function Suggestions.catalogueCandidates(slot, core, loadout, step)
             end
         end
     end
-    return #rows > 0 and rows or candidates, invType, quests
+    return #rows > 0 and rows or candidates, invType, quests, beaten
 end
 
 local pairedSlots = { "Finger0Slot", "Finger1Slot", "Trinket0Slot", "Trinket1Slot" }
