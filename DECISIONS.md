@@ -2644,3 +2644,13 @@ The owner asked for a page that says quest by quest what to take, to leave and t
 - **The card says how a step ends** when the client does not tell (`Walk.ending`): by hand, by voice, or by opening the body of a boss that is no encounter. Not where the tip already speaks of Fatto.
 - Names on a map that fall on one another: the one to reach keeps its place, the other goes above its token, or away (`Diagram:partLabels`).
 - **NOT RUN** on Forever.
+
+## The sounds are chosen (owner, 2027-01-01)
+
+- Owner: "customizzare pure i suoni che si sentono (o silenziarlo del tutto) attraverso le opzioni", from a default that can be changed.
+- **One place for every sound** (`Sounds.lua`): a new one is a row of `groups` with the choice it starts with and a name in `LocaleSounds.lua`, and is played with `Sounds.play(core, kind)`. Nothing else calls `PlaySound`, but for the wheel of the joystick, which has the sounds of the one of the game.
+- **A page of its own**, beside Avvisi: twenty-five rows did not fit in the panel of the look of the notices, which now has a button to it.
+- **Only sounds of the game** (`SOUNDKIT`), no files of ours: nothing to download, and they follow the volume of its effects.
+- **It starts as it sounded before**, the race silent included. The three switches `sound`, `groupSounds` and `raceSounds` are turned into choices once (`Sounds.migrate`). Only what differs from the start is saved.
+- The pause of eight seconds between notices counts for each sound: a notice with a sound of its own is not lost behind the one before.
+- **NOT RUN** on Forever.

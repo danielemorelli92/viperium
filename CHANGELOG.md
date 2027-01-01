@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Opzioni › Suoni** is a new page: for each thing that makes a sound (annunci, eventi, who looks for companions, orders, races, recruiting and the others) the player chooses which sound of the game it is, hears it with **Ascolta**, or takes **Nessuno**. **Suoni di Viperium** silences everything, the wheel of the joystick included, and keeps the choices; **Ripristina** puts every sound back as it was at the start, which is how the addon sounded until now. The three switches of **Avvisi** are gone: who had turned them off keeps the silence. Two notices with the same sound within eight seconds are heard once; with different sounds both are heard. It works with the joystick. New files: close and open the game again. Not tried in the game.
+
 ## 3.151.0
 
 - **Missioni** is a new page with three chapters. **Giro** works out a round of one zone for the character: the stops in order on the list and on the map, and for each one what to turn in, to do and to take, what not to take and why, and what else gets done meanwhile. It counts experience first, then the dungeons and professions followed in Panoramica and the rewards that improve the equipment, at every level. In a group the elite quests are in it too; with nothing left near one's level it looks a few levels further. **In gruppo** has the elite quests and the dungeons; **Tutte** the quests one by one, as before.

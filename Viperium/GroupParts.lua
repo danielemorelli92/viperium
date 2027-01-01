@@ -3,8 +3,8 @@ local L, Theme, Widgets, Art = addon.L, addon.Theme, addon.Widgets, addon.Art
 local Model, Needs = addon.SignalModel, addon.GroupNeeds
 
 -- What the group board, the search window and the proposal card share: who is
--- looking, the five places of a dungeon group, the picture of a search and
--- its sounds.
+-- looking, the five places of a dungeon group and the picture of a
+-- search.
 local Parts = {}
 addon.GroupParts = Parts
 
@@ -580,31 +580,4 @@ function Parts.gain(item, dual)
         return L.activityLootRole:format(item.role)
     end
     return percent or ""
-end
-
--- The first sound of the list this client has. They come from the game: the
--- queue, an application received.
-local sounds = {
-    queue = { "PVP_ENTER_QUEUE", "UI_GROUP_FINDER_RECEIVE_APPLICATION", "IG_PLAYER_INVITE" },
-    interest = { "UI_GROUP_FINDER_RECEIVE_APPLICATION", "READY_CHECK", "IG_PLAYER_INVITE" },
-    leave = { "IG_MAINMENU_OPTION_CHECKBOX_OFF", "IG_MAINMENU_OPTION_CHECKBOX_ON" },
-}
-
---- Group sounds are on unless the player turned them off in the settings.
-function Parts.soundsOn(settings)
-    return (settings and addon.Notifications.preferences(settings) or {}).groupSounds ~= false
-end
-
-function Parts.sound(core, name)
-    local api = core.platform.api
-    if not Parts.soundsOn(core.settings) or not api.SOUNDKIT then
-        return
-    end
-    for _, kit in ipairs(sounds[name]) do
-        local id = api.SOUNDKIT[kit]
-        if type(id) == "number" then
-            core.platform:read(api.PlaySound, id)
-            return kit
-        end
-    end
 end

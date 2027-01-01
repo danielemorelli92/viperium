@@ -199,7 +199,7 @@ function Share:look(now)
     self.key, self.offers = key, rows
     self:show()
     if not before then
-        addon.NoticeCard.sound(core)
+        addon.Sounds.play(core, "dungeonShare")
     end
 end
 

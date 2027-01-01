@@ -263,24 +263,6 @@ local function clock(seconds)
     return ("%02d:%02d"):format(seconds / 60, seconds % 60)
 end
 
---- The race sounds are off unless chosen. Up to 3.6.2 they followed the sound
---- of the notices, which was off by default and stored as true.
-function Hud.soundsOn(prefs)
-    if prefs.raceSounds == nil then
-        return prefs.sound == true
-    end
-    return prefs.raceSounds == true
-end
-
-function Hud:sound(kit)
-    local api, settings = self.core.platform.api, self.core.settings
-    local prefs = settings and addon.Notifications.preferences(settings) or {}
-    local id = Hud.soundsOn(prefs) and api.SOUNDKIT and api.SOUNDKIT[kit]
-    if id then
-        self.core.platform:read(api.PlaySound, id)
-    end
-end
-
 -- "+2 pt" from the middle of the screen to the window.
 function Hud:fly(points)
     if not self.flight then
@@ -314,7 +296,7 @@ function Hud:fly(points)
     flight:SetPoint("CENTER", UIParent, "CENTER", 0, 90)
     flight:SetAlpha(1)
     flight:Show()
-    self:sound("LOOT_WINDOW_COIN_SOUND")
+    addon.Sounds.play(self.core, "racePoints")
 end
 
 -- An overtaking is a notice like the others, in the same column.
@@ -348,7 +330,7 @@ function Hud:banner(state)
         hint = L.noticeOpen,
         seconds = OVERTAKING_SECONDS,
     })
-    self:sound("LEVEL_UP")
+    addon.Sounds.play(self.core, "raceLead")
 end
 
 function Hud:ruleName(record, gain)

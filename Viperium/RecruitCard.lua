@@ -479,7 +479,7 @@ function Card:refresh()
         talks[index], behind = nil, behind + 1
     end
     if not busy and service:news(cards, talks) then
-        addon.NoticeCard.sound(self.core)
+        addon.Sounds.play(self.core, "recruitAnswer")
     end
     if content or not busy and talks[1] then
         self:show(content, behind, busy and {} or talks)

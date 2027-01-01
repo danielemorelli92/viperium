@@ -135,7 +135,7 @@ end
 function UI:outsideEvent(event, ...)
     local changed, wrote = self.core.outside:observe(event, ...)
     if wrote then
-        addon.GroupParts.sound(self.core, "interest")
+        addon.Sounds.play(self.core, "interest")
     end
     if changed then
         self:refreshSearch()
@@ -154,7 +154,7 @@ function UI:recruitEvent(method, ...)
         answered = self.core.recruiting[method](self.core.recruiting, ...)
         if self.recruitHud then
             if answered and not self.core.recruiting:busy() then
-                addon.GroupParts.sound(self.core, "interest")
+                addon.Sounds.play(self.core, "recruitLine")
             end
             self.recruitHud:tick()
         end

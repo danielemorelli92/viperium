@@ -264,6 +264,7 @@ function Notifications.migrate(settings, at)
         prefs.version = VERSION
     end
     prefs.technical = nil
+    addon.Sounds.migrate(prefs)
     if at and type(settings.notices) == "table" then
         for guid, entries in pairs(settings.notices) do
             if type(entries) == "table" then
