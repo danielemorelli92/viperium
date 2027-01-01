@@ -863,6 +863,7 @@ local balance = {
     kit = {
         { 13512, "Molta {potenza magica|Spell Power} per 2 ore. In raid." },
         { 13454, "{Potenza magica|Spell Power}, meno cara della fiasca." },
+        { 20750, "Sull’arma: altra {potenza magica|Spell Power}." },
         { 13444, "Appena puoi recuperarla tutta, nei boss lunghi." },
         { 12662, "Altro mana, in cambio di vita." },
     },
@@ -917,7 +918,10 @@ local restoration = {
             from = 30,
         },
     },
-    layouts = { { "Al 60", text = "05102201--5553005123113051" } },
+    layouts = {
+        { "Al 60", text = "05102201--5553005123113051" },
+        { "Con Insect Swarm", text = "552022011--0553005103113051" },
+    },
     why = {
         { 17106, "Metà del mana continua a tornare mentre curi." },
         {
@@ -928,6 +932,8 @@ local restoration = {
         { 1223083, "Le cure nel tempo durano di più." },
         { 17104, "10% di cure in più su tutto." },
         { 408120, "La cura per tutto il gruppo." },
+        { 5570, "Solo per Con Insect Swarm: il boss manca più spesso." },
+        { 16814, "Solo per Con Insect Swarm: Wrath più rapido e a metà mana." },
     },
     statNotes = {
         spirit = "Fa tornare il mana e rende più forte Bloom.",
@@ -941,7 +947,7 @@ local restoration = {
         { spells.regrowth, "Sul tank sempre, sugli altri se hanno perso molta vita." },
         { spells.rejuvenation, "Sul tank sempre, e su chi sta per prendere danni continui." },
         { spells.wild, "Se tutto il gruppo è ferito, meglio con Omen of Clarity.", from = 40 },
-        { spells.swarm, "Sul boss: lo fa mancare più spesso.", from = 25 },
+        { spells.swarm, "Se hai il talento, sul boss: lo fa mancare più spesso.", from = 25 },
         { spells.wrath, "Nei momenti tranquilli, per cercare Omen of Clarity." },
     },
     play = {
@@ -973,6 +979,7 @@ local restoration = {
         { 13444, "Appena puoi recuperarla tutta." },
         { 12662, "Altro mana, in cambio di vita: non quando il gruppo prende danni." },
         { 13511, "Molto più mana. Per gli scontri lunghi in raid." },
+        { 20747, "Sull’arma: mana e cure." },
     },
     mistakes = {
         { spells.rejuvenation, "Rinnovare le cure prima che finiscano.", "Aspetta: Bloom cura alla fine." },

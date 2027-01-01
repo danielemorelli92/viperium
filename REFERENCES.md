@@ -450,6 +450,9 @@ Classes:
 - Talents taken from the most played set of SixtySim (share of the best players): Marksmanship without a pet 40%, high; Restoration Shaman 66%, high; Bear for raids 24%, Protection Warrior 26%, Holy Priest 17%, medium. The Bear with more defence and the Warrior with more threat stay as second choices.
 - Agree with ours: the talents of Arms, Shadow (48%), Feral Cat (43%), Elemental (9%, level with the first in the simulation), the split of the Protection Paladin (64%), the priority of Beast Mastery. Balance: the best players take 5 Dreamstate against our 2, level in the simulation, kept.
 - Raid list of the Protection Paladin, Justice shoulders and feet: [Method](https://www.method.gg/wow-forever/class-guides/protection-paladin/bis-gear-and-stats) (19 December) and [Icy Veins](https://www.icy-veins.com/wow-forever/protection-paladin-tank-pve-gear-best-in-slot) (16 December), medium: the shoulders have two IDs, 280929 and 280942. Protection Warrior: 16 of 17 as Method.
+- Healers, most played sets of SixtySim of 25 December: Discipline with 5 Divine Fury (36%), high; Holy Paladin with Benediction, Conviction, Sanctified Judgement and Pursuit of Justice (17%), medium to high; second Restoration Druid with Insect Swarm (18%), medium. Judgement of the Holy Paladin for mana is read from the talent, not seen in casts: low to medium. No casts of healers and tanks are published there.
+- Shots go on while the Hunter casts and stop only with movement: SixtySim and [Conquest Capped](https://conquestcapped.com/guides/wow-forever/wow-forever-marksmanship-hunter-rotation/) (30 December), high. Agree with ours: the priorities of Balance, Marksmanship, Protection Warrior, Holy Priest and Restoration Shaman.
+- Weapon oils: [Mobalytics](https://mobalytics.gg/wow-forever/guides/consumables) (21 December) and [Conquest Capped](https://conquestcapped.com/guides/wow-forever/raid-consumables/) (24 December), high.
 
 Dungeons and raids (CC = the page of the boss or dungeon on [Conquest Capped](https://conquestcapped.com/guides/wow-forever/), 28 to 30 December):
 
@@ -464,6 +467,15 @@ Dungeons and raids (CC = the page of the boss or dungeon on [Conquest Capped](ht
 - The Drowned City, Min'loth: our Drench and Deluge were exchanged, CC and ForeverDB, medium to high. Excavation Site and City of Dalaran: CC (28 and 29 December), medium. Hall of Thanes: CC and [Warcraft Tavern](https://www.warcrafttavern.com/forever/guides/hall-of-thanes/), high.
 - Agree with CC: Alcaz Prison, Blackmaw Hold, Ruins of Lordaeron (the eyes of its statue are green there, red in the older guides: our text says lit), Well of Sorrow, Khalith, Amethrax.
 - Places, from the map points of OneForAll 6.23.0: Sarevess north-west of Ghamoo-ra and Roogug south-west of Ramtusk, high; Lorgus in the northern branches, one of his places, medium. The Athenaeum is past the prison of Immol'thar and opens with the Crescent Key from both wings: [Warcraft Wiki](https://warcraft.wiki.gg/wiki/Athenaeum_(Dire_Maul)), high.
+
+Dungeon quests (CC = the quest page of the dungeon on Conquest Capped, 23 to 30 December):
+
+- Elven Legends ends with Telmius Dreamseeker: [Warcraft Wiki](https://warcraft.wiki.gg/wiki/Elven_Legends) and CC, high. Alcaz Prison, Folkar after Katerina and the floorboard in the inn of Moonbrook: [Warcraft Tavern](https://www.warcrafttavern.com/forever/guides/alcaz-island-prison-quests/), high.
+- Stratholme, Scholomance, Blackrock Spire, Krol'dok Stronghold, Blackrock Depths, Zul'Farrak (5 resin and 8 papyrus): CC, medium, high where our guide of the dungeon says the same. Fetishes outside Sunken Temple: [Icy Veins](https://www.icy-veins.com/wow-forever/sunken-temple-quests), medium.
+- Added: The Princess Saved? (4004) and the two steps of the Horde Paladin's charger in a dungeon (97179, 97185), from QuestieDB 1.1.20; what to do in them is that of the class guide. QuestieDB gives no one who starts 97183, so 97185 waits for 97182.
+- Agree with ours: the Horde chain of Onyxia, Brooch of the Wardens, and the keys, [Method](https://www.method.gg/wow-forever) and CC, high.
+- Not followed: CC keeps the quests of Orthas (84318, 84319, 84330) for the Alliance, QuestieDB names no side; Icy Veins gives lower levels for 92070, 92066 and 7066.
+- Still without a source: the chest of 80411, Zum'rah's Head, how long Mother's Milk lasts, where the breastplate of 5127 lies, the lock of the Krol'dok Ogre Key.
 
 Events, reputations, professions:
 

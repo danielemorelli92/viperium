@@ -10705,6 +10705,29 @@
       "objective": true
     },
     {
+      "id": 4004,
+      "npc": "Princess Moira Bronzebeard",
+      "name": "The Princess Saved?",
+      "map": 1427,
+      "minimum": 48,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "dungeons": [
+        "blackrockDepths"
+      ],
+      "objective": false,
+      "all": [
+        4003
+      ],
+      "within": "blackrockDepths"
+    },
+    {
       "id": 4022,
       "npc": "Cyrus Therepentous",
       "name": "A Taste of Flame",
@@ -11909,6 +11932,29 @@
         "stratholme"
       ],
       "objective": true
+    },
+    {
+      "id": 97179,
+      "npc": "Ott",
+      "name": "Collection of Goods",
+      "map": 1424,
+      "minimum": 60,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "class": 2,
+      "dungeons": [
+        "stratholme"
+      ],
+      "objective": true,
+      "all": [
+        97178
+      ]
     },
     {
       "id": 5281,
@@ -13929,6 +13975,29 @@
       "objective": true,
       "all": [
         7667
+      ]
+    },
+    {
+      "id": 97185,
+      "npc": "Danitha Morr",
+      "name": "Justice and Retribution",
+      "map": 1420,
+      "minimum": 60,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "class": 2,
+      "dungeons": [
+        "scholomance"
+      ],
+      "objective": true,
+      "all": [
+        97182
       ]
     },
     {

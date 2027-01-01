@@ -485,7 +485,11 @@ local marksman = {
         { spells.arcane, "Nell’attesa" },
     },
     rules = {
-        { spells.auto, "Mai fermare gli spari automatici", "Lancia Aimed Shot subito dopo uno sparo." },
+        {
+            spells.auto,
+            "Mai fermare gli spari automatici",
+            "Continuano anche mentre lanci: li ferma solo il movimento.",
+        },
         { spells.sniper, "Sniper Shot per aprire", "Poi solo se niente altro è pronto." },
         { spells.trueshot, "Aura sempre accesa", "Dura 30 minuti e aiuta tutto il gruppo." },
     },
@@ -546,9 +550,9 @@ local marksman = {
     },
     mistakes = {
         {
-            spells.aimed,
-            "Aimed Shot sopra uno sparo automatico.",
-            "Lancia subito dopo lo sparo: non ne perdi nessuno.",
+            spells.auto,
+            "Muoverti mentre parte uno sparo automatico.",
+            "Resta fermo mezzo secondo prima di ogni sparo, poi spostati.",
         },
         { spells.sniper, "Sniper Shot appena è pronto.", "Aimed e Arcane rendono di più." },
         { spells.serpent, "Rilanciare Serpent Sting in anticipo.", "Aspetta che finisca." },
