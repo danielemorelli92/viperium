@@ -3,6 +3,16 @@
 ## Unreleased
 
 - **Nuovo ordine**: one choice says who brings the materials, **Li do io**, **Li mette l’artigiano** or **Un po’ a testa**, and every row says how many of them are in the bags. The + and − are only in the third. A published order is the same as before.
+- **Easier pages**:
+  - **Equipaggiamento**: **Altri elenchi** is now **Tutte le migliorie**, like the page it opens, and there the picture of a dungeon no longer covers the percentages.
+  - **Dungeon › loot**: the pieces that improve the character stand first, the largest gain on top.
+  - **Missioni**: the signs are those of the game: a gold ! to accept, a grey ? under way, a gold ? to hand in.
+  - **Soft reserve**: only the best piece still free has the gold **Prenota**.
+  - **Cerca compagni**: the button to publish stands right under the last field. **Aiuto per quest** is now **Aiuto per missioni**.
+  - **Chi puoi aiutare** says in words how many materials are missing.
+  - **Eventi**: the filters keep their names in the small window too.
+  - **Opzioni**: the key that opens the addon is assigned there.
+  - The way back is always at the top left.
 
 ## 3.119.0
 

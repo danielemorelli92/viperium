@@ -2265,3 +2265,17 @@ Proposals 5 and 12. The owner first wanted them after a try in the game, then to
 - The two columns are side by side only where each has the room of its choices: in the compact window (900) the materials go under the order.
 - Only the form changed: the published order has the same fields.
 - Simulated tests only: **NOT RUN** on Forever.
+
+## Eleven refinements of the pages (2027-01-01)
+
+- Proposal 8 of the thread that checks the design, approved by the owner on 2027-01-01.
+- **One way back.** Where the path in the top bar leads back, the path is the way and the page adds nothing: **Annulla** of a new order and the back button of the lists of Equipaggiamento are gone. Everywhere else `Theme.backLink`, at the top left. The detail of a piece that covers the list of the small window has the link, because the path does not know that step.
+- **Loot of a source.** The order by gain waits until the whole source is compared and the pointer is out of the list: a row never moves while it is read. The open source is compared before the rest of its dungeon. In a search the order stays the one of the dungeons.
+- **Signs of the quests.** Two files of the client, `AvailableQuestIcon` and `ActiveQuestIcon`; the grey one is the second without its colour. A quest only known from the catalogue has the sign of one to accept.
+- **Soft reserve.** "The first free" is the first row of **Migliori per me** that can be reserved now: a piece the guild keeps, one already chosen and one nobody reserves do not count. In the other lists no button is gold.
+- **Publish button.** In the dungeon search the list takes the height of its dungeons, so the button follows it; it reaches the bottom only when the list fills the page.
+- **Picture of a dungeon.** It ends before the gain, and is not there when less than 90 points are left.
+- **Chi puoi aiutare.** The words take two lines, with a wider column: shortened they would say less than the numbers did.
+- **Filters of the events.** The second row costs 28 points of the month in the small window.
+- **Key of the window.** The new key takes the place of the old one. A taken key is asked about and never taken in silence. Not in combat, when the game refuses it. The game's own page of the keys shows the same one.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.

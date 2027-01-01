@@ -150,7 +150,6 @@ addon.L.bis.detail = {
     climbPlace = "Entri dal livello %d. %s.",
     climbHandIn = "I pezzi li puoi già prendere, ma la catena per consegnarli chiede il livello %d. %s.",
     climbOther = "Qui puoi già andare, ma finisci tutto solo dal livello %d. %s.",
-    back = "‹ Torna a Cosa fare",
     why = "Perché e cosa sapere",
     pieces = "Cosa prendi",
     forPieces = "A cosa serve",

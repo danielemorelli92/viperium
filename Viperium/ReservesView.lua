@@ -347,6 +347,30 @@ function View:reserveEntries(board, filter)
     return entries
 end
 
+-- Whether the open member has a piece, and whether they may reserve it.
+local function choiceOf(self, board, id)
+    local target, mine = board.byGuid[self.reserveFor or self.core.character], false
+    for _, choice in ipairs(target and target.items or {}) do
+        mine = mine or choice.id == id
+    end
+    local rules = board.rules
+    local open = not self.reserveIssue
+        and not mine
+        and not board.hard[id]
+        and Reserves.bookable(self.core, rules.raid, id)
+    return mine, open, target ~= nil and target.valid >= rules.count
+end
+
+-- The first of the best pieces that can be reserved now: the only gold button.
+local function firstChoice(self, board, entries)
+    for _, entry in ipairs(self.reserveFilter == "best" and entries or {}) do
+        local _, open, full = choiceOf(self, board, entry.id)
+        if open and not full then
+            return entry.id
+        end
+    end
+end
+
 function View:drawPiece(row, entry)
     local shown = entry.heading == nil
     row.slot:SetShown(shown)
@@ -389,17 +413,13 @@ function View:drawPiece(row, entry)
             secret and "" or (names(wanted))
         )
     end
-    local target, mine = board.byGuid[self.reserveFor or self.core.character], false
-    for _, choice in ipairs(target and target.items or {}) do
-        mine = mine or choice.id == id
-    end
-    if self.reserveIssue or ((reason or not bookable) and not mine) then
+    local mine, open, full = choiceOf(self, board, id)
+    if self.reserveIssue or not (mine or open) then
         return
     end
-    local full = target ~= nil and target.valid >= rules.count
     row.action:Show()
     Theme.setText(row.action, mine and text.drop or text.book)
-    Theme.styleButton(row.action, mine and "secondary" or "primary")
+    Theme.styleButton(row.action, id == self.reserveFirst and "primary" or "secondary")
     Theme.allow(row.action, mine or not full, L.reservesFull)
 end
 
@@ -518,6 +538,7 @@ function View:refreshReserves(record, at)
     end
     local entries = self:reserveEntries(board, self.reserveFilter)
     Theme.setText(page.empty, #entries == 0 and text.empty[self.reserveFilter] or "")
+    self.reserveFirst = firstChoice(self, board, entries)
     page.list:set(entries)
     if wide then
         self:drawSeats(board)

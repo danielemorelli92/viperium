@@ -420,9 +420,6 @@ function View:buildDraft(pane)
     self.draftSubmit = Theme.actionButton(pane, "primary", L.craftCreateSubmit, 140, function()
         self:submit()
     end, 34)
-    self.draftBack = Theme.actionButton(pane, "secondary", L.craftCancelForm, 100, function()
-        self:show("catalog")
-    end, 34)
     scroll:HookScript("OnSizeChanged", function()
         if pane:IsVisible() then
             self:layoutDraft(self.width or 600)
@@ -431,7 +428,7 @@ function View:buildDraft(pane)
 end
 
 -- The order beside its materials, or one above the other on a narrow page,
--- where the buttons stay in sight below.
+-- where the button stays in sight below.
 function View:layoutDraft(width)
     if not self.draftDetails or not self.formMaterials then
         return
@@ -461,18 +458,13 @@ function View:layoutDraft(width)
     self.draftOptions:SetPoint("TOPLEFT", wide and left + columnGap or 0, wide and 0 or -y - 12)
     self.draftOptions:SetSize(wide and room - left - columnGap or room, materials)
     self.draftSubmit:ClearAllPoints()
-    self.draftBack:ClearAllPoints()
     if wide then
         self.draftSubmit:SetParent(self.draftScroll.content)
-        self.draftBack:SetParent(self.draftScroll.content)
         self.draftSubmit:SetPoint("TOPLEFT", self.draftOptions, "BOTTOMLEFT", 0, -20)
-        self.draftBack:SetPoint("LEFT", self.draftSubmit, "RIGHT", 8, 0)
         addon.Widgets.fitScroll(self.draftScroll, math.max(y, materials + 60))
     else
         self.draftSubmit:SetParent(self.groups.create)
-        self.draftBack:SetParent(self.groups.create)
         self.draftSubmit:SetPoint("BOTTOMRIGHT", 0, 20)
-        self.draftBack:SetPoint("RIGHT", self.draftSubmit, "LEFT", -8, 0)
         addon.Widgets.fitScroll(self.draftScroll, y + 12 + materials)
     end
 end

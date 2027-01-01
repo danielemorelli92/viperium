@@ -29,6 +29,7 @@ local function makeWidget()
         "SetFocus",
         "HighlightText",
         "EnableMouse",
+        "EnableKeyboard",
         "EnableMouseWheel",
         "RegisterForClicks",
         "RegisterForDrag",
@@ -2294,7 +2295,7 @@ local groupsTab = assert(mainUi.tabs.groups)
 do
     groupsTab.scripts.OnClick(groupsTab)
     equal(runtime.L.signalKinds.questing, "Missioni in gruppo")
-    equal(runtime.L.signalKinds.help, "Aiuto per quest")
+    equal(runtime.L.signalKinds.help, "Aiuto per missioni")
     equal(runtime.L.signalKinds.battleground, "Campi di battaglia")
     equal(runtime.L.signalKinds.world, nil)
     local newGroup = assert(activeControl(runtime.L.signalNew))

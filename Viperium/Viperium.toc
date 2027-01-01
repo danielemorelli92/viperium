@@ -576,6 +576,7 @@ SuspendedView.lua
 PublicRelayView.lua
 DebugRole.lua
 ReleaseNews.lua
+ShortcutControl.lua
 ReleaseView.lua
 ReportListView.lua
 DiagnosticsView.lua

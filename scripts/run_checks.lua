@@ -142,7 +142,7 @@ local divided = {
     AuctionPrices = { "AuctionPrices", "AuctionPricesPlan", "AuctionPricesChoice", "AuctionPricesHouse" },
     GuidamiFrame = { "GuidamiFrame", "GuidamiFrameContent" },
     Activities = { "Activities", "ActivitiesScan" },
-    ReleaseView = { "Wishes", "ReleaseNews", "ReleaseView" },
+    ReleaseView = { "Wishes", "ReleaseNews", "ShortcutControl", "ReleaseView" },
     Upgrade = {
         "Upgrade",
         "UpgradeWeights",

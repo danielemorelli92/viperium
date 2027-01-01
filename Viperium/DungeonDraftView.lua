@@ -42,6 +42,13 @@ local function rowRange(activity)
     return L.signalDungeonNoRangeShort
 end
 
+--- The height that shows every dungeon of the list, at least the two rows of a
+--- short window.
+function Draft:fullHeight()
+    local rows = math.max(listRows, #(self.activities or {}))
+    return Draft.height + (rows - listRows) * rowHeight + 2
+end
+
 function Draft.new(view, form)
     local pane = CreateFrame("Frame", nil, form)
     pane:SetAllPoints()

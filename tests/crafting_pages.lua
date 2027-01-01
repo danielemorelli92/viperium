@@ -243,7 +243,7 @@ page("every order begins in 'Cosa si può ordinare', with the same button", func
     stage.press(view.recipePublic)
     equal(view.screen, "create")
     equal(view:shellPath()[1].text, L.navigationTabs["crafting#catalog"])
-    stage.press(view.draftBack)
+    view:shellPath()[1].open()
     equal(view.screen, "catalog")
     equal(#list.table.entries, found)
     -- "Cambia" keeps what was written.

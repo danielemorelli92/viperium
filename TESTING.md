@@ -1398,3 +1398,17 @@ New files: close and open the game again. **NOT RUN** on Forever.
 3. Quantity 3 with each of the three choices: the choice stays and the numbers follow.
 4. Publish one order with each choice: in its page the materials are of who was chosen.
 5. An enchant, an order for one artisan, and the smallest window: the same three choices, none cut.
+
+## Eleven refinements of the pages (2027-01-01)
+
+New file: close and open the game again. **NOT RUN** on Forever.
+
+1. **Equipaggiamento › Tutte le migliorie**, by source: every percentage is free of the picture, also in the smallest window.
+2. **Dungeon › loot** of a boss with several pieces for the character: after a moment the pieces that improve stand first. With the pointer over the list nothing moves.
+3. **Missioni**: a quest to accept has a gold !, one in the log a grey ?, a finished one a gold ?, as over the heads of the characters.
+4. A raid with soft reserve, **Migliori per me**: one gold **Prenota**, on the first free piece; after the click it goes to the next one. In the whole loot none.
+5. **Cerca compagni**, a new search of each kind: the button right under the last field. In the smallest window, when the fields scroll, at the bottom.
+6. **Chi puoi aiutare**, a craft with materials missing: "ne manca 1" or "ne mancano 6, più altri 2 materiali", none cut.
+7. **Eventi** in the smallest window: every filter has its name.
+8. **Opzioni › Apri con la combinazione**: **Assegna**, then a free key: it opens the addon, also after `/reload`, and the key of before no longer does. A key of the bags: it says what it is for and asks. Esc gives up and does not close the window. In combat it says that it cannot.
+9. The way back at the top left: a step of Percorso BIS, a recipe, the quests of a group, a piece in the smallest window. In a new order, the path in the top bar.
