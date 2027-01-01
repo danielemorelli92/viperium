@@ -256,6 +256,10 @@ function readers.specialization(self, key)
         return nil
     end
     local guide = Specializations.read(self.core, key)
+    -- Another way was taken: nothing of this one is to do.
+    if guide.state == "closed" then
+        return nil
+    end
     return {
         title = guide.name,
         subject = { file = Art.professionPicture(path.profession) },

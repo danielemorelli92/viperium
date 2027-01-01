@@ -205,7 +205,9 @@ local function layoutSpecialization(self, width, top)
     self.follow:Hide()
     self.specialization = self.specialization or addon.ProfessionSpecializationView.new(self, self.guide)
     self.specialization.frame:Show()
-    self:finishLayout(self.specialization:draw(selected, width, top) + 12)
+    local wanted = self.wantedPath
+    self.wantedPath = nil
+    self:finishLayout(self.specialization:draw(selected, width, top, wanted) + 12)
 end
 
 function View:layout(width)

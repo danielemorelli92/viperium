@@ -4215,7 +4215,7 @@ function Fixtures.views(ui, client)
                 core.settings.specializations =
                     { [core.character] = { buy = state.buy, [rows[1].id] = state.path } }
                 view:showSkill(rows[1].id)
-                view:openChapter(2)
+                view:openChapter(2, state.path)
                 client.settle()
             end,
             after = function()
@@ -4243,6 +4243,14 @@ function Fixtures.views(ui, client)
         "progressione-professioni-specializzazione-ordini",
         { smith },
         { taken = taken, held = { [3853] = 4, [3855] = 1 }, buy = true }
+    )
+    -- Nothing begun: the word to say before the quest, and who teaches what.
+    specialization("progressione-professioni-specializzazione-inizio", { smith }, {})
+    -- From one way of the smiths to a mastery of the other.
+    specialization(
+        "progressione-professioni-specializzazione-cambio",
+        { row(164, "Forgiatura", 275) },
+        { path = "axesmith", done = { [5301] = true }, spells = { [9788] = true } }
     )
     specialization(
         "progressione-professioni-specializzazione-armature",

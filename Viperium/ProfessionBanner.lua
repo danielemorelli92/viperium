@@ -60,9 +60,10 @@ function View:createBanner(guide)
     end, true, 30)
 end
 
---- Opens a chapter of the guide on the page: 1 the ranks, 2 the specialization.
-function View:openChapter(index)
-    self.chapter = index
+--- Opens a chapter of the guide on the page: 1 the ranks, 2 the specialization,
+--- at `path` when one is asked for.
+function View:openChapter(index, path)
+    self.chapter, self.wantedPath = index, path
     self.scroll:SetVerticalScroll(0)
     self:refresh(true)
 end

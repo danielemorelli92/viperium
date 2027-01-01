@@ -2399,6 +2399,8 @@ The owner asked for the cause of the popup that only the member with the gamepad
 - **Made or bought**: by default the character makes what the quests ask for, so Armorsmith includes the quests that teach the Ornate Mithril plans; the other choice leads to the orders of the guild and the auction house.
 - **The next quest is open, the later ones take a line each** with what they want, so that materials can be put aside.
 - **Learned** means the spell of the specialization, or its last quest done with the rank it asks for: a wrong answer of the client must not send somebody to begin again. Changing is shown as what it costs, never advised.
+- **Leatherworking has no steps to change** (`Data.fixed`): who began the profession again on Forever had the same specialization, and the book had nothing to choose. Sending somebody to lose the profession for nothing is worse than saying that it cannot be done. A path closed by another one leaves Panoramica.
+- **Nothing of it for the character**: a rule without a path (a Shaman who heals or casts, for Blacksmithing) is advised what the guild has the least, and the reason says so.
 - Simulated tests and offline previews only: **NOT RUN** on Forever.
 
 ## Merchants that lack a supply (owner, 2027-01-01)

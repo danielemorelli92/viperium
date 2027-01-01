@@ -33,7 +33,8 @@ local wildvine = function(count)
 end
 
 -- A quest: `ids` are the same quest in its versions, or the ones of which any
--- is enough; `learn` = it teaches plans of the things asked for later.
+-- is enough; `teaches` = the recipe it gives, asked for later; `word` = the
+-- line to choose with the one of Data.smith before the quest appears.
 --
 -- A path: the spell of the specialization, the profession, the level and the
 -- rank it asks for, its quests in order, what it makes (`products`, the best
@@ -106,6 +107,7 @@ Data.paths = {
         {
             ids = { 5301, 85712 },
             name = "The Art of the Armorsmith",
+            word = "I wish to become an armorsmith",
             needs = {
                 made(7937, 4, "Ornate Mithril Helm", 9980, 245, "3860x16,6037x2,7966x1,7971x1", nil, true),
                 made(
@@ -141,6 +143,7 @@ Data.paths = {
         {
             ids = { 5302 },
             name = "The Way of the Weaponsmith",
+            word = "I wish to become a weaponsmith",
             needs = {
                 made(3853, 4, "Moonsteel Broadsword", 3496, 155, "3859x8,1705x3,4234x3,3466x2,3486x2", 12163),
                 made(3855, 4, "Massive Iron Axe", 3498, 160, "3575x14,3577x4,4234x2,3466x2,3486x2", 12164),
@@ -400,12 +403,14 @@ Data.order = {
 
 -- Whom each path suits: the first rule that fits the class and the way it is
 -- played ("TANK", "HEALER", "caster", "physical") names the path and, in the
--- texts, why. Who finds no rule wears nothing of what the profession makes, and
--- is advised the path the guild has the least.
+-- texts, why. Who finds no rule, or one without a path, wears nothing of what
+-- the profession makes, and is advised the path the guild has the least.
 Data.advice = {
     [164] = {
         { classes = { 1, 2 }, play = "TANK", path = "armorsmith", reason = "plateTank" },
         { classes = { 2 }, play = "HEALER", path = "armorsmith", reason = "plateHealer" },
+        { classes = { 7 }, play = "HEALER" },
+        { classes = { 7 }, play = "caster" },
         { classes = { 1, 2, 3, 4, 7 }, path = "weaponsmith", reason = "weapons" },
     },
     [165] = {
@@ -439,6 +444,14 @@ Data.masters = {
 Data.masterOfClass =
     { [1] = "axesmith", [2] = "hammersmith", [3] = "axesmith", [4] = "swordsmith", [7] = "axesmith" }
 
+-- The rank that gives a specialization again to who began the profession anew.
+Data.again = 225
+-- The one in Orgrimmar who sets a smith on one of the two ways, the first time
+-- and again: without the word the quest of the way does not appear.
+Data.smith = { npc = "Krathok Moltenfist", map = 1454, x = 80.0, y = 23.3 }
+-- In Forever who began Leatherworking again had the same specialization, and
+-- the book below had nothing to choose: for now it cannot be changed.
+Data.fixed = { [165] = true }
 -- Who unlearned the profession and learns it again reads this book instead of
 -- doing the quests twice: it lies in a hut north of Steamwheedle Port.
 Data.book = {
@@ -446,5 +459,5 @@ Data.book = {
     x = 65.3,
     y = 18.5,
     name = "Soothsaying for Dummies",
-    professions = { [165] = true, [202] = true },
+    professions = { [202] = true },
 }

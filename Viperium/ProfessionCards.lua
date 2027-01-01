@@ -337,7 +337,7 @@ function View:showSkill(id, path)
     self:openSkill(id)
     if path then
         addon.Specializations.choose(self.core, path)
-        self:openChapter(2)
+        self:openChapter(2, path)
     end
 end
 

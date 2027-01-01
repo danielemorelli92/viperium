@@ -352,6 +352,7 @@ add("scenes", "specialization", function(stage)
             professions = {
                 values = {
                     { slot = 1, id = 164, name = addon.L.professionNames[164], rank = 232, maximum = 300 },
+                    { slot = 2, id = 186, name = addon.L.professionNames[186], rank = 240, maximum = 300 },
                 },
                 observedAt = clock(stage),
             },

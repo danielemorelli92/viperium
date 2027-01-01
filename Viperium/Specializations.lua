@@ -194,6 +194,9 @@ function Specializations.advised(core, profession)
         if
             (not rule.classes or contains(rule.classes, own.classID)) and (not rule.play or rule.play == play)
         then
+            if not rule.path then
+                break
+            end
             return rule.path, rule.reason
         end
     end
@@ -261,6 +264,19 @@ local function patternSource(core, craft)
     return addon.RecipeSources.text(source), action
 end
 
+-- Who teaches a recipe that has no pattern, and how to get there.
+local function recipeTrainer(core, path, craft)
+    local T = addon.L.specialization
+    local capital = addon.RewardRecipeMaterials.preferredCapital(core.platform)
+    local place = addon.ProfessionAdvice.recipeTrainer(path.profession, craft.rank, nil, capital)
+    if not place then
+        return T.trainer
+    end
+    local name = display(addon.GameNames.npc(place.npc))
+    local zone = display(addon.ItemSources.zoneName(core, place.map) or "")
+    return T.trainerAt:format(name, zone), { "place", addon.ItemSources.withName(place, name), T.recipeMap }
+end
+
 local function price(core, id, count)
     local seen = core.prices and core.prices:auction(id)
     return seen and addon.L.specialization.auctionPrice:format(core.prices:money(seen.price * count)) or nil
@@ -296,7 +312,9 @@ local function needStep(core, list, path, need, makes)
                 parts[#parts + 1] = text
                 actions[1] = action
             elseif not craft.taught then
-                parts[#parts + 1] = T.trainer
+                local text, action = recipeTrainer(core, path, craft)
+                parts[#parts + 1] = text
+                actions[1] = action
             end
         end
         parts[1] = parts[1] and table.concat(parts, " · ") .. "\n" or ""
@@ -357,7 +375,12 @@ local function questNow(core, list, path, quest, id, makes, last)
     local dungeon = quest.dungeon and { "dungeon", quest.dungeon, L.itemStepDungeonOpen }
     local reward = last and T.reward:format(Specializations.name(path)) or nil
     if lead.stage == "offer" then
-        local step = add(list, lead.title, addon.joined(lead.meta, otherGiver(core, quest, id)), false, map)
+        local meta = addon.joined(lead.meta, otherGiver(core, quest, id))
+        if quest.word then
+            local first = T.word:format(display(addon.GameNames.npc(Data.smith.npc)), quest.word)
+            meta = meta ~= "" and meta .. "\n" .. first or first
+        end
+        local step = add(list, lead.title, meta, false, map)
         step.note = lead.state
     elseif quest.needs then
         add(list, L.itemStepTake:format(lead.name), nil, true).note = L.itemStepTaken
@@ -479,18 +502,53 @@ local function requirements(core, list, path, rank)
     )
 end
 
--- From one specialization to another: there is no way but to begin again.
-local function changeSteps(core, list, path, forget)
+-- The one who sets a smith on a way again, without its quests.
+local function smithStep(core, list, path, done)
+    local L = addon.L
+    local T = L.specialization
+    local name = display(addon.GameNames.npc(Data.smith.npc))
+    local zone = display(addon.ItemSources.zoneName(core, Data.smith.map) or "")
+    add(
+        list,
+        T.smith:format(name),
+        T.smithMeta:format(zone, path[#path].word),
+        done,
+        { "place", addon.ItemSources.withName(Data.smith, name), L.howToMap }
+    )
+end
+
+-- From one specialization to another: there is no way but to begin again. What
+-- is left are the quests of a mastery never done.
+local function changeSteps(core, list, path, forget, makes)
     local L = addon.L
     local T = L.specialization
     local profession = professionName(path.profession)
     if forget then
         add(list, T.forget:format(profession), T.forgetMeta, false).note = T.onlyToChange
-        add(list, L.itemStepProfession:format(profession, path.rank), nil, false)
+        add(list, L.itemStepProfession:format(profession, math.max(path.rank, Data.again)), nil, false)
     else
-        requirements(core, list, path, path.rank)
+        requirements(core, list, path, math.max(path.rank, Data.again))
     end
-    if Data.book.professions[path.profession] then
+    local parent = path.parent and Data.paths[path.parent]
+    if path[#path].word then
+        smithStep(core, list, path, false)
+    elseif parent then
+        smithStep(core, list, parent, not forget and has(core, path.parent))
+        if forget then
+            questSteps(core, list, path, path, makes)
+            return
+        end
+        local quest = path[#path]
+        local lead = addon.QuestLead.read(core.platform, quest.ids[1], quest.name)
+        local start = addon.QuestPlaces.start(quest.ids[1])
+        add(
+            list,
+            T.again:format(display(addon.GameNames.npc(start and start.npc or lead.name))),
+            T.againMeta:format(Specializations.name(path)),
+            false,
+            start and { "place", addon.ItemSources.withName(start, start.npc), L.howToMap }
+        )
+    elseif Data.book.professions[path.profession] then
         local zone = addon.ItemSources.zoneName(core, Data.book.map)
         local place = {
             map = Data.book.map,
@@ -504,17 +562,6 @@ local function changeSteps(core, list, path, forget)
             T.bookMeta:format(display(zone or "")),
             false,
             { "place", place, L.howToMap }
-        )
-    else
-        local quest = path[#path]
-        local lead = addon.QuestLead.read(core.platform, quest.ids[1], quest.name)
-        local start = addon.QuestPlaces.start(quest.ids[1])
-        add(
-            list,
-            T.again:format(display(addon.GameNames.npc(start and start.npc or lead.name))),
-            T.againMeta:format(Specializations.name(path)),
-            false,
-            start and { "place", addon.ItemSources.withName(start, start.npc), L.howToMap }
         )
     end
 end
@@ -570,8 +617,9 @@ function Specializations.state(core, key)
     return begun(core, path) and "started" or "open"
 end
 
---- The guide of a path: { key, path, name, state, rival, steps, done, total,
---- finished, next }. Nil for a path that does not exist.
+--- The guide of a path: { key, path, name, state, rival, steps, text, done,
+--- total, finished, next }; `text` says what no step can do. Nil for a path that
+--- does not exist.
 function Specializations.read(core, key)
     local path = Data.paths[key]
     if not path then
@@ -610,10 +658,13 @@ function Specializations.read(core, key)
                 { "path", open, Specializations.name(Data.paths[open]) }
             )
         end
-    elseif state == "closed" then
-        changeSteps(core, list, path, true)
-    elseif state == "lost" then
-        changeSteps(core, list, path, false)
+    elseif Data.fixed[path.profession] and (state == "closed" or state == "lost") then
+        guide.text = T.fixed
+        if state == "lost" then
+            requirements(core, list, path, path.rank)
+        end
+    elseif state == "closed" or state == "lost" then
+        changeSteps(core, list, path, state == "closed", makes)
     else
         local plans = makes and plansNeeded(core, path) and path.plans or nil
         requirements(core, list, path, math.max(path.rank, plans and plans.rank or 0))
@@ -669,15 +720,16 @@ function Specializations.keys(professions)
     return keys
 end
 
---- The path to open first: what the player chose, else the one learned last,
---- the one under way, the one advised.
+--- The path to open first: what the player chose, while there is something to
+--- do in it, else the one learned last, the one under way, the one advised.
 function Specializations.first(core, professions)
-    local chosen = choices(core)[professions[1]]
-    if chosen and Data.paths[chosen] then
-        return chosen
-    end
     local learnedKey, started, advised
     for _, profession in ipairs(professions) do
+        local chosen = choices(core)[profession]
+        local stands = Data.paths[chosen] and Specializations.state(core, chosen)
+        if stands and stands ~= "closed" and stands ~= "learned" then
+            return chosen
+        end
         for _, key in ipairs(Data.order[profession] or {}) do
             local state = Specializations.state(core, key)
             if state == "learned" and not Data.paths[key].special then

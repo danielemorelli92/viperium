@@ -342,8 +342,9 @@ function View:drawHead(guide, top, width)
     return top
 end
 
---- Draws the chapter for a row of the page from `top`; the height reached.
-function View:draw(selected, width, top)
+--- Draws the chapter for a row of the page from `top`, at the path `wanted` when
+--- one is asked for; the height reached.
+function View:draw(selected, width, top, wanted)
     local core = self.core
     local professions = professionsOf(selected)
     local keys = Spec.keys(professions)
@@ -351,6 +352,7 @@ function View:draw(selected, width, top)
     if self.owner ~= owner or self.character ~= core.character then
         self.owner, self.character, self.key = owner, core.character, nil
     end
+    self.key = wanted or self.key
     local present, real = false, false
     for _, key in ipairs(keys) do
         present = present or key == self.key
@@ -393,6 +395,14 @@ function View:draw(selected, width, top)
         end
     end
     local bottom = self.steps:draw(guide.steps, main, 0, top)
+    if guide.text then
+        Theme.setText(self.message, Names.prose(guide.text))
+        self.message:Show()
+        self.message:ClearAllPoints()
+        self.message:SetPoint("TOPLEFT", 0, -bottom - 4)
+        self.message:SetWidth(math.min(main, 620))
+        bottom = bottom + 4 + math.ceil(self.message:GetStringHeight() or 16) + 12
+    end
     self.guide = guide
     if across then
         return math.max(bottom, self:drawSide(guide, main + columnGap, after + headHeight, sideWidth))

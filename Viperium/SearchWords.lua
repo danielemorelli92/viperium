@@ -57,6 +57,8 @@ addon.SearchWords = {
         [356] = { "pesca", "fishing", "pescatore" },
         [393] = { "scuoiatura", "skinning" },
     },
+    -- Of the chapter "Specializzazione" of a profession.
+    specialization = { "specializzazione", "specializzazioni", "specialization" },
     -- By id of the class: they open the guide of the player's own one.
     classes = {
         [1] = { "guerriero", "warrior" },

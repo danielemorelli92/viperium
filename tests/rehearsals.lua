@@ -477,6 +477,11 @@ do
     local guide = runtime.Specializations.read(list.rehearsal.core, "weaponsmith")
     assert(view.chapter == 2 and view.specialization.key == "weaponsmith")
     assert(guide.state == "started" and guide.next.note == runtime.L.guideRank:format(1, 4))
+    -- Blacksmithing and Mining share the page: each path opens as it is asked for.
+    view:showSkill(186, "darkIron")
+    assert(view.chapter == 2 and view.specialization.key == "darkIron")
+    view:showSkill(164, "armorsmith")
+    assert(view.specialization.key == "armorsmith")
 end
 list.rehearsal:finish(true)
 
