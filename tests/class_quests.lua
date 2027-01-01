@@ -264,6 +264,28 @@ test("The progress of a class quest follows the journal", function()
     equal(current, nil)
 end)
 
+test("Quel'Serrar is for Warriors and Paladins, in the dungeons and in the walks", function()
+    local Walk = addon.DungeonWalk
+    for id, key in pairs({
+        [7501] = "direMaulWest",
+        [7507] = "direMaulWest",
+        [7509] = "onyxiasLair",
+        [7581] = "direMaulEast",
+    }) do
+        local said = {}
+        for _, quest in ipairs(Walk.questIDs(key)) do
+            said[quest] = true
+        end
+        assert(said[id] and #addon.DungeonQuests.guide(id).work > 0, id)
+    end
+    for class, open in pairs({ [1] = true, [2] = true, [8] = false }) do
+        local who = { class = class, race = 2, level = 60, faction = "Horde" }
+        local platform = { api = {}, read = function() end }
+        local offered = addon.DungeonPlan.takeable(platform, "direMaulNorth", who)
+        equal(addon.contains(offered, 7507), open)
+    end
+end)
+
 -- On Forever the Horde has Paladins: their charger goes through three dungeons.
 test("The charger of the Paladin is among the quests of its dungeons and in their walks", function()
     local Walk = addon.DungeonWalk

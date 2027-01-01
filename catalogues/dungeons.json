@@ -13320,6 +13320,18 @@
       "objective": true
     },
     {
+      "id": 7581,
+      "npc": "Daio the Decrepit",
+      "name": "The Prison's Bindings",
+      "map": 1419,
+      "minimum": 60,
+      "class": 9,
+      "dungeons": [
+        "direMaulEast"
+      ],
+      "objective": true
+    },
+    {
       "id": 7481,
       "npc": "Sage Korolusk",
       "name": "Elven Legends",
@@ -13417,6 +13429,27 @@
       "within": "onyxiasLair"
     },
     {
+      "id": 7509,
+      "npc": "Lorekeeper Lydros",
+      "name": "The Forging of Quel'Serrar",
+      "map": 1444,
+      "minimum": 60,
+      "classes": [
+        1,
+        2
+      ],
+      "reward": [
+        18348
+      ],
+      "dungeons": [
+        "onyxiasLair"
+      ],
+      "objective": true,
+      "all": [
+        7507
+      ]
+    },
+    {
       "id": 7492,
       "npc": "Warcaller Gorlach",
       "name": "Camp Mojache",
@@ -13474,6 +13507,21 @@
       "class": 8,
       "reward": [
         18468
+      ],
+      "dungeons": [
+        "direMaulNorth"
+      ],
+      "objective": true
+    },
+    {
+      "id": 7501,
+      "npc": "The Light and How To Swing It",
+      "name": "The Light and How To Swing It",
+      "map": 1444,
+      "minimum": 54,
+      "class": 2,
+      "reward": [
+        18472
       ],
       "dungeons": [
         "direMaulNorth"
@@ -13549,6 +13597,21 @@
       "class": 11,
       "reward": [
         18470
+      ],
+      "dungeons": [
+        "direMaulNorth"
+      ],
+      "objective": true
+    },
+    {
+      "id": 7507,
+      "npc": "Nostro's Compendium of Dragon Slaying",
+      "name": "Nostro's Compendium",
+      "map": 1444,
+      "minimum": 60,
+      "classes": [
+        1,
+        2
       ],
       "dungeons": [
         "direMaulNorth"

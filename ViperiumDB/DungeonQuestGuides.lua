@@ -64,6 +64,7 @@ addon.DungeonQuestGuides = {
     [5526] = "Sconfiggi *Alzzin the Wildshaper*|Prendi un frammento della Felvine~Compare dopo la sua morte|Chiudilo nella Reliquary of Purity~Diventa Sealed Reliquary of Purity",
     [7441] = "Insegui *Pusillin*~Scappa più volte: seguilo fino in fondo|Sconfiggilo e prendi il Book of Incantations|!Lascia anche la Crescent Key, che apre le porte di Dire Maul.",
     [7463] = "Sconfiggi *Hydrospawn*~Hydrospawn Essence",
+    [7581] = "Raccogli 15 Satyr Blood~Dai satiri Wildspawn, in Dire Maul East",
     [7489] = "Sconfiggi *Lethtendris*~Lethtendris's Web",
     -- Dire Maul North
     [5518] = "Porta 4 Bolt of Runecloth, 8 Rugged Leather e 2 Rune Thread~Procuratele prima di entrare|Prendi l'Ogre Tannin~Nella cesta Ogre Tannin Basket|=Consegna a Knot Thimblejack~È dentro il dungeon, incatenato|#direMaulNorth:2",
@@ -73,11 +74,13 @@ addon.DungeonQuestGuides = {
     [7498] = "+Trova il libro Garona: A Study on Stealth and Treachery~Bottino raro dei boss di Dire Maul|Porta il libro nella biblioteca~Athenaeum, in Dire Maul",
     [7499] = "+Trova il libro Codex of Defense~Bottino raro dei boss di Dire Maul|Porta il libro nella biblioteca~Athenaeum, in Dire Maul",
     [7500] = "+Trova il libro The Arcanist's Cookbook~Bottino raro dei boss di Dire Maul|Porta il libro nella biblioteca~Athenaeum, in Dire Maul",
+    [7501] = "+Trova il libro The Light and How To Swing It~Bottino raro dei boss di Dire Maul|Porta il libro nella biblioteca~A Lorekeeper Mykos, nell'Athenaeum",
     [7502] = "+Trova il libro Harnessing Shadows~Bottino raro dei boss di Dire Maul|Porta il libro nella biblioteca~Athenaeum, in Dire Maul",
     [7503] = "+Trova il libro The Greatest Race of Hunters~Bottino raro dei boss di Dire Maul|Porta il libro nella biblioteca~Athenaeum, in Dire Maul",
     [7504] = "+Trova il libro Holy Bologna: What the Light Won't Tell You~Bottino raro dei boss di Dire Maul|Porta il libro nella biblioteca~Athenaeum, in Dire Maul",
     [7505] = "+Trova il libro Frost Shock and You~Bottino raro dei boss di Dire Maul|Porta il libro nella biblioteca~Athenaeum, in Dire Maul",
     [7506] = "+Trova il libro The Emerald Dream~Bottino raro dei boss di Dire Maul|Porta il libro nella biblioteca~Athenaeum, in Dire Maul",
+    [7507] = "+Trova il Nostro's Compendium of Dragon Slaying~Raro: boss e tomi di Dire Maul, oppure asta|Porta il libro a Lorekeeper Lydros~Athenaeum, in Dire Maul|Usa la lama che ricevi e ridagliela subito~Apre la missione di Onyxia",
     [7703] = "Prendi il Gauntlet of Gordok Might~In The Prince's Chest, dopo Prince Tortheldrin, nell'ala ovest|!Captain Kromcrush deve essere vivo: si parla con lui solo dopo aver battuto il re degli ogre.|#direMaulNorth:2",
     -- Dire Maul West
     [7461] = "Spegni i 5 piloni~Sconfiggi i guardiani intorno a ognuno|Sconfiggi *Immol'thar*~La barriera cade con l'ultimo pilone|Sconfiggi *Prince Tortheldrin*~Nell'Athenaeum",
@@ -142,6 +145,7 @@ addon.DungeonQuestGuides = {
     [96776] = "Prendi An'she's Radiance~Shard of Pure Light: è il cristallo dietro Landslide|#maraudon:4",
     -- Onyxia's Lair
     [7490] = "+Sconfiggi *Onyxia* e prendi la testa~Head of Onyxia: cliccala per iniziare|Porta la testa a Orgrimmar",
+    [7509] = "Pianta la Unfired Ancient Blade a terra~Verso la fine di *Onyxia*, dove arriva il suo soffio|Raccogli la lama rovente~Heated Ancient Blade|Sconfiggi *Onyxia* e pianta la lama nel suo corpo|!Avvisa prima chi guida il raid: Onyxia va girata verso la lama.",
     -- Ragefire Chasm
     [5722] = "Trova il corpo di Maur Grimtotem~È dentro il dungeon",
     [5723] = "Uccidi 8 Ragefire Trogg|Uccidi 8 Ragefire Shaman",

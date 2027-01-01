@@ -11,11 +11,19 @@ local map, place = addon.DungeonPlans.map, addon.DungeonPlans.place
 
 -- The ways are in pixels of the floors, as the maps; `place` at the end turns them.
 
--- What is handed in to Lorekeeper Lydros, in the library between West and North.
+-- What is handed in to the scholars of the library between West and North, each with the books of three classes.
+local books = {
+    Kildrath = { 7498, 7499, 7500 },
+    Mykos = { 7501, 7502, 7503 },
+    Javon = { 7504, 7505, 7506 },
+    Lydros = { 7507 },
+}
 local function library(quests)
     quests[#quests + 1] = { 7481, "Skeletal Remains, accanto a Lydros nell'Athenaeum" }
-    for _, book in ipairs({ 7498, 7499, 7500, 7502, 7503, 7504, 7505, 7506 }) do
-        quests[#quests + 1] = { book, "porta il libro a Lydros, nell'Athenaeum", true }
+    for _, scholar in ipairs({ "Kildrath", "Mykos", "Javon", "Lydros" }) do
+        for _, book in ipairs(books[scholar]) do
+            quests[#quests + 1] = { book, "porta il libro a " .. scholar .. ", nell'Athenaeum", true }
+        end
     end
     return quests
 end
@@ -49,7 +57,10 @@ addon.DungeonWalkData.direMaulEast = {
             title = "Pusillin",
             level = "quarter",
             bosses = { { 14354, 2792, name = "Pusillin" } },
-            quests = { { 7441, "prendi il Book of Incantations da Pusillin" } },
+            quests = {
+                { 7441, "prendi il Book of Incantations da Pusillin" },
+                { 7581, "15 Satyr Blood dai satiri lungo la strada" },
+            },
             way = { "Parla con Pusillin e inseguilo" },
             path = {
                 {

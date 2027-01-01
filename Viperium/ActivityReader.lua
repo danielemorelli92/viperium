@@ -97,6 +97,7 @@ local function catalogueEligible(quest, member, level, faction)
         and (not quest.maximum or level <= quest.maximum)
         and (not quest.faction or quest.faction == faction)
         and (not quest.class or quest.class == member.classID)
+        and (not quest.classes or addon.contains(quest.classes, member.classID))
         and (not quest.races or addon.contains(quest.races, member.raceID))
 end
 

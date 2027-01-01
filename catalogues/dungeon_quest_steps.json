@@ -22,7 +22,7 @@
   {"id": 4726, "name": "Broodling Essence", "npc": "Tinkee Steamboil", "map": 1428, "minimum": 50},
   {"id": 4808, "name": "Felnok Steelspring", "npc": "Tinkee Steamboil", "map": 1428, "minimum": 50, "any": [4726]},
   {"id": 5122, "name": "The Medallion of Faith", "npc": "Aurius", "map": 1423, "minimum": 55, "within": "stratholme"},
-  {"id": 5126, "name": "Lorax's Tale", "npc": "Lorax", "map": 1452, "minimum": 55, "profession": 164},
+  {"id": 5126, "name": "Lorax's Tale", "npc": "Lorax", "map": 1452, "minimum": 55, "classes": [1, 2, 7], "profession": 164},
   {"id": 5262, "name": "The Truth Comes Crashing Down", "npc": "Head of Balnazzar", "map": 1423, "minimum": 55, "any": [5251], "within": "stratholme"},
   {"id": 5461, "name": "The Human, Ras Frostwhisper", "npc": "Magistrate Marduke", "map": 1422, "minimum": 57, "any": [5384]},
   {"id": 5462, "name": "The Dying, Ras Frostwhisper", "npc": "Magistrate Marduke", "map": 1422, "minimum": 57, "any": [5461]},

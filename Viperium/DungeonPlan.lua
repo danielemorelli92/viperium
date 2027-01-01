@@ -91,6 +91,7 @@ function Reading:possible(id)
     if
         (quest.faction and who.faction and quest.faction ~= who.faction)
         or (quest.class and who.class and quest.class ~= who.class)
+        or (quest.classes and who.class and not contains(quest.classes, who.class))
         or (quest.races and who.race and not contains(quest.races, who.race))
         or (quest.maximum and who.level > quest.maximum)
         or (quest.profession and who.professions and not who.professions[quest.profession])
