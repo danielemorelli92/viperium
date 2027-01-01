@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Accessi da sbloccare**: the card of a key says from which level it serves, to who is below it. Not tried in the game yet.
+
 - **Joystick**: the release of a button goes to the game whenever its press did, as for a jump held while the wheel opens. The wheel of Diagnostica's simulation closes without errors also with the gamepad interface off. Over a thousand evenings played at random with the joystick alone found nothing else. Not tried in the game yet.
 
 ## 3.137.0

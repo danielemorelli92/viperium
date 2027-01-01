@@ -469,6 +469,7 @@ L.accessState = {
     active = "Missione in corso",
     verify = "Segui i passi",
 }
+L.accessFromLevel = "Dal livello %d"
 L.accessLevel = "Livello %d · requisito %d"
 L.accessLevelUnknown = "Livello in lettura"
 L.accessAmuletFound = "Amuleto di Fuocodrago in borsa"

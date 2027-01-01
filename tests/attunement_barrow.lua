@@ -226,6 +226,11 @@ for _, case in ipairs({ { 25, "dalaran" }, { 55, "ubrs" } }) do
     local fresh = addon.RewardAccessView.new(core, widget(), widget())
     fresh:refresh(true)
     assert(fresh.target == case[2], fresh.target)
+    -- A card says from which level its key serves only to who is below it.
+    for target, from in pairs({ dalaran = 28, ubrs = 55, scholomance = 55, onyxia = 60, barrow = 60 }) do
+        local info = case[1] < from and L.accessFromLevel:format(from) or nil
+        assert(fresh.cards[target].data.info == info, target)
+    end
     fresh:choose("onyxia")
     fresh:refresh(true)
     assert(fresh.target == "onyxia")
