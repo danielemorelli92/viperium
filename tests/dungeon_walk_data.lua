@@ -427,3 +427,66 @@ test("The close view holds the boss, the end of the way and the stretch that is 
     assert(view[2] - view[1] < 0.35)
     assert(step.ramp[2] < view[4] and step.ramp[4] > view[3])
 end)
+
+test("What a creature says and a quest handed in close the steps without a boss", function()
+    local function run(key, route)
+        local state = Walk.run({}, key, 1000)
+        Walk.choose(state, route)
+        return state
+    end
+    local function step(key, id)
+        for _, one in ipairs(addon.DungeonWalkData[key].steps) do
+            if one.id == id then
+                return one
+            end
+        end
+    end
+    local state = run("direMaulEast", "all")
+    local ironbark = step("direMaulEast", "ironbark")
+    equal(Walk.hear(state, "At last... Freed from his cursed grasp!", 1000), false)
+    -- Spoken to before the way is chosen, or before his step is in front, and after /reload.
+    for _, route in ipairs({ "all", false }) do
+        local record = {}
+        local early = Walk.run(record, "direMaulEast", 1000)
+        early.route = route or nil
+        equal(Walk.hear(early, "As you wish...", 1000), true)
+        early = Walk.run(record, "direMaulEast", 1010)
+        Walk.choose(early, "all")
+        equal(Walk.finished(early, ironbark), true, "kept")
+    end
+    equal(Walk.hear(state, "Ironbark the Redeemed bashes the door in.", 1000), true)
+    equal(Walk.finished(state, ironbark), true)
+    equal(Walk.hear(state, "My strength wanes, mortal. I have done as promised.", 1001), false, "once")
+    for _, case in ipairs({
+        { "zulfarrak", "cages", "Oh no! Here they come!" },
+        { "zulfarrak", "weegli", "Ok, here I go!" },
+        { "shadowfangKeep", "adamant", "Good luck with Arugal. I must hurry back to Hadrec now." },
+    }) do
+        local other = run(case[1], (addon.DungeonWalkData[case[1]].routes or { {} })[1].id)
+        equal(Walk.hear(other, case[3], 1000), true, case[2])
+        equal(Walk.finished(other, step(case[1], case[2])), true, case[2])
+    end
+    state = run("direMaulNorth", "tribute")
+    equal(Walk.handed(state, 5525, 1000), false, "not on this way")
+    state = run("direMaulNorth", "all")
+    equal(Walk.handed(state, 5518, 1000), false, "a quest only to take")
+    equal(Walk.handed(state, 5525, 1000), true)
+    equal(Walk.finished(state, step("direMaulNorth", "knot")), true)
+    -- What the window says of how a step ends.
+    for _, case in ipairs({
+        { "direMaulEast", "ironbark", "voice" },
+        { "direMaulEast", "jump", "hand" },
+        { "direMaulEast", "isalien", "loot" },
+        { "direMaulEast", "alzzin" },
+        { "direMaulNorth", "tannin" },
+        { "scarletGraveyard", "rares" },
+    }) do
+        equal(Walk.ending(step(case[1], case[2])), case[3], case[2])
+    end
+end)
+
+test("The sign of the north keeps away from the way, the tokens and the other sign", function()
+    equal(Diagram.corner({}, {})[1], "TOPRIGHT")
+    equal(Diagram.corner({}, {}, Diagram.corner({}, {}))[1], "TOPLEFT")
+    equal(Diagram.corner({ 0, 0.05, 1, 0.05 }, { { 1, 0.9, 0.9 } })[1], "BOTTOMLEFT")
+end)

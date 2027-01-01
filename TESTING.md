@@ -1768,6 +1768,17 @@ Automated tests: `tests/raid_roster.lua` (records, forged and old ones, who deci
 5. **Metti in calendario** opens the form on the best evening. With the raid created each name has its answer, and who answers without being in the roster is under «Fuori dal roster».
 6. A member below 60 is under «In arrivo» with the level and is not counted in the evenings.
 
+## Steps of Seguimi that end with words (owner, 2027-01-01)
+
+Status: **NOT RUN** on Forever.
+
+1. Dire Maul East, Old Ironbark: one of the group speaks to him, the others do not. When he breaks the door the window goes to Alzzin for everybody. Once more speaking to him before the window is on his step, and with a `/reload` after. If it stays, run `/dump C_ChatInfo.InChatMessagingLockdown()` there and write the answer, with the exact words he said.
+2. The same in Zul'Farrak (opening the cages; Weegli who goes to the door) and in Shadowfang Keep (Adamant who leaves).
+3. Dire Maul North, all the bosses: hand in the quest of Knot, his step closes.
+4. A step without a sign, as the jump of Dire Maul East, has in gold that Fatto is to be pressed.
+5. Floor Vasca: Hydrospawn and Zevrim can both be read.
+6. Any dungeon: the map is from close up, with **Tutta** in a corner and the N in another. Compare it with a minimap that does not turn.
+
 ## The map of Seguimi from close up, and the game's own maps (owner, 2027-01-01)
 
 Automated tests: `tests/map_art.lua`, `tests/dungeon_walk_data.lua`. **NOT RUN** on Forever. In game:

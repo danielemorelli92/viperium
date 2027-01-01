@@ -896,3 +896,9 @@ Searched and not found: another dungeon quest that wants its dungeon entered fir
 - Generated documentation of build 1.60.1 (71619), `UnitRoleDocumentation.lua` ([Gethe](https://github.com/Gethe/wow-ui-source), branch `forever`): `UnitSetRole` and `UnitSetRoleEnum` have `HasRestrictions`, without the kind. The client's own menus call them on the player and on other units of the party.
 - [UnitSetRole regression while in combat](https://us.forums.blizzard.com/en/wow/t/classic-tbc-unitsetrole-regression-while-in-combat/2330227), player report of 2026-07-26 on client 2.5.6.68775: refused to addons in combat with `ADDON_ACTION_BLOCKED`. No answer of Blizzard read. Nothing found about Forever.
 - [API UnitSetRole](https://warcraft.wiki.gg/wiki/API_UnitSetRole): a class cannot take a role it is not capable of.
+
+## Words that close a step of Seguimi (read 2027-01-01)
+
+- Ironbark the Redeemed, his answer, his emote at the door and the line after it: [Warcraft Wiki](https://warcraft.wiki.gg/wiki/Old_Ironbark). Weegli when freed and when he goes to the door: [Warcraft Wiki](https://warcraft.wiki.gg/wiki/Weegli_Blastfuse). Adamant when he leaves: [Warcraft Wiki](https://warcraft.wiki.gg/wiki/Deathstalker_Adamant). Words of Classic, in English; not heard on Forever.
+- What stands beyond the door of Ironbark, and that he walks there: positions of Classic in the [database of cmangos](https://github.com/cmangos/classic-db), `Updates/Instances/429_dire_maul.sql`. Read for the facts, nothing copied.
+- `SecretInChatMessagingLockdown` on the three events: `ChatInfoDocumentation.lua` of Forever ([reckhou](https://github.com/reckhou/WoWBlzCode)).

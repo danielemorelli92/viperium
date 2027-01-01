@@ -236,6 +236,11 @@ function Hud:notes(plan, y)
     if tip then
         y = y + self:write(card.tip, tip, y) + 4
     end
+    -- What the window cannot see by itself is said, or it looks stuck.
+    local ending = not plan.page and Walk.ending(plan.step)
+    if ending and not (tip and tip:find(texts.done, 1, true)) then
+        y = y + self:write(card.ending, texts.endings[ending], y) + 4
+    end
     return y + 4
 end
 

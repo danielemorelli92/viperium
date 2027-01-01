@@ -55,6 +55,7 @@ addon.DungeonWalkData.shadowfangKeep = {
             title = "Deathstalker Adamant",
             level = "ground",
             bosses = { { "adamant" } },
+            says = { "Good luck with Arugal" },
             way = { "Apri la sua cella e parla con lui" },
             path = { { 243, 172, 230, 166 } },
             quests = { { 1098, "è uno dei due Deathstalker da trovare" } },

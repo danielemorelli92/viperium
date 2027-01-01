@@ -95,6 +95,10 @@ local function dungeonWalk(method, ...)
     end
 end
 
+local function monsterSpoke(_, text)
+    dungeonWalk("heard", platform:plain(text))
+end
+
 local function zoneContextChanged()
     if addon.FarmLeatherworkingSlice then
         core.farmLocalMap = addon.FarmLeatherworkingSlice.readStarterMap(platform)
@@ -295,6 +299,9 @@ local handlers = {
         addon.LootEvidence.close(core.competitions)
         core.lootNight:closed()
     end,
+    CHAT_MSG_MONSTER_SAY = monsterSpoke,
+    CHAT_MSG_MONSTER_YELL = monsterSpoke,
+    CHAT_MSG_MONSTER_EMOTE = monsterSpoke,
     CHAT_MSG_LOOT = function(_, text, ...)
         local line, guid = select(10, ...)
         addon.LootEvidence.chat(core.competitions, text, line, guid)
@@ -350,6 +357,7 @@ local handlers = {
             equipmentPilotSourcesChanged()
         end
         core.groups:questTurnedIn(id)
+        dungeonWalk("handed", id)
         core.activities:turnedIn(id)
         core.tours:journalChanged()
     end,
