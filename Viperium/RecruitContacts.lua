@@ -223,7 +223,7 @@ function Service:heardTalk(talk)
 end
 
 local function set(self, contact, state, by)
-    contact.state, contact.by = state, by
+    contact.state, contact.by, contact.lapsed = state, by, nil
     contact.changed = math.max(self.core.platform:serverTime() or 0, contact.changed or 0)
     share(self, contact)
 end
@@ -400,7 +400,7 @@ function Service:pass(contact)
         return "recruitNobody"
     end
     contact.state, contact.by, contact.shared = "open", nil, true
-    contact.talk, contact.again = nil, nil
+    contact.talk, contact.again, contact.lapsed = nil, nil, nil
     asks(contact)
     contact.changed = math.max(self.core.platform:serverTime(), contact.changed)
     share(self, contact, true)
@@ -575,6 +575,9 @@ function Service:heardContact(packet)
         if math.abs(packet.changed - contact.changed) <= TOGETHER and not first then
             return
         end
+    elseif contact.lapsed and packet.changed > contact.lapsed then
+        -- Heard after the time ran out here, and said before.
+        contact.lapsed = nil
     elseif
         packet.changed < contact.changed
         or packet.changed == contact.changed
@@ -586,7 +589,7 @@ function Service:heardContact(packet)
     for _, field in ipairs({ "state", "by", "from", "version", "map", "at", "changed" }) do
         contact[field] = packet[field]
     end
-    contact.guid = packet.guid or contact.guid
+    contact.guid, contact.lapsed = packet.guid or contact.guid, nil
     contact.talk, contact.again = nil, nil
     asks(contact)
     if packet.state == "invited" or packet.state == "entered" then
@@ -651,7 +654,9 @@ function Service:tickContacts(at)
             contacts[key] = nil
         else
             if contact.state == "taken" and at - contact.changed >= Service.hold then
-                -- Every client comes to the same without a word.
+                -- Every client comes to the same without a word. It is only a guess of who
+                -- was away: what really happened after the take still counts.
+                contact.lapsed = contact.changed
                 contact.state, contact.by, contact.changed = "open", nil, contact.changed + Service.hold
                 contact.talk, contact.again = nil, nil
                 asks(contact)

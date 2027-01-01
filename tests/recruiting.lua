@@ -688,6 +688,24 @@ test("recruiting: who comes back hears what the others decided meanwhile", funct
     equal(key(officer, "Tobin Vale"), nil)
 end)
 
+test("recruiting: what happened while a contact ran out counts for who comes back", function()
+    local world, players, services = contacted()
+    services[4]:pass(key(services[4]))
+    world:step(5)
+    services[1]:write(key(services[1]))
+    world:step(5)
+    equal(key(services[3]).state, "taken")
+    world:step(100)
+    local officer = comesBack(world, players, services, 3, function()
+        world:step(100)
+        services[1]:refuse(key(services[1]))
+        -- The officer's own copy runs out as soon as they are back.
+        world:step(120)
+    end)
+    equal(key(officer).state, "refused")
+    equal(#officer:cards(), 0)
+end)
+
 test("recruiting: who left the campaign tells it what they do with its contacts", function()
     local world, players, services = contacted()
     services[1]:own().sends[1] = services[4]:own().sends[1]

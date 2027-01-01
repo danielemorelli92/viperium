@@ -782,7 +782,8 @@ local function heardBeacon(self, packet, sender, now)
     local known = campaign.people[sender]
     -- Who reloads is never missed by the others, but hears nothing meanwhile.
     local fresh = not known or known.left ~= nil or packet.asks
-    local since = known and (known.left or at) - Service.silence
+    -- Who was not here yet may still have the contacts of an earlier campaign.
+    local since = known and (known.left or at) - Service.silence or campaign.start
     local entry = person(self, sender, campaign)
     for _, field in ipairs({ "recruiter", "away", "idle", "map", "joined", "sends", "stamp" }) do
         entry[field] = packet[field]
