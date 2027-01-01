@@ -671,7 +671,8 @@ end
 local function patternSources(core, craft, result)
     local L, facts = addon.L, result.facts
     facts[#facts + 1] = { title = L.howToGetRecipe }
-    for _, pattern in ipairs(craft.patterns) do
+    -- Some are learned without a recipe item.
+    for _, pattern in ipairs(craft.patterns[1] and craft.patterns or { false }) do
         for _, category in ipairs({ "bags", "bank", "mailbox" }) do
             local kept = core.recipes and core.recipes:inventory(category)
             if kept and kept.recipes and kept.recipes[craft.spell] then
@@ -680,7 +681,7 @@ local function patternSources(core, craft, result)
                 return
             end
         end
-        for _, source in ipairs(addon.RecipeSources.all({ item = pattern, spell = craft.spell }, core)) do
+        for _, source in ipairs(addon.RecipeSources.all({ item = pattern or nil, spell = craft.spell }, core)) do
             facts[#facts + 1] = addon.RecipeSources.fact(source)
             local enemy = source.kind == "drop" and source.npc and Sources.creature(source.npc)
             if enemy then
@@ -774,9 +775,24 @@ function brief.recipe(core, id, source)
     return craft.name .. (craft.rank > 0 and " " .. craft.rank or "") .. (state and " · " .. state or "")
 end
 
+function brief.dungeon(core, _, source)
+    return addon.joined(
+        addon.Widgets.display(addon.GameNames.source(source)),
+        addon.DungeonCatalogue.name(core.platform, source.dungeon)
+    )
+end
+
 -- A source of the dungeon catalogue: its key ends with the encounter's ID.
-function describe.dungeon(_, id, source, _, result)
+function describe.dungeon(core, id, source, _, result)
     local L, facts = addon.L, result.facts
+    local set = addon.PieceCosts.raidPiece(id)
+    if set then
+        local wants = addon.PieceCosts.raidWants(core, set)
+        add(facts, "from", addon.Widgets.display(addon.GameNames.source(source)))
+        add(facts, "needs", wants.token, wants.items)
+        add(facts, "quest", wants.quest, L.pieceRaidGiver)
+        return
+    end
     add(facts, "from", source.name and addon.Widgets.display(addon.GameNames.source(source)))
     local npc = source.key:match(":(%d+)$")
     local chances = "," .. (line("dungeons", id) or "")
@@ -830,7 +846,7 @@ end
 
 --- The same in a few words, for the row of a list.
 function Sources.brief(core, id, source)
-    local run = type(source) == "table" and source.letter and brief[source.kind]
+    local run = type(source) == "table" and (source.letter or source.dungeon) and brief[source.kind]
     return run and run(core, id, source, Sources.read(id)) or nil
 end
 

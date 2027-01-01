@@ -399,3 +399,96 @@ test("piece costs: what is handed in is never shown as the piece to wear, for an
     equal(builds, total)
     assert(seen > 80, seen)
 end)
+
+test(
+    "piece costs: a piece of the sets of the raids asks for what the boss leaves and for a dungeon",
+    function()
+        local Sets, Dungeons = addon.PieceCostData.raidSets, addon.DungeonData
+        local function holds(list, id)
+            for _, value in ipairs(list or {}) do
+                if value == id then
+                    return true
+                end
+            end
+            return false
+        end
+        for _, part in ipairs(Sets.parts) do
+            local raid, classes = Dungeons.instances[part.raid], {}
+            assert(raid.raid, part.raid)
+            for group, token in ipairs(part.tokens) do
+                assert(holds(raid.bosses[part.boss], token), token)
+                assert(part.quests[group], part.slot)
+            end
+            for _, item in ipairs(part.items) do
+                local instance = Dungeons.instances[item.dungeon]
+                assert(instance.bosses[item.boss] and Dungeons.bossNames[item.boss], item.name)
+            end
+            for _, row in ipairs(addon.WorldGear.list(part.slot)) do
+                local set = Costs.raidPiece(row.id)
+                if set then
+                    classes[tonumber(row.classes, 16)] = true
+                end
+            end
+            for class in pairs(Sets.groups) do
+                assert(classes[class], part.slot .. class)
+            end
+        end
+        equal(Costs.raidPiece(278957), nil)
+
+        -- A Mage and the helm: Onyxia, the token, the quest, two things of Blackrock Spire.
+        local core, client = character(8)
+        local text, _, way = titles(core, 280455)
+        equal(way.data.dungeon, "onyxiasLair")
+        equal(way.effort, "long")
+        assert(way.raid)
+        for _, part in ipairs({
+            "Corrupted Helm of the Warden",
+            "Prendi la missione The Eyes of the Spire",
+            "Eye of Blackhand",
+            "Eye of Drakkisath",
+            "Consegna The Eyes of the Spire",
+        }) do
+            has(text, part)
+        end
+        client.items[279031], client.items[285808] = 1, 1
+        local _, steps = titles(core, 280455)
+        local state = {}
+        for _, step in ipairs(steps) do
+            state[step.title] = step.state
+        end
+        equal(state["Procurati Corrupted Helm of the Warden"], "done")
+        equal(state["Procurati Eye of Blackhand"], "done")
+        equal(state["Procurati Eye of Drakkisath"], "todo")
+        client.taken[98970] = true
+        text = titles(core, 280455)
+        lacks(text, "Consegna The Eyes of the Spire\nIndossalo")
+
+        -- The road takes it from the raid, and what the boss leaves is a best piece too.
+        local fact = Road.facts(core, 280455, true)
+        equal(fact.raid, "onyxiasLair")
+        equal(fact.npc, 10184)
+        equal(PreRaid.pieces("mageArcane")[279031], "raid")
+        equal(PreRaid.pieces("mageArcane")[279032], nil)
+        local facts = addon.ItemSources.describe(core, 280455, way.data).facts
+        equal(facts[2][2] or facts[2].value, "Corrupted Helm of the Warden")
+    end
+)
+
+test("piece costs: a recipe without an item of its own says where it is learned", function()
+    local core = character(8)
+    for spell, row in pairs(addon.PieceCostData.recipes) do
+        local source = addon.RecipeSources.of({ spell = spell }, core)
+        assert(source and source.name == row.name, spell)
+    end
+    local way, Gear = Steps.ways(core, 15802)[1], addon.WorldGear
+    local profession, found = Gear.profession, nil
+    Gear.profession = function(_, id)
+        return { id = id, rank = 300 }
+    end
+    for _, fact in ipairs(addon.ItemSources.describe(core, 15802, way.data).facts) do
+        local text = type(fact) == "string" and fact or fact[2] or ""
+        found = found or text:find("Sacred Cloth", 1, true)
+    end
+    Gear.profession = profession
+    assert(found)
+end)

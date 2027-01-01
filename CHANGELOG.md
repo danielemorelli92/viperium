@@ -4,6 +4,9 @@
 
 - **Dungeon quests of the classes**: the Paladin's book and **Quel'Serrar** (Warrior and Paladin) in Dire Maul and Onyxia's Lair, the blood of the Warlock in Dire Maul East. Each book says its own scholar of the Athenaeum.
 - **Lord Valthalak's Amulet**: both pieces for every class, each in its own dungeon, the bracers of both halves of Blackrock Spire and the last fight in the upper one. **Seguimi** has the step where the brazier is used, Mor Grayhoof in Lower Blackrock Spire included.
+- **Sets of the raids**: the guide of a piece says everything it takes, not only the boss: the corrupted piece he leaves, the quest of **Loren Ravenlock** on Mount Hyjal and the one or two things to bring from a dungeon. So does **Percorso BIS**. In the soft reserve and when the loot is rolled, the corrupted piece that becomes one of your best pieces has the sign **BIS**.
+- **Best pieces**, after the lists of the last days: a ring of the Protection Warrior, the chest of the Protection Paladin, a trinket of the Assassination and Subtlety Rogue and of the Restoration Druid, the weapon of the Balance Druid with the raids; before the raids the bow of two Hunters, the staff of the Elemental Shaman, the bracers of the Balance Druid, and the bracers, a ring and the off hand of the Restoration Druid.
+- **Crafted pieces**: eleven say where the recipe is learned (Ornate Mithril, Mooncloth Boots, Onyxia Scale Cloak, Sandstalker, Spitfire); eight that nobody can craft are no longer suggested. Valiant's Waistguard is no longer said to drop in Hyjal Summit. Not tried in the game.
 - **Windows of the loot**: round corners as the main window, without the four gems, and round buttons and labels. Not tried in the game yet.
 
 ## 3.135.0

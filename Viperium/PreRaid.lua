@@ -116,6 +116,11 @@ function PreRaid.pieces(build)
         for _, id in ipairs(Data.raid[build]) do
             if id ~= 0 then
                 set[id] = (set[id] == "pre" or set[id] == "both") and "both" or "raid"
+                -- What the boss leaves for a piece of the sets counts as the piece.
+                local piece = addon.PieceCosts.raidPiece(id)
+                if piece then
+                    set[piece.token.id] = "raid"
+                end
             end
         end
         sets[build] = set

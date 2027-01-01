@@ -73,7 +73,14 @@ local function piece(ctx, fact)
     local core, D = ctx.core, L.bis.detail
     local id = Parts.final(fact)
     local row = { id = id, name = Parts.name(core, id), slot = slotName(core, id), lines = {} }
-    if not fact.target then
+    local set = Costs.raidPiece(id)
+    if set then
+        local wants = Costs.raidWants(core, set)
+        row.lines[1] = D.take:format(wants.token) .. " " .. giver(core, fact)
+        row.lines[2] = D.raidSet:format(wants.items, wants.where)
+        row.lines[3] = D.raidSetGive:format(wants.quest)
+        return row
+    elseif not fact.target then
         row.lines[1] = giver(core, fact)
         return row
     end

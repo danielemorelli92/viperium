@@ -149,6 +149,11 @@ function Catalogue.sourceName(group)
     return addon.GameNames.npc(group.name, true) or addon.L.activityLootSources[group.kind]
 end
 
+--- The name of a boss by its ID, nil when it is not in the catalogue.
+function Catalogue.bossName(npc)
+    return addon.GameNames.npc(Data.bossNames[npc], true)
+end
+
 function Catalogue.questIDs(byKey)
     local ids, seen = {}, {}
     for key in pairs(byKey) do

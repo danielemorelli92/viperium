@@ -310,11 +310,29 @@ Read on 2026-12-28 for `PreRaidData.lua`, the pre-raid and the raid list of each
 - [Method](https://www.method.gg/wow-forever/class-guides): pre-raid only, its raid sections are not written yet.
 - [Icy Veins](https://www.icy-veins.com/wow-forever/), page "Gear and Best in Slot", raid and pre-raid: Holy and Protection Paladin (2026-12-22 and 2026-12-16), Elemental and Enhancement Shaman (2026-12-17). It decides the slots where the others disagree for the Protection Paladin. Its older pre-raid lists of Priest, Restoration Shaman and Protection Warrior began ours.
 
-A raid piece is the one most sources agree on; on a tie WoWSims, then Wowhead. A pre-raid piece changed only when two sources agreed. Weakest: Protection Paladin and Protection Warrior with the raids, where the guides differ in several slots. Rank 14 weapons are left out.
+A raid piece is the one most sources agree on; on a tie WoWSims, then Wowhead. A pre-raid piece changed only when two sources agreed. Weakest: Protection Paladin and Protection Warrior with the raids, where the guides differ in several slots (see the check of 2027-01-01 below). Rank 14 weapons are left out.
 
-Game changes checked up to the hotfixes of 2026-12-23, on [Blizzard](https://worldofwarcraft.blizzard.com/en-us/news/24315281/) and [ForeverChanges](https://foreverchanges.pro/patch-notes): the raid equipment was improved on 2026-12-14 and three pieces of The Barrow Deeps came on 2026-12-19; no set bonus or raid piece changed after that. The boss of Hood of Fractured Halls, Dreadbound Sabatons and Doomwarden Spaulders is unknown: they stand among the drops of the whole raid.
+Game changes checked up to the hotfixes of 2026-12-23, on [Blizzard](https://worldofwarcraft.blizzard.com/en-us/news/24315281/) and [ForeverChanges](https://foreverchanges.pro/patch-notes): the raid equipment was improved on 2026-12-14 and three pieces of The Barrow Deeps came on 2026-12-19; no set bonus or raid piece changed after that. The boss of Hood of Fractured Halls and Doomwarden Spaulders is unknown: they stand among the drops of the whole raid. Dreadbound Sabatons come from Umbrinoth (ForeverDB 2027.01.01.380).
 
-Names, slots, classes and faction were checked against the WoWSims database. Pieces only the Alliance can get were replaced by the Horde one of the same kind, or left out. Rugged Mantle (227808) could not be confirmed as obtainable.
+Names, slots, classes and faction were checked against the WoWSims database. Pieces only the Alliance can get were replaced by the Horde one of the same kind, or left out. Rugged Mantle of the Timbermaw (227808) is sold by Meilosh and asks for Tailoring 290 (ForeverDB 2027.01.01.380), so it is not in the lists.
+
+### Check of 2027-01-01
+
+Every piece of the lists is in ForeverDB 2027.01.01.380 with a source. The lists were compared with the pages updated since 28 December: Wowhead (Frost Mage, Discipline Priest, Balance, Bear and Restoration Druid, Beast Mastery and Marksmanship Hunter, Arms and Fury Warrior, Protection Paladin), Method (Protection Paladin of 2027-01-01, the three Warriors of 2026-12-26), Icy Veins (Elemental Shaman of 2026-12-28; Protection Warrior, Balance, Restoration Druid, Discipline and Holy Priest, not read before), WowForeverBiS (Protection Warrior of 2026-12-28) and the undated lists of [Warcraft Tavern](https://www.warcrafttavern.com/forever/guides/rogue-tier-1-bis/). Changed, with the sources that agree:
+
+- Raids. Protection Warrior, ring: Gloomrunner's Ring (Wowhead, Icy Veins, WowForeverBiS). Protection Paladin, chest: Justice Breastplate (Icy Veins, Method, Wowhead for the offensive set); five pieces of Justice Battleplate remain. Assassination and Subtlety Rogue, trinket: Darkmoon Card: Maelstrom (Wowhead, Warcraft Tavern). Balance Druid, weapon: Soulrip Staff (Wowhead, Icy Veins). Restoration Druid, trinket: Darkmoon Card: Blue Dragon (Wowhead, Icy Veins).
+- Before the raids. Beast Mastery and Marksmanship Hunter: Eaglehorn Long Bow for one target, a fast bow that triggers Deadly Aspects more often (Wowhead, Warcraft Tavern; Wowhead keeps Bloodseeker for groups of enemies). Elemental Shaman: Ironbark Staff (Icy Veins by simulation, Wowhead). Balance Druid: Feralheart Wraps. Restoration Druid: Feralheart Bindings, Blessed Band of Light, Lei of the Lifegiver (Wowhead and Icy Veins for all).
+- Left as they were, the sources being even: Helm of Glory or Greathelm of Glory for the Protection Warrior, Libram of Fervor or Libram of Law for the Protection Paladin, Dream's Divide or Soulrip Staff for the Shadow Priest, Hand of Justice or Maelstrom for the Rogue before the raids, the bracers of the Holy Priest. Wowhead alone prefers five pieces of Wildstalker for the Beast Mastery Hunter.
+
+### Sets of the raids
+
+`PieceCostData.raidSets`, read on 2027-01-01. Quests, classes, what they ask for, Loren Ravenlock (68.5 47.8 in Mount Hyjal): QuestieDB 1.1.20. Who leaves the corrupted pieces and the things of the dungeons: ForeverDB 2027.01.01.380. [Icy Veins](https://www.icy-veins.com/wow-forever/tier-1-sets) (2026-12-21) says the same for every slot, and that the Crown Jewels of Eldre'Thalas come only after a full tribute. That one chooses the piece at the hand-in is deduced from the quests, one for three classes each.
+
+### Recipes of crafted pieces
+
+`PieceCostData.recipes`, read on 2027-01-01. Aendel Windspear in Silithus sells the patterns Sandstalker and Spitfire, without a reputation (ForeverDB 2027.01.01.380, QuestieDB 1.1.20). Mooncloth Boots come with the quest Sacred Cloth ([Blizzard](https://us.support.blizzard.com/en/article/187307), for Classic), Onyxia Scale Cloak with The Journey Has Just Begun ([Warcraft Wiki](https://warcraft.wiki.gg/wiki/Pattern:_Onyxia_Scale_Cloak)), the three Ornate Mithril pieces with the quests of Trenton Lighthammer that ask for the pieces of the same slot: the quests are in QuestieDB 1.1.20 for Forever with the same profession and rank, that they teach the same recipe is from Classic (medium certainty). Mooncloth Boots ask for Tailoring 280, the rank of their quest.
+
+Left out of `WorldGearData.lua` because no list of Forever names a way to learn them and Classic had none: Mithril Plate Gloves, Thorium Greatsword, Bleakwood Hew, Inlaid Thorium Hammer, Blood Talon, Darkspear, Onyxia Scale Breastplate and Reforged Blade of Heroes ([Warcraft Tavern](https://www.warcrafttavern.com/forever/guides/blacksmithing-plans), ForeverDB).
 
 ## Profession specializations
 

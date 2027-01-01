@@ -44,6 +44,10 @@ CLOSED = {2677, 1977, 3429, 3428, 3456}
 # catalogues/zone_quests.json, all of them needed.
 BEFORE = {95183: [95424, 95425], 95427: [95601, 95602]}
 OFF_HAND = 3
+# Crafted pieces whose recipe nobody can learn: no list names it, nor did Classic.
+UNLEARNABLE = {7925, 9718, 12764, 12769, 12772, 12795, 12802, 15141}
+# A boss reported by one player at 0% for a piece that only Pix Xizzix sells.
+NOT_DROPPED = {(272403, 250076)}
 
 
 def loot():
@@ -509,6 +513,8 @@ def main():
             continue
         # The names of the random pieces "of the Champion" and "Warlord's Axe" are
         # not of rank gear.
+        if item["id"] in UNLEARNABLE:
+            continue
         rank_gear = item.get("bindType") == 1
         if rank_gear and (OLD_RANKS.match(item["name"]) and not how.merchants(item["id"])):
             continue
@@ -528,6 +534,8 @@ def main():
             value = row[kind]
             zone = value.get("zoneId") or 0
             if ALLIANCE in (value.get("faction"), value.get("factionId")) or zone in CLOSED:
+                continue
+            if (item["id"], value.get("npcId")) in NOT_DROPPED:
                 continue
             place = f"@{zone}" if zone > 0 else ""
             if kind == "quest":

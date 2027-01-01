@@ -196,6 +196,140 @@ Data.chain = {
     },
 }
 
+-- Recipes that the table of the recipe items does not have, by spell: learned at
+-- the end of a quest, or sold by a merchant who asks for no reputation.
+Data.recipes = {
+    [9972] = { quest = 2773, name = "The Mithril Kid", place = "Tanaris" },
+    [9979] = { quest = 2772, name = "The World At Your Feet", place = "Tanaris" },
+    [9980] = { quest = 2771, name = "A Good Head On Your Shoulders", place = "Tanaris" },
+    [19093] = { quest = 7493, name = "The Journey Has Just Begun", place = "Orgrimmar" },
+    [19435] = { quest = 6032, name = "Sacred Cloth", place = "Winterspring" },
+}
+for spell = 24846, 24851 do
+    Data.recipes[spell] = { npc = 15293, name = "Aendel Windspear", place = "Silithus" }
+end
+
+-- The sets of the raids: the boss leaves a corrupted piece, one for three
+-- classes, and Loren Ravenlock turns it into the piece of the set for something
+-- of a dungeon. `code` is how the world catalogue names the source; `tokens` and
+-- `quests` follow `groups`: Warden, Sentinel, Harbinger.
+Data.raidSets = {
+    npc = "Loren Ravenlock",
+    level = 60,
+    -- Class -> its place in `tokens` and `quests`.
+    groups = { [3] = 1, [8] = 1, [11] = 1, [2] = 2, [4] = 2, [5] = 2, [1] = 3, [7] = 3, [9] = 3 },
+    parts = {
+        {
+            slot = "Head",
+            code = "d10184@2159",
+            raid = "onyxiasLair",
+            boss = 10184,
+            token = "Corrupted Helm of the %s",
+            tokens = { 279031, 279032, 279033 },
+            quest = "The Eyes of the Spire",
+            quests = { 98970, 98974, 98969 },
+            items = {
+                { id = 285808, name = "Eye of Blackhand", dungeon = "upperBlackrockSpire", boss = 10429 },
+                { id = 285868, name = "Eye of Drakkisath", dungeon = "upperBlackrockSpire", boss = 10363 },
+            },
+        },
+        {
+            slot = "Shoulder",
+            code = "d250077@16597",
+            raid = "hyjalSummit",
+            boss = 250077,
+            token = "Corrupted Pauldrons of the %s",
+            tokens = { 279028, 279029, 279030 },
+            quest = "The Weight of the World",
+            quests = { 99004, 98979, 98981 },
+            items = {
+                {
+                    id = 285872,
+                    name = "Mantle of the Grand Crusader",
+                    dungeon = "stratholme",
+                    boss = 10813,
+                },
+                {
+                    id = 285873,
+                    name = "Shattered Pauldron of Rivendare",
+                    dungeon = "stratholme",
+                    boss = 10440,
+                },
+            },
+        },
+        {
+            slot = "Chest",
+            code = "d250079@16597",
+            raid = "hyjalSummit",
+            boss = 250079,
+            token = "Corrupted Chestguard of the %s",
+            tokens = { 279024, 279025, 279026 },
+            quest = "Heart of Flesh, Heart of Stone",
+            quests = { 99020, 99025, 99019 },
+            items = {
+                {
+                    id = 285951,
+                    name = "Direhorn Matriarch's Heart",
+                    dungeon = "shapersTerrace",
+                    boss = 262127,
+                },
+                {
+                    id = 285952,
+                    name = "Stone Heart of the Watcher",
+                    dungeon = "shapersTerrace",
+                    boss = 261809,
+                },
+            },
+        },
+        {
+            slot = "Hands",
+            code = "d259905@16871",
+            raid = "barrowDeeps",
+            boss = 259905,
+            token = "Corrupted Gloves of the %s",
+            tokens = { 279034, 279035, 279036 },
+            quest = "Blood Pact",
+            quests = { 99008, 99010, 99015 },
+            items = {
+                { id = 285949, name = "Blood of Immol'thar", dungeon = "direMaulWest", boss = 11496 },
+            },
+        },
+        {
+            slot = "Legs",
+            code = "w@16871",
+            raid = "barrowDeeps",
+            boss = 259912,
+            token = "Corrupted Leggings of the %s",
+            tokens = { 279037, 279038, 279039 },
+            quest = "A Kingly Tribute",
+            quests = { 99033, 99030, 99027 },
+            items = {
+                {
+                    id = 285953,
+                    name = "Crown Jewels of Eldre'Thalas",
+                    dungeon = "direMaulNorth",
+                    boss = 11501,
+                    note = "tribute",
+                },
+            },
+        },
+        {
+            slot = "Feet",
+            code = "d250074@16597",
+            raid = "hyjalSummit",
+            boss = 250074,
+            token = "Corrupted Boots of the %s",
+            tokens = { 279040, 279041, 279042 },
+            quest = "The Path of Frost",
+            quests = { 99042, 99039, 99036 },
+            items = {
+                { id = 285960, name = "Everfrost Sample", dungeon = "scholomance", boss = 10508 },
+                { id = 285962, name = "Gandling's Signet Ring", dungeon = "scholomance", boss = 1853 },
+            },
+        },
+    },
+}
+
 -- What a quest asks for that its chain does not say: `item` and how many,
 -- `dungeon` where the way goes, `effort` when the quest alone looks shorter
 -- than it is, `currency` the same thing where the client keeps it as a currency,

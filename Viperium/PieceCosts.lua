@@ -43,6 +43,53 @@ local function setPiece(id)
     return setPieces[id]
 end
 
+local GROUPS = { "Warden", "Sentinel", "Harbinger" }
+local raidPieces
+--- What a piece of the sets of the raids asks for: { part (PieceCostData.raidSets),
+--- token = { id, name }, quest }, nil for any other piece.
+function Costs.raidPiece(id)
+    local Sets = Data.raidSets
+    if not raidPieces then
+        raidPieces = {}
+        for _, part in ipairs(Sets.parts) do
+            for _, row in ipairs(addon.WorldGear.list(part.slot)) do
+                -- The other pieces of the same bosses are for every class.
+                local group = row.sources == part.code and Sets.groups[tonumber(row.classes, 16)]
+                if group then
+                    raidPieces[row.id] = {
+                        part = part,
+                        token = { id = part.tokens[group], name = part.token:format(GROUPS[group]) },
+                        quest = part.quests[group],
+                    }
+                end
+            end
+        end
+    end
+    return raidPieces[id]
+end
+
+--- The same in words: { token, items, where, quest }.
+function Costs.raidWants(core, set)
+    local platform, display = core.platform, addon.Widgets.display
+    local function name(id, fallback)
+        return display(addon.NameCatalog.itemName(platform, id) or fallback)
+    end
+    local names, places, seen = {}, {}, {}
+    for index, item in ipairs(set.part.items) do
+        names[index] = name(item.id, item.name)
+        if not seen[item.dungeon] then
+            seen[item.dungeon] = true
+            places[#places + 1] = display(addon.DungeonCatalogue.name(platform, item.dungeon) or "")
+        end
+    end
+    return {
+        token = name(set.token.id, set.token.name),
+        items = table.concat(names, ", "),
+        where = table.concat(places, ", "),
+        quest = display(addon.GameNames.quest(set.quest, set.part.quest)),
+    }
+end
+
 local kept = {}
 local function cached(core, key, read)
     local now = core.platform:read(core.platform.api.GetTime)

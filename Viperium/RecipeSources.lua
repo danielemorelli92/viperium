@@ -167,6 +167,16 @@ local function documented(recipe)
         addKind(kind)
     end
     addJournal(true)
+    local extra = #rows == 0 and addon.PieceCostData.recipes[recipe.spell]
+    if extra then
+        add({
+            kind = extra.quest and "quest" or "vendor",
+            quest = extra.quest,
+            npc = extra.npc,
+            name = extra.name,
+            place = extra.place,
+        })
+    end
     if #rows == 0 then
         for _, kind in ipairs({ "trainer", "alliance", "allianceQuest", "unfound" }) do
             addKind(kind)

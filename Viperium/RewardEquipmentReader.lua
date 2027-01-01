@@ -30,6 +30,21 @@ function Reader.dungeonSources(key, id, state, ordinaryEntrance)
     return sources
 end
 
+--- The source of a piece that a boss gives only through a quest (the sets of the
+--- raids): the loot of the boss does not name it.
+function Reader.bossSource(key, npc)
+    return {
+        key = ("dungeon:%s:boss:%d"):format(key, npc),
+        kind = "dungeon",
+        dungeon = key,
+        name = catalogue.bossName(npc),
+        drop = "possible",
+        state = "unknown",
+        effort = "high",
+        effortReason = addon.L.rewardDungeonBossDrop,
+    }
+end
+
 -- Dungeons whose loot can still matter at a level: those the character can
 -- enter (a few levels of margin) and that are not far below it; raids at 60.
 local dungeonAbove, dungeonBelow = 3, 12

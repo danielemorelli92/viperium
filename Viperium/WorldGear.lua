@@ -144,6 +144,10 @@ end
 -- One source of a row as the slot lists show it, nil once its quest is done.
 local function source(core, id, code)
     local L, platform = addon.L, core.platform
+    local set = addon.PieceCosts.raidPiece(id)
+    if set then
+        return addon.RewardEquipmentReader.bossSource(set.part.raid, set.part.boss)
+    end
     local letter, first, second = code:match("^(%l)(%d*):?(%d*)")
     local zone = tonumber(code:match("@(%d+)"))
     local number = tonumber(first)

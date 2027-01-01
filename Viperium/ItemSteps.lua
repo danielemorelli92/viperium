@@ -218,6 +218,43 @@ local function accessStep(core, list, dungeon)
     end
 end
 
+-- A piece of the sets of the raids: what the boss leaves, the quest, what it
+-- wants from a dungeon and the hand-in.
+local function raidSetSteps(core, source, list, set)
+    local L, Costs, platform = addon.L, addon.PieceCosts, core.platform
+    local lead = addon.QuestLead.read(platform, set.quest, set.part.quest)
+    local offer, handed = lead.stage == "offer", lead.stage == "done"
+    local function get(item, name, where, ...)
+        local held = handed or Costs.held(core, item) > 0
+        name = display(addon.NameCatalog.itemName(platform, item) or name)
+        add(list, L.itemStepGet:format(name), where, held, ...)
+    end
+    local boss = display(addon.GameNames.source(source))
+    get(set.token.id, set.token.name, L.itemStepRaidToken:format(boss))
+    if offer then
+        questStep(list, lead)
+    else
+        add(list, L.itemStepTake:format(lead.name), nil, true)
+        list[#list].note = L.itemStepTaken
+    end
+    for _, item in ipairs(set.part.items) do
+        local dungeon = display(addon.DungeonCatalogue.name(platform, item.dungeon) or "")
+        local who = display(addon.DungeonCatalogue.bossName(item.boss) or "")
+        get(
+            item.id,
+            item.name,
+            joined(L.pieceNotes[item.note] or who, dungeon),
+            { "group", item.dungeon },
+            { "dungeon", item.dungeon }
+        )
+    end
+    if offer then
+        add(list, L.itemStepHandIn:format(lead.name), L.itemStepReward, false)
+    else
+        questStep(list, lead, not handed and L.itemStepReward)
+    end
+end
+
 function builders.dungeon(core, id, source, list, needed)
     local L = addon.L
     local instance = addon.DungeonData.instances[source.dungeon]
@@ -233,6 +270,10 @@ function builders.dungeon(core, id, source, list, needed)
         { "group", source.dungeon },
         { "dungeon", source.dungeon }
     )
+    local set = addon.PieceCosts.raidPiece(id)
+    if set then
+        return raidSetSteps(core, source, list, set)
+    end
     local chance = addon.ItemSources.dungeonChance(id, source)
     local times = chance and math.max(1, math.floor(10000 / chance + 0.5))
     add(
@@ -507,7 +548,9 @@ function builders.recipe(core, id, source, list, needed)
             craft.own ~= nil and craft.own >= craft.rank,
             { "profession", craft.profession }
         )
-        add(list, L.itemStepRecipe, craft.trained and L.howToTrainer:format(craft.name) or nil, false)
+        local Recipes = addon.RecipeSources
+        local from = Recipes.text(Recipes.of({ item = craft.patterns[1], spell = craft.spell }, core))
+        add(list, L.itemStepRecipe, craft.trained and L.howToTrainer:format(craft.name) or from, false)
     end
     if needs ~= "" then
         add(list, L.itemStepMaterials, needs, ready)
