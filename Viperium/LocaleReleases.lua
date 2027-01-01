@@ -39,7 +39,7 @@ L.releaseChanges = {
             "classGuide",
             "better",
             "Guide di classe riviste",
-            "Talenti e rotazioni dei migliori giocatori di oggi per Rogue, Hunter, Warrior, Shaman, Paladin, Priest e Druid.",
+            "Talenti e rotazioni dei migliori giocatori di oggi per sette classi.",
         },
         {
             "dungeonLoot",

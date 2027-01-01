@@ -2,10 +2,9 @@
 
 ## Unreleased
 
-- **Recruiting**: two recruiters whose words fell in the same second could whisper the same contact to each other without end. Who came into the guild no longer shows as a contact to answer. Who starts to recruit hears first of all who wait, then of the last twenty people let go. Not tried in the game.
-
 ## 3.135.0
 
+- **Recruiting**: two recruiters whose words fell in the same second could whisper the same contact to each other without end. Who came into the guild no longer shows as a contact to answer. Who starts to recruit hears first of all who wait, then of the last twenty people let go. Not tried in the game.
 - **Class guides**: the Combat Rogue has the talents of today's best players, and all three Rogues new finishers (**Eviscerate** in place of Rupture, **Garrote** for Subtlety); with daggers it says to use **Backstab**. The melee Hunter has a second way to play, in and out of melee without a pet. Arms uses **Hamstring** when nothing else is ready, Enhancement keeps **Magma Totem** down. Marksmanship plays without a pet; Bear, Protection Warrior, Restoration Shaman and Holy Priest have the talents most used in raids.
 - **Chances to drop**: brought to what players had seen by 1 January, for dungeons, raids and the open world. Fourteen crafts ask for the rank their trainer asks for, and no common piece sends to the first zones of the Alliance.
 - **Quests of Mount Hyjal**: where many objectives are, and which quest comes first. Places of over a hundred quests corrected.
