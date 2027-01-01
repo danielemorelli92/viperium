@@ -1688,12 +1688,14 @@ Automated tests: `tests/auction_prices.lua`, `tests/guidami.lua`, `tests/item_so
 
 **NOT RUN** on Forever.
 
-1. Dungeon e Raid > Dire Maul (East) > Mappa e strada: light dots from the entrance, 1 on Pusillin, 2 on Lethtendris, and so on over the three maps. **Percorso** > Salto: the road starts from the drop.
+1. Dungeon e Raid > Dire Maul (East) > Mappa e strada: light arrows from the entrance, 1 on Pusillin, 2 on Lethtendris, and so on over the three maps. Under **Percorso** two cards side by side, with what each gives, leaves out and lasts; a click on **Dritti ad Alzzin** and the road starts from the drop.
 2. Blackrock Depths: change **Percorso** among the four; every map follows. Without the Shadowforge Key the gates say «serve la chiave»; with it they do not.
 3. With a quest of one of these dungeons in the journal: its blue sign on the map, the line under **Le tue missioni qui** with its count, and a click on the line opens its page. Accept, finish or abandon one with the page open: the map follows.
-4. With Commander Gor'shak in the journal and complete: blue dots from Gerstahn to the cells. Without it none.
+4. With Commander Gor'shak in the journal and complete: blue arrows from Gerstahn to the cells. Without it none.
 5. Another dungeon, such as Maraudon: as before, with numbered lines.
-6. Inside: do Nagmara and the Rugged Traveler stand where the map says?
+6. With a quest that a way does not touch in the journal (Pusillin's on **Dritti ad Alzzin**): its card says that it stays out.
+7. Do the arrows turn with the road, all of them light on dark?
+8. Inside: do Nagmara and the Rugged Traveler stand where the map says?
 
 ## The nearest anvil, forge or fire (owner, 2027-01-01)
 

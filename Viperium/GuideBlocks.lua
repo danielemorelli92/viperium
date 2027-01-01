@@ -179,28 +179,78 @@ function Blocks:step(text, number, glyph, color, label, tone)
     self.y = self.y + height + 2 + (own and 9 or 0)
 end
 
---- A few ways to choose from in one line: { id, name }.
-function Blocks:choice(caption, list, chosen, choose)
-    local row = self:block("choice", function(parent)
-        local pane = CreateFrame("Frame", nil, parent)
-        pane.caption = Theme.text(pane, "meta", colors.goldTitle)
-        pane.caption:SetPoint("LEFT")
-        pane.bar = Theme.segmentedBar(pane, 30, function(id)
-            pane.choose(id)
-        end)
-        pane.bar:SetPoint("LEFT", pane.caption, "RIGHT", 12, 0)
-        return pane
+local function newWay(parent)
+    local card = CreateFrame("Button", nil, parent)
+    Theme.roundBox(card, colors.surface, colors.divider)
+    card.chosen = CreateFrame("Frame", nil, card)
+    card.chosen:SetAllPoints()
+    Theme.roundLine(card.chosen, colors.goldTitle, nil, "OVERLAY")
+    card.disc = Theme.disc(card, 14, colors.goldTitle, "ARTWORK", 0)
+    card.disc:SetPoint("TOPLEFT", 12, -11)
+    card.hole = Theme.disc(card, 10, Theme.hex("#0E1713"), "ARTWORK", 1)
+    card.hole:SetPoint("CENTER", card.disc)
+    card.dot = Theme.disc(card, 6, colors.goldTitle, "ARTWORK", 2)
+    card.dot:SetPoint("CENTER", card.disc)
+    card.time = Theme.text(card, "body", colors.secondary)
+    card.time:SetPoint("TOPRIGHT", -12, -10)
+    card.name = Theme.text(card, "body", colors.goldTitle)
+    card.name:SetPoint("TOPLEFT", 34, -10)
+    card.name:SetWordWrap(false)
+    card.rows = {}
+    card:SetScript("OnClick", function(control)
+        control.choose()
     end)
-    row:SetSize(self.width, 30)
-    row.choose = choose
-    Theme.setText(row.caption, caption)
-    local items = {}
-    for index, entry in ipairs(list) do
-        items[index] = { entry.id, entry.name }
+    return card
+end
+
+--- The ways to choose from, side by side to compare them: { id, name, time?, rows },
+--- each row { caption, text, color? }. The cards of a line are equally tall.
+function Blocks:ways(list, chosen, columns, choose)
+    local gap, captions = 12, 78
+    local width = math.floor((self.width - (columns - 1) * gap) / columns)
+    for first = 1, #list, columns do
+        local cards, tallest = {}, 0
+        for index = first, math.min(first + columns - 1, #list) do
+            local way, card = list[index], self:block("way", newWay)
+            card:SetPoint("TOPLEFT", self.x + (index - first) * (width + gap), -self.y)
+            card.choose = function()
+                choose(way.id)
+            end
+            local selected = way.id == chosen
+            card.chosen:SetShown(selected)
+            card.dot:SetShown(selected)
+            Theme.setText(card.time, way.time or "")
+            Theme.fitText(card.name, way.name, "body", width - 56 - (card.time:GetStringWidth() or 0))
+            local y = 34
+            for number, row in ipairs(way.rows) do
+                local line = card.rows[number]
+                if not line then
+                    line =
+                        { Theme.text(card, "meta", colors.secondary), Theme.text(card, "body", colors.text) }
+                    line[2]:SetWordWrap(true)
+                    card.rows[number] = line
+                end
+                line[1]:SetPoint("TOPLEFT", 12, -y - 1)
+                line[2]:SetPoint("TOPLEFT", 12 + captions, -y)
+                line[2]:SetWidth(width - captions - 24)
+                line[2]:SetTextColor(unpack(row[3] or colors.text))
+                Theme.setText(line[1], row[1])
+                Theme.setText(line[2], row[2])
+                line[1]:Show()
+                line[2]:Show()
+                y = y + Blocks.height(line[2], 14) + 6
+            end
+            for number = #way.rows + 1, #card.rows do
+                card.rows[number][1]:Hide()
+                card.rows[number][2]:Hide()
+            end
+            cards[#cards + 1], tallest = card, math.max(tallest, y + 6)
+        end
+        for _, card in ipairs(cards) do
+            card:SetSize(width, tallest)
+        end
+        self.y = self.y + tallest + gap
     end
-    row.bar.current = chosen
-    row.bar:set(items)
-    self.y = self.y + 38
 end
 
 --- A quest of the player on the map beside: { kind, title, about, count? }. A click
@@ -242,10 +292,14 @@ end
 
 local function newLegend(parent)
     local cell = CreateFrame("Frame", nil, parent)
-    cell.dots = {}
-    for index = 1, 3 do
-        cell.dots[index] = Theme.disc(cell, 6, colors.goldBright)
-        cell.dots[index]:SetPoint("LEFT", (index - 1) * 9, 0)
+    cell.arrows = {}
+    for index = 1, 2 do
+        local arrow = Diagram.arrow(cell, 12)
+        for _, part in ipairs(arrow) do
+            part:SetPoint("CENTER", cell, "LEFT", 6 + (index - 1) * 13, 0)
+            part:SetRotation(-math.pi / 2)
+        end
+        cell.arrows[index] = arrow
     end
     cell.sign = Diagram.questSign(cell, 18)
     cell.sign:SetPoint("LEFT", 4, 0)
@@ -275,9 +329,9 @@ function Blocks:legend(ways)
     for _, entry in ipairs(list) do
         local cell = self:block("legend", newLegend)
         Theme.setText(cell.text, entry.text)
-        for _, dot in ipairs(cell.dots) do
-            dot:SetShown(entry.color ~= nil)
-            dot:SetVertexColor(unpack(entry.color or colors.goldBright))
+        for _, arrow in ipairs(cell.arrows) do
+            arrow:show(entry.color ~= nil)
+            arrow[2]:SetVertexColor(unpack(entry.color or colors.goldBright))
         end
         cell.sign:SetShown(entry.kind ~= nil)
         Diagram.setQuestSign(cell.sign, entry.kind)

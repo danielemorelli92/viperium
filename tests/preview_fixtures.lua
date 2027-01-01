@@ -1808,7 +1808,19 @@ function Fixtures.views(ui, client)
         { "guarnigioni", "blackrockDepths", 4, { [4132] = "active", [4063] = "active" }, "emperor" },
         { "taverna", "blackrockDepths", 5, { [4134] = "active", [4201] = "active" }, "emperor" },
         { "trono", "blackrockDepths", 6, { [4003] = "active", [4083] = "active" }, "emperor" },
-        { "percorso", "blackrockDepths", 1, {} },
+        { "percorso", "blackrockDepths", 1, { [4003] = "active", [4081] = "active" } },
+        { "percorso-maul", "direMaulEast", 1, { [7441] = "active", [5526] = "active" }, "jump" },
+        { "maraudon", "maraudon", 1, { [7044] = "active", [7068] = "active", [7028] = "active" } },
+        { "stratholme", "stratholme", 4, { [5125] = "active", [8945] = "ready", [9017] = "active" } },
+        { "spire", "lowerBlackrockSpire", 1, { [4742] = "ready", [4867] = "ready", [4903] = "active" } },
+        { "tempio", "sunkenTemple", 1, { [3447] = "active", [3446] = "active" } },
+        { "alcaz", "alcazPrison", 3, { [96335] = "ready", [95309] = "active" } },
+        { "hyjal", "hyjalSummit", 5, { [93314] = "ready", [99600] = "ready" } },
+        { "gnomeregan", "gnomeregan", 1, { [2841] = "active", [2904] = "active", [4602] = "active" } },
+        { "gnomeregan-fine", "gnomeregan", 4, { [2841] = "active" } },
+        { "shadowfang", "shadowfangKeep", 1, { [1098] = "active", [1013] = "active" } },
+        { "thanes", "hallOfThanes", 1, { [96395] = "ready" } },
+        { "dalaran", "cityOfDalaran", 2, { [96987] = "active", [96988] = "active" } },
     }) do
         local name, key, index, log, route = unpack(case, 1, 5)
         page("avventure-strada-" .. name, "dungeonGuide", {
@@ -1817,7 +1829,7 @@ function Fixtures.views(ui, client)
                 ui.dungeonGuide.routes[key] = route
             end,
             guide(key),
-            name ~= "percorso" and drawing(index) or down(0),
+            name:find("^percorso") and down(0) or drawing(index),
         })
         list[#list].after = restoreJournal
     end

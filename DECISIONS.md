@@ -2557,6 +2557,9 @@ Our choices, from a tour of every page with simulated members wearing real items
 - **A detour** is a step that the way chosen does not need, shown to who has a quest that still asks for it.
 - Our additions: the choice of the way, the closed doors. The choice lasts until the addon is loaded again.
 - The library of Dire Maul North has no drawn door: its quests are in the list only.
+- Owner, after seeing them in the game (2027-01-01): make clear what taking one way rather than another means, and show the direction. So each way is a card: what it gives, what it leaves out, how long, when it suits, which of the player's quests stay out. All of them are on the page together, because they are there to be compared; the name alone («Salto») said nothing and is now «Dritti ad Alzzin».
+- **Small arrows instead of dots**, still: an animation on up to eight maps of one page would cost time at every frame for what an arrow already says. A stretch walked both ways points as the first time; the numbers say the rest.
+- The other dungeons and raids are written (`waiting` in `DungeonMapMarks`) and not shown until the owner has judged these two. The previews and the tests show them already. The twelve short guides take the maps of Seguimi, with the way in words beside the first.
 - Simulated tests and offline previews only: **NOT RUN** on Forever.
 
 ## The nearest anvil, forge or fire (owner, 2027-01-01)

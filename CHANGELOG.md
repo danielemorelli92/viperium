@@ -10,7 +10,7 @@
 - A link to another chapter of the dungeon already open now draws it, also with the mouse.
 - A notice that comes over a page for the joystick is a line at the foot, with the buttons that open it, and covers nothing. Not tried in the game yet.
 - **Engineering and Mining** are one path for who has both, as Blacksmithing and Mining: where to dig stones and ores, the bars to smelt, the rank of Mining a material asks for. What is made of things one digs (powders, bolts, casings, also the grinding stones of Blacksmithing) is made, as the bars are, and no longer bought when the auction sells it for less. Not tried in the game.
-
+- **Maps of Dire Maul and Blackrock Depths**: under **Percorso** each way is a card that says what it gives, what it leaves out, how long it takes, when it suits and which of the player's quests stay out. The road is made of small arrows that point where to go. In Dire Maul East «Salto» is now **Dritti ad Alzzin**. Not tried in the game.
 
 ## 3.145.0
 
