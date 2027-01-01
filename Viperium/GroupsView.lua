@@ -123,7 +123,7 @@ local function kindChoices(parent, onSelect)
     local group = Theme.choices(parent, captions, function(index)
         onSelect(keys[index])
     end, true, compact)
-    group.keys = keys
+    group.keys, group.views = keys, true
     return group
 end
 
@@ -364,7 +364,7 @@ function View:cardActions(entry)
             #specs == 0 and "secondary" or "plain",
             L.groupsWhisper,
             function()
-                addon.GameWindows.whisper(self.core.platform, member.target)
+                addon.GameWindows.whisper(self.core.platform, member.target, nil, Parts.about(self.core, row))
             end,
             refusal,
         }

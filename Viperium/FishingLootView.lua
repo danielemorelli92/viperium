@@ -149,7 +149,7 @@ function View:row(index)
         row.points:SetJustifyH("CENTER")
     end
     row.points:SetScript("OnTextChanged", function(input, typed)
-        if typed and row.id then
+        if Theme.typed(input, typed) and row.id then
             self:setPoints(row.id, tonumber(input:GetText()))
         end
     end)

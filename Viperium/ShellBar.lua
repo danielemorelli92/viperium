@@ -140,7 +140,8 @@ function UI:layoutTabs(tabs)
     end
     local bar = math.floor((self.frame:GetWidth() or 0) - Theme.sizes.contentLeft + Theme.sizes.padX)
     bar = bar - self:barButtonsWidth() - 12
-    local titled = 20 + math.ceil(Theme.textWidth(heading, 11)) + 16
+    -- With the joystick the picture of LB stands between the name and the tabs.
+    local titled = 20 + math.ceil(Theme.textWidth(heading, 11)) + 16 + (self.legendRoom and 14 or 0)
     local function textSum(style)
         local sum = 0
         for _, tab in ipairs(tabs) do

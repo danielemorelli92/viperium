@@ -1,18 +1,18 @@
 local _, addon = ...
 local L, Theme, Shell = addon.L, addon.Theme, addon.Shell
+local Keys, Page = addon.GamepadKeys, addon.GamepadPage
+local Boards = addon.GamepadBoards
 local colors = Theme.colors
 
--- A trial of the joystick wheel, started from Opzioni while the client shows
--- its gamepad interface. It answers, in the game, what the code of the client
--- does not tell: do the two keys with LT reach the addon, does a frame of ours
--- hear the joystick, does everything go back to the game. To remove it, delete
--- this file, its row in ReleaseView and its keys in
--- Bindings.xml and Main.
+-- Viperium for who plays with the joystick alone: a wheel of its pages in place
+-- of the side menu, and the one frame that hears the buttons. Inside a page
+-- they go to GamepadPage.lua. It works while the client shows its gamepad
+-- interface, unless the player turns it off in Opzioni.
 --
 -- One frame hears the buttons, and only while the wheel is open or a page has
 -- the joystick. The client's own navigation is never touched
--- (docs/ADDON-RULES.md). Nothing is saved: a /reload ends the trial.
-local Wheel = { hold = 1, beat = 0.25, push = 0.5, rest = 0.2 }
+-- (docs/ADDON-RULES.md).
+local Wheel = { hold = 1, beat = 0.5, push = 0.5, rest = 0.2, watched = setmetatable({}, { __mode = "k" }) }
 addon.GamepadWheel = Wheel
 
 -- The wheel stands where the client's own does and is drawn with the same
@@ -32,13 +32,6 @@ local labels = {
     { -60, 0, 80 },
     { -30, 45, 80 },
 }
--- The two buttons that turn the wheel, as the joystick in use names them.
-local shoulders = {
-    Letters = { "gamepad-xbox1-trigger-lb-normal", "gamepad-xbox1-trigger-rb-normal" },
-    Shapes = { "gamepad-ps-triggerl1-normal", "gamepad-ps-triggerr1-normal" },
-    Reverse = { "gamepad-switch-128x-shoulder-l-normal", "gamepad-switch-128x-shoulder-r-normal" },
-}
-
 -- Clockwise from the top: an entry of the menu, or a page of the bar. The
 -- places never move.
 Wheel.faces = {
@@ -69,20 +62,8 @@ for _, group in ipairs(Shell.groups) do
     groups[group.key] = group
 end
 
--- The keys of the trial: the button pressed with LT and what it does.
+-- The two keys: the button pressed with LT and what it does.
 local keys = { { "PADFORWARD", "VIPERIUM_WHEEL" }, { "PADBACK", "VIPERIUM_TAKE" } }
-local names = {
-    PAD1 = "A",
-    PAD2 = "B",
-    PAD3 = "X",
-    PAD4 = "Y",
-    PADLSHOULDER = "LB",
-    PADRSHOULDER = "RB",
-    PADLTRIGGER = "LT",
-    PADRTRIGGER = "RT",
-    PADFORWARD = "Menu",
-    PADBACK = "View",
-}
 local cross = { PADDUP = { 0, 1 }, PADDRIGHT = { 1, 0 }, PADDDOWN = { 0, -1 }, PADDLEFT = { -1, 0 } }
 
 local function native(name, ...)
@@ -92,14 +73,13 @@ local function native(name, ...)
     end
 end
 
--- A button as the client writes it: with its picture on the joystick in use.
 local function sign(button)
-    local text = native("GetBindingText", button, true)
-    return type(text) == "string" and text ~= "" and text ~= button and text or names[button] or button
+    return Keys.text(Wheel.ui.core.platform, button)
 end
 
-local function fighting()
-    return native("InCombatLockdown") ~= false
+local function fighting(ui)
+    local platform = (ui or Wheel.ui).core.platform
+    return platform:read(platform.api.InCombatLockdown) ~= false
 end
 
 -- The sounds of the client's own wheel.
@@ -111,20 +91,9 @@ local function sound(name)
     end
 end
 
--- The joystick in use: its sticks and how its buttons are named.
-local function device()
-    local pads = Wheel.ui.core.platform.api.C_GamePad
-    if type(pads) ~= "table" then
-        return {}
-    end
-    local platform = Wheel.ui.core.platform
-    local id = platform:read(pads.GetActiveDeviceID)
-    return platform:read(pads.GetDeviceMappedState, id) or {}, pads
-end
-
 -- Whether the right stick is pushed now.
 local function pushed()
-    local state, pads = device()
+    local state, pads = Keys.device(Wheel.ui.core.platform)
     for index, stick in ipairs(type(state.sticks) == "table" and state.sticks or {}) do
         if Wheel.ui.core.platform:read(pads.StickIndexToConfigName, index - 1) == "Camera" then
             return stick.x * stick.x + stick.y * stick.y >= Wheel.rest * Wheel.rest
@@ -158,7 +127,7 @@ local function purpose(chord)
     return action or ""
 end
 
--- Gives the two keys until the trial ends. They are laid over the keys of the
+-- Gives the two keys until it ends. They are laid over the keys of the
 -- player, which stay as they are: the client never saves these, not even when
 -- the player changes a key meanwhile. A key that does something already is left
 -- alone. Returns whether both are ours.
@@ -186,7 +155,8 @@ end
 -- for itself only when this switch says so. It is refused in combat; by then
 -- the frame is hidden and hears nothing.
 local function answer(frame, kept)
-    if not fighting() then
+    -- The button may have been the one that turns all of this off in Opzioni.
+    if Wheel.ui and not fighting() then
         frame:SetPropagateKeyboardInput(not kept)
     end
     return not kept
@@ -216,7 +186,11 @@ local function buildEar()
         return answer(frame, Wheel.press(button:match("PAD%w+$") or button))
     end)
     ear:SetScript("OnGamePadButtonUp", function(_, button)
-        Wheel.held[button:match("PAD%w+$") or button] = nil
+        button = button:match("PAD%w+$") or button
+        Wheel.held[button] = nil
+        if Wheel.mode == "page" then
+            Page.release(button)
+        end
         return false
     end)
     ear:SetScript("OnGamePadStick", function(frame, stick, x, y)
@@ -224,19 +198,33 @@ local function buildEar()
         -- "Camera", which has the dead zone taken off, and of others that stay
         -- at rest. Two of them together look like a stick pushed and let go, so
         -- only the one that the client's own wheel reads counts. On a page it
-        -- turns the camera.
-        local open = Wheel.mode == "wheel"
-        local ours = open and stick == "Camera"
-        if open then
+        -- scrolls.
+        local ours = Wheel.mode ~= nil and stick == "Camera"
+        if Wheel.mode == "wheel" then
             note(stick, x, y)
         end
-        if ours then
+        if ours and Wheel.mode == "wheel" then
             Wheel.point(x, y)
+        elseif ours then
+            Page.stick(y)
         end
         return answer(frame, ours)
     end)
+    ear:SetScript("OnUpdate", function(_, elapsed)
+        if Wheel.mode == "page" then
+            Page.tick(elapsed)
+        end
+    end)
     ear:SetScript("OnEvent", function()
         Wheel.release("combat")
+        -- In the middle of the screen, where in a fight the joystick cannot
+        -- reach them: LT and View bring them back afterwards.
+        for _, window in ipairs(Theme.windows) do
+            window:Hide()
+        end
+        if Wheel.ui and Wheel.ui:onScreen() then
+            Wheel.ui.frame:Hide()
+        end
     end)
     return ear
 end
@@ -263,8 +251,9 @@ function Wheel.release(by)
         Wheel.closed = by or "other"
         sound("CLOSE")
     end
-    if Wheel.strip then
-        Wheel.strip:Hide()
+    Page.stop()
+    if Wheel.ui and Wheel.ui.sample then
+        Wheel.ui, Wheel.real = Wheel.real, nil
     end
 end
 
@@ -301,6 +290,33 @@ local function buildSegment(frame, index)
     return segment
 end
 
+-- Beside the wheel, on the side the client leaves free: what the lit page is and
+-- what waits there now, so that none is opened for nothing.
+local CARD, LINES = 290, 3
+
+local function buildCard(frame)
+    local card = CreateFrame("Frame", nil, frame)
+    Theme.raise(card, colors.window)
+    card:SetPoint("RIGHT", frame.disc, "LEFT", -6, 0)
+    card.title = Theme.text(card, "panel", colors.goldBright)
+    card.title:SetPoint("TOPLEFT", 18, -16)
+    card.about = Theme.text(card, "meta", colors.secondary)
+    card.about:SetPoint("TOPLEFT", card.title, "BOTTOMLEFT", 0, -6)
+    card.about:SetWidth(CARD - 36)
+    card.about:SetJustifyH("LEFT")
+    card.about:SetWordWrap(true)
+    card.lines = {}
+    for index = 1, LINES do
+        local line = Theme.text(card, "body", colors.mint)
+        line:SetPoint("TOPLEFT", index == 1 and card.about or card.lines[index - 1], "BOTTOMLEFT", 0, -10)
+        line:SetWidth(CARD - 36)
+        line:SetJustifyH("LEFT")
+        line:SetWordWrap(true)
+        card.lines[index] = line
+    end
+    return card
+end
+
 local function buildWheel()
     local frame = CreateFrame("Frame", nil, UIParent)
     frame:SetFrameStrata("FULLSCREEN")
@@ -309,6 +325,7 @@ local function buildWheel()
     frame.disc = piece(frame, "gamepad-radial-menu-wheelbg", 540, 541, 0, true)
     frame.disc:SetPoint("CENTER", 0, 10)
     frame.lit = piece(frame, "gamepad-radial-menu-selected", 169, 165, 2, true)
+    frame.card = buildCard(frame)
     frame.segments = {}
     for index = 1, 8 do
         frame.segments[index] = buildSegment(frame, index)
@@ -329,7 +346,7 @@ local function buildWheel()
         local side = face == 1 and -1 or 1
         frame.dots[face] = piece(frame, "gamepad-radialgamemenu-cursorbg-inactive", 15, 15, 3)
         frame.dots[face]:SetPoint("TOP", frame.title, "BOTTOM", 10 * side, -24)
-        frame.shoulders[face] = piece(frame, shoulders.Letters[face], 26, 26, 3)
+        frame.shoulders[face] = piece(frame, "gamepad-xbox1-trigger-lb-normal", 26, 26, 3)
         frame.shoulders[face]:SetPoint("CENTER", frame.dots[face], "CENTER", 28 * side, -2)
     end
     local bottom = piece(frame, "gamepad-radial-menu-bottomtext", 570, 151, -1, true)
@@ -351,6 +368,50 @@ local function count(group)
     return sum
 end
 
+--- What waits on the pages of an entry, a line each. With nothing lit it is
+--- Panoramica, which has them all.
+function Wheel.news(entry)
+    local ui, lines = Wheel.ui, {}
+    local core, words, pages = ui.core, L.gamepadWheel.news, {}
+    local group = entry and groups[entry.group]
+    for _, page in ipairs(group and group.pages or {}) do
+        pages[page] = true
+    end
+    if entry and entry.page == "notifications" then
+        local unread = ui:unreadNotices()
+        lines[1] = unread > 0 and (unread == 1 and words.unread[1] or words.unread[2]:format(unread)) or nil
+        return lines
+    end
+    for _, row in ipairs(Wheel.waiting or {}) do
+        if not entry or pages[row.page] then
+            lines[#lines + 1] = row.title
+        end
+    end
+    for _, page in ipairs({ "groups", "crafting", "recruiting" }) do
+        local value = pages[page] and core:ready() and (ui.pageCounts or {})[page]
+        if type(value) == "number" and value > 0 then
+            lines[#lines + 1] = value == 1 and words[page][1] or words[page][2]:format(value)
+        end
+    end
+    return lines
+end
+
+local function drawCard()
+    local frame = Wheel.frame
+    local card, entry = frame.card, Wheel.chosen and Wheel.faces[Wheel.face][Wheel.chosen]
+    local group = groups[entry and entry.group or not entry and "home"]
+    card.title:SetText(group and Shell.caption(group) or L[entry.page])
+    card.about:SetText(group and L.navigationAbout[group.key] or L.gamepadWheel.pages[entry.page] or "")
+    local lines = Wheel.news(entry)
+    local height = 16 + card.title:GetStringHeight() + 6 + card.about:GetStringHeight()
+    for index, line in ipairs(card.lines) do
+        line:SetText(lines[index] or "")
+        line:SetShown(lines[index] ~= nil)
+        height = height + (lines[index] and 10 + line:GetStringHeight() or 0)
+    end
+    card:SetSize(CARD, math.ceil(height + 18))
+end
+
 -- As in the wheel of the client the light jumps from a segment to the next,
 -- with a sound, and nothing else moves.
 local function light()
@@ -362,18 +423,19 @@ local function light()
         -- The picture points down; the client turns it the other way round.
         lit:SetRotation(math.pi - (index - 1) * math.pi / 4)
     end
+    drawCard()
 end
 
 local function draw()
     local frame = Wheel.frame
-    local named = shoulders[device().labelStyle] or shoulders.Letters
     frame.title:SetText(L.gamepadWheel.faces[Wheel.face])
     frame.home:SetText(sign("PAD1") .. " " .. Shell.caption(groups.home))
     frame.help:SetText(L.gamepadWheel.help:format(sign("PAD2"), sign("PADFORWARD")))
     for face = 1, 2 do
         local shown = face == Wheel.face and "neutral" or "inactive"
         frame.dots[face]:SetAtlas("gamepad-radialgamemenu-cursorbg-" .. shown)
-        frame.shoulders[face]:SetAtlas(named[face])
+        local button = face == 1 and "PADLSHOULDER" or "PADRSHOULDER"
+        frame.shoulders[face]:SetAtlas(Keys.atlas(Wheel.ui.core.platform, button))
     end
     for index, segment in ipairs(frame.segments) do
         local entry = Wheel.faces[Wheel.face][index]
@@ -386,21 +448,30 @@ local function draw()
 end
 
 --- Opens the wheel, always on the first face. In combat it only says why not.
-function Wheel.open()
-    if not Wheel.ui or addon.releaseBlocked then
+--- `sample` is what a rehearsal shows in place of the guild, until it closes: it
+--- opens no page.
+function Wheel.open(sample)
+    local ui = sample or Wheel.ui
+    if not ui or addon.releaseBlocked then
         return
-    elseif fighting() then
+    elseif fighting(ui) then
         addon.Widgets.printLine(L.gamepadWheel.combat)
         return
     end
     -- Opened over a page, B goes back to it.
-    local back = Wheel.mode == "page"
+    local back = not sample and Wheel.mode == "page"
     Wheel.release()
+    if sample then
+        Wheel.real, Wheel.ui = Wheel.ui, sample
+    end
     Wheel.back = back
     Wheel.frame = Wheel.frame or buildWheel()
     -- A stick already pushed when the wheel opens chooses nothing until it rests.
     Wheel.face, Wheel.chosen, Wheel.aiming, Wheel.ignored = 1, nil, false, pushed()
     Wheel.heard, Wheel.closed = {}, nil
+    local core, at = Wheel.ui.core, Wheel.ui.core.platform:serverTime()
+    Wheel.waiting = at and core:ready() and core.settings and addon.HomeWaiting.list(core, at) or {}
+    Wheel.style = Keys.device(Wheel.ui.core.platform).labelStyle
     draw()
     Wheel.frame:Show()
     sound("OPEN")
@@ -455,76 +526,64 @@ end
 
 -- A page with the joystick ----------------------------------------------------
 
-local function buildStrip()
-    local strip = CreateFrame("Frame", nil, UIParent)
-    strip:SetFrameStrata("FULLSCREEN")
-    strip:SetSize(680, 44)
-    strip:SetPoint("BOTTOM", 0, 40)
-    Theme.raise(strip, colors.window, colors.goldTitle)
-    strip.help = Theme.text(strip, "panel", colors.text)
-    strip.help:SetPoint("LEFT", 16, 0)
-    strip.key = Theme.text(strip, "panel", colors.goldTitle)
-    strip.key:SetPoint("RIGHT", -16, 0)
-    strip:Hide()
-    return strip
+--- Leaves what stands over the game: back to the window when it is open, else
+--- to the game.
+function Wheel.leave()
+    Wheel.release()
+    if Wheel.ui and Wheel.ui:onScreen() then
+        Wheel.take()
+    end
 end
 
 --- Gives the joystick to the window, opened again where it was.
-function Wheel.take(by)
-    local ui = Wheel.ui
+function Wheel.take(by, board)
+    local ui = board or Wheel.ui
     if not ui or addon.releaseBlocked then
         return
     elseif fighting() then
-        addon.Widgets.printLine(L.gamepadWheel.combat)
+        if ui:onScreen() then
+            -- Left open before the fight, now in the way.
+            ui.frame:Hide()
+        else
+            addon.Widgets.printLine(L.gamepadWheel.combat)
+        end
         return
     end
-    if not ui:onScreen() then
+    if not board and not ui:onScreen() then
         ui:show()
     end
     if not ui:onScreen() then
         return
     end
     Wheel.release(by)
-    Wheel.strip = Wheel.strip or buildStrip()
-    Wheel.strip.key:SetText("")
-    Wheel.strip.help:SetText(
-        L.gamepadWheel.page:format(
-            sign("PAD2"),
-            sign("PADLSHOULDER"),
-            sign("PADRSHOULDER"),
-            sign("PADFORWARD"),
-            sign("PADBACK")
-        )
-    )
-    Wheel.strip:Show()
-    if Wheel.watched ~= ui.frame then
-        Wheel.watched = ui.frame
-        -- Closed with the mouse or with Esc: nothing of ours hears any more.
-        ui.frame:HookScript("OnHide", function()
-            if Wheel.mode == "page" then
-                Wheel.release()
+    if not Wheel.watched[ui.frame] then
+        Wheel.watched[ui.frame] = true
+        -- Closed with the mouse or with Esc, or a board that did its part:
+        -- nothing of ours hears any more.
+        ui.frame:HookScript("OnHide", function(frame)
+            if Wheel.mode == "page" and Page.ui and Page.ui.frame == frame then
+                Wheel.leave()
+            end
+            if Page.grown and Page.grown.frame == frame then
+                Page.restore()
             end
         end)
     end
+    local settings = not board and Wheel.active and ui.core.settings
+    if settings and not settings.joystickTaught then
+        settings.joystickTaught = true
+        addon.GamepadLesson.open(ui.core.platform, ui.frame)
+    end
     listen("page")
+    Page.start(ui)
 end
 
--- The chapter before or after the open one.
-local function turn(step)
-    local ui = Wheel.ui
-    local group, view = Shell.groupOf(ui.page), ui[ui.page]
-    local screen = type(view) == "table" and view.shellTab and view:shellTab()
-    local pages, current = {}, 1
-    for _, key in ipairs(group and group.pages or {}) do
-        if ui.tabs[key].available then
-            pages[#pages + 1] = key
-            if key == ui.page or screen and key == ui.page .. "#" .. screen then
-                current = #pages
-            end
-        end
-    end
-    if #pages > 1 then
-        ui:openTab(pages[(current - 1 + step) % #pages + 1])
+--- The key that gives the joystick to Viperium: to what waits for an answer,
+--- else to the window where it was.
+function Wheel.answer()
+    local board = Wheel.ui and not fighting() and not addon.releaseBlocked and Boards.first(Wheel.ui)
+    if not (board and Boards.take(Wheel.ui, board)) then
+        Wheel.take()
     end
 end
 
@@ -564,20 +623,25 @@ local function pressWheel(button)
 end
 
 local function pressPage(button)
-    Wheel.strip.key:SetText(
-        L.gamepadWheel.pressed:format(cross[button] and L.gamepadWheel.cross or sign(button))
-    )
-    if button == "PAD2" then
-        Wheel.release()
-        Wheel.ui:toggle()
-    elseif button == "PADLSHOULDER" then
-        turn(-1)
-    elseif button == "PADRSHOULDER" then
-        turn(1)
-    elseif button == "PADFORWARD" then
+    if button == "PADFORWARD" then
         Wheel.open()
+    elseif
+        button == "PADBACK"
+        and native("IsKeyDown", "PADLTRIGGER") == true
+        and not Page.ui.board
+        and Boards.first(Wheel.ui)
+    then
+        -- The same keys as from the game: something arrived meanwhile.
+        Wheel.answer()
     elseif button == "PADBACK" then
         Wheel.release()
+        if Page.grown then
+            Page.away(
+                Wheel.complete and L.gamepadPage.away:format(sign("PADLTRIGGER"), sign("PADBACK")) or ""
+            )
+        end
+    else
+        Page.press(button)
     end
     return true
 end
@@ -594,9 +658,9 @@ function Wheel.press(button)
     return (Wheel.mode == "wheel" and pressWheel or pressPage)(button)
 end
 
--- The trial -------------------------------------------------------------------
+-- Listening -------------------------------------------------------------------
 
---- What its row in Opzioni says.
+--- What its row in Opzioni says: how it opens, with the keys there are.
 function Wheel.about()
     local words = L.gamepadWheel
     if not Wheel.active then
@@ -604,7 +668,7 @@ function Wheel.about()
     end
     local held = sign("PADLTRIGGER")
     return Wheel.complete and words.ready:format(held, sign("PADFORWARD"), held, sign("PADBACK"))
-        or words.sticks:format(held)
+        or words.sticks
 end
 
 --- What the wheel heard the last time it was open and what closed it, a line of
@@ -619,48 +683,20 @@ function Wheel.trace()
     end
     table.sort(sticks)
     return ("WHEEL-01 | pad=%s closed_by=%s | %s"):format(
-        device().labelStyle or "unknown",
+        Wheel.style or "unknown",
         Wheel.closed or "still_open",
         sticks[1] and table.concat(sticks, ", ") or "no_stick"
     )
 end
 
--- Without the keys: both sticks held down for a second. Nothing is kept from
--- the game, the state is only read.
-local function watchSticks()
-    local timer = Wheel.ui.core.platform.api.C_Timer
-    if type(timer) ~= "table" or type(timer.NewTicker) ~= "function" then
-        return
-    end
-    local since = 0
-    Wheel.ticker = timer.NewTicker(Wheel.beat, function()
-        if
-            not Wheel.mode
-            and not fighting()
-            and native("IsKeyDown", "PADLSTICK")
-            and native("IsKeyDown", "PADRSTICK")
-        then
-            since = since + Wheel.beat
-            if since >= Wheel.hold then
-                since = 0
-                Wheel.open()
-            end
-        else
-            since = 0
-        end
-    end)
-end
-
---- Starts the trial and opens the wheel. Returns false when it cannot.
-function Wheel.start(ui)
+local function start(ui)
     Wheel.ui, Wheel.held = ui, {}
-    if Wheel.active or fighting() or not UIParent or not addon.GameWindows.gamepad(ui.core.platform) then
-        return false
+    Wheel.active, Wheel.complete, Wheel.since = true, assign(), 0
+    local settings = ui.core.settings
+    if not settings.joystickGreeted then
+        settings.joystickGreeted = true
+        addon.Widgets.printLine(Wheel.about())
     end
-    Wheel.active, Wheel.complete = true, assign()
-    watchSticks()
-    Wheel.open()
-    return true
 end
 
 --- Ends it: the two keys do what they did before.
@@ -669,9 +705,50 @@ function Wheel.stop()
         return
     end
     Wheel.release()
+    Page.restore()
     native("ClearOverrideBindings", Wheel.owner)
-    if Wheel.ticker then
-        Wheel.ticker:Cancel()
+    Boards.tick(Wheel.ui, false)
+    Wheel.active, Wheel.complete, Wheel.ui = nil, nil, nil
+end
+
+-- Without the keys: both sticks held down for a second. Nothing is kept from
+-- the game, the state is only read.
+local function watchSticks()
+    local both = not Wheel.mode and native("IsKeyDown", "PADLSTICK") and native("IsKeyDown", "PADRSTICK")
+    Wheel.since = both and not fighting() and Wheel.since + Wheel.beat or 0
+    if Wheel.since >= Wheel.hold then
+        Wheel.since = 0
+        -- One gesture for both: what waits for an answer comes first.
+        local board = Boards.first(Wheel.ui)
+        if board and board.verb then
+            Boards.take(Wheel.ui, board)
+        else
+            Wheel.open()
+        end
     end
-    Wheel.active, Wheel.complete, Wheel.ticker = nil, nil, nil
+end
+
+--- Each half second (Main.lua): the joystick is served while the client shows
+--- its gamepad interface, which the player can change while the game runs, and
+--- the switch in Opzioni is on.
+function Wheel.tick(ui)
+    local settings = ui.core.settings
+    local wanted = type(settings) == "table"
+        and UIParent
+        and settings.joystickOff ~= true
+        and not addon.releaseBlocked
+        and addon.GameWindows.gamepad(ui.core.platform)
+    if wanted and not Wheel.active then
+        Wheel.ui = ui
+        if not fighting() then
+            start(ui)
+        end
+    elseif Wheel.active and not wanted then
+        Wheel.stop()
+    elseif Wheel.active and not Wheel.complete then
+        watchSticks()
+    end
+    if Wheel.active then
+        Boards.tick(ui, not Wheel.mode, Wheel.complete)
+    end
 end

@@ -12,6 +12,21 @@
 - **Healers**: talents of today's best players for Discipline and Holy Paladin, a second Restoration Druid with Insect Swarm, oils for the weapon. Marksmanship: shots go on while casting, only movement stops them.
 - **Quests of the dungeons**: twenty details corrected from Alcaz Prison to Blackrock Spire. New: The Princess Saved? and the three dungeon steps of the Paladin's charger, also in **Seguimi**.
 - **Herbs**: each place gives twice as many since 17 December, and a point of Herbalism stays likely for longer. Five more herds to skin.
+
+## 3.133.0
+
+- **Viperium with the joystick alone**: inside the pages the cross chooses, in a gold frame; A opens, B goes back, X presses the golden button, Y opens **Altro** with what is left; LB RB and LT RT turn the names that carry their picture; the right stick scrolls. A line under the window says what each button does now, and the window grows where the screen has room. Everything in every page can be reached, without the mouse.
+- The wheel and the pages answer as soon as the joystick interface is on: nothing to start any more. **Opzioni › Joystick** turns them off. New files: close and open the game again. Not tried in the game yet.
+- **Messages without a keyboard**: with the joystick interface **Scrivi** opens the sentences ready for that place (a search, an order, a recipe, a profile, a recruit), with names, roles and items already in them. A sends. The two used last are at the top, **Scrivi altro…** has the letters on the screen with the words suggested.
+- **Answering a whisper**: a notice shows who wrote, and LT + View opens the answers. Viperium never sends anything by itself.
+- **Search and fields without a keyboard**: **Cerca** lights only the letters that lead to something and shows the results beside them; the other fields open the letters, and the numbers change with left and right.
+- **What stands over the game answers to the joystick**: a line says LT + View when something waits for an answer. The raid loot has A Need, X Greed, B Pass; notices, the campaign, Seguimi, Guidami and the others have their buttons written under them, and Y moves the ones that stay on the screen. The cross goes from one to the next.
+- **Notes without writing**: with the joystick the note of an order and of an event opens on ready lines, to put in and take out; **Scrivi altro…** has the letters.
+- **Discord and Telegram**: with the joystick the window of the invite shows a code to frame with the phone.
+- **The buttons explained**: a sheet the first time the window is used with the joystick, then from **Opzioni › Tasti del joystick**. Beside the wheel a card says what the lit page is and what waits there.
+- With the joystick LT and RT go through the zones of **Missioni**, and the search of the members lights only the letters that go on.
+- **Short vibration** for the raid loot and the searches for companions, off in the options of the notices.
+- **Diagnostica › Prove**: "Tasti del joystick" and "Rispondi a un sussurro col joystick". New files: close and open the game again. None of this is tried in the game yet.
 - Joystick wheel: the buttons are written with their picture on the joystick in use, and the middle says which one opens Panoramica.
 - Report of Diagnostica: what the wheel heard and what closed it, in case it happens again.
 

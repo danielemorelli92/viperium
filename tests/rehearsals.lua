@@ -125,6 +125,11 @@ local function run(id)
             seen.whisper = true
             whisper:Hide()
         end
+        local lesson = runtime.GamepadLesson.shown
+        if lesson and lesson.shade:IsShown() then
+            seen.lesson = true
+            lesson.shade:Hide()
+        end
         local link = stage.ui.linkWindow
         if link and link.frame:IsShown() then
             seen.link = true
@@ -237,7 +242,9 @@ local wanted = {
     wishFull = { "wishFull" },
     guildLink = { "link" },
     whisperLine = { "whisper" },
+    whisperAnswer = { "whisper" },
     wheel = { "wheel" },
+    gamepadLesson = { "lesson" },
     recruitInvite = { "recruitCard" },
     recruitBox = { "recruitLine" },
     recruitTurn = { "recruit" },

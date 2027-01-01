@@ -253,6 +253,7 @@ local function buildInputs(self, quantity, notes)
     self.inputs.notes:SetPoint("TOPLEFT", fieldLeft, -10)
     self.inputs.notes:SetPoint("RIGHT")
     self.inputs.notes:SetHeight(34)
+    self.inputs.notes.notes, self.inputs.notes.letterLimit = L.letters.orderNotes, 100
     if self.inputs.notes.SetMaxBytes then
         self.inputs.notes:SetMaxBytes(100)
     end

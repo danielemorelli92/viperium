@@ -42,7 +42,7 @@ function View:buildSide(pane)
         return control
     end
     self.contact = action("primary", L.recipeContact, function()
-        self:whisper(self.contactOwner)
+        self:whisper(self.contactOwner, self.selection and self.selection.item)
     end)
     self.request = action("secondary", L.recipeCreateWish, function()
         self:statusOf(self.recipes:publish("W", self.selection.item, durations[self.duration]))

@@ -243,6 +243,7 @@ test("with the gamepad interface a whisper never touches the chat of the client"
         Hide = function()
             shown = false
         end,
+        SetHeight = function() end,
     }
     Line.status = {
         GetText = function() end,

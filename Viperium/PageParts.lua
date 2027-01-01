@@ -130,6 +130,12 @@ function Parts.chapters(parent, onChoose)
     strip:SetHeight(Parts.chaptersHeight)
     Theme.line(strip, "BOTTOM", colors.dividerStrong)
     strip.tabs, strip.items = {}, {}
+    Theme.turning(strip, function()
+        return strip.tabs
+    end, function(tab)
+        return tab.key == strip.chosen
+    end, true)
+    strip.chapters = true
     local function build(index)
         local tab = Theme.surface(strip, function(control)
             onChoose(control.key)
@@ -392,6 +398,7 @@ function Parts.confirm(parent)
                 action[3]()
             end
         end, 34)
+        box.buttons[index].leadsBack = index == 1 and "close" or nil
     end
     function box.ask(_, data)
         box.actions = { { data.back or addon.L.eventKeep, "secondary" } }

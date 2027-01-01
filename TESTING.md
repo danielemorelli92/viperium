@@ -1552,20 +1552,52 @@ Simulated tests and offline pictures only: **NOT RUN** on Forever. New files: cl
 
 If the corners are twice as large, or half, the client counts the scale of a texture in another way: say so with a picture.
 
-## Wheel for the joystick, a trial (owner, 2027-01-01)
+## Viperium with the joystick (owner, 2027-01-01)
 
-Automated: `tests/gamepad_wheel.lua`, the rehearsal `wheel`, the previews `joystick-ruota-1`, `joystick-ruota-2` and `joystick-pagina`. **NOT RUN** on Forever. There are new files: close and open the game again. Five minutes, with a joystick and its interface on, out of combat:
+Automated: `tests/gamepad_wheel.lua`, `tests/gamepad_writing.lua`, `tests/gamepad_boards.lua`, `tests/gamepad_pages.lua` (the joystick wanders at random in every page; `PRESSES=500 lua tests/run.lua gamepad_pages` for a long walk), the rehearsal `wheel`, the previews `joystick-*`. In the game the owner saw only the first wheel open. **NOT RUN** on Forever for everything else. There are new files: close and open the game again. With a joystick and its interface on.
 
-1. **Opzioni → Ruota per il joystick (prova) → Prova**: the wheel opens. Without the row, the addon does not see the joystick interface. Note what the line under the name says now: keys with LT, or the two sticks.
-2. Point the right stick at a segment: it lights up with a sound, follows the stick from one to the next and stays lit until it is let go; then that page opens. The camera does not turn meanwhile. Compare with the wheel of the game: place, light, sounds. Push, click the stick, let go: nothing opens. Again with the cross and A. (3.130.0 and 3.131.0 closed the wheel at the first move. If it happens again, go straight to **Diagnostica → Raccogli diagnostica** and keep the line `WHEEL-01`: it names each stick the game spoke of, how far it was pushed and what closed the wheel.)
+The wheel
+
+1. At the login one line in the chat says how it opens. **Opzioni → Joystick** is on and says the same: keys with LT, or the two sticks. Without the row, the addon does not see the joystick interface.
+2. **LT + Menu**: the wheel opens. Point the right stick at a segment: it lights up with a sound, follows the stick and stays lit until it is let go; then that page opens. The camera does not turn meanwhile. Compare with the wheel of the game: place, light, distances, sounds. (3.130.0 and 3.131.0 closed the wheel at the first move. If it happens again, go straight to **Diagnostica → Raccogli diagnostica** and keep the line `WHEEL-01`: it names each stick the game spoke of, how far it was pushed and what closed the wheel.)
 3. LB and RB turn the wheel; B closes it, or goes back to the page it was opened from; Menu closes it and the wheel of the game opens, at the first press. LT + Menu with the wheel open closes it and it stays closed.
-4. On a page, press A, X, Y, the cross, LT and RT: the strip at the bottom names each one, and the character does nothing. LB and RB change the chapter. The left stick still walks.
-5. B closes the window; View leaves it open. After both, every button works in the game, also one held down meanwhile.
-6. **LT + Menu** opens the wheel, **LT + View** goes back to the window. Again with the bags or the map of the game open.
-7. Both sticks held for a second open the wheel. They also start the run and the ping: say whether it annoys.
-8. Begin a fight with the wheel open, then with a page: it closes and the abilities answer at once. In the fight LT + Menu writes only one line in the chat.
-9. Then change target ten times: no "has been blocked". As administrator, no new row in **Diagnostica → Blocchi**.
-10. **Termina** in Opzioni, or /reload: LT + Menu and LT + View do what they did before.
+4. Again LT + Menu and LT + View with the bags or the map of the game open.
+
+A page
+
+5. The window goes to the middle, larger where the screen has room, with the line of the buttons under it. The cross moves the gold frame: everything on the page can be reached, and what is chosen is always in sight. Held down, it goes on by itself.
+6. A opens, B comes back to the same row, and from the first page closes. X presses the golden button. Y opens **Altro** from the right; there left and right change a choice, and B closes it.
+7. LB and RB, LT and RT turn the names that carry their picture. LT + Menu and LT + View do not turn anything.
+8. The right stick scrolls and the left one still walks. The words of an item or of a button appear by themselves beside the window.
+9. A drop-down opens our list; the first press of A within a third of a second does nothing.
+10. View gives the joystick back and leaves the window open and as large as it is, until it closes: the line under it says how to come back. After B and after View every button works in the game, also one held down meanwhile.
+
+Writing
+
+11. A whisper from a friend: a notice with the name and **LT + View Rispondi**. LT + View: the text and the answers; A sends the lit one, the chat shows it and the joystick is back to the game. Again within five minutes of another whisper, with the window open too.
+12. **Scrivi** in a search for a dungeon: the sentence with the name of the dungeon and the role. **Scrivi altro…**: letters, suggested words, X deletes (held, it goes on), Y is a space, B goes back to the sentences.
+13. **Cerca**: the letters open by themselves, only the useful ones are lit, the results are on the right. The field of a search on another page opens the letters and the page follows. A field of numbers changes with left and right.
+
+Over the game. **Diagnostica → Prove** shows each of them without waiting for it, and LT + View reaches what a rehearsal shows too, down to the strip at its end.
+
+14. A notice: A, X, Y and B do what the line under it says, and its time stops meanwhile. With two notices the cross goes from one to the other.
+15. Seguimi or Guidami, window closed: LT + View takes it; LB and RB change step, Y moves it and A leaves it there, also after a /reload; B gives the joystick back and it stays.
+16. Raid loot, in two or more: A Need, X Greed, B Pass, and the joystick is back to the game.
+
+The game
+
+17. Begin a fight with the wheel open, then with a page, then with the page left open by View: it closes and the abilities answer at once; LT + View after the fight brings the page back. A whisper that came in the fight has its notice after it. In the fight LT + Menu writes only one line in the chat.
+18. Then change target ten times: no "has been blocked". As administrator, no new row in **Diagnostica → Blocchi**.
+19. **Opzioni → Joystick** off: LT + Menu and LT + View do what they did before. Off after a /reload too.
+
+Later additions
+
+20. The first page opened with the joystick shows the sheet of the buttons, once; A closes it. Again from **Opzioni → Tasti del joystick**. The pictures are those of the joystick in use.
+21. The card beside the wheel follows the lit page and covers nothing.
+22. The note of an order and of an event: ready lines go in and out, B keeps them.
+23. Discord and Telegram in the menu of the guild: the phone reads the code from the screen.
+24. The joystick shakes shortly with the raid loot and a search for companions; not with the option off.
+25. In **Missioni** LT and RT go from one zone to the next; in **Membri** the search lights only the letters that go on, and A opens one of the members on the right.
 
 ## Fishing and Cooking, and every material with its merchant (owner, 2027-01-01)
 

@@ -114,6 +114,8 @@ function View:buildAnswer(panel)
     self.others = Theme.choices(body, captions, function(index)
         self:answer(others[index])
     end, false, 32)
+    -- Each one answers the event: with the joystick they are pressed, not turned.
+    self.others.turn = nil
     for index, code in ipairs(others) do
         self.answers[code] = self.others.buttons[index]
     end

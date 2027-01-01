@@ -933,6 +933,7 @@ function View:draw()
         self.started = true
         if face == "choose" then
             addon.NoticeCard.sound(self.core)
+            addon.GamepadKeys.shake(self.core)
         end
     end
     if strip then

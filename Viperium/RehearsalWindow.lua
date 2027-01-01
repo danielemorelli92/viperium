@@ -344,11 +344,15 @@ end
 
 --- Ends the rehearsal; `back` reopens the main window on the list.
 function Rehearsal:finish(back)
+    local joystick = addon.GamepadWheel.mode == "page"
     self:stop()
     self.scene = nil
     self:draw()
     if back and self.main then
         self.main:Show()
+        if joystick then
+            addon.GamepadWheel.take()
+        end
     end
 end
 
