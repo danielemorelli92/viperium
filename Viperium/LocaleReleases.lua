@@ -34,6 +34,27 @@ L.releaseBlocked =
 -- is in CHANGELOG.md.
 L.releaseChanges = {
     {
+        version = "3.140.0",
+        {
+            "calendar",
+            "fixed",
+            "Prenotazioni durante un boss",
+            "Dopo lo scontro arrivano anche le prenotazioni e le risposte date dagli altri nel frattempo.",
+        },
+        {
+            "tournaments",
+            "fixed",
+            "Gare di un torneo",
+            "Se due persone cambiano due gare insieme, restano entrambe le modifiche.",
+        },
+        {
+            "dungeonLoot",
+            "better",
+            "Guide dei Dungeon",
+            "Chiavi, cancelli e scorciatoie più precisi in Stratholme, Krol'dok Stronghold, Shaper's Terrace e Hall of Thanes.",
+        },
+    },
+    {
         version = "3.139.0",
         {
             "upgrades",
