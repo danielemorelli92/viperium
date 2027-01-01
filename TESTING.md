@@ -752,7 +752,7 @@ Automated tests (`tests/fishing_loot.lua`, `tests/ui_smoke.lua`, preview lint) c
 
 ## Notices over the game
 
-Automated tests (`tests/ui_smoke.lua`, `tests/notifications.lua`, `tests/rehearsals.lua`) cover the column, the waiting notices, the time, the texts, the saved place and the sound switches. In the game, with Impostazioni › Diagnostica › Prove:
+Automated tests (`tests/ui_smoke.lua`, `tests/notifications.lua`, `tests/rehearsals.lua`) cover the column, the waiting notices, the time, the texts and the saved place. In the game, with Impostazioni › Diagnostica › Prove:
 
 1. Run every notice of the list: each card is at the left over the chat, its texts are inside it, and one soft sound plays.
 2. Run the notices in a row: three cards at most, one over the other, and the next comes when one goes.
@@ -1810,3 +1810,15 @@ Automated tests: `tests/map_art.lua`, `tests/dungeon_walk_data.lua`. **NOT RUN**
 2. Seguimi in Dire Maul East at Lethtendris: the platform, the ladder named Rampa, the way from the north. **Tutta** and **Vicino** change the map, also at the next step.
 3. Is the ramp where the map says, and is the way around the platform right?
 4. Blackrock Depths and another Classic dungeon: the game's map there too, whole.
+
+## The sounds of the addon (owner, 2027-01-01)
+
+Automated tests (`tests/sounds.lua`, the preview pages `impostazioni-suoni*`) cover what each thing starts with, the choices, the silence, the old switches and the page, also with the gamepad interface. **NOT RUN** on Forever:
+
+1. Opzioni › Suoni: press **Ascolta** on some rows, then choose each sound of the list once. Every one is heard as soon as it is chosen. Tell us which are silent (the row says so), too loud, too long or hardly fit their name.
+2. Turn the sound of the game off and press **Ascolta**: the row may say that the game did not play it. Tell us whether it does.
+3. Put **Annunci** on **Nessuno** and **Eventi a cui partecipi** on **Sveglia**, then run their notices from Diagnostica › Prove: the first is silent, the second is the alarm.
+4. Turn **Suoni di Viperium** off: the other rows go away, no notice is heard and, with the joystick, neither is the wheel. Turn it on again: the choices of before are there. **Ripristina** puts them back and goes away.
+5. `/reload`: the choices stay.
+6. With the joystick: reach a list with the cross, A opens it, the cross and A choose, B closes it without changing anything.
+7. Who had turned off "Suono degli avvisi" before the update finds the notices on **Nessuno**.

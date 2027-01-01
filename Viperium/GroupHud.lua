@@ -115,7 +115,7 @@ local function buildActions(self, card)
     card.stop = Theme.actionButton(card, "red", L.signalWithdraw, 130, function()
         local status, listing = self.core.outside:stop(self.key)
         if status == "signalWithdrawn" then
-            Parts.sound(self.core, "leave")
+            addon.Sounds.play(self.core, "leave")
             status = listing
         end
         self:say(status)
@@ -390,7 +390,7 @@ function Hud:tick()
         -- A search started now, not one found at login.
         if self.known and not self.known[entry.key] then
             self.page = index
-            Parts.sound(core, "queue")
+            addon.Sounds.play(core, "queue")
         end
     end
     self.states, self.known = states, known

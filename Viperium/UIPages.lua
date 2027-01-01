@@ -34,6 +34,7 @@ local pageViews = {
     collection = addon.CollectionView,
     notifications = addon.InboxView,
     notificationSettings = addon.InboxView,
+    sounds = addon.SoundView,
     announcements = addon.AnnouncementsView,
     discord = addon.DiscordView,
     publicCopies = addon.PublicRelayView,
@@ -616,8 +617,10 @@ function makers.notifications(ui, make)
     )
 end
 
-function makers.notificationSettings(_, make)
-    return make(nil, "settings")
+function makers.notificationSettings(ui, make)
+    return make(nil, "settings", function()
+        ui:navigate("sounds")
+    end)
 end
 
 function makers.discord(ui, make)

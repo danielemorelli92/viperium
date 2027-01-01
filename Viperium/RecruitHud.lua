@@ -50,31 +50,6 @@ function Hud:say(status)
     self:tick()
 end
 
--- The first of each list that the client has. The start of a shared session of quests
--- for a campaign or for who recruits alone; a place shared in the chat for each message
--- in General; the alarm of the clock of the game for the button that comes
--- on, which must be heard by who looks elsewhere.
-local sounds = {
-    start = { "QUEST_SESSION_ACTIVATE", "PVP_ENTER_QUEUE", "IG_QUEST_LIST_COMPLETE" },
-    send = { "UI_MAP_WAYPOINT_CHAT_SHARE", "MAP_PING", "IG_CHAT_EMOTE_BUTTON" },
-    ready = { "ALARM_CLOCK_WARNING_3", "ALARM_CLOCK_WARNING_2", "UI_BNET_TOAST" },
-}
-
--- Plays one, unless the player turned the sounds of the notices off.
-local function play(core, name)
-    local api = core.platform.api
-    if addon.NoticeCard.style(core).sound == false or type(api.SOUNDKIT) ~= "table" then
-        return
-    end
-    for _, kit in ipairs(sounds[name]) do
-        local id = api.SOUNDKIT[kit]
-        -- The client answers false, or nothing at all, for a sound that it does not play.
-        if type(id) == "number" and core.platform:read(api.PlaySound, id) == true then
-            return kit
-        end
-    end
-end
-
 -- What closes a zone: the next time that the button comes on is news again. A turn that
 -- goes to the others and back is not.
 local closing = { wait = true, nowhere = true, arriving = true }
@@ -90,7 +65,7 @@ local function ring(self, state)
     end
     self.rung = state.map
     if not self.joining and not self.hidden then
-        play(self.core, "ready")
+        addon.Sounds.play(self.core, "recruitTurn")
     end
 end
 
@@ -109,7 +84,7 @@ function Hud:join(alone)
     self:say(alone and service:goAlone() or service:join())
     self.joining = nil
     if not on and service:active() then
-        play(self.core, "start")
+        addon.Sounds.play(self.core, "recruitStart")
     end
     self.ui:refresh()
 end
@@ -228,7 +203,7 @@ function Hud:frame(style)
         send = function()
             local status = self.core.recruiting:send()
             if not status then
-                play(self.core, "send")
+                addon.Sounds.play(self.core, "recruitSend")
             end
             self:say(status)
         end,

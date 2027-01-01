@@ -4701,8 +4701,11 @@ do
     assert(not (mainUi.toasts[2] and mainUi.toasts[2]:IsShown()), "one sample at a time")
     sample.close.scripts.OnClick()
     assert(not sample:IsShown())
-    -- The notice sound is on by default; the race sounds keep what they were.
-    assert(inbox.sound.control:GetChecked() and not inbox.raceSounds.control:GetChecked())
+    -- The sounds are chosen on their own page.
+    click(inbox.soundsButton)
+    equal(mainUi.page, "sounds")
+    click(optionsLink)
+    equal(mainUi.page, "notificationSettings")
     settings.noticePreferences.place, settings.noticePreferences.scale = nil, nil
     equal(inbox.duration.control.selected, 5)
     click(inbox.duration.control.buttons[12])

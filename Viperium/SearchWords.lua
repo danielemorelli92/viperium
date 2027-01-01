@@ -134,7 +134,8 @@ addon.SearchWords = {
                 "seguimi",
             },
         },
-        { pages = { "notificationSettings" }, words = { "suono", "suoni", "avviso" } },
+        { pages = { "notificationSettings" }, words = { "avviso" } },
+        { pages = { "sounds" }, words = { "suono", "audio", "muto", "silenzio", "volume" } },
         { pages = { "options" }, place = "news", words = { "novita", "versione", "aggiornamento" } },
     },
 }
