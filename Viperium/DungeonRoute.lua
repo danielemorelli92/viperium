@@ -131,11 +131,21 @@ function Route:cell(index)
     return cell
 end
 
-function Route:set(key)
+--- The bosses of a dungeon; with `all` also the way through and the enemies, first.
+function Route:set(key, all)
     self.stops = {}
     for _, stop in ipairs((Route.stops(key))) do
-        if stop.kind == "boss" then
+        if all or stop.kind == "boss" then
             self.stops[#self.stops + 1] = stop
+        end
+    end
+end
+
+--- The token of a stop, which may come from another reading of the dungeon.
+function Route:token(wanted)
+    for index, stop in ipairs(self.stops) do
+        if stop.kind == wanted.kind and stop.group == wanted.group then
+            return self.cells[index]
         end
     end
 end
@@ -158,9 +168,9 @@ function Route:arrange(width, count)
         cell.about:SetWidth(cellWidth - 4)
         Route.setToken(cell.face, cell.sign, self.platform, stop)
         Theme.fitText(cell.name, stop.name, cellWidth < 96 and "meta" or "body", cellWidth - 4)
-        Theme.setText(cell.about, stop.group.rare and L.dungeonLootRare or "")
+        Theme.setText(cell.about, stop.group and stop.group.rare and L.dungeonLootRare or "")
         cell.about:SetTextColor(unpack(colors.sky))
-        local better = count(stop.group.items)
+        local better = stop.group and count(stop.group.items) or 0
         cell.better:SetShown(better > 0)
         Theme.setText(cell.better.text, tostring(better))
         cell.items = better == 1 and L.dungeonLootOneBetter

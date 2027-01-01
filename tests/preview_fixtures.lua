@@ -2096,9 +2096,10 @@ function Fixtures.views(ui, client)
         [16715] = "Wildheart Boots",
     }
     --- `tab` of Percorso BIS with the first `followed` of `count` pieces followed.
-    local function wishes(tab, count, followed, after, bare)
+    local function wishes(tab, count, followed, after, bare, pad)
         return function()
             local addon, core = Fixtures.context.runtime, ui.core
+            local view = pad and ui.bisRoadPad or ui.bisRoad
             local at = core.platform:serverTime()
             local items, owned = {}, addon.ItemSteps.owned
             local name, quality = core.platform.api.C_Item.GetItemNameByID, addon.Theme.itemQuality
@@ -2134,15 +2135,15 @@ function Fixtures.views(ui, client)
             end
             core.guild.wishes = shared
             squadFit(1, core.character)
-            ui.bisRoad:open(tab)
-            ui.bisRoad:wishesChanged()
+            view:open(tab)
+            view:wishesChanged()
             if after then
                 after(core)
             end
             client.settle()
-            ui.bisRoad.refresh = function() end
-            for _, view in pairs(ui.bisRoad.pages) do
-                view.draw = function() end
+            view.refresh = function() end
+            for _, shown in pairs(view.pages or {}) do
+                shown.draw = function() end
             end
             core.settings.wishes, core.guild.wishes, core.settings.wishMode = nil, nil, nil
             addon.ItemSteps.owned, addon.Theme.itemQuality = owned, quality
@@ -2150,6 +2151,18 @@ function Fixtures.views(ui, client)
             core.platform.api.C_Item.GetItemNameByID = name
             addon.Squads.of(core).fits = {}
         end
+    end
+    -- A list of the page of the joystick, for a bear of level 60.
+    function Fixtures.bearRoad(tab)
+        wishes("todo", 0, 0, function(core)
+            local member = core.roster.members[core.character]
+            local class = member.classID
+            member.classID = 11
+            ui.bisRoadPad:chooseBuild("feralBear")
+            ui.bisRoadPad:choose(tab)
+            client.settle()
+            member.classID = class
+        end, true, true)()
     end
     page("bis-percorso", "bisRoad", { wishes("todo", 13, 9) })
     page("bis-percorso-raid", "bisRoad", {
@@ -7611,7 +7624,13 @@ function Fixtures.views(ui, client)
         { "panoramica-sotto", "overview", "PADDDOWN", "PADDDOWN", "PADDDOWN" },
         { "pagina", "members", "PADDDOWN" },
         { "altro", "members", "PADDDOWN", "PAD4" },
-        { "equipaggiamento", "upgrades", "PADDDOWN", "PADDDOWN" },
+        { "equipaggiamento", "upgrades" },
+        { "equipaggiamento-scelta", "upgrades", "PADDLEFT", "PADDLEFT" },
+        { "equipaggiamento-sotto", "upgrades", "PADDDOWN", "PADDDOWN", "PADDDOWN" },
+        { "bis", "bisRoad", bis = "todo" },
+        { "bis-frattempo", "bisRoad", bis = "meanwhile" },
+        { "bis-manca", "bisRoad", bis = "gear" },
+        { "bis-dettaglio", "bisRoad", bis = "detail" },
         { "missioni", "rewardExperience", "PADDDOWN" },
         { "classe", "classGuide" },
         { "calendario", "calendar", "PADDDOWN" },
@@ -7620,6 +7639,14 @@ function Fixtures.views(ui, client)
         { "calendario-dettaglio", "calendar", "PADDDOWN", "PADDDOWN", "PAD1" },
         { "profilo", "members", "PADDDOWN", "PAD1" },
         { "reputazione", "reputations", "PADDDOWN", "PADDDOWN", reputation = 576 },
+        { "boss", "dungeonLoot", guide = { "blackrockDepths", "Phalanx" } },
+        { "boss-abilita", "dungeonLoot", "PADRSHOULDER", guide = { "blackrockDepths", "Phalanx" } },
+        { "boss-bottino", "dungeonLoot", "PADLSHOULDER", guide = { "blackrockDepths", "Phalanx" } },
+        { "boss-fasi", "dungeonLoot", "PADRSHOULDER", guide = { "onyxiasLair", "Onyxia" } },
+        { "dungeons", "dungeonLoot", "PADDRIGHT" },
+        { "dungeon", "dungeonLoot", dungeon = { dungeonKey = "blackrockDepths" } },
+        { "dungeon-bottino", "dungeonLoot", dungeon = { dungeonKey = "blackrockDepths", chapter = "loot" } },
+        { "dungeon-missioni", "dungeonLoot", dungeon = { dungeonKey = "maraudon", chapter = "quests" } },
         { "lettere", "search", typed = "Ma" },
         { "campo", "groups", typed = "gra" },
         { "note", "groups", typed = "Puntuali.", notes = true },
@@ -7647,6 +7674,42 @@ function Fixtures.views(ui, client)
                 wheel.ui = ui
                 wheel.take()
                 client.settle()
+                if step.guide then
+                    local found
+                    for _, stop in ipairs((addon.DungeonRoute.stops(step.guide[1]))) do
+                        found = stop.name:find(step.guide[2], 1, true) and stop or found
+                    end
+                    ui:navigate("dungeonGuide", nil, { key = step.guide[1], group = found.group })
+                    for _ = 1, 30 do
+                        ui.dungeonGuidePad:refresh()
+                    end
+                    addon.GamepadPage.read()
+                    client.settle()
+                end
+                if step.dungeon then
+                    ui:navigate("activities", nil, step.dungeon)
+                    for _ = 1, 30 do
+                        ui.activitiesPad.upgrades:measure(
+                            addon.DungeonCatalogue.equipment(step.dungeon.dungeonKey)
+                        )
+                        ui.activitiesPad:refresh()
+                    end
+                    addon.GamepadPage.read()
+                    client.settle()
+                end
+                if step.bis then
+                    ui.bisRoadPad.refresh = nil
+                    Fixtures.bearRoad(step.bis)
+                    addon.GamepadPage.read()
+                    client.settle()
+                end
+                if step[2] == "upgrades" then
+                    for _ = 1, 30 do
+                        ui.upgrades:refresh()
+                    end
+                    addon.GamepadPage.read()
+                    client.settle()
+                end
                 for index = 3, #step do
                     wheel.press(step[index])
                     client.settle()
@@ -7662,8 +7725,10 @@ function Fixtures.views(ui, client)
                     letters.refresh()
                     wheel.press("PADDRIGHT")
                 end
-                addon.GamepadPage.tick(1)
-                client.settle()
+                for _ = 1, step[2] == "upgrades" and 3 or 1 do
+                    addon.GamepadPage.tick(1)
+                    client.settle()
+                end
             end,
             root = function()
                 return (Fixtures.context.env or _G).UIParent
@@ -7671,6 +7736,8 @@ function Fixtures.views(ui, client)
             after = function()
                 wheel.release()
                 gamepad(false)
+                -- The next view begins in the window of the mouse.
+                addon.GamepadPage.restore()
                 client.screenWidth, client.screenHeight = unpack(step.screen)
                 if step.restore then
                     step.restore()

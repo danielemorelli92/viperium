@@ -17,7 +17,7 @@ Shelves.__index = Shelves
 addon.PadShelves = Shelves
 
 local heroHeight, artHeight, artShare = 190, 330, 0.78
-local headHeight, gap, shelfGap = 34, 14, 12
+local headHeight, gap, shelfGap, namesHeight = 34, 14, 12, 46
 local cardHeight, cardColumns, tileHeight, tileColumns = 146, 5, 74, 3
 
 -- The large part -----------------------------------------------------------------
@@ -178,6 +178,9 @@ local kinds = {
     tiles = { buildTile, writeTile, tileHeight, tileColumns },
 }
 
+--- The cards without a picture, for the pages that are not shelves.
+Shelves.tile = { build = buildTile, write = writeTile, height = tileHeight, columns = tileColumns, gap = gap }
+
 -- The controls of the next entry of a kind, made when they are needed.
 local function take(self, name)
     local pool = self.pools[name]
@@ -194,15 +197,15 @@ local function drawShelf(self, index, shelf, top)
     end
     head:SetPoint("TOPLEFT", 0, -top)
     local shelfTop = top - 4
-    Theme.setText(head, shelf.title)
+    Theme.setText(head, shelf.title or "")
     head:Show()
-    top = top + headHeight
+    top = top + (shelf.title and headHeight or 0)
     local name = shelf.tiles and "tiles" or "cards"
     local _, write, height, columns = unpack(kinds[name])
     local width = math.floor((self.width - (columns - 1) * gap) / columns)
     for place, entry in ipairs(shelf.entries) do
         local control = take(self, name)
-        control.data, control.entry, control.shelfTop = entry, entry.key, shelfTop
+        control.data, control.entry, control.shelfTop = entry, entry.key, shelf.title and shelfTop or nil
         control:SetSize(width, height)
         control:ClearAllPoints()
         control:SetPoint(
@@ -214,6 +217,24 @@ local function drawShelf(self, index, shelf, top)
         control:Show()
     end
     return top + math.ceil(#shelf.entries / columns) * (height + gap) + shelfGap
+end
+
+--- Names over the shelves, turned by LT and RT, when the cards are too many for
+--- one page: onTurn(key) asks for another group.
+function Shelves:turning(onTurn)
+    self.bar = Parts.names(self.pane, self.core.platform, namesHeight, onTurn)
+    self.bar:SetPoint("TOPLEFT", 0, -heroHeight)
+    self.scroll:SetPoint("TOPLEFT", -6, -heroHeight - namesHeight)
+end
+
+--- Another group begins from its first card.
+function Shelves:fresh()
+    self.focus = nil
+    self.scroll:SetVerticalScroll(0)
+    local ui = addon.GamepadPage.ui
+    if ui and ui.frame then
+        ui.frame.begin = self.pools.cards[1]
+    end
 end
 
 --- Draws the shelves; those without entries are left out.

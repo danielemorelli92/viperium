@@ -603,6 +603,7 @@ PadParts.lua
 PadShelves.lua
 PadList.lua
 PadHome.lua
+PadEquipment.lua
 PadMembers.lua
 PadGroups.lua
 PadCalendar.lua
@@ -633,6 +634,12 @@ DungeonLootDrawer.lua
 DungeonLootSearch.lua
 DungeonMapWays.lua
 DungeonGuideView.lua
+PadSheet.lua
+PadLoot.lua
+PadGuide.lua
+PadDungeon.lua
+PadDungeons.lua
+PadBis.lua
 DungeonQuests.lua
 DungeonQuestsView.lua
 TalentTrees.lua
@@ -699,6 +706,7 @@ ShellMenu.lua
 ShellBar.lua
 GamepadLesson.lua
 GamepadStops.lua
+GamepadTrail.lua
 GamepadSheet.lua
 GamepadPage.lua
 GamepadBoards.lua

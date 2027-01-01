@@ -336,7 +336,36 @@ function Client.new(options)
         end
         return left, bottom, width, height
     end
-    client.resolve = resolve
+
+    -- How large the units of a region are on the screen: frames can be scaled, and
+    -- each lays out what it holds in its own units, as in the client.
+    local function scaleOf(region)
+        local scale = 1
+        while region do
+            scale = scale * (region._frameScale or 1)
+            region = region._parent
+        end
+        return scale
+    end
+
+    -- The place of a region on the screen.
+    local function onScreen(region)
+        local left, bottom, width, height = resolve(region)
+        if left then
+            local scale = scaleOf(region)
+            return left * scale, bottom * scale, width * scale, height * scale
+        end
+    end
+    client.resolve = onScreen
+
+    -- The same, in the units of another region.
+    local function seenFrom(region, other)
+        local left, bottom, width, height = resolve(other)
+        if left then
+            local scale = scaleOf(other) / scaleOf(region)
+            return left * scale, bottom * scale, width * scale, height * scale
+        end
+    end
 
     local function explicitWidth(region)
         local w = region._width and region._width * (region._scale or 1)
@@ -349,13 +378,14 @@ function Client.new(options)
     function Region.computeRect(region)
         local scroll = region._scrollParent
         if scroll then
-            local sl, sb, _, sh = resolve(scroll)
+            local sl, sb, _, sh = seenFrom(region, scroll)
             if not sl then
                 return nil
             end
             local w, h = region._width or 0, region._height or 0
-            local top = sb + sh + (scroll._verticalScroll or 0)
-            return sl - (scroll._horizontalScroll or 0), top - h, w, h
+            local unit = scaleOf(scroll) / scaleOf(region)
+            local top = sb + sh + (scroll._verticalScroll or 0) * unit
+            return sl - (scroll._horizontalScroll or 0) * unit, top - h, w, h
         end
         if #region._pointOrder == 0 then
             return nil
@@ -364,7 +394,7 @@ function Client.new(options)
         for _, name in ipairs(region._pointOrder) do
             local anchor = region._points[name]
             local relative = anchor.relative
-            local rl, rb, rw, rh = resolve(relative)
+            local rl, rb, rw, rh = seenFrom(region, relative)
             if not rl then
                 return nil
             end
@@ -633,12 +663,12 @@ function Client.new(options)
         end
     end
 
-    function Region.GetEffectiveScale()
-        return 1
+    function Region:GetEffectiveScale()
+        return scaleOf(self)
     end
 
-    function Region.GetScale()
-        return 1
+    function Region:GetScale()
+        return self._isRegion and (self._scale or 1) or self._frameScale or 1
     end
 
     -- Visibility and hierarchy ----------------------------------------------
@@ -1450,12 +1480,14 @@ function Client.new(options)
         self._slice = nil
     end
 
-    -- A texture has a scale of its own; the frames here are all at one.
+    -- A texture has a scale of its own; that of a frame is for all it holds.
     function Region:SetScale(scale)
         if self._isRegion then
             self._scale = scale
-            touch()
+        else
+            self._frameScale = scale
         end
+        touch()
     end
 
     function Region:SetRotation(radians)
@@ -2130,7 +2162,7 @@ function Client.new(options)
     -- Every visible, drawable region under `root`, in paint order, with
     -- window-relative rectangles (origin at the root's top left, y down).
     function client.dump(root)
-        local rl, rb, _, rh = resolve(root)
+        local rl, rb, _, rh = onScreen(root)
         assert(rl, "the root frame has no resolved rectangle")
         local top = rb + rh
         local function toWindow(left, bottom, width, height)
@@ -2148,7 +2180,7 @@ function Client.new(options)
                 then
                     local cached = clips[frame]
                     if cached == nil then
-                        local fl, fb, fw, fh = resolve(frame)
+                        local fl, fb, fw, fh = onScreen(frame)
                         cached = fl and toWindow(fl, fb, fw, fh) or false
                         clips[frame] = cached
                     end
@@ -2170,7 +2202,7 @@ function Client.new(options)
                 drawable = scroll:GetVerticalScrollRange() > 0.5
             end
             if drawable and isDescendant(region, root) and region:IsVisible() then
-                local left, bottom, width, height = resolve(region)
+                local left, bottom, width, height = onScreen(region)
                 local alpha = effectiveAlpha(region)
                 if left and width > 0 and height > 0 and alpha > 0.001 then
                     local frame = frameOf(region)
@@ -2242,15 +2274,16 @@ function Client.new(options)
                 entry.clip = { x = clip[1], y = clip[2], w = clip[3], h = clip[4] }
             end
             if item.layout then
-                local layout = item.layout
+                local layout, scale = item.layout, scaleOf(region)
+                local size = layout.size * scale
                 local base = copyColor(region._textColor) or { 1, 1, 1, 1 }
-                entry.size = layout.size
+                entry.size = round(size)
                 entry.font = layout.family
                 entry.flags = region._fontFlags
                 entry.color = base
                 entry.shadow = region._shadowColor and copyColor(region._shadowColor) or nil
-                local spacing = region._spacing or 0
-                local blockHeight = layout.height
+                local spacing = (region._spacing or 0) * scale
+                local blockHeight = layout.height * scale
                 local y0
                 local justifyV = region._justifyV or "MIDDLE"
                 if justifyV == "TOP" then
@@ -2267,13 +2300,13 @@ function Client.new(options)
                     if justifyH == "LEFT" then
                         x = rect[1]
                     elseif justifyH == "RIGHT" then
-                        x = rect[1] + rect[3] - line.width
+                        x = rect[1] + rect[3] - line.width * scale
                     else
-                        x = rect[1] + (rect[3] - line.width) / 2
+                        x = rect[1] + (rect[3] - line.width * scale) / 2
                     end
-                    local y = y0 + (index - 1) * (layout.size + spacing)
+                    local y = y0 + (index - 1) * (size + spacing)
                     -- Lines that do not fit a fixed height are not drawn.
-                    if y + layout.size <= rect[2] + rect[4] + 0.5 + layout.size * 0.25 or index == 1 then
+                    if y + size <= rect[2] + rect[4] + 0.5 + size * 0.25 or index == 1 then
                         local segments, current, buffer = {}, nil, {}
                         local function flush()
                             if #buffer > 0 then
@@ -2297,7 +2330,7 @@ function Client.new(options)
                         lines[#lines + 1] = {
                             x = round(x),
                             y = round(y),
-                            w = round(line.width),
+                            w = round(line.width * scale),
                             segments = segments,
                             truncated = line.truncated or nil,
                         }

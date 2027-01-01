@@ -29,8 +29,9 @@ end
 local prepare = {}
 
 function prepare.activities(ui)
-    if ui.activities then
-        ui.activities.exactRecommendation = nil
+    local view = ui:viewOf("activities")
+    if view then
+        view.exactRecommendation = nil
     end
 end
 
@@ -98,7 +99,7 @@ function arrive.rewardRecipeMaterials(view, target)
 end
 
 function arrive.dungeonLoot(view, target)
-    view:open(target.key, target.group, target.item)
+    view:open(target.key, target.group, target.item, target.chapter)
 end
 arrive.dungeonGuide = arrive.dungeonLoot
 
@@ -220,6 +221,13 @@ function UI:navigate(page, card, target)
     if page == "rewardEquipment" then
         page, card, target = "upgrades", "personal", nil
     end
+    if self.stage and page == "dungeonLoot" and target then
+        -- With the joystick the loot is a chapter: of its boss, or of the dungeon
+        -- for what a chest holds.
+        local group = target.group
+        page = group and group.index and "dungeonGuide" or "activities"
+        target = { key = target.key, dungeonKey = target.key, group = group, chapter = "loot" }
+    end
     if card == "exactRecommendation" then
         if not selectRecommendation(self, page, target) then
             return
@@ -251,6 +259,16 @@ function UI:navigate(page, card, target)
     end
     if view and act then
         act(view, target, card)
+    end
+end
+
+--- Back to a page as it was left, without a target.
+function UI:returnTo(page)
+    self.waitingPage, self.page = nil, page
+    self:refresh()
+    local view = self:viewOf(page)
+    if view and view.returned then
+        view:returned()
     end
 end
 

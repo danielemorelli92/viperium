@@ -425,7 +425,28 @@ L.padCalendar = {
     missing = "Mancano",
     seats = "Posti",
 }
+L.padBis = {
+    lists = { todo = "Dove andare", meanwhile = "Intanto", gear = "Mancano" },
+    goal = "%s %d/%d",
+    take = "Cosa prendi",
+    why = "Perché andarci",
+}
+L.padEquipment = { place = "Scelta %d di %d" }
+L.padGuide = {
+    chapters = { ["do"] = "Cosa fare", phases = "Fasi", abilities = "Abilità", loot = "Bottino" },
+    better = "Ti migliora",
+    see = "Vedi l'oggetto",
+    level = "Livello %s",
+    place = "boss %d di %d",
+}
+L.padDungeon = {
+    second = "Seconda entrata",
+    label = "Dungeon",
+    none = "Qui non c’è niente di meglio di ciò che indossi.",
+    full = "In Panoramica: già %d, togline una",
+}
 L.gamepadPage = {
+    news = "%s (+%d)",
     open = "Apri",
     choose = "Scegli",
     change = "Cambia",

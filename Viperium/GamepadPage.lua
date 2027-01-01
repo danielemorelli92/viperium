@@ -1,6 +1,6 @@
 local _, addon = ...
 local L, Theme = addon.L, addon.Theme
-local Keys, Stops = addon.GamepadKeys, addon.GamepadStops
+local Keys, Stops, Trail = addon.GamepadKeys, addon.GamepadStops, addon.GamepadTrail
 local colors = Theme.colors
 
 -- The window in the hands of the joystick: one thing is chosen, in a gold
@@ -349,6 +349,15 @@ local function buildLine()
     line.parts = {}
     line.why = Theme.text(line, "body", colors.secondary)
     line.why:SetWordWrap(false)
+    line.news = Theme.textLine(line, "padBody", colors.goldTitle)
+    line.bell = Theme.icon(line, "notifications", 24, colors.goldTitle)
+    line.newsPlus = Theme.textLine(line, "padBody", colors.secondary)
+    Theme.setText(line.newsPlus, "+")
+    line.newsKeys = {}
+    for index = 1, 2 do
+        line.newsKeys[index] = line:CreateTexture(nil, "ARTWORK")
+        line.newsKeys[index]:SetSize(26, 26)
+    end
     line:Hide()
     return line
 end
@@ -399,8 +408,10 @@ local function previous()
     local link = found.back.link
     if Page.covered then
         return found.back.close or link or true
-    elseif link then
-        return link
+    end
+    local step = not ui.board and Trail.last(ui, link ~= nil)
+    if step or link then
+        return step or link
     end
     local last
     for index = #ui.crumbs, 1, -1 do
@@ -461,6 +472,46 @@ end
 local function signed()
     local view = Page.ui.activeView
     return view ~= nil and view.signed == true and Page.root == Page.ui.frame
+end
+
+-- How long the choice stands on something before it counts as looked at.
+local function patience()
+    return (signed() or Page.chosen.control.swift) and Page.glance or Page.rest
+end
+
+-- A notice that came over the page, in the room between the buttons: how to
+-- reach it and what it says. Why a button is off comes before it.
+local function writeNews(line)
+    local first = line.large and addon.GamepadBoards.first(addon.GamepadWheel.ui)
+    local news, many = addon.NoticeCard.news(first and first.frame)
+    local left, right, lift, taken = unpack(line.room)
+    local width = (line:GetWidth() or 0) + right - left
+    local shown = news ~= nil and not taken and line.large and width > 220
+    for _, region in ipairs({ line.news, line.bell, line.newsPlus, line.newsKeys[1], line.newsKeys[2] }) do
+        region:SetShown(shown)
+    end
+    if not shown then
+        return
+    end
+    local keys = addon.GamepadWheel.complete and true or false
+    local before = keys and 92 or 0
+    for index, button in ipairs({ "PADLTRIGGER", "PADBACK" }) do
+        line.newsKeys[index]:SetShown(keys)
+        line.newsKeys[index]:SetAtlas(Keys.atlas(Page.ui.core.platform, button))
+    end
+    line.newsPlus:SetShown(keys)
+    local text = many > 0 and L.gamepadPage.news:format(news, many) or news
+    local room = width - before - 30 - 24
+    line.news:SetWidth(room)
+    Theme.fitText(line.news, text, "padBody", room)
+    -- Against the button of the wheel, away from those of the page.
+    local long = math.min(room, math.ceil(Theme.textWidth(line.news, 9)))
+    line.news:SetWidth(long)
+    line.news:SetPoint("RIGHT", right - 12, lift)
+    line.bell:SetPoint("RIGHT", line.news, "LEFT", -8, 0)
+    line.newsKeys[2]:SetPoint("RIGHT", line.bell, "LEFT", -12, 0)
+    line.newsPlus:SetPoint("RIGHT", line.newsKeys[2], "LEFT", -4, 0)
+    line.newsKeys[1]:SetPoint("RIGHT", line.newsPlus, "LEFT", -4, 0)
 end
 
 local function legend()
@@ -553,6 +604,8 @@ local function legend()
     line.why:SetPoint("LEFT", x, lift)
     line.why:SetPoint("RIGHT", right, lift)
     line.why:SetText(why or "")
+    line.room = { x, right, lift, why ~= nil }
+    writeNews(line)
     local own, scroll = wanted()
     Page.told = own
     Page.goldSign:SetShown(own ~= nil and not own.padSigned and not unseen(own, scroll))
@@ -787,7 +840,12 @@ end
 
 --- Presses a control for the player, as «Altro» does for what stands in it.
 function Page.click(control)
+    local ui, page = Page.ui, Page.ui.page
+    local stop = Page.kept[ui.frame]
     click(control)
+    if Page.ui == ui then
+        Trail.add(ui, page, stop)
+    end
     after()
 end
 
@@ -839,6 +897,8 @@ local function back()
         Page.root.stepBack()
     elseif step == true then
         Page.root:Hide()
+    elseif step.from then
+        Page.kept[Page.root] = Trail.back(Page.ui)
     elseif step.open then
         step.open()
     else
@@ -904,6 +964,7 @@ end
 --- let go: with another button they are not theirs.
 function Page.press(button)
     Page.alone = button
+    Trail.look(Page.ui)
     if changed() then
         -- The page moved by itself after the last look: what A and X were pressed
         -- for is no longer there.
@@ -1054,7 +1115,7 @@ function Page.tick(elapsed)
         end
     end
     Page.since = Page.since + elapsed
-    if Page.chosen and not Page.entered and Page.since >= (signed() and Page.glance or Page.rest) then
+    if Page.chosen and not Page.entered and Page.since >= patience() then
         enter()
         -- A row under the pointer may turn its button golden.
         legend()
@@ -1068,6 +1129,8 @@ function Page.tick(elapsed)
         elseif wanted() ~= Page.told then
             -- The page made another button golden.
             legend()
+        elseif Page.strip.large then
+            writeNews(Page.strip)
         end
     end
 end

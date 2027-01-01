@@ -361,6 +361,8 @@ local function about(core, step)
     return table.concat(parts, " · ")
 end
 
+View.about = about
+
 local function picture(band, step)
     if band.subject ~= step.key then
         band.subject, band.file = step.key, nil
@@ -415,8 +417,33 @@ function View:reasons(step)
     return rows
 end
 
+--- What the golden button of a step says and does.
+function View:way(step)
+    local go = self.go
+    if step.climb then
+        return L.bis.toQuests, go.experience
+    elseif step.raid then
+        return L.wish.raidGuide, function()
+            go.guide(step.dungeon)
+        end
+    elseif step.dungeon and addon.DungeonEntrance.data(step.dungeon) then
+        return L.wish.enter, function()
+            go.enter(step.dungeon)
+        end
+    end
+    return L.wish.open, function()
+        self:openStep(step)
+    end
+end
+
+--- Whether a group can be looked for, for the place of a step.
+function View:joins(step)
+    local can = self.go.can
+    return step.dungeon ~= nil and not step.raid and can ~= nil and can("group", step.dungeon) == true
+end
+
 function View:drawNext(step)
-    local card, go = self.next, self.go
+    local card = self.next
     card.step = step
     picture(card.band, step)
     Theme.setText(card.name, Parts.place(self.core, step))
@@ -445,28 +472,11 @@ function View:drawNext(step)
         Theme.setIcon(card.reasons[index].icon, reason[1], colors.gold)
         card.reasons[index].words = reason[2]
     end
-    local caption, run
-    if step.climb then
-        caption, run = L.bis.toQuests, go.experience
-    elseif step.raid then
-        caption, run = L.wish.raidGuide, function()
-            go.guide(step.dungeon)
-        end
-    elseif step.dungeon and addon.DungeonEntrance.data(step.dungeon) then
-        caption, run = L.wish.enter, function()
-            go.enter(step.dungeon)
-        end
-    else
-        caption, run = L.wish.open, function()
-            self:openStep(step)
-        end
-    end
+    local caption, run = self:way(step)
     Theme.setText(card.enter, caption)
     fit(card.enter)
     card.enter.run = run
-    card.group:SetShown(
-        step.dungeon ~= nil and not step.raid and go.can ~= nil and go.can("group", step.dungeon) == true
-    )
+    card.group:SetShown(self:joins(step))
     fit(card.group)
     card.seekers = step.dungeon and self.core.wishes:seekersIn(step.dungeon) or {}
     card.seek:SetShown(#card.seekers > 0)
@@ -619,6 +629,15 @@ function View:say(road)
     end
 end
 
+--- What the reasons of a step ask the road: the chain and the coins.
+function View:know(road)
+    self.chain, self.reals = nil, nil
+    for _, row in ipairs(road.meanwhile) do
+        self.chain = row.group == "chain" and row or self.chain
+        self.reals = row.group == "reals" and row or self.reals
+    end
+end
+
 function View:draw()
     local road = self.road
     if not road then
@@ -628,11 +647,7 @@ function View:draw()
         self:closeDetail()
     end
     self:drawGoals(road)
-    self.chain, self.reals = nil, nil
-    for _, row in ipairs(road.meanwhile) do
-        self.chain = row.group == "chain" and row or self.chain
-        self.reals = row.group == "reals" and row or self.reals
-    end
+    self:know(road)
     local note, caption, run = self:say(road)
     self.note:SetShown(note ~= nil)
     Theme.setText(self.note, note or "")

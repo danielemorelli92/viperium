@@ -1,5 +1,5 @@
 local _, addon = ...
-local L, Theme, Keys, Parts = addon.L, addon.Theme, addon.GamepadKeys, addon.PadParts
+local L, Theme, Parts = addon.L, addon.Theme, addon.PadParts
 local colors, line = Theme.colors, Parts.line
 
 -- A list with the sheet of the chosen row beside it, for who plays with the
@@ -11,8 +11,8 @@ local colors, line = Theme.colors, Parts.line
 -- names = { { key, name, count } }. entry = { key, name, color, text, value,
 -- classID, online, item, icon, verb, open, primary = { caption, run }, extra,
 -- sheet }. The `extra` ones are not counted; sheet() gives { title, color, text,
--- subject, facts = { { name, value } }, parts = { { title, { { icon, title,
--- text } } } } } only when it is looked at.
+-- subject, note, facts = { { name, value } }, parts = { { title, { { icon, title,
+-- text, color } } } } } (an icon that is a number is an item) only when it is looked at.
 local List = {}
 List.__index = List
 addon.PadList = List
@@ -21,70 +21,6 @@ local share, between = 0.46, 28
 local headHeight, rowHeight, rowGap, footHeight = 46, 62, 7, 26
 local artHeight, portrait, padding = 150, 76, 26
 local factHeight, nameShare = 36, 0.32
-
--- The names over the list ------------------------------------------------------
-
-local function buildNames(self)
-    local bar = CreateFrame("Frame", nil, self.pane)
-    bar:SetPoint("TOPLEFT")
-    bar:SetHeight(headHeight)
-    -- Turned by LT and RT, whose pictures are its own (GamepadPage.lua).
-    bar.views, bar.padSigned = true, true
-    function bar.turn(step)
-        local names = self.names or {}
-        if #names < 2 then
-            return false
-        end
-        self.onList(names[(self.at - 1 + step) % #names + 1][1])
-        return true
-    end
-    bar.signs = {}
-    for index, button in ipairs({ "PADLTRIGGER", "PADRTRIGGER" }) do
-        local sign = bar:CreateTexture(nil, "ARTWORK")
-        sign:SetSize(Parts.picture, Parts.picture)
-        sign:SetPoint(index == 1 and "LEFT" or "RIGHT", 0, 3)
-        sign.button = button
-        bar.signs[index] = sign
-    end
-    bar.before = line(bar, "padBody", colors.secondary)
-    bar.before:SetPoint("LEFT", Parts.picture + 12, 3)
-    bar.after = line(bar, "padBody", colors.secondary)
-    bar.after:SetPoint("RIGHT", -Parts.picture - 12, 3)
-    bar.after:SetJustifyH("RIGHT")
-    bar.now = line(bar, "padTitle", colors.goldBright)
-    bar.now:SetPoint("CENTER", 0, 3)
-    bar.now:SetJustifyH("CENTER")
-    return bar
-end
-
-local function caption(name)
-    return name and (name[3] and name[2] .. " " .. name[3] or name[2]) or ""
-end
-
-local function writeNames(self)
-    local bar, names, platform = self.bar, self.names, self.core.platform
-    local many = #names > 1
-    local now = names[self.at]
-    local side = math.floor((self.left - 2 * Parts.picture - 24) * 0.3)
-    for index, sign in ipairs(bar.signs) do
-        sign:SetShown(many)
-        sign:SetAtlas(Keys.atlas(platform, sign.button))
-        local region = index == 1 and bar.before or bar.after
-        local step = index == 1 and -1 or 1
-        -- With two lists the other one is named once.
-        local named = #names > 2 or many and step == (self.at == 1 and 1 or -1)
-        region:SetWidth(side)
-        Theme.fitText(
-            region,
-            named and caption(names[(self.at - 1 + step) % #names + 1]) or "",
-            "padBody",
-            side
-        )
-    end
-    local room = self.left - 2 * (side + Parts.picture + 20)
-    bar.now:SetWidth(room)
-    Theme.fitText(bar.now, caption(now), "padTitle", room)
-end
 
 -- The rows ---------------------------------------------------------------------
 
@@ -138,7 +74,20 @@ local function writePicture(holder, entry)
     end
 end
 
+-- A long list gives its rows unmade, { key, make }: each is written once it is seen.
+local function made(entry)
+    if entry and entry.make then
+        local make = entry.make
+        entry.make = nil
+        for name, value in pairs(make()) do
+            entry[name] = value
+        end
+    end
+    return entry
+end
+
 local function drawRow(row, entry)
+    made(entry)
     -- The choice stays on the same one when the list is made again.
     row.data, row.entry = entry, entry.key
     row:SetHeight(rowHeight - rowGap)
@@ -202,6 +151,9 @@ local function buildSheet(self)
     sheet.title:SetPoint("TOPLEFT", padding + portrait + 20, -40)
     sheet.text = line(front, "padHead", colors.text)
     sheet.text:SetPoint("TOPLEFT", padding + portrait + 20, -78)
+    sheet.note = line(front, "padBody", colors.text)
+    sheet.note:SetWordWrap(true)
+    sheet.note:SetPoint("TOPLEFT", padding, -136)
     sheet.facts, sheet.parts, sheet.rows = {}, {}, {}
     self.gold = Parts.signed(front, "primary", "PAD3", function()
         local entry = self.shown
@@ -234,6 +186,10 @@ local function partRow(front)
     row:SetHeight(46)
     row.icon = Theme.icon(row, "quest", 28, colors.goldTitle)
     row.icon:SetPoint("LEFT", 2, 0)
+    row.picture = row:CreateTexture(nil, "ARTWORK")
+    row.picture:SetSize(32, 32)
+    row.picture:SetPoint("LEFT")
+    row.around = Theme.pictureEdge(row, row.picture, colors.frame, 32)
     row.title = line(row, "padBody", colors.text)
     row.text = line(row, "padNote", colors.secondary)
     row.text:SetPoint("TOPLEFT", 42, -25)
@@ -266,6 +222,12 @@ local function writeSheet(self, entry)
     fit(sheet.title, data.title, width - portrait - 20)
     fit(sheet.text, data.text, width - portrait - 20)
     local y, floor = 136, (sheet:GetHeight() or 0) - Parts.button - 2 * 18
+    sheet.note:SetShown(data.note ~= nil)
+    if data.note then
+        sheet.note:SetWidth(width)
+        Theme.setText(sheet.note, data.note)
+        y = y + math.ceil(sheet.note:GetStringHeight() or 20) + 12
+    end
     local facts, parts, rows = 0, 0, 0
     for _, fact in ipairs(data.facts or {}) do
         if y + factHeight <= floor then
@@ -300,7 +262,16 @@ local function writeSheet(self, entry)
                     row:SetPoint("TOPLEFT", padding, -y)
                     row:SetWidth(width)
                     row.title:SetPoint("LEFT", 42, item[3] and 11 or 0)
-                    Theme.setIcon(row.icon, item[1], colors.goldTitle)
+                    local piece = type(item[1]) == "number"
+                    row.icon:SetShown(not piece)
+                    row.picture:SetShown(piece)
+                    row.around:SetShown(piece)
+                    if piece then
+                        row.picture:SetTexture(addon.Widgets.itemTexture(item[1]) or 134400)
+                    else
+                        Theme.setIcon(row.icon, item[1], colors.goldTitle)
+                    end
+                    row.title:SetTextColor(unpack(item[4] or colors.text))
                     fit(row.title, item[2], width - 42)
                     fit(row.text, item[3], width - 42)
                     y = y + 46
@@ -318,7 +289,7 @@ end
 
 --- Shows an entry in the sheet: the one where the choice stopped.
 function List:tell(entry)
-    self.shown, self.focus = entry, entry and entry.key
+    self.shown, self.focus = made(entry), entry and entry.key
     writeSheet(self, entry)
     writeFoot(self)
 end
@@ -329,7 +300,6 @@ function List:set(names, key, entries, message)
     local width = math.floor(self.pane:GetWidth() or 0)
     self.left = math.floor(width * share)
     self.right = width - self.left - between
-    self.bar:SetWidth(self.left)
     self.table.frame:SetWidth(self.left)
     self.sheet:SetWidth(self.right)
     self.names, self.at = names, 1
@@ -342,7 +312,7 @@ function List:set(names, key, entries, message)
         self.table.scroll:SetVerticalScroll(0)
         self.focus = nil
     end
-    writeNames(self)
+    self.bar:set(names, self.at, self.left)
     self.entries = entries
     self.table:set(entries)
     local ui = addon.GamepadPage.ui
@@ -365,7 +335,9 @@ function List.new(core, parent, onList)
     pane:SetAllPoints()
     local self = setmetatable({ core = core, pane = pane, onList = onList }, List)
     self.entries, self.left = {}, 1
-    self.bar = buildNames(self)
+    self.bar = Parts.names(pane, core.platform, headHeight, function(key)
+        self.onList(key)
+    end)
     self.table = addon.ListTable.new(pane, {
         columns = {},
         headless = true,

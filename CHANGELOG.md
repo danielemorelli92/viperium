@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Panoramica made for the joystick**: shelves of pictures and, large above them, what the chosen one is. An event that waits comes first, and X answers «Ci sono» at once when you have one role only. The other pages follow, group by group; until then they are those of the mouse, on the whole screen. The event just answered stays there with «Ci sei» until the page is left.
+- **Dungeon made for the joystick**: the list is a wall of pictures, and LT RT go from your level to all of them and to the raids. A dungeon has its bosses, quests and loot as chapters turned by LB RB, a boss has «Cosa fare» (your role first, and where to stand), its phases, its abilities and its loot, and LT RT go to the boss before or after. A piece opens its comparison.
+- **Equipaggiamento made for the joystick**: the slots in a grid on the left and, large beside them, the best piece for the one where the choice stands, with what changes and how to get it. LT and RT go through the choices of the slot, X puts on or opens the guide.
+- **Percorso BIS made for the joystick**: «Dove andare», «Intanto» and «Mancano» are three lists with their sheet, turned by LT and RT; LB and RB turn the goal, which says how far it is. Another build is in «Altro».
+- **B goes back where you were**: to the page you came from and on the same thing, also when a card or a piece led to another part of the addon. After a boss the dungeon is on the last one seen.
+- A link to another chapter of the dungeon already open now draws it, also with the mouse.
+- The left stick moves the choice as the cross does. View closes the page, and LT + View (or Share on a PlayStation joystick, then the wheel) opens it again where it was. A notice that comes over a page is a line at the foot, with the buttons that open it, and covers nothing. Not tried in the game yet.
+
 ## 3.145.0
 
 - **Professions**: when a craft needs an anvil, a forge or a cooking fire, the step says where the nearest one is, with the coordinates, **Portami qui** and the map. Who can light a fire on the spot is told how, instead of being sent far away. Recipes of a camp feature (Tanning Rack, Loom and the others) name it. Two new files: close and open the game again. Not tried in the game.

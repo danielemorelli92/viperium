@@ -282,16 +282,156 @@ test("LT and RT turn when let go, and only alone", function()
     local pad = start("upgrades")
     local board = pad.ui.upgrades.board
     local slot = board.slot
+    local first = board.chosen
+    assert(#board.shown > 1, "a slot with more than one choice")
+    pad.wait(0.4)
     pad.trigger("PADRTRIGGER")
-    assert(board.slot ~= slot, "the next slot")
+    equal(board.chosen, board.shown[2])
     pad.trigger("PADLTRIGGER")
-    equal(board.slot, slot)
+    equal(board.chosen, first)
     pad.held.PADLTRIGGER = true
     pad.wait(0.05)
     pad.press("PADLSHOULDER")
     pad.held.PADLTRIGGER = nil
     pad.wait(0.05)
+    equal(board.chosen, first)
     equal(board.slot, slot)
+end)
+
+test(
+    "Equipaggiamento with the joystick: a grid of slots, the comparison follows, the mouse has its row",
+    function()
+        local pad = start("upgrades")
+        local board = pad.ui.upgrades.board
+        local _, stop = pad.seen()
+        equal(stop.control.slot, board.slot)
+        local rows = {}
+        for _, cell in ipairs(board.cells) do
+            rows[math.floor(cell:GetTop() + 0.5)] = true
+        end
+        local count = 0
+        for _ in pairs(rows) do
+            count = count + 1
+        end
+        equal(count, 3)
+        for _, button in ipairs({ "PADDRIGHT", "PADDLEFT", "PADDDOWN", "PADDUP" }) do
+            pad.press(button)
+            pad.wait(0.4)
+            local control = pad.seen()
+            if control.slot then
+                equal(board.slot, control.slot)
+            end
+        end
+        -- Another page and back: on the slot left there.
+        local left = board.slot
+        pad.ui:openTab("dungeonLoot")
+        pad.game.client.settle()
+        pad.ui:openTab("upgrades")
+        pad.game.client.settle()
+        pad.wait(0.4)
+        equal(board.slot, left)
+        equal(pad.seen().slot, left)
+        -- A piece worn: the page goes on to the next one, and so does the joystick.
+        local now = pad.game.core.platform:time() or 0
+        for _, row in ipairs(board.model.slots) do
+            if row.wear then
+                board:select(row.slot)
+                board.asked = { id = board.chosen.id, link = board.chosen.link, slot = row.slot, at = now }
+                row.worn, row.wear = board.chosen, nil
+                break
+            end
+        end
+        local worn = board.asked.slot
+        board:draw(board.model, board.reading, now)
+        pad.wait(0.6)
+        assert(board.slot ~= worn, "the next slot")
+        equal(pad.seen().slot, board.slot)
+        -- Back to the mouse.
+        pad.press("PADBACK")
+        pad.ui:show()
+        pad.ui:openTab("upgrades")
+        pad.game.client.settle()
+        pad.ui.upgrades:refresh()
+        equal(board.staged, false)
+        equal(board.frame:GetScale(), 1)
+        assert(board.strip.turn and not board.choices:IsShown())
+    end
+)
+
+test("a notice over a page is a line at the foot until the joystick asks for it", function()
+    local pad = start("bisRoad")
+    pad.wait(0.4)
+    -- The one that LT + View opens, of those the evening already has.
+    local card, line = pad.run.GamepadBoards.first(pad.ui).frame, pad.page.strip
+    card:GetScript("OnUpdate")(card, 1)
+    equal(card:GetAlpha(), 0)
+    assert(line.news:IsShown())
+    assert(line.news:GetText():find(card.title:GetText(), 1, true), line.news:GetText())
+    pad.wheel.answer()
+    card:GetScript("OnUpdate")(card, 1)
+    assert(card.held and card:GetAlpha() == 1, "asked for, it is there")
+    assert(not line.news:IsShown())
+end)
+
+test("Percorso BIS with the joystick: three lists, the goals with LB RB, the detail and back", function()
+    local pad = start("bisRoad")
+    local view = pad.ui.bisRoadPad
+    local member = pad.game.core.roster.members[pad.game.core.character]
+    member.classID, member.level = 11, 60
+    view:chooseBuild("feralBear")
+    for _ = 1, 40 do
+        view:refresh()
+        pad.game.client.settle()
+    end
+    pad.wait(0.4)
+    local list = view.list
+    assert(#list.entries > 0, "somewhere to go")
+    equal(list.shown, list.entries[1])
+    assert(list.shown.primary and view.signed)
+    local names = {}
+    for index = 1, #list.names do
+        names[index] = view.tab
+        if view.tab == "gear" then
+            equal(#list.entries, 16)
+            pad.press("PADDDOWN")
+            pad.wait(0.4)
+            equal(list.shown.key, list.entries[2].key)
+            assert(list.shown.primary, "the first step to have the piece")
+        end
+        pad.trigger("PADRTRIGGER")
+        pad.wait(0.4)
+    end
+    equal(table.concat(names, " "), "todo meanwhile gear")
+    equal(view.tab, "todo")
+    local mode = view.reading.mode
+    pad.press("PADRSHOULDER")
+    assert(view.reading.mode ~= mode, "the other goal")
+    pad.press("PADLSHOULDER")
+    equal(view.reading.mode, mode)
+    pad.wait(0.4)
+    -- The chain of the set has a detail of its own.
+    pad.trigger("PADRTRIGGER")
+    pad.wait(0.4)
+    local key = list.shown.key
+    pad.press("PAD1")
+    pad.wait(0.4)
+    assert(view.help.detail and view.help.detail.frame:IsVisible() and not list.pane:IsShown())
+    assert(not view.signed and #view:more() == 0)
+    pad.press("PAD2")
+    pad.wait(0.4)
+    assert(list.pane:IsVisible() and view.signed)
+    equal(list.shown.key, key)
+    -- «Altro» opens the builds, which stay open until one is chosen.
+    local List = pad.run.ChoiceList
+    pad.press("PAD4")
+    pad.wait(0.1)
+    pad.press("PAD1")
+    List.screen:GetScript("OnUpdate")(List.screen, 0.02)
+    equal(List.owner, view.builds)
+    pad.wait(0.3)
+    pad.press("PAD1")
+    equal(List.owner, nil)
+    equal(view:otherBuild(), nil)
 end)
 
 test("the cross held down goes on by itself", function()
@@ -489,6 +629,27 @@ test("an event that waits is the first thing of Panoramica, and X answers it", f
     pad.press("PAD3")
     equal(answer[1], record)
     equal(answer[2] .. answer[3], "CD")
+    -- Nothing waits any more: the card stays with the answer until the page is left.
+    local Waiting = pad.run.HomeWaiting
+    local event, list = Waiting.event, Waiting.list
+    Waiting.event = function() end
+    Waiting.list = function()
+        return {}
+    end
+    home:refresh(true)
+    pad.page.tick(1)
+    local data = pad.page.chosen.control.data
+    equal(data.title, record.current.title)
+    equal(data.label, pad.run.L.calendarOwn.C)
+    equal(data.primary, nil)
+    home.pane:Hide()
+    home.pane:Show()
+    home:refresh(true)
+    pad.page.tick(1)
+    assert(pad.page.chosen.control.data.title ~= record.current.title, "the page was left")
+    Waiting.event, Waiting.list = event, list
+    home:refresh(true)
+    pad.press("PADDUP", "PADDUP", "PADDUP", "PADDUP", "PADDUP", "PADDUP", "PADDLEFT", "PADDLEFT", "PADDLEFT")
     -- Two roles: the event asks which, on its page.
     mine, answer = 6, nil
     home:refresh(true)
@@ -596,3 +757,222 @@ test(
         end
     end
 )
+
+-- Opens a dungeon or the guide of one of its stops with the joystick in hand.
+local function dungeon(key, chapter)
+    local pad = start("dungeonLoot")
+    pad.game.core.settings.joystickTaught = true
+    pad.ui:navigate("activities", nil, { dungeonKey = key, chapter = chapter })
+    pad.game.client.settle()
+    pad.page.read()
+    return pad, pad.ui.activitiesPad
+end
+
+test("the dungeons with the joystick: LT and RT change the group, A opens one and B comes back", function()
+    local pad = start("dungeonLoot")
+    local view = pad.ui.dungeonLootPad
+    local names = view.shelves.bar.names
+    assert(#names >= 2)
+    local before = view.group
+    pad.trigger("PADRTRIGGER")
+    assert(view.group ~= before, "another group")
+    local _, stop = pad.seen()
+    local shown = view.shelves.shown.key
+    equal(stop.entry, shown)
+    equal(stop.control, view.shelves.pools.cards[1])
+    pad.press("PAD1")
+    equal(pad.ui.page, "activities")
+    equal(pad.ui.activitiesPad.key, shown)
+    pad.press("PAD2")
+    equal(pad.ui.page, "dungeonLoot")
+    equal(view.group == before, false)
+    equal(view.shelves.shown.key, shown)
+end)
+
+test("a link to a piece opens the chapter of the loot with the joystick", function()
+    local pad = dungeon("blackrockDepths")
+    local boss, chest
+    for _, group in ipairs(pad.run.DungeonCatalogue.lootGroups("blackrockDepths").groups) do
+        boss, chest = boss or group.index and group, chest or not group.index and group
+    end
+    pad.ui:navigate("dungeonLoot", nil, { key = "blackrockDepths", group = boss, item = boss.items[1] })
+    equal(pad.ui.page, "dungeonGuide")
+    equal(pad.ui.dungeonGuidePad.chapter, "loot")
+    equal(pad.ui.dungeonGuidePad.chosen.group, boss)
+    pad.ui:navigate("dungeonLoot", nil, { key = "blackrockDepths", group = chest })
+    equal(pad.ui.page, "activities")
+    equal(pad.ui.activitiesPad.chapter, "loot")
+end)
+
+test("a dungeon with the joystick: LB and RB go through its chapters, A opens a boss", function()
+    local pad, view = dungeon("blackrockDepths")
+    equal(view.chapter, "bosses")
+    pad.press("PADRSHOULDER")
+    equal(view.chapter, "quests")
+    assert(view.questHost:IsVisible() and not view.sheet.scroll:IsShown())
+    pad.press("PADRSHOULDER")
+    equal(view.chapter, "loot")
+    assert(not view.questHost:IsVisible())
+    for _, section in ipairs(view:lootSections()) do
+        for _, item in ipairs(section.rows) do
+            assert(item.group, "a piece says where it comes from")
+        end
+    end
+    pad.press("PADRSHOULDER")
+    equal(view.chapter, "bosses")
+    pad.press("PAD1")
+    equal(pad.ui.page, "dungeonGuide")
+    local guide = pad.ui.dungeonGuidePad
+    equal(guide.chosen.kind, "overview")
+    pad.press("PAD2")
+    equal(pad.ui.page, "activities")
+    pad.ui:navigate("activities", nil, { dungeonKey = "blackrockDepths", chapter = "loot" })
+    assert(not view.route.frame:IsShown(), "the same dungeon, on another chapter")
+end)
+
+test("a boss with the joystick: LT and RT change boss and keep the chapter", function()
+    local pad = dungeon("blackrockDepths")
+    local stops = pad.run.DungeonRoute.stops("blackrockDepths")
+    local first
+    for index, stop in ipairs(stops) do
+        first = not first and stop.kind == "boss" and index or first
+    end
+    pad.ui:navigate("dungeonGuide", nil, { key = "blackrockDepths", group = stops[first].group })
+    pad.game.client.settle()
+    pad.page.read()
+    local guide = pad.ui.dungeonGuidePad
+    equal(guide.chosen.name, stops[first].name)
+    equal(guide.chapter, "do")
+    pad.press("PADLSHOULDER")
+    equal(guide.chapter, "loot")
+    pad.trigger("PADRTRIGGER")
+    equal(guide.chosen.name, stops[first + 1].name)
+    equal(guide.chapter, "loot")
+    pad.trigger("PADLTRIGGER")
+    equal(guide.chosen.name, stops[first].name)
+end)
+
+-- Whether the line of the buttons has these words.
+local function says(pad, words)
+    for _, piece in ipairs(pad.page.strip.parts) do
+        if piece.text:IsShown() and piece.text:GetText() == words then
+            return true
+        end
+    end
+    return false
+end
+
+test("B goes back to the page one came from, on the same thing", function()
+    local pad, view = dungeon("blackrockDepths", "loot")
+    local words = pad.run.L.gamepadPage
+    pad.press("PADDDOWN", "PADDDOWN")
+    local _, piece = pad.seen()
+    assert(piece.entry)
+    pad.press("PAD1")
+    equal(pad.ui.page, "upgrades")
+    assert(says(pad, words.back))
+    pad.press("PAD2")
+    equal(pad.ui.page, "activities")
+    equal(view.chapter, "loot")
+    equal(select(2, pad.seen()).entry, piece.entry)
+    -- The form of a search, asked with X, is left in one press.
+    pad.press("PAD3")
+    equal(pad.ui.page, "groups")
+    pad.press("PAD2")
+    equal(pad.ui.page, "activities")
+    equal(select(2, pad.seen()).entry, piece.entry)
+    -- A page that no press led to begins anew.
+    pad.press("PAD1")
+    pad.ui:openTab("members")
+    pad.game.client.settle()
+    pad.press("PADDDOWN")
+    assert(says(pad, words.close))
+    pad.press("PAD2")
+    assert(not pad.ui:onScreen())
+end)
+
+test("after a boss the dungeon is on the last one seen", function()
+    local pad, view = dungeon("blackrockDepths")
+    pad.press("PADDDOWN", "PADDDOWN", "PAD1")
+    equal(pad.ui.page, "dungeonGuide")
+    local guide = pad.ui.dungeonGuidePad
+    local first = guide.chosen
+    pad.trigger("PADRTRIGGER")
+    pad.trigger("PADRTRIGGER")
+    assert(guide.chosen ~= first)
+    pad.press("PAD2")
+    equal(pad.ui.page, "activities")
+    equal(pad.seen(), view.route:token(guide.chosen))
+    assert(view.sheet.scroll:GetVerticalScroll() > 0, "its row is in sight")
+end)
+
+test("the loot of a dungeon says whether the comparison is over", function()
+    local pad, view = dungeon("blackrockDepths", "loot")
+    local L = pad.run.L
+    assert(not view.none:IsShown())
+    for _, case in ipairs({
+        { { useful = {}, pending = true }, L.activityLootLoading },
+        { { useful = {}, noEquipment = true }, L.activityLootNoEquipment },
+        { { useful = {} }, L.padDungeon.none },
+    }) do
+        view.selected = setmetatable({ loot = case[1] }, { __index = view.selected })
+        view:place()
+        assert(view.none:IsShown())
+        equal(view.none:GetText(), case[2])
+    end
+end)
+
+test("the chapters of a dungeon end above its buttons, also without the golden one", function()
+    local pad, view = dungeon("blackrockDepths", "loot")
+    local place = pad.run.GamepadStops.place
+    for _, key in ipairs({ "blackrockDepths", "ragefireChasm" }) do
+        view:open(key, "loot")
+        pad.game.client.settle()
+        assert(view.map:IsShown())
+        assert(place(view.sheet.scroll)[2] >= place(view.map)[4], key)
+    end
+    assert(not view.group:IsShown(), "nobody looks for company for a dungeon this low")
+end)
+
+test("«Altro» of a dungeon puts its guide in Panoramica, and says when there is no place", function()
+    local pad, view = dungeon("blackrockDepths")
+    local L, guides = pad.run.L, pad.run.Guides.of(pad.game.core)
+    local entry = view:more()[1]
+    equal(entry[1], L.guideFollow)
+    local before = entry.checked()
+    entry[2]:Click("LeftButton")
+    equal(entry.checked(), not before)
+    if entry.checked() then
+        entry[2]:Click("LeftButton")
+    end
+    guides.full = function()
+        return true
+    end
+    entry = view:more()[1]
+    equal(entry.checked, nil)
+    pad.page.click(entry[2])
+    equal(pad.ui.page, "overview")
+    pad.press("PAD2")
+    equal(pad.ui.page, "activities")
+end)
+
+test("every stop of every dungeon has its chapters with the joystick", function()
+    local pad = dungeon("blackrockDepths")
+    local widest = 0
+    for _, entry in ipairs(pad.run.DungeonCatalogue.journal()) do
+        pad.ui:navigate("dungeonGuide", nil, { key = entry.key })
+        local guide = pad.ui.dungeonGuidePad
+        for _, stop in ipairs(guide.stops) do
+            guide:choose(stop)
+            for _, chapter in ipairs(guide:chapterList()) do
+                guide.chapter = chapter[1]
+                guide:layoutPage()
+                equal(guide.chapter, chapter[1])
+                if chapter[1] == "abilities" then
+                    widest = math.max(widest, guide.sheet.holder:GetHeight() - guide.sheet.room)
+                end
+            end
+        end
+    end
+    assert(widest < 80, "the abilities of a boss are more than a page")
+end)

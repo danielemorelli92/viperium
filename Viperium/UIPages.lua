@@ -49,6 +49,10 @@ local padViews = {
     members = addon.PadMembers,
     groups = addon.PadGroups,
     calendar = addon.PadCalendar,
+    activities = addon.PadDungeon,
+    dungeonGuide = addon.PadGuide,
+    dungeonLoot = addon.PadDungeons,
+    bisRoad = addon.PadBis,
 }
 
 -- The form of a request for an expedition, in "Cerca compagni".
@@ -74,6 +78,9 @@ end
 -- The way between the list of dungeons, a dungeon and its encounters.
 local function dungeonPages(ui)
     return {
+        home = function()
+            ui:navigate("overview")
+        end,
         list = function()
             ui:navigate("dungeonLoot")
         end,
