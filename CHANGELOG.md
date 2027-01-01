@@ -3,7 +3,8 @@
 ## Unreleased
 
 - **Wheel for the joystick, a trial: it closed as soon as the right stick moved** (reported in the game). The game tells each move of a stick under several names, and two of them together looked like a stick pushed and let go; now only the one the wheel of the game reads counts. Found in the code of the game, not tried in it yet.
-- The wheel is now the one of the game: same place, same disc, light and sounds, same distances of the stick, two dots for the two faces, and the click of the right stick takes the choice back. The signs and the names stay those of Viperium.
+- The wheel is now the one of the game: same place, same disc, light and sounds, same distances of the stick, two dots for the two faces, and the click of the right stick takes the choice back. The signs and the names stay those of Viperium. The buttons are written with their picture on the joystick in use, and the middle says which one opens Panoramica.
+- Report of Diagnostica: what the wheel heard and what closed it, in case it happens again.
 - **"Binding header VIPERIUM was attempted to be loaded more than once"**: the two keys of the joystick wheel repeated the header of the group, which the client takes once. Reported in the game with 3.130.0. The automatic checks now stop it. Not tried in the game yet.
 
 ## 3.131.0
