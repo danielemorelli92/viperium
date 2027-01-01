@@ -139,6 +139,7 @@ L.guildLinkFrame = "Inquadra il codice con il telefono per entrare."
 
 L.letters = {
     title = "Scrivi",
+    level = "Livello %d",
     add = "Aggiungi %s",
     take = "Usa la parola",
     erase = "Cancella",

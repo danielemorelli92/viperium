@@ -544,6 +544,22 @@ end
 --- The letters with which a name or one of its words goes on after `text`, as a
 --- set, with " " where a word ends there: what the board of the letters lights
 --- (Letters.lua). Before the first letter all of them are good.
+--- The letters that go on from `text` inside the names of a list, as written by
+--- `plain`; nil with nothing written yet, when all of them may be useful.
+function Index.following(text, names)
+    text = plain(text)
+    if text == "" then
+        return nil
+    end
+    local lit, start = {}, "%f[%w]" .. text:gsub("%p", "%%%0") .. "([%w ])"
+    for _, name in ipairs(names) do
+        for letter in plain(name):gmatch(start) do
+            lit[letter] = true
+        end
+    end
+    return lit
+end
+
 function Index:continues(text, pages)
     text = plain(text)
     if text == "" then

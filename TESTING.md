@@ -1597,6 +1597,7 @@ Later additions
 22. The note of an order and of an event: ready lines go in and out, B keeps them.
 23. Discord and Telegram in the menu of the guild: the phone reads the code from the screen.
 24. The joystick shakes shortly with the raid loot and a search for companions; not with the option off.
+25. In **Missioni** LT and RT go from one zone to the next; in **Membri** the search lights only the letters that go on, and A opens one of the members on the right.
 
 ## Fishing and Cooking, and every material with its merchant (owner, 2027-01-01)
 

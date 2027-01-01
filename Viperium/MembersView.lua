@@ -199,6 +199,9 @@ function MembersView:build(frame, heading, openCrafting, openComparison)
         self.memberQuery = addon.asciiLower(addon.trim(((box:GetText() or ""):gsub("%-", " "))))
         self:refresh()
     end)
+    self.membersSearch.letters = function(text)
+        return self:letters(text)
+    end
     self.needLabel = Theme.text(directory, "meta", colors.muted)
     self.needLabel:SetText(L.membersNeed)
     self.needChips = {}
@@ -248,6 +251,28 @@ function MembersView:build(frame, heading, openCrafting, openComparison)
     self.table.frame:SetPoint("BOTTOMRIGHT")
     self.empty = addon.PageParts.notice(self.table.frame, "members", 24)
     self.profileView = ProfileView.new(self.core, pane, openCrafting, openComparison)
+end
+
+-- For who searches with the joystick (Letters.lua): the letters that go on from
+-- the names, and the first members in the list, which has its filters.
+function MembersView:letters(text)
+    local names, rows = {}, {}
+    for index, member in ipairs(self.table.entries or {}) do
+        names[index] = member.target or ""
+        rows[index] = index <= addon.Letters.results
+                and {
+                    key = member.guid,
+                    name = display(member.target),
+                    icon = "members",
+                    detail = member.level and L.letters.level:format(member.level) or nil,
+                    color = Theme.classColor(member.classID),
+                    open = function()
+                        self:openMember(member.guid)
+                    end,
+                }
+            or nil
+    end
+    return addon.SearchIndex.following(text, names), rows, rows[1] and L.letters.found or L.searchNothing
 end
 
 -- The bar of the window shows the path of the open profile.

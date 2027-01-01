@@ -102,14 +102,22 @@ function View.new(core, frame, heading, _, openUpgrade)
 
     -- The cards: the next steps first, then up to three zones.
     local platform = core.platform
-    self.steps = addon.PictureCard.new(pane, platform, function()
+    self.cards = CreateFrame("Frame", nil, pane)
+    self.steps = addon.PictureCard.new(self.cards, platform, function()
         self:setMode("quests")
     end)
     for index = 1, 3 do
-        self.zones[index] = addon.PictureCard.new(pane, platform, function(card)
+        self.zones[index] = addon.PictureCard.new(self.cards, platform, function(card)
             self:chooseZone(card.zoneID)
         end)
     end
+    -- With the joystick LT and RT go from one to the next.
+    Theme.turning(self.cards, function()
+        return { self.steps, unpack(self.zones) }
+    end, function(card)
+        return card.selected == true
+    end, true)
+    self.cards.far = true
 
     -- What the chosen card holds.
     self.heading = line("bar", colors.goldTitle)
@@ -179,6 +187,8 @@ function View:arrange()
         end
     end
     local y = topHeight
+    self.cards:SetShown(#cards > 0)
+    self.cards:SetPoint("TOPLEFT", 0, -y)
     if #cards > 0 then
         local columns = math.max(3, #cards)
         local cardWidth = math.floor((width - (columns - 1) * cardGap) / columns)
@@ -186,9 +196,10 @@ function View:arrange()
         for index, card in ipairs(cards) do
             card:SetSize(cardWidth, cardHeight)
             card:ClearAllPoints()
-            card:SetPoint("TOPLEFT", (index - 1) * (cardWidth + cardGap), -y)
+            card:SetPoint("TOPLEFT", (index - 1) * (cardWidth + cardGap), 0)
             addon.PictureCard.set(card, card.content)
         end
+        self.cards:SetSize(width, cardHeight)
         y = y + cardHeight + 10
     end
     local right = 0

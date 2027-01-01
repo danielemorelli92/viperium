@@ -310,3 +310,45 @@ test("the joystick shakes for what runs out, and stops by itself", function()
     assert(not pad.run.GamepadKeys.shake(core))
     equal(#done, 2)
 end)
+
+test("the search of the members lights the letters that go on, and opens one from there", function()
+    local pad = start()
+    pad.ui:show()
+    pad.ui:navigate("members")
+    pad.game.client.settle()
+    pad.wheel.take()
+    local view = pad.ui.activeView
+    view.memberFilter = "all"
+    view:refresh()
+    local first = assert(view.table.entries[1], "nobody in the guild")
+    local field = view.membersSearch
+    pad.run.GamepadPage.write(field)
+    pad.game.client.settle()
+    pad.run.Letters.write(field, first.target:sub(1, 2))
+    pad.run.Letters.refresh()
+    local _, rows = field.letters(field:GetText())
+    equal(rows[1].key, first.guid)
+    assert(field.letters(field:GetText())[first.target:sub(3, 3):lower()], "the next letter is dark")
+    assert(not pad.run.SearchIndex.following("al", { "Alba Riva" }).r)
+    rows[1].open()
+    equal(view.memberGuid, first.guid)
+end)
+
+test("LT and RT go through the zones of Missioni", function()
+    local pad = start()
+    pad.ui:show()
+    pad.ui:navigate("rewardExperience")
+    pad.game.client.settle()
+    pad.wheel.take()
+    local view = pad.ui.activeView
+    view.steps:Show()
+    view.zones[1]:Show()
+    view.zones[1].zoneID = 1446
+    pad.run.PictureCard.mark(view.steps, true)
+    local chosen
+    view.chooseZone = function(_, id)
+        chosen = id
+    end
+    assert(view.cards.far and view.cards.turn(1))
+    equal(chosen, 1446)
+end)

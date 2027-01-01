@@ -11,6 +11,7 @@
 - **Notes without writing**: with the joystick the note of an order and of an event opens on ready lines, to put in and take out; **Scrivi altro…** has the letters.
 - **Discord and Telegram**: with the joystick the window of the invite shows a code to frame with the phone.
 - **The buttons explained**: a sheet the first time the window is used with the joystick, then from **Opzioni › Tasti del joystick**. Beside the wheel a card says what the lit page is and what waits there.
+- With the joystick LT and RT go through the zones of **Missioni**, and the search of the members lights only the letters that go on.
 - **Short vibration** for the raid loot and the searches for companions, off in the options of the notices.
 - **Diagnostica › Prove**: "Tasti del joystick" and "Rispondi a un sussurro col joystick". New files: close and open the game again. None of this is tried in the game yet.
 - Joystick wheel: the buttons are written with their picture on the joystick in use, and the middle says which one opens Panoramica.
