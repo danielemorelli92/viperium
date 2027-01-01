@@ -331,7 +331,7 @@ test("bis road: a goal without a choice follows the list, and found pieces count
     -- Panoramica hears it only after its own reading.
     bis.character = core.character
     local card = assert(bis:card())
-    equal(card.page .. " " .. card.count, "bisRoad 1 su 2")
+    equal(card.page .. " " .. card.count, "bisRoad 1 pezzo su 2")
     equal(card.fraction, 0.5)
     -- An empty list begins again.
     core.wishes:remove(13164)

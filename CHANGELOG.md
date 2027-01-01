@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Panoramica for who begins**: with the addon just installed the page starts with **Primi passi**: what to open in the game, the guides to choose, the guild's Discord. Each goes away once done; **Nascondi** closes them. Who already uses the addon does not see them. Below level 50 the first card is the zone for the level, with the experience, in place of the road to the best pieces, which now says "12 pezzi su 17". Without followed guides the title is **Adesso**.
+
 ## 3.120.0
 
 - **Eventi › Nuovo evento**: an event for a dungeon takes five clicks and nothing to type. Choose the dungeon among the five at hand or from **Tutti i dungeon**, the day, and **Crea evento**. Title, place, minimum level, seats, length and hour are already written, from the dungeon and from the last events of the guild; a raid takes the seats of the last one like it.
