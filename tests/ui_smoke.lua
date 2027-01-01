@@ -1765,10 +1765,11 @@ do
     -- player brings.
     assert(activeControl("Tela di lino"))
     local material = mainUi.crafting.draftRows[1]
-    equal(material.mine.value.text, "0")
     env.C_Item.GetItemCount = function()
         return 0
     end
+    click(runtime.L.craftSupply.share)
+    equal(material.mine.value.text, "0")
     material.mine.more.scripts.OnClick(material.mine.more)
     equal(material.mine.value.text, "1")
     equal(material.have.text, runtime.L.craftHaveSomeOne:format(0))
@@ -1974,6 +1975,8 @@ do
             },
         },
     })
+    craftingView.supply = "share"
+    craftingView:sharePromises()
     craftingView:show("create")
     local bring = craftingView.draftRows
     bring[1].mine.more.scripts.OnClick(bring[1].mine.more)

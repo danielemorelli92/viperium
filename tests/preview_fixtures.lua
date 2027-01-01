@@ -1266,6 +1266,16 @@ function Fixtures.views(ui, client)
     page("artigianato-ricetta", "crafting", { "Nuovo ordine", "Tunica di seta" })
     page("artigianato-nuovo-ordine-modulo", "crafting", { "Nuovo ordine", "Tunica di seta", "Ordina" })
     page(
+        "artigianato-nuovo-ordine-artigiano",
+        "crafting",
+        { "Nuovo ordine", "Tunica di seta", "Ordina", "Li mette l’artigiano" }
+    )
+    page(
+        "artigianato-nuovo-ordine-un-po",
+        "crafting",
+        { "Nuovo ordine", "Tunica di seta", "Ordina", "Un po’ a testa" }
+    )
+    page(
         "artigianato-nuovo-ordine-cambia",
         "crafting",
         { "Nuovo ordine", "Tunica di seta", "Ordina", "Cambia" }

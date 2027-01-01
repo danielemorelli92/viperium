@@ -274,6 +274,7 @@ L.craftOneArtisanChoice = "Uno solo"
 L.craftNotesHint = "Facoltativa"
 L.craftAddShort = "+ Aggiungi"
 L.craftCraftCount = "%d creazioni"
+L.craftSupply = { mine = "Li do io", maker = "Li mette l’artigiano", share = "Un po’ a testa" }
 L.craftIProvide = "Li fornisco io"
 L.craftArtisanCovers = "a carico dell’artigiano"
 L.craftHaveAll = "ne hai %d in borsa"

@@ -2254,3 +2254,14 @@ Proposals 5 and 12. The owner first wanted them after a try in the game, then to
 - The pages were compared before and after, all 2,080 drawings: the same.
 - The scripts of the modelled scenes are gone (7,000 lines): every wide picture is painted. `scripts/pictures/ground.py` keeps what the relief of the grounds needs.
 - Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## Who brings the materials of an order (2027-01-01)
+
+- Proposal 6 of the thread that checks the design, approved by the owner on 2027-01-01: one choice over the materials in place of a + and − on every row.
+- **Li do io** is the first choice: an order with its materials is easier to take. Before, every material began on the artisan.
+- **Un po’ a testa** begins from what is in the bags when the choice is made or the quantity changes; what the player sets by hand stays. The numbers do not follow the bags while the form is open, or they would change under the player.
+- With **Li mette l’artigiano** a missing material is grey and not gold: nothing is asked of the player.
+- Without known materials the choice is not there. The window for a material added by hand asks for the promised amount only with **Un po’ a testa**.
+- The two columns are side by side only where each has the room of its choices: in the compact window (900) the materials go under the order.
+- Only the form changed: the published order has the same fields.
+- Simulated tests only: **NOT RUN** on Forever.

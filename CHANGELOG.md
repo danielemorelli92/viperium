@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Nuovo ordine**: one choice says who brings the materials, **Li do io**, **Li mette l’artigiano** or **Un po’ a testa**, and every row says how many of them are in the bags. The + and − are only in the third. A published order is the same as before.
+
 ## 3.119.0
 
 - **Dungeon › loot**: armor one kind lighter that may improve one of the character's builds (Battleborn Armbraces for a Fury Warrior) is listed with the own pieces. Before, it was grey under **Per altre classi** and hidden by **Per me**, although the title counted it. Reputazioni and the loot now ask the same rule.

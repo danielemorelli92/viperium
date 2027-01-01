@@ -1388,3 +1388,13 @@ New files: close and open the game again. **NOT RUN** on Forever.
 5. Leatherworking with Skinning, with leather in the bags, in the bank and in the mail: the materials count the bags, the step says bank and mail.
 6. Cooking, Fishing, First Aid and Herbalism: the same look, without the link to all the stages.
 7. All of it in the smallest window: no text under a button.
+
+## Who brings the materials of an order (2027-01-01)
+
+`/reload` is enough. **NOT RUN** on Forever.
+
+1. **Artigianato › Nuovo ordine**, a recipe with two materials, one of them in the bags: **Li do io** is chosen, a row is green when the bags have it all, else it says how many there are and how many are missing. No + and −.
+2. **Li mette l’artigiano**: the same numbers, the missing ones in grey. **Un po’ a testa**: the + and − are there and begin from what is in the bags.
+3. Quantity 3 with each of the three choices: the choice stays and the numbers follow.
+4. Publish one order with each choice: in its page the materials are of who was chosen.
+5. An enchant, an order for one artisan, and the smallest window: the same three choices, none cut.
