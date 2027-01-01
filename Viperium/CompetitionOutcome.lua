@@ -79,6 +79,17 @@ local function editedLate(self, record, row, actor)
         and (actor == event.owner or self:managesRaces(actor))
 end
 
+-- The organizer's own race as it was at the closing, when the edit was theirs.
+local function takeBack(self, record, at)
+    for _, event in ipairs(record.event.owner == self.core.character and record.before or {}) do
+        if (event.edited or event.created) < at then
+            record.event = event
+            return true
+        end
+    end
+    return false
+end
+
 local function earlier(row, actor, seal)
     return row.at < seal.at or (row.at == seal.at and actor < seal.actor)
 end
@@ -159,7 +170,7 @@ function Service:acceptSeal(record, row, actor)
     then
         return false
     end
-    if late then
+    if late and not takeBack(self, record, row.at) then
         record.lost = true
         self:askUnknown(Model.key(record.event))
     end
@@ -174,7 +185,7 @@ function Service:acceptSeal(record, row, actor)
     end
     -- Cancellation is final: a seal never revives a cancelled competition.
     row.actor = actor
-    record.seal, record.sealedPlayers = row, {}
+    record.seal, record.sealedPlayers, record.before = row, {}, nil
     self.adjustments:apply("C", Model.key(row))
     self:storeOutcome(record)
     return true

@@ -174,6 +174,11 @@ function Service:revise(record, row, actor, at, live)
     then
         return false
     end
+    if organizer and actor == self.core.character then
+        -- A closing that this client has not heard of undoes the edit: nobody else
+        -- may tell the organizer how the race was.
+        record.before = { event, unpack(record.before or {}, 1, 2) }
+    end
     record.event, record.lost = candidate, nil
     if record.seal then
         -- Heard after the closing: the outcome has the prizes of before.
