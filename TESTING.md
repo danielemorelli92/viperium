@@ -1559,7 +1559,7 @@ If the corners are twice as large, or half, the client counts the scale of a tex
 Automated: `tests/gamepad_wheel.lua`, the rehearsal `wheel`, the previews `joystick-ruota-1`, `joystick-ruota-2` and `joystick-pagina`. **NOT RUN** on Forever. There are new files: close and open the game again. Five minutes, with a joystick and its interface on, out of combat:
 
 1. **Opzioni → Ruota per il joystick (prova) → Prova**: the wheel opens. Without the row, the addon does not see the joystick interface. Note what the line under the name says now: keys with LT, or the two sticks.
-2. Point the right stick at a segment and let go: that page opens. The camera does not turn meanwhile. Again with the cross and A.
+2. Point the right stick at a segment: it lights up with a sound, follows the stick from one to the next and stays lit until it is let go; then that page opens. The camera does not turn meanwhile. Compare with the wheel of the game: place, light, sounds. Push, click the stick, let go: nothing opens. Again with the cross and A. (3.130.0 and 3.131.0 closed the wheel at the first move.)
 3. LB and RB turn the wheel; B closes it, or goes back to the page it was opened from; Menu closes it and the wheel of the game opens, at the first press. LT + Menu with the wheel open closes it and it stays closed.
 4. On a page, press A, X, Y, the cross, LT and RT: the strip at the bottom names each one, and the character does nothing. LB and RB change the chapter. The left stick still walks.
 5. B closes the window; View leaves it open. After both, every button works in the game, also one held down meanwhile.
@@ -1568,3 +1568,12 @@ Automated: `tests/gamepad_wheel.lua`, the rehearsal `wheel`, the previews `joyst
 8. Begin a fight with the wheel open, then with a page: it closes and the abilities answer at once. In the fight LT + Menu writes only one line in the chat.
 9. Then change target ten times: no "has been blocked". As administrator, no new row in **Diagnostica → Blocchi**.
 10. **Termina** in Opzioni, or /reload: LT + Menu and LT + View do what they did before.
+
+## Fishing and Cooking, and every material with its merchant (owner, 2027-01-01)
+
+Automated tests: `tests/auction_prices.lua`, `tests/guidami.lua`, `tests/item_sources.lua`. **NOT RUN** on Forever. In game:
+
+1. Fishing and Cooking together at Cooking 225-284, without clams in the bags: the step is to fish Raw Spotted Yellowtail at Tanaris, or to learn its recipe from Gikkix.
+2. With clams already in the bags or in the bank: the step is to cook them, and milk and spices have a merchant, a zone and **Mappa**. After the last one the step goes fishing: it never asks for more clams.
+3. Ice Cold Milk in Orgrimmar: the merchant the guide names sells it.
+4. With Fishing 130-204: the step is to fish Raw Spotted Yellowtail in Stranglethorn Vale, and the coast there gives it. Below 130 it says where to raise Fishing; at 75/75 it names the trainer.

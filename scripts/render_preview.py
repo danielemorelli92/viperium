@@ -26,7 +26,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS = (
     "InterfaceIcons", "SectionIcons", "Emblem", "MinimapIcon", "Disc", "Scales", "GuideTokens", "GuideFloor",
-    "Pointer", "LootSigns", "LootRing", "WheelWedge", "WheelEdge",
+    "Pointer", "LootSigns", "LootRing",
     "CornerFill", "CornerLine", "CornerFillLeft", "CornerFillRight", "CornerFillSmall", "CornerFillTop", "CornerGlow", "CornerLineSmall",
     "CornerFrame", "CornerWindow",
 ) + tuple(sorted(path.stem for path in (ROOT / "Viperium").glob("*.blp")))

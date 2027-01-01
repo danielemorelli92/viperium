@@ -7433,11 +7433,23 @@ function Fixtures.views(ui, client)
                 wheel.press(face == 1 and "PADDRIGHT" or "PADDDOWN")
                 client.settle()
             end,
+            -- What stands around the wheel goes out of its frame.
             root = function()
-                return wheel.frame
+                local env = Fixtures.context.env or _G
+                local stand = wheel.frame.stand or env.CreateFrame("Frame", nil, env.UIParent)
+                wheel.frame.stand = stand
+                stand:SetSize(640, 760)
+                stand:SetPoint("CENTER")
+                stand:Show()
+                wheel.frame:SetParent(stand)
+                wheel.frame:ClearAllPoints()
+                wheel.frame:SetPoint("CENTER", stand)
+                client.settle()
+                return stand
             end,
             after = function()
                 wheel.release()
+                wheel.frame.stand:Hide()
             end,
         }
     end

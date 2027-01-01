@@ -103,8 +103,9 @@ local function fishFirst(work, selected, shared)
     local need = craft and craft.reagents and craft.reagents[1]
     local fish = itemLabel(work.view.core.platform, stage.raw)
     work.skill = selected.fishing or work.skill
-    go(work, "gather", L.homeGatherFish:format(fish), stage.map)
-    state.gather = { skill = 356, item = stage.raw, map = stage.map }
+    local map = (shared.waters or stage).map
+    go(work, "gather", L.homeGatherFish:format(fish), map)
+    state.gather = { skill = 356, item = stage.raw, map = map }
     state.item = stage.raw
     local line
     if need then
@@ -359,6 +360,25 @@ local function withoutRecipe(work)
     return true
 end
 
+local practiceMaps = { rewardFishingStarterPractice = 1411, rewardFishingCityPractice = 1454 }
+
+-- The fish of the stage is out of reach: where to raise Fishing meanwhile, or
+-- who teaches its next rank.
+local function raiseFishing(work, selected, shared)
+    local hint, state = shared.fishingHint, work.state
+    work.skill = selected.fishing or work.skill
+    if hint then
+        go(work, "gather", L.homeGatherWaters[hint], practiceMaps[hint])
+        state.gather = { skill = 356, map = practiceMaps[hint] }
+        state.facts = addon.copy(L[hint])
+    elseif not withoutRecipe(work) then
+        return false
+    end
+    state.lines = { L.rewardProfessionCombinedFishingSkill:format(shared.fishingNeeded) }
+    state.steps = { { lines = {} } }
+    return true
+end
+
 -- The icon of the step and the rank it starts from.
 local function finished(work)
     local state, skill, recipe, platform = work.state, work.skill, work.recipe, work.view.core.platform
@@ -396,6 +416,10 @@ local function stepState(self, selected, character, evidence)
     local cooks = shared and (shared.state == "cook" or shared.state == "bridgeCook")
     if shared and shared.stage and (shared.state == "verifyRecipe" or shared.state == "learn") then
         learnFish(work, shared.stage)
+    elseif shared and shared.state == "fishingSkill" then
+        if not raiseFishing(work, selected, shared) then
+            return nil
+        end
     elseif shared and shared.stage and shared.state ~= "cap" and not cooks then
         fishFirst(work, selected, shared)
     elseif recipe and (result.learn or evidence.progress.state == "trainer") then

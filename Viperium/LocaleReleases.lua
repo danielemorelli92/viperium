@@ -34,6 +34,33 @@ L.releaseBlocked =
 -- is in CHANGELOG.md.
 L.releaseChanges = {
     {
+        version = "3.132.0",
+        {
+            "rewardRecipeMaterials",
+            "fixed",
+            "Cooking con Fishing",
+            "La guida dice dove pescare e cucina il pescato, senza mandare a raccogliere altro. Prima si cucina ciò che è già in borsa o in banca.",
+        },
+        {
+            "rewardRecipeMaterials",
+            "better",
+            "Dove comprare i materiali",
+            "Latte, farina, bevande, semi e inchiostri hanno venditore, luogo e Mappa.",
+        },
+        {
+            "addon",
+            "fixed",
+            "Ruota per il joystick (prova)",
+            "Non si chiude più quando si muove la levetta destra, e si comporta come la ruota del gioco.",
+        },
+        {
+            "addon",
+            "fixed",
+            "Errore dei tasti all'avvio",
+            "L'avviso «Binding header VIPERIUM» non compare più.",
+        },
+    },
+    {
         version = "3.131.0",
         {
             "addon",

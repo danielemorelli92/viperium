@@ -2434,5 +2434,18 @@ The owner saw that nearly every box had sharp corners, unlike the rest of the ga
 - **A frame of ours hears the buttons**, and only while the wheel is open or a page has the joystick. The navigation of the client is not entered: code of an addon there leaves the mark that ends in "has been blocked" (docs/ADDON-RULES.md).
 - **Two keys, not a frame that always listens**: LT + Menu and LT + View, because the client can make Shift, Ctrl or Alt of LT. Only free keys are taken, and free means also in the separate set of keys of the gamepad interface. They are laid over the keys of the player (`SetOverrideBinding`, as other joystick addons do) and never saved, so nothing of the player is changed. Both sticks held for a second take their place.
 - **The game comes first**: the left stick and the clicks of the sticks always go on to it, Menu on the wheel opens its own, and the start of a fight gives everything back.
-- **Kept apart**: one file, two pictures, two keys and a row of Opzioni, so that it goes away whole if the wheel does not work.
+- **As like the wheel of the client as it can be** (owner, after the first try, 2027-01-01): its art (`SetAtlas`, nothing copied), its place, sounds and distances (half way out lights, a fifth opens), and its light, which jumps from a segment to the next: the client has no other movement there. The signs, the names and Panoramica in the middle are ours.
+- **Only the stick named "Camera" counts**, as in `InputAxisBinding.lua`. The raw stick and the one without the dead zone report the same move with different lengths: together they closed the wheel at once.
+- **Kept apart**: one file, two keys and a row of Opzioni, so that it goes away whole if the wheel does not work.
 - Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## Cooking goes on with the fish (owner, 2027-01-01)
+
+- Owner, at Cooking 235: the joined path of Fishing and Cooking sent him to gather 116 Zesty Clam Meat for Undermine Clam Chowder. It must say where to fish, and cook the catch. Supersedes, for the joined path, "other food can win" and "at the cap of Fishing the fish has its auction price": a recipe counts only when what it asks for is fished within reach, or already gathered, and the rest is sold by merchants.
+- What is already gathered is cooked before going to fish, as long as it lasts: `ready` comes before the cost, and the page says so instead of "Conviene questa". A recipe still to learn is never `ready`.
+- A batch of gathered food starts with enough of it for the points compared. Once begun it goes on to the last craft the food is enough for (`most`), and never asks for more of it, also when an older version had promised more crafts: with 40 clams of 116 the page asked for the other 76.
+- The fish to catch costs nothing and counts as owned, but its step is begun only once some is in the bags: until then gathered food takes its place.
+- The fish of the last stage is caught in Stranglethorn Vale from Fishing 130 and at Tanaris from 205 (`lowerWaters`, `stageWaters`). Lower than that the step is where to raise Fishing, or who teaches its next rank; no longer to buy the fish.
+- Waters compared for a fish: a share read from fewer than 300 catches counts three points less, so that Stranglethorn Vale (14% of 8,246) comes before Swamp of Sorrows (16% of 122).
+- Cooking without Fishing is chosen by cost as before.
+- Owner, same day: "Compra 58 × Ice Cold Milk" did not say where. The supplies now include the 21 other materials of a recipe that merchants sell without a limit, and an item of no list has the merchants the guild saw selling it. Limited stock has no merchant named: it would be a promise.

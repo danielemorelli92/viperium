@@ -116,6 +116,25 @@ function RecipeMaterials.merchantStock(npc)
     return stocks[npc] or {}
 end
 
+-- Who the guild saw selling an item of no published list, where it stood.
+local function observedSellers(core, item)
+    local field, result = core.fieldData, {}
+    for _, row in ipairs(field and field:prices("P", item) or {}) do
+        local npc = field:npc(row.npc)
+        if npc and npc.name and addon.isInteger(npc.map, 1, 1000000) and (npc.x or 0) + (npc.y or 0) > 0 then
+            result[#result + 1] = {
+                id = row.npc,
+                name = npc.name,
+                map = npc.map,
+                x = npc.x / 100,
+                y = npc.y / 100,
+                supplies = 0,
+            }
+        end
+    end
+    return result[1] and result or nil
+end
+
 -- Without those this character saw without the item, unless nobody is left.
 local function sellersOf(item, prices)
     if not sellers then
@@ -215,7 +234,7 @@ end
 --- hearthstone, else in Orgrimmar. { name, map, city, place, x, y }: `place` is
 --- the zone with the coordinates. Nil for what no merchant is known to sell.
 function RecipeMaterials.guidamiMerchantSource(core, item)
-    local platform, known = core.platform, sellersOf(item, core.prices)
+    local platform, known = core.platform, sellersOf(item, core.prices) or observedSellers(core, item)
     if not known then
         return nil
     end

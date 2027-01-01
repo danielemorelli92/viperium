@@ -21,6 +21,18 @@ local function combinedArtisan(unlock)
     end
 end
 
+-- Fishing at the cap of its rank: the fish of the stage is caught all the same,
+-- or waits for the next rank.
+local function fishingCap(result)
+    local unlock = result.fishingUnlock
+    return combinedArtisan(unlock)
+        or result.state == "fishingSkill" and unlock.trainer and {
+            L.professionGuide.nextRank,
+            Names.npc(unlock.trainer),
+        }
+        or L.rewardProfessionCombinedFishingCap
+end
+
 function View:presentCombined(result, choice, limit)
     local state, stage = result.state, result.stage
     local words = L.professionGuide
@@ -39,23 +51,25 @@ function View:presentCombined(result, choice, limit)
         elseif state == "learn" then
             message = L.rewardProfessionCombinedLearn
         elseif state == "fish" then
-            facts[1] = { words.waters, L[stage.location] }
-            if stage.fishingMinimum then
+            local waters = result.waters or stage
+            facts[1] = { words.waters, L[waters.location] }
+            if waters.fishingMinimum then
                 facts[2] = {
                     L.rewardProfessionCombinedFishingRank,
-                    words.fishFrom:format(stage.fishingMinimum),
-                    detail = words.fishSafe:format(stage.fishingNoEscape),
+                    words.fishFrom:format(waters.fishingMinimum),
+                    detail = words.fishSafe:format(waters.fishingNoEscape),
                 }
             end
         elseif state == "fishingSkill" then
-            message = L.rewardProfessionCombinedFishingSkill:format(stage.fishingMinimum)
+            message = L.rewardProfessionCombinedFishingSkill:format(result.fishingNeeded)
+            addGroup(facts, nil, result.fishingHint and L[result.fishingHint] or {})
         elseif state == "fishingUnknown" then
             message = L.rewardProfessionCombinedFishingUnknown
         elseif state == "bridgeCook" then
             message = L.rewardProfessionCombinedBridge
         end
         if result.fishingUnlock then
-            facts[#facts + 1] = combinedArtisan(result.fishingUnlock) or L.rewardProfessionCombinedFishingCap
+            facts[#facts + 1] = fishingCap(result)
         end
         facts[#facts + 1] = { words.needs, words.fire }
         craft = result.craft

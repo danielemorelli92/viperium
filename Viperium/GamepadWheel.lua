@@ -6,19 +6,37 @@ local colors = Theme.colors
 -- its gamepad interface. It answers, in the game, what the code of the client
 -- does not tell: do the two keys with LT reach the addon, does a frame of ours
 -- hear the joystick, does everything go back to the game. To remove it, delete
--- this file, its two pictures, its row in ReleaseView and its keys in
+-- this file, its row in ReleaseView and its keys in
 -- Bindings.xml and Main.
 --
 -- One frame hears the buttons, and only while the wheel is open or a page has
 -- the joystick. The client's own navigation is never touched
 -- (docs/ADDON-RULES.md). Nothing is saved: a /reload ends the trial.
-local Wheel = { hold = 1, beat = 0.25, push = 0.5, rest = 0.25, settle = 0.15 }
+local Wheel = { hold = 1, beat = 0.25, push = 0.5, rest = 0.2 }
 addon.GamepadWheel = Wheel
 
-local SIZE, RADIUS, TOP_RADIUS = 560, 200, 214
-local art = {
-    wedge = "Interface\\AddOns\\Viperium\\WheelWedge.tga",
-    edge = "Interface\\AddOns\\Viperium\\WheelEdge.tga",
+-- The wheel stands where the client's own does and is drawn with the same
+-- pieces of its art, in the same places (Blizzard_Gamepad, GamepadRadial.xml):
+-- the disc 540 wide, the lit segment 150 from the middle, the sign 100, the
+-- name further out. Only the signs and the names are ours.
+local WIDTH, HEIGHT, SEGMENT, SIGN = 400, 590, 150, 100
+-- From the sign to its name, clockwise from the top; at the sides there is
+-- less room for it.
+local labels = {
+    { 0, 60, 112 },
+    { 30, 45, 80 },
+    { 60, 0, 80 },
+    { 30, -45, 80 },
+    { 0, -60, 112 },
+    { -30, -45, 80 },
+    { -60, 0, 80 },
+    { -30, 45, 80 },
+}
+-- The two buttons that turn the wheel, as the joystick in use names them.
+local shoulders = {
+    Letters = { "gamepad-xbox1-trigger-lb-normal", "gamepad-xbox1-trigger-rb-normal" },
+    Shapes = { "gamepad-ps-triggerl1-normal", "gamepad-ps-triggerr1-normal" },
+    Reverse = { "gamepad-switch-128x-shoulder-l-normal", "gamepad-switch-128x-shoulder-r-normal" },
 }
 
 -- Clockwise from the top: an entry of the menu, or a page of the bar. The
@@ -66,8 +84,6 @@ local names = {
     PADBACK = "View",
 }
 local cross = { PADDUP = { 0, 1 }, PADDRIGHT = { 1, 0 }, PADDDOWN = { 0, -1 }, PADDLEFT = { -1, 0 } }
--- The clicks of the sticks stay with the game (run, ping).
-local passed = { PADLSTICK = true, PADRSTICK = true }
 
 local function native(name, ...)
     local run = Wheel.ui.core.platform.api[name]
@@ -78,6 +94,37 @@ end
 
 local function fighting()
     return native("InCombatLockdown") ~= false
+end
+
+-- The sounds of the client's own wheel.
+local function sound(name)
+    local kit = Wheel.ui.core.platform.api.SOUNDKIT
+    local id = type(kit) == "table" and kit["GAMEPAD_RADIAL_MENU_" .. name]
+    if type(id) == "number" then
+        native("PlaySound", id)
+    end
+end
+
+-- The joystick in use: its sticks and how its buttons are named.
+local function device()
+    local pads = Wheel.ui.core.platform.api.C_GamePad
+    if type(pads) ~= "table" then
+        return {}
+    end
+    local platform = Wheel.ui.core.platform
+    local id = platform:read(pads.GetActiveDeviceID)
+    return platform:read(pads.GetDeviceMappedState, id) or {}, pads
+end
+
+-- Whether the right stick is pushed now.
+local function pushed()
+    local state, pads = device()
+    for index, stick in ipairs(type(state.sticks) == "table" and state.sticks or {}) do
+        if Wheel.ui.core.platform:read(pads.StickIndexToConfigName, index - 1) == "Camera" then
+            return stick.x * stick.x + stick.y * stick.y >= Wheel.rest * Wheel.rest
+        end
+    end
+    return false
 end
 
 -- The client makes Shift, Ctrl or Alt of a held trigger, so LT with a button is
@@ -157,8 +204,12 @@ local function buildEar()
         return false
     end)
     ear:SetScript("OnGamePadStick", function(frame, stick, x, y)
-        -- The left one walks; on a page the right one turns the camera.
-        local ours = Wheel.mode == "wheel" and stick ~= "Movement" and stick ~= "Left"
+        -- The client tells each move several times: of the stick as it is, of
+        -- "Camera", which has the dead zone taken off, and of others that stay
+        -- at rest. Two of them together look like a stick pushed and let go, so
+        -- only the one that the client's own wheel reads counts. On a page it
+        -- turns the camera.
+        local ours = Wheel.mode == "wheel" and stick == "Camera"
         if ours then
             Wheel.point(x, y)
         end
@@ -186,8 +237,9 @@ function Wheel.release()
         Wheel.ear:UnregisterEvent("PLAYER_REGEN_DISABLED")
         Wheel.ear:Hide()
     end
-    if Wheel.frame then
+    if Wheel.frame and Wheel.frame:IsShown() then
         Wheel.frame:Hide()
+        sound("CLOSE")
     end
     if Wheel.strip then
         Wheel.strip:Hide()
@@ -196,65 +248,74 @@ end
 
 -- The wheel -------------------------------------------------------------------
 
-local function buildSegment(frame, index)
-    local angle = (index - 1) * math.pi / 4
-    local segment = CreateFrame("Frame", nil, frame)
-    segment:SetSize(SIZE, SIZE)
-    segment:SetPoint("CENTER")
-    for _, part in ipairs({ "wedge", "edge" }) do
-        local texture = segment:CreateTexture(nil, part == "wedge" and "BACKGROUND" or "BORDER")
-        texture:SetAllPoints()
-        texture:SetTexture(art[part])
-        -- The client turns the other way round.
-        texture:SetRotation(-angle)
-        segment[part] = texture
-    end
-    local radius = index == 1 and TOP_RADIUS or RADIUS
-    local x, y = math.sin(angle) * radius, math.cos(angle) * radius
-    segment.icon = Theme.icon(segment, "overview", 44)
-    segment.icon:SetPoint("CENTER", x, y + 12)
-    segment.label = Theme.text(segment, "panel", colors.text)
-    segment.label:SetPoint("TOP", segment, "CENTER", x, y - 14)
-    segment.badge = Theme.countBadge(segment)
-    segment.badge:SetPoint("CENTER", segment, "CENTER", x + 26, y + 30)
-    return segment
+-- A piece of the client's art at its own size.
+local function piece(frame, atlas, width, height, level)
+    local texture = frame:CreateTexture(nil, "BACKGROUND", nil, level or 0)
+    texture:SetAtlas(atlas)
+    texture:SetSize(width, height)
+    return texture
 end
 
--- A line above or below the wheel, readable over any place of the game.
-local function buildLine(frame, role, color, side, height)
-    local line = Theme.text(frame, role, color)
-    line:SetPoint("CENTER", frame, side, 0, side == "TOP" and -height / 2 or height / 2)
-    local ground = Theme.rectangle(frame, colors.window, "BACKGROUND")
-    ground:SetPoint("TOPLEFT", line, "TOPLEFT", -18, 8)
-    ground:SetPoint("BOTTOMRIGHT", line, "BOTTOMRIGHT", 18, -8)
-    return line
+local function direction(index, distance)
+    local angle = (index - 1) * math.pi / 4
+    return math.sin(angle) * distance, math.cos(angle) * distance
+end
+
+local function buildSegment(frame, index)
+    local segment = CreateFrame("Frame", nil, frame)
+    segment:SetSize(60, 60)
+    segment:SetPoint("CENTER", frame.disc, "CENTER", direction(index, SIGN))
+    segment.icon = Theme.icon(segment, "overview", 46)
+    segment.icon:SetPoint("CENTER")
+    local x, y, width = unpack(labels[index])
+    segment.label = Theme.text(segment, "meta", colors.goldTitle)
+    segment.label:SetSize(width, 40)
+    segment.label:SetPoint("CENTER", x, y)
+    segment.label:SetJustifyH("CENTER")
+    segment.label:SetJustifyV("MIDDLE")
+    segment.badge = Theme.countBadge(segment)
+    segment.badge:SetPoint("CENTER", 22, 20)
+    return segment
 end
 
 local function buildWheel()
     local frame = CreateFrame("Frame", nil, UIParent)
     frame:SetFrameStrata("FULLSCREEN")
-    frame:SetSize(860, SIZE + 120)
-    frame:SetPoint("CENTER")
-    frame.ground = Theme.disc(frame, SIZE + 20, colors.backdrop, "BACKGROUND")
-    frame.ground:SetPoint("CENTER")
-    frame.ground:SetAlpha(0.72)
+    frame:SetSize(WIDTH, HEIGHT)
+    frame:SetPoint("CENTER", 312, 0)
+    frame.disc = piece(frame, "gamepad-radial-menu-wheelbg", 540, 541)
+    frame.disc:SetPoint("CENTER", 0, 10)
+    frame.lit = piece(frame, "gamepad-radial-menu-selected", 169, 165, 2)
     frame.segments = {}
     for index = 1, 8 do
         frame.segments[index] = buildSegment(frame, index)
     end
-    frame.rim = Theme.disc(frame, 204, colors.edge, "ARTWORK", 1)
-    frame.rim:SetPoint("CENTER")
-    frame.middle = Theme.disc(frame, 200, colors.flyout, "ARTWORK", 2)
-    frame.middle:SetPoint("CENTER")
-    frame.emblem = frame:CreateTexture(nil, "OVERLAY")
+    -- In the middle what A opens with nothing lit.
+    frame.emblem = frame:CreateTexture(nil, "ARTWORK")
     frame.emblem:SetTexture("Interface\\AddOns\\Viperium\\Emblem.tga")
-    frame.emblem:SetSize(76, 76)
-    frame.emblem:SetPoint("CENTER", 0, 14)
-    frame.home = Theme.text(frame, "bar", colors.goldTitle)
-    frame.home:SetPoint("CENTER", 0, -42)
+    frame.emblem:SetSize(58, 58)
+    frame.emblem:SetPoint("CENTER", frame.disc, "CENTER", 0, 10)
+    frame.home = Theme.text(frame, "meta", colors.goldTitle)
+    frame.home:SetPoint("CENTER", frame.disc, "CENTER", 0, -32)
     frame.home:SetText(Shell.caption(groups.home))
-    frame.title = buildLine(frame, "page", colors.goldTitle, "TOP", 40)
-    frame.help = buildLine(frame, "panel", colors.text, "BOTTOM", 36)
+    frame.title = Theme.text(frame, "bar", colors.text)
+    frame.title:SetPoint("BOTTOM", frame, "TOP", 0, 25)
+    local top = piece(frame, "gamepad-radial-menu-toptext", 487, 75, -1)
+    top:SetPoint("TOP", frame.title, "BOTTOM", 0, 4)
+    frame.dots, frame.shoulders = {}, {}
+    for face = 1, 2 do
+        local side = face == 1 and -1 or 1
+        frame.dots[face] = piece(frame, "gamepad-radialgamemenu-cursorbg-inactive", 15, 15, 3)
+        frame.dots[face]:SetPoint("TOP", frame.title, "BOTTOM", 10 * side, -24)
+        frame.shoulders[face] = piece(frame, shoulders.Letters[face], 26, 26, 3)
+        frame.shoulders[face]:SetPoint("CENTER", frame.dots[face], "CENTER", 28 * side, -2)
+    end
+    local bottom = piece(frame, "gamepad-radial-menu-bottomtext", 570, 151, -1)
+    bottom:SetPoint("CENTER", frame, "BOTTOM", 0, -5)
+    frame.help = Theme.text(frame, "meta", colors.goldTitle)
+    frame.help:SetPoint("CENTER", bottom, "CENTER", 0, 0)
+    frame.help:SetJustifyH("CENTER")
+    frame.help:SetSpacing(6)
     frame.help:SetText(L.gamepadWheel.help)
     frame:Hide()
     return frame
@@ -269,24 +330,36 @@ local function count(group)
     return sum
 end
 
+-- As in the wheel of the client the light jumps from a segment to the next,
+-- with a sound, and nothing else moves.
+local function light()
+    local lit, index = Wheel.frame.lit, Wheel.chosen
+    lit:SetShown(index ~= nil)
+    if index then
+        lit:ClearAllPoints()
+        lit:SetPoint("CENTER", Wheel.frame.disc, "CENTER", direction(index, SEGMENT))
+        -- The picture points down; the client turns it the other way round.
+        lit:SetRotation(math.pi - (index - 1) * math.pi / 4)
+    end
+end
+
 local function draw()
     local frame = Wheel.frame
+    local named = shoulders[device().labelStyle] or shoulders.Letters
     frame.title:SetText(L.gamepadWheel.faces[Wheel.face])
+    for face = 1, 2 do
+        local shown = face == Wheel.face and "neutral" or "inactive"
+        frame.dots[face]:SetAtlas("gamepad-radialgamemenu-cursorbg-" .. shown)
+        frame.shoulders[face]:SetAtlas(named[face])
+    end
     for index, segment in ipairs(frame.segments) do
         local entry = Wheel.faces[Wheel.face][index]
         local group = groups[entry.group]
-        local lit = index == Wheel.chosen
         segment.label:SetText(group and Shell.caption(group) or L[entry.page])
-        segment.label:SetTextColor(unpack(lit and colors.selectedText or colors.text))
-        Theme.setIcon(
-            segment.icon,
-            group and group.icon or entry.icon,
-            lit and colors.goldTitle or colors.gold
-        )
+        Theme.setIcon(segment.icon, group and group.icon or entry.icon, colors.goldTitle)
         Theme.setCountBadge(segment.badge, count(group))
-        segment.wedge:SetVertexColor(unpack(lit and colors.emerald or colors.flyout))
-        segment.edge:SetVertexColor(unpack(lit and colors.goldBright or colors.edge))
     end
+    light()
 end
 
 --- Opens the wheel, always on the first face. In combat it only says why not.
@@ -302,36 +375,36 @@ function Wheel.open()
     Wheel.release()
     Wheel.back = back
     Wheel.frame = Wheel.frame or buildWheel()
-    Wheel.face, Wheel.chosen, Wheel.pushed = 1, nil, false
     -- A stick already pushed when the wheel opens chooses nothing until it rests.
-    Wheel.opened, Wheel.ignored = native("GetTime") or 0, false
+    Wheel.face, Wheel.chosen, Wheel.aiming, Wheel.ignored = 1, nil, false, pushed()
     draw()
     Wheel.frame:Show()
+    sound("OPEN")
     listen("wheel")
 end
 
 local function choose(index)
     if index ~= Wheel.chosen then
         Wheel.chosen = index
-        draw()
+        light()
+        if index then
+            sound("HIGHLIGHT")
+        end
     end
 end
 
--- The right stick: pushed, it lights a segment; let go, it opens it.
+-- The right stick, with the distances of the client's own wheel: past half way
+-- it lights a segment, which then stays lit; back near the middle it opens it.
 function Wheel.point(x, y)
     local length = math.sqrt(x * x + y * y)
     if length < Wheel.rest then
         Wheel.ignored = false
-        if Wheel.pushed then
-            Wheel.pushed = false
+        if Wheel.aiming then
+            Wheel.aiming = false
             Wheel.enter()
         end
-    elseif length >= Wheel.push and not Wheel.ignored then
-        if not Wheel.pushed and (native("GetTime") or 0) - Wheel.opened < Wheel.settle then
-            Wheel.ignored = true
-            return
-        end
-        Wheel.pushed = true
+    elseif length > Wheel.push and not Wheel.ignored then
+        Wheel.aiming = true
         choose(Wheel.segment(x, y))
     end
 end
@@ -426,9 +499,9 @@ end
 local function pressWheel(button)
     if cross[button] then
         local x, y = 0, 0
-        for name, direction in pairs(cross) do
+        for name, arrow in pairs(cross) do
             if Wheel.held[name] then
-                x, y = x + direction[1], y + direction[2]
+                x, y = x + arrow[1], y + arrow[2]
             end
         end
         if x ~= 0 or y ~= 0 then
@@ -440,6 +513,11 @@ local function pressWheel(button)
         -- The same place stays lit: the stick may still point to it.
         Wheel.face = 3 - Wheel.face
         draw()
+        sound("TAB_OVER")
+    elseif button == "PADRSTICK" then
+        -- Changed their mind: nothing opens when the stick comes back.
+        Wheel.aiming, Wheel.ignored = false, pushed()
+        choose(nil)
     elseif button == "PAD2" and Wheel.back then
         Wheel.take()
     elseif button == "PAD2" or button == "PADBACK" then
@@ -474,7 +552,10 @@ end
 
 --- A button of the joystick; returns whether the game must not have it.
 function Wheel.press(button)
-    if not Wheel.mode or passed[button] or fighting() or addon.releaseBlocked then
+    -- The clicks of the sticks stay with the game (run, ping), but for the
+    -- right one on the wheel, which takes the choice back as on the client's.
+    local click = button == "PADLSTICK" or button == "PADRSTICK" and Wheel.mode ~= "wheel"
+    if not Wheel.mode or click or fighting() or addon.releaseBlocked then
         return false
     end
     Wheel.held[button] = true

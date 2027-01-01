@@ -5,6 +5,15 @@
 - **Hard reserves with a name**: in **Regole** of a raid, the menu beside a piece the guild keeps has **A una persona…**, a member or somebody of another guild. The name is on the page of the event, in the list of the loot and on the item. When the piece drops, the master looter has **Consegna** for that person at once; if they are not in the group the list says so and the master looter chooses. Older versions show the reason instead of the name. Not tried in the game yet.
 - **Record of the loot**: the last twelve evenings stay, with who had each piece and why; **Serata prima** and **Serata dopo** leaf through them. It opens from the tab **Soft reserve** of a raid (**Registro del bottino**) and from **Cerca**, not only with `/vm bottino`. Each client keeps the evenings it was there for. A new file: close and open the game again. Not tried in the game yet.
 
+## 3.132.0
+
+- **"Binding header VIPERIUM was attempted to be loaded more than once"**: the two keys of the joystick wheel repeated the header of the group, which the client takes once. Reported in the game with 3.130.0. The automatic checks now stop it. Not tried in the game yet.
+- **Materials from a merchant**: milk, drinks, flour, seeds, inks and the others that had no merchant now have the name, the zone and the coordinates, 21 in all. Not tried in the game.
+- **Wheel for the joystick, a trial: it closed as soon as the right stick moved** (reported in the game). The game tells each move of a stick under several names, and two of them together looked like a stick pushed and let go; now only the one the wheel of the game reads counts. Found in the code of the game, not tried in it yet.
+- The wheel is now the one of the game: same place, same disc, light and sounds, same distances of the stick, two dots for the two faces, and the click of the right stick takes the choice back. The signs and the names stay those of Viperium.
+- **Fishing and Cooking**: the path no longer sends the character to gather other food, as the clams of Undermine Clam Chowder. It says where to fish and cooks the catch. What is already in the bags or in the bank is cooked first, to the last one. For Cooking 225 the fish is at Tanaris, or in Stranglethorn Vale while Fishing is below 205; below 130 it says where to raise it.
+- **Merchants of Undercity**: Felicia Doan is no longer advised for four dyes and Heavy Silken Thread, which she does not sell; she and Daniel Bartlett are for Bleach, Green Dye and Blue Dye.
+
 ## 3.131.0
 
 - **The main window has rounded corners too**, and the four gems around it are gone. A new file: close and open the game again. Not tried in the game yet.

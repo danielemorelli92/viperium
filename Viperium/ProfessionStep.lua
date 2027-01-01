@@ -174,6 +174,9 @@ local function combined(core, input)
                 stage
         end
     end
+    if step.state == "fishingSkill" and step.fishingHint then
+        return gathering(L.homeGatherWaters[step.fishingHint])
+    end
     return { kind = "next" }, stage
 end
 

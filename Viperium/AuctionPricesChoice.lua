@@ -223,6 +223,7 @@ end
 --- 1. A green recipe comes last: its chance is under one in two and falling.
 --- 2. Then a recipe whose materials are not all on sale (`scarce`): its cost
 ---    counts units nobody sells.
+---    Then one whose materials were gathered and wait (`ready`, food only).
 --- 3. The lower cost. A recipe that pays for itself costs zero, no less: its
 ---    income grows with every failed craft, so the gain must not reward the
 ---    recipe that needs more of them.
@@ -233,6 +234,8 @@ function Prices.better(a, b)
         return not a.easy
     elseif (a.scarce or false) ~= (b.scarce or false) then
         return not a.scarce
+    elseif (a.ready or false) ~= (b.ready or false) then
+        return a.ready
     end
     local costA, costB = math.max(0, a.cost), math.max(0, b.cost)
     if costA ~= costB then
@@ -256,6 +259,10 @@ end
 --- `offers`, recipes still to learn (RecipeOffers.list): the price of learning
 --- is shared by the points it can give. One of them wins only when it saves
 --- Prices.trip of the best learned one's cost. `guide` only breaks a full tie.
+--- `only` { enough = function(materials, stock) } leaves the other recipes out: it
+--- tells how many crafts one can go on for, all these points at least, and
+--- whether it is `ready` to be made. `open`, the recipe under way, goes on with
+--- what is left of its materials (`most`), also for a single craft.
 --- The second result counts the recipes left out for a missing price, the third
 --- has them by id, with what is known of their cost.
 Prices.trip = 0.1
@@ -291,6 +298,15 @@ function Prices:cheapest(capture, stock, options)
             return
         end
         local crafts, reached = Prices.crafts(recipe, rank, points)
+        local most, ready
+        if options.only then
+            most, ready = options.only.enough(materials, count)
+            if most < (recipe.id == options.open and 1 or crafts) then
+                return
+            elseif most < crafts then
+                crafts, reached = most, Prices.reach(recipe, rank, most, rank + reached)
+            end
+        end
         local total, known, scarce = self:spend(materials, crafts, count, makes)
         local worth = self:spend(materials, crafts, nil, makes)
         local item = not options.noResale and recipe.item
@@ -309,6 +325,8 @@ function Prices:cheapest(capture, stock, options)
             worth = worth / reached,
             easy = recipe.difficulty == "easy",
             scarce = scarce,
+            ready = ready and not recipe.learn or nil,
+            most = most,
             sure = (total - (resale and resale.merchant or 0)) / reached,
         }
         if not known then

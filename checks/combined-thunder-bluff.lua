@@ -92,8 +92,11 @@ assert(extended(225, 300, "learn").map == nil)
 learned[18238], bags[4603] = {}, 0
 fishing.rank, fishing.maximum = nil, 225
 assert(extended(225, 300, "fishingUnknown").map == nil)
-fishing.rank = 204
+fishing.rank = 129
 assert(extended(225, 300, "fishingSkill").map == nil)
+fishing.rank = 204
+local lower = extended(225, 300, "fish")
+assert(lower.map == 1434 and lower.waters.fishingMinimum == 130 and lower.stage.raw == 4603)
 fishing.rank = 205
 yellowtail = extended(225, 300, "fish")
 assert(yellowtail.stage.raw == 4603 and yellowtail.stage.fishingMinimum == 205
@@ -202,7 +205,7 @@ assert(pathText(view):find("#6610", 1, true) == nil) -- Level is unavailable in 
 assert(pathText(view):find(addon.L.rewardProfessionCombinedArtisanLevelUnknown, 1, true))
 cooking.maximum, bags[4603] = 300, 0
 view:refresh(true)
-assert(pathText(view):find("Pesca 205", 1, true) and not view.mapID)
+assert(pathText(view):find("Pesca 130", 1, true) and not view.mapID)
 cooking.rank = 300
 view:refresh(true)
 -- Cooking is complete: Fishing goes on alone.

@@ -242,6 +242,14 @@ local combinedStages = {
         location = "rewardProfessionCombinedTanaris",
         fishingMinimum = 205,
         fishingNoEscape = 300,
+        -- The same fish for a lower rank of Fishing: one catch in seven there,
+        -- against one in three at Tanaris (FishingData).
+        lowerWaters = {
+            map = 1434,
+            location = "rewardProfessionCombinedStranglethorn",
+            fishingMinimum = 130,
+            fishingNoEscape = 225,
+        },
         batch = { name = "Spotted Yellowtail" },
     },
 }
