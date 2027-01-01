@@ -253,6 +253,8 @@ function Calendar:recover(recipient, now, at, since)
             end
         end
         self.answer, self.reply[recipient] = answer, at + 25
+        -- Also what was deleted: who opens the calendar may still have it.
+        self.core.competitions.removals:recover(answer.recipient, now)
         if addon.DebugLog and #answer.rows > 0 then
             addon.DebugLog.event("calendar_recovered")
         end
