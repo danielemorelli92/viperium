@@ -34,6 +34,33 @@ L.releaseBlocked =
 -- is in CHANGELOG.md.
 L.releaseChanges = {
     {
+        version = "3.138.0",
+        {
+            "addon",
+            "fixed",
+            "La ruota si apre con il joystick",
+            "Con LT + Menu (L2 + Start), o con Share da solo sui joystick PlayStation. Anche il pulsante sulla minimappa apre la finestra e le dà il joystick.",
+        },
+        {
+            "addon",
+            "better",
+            "Tasti del joystick in uso",
+            "Disegni e nomi sono quelli Xbox, PlayStation o Nintendo, e cambiano subito se colleghi un altro joystick.",
+        },
+        {
+            "overview",
+            "better",
+            "Percorso BIS",
+            "Si vede dal livello 56. Prima, in Panoramica c'è la zona adatta al tuo livello.",
+        },
+        {
+            "rewardAccess",
+            "better",
+            "Accessi da sbloccare",
+            "Ogni scheda dice da che livello serve la chiave.",
+        },
+    },
+    {
         version = "3.137.0",
         {
             "upgrades",

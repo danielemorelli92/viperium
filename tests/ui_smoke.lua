@@ -4383,7 +4383,7 @@ do
         table.concat(railItems, ","),
         table.concat({
             runtime.L.overview,
-            names.bis,
+            -- Level 24: Percorso BIS comes at 56.
             names.equipment,
             names.class,
             names.professions,

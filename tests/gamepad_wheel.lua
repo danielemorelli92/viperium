@@ -556,3 +556,60 @@ test("beside the wheel: what the lit page is and what waits there", function()
     joystick.push(-1, 0)
     equal(card.lines[1]:GetText(), "2 notifiche da leggere")
 end)
+
+test("Percorso BIS is there from level 56, and nowhere before", function()
+    local game, wheel, joystick = start()
+    local ui, core, files = game.ui, game.core, game.runtime
+    local at = core.platform:serverTime()
+    ui:show()
+    local record = {
+        current = {
+            id = "raid",
+            kind = "raid",
+            start = at + 86400,
+            cutoff = at + 86400,
+            minimum = 0,
+            maximum = 0,
+            cancelled = false,
+        },
+        responses = {},
+    }
+    for level, open in pairs({ [1] = false, [55] = false, [56] = true, [60] = true }) do
+        joystick.api.UnitLevel = function()
+            return level
+        end
+        core.roster.members[core.character].level = level
+        ui:navigate("overview")
+        equal(ui.tabs.bisRoad.available, open)
+        equal(ui.railItems.bis:IsShown(), open)
+        ui:navigate("bisRoad")
+        equal(ui.page == "bisRoad", open)
+        local found = false
+        for _, page in ipairs(ui:searchPages()) do
+            found = found or page.key == "bisRoad"
+        end
+        equal(found, open)
+        local squads = files.Squads.of(core)
+        squads.upcoming = function()
+            return { { raid = "onyxiasLair", record = { responses = {} } } }
+        end
+        equal(core.guides:read(files.Guides.id("raid", "onyxiasLair")) ~= nil, open)
+        squads.upcoming = nil
+        local rows = files.CalendarView.readyRows({ core = core, go = {} }, record, { rules = {} }, at)
+        equal(#rows, open and 1 or 0)
+        -- Its place in the wheel stays empty: nothing lights up or opens there.
+        joystick.open()
+        equal(wheel.frame.segments[2].label:IsShown(), open)
+        joystick.push(0.8, 0.8)
+        equal(wheel.chosen, open and 2 or nil)
+        joystick.push(0, 0)
+        equal(wheel.frame:IsShown(), not open)
+        wheel.open()
+        joystick.press("PADRSHOULDER")
+        joystick.push(0.8, 0.8)
+        equal(wheel.chosen, 2)
+        joystick.press("PADLSHOULDER")
+        equal(wheel.chosen, open and 2 or nil)
+        wheel.release()
+    end
+end)

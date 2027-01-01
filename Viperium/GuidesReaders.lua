@@ -197,9 +197,13 @@ function readers.dungeon(self, key)
     }
 end
 
--- The preparation for a raid of the guild, while it is in the calendar.
+-- The preparation for a raid of the guild, while it is in the calendar: a part
+-- of Percorso BIS, so only for who has it.
 function readers.raid(self, key)
     local core = self.core
+    if not addon.BisRoad.open(core) then
+        return nil
+    end
     local squads, at = addon.Squads.of(core), core.platform:serverTime()
     local planned
     for _, entry in ipairs(at and squads:upcoming(at) or {}) do

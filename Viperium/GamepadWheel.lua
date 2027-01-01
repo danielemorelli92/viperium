@@ -539,6 +539,12 @@ local function light()
     drawCard()
 end
 
+-- An entry that the character does not have yet leaves its place empty.
+local function missing(index)
+    local entry = Wheel.faces[Wheel.face][index]
+    return not addon.pageAvailable(entry.page or groups[entry.group].pages[1])
+end
+
 local function draw()
     local frame = Wheel.frame
     frame.title:SetText(L.gamepadWheel.faces[Wheel.face])
@@ -556,6 +562,9 @@ local function draw()
         segment.label:SetText(group and Shell.caption(group) or L[entry.page])
         Theme.setIcon(segment.icon, group and group.icon or entry.icon, colors.goldTitle)
         Theme.setCountBadge(segment.badge, count(group))
+        local shown = not missing(index)
+        segment.label:SetShown(shown)
+        segment.icon:SetShown(shown)
     end
     light()
 end
@@ -612,8 +621,10 @@ function Wheel.point(x, y)
             Wheel.enter("stick")
         end
     elseif length > Wheel.push and not Wheel.ignored then
-        Wheel.aiming = true
-        choose(Wheel.segment(x, y))
+        local index = Wheel.segment(x, y)
+        -- Towards an empty place nothing is lit, so letting go opens nothing.
+        Wheel.aiming = not missing(index)
+        choose(Wheel.aiming and index or nil)
     end
 end
 
@@ -717,13 +728,17 @@ local function pressWheel(button)
             end
         end
         if x ~= 0 or y ~= 0 then
-            choose(Wheel.segment(x, y))
+            local index = Wheel.segment(x, y)
+            choose(not missing(index) and index or nil)
         end
     elseif button == "PAD1" then
         Wheel.enter(button)
     elseif button == "PADLSHOULDER" or button == "PADRSHOULDER" then
         -- The same place stays lit: the stick may still point to it.
         Wheel.face = 3 - Wheel.face
+        if Wheel.chosen and missing(Wheel.chosen) then
+            Wheel.chosen, Wheel.aiming = nil, false
+        end
         draw()
         sound("TAB_OVER")
     elseif button == "PADRSTICK" then

@@ -84,6 +84,9 @@ end
 
 -- As many as Percorso BIS counts, once it has read them.
 local function pieces(core, go)
+    if not addon.BisRoad.open(core) then
+        return nil
+    end
     local road = addon.BisRoad.of(core)
     road:renew()
     local goal = road:beforeRaids()

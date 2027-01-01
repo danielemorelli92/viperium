@@ -575,7 +575,7 @@ function Dashboard:leadCard(snapshot)
     self.leadZone = nil
     if not level then
         return nil
-    elseif level >= Guides.accessLevel then
+    elseif level >= addon.BisRoad.level then
         local road = addon.BisRoad.of(core)
         road:renew(function()
             self.goalsDirty = true

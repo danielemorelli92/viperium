@@ -363,7 +363,7 @@ do
 end
 
 -- A new character: the first steps on top, then the zone of its level, whatever
--- it follows; from level 50 the road to the best pieces.
+-- it follows; from level 56 the road to the best pieces.
 do
     list:start("homeFirst")
     local stage, L, kept = list.rehearsal, runtime.L, saved()
@@ -406,12 +406,12 @@ do
     end
     for _, followed in ipairs({ true, false }) do
         home.guides:follow(dungeon, followed)
-        for _, level in ipairs({ 10, 24, 49, 50, 60 }) do
+        for _, level in ipairs({ 10, 24, 50, 55, 56, 60 }) do
             sandbox.groups.level = function()
                 return level
             end
             home:refresh(true)
-            assert(home.lead.data.page == (level < 50 and "rewardExperience" or "bisRoad"), level)
+            assert(home.lead.data.page == (level < 56 and "rewardExperience" or "bisRoad"), level)
             assert(home.followHead.title:GetText() == (followed and L.homeFollowing or L.homeNow))
         end
     end
