@@ -14,7 +14,7 @@ View.windowPresets = {
 }
 
 -- The rows scroll inside the panel when the window is short.
-local function addScroll(self)
+function View:addScroll()
     local plate = CreateFrame("Frame", nil, self.pane)
     plate:SetAllPoints()
     local scroll = CreateFrame("ScrollFrame", nil, plate, "UIPanelScrollFrameTemplate")
@@ -206,7 +206,7 @@ function View.new(core, frame, heading, openHomeSettings, onGuidamiPreference, w
         { core = core, pane = pane, frame = frame, window = window, rows = {}, preferences = {} },
         View
     )
-    addScroll(self)
+    self:addScroll()
     addWindowRows(self)
     self.homeSection = self:addSection(L.optionsHome)
     self.layoutRow = self:addRow(L.optionsHomeCards, function(line)

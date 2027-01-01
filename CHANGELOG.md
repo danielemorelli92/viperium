@@ -5,6 +5,11 @@
 - **Missioni, how to get there**: when the round is in another zone it begins with «Raggiungi …», which says which flight to take and from whom, or which ship or zeppelin, with the arrow to it. It closes itself on arrival. The same when you leave the zone halfway, and when a quest done in the round is handed in elsewhere. Flights you do not have are left out once you have opened the map of a flight master.
 - The round begins from where you come into the zone, and the line with its worth is no longer cut. New files: close and open the game again. Not tried in the game.
 
+## 3.153.0
+
+- **Opzioni › Suoni** is a new page: for each thing that makes a sound (annunci, eventi, who looks for companions, orders, races, recruiting and the others) the player chooses which sound of the game it is, hears it with **Ascolta**, or takes **Nessuno**. **Suoni di Viperium** silences everything, the wheel of the joystick included, and keeps the choices; **Ripristina** puts every sound back as it was at the start, which is how the addon sounded until now. The three switches of **Avvisi** are gone: who had turned them off keeps the silence. Two notices with the same sound within eight seconds are heard once; with different sounds both are heard. It works with the joystick. New files: close and open the game again. Not tried in the game.
+- **Seguimi in Dire Maul North**: with every boss killed the last step no longer asks to hand in the Gauntlet to Kromcrush, who is dead by then. Not tried in the game.
+
 ## 3.152.0
 
 - **Mappa e strada, every dungeon and raid**: the ways compared in cards, the road with arrows and the quests on the maps, as in Dire Maul and Blackrock Depths.

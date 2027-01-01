@@ -17,7 +17,7 @@ Card.places = { "left", "top", "bottom" }
 Card.scales = { 0.85, 1, 1.2 }
 local TEXT_LEFT, TEXT_RIGHT, PANEL, TILE, MINIMUM = 76, 34, 66, 42, 70
 Card.textWidth = Card.width - TEXT_LEFT - TEXT_RIGHT
-local SOUND_PAUSE, GAP = 8, 8
+local GAP = 8
 
 --- The saved look of the notices. A rehearsal keeps what the player sets on
 --- its cards, although nothing else of it is saved.
@@ -436,28 +436,4 @@ function Card.facts(core, entry)
     local at = core.platform.serverTime and core.platform:serverTime()
     local read = entry and entry.entity and at and facts[entry.page]
     return read and read(core, entry.entity, at) or {}
-end
-
--- The soft pop the client uses when a friend comes online.
-local sounds = { "UI_BNET_TOAST", "MAP_PING", "IG_MAINMENU_OPTION_CHECKBOX_ON" }
-
---- One quiet sound for a notice, unless the player turned it off. Notices in
---- a row make one sound, not one each. Returns the sound played.
-function Card.sound(core)
-    local api = core.platform.api
-    if Card.style(core).sound == false or not (api and api.SOUNDKIT) then
-        return
-    end
-    local now = core.platform:time()
-    if now and core.noticeSoundAt and now - core.noticeSoundAt < SOUND_PAUSE then
-        return
-    end
-    for _, kit in ipairs(sounds) do
-        local id = api.SOUNDKIT[kit]
-        if type(id) == "number" then
-            core.noticeSoundAt = now
-            core.platform:read(api.PlaySound, id)
-            return kit
-        end
-    end
 end

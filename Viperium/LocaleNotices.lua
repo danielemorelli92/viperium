@@ -72,7 +72,6 @@ L.noticeGroups = {
     races = "Gare e Scaglie",
 }
 L.noticeDurationLabel = "Quanto restano a schermo"
-L.noticeSound = "Suono degli avvisi"
 L.noticeEventKeep = "Tieni aperti gli avvisi degli eventi"
 L.noticeUnread = "Da leggere"
 L.noticeUnreadCount = "Da leggere · %d"
@@ -117,13 +116,11 @@ L.noticeSample = "Mostra un avviso di prova"
 L.noticeSampleKicker = "Avviso di prova"
 L.noticeSampleTitle = "Gli avvisi compaiono qui"
 L.noticeSampleDetail = "Trascinami dove preferisci: ricorderò il posto."
-L.noticeRaceSounds = "Suoni della gara"
 L.noticeVibration = "Vibrazione per bottino e inviti"
-L.noticeStyleTitle = "Aspetto e suoni"
+L.noticeStyleTitle = "Aspetto"
 L.noticeNow = "ora"
 L.noticeMinutesAgo = "%d min fa"
 L.noticeYesterday = "Ieri"
-L.noticeGroupSounds = "Suoni della ricerca compagni"
 L.noticeOptionsOpen = "Scegli quali ricevere"
 L.noticeRecipeFoundNamed =
     "Hai trovato %s. Apri Scambio ricette per vedere se qualcuno può essere interessato."

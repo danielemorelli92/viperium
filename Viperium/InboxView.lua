@@ -62,6 +62,8 @@ function View.new(core, frame, heading, open, mode, openSettings)
         frame = frame,
         pane = pane,
         mode = mode or "inbox",
+        -- From the options, the page of the sounds.
+        openMore = mode == "settings" and openSettings or nil,
         preferences = {},
     }, View)
     -- What the list shows; what the buttons do is at the other end of the row.

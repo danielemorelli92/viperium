@@ -101,6 +101,7 @@ Shell.groups = {
         pages = {
             "options",
             "notificationSettings",
+            "sounds",
             "diagnostics",
             "publicCopies",
             "administration",

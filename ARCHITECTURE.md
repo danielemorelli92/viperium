@@ -115,6 +115,7 @@ Presence is event driven and the guild is silent while idle. Measured in the 100
 | `RehearsalCases`, `RehearsalGroups`, `RehearsalEvents`, `RehearsalRaces`, `RehearsalDungeons`, `RehearsalGuild`, `RehearsalCharacter` | The rehearsals of each area; `RehearsalCases` has their order on the page, the records they share and those of the addon itself. |
 | `PlayedTime` | One silent played-time request per login, recorded by `Private`. |
 | `Notifications`, `NoticeSession` | Per-character notice history with high, medium and low tiers, category preferences, combat deferral and the offline summary. `InboxView` lists it by day, `InboxSettings` has the options, shown also in Impostazioni › Notifiche. |
+| `Sounds` | What makes a sound, the sound of the game it has and the choices of the player. Everything that is heard is played here; `SoundView` is its page in Opzioni. |
 | `TechnicalLog` | Per-character log of technical faults, shown on the Diagnostics page (administrator or debug builds only). |
 | `Release`, `ReleaseNews`, `ReleaseView` | Release envelope and minimum floor; the "Novità di Viperium" window, with the notes by entry of the menu; the page "Opzioni". |
 | `ShortcutControl` | The line of Opzioni that assigns the key of the window: hears one key, asks when it is taken, saves it with those of the game. |

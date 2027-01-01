@@ -150,7 +150,7 @@ function View:buildHero()
     self.stop = action(hero.top, "red", L.signalWithdraw, function()
         local status, listing = self.service:stop(self.key)
         if status == "signalWithdrawn" then
-            Parts.sound(self.core, "leave")
+            addon.Sounds.play(self.core, "leave")
             self.owner:open()
         end
         self.owner.message = listing or status
