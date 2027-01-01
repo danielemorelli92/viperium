@@ -1064,6 +1064,28 @@ test("Scaglie with the joystick: three lists, and who may gives them from «Altr
         equal(view.listed, key)
         assert(view.list.shown and #view.list.shown.sheet().facts >= 2)
     end
+    -- One more movement does not take the choice away.
+    local function movement(id)
+        return { id = id, at = id, amount = 5, reason = "by hand " .. id, direct = true }
+    end
+    local given = { movement(20), movement(10) }
+    local scaglie = pad.run.Scaglie
+    local movements = scaglie.movements
+    scaglie.movements = function()
+        return given
+    end
+    view:refresh()
+    pad.page.read()
+    for _ = 1, 2 do
+        pad.wait(0.4)
+        pad.press("PADDDOWN")
+    end
+    equal(view.list.shown.name, "by hand 10")
+    table.insert(given, 1, movement(30))
+    view:refresh()
+    pad.page.read()
+    equal(view.list.shown.name, "by hand 10")
+    scaglie.movements = movements
     view.core.competitions.adjustments.canAdjust = function()
         return true
     end

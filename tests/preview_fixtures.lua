@@ -7736,20 +7736,34 @@ function Fixtures.views(ui, client)
                         addon.Scaglie.movements = function()
                             return {
                                 {
+                                    id = "a",
                                     at = at - 7200,
                                     amount = 50,
                                     direct = true,
                                     reason = "Aiuto dato in banca",
                                 },
-                                { at = at - 90000, amount = 150, title = "Caccia nelle Paludi", place = 1 },
                                 {
+                                    id = "b",
+                                    at = at - 90000,
+                                    amount = 150,
+                                    title = "Caccia nelle Paludi",
+                                    place = 1,
+                                },
+                                {
+                                    id = "c",
                                     at = at - 900000,
                                     amount = 75,
                                     kind = "tournament",
                                     title = "Torneo delle Vipere",
                                     place = 3,
                                 },
-                                { at = at - 990000, amount = -20, direct = true, reason = "Date per errore" },
+                                {
+                                    id = "d",
+                                    at = at - 990000,
+                                    amount = -20,
+                                    direct = true,
+                                    reason = "Date per errore",
+                                },
                             }
                         end
                         view:refresh()

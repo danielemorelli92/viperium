@@ -37,7 +37,7 @@ function View:readMovements(at)
         week = week + (row.at >= at - 7 * 86400 and row.amount or 0)
         local shown = Treasury.describe(row, at)
         entries[index] = {
-            key = table.concat({ row.at, row.amount, shown.name, index }, ":"),
+            key = "race:" .. row.id,
             name = shown.name,
             text = shown.note,
             value = signed(row.amount),
