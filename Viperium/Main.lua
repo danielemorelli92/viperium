@@ -169,14 +169,14 @@ local function installCommands()
             ui:toggle()
         end
     end
-    -- The trial of the joystick wheel (GamepadWheel.lua).
+    -- The wheel and the window of the joystick (GamepadWheel.lua).
     _G.BINDING_NAME_VIPERIUM_WHEEL = addon.L.gamepadWheel.bindingWheel
     _G.BINDING_NAME_VIPERIUM_TAKE = addon.L.gamepadWheel.bindingTake
     _G.ViperiumWheel = function()
         addon.GamepadWheel.open()
     end
     _G.ViperiumTake = function()
-        addon.GamepadWheel.take()
+        addon.GamepadWheel.answer()
     end
     if addon.Wishes.enabled then
         _G.BINDING_NAME_VIPERIUM_WISH = addon.L.bindingWish
@@ -212,6 +212,7 @@ local function beat()
     local guidamiInputsChanged = farmRead or core.guidamiInputsChanged
     core.guidamiInputsChanged = nil
     addon.guard(addon.GameWindows.tick)
+    addon.guard(addon.GamepadWheel.tick, ui)
     addon.guard(ui.releaseNotices, ui)
     addon.guard(ui.refresh, ui, guidamiInputsChanged, true)
     if report then

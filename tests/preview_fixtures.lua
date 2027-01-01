@@ -7375,20 +7375,40 @@ function Fixtures.views(ui, client)
             ui.diagnostics.modes.buttons.status:Click()
         end,
     }
-    list[#list + 1] = {
-        name = "joystick-sussurro",
-        page = "diagnostics",
-        open = function()
-            ui:navigate("diagnostics")
-            addon.WhisperWindow.open(core.platform, "Alba Prova", "")
-            addon.WhisperWindow.frame:SetParent(ui.frame)
-            addon.WhisperWindow.status:SetText(addon.L.whisperFailed)
-            client.settle()
-        end,
-        after = function()
-            addon.WhisperWindow.frame:Hide()
-        end,
-    }
+    for _, name in ipairs({ "joystick-sussurro", "joystick-frasi", "joystick-scrivi" }) do
+        list[#list + 1] = {
+            name = name,
+            page = "diagnostics",
+            open = function()
+                local window, whole = addon.WhisperWindow, name == "joystick-sussurro"
+                gamepad(true)
+                addon.GameWindows.core = core
+                ui:navigate("diagnostics")
+                local about = { kind = "group", place = "Scholomance", role = "DPS" }
+                window.open(
+                    core.platform,
+                    core.roster.namedMembers[2].target,
+                    nil,
+                    whole and { kind = "reply", text = "Ciao, stasera vieni a Scholomance con noi?" } or about
+                )
+                if name == "joystick-scrivi" then
+                    window.write("Ciao, per Scho")
+                end
+                client.settle()
+                addon.GamepadWheel.ui = ui
+                addon.GamepadWheel.take(nil, addon.GamepadBoards.host(ui, { frame = window.frame }))
+                client.settle()
+            end,
+            root = function()
+                return (Fixtures.context.env or _G).UIParent
+            end,
+            after = function()
+                addon.GamepadWheel.release()
+                addon.WhisperWindow.frame:Hide()
+                gamepad(false)
+            end,
+        }
+    end
     list[#list + 1] = {
         name = "joystick-elenco",
         page = "diagnostics",
@@ -7418,6 +7438,7 @@ function Fixtures.views(ui, client)
             name = "joystick-ruota-" .. face,
             page = "home",
             open = function()
+                gamepad(true)
                 ui:navigate("home")
                 wheel.ui = ui
                 wheel.open()
@@ -7432,7 +7453,7 @@ function Fixtures.views(ui, client)
                 local env = Fixtures.context.env or _G
                 local stand = wheel.frame.stand or env.CreateFrame("Frame", nil, env.UIParent)
                 wheel.frame.stand = stand
-                stand:SetSize(640, 760)
+                stand:SetSize(1240, 760)
                 stand:SetPoint("CENTER")
                 stand:Show()
                 wheel.frame:SetParent(stand)
@@ -7444,29 +7465,148 @@ function Fixtures.views(ui, client)
             after = function()
                 wheel.release()
                 wheel.frame.stand:Hide()
+                gamepad(false)
             end,
         }
     end
     list[#list + 1] = {
-        name = "joystick-pagina",
-        page = "options",
+        name = "joystick-codice",
+        page = "home",
         open = function()
             gamepad(true)
-            addon.GameWindows.ui = ui
-            ui:navigate("options")
-            wheel.ui = ui
+            addon.GameWindows.core, wheel.ui = core, ui
+            ui:navigate("home")
+            ui.linkWindow = ui.linkWindow or addon.LinkWindow.new(ui.frame)
+            ui.linkWindow:open("D", "https://discord.gg/esempio")
+            client.settle()
             wheel.take()
-            wheel.press("PAD1")
             client.settle()
         end,
         root = function()
-            return wheel.strip
+            return (Fixtures.context.env or _G).UIParent
         end,
         after = function()
+            ui.linkWindow.frame:Hide()
             wheel.release()
             gamepad(false)
         end,
     }
+    list[#list + 1] = {
+        name = "joystick-tasti",
+        page = "release",
+        open = function()
+            gamepad(true)
+            wheel.ui = ui
+            ui:navigate("release")
+            wheel.active, wheel.complete = true, true
+            addon.GamepadLesson.open(core.platform, ui.frame)
+            client.settle()
+            wheel.take()
+            client.settle()
+        end,
+        root = function()
+            return (Fixtures.context.env or _G).UIParent
+        end,
+        after = function()
+            addon.GamepadLesson.close()
+            wheel.active, wheel.complete = nil, nil
+            wheel.release()
+            gamepad(false)
+        end,
+    }
+    -- What stands over the game with the window closed.
+    for _, name in ipairs({ "avviso", "risposta", "seguimi" }) do
+        list[#list + 1] = {
+            name = "joystick-" .. name,
+            page = "home",
+            open = function()
+                gamepad(true)
+                addon.GameWindows.ui, wheel.ui = ui, ui
+                if ui.frame:IsShown() then
+                    ui:toggle()
+                end
+                if name == "seguimi" then
+                    ui:hideNotices()
+                    ui.dungeonWalk:arrive("sunkenTemple", "")
+                    ui.dungeonWalk:finish()
+                    ui.dungeonWalk:arrive("sunkenTemple", "The Pit of Sacrifice")
+                end
+                client.settle()
+                if name == "avviso" then
+                    wheel.complete = true
+                    addon.GamepadBoards.tick(ui, true, true)
+                else
+                    wheel.answer()
+                    addon.GamepadPage.tick(1)
+                end
+                client.settle()
+            end,
+            root = function()
+                return (Fixtures.context.env or _G).UIParent
+            end,
+            after = function()
+                wheel.release()
+                addon.GamepadBoards.tick(ui, false)
+                ui.dungeonWalk:record().dungeonWalk = nil
+                ui.dungeonWalk:leave()
+                gamepad(false)
+                ui:show()
+                client.settle()
+            end,
+        }
+    end
+    -- Pages in the hands of the joystick: where they open and what is pressed.
+    local pages = {
+        { "pagina", "members", "PADDDOWN" },
+        { "altro", "members", "PADDDOWN", "PAD4" },
+        { "equipaggiamento", "upgrades", "PADDDOWN", "PADDDOWN" },
+        { "missioni", "rewardExperience", "PADDDOWN" },
+        { "classe", "classGuide" },
+        { "calendario", "calendar", "PADDDOWN" },
+        { "compagni", "groups", "PADDDOWN" },
+        { "lettere", "search", typed = "Ma" },
+        { "campo", "groups", typed = "gra" },
+        { "note", "groups", typed = "Puntuali.", notes = true },
+    }
+    for _, step in ipairs(pages) do
+        list[#list + 1] = {
+            name = "joystick-" .. step[1],
+            page = step[2],
+            open = function()
+                gamepad(true)
+                addon.GameWindows.ui = ui
+                ui:openTab(step[2])
+                client.settle()
+                wheel.ui = ui
+                wheel.take()
+                client.settle()
+                for index = 3, #step do
+                    wheel.press(step[index])
+                    client.settle()
+                end
+                if step.typed then
+                    local letters = addon.Letters
+                    if not letters.field then
+                        local field = addon.Theme.textField(ui.frame, 200, "Note", 120)
+                        field.notes = step.notes and addon.L.letters.eventNotes or nil
+                        addon.GamepadPage.write(field)
+                    end
+                    letters.write(letters.field, step.typed)
+                    letters.refresh()
+                    wheel.press("PADDRIGHT")
+                end
+                addon.GamepadPage.tick(1)
+                client.settle()
+            end,
+            root = function()
+                return (Fixtures.context.env or _G).UIParent
+            end,
+            after = function()
+                wheel.release()
+                gamepad(false)
+            end,
+        }
+    end
     return list
 end
 

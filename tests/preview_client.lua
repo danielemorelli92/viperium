@@ -940,6 +940,14 @@ function Client.new(options)
         self._mouse = value ~= false
     end
 
+    -- A button hears the mouse unless told not to.
+    function Region:IsMouseEnabled()
+        if self._mouse == nil then
+            return self._kind ~= "Frame"
+        end
+        return self._mouse
+    end
+
     function Region:Click(...)
         if self._scripts.OnClick and self:IsEnabled() then
             self._scripts.OnClick(self, ...)
@@ -1295,6 +1303,14 @@ function Client.new(options)
         if client.focus == self then
             client.focus = nil
         end
+    end
+
+    function Region:SetNumeric(numeric)
+        self._numeric = numeric
+    end
+
+    function Region:IsNumeric()
+        return self._numeric == true
     end
 
     function Region:HasFocus()
@@ -2353,7 +2369,6 @@ function Client.new(options)
         "SetResizeBounds",
         "SetMaxLetters",
         "SetMaxBytes",
-        "SetNumeric",
         "SetAutoFocus",
         "HighlightText",
         "EnableMouseWheel",

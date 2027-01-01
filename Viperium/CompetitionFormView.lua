@@ -90,8 +90,8 @@ function View:buildForm()
     self.formFields.duration:SetNumeric(true)
     self.formFields.matches = field(content, L.competitionMatches, 0, 0, 90, 2)
     self.formFields.matches:SetNumeric(true)
-    self.formFields.matches:SetScript("OnTextChanged", function(_, typed)
-        if typed then
+    self.formFields.matches:SetScript("OnTextChanged", function(input, typed)
+        if Theme.typed(input, typed) then
             self:refresh()
         end
     end)

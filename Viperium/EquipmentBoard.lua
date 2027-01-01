@@ -92,6 +92,13 @@ function Board.new(core, parent, go)
     self.scroll:SetPoint("BOTTOMRIGHT", -14, 0)
     local content = self.scroll.content
     self.strip = CreateFrame("Frame", nil, content)
+    -- With the joystick LT and RT go through the slots from anywhere.
+    Theme.turning(self.strip, function()
+        return self.cells
+    end, function(cell)
+        return cell.slot == self.slot
+    end, true)
+    self.strip.far = true
     Theme.shape(Theme.roundGround(self.strip, colors.well), "top")
     self:buildPanel(content)
     self.dungeonTitle = line(content, "bar", colors.goldTitle)

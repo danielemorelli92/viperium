@@ -6,15 +6,31 @@
 - **Record of the loot**: the last twelve evenings stay, with who had each piece and why; **Serata prima** and **Serata dopo** leaf through them. It opens from the tab **Soft reserve** of a raid (**Registro del bottino**) and from **Cerca**, not only with `/vm bottino`. Each client keeps the evenings it was there for. A new file: close and open the game again. Not tried in the game yet.
 - **Page of a reputation, in order like the other guides**: three chapters in place of seven. **Come salire** is one road from a standing to the next: what is behind is one line, the stage of now is open with what to do and what gives points, how many times are left and, on a click, how; the later stages open on a click. Beside it what the next standing opens and who to talk to. **Missioni** and **Ricompense** have their number in the name. The standing and the points to the next are in the picture. Two sources that were in no stage (the filled crates, the hand-ins inside Alterac Valley) now are. A new file: close and open the game again. Not tried in the game yet.
 - **Equipment of who casts spells**: items with the damage of one school ("+88 Shadow Damage") were left out of every suggestion, about 280 of them, weapons included. Now each counts for how much the build uses that school: all for a Shadow Priest or a Fire Mage, in part for a Warlock or a Shaman, nothing for a healer. The same for about 180 items with Spell Piercing, Physical Damage or Health every 5 seconds. An effect written as a range ("375 to 625 mana") is read too: all the special effects up to level 60 now have a value or a reason to have none. Not tried in the game yet.
-- Joystick wheel: the buttons are written with their picture on the joystick in use, and the middle says which one opens Panoramica.
-- Report of Diagnostica: what the wheel heard and what closed it, in case it happens again.
 - **Races**: a race closed while one was out of the game is there at the next login with its Scaglie, and two closings at the same time no longer leave two different results. Who enrolled without knowing that a race had just been ended no longer sees themselves in it alone.
 - **Tournaments** reach also who was away when they were made and had none.
 - **Calendar**: a deleted event goes away also for who was out of the game at the deletion.
 - **During a boss** the addon hears and says nothing. What was missed now arrives also when several fought at different times, and who logs in meanwhile is always answered: events, races, reserves, orders, recipes.
 - **Soft reserve**: what who organizes chose for a member is no longer lost when that member had chosen late.
 - **Recruiting**: after a dungeon the button knows at once what the others have written in the zone. Who takes care of a contact outside the campaign no longer looks free to the others, and who comes back into it corrects what they had of its contacts.
+- **Recruiting, who comes back**: somebody already invited or refused while you were away no longer looks free, also for who joins the campaign later.
 - Found in some thousands of simulated evenings. Not tried in the game.
+
+## 3.133.0
+
+- **Viperium with the joystick alone**: inside the pages the cross chooses, in a gold frame; A opens, B goes back, X presses the golden button, Y opens **Altro** with what is left; LB RB and LT RT turn the names that carry their picture; the right stick scrolls. A line under the window says what each button does now, and the window grows where the screen has room. Everything in every page can be reached, without the mouse.
+- The wheel and the pages answer as soon as the joystick interface is on: nothing to start any more. **Opzioni › Joystick** turns them off. New files: close and open the game again. Not tried in the game yet.
+- **Messages without a keyboard**: with the joystick interface **Scrivi** opens the sentences ready for that place (a search, an order, a recipe, a profile, a recruit), with names, roles and items already in them. A sends. The two used last are at the top, **Scrivi altro…** has the letters on the screen with the words suggested.
+- **Answering a whisper**: a notice shows who wrote, and LT + View opens the answers. Viperium never sends anything by itself.
+- **Search and fields without a keyboard**: **Cerca** lights only the letters that lead to something and shows the results beside them; the other fields open the letters, and the numbers change with left and right.
+- **What stands over the game answers to the joystick**: a line says LT + View when something waits for an answer. The raid loot has A Need, X Greed, B Pass; notices, the campaign, Seguimi, Guidami and the others have their buttons written under them, and Y moves the ones that stay on the screen. The cross goes from one to the next.
+- **Notes without writing**: with the joystick the note of an order and of an event opens on ready lines, to put in and take out; **Scrivi altro…** has the letters.
+- **Discord and Telegram**: with the joystick the window of the invite shows a code to frame with the phone.
+- **The buttons explained**: a sheet the first time the window is used with the joystick, then from **Opzioni › Tasti del joystick**. Beside the wheel a card says what the lit page is and what waits there.
+- With the joystick LT and RT go through the zones of **Missioni**, and the search of the members lights only the letters that go on.
+- **Short vibration** for the raid loot and the searches for companions, off in the options of the notices.
+- **Diagnostica › Prove**: "Tasti del joystick" and "Rispondi a un sussurro col joystick". New files: close and open the game again. None of this is tried in the game yet.
+- Joystick wheel: the buttons are written with their picture on the joystick in use, and the middle says which one opens Panoramica.
+- Report of Diagnostica: what the wheel heard and what closed it, in case it happens again.
 
 ## 3.132.0
 

@@ -176,6 +176,10 @@ end
 --- The other clicks on the picture of an item: `onClick` of the page or, without
 --- one, the click of the button it stands on.
 function Widgets.setItemClick(control, onClick)
+    -- Whether a plain click does nothing, which the joystick says.
+    function control.idle()
+        return not onClick and not buttonUnder(control)
+    end
     control:SetScript("OnClick", function(_, mouse)
         if Widgets.itemClick(control) then
             return

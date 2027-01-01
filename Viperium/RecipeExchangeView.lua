@@ -66,8 +66,8 @@ function View.new(core, parent, heading)
     self.modes:set(items)
     self.search = Theme.textField(pane, 180, L.recipeSearch, 80)
     self.search:SetPoint("TOPRIGHT")
-    self.search:HookScript("OnTextChanged", function(_, userInput)
-        if userInput then
+    self.search:HookScript("OnTextChanged", function(field, typed)
+        if Theme.typed(field, typed) then
             self.page, self.status = 1, nil
             self:refresh()
         end
@@ -138,12 +138,13 @@ function View:statusOf(status)
     self:refresh()
 end
 
-function View:whisper(owner)
+function View:whisper(owner, item)
     local core = self.core
     local member = core:verified() and owner and core.roster.members[owner]
     local chat = core.platform.api.ChatFrameUtil
     if member and chat then
-        addon.GameWindows.whisper(core.platform, member.target)
+        item = item and addon.DeliveryReader.itemInfo(core.platform, item)
+        addon.GameWindows.whisper(core.platform, member.target, nil, { kind = "offer", item = item })
     end
 end
 
@@ -152,7 +153,7 @@ function View:act(entry)
         return
     end
     if not entry.location and entry.offer then
-        self:whisper(entry.offer.owner)
+        self:whisper(entry.offer.owner, entry.recipe and entry.recipe.item)
     elseif entry.wish then
         self:statusOf(self.recipes:cancel(entry.wish))
     elseif not entry.location and entry.recipe.transferable ~= false then

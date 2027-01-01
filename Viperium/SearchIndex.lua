@@ -552,6 +552,57 @@ function Index:find(text, pages)
     return result
 end
 
+--- The same as Index:continues for the names of a list; nil with nothing written
+--- yet, when all of the letters may be useful.
+function Index.following(text, names)
+    text = plain(text)
+    if text == "" then
+        return nil
+    end
+    local lit, start = {}, "%f[%w]" .. text:gsub("%p", "%%%0") .. "([%w ])"
+    for _, name in ipairs(names) do
+        for letter in plain(name):gmatch(start) do
+            lit[letter] = true
+        end
+    end
+    return lit
+end
+
+--- The letters with which a name or one of its words goes on after `text`, as a
+--- set, with " " where a word ends there: what the board of the letters lights
+--- (Letters.lua). Before the first letter all of them are good.
+function Index:continues(text, pages)
+    text = plain(text)
+    if text == "" then
+        return nil
+    elseif self.pages ~= pages then
+        self:prepare(pages)
+    end
+    local lit, start = {}, "%f[%w]" .. text:gsub("%p", "%%%0") .. "([%w ])"
+    local function look(match)
+        for letter in match:gmatch(start) do
+            lit[letter] = true
+        end
+    end
+    for _, row in ipairs(self.placeList) do
+        look(row.match)
+        for _, word in ipairs(row.words or {}) do
+            look(word)
+        end
+    end
+    for _, list in ipairs({ self.items or {}, self.recipeList or {} }) do
+        for _, row in ipairs(list) do
+            look(row.match)
+        end
+    end
+    for _, member in ipairs(self.core.roster.namedMembers) do
+        if member.target then
+            look(keyOf(member.target))
+        end
+    end
+    return lit
+end
+
 Index.kinds = { "items", "recipes", "members", "pages" }
 Index.pagesFirst = { "pages", "items", "recipes", "members" }
 

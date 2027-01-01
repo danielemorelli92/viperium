@@ -231,7 +231,7 @@ function View:buildFilters()
         input:SetNumeric(true)
         input:SetScript("OnTextChanged", function(box, typed)
             local value, filter = tonumber(box:GetText()), self.service.filter
-            if typed and filter and addon.isInteger(value, 1, 60) then
+            if Theme.typed(box, typed) and filter and addon.isInteger(value, 1, 60) then
                 filter[field] = value
                 self.owner:refresh()
             end

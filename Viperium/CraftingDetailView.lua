@@ -52,7 +52,10 @@ function View:contactParty(order)
     local member = other and self.core.roster.members[other]
     local chat = self.core.platform.api.ChatFrameUtil
     if member and chat then
-        addon.GameWindows.whisper(self.core.platform, member.target)
+        local name = order.service and self.core.crafting:recipeName(order)
+            or addon.DeliveryReader.itemInfo(self.core.platform, order.item)
+        local kind = other == order.owner and "make" or "order"
+        addon.GameWindows.whisper(self.core.platform, member.target, nil, { kind = kind, item = name })
     end
 end
 

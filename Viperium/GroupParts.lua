@@ -370,10 +370,18 @@ function Parts.canInvite(core)
     return party ~= nil and type(party.InviteUnit) == "function"
 end
 
-function Parts.whisper(core, person, text)
+--- What a message about a search speaks of: of the player who looks for company,
+--- or to who answered them.
+function Parts.about(core, row)
+    local own = row.owner == core.character
+    local roles = Parts.roleNames(core.groups:myRoles(), " / ")
+    return { kind = own and "host" or "group", place = core.groups:label(row), role = roles }
+end
+
+function Parts.whisper(core, person, text, about)
     local member = person and core.roster and core.roster.members[person.guid]
     if member and member.target and Parts.canWhisper(core) then
-        addon.GameWindows.whisper(core.platform, member.target, text)
+        addon.GameWindows.whisper(core.platform, member.target, text, about)
     end
 end
 

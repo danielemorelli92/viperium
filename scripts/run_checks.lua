@@ -180,9 +180,13 @@ local function withDatabase(chunk, path)
         if not rawget(addon, "GameWindows") then
             assert(loadfile51("Viperium/GameWindows.lua"))(name, addon)
         end
-        -- Opzioni asks it about its row; the fixtures have no joystick.
-        if path:find("ReleaseView.lua", 1, true) then
-            addon.GamepadWheel = { about = function() end }
+        -- Opzioni asks it about its row and Main tells it the time; the
+        -- fixtures have no joystick.
+        if
+            not rawget(addon, "GamepadWheel")
+            and (path:find("ReleaseView.lua", 1, true) or path:find("Main.lua", 1, true))
+        then
+            addon.GamepadWheel = { about = function() end, tick = function() end }
         end
         chunk(name, addon)
     end

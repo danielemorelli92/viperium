@@ -166,6 +166,7 @@ function View.window(platform, onOpen)
     end
     frame:Hide()
     frame:SetFrameStrata("DIALOG")
+    Theme.overPages(frame)
     frame:SetToplevel(true)
     frame:SetClampedToScreen(true)
     frame:SetMovable(true)

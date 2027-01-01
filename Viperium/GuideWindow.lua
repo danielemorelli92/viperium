@@ -379,21 +379,29 @@ function Window.movable(card, handle, options)
         card:ClearAllPoints()
         card:SetPoint("TOP", UIParent, "CENTER", x, top * height)
     end
-    local function stop()
-        if not card.dragging then
-            return
-        end
-        card:StopMovingOrSizing()
-        card.dragging = false
+    -- Keeps the place where it stands, moved by some units when asked.
+    local function keep(right, up)
         local x, y = card:GetCenter()
         local cx, cy = UIParent:GetCenter()
         local width, height = UIParent:GetWidth(), UIParent:GetHeight()
         local saved = x and y and cx and cy and width > 0 and height > 0 and options.saved(true)
         if saved then
-            saved.x = math.max(-0.5, math.min(0.5, (x - cx) / width))
-            saved.y = math.max(-0.5, math.min(0.5, (y + card:GetHeight() / 2 - cy) / height))
+            saved.x = math.max(-0.5, math.min(0.5, (x + (right or 0) - cx) / width))
+            saved.y = math.max(-0.5, math.min(0.5, (y + (up or 0) + card:GetHeight() / 2 - cy) / height))
         end
         place()
+    end
+    local function stop()
+        if card.dragging then
+            card:StopMovingOrSizing()
+            card.dragging = false
+            keep()
+        end
+    end
+    -- For who has no mouse (GamepadBoards.lua).
+    function card.nudge(right, up)
+        card.moved = true
+        keep(right, up)
     end
     card:SetClampedToScreen(true)
     card:SetMovable(true)

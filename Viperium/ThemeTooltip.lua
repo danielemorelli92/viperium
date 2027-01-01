@@ -131,6 +131,11 @@ function Theme.hint(control, title, lines)
     hints[control] = { title = title, lines = lines }
 end
 
+--- Why a button is off, or nothing.
+function Theme.whyOff(control)
+    return reasons[control]
+end
+
 --- Why a button is off, shown in place of its hint; nothing takes it away.
 function Theme.offReason(control, reason)
     reasons[control] = reason

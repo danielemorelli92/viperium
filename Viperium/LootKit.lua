@@ -170,6 +170,7 @@ function Kit.window(width, medal, closed)
     local close = CreateFrame("Button", nil, panel)
     close:SetSize(24, 24)
     close:SetPoint("TOPRIGHT", -18, -14)
+    close.leadsBack = "close" -- what B presses (GamepadPage.lua)
     close.sign = Theme.icon(close, "close", 12, colors.soft)
     close.sign:SetPoint("CENTER")
     close:SetScript("OnEnter", function()
@@ -266,6 +267,12 @@ end
 
 -- Buttons ----------------------------------------------------------------------------------
 
+-- What a button says, as one of the client tells it: the line of the joystick
+-- asks (GamepadPage.lua).
+local function caption(button)
+    return button.label:GetText()
+end
+
 --- The round button of a choice, "N", "G" or "P", with its name under it. It
 --- grows a little under the pointer.
 function Kit.choice(parent, kind, size, onClick)
@@ -283,6 +290,7 @@ function Kit.choice(parent, kind, size, onClick)
     button.label = Kit.text(button, large and 17 or 14, kind == "P" and colors.soft or colors.title)
     button.label:SetPoint("TOP", button, "BOTTOM", 0, large and -6 or -4)
     button.label:SetWordWrap(false)
+    button.GetText = caption
     button:SetScript("OnEnter", function()
         art:SetSize(size * 1.06, size * 1.06)
     end)
@@ -340,6 +348,7 @@ function Kit.button(parent, kind, height, size, onClick, sign)
     button:SetHeight(height)
     button.label = Kit.text(button, size)
     button.label:SetWordWrap(false)
+    button.GetText = caption
     plate(button, height)
     button:form(kind)
     if sign then
@@ -386,6 +395,7 @@ function Kit.quiet(parent, size, color, onClick)
     button.label = Kit.text(button, size, color)
     button.label:SetPoint("CENTER")
     button.label:SetWordWrap(false)
+    button.GetText = caption
     function button.set(_, text)
         Theme.setText(button.label, text)
         button:SetWidth(math.ceil(Theme.textWidth(button.label, 7)) + 16)

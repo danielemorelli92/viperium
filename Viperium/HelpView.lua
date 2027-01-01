@@ -251,7 +251,7 @@ function View:act(entry)
     elseif entry.kind == "recipe" then
         self.go.recipe(entry)
     else
-        addon.GroupParts.whisper(self.core, entry, self:message(entry))
+        addon.GroupParts.whisper(self.core, entry, self:message(entry), { kind = "help" })
     end
 end
 
