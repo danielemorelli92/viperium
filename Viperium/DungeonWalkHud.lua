@@ -338,6 +338,21 @@ function Hud:looted()
     end
 end
 
+--- CHAT_MSG_MONSTER_SAY, _YELL and _EMOTE: what a creature says, when the client lets
+--- it be read.
+function Hud:heard(line)
+    if self.run and type(line) == "string" and Walk.hear(self.run, line, self:now()) then
+        self:update()
+    end
+end
+
+--- QUEST_TURNED_IN.
+function Hud:handed(quest)
+    if self.run and quest and Walk.handed(self.run, quest, self:now()) then
+        self:update()
+    end
+end
+
 -- What its buttons do ---------------------------------------------------------
 
 --- Takes one of the ways of the dungeon, or none to be asked again.

@@ -958,6 +958,28 @@ do
     walk:record().dungeonWalk = nil
 end
 
+-- Old Ironbark: two names side by side are parted, the card says how the step ends, and
+-- his words close it. A line the client keeps secret changes nothing.
+do
+    local walk, card = ui.dungeonWalk, ui.dungeonWalk.card
+    walk:record().dungeonWalk = nil
+    walk:arrive("direMaulEast", "")
+    walk:choose("all")
+    for _ = 1, 4 do
+        walk:finish()
+    end
+    walk:refresh()
+    assert(walk.plan.step.id == "ironbark" and card.ending:IsShown())
+    walk:heard(nil)
+    walk:heard("At last... Freed from his cursed grasp!")
+    assert(walk.plan.step.id == "ironbark")
+    walk:heard("Ironbark the Redeemed bashes the door in.")
+    assert(walk.plan.step.id ~= "ironbark" and walk.plan.step.id == "alzzin")
+    walk:handed(5525)
+    walk:leave()
+    walk:record().dungeonWalk = nil
+end
+
 -- With the option off the way in opens nothing; the button beside the minimap
 -- still does, and the next way in is closed again.
 do

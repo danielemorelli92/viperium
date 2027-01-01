@@ -31,7 +31,6 @@ end
 local essence = { { 7463, "prendi la Hydrospawn Essence" } }
 
 addon.DungeonWalkData.direMaulEast = {
-    closeUp = true,
     known = {},
     routes = {
         {
@@ -200,6 +199,7 @@ addon.DungeonWalkData.direMaulEast = {
             title = "Old Ironbark",
             level = "pool",
             bosses = { { "ironbark" } },
+            says = { "As you wish...", "bashes the door in", "My strength wanes, mortal" },
             way = { "Salta nella vasca, porta a sud-ovest" },
             path = { { 572, 496, 546, 522, 530, 583, 530, 605, 490, 607, 440, 560, 426, 543 } },
             tip = "Parlate con Old Ironbark nella Conservatory: abbatte la porta verso Alzzin.",
@@ -271,7 +271,6 @@ addon.DungeonWalkData.direMaulEast = {
 local pylon = "Uccidi tutti gli elementali attorno al pilone: si spegne quando muore l'ultimo."
 
 addon.DungeonWalkData.direMaulWest = {
-    closeUp = true,
     known = {},
     ending = "Con The Madness Within tornate dallo Shen'dralar Ancient, sul balcone est.",
     steps = {
@@ -468,7 +467,6 @@ addon.DungeonWalkData.direMaulWest = {
 }
 
 addon.DungeonWalkData.direMaulNorth = {
-    closeUp = true,
     known = {},
     routes = {
         {

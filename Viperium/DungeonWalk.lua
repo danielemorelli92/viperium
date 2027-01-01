@@ -254,6 +254,54 @@ function Walk.have(run, boss, now)
     end
 end
 
+-- A thing to do and not a boss, still open on the way chosen. It counts before its turn
+-- too, and before a way is chosen: what is done stays done.
+local function task(run, step)
+    local mine = not run.route or ours(run, step.id)
+    return type(step.bosses[1][1]) == "string" and mine and not Walk.finished(run, step)
+end
+
+--- A creature speaks: some of what they say or do closes a step, whoever of the group
+--- made them do it. Returns whether it did.
+function Walk.hear(run, line, now)
+    for _, step in ipairs(Walk.data(run.key).steps) do
+        for _, words in ipairs(task(run, step) and step.says or {}) do
+            if line:find(words, 1, true) then
+                Walk.finish(run, step, now)
+                return true
+            end
+        end
+    end
+    return false
+end
+
+--- The player has handed in a quest: it closes the thing to do where it is handed in.
+function Walk.handed(run, id, now)
+    for _, step in ipairs(Walk.data(run.key).steps) do
+        for _, quest in ipairs(task(run, step) and step.quests or {}) do
+            if quest[1] == id and quest[3] then
+                Walk.finish(run, step, now)
+                return true
+            end
+        end
+    end
+    return false
+end
+
+--- How a step ends for the window: "hand" when only the player can say it, "voice" when a
+--- creature says it, "loot" when it takes the body of the boss. Nil when the client tells,
+--- or a room or an item, and where the bosses are clicked on the map.
+function Walk.ending(step)
+    local voice, loot = step.says ~= nil, false
+    for _, boss in ipairs(step.bosses) do
+        if type(boss[1]) == "string" and not boss.item and not step.over then
+            return voice and "voice" or "hand"
+        end
+        loot = loot or type(boss[1]) == "number" and not boss[2] and not step.list
+    end
+    return loot and "loot" or nil
+end
+
 --- Marks one boss as dead, or alive again.
 function Walk.tick(run, creature, now)
     if run.done[creature] then

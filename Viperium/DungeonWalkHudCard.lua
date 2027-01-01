@@ -142,6 +142,8 @@ function Hud:build()
     card.map = addon.DungeonGuideDiagram.new(card)
     card.tip = Theme.text(card, "meta", colors.secondary)
     card.tip:SetWordWrap(true)
+    card.ending = Theme.text(card, "meta", colors.goldTitle)
+    card.ending:SetWordWrap(true)
     card.phase = Theme.text(card, "meta", colors.goldTitle)
     card.phase:SetWordWrap(true)
     card.abilities, card.floors, card.quests, card.phases, card.pages = {}, {}, {}, {}, {}
@@ -225,6 +227,7 @@ function Hud:hideParts()
         card.way,
         card.map.pane,
         card.tip,
+        card.ending,
         card.phase,
         card.back,
         card.guide,

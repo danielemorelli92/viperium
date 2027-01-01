@@ -223,6 +223,9 @@ local function makeWidget()
     widget.Hide = function(self)
         self.visible = false
     end
+    widget.GetStringWidth = function()
+        return 60
+    end
     widget.GetStringHeight = function()
         return 58
     end

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Seguimi goes on by itself after Old Ironbark**: the step closes when he breaks the door, whoever of the group spoke to him. The same for the cages and the door of Weegli in Zul'Farrak, for Deathstalker Adamant in Shadowfang Keep, and for Knot in Dire Maul North when you hand in his quest. Where the game gives no sign, the window now says to press **Fatto**. Not tried in the game.
+- **Seguimi from close up in every dungeon**, and an **N** on the maps: the north is at the top, as on the minimap.
+- Two names over one another on a map, as Hydrospawn and Zevrim, are parted.
+
 ## 3.150.0
 
 - **Seguimi in Dire Maul, map from close up**: it shows the room of the boss and the last stretch of the way, with the ramp of Lethtendris drawn; **Tutta** goes back to the whole floor. Not tried in the game.
