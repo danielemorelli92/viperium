@@ -1152,7 +1152,7 @@ Automated: `tests/piece_costs.lua`, the previews `bis-percorso-catena`, `progres
 Automated: `tests/wishes.lua`, `tests/upgrade_pages.lua` (every place of a build with its steps, no build), `tests/pre_raid.lua` (counts of the goals), the previews `bis-*`, `home` and `menu-largo`. On Forever: **NOT RUN**.
 
 1. After the update close and open the game again: there are new files.
-2. The menu has **Percorso BIS** first under Migliora. Panoramica: a few seconds after the login its card is the first of "Stai seguendo"; a click opens the page.
+2. From level 56 the menu has **Percorso BIS** first under Migliora; below it the page is not in the menu, in Cerca, in the wheel of the joystick (an empty place that does not light up) or in Panoramica. Panoramica: a few seconds after the login its card is the first of "Stai seguendo"; a click opens the page.
 3. Cosa fare: choose each of the three goals. The counts agree with what you wear; the choice is still there after `/reload`.
 4. Adesso: the pieces, the reasons, **Portami qui**. The rows of "Nel frattempo" open the guide of the piece or of the reputation.
 5. Cosa mi manca: click every place, then Pre-raid BIS and BIS in the middle: the steps are those of the piece chosen.
@@ -1266,14 +1266,14 @@ Automated: `tests/home_finds.lua`, `tests/guides.lua`, `tests/rehearsals.lua`, t
 
 ## Panoramica for who begins (owner, 2027-01-01)
 
-Automated: `tests/home_advice.lua`, `tests/rehearsals.lua` (levels 10, 24, 49, 50 and 60, with and without guides), the preview `home-primi-passi`. On Forever: **NOT RUN**.
+Automated: `tests/home_advice.lua`, `tests/rehearsals.lua` (levels 10, 24, 50, 55, 56 and 60, with and without guides), the preview `home-primi-passi`. On Forever: **NOT RUN**.
 
-1. After the update close and open the game again. With the character you always play open **Panoramica**: no **Primi passi**. From level 50 the first card is **Percorso** and counts "N pezzi su M", like the goals in **Percorso BIS**.
+1. After the update close and open the game again. With the character you always play open **Panoramica**: no **Primi passi**. From level 56 the first card is **Percorso** and counts "N pezzi su M", like the goals in **Percorso BIS**.
 2. With a character that never opened the bank with the addon: **Primi passi** is on top, below what waits for you. Open the bank: within a few seconds its line is gone. The same with the window of a profession.
 3. **Scegli** (only when no guide is followed) opens the choice of the guides; with one guide the line is gone and the title is **Stai seguendo**, without guides **Adesso**.
 4. **Apri il link** opens the window with the invite, and the line is gone. It is not there when the app has read your Discord name.
 5. **Nascondi**: what is missing goes to the bottom, under **Completa i dati di Viperium**. After `/reload` it is still so. Another character of the same PC still has its own **Primi passi**.
-6. Below level 50 the first card is a zone with **Al tuo livello**, its map, the experience ("70% verso il 25") and its quests. A click opens the page of the experience on that zone. The same zone is not in **Da scoprire**.
+6. Below level 56 the first card is a zone with **Al tuo livello**, its map, the experience ("70% verso il 25") and its quests. A click opens the page of the experience on that zone. The same zone is not in **Da scoprire**.
 7. The same in the smallest window. **Diagnostica › Prove › Panoramica: addon appena installato** shows the page at level 24.
 
 ## New pictures (owner, 2026-12-30)
@@ -1571,6 +1571,7 @@ Automated: `tests/gamepad_wheel.lua`, `tests/gamepad_writing.lua`, `tests/gamepa
 The wheel
 
 1. At the login one line in the chat says how it opens. **Opzioni → Joystick** is on and says the same: keys with LT, or the two sticks. Without the row, the addon does not see the joystick interface.
+0. **First of all, which keys open it** (after 3.137.0, where none did): on a PlayStation joystick Share alone, and again to close it; L2 + Start; L2 + Share and L2 + touchpad for the window; both sticks for a second; a click on the button of the minimap, then Start. While L2 is held the abilities of the bar must work as before, and Start alone opens the wheel of the game. If one does nothing, the line `WHEEL-01` of Diagnostica says what was heard.
 2. **LT + Menu**: the wheel opens. Point the right stick at a segment: it lights up with a sound, follows the stick and stays lit until it is let go; then that page opens. The camera does not turn meanwhile. Compare with the wheel of the game: place, light, distances, sounds. (3.130.0 and 3.131.0 closed the wheel at the first move. If it happens again, go straight to **Diagnostica → Raccogli diagnostica** and keep the line `WHEEL-01`: it names each stick the game spoke of, how far it was pushed and what closed the wheel.)
 3. LB and RB turn the wheel; B closes it, or goes back to the page it was opened from; Menu closes it and the wheel of the game opens, at the first press. LT + Menu with the wheel open closes it and it stays closed.
 4. Again LT + Menu and LT + View with the bags or the map of the game open.

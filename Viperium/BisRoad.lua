@@ -11,6 +11,16 @@ addon.BisRoad = Bis
 -- (artisans, standings, quests) is.
 local reread, renew = 3, 30
 
+-- The road is shown from this level (owner, 2027-01-01): before it, what it says
+-- is too far away.
+Bis.level = 56
+
+--- Whether the character has the level of the road; not while it is unknown.
+function Bis.open(core)
+    local level = core.groups and core.groups:level()
+    return type(level) == "number" and level >= Bis.level
+end
+
 --- The goals of the page, the own pieces only while "Lo voglio" is shown.
 function Bis.modes()
     return addon.Wishes.enabled and { "pre", "raid", "own" } or { "pre", "raid" }

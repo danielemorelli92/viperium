@@ -1,6 +1,6 @@
 local _, addon = ...
 
-addon.version = "3.137.0"
+addon.version = "3.138.0"
 addon.minimumVersion = "3.0.0"
 addon.configuredGuildHash = nil
 -- The addon administrator configures permissions and the release floor. The
@@ -12,7 +12,8 @@ addon.prefix = "VIPERIUM"
 
 -- Every page is part of the normal build (owner, 2026-12-21). Diagnostics is
 -- the guild technician's tool: only the administrator sees it, or anyone on a
--- debug build. The guide of the game's events exists only while one runs.
+-- debug build. The guide of the game's events exists only while one runs,
+-- Percorso BIS only from its level (BisRoad.open).
 function addon.pageAvailable(page)
     if page == "diagnostics" then
         local core = addon.activeCore
@@ -21,6 +22,9 @@ function addon.pageAvailable(page)
     if page == "worldEvents" then
         local core = addon.activeCore
         return core ~= nil and #addon.WorldEvents.active(core.platform:serverTime()) > 0
+    end
+    if page == "bisRoad" then
+        return addon.activeCore ~= nil and addon.BisRoad.open(addon.activeCore)
     end
     return true
 end

@@ -35,6 +35,8 @@ local sharedKeys = {
     },
     barrow = { "accessBarrowLevel", "accessBarrowEntrance", "accessBarrowFinalGate" },
 }
+-- The level from which each key serves, on the cards of who is below it.
+local fromLevel = { dalaran = 28, ubrs = 55, scholomance = 55, onyxia = 60, barrow = 60 }
 local stateChips = { ready = "green", locked = "grey", active = "sky", verify = "gold" }
 local cardHeight, cardGap, headHeight = 104, 12, 44
 local sideWidth, columnGap, narrow = 300, 28, 700
@@ -84,15 +86,19 @@ function View.new(core, frame, heading)
     return self
 end
 
+function View:level()
+    local member = self.core.roster and self.core.roster.members[self.core.character]
+    return member and type(member.level) == "number" and member.level or nil
+end
+
 -- Until one is chosen the page opens on the key of the level: the others serve
 -- from level 55 on.
 function View:firstTarget()
     if self.target ~= nil then
         return
     end
-    local member = self.core.roster and self.core.roster.members[self.core.character]
-    local level = member and member.level
-    self.target = type(level) == "number" and level < Guides.accessLevel and "dalaran" or targets[1]
+    local level = self:level()
+    self.target = level and level < Guides.accessLevel and "dalaran" or targets[1]
 end
 
 --- Shows the way to a key.
@@ -141,6 +147,7 @@ end
 function View:drawCards(width)
     local columns = width >= 860 and #targets or 3
     local wide = math.floor((width - (columns - 1) * cardGap) / columns)
+    local level = self:level()
     for index, target in ipairs(targets) do
         local card = self.cards[target]
         local column, row = (index - 1) % columns, math.floor((index - 1) / columns)
@@ -151,6 +158,7 @@ function View:drawCards(width)
         Card.set(card, {
             title = guide.title or L[captions[target]],
             subject = guide.subject,
+            info = level and level < fromLevel[target] and L.accessFromLevel:format(fromLevel[target]) or nil,
             fraction = guide.fraction,
             finished = guide.finished,
             count = guide.finished and L.accessKeyChip

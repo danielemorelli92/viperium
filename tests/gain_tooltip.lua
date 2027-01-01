@@ -138,6 +138,13 @@ test("gain tooltip: what each case says", function()
     equal(say(3), "Per te: +10,3%; Percorso BIS: pre-raid")
     assert(say(4):find("^Per te: %+.*; Percorso BIS: raid$"), say(4))
     assert(say(5):find("^Per te: %+.*; Percorso BIS: pre%-raid e raid$"), say(5))
+    -- Percorso BIS comes at level 56.
+    local unitLevel = core.platform.api.UnitLevel
+    core.platform.api.UnitLevel = function()
+        return 55
+    end
+    equal(say(3), "Per te: +10,3%")
+    core.platform.api.UnitLevel = unitLevel
     -- Worn: only the list. No better: only that.
     equal(say(10), "Percorso BIS: pre-raid")
     equal(say(6), "Per te: il tuo è meglio")

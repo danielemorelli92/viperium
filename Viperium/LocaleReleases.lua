@@ -34,6 +34,33 @@ L.releaseBlocked =
 -- is in CHANGELOG.md.
 L.releaseChanges = {
     {
+        version = "3.138.0",
+        {
+            "addon",
+            "fixed",
+            "La ruota si apre con il joystick",
+            "Con LT + Menu (L2 + Start), o con Share da solo sui joystick PlayStation. Anche il pulsante sulla minimappa apre la finestra e le dà il joystick.",
+        },
+        {
+            "addon",
+            "better",
+            "Tasti del joystick in uso",
+            "Disegni e nomi sono quelli Xbox, PlayStation o Nintendo, e cambiano subito se colleghi un altro joystick.",
+        },
+        {
+            "overview",
+            "better",
+            "Percorso BIS",
+            "Si vede dal livello 56. Prima, in Panoramica c'è la zona adatta al tuo livello.",
+        },
+        {
+            "rewardAccess",
+            "better",
+            "Accessi da sbloccare",
+            "Ogni scheda dice da che livello serve la chiave.",
+        },
+    },
+    {
         version = "3.137.0",
         {
             "upgrades",
@@ -171,7 +198,7 @@ L.releaseChanges = {
             "addon",
             "new",
             "Tutto Viperium con il joystick",
-            "Dentro le pagine la croce sceglie, A apre, B torna indietro, X preme il pulsante d'oro e Y apre Altro. Una riga sotto la finestra dice cosa fa ogni tasto.",
+            "Dentro le pagine la croce sceglie, e una riga sotto la finestra dice cosa fa ogni tasto, con i disegni del tuo joystick.",
         },
         {
             "addon",
@@ -183,7 +210,7 @@ L.releaseChanges = {
             "addon",
             "new",
             "Avvisi e bottino con il joystick",
-            "LT + View passa a ciò che aspetta una risposta: bottino, sussurri, avvisi, Seguimi e Guidami.",
+            "LT + View (L2 + touchpad o Share su PlayStation) passa a ciò che aspetta una risposta: bottino, sussurri, avvisi, Seguimi e Guidami.",
         },
         {
             "addon",

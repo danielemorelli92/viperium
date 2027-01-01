@@ -4,8 +4,7 @@ local Guides = addon.Guides
 -- What the addon follows until the player edits the list, `automatic` guides of
 -- different kinds at most, and what else can be followed.
 local automatic = 4
--- Below this level a dungeon key is not advised yet, and Panoramica begins with
--- the zone to quest in rather than with the road to the best pieces.
+-- Below this level a dungeon key is not advised yet.
 Guides.accessLevel = 50
 
 --- The suggestions for the character (HomeAdvice), all kinds in turn, kept

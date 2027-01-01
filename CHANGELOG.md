@@ -3,7 +3,15 @@
 ## Unreleased
 
 - **Equipaggiamento below level 15**: over 850 pieces of the first levels, rewards of the Horde's quests, goods of the merchants near home, crafts and drops, each with its way. Below level 10 the page proposed nothing at all, because a character without talents has no specialization: now it uses the plain build of the class. A slot where what is worn is the best says so, and the slots the game fills only from the first dungeons say that too. What Zephras Isle gives shows only to who is there, and below level 10 so does what is in Durotar, Mulgore and Tirisfal Glades. Of the merchants who sell a piece the nearest is named. Not tried in the game.
+
+## 3.138.0
+
+- **Percorso BIS** is there from level 56. Before it the menu, the wheel of the joystick, the search, Panoramica, the raid you sign up to, its guide and the tooltip of an item say nothing of it, and Panoramica keeps the zone of your level. Not tried in the game yet.
+- **Accessi da sbloccare**: the card of a key says from which level it serves, to who is below it. Not tried in the game yet.
 - **Joystick**: the release of a button goes to the game whenever its press did, as for a jump held while the wheel opens. The wheel of Diagnostica's simulation closes without errors also with the gamepad interface off. Over a thousand evenings played at random with the joystick alone found nothing else. Not tried in the game yet.
+- **The wheel opens with the joystick**: LT + Menu opened the wheel of the game and holding both sticks did nothing, because in the gamepad interface LT is no modifier while its setting still says so (owner, 3.137.0). Now the addon hears the two keys by itself, and both sticks always work as a reserve. On a **PlayStation joystick Share**, to the left of the touchpad, opens the wheel alone: the game gives it nothing to do. With L2 it goes to the window, as the touchpad does.
+- **The button of the minimap**, with the gamepad interface, opens the window and gives it the joystick at once: from there Start opens the wheel, whatever the keys do.
+- The pictures and the names of the buttons are those of the joystick in use (Xbox, PlayStation or Nintendo), also where the game has no picture for them, and change at once when another is connected while playing. Not tried in the game yet.
 
 ## 3.137.0
 

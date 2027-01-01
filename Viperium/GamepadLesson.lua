@@ -34,6 +34,7 @@ local function words(parent, left, top, entry)
         local detail = Theme.text(parent, "meta", colors.muted)
         detail:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -2)
         detail:SetText(entry[2])
+        return detail
     end
 end
 
@@ -47,7 +48,7 @@ local function opener(self, index, button)
     plus:SetPoint("LEFT", 50, 0)
     plus:SetText("+")
     picture(self, box, button, 30):SetPoint("LEFT", 64, 0)
-    words(box, 108, -20, entry)
+    box.detail = words(box, 108, -20, entry)
     return box
 end
 
@@ -92,6 +93,23 @@ local function build(parent)
     return self
 end
 
+-- The pictures and the words of the joystick in use.
+local function dress(self, platform)
+    for _, entry in ipairs(self.pictures) do
+        entry[1]:SetAtlas(Keys.atlas(platform, entry[2]))
+    end
+    self.openers[1].detail:SetText(
+        addon.GamepadWheel.single and L.gamepadLesson.share or L.gamepadLesson.openers[1][2]
+    )
+end
+
+--- Another joystick was connected.
+function Lesson.pictures(platform)
+    if Lesson.shown then
+        dress(Lesson.shown, platform)
+    end
+end
+
 --- Shows it over the window, or alone over the game in the rehearsal.
 function Lesson.open(platform, parent)
     Lesson.shown = Lesson.shown or build(parent)
@@ -100,9 +118,7 @@ function Lesson.open(platform, parent)
     self.shade:SetFrameStrata("FULLSCREEN_DIALOG")
     self.shade:ClearAllPoints()
     self.shade:SetAllPoints(parent)
-    for _, entry in ipairs(self.pictures) do
-        entry[1]:SetAtlas(Keys.atlas(platform, entry[2]))
-    end
+    dress(self, platform)
     local keys = addon.GamepadWheel.complete or not addon.GamepadWheel.active
     for _, box in ipairs(self.openers) do
         box:SetShown(keys)

@@ -150,14 +150,52 @@ test("a key that does something already stays as it is, and the sticks open the 
     assert(not wheel.complete)
     wheel.stop()
     joystick.core["SHIFT-PADFORWARD"] = nil
-    -- LT that is no modifier: no key at all.
+    -- LT that is no modifier, as in the gamepad interface: no key of the client, and
+    -- the press of Menu is heard with LT held.
     joystick.api.C_CVar.GetCVar = function()
         return "none"
     end
     joystick.bindings["SHIFT-PADFORWARD"] = nil
+    joystick.held.PADLSTICK, joystick.held.PADRSTICK = nil, nil
     joystick.beat(1)
     equal(next(joystick.bindings), nil)
-    assert(not wheel.complete)
+    assert(wheel.complete and not wheel.gate)
+    local passed
+    wheel.watch()
+    assert(not wheel.gate, "without LT nobody hears")
+    joystick.held.PADLTRIGGER = true
+    wheel.watch()
+    assert(wheel.gate:IsShown())
+    wheel.gate.SetPropagateKeyboardInput = function(_, on)
+        passed = on
+    end
+    local function press(button)
+        equal(wheel.gate:GetScript("OnGamePadButtonDown")(wheel.gate, button), passed)
+        return passed
+    end
+    equal(press("PAD1"), true)
+    equal(press("PADFORWARD"), false)
+    equal(wheel.mode, "wheel")
+    assert(not wheel.gate:IsShown())
+    assert(wheel.trace():find("lt=plain menu=free view=free share=free pressed=PADFORWARD+lt", 1, true))
+    wheel.release()
+    wheel.watch()
+    assert(wheel.gate:IsShown())
+    equal(passed, true)
+    equal(press("PAD6"), false)
+    equal(wheel.mode, "page")
+    wheel.release()
+    wheel.watch()
+    joystick.fight(true)
+    wheel.gate:GetScript("OnEvent")(wheel.gate, "PLAYER_REGEN_DISABLED")
+    wheel.watch()
+    assert(not wheel.gate:IsShown(), "nobody waits in a fight")
+    joystick.fight(false)
+    wheel.watch()
+    assert(wheel.gate:IsShown())
+    joystick.held.PADLTRIGGER = nil
+    wheel.watch()
+    assert(not wheel.gate:IsShown())
 end)
 
 test("the right stick lights a segment and opens it when let go", function()
@@ -205,35 +243,44 @@ end)
 
 test("the report says what the wheel heard and what closed it", function()
     local _, wheel, joystick = start()
-    equal(wheel.trace(), "WHEEL-01 | not_opened")
+    equal(wheel.trace(), "WHEEL-01 | lt=off menu=taken view=taken share=no pressed=none | not_opened")
     joystick.open()
-    equal(wheel.trace(), "WHEEL-01 | pad=Shapes closed_by=still_open | no_stick")
+    equal(
+        wheel.trace(),
+        "WHEEL-01 | lt=Shift menu=free view=free share=free pressed=none | pad=Shapes closed_by=still_open | no_stick"
+    )
     joystick.push(0, 0.6, "Right")
     joystick.push(0, 0.5)
     joystick.push(0, 0.8)
     joystick.push(0, 0)
     equal(
         wheel.trace(),
-        "WHEEL-01 | pad=Shapes closed_by=stick | Camera last=0.00 far=0.80 count=3, Right last=0.60 far=0.60 count=1"
+        "WHEEL-01 | lt=Shift menu=free view=free share=free pressed=none | pad=Shapes closed_by=stick | Camera last=0.00 far=0.80 count=3, Right last=0.60 far=0.60 count=1"
     )
     -- On the page the sticks are not written down.
     joystick.push(1, 0, "Movement")
     assert(not wheel.trace():find("Movement"))
     wheel.open()
     joystick.press("PAD2")
-    equal(wheel.trace(), "WHEEL-01 | pad=Shapes closed_by=PAD2 | no_stick")
+    equal(
+        wheel.trace(),
+        "WHEEL-01 | lt=Shift menu=free view=free share=free pressed=none | pad=Shapes closed_by=PAD2 | no_stick"
+    )
     wheel.release()
     wheel.open()
     joystick.fight(true)
-    equal(wheel.trace(), "WHEEL-01 | pad=Shapes closed_by=combat | no_stick")
+    equal(
+        wheel.trace(),
+        "WHEEL-01 | lt=Shift menu=free view=free share=free pressed=none | pad=Shapes closed_by=combat | no_stick"
+    )
 end)
 
 test("the buttons are written as on the joystick in use", function()
     local _, wheel, joystick = start()
     joystick.open()
-    equal(wheel.frame.home:GetText(), "A Panoramica")
-    assert(wheel.frame.help:GetText():find("B chiudi    Menu ruota del gioco", 1, true))
-    equal(wheel.about(), "LT + Menu apre la ruota di Viperium, LT + View riapre la finestra dov'era")
+    equal(wheel.frame.home:GetText(), "Croce Panoramica")
+    assert(wheel.frame.help:GetText():find("Cerchio chiudi    Options ruota del gioco", 1, true))
+    equal(wheel.about(), "Share apre la ruota di Viperium, L2 + Touchpad riapre la finestra dov'era")
     joystick.api.GetBindingText = function(key, short)
         return short and key ~= "PADBACK" and "|A:Gamepad_" .. key .. "_32:14:14|a" or key
     end
@@ -241,7 +288,104 @@ test("the buttons are written as on the joystick in use", function()
     equal(wheel.frame.home:GetText(), "|A:Gamepad_PAD1_32:14:14|a Panoramica")
     assert(wheel.frame.help:GetText():find("|A:Gamepad_PAD2_32:14:14|a chiudi", 1, true))
     -- The client has no picture for it: its name stays.
-    assert(wheel.about():find("+ View riapre", 1, true))
+    assert(wheel.about():find("+ Touchpad riapre", 1, true))
+end)
+
+test("on a PlayStation joystick Share alone opens the wheel", function()
+    local game, wheel, joystick = start()
+    joystick.beat(1)
+    -- The client may tell the press before its state can be read, or after: one
+    -- press does one thing in both cases.
+    local function press(late)
+        local function tell()
+            if wheel.ear and wheel.ear:IsShown() then
+                equal(wheel.ear:GetScript("OnGamePadButtonDown")(wheel.ear, "PADSOCIAL"), true)
+            end
+        end
+        joystick.held.PADSOCIAL = true
+        if not late then
+            tell()
+        end
+        wheel.watch()
+        if late then
+            tell()
+        end
+        wheel.watch()
+        joystick.held.PADSOCIAL = nil
+        wheel.watch()
+    end
+    for _, late in ipairs({ false, true }) do
+        press(late)
+        equal(wheel.mode, "wheel")
+        press(late)
+        equal(wheel.mode, nil)
+        joystick.held.PADLTRIGGER = true
+        press(late)
+        equal(wheel.mode, "page")
+        joystick.held.PADLTRIGGER = nil
+        press(late)
+        equal(wheel.mode, "wheel")
+        wheel.release()
+    end
+    joystick.beat(1)
+    -- On an Xbox one it stays the button of the pictures.
+    wheel.stop()
+    joystick.api.C_GamePad.GetDeviceMappedState = function()
+        return { labelStyle = "Letters", sticks = {} }
+    end
+    joystick.beat(1)
+    press()
+    equal(wheel.mode, nil)
+    wheel.open()
+    equal(wheel.frame.home:GetText(), "A Panoramica")
+    assert(wheel.about():find("LT + Menu apre", 1, true))
+    wheel.release()
+    -- The button of the minimap gives the joystick to the window it opens.
+    wheel.take()
+    wheel.release()
+    game.ui.frame:Hide()
+    game.ui:toggle()
+    wheel.clicked(game.ui)
+    equal(wheel.mode, "page")
+end)
+
+test("another joystick connected while playing brings its own buttons", function()
+    local game, wheel, joystick = start()
+    local style = "Shapes"
+    joystick.api.C_GamePad.GetDeviceMappedState = function()
+        return style and { labelStyle = style, sticks = {} }
+    end
+    local page = game.runtime.GamepadPage
+    local function pictures()
+        local list = {}
+        for _, piece in ipairs(page.strip.parts) do
+            if piece.icon:IsShown() then
+                list[#list + 1] = piece.icon._atlas
+            end
+        end
+        return table.concat(list, " ")
+    end
+    joystick.open()
+    equal(wheel.frame.home:GetText(), "Croce Panoramica")
+    style = "Letters"
+    joystick.beat(1)
+    equal(wheel.frame.home:GetText(), "A Panoramica")
+    equal(wheel.single, false)
+    wheel.take()
+    assert(pictures():find("xbox1", 1, true) and not pictures():find("-ps-", 1, true))
+    style = "Shapes"
+    joystick.beat(1)
+    assert(pictures():find("-ps-", 1, true) and not pictures():find("xbox1", 1, true))
+    -- Taken off, the last one stays.
+    style = nil
+    joystick.beat(1)
+    assert(pictures():find("-ps-", 1, true))
+    equal(wheel.single, true)
+    wheel.press("PADBACK")
+    assert(page.strip.why:GetText():find("L2", 1, true))
+    style = "Letters"
+    joystick.beat(1)
+    assert(page.strip.why:GetText():find("LT", 1, true))
 end)
 
 test("the cross, the two faces and the middle of the wheel", function()
@@ -411,4 +555,61 @@ test("beside the wheel: what the lit page is and what waits there", function()
     equal(card.lines[1]:GetText(), "Maraudon, domani")
     joystick.push(-1, 0)
     equal(card.lines[1]:GetText(), "2 notifiche da leggere")
+end)
+
+test("Percorso BIS is there from level 56, and nowhere before", function()
+    local game, wheel, joystick = start()
+    local ui, core, files = game.ui, game.core, game.runtime
+    local at = core.platform:serverTime()
+    ui:show()
+    local record = {
+        current = {
+            id = "raid",
+            kind = "raid",
+            start = at + 86400,
+            cutoff = at + 86400,
+            minimum = 0,
+            maximum = 0,
+            cancelled = false,
+        },
+        responses = {},
+    }
+    for level, open in pairs({ [1] = false, [55] = false, [56] = true, [60] = true }) do
+        joystick.api.UnitLevel = function()
+            return level
+        end
+        core.roster.members[core.character].level = level
+        ui:navigate("overview")
+        equal(ui.tabs.bisRoad.available, open)
+        equal(ui.railItems.bis:IsShown(), open)
+        ui:navigate("bisRoad")
+        equal(ui.page == "bisRoad", open)
+        local found = false
+        for _, page in ipairs(ui:searchPages()) do
+            found = found or page.key == "bisRoad"
+        end
+        equal(found, open)
+        local squads = files.Squads.of(core)
+        squads.upcoming = function()
+            return { { raid = "onyxiasLair", record = { responses = {} } } }
+        end
+        equal(core.guides:read(files.Guides.id("raid", "onyxiasLair")) ~= nil, open)
+        squads.upcoming = nil
+        local rows = files.CalendarView.readyRows({ core = core, go = {} }, record, { rules = {} }, at)
+        equal(#rows, open and 1 or 0)
+        -- Its place in the wheel stays empty: nothing lights up or opens there.
+        joystick.open()
+        equal(wheel.frame.segments[2].label:IsShown(), open)
+        joystick.push(0.8, 0.8)
+        equal(wheel.chosen, open and 2 or nil)
+        joystick.push(0, 0)
+        equal(wheel.frame:IsShown(), not open)
+        wheel.open()
+        joystick.press("PADRSHOULDER")
+        joystick.push(0.8, 0.8)
+        equal(wheel.chosen, 2)
+        joystick.press("PADLSHOULDER")
+        equal(wheel.chosen, open and 2 or nil)
+        wheel.release()
+    end
 end)
