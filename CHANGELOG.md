@@ -7,6 +7,11 @@
 - **Maps made for the joystick**: the way through a dungeon has two chapters, «Percorso» with the ways and the advice in words and «Mappe» with one map at a time, large. LT and RT go from a stop to the next, also on another map, and beside it there is how to get there, what to mind, the quests done there and the way to what to do against the boss. «Dove farmare» and the map of where a piece is found take the whole screen: LB and RB turn the zones, LT and RT the areas of the lap, X leads there.
 - **Annunci made for the joystick**: a list with the whole text beside it. New files: close and open the game again. Not tried in the game yet.
 
+## 3.150.0
+
+- **Seguimi in Dire Maul, map from close up**: it shows the room of the boss and the last stretch of the way, with the ramp of Lethtendris drawn; **Tutta** goes back to the whole floor. Not tried in the game.
+- **The game's own maps of the dungeons**, chosen on 2026-12-31, never showed: the addon asked the client for them in a way that Forever does not answer. Now they are asked by file, in the guides and in Seguimi. Not tried in the game.
+
 ## 3.149.0
 
 - **The page of an event and of a search made for the joystick**: what there is to know on the left, which scrolls, and the answers on the right, all in sight. X says «Ci sono» or «Mi interessa», the roles are turned with the cross, and after an answer the choice stays on it. An event has «Risposte» as a chapter in the bar (LB and RB), by role, where who organizes invites with X and gives the places from «Altro»; the reserves of a raid and their rules follow, still as with the mouse. Who searches has a button to invite each one who answered. To edit, end, cancel or give up there is «Altro». New files: close and open the game again.

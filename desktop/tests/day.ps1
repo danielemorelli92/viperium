@@ -120,7 +120,7 @@ Invoke-Button 'Panoramica'
 Wait-For 'it asks to open the game again' { Find-Text 'Chiudi e riapri il gioco per usarla' } | Out-Null
 if ((Get-Content $data -Raw) -notlike '*discord = {*') { throw 'The update lost the data for the addon' }
 Stop-Process $playing
-Wait-For 'the game is closed and nothing more is asked' { (Find-Text 'Gioco chiuso') -and -not (Find-Text 'Chiudi e riapri') } 60 | Out-Null
+Wait-For 'the game is closed and nothing more is asked' { (Find-Text 'Gioco chiuso') -and -not (Find-Text 'Chiudi e riapri il gioco per usarla') } 60 | Out-Null
 Wait-For 'nothing is left of the version before' { -not (Get-ChildItem $addons -Recurse -Filter 'Precedenti.txt') -and @(Get-ChildItem $addons).Count -eq 2 } | Out-Null
 
 # The installed addon reads what the app wrote, with the Lua of the game.

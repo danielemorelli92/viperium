@@ -132,6 +132,14 @@ function Plans.place(data)
     end
     for _, step in ipairs(data.steps) do
         place(step, step.level)
+        for _, token in ipairs(step.close or {}) do
+            at(token, 2, step.level)
+        end
+        if step.ramp then
+            at(step.ramp, 1, step.level)
+            at(step.ramp, 3, step.level)
+            step.ramp[5] = step.ramp[5] / levels[step.level].area[3]
+        end
         if step.shut then
             place(step.shut, step.level)
         end
