@@ -7,7 +7,7 @@
 - **Before leaving for a zone** the window looks at all the quests of the round there: what lies in the bank is to be taken first, and what you have neither in the bags nor in the bank and can be bought has its auction price, with how old it is, and two buttons: **Lo compro** leads to the auction house, **Me lo procuro** goes on. Without a known price it says only that it can be looked for there. **Salta** goes straight to the zone.
 - **Instructions in steps** for 285 quests where the count does not say enough: caves, things to use, sudden enemies.
 - The window is resized from its corner and remembers it: wider than 440 it has the map, what comes after and who takes the quest back; lower, it leaves out what matters less and never what not to take. A double click on the corner puts it back. Closed to its header it says what to do and the count. New files: close and open the game again. Not tried in the game.
-
+- App per PC 0.3.17: **the notice over the game has an X** that closes it before, and is one line that hangs from the upper edge for 8 seconds, away from the buffs. The rest still lets the clicks through to the game, and the X does not take the keyboard away from it. **Opzioni > Avviso sopra il gioco** turns the notice off; the Windows notification stays.
 
 ## 3.154.0
 

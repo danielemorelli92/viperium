@@ -1777,11 +1777,12 @@ Automated tests: `tests/profession_pairs.lua`, `tests/guidami.lua` and the sweep
 
 ## A new version told over the game (owner, 2027-01-01)
 
-Needs the app 0.3.16. Automated: `cargo test -p viperium-desktop-core` and `desktop/tests/banner.ps1` on Windows, with a full-screen window that stands for the game. **NOT RUN** with Forever:
+Needs the app 0.3.16; the owner saw the notice in the game on 2027-01-01 (3.152.0). Automated: `cargo test -p viperium-desktop-core` and `desktop/tests/banner.ps1` on Windows, with a full-screen window that stands for the game. The rest is **NOT RUN** with Forever:
 
-1. With the game open and in front, wait for the app to install a new version: at the top of the game a notice for 12 seconds with the version, and `/reload` or close and reopen. The character keeps moving and the clicks reach the game.
+1. With the game open and in front, wait for the app to install a new version: at the top of the game a notice for 8 seconds (12 before 0.3.17) with the version, and `/reload` or close and reopen. The character keeps moving and the clicks reach the game.
 2. The same in full screen and in a window.
 3. With the game behind another window: the Windows notification at once, the notice when the game comes back in front.
+4. From the app 0.3.17: a click on the X closes it, the next key still moves the character, and a click on the rest of the notice reaches the game. Turning the view from elsewhere and ending over the X does not close it.
 
 ## The roster of the raids (2027-01-01)
 

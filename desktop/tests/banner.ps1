@@ -15,6 +15,9 @@ public static class Screen32 {
     [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr window);
     [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr window, out Area area);
     [DllImport("user32.dll")] public static extern IntPtr WindowFromPoint(Spot spot);
+    [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+    [DllImport("user32.dll")] public static extern void mouse_event(uint what, int x, int y, uint data, UIntPtr extra);
+    [DllImport("user32.dll")] public static extern IntPtr GetAncestor(IntPtr window, uint which);
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr window);
 }
 '@
@@ -71,23 +74,48 @@ function Test-Banner([bool]$Restart) {
     [Screen32]::GetWindowRect($banner, [ref]$area) | Out-Null
     [Screen32]::GetWindowRect($window, [ref]$screen) | Out-Null
     Write-Host "notice at $($area.Left),$($area.Top) to $($area.Right),$($area.Bottom) of $($screen.Right)x$($screen.Bottom)"
-    if ([Math]::Abs(($area.Left + $area.Right) - ($screen.Left + $screen.Right)) -gt 4 -or $area.Top -lt $screen.Top) { throw 'The notice is not in its place' }
+    $middle = $screen.Left + 0.4 * ($screen.Right - $screen.Left)
+    if ([Math]::Abs(($area.Left + $area.Right) / 2 - $middle) -gt 2 -or $area.Top -ne $screen.Top) { throw 'The notice is not in its place' }
+    if ($area.Bottom - $area.Top -gt 30) { throw 'The notice is too high' }
     # Its words really drawn, in the gold of the title.
     $picture = [Drawing.Bitmap]::new($area.Right - $area.Left, $area.Bottom - $area.Top)
     [Drawing.Graphics]::FromImage($picture).CopyFromScreen($area.Left, $area.Top, 0, 0, $picture.Size)
     $gold = 0
-    foreach ($x in 80..($picture.Width - 2)) { foreach ($y in 2..($picture.Height - 2)) {
+    foreach ($x in 25..($picture.Width - 2)) { foreach ($y in 2..($picture.Height - 2)) {
         $dot = $picture.GetPixel($x, $y)
         if ([Math]::Abs($dot.R - 230) + [Math]::Abs($dot.G - 201) + [Math]::Abs($dot.B - 138) -lt 40) { $gold++ }
     } }
-    $corner = $picture.GetPixel(0, 0)
+    $corner = $picture.GetPixel(0, $picture.Height - 1)
     Write-Host "corner $($corner.R),$($corner.G),$($corner.B), inside $($picture.GetPixel(12, 12).R)"
     if ($corner.G -lt 90) { throw 'The corners are not cut' }
     $words = [Windows.Automation.AutomationElement]::FromHandle($banner).FindAll('Descendants', [Windows.Automation.Condition]::TrueCondition) | ForEach-Object { $_.Current.Name }
     Write-Host "gold dots $gold, words: $($words -join ' | ')"
-    if ($gold -lt 200) { throw 'The notice is empty' }
+    if ($gold -lt 60) { throw 'The notice is empty' }
     $spot = [Screen32+Spot]@{ X = ($area.Left + $area.Right) / 2; Y = ($area.Top + $area.Bottom) / 2 }
     if ([Screen32]::WindowFromPoint($spot) -ne $window) { throw 'The notice takes the clicks of the game' }
+    if ($Restart) {
+        # The X closes it at once; a button already down when the mouse gets there does not.
+        $x, $y = ($area.Right - 15), $spot.Y
+        [Screen32]::SetCursorPos($spot.X, $y) | Out-Null
+        [Screen32]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero)
+        Start-Sleep -Milliseconds 100
+        [Screen32]::SetCursorPos($x, $y) | Out-Null
+        Start-Sleep -Milliseconds 100
+        [Screen32]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
+        Start-Sleep -Milliseconds 300
+        if (-not (Get-Banner)) { throw 'A drag from the game closed the notice' }
+        $under = [Screen32]::GetAncestor([Screen32]::WindowFromPoint([Screen32+Spot]@{ X = $x; Y = $y }), 2)
+        if ($under -ne $banner) { throw 'The X lets the click through' }
+        Save-Picture 'banner-close'
+        [Screen32]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero)
+        Start-Sleep -Milliseconds 80
+        if ([Screen32]::GetForegroundWindow() -ne $window) { throw 'The X took the focus from the game' }
+        [Screen32]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
+        Start-Sleep -Milliseconds 500
+        if (Get-Banner) { throw 'The X does not close the notice' }
+        if ([Screen32]::GetForegroundWindow() -ne $window) { throw 'The X took the focus from the game' }
+        Write-Host 'ok: the X closes it and the game keeps the focus'
+    }
     Wait-For 'the notice goes away' { -not (Get-Banner) } | Out-Null
     Write-Host "shown for $([int]((Get-Date) - $since).TotalSeconds) s"
     Start-Sleep 12

@@ -33,7 +33,7 @@ function state(change = {}, view = {}) {
     view: change.view === null ? null : {
       folder: "C:\\Program Files (x86)\\World of Warcraft\\_forever_", installed: "3.25.2", playing: true,
       features: { updates: on("Viperium 3.25.2 è aggiornato"), reminders: on(), discord: on() },
-      settings: { started: true, trials: true, server: "", lead: 30, only_mine: true, app_updates: false },
+      settings: { started: true, trials: true, server: "", lead: 30, only_mine: true, app_updates: false, over_game: true },
       server_known: true, webhook: false, bot: false, suspended: null,
       update: { at: now, version: "3.25.2", reload: true, notes: ["Guidami nei Raid e nei Dungeon rimasti", "Professioni: guida più chiara, un passo alla volta"] },
       links: { discord: "https://discord.gg/x", telegram: "https://t.me/x" },
@@ -176,11 +176,12 @@ const cases = {
       if (await discord.isChecked()) fail(name, "a change during an action is lost");
       await page.evaluate((changed) => { window.refused = null; window.tell({ payload: changed }); }, content);
       await discord.click();
+      await page.getByRole("switch", { name: "Avviso sopra il gioco" }).click();
       await page.getByRole("button", { name: "Disinstalla…" }).click();
       await page.getByRole("button", { name: "Disinstalla", exact: true }).click();
       await page.waitForTimeout(50);
       const sent = JSON.stringify(await page.evaluate(() => window.sent));
-      if (!sent.includes('"feature":"discord","on":false') || !sent.includes('"do":"uninstall"')) fail(name, `sent ${sent}`);
+      if (!sent.includes('"feature":"discord","on":false') || !sent.includes('"over_game":false') || !sent.includes('"do":"uninstall"')) fail(name, `sent ${sent}`);
     }
     await page.close();
   };

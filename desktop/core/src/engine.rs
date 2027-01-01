@@ -85,6 +85,8 @@ pub struct Settings {
     pub autostart: bool,
     /// Whether a new version of the app installs itself, without a click.
     pub app_updates: bool,
+    /// Whether a new version is told over the game too.
+    pub over_game: bool,
 }
 
 impl Default for Settings {
@@ -99,6 +101,7 @@ impl Default for Settings {
             only_mine: true,
             autostart: true,
             app_updates: false,
+            over_game: true,
         }
     }
 }
@@ -240,7 +243,7 @@ pub enum Command {
     Install,
     Uninstall { data: bool },
     Toggle { feature: String, on: bool },
-    Options { server: String, lead: u64, only_mine: bool, trials: bool, app_updates: bool },
+    Options { server: String, lead: u64, only_mine: bool, trials: bool, app_updates: bool, over_game: bool },
     SetSecret { name: Secret, value: String },
     /// The browser opened on the page of Discord, or the user gave up.
     Waiting(bool),
@@ -465,7 +468,7 @@ impl Engine {
 
     /// Once for each version, as soon as the window of the game is in front.
     fn tell_in_game(&mut self) {
-        let Some(client) = self.client.as_ref().filter(|_| self.playing) else { return };
+        let Some(client) = self.client.as_ref().filter(|_| self.playing && self.settings.over_game) else { return };
         let Some(update) = self.memory.update.as_mut().filter(|update| update.reload && !update.told) else { return };
         if self.system.front().is_some_and(|name| client.runs_in(&[name])) {
             update.told = true;
@@ -617,7 +620,7 @@ impl Engine {
                 }
                 Ok(())
             }
-            Command::Options { server, lead, only_mine, trials, app_updates } => {
+            Command::Options { server, lead, only_mine, trials, app_updates, over_game } => {
                 let server = server.trim().to_string();
                 if !server.is_empty() && !valid_id(&server) {
                     return Err("L'ID del server Discord è un numero di 17-20 cifre".into());
@@ -627,6 +630,7 @@ impl Engine {
                 self.settings.only_mine = only_mine;
                 self.settings.trials = trials;
                 self.settings.app_updates = app_updates;
+                self.settings.over_game = over_game;
                 self.wake();
                 self.save_settings()
             }
