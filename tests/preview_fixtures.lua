@@ -919,6 +919,18 @@ function Fixtures.recruitingOver(ui)
     end
 end
 
+-- Every view starts with the narrow menu, or with the wide one on request
+-- (`--wide`), whatever the one before left.
+function Fixtures.setMenu(ui)
+    local settings = ui.core.settings
+    if (settings.railWide or nil) ~= (Fixtures.wide or nil) then
+        settings.railWide = Fixtures.wide or nil
+        if ui.rail then
+            ui:applyRail()
+        end
+    end
+end
+
 -- Every page and sub-view reachable from the shell, in rail order. A view
 -- opens its page and clicks through the shell like a player.
 function Fixtures.views(ui, client)
@@ -933,11 +945,7 @@ function Fixtures.views(ui, client)
             settle = ready and 40 or 0,
             ready = ready,
             open = function()
-                -- Shell: every view starts with the narrow menu.
-                if ui.core.settings.railWide then
-                    ui.core.settings.railWide = nil
-                    ui:applyRail()
-                end
+                Fixtures.setMenu(ui)
                 -- The calendar opens as the first time, on the agenda.
                 ui.core.settings.calendarMode = nil
                 -- A fresh view per preview, so one view's state (an open
@@ -2407,14 +2415,21 @@ function Fixtures.views(ui, client)
         return function()
             local view = ui.search
             view.field:SetText(text)
+            view:draw()
             for _ = 1, 60 do
                 view.index:advance()
             end
+            -- The group finder of the previews knows four dungeons only.
+            view.index:expedition("upperBlackrockSpire")
+            view.index.expeditions.upperBlackrockSpire = { id = 105, name = "Upper Blackrock Spire" }
             view:draw()
         end
     end
     page("cerca", "search")
     page("cerca-risultati", "search", { cerca("ma") })
+    page("cerca-dungeon", "search", { cerca("ubrs") })
+    page("cerca-sigla", "search", { cerca("sm") })
+    page("cerca-capitolo", "search", { cerca("talenti") })
     page("cerca-nulla", "search", { cerca("qwzx") })
     page("avventure-gruppi", "groups")
     local function scholomance()
@@ -6513,7 +6528,7 @@ function Fixtures.views(ui, client)
                 ui:toggle()
             end
             ui.page = "options"
-            ui.releaseNotes, ui.releaseNotesPending = Fixtures.context.addon.L.releaseChanges[1].lines, true
+            ui.releaseNotes, ui.releaseNotesPending = Fixtures.context.addon.L.releaseChanges[1], true
             ui:toggle()
             client.settle()
         end,
@@ -6528,7 +6543,7 @@ function Fixtures.views(ui, client)
         open = function()
             local lines = {}
             for _, entry in ipairs(Fixtures.context.addon.L.releaseChanges) do
-                for _, line in ipairs(entry.lines) do
+                for _, line in ipairs(entry) do
                     lines[#lines + 1] = line
                 end
             end
@@ -7122,7 +7137,7 @@ end
 local blockedViews = Fixtures.views
 function Fixtures.views(ui, client)
     local list = blockedViews(ui, client)
-    local addon, core = Fixtures.context.addon, ui.core
+    local addon, core = Fixtures.context.runtime or Fixtures.context.addon, ui.core
     local api = core.platform.api
     local function gamepad(on)
         api.Enum.InputDeviceInterfaceType = { Mkb = 0, Gamepad = 1 }
@@ -7183,6 +7198,12 @@ function Fixtures.views(ui, client)
             ui:navigate("diagnostics")
             ui.diagnostics.modes.buttons.log:Click()
             ui.diagnostics.characterMenu:SetMenuOpen(true)
+            -- The list does not come back with a window closed over it.
+            ui.frame:Hide()
+            ui.frame:Show()
+            assert(not addon.ChoiceList.screen:IsShown(), "the list came back with the window")
+            ui.diagnostics.characterMenu:SetMenuOpen(true)
+            assert(addon.ChoiceList.screen:IsShown(), "the list does not open")
             client.settle()
         end,
         after = function()

@@ -1476,3 +1476,25 @@ There are new files: close and open the game again. Automated: `tests/blocked_ac
 6. Turn the gamepad interface off: menus, quests and map are as before.
 
 Not faults: the first time in a session, the window of a profession opened from Viperium may show its first recipe instead of the one asked for, because the game listens for the answer only after it has loaded that window. In combat some refusals are only a line in the chat, without an event: **Blocchi** cannot record them, so note that line by hand if it comes.
+
+## Names in the menu at the first installation (owner, 2027-01-01)
+
+`/reload` is enough. **NOT RUN** on Forever.
+
+1. After the update the menu is as it was before, narrow or wide.
+2. A character of an account that never had the addon (or with `Viperium.lua` and `Viperium.lua.bak` moved out of `SavedVariables` while the game is closed): the menu opens wide, with the names. **Stringi il menu** narrows it, and it stays so after `/reload`.
+3. Make the window narrower than about 880: only the signs. Wider: the names come back.
+4. With a number on **Compagni**, from Panoramica: the click opens **Cerca compagni**, not **Chi puoi aiutare**. With a number on **Eventi**, after having looked at **Tornei**: the click opens **Calendario**. A second click changes nothing.
+
+## Cerca understands everyday words (owner, 2027-01-01)
+
+There is a new file (`SearchWords.lua`): close the game and open it again. **NOT RUN** on Forever.
+
+1. Open Cerca: six shortcuts, with the dungeon of the level and the next event. Each one opens its page.
+2. Type **ubrs**: four rows, the page first. Enter opens it. Go back and open the other three: the access, the quests, the form of a group with the dungeon already chosen.
+3. Type **sm**, **dm**, **sm lib**, **talenti**, **conciatura** (with and without the profession), **quest**, **chiave**, **suono**, **novità**: the first row is what one expects. Tell us every word that finds nothing.
+4. Type slowly the name of an item: the rows do not jump while the names arrive.
+5. In chat **/vm ubrs**: the page opens with the word written, and the next letters go into the field, not into the chat. **/vm cerca** opens it empty, **/vm** opens and closes the window.
+6. **/vm aiuto** lists the commands; **/vm bottino**, **/vm hash**, **/vm sincronizza** do their work.
+7. Right after the login, before the addon has read the guild, **/vm bis**: the page comes with the word as soon as it is ready.
+8. In combat **/vm ubrs** gives no error.

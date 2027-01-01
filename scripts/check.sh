@@ -21,6 +21,8 @@ list_parts() {
   local i file name mode lua="$tools/bin/lua"
   # Offline preview layout lint; accepted findings are in tests/preview_allowlist.txt.
   for i in {1..8}; do echo "preview-$i $lua tests/preview.lua --lint --quiet --part $i/8"; done
+  # The same pages with the wide menu, as who installs the addon sees them.
+  for i in {1..4}; do echo "preview-wide-$i $lua tests/preview.lua --lint --quiet --wide --part $i/4"; done
   for i in {1..12}; do echo "tests-$i $lua tests/run.lua --part $i/12"; done
   # Scenarios that need an addon of their own, from the login on.
   for name in page_loading login_preload upgrade_loading rehearsals suspended attunement_barrow; do

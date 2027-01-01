@@ -42,6 +42,14 @@ local pageViews = {
     diagnostics = addon.DiagnosticsView,
 }
 
+-- The form of a request for an expedition, in "Cerca compagni".
+local function beginGroup(ui, activity)
+    local groups = ui:goTo("groups")
+    if groups then
+        groups:begin("dungeon", activity)
+    end
+end
+
 -- The form of a new event with this dungeon or raid already chosen. Who gives
 -- up goes back to the page they come from: `back`, or that page as it was.
 local function planEvent(ui, key, back)
@@ -77,10 +85,7 @@ local function dungeonPages(ui)
             ui:navigate("dungeonQuests", nil, { key = key, quest = quest })
         end,
         group = function(activity)
-            local groups = ui:goTo("groups")
-            if groups then
-                groups:begin("dungeon", activity)
-            end
+            beginGroup(ui, activity)
         end,
         plan = function(key)
             planEvent(ui, key)
@@ -260,6 +265,48 @@ function makers.search(ui, make)
             ui:openRecipe(recipe, member)
         end,
         member = member,
+        -- The places that only the words of SearchWords reach.
+        access = function(key)
+            ui:navigate("rewardAccess", nil, key)
+        end,
+        quests = function(key)
+            ui:navigate("activities", nil, { dungeonKey = key, chapter = "quests" })
+        end,
+        group = function(activity)
+            beginGroup(ui, activity)
+        end,
+        profession = function(id)
+            ui:navigate("rewardRecipeMaterials", nil, { id = id })
+        end,
+        chapter = function(section)
+            ui:openTab("classGuide")
+            local guide = ui.classGuide
+            if ui.page == "classGuide" and guide and guide.build then
+                guide:open(section)
+            end
+        end,
+        reserves = function(key)
+            local calendar = ui:goTo("calendar")
+            if calendar then
+                calendar:openReserves(key)
+            end
+        end,
+        event = function(key)
+            ui:navigate("calendar", nil, key)
+        end,
+        news = function()
+            local notes = addon.ReleaseNews.available(ui)
+            if notes then
+                addon.ReleaseNews.showUpdate(ui, notes)
+            else
+                ui:navigate("options")
+            end
+        end,
+        typed = function()
+            local text = ui.typedSearch
+            ui.typedSearch = nil
+            return text
+        end,
     })
 end
 
@@ -454,6 +501,12 @@ function makers.options(ui, make)
             ui.preferredWidth, ui.preferredHeight = width, height
             ui:applyWindowBounds()
             ui:saveBounds()
+        end,
+        news = function()
+            addon.ReleaseNews.showUpdate(ui, addon.ReleaseNews.available(ui))
+        end,
+        hasNews = function()
+            return addon.ReleaseNews.available(ui) ~= nil
         end,
         menu = function()
             ui:applyRail()

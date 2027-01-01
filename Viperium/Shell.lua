@@ -132,6 +132,11 @@ function UI:hasPage(page) -- luacheck: ignore 212
     return pageGroups[page] ~= nil
 end
 
+--- The entry of the menu that holds a page ("page" or "page#screen").
+function Shell.groupOf(key)
+    return pageGroups[(split(key))]
+end
+
 function Shell.caption(group)
     return group.label and L[group.label] or L.navigationNames[group.key]
 end
@@ -176,9 +181,18 @@ function UI:currentTab()
     return screen and self.page .. "#" .. screen or self.page
 end
 
---- Opens an entry of the menu: the place where the player is, the page open
---- there the last time, or its first one.
+--- Opens an entry of the menu: the page its number belongs to, the place where
+--- the player is, the page open there the last time, or its first one. With a
+--- number, who is already in the entry stays where they are.
 function UI:openGroup(group)
+    for _, page in ipairs(group.pages) do
+        if self.tabs[page].available and ((self.pageCounts or {})[page] or 0) > 0 then
+            if pageGroups[self.page] ~= group then
+                self:openTab(page)
+            end
+            return
+        end
+    end
     if group.start and self.core:ready() then
         local page, target = group.start(self)
         if page then

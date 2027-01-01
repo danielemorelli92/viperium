@@ -386,4 +386,5 @@ L.helpGuild = "In gilda"
 L.helpSearch = "Cerca"
 L.helpOpen = "Guida"
 L.helpOrder = "Ordina"
-L.helpNormal = "/viperium e /vm aprono la finestra. Comandi: bottino, cerca, hash."
+L.helpNormal =
+    "/vm apre la finestra, /vm seguito da una parola la cerca: /vm ubrs. Comandi: bottino, sincronizza, hash, aiuto."

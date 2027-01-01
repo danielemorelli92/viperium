@@ -210,7 +210,7 @@ function ProfileView:renderProfessions(member, saved, current, width)
             local name = display(skill.name)
             local previous = skill.observedAt ~= profession.observedAt
             setText(row.name, previous and L.profilePreviousReading:format(name) or name)
-            row.name:SetWidth(math.floor(width * 0.36))
+            row.name:SetWidth(math.floor(width * 0.3))
             setText(row.rank, L.profileSkillProgress:format(skill.rank, skill.maximum))
             local group = type(saved.recipes) == "table" and saved.recipes[skill.id]
             local known = 0
@@ -224,7 +224,7 @@ function ProfileView:renderProfessions(member, saved, current, width)
             if addon.pageAvailable("crafting") and self.core.crafting:registered(member.guid, skill.id) then
                 notes[#notes + 1] = L.profileArtisan
             end
-            setText(row.note, table.concat(notes, " · "))
+            addon.Theme.fitText(row.note, table.concat(notes, " · "), "meta")
             row:Show()
         end
     end

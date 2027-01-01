@@ -171,10 +171,7 @@ local function addVersionRows(self)
     self:addSection(L.optionsVersion)
     local version = self:addRow("", function(line)
         self.news = Theme.actionButton(line, "secondary", L.releaseNews, 96, function()
-            local lines, running = addon.ReleaseNews.current(core.release)
-            if lines then
-                addon.ReleaseNews.show(self.frame, lines, running)
-            end
+            self.window.news()
         end, 30)
         return self.news
     end)
@@ -252,7 +249,7 @@ function View:refresh()
             release.mode == "D" and L.releaseDebug or L.releaseOperational
         )
     )
-    self.news:SetShown(addon.ReleaseNews.current(release) ~= nil)
+    self.news:SetShown(self.window ~= nil and self.window.hasNews())
     local settings = core.settings
     self.preferenceRow:SetShown(settings ~= nil)
     self.preference:SetChecked(settings and settings.hideReleaseNotes ~= true)

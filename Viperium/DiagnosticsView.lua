@@ -73,7 +73,7 @@ function View.scrollTable(parent, columns)
             local row = panel.row(index)
             row:Show()
             for column, cell in pairs(row.cells) do
-                Theme.setText(cell, data[column] or "")
+                Theme.fitText(cell, data[column] or "", "body")
             end
             if row.chip then
                 Theme.setChip(row.chip, stateChips[data.state] or "grey", data.chip or "")
