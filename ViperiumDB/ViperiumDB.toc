@@ -23,6 +23,7 @@ TrainerRecipes.lua
 RecipeSourceData.lua
 RecipeMerchantsData.lua
 SupplyMerchantsData.lua
+CraftStationsData.lua
 WorldGearData.lua
 PreRaidData.lua
 ItemSourceData.lua

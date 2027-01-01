@@ -119,7 +119,12 @@ function Choice.makes(prices, skillID, saved)
         local group = row.id ~= skillID and profile.recipes and profile.recipes[row.id]
         for item, make in pairs(group and prices.makes(row.id, group.values) or {}) do
             if not result[item] then
-                result[item] = { quantity = make.quantity, materials = make.materials, skill = row.id }
+                result[item] = {
+                    quantity = make.quantity,
+                    materials = make.materials,
+                    skill = row.id,
+                    recipe = make.recipe,
+                }
             end
         end
         if row.id == MINING and skillID ~= MINING then

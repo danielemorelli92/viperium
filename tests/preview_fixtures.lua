@@ -3820,8 +3820,9 @@ function Fixtures.views(ui, client)
         reset()
     end, window)
     -- Other professions of this character for one view, and the one shown.
-    local function profession(name, skills, shown, recipes, prices, guided)
+    local function profession(name, skills, shown, recipes, prices, guided, held)
         local profile, saved
+        local items, itemCount = core.platform.api.C_Item, nil
         derived(name, function()
             profile = core.profiles:localProfile(core.character)
             saved = profile.professions
@@ -3832,6 +3833,12 @@ function Fixtures.views(ui, client)
                         and recipes[skill.id]
                         and { rank = skill.rank, maximum = skill.maximum, recipes = recipes[skill.id] }
                     or captures[skill.id]
+            end
+            itemCount = items.GetItemCount
+            if held then
+                items.GetItemCount = function(id)
+                    return held[id] or 0
+                end
             end
             Fixtures.prices(core, prices)
             reread()
@@ -3844,7 +3851,7 @@ function Fixtures.views(ui, client)
             if guided then
                 reset()
             end
-            profile.professions = saved
+            profile.professions, items.GetItemCount = saved, itemCount
             for id in pairs(recipes or {}) do
                 core.activities:professionCaptures()[id] = nil
             end
@@ -3888,6 +3895,12 @@ function Fixtures.views(ui, client)
     profession("guidami-erbalismo-grado", { full }, 182, nil, nil, true)
     local smith = { id = 164, name = "Forgiatura", rank = 130, maximum = 150 }
     profession("guidami-forgiatura", { smith }, 164, nil, nil, true)
+    -- All the materials are here: where the anvil is, and how to light a fire.
+    local axes = { [164] = { food(2741, "Bronze Axe", 2849, { { 2841, 7 }, { 2880, 4 }, { 2319, 1 } }) } }
+    local bars = { [2841] = 200, [2880] = 200, [2319] = 200 }
+    profession("guidami-incudine", { smith }, 164, axes, nil, true, bars)
+    local fuel = { [12184] = 60, [2692] = 60, [8365] = 60, [4470] = 3 }
+    profession("guidami-fuoco", { cooking }, 185, meals, markets, true, fuel)
     -- A crafting profession with the one that gathers for it.
     local miner = { id = 186, name = "Estrazione", rank = 104, maximum = 150 }
     local joined = { { id = 164, name = "Forgiatura", rank = 75, maximum = 150 }, miner }

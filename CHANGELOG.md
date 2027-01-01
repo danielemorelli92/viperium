@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Professions**: when a craft needs an anvil, a forge or a cooking fire, the step says where the nearest one is, with the coordinates, **Portami qui** and the map. Who can light a fire on the spot is told how, instead of being sent far away. Recipes of a camp feature (Tanning Rack, Loom and the others) name it. Two new files: close and open the game again. Not tried in the game.
+
 ## 3.143.0
 
 - **What a quest asks before it is offered**: a dungeon quest said to go to its giver also when something else was missing (owner, A Reliquary of Purity). Now the first step says it: a dungeon to have entered once, with the way to its entrance, a standing, the rank of a profession, another quest to have taken. 166 quests of the addon ask something of this kind, most of them Timbermaw Hold, the centaur clans and the crafting quests. The same words are wherever one quest is named, and **Portami lì** no longer leads to a giver who would offer nothing.

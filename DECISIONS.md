@@ -2537,3 +2537,13 @@ Our choices, from a tour of every page with simulated members wearing real items
 - Our additions: the choice of the way, the closed doors. The choice lasts until the addon is loaded again.
 - The library of Dire Maul North has no drawn door: its quests are in the list only.
 - Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## The nearest anvil, forge or fire (owner, 2027-01-01)
+
+- Owner: when a craft needs an anvil, a forge or a campfire, the guide should show one near him.
+- **Nearest** is by distance in yards on the continent (`UnitPosition`), across the zones. Where the client hides the position, in an instance or on an isle without a station, it is the one of the city of the hearthstone, else of Orgrimmar.
+- **Only among friends** (`generate_craft_stations.py`): an anvil in an enemy camp or in an Alliance town is no help. Braziers and lamps, which the client counts as fires, are left out: many hang on walls.
+- **A fire is lit on the spot** by who has a campfire kit or a Simple Wood: the step says so, and sends to a fire only within 300 yards (our choice). Without wood it shows the nearest one and says what lights one.
+- A camp feature (Tanning Rack, Loom, Master Forge) has no place on the map: it is named, with where a player puts it.
+- The station is part of the craft, not a step of its own: it is looked for again each time the step is worked out.
+- Simulated tests only: **NOT RUN** on Forever.
