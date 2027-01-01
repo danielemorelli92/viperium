@@ -1343,3 +1343,25 @@ test("recruiting: who kept an older state of a contact hears the newer one", fun
     equal(key(services[2]).state, "otherGuild")
     equal(key(services[2]).by, players[1].guid)
 end)
+
+test("recruiting: an old word about who has a contact does not come back over a newer one", function()
+    local world, players, services = guild()
+    join(world, services, 1, 2, 3)
+    services[1]:own().sends[1] =
+        { map = ORGRIMMAR, version = 1, at = services[1].core.platform:serverTime(), wait = 300 }
+    answer(services[1], "Oren Dusk", "ciao")
+    services[1]:write(key(services[1]))
+    world:step(10)
+    local old = Wire.contact(key(services[3]))
+    -- Nobody writes to them, and five minutes later another takes them.
+    world:step(301)
+    services[2]:take(key(services[2]))
+    world:step(10)
+    -- Who was in a fight still says the first.
+    services[3]:whisper(old, players[2].guid)
+    world:step(10)
+    for index = 1, 3 do
+        equal(key(services[index]).state, "taken")
+        equal(key(services[index]).by, players[2].guid)
+    end
+end)

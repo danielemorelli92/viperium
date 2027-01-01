@@ -594,11 +594,16 @@ function Service:heardContact(packet, sender)
         end
         contact = { name = packet.name, changed = 0, state = "open" }
         contacts[key] = contact
-    elseif contact.state == "taken" and packet.state == "taken" and contact.by ~= packet.by then
+    elseif
+        contact.state == "taken"
+        and packet.state == "taken"
+        and contact.by ~= packet.by
+        and math.abs(packet.changed - contact.changed) <= TOGETHER
+    then
         -- Two at once: the first keeps it, by name when the second is the same.
         local first = packet.changed < contact.changed
             or packet.changed == contact.changed and packet.by < contact.by
-        if math.abs(packet.changed - contact.changed) <= TOGETHER and not first then
+        if not first then
             return
         end
     elseif contact.lapsed and packet.changed == contact.lapsed and packet.state == "taken" then

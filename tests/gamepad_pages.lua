@@ -120,36 +120,53 @@ local function beside(pad, stops, from, x, y)
     return near or pad.run.GamepadStops.next(stops, from, x, y)
 end
 
+-- Everything of the page on screen that can be pressed is on the way of the cross.
+local function reachesAll(pad, name)
+    pad.game.client.settle()
+    pad.page.read()
+    local stops, seen = pad.page.found.stops, {}
+    local _, first = pad.seen()
+    local queue = { first }
+    seen[first or 0] = true
+    while queue[1] do
+        local from = table.remove(queue)
+        for _, way in ipairs({ { 0, 1 }, { 1, 0 }, { 0, -1 }, { -1, 0 } }) do
+            local stop = not (way[1] ~= 0 and from.control.turn) and beside(pad, stops, from, way[1], way[2])
+            if stop and not seen[stop] then
+                seen[stop] = true
+                queue[#queue + 1] = stop
+            end
+        end
+    end
+    for _, stop in ipairs(stops) do
+        assert(
+            seen[stop] or pad.run.GamepadStops.hidden(stop),
+            name .. ": out of reach " .. tostring(pad.page.caption(stop.control))
+        )
+    end
+    return #stops
+end
+
 test("the cross reaches everything that can be pressed", function()
     local pad = start()
     for _, group in ipairs(pad.run.Shell.groups) do
         for _, key in ipairs(group.pages) do
             if pad.ui.tabs[key].available then
                 pad.ui:openTab(key)
-                pad.game.client.settle()
-                pad.page.read()
-                local stops, seen = pad.page.found.stops, {}
-                local _, first = pad.seen()
-                local queue = { first }
-                seen[first or 0] = true
-                while queue[1] do
-                    local from = table.remove(queue)
-                    for _, way in ipairs({ { 0, 1 }, { 1, 0 }, { 0, -1 }, { -1, 0 } }) do
-                        local stop = not (way[1] ~= 0 and from.control.turn)
-                            and beside(pad, stops, from, way[1], way[2])
-                        if stop and not seen[stop] then
-                            seen[stop] = true
-                            queue[#queue + 1] = stop
-                        end
-                    end
-                end
-                for _, stop in ipairs(stops) do
-                    assert(
-                        seen[stop] or pad.run.GamepadStops.hidden(stop),
-                        key .. ": out of reach " .. tostring(pad.page.caption(stop.control))
-                    )
-                end
+                reachesAll(pad, key)
             end
+        end
+    end
+end)
+
+test("the cross reaches every chapter of a reputation, its stages and its sources", function()
+    local pad = start("reputations")
+    local view = pad.ui.reputations
+    for _, id in ipairs({ 576, 729, 529 }) do
+        view:select(id)
+        for _, chapter in ipairs({ "climb", "quests", "rewards" }) do
+            view:show(chapter)
+            assert(reachesAll(pad, id .. " " .. chapter) > 3)
         end
     end
 end)

@@ -456,7 +456,12 @@ local function elect(record, slot)
     end
     local counts = not other and own or (late(record, own) or Event.newer(other, own)) and other or own
     record.loot[slot] = counts
-    record.spare[slot] = counts == own and other or own
+    if counts == own then
+        -- Nil after the copy of the other was forgotten.
+        record.spare[slot] = other
+    else
+        record.spare[slot] = own
+    end
 end
 
 --- Chooses again what counts, after the rules or the dates of the event changed.
