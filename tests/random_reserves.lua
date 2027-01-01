@@ -137,6 +137,7 @@ test("reserves played at random: every client ends with the same", function()
         end
         world:step(8)
         world.lag = number(5)
+        world.bosses = os.getenv("BOSSES") ~= nil
         local lead = players[1].core
         local start = lead.platform:serverTime() + 1500 + number(3000)
         world.key = calendar.create(lead, { kind = "raid", capacity = 40, start = start, cutoff = start })
@@ -146,6 +147,7 @@ test("reserves played at random: every client ends with the same", function()
             Random.act(actions, world)
             world:step(number(40))
         end
+        world:calm()
         for _, player in ipairs(players) do
             if not player.core then
                 world:reload(player)
