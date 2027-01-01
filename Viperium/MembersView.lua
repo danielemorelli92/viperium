@@ -79,7 +79,7 @@ function MembersView:buildMemberFilters(pane)
                             and addon.isInteger(skill.id, 1, 4294967295)
                             and type(skill.name) == "string"
                         then
-                            add(skill.id, skill.name)
+                            add(skill.id, addon.GameNames.profession(skill.name))
                         end
                     end
                 elseif field == "combat" then

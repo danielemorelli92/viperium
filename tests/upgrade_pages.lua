@@ -671,6 +671,36 @@ test("equipment pages: the report says which source the list on screen shows", f
     noErrors()
 end)
 
+test("equipment pages: a slot with nothing to compare is not called good, nor at the next login", function()
+    open()
+    local suggestions, record = runtime.UpgradeSuggestions, core.private:record()
+    local candidates = suggestions.catalogueCandidates
+    local old = wear("RangedSlot", view.boardModel.bySlot.RangedSlot.choices[1])
+    suggestions.catalogueCandidates = function(slot, ...)
+        local list, invType, quests = candidates(slot, ...)
+        return slot == "RangedSlot" and {} or list, invType, quests
+    end
+    record.upgradeSnapshot = nil
+    settle()
+    suggestions.catalogueCandidates = candidates
+    local function level()
+        local row = view.boardModel.bySlot.RangedSlot
+        assert(row.worn and #row.choices == 0)
+        return row.level
+    end
+    equal(level(), nil)
+    view.snapshotPages = assert(view:savedSnapshot())
+    view:refreshBoard()
+    equal(level(), nil)
+    view.snapshotPages = nil
+    core.upgrades:dirty(true)
+    settle()
+    -- With the worn piece itself in the catalogue, it was compared.
+    equal(level(), "fine")
+    wear("RangedSlot", old)
+    noErrors()
+end)
+
 test("equipment pages: a look at the lists keeps the list saved for the next login", function()
     open()
     local record = core.private:record()

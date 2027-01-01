@@ -403,7 +403,7 @@ function Choices.pick(list, limit, lead)
     return picked
 end
 
--- The state of a slot for which the scan had no piece to compare.
+-- The state of a slot for which the scan has no answer.
 Choices.nothingCompared = "nothingCompared"
 
 local partners = {
@@ -412,6 +412,9 @@ local partners = {
     Trinket0Slot = "Trinket1Slot",
     Trinket1Slot = "Trinket0Slot",
 }
+-- A piece goes in the place where it gains most: what is found or refused there
+-- was compared with these too.
+local comparedWith = setmetatable({ SecondaryHandSlot = "MainHandSlot" }, { __index = partners })
 
 -- The bar of a slot: the worn piece against the best of the choices. A choice
 -- compared with an owned piece that is not on counts from the worn one.
@@ -492,24 +495,28 @@ local function readyPieces(wear, worn, pieces)
         end
 end
 
---- The page: { slots = { { slot, worn, choices, level, wear } }, bySlot, ready,
---- much, little, fine, dungeons }. `rows` are the rows of the scan, `worn` the
---- worn equipment by slot, `states` what the scan says of a slot without gains,
+--- The page: { slots = { { slot, worn, choices, level, wear, silent } }, bySlot,
+--- ready, much, little, fine, dungeons }. `rows` are the rows of the scan, `worn`
+--- the worn equipment by slot, `states` what the scan says of a slot without gains,
 --- `pieces` the best ones of the build, `worth` what each worn ring and
 --- trinket adds by itself, `wear` the pieces of the bags to put on now
 --- (OwnedGear.toWear): each is the first choice of its slot, its `wear`, and
 --- such a slot counts as `ready` alone.
 function Choices.build(core, rows, worn, states, pieces, worth, wear)
-    local pools, seen = {}, {}
+    local pools, seen, gains = {}, {}, {}
     local ready, known = readyPieces(wear, worn, pieces)
     for _, entry in ipairs(rows) do
         local choice = not entry.section and Choices.read(core, entry, pieces)
-        if choice and choice.slot and not known(choice) then
-            local key = choice.slot .. ":" .. tostring(choice.link or choice.id)
+        local slot = choice and choice.slot
+        if slot then
+            gains[slot] = true
+        end
+        if slot and not known(choice) then
+            local key = slot .. ":" .. tostring(choice.link or choice.id)
             if not seen[key] then
                 seen[key] = true
-                pools[choice.slot] = pools[choice.slot] or {}
-                table.insert(pools[choice.slot], choice)
+                pools[slot] = pools[slot] or {}
+                table.insert(pools[slot], choice)
             end
         end
     end
@@ -521,9 +528,15 @@ function Choices.build(core, rows, worn, states, pieces, worth, wear)
     if pools.bags then
         slots[#slots + 1] = "bags"
     end
+    -- Without a piece to compare (a low level, a build the client does not tell yet)
+    -- the worn one is not called good.
+    local function answered(slot)
+        return gains[slot] or ready[slot] or not states or states[slot] ~= Choices.nothingCompared
+    end
     for _, slot in ipairs(slots) do
-        local piece = worn[slot]
+        local piece, other = worn[slot], comparedWith[slot]
         local row = { slot = slot, worn = piece, all = pools[slot] or {}, state = states and states[slot] }
+        row.silent = not answered(slot) and not (other and answered(other))
         row.wear = ready[slot]
         if row.wear then
             table.insert(row.all, 1, row.wear)
@@ -539,11 +552,7 @@ function Choices.build(core, rows, worn, states, pieces, worth, wear)
             row.level = (gain >= Choices.much or not piece) and "much" or "little"
             local count = row.wear and "ready" or row.level
             model[count] = model[count] + 1
-        elseif
-            piece
-            and row.state ~= "rewardComparisonIncomplete"
-            and row.state ~= Choices.nothingCompared
-        then
+        elseif piece and row.state ~= "rewardComparisonIncomplete" and not row.silent then
             row.level, row.quality = "fine", 1
             model.fine = model.fine + 1
         end

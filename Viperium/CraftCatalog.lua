@@ -120,7 +120,7 @@ function Catalog.read(service, guid, step)
         -- What a search finds the row by, next to its makers.
         row.words = addon.GameNames.searchKey(addon.GameNames.recipe(row.name), row.name)
             .. "\n"
-            .. searchable(row.professionName)
+            .. addon.GameNames.searchKey(addon.GameNames.profession(row.professionName), row.professionName)
     end
     return addon.sortRows(rows, byName, step ~= nil), pending
 end
