@@ -2,13 +2,14 @@
 
 ## Unreleased
 
+- **Sets of the raids**: the guide of a piece says everything it takes, not only the boss: the corrupted piece he leaves, the quest of **Loren Ravenlock** on Mount Hyjal and the one or two things to bring from a dungeon. So does **Percorso BIS**. In the soft reserve and when the loot is rolled, the corrupted piece that becomes one of your best pieces has the sign **BIS**.
+- **Best pieces**, after the lists of the last days: a ring of the Protection Warrior, the chest of the Protection Paladin, a trinket of the Assassination and Subtlety Rogue and of the Restoration Druid, the weapon of the Balance Druid with the raids; before the raids the bow of two Hunters, the staff of the Elemental Shaman, the bracers of the Balance Druid, and the bracers, a ring and the off hand of the Restoration Druid.
+- **Crafted pieces**: eleven say where the recipe is learned (Ornate Mithril, Mooncloth Boots, Onyxia Scale Cloak, Sandstalker, Spitfire); eight that nobody can craft are no longer suggested. Valiant's Waistguard is no longer said to drop in Hyjal Summit. Not tried in the game.
+
 ## 3.136.0
 
 - **Dungeon quests of the classes**: the Paladin's book and **Quel'Serrar** (Warrior and Paladin) in Dire Maul and Onyxia's Lair, the blood of the Warlock in Dire Maul East. Each book says its own scholar of the Athenaeum.
 - **Lord Valthalak's Amulet**: both pieces for every class, each in its own dungeon, the bracers of both halves of Blackrock Spire and the last fight in the upper one. **Seguimi** has the step where the brazier is used, Mor Grayhoof in Lower Blackrock Spire included.
-- **Sets of the raids**: the guide of a piece says everything it takes, not only the boss: the corrupted piece he leaves, the quest of **Loren Ravenlock** on Mount Hyjal and the one or two things to bring from a dungeon. So does **Percorso BIS**. In the soft reserve and when the loot is rolled, the corrupted piece that becomes one of your best pieces has the sign **BIS**.
-- **Best pieces**, after the lists of the last days: a ring of the Protection Warrior, the chest of the Protection Paladin, a trinket of the Assassination and Subtlety Rogue and of the Restoration Druid, the weapon of the Balance Druid with the raids; before the raids the bow of two Hunters, the staff of the Elemental Shaman, the bracers of the Balance Druid, and the bracers, a ring and the off hand of the Restoration Druid.
-- **Crafted pieces**: eleven say where the recipe is learned (Ornate Mithril, Mooncloth Boots, Onyxia Scale Cloak, Sandstalker, Spitfire); eight that nobody can craft are no longer suggested. Valiant's Waistguard is no longer said to drop in Hyjal Summit. Not tried in the game.
 - **Windows of the loot**: round corners as the main window, without the four gems, and round buttons and labels. Not tried in the game yet.
 - **Quadro**: while the page is open it asks who is in the game for the profiles it lacks or has from half a day before. It counted only the members whose page had been opened, or the artisans. **Raid di gilda** reads the old ones again too.
 - **Races**: an edit that the organizer made without knowing that another had already closed the race is taken back on their client too. A closing stands for everybody also when who made it had not heard that the race got longer: before, it stayed open on the clients that knew. The same for who cancels a race without knowing that it got shorter, and for who closes one without knowing that a member had left: that member stays in the standings, and everybody has the outcome.
