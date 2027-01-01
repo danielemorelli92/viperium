@@ -343,6 +343,16 @@ function Service:askZones()
     self:whisper(Wire.single(nil, true))
 end
 
+--- After a silence of the client (ReplyTurns.lua) the others say again what they did.
+function Service:hearAgain(now)
+    if self.joined and self.campaign then
+        self.asks = true
+        self:announce(now)
+    elseif self.solo then
+        self:askZones()
+    end
+end
+
 function Service:resumeSession(now)
     local sessions = self:table("sessions")
     local saved, at = sessions and sessions[self.core.character], self.core.platform:serverTime()
@@ -769,6 +779,12 @@ local function heardBeacon(self, packet, sender, now)
     if not at or packet.start > at + 300 or packet.joined > at + 300 then
         return
     end
+    -- A zone is held also when nobody here knows of the campaign, as after a long fight.
+    for _, send in ipairs(packet.sends) do
+        if send.at <= at + 5 then
+            hold(self, sender, send)
+        end
+    end
     if not self.campaign then
         if not packet.recruiter then
             return
@@ -796,7 +812,6 @@ local function heardBeacon(self, packet, sender, now)
     entry.seen, entry.left = now, nil
     for _, send in ipairs(packet.sends) do
         if send.at <= at + 5 then
-            hold(self, sender, send)
             count(campaign, sender, send)
         end
     end

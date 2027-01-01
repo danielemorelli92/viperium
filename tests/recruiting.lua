@@ -1242,3 +1242,46 @@ test("recruiting: what gives most is compared on enough messages, and a choice h
     equal(#service:yieldTotals(30, { zone = BARRENS, band = 7 }).day, 0)
     equal(Service.weekday(addon.CalendarDate.timestamp(2026, 12, 31, 0, 0) / 86400), 4)
 end)
+
+test("recruiting: after a fight one hears what the others wrote meanwhile", function()
+    local world, players, services = guild()
+    join(world, services, 1, 2, 4)
+    local function writes(index)
+        for _ = 1, 60 do
+            world:step(1)
+            if services[index]:status().kind == "mine" then
+                return services[index]:send()
+            end
+        end
+        error("nobody can write")
+    end
+    players[2].silenced = true
+    world:step(2)
+    writes(1)
+    world:step(20)
+    equal(services[2]:table("zones", true)[ORGRIMMAR], nil)
+    players[2].silenced = nil
+    world:step(8)
+    equal(services[2]:table("zones", true)[ORGRIMMAR].guid, players[1].guid)
+end)
+
+test("recruiting: a helper holds the zone also for who does not know of the campaign", function()
+    local world, players, services = guild()
+    join(world, services, 1, 4)
+    for _ = 1, 60 do
+        world:step(1)
+        if services[4]:status().kind == "mine" then
+            break
+        end
+    end
+    equal(services[4]:status().kind, "mine")
+    -- As after a long fight: the campaign and its zones are forgotten.
+    world:step(1)
+    services[3].campaign = nil
+    equal(services[4]:send(), nil)
+    for _ = 1, 4 do
+        world:step(1)
+        services[3].campaign = nil
+    end
+    equal(services[3]:table("zones", true)[ORGRIMMAR].guid, players[4].guid)
+end)

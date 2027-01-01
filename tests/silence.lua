@@ -116,3 +116,55 @@ test("silence: a refusal the client did not announce loses nothing", function()
     world:step(80)
     equal(has(other, made), true)
 end)
+
+test("silence: who asked while another fought is answered when that one comes out", function()
+    local world, players = tools.guild(5)
+    local author, other = players[1], players[3]
+    world:step(150)
+    for _, player in ipairs({ author, other }) do
+        player.inside = true
+        player.core.platform.api.IsInInstance = function()
+            return player.inside, player.inside and "raid" or "none"
+        end
+        player.silenced = true
+    end
+    world:step(5)
+    author.silenced = nil
+    local made = publish(author)
+    world:step(60)
+    equal(has(other, made), false)
+    author.silenced = true
+    world:step(5)
+    -- This question reaches only who did not write the event, nor the rest.
+    other.silenced, other.inside = nil, false
+    world:step(120)
+    world.traffic = {}
+    author.silenced, author.inside = nil, false
+    world:step(180)
+    equal(has(other, made), true)
+    -- One packet to the guild and one back, not one for each member.
+    equal(
+        world:count(0, function(packet)
+            return packet.message:sub(1, 1) == "Z"
+        end),
+        2
+    )
+end)
+
+test("silence: who logs in during a boss is answered also when it says something first", function()
+    local world, players = tools.guild(5)
+    local author, late = players[1], players[5]
+    local saved = tools.away(world, late)
+    world:step(60)
+    local made = publish(author)
+    world:step(60)
+    author.silenced = true
+    world:step(5)
+    tools.back(world, late, saved)
+    world:step(60)
+    author.silenced = nil
+    -- A word of it, heard at once, is not the question it asked before.
+    late.core.sync:enqueue("B", "0123456789abcdef", nil, world.now, world.now + 20)
+    world:step(60)
+    equal(has(late, made), true)
+end)
