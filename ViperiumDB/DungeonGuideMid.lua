@@ -38,14 +38,19 @@ add("excavationWetlands", {
             { 3604, "Tendon Rip", "watch", "Rallenta il tank." },
         },
         [260325] = {
-            "Il più difficile. Uccidi i due Thicket Hunter e conserva gli stordimenti per il finale.",
+            "Il più difficile. Uccidi prima tutti i raptor e conserva gli stordimenti per il finale.",
             "adds",
-            { 17230, "Infected Wound", "dispel", "Il tank riceve meno cure: togli la malattia." },
+            {
+                17230,
+                "Infected Wound",
+                "dispel",
+                "Il tank subisce più danni per 5 minuti: togli la malattia.",
+            },
             { 14100, "Terrifying Roar", "watch", "Combatti al margine del bosco, a zona libera." },
             { 1284435, "Enrage", "interrupt", "Stordiscilo più volte mentre è infuriato." },
         },
         [260326] = {
-            "Boss finale. Spinge e stordisce il tank di continuo.",
+            "Boss finale. Spinge e stordisce il tank, che può perdere la minaccia: DPS pronti a fermarsi.",
             "wall",
             {
                 8078,
@@ -116,13 +121,18 @@ add("cityOfDalaran", {
         [246017] = {
             "Quando si carica, chi è vicino scappa.",
             "range",
-            { 1241329, "Malfunction", "move", "Esplode entro 25 metri: allontanati mentre lancia." },
+            {
+                1241329,
+                "Malfunction",
+                "move",
+                "Danni entro 25 metri per 6 secondi: allontanati mentre lancia, o stordiscilo.",
+            },
         },
         [246008] = {
             "Prosciuga il mana di tutti: è una corsa contro il tempo.",
             "simple",
             { 1240750, "Debilitate", "heal", "Danno e 200 mana in meno a tutti." },
-            { 1240738, "Drain Vitality", "heal", "Danno nel tempo sul tank." },
+            { 1240738, "Drain Vitality", "dispel", "Magia sul tank, danno per 10 secondi: toglila." },
             {
                 0,
                 "Nemici vicini",
@@ -149,7 +159,12 @@ add("cityOfDalaran", {
             "Boss finale. State larghi e lontani, poi colpite forte quando finisce il mana.",
             "spread",
             { 28450, "Arcane Explosion", "range", "Colpisce entro 20 metri: distanza massima." },
-            { 1241515, "Bounding Mana", "spread", "Rimbalza su un giocatore e chi ha vicino." },
+            {
+                1241515,
+                "Bounding Mana",
+                "spread",
+                "Zittisce per 6 secondi chi tocca: non state fra lui e il bersaglio.",
+            },
             { 1303598, "Mass Polymorph", "watch", "Trasforma il gruppo quando finisce il mana." },
             { 1303599, "Evocation", "watch", "Recupera il mana: è il momento di usare tutto." },
         },
@@ -422,8 +437,8 @@ add("drownedCity", {
         [260243] = {
             "Due fasi: a vita zero torna intero e diventa un serpente.",
             "interrupt",
-            { 1283250, "Drench", "interrupt", "Prima fase: danno ad area da interrompere." },
-            { 1283233, "Deluge", "tank", "Prima fase: colpo pesante sul tank." },
+            { 1283250, "Drench", "tank", "Prima fase: colpo pesante sul tank." },
+            { 1283233, "Deluge", "interrupt", "Prima fase: danno a tutto il gruppo, da interrompere." },
             {
                 1283313,
                 "Poison Bolt Volley",

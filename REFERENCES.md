@@ -447,7 +447,9 @@ Classes:
 - Combat Rogue, talents and Eviscerate in place of Rupture: [SixtySim](https://sixtysim.com/guides/rogue/combat/talents/) (the set of 41% of the best players; ours had 15% and did 3.4% less) and Method. High. Assassination without Rupture: the same simulation, and logs that leave no room for it: medium. Subtlety with Garrote: simulation, logs and Method, high. Slice and Dice in Subtlety: SixtySim shows no casts, Method wants it always up: kept.
 - Melee Hunter in and out of melee, without a pet: [SixtySim](https://sixtysim.com/guides/hunter/survival/rotation/), the most played set of Survival (22%) and about 10% above ours, which stays as the easier way. Medium to high. The 8 seconds of Multi-Shot are deduced from the casts.
 - Hamstring for Arms (5.4%, 3.5 a minute in the logs) and Magma Totem for Enhancement (7.7%, 1.4 a minute): SixtySim, medium to high. Its Enhancement list puts Stormstrike first and Flame Shock fifth: one simulation, not followed.
-- Agree with ours: the talents of Arms, the priority of Beast Mastery, Feral Cat and Shadow.
+- Talents taken from the most played set of SixtySim (share of the best players): Marksmanship without a pet 40%, high; Restoration Shaman 66%, high; Bear for raids 24%, Protection Warrior 26%, Holy Priest 17%, medium. The Bear with more defence and the Warrior with more threat stay as second choices.
+- Agree with ours: the talents of Arms, Shadow (48%), Feral Cat (43%), Elemental (9%, level with the first in the simulation), the split of the Protection Paladin (64%), the priority of Beast Mastery. Balance: the best players take 5 Dreamstate against our 2, level in the simulation, kept.
+- Raid list of the Protection Paladin, Justice shoulders and feet: [Method](https://www.method.gg/wow-forever/class-guides/protection-paladin/bis-gear-and-stats) (19 December) and [Icy Veins](https://www.icy-veins.com/wow-forever/protection-paladin-tank-pve-gear-best-in-slot) (16 December), medium: the shoulders have two IDs, 280929 and 280942. Protection Warrior: 16 of 17 as Method.
 
 Dungeons and raids (CC = the page of the boss or dungeon on [Conquest Capped](https://conquestcapped.com/guides/wow-forever/), 28 to 30 December):
 
@@ -457,6 +459,11 @@ Dungeons and raids (CC = the page of the boss or dungeon on [Conquest Capped](ht
 - Onyxia's Lair: four or five tanks and where to taunt from, CC, medium: the sources disagree on taunting.
 - Shaper's Terrace: 8 yards of the charge, Nanaya every 25%, the crystals of Snowtalon, CC, medium; the lightning of Thunderhoof can be interrupted, CC and Mobalytics, high.
 - Dire Maul East, Intense Pain and Spirit of Runn Tum, and the whole way: [games.gg](https://games.gg/world-of-warcraft/), written before the release from Classic: low to medium. Sunken Temple, order of the statues and of the six defenders, Jammal'an east and the Avatar west: [LFCarry](https://lfcarry.com/guides/temple-of-atal-hakkar-guide) (4 December) and MagicGameWorld (7 December), high and medium; Earthgrab Totem from LFCarry, its ID from Classic.
+
+- The Barrow Deeps, Chillhowl, Tangleclaw (29 December), Ravus and Darlissa, Del'lynar (22 December): CC, medium.
+- The Drowned City, Min'loth: our Drench and Deluge were exchanged, CC and ForeverDB, medium to high. Excavation Site and City of Dalaran: CC (28 and 29 December), medium. Hall of Thanes: CC and [Warcraft Tavern](https://www.warcrafttavern.com/forever/guides/hall-of-thanes/), high.
+- Agree with CC: Alcaz Prison, Blackmaw Hold, Ruins of Lordaeron (the eyes of its statue are green there, red in the older guides: our text says lit), Well of Sorrow, Khalith, Amethrax.
+- Places, from the map points of OneForAll 6.23.0: Sarevess north-west of Ghamoo-ra and Roogug south-west of Ramtusk, high; Lorgus in the northern branches, one of his places, medium. The Athenaeum is past the prison of Immol'thar and opens with the Crescent Key from both wings: [Warcraft Wiki](https://warcraft.wiki.gg/wiki/Athenaeum_(Dire_Maul)), high.
 
 Events, reputations, professions:
 

@@ -142,7 +142,7 @@ local marksmanRotation = {
         arcane = { spells.arcane, cooldown = 4.5 },
     },
     steps = {
-        { "mark", "Hunter’s Mark prima di partire.", phase = "Apertura" },
+        { "mark", "Manda via il compagno, poi Hunter’s Mark.", phase = "Apertura" },
         { "sniper", "Sniper Shot da lontano: finisce proprio quando si inizia." },
         { "serpent", "Serpent Sting subito, e poi sempre attivo." },
         { "rapid", "Rapid Fire: più veloce per 15 secondi.", phase = "Tutta forza" },
@@ -477,7 +477,7 @@ local marksman = {
     name = "{Precisione di Tiro|Marksmanship}",
     icon = spells.aimed,
     model = "hunterMarksman",
-    about = "Il danno viene tutto dal tuo arco. Più tiri stando fermo, più fai male.",
+    about = "Il danno viene tutto dal tuo arco: combatti senza compagno. Più tiri stando fermo, più fai male.",
     flow = {
         { spells.sniper, "Apri" },
         { spells.serpent, "Sempre attivo" },
@@ -506,8 +506,9 @@ local marksman = {
             from = 40,
         },
     },
-    layouts = { { "Al 60", text = "502-0053552501520051-5" } },
+    layouts = { { "Al 60", text = "5-0053352511523051-5" } },
     why = {
+        { 415370, "15% di danni in più senza compagno." },
         { 1310687, "Il colpo più forte per aprire." },
         { 1223984, "L’{Intelletto|Intellect} diventa {potenza d’attacco|Attack Power}." },
         { 19485, "I {critici|crit} fanno il 30% di danno in più." },
@@ -551,6 +552,7 @@ local marksman = {
         },
         { spells.sniper, "Sniper Shot appena è pronto.", "Aimed e Arcane rendono di più." },
         { spells.serpent, "Rilanciare Serpent Sting in anticipo.", "Aspetta che finisca." },
+        { spells.call, "Il compagno fuori con Lone Wolf.", "Mandalo via: perdi il 15% dei danni." },
     },
 }
 local melee = {

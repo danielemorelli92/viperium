@@ -600,7 +600,7 @@ local restoration = {
         { spells.lesser, "Cura veloce", "Un secondo e mezzo. Costa di più.", from = 20 },
         { spells.swiftness, "Emergenza", "La prossima cura è istantanea.", from = 30 },
     },
-    layouts = { { "Al 60", text = "--5533523315513151" } },
+    layouts = { { "Al 60", text = "-055-5530003315513151" } },
     why = {
         { 408521, "Prepara Chain Heal e cura in movimento." },
         { 16178, "Cure più forti e mezzo secondo più veloci." },

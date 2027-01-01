@@ -3664,7 +3664,7 @@ do
     -- rotation that moves only while it is on screen.
     local Guide, L = runtime.ClassGuide, runtime.L
     local values = {}
-    for spell, rank in pairs(Guide.parse(11, "-50230332123110125511-055")) do
+    for spell, rank in pairs(Guide.parse(11, "050022-5023030212310112501-055")) do
         values[#values + 1] = { spellID = spell, rank = rank }
     end
     local committed = { values = values }

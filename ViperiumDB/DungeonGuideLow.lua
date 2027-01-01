@@ -117,7 +117,7 @@ add("hallOfThanes", {
         [261306] = {
             "Libera parte della sala e tiralo quando la ronda lo porta vicino a voi.",
             "simple",
-            { 26048, "Mind Blast", "heal", "Danno d'ombra improvviso su un giocatore." },
+            { 26048, "Mind Blast", "interrupt", "Danno d'ombra sul bersaglio: interrompilo se potete." },
             { 1292602, "Anvilmar's Curse", "dispel", "Resta 10 minuti sul tank: toglila se potete." },
         },
         [261316] = {
@@ -133,9 +133,14 @@ add("hallOfThanes", {
             { 1293228, "Combust", "heal", "Brucia un giocatore a caso: curalo subito." },
         },
         [261311] = {
-            "Ha un solo colpo, ma ti può lanciare in mezzo ad altri nemici.",
+            "Spinge chi è vicino e carica un giocatore a caso: combatti lontano dagli altri nemici.",
             "wall",
-            { 10101, "Knock Away", "tank", "Combatti in un angolo già libero, con le spalle al muro." },
+            {
+                10101,
+                "Knock Away",
+                "tank",
+                "Tank con le spalle al muro, in una zona libera. Healer e tiratori lontani.",
+            },
         },
         [261319] = {
             "Uccidi prima i Looter, poi i due golem uno alla volta, infine il boss.",
@@ -239,7 +244,7 @@ add("ruinsOfLordaeron", {
         "Witherfang pattuglia King's Alley, vicino all'ingresso.",
         "The Baron è in fondo al corridoio a sud-est.",
         "A sud-ovest accendi il fuoco nel camino della casa in rovina: arriva Viktor.",
-        "A ovest attiva la statua con gli occhi rossi: arriva The Abandoned.",
+        "A ovest attiva la statua con gli occhi accesi: arriva The Abandoned.",
         "Bjork è nel corridoio a nord-ovest, Rath'mael al centro.",
         "Con tutti i boss morti può comparire il Lordaeron Captain, a ovest.",
     },

@@ -637,11 +637,18 @@ local bear = {
             from = 44,
         },
     },
-    layouts = { { "Al 60", text = "-50230332123110125511-055" } },
+    layouts = {
+        { "Raid", text = "050022-5023030212310112501-055" },
+        { "Più difesa", text = "-50230332123110125511-055" },
+    },
     why = {
         { 407995, "Il colpo che fa più minaccia, ogni 6 secondi." },
         { 1328617, "Minaccia continua, e tiene attivo il 15% di Rend and Tear." },
-        { 417051, "10% di {schivata|Dodge} in più, e ogni {schivata|Dodge} dà {rabbia|Rage}." },
+        { 16819, "Solo per Raid: 4% di {impatto|Hit}, meno colpi mancati." },
+        {
+            417051,
+            "Solo per Più difesa: 10% di {schivata|Dodge} in più, e ogni {schivata|Dodge} dà {rabbia|Rage}.",
+        },
         { 16929, "Molta {armatura|Armor} in più, anche dalla {Difesa|Defense}." },
         { 17003, "20% di {Tempra|Stamina} in più in {Forma d’Orso|Bear Form}." },
         { 16947, "Swipe fa il 30% in più: serve soprattutto nei dungeon." },

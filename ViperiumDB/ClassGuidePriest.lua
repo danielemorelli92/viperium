@@ -567,7 +567,7 @@ local holy = {
         { spells.flash, "Cura veloce", "Costa tanto: solo quando serve.", from = 20 },
         { spells.prayer, "Tutto il gruppo", "Il gruppo del compagno che scegli.", from = 30 },
     },
-    layouts = { { "Al 60", text = "00500502103-33505003030121531" } },
+    layouts = { { "Al 60", text = "00500503103-23505003030121531" } },
     why = {
         { 401859, "Dal livello 40, la cura migliore per il mana." },
         { 18530, "Greater Heal mezzo secondo più veloce." },
