@@ -173,7 +173,7 @@ local function makeView(self, page)
     if page == "overview" then
         return addon.Dashboard.new(core, window, window.anchor, function(target, _, key)
             self:openPage(target, key)
-        end)
+        end, Rehearsal.unavailable)
     elseif page == "upgrades" then
         return addon.RehearsalCases.equipment(self)
     elseif page == "competitions" then

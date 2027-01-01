@@ -347,6 +347,74 @@ do
     stage:finish(true)
 end
 
+-- A new character: the first steps on top, then the zone of its level, whatever
+-- it follows; from level 50 the road to the best pieces.
+do
+    list:start("homeFirst")
+    local stage, L, kept = list.rehearsal, runtime.L, saved()
+    local home, sandbox = stage.window.views.overview, stage.core
+    local function rows(of)
+        local titles = {}
+        for _, row in ipairs(of) do
+            titles[#titles + 1] = row:IsShown() and row.entry.id or nil
+        end
+        return table.concat(titles, " ")
+    end
+    assert(rows(home.stepRows) == "bank professions mailbox auction guides discord", rows(home.stepRows))
+    assert(rows(home.dataRows) == "" and home.stepHead:IsShown() and not home.dataHead:IsShown())
+    assert(not (home.followNone and home.followNone:IsShown()), "the guides are asked for once")
+    assert(home.followHead.title:GetText() == L.homeNow and home.lead:IsShown())
+    assert(home.lead.data.page == "rewardExperience" and home.lead.data.target.id == 1442)
+    assert(home.lead.data.text == "Livelli 15–27 · circa 15 missioni adatte", home.lead.data.text)
+    for _, card in ipairs(home.discovered) do
+        assert(not card:IsShown() or card.data.target ~= home.lead.data.target, "the zone is there once")
+    end
+    home.stepRows[6].go:Click()
+    assert(rows(home.stepRows) == "bank professions mailbox auction guides")
+    home.stepRows[5].go:Click()
+    assert(home.settings ~= nil, "the choice of the guides")
+    local dungeon = runtime.Guides.id("dungeon", "maraudon")
+    home.guides:follow(dungeon, true)
+    home:refresh(true)
+    assert(rows(home.stepRows) == "bank professions mailbox auction")
+    assert(home.followHead.title:GetText() == L.homeFollowing)
+    local card = {
+        kind = "bis",
+        title = "x",
+        page = "bisRoad",
+        count = runtime.WishParts.progress({ done = 12, total = 17 }),
+    }
+    assert(card.count == "12 pezzi su 17")
+    assert(runtime.WishParts.progress({ done = 1, total = 17 }) == "1 pezzo su 17")
+    runtime.BisRoad.of(sandbox).card = function()
+        return card
+    end
+    for _, followed in ipairs({ true, false }) do
+        home.guides:follow(dungeon, followed)
+        for _, level in ipairs({ 10, 24, 49, 50, 60 }) do
+            sandbox.groups.level = function()
+                return level
+            end
+            home:refresh(true)
+            assert(home.lead.data.page == (level < 50 and "rewardExperience" or "bisRoad"), level)
+            assert(home.followHead.title:GetText() == (followed and L.homeFollowing or L.homeNow))
+        end
+    end
+    -- No zone known: no card, and never the road of level 60.
+    sandbox.groups.level = function()
+        return 24
+    end
+    stage:setActivities({ quests = {}, dungeons = {}, zones = {} })
+    home:refresh(true)
+    assert(not home.lead:IsShown() and not home.followHead:IsShown())
+    home.stepHead.link:Click()
+    assert(rows(home.stepRows) == "" and not home.stepHead:IsShown())
+    assert(rows(home.dataRows) == "bank mailbox auction" and home.dataHead:IsShown())
+    assert(home.followNone:IsShown(), "the invitation is back")
+    assert(saved() == kept)
+    stage:finish(true)
+end
+
 -- «Indossa» only pretends: the pieces go on one after the other, the ring that
 -- the game refuses stays in the bags and the page says what to do.
 do

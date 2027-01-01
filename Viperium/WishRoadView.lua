@@ -598,7 +598,7 @@ function View:drawGoals(road)
         Theme.showOutline(card.glow, chosen)
         card.fill:SetColorTexture(unpack(chosen and picked or Parts.ground))
         Theme.setText(card.name, L.bis.modes[mode])
-        Theme.setText(card.count, known and L.bis.of:format(goal.done, goal.total) or "")
+        Theme.setText(card.count, known and Parts.progress(goal) or "")
         Theme.setText(card.about, L.bis.about[mode])
     end
 end

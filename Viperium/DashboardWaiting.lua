@@ -1,7 +1,8 @@
 local _, addon = ...
 -- The lines on top of Panoramica: what waits for the player (HomeWaiting), each
--- with the button that takes care of it. And what stands where there is
--- nothing: no guide followed, nothing going on in the guild.
+-- with the button that takes care of it, and the first steps with the addon
+-- (HomeData). And what stands where there is nothing: no guide followed, nothing
+-- going on in the guild.
 local L, Theme = addon.L, addon.Theme
 local colors = Theme.colors
 local Dashboard = addon.Dashboard
@@ -80,6 +81,102 @@ function Dashboard:drawWaiting(width, top, at)
         end
     end
     return #entries > 0 and top + 8 or top
+end
+
+-- The first steps and what is still to read -------------------------------------
+
+local dataHeight, stepHeight = 28, 34
+
+-- A window the addon still has to read, or a first step, and what for.
+local function dataRow(parent)
+    local row = CreateFrame("Frame", nil, parent)
+    Theme.divider(row)
+    row.title = Theme.text(row, "body", colors.text)
+    row.title:SetPoint("LEFT", 2, 0)
+    row.title:SetWordWrap(false)
+    row.meta = Theme.text(row, "meta", colors.muted)
+    row.meta:SetPoint("LEFT", row.title, "RIGHT", 14, 0)
+    row.meta:SetWordWrap(false)
+    return row
+end
+
+-- The button of a row, made the first time one asks for it; the room it takes.
+local function rowButton(row, entry)
+    if row.go then
+        row.go:SetShown(entry.button ~= nil)
+    end
+    if not entry.button then
+        return 0
+    end
+    if not row.go then
+        row.go = Theme.actionButton(row, "secondary", "", 104, function()
+            row.entry.run()
+        end, 26)
+        row.go:SetPoint("RIGHT", -2, 0)
+    end
+    Theme.setText(row.go.label, entry.button)
+    return row.go:GetWidth() + 14
+end
+
+-- Title and reason of each entry, one below the other; where they end.
+function Dashboard:drawRows(rows, entries, width, top, height)
+    for index = 1, math.max(#rows, #entries) do
+        local entry, row = entries[index], rows[index] or dataRow(self.content)
+        rows[index] = row
+        row:SetShown(entry ~= nil)
+        row.entry = entry
+        if entry then
+            row:ClearAllPoints()
+            row:SetPoint("TOPLEFT", 0, -top - (index - 1) * height)
+            row:SetSize(width, height)
+            local room = width - rowButton(row, entry)
+            row.title:SetWidth(0)
+            Theme.setText(row.title, entry.title)
+            local title = math.min(math.ceil(Theme.textWidth(row.title, 8)) + 2, room - 60)
+            row.title:SetWidth(title)
+            local meta = math.max(1, room - 20 - title)
+            row.meta:SetWidth(meta)
+            Theme.fitText(row.meta, entry.meta, "meta", meta)
+        end
+    end
+    return top + #entries * height
+end
+
+--- What a new character does first (HomeData.steps), with what its buttons do.
+function Dashboard:steps(missing, loading)
+    local Data = addon.HomeData
+    local entries = Data.steps(self.core, missing, #self.cards == 0, loading)
+    for _, entry in ipairs(entries) do
+        if entry.id == "guides" then
+            entry.run = function()
+                self:openSettings()
+            end
+        elseif entry.id == "discord" then
+            entry.run = function()
+                self.openLink("D")
+                Data.linked(self.core)
+                self:refresh(true)
+            end
+        end
+    end
+    return entries
+end
+
+function Dashboard:drawSteps(entries, width, top)
+    self.stepHead:SetShown(#entries > 0)
+    if #entries > 0 then
+        top = Dashboard.placeHead(self.stepHead, top)
+    end
+    top = self:drawRows(self.stepRows, entries, width, top, stepHeight)
+    return #entries > 0 and top + 12 or top
+end
+
+function Dashboard:drawData(missing, width, top)
+    self.dataHead:SetShown(#missing > 0)
+    if #missing > 0 then
+        top = Dashboard.placeHead(self.dataHead, top + 14)
+    end
+    return self:drawRows(self.dataRows, missing, width, top, dataHeight)
 end
 
 -- Where there is nothing ----------------------------------------------------------

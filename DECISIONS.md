@@ -2024,6 +2024,17 @@ Proposals 5 and 12. The owner first wanted them after a try in the game, then to
 - **"Sto leggendo…" only while a reading can still bring a guide** (`Guides:waiting`). A list the player emptied is an answer, not a wait: before, each new reading of the quests wrote it again.
 - Simulated tests and offline previews only: **NOT RUN** on Forever.
 
+## Panoramica for who begins (owner, 2027-01-01)
+
+- Owner: approved from pictures, with the other three proposals to make the addon simpler. What the page of a new character said first was "Sali al livello 52" to a level 24, and "Non stai seguendo nessuna guida".
+- **"Primi passi" on top** (`HomeData.steps`): the readings still to make with the words they already had at the bottom, the guides to follow and the invite to Discord. They are shown only to a character that opens the page without its bank ever read; nobody who uses the addon sees them come back. One word for each character in `settings.firstSteps` ("shown", "linked", "over"), never sent.
+- **When they end** they end for good: with the last entry or with "Nascondi". What is missing later stays at the bottom. They do not end while the guides or the professions are still read, because one more entry may come.
+- **Opening the invite is enough**: whether somebody joined is known only with the app, and who has no app would keep the line forever.
+- **The level of the keys is the same for the first card** (`Guides.accessLevel`, 50): below it the best pieces before the raids are not what to do now. The zone is the first of the advice, which is already there: nothing more is worked out. No zone, or no level, no card.
+- **Different from the pictures**: the two steps done in the addon have a button, and every step is 34 high instead of 28 to hold it; the card has the levels of the zone before the quests ("Livelli 15–27 · circa 15 missioni adatte"), the words of "Da scoprire"; its picture is the map of the zone. Without a card and without guides there is no title, because the invitation has its own.
+- **"12 pezzi su 17"** only where pieces are counted: the Tarnished Undermine Reals keep "3 su 10".
+- Simulated tests and offline previews only: **NOT RUN** on Forever.
+
 ## New pictures (owner, 2026-12-30)
 
 - Owner: the pictures are "still a bit ugly" and all of them should be put right for the next version; on whether to leave out maps and icons, "improve them all".
@@ -2283,6 +2294,18 @@ How it fills (`CalendarPlan.lua`):
 - **Altre opzioni** starts open when the event being changed uses one of them. An event with the name of the dungeon as place, as earlier versions wrote it, counts as usual.
 - Minutes go by quarters, plus those the event already had. Races and groups keep every minute.
 - Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## What a piece is worth, on the tooltip of the game (owner, 2027-01-01)
+
+- Owner chose it among eight proposals; the rows and their cases are in the sheet of the design thread. `GainTooltip.lua` writes them, before those of the reserves.
+- **One number for a piece.** A piece of the bags or of the bank is compared with what is worn (`OwnedGear.toWear`, then the copies of the scan), any other with the best owned pieces, by `DungeonLoot.value`. Nothing is counted in another way, and a test reads every piece of the dungeons and every choice of Equipaggiamento in both places.
+- **With two builds the one in play gives the number**, the second only when it alone improves or the first is an estimate. Equipaggiamento did so, the loot took the higher: in the test data 20 pieces out of 184 had two percentages. The tooltip names the builds ("Fury e Tank +10,9%"). With one build the loot of every dungeon was compared before and after, 707 rows: the same.
+- **"Il tuo è meglio" only when it is sure**: a complete comparison, a lower score, and a piece that is in none of the best sets of the player. The healing set of a tank is not worse, it is for something else. Where a worth is missing (an effect without a value, an enchant that may be counted twice) there is no row.
+- A gain that would be written "0%" is not written.
+- A piece of the lists with an effect that has no value keeps its **Percorso BIS** row: the list is known also when the comparison is not complete.
+- **A piece is compared once** and its words are kept by link, until equipment, level, build or owned pieces change; in a fight only what is known is shown. Outside the game: about 2 ms for the first piece after a change, 0.1 ms for another one, 0.01 ms for the same one again.
+- Different from the picture: no empty line above the rows, which would make every tooltip of the game taller.
+- Simulated tests only: **NOT RUN** on Forever.
 
 ## Novità by entry of the menu (owner, 2027-01-01)
 

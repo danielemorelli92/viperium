@@ -218,8 +218,9 @@ end
 --- comparison, name and problem for the active build, already made by
 --- Loot.evaluate, so only new comparisons take a step.
 ---
---- Each row has `builds`: one entry per build the item improves, the best
---- first (`{ label, kind, delta, percent, slot, comparisonResult }`). The
+--- Each row has `builds`: one entry per build the item improves, the sure gains
+--- first and then the build in play, as in Equipaggiamento (Service:pairBuilds),
+--- so that a piece has one percentage everywhere (`{ label, kind, delta, percent, slot, comparisonResult }`). The
 --- row repeats the values of the first.
 function Loot.useful(items, service, builds, measure, step)
     local rows = {}
@@ -277,7 +278,9 @@ function Loot.useful(items, service, builds, measure, step)
             end
         end
         if name and gains[1] then
-            table.sort(gains, moreUseful)
+            if gains[2] and ranks[gains[2].kind] < ranks[gains[1].kind] then
+                gains[1], gains[2] = gains[2], gains[1]
+            end
             local best = gains[1]
             rows[#rows + 1] = {
                 id = id,

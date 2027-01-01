@@ -34,6 +34,21 @@ L.releaseBlocked =
 -- is in CHANGELOG.md.
 L.releaseChanges = {
     {
+        version = "3.121.0",
+        {
+            "upgrades",
+            "new",
+            "Quanto vale un oggetto, nel suo riquadro",
+            "Passandoci sopra leggi se è meglio del tuo e se è nel tuo Percorso BIS. Si spegne in Opzioni › Durante il gioco.",
+        },
+        {
+            "overview",
+            "new",
+            "Primi passi",
+            "Per chi inizia, in cima alla Panoramica. Sotto il livello 50 c'è la zona adatta al posto del Percorso BIS.",
+        },
+    },
+    {
         version = "3.120.0",
         {
             "calendar",

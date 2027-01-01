@@ -4,6 +4,12 @@
 
 - **Novità**: the notes of an update stand under the entry of the menu they are about, each with what it is (**Nuovo**, **Migliorato**, **Corretto**), a title and a short line. A click on one opens its page. After many skipped versions each entry shows its first three and **Mostra altre** opens the others. No note says to reload or to open the game again: who reads it has already done so. Not tried in the game yet.
 
+## 3.121.0
+
+- **Panoramica for who begins**: with the addon just installed the page starts with **Primi passi**: what to open in the game, the guides to choose, the guild's Discord. Each goes away once done; **Nascondi** closes them. Who already uses the addon does not see them. Below level 50 the first card is the zone for the level, with the experience, in place of the road to the best pieces, which now says "12 pezzi su 17". Without followed guides the title is **Adesso**.
+- **Tooltip of an item**, in the bags, in the chat, at the auction house, among the rewards: **Per te** says what the piece is worth for the character ("+4,8%", "come Tank +3,1%", "il tuo è meglio"), **Percorso BIS** the list of the build it is in. The number is the one of the pages. **Opzioni › Durante il gioco › Migliorie nel riquadro degli oggetti** turns the rows off.
+- **Loot of dungeons and raids**, with two builds: a piece good for both has the number of the build in play, as in **Equipaggiamento**. Before, it was the higher of the two, so one piece had two percentages. With one build nothing changes.
+
 ## 3.120.0
 
 - **Eventi › Nuovo evento**: an event for a dungeon takes five clicks and nothing to type. Choose the dungeon among the five at hand or from **Tutti i dungeon**, the day, and **Crea evento**. Title, place, minimum level, seats, length and hour are already written, from the dungeon and from the last events of the guild; a raid takes the seats of the last one like it.

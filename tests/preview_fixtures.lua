@@ -922,6 +922,8 @@ end
 -- Every page and sub-view reachable from the shell, in rail order. A view
 -- opens its page and clicks through the shell like a player.
 function Fixtures.views(ui, client)
+    -- Who has used the addon for a while; home-primi-passi is the new one.
+    ui.core.settings.firstSteps = { [ui.core.character] = "over" }
     local click = clicker(client, ui)
     local list = {}
     local function page(name, pageName, steps, ready)
@@ -2810,6 +2812,57 @@ function Fixtures.views(ui, client)
         end
     end
     page("home-in-lettura", "overview", { bareHome(nil, true) })
+    -- A character of level 24 with the addon just installed.
+    page("home-primi-passi", "overview", {
+        function()
+            local core = ui.core
+            local record, zone = core.private:record(), 1442
+            local snapshot = core.activities:snapshot()
+            local inventory, bank = record.farmInventory, record.bank
+            local level, snapshotOf = core.groups.level, core.activities.snapshot
+            local steps, api = core.settings.firstSteps, core.platform.api
+            local unitXP, unitMax = api.UnitXP, api.UnitXPMax
+            record.farmInventory, record.bank = nil, nil
+            local discord = core.discord
+            core.discord = setmetatable({
+                ownName = function()
+                    return ""
+                end,
+            }, { __index = discord })
+            core.settings.firstSteps = {}
+            core.groups.level = function()
+                return 24
+            end
+            api.UnitXP, api.UnitXPMax =
+                function()
+                    return 70
+                end, function()
+                    return 100
+                end
+            local low = setmetatable({
+                dungeons = {},
+                zones = {
+                    {
+                        kind = "zone",
+                        id = zone,
+                        map = zone,
+                        name = "Stonetalon Mountains",
+                        low = 15,
+                        high = 27,
+                        potential = 15,
+                    },
+                },
+            }, { __index = snapshot })
+            core.activities.snapshot = function()
+                return low
+            end
+            bareHome({})()
+            core.activities.snapshot, core.groups.level = snapshotOf, level
+            core.discord = discord
+            core.settings.firstSteps, api.UnitXP, api.UnitXPMax = steps, unitXP, unitMax
+            record.farmInventory, record.bank = inventory, bank
+        end,
+    })
     page("home-vuota", "overview", { bareHome({}) })
     -- Competizioni and Tornei open the one race in progress first; the list
     -- is one "Indietro" away.
