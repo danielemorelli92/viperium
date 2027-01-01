@@ -63,8 +63,8 @@ function View:shellPath()
     })
 end
 
---- Opens a dungeon on one of its encounters, on its enemies ("mobs") or on
---- the way through.
+--- Opens a dungeon on one of its encounters, on the first ("boss"), on its enemies
+--- ("mobs") or on the way through.
 function View:open(key, group)
     if not Catalogue.lootGroups(key) then
         return
@@ -77,6 +77,7 @@ function View:open(key, group)
     for _, stop in ipairs(self.stops) do
         if group and (stop.group == group or stop.kind == group) then
             self.chosen = stop
+            break
         end
     end
     self:choose(self.chosen)

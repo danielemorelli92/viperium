@@ -2580,11 +2580,11 @@ function Fixtures.views(ui, client)
     local function reserves(screen, options)
         options = options or {}
         return gathering(
-            { title = "The Barrow Deeps", location = "The Barrow Deeps" },
+            { title = options.title or "The Barrow Deeps", location = options.title or "The Barrow Deeps" },
             "THHDDDDDD",
-            "CD",
+            options.answer ~= "" and (options.answer or "CD") or nil,
             function(key, finish)
-                local view, core = ui.calendar, ui.core
+                local view, core = ui:pageView("calendar"), ui.core
                 local at, record = core.platform:serverTime(), core.calendar:data()[key]
                 local event, addon = record.current, Fixtures.context.addon
                 if options.mine then
@@ -2602,7 +2602,7 @@ function Fixtures.views(ui, client)
                         actor = event.owner,
                         at = at - 80000,
                         revision = 1,
-                        raid = "barrowDeeps",
+                        raid = options.raid or "barrowDeeps",
                     }
                     loot.S.hidden, loot.S.count = options.hidden, options.count
                     local best, people = view:bestPieces(), {}
@@ -2644,6 +2644,11 @@ function Fixtures.views(ui, client)
                     end
                 end
                 view.key = key
+                if options.home then
+                    ui.dashboard:refresh(true)
+                    ui.dashboard.refresh = function() end
+                    return finish()
+                end
                 view.reserveFor = options.other and event.owner or nil
                 view.screen, view.message = screen, nil
                 view:refresh()
@@ -2673,6 +2678,25 @@ function Fixtures.views(ui, client)
     page("raid-regole", "calendar", { reserves("rules", { mine = true }) })
     page("raid-regole-vuote", "calendar", { reserves("rules", { mine = true, empty = true }) })
     page("raid-evento-con-reserve", "calendar", { reserves("detail", { mine = true }) })
+    -- Before the raid, under the answer.
+    page("raid-prima-senza-risposta", "calendar", { reserves("detail", { answer = "" }) })
+    page("raid-prima-da-scegliere", "calendar", { reserves("detail", { free = true }) })
+    page("raid-prima-in-riserva", "calendar", { reserves("detail", { free = true, answer = "RD" }) })
+    page("raid-prima-chiuse", "calendar", { reserves("detail", { near = true }) })
+    page("raid-prima-onyxia", "calendar", {
+        reserves("detail", { free = true, title = "Onyxia's Lair", raid = "onyxiasLair" }),
+    })
+    page("raid-prima-in-fondo", "calendar", {
+        reserves("detail", {
+            free = true,
+            title = "Onyxia's Lair",
+            raid = "onyxiasLair",
+            after = function(view)
+                view.answerScroll:SetVerticalScroll(300)
+            end,
+        }),
+    })
+    page("home-soft-reserve", "overview", { reserves("detail", { free = true, home = true }) })
     page("raid-nuovo-evento", "calendar", {
         function()
             ui.calendar:planRaid("barrowDeeps")

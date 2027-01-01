@@ -863,3 +863,92 @@ page("a series of raids gives the raid and its reserves to every date", function
     end
     equal(dates, 3)
 end)
+
+-- The rows before a raid as they are read: "sign name: text [button]".
+local function ready(view)
+    local found = {}
+    for _, row in ipairs(view.ready and view.ready.rows or {}) do
+        if row.name:IsVisible() then
+            found[#found + 1] = row.data.icon
+                .. " "
+                .. row.name:GetText()
+                .. ": "
+                .. row.text:GetText()
+                .. (row.button:IsShown() and " [" .. row.button.label:GetText() .. "]" or "")
+        end
+    end
+    return found
+end
+
+page("before a raid the page says what the player still lacks", function(core, ui, view)
+    local me, at = core.character, core.platform:serverTime()
+    local member, road = core.roster.members[me], addon.BisRoad.of(core)
+    local level, count = member.level, road.beforeRaids
+    member.level = 60
+    function road.beforeRaids()
+        return { done = 12, total = 17 }
+    end
+    local key = create(core, { kind = "raid", capacity = 10, start = at + 3 * day, cutoff = at + 3 * day })
+    view:openEvent(key)
+    local record = core.calendar:get(key)
+    record.responses[me] = nil
+    view:refresh()
+    -- Without the raid only what is true for every raid.
+    equal(table.concat(ready(view), "\n"), "tournaments Pezzi pre-raid: 12 su 17 [Vedi]")
+    equal(core.calendar:setReserveRules(record, { raid = "barrowDeeps" }), "reservesSaved")
+    view:refresh()
+    local rows = ready(view)
+    equal(rows[1], "check Livello e accesso: Puoi entrare")
+    equal(rows[2], "ring Soft reserve: dopo la risposta")
+    equal(rows[4], "classGuide Strategie: il tuo ruolo, boss per boss [Leggi]")
+    equal(view.answers.C.kind, "primary")
+    -- On the bench the gold goes to the reserves.
+    view:answer("U")
+    equal(ready(view)[2], "ring Soft reserve: con «Ci sono» o «Riserva»")
+    view:answer("R")
+    assert(
+        ready(view)[2]:find("^ring Soft reserve: 0 di 2 · fino a %l+ %d%d:%d%d %[Scegli%]$"),
+        ready(view)[2]
+    )
+    equal(view.answers.C.kind .. " " .. view.ready.rows[2].button.kind, "secondary primary")
+    view:answer("C")
+    assert(not view.detailText:GetText():find("ne hai scelte", 1, true))
+    stage.press(view.ready.rows[2].button)
+    equal(view.screen, "reserves")
+    local items = addon.DungeonCatalogue.equipment("barrowDeeps")
+    equal(core.calendar:toggleReserve(core.calendar:get(key), items[1], me), "reservesSaved")
+    view:openEvent(key)
+    assert(ready(view)[2]:find("^ring Soft reserve: 1 di 2 .*%[Cambia%]$"), ready(view)[2])
+    equal(core.calendar:toggleReserve(core.calendar:get(key), items[2], me), "reservesSaved")
+    view:refresh()
+    assert(ready(view)[2]:find("^check Soft reserve: 2 di 2"), ready(view)[2])
+    equal(core.calendar:closeReserves(core.calendar:get(key)), "reservesClosedNow")
+    view:refresh()
+    equal(ready(view)[2], "check Soft reserve: 2 di 2 · chiuse")
+    -- A level too low, and the amulet of Onyxia.
+    member.level = 58
+    equal(core.calendar:setReserveRules(core.calendar:get(key), { raid = "onyxiasLair" }), "reservesSaved")
+    view:refresh()
+    assert(ready(view)[1]:find("^ring Livello e accesso: Serve il livello 60\n.*%[Vedi%]$"), ready(view)[1])
+    stage.press(view.ready.rows[1].button)
+    equal(ui.page .. " " .. ui.rewardAccess.target, "rewardAccess onyxia")
+    ui:navigate("calendar", nil, key)
+    stage.press(view.ready.rows[#ready(view)].button)
+    equal(ui.page, "dungeonGuide")
+    equal(ui.dungeonGuide.chosen.position, 1)
+    ui:navigate("calendar", nil, { reserves = key })
+    equal(view.screen, "reserves")
+    -- Who does not come, and a raid called off, have nothing to do.
+    view:openEvent(key)
+    view:answer("N")
+    equal(#ready(view), 0)
+    view:answer("C")
+    assert(#ready(view) > 0)
+    equal(core.calendar:cancel(core.calendar:get(key)), "calendarCancelled")
+    view:refresh()
+    equal(#ready(view), 0)
+    local dungeon = create(core)
+    view:openEvent(dungeon)
+    equal(#ready(view), 0)
+    member.level, road.beforeRaids = level, count ~= addon.BisRoad.beforeRaids and count or nil
+end)

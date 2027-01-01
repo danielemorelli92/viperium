@@ -67,6 +67,7 @@ Rehearsal.order = {
     "gearAtHand",
     "raidAnswer",
     "raidEvent",
+    "raidReady",
     "raidReserve",
     "raidRules",
     "raidSquad",

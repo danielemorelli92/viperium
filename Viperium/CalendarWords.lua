@@ -90,6 +90,18 @@ function Words.shortMoment(at, now)
     return (away and L.calendarAway[away] or Words.shortDay(at, now)) .. " " .. Words.hour(at)
 end
 
+--- The shortest way to say a moment of the next days: "oggi 20:45", "sab 20:45",
+--- and from a week on "23 gen 20:45".
+function Words.nearMoment(at, now)
+    local day = Date.midnight(Date.toRome(at))
+    local away = (day - Date.midnight(Date.toRome(now))) / Date.day
+    local _, _, _, _, _, weekday = Date.parts(day)
+    local name = L.calendarAway[away]
+        or away > 0 and away < 7 and L.calendarWeekdays[weekday]:lower()
+        or Words.dayMonth(at, now)
+    return name .. " " .. Words.hour(at)
+end
+
 --- How far the day of `start` is from today: "oggi", "domani", "tra 8 giorni".
 --- Nil for a day gone by.
 function Words.away(start, at)

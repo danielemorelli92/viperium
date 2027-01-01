@@ -355,7 +355,17 @@ function makers.calendar(ui, make)
         if competitions then
             competitions:open(key)
         end
-    end)
+    end, {
+        access = function(key)
+            ui:navigate("rewardAccess", nil, key)
+        end,
+        pieces = function()
+            ui:navigate("bisRoad", nil, "todo")
+        end,
+        fights = function(raid)
+            ui:navigate("dungeonGuide", nil, { key = raid, group = "boss" })
+        end,
+    })
 end
 
 function makers.dashboard(ui, make)
