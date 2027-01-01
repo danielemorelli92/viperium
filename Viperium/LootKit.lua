@@ -42,10 +42,10 @@ function Kit.sign(parent, name, size, layer, sublevel)
     return texture
 end
 
-function Kit.setSign(texture, name, mirrored)
+function Kit.setSign(texture, name)
     local cell = cells[name]
     local left, top = cell[1] / 4, cell[2] / 4
-    texture:SetTexCoord(mirrored and left + 0.25 or left, mirrored and left or left + 0.25, top, top + 0.25)
+    texture:SetTexCoord(left, left + 0.25, top, top + 0.25)
 end
 
 function Kit.text(parent, size, color, justify)
