@@ -1571,6 +1571,7 @@ Automated: `tests/gamepad_wheel.lua`, `tests/gamepad_writing.lua`, `tests/gamepa
 The wheel
 
 1. At the login one line in the chat says how it opens. **Opzioni → Joystick** is on and says the same: keys with LT, or the two sticks. Without the row, the addon does not see the joystick interface.
+0. **First of all, which keys open it** (after 3.137.0, where none did): on a PlayStation joystick Share alone, and again to close it; L2 + Start; L2 + Share and L2 + touchpad for the window; both sticks for a second; a click on the button of the minimap, then Start. While L2 is held the abilities of the bar must work as before, and Start alone opens the wheel of the game. If one does nothing, the line `WHEEL-01` of Diagnostica says what was heard.
 2. **LT + Menu**: the wheel opens. Point the right stick at a segment: it lights up with a sound, follows the stick and stays lit until it is let go; then that page opens. The camera does not turn meanwhile. Compare with the wheel of the game: place, light, distances, sounds. (3.130.0 and 3.131.0 closed the wheel at the first move. If it happens again, go straight to **Diagnostica → Raccogli diagnostica** and keep the line `WHEEL-01`: it names each stick the game spoke of, how far it was pushed and what closed the wheel.)
 3. LB and RB turn the wheel; B closes it, or goes back to the page it was opened from; Menu closes it and the wheel of the game opens, at the first press. LT + Menu with the wheel open closes it and it stays closed.
 4. Again LT + Menu and LT + View with the bags or the map of the game open.

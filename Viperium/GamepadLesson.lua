@@ -34,6 +34,7 @@ local function words(parent, left, top, entry)
         local detail = Theme.text(parent, "meta", colors.muted)
         detail:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -2)
         detail:SetText(entry[2])
+        return detail
     end
 end
 
@@ -47,7 +48,7 @@ local function opener(self, index, button)
     plus:SetPoint("LEFT", 50, 0)
     plus:SetText("+")
     picture(self, box, button, 30):SetPoint("LEFT", 64, 0)
-    words(box, 108, -20, entry)
+    box.detail = words(box, 108, -20, entry)
     return box
 end
 
@@ -107,6 +108,9 @@ function Lesson.open(platform, parent)
     for _, box in ipairs(self.openers) do
         box:SetShown(keys)
     end
+    self.openers[1].detail:SetText(
+        addon.GamepadWheel.single and L.gamepadLesson.share or L.gamepadLesson.openers[1][2]
+    )
     self.sticks:SetShown(not keys)
     self.shade:Show()
 end

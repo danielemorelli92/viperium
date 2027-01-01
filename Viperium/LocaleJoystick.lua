@@ -113,6 +113,7 @@ L.gamepadBoards = {
 -- What the buttons do (GamepadLesson.lua), in the order of its columns.
 L.gamepadLesson = {
     title = "I tasti, uguali in ogni pagina",
+    share = "Basta anche Share, a sinistra del touchpad.",
     done = "Ho capito",
     left = {
         { "Sposta la scelta" },

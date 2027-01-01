@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **The wheel opens with the joystick**: LT + Menu opened the wheel of the game and holding both sticks did nothing, because in the gamepad interface LT is no modifier while its setting still says so (owner, 3.137.0). Now the addon hears the two keys by itself, and both sticks always work as a reserve. On a **PlayStation joystick Share**, to the left of the touchpad, opens the wheel alone: the game gives it nothing to do. With L2 it goes to the window, as the touchpad does.
+- **The button of the minimap**, with the gamepad interface, opens the window and gives it the joystick at once: from there Start opens the wheel, whatever the keys do.
+- The names of the buttons are those written on the joystick in use, also where the game has no picture for them. Not tried in the game yet.
 - **Joystick**: the release of a button goes to the game whenever its press did, as for a jump held while the wheel opens. The wheel of Diagnostica's simulation closes without errors also with the gamepad interface off. Over a thousand evenings played at random with the joystick alone found nothing else. Not tried in the game yet.
 
 ## 3.137.0

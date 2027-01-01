@@ -9,8 +9,9 @@ local colors = Theme.colors
 -- they go to GamepadPage.lua. It works while the client shows its gamepad
 -- interface, unless the player turns it off in Opzioni.
 --
--- One frame hears the buttons, and only while the wheel is open or a page has
--- the joystick. The client's own navigation is never touched
+-- One frame hears the buttons while the wheel is open or a page has the
+-- joystick; while the game has it another only waits for the two keys and keeps
+-- nothing else. The client's own navigation is never touched
 -- (docs/ADDON-RULES.md).
 local Wheel =
     { hold = 1, beat = 0.5, push = 0.5, rest = 0.2, ours = {}, watched = setmetatable({}, { __mode = "k" }) }
@@ -92,6 +93,17 @@ local function sound(name)
     end
 end
 
+-- Whether LT is down, as a key or as the modifier it makes.
+local function holding()
+    if not Wheel.ui then
+        return false
+    elseif native("IsKeyDown", "PADLTRIGGER") == true then
+        return true
+    end
+    local made = Wheel.made
+    return made and native("Is" .. made .. "KeyDown") == true or false
+end
+
 -- Whether the right stick is pushed now.
 local function pushed()
     local state, pads = Keys.device(Wheel.ui.core.platform)
@@ -110,7 +122,7 @@ local function trigger()
     local read = type(cvars) == "table" and cvars.GetCVar
     for _, modifier in ipairs({ "Shift", "Ctrl", "Alt" }) do
         if Wheel.ui.core.platform:read(read, "GamePadEmulate" .. modifier) == "PADLTRIGGER" then
-            return modifier:upper() .. "-"
+            return modifier:upper() .. "-", modifier
         end
     end
 end
@@ -128,20 +140,28 @@ local function purpose(chord)
     return action or ""
 end
 
--- Gives the two keys until it ends. They are laid over the keys of the
--- player, which stay as they are: the client never saves these, not even when
--- the player changes a key meanwhile. A key that does something already is left
--- alone. Returns whether both are ours.
+-- Finds which of the two keys are free. In the gamepad interface LT is a key as
+-- the others and Menu always arrives alone, also while the setting of the client
+-- still says that LT makes Shift (GamePadEmulateShift): the owner's joystick,
+-- 2027-01-01. So the press is heard by a frame (buildGate). Outside of it the
+-- chord is a key of its own, which may do something already and is then left
+-- alone; else ours are laid over the keys of the player, which stay as they are:
+-- the client never saves these. Returns whether both are free.
 local function assign()
-    local held, both = trigger(), true
+    local held, made = trigger()
+    local both = true
+    Wheel.made = made
+    Wheel.free = {}
     Wheel.owner = Wheel.owner or CreateFrame("Frame", nil, UIParent)
     for _, key in ipairs(keys) do
         local chord = held and held .. key[1]
         if chord and purpose(chord) == "" then
             native("SetOverrideBinding", Wheel.owner, true, chord, key[2])
         end
-        both = both and chord ~= nil and purpose(chord) == key[2]
+        Wheel.free[key[1]] = not chord or purpose(chord) == key[2]
+        both = both and Wheel.free[key[1]]
     end
+    Wheel.single = Keys.share(Wheel.ui.core.platform) and purpose("PADSOCIAL") == ""
     return both
 end
 
@@ -186,7 +206,10 @@ local function buildEar()
     ear:EnableGamePadStick(true)
     ear:SetScript("OnGamePadButtonDown", function(frame, button)
         button = button:match("PAD%w+$") or button
-        local kept = Wheel.press(button)
+        local plain = Keys.plain(frame.ui.core.platform, button, holding())
+        -- Heard here, so not a new press for who reads its state.
+        Wheel.share = Wheel.share or button == "PADSOCIAL"
+        local kept = Wheel.press(plain)
         Wheel.ours[button] = kept or nil
         return answer(frame, kept)
     end)
@@ -238,6 +261,79 @@ local function buildEar()
     return ear
 end
 
+-- While the game has the joystick, and only while LT is held: every press goes on
+-- to the game, but for Menu and View. Blizzard's own frames let a press go on by
+-- returning true (FlyoutRadial.lua); the switch says the same.
+local function buildGate()
+    local gate = CreateFrame("Frame", nil, UIParent)
+    gate:SetFrameStrata("TOOLTIP")
+    gate:SetSize(1, 1)
+    gate:SetPoint("TOPLEFT")
+    gate:Hide()
+    gate:EnableGamePadButton(true)
+    gate:RegisterEvent("PLAYER_REGEN_DISABLED")
+    gate:SetScript("OnEvent", function()
+        gate:Hide()
+    end)
+    gate:SetScript("OnGamePadButtonDown", function(frame, button)
+        if Wheel.mode or not Wheel.active or fighting() then
+            return true
+        end
+        local heard = button:match("PAD%w+$") or button
+        button = Keys.plain(Wheel.ui.core.platform, heard, true)
+        -- Share is read below: the game does nothing with it.
+        local ours = heard ~= "PADSOCIAL" and holding() and Wheel.free[button]
+        if Wheel.free[button] ~= nil then
+            Wheel.pressed = heard .. (holding() and "+lt" or "")
+        end
+        if ours and button == "PADFORWARD" then
+            Wheel.open()
+        elseif ours then
+            Wheel.answer()
+        end
+        -- Last: what opens hides this frame, and the press is still on its way.
+        frame:SetPropagateKeyboardInput(not ours)
+        return not ours
+    end)
+    return gate
+end
+
+-- Share of a PlayStation joystick opens the wheel, with LT it goes to the
+-- window. Its state is only read, so nothing is taken from the game.
+local function readShare()
+    local down = native("IsKeyDown", "PADSOCIAL") == true
+    local pressed = down and not Wheel.share
+    Wheel.share = down
+    if pressed and Wheel.single and not Wheel.mode then
+        Wheel.pressed = "PADSOCIAL"
+        if holding() then
+            Wheel.answer()
+        else
+            Wheel.open()
+        end
+    end
+end
+
+--- Each frame, while the joystick is served: the keys that bring Viperium.
+function Wheel.watch()
+    if not Wheel.active then
+        return
+    end
+    if not fighting() then
+        readShare()
+    end
+    local wait = not Wheel.mode and not fighting() and holding()
+    if wait then
+        Wheel.gate = Wheel.gate or buildGate()
+        if not Wheel.gate:IsShown() then
+            Wheel.gate:SetPropagateKeyboardInput(true)
+            Wheel.gate:Show()
+        end
+    elseif Wheel.gate then
+        Wheel.gate:Hide()
+    end
+end
+
 local function listen(mode)
     Wheel.mode, Wheel.held, Wheel.ours = mode, {}, {}
     -- What the client refuses from here on is written with this beside it.
@@ -246,6 +342,9 @@ local function listen(mode)
     Wheel.ear.ui = Wheel.ui
     Wheel.ear:RegisterEvent("PLAYER_REGEN_DISABLED")
     Wheel.ear:Show()
+    if Wheel.gate then
+        Wheel.gate:Hide()
+    end
 end
 
 --- Everything back to the game; an open page stays on screen. `by` is what
@@ -588,6 +687,14 @@ function Wheel.take(by, board)
     Page.start(ui)
 end
 
+--- The window was opened with the button of the minimap: with the gamepad
+--- interface it has the joystick at once, whatever the keys do.
+function Wheel.clicked(ui)
+    if Wheel.active and ui:onScreen() and not fighting() then
+        Wheel.take()
+    end
+end
+
 --- The key that gives the joystick to Viperium: to what waits for an answer,
 --- else to the window where it was.
 function Wheel.answer()
@@ -627,7 +734,7 @@ local function pressWheel(button)
         -- On to the game, which opens its own wheel; with LT it is the key that
         -- opened ours, and would open it again.
         -- Asked first: a rehearsal's wheel leaves nothing to ask through.
-        local opener = native("IsKeyDown", "PADLTRIGGER") == true
+        local opener = holding()
         Wheel.release(button)
         return opener
     end
@@ -637,12 +744,7 @@ end
 local function pressPage(button)
     if button == "PADFORWARD" then
         Wheel.open()
-    elseif
-        button == "PADBACK"
-        and native("IsKeyDown", "PADLTRIGGER") == true
-        and not Page.ui.board
-        and Boards.first(Wheel.ui)
-    then
+    elseif button == "PADBACK" and holding() and not Page.ui.board and Boards.first(Wheel.ui) then
         -- The same keys as from the game: something arrived meanwhile.
         Wheel.answer()
     elseif button == "PADBACK" then
@@ -679,22 +781,30 @@ function Wheel.about()
         return words.hint
     end
     local held = sign("PADLTRIGGER")
-    return Wheel.complete and words.ready:format(held, sign("PADFORWARD"), held, sign("PADBACK"))
-        or words.sticks
+    local opener = Wheel.single and sign("PADSOCIAL") or held .. " + " .. sign("PADFORWARD")
+    return Wheel.complete and words.ready:format(opener, held, sign("PADBACK")) or words.sticks
 end
 
 --- What the wheel heard the last time it was open and what closed it, a line of
 --- the report in Diagnostica.
 function Wheel.trace()
+    local free = Wheel.free or {}
+    local waits = ("lt=%s menu=%s view=%s pressed=%s"):format(
+        Wheel.active and (Wheel.made or "plain") or "off",
+        free.PADFORWARD and "free" or "taken",
+        free.PADBACK and "free" or "taken",
+        Wheel.pressed or "none"
+    )
     if not Wheel.heard then
-        return "WHEEL-01 | not_opened"
+        return "WHEEL-01 | " .. waits .. " | not_opened"
     end
     local sticks = {}
     for name, told in pairs(Wheel.heard) do
         sticks[#sticks + 1] = ("%s last=%.2f far=%.2f count=%d"):format(name, told.last, told.far, told.count)
     end
     table.sort(sticks)
-    return ("WHEEL-01 | pad=%s closed_by=%s | %s"):format(
+    return ("WHEEL-01 | %s | pad=%s closed_by=%s | %s"):format(
+        waits,
         Wheel.style or "unknown",
         Wheel.closed or "still_open",
         sticks[1] and table.concat(sticks, ", ") or "no_stick"
@@ -704,6 +814,11 @@ end
 local function start(ui)
     Wheel.ui, Wheel.held = ui, {}
     Wheel.active, Wheel.complete, Wheel.since = true, assign(), 0
+    if not Wheel.clock then
+        Wheel.clock = CreateFrame("Frame", nil, UIParent)
+        Wheel.clock:SetScript("OnUpdate", Wheel.watch)
+    end
+    Wheel.clock:Show()
     local settings = ui.core.settings
     if not settings.joystickGreeted then
         settings.joystickGreeted = true
@@ -721,15 +836,26 @@ function Wheel.stop()
     native("ClearOverrideBindings", Wheel.owner)
     Boards.tick(Wheel.ui, false)
     Wheel.active, Wheel.complete, Wheel.ui = nil, nil, nil
+    Wheel.clock:Hide()
+    if Wheel.gate then
+        Wheel.gate:Hide()
+    end
 end
 
--- Without the keys: both sticks held down for a second. Nothing is kept from
--- the game, the state is only read.
+-- The other way in, whatever the keys do: both sticks held down for a second.
+-- Nothing is kept from the game, the state is only read.
 local function watchSticks()
     local both = not Wheel.mode and native("IsKeyDown", "PADLSTICK") and native("IsKeyDown", "PADRSTICK")
-    Wheel.since = both and not fighting() and Wheel.since + Wheel.beat or 0
+    Wheel.since = both and Wheel.since + Wheel.beat or 0
     if Wheel.since >= Wheel.hold then
         Wheel.since = 0
+        if fighting() then
+            -- A window left open before the fight, now in the way.
+            if Wheel.ui:onScreen() then
+                Wheel.ui.frame:Hide()
+            end
+            return
+        end
         -- One gesture for both: what waits for an answer comes first.
         local board = Boards.first(Wheel.ui)
         if board and board.verb then
@@ -757,7 +883,7 @@ function Wheel.tick(ui)
         end
     elseif Wheel.active and not wanted then
         Wheel.stop()
-    elseif Wheel.active and not Wheel.complete then
+    elseif Wheel.active then
         watchSticks()
     end
     if Wheel.active then

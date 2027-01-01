@@ -171,7 +171,7 @@ L.releaseChanges = {
             "addon",
             "new",
             "Tutto Viperium con il joystick",
-            "Dentro le pagine la croce sceglie, A apre, B torna indietro, X preme il pulsante d'oro e Y apre Altro. Una riga sotto la finestra dice cosa fa ogni tasto.",
+            "Dentro le pagine la croce sceglie, e una riga sotto la finestra dice cosa fa ogni tasto, con i disegni del tuo joystick.",
         },
         {
             "addon",
@@ -183,7 +183,7 @@ L.releaseChanges = {
             "addon",
             "new",
             "Avvisi e bottino con il joystick",
-            "LT + View passa a ciò che aspetta una risposta: bottino, sussurri, avvisi, Seguimi e Guidami.",
+            "LT + View (L2 + touchpad o Share su PlayStation) passa a ciò che aspetta una risposta: bottino, sussurri, avvisi, Seguimi e Guidami.",
         },
         {
             "addon",
