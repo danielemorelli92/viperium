@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.118.0
+
 - **Check of everything added after 3.65.0**: code, saved data of 3.86.0, a guild with two versions together, speed of 886 pages, every button of 1,044 pages pressed, and thousands of evenings played at random by several clients. Thirteen defects found and corrected; nobody had seen them, because most need two members and bad timing.
 - **Loot of a raid**:
   - Who joins the raid when it has already begun has the pieces of the evening too.

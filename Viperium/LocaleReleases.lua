@@ -19,6 +19,15 @@ L.releaseBlocked =
     "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo."
 L.releaseChanges = {
     {
+        version = "3.118.0",
+        lines = {
+            "Bottino del raid: chi entra a serata iniziata vede anche i pezzi già usciti. Due pezzi uguali non si confondono più. Se cambia chi distribuisce, tutti vedono la stessa serata.",
+            "Soft reserve: una scelta fatta subito dopo la riapertura delle prenotazioni non va più persa.",
+            "Reclutamento: un solo riquadro per persona. Chi rientra sa chi ha già ricevuto un no e dove si è appena scritto in General.",
+            "Dopo un aggiornamento a gioco aperto, se bisogna riaprire il gioco lo dice sempre la chat.",
+        },
+    },
+    {
         version = "3.117.0",
         lines = {
             "App per PC 0.3.15: corretti 24 elenchi delle guide che non erano allineati.",
