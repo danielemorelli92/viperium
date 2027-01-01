@@ -1682,6 +1682,10 @@ Close the game and open it again first: there are new files. The simulator cover
 6. **Abbandona** on a grey quest: the confirmation names it, and after it exactly that quest is gone from the journal. Nobody has tried this call in Forever: no "has been blocked" may appear. Try it also right after a fight.
 7. Fight with the window open: no error and no "has been blocked".
 8. With the joystick: LB and RB go through the chapters, LT and RT through the stops.
+9. Abandon a quest of the round that another one follows: both leave the round. In a group an elite quest of the zone is among the stops, and out of the group it is not.
+10. At a new character of level 1 to 5 the zone is the one of the race. **Cambia zona** never has Zephras Isle, unless one is there.
+11. Press **Abbandona** on a quest in the journal of the game and leave its question open; in Missioni open **Abbandona** on another one, answer **Tienila**, then answer yes to the game: only the quest the game asked about is gone.
+12. Hand in the last quest of a round: the window goes from that stop to the next zone, without "giro finito" for a moment in between.
 
 ## What a quest asks before it is offered
 

@@ -333,9 +333,17 @@ function draw.next(self, state, y)
     return Window.placeActions(frame, { frame.go, frame.other }, PAD, y + 14, INNER, frame.go)
 end
 
+function draw.wait(self, _, y)
+    y = add(self, y, { text = texts.over, title = true })
+    y = add(self, y, { text = texts.wait, color = colors.secondary })
+    Window.placeStep(self.frame, self.top, y + 4, colors.success)
+    return y + 4
+end
+
 function draw.over(self, _, y)
     y = add(self, y, { text = texts.over, title = true })
     y = add(self, y, { text = texts.overText, color = colors.secondary })
+    y = add(self, y, { text = texts.overGroup, color = colors.secondary })
     Window.placeStep(self.frame, self.top, y + 4, colors.success)
     return y + 4
 end

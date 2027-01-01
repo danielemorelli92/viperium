@@ -136,7 +136,7 @@ add("notices", "questTour", function(stage)
     local missions, stages = {}, {}
     for _, row in ipairs({
         { 4291, "The Scent of Lar'korwi", "active" },
-        { 4292, "The Bait for Lar'korwi", before = { 4291 } },
+        { 4292, "The Bait for Lar'korwi", before = { any = { 4291 }, all = {} } },
         { 4289, "The Apes of Un'Goro", "active" },
         { 4501, "Beware of Pterrordax" },
     }) do

@@ -102,10 +102,12 @@ addon.L.tours = {
     abandoned = "Missione abbandonata: %s",
     abandonFailed = "Il gioco non ha abbandonato %s. Puoi farlo dal diario.",
     over = "Giro finito",
+    wait = "Cerco dove andare adesso…",
     now = "Adesso %s?",
     again = "Altro da fare a %s",
     go = "Vai a %s",
     goOn = "Continua qui",
     other = "Altre zone",
-    overText = "Hai finito le missioni di questa zona.",
+    overText = "Non restano giri per il tuo livello.",
+    overGroup = "In gruppo puoi fare un Dungeon.",
 }

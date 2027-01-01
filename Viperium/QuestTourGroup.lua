@@ -20,7 +20,6 @@ function Page.new(view, parent)
     self.message:SetPoint("TOPLEFT", 0, -8)
     self.message:SetPoint("RIGHT")
     self.message:SetWordWrap(true)
-    self.message:SetText(texts.groupEmpty)
     return self
 end
 
@@ -87,6 +86,9 @@ end
 
 function Page:draw()
     local missions, platform = self:missions(), self.core.platform
+    local result = self.core.activities.result
+    -- The plan comes after the rest of the advice.
+    Theme.setText(self.message, result and result.tours and texts.groupEmpty or L.activityReading)
     self.message:SetShown(#missions == 0)
     self.scroll:SetShown(#missions > 0)
     local fighting = platform:inCombat()

@@ -19,12 +19,26 @@ local Plan = {
     poor = 0.2001,
     -- Zones shown.
     zones = 6,
-    -- Levels above the character of a quest to take.
+    -- Levels above the character of a quest to take, and when nothing else is left.
     above = 3,
+    beyond = 5,
+    -- The zone where one is, one on another continent and the same below level 20:
+    -- a round that gives a little more does not pay a journey.
+    here = 1.5,
+    away = 0.7,
+    afoot = 0.5,
+    young = 20,
+    -- From here on there is no experience to gain, and no round.
+    last = 60,
 }
 addon.QuestTourPlan = Plan
 
 local SKINNING = 393
+-- Zephras Isle, a paid pack: proposed only to who is there.
+local ISLAND = 2521
+-- Where each race begins. The starting zones of the others ask for a journey and
+-- give the same.
+local homes = { [2] = 1411, [5] = 1420, [6] = 1412, [8] = 1411 }
 
 -- Useful pieces -------------------------------------------------------------
 
@@ -59,21 +73,21 @@ function Plan.useful(comparison)
     return type(baseline) == "number" and (baseline <= 0 or comparison.delta >= baseline * Plan.gain)
 end
 
--- Whether an item can be compared without asking the client for it, or the
--- rounds are looked at and it is worth asking.
+-- Whether an item can be compared without asking the client for it, or it is worth
+-- asking (`scan.asks`).
 local function ready(scan, item)
     local items = scan.api.C_Item
-    return scan.core.tours ~= nil and scan.core.tours.looked == true
-        or scan.platform:read(items and items.IsItemDataCachedByID, item) == true
+    return scan.asks or scan.platform:read(items and items.IsItemDataCachedByID, item) == true
 end
 
 local function bestPiece(scan, id, more)
     local best, gain
     for _, items in ipairs({ questPieces(scan.step)[id] or {}, more or {} }) do
         for _, item in ipairs(items) do
-            local comparison, name
+            local comparison, name, problem
             if ready(scan, item) then
-                comparison, name = scan:measure(item)
+                comparison, name, problem = scan:measure(item)
+                scan.loading = scan.loading or problem == "upgradeLoading"
             end
             if Plan.useful(comparison) and name and (not gain or comparison.delta > gain) then
                 best, gain = { id = item, name = name, slot = comparison.slot }, comparison.delta
@@ -85,14 +99,6 @@ local function bestPiece(scan, id, more)
 end
 
 -- Quests --------------------------------------------------------------------
-
-local function placed(list)
-    for _, place in ipairs(list) do
-        if place.map then
-            return place.map
-        end
-    end
-end
 
 --- Who gives a quest or takes it back in a zone, else anywhere.
 function Plan.person(id, role, zone)
@@ -110,8 +116,9 @@ local function indoors(id, place)
 end
 
 -- The zone where there is something to do for a quest of the journal, and
--- whether that is inside a dungeon.
-local function home(platform, mission)
+-- whether that is inside a dungeon. One that is done in more zones stays in
+-- `followed`, where its round is, as long as something is left there.
+local function home(platform, mission, followed)
     local id = mission.id
     local record = Places.all(id)
     if not record then
@@ -128,8 +135,13 @@ local function home(platform, mission)
                 left[#left + 1] = row.place
             end
         end
+        for _, place in ipairs(left) do
+            if place.map == followed then
+                return followed
+            end
+        end
         if left[1] then
-            return placed(left)
+            return left[1].map
         end
         -- Nothing says where its objectives are.
         if #addon.Navigation.objectives(platform, id) > 0 and #record.work > 0 then
@@ -194,32 +206,41 @@ local function journalMission(scan, quest, found)
         end
     end
     mission.piece = bestPiece(scan, quest.id, items)
-    mission.zone, mission.indoors = home(scan.platform, mission)
+    local under = scan.under
+    local followed = under and under.quests[quest.id] and under.zone or nil
+    mission.zone, mission.indoors = home(scan.platform, mission, followed)
     mission.indoors = mission.indoors or found.dungeon ~= nil and not found.ready or nil
     return mission
 end
 
 -- The quests to take ---------------------------------------------------------
 
--- Whether all of a quest is in a zone: where it is done and who takes it back.
+-- Whether all of a quest is in a zone, where it is done and who takes it back; else
+-- the other zone, and whether part of it is inside a dungeon.
 local function stays(id, zone)
     local record = Places.all(id)
     local finish = record and Plan.person(id, "finish", zone)
-    if not finish or finish.map ~= zone then
-        return false, finish and finish.map
+    if not finish then
+        return false
     end
-    for _, place in ipairs(record.work) do
-        if place.map and (place.map ~= zone or indoors(id, place)) then
+    local places = { finish, unpack(record.work) }
+    for _, place in ipairs(places) do
+        if indoors(id, place) then
+            return false, place.map, true
+        end
+    end
+    for _, place in ipairs(places) do
+        if place.map and place.map ~= zone then
             return false, place.map
         end
     end
-    return not indoors(id, finish)
+    return finish.map == zone
 end
 
 -- Why a quest is better left to who gives it, nil when it is worth taking:
 -- "elite", "escort", "poor", "nothing", "level" or "away" with the zone.
 local function against(scan, mission, zone)
-    local inside, elsewhere = stays(mission.id, zone)
+    local whole, elsewhere, inside = stays(mission.id, zone)
     -- Only for who may be taken: each reward is asked to the client.
     local function piece()
         if mission.offered and mission.measured == nil then
@@ -230,11 +251,11 @@ local function against(scan, mission, zone)
     end
     if mission.elite and not scan.grouped then
         return "elite"
-    elseif mission.escort then
+    elseif mission.escort and not scan.wide then
         return "escort"
-    elseif (mission.level or 0) > scan.level + Plan.above then
+    elseif (mission.level or 0) > scan.level + scan.above then
         return "level"
-    elseif not inside then
+    elseif not whole and (inside or not scan.wide or not elsewhere or elsewhere == ISLAND) then
         return "away", elsewhere
     elseif piece() or mission.followed then
         return nil
@@ -245,15 +266,59 @@ local function against(scan, mission, zone)
     end
 end
 
--- What a quest opens in the same zone.
-local function following(facts, id)
-    local rows = {}
-    for _, fact in ipairs(facts) do
-        if addon.contains(fact.any or {}, id) or addon.contains(fact.all or {}, id) then
-            rows[#rows + 1] = fact
+-- The quests done out of the zone of who gives them, by that zone: ZoneQuestData
+-- keeps each under the one where it is done.
+local outside
+local function doneOutside(scan, zone)
+    if not outside then
+        local found = {}
+        for work, facts in pairs(addon.ZoneQuestData) do
+            for _, fact in ipairs(facts) do
+                if fact.start ~= work then
+                    found[fact.start] = found[fact.start] or {}
+                    table.insert(found[fact.start], fact)
+                end
+            end
+            scan.step()
+        end
+        for _, facts in pairs(found) do
+            table.sort(facts, function(a, b)
+                return a.id < b.id
+            end)
+        end
+        outside = found
+    end
+    return outside[zone] or {}
+end
+
+-- What is given in a zone: `facts`, and `opens` with what each quest opens there,
+-- by its ID. Kept while somebody uses it.
+local books = setmetatable({}, { __mode = "v" })
+local function bookOf(scan, zone)
+    local book = books[zone]
+    if book then
+        return book
+    end
+    book = { facts = {}, opens = {} }
+    for _, facts in ipairs({ addon.ZoneQuestData[zone] or {}, doneOutside(scan, zone) }) do
+        for _, fact in ipairs(facts) do
+            if fact.start == zone then
+                book.facts[#book.facts + 1] = fact
+                for _, list in ipairs({ fact.any or {}, fact.all or {} }) do
+                    for _, id in ipairs(list) do
+                        local rows = book.opens[id] or {}
+                        book.opens[id] = rows
+                        if rows[#rows] ~= fact then
+                            rows[#rows + 1] = fact
+                        end
+                    end
+                end
+            end
+            scan.step()
         end
     end
-    return rows
+    books[zone] = book
+    return book
 end
 
 local function questName(scan, id)
@@ -262,6 +327,7 @@ local function questName(scan, id)
         return name
     end
     scan:requestQuest(id)
+    scan.loading = true
     local known = addon.ItemSources.quest(id)
     return known and addon.GameNames.quest(id, known.name) or nil
 end
@@ -270,7 +336,7 @@ local function offerMission(scan, fact)
     local known = scan.offered[fact.id]
     if known == nil then
         known = newMission(scan, fact.id, questName(scan, fact.id), fact.level)
-        known.offered = true
+        known.offered, known.fact = true, fact
         known.elite = known.elite or fact.elite == true
         known.dungeon, known.followed = dungeonOf(scan, fact.id)
         scan.offered[fact.id] = known
@@ -278,24 +344,13 @@ local function offerMission(scan, fact)
     return known
 end
 
--- How much a quest is wanted, also for what comes after it in the zone: a
--- useful piece, a dungeon that is followed, then its experience.
-local function wanted(scan, zone, facts, mission, depth)
-    local merit = (mission.piece and 1 or 0) + (mission.followed and 1 or 0)
-    local xp = mission.xp or 0
-    for _, fact in ipairs(depth > 0 and following(facts, mission.id) or {}) do
-        local other = offerMission(scan, fact)
-        if not against(scan, other, zone) then
-            local more, gives = wanted(scan, zone, facts, other, depth - 1)
-            merit, xp = math.max(merit, more * 0.9), math.max(xp, gives * 0.9)
-        end
-    end
-    return merit, xp
-end
-
-local function possible(scan, fact, expected)
-    return not scan.guided[fact.id]
+--- Whether the character can take a quest, `fact` of ZoneQuestData. The quests of
+--- `expected` count as handed in: they come before it in the round. `scan` is
+--- { platform, member, level, faction, guided? }.
+function Plan.possible(scan, fact, expected)
+    return not (scan.guided and scan.guided[fact.id])
         and not addon.DungeonCatalogue.quest(fact.id)
+        and addon.QuestNeeds.met(scan.platform, fact.id)
         and Reader.canSuggest(
             scan.platform,
             { id = fact.id, source = "zone", zoneFact = fact },
@@ -314,69 +369,136 @@ local everything = setmetatable({}, {
     end,
 })
 
+-- The work on the offers of a zone: what each quest opens, and what was already
+-- found of it. A chain is asked for over and over.
+local Desk = {}
+Desk.__index = Desk
+
+-- Why a quest is not worth taking in this zone, if it is not (against).
+function Desk:against(mission)
+    local known = self.reasons[mission.id]
+    if not known then
+        known = { against(self.scan, mission, self.zone) }
+        self.reasons[mission.id] = known
+    end
+    return known[1], known[2]
+end
+
+-- How much a quest is wanted, also for what comes after it in the zone: a
+-- useful piece, a dungeon that is followed, then its experience.
+function Desk:wanted(mission, depth)
+    local key = mission.id * 4 + depth
+    local known = self.worth[key]
+    if known then
+        return known[1], known[2]
+    end
+    local scan = self.scan
+    local merit = (mission.piece and 1 or 0) + (mission.followed and 1 or 0)
+    local xp = mission.xp or 0
+    for _, fact in ipairs(depth > 0 and self.opens[mission.id] or {}) do
+        if scan.level >= fact.minimum and Plan.possible(scan, fact, everything) then
+            local other = offerMission(scan, fact)
+            if not self:against(other) then
+                local more, gives = self:wanted(other, depth - 1)
+                merit, xp = math.max(merit, more * 0.9), math.max(xp, gives * 0.9)
+            end
+        end
+        scan.step()
+    end
+    self.worth[key] = { merit, xp }
+    return merit, xp
+end
+
+-- What a quest waits for among those of the round: every one of `all` and one of
+-- `any`, which is empty when one of them was already done.
+local function waitsFor(scan, fact, expected)
+    local before, one = { any = {}, all = {} }, false
+    for _, id in ipairs(fact.any or {}) do
+        one = one or scan.platform:read(scan.platform.api.C_QuestLog.IsQuestFlaggedCompleted, id) == true
+    end
+    for kind, list in pairs({ any = not one and fact.any or {}, all = fact.all or {} }) do
+        for _, id in ipairs(list) do
+            if expected[id] and id ~= fact.id then
+                table.insert(before[kind], id)
+            end
+        end
+    end
+    return before
+end
+
 -- Adds to a zone the quests to take, the best first, as long as there is room.
 local function addOffers(scan, row, room)
-    local facts, expected, chosen = addon.ZoneQuestData[row.id] or {}, {}, {}
-    for _, mission in ipairs(row.missions) do
-        expected[mission.id] = true
+    local expected, waiting, open, chosen = {}, {}, {}, {}
+    row.missions, row.refused = { unpack(row.own) }, {}
+    for _, mission in ipairs(row.own) do
+        -- What is handed in elsewhere opens nothing during the round.
+        local taker = Plan.person(mission.id, "finish", row.id)
+        expected[mission.id] = taker ~= nil and taker.map == row.id or nil
     end
-    room = math.min(room, Plan.offers, Plan.quests - #row.missions)
-    row.refused = {}
-    local refused, starting = {}, {}
-    for _, fact in ipairs(facts) do
-        if fact.start == row.id and fact.level >= scan.level - 9 and possible(scan, fact, everything) then
-            starting[#starting + 1] = fact
+    local kept = row.kept or {}
+    room = math.min(room, Plan.offers, Plan.quests - row.work)
+    local book = bookOf(scan, row.id)
+    local desk =
+        setmetatable({ scan = scan, zone = row.id, opens = book.opens, reasons = {}, worth = {} }, Desk)
+    local function consider(fact)
+        local mission = offerMission(scan, fact)
+        local reason, zone = desk:against(mission)
+        -- The round under way keeps what it asks for, also when that was proposed
+        -- only because nothing else was left. Who leaves the group cannot do its elites.
+        if reason and (reason == "elite" or not kept[fact.id]) then
+            row.refused[#row.refused + 1] =
+                { id = fact.id, name = mission.name, reason = reason, zone = zone }
+        elseif mission.name and (room > 0 or kept[fact.id]) then
+            local merit, xp = desk:wanted(mission, 2)
+            -- Those of the round under way come first, and stay in it.
+            merit = merit + (kept[fact.id] and 10 or 0)
+            open[#open + 1] = { fact = fact, mission = mission, merit = merit, xp = xp }
+        end
+    end
+    for _, fact in ipairs(book.facts) do
+        if fact.level >= scan.level - 9 and scan.level >= fact.minimum then
+            if Plan.possible(scan, fact, expected) then
+                consider(fact)
+            else
+                waiting[fact.id] = true
+            end
         end
         scan.step()
     end
-    while true do
-        local best, merit, xp
-        for index, fact in ipairs(starting) do
-            if not chosen[fact.id] and not refused[fact.id] and possible(scan, fact, expected) then
-                local mission = offerMission(scan, fact)
-                local reason, zone = against(scan, mission, row.id)
-                if reason then
-                    refused[fact.id] = true
-                    row.refused[#row.refused + 1] =
-                        { id = fact.id, name = mission.name, reason = reason, zone = zone }
-                elseif mission.name and room > 0 then
-                    local first, second = wanted(scan, row.id, facts, mission, 2)
-                    if not best or first > merit or first == merit and second > xp then
-                        best, merit, xp = mission, first, second
-                    end
+    while open[1] do
+        local best, place
+        for index, entry in ipairs(open) do
+            if not best or entry.merit > best.merit or entry.merit == best.merit and entry.xp > best.xp then
+                best, place = entry, index
+            end
+        end
+        table.remove(open, place)
+        local fact, out = best.fact, room <= 0 and not kept[best.fact.id]
+        -- Another one was chosen instead of it.
+        for _, id in ipairs(fact.excluded or {}) do
+            out = out or expected[id] == true
+        end
+        if not out then
+            chosen[#chosen + 1], expected[fact.id], room = best, true, room - 1
+            row.missions[#row.missions + 1] = best.mission
+            for _, other in ipairs(desk.opens[fact.id] or {}) do
+                if waiting[other.id] and Plan.possible(scan, other, expected) then
+                    waiting[other.id] = nil
+                    consider(other)
                 end
             end
-            if index % 10 == 0 then
-                scan.step()
-            end
         end
-        if not best then
-            break
-        end
-        chosen[best.id], expected[best.id], room = true, true, room - 1
-        best.before = {}
-        row.missions[#row.missions + 1] = best
         scan.step()
     end
-    -- What each of them waits for, among the quests of this round.
-    for _, fact in ipairs(facts) do
-        if chosen[fact.id] then
-            local before = scan.offered[fact.id].before
-            for _, list in ipairs({ fact.any or {}, fact.all or {} }) do
-                for _, id in ipairs(list) do
-                    if expected[id] and id ~= fact.id then
-                        before[#before + 1] = id
-                    end
-                end
-            end
-        end
+    for _, entry in ipairs(chosen) do
+        entry.mission.before = waitsFor(scan, entry.fact, expected)
     end
 end
 
 -- Zones -----------------------------------------------------------------------
 
--- The zone a map belongs to and its continent.
-local function placeOf(platform, map)
+-- The continent of a zone.
+local function landOf(platform, map)
     local maps = platform.api.C_Map
     local info = maps and map and platform:read(maps.GetMapInfo, map)
     return type(info) == "table" and platform:plain(info.parentMapID) or nil
@@ -388,11 +510,16 @@ local function skinner(scan)
 end
 
 -- The beasts of a zone that can be skinned.
+local beasts = {}
 local function herds(zone)
-    local names = {}
-    local spots = addon.GatheringSpots.zones[zone]
-    for _, skin in ipairs(spots and spots.skins or {}) do
-        names[skin[1]] = true
+    local names = beasts[zone]
+    if not names then
+        names = {}
+        local spots = addon.GatheringSpots.zones[zone]
+        for _, skin in ipairs(spots and spots.skins or {}) do
+            names[skin[1]] = true
+        end
+        beasts[zone] = names
     end
     return names
 end
@@ -427,8 +554,9 @@ end
 -- What speaks for a zone besides the experience.
 local function signals(scan, row)
     local pieces
+    row.handIn = 0
     for _, mission in ipairs(row.missions) do
-        row.handIn = (row.handIn or 0) + (mission.ready and 1 or 0)
+        row.handIn = row.handIn + (mission.ready and 1 or 0)
         if mission.followed then
             row.dungeon = row.dungeon or mission.dungeon
         end
@@ -447,22 +575,33 @@ local function signals(scan, row)
         or row.skins == true and scan.followsSkins
 end
 
+-- What a zone is worth: what is handed in there, a quarter of what is still to be
+-- taken, half of what is only done there. Nil when no quest has a place to go to:
+-- its round would be over before it begins.
 local function value(scan, row)
-    local own, offers = 0, 0
+    local stages = {}
     for _, mission in ipairs(row.missions) do
-        if mission.offered then
-            offers = offers + (mission.xp or 0)
-        else
-            own = own + (mission.xp or 0)
-        end
+        stages[mission.id] = mission.ready and "ready" or not mission.offered and "active" or nil
     end
-    row.xp = own + offers
-    local worth = own + offers / 4
+    local tasks = addon.QuestTourStops.tasks(scan.platform, row.id, row.missions, stages, {})
+    if not tasks[1] then
+        return nil
+    end
+    local part = {}
+    for _, task in ipairs(tasks) do
+        part[task.quest] = math.max(part[task.quest] or 0, task.kind == "hand" and 1 or 0.5)
+    end
+    local worth = 0
+    for _, mission in ipairs(row.missions) do
+        local xp = (mission.xp or 0) * (part[mission.id] or 0)
+        worth = worth + (mission.offered and xp / 4 or xp)
+    end
     if row.id == scan.zoneID then
-        return worth * 1.15
+        return worth * Plan.here
     end
-    local here = placeOf(scan.platform, scan.zoneID)
-    return here and placeOf(scan.platform, row.id) ~= here and worth * 0.85 or worth
+    local land = landOf(scan.platform, scan.zoneID)
+    local journey = land ~= nil and landOf(scan.platform, row.id) ~= land
+    return journey and worth * (scan.level < Plan.young and Plan.afoot or Plan.away) or worth
 end
 
 local function first(a, b)
@@ -470,8 +609,9 @@ local function first(a, b)
 end
 
 -- The best three by experience, and of those the ones that also serve what is
--- followed before: on average it costs little. The others after them.
-local function arrange(rows)
+-- followed before: on average it costs little. The others after them. The zone
+-- of the round under way is always there, or its quests would leave it.
+local function arrange(rows, under)
     table.sort(rows, first)
     local top, rest = {}, {}
     for index, row in ipairs(rows) do
@@ -484,23 +624,96 @@ local function arrange(rows)
     for _, row in ipairs(rest) do
         top[#top + 1] = row
     end
+    local followed
     for index = #top, Plan.zones + 1, -1 do
+        followed = top[index].id == under and top[index] or followed
         top[index] = nil
     end
+    top[#top + 1] = followed
     return top
 end
 
 local function addZone(scan, rows, byID, id)
     local row = id and byID[id]
-    if not row and id then
+    if row == nil and id then
         local name = addon.NameCatalog.zoneName(scan.platform, id)
-        row = name and { id = id, name = name, missions = {} } or false
+        row = name and { id = id, name = name, own = {}, work = 0, missions = {} } or false
         byID[id] = row
         if row then
             rows[#rows + 1] = row
         end
     end
     return row or nil
+end
+
+-- Whether a zone is proposed to who has nothing to do there yet: those of their
+-- level, or all when nothing else is left (`wide`). Few zones of another level
+-- have a quest for them, but those few join one level to the next.
+local function proposed(scan, range, wide)
+    local id, low, high = unpack(range)
+    if not wide and (scan.level < low or scan.level > high) then
+        return false
+    elseif id == scan.zoneID then
+        return true
+    end
+    local own = homes[scan.member.raceID]
+    return id ~= ISLAND and (low > 1 or wide or not own or id == own)
+end
+
+-- What is ready to hand in only takes the walk, and is always in the round, as what
+-- was in it before. Of the others as many as a round holds, those that serve
+-- something first.
+local function trim(row)
+    local own, rest, work = {}, {}, 0
+    for _, mission in ipairs(row.own) do
+        local kept = row.kept and row.kept[mission.id]
+        work = work + (kept and not mission.ready and 1 or 0)
+        table.insert((mission.ready or kept) and own or rest, mission)
+    end
+    local most = math.max(0, Plan.quests - work)
+    if #rest > most then
+        local function merit(mission)
+            return ((mission.piece or mission.followed) and 1000000 or 0) + (mission.xp or 0)
+        end
+        table.sort(rest, function(a, b)
+            local one, other = merit(a), merit(b)
+            return one > other or one == other and a.id < b.id
+        end)
+        for index = #rest, most + 1, -1 do
+            rest[index] = nil
+        end
+        row.own = own
+        for _, mission in ipairs(rest) do
+            own[#own + 1] = mission
+        end
+    end
+    row.work = work + #rest
+end
+
+-- The zones with something to do, each with the quests to take there.
+local function survey(scan, rows, byID, room, wide)
+    local found, horde = {}, scan.faction == "Horde"
+    scan.wide, scan.above = wide, wide and Plan.beyond or Plan.above
+    for _, range in ipairs(horde and addon.QuestZonesData.ranges or {}) do
+        if proposed(scan, range, wide) then
+            addZone(scan, rows, byID, range[1])
+        end
+    end
+    for _, row in ipairs(rows) do
+        scan.asks = scan.looked or row.kept ~= nil
+        if horde then
+            addOffers(scan, row, room)
+        else
+            row.missions = row.own
+        end
+        row.value = value(scan, row)
+        if row.value then
+            signals(scan, row)
+            found[#found + 1] = row
+        end
+        scan.step()
+    end
+    return found
 end
 
 -- Too little to keep: it gives a fifth or less and serves nothing else.
@@ -527,13 +740,32 @@ local function poor(platform, mission)
     return mission.part <= 0.5
 end
 
---- { zones = { { id, name, missions, refused, xp, piece?, dungeon?, skins?,
+--- What a plan is made for, as text: the quests of the journal, the level and
+--- whether the character is in a group. Another text asks for another plan.
+function Plan.sign(platform, journal, level)
+    local ids = {}
+    for index, quest in ipairs(journal or {}) do
+        ids[index] = quest.id
+    end
+    table.sort(ids)
+    local grouped = platform:read(platform.api.IsInGroup) == true
+    return ("%s/%s/%s"):format(table.concat(ids, " "), tostring(level), grouped and "group" or "alone")
+end
+
+--- { zones = { { id, name, missions, refused, value, piece?, dungeon?, skins?,
 --- gather?, handIn } }, the best first, group = { missions }, leave = { missions },
---- level }. `scan.judged` are the quests of the journal with what was found.
+--- sign, loading? }. `scan.judged` are the quests of the journal with what was
+--- found; `loading` tells that the client still had to load something.
 function Plan.read(scan)
-    local platform = scan.platform
-    scan.offered, scan.followed = {}, followedDungeons(scan.core)
-    scan.grouped = platform:read(platform.api.IsInGroup) == true
+    local platform, tours = scan.platform, scan.core.tours
+    local under = tours and tours:under()
+    local sign = Plan.sign(platform, scan.journal, scan.level)
+    scan.offered, scan.followed, scan.loading = {}, followedDungeons(scan.core), false
+    scan.grouped, scan.under = platform:read(platform.api.IsInGroup) == true, under
+    -- Until somebody looks at the page the client is asked only for the rewards of
+    -- the round under way: at login it has others to load.
+    scan.looked = tours ~= nil and tours.looked == true
+    scan.asks = scan.looked or under ~= nil
     scan.skinner, scan.gathering = skinner(scan), gathering(scan)
     local guides = addon.Guides and addon.Guides.of(scan.core)
     scan.followsSkins = scan.skinner
@@ -542,48 +774,45 @@ function Plan.read(scan)
             "profession:combined"
         ))
         and true
-    local result = { zones = {}, group = {}, leave = {}, level = scan.level }
-    local byID = {}
+    local result = { zones = {}, group = {}, leave = {}, sign = sign }
+    local rows, byID = {}, {}
     for _, entry in ipairs(scan.judged) do
         local mission = journalMission(scan, entry[1], entry[2])
         if mission.indoors or mission.elite and not mission.ready then
             result.group[#result.group + 1] = mission
         end
-        if not mission.indoors and (mission.ready or not mission.elite or scan.grouped) then
-            local row = addZone(scan, result.zones, byID, mission.zone)
-            if poor(platform, mission) then
-                result.leave[#result.leave + 1] = mission
-            elseif row and #row.missions < Plan.quests then
-                row.missions[#row.missions + 1] = mission
-            end
-        elseif poor(platform, mission) then
+        -- A level gained on the way does not take out what the round asked to take.
+        if not (under and under.quests[mission.id]) and poor(platform, mission) then
             result.leave[#result.leave + 1] = mission
-        end
-        scan.step()
-    end
-    if scan.level < 60 and scan.faction == "Horde" then
-        for _, range in ipairs(addon.QuestZonesData.ranges) do
-            if scan.level >= range[2] and scan.level <= range[3] then
-                addZone(scan, result.zones, byID, range[1])
+        elseif not mission.indoors and (mission.ready or not mission.elite or scan.grouped) then
+            local row = addZone(scan, rows, byID, mission.zone)
+            if row then
+                row.own[#row.own + 1] = mission
             end
         end
-        local log = platform.api.C_QuestLog
-        local limit = log and platform:read(log.GetMaxNumQuestsCanAccept)
-        limit = addon.isInteger(limit, 10, 200) and limit or 40
-        local room = math.max(0, limit - #(scan.journal or {}) - Plan.spare)
-        for _, row in ipairs(result.zones) do
-            addOffers(scan, row, room)
-        end
-    end
-    local rows = {}
-    for _, row in ipairs(result.zones) do
-        if #row.missions > 0 then
-            signals(scan, row)
-            row.value = value(scan, row)
-            rows[#rows + 1] = row
-        end
         scan.step()
     end
-    result.zones = arrange(rows)
+    local followed = under and addZone(scan, rows, byID, under.zone)
+    if followed then
+        followed.kept = under.quests
+    end
+    for _, row in ipairs(rows) do
+        trim(row)
+    end
+    local log = platform.api.C_QuestLog
+    local limit = log and platform:read(log.GetMaxNumQuestsCanAccept)
+    limit = addon.isInteger(limit, 10, 200) and limit or 40
+    local room = math.max(0, limit - #(scan.journal or {}) - Plan.spare)
+    local found = survey(scan, rows, byID, room)
+    if not found[1] then
+        -- Nothing near one's level: harder quests, those that end in another zone,
+        -- and every other zone.
+        found = survey(scan, rows, byID, room, true)
+    end
+    result.zones = arrange(found, under and under.zone)
+    for _, row in ipairs(rows) do
+        row.own, row.work, row.kept = nil, nil, nil
+    end
+    result.loading = scan.loading or nil
     return result
 end

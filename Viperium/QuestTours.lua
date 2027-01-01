@@ -3,7 +3,7 @@ local _, addon = ...
 -- is worked out again only when something happens (a quest taken, an objective
 -- done, a quest handed in or abandoned, a level, another scan), never with
 -- time, and the stop under way stays until it is done, skipped or gone.
-local Stops, Signals = addon.QuestTourStops, addon.SignalReader
+local Stops, Plan, Signals = addon.QuestTourStops, addon.QuestTourPlan, addon.SignalReader
 local Tours = {
     owner = "tour",
     -- Seconds the line of a quest that joined the round is shown.
@@ -23,7 +23,7 @@ end
 function Tours:reset()
     self.round, self.missions, self.previews, self.added = nil, {}, {}, nil
     self.dirty, self.sign, self.journal, self.source, self.kept = true, nil, nil, nil, nil
-    self.led, self.version = nil, (self.version or 0) + 1
+    self.led, self.late, self.version = nil, nil, (self.version or 0) + 1
 end
 
 function Tours:record()
@@ -60,12 +60,22 @@ end
 
 -- What is known ---------------------------------------------------------------
 
---- The zones of the last scan, those put off after the others; nil while there
---- is none.
-function Tours:zones()
+-- What the last scan found (QuestTourPlan.read).
+local function planOf(self)
     local result = self.core.activities.result
-    local tours = result and result.tours
-    if not tours then
+    return result and result.tours or nil
+end
+
+-- At the last level quests give no experience: there are no rounds.
+local function grown(self)
+    return (self.core.groups:level() or 0) >= Plan.last
+end
+
+--- The zones of the last scan, those put off after the others; nil while there
+--- is none, and at the last level.
+function Tours:zones()
+    local tours = planOf(self)
+    if not tours or grown(self) then
         return nil
     end
     local now, off = self.core.platform:serverTime() or 0, self:list("questTourLater")
@@ -110,21 +120,11 @@ local function stageOf(platform, id)
     return stage
 end
 
--- The quests of the journal, as one text: another one asks for another scan.
-local function journalOf(platform)
-    local ids = {}
-    for index, quest in ipairs(addon.NameCatalog.quests(platform) or {}) do
-        ids[index] = quest.id
-    end
-    table.sort(ids)
-    return table.concat(ids, " ")
-end
-
 -- Working it out ------------------------------------------------------------------
 
 -- The round of a zone nobody follows yet.
 function Tours:preview(zone)
-    local source = self.core.activities.result
+    local source = planOf(self)
     local known = self.previews[zone]
     if known and known.source == source then
         return known.round, known.round == nil
@@ -168,14 +168,10 @@ local function belongs(tour, mission)
     if tour.quests[mission.id] or not mission.offered then
         return true
     end
-    for _, fact in ipairs(addon.ZoneQuestData[tour.zone] or {}) do
-        if fact.id == mission.id then
-            for _, list in ipairs({ fact.any or {}, fact.all or {} }) do
-                for _, id in ipairs(list) do
-                    if tour.quests[id] then
-                        return true
-                    end
-                end
+    for _, list in ipairs({ mission.fact.any or {}, mission.fact.all or {} }) do
+        for _, id in ipairs(list) do
+            if tour.quests[id] then
+                return true
             end
         end
     end
@@ -184,17 +180,27 @@ end
 
 -- Takes what the last scan says into the round under way.
 function Tours:gather(tour)
-    local result = self.core.activities.result
-    if not result or not result.tours or self.source == result then
+    local tours = planOf(self)
+    if not tours or self.source == tours then
         return
     end
-    self.source = result
-    local row = self:row(tour.zone) or self.kept and self.kept.id == tour.zone and self.kept
+    self.source = tours
+    local row = self:row(tour.zone)
     if not row then
-        local name = addon.NameCatalog.zoneName(self.core.platform, tour.zone)
-        row = { id = tour.zone, name = name or "", missions = {}, refused = {} }
+        if not self.kept or self.kept.id ~= tour.zone then
+            local name = addon.NameCatalog.zoneName(self.core.platform, tour.zone)
+            self.kept = { id = tour.zone, name = name or "", missions = {}, refused = {} }
+        end
+        return
     end
     self.kept = row
+    for _, refused in ipairs(row.refused or {}) do
+        local mission = self.missions[refused.id]
+        -- One in the journal stays: only what is still to be taken is left.
+        if mission and mission.offered and not stageOf(self.core.platform, refused.id) then
+            self.missions[refused.id] = nil
+        end
+    end
     for _, mission in ipairs(row.missions) do
         if belongs(tour, mission) then
             if not tour.quests[mission.id] then
@@ -208,6 +214,36 @@ function Tours:gather(tour)
     end
 end
 
+-- Takes out the quests that the character can no longer take: what they follow
+-- was abandoned, skipped or is for a group.
+local function forgo(core, missions, stages)
+    local member = core.roster.members[core.character]
+    local asker = {
+        platform = core.platform,
+        member = member,
+        level = core.groups:level(),
+        faction = core.platform:read(core.platform.api.UnitFactionGroup, "player"),
+    }
+    local expected, more = {}, member ~= nil and asker.level ~= nil
+    for _, mission in ipairs(missions) do
+        expected[mission.id] = true
+    end
+    while more do
+        more = false
+        for index = #missions, 1, -1 do
+            local mission = missions[index]
+            if
+                mission.fact
+                and not stages[mission.id]
+                and not Plan.possible(asker, mission.fact, expected)
+            then
+                table.remove(missions, index)
+                expected[mission.id], more = nil, true
+            end
+        end
+    end
+end
+
 -- The quests still in the round and how they stand.
 local function live(self, tour)
     local platform = self.core.platform
@@ -217,9 +253,15 @@ local function live(self, tour)
         ids[#ids + 1] = id
     end
     table.sort(ids)
+    local grouped = platform:read(platform.api.IsInGroup) == true
     for _, id in ipairs(ids) do
         local mission = self.missions[id]
         local stage = stageOf(platform, id)
+        -- What was skipped is who gives it, or its work: who takes it all the same, or
+        -- finishes it, has it in the round as the others.
+        if stage == "ready" or stage and not tour.taken[id] then
+            tour.skips[id] = nil
+        end
         -- Once taken and no more there, it was abandoned.
         if stage and stage ~= "done" then
             tour.taken[id] = true
@@ -233,39 +275,47 @@ local function live(self, tour)
             self.missions[id] = nil
         end
         stages[id] = stage
-        if stage ~= "done" and not gone and (tour.skips[id] or 0) < 2 then
+        -- Alone again, a quest for a group waits for the next one.
+        local hard = mission.elite and not grouped and stage ~= "ready"
+        if stage ~= "done" and not gone and not hard and (tour.skips[id] or 0) < 2 then
             missions[#missions + 1] = mission
         end
     end
-    -- What waits for a quest that is out is out too.
-    local more = true
-    while more do
-        more = false
-        for index = #missions, 1, -1 do
-            local mission = missions[index]
-            if not stages[mission.id] then
-                for _, before in ipairs(mission.before or {}) do
-                    if stages[before] ~= "done" and (tour.skips[before] or 0) >= 2 then
-                        table.remove(missions, index)
-                        more = true
-                        break
-                    end
-                end
-            end
-        end
-    end
+    forgo(self.core, missions, stages)
     return missions, stages
 end
 
--- Moves the round on: the stop under way is done when nothing of it is left.
-local function settle(tour, round)
+-- Whether some of the stop under way was done: its quests may also have left the
+-- round, abandoned or for a group.
+local function moved(platform, tour, missions)
+    local inside = {}
+    for _, mission in ipairs(missions) do
+        inside[mission.id] = true
+    end
+    for key in pairs(tour.under) do
+        local kind, id = key:match("^(%a+):(%d+)")
+        id = tonumber(id)
+        local stage = id and stageOf(platform, id)
+        if
+            stage == "done"
+            or kind == "take" and stage ~= nil
+            or kind == "work" and (stage == "ready" or stage ~= nil and inside[id] == true)
+        then
+            return true
+        end
+    end
+    return false
+end
+
+-- Moves the round on: the stop under way is over when nothing of it is left.
+local function settle(platform, tour, round, missions)
     local left = false
     for _, stop in ipairs(round.stops) do
         for _, task in ipairs(stop.tasks) do
             left = left or tour.under[Stops.key(task)] == true
         end
     end
-    if next(tour.under) and not left then
+    if not left and moved(platform, tour, missions) then
         tour.done = tour.done + 1
         for _, stop in ipairs(round.stops) do
             stop.number = stop.number + 1
@@ -301,7 +351,7 @@ function Tours:work()
     table.sort(out, function(a, b)
         return a.id < b.id
     end)
-    local tasks, meanwhile = Stops.tasks(platform, tour.zone, missions, stages, late)
+    local tasks, meanwhile = Stops.tasks(platform, tour.zone, missions, stages, late, tour.under)
     local sign = Stops.sign(tasks, meanwhile)
     if self.round and self.sign == sign then
         -- Only the counts changed, if anything: the way stays as it is.
@@ -320,7 +370,7 @@ function Tours:work()
         if self:under() ~= tour then
             return
         end
-        settle(tour, round)
+        settle(platform, tour, round, missions)
         round.out = out
         self.round, self.sign = round, sign
         local stop = round.stops[1]
@@ -460,7 +510,9 @@ function Tours:canAbandon(id)
 end
 
 -- Chooses the quest to abandon, gives its number to `act` and puts back the one
--- chosen before. The number the client has is checked: never another quest.
+-- chosen before, and the one that the question of the client is about: its
+-- "Yes" would abandon ours. The number the client has is checked: never another
+-- quest.
 local function choose(platform, id, act)
     local log = abandoning(platform)
     if not log then
@@ -468,10 +520,15 @@ local function choose(platform, id, act)
     end
     return platform:read(function()
         local before = type(log.GetSelectedQuest) == "function" and platform:plain(log.GetSelectedQuest())
+        local asked = platform:plain(log.GetAbandonQuest())
         log.SetSelectedQuest(id)
         log.SetAbandonQuest()
         local right = platform:plain(log.GetAbandonQuest()) == id
         local result = right and act(log)
+        if addon.Profile.id(asked) and asked ~= id and platform:plain(log.IsOnQuest(asked)) == true then
+            log.SetSelectedQuest(asked)
+            log.SetAbandonQuest()
+        end
         if type(before) == "number" and before > 0 and before ~= id then
             log.SetSelectedQuest(before)
         end
@@ -519,8 +576,9 @@ function Tours:crowded(stop)
 end
 
 --- What the window shows: nil when it stays away, else { kind = "stop", stop,
---- following } , { kind = "leave", mission, index, count, following }, { kind =
---- "next", row } or { kind = "over" }, with the round.
+--- following } , { kind = "wait" } while it is not known yet what comes next,
+--- { kind = "leave", mission, index, count, following }, { kind = "next", row } or
+--- { kind = "over" }, with the round.
 function Tours:state()
     local tour, round = self:under(), self.round
     if not tour or not round or round.zone ~= tour.zone or indoors(self.core.platform) then
@@ -535,6 +593,8 @@ function Tours:state()
     local stop = round.stops[1]
     if stop and not self:crowded(stop) then
         return { kind = "stop", round = round, stop = stop, following = round.stops[2] }
+    elseif not stop and self.late then
+        return { kind = "wait", round = round }
     end
     local leaves = self:leaves()
     if leaves[1] then
@@ -607,21 +667,23 @@ function Tours:journalChanged()
     self.dirty = true
 end
 
--- Whether the scan of the advice is older than the journal: only then, and not
--- at every creature killed, another one is asked for.
+-- Whether the last rounds were made for the journal, the level and the group of
+-- now: only when they were not, and not at every creature killed, others are
+-- asked for, and the scan that makes them does not wait for its turn.
 function Tours:follow()
-    local core = self.core
-    local journal = journalOf(core.platform) .. "/" .. tostring(core.groups:level())
-    if self.journal ~= journal then
-        local result = core.activities.result
-        self.journal, self.wanted = journal, result and result.tours or false
+    local core, tours = self.core, planOf(self)
+    local activities = core.activities
+    local sign = Plan.sign(core.platform, addon.NameCatalog.quests(core.platform), core.groups:level())
+    if self.journal ~= sign then
+        self.journal, self.dirty = sign, true
     end
-    if self.wanted ~= nil then
-        local result = core.activities:snapshot()
-        if result and result.tours and result.tours ~= self.wanted then
-            self.wanted = nil
-            self.dirty = true
-        end
+    self.late = not tours or tours.sign ~= sign
+    if self.late then
+        activities:snapshot()
+        activities:hurry()
+    elseif tours.loading then
+        -- The client is still loading names and rewards: each asks for another scan.
+        activities:snapshot()
     end
 end
 
@@ -634,11 +696,19 @@ function Tours:tick()
         self:reset()
         self.owner = self.core.character
     end
+    if self:under() and grown(self) then
+        self:stop()
+    end
     if not self:under() then
+        -- A round closed in a fight left its arrow.
+        self:release()
+        if self.looked and not planOf(self) and not grown(self) then
+            self:follow()
+        end
         return nil
     end
     self:follow()
-    if self.dirty or self.source ~= self.core.activities.result then
+    if self.dirty or self.source ~= planOf(self) then
         self:work()
     end
     local state = self:state()

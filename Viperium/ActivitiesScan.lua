@@ -91,6 +91,10 @@ end
 function Scan:publish(result)
     local service = self.service
     if self:current() then
+        -- The rounds are made after the rest (planTours): those of before stay
+        -- meanwhile. At the last level there are none.
+        local before = self.level < addon.QuestTourPlan.last and service.result
+        result.tours = before and before.tours or nil
         service:publish(result)
         service.publishedRevision = self.revision
         service.publishedProfile = self.chosenProfile
@@ -735,12 +739,28 @@ function Scan:addLoot(row)
     return completed
 end
 
--- The rounds come last: they look at the rewards of many quests, and the rest of
--- the advice must not wait for them. The ones before stay meanwhile.
+-- The rounds come last, out of the scan: they look at many quests, and the rest of
+-- the advice must not wait for them.
 function Scan:planTours()
-    local completed = addon.copy(self.service.result or self.result)
-    completed.tours = addon.QuestTourPlan.read(self)
-    self:publish(completed)
+    local service, slices = self.service, self.core.slices
+    if self.level >= addon.QuestTourPlan.last then
+        return
+    end
+    local function keep(tours)
+        if self:current() then
+            service:keepTours(tours)
+        else
+            service:invalidate()
+        end
+    end
+    if not slices then
+        keep(addon.QuestTourPlan.read(self))
+        return
+    end
+    slices:run("tours", function()
+        self.step = addon.breathe
+        return addon.QuestTourPlan.read(self)
+    end, keep, true)
 end
 
 -- The loot of the expeditions takes the longest: a list already on screen is
@@ -781,10 +801,7 @@ function Service:scan(member, level, now)
     if not scan.result.hasJournal or not scan.result.hasDungeons then
         self.nextRead = math.min(self.nextRead or now + 15, now + 15)
     end
-    scan.result.tours = self.result and self.result.tours
     scan:compareLoot()
-    -- Nothing else of the advice changes from here on (Service:snapshot).
-    self.touring = true
     scan:planTours()
     -- Finish the existing cooperative job, including pending data requests.
     -- Never publish across revisions; schedule one ordinary deferred rescan.

@@ -1214,6 +1214,8 @@ function Fixtures.views(ui, client)
         -- The rewards the client still has to send bring another reading.
         if not view or not view.snapshot or view.loading or advice.job or advice.nextRead then
             return false
+        elseif not (advice.result and advice.result.tours) then
+            return false
         end
         local zone = view.chapter == "tour" and view.tour:current()
         return not zone or view.core.tours:read(zone) ~= nil
@@ -5325,8 +5327,16 @@ function Fixtures.views(ui, client)
             ui.entrance:show(asked)
         end)
     end
-    -- The window of a round: a stop under way, what to leave, where to go next.
-    for name, kind in pairs({ fermata = "stop", lascia = "leave", finito = "next", ridotto = "small" }) do
+    -- The window of a round: a stop under way, what to leave, where to go next, while
+    -- it is not known yet and when there is nowhere to go.
+    for name, kind in pairs({
+        fermata = "stop",
+        lascia = "leave",
+        finito = "next",
+        ridotto = "small",
+        attesa = "wait",
+        basta = "over",
+    }) do
         floating("giro-" .. name, function()
             return ui.tourCard.frame
         end, function() end)
@@ -5337,10 +5347,11 @@ function Fixtures.views(ui, client)
         view.ready = function()
             local tours = core.tours
             core.activities:snapshot()
-            if not tours:row(1446) then
+            local zones = tours:zones() or {}
+            if not zones[1] then
                 return false
             elseif not tours:under() then
-                tours:start(1446)
+                tours:start(zones[1].id)
             end
             local round = tours.round
             if not round then
@@ -5353,7 +5364,9 @@ function Fixtures.views(ui, client)
                 state.count, state.stop = 2, nil
                 state.following = { name = "Khan Dez'hepah" }
             elseif kind == "next" then
-                state.row, state.stop = tours:zones()[2], nil
+                state.row, state.stop = zones[2], nil
+            elseif kind == "wait" or kind == "over" then
+                state.stop, state.following = nil, nil
             end
             ui.tourCard:saved().small = kind == "small" or nil
             tours.tick = function()

@@ -109,12 +109,14 @@ test("the way is never much longer than the shortest one", function()
     equal(worst < 1.35, true, worst)
 end)
 
--- A character of level 54 in Un'Goro Crater with the quests of `journal` ({ id,
--- title, objectives, ready }), which the test changes as the game would.
-local function crater(journal)
+-- A character of level 54 in Un'Goro Crater, or another one (`who` = { level, race,
+-- zone }), with the quests of `journal` ({ id, title, objectives, ready }), which
+-- the test changes as the game would.
+local function crater(journal, who)
+    who = who or {}
     local world = World.new()
     local player = world:player("Scout", 1)
-    player.classID, player.raceID, player.level = 3, 8, 54
+    player.classID, player.raceID, player.level = 3, who.race or 8, who.level or 54
     local core = world:connect(player)
     local api = core.platform.api
     core.slices = addon.Slices.new(core.platform, { SetScript = function() end })
@@ -123,8 +125,9 @@ local function crater(journal)
         world = world,
         core = core,
         api = api,
+        player = player,
         done = {},
-        zone = 1449,
+        zone = who.zone or 1449,
         x = 0.7,
         y = 0.76,
     }
@@ -140,6 +143,12 @@ local function crater(journal)
     end
     api.UnitFactionGroup = function()
         return "Horde"
+    end
+    api.IsInGroup = function()
+        return game.grouped == true
+    end
+    api.InCombatLockdown = function()
+        return game.fighting == true
     end
     api.Enum.UIMapType = { Zone = 3 }
     api.C_Map = {
@@ -165,7 +174,13 @@ local function crater(journal)
         end,
         GetInfo = function(index)
             local quest = journal[index]
-            return quest and { title = quest.title, questID = quest.id, level = quest.level or 54 }
+            return quest
+                and {
+                    title = quest.title,
+                    questID = quest.id,
+                    level = quest.level or 54,
+                    suggestedGroup = quest.group,
+                }
         end,
         GetTitleForQuestID = function(id)
             return "Quest " .. id
@@ -189,6 +204,58 @@ local function crater(journal)
     function game.changed()
         core.activities:journalChanged()
         core.tours:journalChanged()
+    end
+    -- What the player does with a quest: it has one objective, five creatures.
+    function game.take(id, more)
+        local quest = {
+            id = id,
+            title = "Quest " .. id,
+            objectives = { { type = "monster", text = "Killed: 0/5", numFulfilled = 0, numRequired = 5 } },
+        }
+        for key, value in pairs(more or {}) do
+            quest[key] = value
+        end
+        journal[#journal + 1] = quest
+        game.changed()
+        return quest
+    end
+    function game.finish(id)
+        local quest = entry(id)
+        quest.ready = true
+        for _, objective in ipairs(quest.objectives) do
+            objective.numFulfilled, objective.finished = objective.numRequired, true
+        end
+        game.changed()
+    end
+    function game.drop(id)
+        for index, quest in ipairs(journal) do
+            if quest.id == id then
+                table.remove(journal, index)
+                break
+            end
+        end
+        game.changed()
+    end
+    function game.hand(id)
+        game.done[id] = true
+        game.drop(id)
+    end
+    -- As if all the quests had been done but these, and those under a level.
+    function game.only(ids, level)
+        local left, levels = {}, {}
+        for _, id in ipairs(ids) do
+            left[id] = true
+        end
+        for _, facts in pairs(addon.ZoneQuestData) do
+            for _, fact in ipairs(facts) do
+                levels[fact.id] = fact.level
+            end
+        end
+        setmetatable(game.done, {
+            __index = function(_, id)
+                return not left[id] and (not level or (levels[id] or 0) <= level)
+            end,
+        })
     end
     -- Until nothing is being worked out any more.
     function game.settle()
@@ -295,7 +362,8 @@ test("a stop skipped goes last, skipped again it leaves the round and can come b
         for _, line in ipairs(stop.lines) do
             begun = begun or skipped[line.quest] == true
             -- After them only what waits for them.
-            equal(begun and not skipped[line.quest] and line.mission.before[1] == nil, false)
+            local before = line.mission.before
+            equal(begun and not skipped[line.quest] and not (before.any[1] or before.all[1]), false)
         end
     end
     for _ = 1, 30 do
@@ -405,4 +473,389 @@ test("what gives a fifth or less is for the end, and only that quest is abandone
     equal(#gone, 1)
     tours:keep(2875)
     equal(#tours:leaves(), 0)
+end)
+
+-- Whether a line of a round is there, by its kind and quest: "take4292".
+local function has(round, words)
+    return names(round):find(words, 1, true) ~= nil
+end
+
+test("what follows an abandoned quest leaves the round with it", function()
+    local game = hunting()
+    game.core.tours:start(1449)
+    equal(has(game.settle().round, "take4292"), true)
+    game.drop(4291)
+    local words = names(game.settle().round)
+    equal(words:find("4291", 1, true), nil)
+    equal(words:find("4292", 1, true), nil, words)
+end)
+
+test("a quest is taken after all those it follows, and only when they are there", function()
+    local game = crater({})
+    -- Three pylons after the first talk, then what asks for all the three.
+    game.only({ 4284, 4285, 4287, 4288, 4321 })
+    game.settle()
+    local tours = game.core.tours
+    tours:start(1449)
+    local words = names(game.settle().round)
+    for _, id in ipairs({ 4285, 4287, 4288 }) do
+        equal(words:find("hand4284", 1, true) < words:find("take" .. id, 1, true), true, words)
+        equal(words:find("hand" .. id, 1, true) < words:find("take4321", 1, true), true, words)
+    end
+    -- One of the three abandoned: the last one waits for another day.
+    game.hand(4284)
+    for _, id in ipairs({ 4285, 4287, 4288 }) do
+        game.take(id)
+    end
+    game.settle()
+    game.drop(4287)
+    words = names(game.settle().round)
+    equal(words:find("hand4285", 1, true) ~= nil, true, words)
+    equal(words:find("4321", 1, true), nil, words)
+end)
+
+test("of two quests that exclude each other only one is proposed", function()
+    local game = crater({}, { level = 18, race = 2, zone = 1413 })
+    game.only({ 6541, 6543 })
+    game.settle()
+    local missions = game.core.tours:row(1413).missions
+    equal(#missions, 1)
+    equal(missions[1].id, 6543, "the one that gives more")
+end)
+
+test("a skipped quest that is taken all the same is in the round as the others", function()
+    local game = hunting()
+    local tours = game.core.tours
+    tours:start(1449)
+    local quest = game.settle().stop.lines[1].quest
+    tours:skip()
+    game.settle()
+    equal(tours:under().skips[quest], 1)
+    game.take(quest)
+    game.settle()
+    equal(tours:under().skips[quest], nil)
+    -- Abandoned it is out, also with the next scans.
+    game.drop(quest)
+    game.settle()
+    equal(has(game.settle().round, tostring(quest)), false)
+end)
+
+test("the skipped stop whose turn has come stays, whatever joins the round", function()
+    local game = hunting()
+    local tours = game.core.tours
+    tours:start(1449)
+    local state = game.settle()
+    local quest = state.stop.lines[1].quest
+    tours:skip()
+    for _ = 1, 30 do
+        state = game.settle()
+        if state.stop.lines[1].quest == quest then
+            break
+        end
+        tours:skip()
+    end
+    equal(state.stop.lines[1].quest, quest)
+    game.take(3882)
+    equal(game.settle().stop.lines[1].quest, quest)
+end)
+
+test("the quests of a round stay in it after a /reload and a level", function()
+    local game = hunting()
+    local tours = game.core.tours
+    tours:start(1449)
+    local state = game.settle()
+    local inside = {}
+    for id in names(state.round):gmatch("%a(%d+)") do
+        inside[id] = true
+    end
+    for _, line in ipairs(state.stop.lines) do
+        game.take(line.quest)
+    end
+    game.settle()
+    tours:reset()
+    game.core.activities:invalidate()
+    game.player.level = 55
+    local words = names(game.settle().round)
+    for _, row in ipairs(tours.round.meanwhile) do
+        words = words .. " while" .. row.mission.id
+    end
+    for id in pairs(inside) do
+        equal(words:find("%a" .. id) ~= nil, true, id .. " left " .. words)
+    end
+end)
+
+test("a round holds twelve quests, and all those to hand in", function()
+    local ids, journal = {}, {}
+    for _, fact in ipairs(addon.ZoneQuestData[1449]) do
+        if fact.start == 1449 then
+            ids[#ids + 1] = fact.id
+        end
+    end
+    for index = 1, 20 do
+        journal[index] = {
+            id = ids[index],
+            title = "Quest " .. ids[index],
+            ready = index > 15,
+            objectives = index <= 15
+                    and { { type = "monster", text = "Killed: 0/5", numFulfilled = 0, numRequired = 5 } }
+                or {},
+        }
+    end
+    local game = crater(journal)
+    game.only({})
+    game.settle()
+    local ready, others = 0, 0
+    for _, mission in ipairs(game.core.tours:row(1449).missions) do
+        ready, others = ready + (mission.ready and 1 or 0), others + (mission.ready and 0 or 1)
+    end
+    equal(ready, 5)
+    equal(others, addon.QuestTourPlan.quests)
+end)
+
+test("the round followed stays among the zones, also when six others give more", function()
+    local game = hunting()
+    local tours = game.core.tours
+    tours:start(1449)
+    game.settle()
+    -- Nothing more to take in the crater, and something to hand in all around.
+    game.only({ 4291 })
+    for zone, facts in pairs(addon.ZoneQuestData) do
+        local count = 0
+        for _, fact in ipairs(facts) do
+            local taker = addon.QuestTourPlan.person(fact.id, "finish", zone)
+            if zone ~= 1449 and fact.start == zone and fact.level >= 50 and taker and taker.map == zone then
+                count = count + 1
+                if count <= 4 and #game.journal < 36 then
+                    game.take(fact.id, { ready = true, level = fact.level, objectives = {} })
+                end
+            end
+        end
+    end
+    game.settle()
+    local zones, there = tours:zones(), false
+    for _, row in ipairs(zones) do
+        there = there or row.id == 1449
+    end
+    equal(#zones > addon.QuestTourPlan.zones, true, #zones)
+    equal(there, true)
+end)
+
+test("a quest for a group is in the round of who is in a group", function()
+    local game = hunting()
+    local tours = game.core.tours
+    tours:start(1449)
+    game.take(3882, { group = 3 })
+    equal(has(game.settle().round, "3882"), false)
+    game.grouped = true
+    local state = game.settle()
+    equal(has(state.round, "3882"), true)
+    game.grouped = false
+    equal(has(game.settle().round, "3882"), false)
+    equal(tours:leaves()[1], nil)
+end)
+
+test("the last level ends the round, without other ones", function()
+    local game = hunting()
+    local tours = game.core.tours
+    game.player.level = 59
+    game.settle()
+    tours:start(1449)
+    equal(game.settle().kind, "stop")
+    game.player.level = 60
+    equal(game.settle(), nil)
+    equal(tours:under(), nil)
+    equal(tours:zones(), nil)
+end)
+
+test("who begins is shown the zone of the race, or the one where they are", function()
+    local function first(who)
+        local game = crater({}, who)
+        game.settle()
+        local ids = {}
+        for _, row in ipairs(game.core.tours:zones()) do
+            ids[#ids + 1] = row.id
+        end
+        table.sort(ids)
+        return table.concat(ids, " ")
+    end
+    equal(first({ level = 3, race = 2, zone = 1411 }), "1411")
+    equal(first({ level = 3, race = 5, zone = 1420 }), "1420")
+    -- An orc who went to Tirisfal Glades.
+    equal(first({ level = 3, race = 2, zone = 1420 }), "1411 1420")
+    -- Zephras Isle is opened by a pack: only for who is there.
+    equal(first({ level = 3, race = 2, zone = 2521 }), "1411 2521")
+end)
+
+test("with nothing left near one's level it looks further, not at an empty page", function()
+    for _, level in ipairs({ 14, 22, 29, 45 }) do
+        local game = crater({}, { level = level, race = 2, zone = 1413 })
+        game.only({}, level + 1)
+        game.settle()
+        local zones = game.core.tours:zones()
+        equal(#zones > 0, true, level)
+        game.core.tours:start(zones[1].id)
+        game.zone = zones[1].id
+        equal(game.settle().kind, "stop", level)
+    end
+end)
+
+test("a quest is handed in only when nothing of it is missing", function()
+    local function thing(text)
+        return { type = "item", text = text .. ": 0/1", numFulfilled = 0, numRequired = 1 }
+    end
+    local game = crater({}, { level = 38, race = 2, zone = 1418 })
+    -- Where the second potion comes from nobody knows.
+    game.take(
+        715,
+        { level = 37, objectives = { thing("Healing Potion"), thing("Lesser Invisibility Potion") } }
+    )
+    game.settle()
+    local tours = game.core.tours
+    tours:start(1418)
+    local state = game.settle()
+    equal(has(state.round, "hand715"), false, names(state.round))
+    game.finish(715)
+    state = game.settle()
+    equal(has(state.round, "hand715"), true, names(state.round))
+end)
+
+test("what is given in a zone and done elsewhere is named, and comes when nothing else is left", function()
+    local game = crater({}, { zone = 1452 })
+    game.done[3908] = true
+    game.settle()
+    local said
+    for _, refused in ipairs(game.core.tours:row(1452).refused) do
+        said = refused.id == 3909 and refused or said
+    end
+    equal(said.reason, "away")
+    equal(said.zone ~= nil and said.zone ~= 1452, true)
+    game = crater({}, { zone = 1452 })
+    game.only({ 3909 })
+    game.settle()
+    local zones = game.core.tours:zones()
+    equal(#zones, 1)
+    equal(zones[1].id, 1452)
+    equal(zones[1].missions[1].id, 3909)
+end)
+
+test("what was proposed because nothing else was left stays in its round when something comes", function()
+    local game = crater({}, { zone = 1452 })
+    game.only({ 3909 })
+    game.settle()
+    game.core.tours:start(1452)
+    equal(has(game.settle().round, "take3909"), true)
+    -- Now there is something else to do, in another zone.
+    game.take(4291)
+    game.settle()
+    equal(game.core.tours:row(1449) ~= nil, true)
+    game.core.tours:reset()
+    game.core.activities:invalidate()
+    equal(has(game.settle().round, "take3909"), true)
+end)
+
+test("a quest that the character cannot take yet is not proposed", function()
+    local met = addon.QuestNeeds.met
+    addon.QuestNeeds.met = function(platform, id)
+        return id ~= 4284 and met(platform, id)
+    end
+    local game = crater({})
+    game.only({ 4284, 4285, 4289 })
+    game.settle()
+    addon.QuestNeeds.met = met
+    local missions = game.core.tours:row(1449).missions
+    equal(#missions, 1)
+    equal(missions[1].id, 4289)
+end)
+
+test("after the last stop the window waits for the next scan before it says what comes", function()
+    local game = hunting()
+    game.only({ 4291 })
+    game.settle()
+    local core = game.core
+    core.tours:start(1449)
+    game.finish(4291)
+    equal(names(game.settle().round), "1:hand4291")
+    game.hand(4291)
+    local kinds = {}
+    for _ = 1, 200 do
+        game.world:step(0.5)
+        core.activities:snapshot()
+        local state = core.tours:tick()
+        while #core.slices.jobs > 0 do
+            core.slices:pump()
+        end
+        if state.kind ~= kinds[#kinds] then
+            kinds[#kinds + 1] = state.kind
+        end
+    end
+    equal(table.concat(kinds, " "), "stop wait over")
+end)
+
+test(
+    "the rewards are asked to the client once somebody looks at a round, and for the one under way",
+    function()
+        local game = crater({})
+        local items, asked = game.api.C_Item or {}, {}
+        game.api.C_Item = items
+        items.IsItemDataCachedByID = function()
+            return false
+        end
+        items.RequestLoadItemDataByID = function(id)
+            asked[id] = true
+        end
+        -- What a quest of the crater gives; the advice asks for its own.
+        game.settle()
+        equal(asked[11908], nil)
+        game.core.tours:look()
+        game.settle()
+        equal(asked[11908], true)
+    end
+)
+
+test("what the client was asking about is the same after the items of a quest are named", function()
+    local game = hunting()
+    game.take(2875)
+    local log, selected, chosen = game.api.C_QuestLog, 4291, 4291
+    log.GetSelectedQuest = function()
+        return selected
+    end
+    log.SetSelectedQuest = function(id)
+        selected = id
+    end
+    log.SetAbandonQuest = function()
+        chosen = selected
+    end
+    log.GetAbandonQuest = function()
+        return chosen
+    end
+    log.AbandonQuest = function()
+        error("nobody asked for it")
+    end
+    log.GetAbandonQuestItems = function()
+        return { 6948 }
+    end
+    equal(#game.core.tours:lost(2875) <= 1, true)
+    equal(chosen, 4291)
+    equal(selected, 4291)
+end)
+
+test("a quest done in two zones stays in the round that is followed while something is left there", function()
+    local game = crater({}, { level = 23, race = 2, zone = 1440 })
+    -- The second of its four things comes from another zone.
+    local quest = game.take(6571, { level = 27 })
+    quest.objectives = {}
+    for index = 1, 4 do
+        quest.objectives[index] =
+            { type = "item", text = "Thing " .. index .. ": 0/1", numFulfilled = 0, numRequired = 1 }
+    end
+    game.settle()
+    local tours = game.core.tours
+    tours:start(1440)
+    game.settle()
+    quest.objectives[1].numFulfilled, quest.objectives[1].finished = 1, true
+    game.changed()
+    equal(has(game.settle().round, "work6571"), true)
+    tours:reset()
+    game.core.activities:invalidate()
+    equal(has(game.settle().round, "work6571"), true)
 end)

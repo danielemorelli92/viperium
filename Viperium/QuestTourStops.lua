@@ -22,7 +22,8 @@ local function person(id, role, zone)
 end
 
 -- The places where a quest is still done in the zone, as tasks; `elsewhere`
--- tells that some of it is done out of it.
+-- tells that some of it is done out of it, `loose` is something missing that has
+-- no place, or only the zone.
 local function works(platform, mission, zone, taken)
     local id, tasks, elsewhere, loose = mission.id, {}, false, nil
     local objectives = taken and addon.ActivityReader.objectives(platform, id) or nil
@@ -42,7 +43,7 @@ local function works(platform, mission, zone, taken)
                 objective = row.objective,
                 mission = mission,
             }
-        elseif place.map then
+        elseif place.map and place.map ~= zone then
             elsewhere = true
         else
             loose = loose or row
@@ -75,11 +76,91 @@ local function waits(task, other)
     return false
 end
 
---- The tasks of a round and the quests done on the way. `missions` are those of
---- the round, `stages` how each stands (nil not taken, "active", "ready",
---- "done"), `late` the quests to leave for last.
-function Stops.tasks(platform, zone, missions, stages, late)
-    local tasks, meanwhile, hands, first = {}, {}, {}, {}
+-- What is scattered all over the zone is done meanwhile, as long as there is other
+-- work that does not wait for it: then its places are no stops, and it is handed
+-- in after that work. Alone it is a stop as the others, and so is the one of now.
+local function scatter(tasks, solid, row, hand, under)
+    local other, own = {}, {}
+    for _, task in ipairs(row.tasks) do
+        if under[Stops.key(task)] then
+            return false
+        end
+    end
+    for _, task in ipairs(solid) do
+        if not hand or not waits(task, hand) then
+            other[#other + 1] = task
+        end
+    end
+    if #other < 2 then
+        return false
+    end
+    for _, task in ipairs(row.tasks) do
+        own[task] = true
+    end
+    for index = #tasks, 1, -1 do
+        if own[tasks[index]] then
+            table.remove(tasks, index)
+        end
+    end
+    if hand then
+        for _, task in ipairs(hand.after) do
+            if not own[task] then
+                other[#other + 1] = task
+            end
+        end
+        hand.after = other
+    end
+    return true
+end
+
+-- Whether a quest cannot be taken yet, whatever is handed in here: one of those it
+-- follows is not.
+local function early(before, stages, hands)
+    local one = before.any[1] == nil
+    for _, id in ipairs(before.any) do
+        one = one or stages[id] == "done" or hands[id] ~= nil
+    end
+    for _, id in ipairs(before.all) do
+        one = one and (stages[id] == "done" or hands[id] ~= nil)
+    end
+    return not one
+end
+
+-- A quest is taken after those it follows. When they are not handed in here it is
+-- out, and with it what follows it.
+local function follow(tasks, missions, stages, first, hands)
+    local out, more = {}, true
+    while more do
+        more = false
+        for _, mission in ipairs(missions) do
+            local id, before = mission.id, mission.before
+            if first[id] and before and not out[id] and early(before, stages, hands) then
+                out[id], hands[id], more = true, nil, true
+            end
+        end
+    end
+    for index = #tasks, 1, -1 do
+        if out[tasks[index].quest] then
+            table.remove(tasks, index)
+        end
+    end
+    for _, mission in ipairs(missions) do
+        local take = mission.before and not out[mission.id] and first[mission.id]
+        for _, list in ipairs(take and { mission.before.any, mission.before.all } or {}) do
+            for _, id in ipairs(list) do
+                take.after[#take.after + 1] = hands[id]
+            end
+        end
+    end
+    return out
+end
+
+--- The tasks of a round and the quests of the journal done on the way. `missions`
+--- are those of the round, `stages` how each stands (nil not taken, "active",
+--- "ready", "done"), `late` the quests to leave for last, `under` the keys of the
+--- tasks of the stop of now.
+function Stops.tasks(platform, zone, missions, stages, late, under)
+    local tasks, along, hands, first = {}, {}, {}, {}
     local function add(task, after)
         task.after = after
         tasks[#tasks + 1] = task
@@ -103,19 +184,28 @@ function Stops.tasks(platform, zone, missions, stages, late)
                     all, elsewhere, loose = works(platform, mission, zone, stage ~= nil)
                 end
                 for _, task in ipairs(all) do
-                    add(task, after)
+                    add(task, { unpack(after) })
                 end
                 local facts = Facts.read(id)
-                local scattered = #all > 0 and facts and facts.spread
-                if scattered or stage == "active" and #all == 0 and not elsewhere then
-                    meanwhile[#meanwhile + 1] = {
+                -- Something is missing and nobody knows where: it is not handed in yet.
+                local unknown = loose ~= nil or stage == "active" and #all == 0
+                if #all > 0 and facts and facts.spread then
+                    along[#along + 1] = {
                         mission = mission,
                         tasks = all,
-                        target = all[1] and all[1].target,
-                        objective = all[1] and all[1].objective or loose and loose.objective,
+                        target = all[1].target,
+                        objective = all[1].objective,
+                    }
+                elseif stage == "active" and unknown and not elsewhere then
+                    local name = loose and facts and facts.names[loose.index]
+                    along[#along + 1] = {
+                        mission = mission,
+                        tasks = {},
+                        target = name ~= "" and name or nil,
+                        objective = loose and loose.objective,
                     }
                 end
-                if taker and not elsewhere then
+                if taker and not elsewhere and not unknown then
                     local hand = { quest = id, kind = "hand", x = taker.x, y = taker.y, npc = taker.npc }
                     hand.mission = mission
                     local done = #all > 0 and all or after
@@ -124,18 +214,9 @@ function Stops.tasks(platform, zone, missions, stages, late)
             end
         end
     end
-    -- A quest comes after those it follows.
-    for id, take in pairs(first) do
-        for _, before in ipairs(take.mission.before or {}) do
-            if hands[before] and before ~= id then
-                take.after[#take.after + 1] = hands[before]
-            end
-        end
-    end
-    -- What is scattered is done meanwhile, as long as there is something else to
-    -- do: it is handed in after that.
-    local solid, scattered = {}, {}
-    for _, row in ipairs(meanwhile) do
+    local out = follow(tasks, missions, stages, first, hands)
+    local scattered, solid, meanwhile = {}, {}, {}
+    for _, row in ipairs(along) do
         for _, task in ipairs(row.tasks) do
             scattered[task] = true
         end
@@ -145,39 +226,18 @@ function Stops.tasks(platform, zone, missions, stages, late)
             solid[#solid + 1] = task
         end
     end
-    if #solid > 1 then
-        for index = #tasks, 1, -1 do
-            local task = tasks[index]
-            if scattered[task] then
-                table.remove(tasks, index)
-            else
-                for place = #task.after, 1, -1 do
-                    if scattered[task.after[place]] then
-                        table.remove(task.after, place)
-                    end
-                end
-            end
-        end
-        for _, row in ipairs(meanwhile) do
-            local hand = hands[row.mission.id]
-            if hand and #row.tasks > 0 then
-                for _, task in ipairs(solid) do
-                    if not waits(task, hand) then
-                        hand.after[#hand.after + 1] = task
-                    end
-                end
-            end
-        end
-    else
-        for index = #meanwhile, 1, -1 do
-            if #meanwhile[index].tasks > 0 then
-                table.remove(meanwhile, index)
-            end
+    for _, row in ipairs(along) do
+        local id = row.mission.id
+        local aside = not out[id] and (not row.tasks[1] or scatter(tasks, solid, row, hands[id], under or {}))
+        -- One not taken yet is done meanwhile too, but there is nothing to say of it.
+        if aside and stages[id] then
+            meanwhile[#meanwhile + 1] = row
         end
     end
-    -- What was skipped comes after all that does not wait for it.
+    -- What was skipped comes after all that does not wait for it, until its turn has
+    -- come.
     for _, task in ipairs(tasks) do
-        if late[task.quest] then
+        if late[task.quest] and not (under and under[Stops.key(task)]) then
             for _, other in ipairs(tasks) do
                 if not late[other.quest] and not waits(other, task) and not waits(task, other) then
                     task.after[#task.after + 1] = other
