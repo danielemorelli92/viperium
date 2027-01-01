@@ -370,7 +370,9 @@ function View:addPlaceFacts(result, skillID)
         made[#made + 1] = {
             itemLabel(platform, row.item),
             (row.make.swap and L.makeSwap or L.makeYourself):format(row.quantity),
-            detail = row.make.swap and L.makeSwapWhy or row.make.own and L.makeSmeltWhy or L.makeYourselfWhy,
+            detail = row.make.swap and L.makeSwapWhy
+                or row.make.own and (row.make.skill and L.makeSmeltWhy or L.makeDugWhy)
+                or L.makeYourselfWhy,
         }
     end
     for _, row in ipairs(plan and plan.missing or {}) do

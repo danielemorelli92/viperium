@@ -524,3 +524,46 @@ guided("Mining followed alone goes on with Engineering once it is learned", func
     equal(view.guidamiState ~= nil, true)
     view:setGuidamiActive(false)
 end)
+
+guided("what an engineer makes of what is dug can be bought instead, and made again", function()
+    local function makes(item, material)
+        local slots = { { quantity = 1, options = { { id = material } } } }
+        return { output = { item = item, minimum = 1, materials = slots } }
+    end
+    learn({
+        { id = 202, name = "Ingegneria", rank = 65, maximum = 75 },
+        { id = 186, name = "Estrazione", rank = 70, maximum = 75 },
+    })
+    local profile = core.profiles:localProfile(core.character)
+    local recipes = profile.recipes
+    profile.recipes = {
+        [202] = { name = "Ingegneria", values = { [3918] = makes(4357, 2835), [3922] = makes(4359, 2840) } },
+    }
+    price({ [4357] = 1, [4359] = 1, [2835] = 500, [2840] = 500, [2770] = 500 })
+    local view = open(202)
+    local function row()
+        for _, one in ipairs(view.reagentRows) do
+            if one:IsShown() and one.materialID == 4359 then
+                return one
+            end
+        end
+    end
+    local function made()
+        for _, line in ipairs(view.placeFacts) do
+            if type(line) == "table" and line.detail == addon.L.makeDugWhy then
+                return true
+            end
+        end
+        return false
+    end
+    equal(made(), true)
+    equal(row().source:IsShown(), true)
+    view.farmSource[4359] = "auction"
+    view:refresh(true)
+    equal(row().source:IsShown(), true)
+    view.farmSource[4359] = "gather"
+    view:refresh(true)
+    equal(made(), true)
+    view.farmSource[4359] = nil
+    profile.recipes = recipes
+end)

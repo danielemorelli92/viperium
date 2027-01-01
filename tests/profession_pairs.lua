@@ -135,3 +135,36 @@ test("an engineer digs the stones of the powders and smelts the bars of the part
     equal(need.item, 2838)
     equal(need.rank, 125)
 end)
+
+test("the parts of an engineer who digs are made, also when they cost less at the auction", function()
+    local function makes(item, ...)
+        local slots = {}
+        for index, material in ipairs({ ... }) do
+            slots[index] = { quantity = 1, options = { { id = material } } }
+        end
+        return { output = { item = item, minimum = 1, materials = slots } }
+    end
+    local recipes = { [202] = { values = { [3918] = makes(4357, 2835), [3922] = makes(4359, 2840) } } }
+    local costs = { [4357] = 1, [4359] = 1, [2835] = 500, [2840] = 500, [2770] = 500 }
+    local function place(item)
+        return (item == 2835 or item == 2770) and {} or nil
+    end
+    local function plan(gatherer)
+        local prices = fixture(gatherer, costs)
+        local profile = prices.core.profiles.localProfile()
+        profile.recipes = recipes
+        prices.core.profiles.localProfile = function()
+            return profile
+        end
+        return Choice.plan(prices, 202, { { 4359, 2 }, { 4357, 2 } }, 10, none, place)
+    end
+    local dug = plan({ id = 186, rank = 70 })
+    equal(dug.sources[2835], "gather")
+    equal(dug.sources[2770], "gather")
+    equal(dug.sources[4357], nil)
+    equal(dug.made[#dug.made].item, 4357)
+    -- Without Mining the cheaper way stays, also after a plan of a miner.
+    local alone = plan({ id = 197, rank = 70 })
+    equal(alone.sources[4357], "auction")
+    equal(alone.sources[4359], "auction")
+end)
