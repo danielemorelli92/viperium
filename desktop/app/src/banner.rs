@@ -4,7 +4,7 @@
 
 use std::time::Duration;
 use tauri::window::Color;
-use tauri::{AppHandle, Manager, PhysicalPosition, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
 const LABEL: &str = "banner";
 /// Enough to read it twice, also while fighting.
@@ -34,36 +34,35 @@ pub fn show(app: &AppHandle, version: &str, restart: bool) {
             .build();
         let Ok(window) = window else { return };
         let _ = window.set_ignore_cursor_events(true);
-        if place(&window).is_some() {
-            let _ = window.show();
+        if appear(&window).is_some() {
             std::thread::sleep(SHOWN);
         }
         let _ = window.destroy();
     });
 }
 
-/// In the middle of the upper edge of the window in front, the game.
-fn place(window: &WebviewWindow) -> Option<()> {
-    let (left, top, width, height) = front()?;
+/// In the middle of the upper edge of the window in front, the game. The `show`
+/// of Tauri would give it the focus, whatever the window was made with.
+#[cfg(windows)]
+fn appear(window: &WebviewWindow) -> Option<()> {
+    use windows::Win32::Foundation::RECT;
+    use windows::Win32::UI::WindowsAndMessaging::{
+        GetForegroundWindow, GetWindowRect, SetWindowPos, HWND_TOPMOST, SWP_NOACTIVATE, SWP_NOSIZE, SWP_SHOWWINDOW,
+    };
+    let handle = window.hwnd().ok()?;
+    let mut game = RECT::default();
+    unsafe { GetWindowRect(GetForegroundWindow(), &mut game) }.ok()?;
+    let top = game.top + (f64::from(game.bottom - game.top) * TOP) as i32;
     // Twice: on a screen with another scale the first move changes its size.
-    for _ in 0..2 {
-        let own = window.outer_size().ok()?;
-        let x = left + (width - own.width as i32) / 2;
-        window.set_position(PhysicalPosition::new(x, top + (f64::from(height) * TOP) as i32)).ok()?;
+    for flags in [SWP_NOACTIVATE | SWP_NOSIZE, SWP_NOACTIVATE | SWP_NOSIZE | SWP_SHOWWINDOW] {
+        let width = window.outer_size().ok()?.width as i32;
+        let left = (game.left + game.right - width) / 2;
+        unsafe { SetWindowPos(handle, Some(HWND_TOPMOST), left, top, 0, 0, flags) }.ok()?;
     }
     Some(())
 }
 
-#[cfg(windows)]
-fn front() -> Option<(i32, i32, i32, i32)> {
-    use windows::Win32::Foundation::RECT;
-    use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowRect};
-    let mut area = RECT::default();
-    unsafe { GetWindowRect(GetForegroundWindow(), &mut area) }.ok()?;
-    Some((area.left, area.top, area.right - area.left, area.bottom - area.top))
-}
-
 #[cfg(not(windows))]
-fn front() -> Option<(i32, i32, i32, i32)> {
+fn appear(_: &WebviewWindow) -> Option<()> {
     None
 }
