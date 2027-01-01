@@ -151,6 +151,10 @@ end
 
 local function choose(stop)
     local last = Page.chosen
+    if stop and stop.entry ~= nil then
+        -- Its row may show something else since the page was read.
+        stop.entry = stop.control.entry
+    end
     if last and stop and last.control == stop.control and last.entry == stop.entry then
         Page.chosen = stop
         return
@@ -888,6 +892,14 @@ local function changed()
             and (not stop.control:IsVisible() or stop.entry ~= nil and stop.control.entry ~= stop.entry)
 end
 
+-- X and Y act on the chosen thing also when they come before the page followed
+-- the choice.
+local function follow()
+    if Page.chosen and not Page.entered then
+        enter()
+    end
+end
+
 --- A button goes down. The cross repeats while it is held, LT and RT wait to be
 --- let go: with another button they are not theirs.
 function Page.press(button)
@@ -918,14 +930,13 @@ function Page.press(button)
     elseif button == "PAD2" then
         back()
     elseif button == "PAD3" then
-        if Page.chosen and not Page.entered then
-            enter()
-        end
+        follow()
         local gold = wanted()
         if gold and gold:IsEnabled() and not Page.blocked then
             Page.click(gold)
         end
     elseif button == "PAD4" then
+        follow()
         addon.GamepadSheet.open()
         after()
     elseif button == "PADLSHOULDER" or button == "PADRSHOULDER" then
@@ -1184,6 +1195,10 @@ function Page.restore()
         Page.grown = nil
         Page.strip:Hide()
         addon.GamepadStage.close(ui)
+        if ui:onScreen() then
+            -- Still open: the page is the one of the mouse again.
+            ui:refresh()
+        end
     end
 end
 

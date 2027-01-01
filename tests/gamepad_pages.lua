@@ -390,12 +390,12 @@ test("the page on the whole screen leaves when the game asks something", functio
     pad.wheel.tick(pad.ui)
     pad.wheel.take()
     local ears = pad.ui.stageParts.ears
-    ears:GetScript("OnEvent")(ears, "READY_CHECK")
+    ears:GetScript("OnEvent")(ears, "START_LOOT_ROLL")
     assert(not pad.ui.frame:IsShown() and not pad.wheel.ear:IsShown())
     equal(pad.ui.stage, nil)
     -- Back once the question has its answer.
     local api, shown = pad.game.core.platform.api, true
-    api.ReadyCheckFrame = {
+    api.GamepadGroupLootRollFrame = {
         IsShown = function()
             return shown
         end,
@@ -416,7 +416,7 @@ test("the page on the whole screen leaves when the game asks something", functio
     equal(ears:GetScript("OnUpdate"), nil)
     -- Not when the player went on, nor after a death.
     shown = true
-    ears:GetScript("OnEvent")(ears, "READY_CHECK")
+    ears:GetScript("OnEvent")(ears, "START_LOOT_ROLL")
     pad.wheel.open()
     look(2)
     equal(ears:GetScript("OnUpdate"), nil)
@@ -536,8 +536,10 @@ test("Membri with the joystick: the sheet follows the choice, LT and RT change t
     equal(told, list.focus)
     pad.press("PAD4")
     pad.wait(0.4)
-    pad.press("PAD1")
-    equal(pad.run.Letters.field, view.membersSearch, "the first of Altro looks for a name")
+    -- What concerns the chosen member is above, under their name.
+    equal(pad.run.GamepadSheet.card.title:GetText(), list.shown.name)
+    pad.press("PADDDOWN", "PAD1")
+    equal(pad.run.Letters.field, view.membersSearch, "the first of the page looks for a name")
     pad.press("PAD2")
     pad.ui:openMember(told)
     equal(view.memberGuid, told, "a link of another page opens here")

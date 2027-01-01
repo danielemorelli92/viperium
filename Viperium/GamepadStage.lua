@@ -21,22 +21,41 @@ local Stage = {
 }
 addon.GamepadStage = Stage
 
--- What the game asks the player needs the joystick, and the page would be over it.
+-- What the game asks the player needs the joystick, and the page would be over
+-- it: every question that comes without being looked for. The page comes back
+-- with the answer only after those that leave the player where they were: after
+-- the others they are in a fight, or somewhere else.
 local asked = {
-    "PARTY_INVITE_REQUEST",
-    "READY_CHECK",
-    "CONFIRM_SUMMON",
-    "RESURRECT_REQUEST",
-    "START_LOOT_ROLL",
-    "DUEL_REQUESTED",
-    "TRADE_SHOW",
-    "PLAYER_DEAD",
+    PARTY_INVITE_REQUEST = "back",
+    GROUP_INVITE_CONFIRMATION = "back", -- somebody wants to join the group
+    LFG_ROLE_CHECK_SHOW = "back",
+    ROLE_POLL_BEGIN = "back",
+    START_LOOT_ROLL = "back",
+    QUEST_DETAIL = "back", -- shared by a companion
+    QUEST_ACCEPT_CONFIRM = "back",
+    TRADE_SHOW = "back",
+    LFG_PROPOSAL_SHOW = "away",
+    READY_CHECK = "away",
+    CONFIRM_SUMMON = "away",
+    RESURRECT_REQUEST = "away",
+    DUEL_REQUESTED = "away",
+    DUEL_TO_THE_DEATH_REQUESTED = "away",
+    PLAYER_DEAD = "away",
+    -- A group of the list answers: only its invitation waits for something.
+    LFG_LIST_APPLICATION_STATUS_UPDATED = function(_, status)
+        return status == "invited" and "back"
+    end,
 }
 
--- Where the client asks it: the page comes back once none of them is there.
+-- Where the client asks them: the page comes back once none of them is there.
 local questions = {
-    "ReadyCheckFrame",
     "TradeFrame",
+    "QuestFrame",
+    "RolePollPopup",
+    "LFDRoleCheckPopup",
+    "LFGInvitePopup",
+    "LFGListInviteDialog",
+    "GamepadGroupLootRollFrame", -- in place of the four of the mouse
     "GroupLootFrame1",
     "GroupLootFrame2",
     "GroupLootFrame3",
@@ -57,11 +76,11 @@ local function asking(platform)
     return false
 end
 
--- Looks twice a second for the answer. The page stays away when the player went
--- on to something else: a fight, the wheel, a page opened meanwhile, or no
--- answer for two minutes.
+-- Looks twice a second for the answer. The page stays away when the question is
+-- not where it is looked for, and when the player went on to something else: a
+-- fight, the wheel, a page opened meanwhile, or no answer for two minutes.
 local function await(ui, ears)
-    local waited, since = 0, 0
+    local waited, since, seen = 0, 0, false
     ears:SetScript("OnUpdate", function(_, elapsed)
         waited, since = waited + elapsed, since + elapsed
         if since < Stage.look then
@@ -71,10 +90,11 @@ local function await(ui, ears)
         local wheel, platform = addon.GamepadWheel, ui.core.platform
         local over = platform:inCombat() or wheel.mode ~= nil or ui:onScreen() or waited > Stage.patience
         if not over and asking(platform) then
+            seen = true
             return
         end
         ears:SetScript("OnUpdate", nil)
-        if not over and wheel.active then
+        if seen and not over and wheel.active then
             wheel.take()
         end
     end)
@@ -92,9 +112,15 @@ local function build(ui)
     emblem:SetSize(36, 36)
     emblem:SetPoint("LEFT", Stage.margin - Theme.sizes.frame, 0)
     local ears = CreateFrame("Frame")
-    ears:SetScript("OnEvent", function(_, event)
-        frame:Hide()
-        if event ~= "PLAYER_DEAD" then
+    ears:SetScript("OnEvent", function(_, event, ...)
+        local after = asked[event]
+        if type(after) == "function" then
+            after = after(...)
+        end
+        if after then
+            frame:Hide()
+        end
+        if after == "back" then
             await(ui, ears)
         end
     end)
@@ -144,7 +170,7 @@ function Stage.open(ui)
     frame:SetClampedToScreen(false)
     -- Under the questions of the client, which wait for an answer.
     frame:SetFrameStrata("HIGH")
-    for _, event in ipairs(asked) do
+    for event in pairs(asked) do
         pcall(ui.stageParts.ears.RegisterEvent, ui.stageParts.ears, event)
     end
     dress(ui, true)

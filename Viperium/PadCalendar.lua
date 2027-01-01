@@ -159,6 +159,7 @@ function View:refreshBoard(at)
     if self:creates() then
         entries[#entries + 1] = {
             key = "new",
+            extra = true,
             name = L.calendarNew,
             text = words.new,
             icon = "calendar",

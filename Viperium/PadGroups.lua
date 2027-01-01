@@ -10,6 +10,10 @@ local View = setmetatable({}, { __index = Groups })
 View.__index = View
 addon.PadGroups = View
 
+-- What takes something back. X is the button of what helps, and here it would
+-- be one press away from a search that waited an hour: these are in «Altro».
+local undoes = { [L.signalWithdraw] = true, [L.signalInterestCancel] = true }
+
 -- What a group gives the player, a line for each.
 local function gives(needs)
     local rows = {}
@@ -26,6 +30,7 @@ function View:suggestionEntry(entry)
     local name = display(entry.activity.name)
     return {
         key = "activity:" .. entry.activity.id,
+        extra = true,
         name = name,
         text = L.padGroups.nobody,
         icon = "dungeon",
@@ -69,6 +74,8 @@ function View:searchEntry(entry, at)
     local member, kind = self.core.roster.members[row.owner], Model.category(row)
     -- The first button of a row of the mouse is the one of X.
     local action = self:cardActions(entry)[1]
+    action = action and not action[4] and { action[2], action[3] } or nil
+    local undo = action and undoes[action[1]] and action or nil
     local state = self:cardState(entry, at)
     return {
         key = entry.key,
@@ -81,7 +88,8 @@ function View:searchEntry(entry, at)
         open = function()
             self:select(entry.key)
         end,
-        primary = action and not action[4] and { action[2], action[3] } or nil,
+        primary = not undo and action or nil,
+        undo = undo,
         sheet = function()
             return self:sheetOf(entry, at)
         end,
@@ -104,6 +112,12 @@ function View:buildBoard()
         if entry then
             local member = self.core.roster.members[entry.row.owner]
             Group.whisper(self.core, member, nil, Group.about(self.core, entry.row))
+        end
+    end)
+    self.undo = Parts.hidden(board, function()
+        local entry = self.list.shown
+        if entry and entry.undo then
+            entry.undo[2]()
         end
     end)
 end
@@ -133,6 +147,7 @@ function View:refreshBoard(at)
     -- Always a way to begin, the only thing there when nobody is looking.
     entries[#entries + 1] = {
         key = "new",
+        extra = true,
         name = L.signalNew,
         text = L.groupsEmptyHint,
         icon = "groups",
@@ -157,10 +172,14 @@ function View:more()
     if self.screen ~= "board" then
         return {}
     end
-    local more = { { L.signalNew, self.create } }
-    local entry = self.list.shown and self.searches and self.searches[self.list.shown.key]
-    if entry and not entry.own and Group.canWhisper(self.core) then
-        more[2] = { L.groupsWhisper, self.write }
+    local more, shown = { { L.signalNew, self.create } }, self.list.shown
+    local entry = shown and self.searches and self.searches[shown.key]
+    local written = shown and shown.primary and shown.primary[1] == L.groupsWhisper
+    if entry and not entry.own and not written and Group.canWhisper(self.core) then
+        more[#more + 1] = { L.groupsWhisper, self.write, own = true }
+    end
+    if shown and shown.undo then
+        more[#more + 1] = { shown.undo[1], self.undo, own = true }
     end
     return more
 end

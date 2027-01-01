@@ -248,6 +248,7 @@ function Shelves:set(shelves)
     -- Also the last shelf can stand right under the large part, as the others.
     self.content:SetSize(self.width, math.max(top, lastTop - 4 + self.scroll:GetHeight()))
     tell(self, focused or first)
+    addon.GamepadPage.settling = true
 end
 
 --- A page of shelves under the bar, drawn by `set`.
