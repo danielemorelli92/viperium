@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Seguimi in Dire Maul, map from close up**: it shows the room of the boss and the last stretch of the way, with the ramp of Lethtendris drawn; **Tutta** goes back to the whole floor. Not tried in the game.
+- **The game's own maps of the dungeons**, chosen on 2026-12-31, never showed: the addon asked the client for them in a way that Forever does not answer. Now they are asked by file, in the guides and in Seguimi. Not tried in the game.
+
 ## 3.148.0
 
 - **The other pages are larger with the joystick**: until each has a version of its own, the pages of the mouse are shown a third larger on the whole screen, and so are the page of an event, of a search and of a member. Notifiche, Gare, Scaglie and Accessi da sbloccare keep their texts apart when there is little room. Not tried in the game yet.

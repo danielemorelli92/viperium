@@ -387,3 +387,43 @@ test("A map painted in the guide is painted in the steps, and the other way roun
         end
     end
 end)
+
+test("The close view holds the boss, the end of the way and the stretch that is drawn", function()
+    local Hud, views = addon.DungeonWalkHud, 0
+    for key, data in pairs(addon.DungeonWalkData) do
+        for _, step in ipairs(data.steps) do
+            local way, level = (step.path or {})[1], data.levels[step.level]
+            local goals = {}
+            for _, token in ipairs(level and level.tokens or {}) do
+                for _, boss in ipairs(step.bosses or {}) do
+                    if boss[1] == (token.task or token[1]) then
+                        goals[#goals + 1] = token
+                    end
+                end
+            end
+            local view = level and Hud.closeUp(level, way, goals)
+            if view then
+                views = views + 1
+                local part = Hud.within(way, view)
+                local seen = { part[#part - 1], part[#part] }
+                equal(seen[1] .. " " .. seen[2], way[#way - 1] .. " " .. way[#way])
+                for _, goal in ipairs(goals) do
+                    part[#part + 1], part[#part + 2] = goal[2], goal[3]
+                end
+                for index = 1, #part, 2 do
+                    local x, y = part[index], part[index + 1]
+                    local held = x >= view[1] - 1e-6 and x <= view[2] + 1e-6
+                    held = held and y >= view[3] - 1e-6 and y <= view[4] + 1e-6
+                    assert(held, key .. " " .. step.id)
+                end
+            end
+        end
+    end
+    assert(views > 60, views)
+    -- Lethtendris: the ramp and its foot, not the corridor of Pusillin.
+    local data = addon.DungeonWalkData.direMaulEast
+    local step = data.steps[2]
+    local view = Hud.closeUp(data.levels.quarter, step.path[1], { data.levels.quarter.tokens[3] })
+    assert(view[2] - view[1] < 0.35)
+    assert(step.ramp[2] < view[4] and step.ramp[4] > view[3])
+end)

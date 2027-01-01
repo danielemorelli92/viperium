@@ -116,10 +116,16 @@ end)
 
 test("dungeon maps: the part of a floor behind a drawing, from the client's own tiles", function()
     local client = platform(nil)
-    local art = assert(MapArt.chart(client, { map = 242 }))
+    local files = {}
+    for index = 1, 12 do
+        files[index] = 100 + index
+    end
+    local chart = { map = 242, files = table.concat(files, " ") }
+    -- Forever knows no map of a dungeon: C_Map is never asked.
     local before = reads
-    equal(MapArt.chart(client, { map = 242 }), art)
-    equal(reads, before, "read once")
+    local art = assert(MapArt.chart(client, chart))
+    equal(MapArt.chart(client, chart), art, "read once")
+    equal(reads, before)
     local tiles, ground = {}, canvas()
     -- From 200 to 600 and from 100 to 300: four tiles, on a canvas half as large.
     MapArt.drawPart(ground, tiles, art, 200 / 1002, 600 / 1002, 100 / 668, 300 / 668, 200, 100, 0.8, 1)
@@ -147,7 +153,6 @@ test("dungeon maps: a client that lacks them keeps the plans", function()
         return "itIT"
     end
     equal(Diagram.picture(italian, prison), nil)
-    equal(Diagram.picture(addon.Platform.new({}), prison), nil)
     assert(prison.plan)
     -- The upper floor of Blackrock Spire is only a list of files.
     local arena = addon.DungeonWalkData.upperBlackrockSpire.levels.arena
@@ -161,6 +166,7 @@ test("dungeon maps: every drawing lies on its floor", function()
             local chart = level.chart
             if chart and not chart.rooms then
                 floors = floors + 1
+                equal(#MapArt.chart(platform(nil), chart).pieces, 12)
                 assert(chart[1] >= 0 and chart[2] <= 1 and chart[3] >= 0 and chart[4] <= 1.02)
                 assert(level.plan)
             end

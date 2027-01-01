@@ -4573,7 +4573,7 @@ function Fixtures.views(ui, client)
             end,
             after = function()
                 walk:record().dungeonWalk = nil
-                walk:saved().collapsed = nil
+                walk:saved().collapsed, walk:saved().whole = nil, nil
                 walk:saved().width, walk:saved().clear, walk.tunes = nil, nil, nil
                 walk:leave()
                 ui:show()
@@ -4633,6 +4633,21 @@ function Fixtures.views(ui, client)
     moment("arrivo-mappa", "Lair of the Chosen", 2, function()
         walk:preview()
     end)
+    key = "direMaulEast"
+    local function maul(name, steps, whole)
+        moment("maul-" .. name, "", 0, function()
+            walk:choose("all")
+            for _ = 1, steps do
+                walk:finish()
+            end
+            walk:saved().whole = whole
+            walk:refresh()
+        end)
+    end
+    for index, name in ipairs({ "pusillin", "lethtendris", "hydrospawn", "zevrim", "ironbark", "alzzin" }) do
+        maul(name, index - 1)
+    end
+    maul("lethtendris-tutta", 1, true)
     key = "alcazPrison"
     local below = "Maximum Security"
     moment("alcaz-entrata", "", 0)
