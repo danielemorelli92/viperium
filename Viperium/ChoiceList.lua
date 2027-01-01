@@ -39,6 +39,8 @@ end
 local function build()
     local screen = CreateFrame("Button")
     screen:SetScript("OnClick", List.close)
+    -- The window closed with the list open: it does not come back with it.
+    screen:SetScript("OnHide", List.close)
     -- The page may go away under the open list.
     screen:SetScript("OnUpdate", function()
         if not List.owner or not List.owner:IsVisible() then
@@ -140,6 +142,8 @@ function List.show(control)
     width = math.min(width, List.widest)
     local height = #entries * List.row
     local visible = math.min(height, List.tallest)
+    -- Room for the scroll bar only when there is one.
+    local bar = height > visible and 24 or 4
     screen:SetParent(home)
     screen:SetFrameStrata("FULLSCREEN_DIALOG")
     screen:ClearAllPoints()
@@ -150,8 +154,8 @@ function List.show(control)
     menu:SetPoint("TOPLEFT", control, "BOTTOMLEFT", 0, -2)
     menu.scroll:ClearAllPoints()
     menu.scroll:SetPoint("TOPLEFT", 4, -4)
-    menu.scroll:SetPoint("BOTTOMRIGHT", -24, 4)
-    menu.scroll.content:SetSize(width - 28, height)
+    menu.scroll:SetPoint("BOTTOMRIGHT", -bar, 4)
+    menu.scroll.content:SetSize(width - bar - 4, height)
     local again = List.owner == control
     List.owner = control
     screen:Show()
