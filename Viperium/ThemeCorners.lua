@@ -234,6 +234,15 @@ function Theme.frameWindow(frame, fill)
     frame.raised = holder
 end
 
+--- The dark sheet over the main window while a board of its own is open: it
+--- ends at the frame, whose round corners would show its straight ones.
+function Theme.shadeWindow(shade)
+    local dark = Theme.rectangle(shade, { 0.02, 0.031, 0.027, 0.72 })
+    local inset = Theme.sizes.frame * (Theme.roundFill(dark) and Theme.cornerUnit or 1)
+    dark:SetPoint("TOPLEFT", inset, -inset)
+    dark:SetPoint("BOTTOMRIGHT", -inset, inset)
+end
+
 --- A small board of its own over the game.
 function Theme.raisedPlate(parent)
     local panel = CreateFrame("Frame", nil, parent)
