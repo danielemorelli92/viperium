@@ -83,6 +83,8 @@ addon.L.bis = {
     },
     who = "%s · livello %d",
     of = "%d su %d",
+    piecesOf = "%d pezzi su %d",
+    pieceOf = "1 pezzo su %d",
     now = "Adesso",
     next = "Poi",
     meanwhile = "Nel frattempo",

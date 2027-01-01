@@ -169,37 +169,10 @@ function Blocks:step(text, number, glyph, color, label, tone)
     self.y = self.y + height + 2 + (own and 9 or 0)
 end
 
-local function newFold(parent)
-    local fold = CreateFrame("Button", nil, parent)
-    fold:SetHeight(34)
-    local line = Theme.rectangle(fold, colors.divider)
-    line:SetPoint("TOPLEFT")
-    line:SetPoint("TOPRIGHT")
-    line:SetHeight(1)
-    fold.arrow = Theme.icon(fold, "right", 14)
-    fold.arrow:SetPoint("LEFT", 6, -1)
-    fold.title = Theme.text(fold, "body", colors.goldTitle)
-    fold.title:SetPoint("LEFT", 28, -1)
-    fold.title:SetWordWrap(false)
-    fold.note = Theme.text(fold, "meta", colors.secondary)
-    fold.note:SetPoint("RIGHT", -4, -1)
-    fold.note:SetWordWrap(false)
-    fold:SetScript("OnEnter", function(control)
-        control.title:SetTextColor(unpack(colors.goldBright))
-    end)
-    fold:SetScript("OnLeave", function(control)
-        control.title:SetTextColor(unpack(colors.goldTitle))
-    end)
-    fold:SetScript("OnClick", function(control)
-        control.onClick()
-    end)
-    return fold
-end
-
 --- One line for what is not needed now: a click opens it (`open`) or closes it.
 function Blocks:fold(text, note, open, onClick)
     self.y = self.y + 4
-    local fold = self:block("fold", newFold)
+    local fold = self:block("fold", Widgets.fold)
     fold:SetWidth(self.width)
     fold.onClick = onClick
     Theme.setText(fold.title, text)

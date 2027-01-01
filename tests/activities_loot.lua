@@ -495,10 +495,11 @@ test("loot is valued for both builds of a dual specialization", function()
     for _, row in ipairs(rows) do
         seen[#seen + 1] = row.id .. " " .. Loot.note(row, true)
     end
-    equal(table.concat(seen, ", "), "3 Healer e Cat, 2 Healer, 1 Cat, 5 Healer")
-    equal(rows[1].percent, 6)
-    equal(rows[1].builds[2].percent, 2)
-    equal(Loot.note(rows[3], false), nil)
+    equal(table.concat(seen, ", "), "2 Healer, 1 Cat, 3 Cat e Healer, 5 Healer")
+    -- Good for both: the number is that of the build in play, as in Equipaggiamento.
+    equal(rows[3].percent, 2)
+    equal(rows[3].builds[2].percent, 6)
+    equal(Loot.note(rows[2], false), nil)
     -- Two groups valued alike: the Bear stays a companion role.
     scale, second.combat.name = "feralCat", "Feral"
     service.chosenProfile = nil

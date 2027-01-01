@@ -180,7 +180,16 @@ L.homeData = {
     professions = { "Apri la finestra di %s", "per scegliere le ricette e i materiali della guida" },
     mailbox = { "Apri la cassetta postale", "per contare i materiali che hai nella posta" },
     auction = { "Apri la casa d'aste", "per confrontare i costi delle ricette" },
+    -- Only among the first steps, with the button that does them.
+    guides = { "Scegli le guide da seguire", "qui trovi sempre il loro prossimo passo", "Scegli" },
+    discord = { "Entra su Discord", "voce durante dungeon e raid", "Apri il link" },
 }
+L.homeSteps = "Primi passi"
+L.homeStepsMeta = "ogni voce sparisce quando è fatta"
+L.homeStepsHide = "Nascondi"
+L.homeNow = "Adesso"
+L.homeAtLevel = "Al tuo livello"
+L.homeLevelShare = "%d%% verso il %d"
 L.homeAnd = "%s e %s"
 L.homeForBuild = "per %s"
 L.homeAnyDungeon = "Scegli un dungeon"

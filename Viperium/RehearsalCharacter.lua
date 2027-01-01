@@ -168,6 +168,46 @@ end)
 add("scenes", "homeEmpty", function(stage)
     local core = stage.core
     core.settings.followed = { [core.character] = {} }
+    core.settings.firstSteps = { [core.character] = "over" }
+    stage:openPage("overview")
+end)
+
+-- Panoramica of who has just installed the addon, at level 24.
+add("scenes", "homeFirst", function(stage)
+    local core, level = stage.core, 24
+    core.settings.followed = { [core.character] = {} }
+    core.settings.firstSteps = {}
+    stage:replace(core.groups, "level", function()
+        return level
+    end)
+    local skills = { { id = 165, name = addon.L.rehearsalTexts.leather, rank = 90, maximum = 150 } }
+    core.profiles = setmetatable({
+        localProfile = function()
+            return { professions = { values = skills } }
+        end,
+    }, { __index = stage.real.profiles })
+    stage:replace(
+        core,
+        "discord",
+        setmetatable({
+            link = function()
+                return addon.GuildLinks.url("D", "esempio")
+            end,
+            ownName = function()
+                return ""
+            end,
+        }, { __index = core.discord })
+    )
+    local map = 1442
+    local name = addon.NameCatalog.zoneName(core.platform, map) or "Stonetalon Mountains"
+    stage:setActivities({
+        quests = {},
+        dungeons = {},
+        zones = { { kind = "zone", id = map, map = map, name = name, low = 15, high = 27, potential = 15 } },
+    })
+    function core.activities.professionCaptures()
+        return {}
+    end
     stage:openPage("overview")
 end)
 

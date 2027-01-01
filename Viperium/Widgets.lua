@@ -40,6 +40,37 @@ function Widgets.openingRow(parent, height, onClick)
     return row
 end
 
+--- The line that opens and closes a part of a page: an arrow, `title`, `note`
+--- and, as `onClick`, what a click does.
+function Widgets.fold(parent)
+    local Theme = addon.Theme
+    local colors = Theme.colors
+    local fold = CreateFrame("Button", nil, parent)
+    fold:SetHeight(34)
+    local line = Theme.rectangle(fold, colors.divider)
+    line:SetPoint("TOPLEFT")
+    line:SetPoint("TOPRIGHT")
+    line:SetHeight(1)
+    fold.arrow = Theme.icon(fold, "right", 14)
+    fold.arrow:SetPoint("LEFT", 6, -1)
+    fold.title = Theme.text(fold, "body", colors.goldTitle)
+    fold.title:SetPoint("LEFT", 28, -1)
+    fold.title:SetWordWrap(false)
+    fold.note = Theme.text(fold, "meta", colors.secondary)
+    fold.note:SetPoint("RIGHT", -4, -1)
+    fold.note:SetWordWrap(false)
+    fold:SetScript("OnEnter", function(control)
+        control.title:SetTextColor(unpack(colors.goldBright))
+    end)
+    fold:SetScript("OnLeave", function(control)
+        control.title:SetTextColor(unpack(colors.goldTitle))
+    end)
+    fold:SetScript("OnClick", function(control)
+        control.onClick()
+    end)
+    return fold
+end
+
 -- Items ---------------------------------------------------------------------
 
 local function showItemTooltip(control)

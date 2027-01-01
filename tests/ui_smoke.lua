@@ -2201,6 +2201,11 @@ for index, widget in ipairs(widgets) do
         durationField = widgets[index + 1]
     end
 end
+for _, widget in ipairs(widgets) do
+    if widget.title and widget.title.text == runtime.L.calendarMore then
+        widget.scripts.OnClick(widget)
+    end
+end
 do
     -- A repeating event previews its dates as chips; "Mai" hides them.
     local function previewChips()
@@ -2236,7 +2241,7 @@ assert(titleField and titleField.kind == "EditBox")
 titleField:SetText("Evento di prova")
 assert(durationField and durationField.kind == "EditBox")
 durationField:SetText("1")
-local saveEvent = assert(findControl(runtime.L.calendarSave))
+local saveEvent = assert(activeControl(runtime.L.calendarSave))
 saveEvent.scripts.OnClick(saveEvent)
 local savedEvent = false
 for _, widget in ipairs(widgets) do
@@ -3281,6 +3286,11 @@ do
         activities = {
             snapshot = function()
                 return { dungeons = { nearby }, hasDungeons = true }
+            end,
+        },
+        calendar = {
+            canCreate = function()
+                return false
             end,
         },
         groups = {
@@ -4425,10 +4435,17 @@ do
     events.scripts.OnClick(events)
     equal(mainUi.heading:GetText(), runtime.L.navigationNames.events)
     assert(shown(tournamentsTab) and not shown(admin))
-    -- A rail group reopens on its last tab.
     tournamentsTab.scripts.OnClick(tournamentsTab)
     overview.scripts.OnClick(overview)
     assert(overview.marker:IsShown() and not shown(mainUi.tabStrip))
+    -- With a number, the event of today, it opens the page that counts it.
+    equal(mainUi.pageCounts.calendar, 1)
+    events.scripts.OnClick(events)
+    equal(mainUi.page, "calendar")
+    -- Without one it reopens on its last tab.
+    tournamentsTab.scripts.OnClick(tournamentsTab)
+    overview.scripts.OnClick(overview)
+    mainUi.pageCounts = {}
     events.scripts.OnClick(events)
     equal(mainUi.page, "tournaments")
     -- Scoperte opens on the special items every time; a link to a running

@@ -4,8 +4,9 @@ local colors = Theme.colors
 -- How a piece met in the game enters the list: a key while the pointer is on
 -- it, a button in the dressing room and one under an item opened from the chat.
 -- The tooltip of an item says the key, unless the player hides that row, and who
--- in the guild looks for it. While the list is hidden (Wishes.enabled) only the
--- reserves of a raid write on a tooltip, and the key given before is free again.
+-- in the guild looks for it. While the list is hidden (Wishes.enabled) only what the
+-- item is worth (GainTooltip) and the reserves of a raid are written on a tooltip,
+-- and the key given before is free again.
 local Capture = {}
 Capture.__index = Capture
 addon.WishCapture = Capture
@@ -17,6 +18,7 @@ function Capture.new(ui)
     return setmetatable({
         ui = ui,
         core = ui.core,
+        gains = addon.GainTooltip.new(ui.core),
         reserves = addon.RaidReservesTooltip.new(ui.core),
     }, Capture)
 end
@@ -48,6 +50,18 @@ local function shownItem(self, tooltip)
     end
     id = platform:plain(id)
     return addon.isInteger(id, 1, 9999999) and id or idOf(platform:plain(link))
+end
+
+-- The whole link of the item drawn on a tooltip: a suffix has its own statistics.
+local function drawnLink(self, tooltip, data)
+    local platform, utility = self.core.platform, _G.TooltipUtil
+    local read = type(utility) == "table" and utility.GetDisplayedItem or tooltip.GetItem
+    local ok, _, link
+    if type(read) == "function" then
+        ok, _, link = pcall(read, tooltip)
+    end
+    link = ok and platform:plain(link) or platform:plain(data.hyperlink)
+    return type(link) == "string" and link or nil
 end
 
 --- The key: saves the item under the pointer.
@@ -155,6 +169,7 @@ function Capture:hookTooltip()
             if listed then
                 addon.guard(self.describe, self, tooltip, id)
             end
+            addon.guard(self.gains.describe, self.gains, tooltip, drawnLink(self, tooltip, data), id)
             addon.guard(self.reserves.describe, self.reserves, tooltip, id)
             if listed and tooltip == _G.ItemRefTooltip then
                 addon.guard(self.showLink, self, id)

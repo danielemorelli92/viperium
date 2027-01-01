@@ -114,8 +114,13 @@ function arrive.worldEvents(view, target)
     view:open(target)
 end
 
+-- An event, or the soft reserves of a raid: { reserves = key }.
 function arrive.calendar(view, target)
-    view:openEvent(target)
+    if type(target) == "table" then
+        view:openReserves(target.reserves)
+    else
+        view:openEvent(target)
+    end
 end
 
 function arrive.competitions(view, target)

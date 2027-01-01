@@ -934,6 +934,8 @@ end
 -- Every page and sub-view reachable from the shell, in rail order. A view
 -- opens its page and clicks through the shell like a player.
 function Fixtures.views(ui, client)
+    -- Who has used the addon for a while; home-primi-passi is the new one.
+    ui.core.settings.firstSteps = { [ui.core.character] = "over" }
     local click = clicker(client, ui)
     local list = {}
     local function page(name, pageName, steps, ready)
@@ -2595,11 +2597,11 @@ function Fixtures.views(ui, client)
     local function reserves(screen, options)
         options = options or {}
         return gathering(
-            { title = "The Barrow Deeps", location = "The Barrow Deeps" },
+            { title = options.title or "The Barrow Deeps", location = options.title or "The Barrow Deeps" },
             "THHDDDDDD",
-            "CD",
+            options.answer ~= "" and (options.answer or "CD") or nil,
             function(key, finish)
-                local view, core = ui.calendar, ui.core
+                local view, core = ui:pageView("calendar"), ui.core
                 local at, record = core.platform:serverTime(), core.calendar:data()[key]
                 local event, addon = record.current, Fixtures.context.addon
                 if options.mine then
@@ -2617,7 +2619,7 @@ function Fixtures.views(ui, client)
                         actor = event.owner,
                         at = at - 80000,
                         revision = 1,
-                        raid = "barrowDeeps",
+                        raid = options.raid or "barrowDeeps",
                     }
                     loot.S.hidden, loot.S.count = options.hidden, options.count
                     local best, people = view:bestPieces(), {}
@@ -2659,6 +2661,11 @@ function Fixtures.views(ui, client)
                     end
                 end
                 view.key = key
+                if options.home then
+                    ui.dashboard:refresh(true)
+                    ui.dashboard.refresh = function() end
+                    return finish()
+                end
                 view.reserveFor = options.other and event.owner or nil
                 view.screen, view.message = screen, nil
                 view:refresh()
@@ -2688,9 +2695,55 @@ function Fixtures.views(ui, client)
     page("raid-regole", "calendar", { reserves("rules", { mine = true }) })
     page("raid-regole-vuote", "calendar", { reserves("rules", { mine = true, empty = true }) })
     page("raid-evento-con-reserve", "calendar", { reserves("detail", { mine = true }) })
+    -- Before the raid, under the answer.
+    page("raid-prima-senza-risposta", "calendar", { reserves("detail", { answer = "" }) })
+    page("raid-prima-da-scegliere", "calendar", { reserves("detail", { free = true }) })
+    page("raid-prima-in-riserva", "calendar", { reserves("detail", { free = true, answer = "RD" }) })
+    page("raid-prima-chiuse", "calendar", { reserves("detail", { near = true }) })
+    page("raid-prima-onyxia", "calendar", {
+        reserves("detail", { free = true, title = "Onyxia's Lair", raid = "onyxiasLair" }),
+    })
+    page("raid-prima-in-fondo", "calendar", {
+        reserves("detail", {
+            free = true,
+            title = "Onyxia's Lair",
+            raid = "onyxiasLair",
+            after = function(view)
+                view.answerScroll:SetVerticalScroll(300)
+            end,
+        }),
+    })
+    page("home-soft-reserve", "overview", { reserves("detail", { free = true, home = true }) })
     page("raid-nuovo-evento", "calendar", {
         function()
-            ui.calendar:planRaid("barrowDeeps")
+            ui.calendar:plan("barrowDeeps")
+        end,
+    })
+    -- The form with a dungeon, and with all that is under "Altre opzioni".
+    page("evento-dungeon", "calendar", {
+        function()
+            ui.calendar:plan("maraudon")
+        end,
+    })
+    page("evento-dungeon-opzioni", "calendar", {
+        function()
+            ui.calendar:plan("maraudon")
+            local form = ui.calendar.form
+            form.more, form.patternIndex, form.customCutoff = true, 1, true
+            form:refresh()
+            form.main.scroll:SetVerticalScroll(260)
+        end,
+    })
+    page("evento-dalla-pagina-del-dungeon", "activities", {
+        function()
+            ui:navigate("activities", nil, { dungeonKey = "maraudon" })
+        end,
+    })
+    page("evento-sociale", "calendar", {
+        function()
+            ui.calendar:openForm()
+            ui.calendar.form:chooseKind("social")
+            ui.calendar.form:refresh()
         end,
     })
     page("evento-annullato", "calendar", { gathering({ cancelled = true }, "THD", "CT", opened) })
@@ -2774,6 +2827,57 @@ function Fixtures.views(ui, client)
         end
     end
     page("home-in-lettura", "overview", { bareHome(nil, true) })
+    -- A character of level 24 with the addon just installed.
+    page("home-primi-passi", "overview", {
+        function()
+            local core = ui.core
+            local record, zone = core.private:record(), 1442
+            local snapshot = core.activities:snapshot()
+            local inventory, bank = record.farmInventory, record.bank
+            local level, snapshotOf = core.groups.level, core.activities.snapshot
+            local steps, api = core.settings.firstSteps, core.platform.api
+            local unitXP, unitMax = api.UnitXP, api.UnitXPMax
+            record.farmInventory, record.bank = nil, nil
+            local discord = core.discord
+            core.discord = setmetatable({
+                ownName = function()
+                    return ""
+                end,
+            }, { __index = discord })
+            core.settings.firstSteps = {}
+            core.groups.level = function()
+                return 24
+            end
+            api.UnitXP, api.UnitXPMax =
+                function()
+                    return 70
+                end, function()
+                    return 100
+                end
+            local low = setmetatable({
+                dungeons = {},
+                zones = {
+                    {
+                        kind = "zone",
+                        id = zone,
+                        map = zone,
+                        name = "Stonetalon Mountains",
+                        low = 15,
+                        high = 27,
+                        potential = 15,
+                    },
+                },
+            }, { __index = snapshot })
+            core.activities.snapshot = function()
+                return low
+            end
+            bareHome({})()
+            core.activities.snapshot, core.groups.level = snapshotOf, level
+            core.discord = discord
+            core.settings.firstSteps, api.UnitXP, api.UnitXPMax = steps, unitXP, unitMax
+            record.farmInventory, record.bank = inventory, bank
+        end,
+    })
     page("home-vuota", "overview", { bareHome({}) })
     -- Competizioni and Tornei open the one race in progress first; the list
     -- is one "Indietro" away.

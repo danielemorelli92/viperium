@@ -50,6 +50,18 @@ local function beginGroup(ui, activity)
     end
 end
 
+-- The form of a new event with this dungeon or raid already chosen. Who gives
+-- up goes back to the page they come from: `back`, or that page as it was.
+local function planEvent(ui, key, back)
+    local page = ui.page
+    local calendar = ui:goTo("calendar")
+    if calendar then
+        calendar:plan(key, back or function()
+            ui:navigate(page)
+        end)
+    end
+end
+
 -- The way between the list of dungeons, a dungeon and its encounters.
 local function dungeonPages(ui)
     return {
@@ -74,6 +86,9 @@ local function dungeonPages(ui)
         end,
         group = function(activity)
             beginGroup(ui, activity)
+        end,
+        plan = function(key)
+            planEvent(ui, key)
         end,
         upgrade = function(id)
             ui:navigate("upgrades", nil, { id = id })
@@ -313,10 +328,7 @@ function makers.guildBoard(ui, make)
             ui:navigate("goals", nil, raid)
         end,
         dungeon = function(key)
-            local calendar = ui:goTo("calendar")
-            if calendar then
-                calendar:planDungeon(key)
-            end
+            planEvent(ui, key)
         end,
     })
 end
@@ -333,10 +345,12 @@ function makers.goals(ui, make)
             ui:navigate("calendar", nil, key)
         end,
         plan = function(key)
-            local calendar = ui:goTo("calendar")
-            if calendar then
-                calendar:planRaid(key)
-            end
+            local scroll = ui.goals.scroll
+            local offset = scroll:GetVerticalScroll()
+            planEvent(ui, key, function()
+                ui:navigate("goals", nil, key)
+                scroll:SetVerticalScroll(offset)
+            end)
         end,
     })
 end
@@ -398,12 +412,24 @@ function makers.calendar(ui, make)
         if competitions then
             competitions:open(key)
         end
-    end)
+    end, {
+        access = function(key)
+            ui:navigate("rewardAccess", nil, key)
+        end,
+        pieces = function()
+            ui:navigate("bisRoad", nil, "todo")
+        end,
+        fights = function(raid)
+            ui:navigate("dungeonGuide", nil, { key = raid, group = "boss" })
+        end,
+    })
 end
 
 function makers.dashboard(ui, make)
     return make(function(page, card, target)
         ui:navigate(page, card, target)
+    end, function(channel)
+        ui:openLink(channel)
     end)
 end
 

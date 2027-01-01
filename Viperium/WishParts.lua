@@ -261,6 +261,11 @@ function Parts.forYou(count)
     return count == 1 and L.bis.forYouOne or L.bis.forYou:format(count)
 end
 
+--- How far a goal is, "12 pezzi su 17".
+function Parts.progress(goal)
+    return goal.done == 1 and L.bis.pieceOf:format(goal.total) or L.bis.piecesOf:format(goal.done, goal.total)
+end
+
 --- What a step gives: pieces to wear, pieces only to hand in for the ones to
 --- wear, or both. `full` says what they are handed in for.
 function Parts.gives(step, full)
