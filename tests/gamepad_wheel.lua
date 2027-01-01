@@ -35,6 +35,21 @@ local function start()
     api.InCombatLockdown = function()
         return combat
     end
+    api.C_GamePad = {
+        GetActiveDeviceID = function()
+            return 1
+        end,
+        GetDeviceMappedState = function()
+            return { labelStyle = "Shapes", sticks = joystick.sticks or {} }
+        end,
+        StickIndexToConfigName = function(index)
+            return ({ [0] = "Movement", "Camera" })[index]
+        end,
+    }
+    api.SOUNDKIT = { GAMEPAD_RADIAL_MENU_HIGHLIGHT = 370996, GAMEPAD_RADIAL_MENU_CLOSE = 371001 }
+    api.PlaySound = function(id)
+        joystick.sounds = (joystick.sounds or "") .. id .. " "
+    end
     api.IsKeyDown = function(key)
         return held[key] == true
     end
@@ -142,27 +157,85 @@ test("the right stick lights a segment and opens it when let go", function()
     equal(wheel.segment(0, -1), 5)
     equal(wheel.segment(-1, 1), 8)
     wheel.start(game.ui)
-    wheel.opened = -10
     equal(joystick.push(0, 1, "Movement"), true)
     equal(wheel.chosen, nil)
     equal(joystick.push(0.1, 0.1), false)
+    -- The same move told under other names, at rest or still inside the dead
+    -- zone: it closed the wheel in the game (owner, 2027-01-01).
+    joystick.push(0.6, 0)
+    equal(wheel.chosen, 3)
+    for _, name in ipairs({ "Right", "Look", "Cursor", "Left", "Pad", "Gyro" }) do
+        equal(joystick.push(0, 0, name), true)
+        equal(joystick.push(0, 1, name), true)
+    end
+    equal(wheel.chosen, 3)
+    joystick.push(0.3, 0)
+    assert(wheel.frame:IsShown() and wheel.chosen == 3, "half way back it stays lit")
     assert(wheel.frame:IsShown(), "a stick at rest opens nothing")
     joystick.push(0, -0.9)
     equal(wheel.chosen, 5)
     joystick.push(-0.9, 0)
     equal(wheel.chosen, 7)
+    equal(joystick.sounds, "370996 370996 370996 ")
     joystick.push(0, 0)
+    equal(joystick.sounds, "370996 370996 370996 371001 ")
     assert(not wheel.frame:IsShown())
     equal(game.runtime.Shell.groupOf(game.ui.page).key, "quests")
     assert(wheel.strip:IsShown())
     -- Already pushed as the wheel opens: it must rest first.
+    joystick.sticks = { { x = 0, y = 0 }, { x = 1, y = 0 } }
     wheel.open()
-    wheel.opened = joystick.api.GetTime()
     joystick.push(1, 0)
     joystick.push(1, 0)
     equal(wheel.chosen, nil)
     joystick.push(0, 0)
     assert(wheel.frame:IsShown())
+end)
+
+test("the report says what the wheel heard and what closed it", function()
+    local game, wheel, joystick = start()
+    equal(wheel.trace(), "WHEEL-01 | not_opened")
+    wheel.start(game.ui)
+    equal(wheel.trace(), "WHEEL-01 | pad=Shapes closed_by=still_open | no_stick")
+    joystick.push(0, 0.6, "Right")
+    joystick.push(0, 0.5)
+    joystick.push(0, 0.8)
+    joystick.push(0, 0)
+    equal(
+        wheel.trace(),
+        "WHEEL-01 | pad=Shapes closed_by=stick | Camera last=0.00 far=0.80 count=3, Right last=0.60 far=0.60 count=1"
+    )
+    -- On the page the sticks are not written down.
+    joystick.push(1, 0, "Movement")
+    assert(not wheel.trace():find("Movement"))
+    wheel.open()
+    joystick.press("PAD2")
+    equal(wheel.trace(), "WHEEL-01 | pad=Shapes closed_by=PAD2 | no_stick")
+    wheel.release()
+    wheel.open()
+    joystick.fight(true)
+    equal(wheel.trace(), "WHEEL-01 | pad=Shapes closed_by=combat | no_stick")
+end)
+
+test("the buttons are written as on the joystick in use", function()
+    local game, wheel, joystick = start()
+    wheel.start(game.ui)
+    equal(wheel.frame.home:GetText(), "A Panoramica")
+    assert(wheel.frame.help:GetText():find("B chiudi    Menu ruota del gioco", 1, true))
+    equal(wheel.about(), "LT + Menu: ruota. LT + View: finestra. O le due levette per un secondo")
+    joystick.api.GetBindingText = function(key, short)
+        return short and key ~= "PADBACK" and "|A:Gamepad_" .. key .. "_32:14:14|a" or key
+    end
+    wheel.open()
+    equal(wheel.frame.home:GetText(), "|A:Gamepad_PAD1_32:14:14|a Panoramica")
+    assert(wheel.frame.help:GetText():find("|A:Gamepad_PAD2_32:14:14|a chiudi", 1, true))
+    wheel.take()
+    local words = wheel.strip.help:GetText()
+    assert(
+        words:find("|A:Gamepad_PADLSHOULDER_32:14:14|a |A:Gamepad_PADRSHOULDER_32:14:14|a Capitoli", 1, true)
+    )
+    -- The client has no picture for it: its name stays.
+    assert(words:find("View Torna al gioco", 1, true))
 end)
 
 test("the cross, the two faces and the middle of the wheel", function()
@@ -198,7 +271,14 @@ test("the cross, the two faces and the middle of the wheel", function()
     assert(not wheel.frame:IsShown(), "LT + Menu closes it and does not open it again")
     joystick.held.PADLTRIGGER = nil
     wheel.open()
-    equal(joystick.press("PADRSTICK"), true)
+    equal(joystick.press("PADLSTICK"), true)
+    joystick.push(1, 0)
+    joystick.sticks = { { x = 0, y = 0 }, { x = 1, y = 0 } }
+    equal(joystick.press("PADRSTICK"), false)
+    joystick.push(1, 0)
+    equal(wheel.chosen, nil)
+    joystick.push(0, 0)
+    assert(wheel.frame:IsShown(), "the click took the choice back")
     joystick.press("PAD2")
     assert(not wheel.ear:IsShown())
 end)

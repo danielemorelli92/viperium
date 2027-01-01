@@ -189,10 +189,11 @@ end
 local PLENTY = 1000000
 
 --- Cooking and Fishing raised together: the RewardRecipeMaterials.combinedStep
---- and, when another recipe costs less for each point than cooking the fish of
---- the stage, its next craft as `nextPoints` gives it. The fish is free while
---- Fishing can still grow there; otherwise it costs what the auction house
---- asks. Returns the step, that craft or nil, and the comparison.
+--- and, when another recipe serves better than the fish of the stage, its next
+--- craft as `nextPoints` gives it. Cooking goes on with what is fished: the other
+--- food counts only when what it asks to gather is already owned, and then it is
+--- cooked first, until it ends. The fish within reach costs nothing. Returns the
+--- step, that craft or nil, and the comparison.
 function Choice.combined(core, profile, faction, level, capture, stock)
     local step = addon.RewardRecipeMaterials.combinedStep(profile, faction, level, stock)
     local stage, prices = step.stage, core.prices
@@ -204,36 +205,50 @@ function Choice.combined(core, profile, faction, level, capture, stock)
         skill = row.id == COOKING and row or skill
         fishing = row.id == 356 and row or fishing
     end
-    local free = addon.isInteger(fishing.rank, stage.fishingMinimum or 1, 299)
-        and addon.isInteger(fishing.maximum, fishing.rank + 1, 300)
+    local within = addon.RewardRecipeMaterials.stageWaters(stage, fishing.rank) ~= nil
     local difficulty, places = stage.difficulty, addon.GatheringPlaces
-    local skills, caught = { [356] = fishing.rank }, {}
+    local skills, caught = { [356] = fishing.rank }, { [stage.raw] = within }
     -- Any fish within reach, not only the one of the stage.
     local function fished(id)
         if caught[id] == nil then
-            local place = id ~= stage.raw
-                and places
-                and places.material(id, level, skills, prices.core.fieldData)
-            caught[id] = id == stage.raw or place and place.kind == "fish" or false
+            local place = places and places.material(id, level, skills, prices.core.fieldData)
+            caught[id] = place ~= nil and place.kind == "fish"
         end
         return caught[id]
     end
-    local choice = Choice.compare(prices, skill, capture, {
+    -- How many crafts a recipe can go on for: of something fished without an end,
+    -- of something gathered as many as it is enough for; the rest comes from a
+    -- merchant, and a recipe of that alone has no place here. The second result
+    -- tells what is gathered and waits only to be cooked: it comes before going
+    -- to fish.
+    local function enough(materials, count)
+        local fish, most = false, nil
+        for _, row in ipairs(materials) do
+            if fished(row[1]) then
+                fish = true
+            elseif not addon.ProfessionCosts.supply(row[1]) then
+                most = math.min(most or PLENTY, math.floor((count(row[1]) or 0) / row[2]))
+            end
+        end
+        return most or fish and PLENTY or 0, most ~= nil and not fish
+    end
+    local choice = Choice.compare(prices, skill, capture, within and {
         id = stage.spell,
         name = stage.batch.name,
         materials = { { stage.raw, 1 } },
         colour = skill.rank < difficulty[2] and "optimal"
             or skill.rank < difficulty[3] and "medium"
             or "easy",
-        -- What `stock` says of the fish depends on it.
-        fishing = free and fishing.rank or nil,
-    }, function(id, all)
-        return free and fished(id) and PLENTY or stock(id, all)
-    end, true, true)
+    } or nil, function(id, all)
+        return fished(id) and PLENTY or stock(id, all)
+    end, true, true, { key = "fish" .. tostring(fishing.rank), enough = enough, stock = stock })
     if not choice then
         return step
     end
-    choice.fished = free
+    choice.fished = not choice.recipe
+    for _, row in ipairs(choice.recipe and addon.AuctionPrices.materials(choice.recipe.materials) or {}) do
+        choice.fished = choice.fished or fished(row[1])
+    end
     return step, choice.recipe and batch(skill, choice, stock) or nil, choice
 end
 
@@ -314,8 +329,13 @@ function Choice.facts(prices, choice)
         or nil
     local facts = {
         {
-            title = choice.held and L.priceHeldTitle or L.priceCheapestTitle,
-            hint = choice.held and L.priceHeld or choice.offers and L.priceCheapestAll or L.priceCheapestThis,
+            title = choice.held and L.priceHeldTitle
+                or choice.ready and L.priceReadyTitle
+                or L.priceCheapestTitle,
+            hint = choice.held and L.priceHeld
+                or choice.ready and L.priceReady
+                or choice.offers and L.priceCheapestAll
+                or L.priceCheapestThis,
         },
         {
             labels.point,

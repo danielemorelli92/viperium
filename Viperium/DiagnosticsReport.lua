@@ -200,6 +200,7 @@ function Report.show(ui)
     lines[#lines + 1] = addon.ProfileReader.dualSpecDiagnostic(core.platform)
     points(core, lines)
     battlegrounds(core, lines)
+    lines[#lines + 1] = addon.GamepadWheel.trace()
     readings(core, lines)
     equipment(ui, profile, lines)
     local crafting = addon.RewardRecipeMaterialsView

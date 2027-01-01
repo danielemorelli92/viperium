@@ -333,4 +333,14 @@ test("every supply has a merchant with its place, in each city of the Horde", fu
     end
     equal(model.guidamiMerchantSource(core, 1), nil)
     equal(addon.ProfessionAdvice.merchant("Werg Thickblade").map, 1420)
+    -- Of no list: who the guild saw selling it.
+    core.fieldData.prices = function(_, kind, item)
+        return kind == "P" and item == 1 and { { price = 5, reaction = 4, npc = 77 } } or {}
+    end
+    core.fieldData.npc = function(_, id)
+        return id == 77 and { name = "Zul", map = 1454, x = 50, y = 25 } or nil
+    end
+    local seen = model.guidamiMerchantSource(core, 1)
+    equal(seen.name, "Zul")
+    equal(seen.x, 0.5)
 end)
