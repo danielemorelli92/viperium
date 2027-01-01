@@ -91,6 +91,11 @@ L.dungeonQuestGain = "%s per te"
 L.dungeonQuestCount = "%d di %d"
 L.dungeonQuestPrequestOne = "1 prequest"
 L.dungeonQuestPrequests = "%d prequest"
+L.dungeonQuestNeeds = "Manca un requisito"
+-- What a giver wants before offering a quest (QuestNeeds).
+L.questNeedVisit = "Entra una volta in %s"
+L.questNeedVisitHow = "Basta varcare l’ingresso, poi torna da chi dà la missione"
+L.questNeedProfession = "Impara %s"
 L.dungeonQuestSections = {
     deliver = "Da consegnare",
     take = "Da prendere prima di entrare",

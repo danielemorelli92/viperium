@@ -103,7 +103,7 @@
   {"id": 90647, "start": 2482, "minimum": 54, "level": 57, "all": [92317, 92335, 92500]},
   {"id": 90865, "start": 2482, "minimum": 54, "level": 58},
   {"id": 91697, "start": 2482, "minimum": 54, "level": 57, "work": 2482, "any": [93831]},
-  {"id": 91698, "start": 2482, "minimum": 54, "level": 58},
+  {"id": 91698, "start": 2482, "minimum": 54, "level": 58, "any": [93952]},
   {"id": 91755, "start": 2482, "minimum": 54, "level": 56},
   {"id": 91794, "start": 2482, "minimum": 54, "level": 59},
   {"id": 91883, "start": 2482, "minimum": 55, "level": 59},

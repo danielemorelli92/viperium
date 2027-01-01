@@ -48,6 +48,10 @@ function Detail:questCards(add)
             if state == "locked" and quest.from and status.rank < quest.from then
                 parts[#parts + 1] = L.reputationSourceFrom:format(standingName(quest.from))
             end
+            if state == "locked" and quest.id and context.level >= (quest.level or 1) then
+                local first = addon.QuestNeeds.waits(self.core.platform, quest.id)
+                parts[#parts + 1] = first and L.dungeonQuestFirst:format(first) or nil
+            end
             if quest.level then
                 parts[#parts + 1] = L.reputationQuestLevel:format(quest.level)
             end

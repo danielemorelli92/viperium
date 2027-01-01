@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **What a quest asks before it is offered**: a dungeon quest said to go to its giver also when something else was missing (owner, A Reliquary of Purity). Now the first step says it: a dungeon to have entered once, with the way to its entrance, a standing, the rank of a profession, another quest to have taken. 166 quests of the addon ask something of this kind, most of them Timbermaw Hold, the centaur clans and the crafting quests. The same words are wherever one quest is named, and **Portami lì** no longer leads to a giver who would offer nothing.
+- **Warlord's Command** comes after **Blood and Thunder**, the questions of the same Warlord Goretooth.
+- **Reputazioni**: a quest whose previous one is not done is under «Più avanti» and says which comes first, instead of under «Da fare». Not tried in the game.
+
 ## 3.140.0
 
 - **Guides of the dungeons**, doubts answered with sources: in **Stratholme** who comes from the living usually passes without a key, that of Barthilas also opens the gate to the ziggurats, and a Rogue needs 300 Lockpicking, not 275; in **Krol'dok Stronghold** a level 51 Rogue opens the doors of the Compound Key; in **Shaper's Terrace** Nanaya waits for the four bosses, and each crystal of Crystalline Elements has its panel; in the **Hall of Thanes** the lever is also the quick way out. Not tried in the game yet.

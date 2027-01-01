@@ -459,6 +459,9 @@ function Guide.readNow(core)
         completed = function(id)
             return log ~= nil and platform:read(log.IsQuestFlaggedCompleted, id) == true
         end,
+        waits = function(id)
+            return addon.QuestNeeds.waits(platform, id) ~= nil
+        end,
     }
     return Guide.plan(standings, context), context
 end

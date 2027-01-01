@@ -156,7 +156,9 @@ local function dungeonNext(plan)
     end
     for _, group in ipairs(plan.groups) do
         for _, step in ipairs(group.steps) do
-            if step.now then
+            if step.now and step.needs then
+                return step.needs[1].title, "quests"
+            elseif step.now then
                 local text = step.stage == "ready" and L.guideDeliver
                     or step.stage and L.guideComplete
                     or L.guideTake
@@ -164,8 +166,13 @@ local function dungeonNext(plan)
             end
         end
     end
+    for _, entry in ipairs(plan.pickup) do
+        if not entry.needs then
+            return named(L.guideTake, entry)
+        end
+    end
     if plan.pickup[1] then
-        return named(L.guideTake, plan.pickup[1])
+        return plan.pickup[1].needs[1].title, "quests"
     end
     return #plan.inside > 0 and L.guideRunQuests or L.guideRun, nil
 end

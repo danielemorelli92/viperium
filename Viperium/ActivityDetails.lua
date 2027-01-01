@@ -119,6 +119,7 @@ local function planText(platform, entry)
         text = where ~= "" and L.planTake:format(where) or L.planTakeUnknown
     end
     return addon.joined(
+        entry.needs and L.dungeonQuestFirst:format(entry.needs[1].title),
         text,
         entry.dungeon and L.planElsewhere:format(dungeonName(platform, entry.dungeon)),
         entry.minimum and L.specialFromLevel:format(entry.minimum),
@@ -200,7 +201,7 @@ local function questPanels(platform, row, sections, expanded)
         local rows = panel(L.planPickup, #plan.pickup, "offer")
         for _, entry in ipairs(plan.pickup) do
             local text = addon.joined(planText(platform, entry), entry.outside and L.planOutside)
-            add(rows, "offer", entry, text, true)
+            add(rows, entry.needs and "waiting" or "offer", entry, text, not entry.needs)
         end
     end
     if #plan.inside + #plan.found > 0 then

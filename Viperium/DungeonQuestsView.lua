@@ -293,7 +293,13 @@ function View:read()
             self.items[#self.items + 1] = reward.id
         end
         local first = row.entry.first or row.entry
-        if not self.nextTake and not row.entry.stage and not row.entry.within and not row.entry.minimum then
+        if
+            not self.nextTake
+            and not first.needs
+            and not row.entry.stage
+            and not row.entry.within
+            and not row.entry.minimum
+        then
             local place = first.start and first.start.map
             self.nextTake = place and row.tone ~= "waiting" and first
                 or place and row.entry.first and first
@@ -485,6 +491,21 @@ function View:actions(step, entry)
         add(L.dungeonQuestOpen, function()
             self:choose(step.quest.id)
         end)
+    elseif step.kind == "need" then
+        local need = step.need
+        if need.dungeon then
+            add(L.dungeonQuestGate, function()
+                self.go.enter(need.dungeon)
+            end)
+        elseif need.faction then
+            add(L.dungeonQuestOpen, function()
+                self.go.reputation(need.faction)
+            end)
+        elseif need.quest and mapped then
+            add(L.dungeonQuestGo, function()
+                addon.Navigation.openQuestPlace(platform, need.quest)
+            end)
+        end
     elseif step.kind == "take" then
         if mapped and entry.start and entry.start.map then
             local later = entry.before and #entry.before > 0

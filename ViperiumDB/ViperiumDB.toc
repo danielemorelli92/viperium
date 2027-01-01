@@ -57,6 +57,7 @@ RewardRecipeMaterialsData.lua
 GuideContents.lua
 WorldEventGuides.lua
 DungeonQuestFacts.lua
+QuestNeedsData.lua
 DungeonEntranceData.lua
 DungeonQuestGuides.lua
 DungeonGuideLow.lua

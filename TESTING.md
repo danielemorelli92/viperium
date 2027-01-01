@@ -1657,3 +1657,13 @@ Automated tests: `tests/auction_prices.lua`, `tests/guidami.lua`, `tests/item_so
 3. Open a piece of a merchant: he is in the land where the character is, where the map says, and sells it at that price. Is a piece he sells bound when bought?
 4. Head, neck, shoulders, rings and trinkets without a piece: the page says that they come with the dungeons.
 5. No piece of Zephras Isle for who is not there; on the isle they appear.
+
+## What a quest asks before it is offered
+
+`tests/quest_needs.lua` covers the words, the order of the steps and when a need is met. In the game, not tried yet:
+
+1. With Dire Maul never entered, **Dungeon & Raid** › Dire Maul (East) › **Missioni** › Shards of the Felvine: the first step is to enter Dire Maul once, and its button leads to the entrance.
+2. Enter and leave. The step is gone, and Rabine Saturna in Silithus offers A Reliquary of Purity. If she does not, write what was done before she did.
+3. Blackmaw Hold › The Twin Bears with a character below Neutral with Timbermaw Hold: the first step is the standing, and its button opens the page of the reputation.
+4. Lower Blackrock Spire › Warlord's Command with a character who never spoke to Warlord Goretooth: Blood and Thunder comes first.
+5. **Reputazioni**, a chain half done: the next quest is under «Da fare», the ones after it under «Più avanti» with the one that comes first.
