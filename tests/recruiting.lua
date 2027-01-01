@@ -579,7 +579,9 @@ test("recruiting: one conversation is one card, one line and one sound", functio
         equal(screen(), "")
     end
     equal(key(service).state, "refused")
-    equal(service:lists().closed[1].name, "Oren Dusk")
+    equal(service:lists().closed[2].name, "Oren Dusk")
+    -- Nobody spoke with the other for over half an hour.
+    equal(service:lists().closed[1].name, "Mira Fen")
     -- Invited by hand after a long time they count like the others.
     service:refuse(key(service, "Mira Fen"))
     world:step(1200)
@@ -1219,6 +1221,144 @@ test("recruiting: the conversation is kept until the recruiter invites or says n
     assert(#talk.lines < 60)
     equal(talk.lines[#talk.lines].at, 60)
     equal(Wire.unpackTalk("T|Oren Dusk|-|1.5.ciao"), nil)
+end)
+
+-- The contact of `contacted`, with the first words of recruiter 1.
+local function talking()
+    local world, players, services = contacted()
+    services[4]:pass(key(services[4]))
+    world:step(5)
+    services[1]:take(key(services[1]))
+    services[1]:wroteTo("Oren Dusk", "ciao! di che livello sei?")
+    world:step(5)
+    return world, players, services
+end
+
+local function group(service, name)
+    return service:groupOf(key(service, name), service.core.platform:serverTime())
+end
+
+test("recruiting: a conversation nobody goes on with closes by itself, and a word opens it again", function()
+    local world, players, services = talking()
+    for _ = 1, 4 do
+        world:step(600)
+        answer(services[1], "Oren Dusk", "sono al 34")
+    end
+    world:step(310)
+    -- The others read the last words after a pause, and wait from there.
+    equal(key(services[3]).text, "sono al 34")
+    equal(#key(services[3]).lines, 6)
+    equal(group(services[3]), "running")
+    world:step(1480)
+    equal(group(services[1]) .. " " .. group(services[3]), "running running")
+    world:step(20)
+    equal(group(services[1]) .. " " .. group(services[3]), "closed closed")
+    equal(key(services[1]).final, nil)
+    equal(#services[1]:talks(), 0)
+    -- They write to the same recruiter, then after another silence to the other one.
+    world:step(100)
+    equal(answer(services[1], "Oren Dusk", "scusa, ero in un dungeon"), true)
+    equal(services[1]:talks()[1].name, "Oren Dusk")
+    world:step(3)
+    equal(group(services[3]), "running")
+    services[1]:wroteTo("Oren Dusk", "tranquillo")
+    world:step(2200)
+    equal(group(services[1]) .. " " .. group(services[3]), "closed closed")
+    equal(answer(services[3], "Oren Dusk", "cercate ancora?"), true)
+    equal(services[3]:talks()[1].name, "Oren Dusk")
+    world:step(3)
+    equal(key(services[1]).by, players[3].guid)
+    -- To who cannot invite: the recruiters have them again.
+    world:step(310)
+    services[3]:wroteTo("Oren Dusk", "certo")
+    world:step(1900)
+    equal(group(services[3]), "closed")
+    equal(answer(services[4], "Oren Dusk", "eccomi"), true)
+    world:step(3)
+    equal(key(services[1]).state, "open")
+    equal(key(services[1]).text, "eccomi")
+    equal(services[3]:cards()[1].kind, "offer")
+end)
+
+test("recruiting: who thinks it over stays for every recruiter, a no is still a no", function()
+    local world, players, services = talking()
+    answer(services[1], "Oren Dusk", "ne parlo con un amico")
+    services[1]:think(key(services[1]))
+    world:step(20)
+    equal(#services[1]:talks(), 0)
+    equal(key(services[3]).state, "thinking")
+    equal(key(services[3]).text, "ne parlo con un amico")
+    answer(services[1], "Oren Dusk", "ciao!")
+    equal(#services[1]:talks(), 0, "a goodbye brings nobody back")
+    world.now = world.now + 3 * 86400
+    world:step(3)
+    equal(group(services[1]) .. " " .. group(services[3]), "again again")
+    -- Another recruiter goes on with them: they are theirs, and still to hear again.
+    services[3]:write(key(services[3]))
+    equal(key(services[3]).by, players[1].guid, "opening the chat is not writing")
+    services[3]:wroteTo("Oren Dusk", "ciao, ci hai pensato?")
+    equal(services[3]:talks()[1].name, "Oren Dusk")
+    world:step(3)
+    equal(key(services[1]).by, players[3].guid)
+    world:step(2000)
+    equal(group(services[1]) .. " " .. group(services[3]), "again again")
+    answer(services[3], "Oren Dusk", "sì ma no")
+    equal(#services[3]:talks(), 1)
+    services[1]:refuse(key(services[1]))
+    world:step(3)
+    equal(group(services[3]), "closed")
+    equal(key(services[3]).state, "refused")
+    equal(answer(services[3], "Oren Dusk", "anzi"), false)
+end)
+
+test("recruiting: an invitation without an answer is to hear again, a week after they are gone", function()
+    local world, players, services = talking()
+    local api = players[1].core.platform.api
+    api.ERR_GUILD_INVITE_S = "You have invited %s to join your guild."
+    api.ERR_GUILD_PLAYER_NOT_FOUND_S = "%s not found."
+    -- Not in the game when they were invited: the silence does not close them.
+    services[1]:inviteLine(key(services[1]))
+    services[1]:systemLine("Oren Dusk not found.")
+    world:step(1810)
+    equal(key(services[1]).state .. " " .. key(services[3]).state, "thinking thinking")
+    services[1]:systemLine("You have invited Oren Dusk to join your guild.")
+    world:step(1700)
+    equal(group(services[1]) .. " " .. group(services[3]), "running running")
+    world:step(110)
+    equal(group(services[1]) .. " " .. group(services[3]), "again again")
+    local campaign = services[1]:session()
+    equal(services[1]:outcomes(campaign).again, 1)
+    services[3]:inviteLine(key(services[3]))
+    world:step(3)
+    equal(key(services[1]).by, players[3].guid)
+    equal(key(services[1]).state, "thinking")
+    -- The campaign ends; its numbers stay when the contact goes away.
+    services[3]:leave()
+    world:step(3)
+    services[1]:leave()
+    local past = services[1]:pastList()[1]
+    equal(services[1]:outcomes(past).again, 1)
+    world.now = world.now + 7 * 86400
+    world:step(10)
+    equal(key(services[1]), nil)
+    equal(services[1]:outcomes(past).again, 0)
+    equal(services[1]:outcomes(past).silent, 1)
+end)
+
+test("recruiting: what is decided after the campaign reaches who was in it", function()
+    local world, _, services = guild()
+    join(world, services, 1, 3)
+    services[1]:own().sends[1] =
+        { map = ORGRIMMAR, version = 1, at = services[1].core.platform:serverTime(), wait = 300 }
+    answer(services[1], "Oren Dusk", "ciao")
+    services[1]:wroteTo("Oren Dusk", "ciao!")
+    world:step(5)
+    services[1]:leave()
+    answer(services[1], "Oren Dusk", "ci penso stasera")
+    services[1]:think(key(services[1]))
+    world:step(20)
+    equal(key(services[3]).state, "thinking")
+    equal(key(services[3]).text, "ci penso stasera")
 end)
 
 test("recruiting: what gives most is compared on enough messages, and a choice holds the rest", function()

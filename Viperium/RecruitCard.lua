@@ -5,7 +5,7 @@ local Window = addon.GuideWindow
 -- The card of the recruiting campaign: the invitation to take part, who answered
 -- and what to do with them, the last recruiter who leaves. One at a time; the
 -- count says how many wait behind. Above it, one line for each contact the player
--- already talks with: their name, "Invita" and the X.
+-- already talks with: their name, "Ci pensa", "Invita" and the X.
 local Card = {}
 Card.__index = Card
 addon.RecruitCard = Card
@@ -74,9 +74,20 @@ local function buildTalk(self, frame, header)
         24
     )
     row.invite:SetPoint("TOPRIGHT", row.close, "TOPLEFT", -8, 2)
+    row.think = Theme.actionButton(
+        row,
+        "secondary",
+        L.recruit.think,
+        76,
+        step(function(contact)
+            service:think(contact)
+        end),
+        24
+    )
+    row.think:SetPoint("RIGHT", row.invite, "LEFT", -6, 0)
+    Theme.hint(row.think, L.recruit.thinkAbout)
     row.name = Theme.text(row, "body", colors.text)
     row.name:SetPoint("TOPLEFT", PAD, -9)
-    row.name:SetPoint("RIGHT", row.invite, "LEFT", -8, 0)
     row.name:SetWordWrap(false)
     row.text = Theme.text(row, "meta", colors.secondary)
     row.text:SetPoint("TOPLEFT", PAD, -34)
@@ -101,6 +112,9 @@ local function layTalks(self, frame, talks)
         if contact then
             local absent = contact.state == "written" and texts.absent[contact.absent]
             local text = absent or contact.again and service:quote(contact)
+            local thinks = contact.state == "written"
+            row.think:SetShown(thinks)
+            row.name:SetPoint("RIGHT", thinks and row.think or row.invite, "LEFT", -8, 0)
             Theme.setText(row.name, Widgets.display(contact.name))
             row.name:SetTextColor(unpack(Theme.classColor(service:classOf(contact)) or colors.text))
             Theme.setText(row.text, text or "")

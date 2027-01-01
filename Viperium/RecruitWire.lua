@@ -168,10 +168,25 @@ function readers.H(parts)
     return #parts == 2 and addon.isHex(parts[2], 6) and { kind = "H", stamp = parts[2] } or nil
 end
 
--- What became of who answered, in the order in which it goes on.
-Wire.states = { "open", "taken", "written", "invited", "otherGuild", "refused", "entered" }
+-- What became of who answered. The place in the list is what travels: a new state goes
+-- at the end.
+Wire.states = { "open", "taken", "written", "invited", "otherGuild", "refused", "entered", "thinking" }
+local codes = {}
+for code, state in ipairs(Wire.states) do
+    codes[state] = code
+end
+-- The order in which it goes on: of two words of the same second the higher holds.
 local ranks = {}
-for rank, state in ipairs(Wire.states) do
+for rank, state in ipairs({
+    "open",
+    "taken",
+    "written",
+    "thinking",
+    "invited",
+    "otherGuild",
+    "refused",
+    "entered",
+}) do
     ranks[state] = rank
 end
 Wire.ranks = ranks
@@ -185,7 +200,7 @@ function Wire.contact(contact)
     return table.concat({
         "C",
         contact.changed,
-        ranks[contact.state],
+        codes[contact.state],
         contact.by or none,
         contact.from,
         contact.version,

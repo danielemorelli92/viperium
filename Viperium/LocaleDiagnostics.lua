@@ -420,13 +420,16 @@ L.rehearsalTexts = {
     whisper = "Ciao, stasera vieni a Scholomance con noi?",
     leather = "{Conciatura|Leatherworking}",
     recruiting = {
-        names = { "Korvash", "Zanjara", "Mirelle", "Brakka", "Thunor" },
+        names = { "Korvash", "Zanjara", "Mirelle", "Brakka", "Thunor", "Selmara", "Dravok", "Ulgrin" },
         lines = {
             "ciao, cercate ancora gente? sono al 42",
             "siete attivi anche la sera tardi?",
             "va bene anche se sono appena al 20?",
             "sono in una gilda ma siamo rimasti in tre",
             "ci sono, invitami pure",
+            "ne parlo con un amico e vi dico",
+            "ah ok",
+            "no grazie, cerco altro",
         },
         talk = {
             "ciao! certo, siamo un po' di tutti i livelli. giochi di solito la sera?",
@@ -491,7 +494,7 @@ L.rehearsalCases = {
     },
     recruitAnswer = {
         "Qualcuno risponde, da reclutatore",
-        "Un caso ogni 10 secondi: chi ha scritto a te, chi aspetta ancora un tuo messaggio, chi ti passa un compagno, chi è in un'altra gilda. Alla fine due con cui già parli, in una riga ciascuno, e sotto due nuovi.",
+        "Un caso ogni 10 secondi: chi ha scritto a te, chi aspetta ancora un tuo messaggio, chi ti passa un compagno, chi è in un'altra gilda. Alla fine due con cui già parli, in una riga ciascuno, e sotto due nuovi. «Ci pensa» toglie la riga e tiene la persona in «Da risentire».",
     },
     recruitBox = {
         "Invitare un contatto in gilda",
@@ -511,7 +514,7 @@ L.rehearsalCases = {
     },
     recruitPage = {
         "Reclutamento: pagina e campagne passate",
-        "Persone, contatti, numeri e testi di una campagna inventata. Le campagne finite sono nel Quadro.",
+        "Persone, contatti, numeri e testi di una campagna inventata. In Contatti: chi è da risentire, chi è rimasto senza seguito e chi ha detto no. Le campagne finite sono nel Quadro.",
     },
     dungeonQuest = {
         "Una missione di dungeon",
