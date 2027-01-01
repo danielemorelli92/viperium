@@ -1706,6 +1706,8 @@ function Fixtures.views(ui, client)
         { "-consegna", "maraudon", 7029, taken },
         { "-boss", "scarletLibrary", 1048, taken },
         { "-prequest", "blackrockDepths", 4003 },
+        { "-requisito", "direMaulEast", 5526 },
+        { "-requisiti", "direMaulEast" },
         { "-statue", "sunkenTemple", 3447 },
         { "-zona", "maraudon", 7067, nil, 330 },
         { "-dentro", "blackrockDepths", 3982, { [3981] = "ready" }, 330 },
