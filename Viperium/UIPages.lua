@@ -42,6 +42,14 @@ local pageViews = {
     diagnostics = addon.DiagnosticsView,
 }
 
+-- The form of a new event with this dungeon or raid already chosen.
+local function planEvent(ui, key)
+    local calendar = ui:goTo("calendar")
+    if calendar then
+        calendar:plan(key)
+    end
+end
+
 -- The way between the list of dungeons, a dungeon and its encounters.
 local function dungeonPages(ui)
     return {
@@ -69,6 +77,9 @@ local function dungeonPages(ui)
             if groups then
                 groups:begin("dungeon", activity)
             end
+        end,
+        plan = function(key)
+            planEvent(ui, key)
         end,
         upgrade = function(id)
             ui:navigate("upgrades", nil, { id = id })
@@ -270,10 +281,7 @@ function makers.guildBoard(ui, make)
             ui:navigate("goals", nil, raid)
         end,
         dungeon = function(key)
-            local calendar = ui:goTo("calendar")
-            if calendar then
-                calendar:planDungeon(key)
-            end
+            planEvent(ui, key)
         end,
     })
 end
@@ -290,10 +298,7 @@ function makers.goals(ui, make)
             ui:navigate("calendar", nil, key)
         end,
         plan = function(key)
-            local calendar = ui:goTo("calendar")
-            if calendar then
-                calendar:planRaid(key)
-            end
+            planEvent(ui, key)
         end,
     })
 end

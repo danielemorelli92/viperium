@@ -2254,3 +2254,21 @@ Proposals 5 and 12. The owner first wanted them after a try in the game, then to
 - The pages were compared before and after, all 2,080 drawings: the same.
 - The scripts of the modelled scenes are gone (7,000 lines): every wide picture is painted. `scripts/pictures/ground.py` keeps what the relief of the grounds needs.
 - Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## A new event in few clicks (owner, 2027-01-01)
+
+The owner approved the eight proposals to make the addon simpler, the event first. The picture he saw and what was made differ in two things:
+
+- **The maximum level stays empty.** The picture wrote it. An event refuses the signup of who is above it, and a member of a higher level who comes to help is what the guild wants. The recommended levels are on the button of the dungeon. Who wants a limit writes it.
+- **The event has no new field for the dungeon.** The title is the name of the dungeon and is recognized again when the event is opened, in every language of the catalogue, the longest name first. Nothing new travels and earlier versions read the event as before. A raid goes on saying its own with the soft reserves, never guessed from the title (see "Soft reserve and hard reserve"): an older raid event without them opens with no raid chosen, and saving it changes nothing.
+
+How it fills (`CalendarPlan.lua`):
+
+- The five dungeons at hand are those of the last events of the guild, then those of `Catalogue.byLevel`, the same rule as the first dungeon to aim at. One chosen from the list takes the fifth place.
+- Place: the zone of the entrance, not the name of the dungeon as before. Who reads it knows where to go.
+- Seats of a raid: those of the last event for it, if it reserved seats by role; else 10 (2, 2, 6), 20 (2, 5, 13) and 40 (4, 8, 28) from our guides. A raid without reserved seats says nothing of who is needed.
+- Hour: that of the last event created by this character, else 21:00. Today if an hour is left, else tomorrow; the day open in the calendar wins.
+- Another choice rewrites only what is still as the choice before wrote it. A minimum level taken away stays away.
+- **Altre opzioni** starts open when the event being changed uses one of them. An event with the name of the dungeon as place, as earlier versions wrote it, counts as usual.
+- Minutes go by quarters, plus those the event already had. Races and groups keep every minute.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.

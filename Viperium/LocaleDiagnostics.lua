@@ -649,6 +649,10 @@ L.rehearsalCases = {
         "Regole delle soft reserve",
         "Il raid lo organizzi tu: cambia raid e numero, aggiungi una hard reserve, chiudi e riapri le prenotazioni.",
     },
+    eventForm = {
+        "Nuovo evento",
+        "Il modulo con Maraudon già scelto: cambia dungeon, tipo e giorno e guarda cosa si compila. Apri «Altre opzioni» e premi Crea evento: resta nella prova.",
+    },
     raidSquad = {
         "Squadra raid, vista da un ufficiale",
         "Raid di gilda con una squadra per Onyxia: chi è pronto, chi quasi, chi è indietro e chi non ha risposto. In fondo il dettaglio per nome.",

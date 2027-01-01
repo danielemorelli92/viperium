@@ -202,30 +202,33 @@ end
 -- Dungeons in the middle of Alliance lands, never a first advice for the Horde.
 local farFromHorde = { hallOfThanes = true, deadmines = true, stockade = true, gnomeregan = true }
 
+--- The dungeons not yet outgrown at `level`: the last one opened first, back to
+--- the oldest, then those to come from the nearest.
+function Catalogue.byLevel(level)
+    local keys = {}
+    for key, entry in pairs(Data.instances) do
+        if entry.level and not entry.raid and not farFromHorde[key] and entry.level[2] >= level then
+            keys[#keys + 1] = key
+        end
+    end
+    table.sort(keys, function(a, b)
+        local first, second = Data.instances[a].level[1], Data.instances[b].level[1]
+        local open = first <= level
+        if open ~= (second <= level) then
+            return open
+        elseif first ~= second then
+            return (first > second) == open
+        end
+        return a < b
+    end)
+    return keys
+end
+
 --- The dungeon to aim at when no quest or reward points to one: the last one
 --- opened to `level`, else the first to come. Returns its key and level range.
 function Catalogue.forLevel(level)
-    local choice, range
-    for key, entry in pairs(Data.instances) do
-        local own = entry.level
-        if own and not entry.raid and not farFromHorde[key] and own[2] >= level then
-            local better = not range
-            if range then
-                local open, chosen = own[1] <= level, range[1] <= level
-                if open ~= chosen then
-                    better = open
-                elseif own[1] ~= range[1] then
-                    better = (own[1] > range[1]) == open
-                else
-                    better = key < choice
-                end
-            end
-            if better then
-                choice, range = key, own
-            end
-        end
-    end
-    return choice, range
+    local key = Catalogue.byLevel(level)[1]
+    return key, key and Data.instances[key].level
 end
 
 function Catalogue.destination(quest, byKey)

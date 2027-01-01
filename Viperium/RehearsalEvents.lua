@@ -132,6 +132,16 @@ add("scenes", "raidRules", function(stage)
     stage.window.views.calendar:openRaidTab("rules")
 end)
 
+-- The form of a new event with a dungeon chosen, also for who cannot create one
+-- in the guild.
+add("scenes", "eventForm", function(stage)
+    function stage.core.calendar.canCreate()
+        return true
+    end
+    stage:openPage("calendar")
+    stage.window.views.calendar:plan("maraudon")
+end)
+
 -- What a member misses from the pre-raid list: `lacks` places of the build, the
 -- weapon first.
 local missingOrder = { 15, 5, 1, 13, 9, 3, 7, 11, 2, 10, 4 }

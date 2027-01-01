@@ -26,28 +26,52 @@ function Picker.new(host, platform)
     return setmetatable({ host = host, platform = platform }, Picker)
 end
 
-local function clockMenu(parent, caption, x, field, key, count)
+-- `step` leaves out the values between one and the next, but for `field.odd`:
+-- the minute an event already had.
+local function clockMenu(parent, caption, x, field, key, count, step)
     local menu = NamePicker.dropdown(parent, caption, 54, x, 0, function(_, menu)
         if field[key] == nil then
             return
         end
         menu:SetScrollMode(235)
         for value = 0, count - 1 do
-            menu:CreateRadio(("%02d"):format(value), function(candidate)
-                return field[key] == candidate
-            end, function(candidate)
-                if field[key] ~= candidate then
-                    field[key], field.original = candidate, nil
-                    field:refresh()
-                end
-            end, value)
+            if value % step == 0 or value == field.odd then
+                menu:CreateRadio(("%02d"):format(value), function(candidate)
+                    return field[key] == candidate
+                end, function(candidate)
+                    if field[key] ~= candidate then
+                        field[key], field.original = candidate, nil
+                        field:refresh()
+                    end
+                end, value)
+            end
         end
     end)
     menu:SetHeight(30)
     return menu
 end
 
-function Picker:field(parent, x, y, withClock)
+local function addClock(field, x, quarters)
+    local frame = field.frame
+    field.hours = clockMenu(frame, L.dateHour, x, field, "hour", 24, 1)
+    field.minutes = clockMenu(frame, L.dateMinute, x + 58, field, "minute", 60, quarters and 15 or 1)
+    local separator = Theme.text(frame, "body", Theme.colors.muted)
+    separator:SetPoint("TOPLEFT", x + 38, -8)
+    separator:SetText(":")
+end
+
+--- The hour alone, a quarter at a time, for a page that shows the days its own
+--- way (`Field:pick`).
+function Picker:clock(parent)
+    local frame = CreateFrame("Frame", nil, parent)
+    frame:SetSize(112, 30)
+    local field = setmetatable({ frame = frame, withClock = true, picker = self }, Field)
+    addClock(field, 0, true)
+    return field
+end
+
+--- A day, and its hour `withClock`; `quarters` offers a quarter at a time.
+function Picker:field(parent, x, y, withClock, quarters)
     local frame = CreateFrame("Frame", nil, parent)
     frame:SetPoint("TOPLEFT", x, y)
     frame:SetSize(dayWidth + (withClock and 119 or 0), 30)
@@ -70,11 +94,7 @@ function Picker:field(parent, x, y, withClock)
     control:SetPoint("TOPLEFT")
     field.button = control
     if withClock then
-        field.hours = clockMenu(frame, L.dateHour, dayWidth + 7, field, "hour", 24)
-        field.minutes = clockMenu(frame, L.dateMinute, dayWidth + 65, field, "minute", 60)
-        local separator = Theme.text(frame, "body", Theme.colors.muted)
-        separator:SetPoint("TOPLEFT", 165, -8)
-        separator:SetText(":")
+        addClock(field, dayWidth + 7, quarters)
     end
     frame:SetScript("OnHide", function()
         if self.active == field then
@@ -88,15 +108,28 @@ function Field:set(at)
     local civil = Date.toRome(at)
     local _, _, _, hour, minute = Date.parts(civil)
     self.civilDay, self.hour, self.minute = Date.midnight(civil), hour, minute
-    self.original, self.reference = at, at
+    self.original, self.reference, self.odd = at, at, minute
     self:refresh()
 end
 
+--- Another day at the same hour; `changed`, if the page set it, hears of it.
+function Field:pick(civil)
+    if civil ~= self.civilDay then
+        self.civilDay, self.original = civil, nil
+        self:refresh()
+    end
+    if self.changed then
+        self.changed()
+    end
+end
+
 function Field:refresh()
-    local platform = self.picker and self.picker.platform
-    local text = Words.shortDate(self.civilDay, platform and platform:serverTime())
-    Theme.setText(self.button, text)
-    Theme.buttonFont(self.button, Theme.fitText(self.button.label, text, "body", dayWidth - 28))
+    if self.button then
+        local platform = self.picker and self.picker.platform
+        local text = Words.shortDate(self.civilDay, platform and platform:serverTime())
+        Theme.setText(self.button, text)
+        Theme.buttonFont(self.button, Theme.fitText(self.button.label, text, "body", dayWidth - 28))
+    end
     if self.withClock then
         NamePicker.caption(self.hours, ("%02d"):format(self.hour))
         NamePicker.caption(self.minutes, ("%02d"):format(self.minute))
@@ -208,11 +241,8 @@ end
 function Picker:pick(civil)
     local field = self.active
     if field and civil then
-        if civil ~= field.civilDay then
-            field.civilDay, field.original = civil, nil
-            field:refresh()
-        end
         self:close()
+        field:pick(civil)
     end
 end
 

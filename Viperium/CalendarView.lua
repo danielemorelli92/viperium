@@ -258,35 +258,16 @@ function View:openForm(record)
     end
 end
 
---- A new raid event with its name and place already written, for the squad
---- of Raid di gilda.
-function View:planRaid(key)
-    if not self.service:canCreate("raid", self.core.character, true) then
+--- A new event for a dungeon or a raid, already chosen in the form.
+function View:plan(key)
+    if not addon.CalendarPlan.allowed(self.core, key) then
         return
     end
     self:openForm()
     if self.screen == "form" then
-        local name = addon.DungeonCatalogue.name(self.core.platform, key) or ""
-        self.form:chooseKind("raid")
-        self.form.fields.title:SetText(name)
-        self.form.fields.location:SetText(name)
-        self.form:chooseRaid(key)
-        self:refresh()
-    end
-end
-
---- The same for a dungeon, from the pieces that miss on the Quadro.
-function View:planDungeon(key)
-    if not self.service:canCreate("dungeon", self.core.character, true) then
-        return
-    end
-    self:openForm()
-    if self.screen == "form" then
-        local name = addon.DungeonCatalogue.name(self.core.platform, key) or ""
-        self.form:chooseKind("dungeon")
-        self.form.fields.title:SetText(name)
-        self.form.fields.location:SetText(name)
-        self:refresh()
+        self.form:chooseKind(addon.CalendarPlan.kindOf(key))
+        self.form:choosePlace(key)
+        self.form:refresh()
     end
 end
 

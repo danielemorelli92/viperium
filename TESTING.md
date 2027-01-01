@@ -1388,3 +1388,16 @@ New files: close and open the game again. **NOT RUN** on Forever.
 5. Leatherworking with Skinning, with leather in the bags, in the bank and in the mail: the materials count the bags, the step says bank and mail.
 6. Cooking, Fishing, First Aid and Herbalism: the same look, without the link to all the stages.
 7. All of it in the smallest window: no text under a button.
+
+## A new event in few clicks (owner, 2027-01-01)
+
+There are new files: close and open the game again. Automated: `tests/calendar_pages.lua`, the previews `evento-*` and `raid-nuovo-evento`. **NOT RUN** on Forever. Alone, without writing to the guild: **Diagnostica › Prove › Nuovo evento**.
+
+1. **Eventi › Nuovo evento › Maraudon › Domani › Crea evento**. Expected: the event is Maraudon, in Desolace, tomorrow, 1 Tank, 1 Healer and 3 DPS, from level 46, without a maximum.
+2. Choose a dungeon, change the title in **Altre opzioni**, then choose another dungeon: the title stays, place and level change.
+3. **Tutti i dungeon**: write a part of a name and choose. The dungeon takes the fifth button.
+4. **Altro**: choose a day of the next month. The button shows it; **Oggi** goes back.
+5. **Raid**: choose Hyjal Summit: 20 seats, 2, 5 and 13. Create it with other seats, then begin another one: it has the seats of the last.
+6. Open an event made before the update and press **Salva modifiche** without touching anything: nothing changes for who has answered.
+7. **Dungeon e Raid › Maraudon › Crea evento**: the form opens with Maraudon chosen. A member who cannot create events does not see the button.
+8. The same in the smallest window: no text under a button, and all of it can be reached by scrolling.

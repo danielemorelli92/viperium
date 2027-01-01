@@ -77,7 +77,11 @@ function View.new(core, frame, heading, go)
         go.walk(self.key)
     end)
     Theme.hint(self.walk, L.dungeonWalk.openTip)
-    for _, control in ipairs({ self.group, self.walk, self.map }) do
+    -- Only for who can create one.
+    self.event = Theme.actionButton(text, "secondary", L.calendarSave, 100, function()
+        go.plan(self.key)
+    end)
+    for _, control in ipairs({ self.group, self.walk, self.map, self.event }) do
         control:SetWidth(math.max(90, math.ceil(Theme.textWidth(control.label, 7)) + 30))
     end
     self.strip = Parts.chapters(card, function(chapter)
@@ -380,6 +384,7 @@ function View:show(row, snapshot, loading)
     end
     self.group:SetShown(row.activity ~= nil)
     self.walk:SetShown(self.inside)
+    self.event:SetShown(self.key ~= nil and addon.CalendarPlan.allowed(self.core, self.key))
     -- One gold button: the group from outside, the guide of the way inside.
     Theme.styleButton(self.group, self.inside and "secondary" or "primary")
     addon.FollowButton.set(self.follow, self.key and addon.Guides.id("dungeon", self.key) or nil)
@@ -420,7 +425,7 @@ function View:arrange(width)
     end
     self.width = width
     local right = 16
-    for _, control in ipairs({ self.walk, self.group, self.map, self.doors }) do
+    for _, control in ipairs({ self.walk, self.group, self.event, self.map, self.doors }) do
         if control:IsShown() then
             control:ClearAllPoints()
             control:SetPoint("BOTTOMRIGHT", -right, 16 + (self.map:GetHeight() - control:GetHeight()) / 2)

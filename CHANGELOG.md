@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Eventi › Nuovo evento**: an event for a dungeon takes five clicks and nothing to type. Choose the dungeon among the five at hand or from **Tutti i dungeon**, the day, and **Crea evento**. Title, place, minimum level, seats, length and hour are already written, from the dungeon and from the last events of the guild; a raid takes the seats of the last one like it.
+  - The next four days have a button, **Altro** opens the month, the minutes go by quarters.
+  - **Altre opzioni** holds title, place, repetition, closing of the signups and co-organizer; it opens by itself where an event uses one of them.
+  - What was written by hand stays when the dungeon changes.
+- **Dungeon e Raid**: **Crea evento** beside **Cerca compagni**, for who can create events.
+- **Diagnostica › Prove**: "Nuovo evento".
+
 ## 3.119.0
 
 - **Dungeon › loot**: armor one kind lighter that may improve one of the character's builds (Battleborn Armbraces for a Fury Warrior) is listed with the own pieces. Before, it was grey under **Per altre classi** and hidden by **Per me**, although the title counted it. Reputazioni and the loot now ask the same rule.

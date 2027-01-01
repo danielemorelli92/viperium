@@ -2675,7 +2675,34 @@ function Fixtures.views(ui, client)
     page("raid-evento-con-reserve", "calendar", { reserves("detail", { mine = true }) })
     page("raid-nuovo-evento", "calendar", {
         function()
-            ui.calendar:planRaid("barrowDeeps")
+            ui.calendar:plan("barrowDeeps")
+        end,
+    })
+    -- The form with a dungeon, and with all that is under "Altre opzioni".
+    page("evento-dungeon", "calendar", {
+        function()
+            ui.calendar:plan("maraudon")
+        end,
+    })
+    page("evento-dungeon-opzioni", "calendar", {
+        function()
+            ui.calendar:plan("maraudon")
+            local form = ui.calendar.form
+            form.more, form.patternIndex, form.customCutoff = true, 1, true
+            form:refresh()
+            form.main.scroll:SetVerticalScroll(260)
+        end,
+    })
+    page("evento-dalla-pagina-del-dungeon", "activities", {
+        function()
+            ui:navigate("activities", nil, { dungeonKey = "maraudon" })
+        end,
+    })
+    page("evento-sociale", "calendar", {
+        function()
+            ui.calendar:openForm()
+            ui.calendar.form:chooseKind("social")
+            ui.calendar.form:refresh()
         end,
     })
     page("evento-annullato", "calendar", { gathering({ cancelled = true }, "THD", "CT", opened) })
