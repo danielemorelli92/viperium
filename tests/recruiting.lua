@@ -1132,6 +1132,35 @@ test("recruiting: who invited welcomes a newcomer once, in the guild and by whis
     equal(services[1]:save({ b = "" }), "recruitTextInvalid")
 end)
 
+test("recruiting: a newcomer is welcomed within five minutes, not later", function()
+    local world, players, services = contacted()
+    services[4]:pass(key(services[4]))
+    world:step(5)
+    local contact = key(services[1])
+    services[1]:take(contact)
+    services[1]:wroteTo("Oren Dusk", "ciao!")
+    enters(world, services, "Oren Dusk")
+    world:step(Service.greeting - 20)
+    equal(services[1]:greets(contact), true)
+    equal(services[1]:cards()[1].kind, "welcome")
+    world:step(25)
+    equal(services[1]:greets(contact), false)
+    equal(#services[1]:cards(), 0)
+    equal(services[1]:welcome(contact), "recruitNotSent")
+    equal(players[1].guildChat, nil)
+    -- They came in while the recruiter was out of the game: nobody knows when. After a
+    -- reload in the middle of a conversation they still can be welcomed.
+    for minutes, greets in pairs({ [1] = true, [20] = false }) do
+        local at = services[1].core.platform:serverTime()
+        contact.state, contact.came, contact.changed = "written", nil, at - minutes * 60
+        contact.wrote, contact.spoke = contact.changed, contact.changed
+        services[1].rosterSeen = nil
+        services[1]:tickContacts(at)
+        equal(contact.state, "entered")
+        equal(services[1]:greets(contact), greets)
+    end
+end)
+
 test("recruiting: the conversation is kept until the recruiter invites or says no", function()
     local world, _, services = contacted()
     services[4]:wroteTo("Oren Dusk", "ciao, arrivo")
