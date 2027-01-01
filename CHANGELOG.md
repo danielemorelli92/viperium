@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.126.0
+
 - **Merchants of the professions**: Shadi Mistrunner and the other merchants of general trade goods are no longer advised for Rune Thread, Imbued Vials and (most of them) Crystal Vials, which on Forever only the specialists sell. Meilosh, who sells to friends of Timbermaw Hold only, is no longer advised for dyes and threads.
 - **A merchant without the material**: when the window of a merchant lacks something the guide sent the character to buy, the guide names another merchant at once and does not advise that one for it again. The administrator finds it in **Differenze**. Not tried in the game.
 

@@ -34,6 +34,21 @@ L.releaseBlocked =
 -- is in CHANGELOG.md.
 L.releaseChanges = {
     {
+        version = "3.126.0",
+        {
+            "rewardRecipeMaterials",
+            "fixed",
+            "I venditori giusti per i materiali",
+            "Rune Thread e le fiale si comprano solo dai venditori specializzati: la guida non ti manda più da Shadi Mistrunner.",
+        },
+        {
+            "rewardRecipeMaterials",
+            "new",
+            "Se il venditore non ce l'ha",
+            "Quando apri un venditore senza il materiale che cerchi, la guida te ne indica subito un altro.",
+        },
+    },
+    {
         version = "3.125.0",
         {
             "upgrades",
