@@ -61,7 +61,7 @@ function Card.setPlacement(core, place)
 end
 
 --- Over a page on the whole screen (GamepadStage.lua) the cards are as large as
---- the page, in the corner where its buttons never are, over the line at the foot.
+--- the page, in the corner where the pages made for it have only a picture.
 function Card.onPage(scale)
     Card.pageScale = scale
     Card.arrange()
@@ -82,8 +82,7 @@ local function place(self, offset)
     self:SetScale(scale)
     self:ClearAllPoints()
     if where == "page" then
-        local foot = addon.GamepadStage.foot + 12
-        self:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", -24, foot + offset / scale)
+        self:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", -24, -74 - offset / scale)
     elseif where == "custom" then
         local x, y = style.x * UIParent:GetWidth(), style.y * UIParent:GetHeight()
         local upper = y >= 0

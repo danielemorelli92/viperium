@@ -1616,8 +1616,9 @@ Pages made for the joystick
 
 26. **Panoramica**: the large part follows the choice at once, with its picture; A does what its button says. With an event to answer it is the first card, and X signs you up with your role; with two roles there is only «Rispondi».
 27. With a page open: an invite to a group, a ready check, a summon, a loot to roll, a duel, a trade. The page leaves and the question of the game answers to the joystick. So at a death.
-28. A notice with a page open: at the bottom right, and LT + View reaches it.
+28. A notice with a page open: at the top right, and LT + View reaches it.
 29. **Altro** of Panoramica: the choice of the followed guides opens and closes with B.
+30. **Membri**: the sheet follows the choice, also while the cross is held down; LT and RT change the list and the names beside say which comes next; A opens the profile and B comes back to the same member. «Altro → Cerca nome» and «Invita nel gruppo».
 
 ## Fishing and Cooking, and every material with its merchant (owner, 2027-01-01)
 

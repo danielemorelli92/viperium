@@ -149,7 +149,7 @@ end
 function UI:openTab(key)
     local page, screen = split(key)
     self:navigate(page)
-    local view = self.page == page and self[page]
+    local view = self.page == page and self:viewOf(page)
     if view and view.openShellTab and self.activeView == view then
         view:openShellTab(screen)
     end
@@ -176,7 +176,7 @@ end
 
 --- The key of the tab on screen.
 function UI:currentTab()
-    local view = self[self.page]
+    local view = self:viewOf(self.page)
     local screen = view and view.shellTab and view:shellTab()
     return screen and self.page .. "#" .. screen or self.page
 end

@@ -287,6 +287,9 @@ function UI:refresh(inputsChanged, quiet)
     if not member and self.members then
         self.members:clearSelection()
     end
+    if not member and self.membersPad then
+        self.membersPad:clearSelection()
+    end
     self:refreshNavigation(member, adminVisible, authority)
     local previous = self.activeView
     -- The loading screen covers the page while the login preload runs; the

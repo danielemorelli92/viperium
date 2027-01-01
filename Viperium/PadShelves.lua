@@ -1,6 +1,6 @@
 local _, addon = ...
-local L, Theme, Widgets, Keys = addon.L, addon.Theme, addon.Widgets, addon.GamepadKeys
-local colors = Theme.colors
+local Theme, Widgets, Parts = addon.Theme, addon.Widgets, addon.PadParts
+local colors, line = Theme.colors, Parts.line
 
 -- A page made of pictures, for who plays with the joystick: shelves of cards to
 -- go through and, large above them, the one where the choice stands, with what
@@ -19,51 +19,8 @@ addon.PadShelves = Shelves
 local heroHeight, artHeight, artShare = 190, 330, 0.78
 local headHeight, gap, shelfGap = 34, 14, 12
 local cardHeight, cardColumns, tileHeight, tileColumns = 146, 5, 74, 3
-local buttonHeight, pictureSide = 46, 28
-
-local function line(parent, style, color)
-    local region = Theme.textLine(parent, style, color)
-    region.style = style
-    if region.SetShadowOffset then
-        region:SetShadowColor(0, 0, 0, 1)
-        region:SetShadowOffset(1, -1)
-    end
-    return region
-end
 
 -- The large part -----------------------------------------------------------------
-
--- A button with the picture of what presses it inside. The one of A is only
--- drawn: A presses the card.
-local function signedButton(self, kind, button, onClick)
-    local control
-    if onClick then
-        control = Theme.actionButton(self.pane, kind, "", 120, onClick, buttonHeight)
-        control.padSigned = true
-    else
-        control = CreateFrame("Frame", nil, self.pane)
-        control:SetHeight(buttonHeight)
-        Theme.roundBox(control, Theme.hex("#1B2A24"), Theme.hex("#9C7F48"), buttonHeight)
-        control.label = Theme.text(control, "padHead", colors.text)
-    end
-    control.sign = control:CreateTexture(nil, "OVERLAY")
-    control.sign:SetSize(pictureSide, pictureSide)
-    control.sign:SetPoint("LEFT", 12, 0)
-    control.button = button
-    control.label:ClearAllPoints()
-    control.label:SetPoint("LEFT", 12 + pictureSide + 9, 0)
-    return control
-end
-
-local function writeButton(self, control, caption)
-    control:SetShown(caption ~= nil)
-    if caption then
-        control.sign:SetAtlas(Keys.atlas(self.core.platform, control.button))
-        Theme.setText(control.label, caption)
-        Theme.font(control.label, "padHead")
-        control:SetWidth(math.ceil(Theme.textWidth(control.label, 9)) + pictureSide + 41)
-    end
-end
 
 local function buildHero(self)
     local pane = self.pane
@@ -82,13 +39,13 @@ local function buildHero(self)
     self.lines = { line(pane, "padHead", colors.text), line(pane, "padBody", colors.secondary) }
     self.lines[1]:SetPoint("TOPLEFT", 0, -72)
     self.lines[2]:SetPoint("TOPLEFT", 0, -99)
-    self.gold = signedButton(self, "primary", "PAD3", function()
+    self.gold = Parts.signed(pane, "primary", "PAD3", function()
         local entry = self.shown
         if entry and entry.primary then
             entry.primary[2]()
         end
     end)
-    self.accept = signedButton(self, nil, "PAD1")
+    self.accept = Parts.signed(pane, nil, "PAD1")
 end
 
 -- What the large part says of the entry.
@@ -106,14 +63,7 @@ local function tell(self, entry)
         region:SetWidth(room)
         Theme.fitText(region, text, region.style, room)
     end
-    writeButton(self, self.gold, entry and entry.primary and entry.primary[1])
-    writeButton(self, self.accept, entry and entry.open and (entry.verb or L.gamepadPage.open))
-    local x, y = 0, -heroHeight + buttonHeight + 12
-    for _, control in ipairs({ self.gold, self.accept }) do
-        control:ClearAllPoints()
-        control:SetPoint("TOPLEFT", x, y)
-        x = control:IsShown() and x + control:GetWidth() + 14 or x
-    end
+    Parts.writeAnswers(self, entry, 0, -heroHeight + Parts.button + 12)
     self.art:SetShown(entry ~= nil and entry.subject ~= nil)
     if entry and entry.subject then
         self.art:set(entry.subject)
@@ -302,10 +252,7 @@ end
 
 --- A page of shelves under the bar, drawn by `set`.
 function Shelves.new(core, frame, title)
-    local margin = addon.GamepadStage.margin
-    local pane = CreateFrame("Frame", nil, frame)
-    pane:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -Theme.sizes.gap)
-    pane:SetPoint("BOTTOMRIGHT", -margin, 0)
+    local pane = Parts.pane(frame, title)
     -- Over the picture of the large part, which is as wide as the screen.
     pane:SetFrameLevel((frame:GetFrameLevel() or 1) + 8)
     local self = setmetatable({

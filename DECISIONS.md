@@ -2472,8 +2472,9 @@ The owner saw that nearly every box had sharp corners, unlike the rest of the ga
 - **The left stick is the cross while a page is open**: the character would walk unseen. One already pushed when the page opens goes on walking until it is let go.
 - **A page of its own only where it is needed** (`padViews` in `UIPages.lua`): the view of the joystick takes the same data as that of the mouse and only draws it. Panoramica (`PadHome.lua`) asks `Dashboard` for everything, so no rule stands in two places.
 - **Five forms for all pages** (shelves, list with its sheet, sheet, form, map). The first is `PadShelves.lua`: large above, what the chosen card is and what A and X do; the page moves by whole shelves. Only what can be stopped on has a border.
+- **A list and its sheet** (`PadList.lua`): the page gives names of lists, rows and sheets, and the sheet of a row is made only when the choice stops there. What was a filter for the mouse is a list of its own, turned by LT and RT between its neighbours; a list with nobody is not named. Without a bar the last row fades and a line says «3 di 15».
 - **X answers an event at once only when one role is possible**: with more the player chooses, on the page of the event.
-- **Notices over a page** go to the bottom right and are as large as it, whatever place was chosen for them over the game: at the top right they covered filters and golden buttons.
+- **Notices over a page** go to the top right, under the bar, and are as large as it, whatever place was chosen for them over the game: the pages made for the joystick have only a picture there, and at the bottom their buttons.
 - Simulated tests and offline previews only: **NOT RUN** on Forever.
 
 ## Cooking goes on with the fish (owner, 2027-01-01)

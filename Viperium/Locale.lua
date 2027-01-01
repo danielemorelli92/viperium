@@ -380,6 +380,29 @@ L.padHome = {
     underWay = "In corso",
     guild = "In gilda",
 }
+-- A list with its sheet (PadList.lua), and Membri (PadMembers.lua).
+L.padList = { place = "%d di %d" }
+L.padMembers = {
+    lists = {
+        all = "Tutti",
+        online = "Online",
+        tank = "Tank",
+        healer = "Healer",
+        damager = "DPS",
+        artisan = "Artigiani",
+        near = "Vicino a te",
+        quests = "Missioni in comune",
+    },
+    level = "%s · livello %d",
+    where = "Dove si trova",
+    plays = "Può fare",
+    crafts = "Professioni",
+    voice = "Discord",
+    profile = "Apri il profilo",
+    invite = "Invita nel gruppo",
+    together = "Potete farle insieme",
+    both = "L'avete presa tutti e due",
+}
 L.gamepadPage = {
     open = "Apri",
     choose = "Scegli",

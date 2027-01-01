@@ -44,7 +44,7 @@ local pageViews = {
 
 -- The pages drawn apart for the joystick, under the name of the one they stand
 -- for; the others are the same as with the mouse, on the whole screen.
-local padViews = { dashboard = addon.PadHome }
+local padViews = { dashboard = addon.PadHome, members = addon.PadMembers }
 
 -- The form of a request for an expedition, in "Cerca compagni".
 local function beginGroup(ui, activity)
@@ -660,6 +660,11 @@ function UI:pageView(name)
         end
     end
     return self[name]
+end
+
+--- The view on screen for a page, if it was made: with the joystick its own.
+function UI:viewOf(name)
+    return self[viewName(self, name)] or self[name]
 end
 
 function UI:refreshPage(quiet)

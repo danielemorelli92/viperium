@@ -597,8 +597,11 @@ DashboardWaiting.lua
 DashboardFinds.lua
 GamepadKeys.lua
 GamepadStage.lua
+PadParts.lua
 PadShelves.lua
+PadList.lua
 PadHome.lua
+PadMembers.lua
 InboxView.lua
 InboxSettings.lua
 AnnouncementsView.lua

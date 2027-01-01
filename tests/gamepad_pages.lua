@@ -223,6 +223,20 @@ end)
 
 test("Y opens what is not at hand, and A waits before it chooses there", function()
     local pad = start("members")
+    local chip, on = pad.game.client.env.CreateFrame("Button", nil, pad.ui.frame), false
+    chip:SetScript("OnClick", function()
+        on = not on
+    end)
+    chip:Hide()
+    pad.ui.membersPad.more = {
+        {
+            "Tank",
+            chip,
+            checked = function()
+                return on
+            end,
+        },
+    }
     pad.press("PAD4")
     local sheet = pad.run.GamepadSheet
     assert(sheet.shade:IsShown())
@@ -439,4 +453,52 @@ test("an event that waits is the first thing of Panoramica, and X answers it", f
     pad.press("PAD3")
     equal(answer, nil)
     restore()
+end)
+
+test("Membri with the joystick: the sheet follows the choice, LT and RT change the list", function()
+    local pad = start("members")
+    local view, core = pad.ui.membersPad, pad.game.core
+    equal(pad.ui.activeView, view)
+    local list = view.list
+    equal(view.listed, "online")
+    for _ = 1, 9 do
+        pad.press("PADDDOWN")
+        pad.page.tick(1)
+        equal(list.shown, pad.seen().data)
+    end
+    equal(list.count:GetText(), addon.L.padList.place:format(10, #list.entries))
+    local key = list.focus
+    view:refresh()
+    equal(list.focus, key, "made again on the same member")
+    equal(select(2, pad.seen()).entry, key)
+    local seen = {}
+    for _ = 1, #list.names do
+        pad.trigger("PADRTRIGGER")
+        seen[view.listed] = #list.entries
+        equal(#list.entries, list.names[list.at][3])
+        pad.page.tick(1)
+        equal(list.shown, pad.seen().data)
+    end
+    equal(view.listed, "online", "the lists go round")
+    assert(seen.all > seen.online and seen.tank < seen.online and seen.damager)
+    local told
+    pad.run.GroupParts.whisper = function(_, member)
+        told = member.guid
+    end
+    while list.focus == core.character do
+        pad.press("PADDDOWN")
+        pad.page.tick(1)
+    end
+    pad.press("PAD3")
+    equal(told, list.focus)
+    pad.press("PAD4")
+    pad.wait(0.4)
+    pad.press("PAD1")
+    equal(pad.run.Letters.field, view.membersSearch, "the first of Altro looks for a name")
+    pad.press("PAD2")
+    pad.ui:openMember(told)
+    equal(view.memberGuid, told, "a link of another page opens here")
+    pad.press("PADBACK")
+    pad.ui:show()
+    equal(pad.ui.activeView, pad.ui.members)
 end)

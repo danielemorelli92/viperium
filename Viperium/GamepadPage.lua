@@ -560,7 +560,7 @@ end
 
 -- The pictures of the two buttons beside the names they turn.
 local function signs(pair, bar, first, second)
-    if bar and unseen(bar, Page.found.within[bar]) then
+    if bar and (bar.padSigned or unseen(bar, Page.found.within[bar])) then
         bar = nil
     end
     -- The line of the chapters is as wide as the page: beside its last name.

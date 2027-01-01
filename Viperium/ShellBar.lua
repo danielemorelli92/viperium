@@ -467,7 +467,7 @@ end
 --- Tabs or path, whichever the open page has.
 function UI:refreshBar()
     self:markTabs()
-    local view = self[self.page]
+    local view = self:viewOf(self.page)
     local path = view and view.shellPath and view:shellPath()
     self:layoutPath(path)
     if path then
