@@ -58,6 +58,9 @@ local padViews = {
     treasury = addon.PadScales,
     guildBoard = addon.PadBoard,
     crafting = addon.PadCrafting,
+    reputations = addon.PadReputations,
+    collection = addon.PadDiscoveries,
+    rewardRecipeMaterials = addon.PadProfessions,
 }
 
 -- The form of a request for an expedition, in "Cerca compagni".
@@ -616,7 +619,11 @@ local function makePage(ui, key)
     end
     local maker = makers[name]
     local view
-    if maker then
+    if class.overMouse then
+        -- It stands over the view of the mouse, which is the one the addon knows.
+        local mouse = ui:pageView(name)
+        view = mouse and make(mouse)
+    elseif maker then
         view = maker(ui, make)
     else
         view = make()

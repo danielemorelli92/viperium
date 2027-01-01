@@ -237,8 +237,9 @@ function Shelves:fresh()
     end
 end
 
---- Draws the shelves; those without entries are left out.
-function Shelves:set(shelves)
+--- Draws the shelves; those without entries are left out. `message` when there
+--- are none.
+function Shelves:set(shelves, message)
     self.width = math.floor(self.pane:GetWidth() or 0)
     if self.width <= 1 then
         self.width = math.floor(self.frame:GetWidth() - 2 * addon.GamepadStage.margin)
@@ -269,6 +270,7 @@ function Shelves:set(shelves)
     -- Also the last shelf can stand right under the large part, as the others.
     self.content:SetSize(self.width, math.max(top, lastTop - 4 + self.scroll:GetHeight()))
     tell(self, focused or first)
+    Theme.setText(self.message, message or "")
     addon.GamepadPage.settling = true
 end
 
@@ -300,6 +302,8 @@ function Shelves.new(core, frame, title)
     local content = CreateFrame("Frame", nil, holder)
     content:SetPoint("TOPLEFT", 6, 0)
     self.scroll, self.holder, self.content = scroll, holder, content
+    self.message = line(pane, "padHead", colors.secondary)
+    self.message:SetPoint("TOPLEFT", scroll, 6, -12)
     content:SetScript("OnSizeChanged", function(_, width, height)
         holder:SetSize(width + 12, height)
     end)

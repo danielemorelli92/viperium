@@ -1276,3 +1276,102 @@ test("what can be ordered with the joystick: by profession, X orders, the letter
     catalog.board.shown.open()
     equal(view.screen, "create")
 end)
+
+test("Reputazioni with the joystick: pictures by filter, A opens one over them, B comes back", function()
+    local pad = start("reputations")
+    local view, mouse = pad.ui.reputationsPad, pad.ui.reputations
+    equal(pad.ui.activeView, view)
+    equal(view.mouse, mouse)
+    pad.trigger("PADRTRIGGER")
+    pad.trigger("PADRTRIGGER")
+    equal(mouse.filter, "all")
+    assert(view.signed and not mouse.pane:IsShown())
+    pad.page.read()
+    local chosen = view.shelves.shown.key
+    pad.press("PAD1")
+    equal(mouse.selected, chosen)
+    assert(mouse.pane:IsShown() and not view.shelves.pane:IsShown(), "the faction is not over the pictures")
+    pad.wait(0.6)
+    pad.press("PAD2")
+    equal(mouse.selected, nil)
+    assert(view.shelves.pane:IsShown() and not mouse.pane:IsShown())
+    equal(view.shelves.shown.key, chosen)
+    -- A link opens one at once, and the mouse finds its own page again.
+    pad.ui:navigate("reputations", nil, chosen)
+    assert(mouse.pane:IsShown())
+    pad.wait(0.6)
+    pad.press("PADBACK")
+    pad.ui:show()
+    pad.game.client.settle()
+    equal(pad.ui.activeView, mouse)
+    assert(mouse.pane:IsShown() and not view.pane:IsShown())
+    equal(mouse.pane:GetScale(), 1)
+end)
+
+test("Scoperte with the joystick: a shelf for each kind, X leads there", function()
+    local pad = start("collection")
+    local view, mouse = pad.ui.collectionPad, pad.ui.collection
+    local led
+    mouse.track = function(_, row)
+        led = row
+    end
+    mouse.rows = nil
+    pad.game.core.activities.snapshot = function()
+        return {
+            collection = {
+                {
+                    special = {
+                        key = "baubleBag",
+                        kind = "bag",
+                        item = 1,
+                        level = 30,
+                        steps = {},
+                        minimum = 20,
+                    },
+                    state = "now",
+                    id = 7,
+                    map = 1434,
+                    x = 10,
+                    y = 20,
+                    name = "A Bag",
+                },
+                {
+                    special = { key = "barov", kind = "tool", item = 2, level = 58, steps = {} },
+                    state = "done",
+                },
+            },
+        }
+    end
+    view:refresh(true)
+    pad.page.read()
+    equal(#view.shelves.pools.tiles > 0, true)
+    equal(view.shelves.shown.key, "baubleBag")
+    if view.shelves.shown.primary then
+        view.shelves.shown.primary[2]()
+        equal(led.id, 7)
+    end
+    pad.trigger("PADRTRIGGER")
+    equal(mouse.filter, "done")
+    equal(view.shelves.shown.key, "barov")
+end)
+
+test("Professioni with the joystick: a picture each, the guide of one opens over them", function()
+    local pad = start("rewardRecipeMaterials")
+    local view, mouse = pad.ui.rewardRecipeMaterialsPad, pad.ui.rewardRecipeMaterials
+    equal(pad.ui.activeView, view)
+    -- Without professions the view of the mouse says what to learn.
+    if not (mouse.skills and mouse.skills[1]) then
+        assert(mouse.pane:IsShown())
+    end
+    mouse.skills = { { id = 197, name = "Tailoring", rank = 120, maximum = 150 } }
+    mouse.nextSteps = { [197] = { line = "Crea una tunica" } }
+    mouse.refresh = function() end
+    view:refresh()
+    pad.page.read()
+    equal(view.shelves.shown.key, "skill:197")
+    equal(view.shelves.shown.count, "120/150")
+    pad.wait(0.4)
+    pad.press("PAD1")
+    equal(mouse.selectedSkill, 197)
+    assert(mouse.pane:IsShown() and not view.signed)
+end)

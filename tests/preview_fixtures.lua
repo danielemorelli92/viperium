@@ -7654,6 +7654,7 @@ function Fixtures.views(ui, client)
         { "missioni", "rewardExperience", "PADDDOWN" },
         { "classe", "classGuide" },
         { "professioni", "rewardRecipeMaterials" },
+        { "professione", "rewardRecipeMaterials", "PAD1" },
         { "artigianato", "crafting", order = "all" },
         { "artigianato-miei", "crafting", "PAD4", order = "mine" },
         { "artigianato-registro", "crafting", order = "audit" },
@@ -7662,6 +7663,7 @@ function Fixtures.views(ui, client)
         { "artigianato-ricetta", "crafting", "PAD1", order = "catalog" },
         { "artigianato-modulo", "crafting", "PAD3", order = "catalog" },
         { "scoperte", "collection" },
+        { "scoperta", "collection", "PADDRIGHT", "PAD1" },
         { "reputazioni", "reputations" },
         { "gare", "competitions" },
         { "tornei", "tournaments" },
@@ -7861,7 +7863,12 @@ function Fixtures.views(ui, client)
                 gamepad(false)
                 -- The next view begins in the window of the mouse.
                 addon.GamepadPage.restore()
-                for _, name in ipairs({ "calendarPad", "groupsPad" }) do
+                if step[1] == "scoperta" or step[1] == "reputazione" then
+                    ui[step[2]]:select(nil)
+                elseif step[1] == "professione" then
+                    ui.rewardRecipeMaterials:showCards()
+                end
+                for _, name in ipairs({ "calendarPad", "groupsPad", "craftingPad" }) do
                     if ui[name] then
                         ui[name].screen = "board"
                     end

@@ -296,8 +296,8 @@ local function matches(status, filter)
     return filter == "all" or addon.ReputationGuide.earned(status) ~= 0 and not status.complete
 end
 
--- What the next standing gives and how far it is.
-local function cardInfo(status, level)
+--- What the next standing gives and how far it is.
+function View.cardInfo(status, level)
     local advice = addon.HomeAdvice
     if status.complete then
         return L.reputationCardDone
@@ -312,7 +312,8 @@ local function cardInfo(status, level)
         .. L.reputationGainPoints:format(advice.number(status.missing))
 end
 
-function View:drawGrid()
+--- The reputations of the filter, how many each filter has, and which one it is.
+function View:listed()
     local rows, counts, chosen = {}, { useful = 0, started = 0, all = 0 }, self.filter
     for _, status in ipairs(self.rows) do
         for _, filter in ipairs(filters) do
@@ -323,12 +324,25 @@ function View:drawGrid()
     for _, filter in ipairs(filters) do
         chosen = chosen or counts[filter] > 0 and filter or nil
     end
-    self.shown = chosen
     for _, status in ipairs(self.rows) do
         if matches(status, chosen) then
             rows[#rows + 1] = status
         end
     end
+    return rows, counts, chosen
+end
+
+--- What a card says of the standing: its name, and how much of it is done. Some
+--- start below Neutral: what counts is having moved from there.
+function View.cardStanding(status)
+    local begun = addon.ReputationGuide.earned(status) ~= 0
+    return begun and addon.HomeAdvice.standingName(status.rank) or L.reputationUnknown,
+        status.complete and 1 or begun and status.progress or 0
+end
+
+function View:drawGrid()
+    local rows, counts, chosen = self:listed()
+    self.shown = chosen
     self.filters:set({
         { "useful", L.reputationFilters.useful },
         { "started", L.reputationFilters.started },
@@ -355,14 +369,13 @@ function View:drawGrid()
         card:SetPoint("TOPLEFT", column * (wide + cardGap), -card.y)
         card:SetSize(wide, cardHeight)
         card:Show()
-        -- Some start below Neutral: what counts is having moved from there.
-        local begun = addon.ReputationGuide.earned(status) ~= 0
+        local standing, fraction = View.cardStanding(status)
         Card.set(card, {
             id = status.faction.id,
             title = status.faction.name,
-            info = cardInfo(status, self.context.level),
-            count = begun and addon.HomeAdvice.standingName(status.rank) or L.reputationUnknown,
-            fraction = status.complete and 1 or begun and status.progress or 0,
+            info = View.cardInfo(status, self.context.level),
+            count = standing,
+            fraction = fraction,
             finished = status.complete,
             subject = { file = addon.Art.reputationFile(status.faction.id) },
         })
