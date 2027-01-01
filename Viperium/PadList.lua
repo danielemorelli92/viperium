@@ -74,7 +74,20 @@ local function writePicture(holder, entry)
     end
 end
 
+-- A long list gives its rows unmade, { key, make }: each is written once it is seen.
+local function made(entry)
+    if entry and entry.make then
+        local make = entry.make
+        entry.make = nil
+        for name, value in pairs(make()) do
+            entry[name] = value
+        end
+    end
+    return entry
+end
+
 local function drawRow(row, entry)
+    made(entry)
     -- The choice stays on the same one when the list is made again.
     row.data, row.entry = entry, entry.key
     row:SetHeight(rowHeight - rowGap)
@@ -276,7 +289,7 @@ end
 
 --- Shows an entry in the sheet: the one where the choice stopped.
 function List:tell(entry)
-    self.shown, self.focus = entry, entry and entry.key
+    self.shown, self.focus = made(entry), entry and entry.key
     writeSheet(self, entry)
     writeFoot(self)
 end

@@ -60,11 +60,32 @@ function Card.setPlacement(core, place)
     style.place, style.x, style.y, style.bottom = place, nil, nil, nil
 end
 
---- Over a page on the whole screen (GamepadStage.lua) the cards are as large as
---- the page, in the corner where the pages made for it have only a picture.
+--- Over a page on the whole screen (GamepadStage.lua) a card would cover what is
+--- read there: until it has the joystick it is a line at the foot (Card.news).
+--- Then it is as large as the page, in its upper corner.
 function Card.onPage(scale)
     Card.pageScale = scale
     Card.arrange()
+end
+
+local function quiet(self)
+    return Card.pageScale ~= nil and not self.held
+end
+
+--- What a card says in one line, and how many more there are: `first` if it is
+--- there, else the last that came; nil when none waits behind a page.
+function Card.news(first)
+    local last, many = nil, 0
+    for _, card in ipairs(Card.pageScale and stack or {}) do
+        if card:IsShown() and quiet(card) then
+            last, many = first ~= nil and last == first and last or card, many + 1
+        end
+    end
+    if not last then
+        return nil
+    end
+    local title, kicker = last.title:GetText() or "", last.kicker:GetText() or ""
+    return kicker ~= "" and title ~= "" and kicker .. " · " .. title or title .. kicker, many - 1
 end
 
 local function sizeOf(style)
@@ -209,7 +230,7 @@ local function present(self, content)
         -- The column drops it, if it still has it, before it joins the end.
         Card.arrange()
         stack[#stack + 1] = self
-        self:SetAlpha(0.25)
+        self:SetAlpha(quiet(self) and 0 or 0.25)
     else
         self.age = 1
     end
@@ -220,7 +241,7 @@ end
 local function update(self, elapsed)
     -- A short fade on arrival, so that nothing jumps into view.
     self.age = (self.age or 0) + elapsed
-    self:SetAlpha(math.min(1, 0.25 + self.age * 4))
+    self:SetAlpha(quiet(self) and 0 or math.min(1, 0.25 + self.age * 4))
     if not self.left then
         return
     end

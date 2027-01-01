@@ -446,6 +446,7 @@ L.padDungeon = {
     full = "In Panoramica: già %d, togline una",
 }
 L.gamepadPage = {
+    news = "%s (+%d)",
     open = "Apri",
     choose = "Scegli",
     change = "Cambia",

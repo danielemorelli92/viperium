@@ -1616,7 +1616,7 @@ Pages made for the joystick
 
 26. **Panoramica**: the large part follows the choice at once, with its picture; A does what its button says. With an event to answer it is the first card, and X signs you up with your role; with two roles there is only «Rispondi».
 27. With a page open: an invite to a group, a loot to roll, a trade, a quest shared by a companion. The page leaves and the question of the game answers to the joystick. Once answered, the page comes back by itself within a second. With a ready check, a summon, a resurrection or a duel it leaves and stays away, as after a fight or a death. Open a page while running: the character stops when the stick is let go.
-28. A notice with a page open: at the top right, and LT + View reaches it.
+28. A notice with a page open: a line at the foot with its words, nothing over the page; LT + View opens its card at the top right, and B gives the page back. With the mouse the notices are where they were.
 29. **Altro** of Panoramica: the choice of the followed guides opens and closes with B.
 30. **Membri**: the sheet follows the choice, also while the cross is held down; LT and RT change the list and the names beside say which comes next; A opens the profile and B comes back to the same member. «Altro → Cerca nome» and «Invita nel gruppo».
 31. **Compagni** and **Eventi**: as Membri. X on a search is «Mi interessa», on an event «Ci sono»; on the own search X does nothing, and «Altro» has «Ferma la ricerca» under its name; A opens the page of the mouse, larger, and B comes back to the same row. The last row begins a group or an event.

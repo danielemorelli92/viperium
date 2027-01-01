@@ -193,7 +193,12 @@ function View:refresh()
     self.table.entries = shown
     local entries = {}
     for index, member in ipairs(shown) do
-        entries[index] = self:entryOf(member)
+        entries[index] = {
+            key = member.guid,
+            make = function()
+                return self:entryOf(member)
+            end,
+        }
     end
     local message = not members and L.membersPending
         or not shown[1] and (self.listed == "online" and L.membersNobodyOnline or L.membersNoMatches)

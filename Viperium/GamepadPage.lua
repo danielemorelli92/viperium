@@ -349,6 +349,15 @@ local function buildLine()
     line.parts = {}
     line.why = Theme.text(line, "body", colors.secondary)
     line.why:SetWordWrap(false)
+    line.news = Theme.textLine(line, "padBody", colors.goldTitle)
+    line.bell = Theme.icon(line, "notifications", 24, colors.goldTitle)
+    line.newsPlus = Theme.textLine(line, "padBody", colors.secondary)
+    Theme.setText(line.newsPlus, "+")
+    line.newsKeys = {}
+    for index = 1, 2 do
+        line.newsKeys[index] = line:CreateTexture(nil, "ARTWORK")
+        line.newsKeys[index]:SetSize(26, 26)
+    end
     line:Hide()
     return line
 end
@@ -470,6 +479,41 @@ local function patience()
     return (signed() or Page.chosen.control.swift) and Page.glance or Page.rest
 end
 
+-- A notice that came over the page, in the room between the buttons: how to
+-- reach it and what it says. Why a button is off comes before it.
+local function writeNews(line)
+    local first = line.large and addon.GamepadBoards.first(addon.GamepadWheel.ui)
+    local news, many = addon.NoticeCard.news(first and first.frame)
+    local left, right, lift, taken = unpack(line.room)
+    local width = (line:GetWidth() or 0) + right - left
+    local shown = news ~= nil and not taken and line.large and width > 220
+    for _, region in ipairs({ line.news, line.bell, line.newsPlus, line.newsKeys[1], line.newsKeys[2] }) do
+        region:SetShown(shown)
+    end
+    if not shown then
+        return
+    end
+    local keys = addon.GamepadWheel.complete and true or false
+    local before = keys and 92 or 0
+    for index, button in ipairs({ "PADLTRIGGER", "PADBACK" }) do
+        line.newsKeys[index]:SetShown(keys)
+        line.newsKeys[index]:SetAtlas(Keys.atlas(Page.ui.core.platform, button))
+    end
+    line.newsPlus:SetShown(keys)
+    local text = many > 0 and L.gamepadPage.news:format(news, many) or news
+    local room = width - before - 30 - 24
+    line.news:SetWidth(room)
+    Theme.fitText(line.news, text, "padBody", room)
+    -- Against the button of the wheel, away from those of the page.
+    local long = math.min(room, math.ceil(Theme.textWidth(line.news, 9)))
+    line.news:SetWidth(long)
+    line.news:SetPoint("RIGHT", right - 12, lift)
+    line.bell:SetPoint("RIGHT", line.news, "LEFT", -8, 0)
+    line.newsKeys[2]:SetPoint("RIGHT", line.bell, "LEFT", -12, 0)
+    line.newsPlus:SetPoint("RIGHT", line.newsKeys[2], "LEFT", -4, 0)
+    line.newsKeys[1]:SetPoint("RIGHT", line.newsPlus, "LEFT", -4, 0)
+end
+
 local function legend()
     local line, words, pad = Page.strip, L.gamepadPage, ownPad() or {}
     local moving = Page.moving and L.gamepadBoards
@@ -560,6 +604,8 @@ local function legend()
     line.why:SetPoint("LEFT", x, lift)
     line.why:SetPoint("RIGHT", right, lift)
     line.why:SetText(why or "")
+    line.room = { x, right, lift, why ~= nil }
+    writeNews(line)
     local own, scroll = wanted()
     Page.told = own
     Page.goldSign:SetShown(own ~= nil and not own.padSigned and not unseen(own, scroll))
@@ -1083,6 +1129,8 @@ function Page.tick(elapsed)
         elseif wanted() ~= Page.told then
             -- The page made another button golden.
             legend()
+        elseif Page.strip.large then
+            writeNews(Page.strip)
         end
     end
 end

@@ -334,6 +334,21 @@ test(
     end
 )
 
+test("a notice over a page is a line at the foot until the joystick asks for it", function()
+    local pad = start("bisRoad")
+    pad.wait(0.4)
+    -- The one that LT + View opens, of those the evening already has.
+    local card, line = pad.run.GamepadBoards.first(pad.ui).frame, pad.page.strip
+    card:GetScript("OnUpdate")(card, 1)
+    equal(card:GetAlpha(), 0)
+    assert(line.news:IsShown())
+    assert(line.news:GetText():find(card.title:GetText(), 1, true), line.news:GetText())
+    pad.wheel.answer()
+    card:GetScript("OnUpdate")(card, 1)
+    assert(card.held and card:GetAlpha() == 1, "asked for, it is there")
+    assert(not line.news:IsShown())
+end)
+
 test("Percorso BIS with the joystick: three lists, the goals with LB RB, the detail and back", function()
     local pad = start("bisRoad")
     local view = pad.ui.bisRoadPad
@@ -579,6 +594,27 @@ test("an event that waits is the first thing of Panoramica, and X answers it", f
     pad.press("PAD3")
     equal(answer[1], record)
     equal(answer[2] .. answer[3], "CD")
+    -- Nothing waits any more: the card stays with the answer until the page is left.
+    local Waiting = pad.run.HomeWaiting
+    local event, list = Waiting.event, Waiting.list
+    Waiting.event = function() end
+    Waiting.list = function()
+        return {}
+    end
+    home:refresh(true)
+    pad.page.tick(1)
+    local data = pad.page.chosen.control.data
+    equal(data.title, record.current.title)
+    equal(data.label, pad.run.L.calendarOwn.C)
+    equal(data.primary, nil)
+    home.pane:Hide()
+    home.pane:Show()
+    home:refresh(true)
+    pad.page.tick(1)
+    assert(pad.page.chosen.control.data.title ~= record.current.title, "the page was left")
+    Waiting.event, Waiting.list = event, list
+    home:refresh(true)
+    pad.press("PADDUP", "PADDUP", "PADDUP", "PADDUP", "PADDUP", "PADDUP", "PADDLEFT", "PADDLEFT", "PADDLEFT")
     -- Two roles: the event asks which, on its page.
     mine, answer = 6, nil
     home:refresh(true)

@@ -2481,7 +2481,7 @@ The owner saw that nearly every box had sharp corners, unlike the rest of the ga
 - **Equipaggiamento is one board with two dresses** (`PadEquipment.lua`): the page scans the bags and the guild while it is open, so a second view would do it twice. On the whole screen the same board is scaled by 1.35 and placed otherwise. What the mouse clicks, the slot and its choices, the joystick sees by stopping there. The dungeons with more pieces stay below; the filters are of the mouse.
 - **Percorso BIS has lists, not tabs** (`PadBis.lua`): what one does travelling, what goes on meanwhile and the places of the character. Words, reasons and ways come from `WishRoadView` and `BisGearView`, which here have no frames; only the detail of a card is that of the mouse, in a scaled frame. «Cosa mi manca» counts only what is missing, and what is there comes last.
 - **X answers an event at once only when one role is possible**: with more the player chooses, on the page of the event.
-- **Notices over a page** go to the top right, under the bar, and are as large as it, whatever place was chosen for them over the game: the pages made for the joystick have only a picture there, and at the bottom their buttons.
+- **Notices over a page** are a line at the foot, beside the button of the wheel: in the upper corner they covered the name and the facts of a sheet. The card itself stays there unseen, and shows in that corner, as large as the page, once LT + View gives it the joystick. Its time runs as always.
 - Simulated tests and offline previews only: **NOT RUN** on Forever.
 
 ## Cooking goes on with the fish (owner, 2027-01-01)
