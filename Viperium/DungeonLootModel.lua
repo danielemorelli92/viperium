@@ -130,15 +130,16 @@ end
 
 -- The loot of one source in the order it is listed: equipment for the class,
 -- quest items and reagents, equipment of the other classes (only with
--- options.everyone) and recipes. options: classID, level, everyone and
--- facts(id). A member without a known class sees every piece as its own.
+-- options.everyone) and recipes. options: classID, level, everyone, facts(id)
+-- and contexts(), those of the builds of the character. A member without a
+-- known class sees every piece as its own.
 function Model.sections(group, options)
     local lists = { mine = {}, other = {}, classes = {}, recipes = {} }
     for _, id in ipairs(group.items) do
         local row = rowFor(id, group, options)
         local kind = row.slot == "recipes" and "recipes"
             or row.slot == "other" and "other"
-            or Model.forClass(row.facts, options.classID, options.level) and "mine"
+            or addon.UpgradeSuggestions.suits(row.facts, options.classID, options.level, options.contexts) and "mine"
             or "classes"
         table.insert(lists[kind], row)
     end

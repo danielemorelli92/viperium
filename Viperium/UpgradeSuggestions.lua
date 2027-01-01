@@ -216,7 +216,22 @@ function Suggestions.wearable(facts, context, classID, level)
     return addon.DungeonLootModel.forClass(facts, classID, level)
 end
 
--- The builds of the character the pieces are chosen for: a double
+-- Whether a piece belongs among those of a character: what the class wears, and the
+--- lighter armor that may be suggested to one of its builds. `contexts` answers the
+--- contexts of the builds, and is asked only when the class alone says no.
+function Suggestions.suits(facts, classID, level, contexts)
+    if addon.DungeonLootModel.forClass(facts, classID, level) then
+        return true
+    end
+    for _, context in ipairs(contexts()) do
+        if Suggestions.wearable(facts, context, classID, level) then
+            return true
+        end
+    end
+    return false
+end
+
+--- The builds of the character the pieces are chosen for: a double
 -- specialization has two.
 function Suggestions.buildsOf(loadout)
     local second = loadout.second and loadout.second.loadout

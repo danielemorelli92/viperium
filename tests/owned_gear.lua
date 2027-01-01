@@ -263,6 +263,26 @@ test("owned gear: the pieces to put on now are the better ones in the bags", fun
     equal(#Owned.toWear(core), 0)
 end)
 
+test("owned gear: a piece to put on now has the percentage of every other page", function()
+    local plate = piece(1, "INVTYPE_CHEST", { spellPower = 40 })
+    local robe = piece(2, "INVTYPE_CHEST", { spellPower = 60 })
+    local helm = piece(3, "INVTYPE_HEAD", { spellPower = 30 })
+    local mace = weapon(4, "INVTYPE_WEAPONMAINHAND", { spellPower = 40 })
+    local tome = piece(5, "INVTYPE_HOLDABLE", { spellPower = 20 })
+    local service, loadout = fixture(
+        { ChestSlot = plate },
+        { { robe, "bags" }, { helm, "bags" }, { mace, "bags" }, { tome, "bags" } }
+    )
+    local worn = loadout("HEALER")
+    local rows = Owned.toWear(service.core)
+    equal(named(rows), "HeadSlot=3 ChestSlot=2 MainHandSlot=4 SecondaryHandSlot=5")
+    for _, row in ipairs(rows) do
+        local alone = Upgrade.trial(row.item, row.slot, worn.equipment, worn.context)
+        assert(math.abs(row.result.gainPercent - alone.gainPercent) < 1e-9, row.slot)
+        equal(row.result.equippedScore, alone.equippedScore)
+    end
+end)
+
 test("owned gear: two weapons better only together share what they gain", function()
     local staff = weapon(1, "INVTYPE_2HWEAPON", { spellPower = 50 })
     local mace = weapon(2, "INVTYPE_WEAPONMAINHAND", { spellPower = 40 })

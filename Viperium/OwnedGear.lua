@@ -387,10 +387,16 @@ local function present(service, entry)
     return entry.owner == service.core.character and entry.personalRevision == (service.personalRevision or 0)
 end
 
--- The comparison of a piece put on, as the pages read it.
-local function described(step)
+-- The comparison of a piece put on, as the pages read it. It was made with the
+-- pieces before it already on; the percentage is of what is worn now, like that
+-- of every other piece of the bags, so that the same one never has two.
+local function described(step, loadout)
     local result = step.result
-    return result.comparisonMetric and result or Upgrade.describe(result, step.context, true)
+    result = result.comparisonMetric and result or Upgrade.describe(result, step.context, true)
+    local total = Upgrade.equippedScore(loadout.equipment, loadout.context)
+    result.equippedScore = total > 0 and total or nil
+    result.gainPercent = total > 0 and result.delta / total * 100 or nil
+    return result
 end
 
 -- Two weapons that are better only together: what the pair changes is said of
@@ -446,7 +452,8 @@ function Owned.toWear(core, selection)
         local item = entry.swaps[slot]
         local weapon = slot == "MainHandSlot" or slot == "SecondaryHandSlot"
         if item and item.held == "bags" and not (weapon and apart) then
-            local row = { slot = slot, item = item, result = steps[slot] and described(steps[slot]) }
+            local result = steps[slot] and described(steps[slot], entry.loadout)
+            local row = { slot = slot, item = item, result = result }
             rows[#rows + 1], bySlot[slot] = row, row
         end
     end

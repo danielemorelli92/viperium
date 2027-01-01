@@ -241,6 +241,9 @@ function View:rebuild(top)
         classID = member and member.classID,
         level = member and member.level,
         everyone = not self.mine,
+        contexts = function()
+            return self.upgrades:contexts()
+        end,
         facts = function(id)
             return Catalogue.itemFacts(platform, id)
         end,
@@ -255,6 +258,7 @@ function View:rebuild(top)
     elseif self.picking then
         return
     else
+        self.builds = self.upgrades.builds
         self.sections = Model.sections(self.source, options)
     end
     if top then
@@ -380,7 +384,10 @@ function View:refresh()
         end
         self:showResults()
     end
-    if measured then
+    if not self:searching() and self.builds ~= self.upgrades.builds then
+        -- Which lighter armor is the character's own follows its builds.
+        self:rebuild()
+    elseif measured then
         self:layoutHead()
         self:layoutDrawer()
         self:draw()

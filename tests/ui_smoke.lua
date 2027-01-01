@@ -3423,6 +3423,8 @@ do
     journal:arrange(900, 900)
     journal:refresh()
     assert(measured > 0 and measured <= 12)
+    -- What is the character's own is told again once its builds are known.
+    assert(journal.builds and journal.builds == journal.upgrades.builds)
     local groups = runtime.DungeonCatalogue.lootGroups("razorfenDowns").groups
     equal(journal.source, groups[1])
     -- The path lists every source; one opens on its loot.

@@ -73,6 +73,9 @@ test("a source lists own gear, quest items, other classes and recipes apart", fu
         facts = function(id)
             return facts[id]
         end,
+        contexts = function()
+            return {}
+        end,
     }
     local function shape()
         local kinds = {}
@@ -87,6 +90,56 @@ test("a source lists own gear, quest items, other classes and recipes apart", fu
     equal(shape(), "mine2 other1 classes1 recipes1")
     options.classID = nil
     equal(shape(), "mine3 other1 recipes1")
+end)
+
+test("lighter armor that may improve a build is listed with the own gear", function()
+    -- Battleborn Armbraces, mail of Upper Blackrock Spire: among the best pieces
+    -- before the raids for a Fury Warrior.
+    local bracers, source = 12936, nil
+    for _, group in ipairs(Catalogue.lootGroups("upperBlackrockSpire").groups) do
+        for _, id in ipairs(group.items) do
+            source = id == bracers and group or source
+        end
+    end
+    local contexts = {}
+    local subclass = 3
+    local function kind(classID)
+        local options = {
+            classID = classID,
+            level = 60,
+            everyone = true,
+            facts = function(id)
+                return id == bracers and { class = 4, subclass = subclass, invType = "INVTYPE_WRIST" } or nil
+            end,
+            contexts = function()
+                return contexts
+            end,
+        }
+        for _, section in ipairs(Model.sections(source, options)) do
+            for _, row in ipairs(section.rows) do
+                if row.id == bracers then
+                    return section.kind
+                end
+            end
+        end
+    end
+    equal(kind(1), "classes", "the builds are not read yet")
+    contexts = { { preferredArmor = 4, scale = "physical" } }
+    equal(kind(1), "mine")
+    subclass = 2
+    equal(kind(1), "classes", "two kinds lighter")
+    subclass, contexts = 3, { { preferredArmor = 2, scale = "physical" } }
+    equal(kind(4), "classes", "heavier than the class wears")
+    -- The builds are those the gains are made for.
+    local one, two, three = {}, {}, {}
+    local upgrades = setmetatable({}, addon.DungeonUpgrades)
+    equal(#upgrades:contexts(), 0)
+    upgrades.builds = { active = { context = one }, other = { loadout = { context = two } } }
+    equal(#upgrades:contexts(), 2)
+    upgrades.builds.second = { loadout = { context = three } }
+    equal(#upgrades:contexts(), 3)
+    upgrades.builds = { selection = {}, loadout = { context = three } }
+    equal(upgrades:contexts()[1], three)
 end)
 
 test("the search finds bosses and items in every dungeon, the open one first", function()

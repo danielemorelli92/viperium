@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Dungeon › loot**: armor one kind lighter that may improve one of the character's builds (Battleborn Armbraces for a Fury Warrior) is listed with the own pieces. Before, it was grey under **Per altre classi** and hidden by **Per me**, although the title counted it. Reputazioni and the loot now ask the same rule.
+- **Equipaggiamento**: a piece of the bags has one percentage everywhere, its share of what is worn now. In **Cosa indossi** it was of the set with the other pieces already on.
+
 ## 3.118.0
 
 - **Check of everything added after 3.65.0**: code, saved data of 3.86.0, a guild with two versions together, speed of 886 pages, every button of 1,044 pages pressed, and thousands of evenings played at random by several clients. Thirteen defects found and corrected; nobody had seen them, because most need two members and bad timing.
