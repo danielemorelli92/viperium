@@ -202,7 +202,7 @@ function View:openMap(source)
     if quest then
         addon.Navigation.openQuestPlace(self.core.platform, quest, source, nil, source.npc)
     else
-        addon.WorldMap.open(self.core.platform, source.map, source.x, source.y)
+        addon.WorldMap.open(self.core.platform, source.map, source.x, source.y, source.npc)
     end
 end
 

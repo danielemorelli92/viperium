@@ -2138,6 +2138,40 @@ function Fixtures.views(ui, client)
             end,
         }, upgradesReady)
     end
+    -- The reward of a chain (Thrall's Resolve): a quest to take inside a
+    -- dungeon, one in progress, the last one to hand in.
+    for name, state in pairs({
+        prendere = { done = 3982 },
+        corso = { done = 4002, [4003] = "active" },
+        consegna = { done = 4003, [4004] = "ready" },
+    }) do
+        local saved
+        page("progressione-equipaggiamento-guida-missione-" .. name, "upgrades", {
+            function()
+                local api = ui.core.platform.api
+                saved = api.C_QuestLog
+                api.C_QuestLog = setmetatable({
+                    IsQuestFlaggedCompleted = function(quest)
+                        return quest >= 3900 and quest <= state.done
+                    end,
+                    IsOnQuest = function(quest)
+                        return state[quest] ~= nil
+                    end,
+                    ReadyForTurnIn = function(quest)
+                        return state[quest] == "ready"
+                    end,
+                    GetQuestObjectives = function()
+                        return { { type = "event", text = "Speak with Princess Moira Bronzebeard: 0/1" } }
+                    end,
+                }, { __index = saved })
+                ui.upgrades:openGuide(12544)
+                client.settle()
+            end,
+        }, upgradesReady)
+        list[#list].after = function()
+            ui.core.platform.api.C_QuestLog = saved
+        end
+    end
     -- The road of a build that is not in play.
     page("bis-altra-build", "bisRoad", {
         wishes("todo", 0, 0, function(core)
@@ -6233,6 +6267,7 @@ function Fixtures.views(ui, client)
         scene("prova-gilda-vuota-" .. page, "emptyGuild", page)
     end
     scene("prova-pezzi-in-borsa", "gearAtHand")
+    scene("prova-missioni-pezzo", "questPiece")
     scene("prova-registro", "awardLog")
     scene("prova-fuori-gilda", "outsidePlayers")
     -- Its other states: groups, a conversation, the listing to publish.

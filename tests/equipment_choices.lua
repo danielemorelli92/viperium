@@ -170,8 +170,8 @@ test("equipment choices: the reward of a quest is at hand only to hand it in", f
         return Choices.effort(core, 1, "quest", { questID = id })
     end
     -- Nothing comes before the first, three quests before the second (the
-    -- aquatic form), eight before the third.
-    for id, before in pairs({ [3379] = 0, [31] = 3, [5944] = 8 }) do
+    -- aquatic form), ten before the third (three of them open Redemption).
+    for id, before in pairs({ [3379] = 0, [31] = 3, [5944] = 10 }) do
         equal(select(2, addon.ItemSources.nextQuest(core.platform, id)), before)
         equal(effort(id), before > 3 and "long" or "short")
         ready[id] = true
@@ -462,7 +462,8 @@ test("item steps: every known piece has a way, with steps that end in wearing it
                     assert(not step.title:find("%%"), step.title)
                     assert(step.state == "done" or step.state == "todo", row.id)
                     -- The client knows no material yet: the data names them.
-                    assert(not (step.meta or ""):find("?", 1, true), step.meta)
+                    -- A quest may have a question mark in its name.
+                    assert(not (step.meta or ""):find("%f[%S]%?"), step.meta)
                     assert(not (step.meta or ""):find(" 0%%"), step.meta)
                 end
                 equal(guide.steps[#guide.steps].title, L.itemStepWear)

@@ -66,6 +66,7 @@ Rehearsal.order = {
     "homeEmpty",
     "homeFirst",
     "gearAtHand",
+    "questPiece",
     "raidAnswer",
     "raidEvent",
     "raidReady",

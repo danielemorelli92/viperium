@@ -102,6 +102,20 @@ local function add(list, title, meta, done, button)
     list[#list + 1] = { title = title, meta = meta, state = done and "done" or "todo", button = button }
 end
 
+-- The step of a quest to do now: how it stands, what is left and its map.
+local function questStep(ctx, list, lead, ...)
+    local meta = addon.joined(lead.meta, ...)
+    local go = ctx.go
+    local open = lead.caption and go.can and go.can("quest", lead.id)
+    add(list, lead.title, meta ~= "" and meta or nil, lead.stage == "done", open and {
+        lead.caption,
+        function()
+            go.quest(lead.id)
+        end,
+    } or nil)
+    list[#list].note = lead.state
+end
+
 -- What the way into a dungeon asks: the level, the access, a key.
 local function entrance(ctx, step, list)
     local D, gate, go = L.bis.detail, step.gate, ctx.go
@@ -327,7 +341,7 @@ end
 local errands = {}
 
 function errands.chain(ctx, row, data)
-    local core, D, go = ctx.core, L.bis.detail, ctx.go
+    local core, D = ctx.core, L.bis.detail
     local state = row.cost.state
     data.title = L.bis.set
     data.meta =
@@ -363,24 +377,18 @@ function errands.chain(ctx, row, data)
             { id = fact.id, name = Parts.name(core, fact.id), slot = slotName(core, fact.id), lines = lines }
     end
     for index, quest in ipairs(Chain.quests) do
-        local now = index == state.index
-        local id = now and state.id or quest.ids and quest.ids[1] or quest.byClass[row.cost.class]
-        add(
-            data.steps,
-            display(addon.GameNames.quest(id, quest.name)),
-            index >= state.index and L.pieceChainNeeds[index] or nil,
-            index < state.index,
-            now
-                    and go.can
-                    and go.can("quest", id)
-                    and {
-                        L.howToMap,
-                        function()
-                            go.quest(id)
-                        end,
-                    }
-                or nil
-        )
+        if index == state.index then
+            local lead = addon.QuestLead.read(core.platform, state.id, quest.name)
+            questStep(ctx, data.steps, lead, L.pieceChainNeeds[index])
+        else
+            local id = quest.ids and quest.ids[1] or quest.byClass[row.cost.class]
+            add(
+                data.steps,
+                display(addon.GameNames.quest(id, quest.name)),
+                index > state.index and L.pieceChainNeeds[index] or nil,
+                index < state.index
+            )
+        end
     end
     data.notes[1] = { D.setTitle, L.itemGuideKinds.chain }
     data.notes[2] = { D.standingTitle:format(Chain.factionName), D.standingWhy }
@@ -400,20 +408,11 @@ function errands.reals(ctx, row, data)
             lines = { D.realsPrice:format(fact.cost.price) },
         }
     end
-    add(
+    questStep(
+        ctx,
         data.steps,
-        L.itemStepFinish:format(display(addon.GameNames.quest(Reals.quest, Reals.questName))),
-        L.itemStepRealsQuest,
-        Costs.finished(core, Reals.quest),
-        go.can
-                and go.can("quest", Reals.quest)
-                and {
-                    L.howToMap,
-                    function()
-                        go.quest(Reals.quest)
-                    end,
-                }
-            or nil
+        addon.QuestLead.read(core.platform, Reals.quest, Reals.questName),
+        L.itemStepRealsQuest
     )
     add(data.steps, L.itemStepReals:format(row.need), D.realsCollect, row.missing == 0)
     add(data.steps, L.itemStepBuy:format("Pix Xizzix"), D.realsBuy, false, {

@@ -2376,3 +2376,14 @@ The owner asked for the cause of the popup that only the member with the gamepad
 - "/vm" with a word that is no command searches it, so the old list of the commands moved to "/vm aiuto". "/vm cerca" looked for the other addons: nobody but who tests needs it, and it is now "/vm sincronizza". Closed commands (`diagnosi`, `collaudo`) still give the help.
 - No history of the searches is kept.
 - Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## What to do for a quest, said in words (owner report, 2027-01-01)
+
+- Owner, on the guide of Thrall's Resolve: he could not tell whether the three quests before it were done, taken or still to take, and the map showed a point without saying what for. "Improve it for similar goals too."
+- **One reading for every page**: `QuestLead.read` gives the state, the title, who or what, where, and the caption of the map button; the place is still the one of `Navigation.questPlace` ("Where a quest leads").
+- **One line for each quest** (`Sources.chain`): up to four ahead, else three and "Poi altre N missioni"; up to three behind, else one line with their names. Only the next step has buttons, as before.
+- All the quests a quest asks for count, not only the first missing one. Where one of several is enough, the one done counts, then the one in the journal.
+- **The point has words**: a strip on top of the client's map, outside its canvas like the one of Guidami, until the map closes; the same words go to the arrow, TomTom and World of Tools. Nothing is drawn on the map itself.
+- Both strips stand at `WorldMap.noteLevel` (9500): the client draws the explored areas as a pin as large as the map (level 2002) and other pins up to 9000, in the same strata. The strip is 360 wide, clear of the floor menu on the small map.
+- No quest may wait for itself: 95183 and 95427 closed a circle in the item database, so `generate_world_gear.py` takes theirs from `catalogues/zone_quests.json` (`BEFORE`). Should another appear, the first quest of a chain always counts as one that can be taken.
+- Simulated tests and offline previews only: **NOT RUN** on Forever. To look at first: the strip on the real map, and with World of Tools.

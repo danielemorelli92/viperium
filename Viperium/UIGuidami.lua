@@ -279,7 +279,7 @@ function UI:refreshGuidamiWorldMap(professions)
     note:ClearAllPoints()
     note:SetPoint("BOTTOM", container, "BOTTOM", 0, 16)
     note:SetFrameStrata(map:GetFrameStrata())
-    note:SetFrameLevel(map:GetFrameLevel() + 5)
+    note:SetFrameLevel(addon.WorldMap.noteLevel)
     -- The Leatherworking batch keeps icon and words in its step card.
     local action = not step.text and professions.farmingPanel.action
     local icon = step.text and step.icon or action and action.itemIcon:GetTexture()

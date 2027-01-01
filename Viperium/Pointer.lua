@@ -49,15 +49,16 @@ end
 -- Gives the place to TomTom's interface. A place somebody else saved there
 -- with the same name is used but never removed.
 local function giveTomTom(self, place)
+    local title = addon.joined(place.label, place.detail)
     local platform = self.core.platform
     local tomtom = platform.api.TomTom
     if type(tomtom) ~= "table" or type(tomtom.AddWaypoint) ~= "function" then
         return false
     end
     local x, y = place.x / 100, place.y / 100
-    local known = platform:read(tomtom.WaypointExists, tomtom, place.map, x, y, place.label)
+    local known = platform:read(tomtom.WaypointExists, tomtom, place.map, x, y, title)
     local waypoint = platform:read(tomtom.AddWaypoint, tomtom, place.map, x, y, {
-        title = place.label,
+        title = title,
         from = "Viperium",
         persistent = false,
         crazy = true,
@@ -66,7 +67,7 @@ local function giveTomTom(self, place)
         return false
     end
     if known then
-        platform:read(tomtom.SetCrazyArrow, tomtom, waypoint, Pointer.arrival, place.label)
+        platform:read(tomtom.SetCrazyArrow, tomtom, waypoint, Pointer.arrival, title)
     end
     local previous = self.waypoint
     -- Asked for again, the same place comes back: still Viperium's own.
@@ -199,6 +200,15 @@ function Pointer:place()
     card:SetPoint("CENTER", UIParent, "CENTER", x * UIParent:GetWidth(), y * UIParent:GetHeight())
 end
 
+--- The words of its tooltip: the place, what to do there, what the mouse does.
+function Pointer.hint(place)
+    local rows = { unpack(L.pointerActions) }
+    if place.detail then
+        table.insert(rows, 1, place.detail)
+    end
+    return place.label or L.pointerTitle, rows
+end
+
 local function build(self)
     local card = CreateFrame("Button", nil, UIParent)
     card:SetFrameStrata("MEDIUM")
@@ -227,11 +237,13 @@ local function build(self)
     card.distance:SetPoint("RIGHT", -8, 0)
     card.distance:SetJustifyH("LEFT")
     card.distance:SetWordWrap(false)
-    Theme.hint(card, L.pointerTitle, L.pointerActions)
+    Theme.hint(card, function()
+        return Pointer.hint(self.target or {})
+    end)
     card:SetScript("OnClick", function()
         local place = self.target
         if place and place.map then
-            addon.WorldMap.show(self.core.platform, place.map, place.x, place.y, place.label)
+            addon.WorldMap.show(self.core.platform, place.map, place.x, place.y, place.label, place.detail)
         end
     end)
     card:SetScript("OnDragStart", function()
@@ -292,7 +304,11 @@ function Pointer:turn()
         end
     end
     -- On another continent, or where the client hides the position: the zone.
-    Theme.setText(card.distance, distance and L.pointerDistance:format(distance) or place.zone or "")
+    -- The distance first: what does not fit is in the tooltip.
+    Theme.setText(
+        card.distance,
+        addon.joined(distance and L.pointerDistance:format(distance) or place.zone, place.detail)
+    )
 end
 
 function Pointer:show(place)
@@ -318,7 +334,8 @@ end
 
 --- Leads to a place (coordinates 0-100). `owner` marks who may move the
 --- arrow on by itself: the steps of Seguimi do, until another place is chosen.
-function Pointer:follow(map, x, y, label, owner)
+--- `detail` says what to do there.
+function Pointer:follow(map, x, y, label, owner, detail)
     local platform = self.core.platform
     self.request = (self.request or 0) + 1
     self.target, self.owner = nil, nil
@@ -330,7 +347,7 @@ function Pointer:follow(map, x, y, label, owner)
     end
     self.owner = owner
     local zone = addon.NameCatalog.zoneName(platform, map)
-    local place = { map = map, x = x, y = y, label = label or zone or L.title, zone = zone }
+    local place = { map = map, x = x, y = y, label = label or zone or L.title, zone = zone, detail = detail }
     if giveTomTom(self, place) then
         return "tomtom"
     end

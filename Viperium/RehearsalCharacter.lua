@@ -105,6 +105,14 @@ function Cases.equipment(stage)
     })
     local view, shown = { pane = pane, board = board }, nil
     function view.refresh()
+        local piece = stage.invented.piece
+        board.frame:SetShown(piece == nil)
+        if piece then
+            view.guide = view.guide or addon.ItemGuideView.new(core, pane, { quest = Rehearsal.unavailable })
+            return view.guide:open(piece, nil, core.platform:time() or 0)
+        elseif view.guide then
+            view.guide:close()
+        end
         local gear = stage.invented.gear or inventGear(stage)
         if shown ~= gear then
             shown, board.slot, board.asked = gear, nil, nil
@@ -132,6 +140,33 @@ function Cases.equipment(stage)
 end
 
 add("scenes", "gearAtHand", function(stage)
+    stage:openPage("upgrades")
+end)
+
+-- The guide of Thrall's Resolve: two quests behind, one in progress inside a
+-- dungeon, one that comes later.
+add("scenes", "questPiece", function(stage)
+    local api = stage.core.platform.api
+    local function behind(id)
+        return id >= 3900 and id <= 4002
+    end
+    stage:replace(
+        api,
+        "C_QuestLog",
+        setmetatable({
+            IsQuestFlaggedCompleted = behind,
+            IsOnQuest = function(id)
+                return id == 4003
+            end,
+            ReadyForTurnIn = function() end,
+            IsComplete = function() end,
+            GetQuestObjectives = function()
+                return { { type = "event", text = "Princess Moira Bronzebeard: 0/1", finished = false } }
+            end,
+        }, { __index = api.C_QuestLog })
+    )
+    stage:replace(addon.ItemSteps, "owned", function() end)
+    stage.invented.piece = 12544
     stage:openPage("upgrades")
 end)
 

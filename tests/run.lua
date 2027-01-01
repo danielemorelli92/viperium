@@ -101,6 +101,7 @@ local suites = {
     "item_effects",
     "world_gear",
     "item_sources",
+    "quest_lead",
     "equipment_choices",
     "help_matches",
     "pre_raid",

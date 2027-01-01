@@ -1498,3 +1498,14 @@ There is a new file (`SearchWords.lua`): close the game and open it again. **NOT
 6. **/vm aiuto** lists the commands; **/vm bottino**, **/vm hash**, **/vm sincronizza** do their work.
 7. Right after the login, before the addon has read the guild, **/vm bis**: the page comes with the word as soon as it is ready.
 8. In combat **/vm ubrs** gives no error.
+
+## What to do for a quest (owner report, 2027-01-01)
+
+A new file: close and open the game again. Simulated only, **NOT RUN** on Forever.
+
+1. Equipaggiamento › a piece that comes from a quest (Thrall's Resolve) › Apri la guida: each quest before it says Fatta, Da prendere, In corso, Da consegnare or Più avanti, as the journal does.
+2. Press the button of the next step: the map opens and a strip on top names the quest, what to do and the zone. In a zone already explored, and in the small map, nothing covers it. It goes away with the map and does not come back when the map is opened by hand.
+3. The arrow has the name of the quest; under it the distance and who to talk to. The mouse on it shows all of it.
+4. Take the quest and go back to the page: within three seconds the step says In corso, with what is missing, and the button leads to where it is done.
+5. With World of Tools: its map has the same words beside the place.
+6. Accessi, Oggetti speciali, Reputazioni: the button of the next step says what it shows.

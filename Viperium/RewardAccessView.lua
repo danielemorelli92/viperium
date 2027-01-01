@@ -100,12 +100,23 @@ end
 
 function View:openPlace(place)
     if place then
-        -- The mark of a quest in the journal, else the zone of the step.
-        local zone = { map = place.map }
+        -- Where the quest leads now, else the zone of the step.
         local quest, platform = place.quest, self.core.platform
-        local found = quest and addon.Navigation.questPlace(platform, quest, zone, zone) or zone
-        addon.WorldMap.open(platform, found.map, found.x, found.y, found.npc)
+        if quest then
+            local zone = { map = place.map }
+            addon.Navigation.openQuestPlace(platform, quest, zone, zone)
+        else
+            addon.WorldMap.open(platform, place.map, place.x, place.y, place.npc, nil, place.reason)
+        end
     end
+end
+
+-- What the map button of a step shows: where the quest is taken, done or handed
+-- in, else the name of the place.
+function View:caption(stop)
+    local zone = { map = stop.map }
+    local lead = stop.quest and addon.QuestLead.read(self.core.platform, stop.quest, nil, zone)
+    return lead and lead.caption or stop.place and L.accessMapOf:format(stop.place) or L.accessShowMap
 end
 
 function View:mapped(place)
@@ -159,7 +170,8 @@ function View:render(chips, items, stop, entrance)
         if item.state == "info" then
             notes[#notes + 1] = item.text
         else
-            steps[#steps + 1] = { title = item.title or item.text, meta = item.meta, state = item.state }
+            steps[#steps + 1] =
+                { title = item.title or item.text, meta = item.meta, state = item.state, note = item.note }
         end
     end
     self.text = table.concat(parts, "\n")
@@ -169,7 +181,7 @@ function View:render(chips, items, stop, entrance)
             if step.state ~= "done" then
                 step.buttons = {
                     {
-                        stop.place and L.accessMapOf:format(stop.place) or L.accessShowMap,
+                        self:caption(stop),
                         function()
                             self:openPlace(stop)
                         end,
@@ -230,16 +242,20 @@ local function guideStep(key, state)
 end
 
 -- Every step of the key's route with this character's progress. `notes` replaces a step's text and state (Dalaran).
-local function addRoute(items, route, target, notes)
+local function addRoute(platform, items, route, target, notes)
     for index, step in ipairs(route.steps) do
         local copy, note = L.accessKeyRoutes[target][index], notes and notes[index]
         local state = note and step.state ~= "done" and note.state or step.state
-        local meta = note and note.meta or state == "current" and L.accessStepMeta.active
+        -- Of the next step, whether its quest is to take, to do or to hand in.
+        local quest = index == route.next and (step.quest or step.offer)
+        local stage = quest and (addon.Navigation.questStage(platform, quest) or "offer")
+        local meta = not stage and (note and note.meta or state == "current" and L.accessStepMeta.active)
         items[#items + 1] = {
             text = note and note.text,
             title = copy[1],
             meta = state ~= "done" and meta and meta .. " · " .. copy[2] or copy[2],
             state = state,
+            note = stage and L.dungeonQuestStates[stage] or nil,
         }
     end
     if #route.steps == 0 then
@@ -253,7 +269,7 @@ local function nextStop(route, target)
         return {
             place = L.accessKeyRoutes[target][route.next][3],
             map = step.map,
-            quest = step.quest,
+            quest = step.quest or step.offer,
         }
     end
 end
@@ -297,7 +313,7 @@ function View:showShared(target)
     local route = addon.RewardKeys.read(self.core.platform, target)
     local chip = route.hasKey and { "green", L.accessKeyChip } or nil
     local items = { { text = L[shared[2]], state = "info" }, { text = L[shared[3]], state = "info" } }
-    addRoute(items, route, target)
+    addRoute(self.core.platform, items, route, target)
     local entrance = shared.entrance
         and { key = shared.entrance, place = L.accessPlaces[shared.place], map = shared.map }
     self:render({ { "gold", L[shared[1]] }, chip }, items, nextStop(route, target), entrance)
@@ -363,7 +379,7 @@ function View:showDalaran()
         items[#items + 1] = guideStep(data.guide, "todo")
     end
     if #route.steps > 0 then
-        addRoute(items, route, "dalaran", notes)
+        addRoute(platform, items, route, "dalaran", notes)
     end
     local keyChip = hasKey and { "green", L.accessDalaranKeyFound }
         or {

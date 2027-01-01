@@ -213,6 +213,17 @@ test("a place asked for twice is still removed from TomTom", function()
     end)
 end)
 
+test("the arrow's tooltip keeps what the mouse does, with or without a detail", function()
+    local actions = #addon.L.pointerActions
+    local title, rows = Pointer.hint({})
+    equal(title, addon.L.pointerTitle)
+    equal(#rows, actions)
+    title, rows = Pointer.hint({ label = "Una", detail = "Prendila" })
+    equal(title, "Una")
+    equal(rows[1], "Prendila")
+    equal(#rows, actions + 1)
+end)
+
 test("the arrow turns from where the player looks", function()
     local function turn(north, west, facing)
         local angle, distance = Pointer.direction(

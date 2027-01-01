@@ -100,37 +100,69 @@ function Sources.quest(id)
     return quest or nil
 end
 
---- The quest to take now to reach `id`, and how many come before `id` from
---- there on, that one included.
-function Sources.nextQuest(platform, id)
+--- The quests before `id`, in the order to do them: those still to do, as
+--- { id, open = whether it is in the journal or can be taken now }, and the IDs
+--- of those already done. Where one of several is enough, the one that is done
+--- counts, then the one in the journal, then the first.
+function Sources.chain(platform, id)
     local log = platform.api.C_QuestLog or {}
     local function done(quest)
         return platform:read(log.IsQuestFlaggedCompleted, quest) == true
     end
-    local count, seen = 0, {}
-    while not seen[id] do
-        seen[id] = true
-        local quest = Sources.quest(id)
-        if not quest or platform:read(log.IsOnQuest, id) == true then
-            break
-        end
-        local missing
-        for _, before in ipairs(quest.before) do
-            if done(before) then
-                if quest.any then
-                    missing = nil
-                    break
-                end
-            else
-                missing = missing or before
-            end
-        end
-        if not missing then
-            break
-        end
-        id, count = missing, count + 1
+    local function taken(quest)
+        return platform:read(log.IsOnQuest, quest) == true
     end
-    return id, count
+    local waiting, passed, seen = {}, {}, { [id] = true }
+    local visit
+    -- Walks what comes before a quest; whether nothing of it is left to do.
+    -- Of a quest already done only what is done matters (`behind`).
+    local function before(quest, behind)
+        local entry, free = Sources.quest(quest), true
+        local list = entry and entry.before or {}
+        if entry and entry.any and #list > 1 then
+            local best
+            for _, test in ipairs({ done, taken }) do
+                for _, other in ipairs(list) do
+                    best = best or test(other) and other or nil
+                end
+            end
+            list = { best or list[1] }
+        end
+        for _, other in ipairs(list) do
+            if not seen[other] and (not behind or done(other)) then
+                seen[other] = true
+                visit(other)
+            end
+            free = free and done(other)
+        end
+        return free
+    end
+    function visit(quest)
+        if done(quest) then
+            before(quest, true)
+            passed[#passed + 1] = quest
+        elseif taken(quest) then
+            -- What the client let take needs nothing else.
+            before(quest, true)
+            waiting[#waiting + 1] = { id = quest, open = true }
+        else
+            local free = before(quest)
+            waiting[#waiting + 1] = { id = quest, open = free }
+        end
+    end
+    before(id, taken(id) or done(id))
+    -- Quests that wait for each other in the data would leave none to take.
+    if waiting[1] then
+        waiting[1].open = true
+    end
+    return waiting, passed
+end
+
+--- The quest to do now to reach `id`, and how many come before `id` from there
+--- on, that one included.
+function Sources.nextQuest(platform, id)
+    local waiting = Sources.chain(platform, id)
+    return waiting[1] and waiting[1].id or id, #waiting
 end
 
 -- Adds the places of a line to `found`, a list of { map, points } in order.
@@ -496,16 +528,14 @@ function describe.quest(core, _, source, _, result)
         add(facts, "questFirst", count == 1 and L.howToQuestBeforeOne or L.howToQuestBefore:format(count))
         add(facts, "questStart", questName(first))
     end
-    local log = platform.api.C_QuestLog
-    if log and platform:read(log.IsOnQuest, first) == true then
-        add(facts, "questState", L.howToQuestActive, nil, "success")
-    end
-    local place = addon.QuestPlaces.start(first)
-    add(facts, "questGiver", place and place.npc and addon.Widgets.display(addon.GameNames.npc(place.npc)))
-    add(facts, "where", zoneName(core, place and place.map) or source.zone)
+    -- Who gives it, what is left to do or who takes it back.
+    local lead = addon.QuestLead.read(platform, first, first == id and source.name or nil)
+    add(facts, "questState", lead.state, lead.meta or source.zone, lead.stage ~= "offer" and "success" or nil)
     -- The map button of every quest: where it is taken, done or handed in.
+    local place = lead.place or addon.QuestPlaces.start(first)
     result.quest = first
-    result.place = place and place.map and withName(place, questName(first)) or nil
+    result.place = lead.caption and place and place.map and withName(place, lead.name) or nil
+    result.mapCaption = lead.caption
 end
 
 function brief.quest(_, _, source)

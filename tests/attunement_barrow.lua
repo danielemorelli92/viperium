@@ -1,7 +1,7 @@
 -- Standalone: lua tests/attunement_barrow.lua (run by scripts/check.sh).
 -- luacheck: globals CreateFrame
 local addon = {}
-for _, file in ipairs({ "Locale", "LocaleDungeons" }) do
+for _, file in ipairs({ "Locale", "LocaleDungeons", "LocaleGear" }) do
     assert(loadfile("Viperium/" .. file .. ".lua"))("Viperium", addon)
 end
 for _, file in ipairs({ "RewardAccessData", "RewardDalaranData", "RewardKeysData" }) do
@@ -139,6 +139,8 @@ addon.PictureCard = {
 assert(loadfile("Viperium/Guides.lua"))("Viperium", addon)
 assert(loadfile("Viperium/StepList.lua"))("Viperium", addon)
 addon.Guides.read = function() end
+-- No quest is in the journal here; the map is not tried.
+addon.Navigation = { questStage = function() end, canOpenMap = function() end }
 addon.Guides.follows = function() end
 assert(loadfile("Viperium/RewardAccessView.lua"))("Viperium", addon)
 local L = addon.L
@@ -242,10 +244,19 @@ assert(list == "done done done current todo todo todo" and route.next == 4)
 local places, opened = addon.Navigation, nil
 local maps = addon.WorldMap
 addon.Navigation = {
+    questStage = function() end,
     canOpenMap = function()
         return true
     end,
-    questPlace = function() end,
+    openQuestPlace = function(_, _, zone)
+        opened = zone.map
+    end,
+}
+-- The button says what the place is for.
+addon.QuestLead = {
+    read = function()
+        return { caption = L.questLeadMap.offer }
+    end,
 }
 addon.WorldMap = {
     open = function(_, map)
@@ -255,7 +266,7 @@ addon.WorldMap = {
 click(view.scholomance)
 assert(view.steps.next == 4)
 local onward = view.steps.rows[4].buttons[1]
-assert(onward.label:GetText() == L.accessMapOf:format("Gadgetzan"))
+assert(onward.label:GetText() == L.questLeadMap.offer)
 onward.action()
 assert(opened == 1446)
 addon.Navigation, addon.WorldMap = places, maps

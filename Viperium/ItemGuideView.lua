@@ -128,6 +128,7 @@ function View:buttons(step)
         if run and target ~= nil and (not self.go.can or self.go.can(name, target, self.id)) then
             local caption = name == "choice"
                     and (target.action.gearListing and L.itemStepWriteAction or L.itemStepOrderAction)
+                or action[3]
                 or L[captions[name]]
             list[#list + 1] = {
                 caption,

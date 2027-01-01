@@ -38,6 +38,9 @@ PROFESSIONS = {1: 171, 2: 164, 3: 333, 4: 202, 8: 165, 11: 197}
 # Raids that are not open yet: Blackwing Lair, Zul'Gurub, Ruins and Temple of
 # Ahn'Qiraj, Naxxramas.
 CLOSED = {2677, 1977, 3429, 3428, 3456}
+# Quests before a quest where the database closes a circle: as in
+# catalogues/zone_quests.json, all of them needed.
+BEFORE = {95183: [95424, 95425], 95427: [95601, 95602]}
 OFF_HAND = 3
 
 
@@ -293,6 +296,8 @@ class HowTo:
 
             anyone = [value for value in self.lua.listed(extra.get(3)) if value > 0 and open_to_horde(value)]
             every = [value for value in self.lua.listed(extra.get(4)) if value > 0 and open_to_horde(value)]
+            if number in BEFORE:
+                anyone, every = [], BEFORE[number]
             before = "|" + ".".join(map(str, anyone)) if anyone else ".".join(map(str, every))
             self.quests[number] = f"{row.get(3) or 0};{before};{row[1]}"
             waiting.extend(anyone + every)

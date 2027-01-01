@@ -528,6 +528,7 @@ CompetitionFormView.lua
 CompetitionPointsView.lua
 RewardEquipmentView.lua
 Navigation.lua
+QuestLead.lua
 PictureCard.lua
 Guides.lua
 GuidesReaders.lua

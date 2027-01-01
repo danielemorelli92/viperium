@@ -455,6 +455,10 @@ L.rehearsalCases = {
         "Pezzi migliori già nelle borse",
         "Premi «Indossa»: ogni pezzo finisce addosso e la pagina passa al prossimo. L'anello il gioco lo rifiuta, e la pagina dice cosa fare. Il pezzo per le spalle è in banca: non ha guida.",
     },
+    questPiece = {
+        "Missioni per ottenere un pezzo",
+        "Ogni missione dice se è fatta, in corso o più avanti. Quella in corso dice cosa manca e dove; il pulsante porta all'ingresso del dungeon.",
+    },
     recruitInvite = {
         "Invito a una campagna di reclutamento",
         "Un reclutatore ha avviato una campagna. «Partecipa» la prima volta chiede lo stile del pulsante.",
