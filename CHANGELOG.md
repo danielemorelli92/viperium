@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.125.0
+
 - **Guide of a piece**: each quest before the reward has its own line and says how it stands: **Fatta**, **Da prendere**, **In corso** (with what is still missing), **Da consegnare**, **Più avanti**. Before, one line said "Completa le 3 missioni che vengono prima". Long chains group what is behind and what is far ahead. The last quest keeps its map button while it is in the journal.
 - **Map buttons of the quests** say what they show: where a quest is taken, done or handed in, or the entrance of its dungeon. The map, the arrow, TomTom and World of Tools name the quest and what to do there, where the point had no words. The same holds for merchants.
 - The same words in the chain of the second dungeon set, the keys of the dungeons, **Oggetti speciali**, **Reputazioni** and "Come ottenerlo".
