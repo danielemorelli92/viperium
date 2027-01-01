@@ -2706,3 +2706,15 @@ The owner asked to check the other wings of Dire Maul, then every other dungeon 
 - Owner: "ogni ricorrenza di Seguimi chiamiamola Guidami". The player never reads "Seguimi" again, in the older notes of Novità too.
 - Where the two stood together the name says what for: "Guidami nelle professioni" and "Guidami nei Dungeon" in Opzioni and beside the minimap. Each keeps its own switch and its own button.
 - The code, its comments and the older entries here and in CHANGELOG.md still say Seguimi for the guide of a dungeon (`DungeonWalk`). A test (`tests/search_words.lua`) keeps the word out of the texts; only the search knows it.
+
+## The size of the window of Guidami in a dungeon (owner, 2027-01-01)
+
+The owner found its least height too large, and asked for a window wider than tall, for content that adapts to a smaller one, and perhaps for a map to hide and open again.
+
+- The height chosen with the corner is a ceiling, never a minimum. Without one the window is as tall as its content, as before.
+- `Window.choose` takes the parts one by one in order of importance (`DungeonWalkHudLayout.lua`). The quests and the advice come before the map: almost half of the advices say what to do first or what not to do. Words never shrink and nothing goes in silence (the «!»).
+- What appears by itself stays within the ceiling; what a button opens (Mappa, Strategia, Tappe) may pass it, for that step only, and never changes the size chosen.
+- The map has one button, always among the others. A cross on it was tried and left out: it looked like the one of the window, and B of the joystick pressed it.
+- The map of the road and the drawing of a fight are remembered apart (`unmapped`, `unplaced`).
+- The ready shapes are the only way to a size with a joystick, which cannot drag the corner.
+- The parts for any guide window are in `GuideWindow.lua` and speak of a figure, not of a map.

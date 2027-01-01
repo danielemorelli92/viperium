@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Guidami in the dungeons, the window takes the size you give it.** Its corner now changes the height too. In a low window the parts that matter most stay, and the words never get smaller; an advice that does not fit leaves a «!» that opens it. In a wide one the map stands beside the words. The wheel in the header has three ready shapes: **Alta**, as before, **Larga** and **Bassa**. **Mappa**, among the buttons, puts the map away and brings it back; at a boss it is **Posizioni**, remembered by itself. One new file: close and open the game again. Not tried in the game.
+
 ## 3.154.0
 
 - **Raid di gilda made for the joystick**: the raids with their date, the three evenings, who is in the roster, the squad for the officers and the other goals are lists turned by LT and RT. X answers the event, puts a raid in the calendar or says that you can come on an evening; giving up an evening and leaving the roster are in «Altro».
