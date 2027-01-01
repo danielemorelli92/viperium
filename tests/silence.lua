@@ -151,6 +151,28 @@ test("silence: who asked while another fought is answered when that one comes ou
     )
 end)
 
+test("silence: a question that leaves as another starts to fight is answered too", function()
+    local world, players = tools.guild(5)
+    local author, other = players[1], players[3]
+    world:step(150)
+    other.silenced = true
+    world:step(5)
+    local made = publish(author)
+    world:step(60)
+    other.silenced = nil
+    local before = addon.CalendarWire.prefix, other.core.silence.askedAt
+    while other.core.silence.askedAt == before do
+        world:step(0.5)
+    end
+    -- The question is written, and still waits its turn in the queue.
+    author.silenced = true
+    world:step(120)
+    equal(has(other, made), false)
+    author.silenced = nil
+    world:step(180)
+    equal(has(other, made), true)
+end)
+
 test("silence: who logs in during a boss is answered also when it says something first", function()
     local world, players = tools.guild(5)
     local author, late = players[1], players[5]

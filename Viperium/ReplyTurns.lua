@@ -142,16 +142,29 @@ end
 local function current(core)
     local state = core.silence
     if not state or state.sync ~= core.sync then
-        state = { sync = core.sync, spans = {}, told = {} }
+        state = { sync = core.sync, spans = {}, told = {}, asked = {} }
         core.silence = state
     end
     return state
 end
 
---- This client asks the guild what it missed.
-function Silence.asks(core)
+--- This client asks the guild what it missed of the service with this prefix.
+function Silence.asks(core, prefix)
     local state = current(core)
-    state.asked, state.askedAt, state.told = core.platform:serverTime(), core.platform:time(), {}
+    state.asked[prefix] = core.platform:serverTime()
+    state.askedAt, state.told = core.platform:time(), {}
+end
+
+-- Whether one of the questions came while somebody heard nothing. Each waits its turn
+-- to leave, so it may have come after the fight began. The services ask at different
+-- moments: the last question alone would hide that an earlier one was lost.
+local function lost(state, from, to)
+    for _, at in pairs(state.asked) do
+        if at + late >= from and at <= to then
+            return true
+        end
+    end
+    return false
 end
 
 --- Called with what arrives; true when it was a packet "Z".
@@ -176,9 +189,9 @@ function Silence.receive(core, prefix, message, channel, sender, now)
     if not spans then
         return false
     end
-    local calendar, asked = core.calendar.transport, state.asked
+    local calendar = core.calendar.transport
     for from, to in spans:gmatch("(%d+)|(%d+)") do
-        if calendar and asked and asked >= tonumber(from) and asked <= tonumber(to) then
+        if calendar and lost(state, tonumber(from), tonumber(to)) then
             if not state.told[sender] then
                 state.told[sender] = true
                 calendar:enqueue({ "Z" }, sender)

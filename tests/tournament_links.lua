@@ -310,6 +310,23 @@ test("who changes a stage without having the last change of it gives theirs to e
     end
 end)
 
+test("two people change two stages in the same moment and both changes stay", function()
+    local t = setup()
+    local first, second = t.a.competitions.tournaments, t.b.competitions.tournaments
+    equal(first:setDouble(first:get(t.key), t.id, true), "tournamentSaved")
+    -- Two changes, so that the version of the vice wins.
+    for _, double in ipairs({ true, false }) do
+        equal(second:setDouble(second:get(t.key), t.manual, double), "tournamentSaved")
+    end
+    t.world:step(60)
+    for _, core in ipairs({ t.a, t.b, t.c, t.d }) do
+        local stage, held = stageOf(core, t)
+        equal(stage and stage.revision, held.header.stages[t.id])
+        equal(stage.double, true)
+        equal(held.stages[t.manual].revision, held.header.stages[t.manual])
+    end
+end)
+
 test("stage records carry their void state and visibility on the wire", function()
     local at = 1800000000
     local row = {

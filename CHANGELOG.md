@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **After a boss**: what a member chose or answered while another was fighting could be missing for good on the client of who came out, or of who logged in meanwhile, when the two moments crossed by a few seconds. Every question of a client now counts, not the last one alone.
+- **Tournaments**: when two people changed two stages in the same moment, the change of the organizer could be lost and the stage be missing for most of the guild. It goes out again.
+- Both were found in simulated evenings with bosses. Not tried in the game.
+
 ## 3.138.0
 
 - **Percorso BIS** is there from level 56. Before it the menu, the wheel of the joystick, the search, Panoramica, the raid you sign up to, its guide and the tooltip of an item say nothing of it, and Panoramica keeps the zone of your level. Not tried in the game yet.
