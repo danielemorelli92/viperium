@@ -32,6 +32,8 @@ function Open-Guides([string]$Chapter) {
     Save-Picture "raid-$(Get-Addon)"
     Invoke-Button 'Classi'
     Invoke-Button 'Warrior'
+    # The list of the classes has "missioni" on its buttons too.
+    Wait-For 'the guide of a class' { Find-Text 'Per salire' } | Out-Null
     Invoke-Button 'Missioni'
     Wait-For 'the quests of a class' { Find-Button 'Berserker Stance' } | Out-Null
     Save-Picture "class-$(Get-Addon)"
