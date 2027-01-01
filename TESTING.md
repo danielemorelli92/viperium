@@ -1749,6 +1749,14 @@ Automated tests: `tests/profession_pairs.lua`, `tests/guidami.lua` and the sweep
 2. Guidami says where to dig the stone or the ore that is missing, then to smelt the bars beside a forge, then the craft beside an anvil.
 3. With a low Mining the step names the rank to reach and the price at the auction house.
 
+## A new version told over the game (owner, 2027-01-01)
+
+Needs the app 0.3.16. Automated: `cargo test -p viperium-desktop-core` and `desktop/tests/banner.ps1` on Windows, with a full-screen window that stands for the game. **NOT RUN** with Forever:
+
+1. With the game open and in front, wait for the app to install a new version: at the top of the game a notice for 12 seconds with the version, and `/reload` or close and reopen. The character keeps moving and the clicks reach the game.
+2. The same in full screen and in a window.
+3. With the game behind another window: the Windows notification at once, the notice when the game comes back in front.
+
 ## The roster of the raids (2027-01-01)
 
 Automated tests: `tests/raid_roster.lua` (records, forged and old ones, who decides, damaged data), `tests/raid_roster_page.lua` (the buttons of the page) and, with many clients, `tests/random_offers.lua`. Rehearsals **Roster dei Raid** and **Squadra raid, vista da un ufficiale**. **NOT RUN** on Forever. In game, with Viperium on two characters at least, one of an officer:

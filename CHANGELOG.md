@@ -6,6 +6,7 @@
 - **While playing**: **Guidami** opens a small window with the stop of now, and the arrow goes on by itself to the next. It changes only when something happens (taken, done, turned in, abandoned, a level). **Salta** puts a stop at the end, and the second time out of the round. Out of the zone the window hides, in a dungeon it leaves the place to Seguimi, after /reload the round is the same.
 - **What to abandon**: old quests worth little, one at a time and only after a confirmation that says what is lost; **Tienila** is remembered. Never class quests, keys, accesses or what is followed.
 - With the joystick LT and RT go from one stop to the next. Not tried in the game yet. New files: the game must be closed and opened again.
+- App per PC 0.3.16: **a new version is told over the game**. When the app updates the addon with the game open, a small notice comes at the top of the game window for 12 seconds and says whether `/reload` is enough or the game must be closed and opened again. Once for each version; it takes neither the focus nor the clicks. Tried on Windows with a stand-in for the game, not with the game yet.
 
 ## 3.150.0
 

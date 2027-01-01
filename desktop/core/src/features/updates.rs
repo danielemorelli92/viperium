@@ -138,6 +138,8 @@ impl Feature for Updates {
             notes: offer.notes.clone(),
             reload: context.playing,
             restart: waits || !release::listed(&addons).is_subset(&known),
+            // Who pressed the button reads it in the window of the app.
+            told: asked || !context.playing,
         };
         if !asked {
             let mut lines = update.notes.clone();
