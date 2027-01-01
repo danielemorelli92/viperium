@@ -94,7 +94,7 @@ local function build(self)
     end)
     card.primary:SetPoint("BOTTOMLEFT", PAD, PAD)
     card.second = button("secondary", L.groupsWhisper, function()
-        Parts.whisper(self.core, self.person)
+        Parts.whisper(self.core, self.person, nil, Parts.about(self.core, self.row))
     end)
     card.details = button("secondary", L.groupAlertPage, function()
         local key = self.key

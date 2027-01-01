@@ -345,20 +345,46 @@ L.optionsShortcutTaken = "%s è già assegnato"
 L.optionsShortcutAsk = "Oggi serve a: %s. Se lo usi per Viperium, quella funzione resta senza questo tasto."
 L.optionsShortcutUse = "Usalo per Viperium"
 L.gamepadWheel = {
-    option = "Ruota per il joystick (prova)",
-    hint = "Apre le pagine con la levetta destra. La prova finisce con /reload",
-    ready = "%s + %s: ruota. %s + %s: finestra. O le due levette per un secondo",
-    sticks = "I tasti con %s non sono liberi: tieni premute le due levette per un secondo",
-    start = "Prova",
-    stop = "Termina",
+    option = "Joystick",
+    hint = "Apre e usa Viperium senza tastiera e mouse",
+    ready = "%s + %s apre la ruota di Viperium, %s + %s riapre la finestra dov'era",
+    sticks = "Tieni premute le due levette per un secondo: si apre la ruota di Viperium",
     faces = { "Il tuo personaggio", "La gilda" },
     help = "Punta con la levetta destra e lascia per aprire\nClic della levetta: annulla    %s chiudi    %s ruota del gioco",
-    page = "%s Chiudi    %s %s Capitoli    %s Ruota    %s Torna al gioco",
-    pressed = "Premuto: %s",
-    cross = "croce",
     combat = "Viperium si apre a fine combattimento.",
-    bindingWheel = "Apri la ruota (prova)",
-    bindingTake = "Dai il joystick a Viperium (prova)",
+    bindingWheel = "Apri la ruota",
+    bindingTake = "Usa il joystick nella finestra",
+    lesson = "Tasti del joystick",
+    lessonShow = "Vedi",
+    -- Beside the wheel: what a page is and what waits there.
+    pages = {
+        options = "Finestra, tasti, riquadri mentre giochi.",
+        notifications = "Ciò che è successo mentre non c'eri.",
+        search = "Oggetti, missioni, dungeon, gildani.",
+    },
+    news = {
+        unread = { "1 notifica da leggere", "%d notifiche da leggere" },
+        groups = { "1 richiesta fa per te", "%d richieste fanno per te" },
+        crafting = { "1 ordine che puoi fare", "%d ordini che puoi fare" },
+        recruiting = { "1 persona aspetta una risposta", "%d persone aspettano una risposta" },
+    },
+}
+-- What the buttons of the joystick do in a page.
+L.gamepadPage = {
+    open = "Apri",
+    choose = "Scegli",
+    change = "Cambia",
+    write = "Scrivi",
+    hold = "Tieni premuto: %s",
+    more = "Altro",
+    page = "Questa pagina",
+    back = "Indietro",
+    close = "Chiudi",
+    wheel = "Ruota",
+    game = "Gioco",
+    away = "%s + %s  Torna qui",
+    on = "Sì",
+    off = "No",
 }
 L.optionsMinimap = "Pulsante sulla minimappa"
 L.optionsHome = "Panoramica"

@@ -45,7 +45,8 @@ function View:actOnGear(row)
         local member = core.roster.members[row.owner]
         local chat = core.platform.api.ChatFrameUtil
         if member and chat then
-            addon.GameWindows.whisper(core.platform, member.target)
+            local name = addon.DeliveryReader.itemInfo(core.platform, row.id)
+            addon.GameWindows.whisper(core.platform, member.target, nil, { kind = "offer", item = name })
         end
     end
 end

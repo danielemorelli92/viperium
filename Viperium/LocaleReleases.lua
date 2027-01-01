@@ -34,6 +34,33 @@ L.releaseBlocked =
 -- is in CHANGELOG.md.
 L.releaseChanges = {
     {
+        version = "3.133.0",
+        {
+            "addon",
+            "new",
+            "Tutto Viperium con il joystick",
+            "Dentro le pagine la croce sceglie, A apre, B torna indietro, X preme il pulsante d'oro e Y apre Altro. Una riga sotto la finestra dice cosa fa ogni tasto.",
+        },
+        {
+            "addon",
+            "new",
+            "Scrivere senza tastiera",
+            "Scrivi apre frasi pronte per quel posto, con nomi e oggetti già dentro. Per il resto ci sono le lettere sullo schermo.",
+        },
+        {
+            "addon",
+            "new",
+            "Avvisi e bottino con il joystick",
+            "LT + View passa a ciò che aspetta una risposta: bottino, sussurri, avvisi, Seguimi e Guidami.",
+        },
+        {
+            "addon",
+            "better",
+            "Ruota per il joystick",
+            "Risponde appena l'interfaccia joystick è accesa. Opzioni › Joystick la spegne.",
+        },
+    },
+    {
         version = "3.132.0",
         {
             "rewardRecipeMaterials",

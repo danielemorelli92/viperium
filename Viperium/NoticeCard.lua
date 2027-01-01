@@ -212,7 +212,7 @@ local function update(self, elapsed)
         return
     end
     -- The pointer over the card stops the time.
-    if not (self.dragging or type(self.IsMouseOver) == "function" and self:IsMouseOver()) then
+    if not (self.dragging or self.held or type(self.IsMouseOver) == "function" and self:IsMouseOver()) then
         self.left = self.left - elapsed
     end
     self.timer:SetWidth(math.max(1, (Card.width - 2) * math.max(0, self.left) / self.total))

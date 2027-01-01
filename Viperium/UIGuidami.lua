@@ -351,8 +351,14 @@ function UI:openGathering(request)
         return false
     end
     self.gatheringMap = self.gatheringMap or addon.GatheringMapView.new(self.core)
+    local joystick = addon.GamepadWheel.mode == "page"
     addon.WorldMap.makeRoom()
-    return self.gatheringMap:open(request)
+    local opened = self.gatheringMap:open(request)
+    if opened and joystick then
+        -- It takes the place of the page: the joystick goes on there.
+        addon.GamepadBoards.take(self, { frame = self.gatheringMap.frame, keep = true })
+    end
+    return opened
 end
 
 -- The place of a step of Seguimi, with coordinates; nil when it has none.

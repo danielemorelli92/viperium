@@ -1,7 +1,7 @@
 ## Interface: 16001, 16002
 ## Title: Viperium
 ## Notes: Strumenti di collaborazione per la gilda
-## Version: 3.132.0
+## Version: 3.133.0
 ## X-Viperium-Minimum-Version: 3.0.0
 ## IconTexture: Interface\AddOns\Viperium\Emblem.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\MinimapIcon.tga
@@ -142,6 +142,7 @@ LocaleDiagnostics.lua
 LocaleReputations.lua
 LocaleReputationTowns.lua
 LocaleReputationZones.lua
+LocaleJoystick.lua
 Terms.lua
 DebugLog.lua
 Digest.lua
@@ -417,7 +418,10 @@ ListTable.lua
 Facts.lua
 GroupParts.lua
 NoticeCard.lua
+QRCode.lua
 LinkWindow.lua
+Phrases.lua
+Letters.lua
 WhisperWindow.lua
 ReportWindow.lua
 GroupHud.lua
@@ -680,6 +684,12 @@ DiagnosticsReport.lua
 Shell.lua
 ShellMenu.lua
 ShellBar.lua
+GamepadKeys.lua
+GamepadLesson.lua
+GamepadStops.lua
+GamepadSheet.lua
+GamepadPage.lua
+GamepadBoards.lua
 GamepadWheel.lua
 QuestGuideButton.lua
 Commands.lua

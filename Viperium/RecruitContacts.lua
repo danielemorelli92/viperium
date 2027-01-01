@@ -369,7 +369,7 @@ function Service:write(contact)
     local platform, me = self.core.platform, self.core.character
     local chat = platform.api.ChatFrameUtil
     if chat and type(chat.SendTell) == "function" then
-        addon.GameWindows.whisper(platform, contact.name)
+        addon.GameWindows.whisper(platform, contact.name, nil, { kind = "recruit" })
     end
     local held = contact.state == "taken" and contact.by == me
     if not recruiter(self) then

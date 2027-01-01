@@ -176,6 +176,7 @@ function View:buildStyle(body)
     self.sample.label:SetTextColor(unpack(Theme.buttonStyles.secondary.text))
     self.sample:SetPoint("TOPLEFT", self.eventPersistent, "BOTTOMLEFT", 0, -8)
     self.sample:SetPoint("TOPRIGHT", self.eventPersistent, "BOTTOMRIGHT", 0, -8)
+    self:buildVibration(style.body)
     self.styleHeight = sizes.panelHeader + 2 * sizes.panelPadding + 3 * 62 + 2 * 6 + 4 * 34 + 40
 end
 
@@ -209,6 +210,17 @@ function View:buildSounds(parent)
     end)
 end
 
+-- Only with the joystick, which is the one that shakes.
+function View:buildVibration(parent)
+    self.vibration = checkRow(parent, L.noticeVibration, self.sample, function(checked)
+        local stored = settings(self)
+        if stored then
+            stored.vibration = kept(checked)
+            addon.GamepadKeys.shake(self.core)
+        end
+    end)
+end
+
 function View:layoutSettings()
     local scroll, body = self.settingsScroll, self.settingsBody
     local width = math.floor(scroll:GetWidth() or 0)
@@ -217,6 +229,7 @@ function View:layoutSettings()
         return
     end
     local gap = 30
+    local styleHeight = self.styleHeight + (self.vibration:IsShown() and 34 or 0)
     local function place(available)
         local wide = available >= 720
         self.categoryPanel:ClearAllPoints()
@@ -224,7 +237,7 @@ function View:layoutSettings()
         self.categoryPanel:SetPoint("TOPLEFT")
         if wide then
             local side = 260
-            local height = math.max(self.categoryHeight, self.styleHeight, shown)
+            local height = math.max(self.categoryHeight, styleHeight, shown)
             self.categoryPanel:SetSize(available - side - gap, height)
             self.stylePanel:SetPoint("TOPLEFT", available - side, 0)
             self.stylePanel:SetSize(side, height)
@@ -232,8 +245,8 @@ function View:layoutSettings()
         end
         self.categoryPanel:SetSize(available, self.categoryHeight)
         self.stylePanel:SetPoint("TOPLEFT", 0, -(self.categoryHeight + gap))
-        self.stylePanel:SetSize(available, self.styleHeight)
-        return self.categoryHeight + gap + self.styleHeight
+        self.stylePanel:SetSize(available, styleHeight)
+        return self.categoryHeight + gap + styleHeight
     end
     local height = place(width)
     local overflow = height > shown + 1
@@ -259,6 +272,8 @@ function View:refreshSettings()
     self.duration.control.select(core.settings and Notice.duration(core.settings))
     self.sound.control:SetChecked(not (stored and stored.sound == false))
     self.groupSounds.control:SetChecked(not (stored and stored.groupSounds == false))
+    self.vibration:SetShown(addon.GameWindows.gamepad(core.platform))
+    self.vibration.control:SetChecked(not (stored and stored.vibration == false))
     self.raceSounds.control:SetChecked(stored ~= nil and addon.RaceHud.soundsOn(stored))
     self.eventPersistent.control:SetChecked(not (stored and stored.eventPersistent == false))
     self:layoutSettings()

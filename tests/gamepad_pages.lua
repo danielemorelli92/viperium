@@ -1,0 +1,335 @@
+local addon, World, equal, test = ...
+local Game = assert(loadfile("tests/game.lua"))()
+
+local all = { "PADDUP", "PADDRIGHT", "PADDDOWN", "PADDLEFT" }
+
+-- The addon with the gamepad interface on and the joystick in the window.
+local function start(page)
+    local game = Game.start(addon, World, { guild = true })
+    local run = game.runtime
+    local wheel, pages, api = run.GamepadWheel, run.GamepadPage, game.core.platform.api
+    api.Enum.InputDeviceInterfaceType = { Mkb = 0, Gamepad = 1 }
+    api.C_InputInterfaceStyle = {
+        GetCurrentStyle = function()
+            return 1
+        end,
+    }
+    local held = {}
+    api.IsKeyDown = function(key)
+        return held[key] == true
+    end
+    wheel.ui = game.ui
+    if page then
+        game.ui:show()
+        game.ui:openTab(page)
+        game.client.settle()
+    end
+    wheel.take()
+    local pad = { ui = game.ui, run = run, page = pages, wheel = wheel, held = held, game = game }
+    function pad.wait(seconds)
+        local ear = wheel.ear
+        for _ = 1, math.max(1, math.floor(seconds / 0.05 + 0.5)) do
+            if ear:IsShown() then
+                ear:GetScript("OnUpdate")(ear, 0.05)
+            end
+        end
+        game.client.settle()
+    end
+    function pad.press(...)
+        for _, button in ipairs({ ... }) do
+            local ear = wheel.ear
+            assert(ear:IsShown(), "nobody hears " .. button)
+            ear:GetScript("OnGamePadButtonDown")(ear, button)
+            ear:GetScript("OnGamePadButtonUp")(ear, button)
+            game.client.settle()
+        end
+    end
+    function pad.trigger(button)
+        held[button] = true
+        pad.wait(0.05)
+        held[button] = nil
+        pad.wait(0.05)
+    end
+    function pad.seen()
+        return pages.current()
+    end
+    return pad
+end
+
+test("the joystick wanders in every page and never loses its place", function()
+    local pad = start()
+    local seeds = tonumber(os.getenv("PRESSES") or 60)
+    for _, group in ipairs(pad.run.Shell.groups) do
+        for _, key in ipairs(group.pages) do
+            if pad.ui.tabs[key].available then
+                local trail = {}
+                math.randomseed(#key * 7 + seeds)
+                pad.ui:show()
+                pad.ui:openTab(key)
+                pad.game.client.settle()
+                for _ = 1, seeds do
+                    if pad.wheel.mode ~= "page" then
+                        -- It may have walked over its own switch in Opzioni.
+                        pad.game.core.settings.joystickOff = nil
+                        pad.wheel.tick(pad.ui)
+                        pad.wheel.take()
+                    end
+                    local dice, button = math.random(20), nil
+                    button = dice <= 11 and all[math.random(4)]
+                        or dice <= 14 and "PAD1"
+                        or dice == 15 and "PAD2"
+                        or dice == 16 and "PAD4"
+                        or dice == 17 and "PADLSHOULDER"
+                        or dice == 18 and "PADRSHOULDER"
+                        or dice == 19 and "PAD3"
+                    trail[#trail + 1] = button or "RT"
+                    local ok, problem = pcall(function()
+                        if button then
+                            pad.press(button)
+                        else
+                            pad.trigger("PADRTRIGGER")
+                        end
+                        pad.wait(0.4)
+                        local control, stop = pad.seen()
+                        if pad.wheel.mode == "page" and stop then
+                            assert(control:IsVisible(), "the choice is not on screen")
+                            assert(pad.page.glow:IsShown(), "no frame around the choice")
+                        end
+                    end)
+                    if not ok then
+                        error(
+                            key
+                                .. " on "
+                                .. pad.ui.page
+                                .. " after "
+                                .. table.concat(trail, " ")
+                                .. "\n"
+                                .. problem,
+                            0
+                        )
+                    end
+                end
+            end
+        end
+    end
+end)
+
+-- The way of the cross, without moving: inside the list first, then out of it.
+local function beside(pad, stops, from, x, y)
+    local near = y ~= 0 and from.scroll and pad.run.GamepadStops.next(stops, from, x, y, true)
+    return near or pad.run.GamepadStops.next(stops, from, x, y)
+end
+
+test("the cross reaches everything that can be pressed", function()
+    local pad = start()
+    for _, group in ipairs(pad.run.Shell.groups) do
+        for _, key in ipairs(group.pages) do
+            if pad.ui.tabs[key].available then
+                pad.ui:openTab(key)
+                pad.game.client.settle()
+                pad.page.read()
+                local stops, seen = pad.page.found.stops, {}
+                local _, first = pad.seen()
+                local queue = { first }
+                seen[first or 0] = true
+                while queue[1] do
+                    local from = table.remove(queue)
+                    for _, way in ipairs({ { 0, 1 }, { 1, 0 }, { 0, -1 }, { -1, 0 } }) do
+                        local stop = not (way[1] ~= 0 and from.control.turn)
+                            and beside(pad, stops, from, way[1], way[2])
+                        if stop and not seen[stop] then
+                            seen[stop] = true
+                            queue[#queue + 1] = stop
+                        end
+                    end
+                end
+                for _, stop in ipairs(stops) do
+                    assert(
+                        seen[stop] or pad.run.GamepadStops.hidden(stop),
+                        key .. ": out of reach " .. tostring(pad.page.caption(stop.control))
+                    )
+                end
+            end
+        end
+    end
+end)
+
+test("A opens a row, B comes back to it", function()
+    local pad = start("members")
+    local first = pad.seen()
+    pad.press("PADDDOWN", "PADDDOWN")
+    local control, stop = pad.seen()
+    assert(control ~= first and stop.entry ~= nil)
+    local entry = stop.entry
+    pad.press("PAD1")
+    pad.wait(0.4)
+    assert(not control:IsVisible(), "the profile took the place of the list")
+    pad.press("PAD2")
+    local _, back = pad.seen()
+    equal(back.entry, entry)
+    equal(pad.ui:onScreen(), true)
+    pad.press("PAD2")
+    equal(pad.ui:onScreen(), false)
+end)
+
+test("a long list scrolls under the cross and keeps the thing chosen", function()
+    local pad = start("members")
+    local seen = {}
+    for _ = 1, 40 do
+        local _, stop = pad.seen()
+        seen[stop.entry or 0] = true
+        pad.press("PADDDOWN")
+    end
+    local count = 0
+    for _ in pairs(seen) do
+        count = count + 1
+    end
+    local _, last = pad.seen()
+    assert(count > 12 and last.scroll:GetVerticalScroll() > 0, "rows out of sight are reached")
+    assert(not pad.run.GamepadStops.hidden(last))
+end)
+
+test("X presses the golden button from anywhere, and the cross does not stop on it", function()
+    local pad = start("calendar")
+    local gold = pad.page.golden()
+    equal(gold.kind, "primary")
+    for _, stop in ipairs(pad.page.found.stops) do
+        assert(stop.control ~= gold)
+    end
+    local pressed = 0
+    gold:SetScript("OnClick", function()
+        pressed = pressed + 1
+    end)
+    pad.press("PAD3")
+    equal(pressed, 1)
+end)
+
+test("Y opens what is not at hand, and A waits before it chooses there", function()
+    local pad = start("members")
+    pad.press("PAD4")
+    local sheet = pad.run.GamepadSheet
+    assert(sheet.shade:IsShown())
+    local row = pad.seen()
+    equal(row.value:GetText(), "No")
+    pad.press("PAD1")
+    equal(row.value:GetText(), "No")
+    pad.wait(0.4)
+    pad.press("PAD1")
+    equal(row.value:GetText(), "Sì")
+    assert(sheet.shade:IsShown(), "a switch leaves it open")
+    pad.press("PAD2")
+    assert(not sheet.shade:IsShown() and pad.ui:onScreen())
+    pad.press("PAD4", "PADBACK")
+    assert(not sheet.shade:IsShown(), "it leaves with the joystick")
+end)
+
+test("what cannot be undone asks for A held down", function()
+    local pad = start("options")
+    local control, pressed = pad.seen(), 0
+    control.kind = "red"
+    control:SetScript("OnClick", function()
+        pressed = pressed + 1
+    end)
+    pad.press("PAD1")
+    pad.wait(1.5)
+    equal(pressed, 0)
+    local ear = pad.wheel.ear
+    ear:GetScript("OnGamePadButtonDown")(ear, "PAD1")
+    pad.wait(0.8)
+    equal(pressed, 0)
+    pad.wait(0.3)
+    equal(pressed, 1)
+    ear:GetScript("OnGamePadButtonUp")(ear, "PAD1")
+end)
+
+test("LT and RT turn when let go, and only alone", function()
+    local pad = start("upgrades")
+    local board = pad.ui.upgrades.board
+    local slot = board.slot
+    pad.trigger("PADRTRIGGER")
+    assert(board.slot ~= slot, "the next slot")
+    pad.trigger("PADLTRIGGER")
+    equal(board.slot, slot)
+    pad.held.PADLTRIGGER = true
+    pad.wait(0.05)
+    pad.press("PADLSHOULDER")
+    pad.held.PADLTRIGGER = nil
+    pad.wait(0.05)
+    equal(board.slot, slot)
+end)
+
+test("the cross held down goes on by itself", function()
+    local pad = start("members")
+    local ear = pad.wheel.ear
+    local _, from = pad.seen()
+    ear:GetScript("OnGamePadButtonDown")(ear, "PADDDOWN")
+    pad.wait(0.3)
+    local _, second = pad.seen()
+    pad.wait(0.4)
+    local _, later = pad.seen()
+    assert(from.entry ~= second.entry and later.entry ~= second.entry)
+    ear:GetScript("OnGamePadButtonUp")(ear, "PADDDOWN")
+    pad.wait(0.5)
+    local _, last = pad.seen()
+    pad.wait(0.5)
+    equal(select(2, pad.seen()).entry, last.entry)
+end)
+
+test("A and X do nothing when the page has moved under them, and a list opens again", function()
+    local pad = start("upgrades")
+    local list, menu = pad.run.ChoiceList, nil
+    for _, stop in ipairs(pad.page.found.stops) do
+        menu = menu or stop.control.viperiumChoices and stop.control
+    end
+    pad.page.click(menu)
+    assert(list.menu:IsVisible() and pad.page.root == list.menu)
+    -- The list closes by itself, and B is pressed before the next look.
+    list.close()
+    pad.press("PAD2")
+    assert(list.menu:IsShown(), "not taken away for good")
+    pad.wheel.take()
+    pad.ui:openTab("calendar")
+    pad.press("PAD1")
+    equal(pad.ui.page, "calendar")
+    equal(pad.ui.calendar.key, nil, "no event was opened in place of what was chosen")
+end)
+
+test("the joystick turns itself off in Opzioni, and the pictures follow what is in sight", function()
+    local pad = start("options")
+    pad.wheel.tick(pad.ui)
+    pad.wheel.take()
+    local settings = pad.game.core.settings
+    local toggle = pad.ui.options and pad.ui.options.wheel or pad.ui[pad.ui.page].wheel
+    pad.page.click(toggle)
+    equal(settings.joystickOff, true)
+    assert(not pad.wheel.active and not pad.wheel.ear:IsShown())
+    local ear = pad.wheel.ear
+    ear:GetScript("OnGamePadButtonDown")(ear, "PAD1")
+    assert(not pad.page.goldSign:IsShown() and not pad.page.strip:IsShown())
+end)
+
+test("the window keeps its larger size until it closes", function()
+    local pad = start("members")
+    pad.ui.frame:Hide()
+    pad.ui:show()
+    pad.game.client.settle()
+    local function where()
+        local point, _, other, x, y = pad.ui.frame:GetPoint(1)
+        return table.concat({ point, other or point, x, y, pad.ui.frame:GetHeight() }, " ")
+    end
+    local before = where()
+    pad.wheel.take()
+    local larger = where()
+    assert(larger ~= before, "in the middle, over the line of the buttons")
+    pad.press("PADFORWARD")
+    equal(where(), larger, "the wheel opens over it")
+    pad.press("PAD2", "PADBACK")
+    equal(where(), larger, "the game has the joystick, the window stays")
+    for _, region in ipairs({ pad.page.glow, pad.page.edge, pad.page.nearSigns[1], pad.page.goldSign }) do
+        assert(not region:IsShown())
+    end
+    assert(pad.page.strip:IsShown(), "the line says how to come back")
+    pad.ui.frame:Hide()
+    assert(not pad.page.strip:IsShown())
+    equal(where(), before)
+end)

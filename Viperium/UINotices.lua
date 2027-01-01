@@ -96,6 +96,7 @@ function UI:showNotice(notice)
         alert = alert or addon.GroupAlert.new(self)
         self.groupAlert = alert
         if alert:show(key, entry) then
+            addon.GamepadKeys.shake(core)
             if key == "noticeGroupInterest" then
                 addon.GroupParts.sound(core, "interest")
             elseif addon.GroupParts.soundsOn(core.settings) then

@@ -130,9 +130,11 @@ function UI:outsideEvent(event, ...)
 end
 
 --- A client event of the recruiting campaign, for the method of its service.
+--- Returns whether it was a whisper to the campaign, which has its own card.
 function UI:recruitEvent(method, ...)
+    local answered
     if self.core:ready() then
-        local answered = self.core.recruiting[method](self.core.recruiting, ...)
+        answered = self.core.recruiting[method](self.core.recruiting, ...)
         if self.recruitHud then
             if answered and not self.core.recruiting:busy() then
                 addon.GroupParts.sound(self.core, "interest")
@@ -140,6 +142,7 @@ function UI:recruitEvent(method, ...)
             self.recruitHud:tick()
         end
     end
+    return answered == true
 end
 
 -- The race window and the balance on the minimap button live outside the
