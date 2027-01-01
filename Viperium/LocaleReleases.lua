@@ -19,6 +19,13 @@ L.releaseBlocked =
     "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo."
 L.releaseChanges = {
     {
+        version = "3.121.0",
+        lines = {
+            "Il riquadro di un oggetto dice se è meglio del tuo e se è nel tuo Percorso BIS. Si spegne in Opzioni > Durante il gioco.",
+            "Panoramica per chi inizia: in cima i primi passi con l'addon e, sotto il livello 50, la zona adatta al posto del Percorso BIS.",
+        },
+    },
+    {
         version = "3.120.0",
         lines = {
             "Nuovo evento: scegli il dungeon e il giorno, il resto si compila automaticamente. «Crea evento» c'è anche nella pagina di un dungeon, per chi può.",

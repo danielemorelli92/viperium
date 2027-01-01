@@ -1438,4 +1438,4 @@ Automated: `tests/gain_tooltip.lua`, `tests/activities_loot.lua`. On Forever: **
 7. Put a better piece on and go back to the same item: the number is another one.
 8. With two talent groups: the name of the build comes before the number.
 9. Keep the pointer on a piece in the bags for some seconds, also in a fight: no stutter.
-10. **Opzioni › Mentre giochi**: turn **Migliorie nel riquadro degli oggetti** off. The rows go, those of the soft reserves stay.
+10. **Opzioni › Durante il gioco**: turn **Migliorie nel riquadro degli oggetti** off. The rows go, those of the soft reserves stay.

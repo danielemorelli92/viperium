@@ -2,8 +2,10 @@
 
 ## Unreleased
 
+## 3.121.0
+
 - **Panoramica for who begins**: with the addon just installed the page starts with **Primi passi**: what to open in the game, the guides to choose, the guild's Discord. Each goes away once done; **Nascondi** closes them. Who already uses the addon does not see them. Below level 50 the first card is the zone for the level, with the experience, in place of the road to the best pieces, which now says "12 pezzi su 17". Without followed guides the title is **Adesso**.
-- **Tooltip of an item**, in the bags, in the chat, at the auction house, among the rewards: **Per te** says what the piece is worth for the character ("+4,8%", "come Tank +3,1%", "il tuo è meglio"), **Percorso BIS** the list of the build it is in. The number is the one of the pages. **Opzioni › Mentre giochi › Migliorie nel riquadro degli oggetti** turns the rows off.
+- **Tooltip of an item**, in the bags, in the chat, at the auction house, among the rewards: **Per te** says what the piece is worth for the character ("+4,8%", "come Tank +3,1%", "il tuo è meglio"), **Percorso BIS** the list of the build it is in. The number is the one of the pages. **Opzioni › Durante il gioco › Migliorie nel riquadro degli oggetti** turns the rows off.
 - **Loot of dungeons and raids**, with two builds: a piece good for both has the number of the build in play, as in **Equipaggiamento**. Before, it was the higher of the two, so one piece had two percentages. With one build nothing changes.
 
 ## 3.120.0
