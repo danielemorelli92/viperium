@@ -109,6 +109,12 @@ function Groups:hasPlace(key, row)
     return row.kind ~= "dungeon" or self:fittingRoles(key) > 0
 end
 
+-- Who left the game without closing a search cannot start it now. One planned for
+-- later still waits for its author.
+local function attended(self, row, at)
+    return row.start > at or not addon.RelayRecords.offline(self.core, row.owner)
+end
+
 --- Keeps a search that the player is told about now. Returns false when it is the
 --- same one started again: what was answered to the first holds for it too.
 function Groups:remember(key, row, notice, at)
@@ -155,9 +161,9 @@ function Groups:answerOffer(key, state)
     end
 end
 
---- The searches that wait for an answer, as { key, row, record }: still open, for
---- the level of the player and with a place for them. Who needs something there
---- comes first, then who has been waiting longer.
+--- The searches that wait for an answer, as { key, row, record }: still open, with
+--- their author in the game, for the level of the player and with a place for them.
+--- Who needs something there comes first, then who has been waiting longer.
 function Groups:offers(at)
     local cache = self.offerCache
     if cache and cache.at == at and cache.character == self.core.character then
@@ -169,6 +175,7 @@ function Groups:offers(at)
         if
             row
             and not row.copy
+            and attended(self, row, at)
             and Notice.presentation(self.core.settings, record.notice) ~= "off"
             and Model.fitsLevel(row, level)
             and not self:wants(key, self.core.character)
@@ -299,6 +306,7 @@ function Groups:openFor(activity, at)
                 return entry
             elseif
                 not row.copy
+                and attended(self, row, at)
                 and Model.fitsLevel(row, level)
                 and (self:wants(entry.key, self.core.character) or self:hasPlace(entry.key, row))
             then

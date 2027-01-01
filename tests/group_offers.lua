@@ -104,6 +104,31 @@ test("a search calls only who finds a place in it, and when the place is there",
     equal(c.groups:fittingRoles(key), 0)
 end)
 
+test("who left the game without closing a search neither asks nor holds its dungeon", function()
+    local world, a, b = pair()
+    local function presence(value)
+        b.roster.members[a.character].presence = value
+        b.groups.offerCache = nil
+    end
+    local key = publish(a, dungeon)
+    world:step(18)
+    equal(keys(b.groups:offers(now(b))), key)
+    equal(b.groups:openFor(81, now(b)).key, key)
+    presence("memberStatusOffline")
+    equal(#b.groups:offers(now(b)), 0)
+    equal(b.groups:openFor(81, now(b)), nil)
+    presence("memberStatusOnline")
+    equal(keys(b.groups:offers(now(b))), key)
+    a.groups:withdraw(key)
+    world:step(6)
+    -- One planned for later waits for its author.
+    local planned =
+        publish(a, { kind = "dungeon", activity = 81, xp = true, roles = 1, start = now(a) + 7200 })
+    world:step(18)
+    presence("memberStatusOffline")
+    equal(keys(b.groups:offers(now(b))), planned)
+end)
+
 test("the answer carries the role that is missing when the build is another", function()
     local world, a, b = pair()
     b.roster.members[b.character].classID = 1

@@ -446,7 +446,6 @@ function Alert:show(notice, entry, record, position)
         seconds = interest and SECONDS or nil,
         wrap = false,
     })
-    Theme.fitText(card.detail, card.detail:GetText(), "meta")
     Theme.setText(card.position, position or "")
     card.why:SetShown(why ~= "")
     Theme.setText(card.why, Widgets.display(why))
@@ -459,6 +458,8 @@ function Alert:show(notice, entry, record, position)
         + (interest and PAD or 2)
     card.more:SetHeight(self.extra)
     self:expand(opened)
+    -- In the width that this card gives to its texts.
+    Theme.fitText(card.detail, card.detail:GetText(), "meta")
     return true
 end
 
@@ -472,14 +473,17 @@ local function present(self, offer, position)
     return self:show(offer.record.notice, { entity = offer.key }, offer.record, position)
 end
 
--- One sound for each search, and none for those that follow an answer.
-local function call(self, record)
-    if not record.heard then
-        record.heard = true
-        if self.answered == 0 then
-            addon.GamepadKeys.shake(self.core)
-            Parts.call(self.core, record.notice)
-        end
+-- One sound for the searches that arrive together, also while another one waits on
+-- the screen or the quick panel is open: who does not look would miss it.
+local function call(self, calls)
+    local fresh
+    for _, offer in ipairs(calls) do
+        fresh = fresh or not offer.record.heard and offer.record
+        offer.record.heard = true
+    end
+    if fresh then
+        addon.GamepadKeys.shake(self.core)
+        Parts.call(self.core, fresh.notice)
     end
 end
 
@@ -490,8 +494,8 @@ local function follow(self, calls)
     local service, now = core.groups, core.platform:time()
     local calm = now and service:calm(now)
     local _, away = service:occupied()
-    local quick = self.ui.groupQuick
-    local covered = away or quick and quick:shown()
+    local quick = self.ui.groupQuick and self.ui.groupQuick:shown()
+    local covered = away or quick
     if #calls == 0 then
         self.answered = 0
     end
@@ -511,9 +515,10 @@ local function follow(self, calls)
             end
         end
     elseif offer and calm and not covered and self.ui:noticeRoom() then
-        if present(self, offer, positionOf(self, calls)) then
-            call(self, offer.record)
-        end
+        present(self, offer, positionOf(self, calls))
+    end
+    if calm and (quick or self:shown()) then
+        call(self, calls)
     end
 end
 

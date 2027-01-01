@@ -1834,5 +1834,6 @@ Automated tests (`tests/group_offers.lua`, `tests/group_calls.lua`, `tests/rehea
 5. A withdraws the search while B is busy: nothing comes afterwards, and the number goes.
 6. B with the game behind another window: the icon of the game flashes in the bar of Windows until B goes back to it. Tell us also if it does not. Opzioni › Avvisi › "Icona che lampeggia per i gruppi" stops it.
 7. **Silenzia per oggi**: the next search changes only the number. In the panel **Riattiva** ends the silence.
-8. Two searches together: "1 di 2", then "2 di 2" after the answer.
-9. With the joystick: the wheel, Triangolo (Y), then Quadrato (X) starts the search. On the card X (A) answers, Cerchio (B) is "Non ora", R1 (RB) is the silence. No "Viperium has been blocked".
+8. Two searches together: "1 di 2", then "2 di 2" after the answer. A third one that starts while a card is on the screen is heard too.
+9. A leaves the game without stopping the search: within two minutes the card and the number of B go, and the quick panel offers that Dungeon as **Cerca gruppo**.
+10. With the joystick: the wheel, Triangolo (Y), then Quadrato (X) starts the search. On the card X (A) answers, Cerchio (B) is "Non ora", R1 (RB) is the silence. No "Viperium has been blocked".
