@@ -34,6 +34,15 @@ L.releaseBlocked =
 -- is in CHANGELOG.md.
 L.releaseChanges = {
     {
+        version = "3.142.0",
+        {
+            "dungeonLoot",
+            "new",
+            "Mappa e strada",
+            "Dire Maul e Blackrock Depths: la strada da seguire, le tue missioni e, se serve, la deviazione per farle.",
+        },
+    },
+    {
         version = "3.141.0",
         {
             "recruiting",
