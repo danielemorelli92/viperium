@@ -6,7 +6,8 @@ local colors = Theme.colors
 
 -- Artigianato with the joystick: the orders and what can be ordered are two lists
 -- with their sheet, turned by LT and RT. What is read, and what can be done with
--- an order, are of the two lists of the mouse; its other screens stay as they are.
+-- an order, are of the two lists of the mouse. The page of an order, that of a recipe
+-- and the profile of the artisan are in PadOrder.lua.
 local View = setmetatable({}, { __index = Mouse })
 View.__index = View
 addon.PadCrafting = View
@@ -419,6 +420,7 @@ function View:buildLists()
 end
 
 function View:selectOrder(order)
+    self:setStatus(nil)
     Mouse.selectOrder(self, order)
     self.board.list:point(order.owner .. ":" .. order.id)
 end
@@ -428,18 +430,23 @@ function View:more()
     if self.screen == "create" then
         return self:orderMore()
     end
-    return self.signed and self[self.screen]:more() or {}
+    local more = self.screenMore[self.screen]
+    if more then
+        return more(self)
+    end
+    local list = self.groups[self.screen] and self[self.screen]
+    return list and list.more and list:more() or {}
 end
 
 function View:refresh()
     Mouse.refresh(self)
     local stage, form = addon.GamepadStage, self.screen == "create"
-    if stage.suit(self, self.screen == "board" or self.screen == "catalog" or form) then
+    if stage.suit(self, self.screen ~= "materials") then
         addon.PadForm.over(self.pane):SetScale(stage.zoom / self.pane:GetScale())
         Mouse.refresh(self)
     end
-    -- The form says it beside its golden button.
-    self.status:SetAlpha(form and 0 or 1)
+    -- The form says it beside its golden button, the page of an order among its words.
+    self.status:SetAlpha((form or self.screen == "detail") and 0 or 1)
 end
 
 function View.new(core, frame, heading, openUpgrade)

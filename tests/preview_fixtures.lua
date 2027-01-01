@@ -2031,7 +2031,7 @@ function Fixtures.views(ui, client)
                         }
                     or nil
             end
-            ui.goals:refresh()
+            ui:viewOf("goals"):refresh()
             return function()
                 data.members = {}
             end
@@ -2083,8 +2083,8 @@ function Fixtures.views(ui, client)
             policy.displayModerates = function()
                 return officer
             end
-            ui.goals:choose(nil)
-            ui.goals.refresh = function() end
+            ui:viewOf("goals"):choose(nil)
+            ui:viewOf("goals").refresh = function() end
             addon.Squads.of(core).fits = {}
             policy.displayModerates = nil
             core.calendar:data(true)[key] = nil
@@ -2334,6 +2334,7 @@ function Fixtures.views(ui, client)
             end),
         })
     end
+    Fixtures.goals = { roster(), squad(true) }
     page("obiettivi", "goals", { roster(true) })
     page("obiettivi-roster", "goals", { roster() })
     page("bis-manca", "bisRoad", { road })
@@ -5880,16 +5881,48 @@ function Fixtures.views(ui, client)
             ui.groups:refresh()
         end,
     }
-    local function proposal(notice, entity, scope)
+    local function proposal(notice, entity, scope, record, position)
         ui.groupAlert = ui.groupAlert or Fixtures.context.addon.GroupAlert.new(ui)
-        assert(ui.groupAlert:show(notice, { entity = entity, scope = scope }))
+        assert(ui.groupAlert:show(notice, { entity = entity, scope = scope }, record, position))
+    end
+    -- A search that came during something else.
+    local function busy(entity, value)
+        for _, offer in ipairs(core.groups:offers(core.platform:serverTime())) do
+            if offer.key == entity then
+                offer.record.busy = value
+            end
+        end
+    end
+    local function quick()
+        ui.groupAlert:finish()
+        assert(ui.groupQuick:open())
+    end
+    local function quickCard()
+        return ui.groupQuick.card
+    end
+    floating("gruppo-rapido", quickCard, quick)
+    floating("gruppo-rapido-cerca", quickCard, function()
+        quick()
+        local control = ui.groupQuick.card.rows[3]
+        control._scripts.OnClick(control, "LeftButton")
+        core.groups:mute(core.platform:serverTime())
+        ui.groupQuick:refresh()
+    end)
+    for index = #list - 1, #list do
+        local after = list[index].after
+        list[index].after = function()
+            core.groups:unmute()
+            ui.groupQuick:close()
+            after()
+        end
     end
     floating("gruppo-proposta", function()
         return ui.groupAlert.card
     end, function()
         for _, entry in ipairs(core.groups:list("dungeon", core.platform:serverTime())) do
             if not entry.own then
-                proposal("noticeSignalDungeonNeeded", entry.key)
+                busy(entry.key, true)
+                proposal("noticeSignalDungeonNeeded", entry.key, nil, { busy = true }, "1 di 3")
             end
         end
     end)
@@ -5898,7 +5931,8 @@ function Fixtures.views(ui, client)
     end, function()
         for _, entry in ipairs(core.groups:list("dungeon", core.platform:serverTime())) do
             if not entry.own then
-                proposal("noticeSignalDungeonNeeded", entry.key)
+                busy(entry.key, nil)
+                proposal("noticeSignalDungeonNeeded", entry.key, nil, {}, "1 di 3")
                 ui.groupAlert:expand(true)
             end
         end
@@ -6341,9 +6375,9 @@ function Fixtures.views(ui, client)
                 -- Nothing here is a race of the page list.
                 guild.competitions = {}
                 ui:navigate("awardLog")
-                ui.awardLog:choose(roll[1] or me)
+                ui:viewOf("awardLog"):choose(roll[1] or me)
                 if after then
-                    after(ui.awardLog)
+                    after(ui:viewOf("awardLog"))
                 end
                 client.settle()
             end,
@@ -6357,6 +6391,7 @@ function Fixtures.views(ui, client)
         }
     end
     awardLog("tesoro-registro")
+    Fixtures.awardLog = list[#list]
     awardLog("tesoro-registro-gara", function(view)
         view.moveRows[3]:Click()
     end)
@@ -7127,7 +7162,8 @@ function Fixtures.views(ui, client)
         samples["avviso-annuncio"]()
         for _, entry in ipairs(core.groups:list("dungeon", core.platform:serverTime())) do
             if not entry.own then
-                notify("noticeSignalDungeonNeeded", "groups", entry.key)
+                ui.groupAlert = ui.groupAlert or Fixtures.context.addon.GroupAlert.new(ui)
+                assert(ui.groupAlert:show("noticeSignalDungeonNeeded", { entity = entry.key }, {}, ""))
                 break
             end
         end
@@ -7953,6 +7989,7 @@ function Fixtures.views(ui, client)
         { "artigianato-ricette", "crafting", "PADDDOWN", order = "catalog" },
         { "artigianato-ricetta", "crafting", "PAD1", order = "catalog" },
         { "artigianato-modulo", "crafting", "PAD3", order = "catalog" },
+        { "artigianato-profilo", "crafting", form = "artisanProfile" },
         { "scoperte", "collection" },
         { "scoperta", "collection", "PADDRIGHT", "PAD1" },
         { "reputazioni", "reputations" },
@@ -7961,6 +7998,9 @@ function Fixtures.views(ui, client)
         { "scaglie", "treasury" },
         { "scaglie-come", "treasury", list = "ways" },
         { "scaglie-bottega", "treasury", list = "shop" },
+        { "registro", "treasury", form = "log" },
+        { "registro-persona", "treasury", form = "logPerson" },
+        { "registro-dettaglio", "treasury", form = "logFacts" },
         { "quadro", "guildBoard" },
         { "quadro-sessanta", "guildBoard", list = "gear" },
         { "quadro-sotto", "guildBoard", list = "under" },
@@ -7982,7 +8022,18 @@ function Fixtures.views(ui, client)
         { "cerca", "search" },
         { "cerca-trovati", "search", "PADDDOWN", found = "mar" },
         { "opzioni", "options" },
-        { "obiettivi", "goals" },
+        { "suoni", "sounds" },
+        { "avvisi", "notificationSettings" },
+        { "festa", "worldEvents", form = "feast" },
+        { "missione-dungeon", "dungeonQuests", form = "dungeonQuest" },
+        { "copie", "publicCopies" },
+        { "amministrazione", "administration" },
+        { "quadro-campagne", "guildBoard", form = "pastCampaigns" },
+        { "quadro-rendimento", "guildBoard", form = "pastYield" },
+        { "obiettivi", "goals", form = "goalsRaids" },
+        { "obiettivi-sere", "goals", form = "goalsEvenings" },
+        { "obiettivi-roster", "goals", form = "goalsRoster" },
+        { "obiettivi-squadra", "goals", form = "goalsSquad" },
         { "accessi", "rewardAccess" },
         { "ricette", "recipeExchange", form = "recipes" },
         { "ricette-gilda", "recipeExchange", form = "recipesAsked" },
@@ -8268,6 +8319,21 @@ end
 
 --- How each form of the joystick is opened.
 Fixtures.padForms = {
+    log = function(ui, step)
+        Fixtures.awardLog.open()
+        step.restore = Fixtures.awardLog.after
+        ui:viewOf("awardLog"):go()
+    end,
+    logPerson = function(_, step)
+        Fixtures.awardLog.open()
+        step.restore = Fixtures.awardLog.after
+    end,
+    logFacts = function(ui, step)
+        Fixtures.awardLog.open()
+        step.restore = Fixtures.awardLog.after
+        local view = ui:viewOf("awardLog")
+        view:go(view.guid, view.list.entries[3].key)
+    end,
     recipes = function(ui)
         Fixtures.missingPatterns(ui:viewOf("recipeExchange"))
     end,
@@ -8608,6 +8674,67 @@ function Fixtures.waitingEvent(addon, core)
     end
     return record, function()
         Waiting.event, Waiting.list = event, list
+    end
+end
+
+-- Raid di gilda with a roster and the next raid, on one of its lists.
+for name, listed in pairs({
+    goalsRaids = "raids",
+    goalsEvenings = "evenings",
+    goalsRoster = "roster",
+    goalsSquad = "squad",
+}) do
+    Fixtures.padForms[name] = function(ui, step)
+        local view = ui:viewOf("goals")
+        view.choose = function()
+            view.listed = listed
+            view:refresh()
+        end
+        local undo = Fixtures.goals[1]()
+        Fixtures.goals[2]()
+        step.restore = function()
+            view.refresh, view.choose = nil, nil
+            undo()
+        end
+    end
+end
+
+function Fixtures.padForms.feast(ui, step)
+    local platform = ui.core.platform
+    platform.serverTime = function()
+        return 1798286400 -- 26 December 13:00.
+    end
+    step.restore = function()
+        platform.serverTime = nil
+    end
+    ui:navigate("worldEvents", nil, "winterVeil")
+end
+
+function Fixtures.padForms.dungeonQuest(ui)
+    ui:navigate("dungeonQuests", nil, { key = "maraudon", quest = 7067 })
+    for _ = 1, 20 do
+        ui.dungeonQuestsPad:refresh()
+    end
+end
+
+function Fixtures.padForms.artisanProfile(ui)
+    ui:openTab("crafting#registration")
+end
+
+for name, listed in pairs({ pastCampaigns = "list", pastYield = "zone" }) do
+    Fixtures.padForms[name] = function(ui, step)
+        local stage, view = Fixtures.recruiting(ui.core, true), ui.guildBoardPad
+        stage.cases.recruitingPage(stage)
+        stage.cases.recruitingPast(stage)
+        stage.cases.recruitingYields(stage)
+        local over = Fixtures.recruitingOver(ui)
+        step.restore = function()
+            view.screen = "guild"
+            over()
+        end
+        view:show("recruiting")
+        view.recruit.listed = listed
+        view.recruit:refresh()
     end
 end
 

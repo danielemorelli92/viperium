@@ -50,6 +50,13 @@ function UI:notify(key, subject, points, entry, importance)
     if presentation ~= "popup" and presentation ~= "toast" then
         return
     end
+    if addon.GroupAlert and addon.GroupAlert.offers(key) then
+        -- It waits with the searches of the guild until it is answered.
+        if self.groupAlert then
+            self.groupAlert:tick()
+        end
+        return
+    end
     local notice = {
         key = key,
         subject = subject,
@@ -96,7 +103,8 @@ function UI:showNotice(notice)
         return false
     end
     if addon.GroupAlert and addon.GroupAlert.handles(key) then
-        if alert and alert:shown() then
+        -- Who wants to join comes before the searches, which wait for longer.
+        if alert and alert:shown() and not alert:offering() then
             return false
         end
         alert = alert or addon.GroupAlert.new(self)
@@ -146,6 +154,15 @@ end
 
 -- Notices on screen together, the group search included.
 local MAX_NOTICES = 3
+
+--- Whether one more notice finds its place on the screen.
+function UI:noticeRoom()
+    local shown = self.groupAlert and self.groupAlert:shown() and 1 or 0
+    for _, card in ipairs(self.toasts) do
+        shown = shown + (card:IsShown() and 1 or 0)
+    end
+    return shown < MAX_NOTICES
+end
 
 --- The card for a notice: the one that already tells the same thing, which is
 --- then brought up to date (second result), or a free one; nil without room.

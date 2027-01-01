@@ -289,6 +289,9 @@ end
 
 --- What «Altro» offers: the other days and, to who leads, the campaigns.
 function View:more()
+    if self.screen == "recruiting" then
+        return self.recruit:more()
+    end
     if not self.signed then
         return {}
     end
@@ -320,7 +323,7 @@ function View:shellPath()
                 self:show("guild")
             end,
         },
-        { text = L.recruiting },
+        unpack(self.recruit and self.recruit:path() or { { text = L.recruiting } }),
     }
 end
 
@@ -340,12 +343,16 @@ function View:draw()
     end
     local recruiting = self.screen == "recruiting" and core.policy:displayDirects()
     self.screen = recruiting and "recruiting" or "guild"
-    self.signed = not recruiting
     self.list.pane:SetShown(not recruiting)
     self.recruitPlace:SetShown(recruiting)
     self.readAt = core.platform:time()
     if recruiting then
-        self.recruit = self.recruit or addon.RecruitBoardView.new(core, self.recruitPlace)
+        self.recruit = self.recruit
+            or addon.PadRecruitBoard.new(core, self.recruitPlace, function()
+                if self.onTab then
+                    self.onTab()
+                end
+            end)
         self.recruit:refresh()
         self.looks = nil
         return
@@ -393,7 +400,6 @@ function View.new(core, frame, heading, go)
     end)
     self.recruitPlace = CreateFrame("Frame", nil, pane)
     self.recruitPlace:SetAllPoints()
-    self.recruitPlace:SetScale(addon.GamepadStage.zoom)
     self.recruitPlace:Hide()
     pane:SetScript("OnHide", function()
         self.readAt = nil

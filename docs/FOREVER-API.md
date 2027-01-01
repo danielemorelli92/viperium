@@ -342,7 +342,9 @@ Build 71139 documents `C_Map.GetMapArtLayers(uiMapID)` with layer and tile dimen
 
 ## Group search window
 
-The search window and cards use `C_PartyInfo.InviteUnit(name)` (a click of the player), `C_Texture.GetAtlasInfo` for the role icons (`groupfinder-icon-role-large-*`, with the role initial when the atlas is missing) and `PlaySound` with the first `SOUNDKIT` name the client has among `PVP_ENTER_QUEUE`, `UI_GROUP_FINDER_RECEIVE_APPLICATION`, `READY_CHECK` and `IG_PLAYER_INVITE`. A missing name means no sound, never an error. **NOT RUN** on Forever.
+The search window and cards use `C_PartyInfo.InviteUnit(name)` (a click of the player), `C_Texture.GetAtlasInfo` for the role icons (`groupfinder-icon-role-large-*`, with the role initial when the atlas is missing) and the sounds of `Sounds.lua`. **NOT RUN** on Forever.
+
+A search of a guildmate calls `FlashClientIcon()`, which makes the icon of the game flash in the bar of Windows while another window is in front. The [wiki](https://warcraft.wiki.gg/wiki/API_FlashClientIcon) lists it for Forever since 1.60.1 without restrictions; a client without it does nothing. Whether the player is busy comes from `InCombatLockdown`, `IsInInstance` and `IsInGroup`. **NOT RUN** on Forever.
 
 ## Notice cards
 

@@ -436,6 +436,19 @@ function View:arrange(width)
     end
 end
 
+--- Without its name and the buttons beside it, which the page of the joystick has
+--- on top of it (PadOver.lua).
+function View:bare(on)
+    if self.bared ~= on then
+        self.bared = on
+        for _, region in ipairs({ self.title, self.count, self.name, self.meta }) do
+            region:SetShown(not on)
+        end
+        self.scroll:SetPoint("TOPLEFT", 0, on and 0 or -headHeight)
+        self:draw()
+    end
+end
+
 -- The list as a chapter: the strip on top, the button beside it, the rows.
 function View:drawChapter()
     local lead = self.nextTake ~= nil and addon.Navigation.canOpenMap(self.core.platform) == true
@@ -461,7 +474,7 @@ function View:drawList()
         L.dungeonQuestOf:format(Widgets.display(Catalogue.name(self.core.platform, self.key)))
     )
     Theme.setText(self.count, plan.total > 0 and L.planProgress:format(plan.taken, plan.total) or "")
-    self.bar:SetShown(plan.total > 0)
+    self.bar:SetShown(plan.total > 0 and not self.bared)
     local lead = self.nextTake ~= nil and addon.Navigation.canOpenMap(self.core.platform)
     self.lead:SetShown(lead and true or false)
     local room = self.width - (lead and self.lead:GetWidth() + 20 or 0)
@@ -746,12 +759,13 @@ function View:drawDetail(row)
     local platform = self.core.platform
     local onQuest = (entry.stage == "active" or entry.stage == "ready")
         and type(platform.api.QuestMapFrame_OpenToQuestDetails) == "function"
-    self.journal:SetShown(onQuest)
+    self.onQuest = onQuest
+    self.journal:SetShown(onQuest and not self.bared)
     if onQuest then
         taken = taken + 12 + self.journal:GetWidth()
     end
-    self.next:SetShown(#self.quests > 1)
-    self.previous:SetShown(#self.quests > 1)
+    self.next:SetShown(#self.quests > 1 and not self.bared)
+    self.previous:SetShown(#self.quests > 1 and not self.bared)
     local room = math.max(80, self.width - taken - 16)
     Theme.setText(self.name, row.title)
     Theme.font(self.name, "banner")

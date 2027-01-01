@@ -359,6 +359,16 @@ function View:actionsOf(row)
     }
 end
 
+--- Without its head, which is then of the page of the joystick (PadGallery.lua).
+function View:bare(on)
+    if self.bared ~= on then
+        self.bared = on
+        if self.current then
+            self:drawDetail(self.current)
+        end
+    end
+end
+
 function View:drawDetail(row)
     local width = math.max(1, math.floor(self.detail:GetWidth() or 0))
     local todo, left = row.state ~= "done", slotSize + 14
@@ -369,12 +379,22 @@ function View:drawDetail(row)
     Theme.setChip(self.chip, "gold", L.specialKinds[row.special.kind])
     Theme.setText(self.status, View.statusText(row))
     self.status:SetTextColor(unpack(todo and colors.goldBright or colors.successText))
+    for _, region in ipairs({ self.name, self.chip, self.status }) do
+        region:SetShown(not self.bared)
+    end
     local y = slotSize + 14
     self.benefit:ClearAllPoints()
-    self.benefit:SetPoint("TOPLEFT", 0, -y)
-    self.benefit:SetWidth(width)
+    if self.bared then
+        self.benefit:SetPoint("LEFT", self.slot, "RIGHT", 14, 0)
+    else
+        self.benefit:SetPoint("TOPLEFT", 0, -y)
+    end
+    self.benefit:SetWidth(self.bared and math.max(1, width - left) or width)
     Theme.setText(self.benefit, addon.HomeAdvice.specialBenefit(row) or "")
-    local height = self.benefit:GetText() ~= "" and math.ceil(self.benefit:GetStringHeight() or 16) + 18 or 0
+    local height = not self.bared
+            and self.benefit:GetText() ~= ""
+            and math.ceil(self.benefit:GetStringHeight() or 16) + 18
+        or 0
     y = y + height
     local info = todo and facts(self.core.platform, row) or ""
     local across = info ~= "" and width >= twoColumns
@@ -382,7 +402,13 @@ function View:drawDetail(row)
     self.path:ClearAllPoints()
     self.path:SetPoint("TOPLEFT", 0, -y)
     self.actions = self:actionsOf(row)
-    local steps = self:stepsOf(row, self.actions)
+    local buttons = self.actions
+    if self.bared and buttons then
+        -- With the joystick the first one is the golden button of the page.
+        buttons = { buttons[2] }
+        buttons[1].quiet = true
+    end
+    local steps = self:stepsOf(row, buttons)
     local bottom = self.steps:draw(steps, main, 0, y + 30, todo and row.step or #steps + 1)
     self.factsTitle:SetShown(info ~= "")
     self.facts:SetShown(info ~= "")

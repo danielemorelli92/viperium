@@ -558,7 +558,7 @@ L.rehearsalCases = {
     },
     dungeonNeeded = {
         "Dungeon che ti serve",
-        "Lo stesso avviso quando lì hai missioni o oggetti utili: il riquadro mostra i motivi e «Mi interessa».",
+        "Lo stesso avviso quando lì hai missioni o oggetti utili, con i motivi. Resta finché scegli «Mi interessa», «Non ora» o «Silenzia per oggi».",
     },
     questHelp = {
         "Aiuto per una missione che hai anche tu",
@@ -567,6 +567,14 @@ L.rehearsalCases = {
     battleground = {
         "Campo di battaglia per il tuo livello",
         "Un gildano cerca compagni per un campo di battaglia. Serve almeno il livello 10.",
+    },
+    groupBusy = {
+        "Due ricerche mentre sei occupato",
+        "Arrivano mentre combatti: non compare nulla. Qualche secondo dopo la fine esce la prima, «1 di 2», e con la risposta la seconda.",
+    },
+    groupQuick = {
+        "Riquadro rapido",
+        "Quello che si apre dal pulsante accanto alla minimappa: un gildano cerca già, oppure scegli un altro Dungeon e premi «Cerca gruppo».",
     },
     groupSearch = {
         "Cerchi un gruppo e qualcuno si propone",

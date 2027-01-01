@@ -14,6 +14,9 @@ L.soundPage = {
     silent = "Nessun suono da ascoltare: scegline uno.",
     unheard = "Il gioco non l’ha riprodotto: l’audio è attivo?",
     open = "Scegli i suoni",
+    padText = "Scegli quale suono del gioco accompagna ogni avviso.",
+    padAbout = "Sinistra e destra cambiano il suono e lo fanno sentire.",
+    padReset = "Ripristina i suoni iniziali",
 }
 L.soundGroups = {
     guild = "Gilda ed eventi",

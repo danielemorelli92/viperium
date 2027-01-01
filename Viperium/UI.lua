@@ -89,10 +89,11 @@ function UI:refreshFloating()
         if at and self.core.groups:ready() and self.core.outside:tick(at) then
             self:refreshSearch()
         end
+        self.groupQuick = self.groupQuick or addon.GroupQuick.new(self)
+        self.groupAlert = self.groupAlert or addon.GroupAlert.new(self)
+        self.groupQuick:tick()
         self.groupHud:tick()
-        if self.groupAlert then
-            self.groupAlert:tick()
-        end
+        self.groupAlert:tick()
     end
     if self.entrance then
         self.entrance:tick()
@@ -491,6 +492,7 @@ function UI:suspendRelease(required)
         self.dungeonShare and self.dungeonShare.card and self.dungeonShare.card.frame,
         self.groupHud and self.groupHud.card,
         self.groupHud and self.groupHud.minimap,
+        self.groupQuick and self.groupQuick.card,
         self.raceHud and self.raceHud.card,
         self.raceHud and self.raceHud.flight,
         self.raceHud and self.raceHud.overtaking,
