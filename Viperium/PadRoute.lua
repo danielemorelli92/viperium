@@ -260,7 +260,8 @@ local function said(point)
                 .. (quest.count and " · " .. quest.count or "")
         end
     end
-    return table.concat(lines, "\n\n")
+    -- A stop whose place is clear from the drawing alone.
+    return lines[1] and table.concat(lines, "\n\n") or words.marked
 end
 
 -- A light under the tokens of the chosen stop, and the other bosses stand back.

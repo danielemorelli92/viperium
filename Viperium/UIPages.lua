@@ -73,6 +73,8 @@ local padViews = {
     recipeExchange = addon.PadRecipes,
     awardLog = addon.PadLog,
     goals = addon.PadGoals,
+    publicCopies = addon.PadCopies,
+    administration = addon.PadAdmin,
 }
 
 -- The form of a request for an expedition, in "Cerca compagni".

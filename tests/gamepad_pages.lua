@@ -1355,8 +1355,7 @@ test("the maps of every dungeon with the joystick: LT and RT go through all the 
             seen[part] = true
             assert((guide.panel.name:GetText() or "") ~= "", name)
             local text = guide.panel.text
-            -- A map without the steps of Seguimi has something to say all the same.
-            assert(ways or (text:GetText() or "") ~= "", name .. ": nothing beside the map")
+            assert((text:GetText() or "") ~= "", name .. ": nothing beside the map")
             local low = text:GetStringHeight() + 98
             local floor = guide.panel:GetHeight()
                 - 22

@@ -7830,6 +7830,10 @@ function Fixtures.views(ui, client)
         { "cerca", "search" },
         { "cerca-trovati", "search", "PADDDOWN", found = "mar" },
         { "opzioni", "options" },
+        { "copie", "publicCopies" },
+        { "amministrazione", "administration" },
+        { "quadro-campagne", "guildBoard", form = "pastCampaigns" },
+        { "quadro-rendimento", "guildBoard", form = "pastYield" },
         { "obiettivi", "goals", form = "goalsRaids" },
         { "obiettivi-sere", "goals", form = "goalsEvenings" },
         { "obiettivi-roster", "goals", form = "goalsRoster" },
@@ -8501,6 +8505,23 @@ end
 
 function Fixtures.padForms.artisanProfile(ui)
     ui:openTab("crafting#registration")
+end
+
+for name, listed in pairs({ pastCampaigns = "list", pastYield = "zone" }) do
+    Fixtures.padForms[name] = function(ui, step)
+        local stage, view = Fixtures.recruiting(ui.core, true), ui.guildBoardPad
+        stage.cases.recruitingPage(stage)
+        stage.cases.recruitingPast(stage)
+        stage.cases.recruitingYields(stage)
+        local over = Fixtures.recruitingOver(ui)
+        step.restore = function()
+            view.screen = "guild"
+            over()
+        end
+        view:show("recruiting")
+        view.recruit.listed = listed
+        view.recruit:refresh()
+    end
 end
 
 return Fixtures

@@ -59,7 +59,8 @@ function AdminView:content(authority)
             and table.concat(effective.ranks, ",") ~= table.concat(automatic, ",")
         self.label = changed and L.defaultRanks or nil
     end
-    return {}, self.label
+    -- With the joystick it is a row of the page (PadAdmin.lua).
+    return {}, not self.covered and self.label or nil
 end
 
 local function editable()

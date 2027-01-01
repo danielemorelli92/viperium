@@ -612,6 +612,26 @@ L.padRecruit = {
     now = "Adesso",
     before = "Prima",
     free = "Si può scrivere adesso",
+    past = { list = "Campagne", alone = "Senza campagna", zone = "Zone", band = "Ore", day = "Giorni" },
+    chosen = "Scelta",
+    only = "Solo questa",
+    allOf = "Togli la scelta",
+    onlyAbout = "Con A le altre due liste contano solo questa.",
+    everything = "Togli tutte le scelte",
+}
+L.padCopies = {
+    ask = "Cerca altre copie",
+    asked = "Ricerca",
+    about = "Ciò che ha scritto chi adesso è offline, chiesto ai gildani online con Viperium.",
+}
+L.padAdmin = {
+    nobody = "Nessuno",
+    from = "Da %s in su",
+    guild = "Per tutta la gilda",
+    rank = "Il grado della gilda che ha questo ruolo in Viperium. La scelta vale subito per tutti.",
+    permission = "Il ruolo più basso che può farlo. La scelta vale subito per tutti.",
+    floor = "Chi ha una versione più vecchia deve aggiornare.",
+    tests = "Versioni di prova",
 }
 L.padQuests = {
     lists = { all = "Tutte", turnIn = "Da consegnare", active = "Nel diario", offer = "Da prendere" },
@@ -802,6 +822,7 @@ L.padBoard = {
 }
 L.padEquipment = { place = "Scelta %d di %d" }
 L.padGuide = {
+    marked = "È il punto in evidenza sulla mappa.",
     chapters = {
         ["do"] = "Cosa fare",
         phases = "Fasi",
