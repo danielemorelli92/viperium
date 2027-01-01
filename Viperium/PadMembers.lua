@@ -141,7 +141,7 @@ function View:more()
     local more, member = { { L.membersSearch, self.find } }, self.list.shown
     member = member and self.core.roster.members[member.key]
     if member and member.guid ~= self.core.character and online(member) then
-        more[2] = { L.padMembers.invite, self.invite }
+        more[2] = { L.padMembers.invite, self.invite, own = true }
     end
     return more
 end

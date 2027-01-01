@@ -45,6 +45,9 @@ local function start(full)
         bound = {},
         played = {},
         trail = {},
+        -- The left stick as it is, and as the game last heard it.
+        lean = { 0, 0 },
+        walks = { Left = 0, Movement = 0 },
     }
     pad.style, pad.shapes = 1, full
     api.Enum.InputDeviceInterfaceType = { Mkb = 0, Gamepad = 1 }
@@ -64,7 +67,8 @@ local function start(full)
             return 1
         end,
         GetDeviceMappedState = function()
-            return { labelStyle = pad.shapes and "Shapes" or "Letters", sticks = {} }
+            local sticks = { { x = pad.lean[1], y = pad.lean[2] }, { x = 0, y = 0 } }
+            return { labelStyle = pad.shapes and "Shapes" or "Letters", sticks = sticks }
         end,
         StickIndexToConfigName = function(index)
             return ({ [0] = "Movement", "Camera" })[index]
@@ -199,6 +203,41 @@ local function push(pad, x, y)
     end
 end
 
+-- The left stick moves: the client tells it under two names, one after the other.
+local function lean(pad, x, y)
+    local ear, covered = pad.wheel.ear, pad.ui.stage ~= nil and pad.ui:onScreen()
+    local rested = pad.lean[1] == 0 and pad.lean[2] == 0
+    pad.lean = { x, y }
+    local far = math.sqrt(x * x + y * y)
+    local names = number(2) == 1 and { "Left", "Movement" } or { "Movement", "Left" }
+    for _, name in ipairs(names) do
+        local kept = false
+        if ear and ear:IsShown() then
+            ear.SetPropagateKeyboardInput = function(_, on)
+                pad.locked("SetPropagateKeyboardInput")
+                kept = not on
+            end
+            -- Only "Movement" has the dead zone taken off.
+            local still = far == 0 and name == "Left" and 0.02 or 0
+            ear:GetScript("OnGamePadStick")(ear, name, x + still, y, 1)
+            pad.game.client.settle()
+        end
+        if not kept then
+            pad.walks[name] = far
+        end
+        assert(not (covered and rested and far > 0 and not kept), "the character walks behind the page")
+        assert(covered or not kept, "nothing covers the game and the character stands still")
+    end
+end
+
+-- What the game asks without being looked for, which the page must not cover.
+local questions = {
+    { "READY_CHECK" },
+    { "PARTY_INVITE_REQUEST", "Alba" },
+    { "QUEST_DETAIL" },
+    { "LFG_LIST_APPLICATION_STATUS_UPDATED", 1, "invited", "applied", "Gruppo" },
+}
+
 local serial = 0
 
 -- What can happen, and how often.
@@ -268,6 +307,33 @@ local moves = {
             if number(4) > 1 then
                 push(pad, 0, 0)
             end
+        end,
+    },
+    {
+        10,
+        "walk",
+        function(pad)
+            if pad.lean[1] ~= 0 or pad.lean[2] ~= 0 then
+                -- It may come back through the middle values or at once.
+                if number(2) == 1 then
+                    lean(pad, pad.lean[1] * 0.2, pad.lean[2] * 0.2)
+                end
+                return lean(pad, 0, 0)
+            end
+            local angle, far = number(360), number(10) / 10
+            lean(pad, math.sin(angle) * far, math.cos(angle) * far)
+            wait(pad, 0.1)
+            return far
+        end,
+    },
+    {
+        5,
+        "question",
+        function(pad)
+            local question = one(questions)
+            event(pad, unpack(question))
+            assert(not (pad.ui.stage and pad.ui:onScreen()), "the page covers " .. question[1])
+            return question[1]
         end,
     },
     {
@@ -492,6 +558,9 @@ local function check(pad)
             "the line of the buttons without its window"
         )
     end
+    if pad.lean[1] == 0 and pad.lean[2] == 0 then
+        assert(pad.walks.Movement == 0 and pad.walks.Left < 0.2, "the character walks by itself")
+    end
     assert(#pad.game.client.errors == 0, table.concat(pad.game.client.errors, "\n"))
 end
 
@@ -515,6 +584,11 @@ local function looked(pad)
             root = root:GetParent()
         end
         assert(root, "the choice is outside of what is open")
+        -- Beside a list stands the sheet of the row in the gold frame: X acts on it.
+        local list = pad.ui.activeView and pad.ui.activeView.list
+        for _, row in ipairs(list and list.sheet and list.table.rows or {}) do
+            assert(row ~= control or list.shown.key == row.entry, "the sheet is not that of the chosen row")
+        end
     end
 end
 

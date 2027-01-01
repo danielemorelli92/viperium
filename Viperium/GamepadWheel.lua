@@ -104,15 +104,15 @@ local function holding()
     return made and native("Is" .. made .. "KeyDown") == true or false
 end
 
--- Whether a stick is pushed now, the right one unless it is named.
+-- How far a stick is pushed now, the right one unless it is named.
 local function pushed(name)
     local state, pads = Keys.device(Wheel.ui.core.platform)
     for index, stick in ipairs(type(state.sticks) == "table" and state.sticks or {}) do
         if Wheel.ui.core.platform:read(pads.StickIndexToConfigName, index - 1) == (name or "Camera") then
-            return stick.x * stick.x + stick.y * stick.y >= Wheel.rest * Wheel.rest
+            return math.sqrt(stick.x * stick.x + stick.y * stick.y)
         end
     end
-    return false
+    return 0
 end
 
 -- The client makes Shift, Ctrl or Alt of a held trigger, so LT with a button is
@@ -195,6 +195,24 @@ local function note(stick, x, y)
     told.far = math.max(told.far, told.last)
 end
 
+-- Nobody walks behind a window that covers the game: the left stick moves the
+-- choice as the cross does. One already pushed when the window opened stays with
+-- the game until it rests, or the character would never hear that it was let go.
+-- The client tells it under two names and each rests for itself: "Movement" has
+-- the dead zone taken off, "Left" has not. Returns whether the stick is ours.
+local function steer(stick, x, y)
+    if Wheel.walking[stick] then
+        local far = math.sqrt(x * x + y * y)
+        if far == 0 or stick == "Left" and far < Wheel.rest then
+            Wheel.walking[stick] = nil
+        end
+        return false
+    elseif stick == "Movement" and Wheel.mode == "page" then
+        Page.lean(x, y)
+    end
+    return true
+end
+
 local function buildEar()
     local ear = CreateFrame("Frame", nil, UIParent)
     -- Above the client's own listeners, which take the right stick while the
@@ -230,23 +248,13 @@ local function buildEar()
         -- at rest. Two of them together look like a stick pushed and let go, so
         -- only the one that the client's own wheel reads counts. On a page it
         -- scrolls.
-        if Wheel.mode == "page" and Page.grown and (stick == "Movement" or stick == "Left") then
-            -- Nobody walks behind a page that covers the game: this stick moves
-            -- the choice as the cross does. One already pushed when the page
-            -- opened stays with the game until it rests, or the character would
-            -- never hear that it was let go.
-            if Wheel.walking then
-                Wheel.walking = math.sqrt(x * x + y * y) >= Wheel.rest or nil
-                return answer(frame, false)
-            elseif stick == "Movement" then
-                Page.lean(x, y)
-            end
-            return answer(frame, true)
-        end
-        local ours = Wheel.mode ~= nil and stick == "Camera"
         if Wheel.mode == "wheel" then
             note(stick, x, y)
         end
+        if Wheel.walking and (stick == "Movement" or stick == "Left") then
+            return answer(frame, steer(stick, x, y))
+        end
+        local ours = Wheel.mode ~= nil and stick == "Camera"
         if ours and Wheel.mode == "wheel" then
             Wheel.point(x, y)
         elseif ours then
@@ -353,7 +361,6 @@ end
 
 local function listen(mode)
     Wheel.mode, Wheel.held, Wheel.ours = mode, {}, {}
-    Wheel.walking = mode == "page" and pushed("Movement") or nil
     -- What the client refuses from here on is written with this beside it.
     addon.GameWindows.did(Wheel.ui.core.platform, "wheel")
     Wheel.ear = Wheel.ear or buildEar()
@@ -594,8 +601,8 @@ function Wheel.open(sample)
         addon.Widgets.printLine(L.gamepadWheel.combat)
         return
     end
-    -- Opened over a page, B goes back to it.
-    local back = not sample and Wheel.mode == "page"
+    -- Opened over a page or a board, B goes back to it.
+    local back = not sample and Wheel.mode == "page" and Page.ui or nil
     Wheel.release()
     if sample then
         Wheel.real, Wheel.ui = Wheel.ui, sample
@@ -603,7 +610,8 @@ function Wheel.open(sample)
     Wheel.back = back
     Wheel.frame = Wheel.frame or buildWheel()
     -- A stick already pushed when the wheel opens chooses nothing until it rests.
-    Wheel.face, Wheel.chosen, Wheel.aiming, Wheel.ignored = 1, nil, false, pushed()
+    Wheel.face, Wheel.chosen, Wheel.aiming = 1, nil, false
+    Wheel.ignored = pushed() >= Wheel.rest
     Wheel.heard, Wheel.closed = {}, nil
     local core, at = Wheel.ui.core, Wheel.ui.core.platform:serverTime()
     Wheel.waiting = at and core:ready() and core.settings and addon.HomeWaiting.list(core, at) or {}
@@ -685,6 +693,13 @@ function Wheel.leave()
     end
 end
 
+-- The window has closed, or has its own size again: the left stick moves the
+-- character.
+local function uncovered()
+    Page.restore()
+    Wheel.walking = nil
+end
+
 --- Gives the joystick to the window, opened again where it was.
 function Wheel.take(by, board)
     local ui = board or Wheel.ui
@@ -715,7 +730,7 @@ function Wheel.take(by, board)
                 Wheel.leave()
             end
             if Page.grown and Page.grown.frame == frame then
-                Page.restore()
+                uncovered()
             end
         end)
     end
@@ -723,6 +738,10 @@ function Wheel.take(by, board)
     if settings and not settings.joystickTaught then
         settings.joystickTaught = true
         addon.GamepadLesson.open(ui.core.platform, ui.frame)
+    end
+    if not board and not Wheel.walking then
+        local walks = pushed("Movement") > 0 or nil
+        Wheel.walking = { Movement = walks, Left = walks }
     end
     listen("page")
     Page.start(ui)
@@ -777,10 +796,15 @@ local function pressWheel(button)
         sound("TAB_OVER")
     elseif button == "PADRSTICK" then
         -- Changed their mind: nothing opens when the stick comes back.
-        Wheel.aiming, Wheel.ignored = false, pushed()
+        Wheel.aiming, Wheel.ignored = false, pushed() >= Wheel.rest
         choose(nil)
     elseif button == "PAD2" and Wheel.back then
-        Wheel.take(button)
+        -- What it was opened over may have gone meanwhile.
+        local board = Wheel.back.board
+        Wheel.release(button)
+        if not (board and board.frame:IsVisible() and Boards.take(Wheel.ui, board)) then
+            Wheel.leave()
+        end
     elseif button == "PAD2" or button == "PADBACK" then
         Wheel.release(button)
         uncover()
@@ -888,7 +912,7 @@ function Wheel.stop()
         return
     end
     Wheel.release()
-    Page.restore()
+    uncovered()
     native("ClearOverrideBindings", Wheel.owner)
     Boards.tick(Wheel.ui, false)
     Wheel.active, Wheel.complete, Wheel.ui = nil, nil, nil

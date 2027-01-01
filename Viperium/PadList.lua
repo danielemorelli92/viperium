@@ -9,9 +9,10 @@ local colors, line = Theme.colors, Parts.line
 -- names, the rows and the sheets; here they are only drawn.
 --
 -- names = { { key, name, count } }. entry = { key, name, color, text, value,
--- classID, online, item, icon, verb, open, primary = { caption, run }, sheet },
--- with sheet() giving { title, color, text, subject, facts = { { name, value } },
--- parts = { { title, { { icon, title, text } } } } } only when it is looked at.
+-- classID, online, item, icon, verb, open, primary = { caption, run }, extra,
+-- sheet }. The `extra` ones are not counted; sheet() gives { title, color, text,
+-- subject, facts = { { name, value } }, parts = { { title, { { icon, title,
+-- text } } } } } only when it is looked at.
 local List = {}
 List.__index = List
 addon.PadList = List
@@ -94,11 +95,12 @@ end
 -- How many there are and where the choice is; the last row fades when others
 -- follow, since there is no bar to tell it.
 local function writeFoot(self)
-    local entries, at = self.entries, nil
-    for index, entry in ipairs(entries) do
-        at = entry.key == self.focus and index or at
+    local at, many = nil, 0
+    for _, entry in ipairs(self.entries) do
+        many = entry.extra and many or many + 1
+        at = entry.key == self.focus and not entry.extra and many or at
     end
-    Theme.setText(self.count, at and #entries > 1 and L.padList.place:format(at, #entries) or "")
+    Theme.setText(self.count, at and many > 1 and L.padList.place:format(at, many) or "")
     local scroll = self.table.scroll
     local below = self.table.total - (scroll:GetVerticalScroll() or 0) - (scroll:GetHeight() or 0)
     self.fade:SetShown(below > rowGap + 1)
