@@ -5,7 +5,7 @@ local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
 local Profile = addon.Profile
 local colors, display, setText = Theme.colors, Widgets.display, Theme.setText
 local ProfileView = addon.ProfileView
-local segmentTop, line = ProfileView.ui.segmentTop, Theme.textLine
+local line = Theme.textLine
 local observedLine = ProfileView.ui.observedLine
 
 local function provenance(saved, current, localLabel, cachedLabel, receivedLabel)
@@ -14,7 +14,7 @@ end
 
 function ProfileView:buildList()
     local list = CreateFrame("Frame", nil, self.pane)
-    list:SetPoint("TOPLEFT", 0, -segmentTop - 42)
+    list:SetPoint("TOPLEFT", 0, -self.top)
     list:SetPoint("BOTTOMRIGHT")
     self.list = list
     self.listNote = line(list, "body", colors.text)

@@ -249,25 +249,8 @@ function View:shellPath()
     }
 end
 
--- «In Panoramica» or not, in «Altro».
 function View:more()
-    local guides, id = addon.Guides.of(self.core), self.key and addon.Guides.id("dungeon", self.key)
-    if not id then
-        return {}
-    end
-    if not guides:follows(id) and guides:full() then
-        -- One has to go first: there they can be taken away.
-        return { { L.padDungeon.full:format(addon.Guides.limit), self.home } }
-    end
-    return {
-        {
-            L.guideFollow,
-            self.follow,
-            checked = function()
-                return guides:follows(id) ~= nil
-            end,
-        },
-    }
+    return self.key and self.following(addon.Guides.id("dungeon", self.key)) or {}
 end
 
 function View.new(core, frame, title, go)
@@ -298,10 +281,6 @@ function View.new(core, frame, title, go)
     host:SetPoint("BOTTOMRIGHT", 0, 62 / Sheet.zoom)
     self.questHost = host
     self.quests = addon.DungeonQuestsView.new(core, host, nil, go)
-    self.follow = Parts.hidden(sheet.pane, function()
-        local guides, id = addon.Guides.of(core), addon.Guides.id("dungeon", self.key)
-        guides:follow(id, guides:follows(id) == nil)
-    end)
-    self.home = Parts.hidden(sheet.pane, go.home)
+    self.following = Parts.following(core, sheet.pane, go.home)
     return self
 end

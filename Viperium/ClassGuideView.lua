@@ -109,7 +109,6 @@ end
 function View:chooseBuild(id)
     local build = Guide.build(self.classID, id)
     self.build, self.layout, self.rotation = build, 1, 1
-    self:tabChanged()
     self.buildIcon.name, self.buildIcon.spell = build.name, build.icon
     self.buildIcon.texture:SetTexture((select(2, Guide.spell(self.core.platform, build.icon))))
     self.scroll:SetVerticalScroll(0)
@@ -123,6 +122,7 @@ function View:chooseBuild(id)
         self:layoutList()
     end
     self:layoutPanel()
+    self:tabChanged()
 end
 
 --- The tabs of the shell: PvE, PvP and the class quests.
@@ -150,10 +150,10 @@ function View:chooseMode(mode)
     local leaving = self.questMode
     self.questMode = false
     if leaving then
-        self:tabChanged()
         self:hideQuestList()
         self.scroll:SetVerticalScroll(0)
         self:rearrange()
+        self:tabChanged()
     end
     if self.build.mode == mode then
         return
@@ -221,6 +221,20 @@ function View:addBuilds()
     self.builds = menu
 end
 
+--- Without its picture and the names of its chapters, which the page of the
+--- joystick has over it (PadCover.lua).
+function View:bare(on)
+    if self.covered == on then
+        return
+    end
+    self.covered = on
+    self.band:SetShown(not on)
+    self.list:SetPoint("TOPLEFT", 0, on and 0 or -bandHeight - gap)
+    if self.width then
+        self:rearrange()
+    end
+end
+
 -- What the page is about: the build and what it is good at, or the class with
 -- how many of its quests are done.
 function View:layoutBand()
@@ -258,10 +272,11 @@ function View:arrange(width, height)
     -- A small window keeps the signs of the class quests.
     self.compact, self.wide = width < 720, width >= 560
     local quests, list = self.questMode == true, self.compact and 74 or 262
-    local left, top = quests and list + gap or 0, bandHeight + gap + (quests and 0 or tabHeight + gap)
+    local left = quests and list + gap or 0
+    local top = self.covered and 0 or bandHeight + gap + (quests and 0 or tabHeight + gap)
     self.buildIcon:SetShown(self.wide)
     self:layoutBand()
-    self.strip:SetShown(not quests)
+    self.strip:SetShown(not quests and not self.covered)
     self.list:SetShown(quests)
     self.list:SetWidth(list)
     self.rowWidth = list - 28
@@ -277,8 +292,8 @@ function View:arrange(width, height)
     self:layoutPanel()
 end
 
--- The chapters the build on screen has.
-function View:layoutTabs()
+--- The chapters the build on screen has, as { key, name, nil, hint }.
+function View:sections()
     local items = {}
     for _, section in ipairs(sections) do
         if not section[2] or section[2] == self.build.mode then
@@ -286,7 +301,11 @@ function View:layoutTabs()
             items[#items + 1] = { section[1], names[1], nil, names[2] }
         end
     end
-    self.strip:set(items, self.section)
+    return items
+end
+
+function View:layoutTabs()
+    self.strip:set(self:sections(), self.section)
     self.strip:arrange(self.width)
 end
 

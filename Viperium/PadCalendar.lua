@@ -189,19 +189,49 @@ function View:more()
         if (self.changes or 0) > 0 then
             more[#more + 1] = { L.padCalendar.seen, self.seen }
         end
+        return more
+    end
+    local record, at = self.service:get(self.key), self.core.platform:serverTime()
+    if record and at and self.screen == "detail" then
+        return self:eventActions(record, at)
+    elseif record and self.screen == "lineup" then
+        return self:answerChoices(record)
     end
     return more
 end
 
+-- The chapters of these are in the bar, those of the mouse over the others.
+local signed = { board = true, detail = true, lineup = true }
+
+function View:drawRaidTabs(record)
+    if record and not signed[self.screen] then
+        Calendar.drawRaidTabs(self, record)
+    elseif self.raidTabs then
+        self.raidTabs:Hide()
+    end
+end
+
+function View:openEvent(key)
+    Calendar.openEvent(self, key)
+    if self.card then
+        self.card:begin()
+    end
+end
+
 function View:refresh(quiet)
     Calendar.refresh(self, quiet)
-    if addon.GamepadStage.suit(self, self.screen == "board") then
+    if addon.GamepadStage.suit(self, signed[self.screen] == true) then
         Calendar.refresh(self)
+    end
+    if self.onTab and self.told ~= self.screen then
+        self.told = self.screen
+        self.onTab()
     end
 end
 
 function View.new(core, frame, heading, openCompetition, go)
     local self = Calendar.new(core, frame, heading, openCompetition, go, View)
+    self.heading = heading
     self.pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -addon.Theme.sizes.gap)
     self.pane:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -addon.GamepadStage.margin, 0)
     self.status:SetPoint("BOTTOMRIGHT", self.pane, "BOTTOM", -120, 4)

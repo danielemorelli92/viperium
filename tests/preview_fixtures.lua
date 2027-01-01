@@ -2689,6 +2689,7 @@ function Fixtures.views(ui, client)
             end)
         end
     end
+    Fixtures.gathering = gathering
     -- Its page, that stays as it is drawn.
     local function opened(key, finish)
         ui.calendar:openEvent(key)
@@ -7714,8 +7715,16 @@ function Fixtures.views(ui, client)
         { "calendario", "calendar", "PADDDOWN" },
         { "compagni", "groups", "PADDDOWN" },
         { "compagni-dettaglio", "groups", "PADDDOWN", "PAD1" },
+        { "compagni-mia", "groups", "PADDDOWN", "PAD1", mine = true },
+        { "compagni-gruppo", "groups", "PADDDOWN", "PAD1", mine = "dungeon" },
         { "calendario-dettaglio", "calendar", "PADDDOWN", "PADDDOWN", "PAD1" },
+        { "raid", "calendar", event = { { minimum = 58 }, "THDDDDD" } },
+        { "raid-risposto", "calendar", event = { { minimum = 58 }, "THDDDDD", "CT" } },
+        { "raid-risposte", "calendar", "PADRSHOULDER", "PADDDOWN", event = { {}, "THDDDDD", "CD" } },
+        { "raid-altro", "calendar", "PAD4", event = { {}, "THDDDDD", "CD" } },
         { "profilo", "members", "PADDDOWN", "PAD1" },
+        { "profilo-proprio", "members", member = true },
+        { "profilo-equip", "members", "PADRSHOULDER", member = true },
         { "reputazione", "reputations", "PADDDOWN", "PADDDOWN", reputation = 576 },
         { "boss", "dungeonLoot", guide = { "blackrockDepths", "Phalanx" } },
         { "boss-abilita", "dungeonLoot", "PADRSHOULDER", guide = { "blackrockDepths", "Phalanx" } },
@@ -7836,6 +7845,22 @@ function Fixtures.views(ui, client)
                     addon.GamepadPage.read()
                     client.settle()
                 end
+                if step.member then
+                    ui:openMember(ui.core.character)
+                    addon.GamepadPage.read()
+                    client.settle()
+                end
+                if step.mine then
+                    step.restore = Fixtures.ownSearch(ui.groupsPad, step.mine == "dungeon")
+                end
+                if step.event then
+                    Fixtures.gathering(step.event[1], step.event[2], step.event[3], function(key, finish)
+                        step.restore = finish
+                        ui.calendarPad:openEvent(key)
+                    end)()
+                    addon.GamepadPage.read()
+                    client.settle()
+                end
                 if step.dungeon then
                     ui:navigate("activities", nil, step.dungeon)
                     for _ = 1, 30 do
@@ -7907,6 +7932,38 @@ function Fixtures.views(ui, client)
         }
     end
     return list
+end
+
+--- The searches are of the character, and the others of the guild answered, or of
+--- another for a `dungeon`. Returns what puts all back.
+function Fixtures.ownSearch(view, dungeon)
+    local service, guild = view.service, view.core.roster.namedMembers
+    local me, get = view.core.character, service.get
+    service.people = function()
+        local people = {}
+        for index = 1, 5 do
+            local member = guild[index]
+            people[index] = {
+                guid = member.guid,
+                member = member,
+                name = member.target,
+                roles = ({ 1, 2, 4, 4, 6 })[index],
+                own = member.guid == me,
+                online = index < 5,
+            }
+        end
+        return people
+    end
+    service.get = function(...)
+        local row = setmetatable({}, { __index = get(...) })
+        row.owner, row.quests = dungeon and row.owner or me, row.quests
+        row.kind = dungeon and "dungeon" or "help"
+        row.low, row.high = 40, 50
+        return row
+    end
+    return function()
+        service.people, service.get = nil, nil
+    end
 end
 
 --- An event of the calendar that the character has not answered, on Panoramica.

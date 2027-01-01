@@ -4,7 +4,7 @@ local colors = Theme.colors
 
 -- «Altro», the sheet that Y opens from the right: first what can be done with
 -- the chosen row, whose buttons the cross does not visit one by one, then the
--- choices of the page. Its rows press the controls of the page or turn them, so
+-- choices of the page, without the answers that are all there to see (`inSight`). Its rows press the controls of the page or turn them, so
 -- it adds nothing of its own. It lies over the window like every other board,
 -- and the joystick moves in it the same way.
 local Sheet = { width = 360, row = 44, most = 9 }
@@ -44,7 +44,7 @@ local function entries()
     end
     for _, other in ipairs(found.stops) do
         local control = other.control
-        if not other.scroll and other ~= stop and control ~= gold then
+        if not other.scroll and other ~= stop and control ~= gold and not control.inSight then
             local caption = Page.caption(control)
             if control.viperiumChoices and caption then
                 page[#page + 1] = { caption, control, turned = true }

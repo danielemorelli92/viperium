@@ -414,6 +414,12 @@ L.padGroups = {
     from = "Capogruppo",
     about = "Cerca",
     nobody = "Nessuno lo cerca ancora",
+    searches = "Ricerche",
+    join = "Vuoi unirti?",
+    write = "Scrivi a %s",
+    invite = "Invita %s",
+    nobodyYet = "Chi risponde alla ricerca compare qui.",
+    others = "Altri %d dopo questi.",
 }
 L.padCalendar = {
     all = "Tutti",
@@ -424,6 +430,14 @@ L.padCalendar = {
     answer = "La tua risposta",
     missing = "Mancano",
     seats = "Posti",
+}
+L.padClass = { own = "La tua build", other = "Un'altra build" }
+L.padEvent = {
+    event = "L'evento",
+    answers = "Risposte",
+    ready = "%s: %s",
+    role = "Ruolo",
+    level = "Livello",
 }
 L.padBis = {
     lists = { todo = "Dove andare", meanwhile = "Intanto", gear = "Mancano" },
