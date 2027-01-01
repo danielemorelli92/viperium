@@ -218,13 +218,16 @@ local function partOf(picture, view)
     return part
 end
 
--- On a very small map only the start and the goal keep their names.
+-- On a very small map only the start and the goal keep their names. The entrance hall has no
+-- boss to reach: there the goal is the door at the end of the way.
 function Hud.sparse(drawing)
-    local path, tokens = drawing.trail.path, {}
+    local path, goals, tokens = drawing.trail.path, drawing.goals or {}, {}
+    local function at(token, index)
+        return math.abs(token[2] - path[index]) < 0.08 and math.abs(token[3] - path[index + 1]) < 0.08
+    end
     for index, token in ipairs(drawing.tokens) do
-        local start = math.abs(token[2] - path[1]) < 0.08 and math.abs(token[3] - path[2]) < 0.08
         tokens[index] = token
-        if not start and not drawing.goals[token.task or token[1]] then
+        if not at(token, 1) and not at(token, #path - 1) and not goals[token.task or token[1]] then
             tokens[index] = addon.copy(token)
             tokens[index].text = nil
         end
@@ -238,7 +241,7 @@ function Hud:draw(drawing, y, group, choose)
     -- Within the height left for it the whole drawing is smaller, in the middle.
     local natural = (drawing.height or 260) * math.min(1.35, width / 530)
     if self.mapLimit and natural > self.mapLimit then
-        width = math.max(math.min(width, 80), math.floor(width * self.mapLimit / natural))
+        width = math.max(40, math.floor(width * self.mapLimit / natural))
     end
     if width < 180 and drawing.trail then
         drawing = Hud.sparse(drawing)

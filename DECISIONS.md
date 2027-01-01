@@ -2688,6 +2688,7 @@ The owner found its least height too large, and asked for a window wider than ta
 - `Window.choose` takes the parts one by one in order of importance (`DungeonWalkHudLayout.lua`). The quests and the advice come before the map: almost half of the advices say what to do first or what not to do. Words never shrink and nothing goes in silence (the «!»).
 - What appears by itself stays within the ceiling; what a button opens (Mappa, Strategia, Tappe) may pass it, for that step only, and never changes the size chosen.
 - The map has one button, always among the others. A cross on it was tried and left out: it looked like the one of the window, and B of the joystick pressed it.
-- The map of the road and the drawing of a fight are remembered apart (`unmapped`, `unplaced`).
+- The map of the road and the drawing of a fight are remembered apart (`unmapped`, `unplaced`). Closing one that was there only because its button was pressed remembers nothing (`peeked`): in a larger window it is there again. A ready shape brings both back, since its words say where the map is.
+- The corner gives the height of the step alone: not that of the lines under the wheel, of the folded window or of a list. LB and RB of the joystick do nothing where the step is not shown.
 - The ready shapes are the only way to a size with a joystick, which cannot drag the corner.
 - The parts for any guide window are in `GuideWindow.lua` and speak of a figure, not of a map.

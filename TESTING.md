@@ -1753,9 +1753,9 @@ Automated tests: `tests/dungeon_walk_data.lua`, `tests/map_art.lua`. **NOT RUN**
 
 One new file: close and open the game again. Automated tests: `tests/dungeon_walk_sizes.lua`, `tests/gamepad_boards.lua`. **NOT RUN** on Forever.
 
-1. In a dungeon drag the corner up, then to the right: do the parts follow the hand, without jumps? Does a double click bring the first size back?
+1. In a dungeon drag the corner up, then to the right: do the parts follow the hand, without jumps? The same with the lines of the wheel open. Does a double click bring the first size back?
 2. The wheel in the header, **Larga** and **Bassa**: are the words whole, in the letters of the game? In **Bassa** is the whole way read at a glance?
-3. **Mappa** in **Bassa**: the window grows, and after **Fatto** it is low again.
+3. **Mappa** in **Bassa**: the window grows, and after **Fatto** it is low again. Pressed twice and then **Larga**: the map is there. In the hall of Sunken Temple, a window of about 400 x 220 shows the map without an error.
 4. A fight in **Bassa** and in **Larga**: are the abilities enough? **Posizioni** pressed before the fight holds during it.
 5. /reload: the size, the map put away and the place are the same.
 
