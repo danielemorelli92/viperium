@@ -96,6 +96,31 @@ class PackagingTests(unittest.TestCase):
                 self.assertIn(b"## Version: 3.77.1\n", two.read("ViperiumDB/ViperiumDB.toc"))
                 self.assertIn("ViperiumDB/Database.tga", two.namelist())
 
+    def test_the_files_of_a_package_count_themselves(self):
+        # Viperium/Base.lua, addon.complete: none is left when all of them have run.
+        line = re.compile(r"(?m)^local \w+, addon = \.\.\.; addon\.files = (.+)$")
+
+        def left(archive, folder):
+            count = 0
+            toc = archive.read(f"{folder}/{folder}.toc").decode("utf-8")
+            for name in toc.splitlines():
+                if name.endswith(".lua") and name != "App.lua":
+                    counts = line.findall(archive.read(f"{folder}/{name}").decode("utf-8"))
+                    self.assertEqual(len(counts), 1, name)
+                    first = counts[0].removeprefix("(addon.files or 0) + ")
+                    count += int(first) if first != counts[0] else -1
+                    self.assertTrue(first != counts[0] or counts[0] == "addon.files - 1", name)
+                    self.assertGreaterEqual(count, 0)
+            return count
+
+        with tempfile.TemporaryDirectory() as directory:
+            for mode in ("debug", "production"):
+                single = PACKAGE.package(PACKAGE.ROOT, Path(directory) / mode, "a" * 64, mode)
+                with zipfile.ZipFile(single) as one, zipfile.ZipFile(single.with_name(f"{single.stem}-split.zip")) as two:
+                    self.assertEqual([left(one, "Viperium"), left(two, "Viperium"), left(two, "ViperiumDB")], [0, 0, 0])
+        with self.assertRaises(ValueError):
+            PACKAGE.counted({"Base.lua": b"local _, addon = ...\n", "Other.lua": b"return 1\n"})
+
     def test_the_guides_of_the_app_travel_without_loading_in_the_game(self):
         with tempfile.TemporaryDirectory() as directory:
             single = PACKAGE.package(PACKAGE.ROOT, Path(directory))

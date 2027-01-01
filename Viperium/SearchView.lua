@@ -15,11 +15,7 @@ local mostRows = 60
 -- The names that arrive are added to the page a few times a second.
 local drawEvery = 0.2
 
-local function line(parent, style, color)
-    local text = Theme.text(parent, style, color)
-    text:SetWordWrap(false)
-    return text
-end
+local line = Theme.textLine
 
 --- go = { pages(), page(key), dungeon(key, group, item), faction(id),
 --- feast(key), special(key), item(id), recipe(row), member(guid) }.
@@ -123,9 +119,7 @@ function View:choose(entry)
     end
 end
 
-local function memberName(member)
-    return display(member.name or member.target or L.none)
-end
+local memberName = Widgets.memberName
 
 local function knownBy(recipe)
     local others = #recipe.members

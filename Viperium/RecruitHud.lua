@@ -36,11 +36,6 @@ function Hud:setStyle(style)
     self:tick()
 end
 
-function Hud:name(guid)
-    local member = self.core.roster and self.core.roster.members[guid]
-    return member and Widgets.display(member.name or member.target or L.none) or L.recruit.gone
-end
-
 --- Shows what a step answered, for a few seconds where the player looks.
 function Hud:say(status)
     if not status or status == "recruitJoined" or status == "recruitLeft" then
@@ -294,7 +289,7 @@ local function present(self, state)
     end
     local frame = self:frame(style)
     local view = Looks.describe(state, function(guid)
-        return self:name(guid)
+        return self.core.recruiting:memberName(guid)
     end)
     view.now = self.core.platform:time()
     if self.message then
@@ -317,7 +312,7 @@ local function minimapLines(self)
     local state = service:status()
     if state then
         local view = Looks.describe(state, function(guid)
-            return self:name(guid)
+            return self.core.recruiting:memberName(guid)
         end)
         lines[1] = { view.zone, view.held and view.button or view.short }
     end

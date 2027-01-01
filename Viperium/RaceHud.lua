@@ -333,7 +333,7 @@ function Hud:banner(state)
     if state.team and state.below then
         parts[1] = L.raceHudPassed:format(L.competitionTeam:format(state.below))
     elseif member then
-        parts[1] = L.raceHudPassed:format(addon.Widgets.display(member.name or member.target))
+        parts[1] = L.raceHudPassed:format(addon.Widgets.memberName(member))
     end
     if state.prize > 0 then
         parts[#parts + 1] = L.raceHudStake:format(addon.ScaglieUI.amount(state.prize))

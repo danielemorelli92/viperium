@@ -202,7 +202,7 @@ function Groups:interestRoster(key)
     for guid, row in pairs(self:interests()[key] or {}) do
         local member = self.core.roster.members[guid]
         if member and row.active then
-            names[#names + 1] = member.name or member.target or addon.L.none
+            names[#names + 1] = member.target or addon.L.none
             interested = interested or guid == me
         end
     end
@@ -222,7 +222,7 @@ function Groups:people(key)
         return {
             guid = guid,
             member = member,
-            name = member.name or member.target or addon.L.none,
+            name = member.target or addon.L.none,
             roles = roles or 0,
             author = guid == row.owner,
             own = guid == me,

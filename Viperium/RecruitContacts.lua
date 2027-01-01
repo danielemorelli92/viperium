@@ -108,17 +108,18 @@ local function tellPerson(self, contact, guid, withLine)
     end
 end
 
---- Who can take a contact now: the recruiters of the campaign, or without one
---- the members online of the same rank and above. Whoever cannot invite does
---- not keep it.
+--- Who can take a contact now: the recruiters of the campaign that is on, and for who
+--- does not take part also the members online of the same rank and above. Whoever
+--- cannot invite does not keep it.
 function Service:others(contact)
-    local core, list = self.core, {}
-    if self.joined then
-        for _, entry in ipairs(self:people()) do
-            if entry.person.recruiter and entry.guid ~= core.character then
-                list[#list + 1] = entry.guid
-            end
+    local core, list, rest = self.core, {}, {}
+    local listed = { [core.character] = true }
+    for _, entry in ipairs(self:people()) do
+        if entry.person.recruiter and not listed[entry.guid] then
+            list[#list + 1], listed[entry.guid] = entry.guid, true
         end
+    end
+    if self.joined then
         return list
     end
     local function role(guid)
@@ -128,12 +129,14 @@ function Service:others(contact)
     local own = math.max(role(core.character), contact and role(contact.from) or 1)
     for guid in pairs(core.sync and core.sync.peers or {}) do
         local member = core.roster.members[guid]
-        if member and not addon.RosterReader.away(member) and role(guid) <= own then
-            list[#list + 1] = guid
+        if member and not listed[guid] and not addon.RosterReader.away(member) and role(guid) <= own then
+            rest[#rest + 1] = guid
         end
     end
-    table.sort(list)
-    list[13] = nil
+    table.sort(rest)
+    for index = 1, math.min(#rest, 12 - #list) do
+        list[#list + 1] = rest[index]
+    end
     return list
 end
 
@@ -225,8 +228,9 @@ local function set(self, contact, state, by)
     share(self, contact)
 end
 
---- A recruiter who has just come hears of the open contacts, from one alone.
-function Service:briefRecruiter(guid)
+--- A recruiter who has just come hears of the open contacts, from one alone. Who comes
+--- back also of the ones closed after `since`, or they would answer them again.
+function Service:briefRecruiter(guid, since)
     local me = self.joined and self:own()
     if not me or not me.recruiter then
         return
@@ -237,7 +241,9 @@ function Service:briefRecruiter(guid)
         end
     end
     for _, contact in pairs(self:contacts()) do
-        if contact.state ~= "new" and Wire.ranks[contact.state] < Wire.ranks.refused then
+        local open = Wire.ranks[contact.state] and Wire.ranks[contact.state] < Wire.ranks.refused
+        local closed = since and contact.changed >= since and not contact.untold
+        if contact.state ~= "new" and (open or closed) then
             tellPerson(self, contact, guid, contact.shared)
         end
     end
@@ -430,6 +436,7 @@ function Service:discard(contact)
     contact.lines, contact.sealed = nil, true
     if contact.state == "new" then
         contact.state, contact.by, contact.final = "refused", self.core.character, true
+        contact.untold = true
     else
         -- The others have it too.
         self:refuse(contact)
@@ -723,7 +730,9 @@ local function cardOf(self, contact, at, invites)
         if contact.state == "taken" and not contact.talk then
             return "mine"
         end
-        return contact.state == "otherGuild" and not contact.toldg and "otherGuild" or nil
+        -- Who writes again, or is written to, is a line.
+        local waits = contact.state == "otherGuild" and not contact.toldg and not contact.talk
+        return waits and "otherGuild" or nil
     elseif mine(self, contact) and contact.shared and not contact.toldh and contact.state == "taken" then
         return "handed"
     end

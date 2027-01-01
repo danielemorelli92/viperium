@@ -18,11 +18,7 @@ local sections = {
     { "training", L.profileTraining },
 }
 
-local function line(parent, style, color)
-    local text = Theme.text(parent, style, color)
-    text:SetWordWrap(false)
-    return text
-end
+local line = Theme.textLine
 
 function ProfileView.memberStatus(member)
     local age = member.lastOnline
@@ -52,7 +48,7 @@ local function observedLine(platform, observedAt, caption)
 end
 
 -- For the pieces of the page.
-ProfileView.ui = { segmentTop = segmentTop, line = line, observedLine = observedLine }
+ProfileView.ui = { segmentTop = segmentTop, observedLine = observedLine }
 
 function ProfileView.new(core, parent, openCrafting, openComparison)
     local self = setmetatable({ core = core, section = "summary" }, ProfileView)

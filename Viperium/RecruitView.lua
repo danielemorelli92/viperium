@@ -12,13 +12,9 @@ View.__index = View
 addon.RecruitView = View
 
 local BAND = 54
-local plural = Numbers.plural
+local counted = Widgets.counted
 
-local function line(parent, style, color)
-    local text = Theme.text(parent, style, color)
-    text:SetWordWrap(false)
-    return text
-end
+local line = Theme.textLine
 
 local function hudOf(self)
     return self.hud()
@@ -121,7 +117,7 @@ function View:drawBand()
                 helpers = helpers + 1
             end
         end
-        about = texts.counts:format(plural(texts.recruiters, recruiters), plural(texts.helpers, helpers))
+        about = texts.counts:format(counted(texts.recruiters, recruiters), counted(texts.helpers, helpers))
         state = service.joined and texts.active or texts.invited
         first = service.joined and { "leave", texts.leaveCampaign, "red" }
             or { "join", texts.join, "primary" }
@@ -189,7 +185,7 @@ function View:peoplePanel()
             row.sign:SetShown(entry.map ~= nil)
             if entry.guid then
                 local person, member = entry.person, entry.member
-                local name = Widgets.display(member.name or member.target)
+                local name = Widgets.memberName(member)
                 local color = Theme.classColor(member.classID)
                 Theme.setRoundAvatar(row.avatar, name, color)
                 local role = person.recruiter and texts.isRecruiter or texts.isHelper
@@ -353,7 +349,7 @@ function View:drawTalk(contact, width)
         local own = entry.by == self.core.character and L.recruit.talkYou
         Theme.setText(
             row.who,
-            own or entry.by and hudOf(self):name(entry.by) or Widgets.display(contact.name)
+            own or entry.by and self.core.recruiting:memberName(entry.by) or Widgets.display(contact.name)
         )
         local color = entry.by and colors.goldTitle or Theme.classColor(contact.classID)
         row.who:SetTextColor(unpack(color))
@@ -374,8 +370,102 @@ function View:drawTalk(contact, width)
     return y + 6
 end
 
+local function buildContact(self, row)
+    local service = self.core.recruiting
+    row.avatar = Theme.roundAvatar(row, 32)
+    row.avatar:SetPoint("LEFT", 2, 0)
+    row.result = line(row, "body", colors.secondary, true)
+    row.result:SetPoint("RIGHT", -4, 0)
+    row.result:SetWidth(336)
+    row.steps = {}
+    for index = 1, 4 do
+        local button
+        button = Theme.actionButton(row, "secondary", "", 70, function()
+            local step, contact = button.step, row.entry.contact
+            if step == "invite" or step == "retry" then
+                hudOf(self):invite(contact)
+            else
+                self:say(service[step](service, contact))
+            end
+            hudOf(self):tick()
+        end, 28)
+        row.steps[index] = button
+    end
+end
+
+-- The buttons of what one can do with a contact, from the right.
+local function drawSteps(row, steps)
+    local x = -2
+    for index, button in ipairs(row.steps) do
+        local step = steps[#steps - index + 1]
+        button.step = step
+        button:SetShown(step ~= nil)
+        if step then
+            local caption = L.recruit[stepNames[step] or step]
+            local kind = index == 1 and step ~= "retry" and "primary" or "secondary"
+            if button:GetText() ~= caption or button.kind ~= kind then
+                button:SetText(caption)
+                Theme.setText(button.label, caption)
+                Theme.styleButton(button, kind)
+            end
+            button:SetWidth(math.ceil(Theme.textWidth(button.label, 7)) + 22)
+            button:ClearAllPoints()
+            button:SetPoint("RIGHT", x, 0)
+            x = x - button:GetWidth() - 6
+        end
+    end
+end
+
+local function drawContact(self, row, entry)
+    local texts, service, contact = L.recruit, self.core.recruiting, entry.contact
+    local steps = contact and stepsOf(service, contact) or {}
+    row.avatar:SetShown(contact ~= nil)
+    row.result:SetShown(contact ~= nil and #steps == 0)
+    drawSteps(row, steps)
+    if not contact then
+        return
+    end
+    local closed = contact.state == "refused" or contact.state == "entered"
+    local color = Theme.classColor(service:classOf(contact))
+    local name = Widgets.display(contact.name)
+    Theme.setRoundAvatar(row.avatar, name, color)
+    row:put("name", name, color)
+    local from = contact.from == self.core.character and texts.wroteToYou or service:memberName(contact.from)
+    local zone = Widgets.display(service:zoneName(contact.map))
+    local meta = texts.wroteTo:format(from, zone, View.ago(contact.at, entry.at))
+    local state = contact.by == self.core.character and texts.states[contact.state]
+    if state and (#steps > 0 or not closed) then
+        meta = texts.counts:format(state, meta)
+    end
+    if readable(contact) then
+        local words = self.reading == contact and texts.talkClose or texts.talkOpen:format(#contact.lines)
+        meta = texts.counts:format("|cffe6c98a" .. words .. "|r", meta)
+    end
+    row:put("line", service:quote(contact), colors.text, meta)
+    Theme.setText(
+        row.result,
+        closed and texts.states[contact.state]
+            or contact.by and texts.handedTo:format(service:memberName(contact.by))
+            or ""
+    )
+    row.result:SetTextColor(unpack(contact.state == "entered" and colors.successText or colors.secondary))
+end
+
+-- The contacts under the heading of what waits, goes on or is closed.
+local function contactRows(service, at)
+    local rows, groups = {}, service:lists()
+    for _, key in ipairs({ "waiting", "running", "closed" }) do
+        if #groups[key] > 0 then
+            rows[#rows + 1] = { heading = L.recruit.groups[key]:format(#groups[key]) }
+            for _, contact in ipairs(groups[key]) do
+                rows[#rows + 1] = { contact = contact, at = at }
+            end
+        end
+    end
+    return rows
+end
+
 function View:contactsPanel()
-    local texts, service = L.recruit, self.core.recruiting
     local list = addon.ListTable.new(self.body, {
         headless = true,
         columns = {
@@ -396,85 +486,10 @@ function View:contactsPanel()
             self.contactList:reveal()
         end,
         build = function(row)
-            row.avatar = Theme.roundAvatar(row, 32)
-            row.avatar:SetPoint("LEFT", 2, 0)
-            row.result = line(row, "body", colors.secondary)
-            row.result:SetPoint("RIGHT", -4, 0)
-            row.result:SetWidth(336)
-            row.result:SetJustifyH("RIGHT")
-            row.steps = {}
-            for index = 1, 4 do
-                local button
-                button = Theme.actionButton(row, "secondary", "", 70, function()
-                    local step, contact = button.step, row.entry.contact
-                    if step == "invite" or step == "retry" then
-                        hudOf(self):invite(contact)
-                    else
-                        self:say(service[step](service, contact))
-                    end
-                    hudOf(self):tick()
-                end, 28)
-                row.steps[index] = button
-            end
+            buildContact(self, row)
         end,
         draw = function(row, entry)
-            local contact = entry.contact
-            row.avatar:SetShown(contact ~= nil)
-            local steps = contact and stepsOf(service, contact) or {}
-            local x = -2
-            for index, button in ipairs(row.steps) do
-                local step = steps[#steps - index + 1]
-                button.step = step
-                button:SetShown(step ~= nil)
-                if step then
-                    local caption = texts[stepNames[step] or step]
-                    local kind = index == 1 and step ~= "retry" and "primary" or "secondary"
-                    if button:GetText() ~= caption or button.kind ~= kind then
-                        button:SetText(caption)
-                        Theme.setText(button.label, caption)
-                        Theme.styleButton(button, kind)
-                    end
-                    button:SetWidth(math.ceil(Theme.textWidth(button.label, 7)) + 22)
-                    button:ClearAllPoints()
-                    button:SetPoint("RIGHT", x, 0)
-                    x = x - button:GetWidth() - 6
-                end
-            end
-            row.result:SetShown(contact ~= nil and #steps == 0)
-            if not contact then
-                return
-            end
-            local color = Theme.classColor(service:classOf(contact))
-            local name = Widgets.display(contact.name)
-            Theme.setRoundAvatar(row.avatar, name, color)
-            row:put("name", name, color)
-            local from = contact.from == self.core.character and texts.wroteToYou
-                or hudOf(self):name(contact.from)
-            local meta = texts.wroteTo:format(
-                from,
-                Widgets.display(service:zoneName(contact.map)),
-                View.ago(contact.at, entry.at)
-            )
-            local state = contact.by == self.core.character and texts.states[contact.state]
-            if state and (#steps > 0 or contact.state ~= "refused" and contact.state ~= "entered") then
-                meta = texts.counts:format(state, meta)
-            end
-            if readable(contact) then
-                local words = self.reading == contact and texts.talkClose
-                    or texts.talkOpen:format(#contact.lines)
-                meta = texts.counts:format("|cffe6c98a" .. words .. "|r", meta)
-            end
-            row:put("line", service:quote(contact), colors.text, meta)
-            local closed = contact.state == "refused" or contact.state == "entered"
-            Theme.setText(
-                row.result,
-                closed and texts.states[contact.state]
-                    or contact.by and texts.handedTo:format(hudOf(self):name(contact.by))
-                    or ""
-            )
-            row.result:SetTextColor(
-                unpack(contact.state == "entered" and colors.successText or colors.secondary)
-            )
+            drawContact(self, row, entry)
         end,
     })
     self.contactList = list
@@ -482,21 +497,12 @@ function View:contactsPanel()
     return {
         frame = list.frame,
         draw = function()
-            local rows, at = {}, self.core.platform:serverTime() or 0
-            local groups = service:lists()
-            for _, key in ipairs({ "waiting", "running", "closed" }) do
-                if #groups[key] > 0 then
-                    rows[#rows + 1] = { heading = texts.groups[key]:format(#groups[key]) }
-                    for _, contact in ipairs(groups[key]) do
-                        rows[#rows + 1] = { contact = contact, at = at }
-                    end
-                end
-            end
+            local rows = contactRows(self.core.recruiting, self.core.platform:serverTime() or 0)
             list:set(rows, function(entry)
                 return self.reading ~= nil and entry.contact == self.reading and readable(self.reading)
             end)
             if #rows == 0 then
-                return texts.noContacts, texts.noContactsAbout
+                return L.recruit.noContacts, L.recruit.noContactsAbout
             end
         end,
     }
@@ -570,7 +576,7 @@ function View:changesPanel()
         end,
         draw = function(row, entry)
             local member = core.roster and core.roster.members[entry.actor]
-            row:put("who", member and Widgets.display(member.name or member.target) or texts.gone)
+            row:put("who", member and Widgets.memberName(member) or texts.gone)
             row:put("what", texts.registerNames[entry.key])
             row:put("now", entry.after == "" and texts.registerRemoved or changed(entry, entry.after))
             row:put("when", addon.CalendarWords.shortMoment(entry.at, core.platform:serverTime()))

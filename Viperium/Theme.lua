@@ -173,6 +173,23 @@ function Theme.text(parent, style, color, layer)
     return text
 end
 
+--- A text that stays on one line, with its end at the edge when `right`.
+function Theme.textLine(parent, style, color, right)
+    local text = Theme.text(parent, style, color)
+    text:SetWordWrap(false)
+    if right then
+        text:SetJustifyH("RIGHT")
+    end
+    return text
+end
+
+--- The title of a block of a page.
+function Theme.blockTitle(parent, text)
+    local title = Theme.textLine(parent, "bar", colors.goldTitle)
+    title:SetText(text)
+    return title
+end
+
 function Theme.label(parent, font, color)
     local text = parent:CreateFontString(nil, "OVERLAY", font)
     text:SetJustifyH("LEFT")
@@ -182,9 +199,8 @@ end
 
 -- A caption above a control: muted body text, as the mockup's form labels.
 function Theme.caption(parent, text)
-    local caption = Theme.text(parent, "meta", colors.muted)
+    local caption = Theme.textLine(parent, "meta", colors.muted)
     caption:SetText(text or "")
-    caption:SetWordWrap(false)
     return caption
 end
 

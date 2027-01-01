@@ -46,12 +46,7 @@ local function saved(core)
     return record.gatherMap
 end
 
-local function line(parent, style, color)
-    local text = Theme.text(parent, style, color)
-    text:SetJustifyH("LEFT")
-    text:SetWordWrap(false)
-    return text
-end
+local line = Theme.textLine
 
 local function buildRow(self, index)
     local row = Theme.button(self.list, "", LIST, ROW - 4, function()

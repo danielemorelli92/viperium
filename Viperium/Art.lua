@@ -128,15 +128,6 @@ function Art.keep(file)
     kept[file]:SetTexture(file)
 end
 
---- Crops the subject of an original picture as a square, for a list row.
-function Art.thumbnail(texture, file)
-    local cover = covers[file]
-    -- Much smaller than the picture: from its smaller copies, or it would look grainy.
-    texture:SetTexture(file, nil, nil, "TRILINEAR")
-    local half = 1 / cover.aspect / 2
-    texture:SetTexCoord(cover.focus - half, cover.focus + half, 0, 1)
-end
-
 local icons = "Interface\\Icons\\"
 Art.professionIcons = {
     [129] = icons .. "Spell_Holy_SealOfSacrifice",

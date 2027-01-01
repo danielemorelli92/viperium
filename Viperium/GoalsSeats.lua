@@ -12,11 +12,7 @@ local headHeight, inset, blockGap = 30, 14, 14
 -- A block: its words, then lines of squares.
 local boxesTop, boxSize, boxStep = 44, 14, 19
 
-local function line(parent, style, color)
-    local text = Theme.text(parent, style, color)
-    text:SetWordWrap(false)
-    return text
-end
+local line = Theme.textLine
 
 function Seats.new(parent)
     local self = setmetatable({ frame = CreateFrame("Frame", nil, parent), blocks = {} }, Seats)

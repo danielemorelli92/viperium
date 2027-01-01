@@ -537,7 +537,7 @@ function AdminView:refreshScaglie()
     for index, award in ipairs(self:latestAwards()) do
         local member = roster and roster.members[award.guid]
         awards[index] = L.adminScaglieAward:format(
-            display(member and (member.target or member.name) or L.none),
+            addon.Widgets.memberName(member),
             display(award.title or ""),
             (award.amount > 0 and "+" or "") .. addon.ScaglieUI.signed(award.amount)
         )

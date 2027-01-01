@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- **Check of everything added after 3.65.0**: code, saved data of 3.86.0, a guild with two versions together, speed of 886 pages, every button of 1,044 pages pressed, and thousands of evenings played at random by several clients. Thirteen defects found and corrected; nobody had seen them, because most need two members and bad timing.
+- **Loot of a raid**:
+  - Who joins the raid when it has already begun has the pieces of the evening too.
+  - Two equal pieces: once one has been handed over the result of both stays, and **Scegli un altro** changes one without touching the other. A piece taken back is to give again for everybody.
+  - When another member takes over the loot, everybody follows the evening as they have it, and a roll goes on also if they had missed the boss.
+- **Soft reserve** and events: a choice or an answer that arrives before the news that the event was moved or opened again now waits for it. Before, it was lost for that member.
+- **Recruiting**:
+  - One box for each person: who is in another guild no longer has a card and a line together.
+  - Who reloads or comes back hears who was refused or invited meanwhile, and where General was written in, also by who writes alone or has left the game. Before, two messages could follow each other too soon.
+  - Who leaves the campaign and goes on with one of its people says so to the recruiters who stay.
+- After an update with the game open, a new file that the game does not see is now always told in the chat ("chiudi e riapri il gioco"), whichever file it is. Before, for some files the window stayed on loading.
+- **Diagnostica › Prove**, loot of a raid: a free piece that nobody rolls for no longer stops the rehearsal.
+- Tidier code, with the same pages as before.
+
 ## 3.117.0
 
 - App per PC 0.3.15: in the guides a list has a picture on every row or on none, so its words stay in line (Preparazione of the PvP builds).

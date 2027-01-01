@@ -924,8 +924,6 @@ if arg[2] == "guidami-vendor" then
         local makeFrame, platformNew = CreateFrame, addon.Platform.new
         CreateFrame = function() return eventFrame end
         addon.Platform.new = function() return core.platform end
-        -- Only some files are loaded here.
-        addon.complete = function() return true end
         assert(loadfile(source .. "/Main.lua"))("Viperium", addon)
         CreateFrame, addon.Platform.new = makeFrame, platformNew
 

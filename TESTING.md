@@ -32,6 +32,8 @@ Use unit tests for deterministic logic, mock adapter integration tests, reproduc
 
 Automated layers in `scripts/check.sh`: the unit and mock-adapter suite (`tests/run.lua`, split into parts that run side by side), the layout lint of the offline preview, the scenarios that start from the login (`tests/page_loading.lua`, `tests/login_preload.lua` and the others named in the script), the handoff fixtures in `checks/` (through `scripts/run_checks.lua`, every fixture plus each mode of `checks/farm-inventory-gate.lua`) and the Python catalogue tests.
 
+What several clients agree on is also played at random: `tests/random_loot.lua`, `tests/random_reserves.lua`, `tests/random_recruiting.lua` (`tests/random_world.lua` explains them). The check plays four evenings of each, always the same. After a change to what the clients tell each other play some hundreds: `SEEDS=1-300 lua tests/run.lua random_loot`, and `STORY=1` with the seed that fails to read what happened in it. A defect found this way gets its own short test.
+
 Release gate: all mandatory tests pass or explicit owner-approved limitation with safe fallback, no unverified automatic completion advertised as working, no critical errors or privacy violations. Tests not run must be labeled NOT RUN. Regression tests required for bugs.
 
 ## Milestone 0.1 validation scope
@@ -1088,7 +1090,7 @@ Automated: `tests/desktop.lua` (what the app wrote, traffic, the name of the acc
 
 ## Recruiting campaigns (owner, 2026-12-29)
 
-Automated: `tests/recruiting.lua` (turns, waits, contacts, texts, history, traffic), `tests/rehearsals.lua`, the previews `reclutamento-*` and `quadro-campagn*`. On Forever: **NOT RUN**.
+Automated: `tests/recruiting.lua` (turns, waits, contacts, texts, history, traffic), `tests/random_recruiting.lua`, `tests/rehearsals.lua`, the previews `reclutamento-*` and `quadro-campagn*`. On Forever: **NOT RUN**.
 
 1. After the update close and open the game again: there are new files. Dati e diagnostica › Prove: the seven of the recruiting, alone.
 2. A recruiter in a city: Gilda › Reclutamento › **Avvia la campagna**, choose the look, **Invia**. The text appears once in General and the button counts five minutes. If it says that it was not sent, note whether the line is in the channel.
@@ -1230,9 +1232,9 @@ NOT RUN on Forever. Two members, A with a profession that makes bags and B with 
 
 ## Update with the game open (2026-12-30)
 
-NOT RUN on Forever.
+Automated: `tests/missing_files.lua`, `tests/test_package.py`. NOT RUN on Forever.
 
-1. With the game open and the character in the world, install a version that has files the old one lacks, then `/reload`. Expected: either the new version works, or one line in the chat asks to close and open the game; never a Lua error.
+1. With the game open and the character in the world, install a version that has files the old one lacks, then `/reload`. Expected: either the new version works (then closing the game was not needed, and the app and the notes of a release may say `/reload`), or one line in the chat asks to close and open the game; never a window that stays on loading.
 2. Close and open the game. Expected: Viperium starts, with races, wishes and settings as before.
 
 ## Silence of bosses and battlegrounds (2026-12-30)
@@ -1283,7 +1285,7 @@ Automated: `tests/activities.lua`. On Forever: **NOT RUN**.
 
 ## Soft reserve and hard reserve (owner, 2026-12-31)
 
-Automated: `tests/raid_reserves.lua`, `tests/calendar_pages.lua`, `tests/rehearsals.lua`, the previews `raid-*`. On Forever: **NOT RUN**.
+Automated: `tests/raid_reserves.lua`, `tests/random_reserves.lua`, `tests/calendar_pages.lua`, `tests/rehearsals.lua`, the previews `raid-*`. On Forever: **NOT RUN**.
 
 1. After the update close and open the game again: there are new files. **Diagnostica › Prove**: "Soft reserve da scegliere", "Soft reserve di un raid" and "Regole delle soft reserve" show everything in an invented guild, alone.
 2. A organizes. **Calendario › Nuovo evento › Raid**: choose The Barrow Deeps. Title and place are written, the soft reserves say 2; Onyxia's Lair says 1. Save.

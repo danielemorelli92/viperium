@@ -8,12 +8,6 @@ local Dashboard = addon.Dashboard
 
 local rowHeight, tallHeight, rowGap, textLeft = 38, 54, 6, 44
 
-local function line(parent, color)
-    local region = Theme.text(parent, "body", color)
-    region:SetWordWrap(false)
-    return region
-end
-
 function Dashboard:waitingRow(index)
     local row = self.waiting[index]
     if row then
@@ -35,7 +29,8 @@ function Dashboard:waitingRow(index)
     mark:SetWidth(3)
     row.icon = Theme.icon(row, "calendar", 20, colors.goldTitle)
     row.icon:SetPoint("LEFT", 14, 0)
-    row.title, row.meta = line(row, colors.text), line(row, colors.goldTitle)
+    row.title = Theme.textLine(row, "body", colors.text)
+    row.meta = Theme.textLine(row, "body", colors.goldTitle)
     row.go = Theme.actionButton(row, "secondary", "", 110, follow, 28)
     row.go:SetPoint("RIGHT", -6, 0)
     self.waiting[index] = row
@@ -101,10 +96,10 @@ function Dashboard.emptyTile(parent, none)
     local icon = Theme.icon(tile, none[1], 28, colors.gold)
     icon:SetPoint("LEFT", 14, 0)
     icon:SetAlpha(0.7)
-    tile.text = line(tile, colors.secondary)
+    tile.text = Theme.textLine(tile, "body", colors.secondary)
     tile.text:SetPoint("TOPLEFT", 56, -15)
     tile.text:SetPoint("RIGHT", -8, 0)
-    local action = line(tile, colors.goldTitle)
+    local action = Theme.textLine(tile, "body", colors.goldTitle)
     action:SetPoint("BOTTOMLEFT", 56, 14)
     action:SetPoint("RIGHT", -8, 0)
     action:SetText(none[2])

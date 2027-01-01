@@ -29,11 +29,7 @@ local function caption(control, text)
     end
 end
 
-local function line(parent, style, color)
-    local text = Theme.text(parent, style, color)
-    text:SetWordWrap(false)
-    return text
-end
+local line = Theme.textLine
 
 local function colored(person)
     return Parts.classed(person.name, person.classID or person.member and person.member.classID)

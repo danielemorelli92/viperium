@@ -3,7 +3,6 @@ local _, addon = ...
 -- everybody together when no seat is reserved.
 local L, Theme = addon.L, addon.Theme
 local colors, roleColors = Theme.colors, Theme.roleColors
-local display = addon.Widgets.display
 local Event, View = addon.CalendarEvent, addon.CalendarView
 
 local headHeight, roleHeight, rowHeight, rowStep = 30, 24, 26, 30
@@ -100,7 +99,7 @@ function View:drawPerson(row, seat, event)
     local role = Event.reserved(event) == 0 and Event.asksRole(event) and seat.role or nil
     Theme.setText(row.role, role and L.calendarRoles[role] or "")
     local room = (row:GetWidth() or 0) - 20 - (role and Theme.textWidth(row.role, 7) or 0)
-    Theme.fitText(row.name, display(member and member.target or L.none), "body", room)
+    Theme.fitText(row.name, addon.Widgets.memberName(member), "body", room)
     row.name:SetTextColor(unpack(Theme.classColor(member and member.classID)))
     row.role:SetTextColor(unpack(role and roleColors[role] or colors.muted))
     row.fill:SetColorTexture(unpack(own and colors.selected or colors.surface))

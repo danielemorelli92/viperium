@@ -193,10 +193,10 @@ function View:characterName(guid)
     local roster = self.core.roster
     local member = roster and guid and roster.members[guid]
     if guid == self.core.character then
-        local name = member and (member.target or member.name)
+        local name = member and member.target
         return Widgets.display(name or L.diagnosticsThisCharacter)
     end
-    return Widgets.display(member and (member.target or member.name) or L.diagnosticsOtherCharacter)
+    return Widgets.display(member and member.target or L.diagnosticsOtherCharacter)
 end
 
 function View:loggedCharacters()

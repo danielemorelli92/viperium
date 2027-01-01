@@ -94,7 +94,7 @@ end
 function AwardLog:remember(log, guid)
     local member = guid and self.core.roster and self.core.roster.members[guid]
     if member then
-        log.names[guid] = member.target or member.name
+        log.names[guid] = member.target
     end
 end
 
@@ -102,7 +102,7 @@ end
 function AwardLog:name(guid)
     local member = self.core.roster and self.core.roster.members[guid]
     local log = self:data()
-    return member and (member.target or member.name) or (log and log.names[guid]) or nil
+    return member and member.target or (log and log.names[guid]) or nil
 end
 
 -- What every race gives now: id -> { source, rows, change }. A closed

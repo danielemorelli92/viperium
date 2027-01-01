@@ -261,7 +261,7 @@ end
 function View:eventFacts(event)
     local members = self.core.roster.members
     local owner, assistant = members[event.owner], event.assistant and members[event.assistant]
-    local organizer = display(owner and owner.target or L.none)
+    local organizer = Widgets.memberName(owner)
     if assistant and assistant.target then
         organizer = organizer .. " · " .. display(assistant.target)
     end

@@ -37,19 +37,24 @@ end
 --- is published. Its private table comes in `game.runtime`, and the window that
 --- Main.lua makes at the login in `game.ui`.
 function Game.load(game, guildName, administratorName)
-    local runtime = {}
+    local runtime, missing, without = {}, game.missing or {}, game.without or {}
     game.runtime = runtime
     for _, file in ipairs(files) do
-        local run = setfenv(assert(loadfile("Viperium/" .. file)), game.env)
-        if not game.missing or file == "Main.lua" then
-            run("Viperium", runtime)
+        if missing[file] then
+            -- The count of the packages (scripts/package.py).
+            runtime.files = (runtime.files or 0) + 1
+        elseif not without[file] then
+            local run = setfenv(assert(loadfile("Viperium/" .. file)), game.env)
+            if next(missing) and file ~= "Main.lua" then
+                -- The client goes on with the next file after an error.
+                pcall(run, "Viperium", runtime)
+            else
+                run("Viperium", runtime)
+            end
             if file == "Wishes.lua" and game.wishes then
                 -- "Lo voglio" is hidden: its own tests show it.
                 runtime.Wishes.enabled = true
             end
-        elseif not game.missing[file] then
-            -- The client goes on with the next file after an error.
-            pcall(run, "Viperium", runtime)
         end
     end
     if not (runtime.Auth and runtime.UI) then
@@ -242,6 +247,7 @@ end
 ---   loaded     function(game): changes the addon before its first event;
 ---   missing    { [file] = true }: files the client does not see, as after an
 ---              update with the game open; the game comes back as it started;
+---   without    { [file] = true }: files that this package does not have;
 ---   eachFrame  function(game): what else happens in each frame.
 --- Returns the game: client, world, player, env, runtime, ui, core, `fire` for
 --- the events and the functions above.
@@ -258,7 +264,7 @@ function Game.start(addon, World, options)
     if not options.alone then
         game.context = fixtures.prepare(world, player, env, addon)
     end
-    game.missing = options.missing
+    game.missing, game.without = options.missing, options.without
     if options.before then
         options.before(game)
     end

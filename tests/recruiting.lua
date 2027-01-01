@@ -2,81 +2,9 @@
 -- texts with their register and the past campaigns.
 local addon, World, equal, test = ...
 local Wire, Service = addon.RecruitWire, addon.Recruiting
-local ORGRIMMAR, BARRENS = 1454, 1413
-
--- The client around a member: the zone, General and what is written there.
-local function client(world, player, map, invites)
-    local core = player.core
-    local api = core.platform.api
-    player.map, player.said, player.whispers = map, {}, {}
-    api.Enum.UIMapType = { Zone = 3, Dungeon = 4, Micro = 5 }
-    local names = { [ORGRIMMAR] = "Orgrimmar", [BARRENS] = "The Barrens" }
-    api.C_Map = {
-        GetBestMapForUnit = function()
-            return player.map
-        end,
-        GetMapInfo = function(id)
-            return names[id] and { mapType = 3, name = names[id], parentMapID = 1 }
-        end,
-    }
-    api.CanGuildInvite = function()
-        return invites
-    end
-    api.UnitIsAFK = function()
-        return player.afk == true
-    end
-    api.GetUnitSpeed = function()
-        return player.speed or 0
-    end
-    api.C_ChatInfo.GetChannelInfoFromIdentifier = function(index)
-        if index ~= "1" or player.outside then
-            return nil
-        end
-        local name = player.general or "General - " .. (names[player.map] or "")
-        return { zoneChannelID = 1, localID = 1, name = name }
-    end
-    api.C_ChatInfo.SendChatMessage = function(text, kind, _, target)
-        if kind == "WHISPER" then
-            player.whispers[#player.whispers + 1] = { text = text, to = target }
-            return
-        elseif kind == "GUILD" then
-            player.guildChat = (player.guildChat or 0) + 1
-            player.guildText = text
-            return
-        end
-        equal(kind, "CHANNEL")
-        player.said[#player.said + 1] = { text = text, at = world.now, map = player.map }
-        if not player.muted then
-            core.recruiting:channelLine(text, player.name, player.guid)
-        end
-    end
-    core.recruitWatch = function(channel, system)
-        player.channel, player.system = channel, system
-    end
-    return core.recruiting
-end
-
--- Leader, deputy and officer can invite; the others cannot.
-local function guild(maps)
-    local world, players, services = World.new(), {}, {}
-    for index, name in ipairs({ "Leader", "Deputy", "Officer", "Aria", "Bruno" }) do
-        players[index] = world:player(name, math.min(index, 5))
-        players[index].classID, players[index].level = 1, 60
-    end
-    for index, player in ipairs(players) do
-        world:connect(player)
-        services[index] = client(world, player, maps and maps[index] or ORGRIMMAR, index <= 3)
-    end
-    world:step(20)
-    return world, players, services
-end
-
-local function join(world, services, ...)
-    for _, index in ipairs({ ... }) do
-        equal(services[index]:join(), "recruitJoined")
-        world:step(11)
-    end
-end
+local Campaign = assert(loadfile("tests/recruiting_world.lua"))(addon, World, equal)
+local client, guild, join = Campaign.client, Campaign.guild, Campaign.join
+local ORGRIMMAR, BARRENS = Campaign.orgrimmar, Campaign.barrens
 
 local function kinds(services, ...)
     local result = {}
@@ -371,6 +299,38 @@ test("recruiting: a recruiter alone holds the zones for the campaign, and the ot
     services[2]:join()
     equal(services[2].solo, nil)
     equal(#services[2]:people(), 3)
+end)
+
+test("recruiting: who starts or comes back hears the zones, also of who has gone", function()
+    local world, players, services = guild()
+    services[2]:goAlone()
+    join(world, services, 1, 4)
+    local function writes()
+        for _ = 1, 20 do
+            world:step(1)
+            if services[1]:status().kind == "mine" then
+                equal(services[1]:send(), nil)
+                return
+            end
+        end
+        error("nobody can write")
+    end
+    -- Alone, after a reload in which another wrote.
+    local db = players[2].core.db
+    players[2].core = nil
+    writes()
+    world:connect(players[2], db)
+    services[2] = client(world, players[2], ORGRIMMAR, true)
+    world:step(12)
+    equal(kinds(services, 2), "wait")
+    -- Who wrote has left the game: another of the campaign says it, with their name.
+    services[3]:table("zones", true)[ORGRIMMAR] = nil
+    world:logout(players[1])
+    world:step(5)
+    services[3]:goAlone()
+    world:step(5)
+    equal(kinds(services, 3), "wait")
+    equal(services[3]:status().last, players[1].guid)
 end)
 
 test("recruiting: alone, who enters a dungeon hands who answers over", function()
@@ -696,6 +656,52 @@ test("recruiting: contacts are kept only by who can invite, whichever the charac
     assert(key(services[1]))
 end)
 
+-- Who reloads, or is away for a while: `meanwhile` is what the others do.
+local function comesBack(world, players, services, index, meanwhile)
+    local player = players[index]
+    local db = player.core.db
+    world:logout(player)
+    world:step(5)
+    meanwhile()
+    world:step(20)
+    world:connect(player, db)
+    services[index] = client(world, player, player.map, index <= 3)
+    world:setPresence(player, nil)
+    world:step(12)
+    return services[index]
+end
+
+test("recruiting: who comes back hears what the others decided meanwhile", function()
+    local world, players, services = contacted()
+    services[4]:pass(key(services[4]))
+    world:step(5)
+    equal(services[3]:cards()[1].kind, "offer")
+    services[1]:own().sends[1] = services[4]:own().sends[1]
+    local officer = comesBack(world, players, services, 3, function()
+        services[1]:refuse(key(services[1]))
+        -- Not about the guild: nobody else ever heard of them.
+        answer(services[1], "Tobin Vale", "vendi pozioni?")
+        services[1]:discard(key(services[1], "Tobin Vale"))
+    end)
+    equal(key(officer).state, "refused")
+    equal(#officer:cards(), 0)
+    equal(key(officer, "Tobin Vale"), nil)
+end)
+
+test("recruiting: who left the campaign tells it what they do with its contacts", function()
+    local world, players, services = contacted()
+    services[1]:own().sends[1] = services[4]:own().sends[1]
+    answer(services[1], "Oren Dusk", "ciao")
+    services[1]:pass(key(services[1]))
+    world:step(5)
+    equal(services[3]:cards()[1].kind, "offer")
+    services[1]:leave()
+    services[1]:write(key(services[1]))
+    world:step(5)
+    equal(key(services[3]).by, players[1].guid)
+    equal(#services[3]:cards(), 0)
+end)
+
 test("recruiting: who is not taken goes back to who received it", function()
     local world, _, services = contacted()
     services[4]:pass(key(services[4]))
@@ -722,6 +728,10 @@ test("recruiting: an invitation is refused, held by another guild or accepted", 
     services[1]:systemLine("Oren Dusk is already in a guild.")
     equal(key(services[1]).state, "otherGuild")
     equal(services[1]:cards()[1].kind, "otherGuild")
+    -- One box for each: who is written to is a line, without the card.
+    services[1]:write(key(services[1]))
+    equal(#services[1]:cards() .. " " .. #services[1]:talks(), "0 1")
+    services[1]:hide(key(services[1]))
     services[1]:tell(key(services[1]), "g")
     equal(#services[1]:cards(), 0)
     world:step(400)

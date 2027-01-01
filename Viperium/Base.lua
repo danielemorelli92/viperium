@@ -70,6 +70,18 @@ function addon.trim(value)
     return (value:gsub("^[ \t\r\n]+", ""):gsub("[ \t\r\n]+$", ""))
 end
 
+--- The facts of a row on one line: those that are missing are left out.
+function addon.joined(...)
+    local parts = {}
+    for index = 1, select("#", ...) do
+        local part = select(index, ...)
+        if part and part ~= "" then
+            parts[#parts + 1] = part
+        end
+    end
+    return table.concat(parts, " · ")
+end
+
 --- A whole number as the guild reads it: 12.345 for 12345.
 function addon.grouped(value)
     local text = tostring(math.floor(value))
@@ -86,28 +98,12 @@ function addon.asciiLower(value)
     end))
 end
 
--- What the start cannot do without. The client lists the files when it opens: a
--- version installed while it is open, with files that are new, comes in with a
--- /reload but without those, and what needs them breaks in its turn.
-local essential = [[
-    AdminView Activities Adjustments AuctionPurchases BattlegroundHonor Commands CompetitionPrices
-    Competitions Core DeliveryObservations DesktopData DungeonLootModel DungeonWalk GroupNeeds
-    GuildPolicy GuildTransport L MainEvents MemberProfiles Notifications Platform PlayedTime Preload
-    Private Profile QuestGuideButton ReadCache RecipeChecklist RelayRecords Release Removals
-    ReplyTurns SignalCopies Slices Store Theme Tournaments UI Upgrade Upgrades Widgets WishCapture
-    WorldMap UI.attachMinimap UI.refreshGuidamiMinimap Theme.hint Private.farmPending
-    FarmLeatherworkingSlice.readStarterMap Competitions.maintainBattleground
-]]
-
---- Whether every essential piece is there (Main.lua).
+--- Whether every file has run (Main.lua). In a package the first file says how many
+--- others there are and each of them takes itself off `addon.files`
+--- (scripts/package.py): one is left when the client does not see a file, as after
+--- an update with the game open. The files of the repository are not counted.
 function addon.complete()
-    for piece in essential:gmatch("%S+") do
-        local owner, part = piece:match("^(%w+)%.?(%w*)$")
-        if addon[owner] == nil or part ~= "" and addon[owner][part] == nil then
-            return false
-        end
-    end
-    return true
+    return (addon.files or 0) == 0
 end
 
 -- The client hears of a message once: a broken part can fail at every tick.

@@ -2004,11 +2004,12 @@ Proposals 5 and 12. The owner first wanted them after a try in the game, then to
 - **Who was in the fight** asks the guild again as at login, once for each visit and only out of the instance, 5 to 60 seconds later. Never after each boss: twenty clients would ask together.
 - **NOT RUN** on Forever.
 
-## Files that the client does not see (2026-12-30)
+## Files that the client does not see (2026-12-30 and 2026-12-31)
 
-- The client lists the files when it opens. After an update with the game open, a `/reload` runs the new text of the old files without the files that are new: from 3.23.1 to 3.65.0 those are 253 of `Viperium/`, and what remained was a Lua error and no window.
-- `Main.lua` looks first for what the start cannot do without (`addon.complete`, in `Base.lua`). One piece missing: no error, one line in the chat, nothing else runs and no saved data are touched. The list was found by starting the addon without each file in turn. A file of the debug builds never goes there, because the published package leaves them out (a test checks it).
-- A start that fails for another reason still reports its error, says so in the chat and stays off. A missing file that only one page needs still breaks that page.
+- A client that lists the files only when it opens runs, at a `/reload` after an update, the new text of the old files without the files that are new: from 3.23.1 to 3.65.0 those are 253 of `Viperium/`, and what remained was a Lua error and no window. The wiki says that since patch 9.0.1 `/reload` reads new files too ("Updates while playing"); nobody has verified it on Forever.
+- **The files count themselves.** In a package the first file of each addon says how many others there are and each of them takes itself off `addon.files` (`counted`, in `scripts/package.py`). `Main.lua` starts nothing while one is left (`addon.complete`, in `Base.lua`): one line in the chat and no saved data are touched. It holds for every file, those of ViperiumDB included, whatever the reason. The files of the repository are not counted.
+- Before, a list of names written by hand said what the start needed. It did not know the files that came after it: from the trials 3.87-3.115 to 3.116 the addon would have opened, never been ready and said nothing.
+- A start that fails for another reason still reports its error, says so in the chat and stays off.
 - **NOT RUN** on Forever.
 
 ## Panoramica never bare (owner, 2026-12-30)
@@ -2025,7 +2026,7 @@ Proposals 5 and 12. The owner first wanted them after a try in the game, then to
 ## New pictures (owner, 2026-12-30)
 
 - Owner: the pictures are "still a bit ugly" and all of them should be put right for the next version; on whether to leave out maps and icons, "improve them all".
-- **Modelled, no longer drawn.** The 74 wide pictures are scenes modelled and lit in Blender, as the owner had liked in the app: `scripts/pictures/` holds the shapes, the materials and one function for each picture, `scripts/generate_pictures.py` renders them. Same subjects, same file names, the subject still at two thirds of the width and the left side quiet, for the titles.
+- *(Superseded on the same day, "Painted pictures"; the scripts of the scenes were removed on 2026-12-31, and stay in the history until 3.117.0.)* **Modelled, no longer drawn.** The 74 wide pictures were scenes modelled and lit in Blender, as the owner had liked in the app. Same subjects, same file names, the subject still at two thirds of the width and the left side quiet, for the titles.
 - **1024 x 256** in place of 1024 x 128, still shown 6 to 1: the texture was drawn at half its height, and looked soft on a card.
 - **Icons**: the same shapes, gold, emerald and meanings. `scripts/pictures/relief.py` gives each a bevel lit from the upper left; the cells are twice as large. The sign of the guidance has the same relief.
 - **Maps of Blackmaw Hold**: the same outlines, places and ways, north at the top, now modelled with heights, water, trees and light. The texture holds 2048 pixels a side and is still counted on 1024, so the data did not change.
@@ -2238,3 +2239,17 @@ Proposals 5 and 12. The owner first wanted them after a try in the game, then to
 - Owner: he read "Expertise" and did not remember it in the game. **It is in Forever**: Blizzard announced it at BlizzCon in place of weapon skill ([method.gg](https://www.method.gg/wow-forever/itemization-updates-in-world-of-warcraft-forever-expertise-spell-damage-more)), the client converts 10 rating to 1% and 72 items have it (WoWSims Forever, read on 2026-12-31). The weights and the caps of Equipaggiamento stay.
 - The guides showed it first for several builds, because the list says what a point is worth. Of 7,901 items, expertise is on 72, block rating on 28, parry on 23 and haste on 12: these now come last, under "Su pochi oggetti", and the scale of the list and of the weapon damage is that of the best statistic that can be looked for (`ClassGuide.stats`).
 - Parry cap of a raid boss: kept at 14% (WoWSims Forever, Icy Veins of 2026-12-20). [MaxDPS](https://maxdps.com/forever/stat-caps) says 16.5%: **not verified** in game.
+
+## Check of what came after 3.65.0 (owner request, 2026-12-31)
+
+- Read: 219 commits, 3.65.0 to 3.117.0. Tried outside the game: the saved data of 3.86.0 opened by 3.117.0, a guild with both versions, 886 pages and 20 events of the game for their speed, every control of 1,044 pages. The thirteen defects are in the changelog; "Files that the client does not see" says how the first cannot come back.
+- **What several clients agree on is played at random.** Reading the code found two of the thirteen; the other eleven came from thousands of evenings in which simulated members join, leave, reload and press in any order, with late messages. The players stay in the tests (TESTING.md, `tests/random_*.lua`), and each defect has its own short test.
+- **The evening of the loot is as who gives the loot now has it** (`hear.I`): the revisions of a piece count only among the words of one member. When the loot passes, who takes it over tells the evening again.
+- **What comes after a closing that this client knows waits**, in place of being refused (`early` in `CalendarArrivals.lua`): the word that moved the event may still be on its way. A copy of the calendar is believed at once, as before.
+- **Who starts to recruit hears of every held zone** (`tellZones`): from who wrote, also when they write alone, and for who has left the game from the first of the campaign, with the name of who wrote. Who comes back hears also of the people let go or invited while they were away (`briefRecruiter`).
+- Known and left as they are, because they heal alone: a piece known to the others but not to who has just taken over the loot; a member and who gives the loot who come back in the same few seconds (the next roll brings the evening); a recruiter who presses in the first seconds after the login, before the others have answered.
+- **One helper for what the pages repeated.** A line of text is `Theme.textLine`, the title of a block `Theme.blockTitle`; the width and the rows of a scroll come from `Widgets.layScroll`, a row that opens something from `Widgets.openingRow`, a count in words from `Widgets.counted`, facts on one line from `addon.joined`. About forty copies of these are gone.
+- **A member of the roster has `target`, never `name`.** `Widgets.memberName` shows it, `Service:memberName` for who is known only by its GUID (recruiting). Who is not in the guild takes the same shape (`RaidReserves`), so a page never asks which one it has.
+- The pages were compared before and after, all 2,080 drawings: the same.
+- The scripts of the modelled scenes are gone (7,000 lines): every wide picture is painted. `scripts/pictures/ground.py` keeps what the relief of the grounds needs.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.

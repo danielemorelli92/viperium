@@ -1390,7 +1390,7 @@ function Fixtures.views(ui, client)
                 name = "Maraudon",
                 dungeonKey = "maraudon",
                 goal = "gear",
-                activity = { id = 104, low = 46, high = 55, mapID = 349 },
+                activity = { id = 104, name = "Maraudon", low = 46, high = 55, mapID = 349 },
                 turnIn = { { id = 7066, name = "Seed of Life", xp = 11900 } },
                 quests = {
                     {
@@ -2186,7 +2186,7 @@ function Fixtures.views(ui, client)
         return function()
             local addon, view = Fixtures.context.addon, ui.guildBoard
             local function member(name, class, level)
-                return { guid = name, name = name, classID = class, level = level }
+                return { guid = name, target = name, classID = class, level = level }
             end
             local people = {
                 member("Tarhan", 11, 45),
@@ -4079,7 +4079,8 @@ function Fixtures.views(ui, client)
                 key = Fixtures.context.addon.CompetitionModel.key(event)
                 local function score(target, delta, rule)
                     local sequence = #record.ledger + 1
-                    record.players[target] = record.players[target] or { at = at - 1000, team = 0 }
+                    record.players[target] = record.players[target]
+                        or { at = at - 1000, team = 0, revision = 1 }
                     local id = ("%016x"):format(sequence)
                     record.ledger[sequence] = { id = id, target = target, delta = delta, rule = rule }
                     record.index[id], record.head = sequence, sequence
@@ -4958,10 +4959,14 @@ function Fixtures.views(ui, client)
             {
                 id = 7067,
                 name = "The Pariah's Instructions",
-                to = { { name = "Tarmira" }, { name = "Zulgash" } },
+                to = { { guid = "Tarmira", name = "Tarmira" }, { guid = "Zulgash", name = "Zulgash" } },
             },
-            { id = 7068, name = "Shadowshard Fragments", to = { { name = "Zulgash" } } },
-            { id = 7064, name = "Corruption of Earth and Seed", to = { { name = "Zulgash" } } },
+            { id = 7068, name = "Shadowshard Fragments", to = { { guid = "Zulgash", name = "Zulgash" } } },
+            {
+                id = 7064,
+                name = "Corruption of Earth and Seed",
+                to = { { guid = "Zulgash", name = "Zulgash" } },
+            },
         }
         share.sent = { [7068] = {} }
         core.platform.api.QuestLogPushQuest = function() end
@@ -6244,6 +6249,20 @@ function Fixtures.views(ui, client)
             end,
         },
     })
+    -- Everybody passes on the piece of a row.
+    local function unwanted(row)
+        return function(desk, stage)
+            local night = stage.core.lootNight
+            stage:replace(night, "systemLine", function() end)
+            desk.list.rows[row].button:Click()
+            local signal = night.roll.signal
+            function night.roll.signal(roll, guid, at)
+                return signal(roll, guid, at, "P", 1)
+            end
+        end
+    end
+    loot("tiro-senza-riserve", "lootMaster", { { 0, unwanted(1) }, { 18 } })
+    loot("tiro-senza-richieste", "lootMaster", { { 0, unwanted(4) }, { 18 } })
     -- A client that keeps the lines of `/roll` from the addons.
     local function hide(_, stage)
         stage:replace(stage.core.platform.api, "issecretvalue", function(value)

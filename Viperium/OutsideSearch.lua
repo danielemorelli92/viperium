@@ -102,7 +102,7 @@ function Search:party()
                 people[#people + 1] = {
                     guid = type(guid) == "string" and guid or unit,
                     member = member,
-                    name = member and (member.target or member.name) or key and name or addon.L.outsideMember,
+                    name = member and member.target or key and name or addon.L.outsideMember,
                     roles = Model.unitRoles(
                         platform:read(api.UnitGroupRolesAssigned, unit),
                         key and self.heldRoles[key]
@@ -176,8 +176,7 @@ function Search:candidates(key, row)
             and member.level >= row.low
             and member.level <= row.high
         then
-            rows[#rows + 1] =
-                { guid = guid, member = member, name = member.target or member.name, online = true }
+            rows[#rows + 1] = { guid = guid, member = member, name = member.target, online = true }
         end
     end
     table.sort(rows, function(a, b)

@@ -641,7 +641,7 @@ local function guildListings(pass, destination)
                     id = listing.id,
                     input = listing.variant,
                     kind = "guild",
-                    member = owner.target or owner.name or addon.L.none,
+                    member = owner.target or addon.L.none,
                     gearListing = listing,
                     comparison = result,
                 }

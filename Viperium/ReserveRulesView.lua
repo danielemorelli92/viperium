@@ -245,7 +245,7 @@ end
 function View:pickMember()
     local rows = {}
     for guid, member in pairs(self.core.roster.members) do
-        local name = member.target or member.name
+        local name = member.target
         if name and guid ~= self.core.character then
             rows[#rows + 1] = { id = guid, name = name, detail = member.className }
         end

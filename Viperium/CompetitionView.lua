@@ -222,7 +222,7 @@ end
 
 function View:member(guid)
     local member = self.core.roster.members[guid]
-    return Widget.display(member and member.target or L.none)
+    return Widget.memberName(member)
 end
 
 -- The organizer seals after the end; who manages the races of the guild may

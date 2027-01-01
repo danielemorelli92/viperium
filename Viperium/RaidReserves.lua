@@ -321,12 +321,12 @@ function Reserves.read(core, record, at)
         if row.target and #row.items > 0 and row.actor ~= row.target and not record.responses[row.target] then
             add(row.target)
         elseif row.name and #row.items > 0 then
-            local entry = enter(row.slot, { name = row.name }, row)
+            local entry = enter(row.slot, { target = row.name }, row)
             entry.outside, entry.key = true, row.slot:sub(2)
         end
     end
     local function name(entry)
-        return addon.asciiLower(entry.member.target or entry.member.name or "")
+        return addon.asciiLower(entry.member.target or "")
     end
     local function byName(a, b)
         local first, second = name(a), name(b)
@@ -381,7 +381,8 @@ end
 local Calendar = addon.Calendar
 
 --- Stores a row of a raid if its author may write it and it is newer. The
---- caller has already checked the event and its dates.
+--- caller has already checked the event and its dates. Second result true when
+--- it only came after the closing.
 function Calendar:acceptLoot(record, row, copied)
     local event, actor = record.current, row.actor
     local members = self.core.roster.members
@@ -393,7 +394,7 @@ function Calendar:acceptLoot(record, row, copied)
     end
     record.loot = record.loot or {}
     if own and late(record, row) then
-        return false
+        return false, true
     end
     local held = record.loot[row.slot]
     local previous = held

@@ -77,7 +77,6 @@ L.reserves = {
     closeText = "La lista di adesso vale per tutti. Dopo puoi cambiarla solo tu.",
     hardTitle = "Hard reserve",
     hardHelp = "Facoltative: pezzi che la gilda tiene. Tutti le vedono prima di iscriversi.",
-    hardNone = "Nessuna.",
     hardAdd = "Aggiungi un pezzo",
     reason = "Motivo",
     reasons = { O = "Organizzatore", L = "Ufficiali", T = "Tank", H = "Guaritori", B = "Banca" },

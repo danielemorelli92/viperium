@@ -341,7 +341,7 @@ end
 local function entry(guid, member, items)
     return {
         guid = guid,
-        name = member.name or member.target or "?",
+        name = member.target or "?",
         classID = member.classID,
         online = not addon.RosterReader.away(member),
         items = items,

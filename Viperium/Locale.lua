@@ -10,7 +10,8 @@ local L = addon.L
 -- Names of the pages, as the menu, the notices and the search write them.
 L.title = "Viperium"
 -- Shown alone in the chat, in place of the addon (Main.lua).
-L.updateNeedsRestart = "Viperium è stato aggiornato: chiudi e riapri il gioco per usarlo."
+L.updateNeedsRestart =
+    "Viperium è stato aggiornato: chiudi e riapri il gioco per usarlo. Se succede ancora, reinstallalo."
 L.startFailed = "Viperium non è partito. Se lo hai appena aggiornato, chiudi e riapri il gioco."
 L.overview = "Panoramica"
 L.competitions = "Gare"

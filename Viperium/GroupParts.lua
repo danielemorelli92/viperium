@@ -57,7 +57,7 @@ function Parts.author(member, own, brief)
     if not member and not own then
         return L.none
     end
-    local name = own and L.groupsYou or Parts.classed(member.target or member.name, member.classID)
+    local name = own and L.groupsYou or Parts.classed(member.target, member.classID)
     if brief then
         return member and member.level and name .. " · " .. member.level or name
     elseif member and member.className then

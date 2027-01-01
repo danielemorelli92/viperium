@@ -140,6 +140,12 @@ function Service:visible()
     return self:active() or self:recruits() or self.core.policy:displayDirects() == true
 end
 
+--- The name of a member, or the words for who left the guild.
+function Service:memberName(guid)
+    local member = self.core.roster and self.core.roster.members[guid]
+    return member and addon.Widgets.memberName(member) or addon.L.recruit.gone
+end
+
 --- The name of a zone, in the language of the client.
 function Service:zoneName(map)
     local maps = self.core.platform.api.C_Map
@@ -332,6 +338,11 @@ local function keep(self)
     end
 end
 
+-- Who writes alone asks the others which zones they hold; who takes part, in the beacon.
+function Service:askZones()
+    self:whisper(Wire.single(nil, true))
+end
+
 function Service:resumeSession(now)
     local sessions = self:table("sessions")
     local saved, at = sessions and sessions[self.core.character], self.core.platform:serverTime()
@@ -347,6 +358,7 @@ function Service:resumeSession(now)
         self.askAt = now + Service.long
         if saved.solo then
             self.solo = campaign
+            self:askZones()
             return
         end
         self.campaign, self.joined, self.asks = campaign, true, true
@@ -411,8 +423,7 @@ function Service:goAlone()
         own(self, self.solo)
         look(self, now)
         keep(self)
-        -- The others say which zones they hold.
-        self:whisper(Wire.single(nil, true))
+        self:askZones()
     end
     return "recruitJoined"
 end
@@ -729,6 +740,30 @@ local function earlier(packet, campaign)
     return packet.starter < campaign.starter
 end
 
+-- Who starts hears of the zones held by the messages of this member, also alone or when
+-- the campaign is over: those of who takes part are in their beacon. For who is out of
+-- the game speaks the first of the campaign.
+local function tellZones(self, guid, at)
+    local core, told, first = self.core, {}, nil
+    for _, send in ipairs(self.joined and self:own().sends or {}) do
+        told[send.map] = send.at
+    end
+    for _, entry in ipairs(self.joined and self:people() or {}) do
+        first = first or entry.guid ~= guid and entry.guid or nil
+    end
+    for map, zone in pairs(self:table("zones") or {}) do
+        local mine, writer = zone.guid == core.character, core.roster.members[zone.guid]
+        local absent = first == core.character
+            and zone.guid ~= guid
+            and writer
+            and addon.RosterReader.away(writer)
+        if at < zone.at + zone.wait and (mine and told[map] ~= zone.at or not mine and absent) then
+            local send = { map = map, version = zone.version, at = zone.at, wait = zone.wait }
+            self:whisper(Wire.single(send, nil, absent and zone.guid), guid)
+        end
+    end
+end
+
 local function heardBeacon(self, packet, sender, now)
     local at = self.core.platform:serverTime()
     if not at or packet.start > at + 300 or packet.joined > at + 300 then
@@ -745,7 +780,9 @@ local function heardBeacon(self, packet, sender, now)
     end
     local campaign = self.campaign
     local known = campaign.people[sender]
-    local fresh = not known or known.left ~= nil
+    -- Who reloads is never missed by the others, but hears nothing meanwhile.
+    local fresh = not known or known.left ~= nil or packet.asks
+    local since = known and (known.left or at) - Service.silence
     local entry = person(self, sender, campaign)
     for _, field in ipairs({ "recruiter", "away", "idle", "map", "joined", "sends", "stamp" }) do
         entry[field] = packet[field]
@@ -763,25 +800,29 @@ local function heardBeacon(self, packet, sender, now)
             count(campaign, sender, send)
         end
     end
-    if self.joined and packet.asks then
-        self:announce(now + 1 + self.core.platform.jitter())
+    if packet.asks then
+        tellZones(self, sender, at)
+        if self.joined then
+            self:announce(now + 1 + self.core.platform.jitter())
+        end
     end
     if self.joined and fresh and packet.recruiter then
-        self:briefRecruiter(sender)
+        self:briefRecruiter(sender, since)
     end
     self:heardStamp(sender, packet.stamp, now)
 end
 
 -- Somebody wrote without a campaign, or is about to: who holds a zone says so.
 local function heardSingle(self, packet, sender, now)
-    local at, me = self.core.platform:serverTime(), self:own()
+    local at = self.core.platform:serverTime()
     if packet.send and packet.send.at <= at + 5 then
-        hold(self, sender, packet.send)
+        hold(self, packet.writer or sender, packet.send)
     end
-    if packet.asks and me and self.joined then
-        self:announce(now + 1 + self.core.platform.jitter())
-    elseif packet.asks and me and me.sends[1] then
-        self:whisper(Wire.single(me.sends[1]), sender)
+    if packet.asks then
+        tellZones(self, sender, at)
+        if self.joined then
+            self:announce(now + 1 + self.core.platform.jitter())
+        end
     end
 end
 

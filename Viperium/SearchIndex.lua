@@ -269,7 +269,7 @@ function Index:find(text, pages)
         end
     end
     for _, member in ipairs(core.roster.namedMembers) do
-        local name = member.name or member.target
+        local name = member.target
         if name and matches(query, name) then
             result.members[#result.members + 1] = { name = name, member = member }
         end

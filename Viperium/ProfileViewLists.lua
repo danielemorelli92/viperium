@@ -5,7 +5,7 @@ local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
 local Profile = addon.Profile
 local colors, display, setText = Theme.colors, Widgets.display, Theme.setText
 local ProfileView = addon.ProfileView
-local segmentTop, line = ProfileView.ui.segmentTop, ProfileView.ui.line
+local segmentTop, line = ProfileView.ui.segmentTop, Theme.textLine
 local observedLine = ProfileView.ui.observedLine
 
 local function provenance(saved, current, localLabel, cachedLabel, receivedLabel)

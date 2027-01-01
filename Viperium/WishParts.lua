@@ -10,18 +10,6 @@ local dark = Theme.hex("#10150F")
 Parts.ground = Theme.hex("#0E1411")
 Parts.cardHeight = 62
 
-function Parts.line(parent, style, color)
-    local text = Theme.text(parent, style, color)
-    text:SetWordWrap(false)
-    return text
-end
-
-function Parts.title(parent, text)
-    local label = Parts.line(parent, "bar", colors.goldTitle)
-    Theme.setText(label, text)
-    return label
-end
-
 --- The key that saves the item under the pointer, as the game writes it; nil
 --- when the player took it away.
 function Parts.key()
@@ -155,8 +143,8 @@ function Parts.card(parent, core, open)
     Theme.outline(card, colors.panelEdge)
     card.icon = Parts.icon(card, 42, open)
     card.icon:SetPoint("LEFT", 10, 0)
-    card.name = Parts.line(card, "body", colors.text)
-    card.text = Parts.line(card, "meta", colors.secondary)
+    card.name = Theme.textLine(card, "body", colors.text)
+    card.text = Theme.textLine(card, "meta", colors.secondary)
     card.button = Theme.actionButton(card, "secondary", "", 90, function()
         card.run()
     end, 28)

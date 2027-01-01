@@ -29,9 +29,7 @@ local function line(parent, style, color, wrap)
     return region
 end
 
-local function counted(texts, count)
-    return count == 1 and texts[1] or texts[2]:format(count)
-end
+local counted = addon.Widgets.counted
 
 local function slotName(core, slot)
     if slot == "RangedSlot" then

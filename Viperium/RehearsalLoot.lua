@@ -19,7 +19,7 @@ local function group(stage, giver)
         end
         local guid = index == 1 and me(stage) or stage.guests[index - 1]
         local row = core.roster.members[guid]
-        return row and { guid = guid, name = row.target or row.name, class = row.classID, first = index == 1 }
+        return row and { guid = guid, name = row.target, class = row.classID, first = index == 1 }
     end
     local function field(name, other)
         return function(unit)
@@ -183,20 +183,21 @@ local function rolled(stage, state, row, mode, people, numbers)
         end
         stage:soon(10.5, function()
             local roll = night.roll
-            if not roll then
-                return
+            local ranking = roll and roll:ranking() or {}
+            if not ranking[1] then
+                return -- Nobody rolled, or the client hides the rolls.
             end
-            local winners, rows = roll:result(), {}
-            for index, person in ipairs(roll:ranking()) do
+            local winner, rows = roll:result()[1], {}
+            for index, person in ipairs(ranking) do
                 rows[index] = {
                     guid = person.guid,
                     choice = person.choice,
                     value = person.value,
-                    mark = person.guid == winners[1] and "W" or "-",
+                    mark = person.guid == winner and "W" or "-",
                 }
             end
             says(stage, "E", { roll = id, code = "W", rows = rows, ignored = 0 })
-            row.revision, row.state, row.target = 2, "W", winners[1]
+            row.revision, row.state, row.target = 2, "W", winner
             row.how, row.value = mode == "S" and "S" or rows[1].choice, rows[1].value
             says(stage, "I", row)
         end)

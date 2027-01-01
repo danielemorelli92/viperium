@@ -194,7 +194,7 @@ end
 
 function View:member(guid)
     local member = self.core.roster.members[guid]
-    return Widget.display(member and member.target or L.none)
+    return Widget.memberName(member)
 end
 
 -- The tournament banner: kicker, title, then chips and prizes over the

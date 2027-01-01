@@ -1,5 +1,5 @@
 local _, addon = ...
-local L, Theme, Widgets, Words = addon.L, addon.Theme, addon.Widgets, addon.CalendarWords
+local L, Theme, Words = addon.L, addon.Theme, addon.CalendarWords
 local colors = Theme.colors
 local Numbers = addon.RecruitNumbers
 -- Quadro › Reclutamento: the campaigns that are over, for who leads the guild.
@@ -43,7 +43,8 @@ function View.new(core, parent)
                 "when",
                 Words.sentence(Words.shortMoment(past.start, core.platform:serverTime())),
                 colors.text,
-                past.solo and self:name(past.starter) or texts.boardStarter:format(self:name(past.starter))
+                past.solo and self.core.recruiting:memberName(past.starter)
+                    or texts.boardStarter:format(self.core.recruiting:memberName(past.starter))
             )
             row:put("length", Numbers.length(past.stop - past.start), colors.secondary)
             row:put("people", tostring(totals.recruiters + totals.helpers))
@@ -94,11 +95,6 @@ function View.new(core, parent)
     return self
 end
 
-function View:name(guid)
-    local member = self.core.roster and self.core.roster.members[guid]
-    return member and Widgets.display(member.name or member.target or L.none) or L.recruit.gone
-end
-
 function View:refresh()
     local service, texts = self.core.recruiting, L.recruit
     local open, yields = self.open, self.screen == "yield"
@@ -139,8 +135,8 @@ function View:refresh()
         Theme.setText(
             self.detail.about,
             texts.counts:format(
-                open.solo and texts.alone .. " · " .. self:name(open.starter)
-                    or texts.boardStarter:format(self:name(open.starter)),
+                open.solo and texts.alone .. " · " .. self.core.recruiting:memberName(open.starter)
+                    or texts.boardStarter:format(self.core.recruiting:memberName(open.starter)),
                 Numbers.length(open.stop - open.start)
             )
         )

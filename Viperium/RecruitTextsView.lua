@@ -11,11 +11,7 @@ addon.RecruitTextsView = View
 local FIELD, GAP = 46, 14
 local phraseTitles = { h = "handover", g = "guildNote", b = "welcomeGuild", d = "welcomeWhisper" }
 
-local function line(parent, style, color)
-    local text = Theme.text(parent, style, color)
-    text:SetWordWrap(false)
-    return text
-end
+local line = Theme.textLine
 
 local function field(self, changed)
     local box = CreateFrame("Frame", nil, self.scroll.content)
@@ -219,18 +215,9 @@ function View:fit(row, width, least)
 end
 
 function View:arrange()
-    local width = self.scroll:GetWidth() or 0
-    if width <= 0 then
+    local width, put = Widgets.layScroll(self.scroll)
+    if not width then
         return
-    end
-    local content = self.scroll.content
-    content:SetWidth(width)
-    local function put(region, x, y, size)
-        region:ClearAllPoints()
-        region:SetPoint("TOPLEFT", content, "TOPLEFT", x, -y)
-        if size then
-            region:SetWidth(size)
-        end
     end
     put(self.who, 0, 2, width)
     local y = 24

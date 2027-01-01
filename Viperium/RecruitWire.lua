@@ -87,12 +87,13 @@ function Wire.beacon(campaign, person, stamp, asks)
 end
 
 --- A message sent without a campaign, for the waits of the zones; nil only asks
---- the others for theirs.
-function Wire.single(send, asks)
-    return ("S|%s|%s"):format(
+--- the others for theirs. `writer`: who sent it, when who tells it is another.
+function Wire.single(send, asks, writer)
+    local text = ("S|%s|%s"):format(
         send and ("%d.%d.%d.%d"):format(send.map, send.version, send.at, send.wait) or none,
         asks and "Q" or none
     )
+    return writer and text .. "|" .. writer or text
 end
 
 local function unpackSends(text)
@@ -144,8 +145,10 @@ function readers.B(parts)
 end
 
 function readers.S(parts)
-    local sends = #parts == 3 and unpackSends(parts[2])
-    return sends and #sends <= 1 and { kind = "S", send = sends[1], asks = parts[3] == "Q" } or nil
+    local writer = guid(parts[4])
+    local sends = #parts == (writer and 4 or 3) and unpackSends(parts[2])
+    return sends and #sends <= 1 and { kind = "S", send = sends[1], asks = parts[3] == "Q", writer = writer }
+        or nil
 end
 
 function Wire.leave(campaign)

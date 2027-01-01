@@ -13,33 +13,9 @@ addon.GuildGearView = View
 local rowHeight, underHeight, gapHeight, placeHeight = 30, 30, 36, 46
 local fewGear, fewUnder, squares = 8, 5, 12
 
-local function line(parent, style, color, right)
-    local text = Theme.text(parent, style, color)
-    text:SetWordWrap(false)
-    text:SetJustifyH(right and "RIGHT" or "LEFT")
-    return text
-end
+local line, heading = Theme.textLine, Theme.blockTitle
 
-local function heading(parent, text)
-    local label = line(parent, "bar", colors.goldTitle)
-    label:SetText(text)
-    return label
-end
-
-local function memberName(member)
-    return display(member.name or member.target or L.none)
-end
-
-local function hoverRow(parent, height, onClick)
-    local row = CreateFrame("Button", nil, parent)
-    row:SetHeight(height)
-    Theme.line(row, "BOTTOM", colors.divider)
-    Theme.rectangle(row, colors.hover, "HIGHLIGHT"):SetAllPoints()
-    row:SetScript("OnClick", function()
-        onClick(row.entry)
-    end)
-    return row
-end
+local memberName = addon.Widgets.memberName
 
 -- Text in a row from `x`, `width` wide.
 local function cell(row, text, x, width)
@@ -138,7 +114,7 @@ function View:row(index)
     if row then
         return row
     end
-    row = hoverRow(self.content, rowHeight, function(entry)
+    row = addon.Widgets.openingRow(self.content, rowHeight, function(entry)
         local guid = entry.member.guid
         self.open = self.open ~= guid and guid or nil
         self.redraw()
@@ -270,7 +246,7 @@ function View:drawUnder(data)
     for index = 1, count do
         local entry, row = list[index], self.unders[index]
         if not row then
-            row = hoverRow(self.content, underHeight, function(chosen)
+            row = addon.Widgets.openingRow(self.content, underHeight, function(chosen)
                 self.go.member(chosen.member.guid)
             end)
             row.cells = {}

@@ -11,17 +11,6 @@ addon.DungeonQuests = Quests
 local before = 3
 local maximumDrawings = 3
 
-local function join(...)
-    local parts = {}
-    for index = 1, select("#", ...) do
-        local part = select(index, ...)
-        if part and part ~= "" then
-            parts[#parts + 1] = part
-        end
-    end
-    return table.concat(parts, " · ")
-end
-
 local function zone(platform, map)
     local name = map and addon.NameCatalog.zoneName(platform, map)
     return name and Widgets.display(name)
@@ -108,7 +97,7 @@ end
 
 --- Who and where, for an entry of DungeonPlan: "Thrall · Orgrimmar".
 function Quests.where(platform, entry)
-    return join(npcName(entry.npc), placeText(platform, entry, Quests.place(entry), entry.map))
+    return addon.joined(npcName(entry.npc), placeText(platform, entry, Quests.place(entry), entry.map))
 end
 local placeOf = Quests.where
 
@@ -379,7 +368,7 @@ function Quests.steps(platform, entry)
             quest = previous,
             place = Quests.place(previous),
             title = text:format(questName(previous)),
-            meta = join(
+            meta = addon.joined(
                 placeOf(platform, previous),
                 previous.minimum and L.specialFromLevel:format(previous.minimum)
             ),
@@ -493,7 +482,7 @@ local function about(platform, entry)
     elseif entry.after then
         return L.planAfter:format(Widgets.display(entry.after))
     elseif entry.within then
-        return join(npcName(entry.npc), L.dungeonQuestInside)
+        return addon.joined(npcName(entry.npc), L.dungeonQuestInside)
     end
     local guide = not entry.stage and Quests.guide(entry.id)
     return guide and guide.take and guide.take.title or placeOf(platform, entry)

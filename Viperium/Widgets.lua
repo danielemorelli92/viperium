@@ -27,6 +27,19 @@ function Widgets.span(control, parent, left, top, right)
     control:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -right, top)
 end
 
+--- A row of a page that opens something: onClick(row.entry).
+function Widgets.openingRow(parent, height, onClick)
+    local Theme = addon.Theme
+    local row = CreateFrame("Button", nil, parent)
+    row:SetHeight(height)
+    Theme.line(row, "BOTTOM", Theme.colors.divider)
+    Theme.rectangle(row, Theme.colors.hover, "HIGHLIGHT"):SetAllPoints()
+    row:SetScript("OnClick", function()
+        onClick(row.entry)
+    end)
+    return row
+end
+
 -- Items ---------------------------------------------------------------------
 
 local function showItemTooltip(control)
@@ -214,6 +227,24 @@ function Widgets.fitScroll(scroll, height)
     end
 end
 
+--- For a page that places its parts in a scrolled content: its width, the one of the
+--- scroll frame, and put(region, x, y, width). Nothing while the frame has no width.
+function Widgets.layScroll(scroll)
+    local width, content = scroll:GetWidth() or 0, scroll.content
+    if width <= 0 then
+        return nil
+    end
+    content:SetWidth(width)
+    return width,
+        function(region, x, y, size)
+            region:ClearAllPoints()
+            region:SetPoint("TOPLEFT", content, "TOPLEFT", x, -y)
+            if size then
+                region:SetWidth(size)
+            end
+        end
+end
+
 --- Draws the content of a scroll frame that hangs from its left side:
 --- `draw(width)` places it and returns its height. The content has the whole
 --- `width` when it fits, else it leaves the room of the bar.
@@ -235,4 +266,14 @@ end
 
 function Widgets.display(text)
     return (text:gsub("%c", " "):gsub("|", "||"))
+end
+
+--- A count in words: `forms` = { the one for 1, the one for the others }.
+function Widgets.counted(forms, count)
+    return (count == 1 and forms[1] or forms[2]):format(count)
+end
+
+--- The name of a member of the guild (RosterReader), or the word for nobody.
+function Widgets.memberName(member)
+    return Widgets.display(member and member.target or addon.L.none)
 end

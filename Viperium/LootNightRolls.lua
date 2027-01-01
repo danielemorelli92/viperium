@@ -94,8 +94,12 @@ local function tellRoll(self, now)
     end
     local piece = night.pieces[roll.piece]
     local boss, list = night.bosses[piece.boss], {}
-    boss.night, piece.night = night.id, night.id
-    self:send("B", boss, true)
+    if boss then
+        -- Unknown to who took over the loot while the evening was arriving.
+        boss.night = night.id
+        self:send("B", boss, true)
+    end
+    piece.night = night.id
     self:send("I", piece, true)
     if roll.mode ~= "F" then
         for guid, person in pairs(roll.people) do
@@ -210,25 +214,37 @@ function Night:cancelRoll()
     self:changed()
 end
 
+-- Whether a piece of the last roll has been handed over: its result stays.
+local function handed(self)
+    for _, id in ipairs(self.outcome and self.outcome.given or {}) do
+        if self:data().pieces[id].state == "D" then
+            return true
+        end
+    end
+    return false
+end
+
+-- The pieces of the last roll are to give again.
+local function takeBack(self)
+    for _, id in ipairs(self.outcome and self.outcome.given or {}) do
+        local piece = self:data().pieces[id]
+        piece.state, piece.target, piece.how, piece.value = "N", nil, nil, nil
+        self:write(piece)
+    end
+end
+
 --- Rolls again for the pieces of the last roll, as if it had not been.
 function Night:repeatRoll()
     local outcome = self.outcome
     if not outcome or not self:gives() then
         return "lootGone"
+    elseif handed(self) then
+        return "lootHanded"
     end
-    local first
-    for _, id in ipairs(outcome.given or {}) do
-        local piece = self:data().pieces[id]
-        if piece.state == "D" then
-            return "lootHanded"
-        end
-        piece.state, piece.target, piece.how, piece.value = "N", nil, nil, nil
-        self:write(piece)
-        first = first or id
-    end
+    takeBack(self)
     self:send("E", { roll = outcome.roll.id, code = "X", rows = {} }, true)
     self.roll, self.outcome = nil, nil
-    return self:startRoll(first or outcome.roll.piece)
+    return self:startRoll(outcome.given and outcome.given[1] or outcome.roll.piece)
 end
 
 --- Counts a roll that came late, moves one between Need and Greed, or no longer
@@ -237,6 +253,8 @@ function Night:judge(what, guid)
     local roll = self.roll
     if not roll or not self:gives() or roll.tieFollows then
         return
+    elseif what ~= "leave" and handed(self) then
+        return "lootHanded"
     end
     if what == "accept" and roll:accept(guid) or what == "turn" and roll:turn(guid) then
         if roll.phase == "done" then
@@ -262,6 +280,37 @@ function Night:award(piece, guid, how, value)
     self:write(piece)
 end
 
+-- The last roll after a choice by hand: who has each of the pieces it gave. Of
+-- two equal pieces only one may have changed.
+local function outcomeByHand(self, id)
+    local pieces, before = self:data().pieces, self.outcome or {}
+    local given, rows = before.given or {}, before.rows or {}
+    local winners, won = {}, {}
+    if not addon.contains(given, id) then
+        given[#given + 1] = id
+    end
+    for _, other in ipairs(given) do
+        local target = pieces[other].target
+        if target and not won[target] then
+            winners[#winners + 1], won[target] = target, true
+        end
+    end
+    for _, row in ipairs(rows) do
+        row.mark = won[row.guid] and "W" or row.mark == "L" and "L" or "-"
+    end
+    self.outcome = {
+        code = "W",
+        roll = self.roll,
+        rows = rows,
+        winners = winners,
+        given = given,
+        ignored = #self.roll.ignored,
+        byHand = true,
+        at = self.platform:time(),
+    }
+    self:sendOutcome()
+end
+
 --- Chooses by hand who has the piece of the last roll, or any piece.
 function Night:choose(id, guid, how)
     local piece = self:data() and self:data().pieces[id]
@@ -274,22 +323,7 @@ function Night:choose(id, guid, how)
     end
     self:award(piece, guid, how or piece.kind == "H" and "H" or "M")
     if roll and roll.piece == id then
-        local rows = self.outcome and self.outcome.rows or {}
-        for _, row in ipairs(rows) do
-            row.mark = row.guid == guid and "W" or row.mark == "L" and "L" or "-"
-        end
-        self.outcome = {
-            code = "W",
-            roll = roll,
-            rows = rows,
-            winners = { guid },
-            given = { id },
-            ignored = #roll.ignored,
-            byHand = true,
-            at = self.platform:time(),
-        }
-        self:tellOutcome(piece)
-        self:sendOutcome()
+        outcomeByHand(self, id)
     end
     self:review(piece.boss)
     self:changed()
@@ -326,13 +360,8 @@ end
 function Night:finish(anew)
     local roll, night = self.roll, self:data()
     local piece = night.pieces[roll.piece]
-    if anew and self.outcome then
-        for _, id in ipairs(self.outcome.given) do
-            if night.pieces[id].state == "D" then
-                return
-            end
-            night.pieces[id].state = "N"
-        end
+    if anew then
+        takeBack(self)
     end
     local winners, tied, left = roll:result()
     local marks, rows, given = {}, {}, {}

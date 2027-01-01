@@ -19,17 +19,6 @@ local function line(rows, title, detail, item)
     rows[#rows + 1] = { title = title, detail = detail, item = item }
 end
 
-local function join(...)
-    local parts = {}
-    for index = 1, select("#", ...) do
-        local part = select(index, ...)
-        if part and part ~= "" then
-            parts[#parts + 1] = part
-        end
-    end
-    return table.concat(parts, " · ")
-end
-
 local function zone(platform, id)
     local name = id and Names.zoneName(platform, id)
     return name and Widgets.display(name)
@@ -44,7 +33,7 @@ local function reward(rows, item, source, service)
     line(
         rows,
         item.name and Widgets.display(addon.GameNames.item(item.name)),
-        join(source, score, slot, p.buildNote(result)),
+        addon.joined(source, score, slot, p.buildNote(result)),
         item.id
     )
     rows[#rows].link = result and result.item.link
@@ -129,7 +118,7 @@ local function planText(platform, entry)
     else
         text = where ~= "" and L.planTake:format(where) or L.planTakeUnknown
     end
-    return join(
+    return addon.joined(
         text,
         entry.dungeon and L.planElsewhere:format(dungeonName(platform, entry.dungeon)),
         entry.minimum and L.specialFromLevel:format(entry.minimum),
@@ -190,7 +179,7 @@ local function questPanels(platform, row, sections, expanded)
             local state = entry.now and (entry.stage or "offer") or "waiting"
             local text = planText(platform, entry)
             if index > #job.steps and not entry.outside and not entry.within then
-                text = join(text, L.planThenInside)
+                text = addon.joined(text, L.planThenInside)
             end
             add(rows, state, entry, text, entry.now == true).number = job.done + index
         end
@@ -210,7 +199,7 @@ local function questPanels(platform, row, sections, expanded)
     if #plan.pickup > 0 then
         local rows = panel(L.planPickup, #plan.pickup, "offer")
         for _, entry in ipairs(plan.pickup) do
-            local text = join(planText(platform, entry), entry.outside and L.planOutside)
+            local text = addon.joined(planText(platform, entry), entry.outside and L.planOutside)
             add(rows, "offer", entry, text, true)
         end
     end
@@ -236,7 +225,7 @@ local function questPanels(platform, row, sections, expanded)
             local after = entry.after and L.planAfter:format(Widgets.display(entry.after))
             local before = entry.before
                 and (entry.before == 1 and L.planPrequestOne or L.planPrequestCount:format(entry.before))
-            add(rows, "waiting", entry, after or join(planText(platform, entry), before))
+            add(rows, "waiting", entry, after or addon.joined(planText(platform, entry), before))
         end
     end
     if #sections == 0 then
@@ -304,7 +293,7 @@ local function lootPanel(row, sections, service, expanded)
         local result = item.comparisonResult
         rows[#rows + 1] = {
             title = item.name and Widgets.display(addon.GameNames.item(item.name)),
-            detail = join(table.concat(sources, ", "), item.slot and L.equipmentSlots[item.slot]),
+            detail = addon.joined(table.concat(sources, ", "), item.slot and L.equipmentSlots[item.slot]),
             item = item.id,
             link = result and result.item and result.item.link,
             value = lootValue(item, service),

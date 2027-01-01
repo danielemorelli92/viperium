@@ -12,28 +12,7 @@ addon.GuildBoardView = View
 local tileHeight, lineHeight, watchHeight = 84, 30, 50
 local gap = 32
 
-local function line(parent, style, color)
-    local text = Theme.text(parent, style, color)
-    text:SetWordWrap(false)
-    return text
-end
-
-local function title(parent, text)
-    local label = line(parent, "bar", colors.goldTitle)
-    label:SetText(text)
-    return label
-end
-
-local function hoverRow(parent, height, onClick)
-    local row = CreateFrame("Button", nil, parent)
-    row:SetHeight(height)
-    Theme.line(row, "BOTTOM", colors.divider)
-    Theme.rectangle(row, colors.hover, "HIGHLIGHT"):SetAllPoints()
-    row:SetScript("OnClick", function()
-        onClick(row.entry)
-    end)
-    return row
-end
+local line, title = Theme.textLine, Theme.blockTitle
 
 --- go = { member(guid), members(), crafting(), goals(raid), dungeon(key) }.
 function View.new(core, frame, heading, go)
@@ -133,9 +112,7 @@ function View.new(core, frame, heading, go)
     return self
 end
 
-local function memberName(member)
-    return display(member.name or member.target or L.none)
-end
+local memberName = Widgets.memberName
 
 function View:drawTiles(data)
     local raids, orders = data.raids, data.orders
@@ -206,7 +183,7 @@ function View:drawCrafts(data)
     for index, craft in ipairs(data.crafts) do
         local row = self.crafts[index]
         if not row then
-            row = hoverRow(self.scroll.content, lineHeight, function(entry)
+            row = Widgets.openingRow(self.scroll.content, lineHeight, function(entry)
                 if entry.member then
                     self.go.member(entry.member.guid)
                 else
@@ -249,7 +226,7 @@ function View:drawWatch(data)
     for index, entry in ipairs(data.watch) do
         local row = self.watches[index]
         if not row then
-            row = hoverRow(self.scroll.content, watchHeight, function(chosen)
+            row = Widgets.openingRow(self.scroll.content, watchHeight, function(chosen)
                 self:openWatch(chosen)
             end)
             row.name = line(row, "body", colors.text)
@@ -285,18 +262,9 @@ function View:drawWatch(data)
 end
 
 function View:arrange()
-    local width = self.scroll:GetWidth() or 0
-    if width <= 0 or not self.data then
+    local width, put = Widgets.layScroll(self.scroll)
+    if not width or not self.data then
         return
-    end
-    local content = self.scroll.content
-    content:SetWidth(width)
-    local function put(region, x, y, size)
-        region:ClearAllPoints()
-        region:SetPoint("TOPLEFT", content, "TOPLEFT", x, -y)
-        if size then
-            region:SetWidth(size)
-        end
     end
     self.hint:SetShown(width >= 700)
     local columns = width >= 860 and 4 or 2

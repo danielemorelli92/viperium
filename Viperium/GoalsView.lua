@@ -13,17 +13,7 @@ addon.GoalsView = View
 local heroHeight, rowHeight, lineHeight, memberHeight = 116, 54, 34, 30
 local gap = 36
 
-local function line(parent, style, color)
-    local text = Theme.text(parent, style, color)
-    text:SetWordWrap(false)
-    return text
-end
-
-local function title(parent, text)
-    local label = line(parent, "bar", colors.goldTitle)
-    label:SetText(text)
-    return label
-end
+local line, title = Theme.textLine, Theme.blockTitle
 
 -- A bar with one or two coloured shares.
 local function meter(parent, height)
@@ -250,10 +240,7 @@ function View:drawOthers(upcoming, at)
             rows[#rows + 1] = {
                 name = L.goalsCraft:format(display(goal.name)),
                 share = goal.count / goal.total,
-                count = L.goalsCraftCount:format(
-                    display(goal.member.name or goal.member.target or L.none),
-                    goal.count
-                ),
+                count = L.goalsCraftCount:format(Widgets.memberName(goal.member), goal.count),
                 open = self.go.members,
             }
         end
@@ -307,7 +294,7 @@ function View:drawMembers()
                 or fit.percent < 100 and L.goalsMemberNear
                 or L.goalsMemberDone
         end
-        Theme.setText(row.name, display(entry.member.name or entry.member.target or L.none))
+        Theme.setText(row.name, Widgets.memberName(entry.member))
         row.name:SetTextColor(unpack(Theme.classColor(entry.member.classID)))
         Theme.setText(row.role, L.calendarRoles[entry.role] or "")
         Theme.setText(row.percent, fit and L.goalsShare:format(fit.percent) or "–")
@@ -318,122 +305,128 @@ function View:drawMembers()
     end
 end
 
-function View:arrange()
-    local width = self.scroll:GetWidth() or 0
-    if width <= 0 or not self.raid then
-        return
+-- The squad: its seats, how many come and how ready they are on the average.
+local function arrangeSquad(self, put, y, width)
+    put(self.seats.frame, 0, y)
+    y = y + self.seats:arrange(width) + 22
+    put(self.squadTitle, 0, y)
+    local x = 0
+    for index = #self.squadCounts, 1, -1 do
+        local text = self.squadCounts[index]
+        local size = (text:GetText() or "") ~= "" and math.ceil(Theme.textWidth(text, 7)) + 2 or 0
+        text:ClearAllPoints()
+        text:SetPoint("TOPRIGHT", self.scroll.content, "TOPLEFT", width - x, -y - 3)
+        x = x + size + (size > 0 and 18 or 0)
     end
-    self.scroll.content:SetWidth(width)
-    local content, y = self.scroll.content, 0
-    local function put(region, x, at, size)
-        region:ClearAllPoints()
-        region:SetPoint("TOPLEFT", content, "TOPLEFT", x, -at)
-        if size then
-            region:SetWidth(size)
-        end
-        region:Show()
-    end
-    -- In a narrow window the buttons leave the line of the date.
-    self.guide:ClearAllPoints()
-    self.guide:SetPoint(width >= 760 and "BOTTOMRIGHT" or "TOPRIGHT", -16, width >= 760 and 14 or -14)
-    self.when:SetPoint(
-        "RIGHT",
-        width >= 760 and self.main or self.band.top,
-        width >= 760 and "LEFT" or "RIGHT",
-        -14,
-        0
-    )
-    local team = self.team
-    for _, region in ipairs({ self.squadTitle, self.squadBar, self.shared }) do
-        region:SetShown(team ~= nil)
-    end
-    if team then
-        put(self.seats.frame, 0, y)
-        y = y + self.seats:arrange(width) + 22
-        put(self.squadTitle, 0, y)
-        local x = 0
-        for index = #self.squadCounts, 1, -1 do
-            local text = self.squadCounts[index]
-            local size = (text:GetText() or "") ~= "" and math.ceil(Theme.textWidth(text, 7)) + 2 or 0
-            text:ClearAllPoints()
-            text:SetPoint("TOPRIGHT", content, "TOPLEFT", width - x, -y - 3)
-            x = x + size + (size > 0 and 18 or 0)
-        end
-        put(self.squadBar, 0, y + 30)
-        self.squadBar:set(width, { 0, (team.average or 0) / 100 })
-        y = y + 60
-    end
-    -- Two columns side by side, or one under the other in a narrow window.
-    if team then
-        local wide = width >= 760 and self.slotCount > 0
-        local left = wide and math.floor((width - gap) * 0.6) or width
-        local bottom = y
-        self.totalTitle:SetShown(self.slotCount > 0)
-        if self.slotCount > 0 then
-            put(self.totalTitle, 0, y)
-            bottom = y + 30
-        end
-        for index = 1, self.slotCount do
-            local row = self.totals[index]
-            put(row, 0, bottom, left)
-            local name = math.min(210, math.floor(left * 0.46))
-            row.name:SetWidth(name)
-            row.count:SetWidth(110)
-            row.bar:ClearAllPoints()
-            row.bar:SetPoint("LEFT", name + 8, 0)
-            row.bar:set(math.max(20, left - name - 134), { 0, row.entry.count / row.entry.total })
-            bottom = bottom + lineHeight
-        end
-        local x, right = wide and left + gap or 0, wide and width - gap - left or width
-        local side = wide and y + 4 or bottom + 8
-        put(self.shared, x, side, right)
-        side = side + math.ceil(self.shared:GetStringHeight() or 28) + 6
-        self.noSquad:Hide()
-        y = math.max(bottom, side) + 20
+    put(self.squadBar, 0, y + 30)
+    self.squadBar:set(width, { 0, (self.team.average or 0) / 100 })
+    return y + 60
+end
+
+-- What the squad misses for each slot and what it shares: two columns side by
+-- side, or one under the other in a narrow window.
+local function arrangeSlots(self, put, y, width)
+    local wide = width >= 760 and self.slotCount > 0
+    local left = wide and math.floor((width - gap) * 0.6) or width
+    local bottom = y
+    if self.slotCount > 0 then
+        put(self.totalTitle, 0, y)
+        bottom = y + 30
     else
         self.totalTitle:Hide()
-        put(self.noSquad, 0, y + 2, width)
-        y = y + math.ceil(self.noSquad:GetStringHeight() or 40) + 26
     end
-    if self.memberCount > 0 then
-        put(self.detailTitle, 0, y)
-        self.detailHint:ClearAllPoints()
-        self.detailHint:SetPoint("LEFT", self.detailTitle, "RIGHT", 12, -1)
-        self.detailHint:Show()
-        y = y + 28
-        for index = 1, self.memberCount do
-            local row = self.members[index]
-            put(row, 0, y, width)
-            row.name:SetWidth(170)
-            row.role:SetPoint("LEFT", 184, 0)
-            row.role:SetWidth(90)
-            row.percent:SetPoint("LEFT", 278, 0)
-            row.percent:SetWidth(48)
-            row.missing:SetPoint("LEFT", 344, 0)
-            row.missing:SetWidth(math.max(40, width - 348))
-            y = y + memberHeight
-        end
-        y = y + 20
-    else
+    local name = math.min(210, math.floor(left * 0.46))
+    for index = 1, self.slotCount do
+        local row = self.totals[index]
+        put(row, 0, bottom, left)
+        row.name:SetWidth(name)
+        row.count:SetWidth(110)
+        row.bar:ClearAllPoints()
+        row.bar:SetPoint("LEFT", name + 8, 0)
+        row.bar:set(math.max(20, left - name - 134), { 0, row.entry.count / row.entry.total })
+        bottom = bottom + lineHeight
+    end
+    local side = wide and y + 4 or bottom + 8
+    put(self.shared, wide and left + gap or 0, side, wide and width - gap - left or width)
+    side = side + math.ceil(self.shared:GetStringHeight() or 28) + 6
+    return math.max(bottom, side) + 20
+end
+
+-- Who misses what, for who leads.
+local function arrangeMembers(self, put, y, width)
+    if self.memberCount == 0 then
         self.detailTitle:Hide()
         self.detailHint:Hide()
+        return y
     end
+    put(self.detailTitle, 0, y)
+    self.detailHint:ClearAllPoints()
+    self.detailHint:SetPoint("LEFT", self.detailTitle, "RIGHT", 12, -1)
+    self.detailHint:Show()
+    y = y + 28
+    for index = 1, self.memberCount do
+        local row = self.members[index]
+        put(row, 0, y, width)
+        row.name:SetWidth(170)
+        row.role:SetPoint("LEFT", 184, 0)
+        row.role:SetWidth(90)
+        row.percent:SetPoint("LEFT", 278, 0)
+        row.percent:SetWidth(48)
+        row.missing:SetPoint("LEFT", 344, 0)
+        row.missing:SetWidth(math.max(40, width - 348))
+        y = y + memberHeight
+    end
+    return y + 20
+end
+
+-- The other goals of the guild.
+local function arrangeGoals(self, put, y, width)
     put(self.otherTitle, 0, y)
     y = y + 28
+    local name, count = math.floor(width * 0.42), math.floor(width * 0.25)
     for index = 1, self.goalCount do
         local row = self.goals[index]
+        local share = row.entry.share
         put(row, 0, y, width)
-        local name, count = math.floor(width * 0.42), math.floor(width * 0.25)
         row.name:SetWidth(name)
-        row.count:SetWidth(row.entry.share and count or width - name - 16)
-        row.bar:SetShown(row.entry.share ~= nil)
-        if row.entry.share then
+        row.count:SetWidth(share and count or width - name - 16)
+        row.bar:SetShown(share ~= nil)
+        if share then
             row.bar:ClearAllPoints()
             row.bar:SetPoint("LEFT", name + 16, 0)
-            row.bar:set(math.max(20, width - name - count - 40), { 0, row.entry.share })
+            row.bar:set(math.max(20, width - name - count - 40), { 0, share })
         end
         y = y + rowHeight - 14
     end
+    return y
+end
+
+function View:arrange()
+    local width, place = Widgets.layScroll(self.scroll)
+    if not width or not self.raid then
+        return
+    end
+    local function put(region, ...)
+        place(region, ...)
+        region:Show()
+    end
+    -- In a narrow window the buttons leave the line of the date.
+    local wide = width >= 760
+    self.guide:ClearAllPoints()
+    self.guide:SetPoint(wide and "BOTTOMRIGHT" or "TOPRIGHT", -16, wide and 14 or -14)
+    self.when:SetPoint("RIGHT", wide and self.main or self.band.top, wide and "LEFT" or "RIGHT", -14, 0)
+    local y = 0
+    if self.team then
+        self.noSquad:Hide()
+        y = arrangeSlots(self, put, arrangeSquad(self, put, y, width), width)
+    else
+        for _, region in ipairs({ self.squadTitle, self.squadBar, self.shared, self.totalTitle }) do
+            region:Hide()
+        end
+        put(self.noSquad, 0, y + 2, width)
+        y = y + math.ceil(self.noSquad:GetStringHeight() or 40) + 26
+    end
+    y = arrangeGoals(self, put, arrangeMembers(self, put, y, width), width)
     Widgets.fitScroll(self.scroll, y + 8)
 end
 
@@ -467,7 +460,7 @@ function View:refresh()
             L.goalsWhen:format(
                 Words.sentence(Words.moment(entry.event.start)),
                 entry.event.capacity,
-                display(owner and (owner.name or owner.target) or L.none)
+                Widgets.memberName(owner)
             )
         )
         local answer = entry.record.responses[core.character]

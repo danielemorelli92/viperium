@@ -201,7 +201,7 @@ local function detail(row, person, interest, at)
     elseif row.start > at and member then
         return addon.CalendarWords.sentence(addon.CalendarWords.shortMoment(row.start, at))
             .. " · "
-            .. Parts.classed(member.target or member.name, member.classID)
+            .. Parts.classed(member.target, member.classID)
     end
     return Parts.author(member, false, true)
 end

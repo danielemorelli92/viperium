@@ -396,31 +396,25 @@ function World:connect(player, db, setHash)
     return core
 end
 
+--- Gives a message to one client, when it is for it.
+function World.reach(_, packet, recipient)
+    local from = packet.from
+    if not recipient.core or recipient.silenced or recipient == from or recipient.guild ~= from.guild then
+        return
+    end
+    local name, sender = recipient.name:gsub("-", " "), from.name:gsub(" ", "-")
+    local group = packet.channel == "RAID" or packet.channel == "PARTY"
+    if packet.channel == "GUILD" or group and from.grouped and recipient.grouped or packet.target == name then
+        recipient.core:receive(packet.prefix, packet.wire or packet.message, packet.channel, sender)
+    end
+end
+
 function World:deliver()
     local messages = self.messages
     self.messages = {}
     for _, packet in ipairs(messages) do
         for _, recipient in ipairs(self.players) do
-            if
-                recipient.core
-                and not recipient.silenced
-                and recipient ~= packet.from
-                and recipient.guild == packet.from.guild
-            then
-                local recipientName = recipient.name:gsub("-", " ")
-                local grouped = (packet.channel == "RAID" or packet.channel == "PARTY")
-                    and packet.from.grouped
-                    and recipient.grouped
-                if packet.channel == "GUILD" or grouped or packet.target == recipientName then
-                    local sender = packet.from.name:gsub(" ", "-")
-                    recipient.core:receive(
-                        packet.prefix,
-                        packet.wire or packet.message,
-                        packet.channel,
-                        sender
-                    )
-                end
-            end
+            self:reach(packet, recipient)
         end
     end
 end

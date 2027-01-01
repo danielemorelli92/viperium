@@ -5,7 +5,7 @@ local L, Theme = addon.L, addon.Theme
 local colors = Theme.colors
 local display = addon.Widgets.display
 local View = addon.CraftingView
-local line = View.ui.line
+local line, title = Theme.textLine, Theme.blockTitle
 
 -- The professions with recipes, the ones an order can be made with.
 local ordered = {
@@ -21,12 +21,6 @@ local ordered = {
 }
 local rowHeight, askedHeight, columnGap = 46, 42, 40
 local mostAsked = 3
-
-local function title(parent, text)
-    local label = line(parent, "bar", colors.goldTitle)
-    label:SetText(text)
-    return label
-end
 
 local function buildSkill(self, index)
     local row = CreateFrame("Frame", nil, self.profileScroll.content)
@@ -237,7 +231,7 @@ function View:refreshRegistration()
     end
     self.profileScroll.content:SetWidth(width)
     local member = core.roster.members[core.character]
-    local name = display(member and member.target or L.none)
+    local name = addon.Widgets.memberName(member)
     Theme.setText(
         self.profileWho,
         member and member.level and L.craftProfileWho:format(name, member.level) or name

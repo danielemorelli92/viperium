@@ -389,7 +389,7 @@ function Release:debugReports()
                 reports[guid] = nil
             else
                 rows[#rows + 1] = {
-                    name = member.target or member.name or guid,
+                    name = member.target or guid,
                     version = row.version,
                     at = row.at,
                 }
@@ -400,7 +400,7 @@ function Release:debugReports()
         local member = core.roster.members[core.character]
         if member then
             rows[#rows + 1] = {
-                name = member.target or member.name or core.character,
+                name = member.target or core.character,
                 version = self.current.text,
                 at = now,
             }

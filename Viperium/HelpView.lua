@@ -13,11 +13,7 @@ addon.HelpView = View
 local rowHeight, headHeight, boxHeight = 48, 20, 132
 local slot, needSlot, gap = 32, 24, 14
 
-local function line(parent, style, color)
-    local text = Theme.text(parent, style, color)
-    text:SetWordWrap(false)
-    return text
-end
+local line = Theme.textLine
 
 -- A title; pointing at it says what the list goes by.
 local function heading(parent, title, hint)
@@ -194,7 +190,7 @@ end
 
 function View:memberName(row)
     local member = self.core.roster and self.core.roster.members[row.guid]
-    return display(member and (member.name or member.target) or row.member or L.none)
+    return display(member and member.target or row.member or L.none)
 end
 
 local function slotNames(slots)
@@ -261,7 +257,7 @@ end
 function View:drawGive(row, entry)
     row.entry = entry
     local member = entry.member
-    Theme.setText(row.name, display(member.name or member.target or L.none))
+    Theme.setText(row.name, Widgets.memberName(member))
     row.name:SetTextColor(unpack(Theme.classColor(member.classID)))
     Theme.setText(
         row.class,

@@ -255,10 +255,6 @@ end
 
 -- What each card says ------------------------------------------------------
 
-local function plural(forms, count)
-    return (count == 1 and forms[1] or forms[2]):format(count)
-end
-
 local function invitation(self, campaign)
     local service, texts = self.core.recruiting, L.recruit
     local function later()
@@ -267,7 +263,7 @@ local function invitation(self, campaign)
     return {
         title = texts.title,
         lines = {
-            { texts.started:format(self.hud:name(campaign.starter)) },
+            { texts.started:format(self.core.recruiting:memberName(campaign.starter)) },
             { texts.startedAbout, colors.secondary, true },
         },
         rows = {
@@ -296,7 +292,7 @@ local function lastRecruiter(self)
         title = texts.lastTitle,
         lines = {
             { texts.lastText },
-            waiting > 0 and { plural(texts.lastOpen, waiting), colors.secondary, true } or nil,
+            waiting > 0 and { Widgets.counted(texts.lastOpen, waiting), colors.secondary, true } or nil,
         },
         rows = {
             {
@@ -348,7 +344,7 @@ function contacts.helper(service, contact, act, texts)
     local pass = { texts.pass, free > 0 and "primary" or "secondary", act.pass, 0.68 }
     return {
         { service:quote(contact) },
-        { free > 0 and plural(texts.passAbout, free) or texts.passNobody, colors.secondary, true },
+        { free > 0 and Widgets.counted(texts.passAbout, free) or texts.passNobody, colors.secondary, true },
     }, { { write, pass }, { { texts.discard, "secondary", act.discard } } }
 end
 
@@ -434,7 +430,7 @@ local function contactCard(self, entry)
         self.hud:invite(contact)
     end
     local lines, rows, title = contacts[entry.kind](service, contact, act, texts, function(guid)
-        return self.hud:name(guid)
+        return self.core.recruiting:memberName(guid)
     end)
     return {
         title = title or Widgets.display(contact.name),

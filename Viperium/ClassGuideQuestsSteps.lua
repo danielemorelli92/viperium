@@ -195,102 +195,121 @@ function View:questStepIcons(card, step, y, width)
     return used > 0 and y + 38 or y
 end
 
-function View:questStep(row, index)
-    local blocks, step, reading = self.blocks, row.steps[index], row.reading.states[index]
-    local card, width = blocks:block("questStep", newStep(self)), blocks.width
-    local state, current = reading.state, index == row.reading.current
-    local mapped, done = Quests.open[state] == true, state == "done"
-    local full = index == (self.questOpen or row.reading.current)
-    card.quest, card.index, card.open, card.top = reading.quest, index, full, blocks.y
+-- Its line: the number or the check, the name, how it stands and the map.
+local function drawLine(self, card, row, index, width)
+    local step, reading = row.steps[index], row.reading.states[index]
+    local state, full, done = reading.state, card.open, reading.state == "done"
+    local mapped = full and Quests.open[state] == true
     card.fill:SetColorTexture(unpack(full and colors.panelHeader or colors.surface))
     Theme.setOutline(card.edges, full and colors.selectedEdge or colors.divider)
     card.disc:SetVertexColor(unpack(done and colors.emerald or colors.backdrop))
     Theme.setText(card.number, done and "" or tostring(index))
     card.check:SetShown(done)
     Theme.setIcon(card.arrow, full and "down" or "right")
-    card.go:SetShown(full and mapped)
+    card.go:SetShown(mapped)
     -- One gold button: the step to do now.
-    Theme.styleButton(card.go, current and "primary" or "secondary")
+    Theme.styleButton(card.go, index == row.reading.current and "primary" or "secondary")
     local caption = state == "level" and L.classGuideFrom:format(math.max(row.chain.level, step.level or 0))
         or state ~= "waiting" and L.classQuestStates[state]
         or ""
-    local right = full and mapped and 124 or 38
+    local right = mapped and 124 or 38
     Theme.setText(card.note, caption)
     card.note:SetTextColor(unpack(stateColors[state] or colors.muted))
     card.note:ClearAllPoints()
     card.note:SetPoint("RIGHT", card, "TOPRIGHT", -right, -22)
-    local room = width - 52 - 12
     card.name:SetWidth(math.max(60, width - 52 - right - math.ceil(Theme.textWidth(card.note, 6)) - 12))
     Theme.fitText(card.name, self:questName(step, reading.quest), "body")
     card.name:SetTextColor(
         unpack(done and not full and colors.muted or full and colors.goldTitle or colors.text)
     )
-    local face = full and step.boss and addon.DungeonData.bossPortraits[step.boss]
-    card.face:SetShown(face ~= nil and face ~= false)
-    if face then
-        addon.BossPortrait.set(card.face, self.core.platform, {
-            kind = "boss",
-            portrait = face,
-            level = addon.DungeonData.bossLevels[step.boss],
-        })
-        card.face:ClearAllPoints()
-        card.face:SetPoint("TOPRIGHT", -14, -44)
-        room = room - 68
+end
+
+-- The boss of the step at the right of its words; true when there is a portrait.
+local function drawFace(self, card, boss)
+    local face = boss and addon.DungeonData.bossPortraits[boss]
+    card.face:SetShown(face and true or false)
+    if not face then
+        return false
     end
+    addon.BossPortrait.set(card.face, self.core.platform, {
+        kind = "boss",
+        portrait = face,
+        level = addon.DungeonData.bossLevels[boss],
+    })
+    card.face:ClearAllPoints()
+    card.face:SetPoint("TOPRIGHT", -14, -44)
+    return true
+end
+
+-- What the open step says under its line, from who gives it to its map; returns
+-- the height of the card and how many facts and sentences it has.
+local function drawWords(self, card, step, reading, width)
+    local state, faced = reading.state, drawFace(self, card, step.boss)
+    local room = width - 52 - 12 - (faced and 68 or 0)
     local y, facts, lines = 40, 0, 0
-    if full then
-        card.links = {}
-        local function say(text, glyph, color)
-            lines = lines + 1
-            y = sentence(card, lines, text, y, room, glyph, color)
+    card.links = {}
+    local function say(text, glyph, color)
+        lines = lines + 1
+        y = sentence(card, lines, text, y, room, glyph, color)
+    end
+    local function tell(name, value, left)
+        if value then
+            facts = facts + 1
+            y = fact(card, facts, name, value, y, room, left or 52)
         end
-        local function tell(name, value, left)
-            if value then
-                facts = facts + 1
-                y = fact(card, facts, name, value, y, room, left or 52)
-            end
+    end
+    local function answer(notes, left)
+        local before = facts
+        for _, key in ipairs(Quests.answers) do
+            tell(L.classQuestAnswers[key], notes[key] and linked(card, step, notes[key]), left)
         end
-        local function answer(notes, left)
-            local before = facts
-            for _, key in ipairs(Quests.answers) do
-                tell(L.classQuestAnswers[key], notes[key] and linked(card, step, notes[key]), left)
-            end
-            y = facts > before and y + 4 or y
-        end
-        -- A quest in the journal has only to be handed in.
-        if state ~= "active" and state ~= "ready" then
-            tell(L.classQuestFrom, self:questGivers(step, card))
-        end
-        tell(L.classQuestTo, self:questWhere(addon.QuestPlaces.finish(reading.quest), card))
-        local group = step.group or nil
-        tell(
-            L.classQuestWho,
-            step.dungeon
-                    and L.classQuestInside:format(
-                        Widgets.display(addon.DungeonCatalogue.name(self.core.platform, step.dungeon))
-                    )
-                or group and L.classQuestGroups[group]
-        )
-        y = y + 4
-        say(linked(card, step, step[3]))
-        answer(step)
-        for _, part in ipairs(Quests.parts(step)) do
-            say(linked(card, step, part[1]), "arrow", colors.gold)
-            answer(part, 74)
-        end
-        y = self:questStepIcons(card, step, y, room)
-        if step.warn then
-            say(linked(card, step, step.warn), "watch", Theme.chipStyles.red[3])
-        end
-        if step.lost then
-            say(L.classQuestLost:format(linked(card, step, step.lost)), "arrow", colors.info)
-        end
-        if face then
-            y = math.max(y, 106)
-        end
-        local left = width >= 520 and 52 or 12
-        y = self:questMap(card, step, reading, left, y + 4, width - left - 14) + 4
+        y = facts > before and y + 4 or y
+    end
+    -- A quest in the journal has only to be handed in.
+    if state ~= "active" and state ~= "ready" then
+        tell(L.classQuestFrom, self:questGivers(step, card))
+    end
+    tell(L.classQuestTo, self:questWhere(addon.QuestPlaces.finish(reading.quest), card))
+    local dungeon = step.dungeon and addon.DungeonCatalogue.name(self.core.platform, step.dungeon)
+    tell(
+        L.classQuestWho,
+        dungeon and L.classQuestInside:format(Widgets.display(dungeon))
+            or step.group and L.classQuestGroups[step.group]
+    )
+    y = y + 4
+    say(linked(card, step, step[3]))
+    answer(step)
+    for _, part in ipairs(Quests.parts(step)) do
+        say(linked(card, step, part[1]), "arrow", colors.gold)
+        answer(part, 74)
+    end
+    y = self:questStepIcons(card, step, y, room)
+    if step.warn then
+        say(linked(card, step, step.warn), "watch", Theme.chipStyles.red[3])
+    end
+    if step.lost then
+        say(L.classQuestLost:format(linked(card, step, step.lost)), "arrow", colors.info)
+    end
+    if faced then
+        y = math.max(y, 106)
+    end
+    local left = width >= 520 and 52 or 12
+    y = self:questMap(card, step, reading, left, y + 4, width - left - 14) + 4
+    return y, facts, lines
+end
+
+--- One step of the quest: its line, and the rest when it is the open one.
+function View:questStep(row, index)
+    local blocks, step, reading = self.blocks, row.steps[index], row.reading.states[index]
+    local card, width = blocks:block("questStep", newStep(self)), blocks.width
+    card.quest, card.index, card.top = reading.quest, index, blocks.y
+    card.open = index == (self.questOpen or row.reading.current)
+    drawLine(self, card, row, index, width)
+    local height, facts, lines = 44, 0, 0
+    if card.open then
+        height, facts, lines = drawWords(self, card, step, reading, width)
     else
+        card.face:Hide()
         View.hideQuestMap(card)
         for _, icon in ipairs(card.icons) do
             icon:Hide()
@@ -304,7 +323,6 @@ function View:questStep(row, index)
         card.lines[position].glyph:Hide()
         card.lines[position].text:Hide()
     end
-    local height = full and y or 44
     card:SetSize(width, height)
     blocks.y = blocks.y + height + 6
 end

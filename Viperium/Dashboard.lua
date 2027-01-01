@@ -30,8 +30,7 @@ function Dashboard:orderTitle(order)
 end
 
 function Dashboard:memberName(guid)
-    local member = guid and self.core.roster.members[guid]
-    return member and display(member.target or member.name) or L.none
+    return addon.Widgets.memberName(guid and self.core.roster.members[guid])
 end
 
 -- Open orders on the board I can see, and those I can craft.

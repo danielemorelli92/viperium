@@ -118,8 +118,80 @@ local function buildRow(panel, index)
     return row
 end
 
+-- The wait for the server: the die still, and points that run around it.
+local function waitSign(panel)
+    local wait = CreateFrame("Frame", nil, panel)
+    wait:SetSize(96, 96)
+    Kit.sign(wait, "N", 96):SetPoint("CENTER")
+    local points, angle = {}, 0
+    for index = 1, 10 do
+        points[index] = Theme.disc(wait, 9 - index * 0.6, colors.title, "OVERLAY")
+        points[index]:SetAlpha(1.05 - index * 0.1)
+    end
+    local function turn(_, elapsed)
+        angle = angle + (elapsed or 0) * 4
+        for index, point in ipairs(points) do
+            local at = angle - index * 0.2
+            point:ClearAllPoints()
+            point:SetPoint("CENTER", wait, "CENTER", math.sin(at) * 60, math.cos(at) * 60)
+        end
+    end
+    wait:SetScript("OnUpdate", turn)
+    turn(nil, 0)
+    return wait
+end
+
+-- What comes and goes: every part is placed again at each drawing.
+local function buildParts(self, panel)
+    local parts = {}
+    self.parts, self.rows = parts, {}
+    local function part(key, region)
+        parts[key] = region
+        region:Hide()
+        return region
+    end
+    local function acts(name)
+        return function()
+            self:act(name)
+        end
+    end
+    local glow = part("glow", Kit.sign(panel, "glow", 150, "BORDER"))
+    glow:SetVertexColor(1, 0.83, 0.5)
+    glow:SetAlpha(0.3)
+    part("count", numeral(panel, 58))
+    for _, key in ipairs({ "N", "G", "P" }) do
+        part(
+            key,
+            Kit.choice(panel, key, ({ N = 92, G = 70, P = 52 })[key], function()
+                self.night:press(key)
+                self:draw()
+            end)
+        )
+    end
+    part("main", Kit.button(panel, "primary", 44, 17, acts("main")))
+    part("quiet", Kit.quiet(panel, 14, colors.soft, acts("quiet")))
+    part(
+        "more",
+        Kit.quiet(panel, 13, colors.soft, function()
+            self:toggleMenu()
+        end)
+    )
+    part("note", Kit.text(panel, 14, colors.title)):SetWidth(width - 44)
+    part("note2", Kit.text(panel, 12, colors.soft)):SetWidth(width - 44)
+    for index = 1, 2 do
+        part("tie" .. index, numeral(panel, 44))
+        part("tieName" .. index, Kit.text(panel, 13))
+    end
+    for index = 1, most do
+        self.rows[index] = part("row" .. index, buildRow(panel, index))
+    end
+    part("wait", waitSign(panel))
+    self.die = addon.LootDie.new(panel)
+    parts.die = self.die
+    self.die:SetPoint("CENTER", panel, "TOP", 0, -186)
+end
+
 local function build(self)
-    local night = self.night
     local frame = Kit.window(width, medalSize, function()
         self:dismiss()
     end)
@@ -142,81 +214,7 @@ local function build(self)
     frame.about:SetPoint("TOPRIGHT", -24, -84)
     frame.about:SetHeight(32)
     frame.about:SetJustifyV("TOP")
-    -- What comes and goes: every part is placed again at each drawing.
-    local parts = {}
-    self.parts = parts
-    local function part(key, region)
-        parts[key] = region
-        region:Hide()
-        return region
-    end
-    local glow = part("glow", Kit.sign(panel, "glow", 150, "BORDER"))
-    glow:SetVertexColor(1, 0.83, 0.5)
-    glow:SetAlpha(0.3)
-    part("count", numeral(panel, 58))
-    for _, key in ipairs({ "N", "G", "P" }) do
-        part(
-            key,
-            Kit.choice(panel, key, ({ N = 92, G = 70, P = 52 })[key], function()
-                night:press(key)
-                self:draw()
-            end)
-        )
-    end
-    part(
-        "main",
-        Kit.button(panel, "primary", 44, 17, function()
-            self:act("main")
-        end)
-    )
-    part(
-        "quiet",
-        Kit.quiet(panel, 14, colors.soft, function()
-            self:act("quiet")
-        end)
-    )
-    part(
-        "more",
-        Kit.quiet(panel, 13, colors.soft, function()
-            self:toggleMenu()
-        end)
-    )
-    part("note", Kit.text(panel, 14, colors.title))
-    part("note2", Kit.text(panel, 12, colors.soft))
-    for _, key in ipairs({ "note", "note2" }) do
-        parts[key]:SetWidth(width - 44)
-    end
-    part("tie1", numeral(panel, 44))
-    part("tie2", numeral(panel, 44))
-    part("tieName1", Kit.text(panel, 13))
-    part("tieName2", Kit.text(panel, 13))
-    self.rows = {}
-    for index = 1, most do
-        self.rows[index] = part("row" .. index, buildRow(panel, index))
-    end
-    -- The wait for the server: the die still, and points that run around it.
-    local wait = part("wait", CreateFrame("Frame", nil, panel))
-    wait:SetSize(96, 96)
-    Kit.sign(wait, "N", 96):SetPoint("CENTER")
-    wait.points = {}
-    for index = 1, 10 do
-        local point = Theme.disc(wait, 9 - index * 0.6, colors.title, "OVERLAY")
-        point:SetAlpha(1.05 - index * 0.1)
-        wait.points[index] = point
-    end
-    local function turn(_, elapsed)
-        wait.angle = (wait.angle or 0) + (elapsed or 0) * 4
-        for index, point in ipairs(wait.points) do
-            local angle = wait.angle - index * 0.2
-            point:ClearAllPoints()
-            point:SetPoint("CENTER", wait, "CENTER", math.sin(angle) * 60, math.cos(angle) * 60)
-        end
-    end
-    wait:SetScript("OnUpdate", turn)
-    turn(nil, 0)
-    self.die = addon.LootDie.new(panel)
-    parts.die = self.die
-    self.die:SetPoint("CENTER", panel, "TOP", 0, -186)
+    buildParts(self, panel)
     self:buildMenu()
     self:buildStrip()
     frame:SetScript("OnUpdate", function(_, elapsed)
@@ -646,110 +644,114 @@ function View.say(code)
     end
 end
 
--- What who gives the loot does with a roll that is over.
+-- What who gives the loot does with a roll that is over ---------------------------------
+
+-- The client hid the numbers: the winner is chosen by hand.
+local function decideHidden(self, page, other)
+    self.frame.about:SetText(texts.hidden)
+    hiddenLines(self, page)
+    page:main(texts.choose, other, 10)
+    page:put("note2", 34, 10, texts.pickWinner)
+end
+
+-- Somebody won: the piece `hand` is to be given, or a `late` roll is accepted.
+local function decideWinner(self, page, now, hand, late)
+    local night, outcome, roll, choices = self.night, self.night.outcome, self.roll, self.choices
+    local target = Kit.name(night, hand.target)
+    local value = not outcome.byHand and hand.value
+    self.frame.about:SetText(value and texts.winsWith:format(target, value) or texts.wins:format(target))
+    if late then
+        rank(self, page, outcome.rows, now)
+        page:put("note2", 18, 6, texts.late:format(late.late or 1))
+        page:quiet(texts.accept:format(Kit.name(night, late.guid)), function()
+            View.say(night:judge("accept", late.guid))
+        end, 0)
+    end
+    page:main(texts.giveTo:format((night:nameOf(hand.target))), function()
+        self.handed = { piece = hand.id, how = night:handOver(hand.id) }
+    end, late and 10 or 14)
+    local note, warn = texts.handLater, nil
+    if night.refused == hand.id then
+        note, warn = texts.handRefused, true
+    elseif self.handed and self.handed.piece == hand.id then
+        note = ({ body = texts.handBody, trade = texts.handTrade })[self.handed.how] or note
+        warn = self.handed.how == "later"
+    end
+    page:put("note2", 34, 12, note, warn and colors.warn or colors.soft)
+    for _, row in ipairs(roll.mode == "F" and outcome.rows or {}) do
+        if #choices < 5 and row.value and row.mark ~= "L" then
+            choices[#choices + 1] = {
+                texts.turn[row.choice]:format((night:nameOf(row.guid))),
+                function()
+                    View.say(night:judge("turn", row.guid))
+                end,
+            }
+        end
+    end
+end
+
+local function decideNobody(self, page, late)
+    local night, roll = self.night, self.roll
+    local piece = night:data().pieces[roll.piece]
+    self.frame.about:SetText(texts.nobody)
+    if roll.mode == "S" then
+        page:main(texts.start, function()
+            View.say(night:startRoll(piece.id))
+        end, 14)
+        page:put("note2", 34, 12, texts.nobodySoft)
+    else
+        page:main(texts.bank, function()
+            night:toBank(piece.id)
+        end, 14)
+        page:put("note2", 34, 12, texts.unwanted)
+    end
+    if late then
+        page:quiet(texts.accept:format(Kit.name(night, late.guid)), function()
+            View.say(night:judge("accept", late.guid))
+        end, 0)
+    end
+end
+
 local function decide(self, page, now)
     local night, outcome, roll = self.night, self.night.outcome, self.roll
-    local data = night:data()
-    local hand
+    local pieces, hand, late = night:data().pieces, nil, nil
     for _, id in ipairs(outcome.given or {}) do
-        local piece = data.pieces[id]
+        local piece = pieces[id]
         hand = hand or piece and piece.state == "W" and piece or nil
     end
-    local late
     for _, row in ipairs(outcome.rows) do
         late = late or row.mark == "L" and row or nil
     end
-    local choices = {}
-    self.choices = choices
-    local function other()
-        self.desk:pick(roll.piece, outcome.code == "H" and roll.people or nil)
-    end
+    self.choices = {}
     if outcome.code == "T" then
         self.frame.about:SetText(texts.tieBetween:format(Kit.names(night, outcome.tied, 3)))
         rank(self, page, outcome.rows, now)
         page:put("note", 20, 12, texts.tieWait, colors.title)
         return
-    elseif outcome.code == "H" then
-        self.frame.about:SetText(texts.hidden)
-        hiddenLines(self, page)
-        page:main(texts.choose, other, 10)
-        page:put("note2", 34, 10, texts.pickWinner)
-        choices[1] = {
-            texts.again,
-            function()
-                self.asks = "again"
-            end,
-        }
-    elseif hand then
-        local target = Kit.name(night, hand.target)
-        local value = not outcome.byHand and hand.value
-        self.frame.about:SetText(value and texts.winsWith:format(target, value) or texts.wins:format(target))
-        if late then
-            rank(self, page, outcome.rows, now)
-            page:put("note2", 18, 6, texts.late:format(late.late or 1))
-            page:quiet(texts.accept:format(Kit.name(night, late.guid)), function()
-                night:judge("accept", late.guid)
-            end, 0)
-        end
-        page:main(texts.giveTo:format((night:nameOf(hand.target))), function()
-            self.handed = { piece = hand.id, how = night:handOver(hand.id) }
-        end, late and 10 or 14)
-        local note, warn = texts.handLater, nil
-        if night.refused == hand.id then
-            note, warn = texts.handRefused, true
-        elseif self.handed and self.handed.piece == hand.id then
-            note = ({ body = texts.handBody, trade = texts.handTrade })[self.handed.how] or note
-            warn = self.handed.how == "later"
-        end
-        page:put("note2", 34, 12, note, warn and colors.warn or colors.soft)
-        choices[1] = {
-            texts.again,
-            function()
-                self.asks = "again"
-            end,
-        }
-        choices[2] = { texts.other, other }
-        for _, row in ipairs(roll.mode == "F" and outcome.rows or {}) do
-            if #choices < 5 and row.value and row.mark ~= "L" then
-                choices[#choices + 1] = {
-                    texts.turn[row.choice]:format((night:nameOf(row.guid))),
-                    function()
-                        night:judge("turn", row.guid)
-                    end,
-                }
-            end
-        end
-    elseif outcome.code == "N" then
-        self.frame.about:SetText(texts.nobody)
-        local piece = data.pieces[roll.piece]
-        if roll.mode == "S" then
-            page:main(texts.start, function()
-                View.say(night:startRoll(piece.id))
-            end, 14)
-            page:put("note2", 34, 12, texts.nobodySoft)
-        else
-            page:main(texts.bank, function()
-                night:toBank(piece.id)
-            end, 14)
-            page:put("note2", 34, 12, texts.unwanted)
-        end
-        if late then
-            page:quiet(texts.accept:format(Kit.name(night, late.guid)), function()
-                night:judge("accept", late.guid)
-            end, 0)
-        end
-        choices[1] = {
-            texts.again,
-            function()
-                self.asks = "again"
-            end,
-        }
-        choices[2] = { texts.other, other }
-    else
+    elseif not (hand or outcome.code == "H" or outcome.code == "N") then
         rank(self, page, outcome.rows, now)
         page:put("note", 20, 14, texts.done, colors.good)
         self.gaveAt = self.gaveAt or now
         return
+    end
+    local function other()
+        self.desk:pick(roll.piece, outcome.code == "H" and roll.people or nil)
+    end
+    self.choices[1] = {
+        texts.again,
+        function()
+            self.asks = "again"
+        end,
+    }
+    if outcome.code == "H" then
+        decideHidden(self, page, other)
+    else
+        self.choices[2] = { texts.other, other }
+        if hand then
+            decideWinner(self, page, now, hand, late)
+        else
+            decideNobody(self, page, late)
+        end
     end
     self.gaveAt = nil
     page.more = true

@@ -69,11 +69,11 @@ local function buildCell(self, slot)
     cell.edges = Theme.outline(cell, colors.panelEdge)
     cell.glow = Theme.outline(cell, colors.goldBright, 2, 0, "OVERLAY")
     cell.icon = gear(cell, cellIcon)
-    cell.label = Parts.line(cell, "label", colors.muted)
+    cell.label = Theme.textLine(cell, "label", colors.muted)
     cell.label:SetPoint("TOPLEFT", 60, -7)
-    cell.name = Parts.line(cell, "body", colors.text)
+    cell.name = Theme.textLine(cell, "body", colors.text)
     cell.name:SetPoint("TOPLEFT", 60, -20)
-    cell.text = Parts.line(cell, "meta", colors.secondary)
+    cell.text = Theme.textLine(cell, "meta", colors.secondary)
     cell.text:SetPoint("TOPLEFT", 60, -37)
     local function choose()
         self.slot, self.kind = slot, nil
@@ -87,7 +87,7 @@ end
 -- One of the three pieces of the place: worn now, before the raids, with them.
 local function buildFace(self, index)
     local face = CreateFrame("Button", nil, self.panel)
-    face.label = Parts.line(face, "meta", colors.muted)
+    face.label = Theme.textLine(face, "meta", colors.muted)
     face.label:SetPoint("TOP", 0, -10)
     face.icon = gear(face, 42)
     face.icon:SetPoint("TOP", 0, -30)
@@ -149,7 +149,7 @@ function View.new(core, parent, top, go)
             self.cells[slot] = buildCell(self, slot)
         end
     end
-    self.place, self.how = Parts.title(content, ""), Parts.title(content, "")
+    self.place, self.how = Theme.blockTitle(content, ""), Theme.blockTitle(content, "")
     self.panel = CreateFrame("Frame", nil, content)
     Theme.rectangle(self.panel, Parts.ground):SetAllPoints()
     Theme.outline(self.panel, colors.panelEdge)
@@ -364,18 +364,9 @@ local function arrangeCell(cell, width, small)
 end
 
 function View:arrange()
-    local width = self.scroll:GetWidth() or 0
-    if width <= 0 or not self.road then
+    local width, put = Widgets.layScroll(self.scroll)
+    if not width or not self.road then
         return
-    end
-    local content = self.scroll.content
-    content:SetWidth(width)
-    local function put(region, x, y, size)
-        region:ClearAllPoints()
-        region:SetPoint("TOPLEFT", content, "TOPLEFT", x, -y)
-        if size then
-            region:SetWidth(size)
-        end
     end
     if not self.road.stops then
         put(self.note, 0, 4, width)

@@ -1,7 +1,7 @@
 local _, addon = ...
 local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
 local colors = Theme.colors
-local Service, Numbers = addon.Recruiting, addon.RecruitNumbers
+local Service = addon.Recruiting
 -- Quadro › Reclutamento › Rendimento (owner, 2026-12-31): where, at what hour and on
 -- which day the messages are answered, to choose the next campaigns. The rows are
 -- compared on the answers: who comes in is too few to tell them apart. A click on a
@@ -13,12 +13,7 @@ addon.RecruitYieldView = View
 local TILE, HEAD, ROW, GAP, TIP = 78, 22, 28, 32, 40
 local kinds = { "zone", "band", "day" }
 
-local function line(parent, style, color, right)
-    local text = Theme.text(parent, style, color)
-    text:SetWordWrap(false)
-    text:SetJustifyH(right and "RIGHT" or "LEFT")
-    return text
-end
+local line = Theme.textLine
 
 local function hundred(value)
     return tostring(math.floor(value + 0.5))
@@ -130,7 +125,7 @@ function View:show(span)
     self.data = data
     local total = data.total
     local figures = {
-        { total.sent, Numbers.plural(texts.tileZones, #data.zone) },
+        { total.sent, Widgets.counted(texts.tileZones, #data.zone) },
         { total.replies, total.rate and texts.yieldRate:format(hundred(total.rate)) or "" },
         {
             total.entered,
@@ -187,18 +182,9 @@ function View:show(span)
 end
 
 function View:arrange()
-    local width = self.scroll:GetWidth() or 0
-    if width <= 0 then
+    local width, put = Widgets.layScroll(self.scroll)
+    if not width then
         return
-    end
-    local content = self.scroll.content
-    content:SetWidth(width)
-    local function put(region, x, y, size)
-        region:ClearAllPoints()
-        region:SetPoint("TOPLEFT", content, "TOPLEFT", x, -y)
-        if size then
-            region:SetWidth(size)
-        end
     end
     local wide = width >= 700
     put(self.tip, 0, 0, width)

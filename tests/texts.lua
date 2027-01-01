@@ -48,7 +48,7 @@ test("one member is not written with a plural", function()
     local function known(own, members)
         local recipe = { spell = 1, professionName = "Alchemy", own = own, members = list(members) }
         for _, member in ipairs(recipe.members) do
-            member.name = "Mira"
+            member.target = "Mira"
         end
         return addon.SearchView:detail(recipe)
     end

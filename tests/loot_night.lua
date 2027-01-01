@@ -21,6 +21,13 @@ local function said(world, part)
     return count
 end
 
+-- A client that reloads: the same saved values, and nothing of what was going on.
+local function reload(world, player)
+    local db = player.core.db
+    player.core = nil
+    return world:connect(player, db)
+end
+
 test("the messages of the loot come back whole and malformed ones are refused", function()
     local guid = "Player-1-0000ABCD"
     local function round(kind, row)
@@ -208,6 +215,71 @@ test("the same piece twice is one roll for two", function()
     equal(given[players[3].guid], 60)
 end)
 
+test("of two equal pieces one already handed over keeps the result of both", function()
+    local world, players, cores = Loot.start({ "Muzio", "Zunji", "Kuro", "Brakka" })
+    Loot.kill(world, cores, { d, d })
+    local night = cores[1].lootNight
+    night:startRoll(1)
+    world:step(6)
+    world.numbers = { 60, 90, 20 }
+    for index = 2, 4 do
+        cores[index].lootNight:press("N")
+    end
+    night:press("P")
+    world:step(2)
+    -- Another one by hand for the first piece: the second keeps its owner.
+    equal(night:choose(1, players[4].guid), nil)
+    world:step(2)
+    local winners = {}
+    for _, guid in ipairs(cores[2].lootNight.outcome.winners) do
+        winners[guid] = true
+    end
+    equal(winners[players[4].guid] and winners[players[2].guid], true)
+    equal(winners[players[3].guid], nil)
+    world.body = { d, d }
+    night:opened()
+    night:handOver(2)
+    world:step(2)
+    equal(night:repeatRoll(), "lootHanded")
+    equal(night:judge("turn", players[2].guid), "lootHanded")
+    world:step(2)
+    for _, core in ipairs(cores) do
+        local first, second = unpack(core.lootNight:pieces())
+        equal(first.state .. second.state, "WD")
+        equal(first.target, players[4].guid)
+        equal(second.target, players[2].guid)
+    end
+end)
+
+test("a late number that makes two equal gives the piece back until they have rolled", function()
+    local world, players, cores = Loot.start(
+        { "Muzio", "Zunji", "Kuro", "Brakka" },
+        { [2] = { a }, [4] = { a } },
+        nil,
+        1
+    )
+    Loot.kill(world, cores, { a })
+    local night = cores[1].lootNight
+    night:startRoll(1)
+    world:step(6)
+    world.numbers = { 70 }
+    cores[2].lootNight:press("N")
+    world:step(night.roll.seconds + 1)
+    equal(piece(cores[3], a).target, players[2].guid)
+    -- Who has no addon writes `/roll` when it is over.
+    world:roll(players[4], 70)
+    night:judge("accept", players[4].guid)
+    world:step(2)
+    for _, core in ipairs(cores) do
+        equal(core.lootNight.outcome.code, "T")
+        equal(piece(core, a).state, "N")
+        equal(piece(core, a).target, nil)
+    end
+    world:step(3)
+    equal(cores[3].lootNight.roll.tie, true)
+    equal(cores[3].lootNight.roll.count, 2)
+end)
+
 test("a reserved piece nobody rolls for becomes free, a free one goes to the bank", function()
     local world, _, cores = Loot.start({ "Muzio", "Zunji", "Kuro" }, { [2] = { a }, [3] = { a } })
     Loot.kill(world, cores, { a })
@@ -349,6 +421,36 @@ test("a boss that begins stops the roll and another member can go on with the lo
     equal(piece(cores[1], a).target, players[2].guid)
 end)
 
+test("who takes over the loot is believed, also when they missed the last word", function()
+    local world, players, cores = Loot.start({ "Muzio", "Zunji", "Kuro" })
+    Loot.kill(world, cores, { d })
+    local missed = addon.copy(piece(cores[2], d))
+    cores[1].lootNight:choose(missed.id, players[1].guid)
+    world:step(2)
+    equal(piece(cores[2], d).target, players[1].guid)
+    cores[2].lootNight:data().pieces[missed.id] = missed
+    world.giver = 2
+    world:step(3)
+    cores[2].lootNight:choose(missed.id, players[3].guid)
+    world:step(2)
+    for _, core in ipairs(cores) do
+        equal(piece(core, d).target, players[3].guid)
+    end
+end)
+
+test("who takes over the loot without the boss can still tell a roll to who comes back", function()
+    local world, players, cores = Loot.start({ "Muzio", "Zunji", "Kuro" }, { [2] = { a }, [3] = { a } })
+    Loot.kill(world, cores, { a })
+    cores[2].lootNight:data().bosses[1] = nil
+    world.giver = 2
+    world:step(3)
+    equal(cores[2].lootNight:startRoll(1), nil)
+    world:step(7)
+    local back = reload(world, players[3])
+    world:step(4)
+    equal(back.lootNight:canPress(), true)
+end)
+
 test("only who gives the loot is believed, and only from the group", function()
     local world, players, cores = Loot.start({ "Muzio", "Zunji", "Kuro" })
     Loot.kill(world, cores, { a })
@@ -386,12 +488,49 @@ test("who arrives later asks once for what the evening gave", function()
     equal(#cores[3].lootNight:pieces(), 2)
 end)
 
--- A client that reloads: the same saved values, and nothing of what was going on.
-local function reload(world, player)
-    local db = player.core.db
-    player.core = nil
-    return world:connect(player, db)
-end
+test("more people than one message can name all take part, on every client", function()
+    local names = { "Muzio", "Zunji", "Kuro", "Brakka", "Tarma", "Vezka", "Rokhan", "Sela", "Murga" }
+    local wanted, numbers = {}, {}
+    for index = 2, #names do
+        wanted[index], numbers[index - 1] = { a }, index * 10 - 1
+    end
+    assert(#names - 1 > Wire.maxNames)
+    local world, players, cores = Loot.start(names, wanted)
+    Loot.kill(world, cores, { a })
+    cores[1].lootNight:startRoll(1)
+    world:step(6)
+    for index = 2, #names do
+        equal(cores[index].lootNight:playing(), true)
+        equal(cores[index].lootNight.roll.count, #names - 1)
+    end
+    world.numbers = numbers
+    for index = 2, #names do
+        equal(cores[index].lootNight:press("N"), true)
+    end
+    world:step(3)
+    for _, core in ipairs(cores) do
+        equal(piece(core, a).target, players[#names].guid)
+    end
+end)
+
+test("everybody reads who is waited for, and the roll ends without them", function()
+    local world, players, cores = Loot.start({ "Muzio", "Zunji", "Kuro" }, { [2] = { a }, [3] = { a } })
+    Loot.kill(world, cores, { a })
+    cores[1].lootNight:startRoll(1)
+    world:step(6)
+    world.numbers = { 12 }
+    cores[2].lootNight:press("N")
+    players[3].dropped = true
+    world:step(cores[1].lootNight.roll.seconds + 2)
+    for index = 1, 2 do
+        local night = cores[index].lootNight
+        equal(night.wait.reason, "gone")
+        equal(night.wait.guid, players[3].guid)
+        equal(night.wait.till > night.platform:time(), true)
+    end
+    world:step(addon.LootRoll.absence + 2)
+    equal(piece(cores[2], a).target, players[2].guid)
+end)
 
 test("who reloads in the middle of a roll finds the window again and rolls", function()
     local world, players, cores = Loot.start(
@@ -485,8 +624,12 @@ test("who was not there when the boss fell learns that the roll is not theirs", 
     world:step(3)
     world.group[4], players[4].grouped = late, true
     world:step(5)
+    -- Heard at once, although who gives the loot has not looked at the group yet.
+    equal(#cores[4].lootNight:pieces(), 1)
     cores[1].lootNight:startRoll(1)
     world:step(6)
+    equal(cores[4].lootNight.roll.phase, "open")
+    equal(cores[4].lootNight.roll.count, 3)
     equal(cores[4].lootNight:playing(), false)
     equal(cores[4].lootNight:press("N"), false)
     equal(cores[2].lootNight:canPress(), true)

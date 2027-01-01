@@ -21,11 +21,7 @@ View.preview = {
     { icon = "Interface\\Icons\\INV_Misc_Note_01", category = "events", price = 50 },
 }
 
-local function line(parent, style, color)
-    local text = Theme.text(parent, style, color)
-    text:SetWordWrap(false)
-    return text
-end
+local line = Theme.textLine
 
 function View.new(core, parent, heading)
     local pane = CreateFrame("Frame", nil, parent)

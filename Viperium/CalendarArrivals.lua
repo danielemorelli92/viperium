@@ -59,6 +59,15 @@ function Calendar:applyPending(key, at)
     end
 end
 
+-- What came after the closing that this client knows waits a little: who moved
+-- it may be the next one to answer.
+local function early(self, key, lead, action, actor, at, copied)
+    if not copied and actor ~= self.core.character then
+        self:defer(key, lead, action, actor, at)
+    end
+    return false
+end
+
 -- Puts back what this client knew directly, before a packet from the author
 -- replaces the provisional copy of it. Edits by other people stay.
 function Calendar.settle(record, actor, event)
@@ -192,6 +201,7 @@ function Calendar:acceptSnapshot(event, actor, at, channel)
     if shown.revision ~= event.revision or shown.changed ~= event.changed then
         self:tellChange(key, record, actor)
     end
+    self:applyPending(key, at)
     return true
 end
 
@@ -225,15 +235,21 @@ function Calendar:acceptAction(lead, action, actor, at, channel)
     end
     action.actor = actor
     if lead == "L" then
-        return self:acceptLoot(record, action, copied)
+        local accepted, late = self:acceptLoot(record, action, copied)
+        if late then
+            return early(self, key, lead, action, actor, at, copied)
+        elseif accepted and action.slot == "S" then
+            -- The choices may be open again.
+            self:applyPending(key, at)
+        end
+        return accepted
     elseif lead == "R" then
         local held = record.responses[actor]
         local previous = direct(held, copied)
-        if
-            (action.status ~= "N" and action.at > event.cutoff)
-            or (previous and (action.revision <= previous.revision or action.at < previous.at))
-        then
+        if previous and (action.revision <= previous.revision or action.at < previous.at) then
             return false
+        elseif action.status ~= "N" and action.at > event.cutoff then
+            return early(self, key, lead, action, actor, at, copied)
         end
         if not held then
             local count = 0

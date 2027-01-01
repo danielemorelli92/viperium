@@ -106,10 +106,7 @@ function Night:nameOf(guid)
     local known = self.core.roster and self.core.roster.members[guid]
     local night = self:data()
     local kept = night and night.names and night.names[guid]
-    return member and member.name
-        or known and (known.target or known.name)
-        or kept and kept.name
-        or addon.L.none,
+    return member and member.name or known and known.target or kept and kept.name or addon.L.none,
         member and member.classID or known and known.classID or kept and kept.classID
 end
 
@@ -220,7 +217,7 @@ function Night:absent(piece)
     local members, list = self:group(), {}
     for _, entry in ipairs(raid and raid.board.byItem[piece.item] or {}) do
         if not (members.byGuid[entry.guid] or entry.outside and Group.byName(members, entry.key)) then
-            list[#list + 1] = entry.member.target or entry.member.name
+            list[#list + 1] = entry.member.target
         end
     end
     return list
@@ -289,7 +286,7 @@ end
 
 --- Writes a piece again and sends it.
 function Night:write(piece)
-    piece.revision = (piece.revision or 0) + 1
+    piece.revision, piece.by = (piece.revision or 0) + 1, nil
     piece.night = self:data().id
     self:changed()
     self:send("I", piece)
@@ -527,12 +524,14 @@ function hear.B(self, _, row)
     self:changed()
 end
 
-function hear.I(self, _, row)
+function hear.I(self, sender, row)
     local night = follow(self, row.night)
     local known = night and night.pieces[row.id]
-    if not night or known and known.revision >= row.revision then
+    -- When another member takes over the loot, the evening is as they have it.
+    if not night or known and known.by == sender and known.revision >= row.revision then
         return
     end
+    row.by = sender
     night.pieces[row.id] = row
     if row.target then
         keepName(self, row.target)
@@ -605,14 +604,19 @@ local anybody = { A = true, K = true, L = true, Q = true }
 --- A message of the group: `sender` is a member of the guild in the group.
 function Night:receive(message, _, sender, now)
     local kind, row = Wire.read(message)
-    if not kind or not self:group().byGuid[sender] then
+    if not kind then
+        return
+    end
+    local known = self:group().byGuid[sender] and (anybody[kind] or sender == self.masterGuid)
+    if not known and self.lookedAt ~= now then
+        -- Somebody may have joined, or who gives the loot may have changed, since
+        -- the last look.
+        self:look()
+    end
+    if not self:group().byGuid[sender] then
         return
     end
     self.heard[sender] = now
-    if not anybody[kind] and sender ~= self.masterGuid and self.lookedAt ~= now then
-        -- Who gives the loot may have changed since the last look.
-        self:look()
-    end
     if anybody[kind] or sender == self.masterGuid then
         hear[kind](self, sender, row, now)
     end
@@ -639,6 +643,9 @@ function Night:look()
     self.method, self.masterGuid = method, master and master.guid or nil
     if before ~= self.masterGuid then
         self:changed()
+        if before and self:gives() then
+            self.tellAt = self.tellAt or self.lookedAt and self.lookedAt + Night.glance
+        end
         -- Who arrives in the middle asks once for what the evening gave.
         if self.masterGuid and not self:gives() and self.asked ~= self.masterGuid then
             self.asked, self.askedAt = self.masterGuid, nil

@@ -1,6 +1,6 @@
 -- The loot of a raid that is spoken for: soft reserve and hard reserve
 -- (RaidReserves, RaidReservesEdits), from the choice to the line on the item.
-local addon, World, equal, test = ...
+local addon, World, equal, test, copy = ...
 local Reserves, Codec, Event = addon.RaidReserves, addon.CalendarWire, addon.CalendarEvent
 local calendar = assert(loadfile("tests/calendar_world.lua"))(addon, World, equal)
 local create, noticeCount, guild = calendar.create, calendar.noticeCount, calendar.guild
@@ -125,6 +125,60 @@ test("members choose for themselves and everybody sees the same list", function(
     equal(#read(cores[1], key).byItem[loot[1]], 1)
 end)
 
+-- Somebody who comes back and hears nobody yet: what arrives is up to the test.
+local function comeBack(world, player, saved)
+    player.silenced = true
+    local core = world:connect(player, saved)
+    world:step(4)
+    return core
+end
+
+test("who was away when the choices opened again has them all, whoever answers first", function()
+    local world, players, cores, key = setup({})
+    equal(cores[1].calendar:closeReserves(cores[1].calendar:get(key)), "reservesClosedNow")
+    world:step(8)
+    -- Away while who organizes opens the choices again and a member uses it.
+    local saved = players[4].core.db
+    players[4].core = nil
+    equal(cores[1].calendar:reopenReserves(cores[1].calendar:get(key)), "reservesSaved")
+    world:step(8)
+    equal(choose(cores[2], key, loot[1]), "reservesSaved")
+    world:step(8)
+    local back = comeBack(world, players[4], saved)
+    local said = copy(cores[1].calendar:get(key).loot)
+    local at = back.platform:serverTime()
+    local choice, rules = said["V" .. players[2].guid], said.S
+    for _, row in ipairs({ choice, rules }) do
+        row.owner, row.id = cores[1].character, cores[1].calendar:get(key).current.id
+    end
+    -- The member answers first: for this client the choices are still closed.
+    equal(back.calendar:acceptAction("L", choice, players[2].guid, at), false)
+    equal(#read(back, key).members, 2)
+    equal(read(back, key).chosen, 0)
+    equal(back.calendar:acceptAction("L", rules, players[1].guid, at), true)
+    equal(read(back, key).byItem[loot[1]][1].guid, players[2].guid)
+end)
+
+test("an answer that comes before the new date of its event waits for it", function()
+    local world, players, cores, key, start = setup({}, 1500)
+    local saved = players[3].core.db
+    players[3].core = nil
+    local later = calendar.draft(cores[1], { kind = "raid", capacity = 10, start = start + 3600 })
+    later.cutoff = later.start
+    equal(cores[1].calendar:save(later, cores[1].calendar:get(key), 1), "calendarSaved")
+    advance(world, cores[1], start, -60)
+    equal(cores[4].calendar:respond(cores[4].calendar:get(key), "C", "T"), "calendarResponseSaved")
+    world:step(8)
+    local back = comeBack(world, players[3], saved)
+    local at, moved = back.platform:serverTime(), copy(cores[1].calendar:get(key).current)
+    local answer = copy(cores[4].calendar:get(key).responses[players[4].guid])
+    answer.owner, answer.id = moved.owner, moved.id
+    -- For this client the event has already begun.
+    equal(back.calendar:acceptAction("R", answer, players[4].guid, at), false)
+    equal(back.calendar:acceptSnapshot(moved, players[1].guid, at), true)
+    equal(back.calendar:get(key).responses[players[4].guid].status, "C")
+end)
+
 test("only who organizes sets the rules, chooses for others and keeps pieces", function()
     local world, players, cores, key = setup()
     local record = cores[2].calendar:get(key)
@@ -172,7 +226,7 @@ test("who organizes chooses also for somebody of another guild, by name", functi
     local entry = read(cores[3], key).byItem[loot[4]][1]
     equal(entry.outside, true)
     equal(entry.key, "zunji stormblade")
-    equal(entry.member.name, "Zunji Stormblade")
+    equal(entry.member.target, "Zunji Stormblade")
     equal(cores[1].calendar:toggleReserve(record, loot[5], target, "Zunji Stormblade"), "reservesFull")
     equal(cores[1].calendar:toggleReserve(record, loot[4], target, "Zunji Stormblade"), "reservesSaved")
     world:step(8)

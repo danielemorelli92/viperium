@@ -16,13 +16,6 @@ local function text(parent, style, color)
     return Theme.text(parent, style or "body", color)
 end
 
--- One line of text, cut where the room ends.
-local function line(parent, style, color)
-    local label = Theme.text(parent, style, color)
-    label:SetWordWrap(false)
-    return label
-end
-
 -- A small uppercase caption above a field or a section.
 local function caption(parent, value)
     local label = Theme.text(parent, "label", colors.muted)
@@ -36,7 +29,7 @@ local function group(parent)
     return section
 end
 
-View.ui = { text = text, line = line, caption = caption }
+View.ui = { text = text, caption = caption }
 
 function View.new(core, parent, heading, openUpgrade)
     if not addon.pageAvailable("crafting") then

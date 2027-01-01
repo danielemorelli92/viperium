@@ -409,7 +409,7 @@ function View:drawRow(control, entry)
     control.metas.where:SetTextColor(unpack(entry.own and colors.goldTitle or colors.muted))
     control:put(
         "leader",
-        entry.own and L.groupsYou or Widgets.display(member and (member.target or member.name) or L.none),
+        entry.own and L.groupsYou or Widgets.memberName(member),
         member and Theme.classColor(member.classID) or colors.text,
         row.copy and L.signalCopy
             or member and member.className and member.level and L.membersClassLevel:format(

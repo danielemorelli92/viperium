@@ -143,7 +143,7 @@ end
 
 local function memberName(core, guid)
     local member = core.roster.members[guid]
-    return Widgets.display(member and member.target or L.none)
+    return Widgets.memberName(member)
 end
 
 function View:layout()

@@ -7,11 +7,7 @@ local Dashboard = addon.Dashboard
 
 local cardHeight, cardGap, iconSize, textLeft = 76, 12, 42, 66
 
-local function line(parent, style, color)
-    local region = Theme.text(parent, style, color)
-    region:SetWordWrap(false)
-    return region
-end
+local line = Theme.textLine
 
 function Dashboard:findCard(index)
     local card = self.finds[index]

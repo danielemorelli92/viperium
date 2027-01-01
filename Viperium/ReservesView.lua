@@ -14,15 +14,9 @@ local top, cardHeight, cardGap = 34, 54, 8
 local tabsHeight, sideWidth, sideFrom, seatHeight = 28, 280, 780, 36
 local requestsPerRefresh = 20
 
-local function line(parent, style, color)
-    local region = Theme.text(parent, style, color)
-    region:SetWordWrap(false)
-    return region
-end
+local line = Theme.textLine
 
-local function nameOf(member)
-    return display(member.target or member.name or L.none)
-end
+local nameOf = Widgets.memberName
 
 --- The names of some members in the color of their class.
 local function names(entries, without)
@@ -253,7 +247,7 @@ function View:drawSeats(board)
         local row = self:reserveSeat(index)
         local open = not secret or entry.guid == self.core.character
         local shown = open and #entry.items or 0
-        row.guid, row.outsider = entry.guid, entry.outside and entry.member.name or nil
+        row.guid, row.outsider = entry.guid, entry.outside and entry.member.target or nil
         row:SetWidth(width)
         row:Show()
         Theme.selectRow(row, entry.guid == (self.reserveFor or self.core.character))

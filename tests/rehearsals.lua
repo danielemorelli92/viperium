@@ -1237,6 +1237,123 @@ do
     api.GetInstanceInfo, api.GetSubZoneText = instance, zone
 end
 
+-- Who gives the loot presses every answer of a roll that is over.
+do
+    list:start("lootMaster")
+    local stage, texts = list.rehearsal, runtime.L.lootNight
+    tick(2, stage.ticker)
+    local night, desk, guests = stage.core.lootNight, stage.ui.lootDesk, stage.guests
+    local read, view = night.systemLine, desk.roll
+    -- The numbers are the ones written here: the invented ones are not heard.
+    stage:replace(night, "systemLine", function() end)
+    local function roll(guid, value)
+        read(night, ("%s rolls %d (1-100)"):format(stage.core.roster.members[guid].target, value))
+    end
+    local function name(guid)
+        return (night:nameOf(guid))
+    end
+    -- What the others choose: nil to pass, false to press nothing.
+    local function choose(choices)
+        local signal = night.roll.signal
+        function night.roll.signal(own, guid, at, choice, after)
+            if guid ~= stage.core.character then
+                choice = choices[guid] == nil and "P" or choices[guid] or nil
+            end
+            return signal(own, guid, at, choice, after)
+        end
+        tick(6, stage.ticker)
+    end
+    local function press(key, text)
+        local control = view.parts[key]
+        assert(control:IsShown(), key .. " is not there")
+        local caption = (control.label or control.text or control):GetText()
+        assert(caption == text, tostring(caption) .. " in place of " .. text)
+        control:Click()
+    end
+    local function more(text)
+        press("more", texts.more .. " +")
+        for _, entry in ipairs(view.menu.entries) do
+            if entry:IsShown() and entry.label:GetText() == text then
+                entry:Click()
+                return
+            end
+        end
+        error(text .. " is not under " .. texts.more)
+    end
+    local function wins(guid, how, value)
+        local piece = night:data().pieces[night.outcome.given[1]]
+        assert(piece.state == "W" and piece.target == guid, name(piece.target) .. " wins")
+        assert(piece.how == how and piece.value == value, tostring(piece.value))
+        assert(view.frame.about:GetText():find(name(guid), 1, true), view.frame.about:GetText())
+    end
+
+    -- Nobody wants a reserved piece: it is free. Nobody wants it at all: the bank.
+    desk.list.rows[1].button:Click()
+    assert(night.roll.mode == "S")
+    local first = night.roll.piece
+    choose({})
+    tick(14, stage.ticker)
+    assert(night.outcome.code == "N" and view.frame.about:GetText() == texts.nobody)
+    press("main", texts.start)
+    assert(night.roll.mode == "F" and night.roll.piece == first)
+    choose({})
+    view.parts.P:Click()
+    tick(14, stage.ticker)
+    press("main", texts.bank)
+    assert(night:data().pieces[first].state == "B" and not night.roll)
+
+    -- A number that came late counts when it is accepted; Need and Greed can be
+    -- put right, and the winner can be somebody else or nobody.
+    assert(night:startRoll(5) == nil and night.roll.mode == "F")
+    choose({ [guests[1]] = "N", [guests[2]] = "G", [guests[3]] = false })
+    view.parts.P:Click()
+    roll(guests[1], 40)
+    roll(guests[2], 95)
+    tick(12, stage.ticker)
+    wins(guests[1], "N", 40)
+    roll(guests[3], 88)
+    tick(1, stage.ticker)
+    wins(guests[1], "N", 40)
+    press("quiet", texts.accept:format(runtime.LootKit.name(night, guests[3])))
+    wins(guests[3], "N", 88)
+    more(texts.turn.N:format(name(guests[3])))
+    wins(guests[1], "N", 40)
+    more(texts.turn.G:format(name(guests[2])))
+    wins(guests[2], "N", 95)
+    more(texts.other)
+    for _, button in ipairs(desk.picker.names) do
+        if button.guid == guests[4] then
+            button:Click()
+        end
+    end
+    tick(1, stage.ticker)
+    wins(guests[4], "M")
+
+    -- Rolling again and calling a roll off are asked twice.
+    local done = night.roll
+    more(texts.again)
+    press("main", texts.againNo)
+    assert(night.roll == done)
+    more(texts.again)
+    press("quiet", texts.againYes)
+    assert(night.roll ~= done and night.roll.piece == 5 and night:data().pieces[5].state == "N")
+    choose({ [guests[1]] = "N" })
+    view.parts.P:Click()
+    press("quiet", texts.cancel)
+    press("quiet", texts.cancelYes)
+    assert(not night.roll and night:data().pieces[5].state == "N")
+    night:startRoll(5)
+    choose({ [guests[1]] = "N" })
+    view.parts.P:Click()
+    roll(guests[1], 7)
+    tick(12, stage.ticker)
+    wins(guests[1], "N", 7)
+    press("main", texts.giveTo:format(name(guests[1])))
+    tick(2, stage.ticker)
+    assert(night:data().pieces[5].state == "D", "handed over")
+    list.rehearsal:finish(true)
+end
+
 -- Without a guild there is nothing to stand on.
 local roster = core.roster
 core.roster = nil

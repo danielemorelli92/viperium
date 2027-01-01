@@ -110,7 +110,7 @@ local function addListing(self, row, at, lines)
     local status = active and states.open or row.state == "open" and "recipeExpired" or states[row.state]
     lines[#lines + 1] = {
         L[status],
-        Widgets.display(member and member.target or L.none),
+        Widgets.memberName(member),
         detail = row.expires == 0 and L.recipeNoExpiry or L.recipeUntil:format(moment(row.expires, at)),
     }
     if active and owner == self.core.character then

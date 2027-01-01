@@ -6,7 +6,7 @@ local L, Theme, Parts = addon.L, addon.Theme, addon.PageParts
 local Order, Table = addon.Order, addon.ListTable
 local colors = Theme.colors
 local display = addon.Widgets.display
-local line = addon.CraftingView.ui.line
+local line = Theme.textLine
 
 local Board = {}
 Board.__index = Board
