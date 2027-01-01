@@ -5,7 +5,7 @@ local Druid, Paladin, Specs = addon.DruidUpgrade, addon.PaladinUpgrade, addon.Cl
 local Upgrade, Pvp = addon.Upgrade, addon.PvpWeights
 local Weights = Upgrade.Weights
 local roleWeights, classWeights = Weights.roles, Weights.classes
-local schoolShares = Weights.schools
+local schoolShares, relative = Weights.schools, Weights.relative
 local talentRules, offhandTalents, weaponSpeeds = Weights.talents, Weights.offhandTalents, Weights.speeds
 local level60RatingsPerPercent = Upgrade.level60RatingsPerPercent
 
@@ -415,11 +415,15 @@ local function percentWeights(weights)
     return percents
 end
 
--- Damage of one school is worth its share of the damage of every school.
-local function schoolWeights(context, classID)
-    local weights = context.weights
-    local shares = schoolShares.builds[context.baseModelId or context.modelId]
-        or schoolShares.classes[classID]
+-- Damage of one school is worth its share of the damage of every school, Spell
+-- Piercing and Physical Damage a multiple of the stat they add to.
+local function relativeWeights(context, classID)
+    local weights, id = context.weights, context.baseModelId or context.modelId
+    for stat, rule in pairs(relative) do
+        local base, factor = weights[rule.per], rule.builds[id] or rule.classes[classID]
+        weights[stat] = weights[stat] or base and factor and base * factor
+    end
+    local shares = schoolShares.builds[id] or schoolShares.classes[classID]
     for school, share in pairs(shares or {}) do
         local stat = school .. "Damage"
         weights[stat] = weights[stat] or weights.spellDamage and weights.spellDamage * share
@@ -430,7 +434,7 @@ local function finishContext(context, classID, pvp)
     if pvp then
         Pvp.apply(context, pvp, level60RatingsPerPercent)
     end
-    schoolWeights(context, classID)
+    relativeWeights(context, classID)
     Upgrade.capRules(context, classID)
     Upgrade.applyDefenseModel(context)
     Upgrade.applyRatingFactors(context, nil)

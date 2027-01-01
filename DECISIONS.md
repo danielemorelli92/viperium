@@ -2467,5 +2467,6 @@ The owner saw that nearly every box had sharp corners, unlike the rest of the ga
 - Found while going through what had stayed open: "+88 Shadow Damage" was an unknown stat, so the comparison was partial and the item was never recommended. 287 entries of the item database have one, among them the weapons a Shadow Priest or a Warlock looks for.
 - It had been left out until the key of the client was verified. The strings of the Forever client name all six (`ITEM_MOD_SHADOW_DAMAGE_DONE_SHORT`); holy was already read that way. Waiting for a proof in the game helped nobody: the owner's rule is to start from what is found online and correct it with the game.
 - **A point counts for the share of the damage that the build deals with that school**, published where a source has it and an estimate elsewhere (`specialization-weights.md`). It never counts for a healer.
+- The same held for Spell Piercing, Physical Damage and Health every 5 seconds (about 180 more entries): the first two have a weight, the third is known and weighs nothing. An unknown stat leaves the whole item out, so a stat of little worth is still better known than not.
 - The data of the world equipment hold it too, in capital letters, generated again from the same two sources; five books and rings that had no other stat came in.
 - Simulated tests only: **NOT RUN** on Forever.

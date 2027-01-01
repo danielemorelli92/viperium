@@ -5779,6 +5779,9 @@ test("probe 3.2.1: resistances and attack power against humanoids are known, unw
         equal(reader.statName("RESISTANCE" .. index .. "_NAME"), stat)
     end
     equal(reader.statName("RESISTANCE0_NAME"), "armor")
+    equal(reader.statName("ITEM_MOD_SPELL_PENETRATION_SHORT"), "spellPiercing")
+    equal(reader.statName("ITEM_MOD_PHYSICAL_DAMAGE_DONE_SHORT"), "physicalDamage")
+    equal(reader.statName("ITEM_MOD_HEALTH_REGENERATION_SHORT"), "healthRegen")
     equal(reader.statName("ATTACK_POWER_VS_UNDEAD"), "attackPowerVsUndead")
     equal(reader.statName("ITEM_MOD_ATTACK_POWER_VS_BEAST_SHORT"), "attackPowerVsBeast")
     for _, school in ipairs({ "HOLY", "FIRE", "NATURE", "FROST", "SHADOW", "ARCANE" }) do

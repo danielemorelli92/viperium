@@ -1585,4 +1585,5 @@ Automated tests: `tests/auction_prices.lua`, `tests/guidami.lua`, `tests/item_so
 
 1. **Equipaggiamento**, open an item with "+N Fire Damage" (or another school), in the bags or from a link: the comparison has a line **Fire Damage** with that number, and no warning that something is missing.
 2. A Fire Mage gains from it, a Frost Mage does not; the other way round with Frost Damage.
-3. **Impostazioni › Diagnostica**, the probe of the worn items: no key with `?` such as `?ITEM_MOD_FIRE_DAMAGE…`. Report it with its name if there is one.
+3. An item with Spell Piercing (Banshee Finger, Boots of the Shrieker) has its line for a caster and is suggested as the others.
+4. **Impostazioni › Diagnostica**, the probe of the worn items: no key with `?` such as `?ITEM_MOD_FIRE_DAMAGE…`. Report it with its name if there is one.

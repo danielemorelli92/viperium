@@ -100,6 +100,12 @@ A point is worth its share of a point of Spell Damage (`UpgradeWeights.lua`, `sc
 
 Retribution and Protection keep their own value of holy damage. Healers, and who fights with weapons only, get nothing. Against players the shares are those of the base build.
 
+## Piercing and weapon damage (engine version 20, 2027-01-01)
+
+- **Spell Piercing** (108 entries up to 60, 1 to 5 points): below zero resistance the target takes more damage (tooltip of the client, `SPELL_PENETRATION_TOOLTIP`), so it has no cap and is not only for resistant targets. In points of Spell Damage: Shadow 2.49, Elemental 1.81, Enhancement 2.24 (3.09 against 1.38), Retribution 0.1 (0.17 against 1.76), from the WoWSims Forever presets; Mage, Warlock and Balance 2, **estimate** between the published ones. Rogues (0.16 to 0.65 of Attack Power there) get nothing here: too little, and no item for them has it.
+- **Physical Damage** (8 entries, 1 to 4 points on each blow): in points of Attack Power, Rogue 8 (WoWSims 6.83 to 10.55); Cat 8, Warrior, Hunter and Enhancement 5, Retribution 4 are **estimates**: 14 Attack Power are one damage per second, so a point on each blow is 14 divided by the speed.
+- **Health every 5 seconds** (72 entries): known, with no weight (WoWSims gives a Warrior tank 0.07 to 0.13). Before, it left the whole item out of the suggestions.
+
 ## Against other players (2026-12-26)
 
 `Viperium/PvpWeights.lua` has a full set of weights for each of the 28 builds of the guides against players. Units are those of the base build. **Estimates**, not simulations: conquestcapped.com publishes editorial numbers for 13 specializations and an order for the others.

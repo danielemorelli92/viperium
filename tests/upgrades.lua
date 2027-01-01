@@ -500,6 +500,18 @@ test("damage of one school counts only for the builds that cast it", function()
     equal(weights(8, "pvpMageFrost").frostDamage, weights(8, "pvpMageFrost").spellDamage)
 end)
 
+test("piercing and the damage of each blow count only for who uses them", function()
+    local function weights(classID, key)
+        return assert(Upgrade.manualContext({ classID = classID, level = 60 }, "model:" .. key)).weights
+    end
+    equal(weights(5, "priestShadow").spellPiercing, 2.49)
+    equal(weights(8, "mageFire").spellPiercing, 2)
+    equal(weights(5, "priestHoly").spellPiercing, nil)
+    equal(weights(1, "warriorFury").spellPiercing, nil)
+    equal(weights(4, "rogueCombat").physicalDamage, 8 * weights(4, "rogueCombat").attackPower)
+    equal(weights(8, "mageFire").physicalDamage, nil)
+end)
+
 test("Retribution uses hybrid damage weights and compares weapon damage for Seal of Command", function()
     local member = { classID = 2, level = 39 }
     local combat = { role = "DAMAGER", primary = 4 }

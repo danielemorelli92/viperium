@@ -298,7 +298,7 @@ Read on 2026-12-25 for `Upgrade.lua`, `ClassSpecs.lua`, `DruidUpgrade.lua` and `
 
 ## Damage of one school
 
-Read on 2027-01-01. Names of the stats: `Resources/GlobalStrings/enUS.lua` of [Ketho/BlizzardInterfaceResources](https://github.com/Ketho/BlizzardInterfaceResources), branch `forever` (`ITEM_MOD_FIRE_DAMAGE_DONE_SHORT` and the other five). Items and shares of each build: [WoWSims Forever](https://github.com/wowsims/forever) at e9a5db4 (MIT). `WorldGearData.lua` and `ItemSourceData.lua` were generated again from the sources of "World equipment" (the item database at fda2018), keeping the prices corrected by hand since. Facts only.
+Read on 2027-01-01. Names of the stats: `Resources/GlobalStrings/enUS.lua` of [Ketho/BlizzardInterfaceResources](https://github.com/Ketho/BlizzardInterfaceResources), branch `forever` (`ITEM_MOD_FIRE_DAMAGE_DONE_SHORT` and the other five; `ITEM_MOD_SPELL_PENETRATION_SHORT`, `ITEM_MOD_PHYSICAL_DAMAGE_DONE_SHORT`, `ITEM_MOD_HEALTH_REGENERATION_SHORT`). Items and shares of each build: [WoWSims Forever](https://github.com/wowsims/forever) at e9a5db4 (MIT). `WorldGearData.lua` and `ItemSourceData.lua` were generated again from the sources of "World equipment" (the item database at fda2018), keeping the prices corrected by hand since. Facts only.
 
 ## Best in slot
 

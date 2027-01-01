@@ -106,6 +106,8 @@ local flat = {
     ["shadow resistance"] = { "shadowResistance" },
     ["arcane resistance"] = { "arcaneResistance" },
 }
+flat["spell piercing"], flat["spell penetration"] = { "spellPiercing" }, { "spellPiercing" }
+flat["physical damage"] = { "physicalDamage" }
 local resistances =
     { "fireResistance", "natureResistance", "frostResistance", "shadowResistance", "arcaneResistance" }
 for _, school in ipairs({ "holy", "fire", "nature", "frost", "shadow", "arcane" }) do

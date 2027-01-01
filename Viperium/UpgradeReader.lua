@@ -58,6 +58,11 @@ local schools = { "holy", "fire", "nature", "frost", "shadow", "arcane" }
 for _, school in ipairs(schools) do
     statNames[school:upper() .. "_DAMAGE_DONE"] = school .. "Damage"
 end
+statNames.PHYSICAL_DAMAGE_DONE = "physicalDamage"
+statNames.SPELL_PENETRATION = "spellPiercing"
+-- Health every 5 seconds: known, with no weight in any role. Before it made the
+-- whole item partial.
+statNames.HEALTH_REGENERATION, statNames.HEALTH_REGEN = "healthRegen", "healthRegen"
 
 -- Magic resistances come as a school name and as RESISTANCEn_NAME with the
 -- same value (Forever probe, 1.60.1.71619: 17749 NATURE_RESISTANCE:10 and
@@ -214,6 +219,9 @@ local equipLineStats = {
     blockRating = true,
     blockValue = true,
     mana = true,
+    physicalDamage = true,
+    spellPiercing = true,
+    healthRegen = true,
 }
 for _, school in ipairs(schools) do
     equipLineStats[school .. "Damage"] = true

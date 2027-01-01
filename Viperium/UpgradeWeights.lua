@@ -301,8 +301,29 @@ local schoolShares = {
     },
 }
 
+-- What a point is worth of two stats that only some builds use
+-- (docs/research/gear/scoring/specialization-weights.md, "Piercing and weapon
+-- damage"). Spell Piercing in points of Spell Damage: below zero resistance the
+-- target takes more damage, so it has no cap. Shadow, Elemental, Enhancement and
+-- Retribution are of WoWSims Forever, the others are estimates between them.
+-- Physical Damage, a flat amount on each blow, in points of Attack Power: the
+-- Rogue is of WoWSims Forever, the others follow the speed of their weapons.
+local stats = {
+    spellPiercing = {
+        per = "spellDamage",
+        builds = { priestShadow = 2.49, shamanElemental = 1.81, shamanEnhancement = 2.24, retribution = 0.1 },
+        classes = { [5] = 2, [7] = 1.8, [8] = 2, [9] = 2, [11] = 2 },
+    },
+    physicalDamage = {
+        per = "attackPower",
+        builds = {},
+        classes = { [1] = 5, [2] = 4, [3] = 5, [4] = 8, [7] = 5, [11] = 8 },
+    },
+}
+
 Upgrade.Weights = {
     schools = schoolShares,
+    relative = stats,
     roles = roleWeights,
     classes = classWeights,
     talents = talentRules,

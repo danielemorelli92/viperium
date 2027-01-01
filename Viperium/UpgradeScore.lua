@@ -23,6 +23,8 @@ local statOrder = {
     "frostDamage",
     "shadowDamage",
     "arcaneDamage",
+    "spellPiercing",
+    "physicalDamage",
     "healing",
     "defense",
     "dodge",

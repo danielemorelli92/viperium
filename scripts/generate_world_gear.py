@@ -32,8 +32,8 @@ SLOTS = {
 # Letter of each stat, as Viperium/WorldGear.lua reads them.
 STATS = {
     0: "a", 1: "b", 2: "c", 3: "d", 4: "e", 5: "f",
-    # Damage of one school.
-    6: "A", 7: "F", 8: "R", 9: "H", 10: "N", 11: "S", 13: "g", 14: "h", 15: "u", 17: "i", 18: "j", 19: "k",
+    # Damage of one school, piercing of the spells, damage of the blows.
+    6: "A", 7: "F", 8: "R", 9: "H", 10: "N", 11: "S", 12: "P", 37: "D", 13: "g", 14: "h", 15: "u", 17: "i", 18: "j", 19: "k",
     21: "l", 22: "m", 23: "n", 24: "o", 25: "p", 26: "q", 27: "r", 28: "r", 31: "s",
 }
 PROFESSIONS = {1: 171, 2: 164, 3: 333, 4: 202, 8: 165, 11: 197}

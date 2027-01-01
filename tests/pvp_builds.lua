@@ -55,8 +55,11 @@ test("a build against players keeps the role of its base and replaces its weight
             end
         end
         for stat, weight in pairs(context.weights) do
-            -- One school of magic follows the spell damage of this build.
+            -- One school of magic, piercing and the damage of a blow follow the
+            -- spell damage or the attack power of this build.
+            local rule = addon.Upgrade.Weights.relative[stat]
             local school = stat:find("%aDamage$") and weight <= (weights.spellDamage or 0)
+                or rule and weight > 0 and weights[rule.per]
             assert(
                 weights[stat] or stat == "defense" or school,
                 build.id .. " keeps the raid value of " .. stat
