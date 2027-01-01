@@ -232,6 +232,24 @@ function View:request(id)
     end
 end
 
+-- How much each piece of the source improves the player, once all of them are
+-- compared: the list is ordered with these, and keeps its order while another
+-- equipment is compared. Returns whether the order may be another one.
+function View:readGains()
+    local upgrades = self.upgrades
+    if not upgrades:done(self:compared(self.source)) then
+        return false
+    end
+    local gains, changed = {}, self.gains == nil
+    for _, id in ipairs(self.source.items) do
+        local value = upgrades.values[id]
+        gains[id] = value and value.percent or nil
+        changed = changed or gains[id] ~= self.gains[id]
+    end
+    self.gains, self.gainsOf = gains, self.source
+    return changed
+end
+
 function View:rebuild(top)
     if not self.picking and not self.key then
         return
@@ -243,6 +261,9 @@ function View:rebuild(top)
         everyone = not self.mine,
         contexts = function()
             return self.upgrades:contexts()
+        end,
+        gain = function(id)
+            return not self:searching() and self.gains and self.gains[id] or nil
         end,
         facts = function(id)
             return Catalogue.itemFacts(platform, id)
@@ -259,6 +280,10 @@ function View:rebuild(top)
         return
     else
         self.builds = self.upgrades.builds
+        if self.gainsOf ~= self.source then
+            self.gains = nil
+            self:readGains()
+        end
         self.sections = Model.sections(self.source, options)
     end
     if top then
@@ -334,11 +359,27 @@ function View:showName(label, id)
     return color
 end
 
--- The equipment still to compare: the open dungeon, or the suited ones while
--- the list of dungeons shows how many upgrades each holds.
+-- The equipment of a source: the rest is never compared.
+function View:compared(source)
+    if self.comparedOf ~= source then
+        local equipment, list = {}, {}
+        for _, id in ipairs(Catalogue.equipment(self.key) or {}) do
+            equipment[id] = true
+        end
+        for _, id in ipairs(source.items) do
+            list[#list + 1] = equipment[id] and id or nil
+        end
+        self.comparedOf, self.comparedItems = source, list
+    end
+    return self.comparedItems
+end
+
+-- The equipment still to compare: the open source and then its dungeon, or the
+-- suited ones while the list of dungeons shows how many upgrades each holds.
 function View:queue()
     if not self.picking then
-        return Catalogue.equipment(self.key) or {}
+        local source = self.source and self:compared(self.source) or {}
+        return not self.upgrades:done(source) and source or Catalogue.equipment(self.key) or {}
     end
     local suited = self.picker:suited()
     if self.queueOwner ~= suited then
@@ -386,6 +427,9 @@ function View:refresh()
     end
     if not self:searching() and self.builds ~= self.upgrades.builds then
         -- Which lighter armor is the character's own follows its builds.
+        self:rebuild()
+    elseif not self:searching() and not self.loot:IsMouseOver() and self:readGains() then
+        -- Never under the pointer: the rows would change place while read.
         self:rebuild()
     elseif measured then
         self:layoutHead()

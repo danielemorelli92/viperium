@@ -4,6 +4,21 @@
 
 - **Novità**: the notes of an update stand under the entry of the menu they are about, each with what it is (**Nuovo**, **Migliorato**, **Corretto**), a title and a short line. A click on one opens its page. After many skipped versions each entry shows its first three and **Mostra altre** opens the others. No note says to reload or to open the game again: who reads it has already done so. Not tried in the game yet.
 
+## 3.122.0
+
+- **Nuovo ordine**: one choice says who brings the materials, **Li do io**, **Li mette l’artigiano** or **Un po’ a testa**, and every row says how many of them are in the bags. The + and − are only in the third. A published order is the same as before.
+- **Easier pages**:
+  - **Equipaggiamento**: **Altri elenchi** is now **Tutte le migliorie**, like the page it opens, and there the picture of a dungeon no longer covers the percentages.
+  - **Dungeon › loot**: the pieces that improve the character stand first, the largest gain on top.
+  - **Missioni**: the signs are those of the game: a gold ! to accept, a grey ? under way, a gold ? to hand in.
+  - **Soft reserve**: only the best piece still free has the gold **Prenota**.
+  - **Cerca compagni**: the button to publish stands right under the last field. **Aiuto per quest** is now **Aiuto per missioni**.
+  - **Chi puoi aiutare** says in words how many materials are missing.
+  - **Eventi**: the filters keep their names in the small window too.
+  - **Eventi** and **Cerca compagni**: the seat of a Healer has the letter H, no longer G.
+  - **Opzioni**: the key that opens the addon is assigned there.
+  - The way back is always at the top left.
+
 ## 3.121.0
 
 - **Panoramica for who begins**: with the addon just installed the page starts with **Primi passi**: what to open in the game, the guides to choose, the guild's Discord. Each goes away once done; **Nascondi** closes them. Who already uses the addon does not see them. Below level 50 the first card is the zone for the level, with the experience, in place of the road to the best pieces, which now says "12 pezzi su 17". Without followed guides the title is **Adesso**.

@@ -34,6 +34,28 @@ L.releaseBlocked =
 -- is in CHANGELOG.md.
 L.releaseChanges = {
     {
+        version = "3.122.0",
+        {
+            "crafting",
+            "better",
+            "Chi mette i materiali di un ordine",
+            "Una scelta sola: li dai tu, li mette l'artigiano o un po' a testa.",
+        },
+        {
+            "dungeonLoot",
+            "better",
+            "In cima i pezzi che ti migliorano",
+            "Nel bottino di ogni dungeon, dal guadagno più grande.",
+        },
+        {
+            "rewardExperience",
+            "better",
+            "Gli stessi segni del gioco",
+            "Il ! per le missioni da accettare, il ? grigio per quelle in corso, il ? d'oro per quelle da consegnare.",
+        },
+        { "options", "new", "Il tasto che apre Viperium", "Lo scegli in Opzioni." },
+    },
+    {
         version = "3.121.0",
         {
             "upgrades",

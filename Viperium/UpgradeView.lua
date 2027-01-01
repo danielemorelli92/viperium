@@ -133,17 +133,13 @@ end
 -- The controls over the content, by the list or the comparison on screen.
 local function placeControls(self, now)
     local compare = now.compare
-    local back = self.screen == "recipients"
-        or self.screen == "crafts"
-        or compare and (self.recipient ~= nil or (self.query or "") ~= "")
-    -- The bar leads back from a comparison; choosing an item by hand is off for
-    -- now (DECISIONS.md), so the numbers start at the top.
+    -- The bar leads back; choosing an item by hand is off for now (DECISIONS.md),
+    -- so the numbers start at the top.
     local plain = compare and self.board ~= nil
-    self.backButton:SetShown(now.ready and back and not plain or false)
     self.compareButton:ClearAllPoints()
-    self.compareButton:SetPoint("TOPLEFT", back and 104 or 0, -42)
+    self.compareButton:SetPoint("TOPLEFT", 0, -42)
     self.modeMenu:ClearAllPoints()
-    self.modeLeft = plain and 0 or (back and 104 or 0) + 231
+    self.modeLeft = plain and 0 or 231
     self.modeMenu:SetPoint("TOPLEFT", self.modeLeft, plain and -4 or -44)
     if self.comparisonTop ~= plain then
         self.comparisonTop = plain

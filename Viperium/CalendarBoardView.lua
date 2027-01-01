@@ -59,10 +59,7 @@ function View:buildLegend(board)
         control.label:ClearAllPoints()
         control.label:SetPoint("LEFT", 24, 0)
         control:SetWidth(math.ceil(Theme.textWidth(control.label, 6)) + 34)
-        control.key, control.caption = key, caption
-        Theme.hint(control, function(button)
-            return button.compact and button.caption or nil
-        end)
+        control.key = key
         self.legend[#self.legend + 1] = control
         return control
     end
@@ -82,21 +79,6 @@ function View:buildLegend(board)
         self:refresh()
     end)
     Theme.styleButton(self.reminders, "secondary", true)
-end
-
--- Legend chips show their caption when the whole legend fits on one row,
--- otherwise only the swatch, with the caption as tooltip.
-local function setLegendCompact(chip, compact)
-    chip.compact = compact
-    chip.label:SetShown(not compact)
-    chip.swatch:ClearAllPoints()
-    if compact then
-        chip.swatch:SetPoint("CENTER")
-        chip:SetWidth(26)
-    else
-        chip.swatch:SetPoint("LEFT", 8, 0)
-        chip:SetWidth(math.ceil(Theme.textWidth(chip.label, 6)) + 34)
-    end
 end
 
 function View:toggleNative()
@@ -362,25 +344,20 @@ function View:layoutBoard(width)
     self.reminders:ClearAllPoints()
     self.reminders:SetPoint("RIGHT", self.modes, "LEFT", -8, 0)
     self.boardCaption:SetPoint("RIGHT", self.board, "TOPRIGHT", stacked and 0 or -right - 12, -16)
-    -- The legend is one row: full chips when they fit, swatches otherwise. The
-    -- events of the game are beside the month alone.
-    local chips, total = {}, 0
+    -- The legend goes on with another row when the first is full. The events of
+    -- the game are beside the month alone.
+    local x = 0
     for _, chip in ipairs(self.legend) do
         local shown = chip.key ~= "game" or self.mode == "month"
         chip:SetShown(shown)
         if shown then
-            chips[#chips + 1] = chip
-            setLegendCompact(chip, false)
-            total = total + chip:GetWidth() + 6
+            if x > 0 and x + chip:GetWidth() > width then
+                x, top = 0, top - 28
+            end
+            chip:ClearAllPoints()
+            chip:SetPoint("TOPLEFT", x, top)
+            x = x + chip:GetWidth() + 6
         end
-    end
-    local compact = total - 6 > width
-    local x = 0
-    for _, chip in ipairs(chips) do
-        setLegendCompact(chip, compact)
-        chip:ClearAllPoints()
-        chip:SetPoint("TOPLEFT", x, top)
-        x = x + chip:GetWidth() + 6
     end
     self.boardTop = top - 32
     return self.boardTop

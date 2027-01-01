@@ -30,7 +30,7 @@ L.equipmentReady = { "1 da indossare subito", "%d da indossare subito" }
 L.equipmentMuch = { "1 migliorabile di molto", "%d migliorabili di molto" }
 L.equipmentLittle = { "1 migliorabile di poco", "%d migliorabili di poco" }
 L.equipmentFine = { "1 già ottimo", "%d già ottimi" }
-L.equipmentLists = "Altri elenchi"
+L.equipmentLists = "Tutte le migliorie"
 L.equipmentListsHint =
     "Tutte le migliorie in un elenco, gli oggetti offerti in gilda e quelli degli artigiani."
 L.equipmentShort = {
@@ -175,7 +175,6 @@ L.upgradeDetailForChosen = "per la build scelta"
 L.upgradeDetailOfGear = "su tutto l’equipaggiamento"
 L.upgradeDetailEquivalent = "come %s %s"
 L.upgradeDetailHow = "Come ottenerlo"
-L.upgradeDetailBack = "Torna alle migliorie"
 L.upgradeDetailOpenRoute = "Apri fonte"
 L.upgradeDetailUnknown = "Altra fonte"
 L.upgradePilotSources = "Fonte: %s"

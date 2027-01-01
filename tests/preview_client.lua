@@ -1412,6 +1412,10 @@ function Client.new(options)
         end
     end
 
+    function Region.SetDesaturated(region, on)
+        region._desaturated = on and true or nil
+    end
+
     function Region:SetVertexColor(r, g, b, a)
         self._vertexColor = { r or 1, g or 1, b or 1, a or 1 }
     end
@@ -2277,6 +2281,7 @@ function Client.new(options)
                     }
                 end
                 entry.vertexColor = copyColor(region._vertexColor)
+                entry.desaturated = region._desaturated
                 if region._builtin == "checkbox" then
                     entry.checked = region._parent._checked or false
                 end
@@ -2317,7 +2322,6 @@ function Client.new(options)
         "RegisterForClicks",
         "RegisterForDrag",
         "SetHitRectInsets",
-        "SetDesaturated",
         "SetBlendMode",
         "SetRotation",
         "SetHorizTile",

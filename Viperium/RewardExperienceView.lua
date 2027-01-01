@@ -21,6 +21,13 @@ local evidenceStyles = {
     offer = { "sky", colors.info },
 }
 
+-- The signs of the game: what is to take, what is under way and what is to hand in.
+local signs = {
+    offer = { "Interface\\GossipFrame\\AvailableQuestIcon" },
+    active = { "Interface\\GossipFrame\\ActiveQuestIcon", true },
+    turnIn = { "Interface\\GossipFrame\\ActiveQuestIcon" },
+}
+
 local function questCount(count)
     return count == 1 and L.experienceQuestOne or L.experienceQuestCount:format(count)
 end
@@ -229,7 +236,8 @@ function View:row(index)
         end
     end)
     row:SetHeight(rowHeight)
-    row.icon = Theme.icon(row, "quest", 22, colors.gold)
+    row.icon = row:CreateTexture(nil, "ARTWORK")
+    row.icon:SetSize(22, 22)
     row.icon:SetPoint("LEFT", 6, 0)
     row.xp = Theme.text(row, "body", colors.successText)
     row.xp:SetPoint("TOPRIGHT", -8, -9)
@@ -260,6 +268,11 @@ function View:fill(entries)
         row:SetPoint("TOPLEFT", column * (width + rowGap), -math.floor((index - 1) / columns) * rowHeight)
         row:SetWidth(width)
         local style = evidenceStyles[entry.evidence] or evidenceStyles.catalogued
+        local sign = signs[entry.evidence] or signs.offer
+        row.icon:SetTexture(sign[1])
+        if row.icon.SetDesaturated then
+            row.icon:SetDesaturated(sign[2] == true)
+        end
         Theme.setText(row.state, entry.state)
         row.state:SetTextColor(unpack(style[2]))
         Theme.setText(row.xp, entry.xp or "")
