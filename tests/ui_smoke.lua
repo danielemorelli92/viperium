@@ -4946,8 +4946,9 @@ do
             }) do
                 expected[#expected + 1] = "PM " .. slot .. " | not_captured"
             end
-            -- Later lines add PROF-01, POINTS-01, BG-AUTO-01 and the farming and
-            -- local test summaries; compare only the lines this check owns.
+            -- Later lines add PROF-01, POINTS-01, BG-AUTO-01, WHEEL-01 and the
+            -- farming and local test summaries; compare only the lines this
+            -- check owns.
             local personal = reports[index]:sub(boundary + 1)
             local farming = assert(personal:find("\nFARMING | ", 1, true))
             assert(personal:find("\nCOLLAUDO_LOCALE | ", farming, true))
@@ -4958,6 +4959,7 @@ do
                     not line:find("^PROF%-01 |")
                     and not line:find("^POINTS%-01 |")
                     and not line:find("^BG%-AUTO%-01 |")
+                    and not line:find("^WHEEL%-01 |")
                 then
                     owned[#owned + 1] = line
                 end

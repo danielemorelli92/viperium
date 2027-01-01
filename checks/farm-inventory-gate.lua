@@ -1303,6 +1303,7 @@ if arg[2] == "diagnostics" then
     addon.DebugLog = { showReport = function(value) report, exports = value, exports + 1 end }
     addon.RewardEquipmentView = { appendEquipmentChecks = function() end }
     addon.ProfileReader = { dualSpecDiagnostic = function() return "test" end }
+    addon.GamepadWheel = { trace = function() return "test" end }
     addon.UpgradeSuggestions = { appendPilotDiagnostic = function() end }
     local diagnostics = { page = "diagnostics", core = core, rewardRecipeMaterials = view }
     -- Close the widget as navigation does. The snapshot describes the last

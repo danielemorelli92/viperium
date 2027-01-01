@@ -6,6 +6,8 @@
 - **Record of the loot**: the last twelve evenings stay, with who had each piece and why; **Serata prima** and **Serata dopo** leaf through them. It opens from the tab **Soft reserve** of a raid (**Registro del bottino**) and from **Cerca**, not only with `/vm bottino`. Each client keeps the evenings it was there for. A new file: close and open the game again. Not tried in the game yet.
 - **Page of a reputation, in order like the other guides**: three chapters in place of seven. **Come salire** is one road from a standing to the next: what is behind is one line, the stage of now is open with what to do and what gives points, how many times are left and, on a click, how; the later stages open on a click. Beside it what the next standing opens and who to talk to. **Missioni** and **Ricompense** have their number in the name. The standing and the points to the next are in the picture. Two sources that were in no stage (the filled crates, the hand-ins inside Alterac Valley) now are. A new file: close and open the game again. Not tried in the game yet.
 - **Equipment of who casts spells**: items with the damage of one school ("+88 Shadow Damage") were left out of every suggestion, about 280 of them, weapons included. Now each counts for how much the build uses that school: all for a Shadow Priest or a Fire Mage, in part for a Warlock or a Shaman, nothing for a healer. Not tried in the game yet.
+- Joystick wheel: the buttons are written with their picture on the joystick in use, and the middle says which one opens Panoramica.
+- Report of Diagnostica: what the wheel heard and what closed it, in case it happens again.
 
 ## 3.132.0
 
