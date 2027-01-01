@@ -130,6 +130,7 @@ local function keys(parent, kind, act)
             key.letter, key.verb = letter, L.letters.add:format(letter)
             key:SetPoint("TOPLEFT", x, -(line - 1) * (size + Letters.gap))
             pad.list[#pad.list + 1] = key
+            pad.middle = letter == "E" and key or pad.middle
             x = x + size + Letters.gap
         end
         wide = math.max(wide, x - Letters.gap)
@@ -481,11 +482,14 @@ function Letters.open(field, window, write)
         Letters.open(field, window)
     end or nil
     Letters.shade.pad = kind ~= "notes" and Letters.shade.letterPad or nil
+    Letters.shade.begin = kind == "write" and card.board.pad.middle or nil
     Letters.shade:Show()
     Letters.refresh()
 end
 
 function Letters.close()
+    -- The window may have closed first: then nobody sees the letters go away.
+    Letters.field = nil
     if Letters.shade then
         Letters.shade:Hide()
     end

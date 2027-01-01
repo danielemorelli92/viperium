@@ -69,6 +69,9 @@ test("the joystick wanders in every page and never loses its place", function()
                 pad.game.client.settle()
                 for _ = 1, seeds do
                     if pad.wheel.mode ~= "page" then
+                        -- It may have walked over its own switch in Opzioni.
+                        pad.game.core.settings.joystickOff = nil
+                        pad.wheel.tick(pad.ui)
                         pad.wheel.take()
                     end
                     local dice, button = math.random(20), nil
@@ -272,9 +275,43 @@ test("the cross held down goes on by itself", function()
     equal(select(2, pad.seen()).entry, last.entry)
 end)
 
-test("the window goes back to its place when the game takes the joystick", function()
+test("A and X do nothing when the page has moved under them, and a list opens again", function()
+    local pad = start("upgrades")
+    local list, menu = pad.run.ChoiceList, nil
+    for _, stop in ipairs(pad.page.found.stops) do
+        menu = menu or stop.control.viperiumChoices and stop.control
+    end
+    pad.page.click(menu)
+    assert(list.menu:IsVisible() and pad.page.root == list.menu)
+    -- The list closes by itself, and B is pressed before the next look.
+    list.close()
+    pad.press("PAD2")
+    assert(list.menu:IsShown(), "not taken away for good")
+    pad.wheel.take()
+    pad.ui:openTab("calendar")
+    pad.press("PAD1")
+    equal(pad.ui.page, "calendar")
+    equal(pad.ui.calendar.key, nil, "no event was opened in place of what was chosen")
+end)
+
+test("the joystick turns itself off in Opzioni, and the pictures follow what is in sight", function()
+    local pad = start("options")
+    pad.wheel.tick(pad.ui)
+    pad.wheel.take()
+    local settings = pad.game.core.settings
+    local toggle = pad.ui.options and pad.ui.options.wheel or pad.ui[pad.ui.page].wheel
+    pad.page.click(toggle)
+    equal(settings.joystickOff, true)
+    assert(not pad.wheel.active and not pad.wheel.ear:IsShown())
+    local ear = pad.wheel.ear
+    ear:GetScript("OnGamePadButtonDown")(ear, "PAD1")
+    assert(not pad.page.goldSign:IsShown() and not pad.page.strip:IsShown())
+end)
+
+test("the window keeps its larger size until it closes", function()
     local pad = start("members")
-    pad.press("PADBACK")
+    pad.ui.frame:Hide()
+    pad.ui:show()
     pad.game.client.settle()
     local function where()
         local point, _, other, x, y = pad.ui.frame:GetPoint(1)
@@ -282,10 +319,17 @@ test("the window goes back to its place when the game takes the joystick", funct
     end
     local before = where()
     pad.wheel.take()
-    assert(where() ~= before, "in the middle, over the line of the buttons")
-    pad.press("PADBACK")
-    equal(where(), before)
-    for _, region in ipairs({ pad.page.glow, pad.page.strip, pad.page.edge, pad.page.nearSigns[1] }) do
+    local larger = where()
+    assert(larger ~= before, "in the middle, over the line of the buttons")
+    pad.press("PADFORWARD")
+    equal(where(), larger, "the wheel opens over it")
+    pad.press("PAD2", "PADBACK")
+    equal(where(), larger, "the game has the joystick, the window stays")
+    for _, region in ipairs({ pad.page.glow, pad.page.edge, pad.page.nearSigns[1], pad.page.goldSign }) do
         assert(not region:IsShown())
     end
+    assert(pad.page.strip:IsShown(), "the line says how to come back")
+    pad.ui.frame:Hide()
+    assert(not pad.page.strip:IsShown())
+    equal(where(), before)
 end)

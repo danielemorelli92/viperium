@@ -77,8 +77,9 @@ local function sign(button)
     return Keys.text(Wheel.ui.core.platform, button)
 end
 
-local function fighting()
-    return native("InCombatLockdown") ~= false
+local function fighting(ui)
+    local platform = (ui or Wheel.ui).core.platform
+    return platform:read(platform.api.InCombatLockdown) ~= false
 end
 
 -- The sounds of the client's own wheel.
@@ -154,7 +155,8 @@ end
 -- for itself only when this switch says so. It is refused in combat; by then
 -- the frame is hidden and hears nothing.
 local function answer(frame, kept)
-    if not fighting() then
+    -- The button may have been the one that turns all of this off in Opzioni.
+    if Wheel.ui and not fighting() then
         frame:SetPropagateKeyboardInput(not kept)
     end
     return not kept
@@ -215,6 +217,14 @@ local function buildEar()
     end)
     ear:SetScript("OnEvent", function()
         Wheel.release("combat")
+        -- In the middle of the screen, where in a fight the joystick cannot
+        -- reach them: LT and View bring them back afterwards.
+        for _, window in ipairs(Theme.windows) do
+            window:Hide()
+        end
+        if Wheel.ui and Wheel.ui:onScreen() then
+            Wheel.ui.frame:Hide()
+        end
     end)
     return ear
 end
@@ -242,6 +252,9 @@ function Wheel.release(by)
         sound("CLOSE")
     end
     Page.stop()
+    if Wheel.ui and Wheel.ui.sample then
+        Wheel.ui, Wheel.real = Wheel.real, nil
+    end
 end
 
 -- The wheel -------------------------------------------------------------------
@@ -435,16 +448,22 @@ local function draw()
 end
 
 --- Opens the wheel, always on the first face. In combat it only says why not.
-function Wheel.open()
-    if not Wheel.ui or addon.releaseBlocked then
+--- `sample` is what a rehearsal shows in place of the guild, until it closes: it
+--- opens no page.
+function Wheel.open(sample)
+    local ui = sample or Wheel.ui
+    if not ui or addon.releaseBlocked then
         return
-    elseif fighting() then
+    elseif fighting(ui) then
         addon.Widgets.printLine(L.gamepadWheel.combat)
         return
     end
     -- Opened over a page, B goes back to it.
-    local back = Wheel.mode == "page"
+    local back = not sample and Wheel.mode == "page"
     Wheel.release()
+    if sample then
+        Wheel.real, Wheel.ui = Wheel.ui, sample
+    end
     Wheel.back = back
     Wheel.frame = Wheel.frame or buildWheel()
     -- A stick already pushed when the wheel opens chooses nothing until it rests.
@@ -507,13 +526,27 @@ end
 
 -- A page with the joystick ----------------------------------------------------
 
+--- Leaves what stands over the game: back to the window when it is open, else
+--- to the game.
+function Wheel.leave()
+    Wheel.release()
+    if Wheel.ui and Wheel.ui:onScreen() then
+        Wheel.take()
+    end
+end
+
 --- Gives the joystick to the window, opened again where it was.
 function Wheel.take(by, board)
     local ui = board or Wheel.ui
     if not ui or addon.releaseBlocked then
         return
     elseif fighting() then
-        addon.Widgets.printLine(L.gamepadWheel.combat)
+        if ui:onScreen() then
+            -- Left open before the fight, now in the way.
+            ui.frame:Hide()
+        else
+            addon.Widgets.printLine(L.gamepadWheel.combat)
+        end
         return
     end
     if not board and not ui:onScreen() then
@@ -529,7 +562,10 @@ function Wheel.take(by, board)
         -- nothing of ours hears any more.
         ui.frame:HookScript("OnHide", function(frame)
             if Wheel.mode == "page" and Page.ui and Page.ui.frame == frame then
-                Wheel.release()
+                Wheel.leave()
+            end
+            if Page.grown and Page.grown.frame == frame then
+                Page.restore()
             end
         end)
     end
@@ -599,6 +635,11 @@ local function pressPage(button)
         Wheel.answer()
     elseif button == "PADBACK" then
         Wheel.release()
+        if Page.grown then
+            Page.away(
+                Wheel.complete and L.gamepadPage.away:format(sign("PADLTRIGGER"), sign("PADBACK")) or ""
+            )
+        end
     else
         Page.press(button)
     end
@@ -664,6 +705,7 @@ function Wheel.stop()
         return
     end
     Wheel.release()
+    Page.restore()
     native("ClearOverrideBindings", Wheel.owner)
     Boards.tick(Wheel.ui, false)
     Wheel.active, Wheel.complete, Wheel.ui = nil, nil, nil

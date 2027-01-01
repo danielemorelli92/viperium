@@ -382,6 +382,7 @@ L.gamepadPage = {
     close = "Chiudi",
     wheel = "Ruota",
     game = "Gioco",
+    away = "%s + %s  Torna qui",
     on = "Sì",
     off = "No",
 }

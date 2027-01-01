@@ -15,12 +15,22 @@ local colors = Theme.colors
 local Window = {
     most = 9, -- sentences
     answerable = 300, -- seconds after which a whisper waits no more
+    waits = {}, -- the whispers to answer, one for each player, the last first
 }
 addon.WhisperWindow = Window
 
 local WIDTH, PAD, HEADER, ROW = 560, 16, 64, 38
 -- What the client takes in one message.
 local LONGEST = 255
+
+--- Closed by the player. A whisper left without an answer waits no more: the
+--- key that opened it goes on to what is next.
+function Window.dismiss()
+    if Window.about and Window.about.text then
+        Window.answered(Window.name)
+    end
+    Window.frame:Hide()
+end
 
 local function memberOf(name)
     local core = addon.GameWindows.core
@@ -44,9 +54,7 @@ local function buildHeader(frame)
     header:SetHeight(HEADER)
     Theme.rectangle(header, colors.panelHeader, "BORDER"):SetAllPoints()
     Theme.line(header, "BOTTOM", colors.frame, 1, "ARTWORK")
-    Window.close = Theme.iconButton(header, "close", L.guildLinkClose, 22, function()
-        frame:Hide()
-    end)
+    Window.close = Theme.iconButton(header, "close", L.guildLinkClose, 22, Window.dismiss)
     Window.close:SetPoint("TOPRIGHT", -8, -8)
     Window.token = Theme.roundAvatar(header, 40)
     Window.token:SetPoint("LEFT", PAD, 0)
@@ -106,9 +114,7 @@ local function buildLine(frame)
     local field = Theme.textField(line, WIDTH - 2 * PAD, L.whisperHint, LONGEST)
     field:SetPoint("TOPLEFT")
     field:SetPoint("TOPRIGHT")
-    field:SetScript("OnEscapePressed", function()
-        frame:Hide()
-    end)
+    field:SetScript("OnEscapePressed", Window.dismiss)
     field:SetScript("OnEnterPressed", Window.send)
     line.letters = addon.Letters.board(line, "write", L.whisperSend, Window.send)
     line.letters:SetPoint("TOP", 0, -48)
@@ -126,6 +132,14 @@ local function buildLine(frame)
             again = true,
         }
     end
+    Window.other = {
+        PAD4 = {
+            L.whisperWrite,
+            function()
+                Window.write("")
+            end,
+        },
+    }
     Window.keys = {
         PAD3 = key(L.letters.erase, addon.Letters.erase),
         PAD4 = key(L.letters.space, addon.Letters.space),
@@ -136,6 +150,7 @@ local function build()
     local frame = CreateFrame("Frame", nil, UIParent)
     frame:Hide()
     frame:SetFrameStrata("FULLSCREEN_DIALOG")
+    Theme.overPages(frame)
     frame:SetWidth(WIDTH)
     frame:SetPoint("CENTER")
     frame:EnableMouse(true)
@@ -234,7 +249,7 @@ end
 
 --- The sentences; from the letters B comes back to them.
 function Window.choose()
-    Window.frame.pad, Window.frame.nearest, Window.frame.stepBack = nil, nil, nil
+    Window.frame.pad, Window.frame.nearest, Window.frame.stepBack = Window.other, nil, nil
     Window.field:ClearFocus()
     Window.line:Hide()
     Window.list:Show()
@@ -267,7 +282,7 @@ function Window.write(text)
     Window.field:SetText(text or "")
     Window.line.letters:show(Window.field)
     Window.frame.pad, Window.frame.nearest = Window.keys, true
-    Window.frame.stepBack = Window.choose
+    Window.frame.stepBack, Window.frame.begin = Window.choose, Window.line.letters.pad.middle
     Theme.setText(Window.status, "")
     Window.content = Window.line:GetHeight() + PAD
     size(Window.content)
@@ -305,26 +320,38 @@ end
 -- The answer to a whisper ------------------------------------------------------
 
 --- A whisper arrived: it can be answered for a while. Nothing of it is saved.
+--- Returns false for one that the client keeps for itself.
 function Window.heard(platform, name, text)
-    if type(name) == "string" and name ~= "" and type(text) == "string" then
-        Window.last = { platform = platform, name = name, text = text, at = platform:time() or 0 }
+    if type(name) ~= "string" or name == "" or type(text) ~= "string" then
+        return false
     end
+    Window.answered(name)
+    table.insert(
+        Window.waits,
+        1,
+        { platform = platform, name = name, text = text, at = platform:time() or 0 }
+    )
+    return true
 end
 
 --- Somebody was written to, from here or from the chat.
 function Window.answered(name)
-    if Window.last and Window.last.name == name then
-        Window.last = nil
+    for index = #Window.waits, 1, -1 do
+        if Window.waits[index].name == name then
+            table.remove(Window.waits, index)
+        end
     end
 end
 
---- The whisper that waits for an answer.
+--- The whisper that waits for an answer, the last to arrive.
 function Window.waiting()
-    local last = Window.last
-    if last and (last.platform:time() or 0) - last.at > Window.answerable then
-        Window.last = nil
+    for index = #Window.waits, 1, -1 do
+        local wait = Window.waits[index]
+        if (wait.platform:time() or 0) - wait.at > Window.answerable then
+            table.remove(Window.waits, index)
+        end
     end
-    return Window.last
+    return Window.waits[1]
 end
 
 --- Opens the sentences to answer it.

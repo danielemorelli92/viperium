@@ -177,7 +177,7 @@ function View:buildStyle(body)
     self.sample:SetPoint("TOPLEFT", self.eventPersistent, "BOTTOMLEFT", 0, -8)
     self.sample:SetPoint("TOPRIGHT", self.eventPersistent, "BOTTOMRIGHT", 0, -8)
     self:buildVibration(style.body)
-    self.styleHeight = sizes.panelHeader + 2 * sizes.panelPadding + 3 * 62 + 2 * 6 + 5 * 34 + 40
+    self.styleHeight = sizes.panelHeader + 2 * sizes.panelPadding + 3 * 62 + 2 * 6 + 4 * 34 + 40
 end
 
 -- The sounds, and the notices of events that stay open.
@@ -229,6 +229,7 @@ function View:layoutSettings()
         return
     end
     local gap = 30
+    local styleHeight = self.styleHeight + (self.vibration:IsShown() and 34 or 0)
     local function place(available)
         local wide = available >= 720
         self.categoryPanel:ClearAllPoints()
@@ -236,7 +237,7 @@ function View:layoutSettings()
         self.categoryPanel:SetPoint("TOPLEFT")
         if wide then
             local side = 260
-            local height = math.max(self.categoryHeight, self.styleHeight, shown)
+            local height = math.max(self.categoryHeight, styleHeight, shown)
             self.categoryPanel:SetSize(available - side - gap, height)
             self.stylePanel:SetPoint("TOPLEFT", available - side, 0)
             self.stylePanel:SetSize(side, height)
@@ -244,8 +245,8 @@ function View:layoutSettings()
         end
         self.categoryPanel:SetSize(available, self.categoryHeight)
         self.stylePanel:SetPoint("TOPLEFT", 0, -(self.categoryHeight + gap))
-        self.stylePanel:SetSize(available, self.styleHeight)
-        return self.categoryHeight + gap + self.styleHeight
+        self.stylePanel:SetSize(available, styleHeight)
+        return self.categoryHeight + gap + styleHeight
     end
     local height = place(width)
     local overflow = height > shown + 1

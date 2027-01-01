@@ -2447,6 +2447,10 @@ The owner saw that nearly every box had sharp corners, unlike the rest of the ga
 - **The card beside the wheel** stands to its left: to its right the client's wheel leaves no room. The wheel itself stays as that of the client. Its lines come from `HomeWaiting.list`, read once at the opening.
 - **Vibration** (`Keys.shake`) only for what runs out, a quarter of a second, through `C_GamePad.SetVibration`, which the documentation of the client does not restrict.
 - **LT + View goes to what waits for an answer**: loot, whisper, notices by age, campaign. With none of them it is the window where it is open, else what stands on the screen (Seguimi, Guidami, group, race), else the window where it was (`GamepadBoards.lua`).
+- **In a fight the window hides**, also one left open with View: it stands in the middle of the screen, where who has no mouse cannot close it. LT + View brings it back afterwards.
+- **The window stays as large until it closes**: shrinking at each look at the game would make it jump.
+- **On a board there is no «Altro»**: what stands on one of its rows, as the X of a title, is a stop beside the row.
+- **A whisper put aside with B waits no more**, so that the next LT + View goes to what is under it. One that came in a fight, or behind another, has its notice later; one that belongs to a conversation of the campaign has only the card of the campaign.
 - **The answers of a board have buttons of their own** and no choice to move: A Need, X Greed, B Pass as in the roll of the client (`GroupLootFrame.lua`). For a third of a second after it is taken nothing answers, because the thumb may already be down. On what is there to stay B only gives the joystick back.
 - Simulated tests and offline previews only: **NOT RUN** on Forever.
 

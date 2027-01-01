@@ -1570,7 +1570,7 @@ A page
 7. LB and RB, LT and RT turn the names that carry their picture. LT + Menu and LT + View do not turn anything.
 8. The right stick scrolls and the left one still walks. The words of an item or of a button appear by themselves beside the window.
 9. A drop-down opens our list; the first press of A within a third of a second does nothing.
-10. View gives the joystick back and leaves the window open where it stood before. After B and after View every button works in the game, also one held down meanwhile.
+10. View gives the joystick back and leaves the window open and as large as it is, until it closes: the line under it says how to come back. After B and after View every button works in the game, also one held down meanwhile.
 
 Writing
 
@@ -1578,7 +1578,7 @@ Writing
 12. **Scrivi** in a search for a dungeon: the sentence with the name of the dungeon and the role. **Scrivi altro…**: letters, suggested words, X deletes (held, it goes on), Y is a space, B goes back to the sentences.
 13. **Cerca**: the letters open by themselves, only the useful ones are lit, the results are on the right. The field of a search on another page opens the letters and the page follows. A field of numbers changes with left and right.
 
-Over the game
+Over the game. **Diagnostica → Prove** shows each of them without waiting for it, and LT + View reaches what a rehearsal shows too, down to the strip at its end.
 
 14. A notice: A, X, Y and B do what the line under it says, and its time stops meanwhile. With two notices the cross goes from one to the other.
 15. Seguimi or Guidami, window closed: LT + View takes it; LB and RB change step, Y moves it and A leaves it there, also after a /reload; B gives the joystick back and it stays.
@@ -1586,7 +1586,7 @@ Over the game
 
 The game
 
-17. Begin a fight with the wheel open, then with a page: it closes and the abilities answer at once. In the fight LT + Menu writes only one line in the chat.
+17. Begin a fight with the wheel open, then with a page, then with the page left open by View: it closes and the abilities answer at once; LT + View after the fight brings the page back. A whisper that came in the fight has its notice after it. In the fight LT + Menu writes only one line in the chat.
 18. Then change target ten times: no "has been blocked". As administrator, no new row in **Diagnostica → Blocchi**.
 19. **Opzioni → Joystick** off: LT + Menu and LT + View do what they did before. Off after a /reload too.
 

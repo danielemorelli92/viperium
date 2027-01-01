@@ -7426,6 +7426,7 @@ function Fixtures.views(ui, client)
             name = "joystick-ruota-" .. face,
             page = "home",
             open = function()
+                gamepad(true)
                 ui:navigate("home")
                 wheel.ui = ui
                 wheel.open()
@@ -7452,6 +7453,7 @@ function Fixtures.views(ui, client)
             after = function()
                 wheel.release()
                 wheel.frame.stand:Hide()
+                gamepad(false)
             end,
         }
     end

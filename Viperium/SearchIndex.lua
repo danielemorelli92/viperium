@@ -541,11 +541,8 @@ function Index:find(text, pages)
     return result
 end
 
---- The letters with which a name or one of its words goes on after `text`, as a
---- set, with " " where a word ends there: what the board of the letters lights
---- (Letters.lua). Before the first letter all of them are good.
---- The letters that go on from `text` inside the names of a list, as written by
---- `plain`; nil with nothing written yet, when all of them may be useful.
+--- The same as Index:continues for the names of a list; nil with nothing written
+--- yet, when all of the letters may be useful.
 function Index.following(text, names)
     text = plain(text)
     if text == "" then
@@ -560,6 +557,9 @@ function Index.following(text, names)
     return lit
 end
 
+--- The letters with which a name or one of its words goes on after `text`, as a
+--- set, with " " where a word ends there: what the board of the letters lights
+--- (Letters.lua). Before the first letter all of them are good.
 function Index:continues(text, pages)
     text = plain(text)
     if text == "" then

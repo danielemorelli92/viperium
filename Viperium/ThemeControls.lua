@@ -244,6 +244,15 @@ local function limitBytes(field, limit)
 end
 Theme.limitBytes = limitBytes
 
+--- A window of ours that opens over a page or over the game and takes the
+--- clicks for itself: the joystick moves in the one that is open
+--- (GamepadPage.lua).
+Theme.windows = {}
+
+function Theme.overPages(frame)
+    Theme.windows[#Theme.windows + 1] = frame
+end
+
 --- Whether the text of a field changed by hand: with the keyboard, which the
 --- client tells, or with the letters of the joystick (Letters.lua).
 function Theme.typed(field, typed)

@@ -101,7 +101,8 @@ test("a whisper waits for a while, and not after it was answered in the chat", f
     window.answered("Alba Prova")
     equal(window.waiting(), nil)
     window.heard(platform, "Alba Prova", "Ciao")
-    window.last.at = window.last.at - window.answerable - 1
+    local wait = window.waiting()
+    wait.at = wait.at - window.answerable - 1
     equal(window.waiting(), nil)
     -- A whisper the client keeps secret has nothing to answer to.
     window.heard(platform, nil, nil)
@@ -198,6 +199,24 @@ test("the search lights only the letters that lead somewhere", function()
     pad.press("PAD1")
     assert(not letters.field and pad.ui.page ~= "search", "the result does not open")
     equal(pad.wheel.mode, "page")
+end)
+
+test("the letters close with the window, whatever closes it", function()
+    local pad = start()
+    pad.ui:show()
+    pad.ui:navigate("search")
+    pad.game.client.settle()
+    pad.wheel.take()
+    assert(pad.run.Letters.field, "the letters do not open with the page")
+    -- As the map of the game and a fight do.
+    pad.ui.frame:Hide()
+    assert(not pad.run.Letters.field, "the letters stay open in a closed window")
+    pad.ui:show()
+    pad.ui:openTab("diagnostics")
+    pad.game.client.settle()
+    pad.wheel.take()
+    pad.wait(0.4)
+    assert(pad.run.GamepadPage.current():IsVisible(), "the joystick is on letters that are gone")
 end)
 
 test("a field of numbers moves with left and right, and runs when held", function()

@@ -569,18 +569,13 @@ end
 function handlers.CHAT_MSG_WHISPER(event, text, name, ...)
     local claimed = ui:outsideEvent(event, text, name, ...)
     local flag, guid = select(4, ...), select(10, ...)
-    addon.WhisperWindow.heard(platform, platform:plain(name), platform:plain(text))
-    if not claimed and addon.WhisperWindow.last then
-        addon.GamepadBoards.whispered(ui, addon.WhisperWindow.last.name, addon.WhisperWindow.last.text)
+    text, name = platform:plain(text), platform:plain(name)
+    local contact =
+        ui:recruitEvent("whispered", text, name, platform:plain(flag), platform:plain(guid), claimed)
+    -- Who answers the campaign is on its card, with its own sentences.
+    if not contact and addon.WhisperWindow.heard(platform, name, text) and not claimed then
+        addon.GamepadBoards.whispered(ui)
     end
-    ui:recruitEvent(
-        "whispered",
-        platform:plain(text),
-        platform:plain(name),
-        platform:plain(flag),
-        platform:plain(guid),
-        claimed
-    )
 end
 
 function handlers.CHAT_MSG_WHISPER_INFORM(event, text, name, ...)

@@ -402,12 +402,18 @@ end)
 -- The wheel opens nothing here, and closes by itself for who has no joystick.
 add("notices", "wheel", function(stage)
     local wheel = addon.GamepadWheel
-    stage:replace(
-        wheel,
-        "ui",
-        { core = stage.core, sample = true, pageCounts = { upgrades = 2, calendar = 1 } }
-    )
-    wheel.open()
+    wheel.open({
+        core = stage.core,
+        sample = true,
+        pageCounts = { upgrades = 2, calendar = 1 },
+        unreadNotices = function()
+            return 3
+        end,
+        onScreen = function()
+            return false
+        end,
+        show = function() end,
+    })
     stage:after(12, wheel.release)
 end)
 

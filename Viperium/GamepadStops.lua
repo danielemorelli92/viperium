@@ -49,6 +49,7 @@ local function visit(found, frame, scroll, owner)
     if frame.turn and frame.views and (not scroll or frame.far) then
         if Stops.place(frame) then
             found.bars[#found.bars + 1] = frame
+            found.within[frame] = scroll
         end
     elseif frame.turn and not owner then
         add(found, frame, scroll)
@@ -89,12 +90,32 @@ function walk(found, frame, scroll, owner)
 end
 
 --- What is under `root`: the stops, each with the scrolled part it is in and the
---- buttons that stand on it, the rows of names, the scrolled parts and the two
---- ways back. `without` are frames to leave out.
+--- buttons that stand on it, the rows of names and the scrolled part each one is
+--- `within`, the scrolled parts and the two ways back. `without` are frames to
+--- leave out.
 function Stops.read(root, without)
-    local found = { stops = {}, bars = {}, scrolls = {}, back = {}, without = without }
+    local found = { stops = {}, bars = {}, within = {}, scrolls = {}, back = {}, without = without }
     walk(found, root)
     return found
+end
+
+--- On a board over the game there is no «Altro»: what stands on a row, as the X
+--- of its title, is a stop beside it.
+function Stops.nested(stops)
+    for index = 1, #stops do
+        for _, control in ipairs(stops[index].inner) do
+            local place = Stops.place(control)
+            if place then
+                stops[#stops + 1] = {
+                    control = control,
+                    scroll = stops[index].scroll,
+                    place = place,
+                    inner = {},
+                    on = stops[index].control,
+                }
+            end
+        end
+    end
 end
 
 local function covering(frame, without, last)
@@ -143,6 +164,13 @@ function Stops.next(stops, from, x, y, inside)
                 ahead = y > 0 and place[2] - at[4] or at[2] - place[4]
                 along = ((place[2] + place[4]) - (at[2] + at[4])) * y
                 aside = gap(at[1], at[3], place[1], place[3])
+            end
+            if stop.on == from.control or from.on == stop.control then
+                -- One stands on the other: towards it, by the longer side.
+                local wide = math.abs(place[1] + place[3] - at[1] - at[3])
+                local high = math.abs(place[2] + place[4] - at[2] - at[4])
+                ahead, aside = along / 2, 0
+                along = (x ~= 0) == (wide >= high) and along or 0
             end
             -- Boxes may overlap by their lines.
             if along > 0 and ahead > -6 then

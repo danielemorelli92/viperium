@@ -329,10 +329,18 @@ test("in combat nothing of the wheel hears the joystick", function()
     assert(wheel.active, "the keys cannot change in combat")
     joystick.fight(false)
     wheel.take()
+    local page = game.ui.page
     joystick.fight(true)
-    assert(
-        game.ui.frame:IsShown() and not game.runtime.GamepadPage.strip:IsShown() and not wheel.ear:IsShown()
-    )
+    -- The joystick could not put it away in the middle of a fight.
+    assert(not game.ui.frame:IsShown() and not wheel.ear:IsShown())
+    joystick.fight(false)
+    wheel.take()
+    equal(game.ui.page, page)
+    wheel.press("PADBACK")
+    joystick.fight(true)
+    assert(game.ui.frame:IsShown(), "left open to read it meanwhile")
+    wheel.take()
+    assert(not game.ui.frame:IsShown(), "LT and View put it away")
 end)
 
 test("without the gamepad interface nothing of it starts", function()

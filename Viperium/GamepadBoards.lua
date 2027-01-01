@@ -127,38 +127,27 @@ local function walkPad(card)
     return pad
 end
 
+-- The faces of the roll that wait for a press of the player (LootRollView.lua).
+local asks = { choose = true, lost = true, gone = true }
+
 -- Which there are -------------------------------------------------------------
 
---- The boards on screen, the most urgent first.
-function Boards.list(ui)
-    local list = {}
-    local function add(frame, board)
-        if visible(frame) then
-            board = board or { keep = true }
-            board.frame = frame
-            list[#list + 1] = board
-            return board
-        end
-    end
-    local desk = ui.lootDesk
-    if desk then
-        local pad = desk.roll.parts and visible(desk.roll.frame) and rollPad(desk.roll)
-        add(desk.roll.frame, {
-            keep = true,
-            verb = pad and words.choose or nil,
-            pad = function()
-                return rollPad(desk.roll)
-            end,
-        })
-        add(desk.picker.frame, { verb = words.choose })
-        add(desk.list.frame)
-    end
-    local message = addon.WhisperWindow.frame
-    if visible(message) then
-        add(message, { verb = words.answer })
-    elseif addon.WhisperWindow.waiting() then
-        list[#list + 1] = { whisper = true, verb = words.answer, frame = ui.whisperCard }
-    end
+local function addLoot(desk, add)
+    add(desk.roll.frame, {
+        keep = true,
+        verb = asks[desk.roll.face] and words.choose or nil,
+        pad = function()
+            return rollPad(desk.roll)
+        end,
+    })
+    add(desk.picker.frame, { verb = words.choose })
+    local master = desk.strip
+    add(master, { keep = true, verb = master and master.button:IsShown() and words.answer or nil })
+    add(desk.list.frame)
+    add(desk.roll.strip)
+end
+
+local function addNotices(ui, add)
     local alert = ui.groupAlert
     if alert and alert:shown() then
         add(alert.card, {
@@ -178,6 +167,9 @@ function Boards.list(ui)
             })
         end
     end
+end
+
+local function addStanding(ui, add)
     local recruit, walk, group = ui.recruitHud, ui.dungeonWalk, ui.groupHud
     if recruit then
         add(recruit.card and recruit.card.frame, { keep = true, verb = words.answer })
@@ -192,9 +184,50 @@ function Boards.list(ui)
         end,
     })
     add(ui.guidamiObjective)
+    add(ui.pointer and ui.pointer.card)
+    add(ui.gatheringMap and ui.gatheringMap.frame)
     add(ui.entrance and ui.entrance.card and ui.entrance.card.frame)
     add(group and group.card)
     add(ui.raceHud and ui.raceHud.card)
+end
+
+-- The rehearsal of Diagnostica that runs, whose boards are of its own.
+local function played(ui)
+    local view = ui.diagnostics and ui.diagnostics.rehearsals
+    local stage = view and view.rehearsal
+    return stage and stage.case and stage or nil
+end
+
+--- The boards on screen, the most urgent first.
+function Boards.list(ui)
+    local list, stage = {}, played(ui)
+    local function add(frame, board)
+        if visible(frame) then
+            board = board or { keep = true }
+            board.frame = frame
+            list[#list + 1] = board
+        end
+    end
+    if ui.lootDesk then
+        addLoot(ui.lootDesk, add)
+    end
+    if stage then
+        addLoot(stage.ui.lootDesk, add)
+    end
+    local message = addon.WhisperWindow.frame
+    if visible(message) then
+        add(message, { verb = words.answer })
+    elseif addon.WhisperWindow.waiting() then
+        list[#list + 1] = { whisper = true, verb = words.answer, frame = ui.whisperCard }
+    end
+    addNotices(ui, add)
+    addStanding(ui, add)
+    if stage then
+        addNotices(stage.ui, add)
+        addStanding(stage.ui, add)
+        add(stage.window, { keep = true, verb = words.choose })
+        add(stage.strip, { keep = true, verb = words.choose })
+    end
     return list
 end
 
@@ -246,8 +279,11 @@ function Boards.host(ui, board)
             return frame:IsVisible()
         end,
         toggle = function()
+            local close = addon.GamepadPage.found.back.close
             if board.keep then
-                addon.GamepadWheel.release()
+                addon.GamepadWheel.leave()
+            elseif close then
+                close:Click("LeftButton")
             else
                 frame:Hide()
             end
@@ -322,7 +358,12 @@ end
 --- Each half second: under what waits for an answer, how to give it. With the
 --- two keys taken by something else it is both sticks held down.
 function Boards.tick(ui, listening, keys)
-    local board = listening and not ui.core.platform:inCombat() and Boards.first(ui)
+    listening = listening and not ui.core.platform:inCombat()
+    if listening then
+        -- One that came in a fight, or behind another.
+        Boards.whispered(ui)
+    end
+    local board = listening and Boards.first(ui)
     board = board and board.verb and visible(board.frame) and board or nil
     if not board then
         if Boards.sign then
@@ -350,22 +391,28 @@ function Boards.tick(ui, listening, keys)
     sign:Show()
 end
 
---- A whisper arrived: a notice with who wrote and how to answer. The chat shows
---- the whisper as always.
-function Boards.whispered(ui, name, text)
-    local wheel = addon.GamepadWheel
-    if not wheel.active or ui.core.platform:inCombat() or addon.WhisperWindow.waiting() == nil then
+--- A whisper arrived: a notice with who wrote and how to answer, once, outside
+--- of a fight. The chat shows the whisper as always.
+function Boards.whispered(ui)
+    local wait = addon.GamepadWheel.active and addon.WhisperWindow.waiting()
+    if not wait or wait.told or ui.core.platform:inCombat() then
         return
     end
-    local card = visible(ui.whisperCard) and ui.whisperCard or ui:noticeSlot({ key = "whisper" })
+    local shown = visible(ui.whisperCard) and ui.whisperCard
+    local card = shown or ui:noticeSlot({ key = "whisper" })
     if not card then
         return
     end
-    ui.whisperCard, card.notice = card, nil
+    if shown and ui.whispered then
+        -- The one before goes back behind this.
+        ui.whispered.told = nil
+    end
+    ui.whisperCard, ui.whispered, card.notice = card, wait, nil
+    wait.told = true
     card:present({
         kicker = words.whisper,
-        title = addon.Widgets.display(name:match("^[^%-]+") or name),
-        detail = addon.Widgets.display(text),
+        title = addon.Widgets.display(wait.name:match("^[^%-]+") or wait.name),
+        detail = addon.Widgets.display(wait.text),
         icon = "members",
         accent = colors.goldTitle,
         seconds = 20,
