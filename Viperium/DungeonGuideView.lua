@@ -168,19 +168,66 @@ function View:route()
     return routes and (self.routes[self.key] or routes[1].id), routes
 end
 
+function View:questName(id)
+    local data = Catalogue.quest(id) or addon.DungeonData.steps[id]
+    return Widgets.display(
+        addon.NameCatalog.questName(self.core.platform, id) or addon.GameNames.quest(id, data.name)
+    )
+end
+
+-- What each way gives, leaves out and costs, and what it does for the player.
+function View:routeCards(routes)
+    local texts, notes, cards = L.dungeonMap.ways, addon.DungeonMapMarks[self.key].routes or {}, {}
+    for index, route in ipairs(routes) do
+        local note, rows = notes[route.id] or {}, {}
+        rows[1] = { texts.gives, note.gives or route.about }
+        rows[2] = { texts.skips, note.skips or texts.nothing }
+        rows[3] = note.suits and { texts.suits, note.suits } or nil
+        local on, out = Ways.missions(self.key, route.id, self.active)
+        if #on + #out > 0 then
+            local names = {}
+            for position, id in ipairs(out) do
+                names[position] = self:questName(id)
+            end
+            rows[#rows + 1] = {
+                texts.quests,
+                #out == 0 and texts.all or texts.some:format(#on, #on + #out, table.concat(names, ", ")),
+                Diagram.questColor,
+            }
+        end
+        local mine = route.item and self.held[route.item] and route.itemText
+        if mine then
+            rows[#rows + 1] = { texts.you, mine, colors.success }
+        end
+        cards[index] = { id = route.id, name = route.name, time = note.time, rows = rows }
+    end
+    return cards
+end
+
 -- The road and the quests of a map, the quests with their words.
 function View:waysOf(drawing)
     local ways = self.active and drawing and Ways.of(self.key, drawing, self:route(), self.active, self.held)
     for _, quest in ipairs(ways and ways.quests or {}) do
-        local data = Catalogue.quest(quest.id) or addon.DungeonData.steps[quest.id]
-        quest.title = Widgets.display(
-            addon.NameCatalog.questName(self.core.platform, quest.id)
-                or addon.GameNames.quest(quest.id, data.name)
-        )
+        quest.title = self:questName(quest.id)
         quest.about = quest.text:gsub("^%l", string.upper)
         quest.count = quest.kind == "work" and self.counts[quest.id] or nil
     end
     return ways or nil
+end
+
+-- The quests of a map, each in one row with all that it asks there.
+local function listed(quests)
+    local rows, byID = {}, {}
+    for _, quest in ipairs(quests) do
+        local row = byID[quest.id]
+        if row then
+            row.about = row.about .. "\n" .. quest.about
+        else
+            row = setmetatable({ about = quest.about }, { __index = quest })
+            byID[quest.id], rows[#rows + 1] = row, row
+        end
+    end
+    return rows
 end
 
 function View:layoutOverview()
@@ -191,15 +238,29 @@ function View:layoutOverview()
     if self.active then
         local chosen, routes = self:route()
         if routes then
-            blocks:choice(L.dungeonMap.route, routes, chosen, function(id)
+            blocks:title(L.dungeonMap.route)
+            blocks:ways(self:routeCards(routes), chosen, self.wide and 2 or 1, function(id)
                 self.routes[self.key] = id
                 self:layoutPage()
             end)
         end
     end
-    for _, part in ipairs(guide.parts or {}) do
+    local parts, route = guide.parts or {}, guide.route
+    if self.active and #parts == 0 then
+        -- The way through in words beside the first map.
+        parts, route = Ways.maps(self.key), {}
+    end
+    local function steps()
+        blocks:title(L.dungeonGuideRoute)
+        for index, step in ipairs(guide.route) do
+            blocks:step(step, index)
+        end
+    end
+    for position, part in ipairs(parts) do
         local ways = self:waysOf(part.draw)
-        blocks:title(part[1])
+        if part[1] then
+            blocks:title(part[1])
+        end
         self:beside(function()
             for index, step in ipairs(part) do
                 if index > 1 then
@@ -207,27 +268,26 @@ function View:layoutOverview()
                     blocks:step(step, not ways and index - 1 or nil)
                 end
             end
+            if position == 1 and route ~= guide.route then
+                steps()
+            end
             if ways and #ways.quests > 0 then
                 blocks:title(L.dungeonMap.quests)
-                for _, quest in ipairs(ways.quests) do
+                for _, quest in ipairs(listed(ways.quests)) do
                     blocks:quest(quest, function()
                         self.go.quests(self.key, quest.id)
                     end)
                 end
             end
         end, function()
-            self:drawing(ways and setmetatable({ ways = ways }, { __index = part.draw }) or part.draw)
+            local own = { ways = ways, walk = parts ~= guide.parts and #parts > 0 or nil }
+            self:drawing(ways and setmetatable(own, { __index = part.draw }) or part.draw)
             if ways then
                 blocks:legend(ways)
             end
         end)
     end
-    self:pair(#guide.route > 0 and function()
-        blocks:title(L.dungeonGuideRoute)
-        for index, step in ipairs(guide.route) do
-            blocks:step(step, index)
-        end
-    end, #guide.tips > 0 and function()
+    self:pair(#route > 0 and steps, #guide.tips > 0 and function()
         blocks:title(L.dungeonGuideTips)
         for _, tip in ipairs(guide.tips) do
             blocks:step(tip, nil, "watch")

@@ -671,6 +671,16 @@ L.dungeonMap = {
     route = "Percorso",
     quests = "Le tue missioni qui",
     locked = "serve la chiave",
+    ways = {
+        gives = "Ottieni",
+        skips = "Salti",
+        suits = "Conviene",
+        quests = "Le missioni",
+        nothing = "Niente",
+        all = "Le fai tutte",
+        some = "Ne fai %d su %d. Resta fuori: %s",
+        you = "Per te",
+    },
     legend = {
         road = "Strada",
         detour = "Deviazione per una missione",

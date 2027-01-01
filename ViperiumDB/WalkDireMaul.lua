@@ -43,8 +43,8 @@ addon.DungeonWalkData.direMaulEast = {
         },
         {
             id = "jump",
-            name = "Salto",
-            about = "Giù dall'entrata: solo Hydrospawn, Zevrim e Alzzin. Senza chiave.",
+            name = "Dritti ad Alzzin",
+            about = "Salto giù dall'entrata: solo Hydrospawn, Zevrim e Alzzin. Senza la Crescent Key.",
             item = 18249,
             itemText = "Hai già la chiave",
             steps = { "jump", "below", "zevrim", "ironbark", "alzzin", "isalien" },

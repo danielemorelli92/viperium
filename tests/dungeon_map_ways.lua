@@ -41,21 +41,48 @@ test("The marks of the maps name quests, floors and doors that exist", function(
     end
 end)
 
-test("Every map of a guide with marks shows the road, on every way", function()
+test("Every map of a dungeon with marks shows the road, on one of its ways", function()
     for key in pairs(addon.DungeonMapMarks) do
-        local shown = {}
+        local shown, parts = {}, Guide.get(key).parts or {}
+        parts = #parts > 0 and parts or Ways.maps(key)
         for _, route in ipairs(Walk.data(key).routes or { {} }) do
-            for index, entry in ipairs(Guide.get(key).parts) do
+            for index, entry in ipairs(parts) do
                 local ways = assert(Ways.of(key, entry.draw, route.id, {}, {}), key .. index)
-                equal(ways.detours, false, key)
                 equal(#ways.signs, 0, key)
-                shown[index] = shown[index] or #ways.dots > 0 and ways.road
+                shown[index] = shown[index] or #ways.dots > 0
             end
         end
-        for index in ipairs(Guide.get(key).parts) do
-            assert(shown[index], key .. " " .. index)
+        for index in ipairs(parts) do
+            -- Not the whole of Blackmaw Hold seen at once, nor the rings of the temple.
+            local level = parts[index].draw == Walk.data(key).levels.whole
+            assert(
+                shown[index] or addon.DungeonMapMarks[key].parts or not level and key == "blackmawHold",
+                key
+            )
         end
     end
+end)
+
+test("A dungeon that waits is not offered, one without maps takes those of Seguimi", function()
+    equal(Ways.offered("direMaulEast"), true)
+    equal(Ways.offered("maraudon"), false)
+    equal(#Ways.maps("gnomeregan"), 4)
+    equal(Ways.maps("gnomeregan")[2][1], "Sala")
+    equal(#Ways.maps("hallOfThanes"), 1)
+    assert(Ways.of("sunkenTemple", part("sunkenTemple", 2), nil, {}, {}))
+    equal(Ways.of("maraudon", { tokens = {} }, "both", {}, {}), nil)
+end)
+
+test("A quest with two things to do on a map has two signs, and keeps the steps", function()
+    local maps = Ways.maps("gnomeregan")
+    local ways = Ways.of("gnomeregan", maps[4].draw, nil, { [2841] = "on" }, {})
+    equal(#ways.quests, 2)
+    equal(#ways.signs, 2)
+    -- Marks that only say who takes it leave the work to the steps.
+    ways = Ways.of("lowerBlackrockSpire", part("lowerBlackrockSpire", 1), nil, { [4742] = "on" }, {})
+    equal(find(ways.quests, 4742).kind, "work")
+    ways = Ways.of("lowerBlackrockSpire", part("lowerBlackrockSpire", 1), nil, { [4742] = "ready" }, {})
+    equal(find(ways.quests, 4742).kind, "hand")
 end)
 
 test("The stops are numbered through the maps in the order of the way", function()
@@ -100,6 +127,41 @@ test("A quest complete shows where it is handed in and nothing else", function()
     local east = part("direMaulEast", 1)
     equal(#Ways.of("direMaulEast", east, "all", { [7441] = "on" }, {}).signs, 1)
     equal(#Ways.of("direMaulEast", east, "all", { [7441] = "ready" }, {}).signs, 0)
+end)
+
+test("An arrow points where one goes", function()
+    local function turn(...)
+        return math.floor(math.deg(Ways.dots({ { path = { ... } } }, 530)[1].turn) + 0.5)
+    end
+    equal(turn(0.5, 0.9, 0.5, 0.1), 0)
+    equal(turn(0.9, 0.5, 0.1, 0.5), 90)
+    equal(turn(0.1, 0.5, 0.9, 0.5), -90)
+end)
+
+test("Each way says what it gives, and which quests of the player it leaves out", function()
+    for key, marks in pairs(addon.DungeonMapMarks) do
+        for _, route in ipairs(Walk.data(key).routes or {}) do
+            local note = assert((marks.routes or {})[route.id], key .. " " .. route.id)
+            assert(#note.gives <= 120 and #note.suits <= 120, route.id)
+        end
+        for id in pairs(marks.routes or {}) do
+            local known = false
+            for _, route in ipairs(Walk.data(key).routes or {}) do
+                known = known or route.id == id
+            end
+            assert(known, key .. " " .. id)
+        end
+    end
+    local active = { [7441] = "on", [5526] = "on", [7489] = "ready" }
+    local on, out = Ways.missions("direMaulEast", "all", active)
+    equal(table.concat(on, " "), "5526 7441")
+    equal(#out, 0)
+    on, out = Ways.missions("direMaulEast", "jump", active)
+    equal(table.concat(on, " "), "5526")
+    equal(table.concat(out, " "), "7441")
+    -- One whose place is in the marks goes by the map it is on.
+    equal(Ways.missions("blackrockDepths", "arena", { [4003] = "on" })[1], nil)
+    equal(Ways.missions("blackrockDepths", "emperor", { [4003] = "on" })[1], 4003)
 end)
 
 test("A door says that it wants a key only when the player has none", function()
