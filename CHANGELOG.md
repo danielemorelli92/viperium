@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.146.0
+
 - **Panoramica** with the joystick: the event just answered stays there with «Ci sei» until the page is left.
 - **Dungeon made for the joystick**: the list is a wall of pictures, and LT RT go from your level to all of them and to the raids. A dungeon has its bosses, quests and loot as chapters turned by LB RB, a boss has «Cosa fare» (your role first, and where to stand), its phases, its abilities and its loot, and LT RT go to the boss before or after. A piece opens its comparison.
 - **Equipaggiamento made for the joystick**: the slots in a grid on the left and, large beside them, the best piece for the one where the choice stands, with what changes and how to get it. LT and RT go through the choices of the slot, X puts on or opens the guide.

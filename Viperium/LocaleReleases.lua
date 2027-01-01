@@ -34,6 +34,45 @@ L.releaseBlocked =
 -- is in CHANGELOG.md.
 L.releaseChanges = {
     {
+        version = "3.146.0",
+        {
+            "dungeonLoot",
+            "better",
+            "Mappe di Dire Maul e Blackrock Depths",
+            "Per ogni percorso leggi che cosa ottieni, che cosa salti e quanto dura. Sulla mappa le freccette indicano la direzione.",
+        },
+        {
+            "dungeonLoot",
+            "new",
+            "Dungeon e boss per il joystick",
+            "Una parete di immagini, poi boss, missioni e bottino. Per ogni boss, prima cosa fare nel tuo ruolo.",
+        },
+        {
+            "upgrades",
+            "new",
+            "Equipaggiamento per il joystick",
+            "Le caselle a sinistra e, accanto, il pezzo migliore con ciò che cambia e come ottenerlo.",
+        },
+        {
+            "bisRoad",
+            "new",
+            "Percorso BIS per il joystick",
+            "Tre elenchi con la loro scheda: Dove andare, Intanto e Mancano.",
+        },
+        {
+            "addon",
+            "better",
+            "Indietro e avvisi con il joystick",
+            "Indietro riporta alla pagina e al punto da cui arrivi. Gli avvisi stanno in una riga in basso e non coprono ciò che leggi.",
+        },
+        {
+            "rewardRecipeMaterials",
+            "new",
+            "Engineering e Mining insieme",
+            "Una guida unica per chi ha entrambe. Ciò che si fa con i materiali che estrai si crea, non si compra.",
+        },
+    },
+    {
         version = "3.145.0",
         {
             "rewardRecipeMaterials",
