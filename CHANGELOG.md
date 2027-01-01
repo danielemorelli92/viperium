@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.145.0
+
 - **Professions**: when a craft needs an anvil, a forge or a cooking fire, the step says where the nearest one is, with the coordinates, **Portami qui** and the map. Who can light a fire on the spot is told how, instead of being sent far away. Recipes of a camp feature (Tanning Rack, Loom and the others) name it. Two new files: close and open the game again. Not tried in the game.
 - **Engineering and Mining** are one path for who has both, as Blacksmithing and Mining: where to dig stones and ores, the bars to smelt, the rank of Mining a material asks for. Not tried in the game.
 
