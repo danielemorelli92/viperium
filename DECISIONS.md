@@ -1442,7 +1442,7 @@ Owner: he is both tank and healer, and wants to choose more than one role.
 
 - **Saved** as `combat.preferredRoles`, a mask with the bits of `SignalModel.roles`, next to `combat.preferred`, one valid role. The mask exists only with two or more roles.
 - **On the wire** the mask is a skill line with a reserved ID (4294967295). The decoder of every version since 3.0.0 refuses a profile with an unknown record, but skips an unknown skill line, so earlier versions still read the profile, with one role.
-- **Equipment** needs one role: the one of the active build when it was chosen, else the first chosen in the order Tank, Guaritore, Danni (`Profile.playedRole`).
+- **Equipment** needs one role: the one of the active build when it was chosen, else the first chosen in the order Tank, Healer, DPS (`Profile.playedRole`).
 - **Gruppi**: choosing roles in the profile replaces the last ones offered there. **Calendario** keeps one role for each answer, since a member takes one seat.
 - **Members list** (owner): when only one profession is shown it is a main one. If only a secondary one is registered as artisan, the highest main one is shown. With too little room the tags of several roles become their initials.
 
@@ -1948,7 +1948,7 @@ Second group of the proposals above, from 6 to 16 without 5 and 12, which have a
 - **A competition is always "gara"** on screen and in the message of the app on Discord. Code, records and older release notes keep "competition".
 - **The role of the player first** on the page of a boss: what the character can do (`Groups:myRoles`) on a panel with the color of the role, the others below in a quieter text. With a character that can do all, or none known, the three are alike.
 - **One number for a gain**: the percentage, with the points beside it where there is room and alone only when there is no percentage (`ComparisonPresentation.brief` and `worth`). Gold is an estimate, green is sure.
-- **Dates, roles and big numbers have one form**: "sabato 23 gennaio, 21:02"; Tank, Guaritore and Danni, also in the prose of the guides; the dot of the thousands (`addon.grouped`).
+- **Dates, roles and big numbers have one form**: "sabato 23 gennaio, 21:02"; Tank, Healer and DPS, also in the prose of the guides, with or without QuestIT (owner, 2027-01-01: they are the standard names in the game, for Italians too; the plural does not change; "danni" stays where it is damage); the dot of the thousands (`addon.grouped`).
 - **A name gets smaller before it is cut** (`Theme.fitText`), one style at a time and only when it does not fit. What is cut all the same is whole under the pointer. Diagnostics and the announcement rows were left as they are.
 - **No empty scroll bar**: the bar is there only when the page is longer than its window (`Theme.styleScrollBar`, for every page).
 - The experience written on top of Missioni is the one of every finished quest, in any zone: before, it was of the zone shown and read as if it were all.

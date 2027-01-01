@@ -570,7 +570,7 @@ local cat = {
         { 13452, "{Agilità|Agility} e {critico|Crit}, i valori migliori per il {Gatto|Cat}. In raid." },
         { 12643, "Per mazze e bastoni: il danno dell’arma conta anche in forma." },
         { 13444, "Il mana diventa {energia|Energy} con Shifting Power. Nei boss lunghi." },
-        { 12662, "Altro mana, in cambio di vita. Avvisa il guaritore." },
+        { 12662, "Altro mana, in cambio di vita. Avvisa l’healer." },
         { 8345, "Dà 5 di {energia|Energy} in più a ogni Shifting Power." },
     },
     mistakes = {
@@ -671,7 +671,7 @@ local bear = {
         {
             "Contro più nemici",
             draw = "swipe",
-            "Swipe ne colpisce 3: cambia bersaglio fra uno e l’altro. Growl solo per chi corre dal guaritore.",
+            "Swipe ne colpisce 3: cambia bersaglio fra uno e l’altro. Growl solo per chi corre dall’healer.",
         },
         {
             "Restare vivo",
@@ -757,7 +757,7 @@ local hybrid = {
         {
             "Da {Orso|Bear}",
             draw = "swipe",
-            "Raccogli i nemici che scappano dal tank: proteggi il guaritore.",
+            "Raccogli i nemici che scappano dal tank: proteggi l’healer.",
         },
         {
             "Se il tank cade",
@@ -837,7 +837,7 @@ local balance = {
         { spells.wrath, "Altrimenti. Non a cariche piene: quelle nuove andrebbero perse." },
     },
     play = {
-        { "Dove stare", draw = "caster", "Lontano dal nemico e vicino al guaritore: così ti può curare." },
+        { "Dove stare", draw = "caster", "Lontano dal nemico e vicino all’healer: così ti può curare." },
         {
             "Cinque nemici o più",
             draw = "hurricane",
@@ -849,7 +849,7 @@ local balance = {
                 { spells.wrath, "Costa la metà" },
                 { spells.starfire, "Solo quando è gratis" },
                 { 13444, "Appena puoi", item = true },
-                { spells.innervate, "Se il guaritore non lo usa" },
+                { spells.innervate, "Se l’healer non lo usa" },
             },
         },
     },

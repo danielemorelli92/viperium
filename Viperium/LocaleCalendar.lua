@@ -61,7 +61,7 @@ L.calendarKinds = {
     raid = "Raid",
     competition = "Gara",
 }
-L.calendarRoles = { T = "Tank", H = "Guaritore", D = "Danni" }
+L.calendarRoles = { T = "Tank", H = "Healer", D = "DPS" }
 
 -- An event in words, on every page (CalendarWords).
 L.calendarAnd = " e "
@@ -77,8 +77,8 @@ L.calendarLevelOnly = "solo %d"
 L.calendarLevelFrom = "dal %d in su"
 L.calendarLevelTo = "fino al %d"
 L.calendarLevelBetween = "dal %d al %d"
-L.calendarPerson = { T = "1 Tank", H = "1 Guaritore", D = "1 per i danni" }
-L.calendarPeople = { T = "%d Tank", H = "%d Guaritori", D = "%d per i danni" }
+L.calendarPerson = { T = "1 Tank", H = "1 Healer", D = "1 DPS" }
+L.calendarPeople = { T = "%d Tank", H = "%d Healer", D = "%d DPS" }
 L.calendarMissingOne = "Manca %s"
 L.calendarMissing = "Mancano %s"
 
@@ -124,7 +124,7 @@ L.calendarComing = "Chi viene"
 L.calendarComingCount = "%d su %d"
 L.calendarComingOpenOne = "%s · 1 posto per qualsiasi ruolo"
 L.calendarComingOpen = "%s · %d posti per qualsiasi ruolo"
-L.calendarComingRoles = { T = "Tank", H = "Guaritori", D = "Danni" }
+L.calendarComingRoles = { T = "Tank", H = "Healer", D = "DPS" }
 L.calendarComingNone = "Ancora nessuno."
 L.calendarComingAll = "Tutte le risposte ›"
 L.calendarComingAllCount = "Tutte le risposte (%d) ›"

@@ -86,7 +86,7 @@ add("onyxiasLair", {
         },
     },
     tips = {
-        "Da 2 a 4 tank, 8 o più guaritori, molti attacchi a distanza: per un quarto dello scontro Onyxia vola.",
+        "Da 2 a 4 tank, 8 o più healer, molti attacchi a distanza: per un quarto dello scontro Onyxia vola.",
         "Mettete un Tremor Totem in ogni gruppo con uno {sciamano|Shaman} e decidete l'ordine dei Fear Ward sul tank.",
         "Non contate sulle provocazioni per riprenderla: il tank deve guadagnarsi la minaccia.",
     },
@@ -226,7 +226,7 @@ add("onyxiasLair", {
                 "Curare solo dopo il ruggito: tutti a vita piena prima.",
             },
             tank = "Contro la parete di fondo, muso lontano da tutti. Nella terza fase tieni le difese per i primi secondi.",
-            healer = "Guaritori fissi sul tank. Nella terza fase riporta tutti a vita piena fra un ruggito e l'altro.",
+            healer = "Healer fissi sul tank. Nella terza fase riporta tutti a vita piena fra un ruggito e l'altro.",
             damage = "Resta sotto la minaccia del tank. In volo colpisci lei solo da distanza, la mischia pensa ai piccoli draghi.",
         },
     },

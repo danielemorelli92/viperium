@@ -468,7 +468,7 @@ local retribution = {
         {
             "Se un compagno è in pericolo",
             flow = {
-                { spells.protect, "Guaritore attaccato" },
+                { spells.protect, "Healer attaccato" },
                 { spells.freedom, "Chi è bloccato" },
                 { spells.cleanse, "Veleni e magia" },
                 { spells.hands, "Tank quasi morto" },
@@ -545,7 +545,7 @@ local protection = {
             "Contro più nemici",
             draw = "swipe",
             icons = { { spells.cons, "Tutti insieme" }, { spells.judge, "Chi scappa" } },
-            "Entra in mezzo e lasciati colpire. Judgement su chi va dal guaritore.",
+            "Entra in mezzo e lasciati colpire. Judgement su chi va dall’healer.",
         },
         {
             "Quando la vita scende",
@@ -579,7 +579,7 @@ local holy = {
     name = "{Sacro|Holy}",
     icon = spells.flash,
     model = "paladinHoly",
-    about = "Il miglior guaritore per il tank: cure veloci, precise e che costano poco.",
+    about = "Il miglior healer per il tank: cure veloci, precise e che costano poco.",
     flow = {
         { spells.oath, "Sul tank, prima" },
         { spells.flash, "Quasi sempre" },
@@ -703,7 +703,7 @@ local pvpRetribution = {
     caps = { kind = "melee", hit = 5 },
     rotations = { { "Uno contro uno", pvpRet } },
     priority = {
-        { spells.stun, "Sul guaritore nemico, o su chi state uccidendo." },
+        { spells.stun, "Sull’healer nemico, o su chi state uccidendo." },
         { spells.judge, "Durante lo stordimento, con Command.", from = 4 },
         { spells.swift, "Subito dopo.", from = 25 },
         { spells.strike, "Appena è pronto." },
@@ -715,13 +715,13 @@ local pvpRetribution = {
             "Chi colpire",
             draw = "healerFirst",
             icons = { { spells.stun, "6 secondi" } },
-            "Stordisci il guaritore mentre i tuoi colpiscono il bersaglio.",
+            "Stordisci l’healer mentre i tuoi colpiscono il bersaglio.",
         },
         {
             "Proteggere i tuoi",
             draw = "backline",
             icons = { { spells.freedom, "Freedom" } },
-            "Resta vicino al guaritore: martello su chi lo attacca.",
+            "Resta vicino all’healer: martello su chi lo attacca.",
         },
         {
             "Scontro perso",
@@ -751,7 +751,7 @@ local pvpHolyBuild = {
     suits = "paladinHoly",
     name = "{Sacro|Holy}",
     icon = spells.shock,
-    about = "Il guaritore più difficile da abbattere in mischia. Libera e protegge tutta la squadra.",
+    about = "L’healer più difficile da abbattere in mischia. Libera e protegge tutta la squadra.",
     flow = {
         { spells.freedom, "Sul portabandiera" },
         { spells.flash, "Danni normali" },
@@ -767,7 +767,7 @@ local pvpHolyBuild = {
         { spells.shock, "Istantanea", "Se è {critica|crit}, Holy Light diventa veloce.", from = 30 },
         { spells.voice, "Protezione", "6 secondi senza interruzioni.", from = 20 },
         { spells.bulwark, "Difesa", "Ottima contro chi picchia. Non contro chi toglie la magia.", from = 20 },
-        { spells.protect, "Aiuto", "Su guaritori e incantatori attaccati in mischia.", from = 10 },
+        { spells.protect, "Aiuto", "Su healer e incantatori attaccati in mischia.", from = 10 },
         { spells.cleanse, "Aiuto", "Toglie anche paure e Polymorph.", from = 42 },
     },
     layouts = {
@@ -893,7 +893,7 @@ local pvpProtectionBuild = {
     suits = "paladinProtection",
     name = "{Protezione|Protection}",
     icon = spells.bulwark,
-    about = "Difficile da spostare: porti la bandiera, tieni una base o proteggi il guaritore. Fai poco danno.",
+    about = "Difficile da spostare: porti la bandiera, tieni una base o proteggi l’healer. Fai poco danno.",
     flow = {
         { spells.shield, "Contro la mischia" },
         { spells.strike, "Colpisci" },
@@ -954,7 +954,7 @@ local pvpProtectionBuild = {
             "Consecration sulla bandiera: nessuno la prende in pace. Chiama subito aiuto.",
         },
         {
-            "Proteggere il guaritore",
+            "Proteggere l’healer",
             flow = {
                 { spells.stun, "Chi lo raggiunge" },
                 { spells.protect, "Contro {Guerrieri|Warrior} e {Ladri|Rogue}" },
@@ -976,7 +976,7 @@ local pvpProtectionBuild = {
     mistakes = {
         { spells.bubble, "Divine Shield con la bandiera.", "La fa cadere: usa Bulwark o Lay on Hands." },
         { spells.judge, "Inseguire chi scappa.", "Torna sulla bandiera: conta quella." },
-        { spells.stun, "Stordire il primo che passa.", "Tienilo per il guaritore o per chi lancia." },
+        { spells.stun, "Stordire il primo che passa.", "Tienilo per l’healer o per chi lancia." },
     },
 }
 

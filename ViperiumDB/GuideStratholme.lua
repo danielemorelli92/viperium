@@ -279,12 +279,12 @@ add("stratholme", {
             "Inizia come Dathrohan: al 40% diventa Balnazzar.",
             "interrupt",
             { 17405, "Domination", "control", "Controlla un giocatore: bloccalo." },
-            { 15970, "Sleep", "dispel", "Addormenta: sveglia il guaritore per primo." },
+            { 15970, "Sleep", "dispel", "Addormenta: sveglia l'healer per primo." },
             { 13704, "Psychic Scream", "watch", "Fa scappare: Tremor Totem." },
             { 15587, "Mind Blast", "interrupt", "Danno su un giocatore." },
             steps = {
                 "Libera la sala, poi attacca Dathrohan: al 40% si trasforma e torna a vita piena.",
-                "Guaritori e distanza alla massima portata: la paura colpisce chi è vicino.",
+                "Healer e distanza alla massima portata: la paura colpisce chi è vicino.",
                 "Quando controlla un compagno, bloccatelo e aspettate.",
             },
             mistakes = { "Usare tutto su Dathrohan: il vero scontro comincia dopo." },
@@ -352,14 +352,14 @@ add("stratholme", {
             { 15496, "Cleave", "face", "Davanti solo il tank." },
             steps = {
                 "Entrate tutti insieme: la porta si chiude.",
-                "Il tank lo porta in fondo a destra, spalle al muro. Guaritore e distanza a sinistra, il più lontano possibile.",
+                "Il tank lo porta in fondo a destra, spalle al muro. Healer e distanza a sinistra, il più lontano possibile.",
                 "La mischia uccide gli scheletri appena compaiono, poi torna dietro al boss.",
                 "Quando colpisce con Mortal Strike usate le cure più forti.",
             },
             tank = "Portalo in fondo a destra, spalle al muro: agli scheletri pensa la mischia.",
             mistakes = {
                 "Lasciare vivi gli scheletri: li consuma e recupera vita.",
-                "Guaritore vicino: la sua aura lo ferisce di continuo.",
+                "Healer vicino: la sua aura lo ferisce di continuo.",
             },
             draw = {
                 ground = "stone",

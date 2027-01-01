@@ -251,7 +251,7 @@ local versusDiscipline = {
     { 5, "Togli il suo scudo e Power Infusion. Mana Burn se è solo." },
     { 7, "Toglie i tuoi scudi: rimettili e usa Penance." },
     { 8, "Libera subito chi è in Polymorph. Togli Ice Barrier." },
-    { 9, "Fear Ward sul guaritore. Dispel sulle paure appena partono." },
+    { 9, "Fear Ward sull’healer. Dispel sulle paure appena partono." },
     { 11, "Togli Rejuvenation e Regrowth prima che le usi." },
 }
 local trinket = { Guide.insignia, "Per lo stordimento che ti farebbe perdere, non per il primo." }
@@ -395,7 +395,7 @@ local shadow = {
         { spells.plague, "Danno e cura", "Il danno che fa ti cura.", from = 20 },
         { spells.blast, "Colpo forte", "Fa molta minaccia: aspetta il tank.", from = 10 },
         { spells.flay, "Riempitivo", "3 secondi fermo.", from = 20 },
-        { spells.embrace, "Cura al gruppo", "Quando il guaritore è in difficoltà.", from = 25 },
+        { spells.embrace, "Cura al gruppo", "Quando l’healer è in difficoltà.", from = 25 },
     },
     layouts = {
         {
@@ -544,7 +544,7 @@ local holy = {
     name = "{Sacro|Holy}",
     icon = spells.prayer,
     model = "priestHoly",
-    about = "Il guaritore per tutto: ha una cura per il tank, per il gruppo e per l’emergenza.",
+    about = "L’healer per tutto: ha una cura per il tank, per il gruppo e per l’emergenza.",
     flow = {
         { spells.mending, "Sempre in giro" },
         { spells.renew, "Danni leggeri" },
@@ -627,7 +627,7 @@ local pvpShadowBuild = {
     suits = "priestShadow",
     name = "{Ombra|Shadow}",
     icon = spells.silence,
-    about = "Fra i migliori nei campi di battaglia: consumi molti nemici insieme e zittisci i guaritori.",
+    about = "Fra i migliori nei campi di battaglia: consumi molti nemici insieme e zittisci gli healer.",
     flow = {
         { spells.shield, "Prima" },
         { { spells.pain, spells.plague }, "Subito" },
@@ -659,7 +659,7 @@ local pvpShadowBuild = {
     },
     why = {
         { 15326, "Ogni incantesimo può stordire per 3 secondi." },
-        { 15487, "Ferma il guaritore quando conta." },
+        { 15487, "Ferma l’healer quando conta." },
         { 15392, "Scream torna 4 secondi prima." },
         { 15473, "Più danno, e prendi meno colpi." },
         { 14747, "Contro la mischia: molta più {armatura|Armor}." },
@@ -674,7 +674,7 @@ local pvpShadowBuild = {
     caps = { kind = "spell", hit = 4 },
     rotations = { { "Uno contro uno", pvpShadow } },
     priority = {
-        { spells.silence, "Sul guaritore, quando la squadra attacca.", from = 30 },
+        { spells.silence, "Sull’healer, quando la squadra attacca.", from = 30 },
         { spells.death, "Sotto il 20%, se tu hai più di metà vita.", from = 32 },
         { spells.pain, "Su ogni nemico a tiro.", from = 4 },
         { spells.plague, "Sul bersaglio della squadra.", from = 20 },
@@ -683,7 +683,7 @@ local pvpShadowBuild = {
     },
     play = {
         {
-            "Zittire il guaritore",
+            "Zittire l’healer",
             draw = "interrupt",
             icons = { { spells.silence, "Silence" } },
             "Avvicinati a 20 metri quando i tuoi scelgono un bersaglio.",
@@ -735,8 +735,8 @@ local pvpDisciplineBuild = {
         { spells.dispel, "Libera", "Due magie alla volta.", from = 18 },
         { spells.shield, "Protezione", "Con Soul Warding senza attesa.", from = 6 },
         { spells.penance, "Cura", "Ogni 12 secondi.", from = 30 },
-        { spells.ward, "Contro la paura", "Su di te o sull’altro guaritore.", from = 20 },
-        { spells.burn, "Attacco", "Svuota il mana del guaritore nemico.", from = 24 },
+        { spells.ward, "Contro la paura", "Su di te o sull’altro healer.", from = 20 },
+        { spells.burn, "Attacco", "Svuota il mana dell’healer nemico.", from = 24 },
     },
     layouts = {
         {
@@ -850,7 +850,7 @@ local pvpHolyBuild = {
     suits = "priestHoly",
     name = "{Sacro|Holy}",
     icon = spells.mending,
-    about = "Il miglior guaritore per gli scontri grandi: cura tutto il gruppo e libera chi è bloccato.",
+    about = "Il miglior healer per gli scontri grandi: cura tutto il gruppo e libera chi è bloccato.",
     flow = {
         { spells.shield, "Prima dei colpi" },
         { spells.mending, "Salta automaticamente" },
@@ -875,7 +875,7 @@ local pvpHolyBuild = {
         { spells.mending, "Gruppo", "Fino a 5 salti, uno per ogni colpo ricevuto.", from = 40 },
         { spells.dispel, "Libera", "Due magie alla volta.", from = 18 },
         { spells.nova, "Vicini", "Cura intorno a te e scopre chi si nasconde.", from = 20 },
-        { spells.ward, "Contro la paura", "Su di te o sull’altro guaritore.", from = 20 },
+        { spells.ward, "Contro la paura", "Su di te o sull’altro healer.", from = 20 },
         { spells.scream, "Uscita", "Fa scappare chi hai vicino. Ogni 30 secondi.", from = 14 },
     },
     layouts = {

@@ -250,7 +250,7 @@ local versus = {
     { 11, "Scare Beast quando è in forma animale. Hunter’s Mark gli toglie il nascondiglio." },
 }
 local trinket = { Guide.insignia, "Per lo stordimento o la paura che ti farebbe perdere." }
-local healing = { 13446, "Quando non hai un guaritore." }
+local healing = { 13446, "Quando non hai un healer." }
 local free = { 5634, "Niente gelo né radici per 30 secondi." }
 local mana = { 13444, "I colpi costano tanto." }
 
@@ -667,7 +667,7 @@ local pvpMarksman = {
     caps = { kind = "melee", hit = 5 },
     rotations = { { "Uno contro uno", pvpSniper } },
     priority = {
-        { spells.viper, "Sul guaritore nemico.", from = 36 },
+        { spells.viper, "Sull’healer nemico.", from = 36 },
         { spells.aimed, "Appena è pronto.", from = 20 },
         { spells.arcane, "In movimento.", from = 6 },
         { spells.concussive, "Su chi viene verso di te.", from = 8 },
@@ -889,7 +889,7 @@ local pvpBeast = {
     priority = {
         { spells.wrath, "Appena il compagno è sul bersaglio.", from = 40 },
         { spells.hawk, "Sempre due falchi fuori.", from = 25 },
-        { spells.viper, "Sul guaritore nemico.", from = 36 },
+        { spells.viper, "Sull’healer nemico.", from = 36 },
         { spells.aimed, "Quando nessuno ti guarda.", from = 20 },
         { spells.arcane, "In movimento.", from = 6 },
         { spells.concussive, "Su chi viene verso di te.", from = 8 },

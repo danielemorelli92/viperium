@@ -294,7 +294,7 @@ add("maraudon", {
             { 9483, "Boulder", "heal", "Masso su chi è lontano." },
             steps = {
                 "Il tank la porta in fondo alla piattaforma, contro la parete.",
-                "Guaritori e distanza alla massima portata: Dust Field non li raggiunge.",
+                "Healer e distanza alla massima portata: Dust Field non li raggiunge.",
                 "Durante Dust Field la mischia viene spinta via: aspettate e tornate insieme.",
                 "Chi può toglie la paura al tank per primo.",
             },

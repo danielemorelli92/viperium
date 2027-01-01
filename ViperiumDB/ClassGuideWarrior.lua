@@ -248,7 +248,7 @@ local packRotation = {
         { "block", "Shield Block: più nemici, più {rabbia|Rage}.", phase = "Tieni tutti" },
         { "revenge", "Revenge sul secondo nemico: cambia spesso bersaglio." },
         { "slam", "Shield Slam su quello che attacca il gruppo." },
-        { "taunt", "Uno scappa verso il guaritore? Taunt.", phase = "Chi scappa" },
+        { "taunt", "Uno scappa verso l’healer? Taunt.", phase = "Chi scappa" },
         { "clap", "Thunder Clap ogni volta che è pronto.", phase = "Ripeti" },
         { "cleave", "{Rabbia|Rage} sopra 40: Cleave ne colpisce due.", pool = 40 },
         { "revenge", "E ancora Revenge." },
@@ -328,7 +328,7 @@ local pvpLock = {
         execute = { spells.execute, cost = 12 },
     },
     steps = {
-        { "charge", "Charge sul guaritore, con Vanguard da Defensive Stance.", phase = "Entra" },
+        { "charge", "Charge sull’healer, con Vanguard da Defensive Stance.", phase = "Entra" },
         { "rage", "Bloodrage: ti serve {rabbia|Rage} per tutto il resto." },
         { "howl", "Piercing Howl: rallenta lui e chi lo aiuta." },
         { "concussion", "Concussion Blow: stordito 5 secondi.", phase = "Bloccalo" },
@@ -701,7 +701,7 @@ local protection = {
         { 16538, "10% di danni fisici in più con lo scudo: più minaccia." },
     },
     statNotes = {
-        stamina = "La base di tutto: dà tempo al guaritore.",
+        stamina = "La base di tutto: dà tempo all’healer.",
         defense = "Meno {critici|crit} e meno colpi pieni dai boss.",
         blockValue = "Meno danni a ogni {blocco|Block}, e Shield Slam più forte.",
     },
@@ -759,7 +759,7 @@ local pvpArmsBuild = {
     suits = "warriorArms",
     name = "{Armi|Arms}",
     icon = spells.mortal,
-    about = "Il più forte in mezzo alla mischia, con un guaritore dietro. Mortal Strike dimezza le cure sul bersaglio.",
+    about = "Il più forte in mezzo alla mischia, con un healer dietro. Mortal Strike dimezza le cure sul bersaglio.",
     flow = {
         { spells.charge, "Entra" },
         { spells.hamstring, "Rallenta" },
@@ -768,7 +768,7 @@ local pvpArmsBuild = {
         { spells.execute, "Finisci" },
     },
     rules = {
-        { spells.mortal, "Mortal Strike mai spento", "Sul guaritore o su chi state uccidendo insieme." },
+        { spells.mortal, "Mortal Strike mai spento", "Sull’healer o su chi state uccidendo insieme." },
         { spells.hamstring, "Hamstring sempre", "Chi è rallentato non ti scappa." },
         {
             spells.berserk,
@@ -789,13 +789,13 @@ local pvpArmsBuild = {
         { spells.retaliation, "Difesa", "Rimanda i colpi di chi hai davanti per 15 secondi.", from = 20 },
     },
     layouts = {
-        { "Con un guaritore", text = "03303213132215231-55000105" },
+        { "Con un healer", text = "03303213132215231-55000105" },
         { "Da solo", text = "03303213132215231-05-2032301" },
     },
     why = {
         { 12294, "50% di cure in meno per 10 secondi." },
         { 12289, "Hamstring può bloccare sul posto per 5 secondi." },
-        { 12323, "Con un guaritore: rallenta un gruppo intero." },
+        { 12323, "Con un healer: rallenta un gruppo intero." },
         { 12962, "Da solo: stordimenti e paure più corti." },
         { 12975, "Da solo: 30% di vita in più quando serve." },
     },
@@ -804,7 +804,7 @@ local pvpArmsBuild = {
         { "hit", "Un Hamstring mancato è un nemico che scappa." },
         { "crit", "Impale e Deep Wounds rendono i {critici|crit} molto più forti." },
         { "strength", "{Potenza d’attacco|Attack Power} per ogni colpo." },
-        { "stamina", "Senza guaritore mettila al terzo posto." },
+        { "stamina", "Senza healer mettila al terzo posto." },
         { "agility", "Un po’ di {critico|Crit} e di {schivata|Dodge}." },
     },
     caps = { kind = "melee", hit = 5 },
@@ -823,7 +823,7 @@ local pvpArmsBuild = {
             "Chi colpire",
             draw = "healerFirst",
             icons = { { spells.mortal, "Metà cure" } },
-            "Il guaritore, o chi porta la bandiera. Resta dove il tuo guaritore ti vede.",
+            "L’healer, o chi porta la bandiera. Resta dove il tuo healer ti vede.",
         },
         {
             "Fermare un lancio",
@@ -914,7 +914,7 @@ local pvpProt = {
         { "armor", "Ottima contro chi picchia, inutile contro gli incantesimi." },
     },
     caps = { kind = "melee", hit = 5 },
-    rotations = { { "Bloccare un guaritore", pvpLock }, { "Se ti attaccano", pvpDefend } },
+    rotations = { { "Bloccare un healer", pvpLock }, { "Se ti attaccano", pvpDefend } },
     priority = {
         { spells.bash, "Sul lancio che conta.", from = 12 },
         { spells.concussion, "Se Shield Bash non è pronto.", from = 30 },
@@ -930,7 +930,7 @@ local pvpProt = {
             "Vicino alla bandiera: basta colpire chi la prende per fermarlo.",
         },
         {
-            "Zittire il guaritore",
+            "Zittire l’healer",
             draw = "interrupt",
             icons = { { spells.bash, "Zittiscilo" } },
             "Prima lo stordimento, poi Shield Bash quando prova a curare.",
@@ -1012,7 +1012,7 @@ local pvpFuryBuild = {
     },
     rules = {
         { spells.calm, "Tieni Berserker Rage", "Aspetta il primo rallentamento o la prima paura." },
-        { spells.pummel, "Pummel sulle cure", "Senza Mortal Strike un guaritore ti annulla: fermalo." },
+        { spells.pummel, "Pummel sulle cure", "Senza Mortal Strike un healer ti annulla: fermalo." },
         { spells.wish, "Death Wish per uccidere", "Fai più danno, ma ne prendi anche di più." },
     },
     spells = {

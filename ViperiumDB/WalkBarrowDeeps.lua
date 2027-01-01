@@ -384,7 +384,7 @@ addon.DungeonWalkData.barrowDeeps = {
             }, prisonWay),
             path = with({ { 428, 622, 491, 622, 491, 402 } }, prisonPath),
             signs = { [seat] = { { "ring", 492, 395, 82, 82, "gold" } } },
-            tip = "Un guaritore la rianima. Poi «Show me the path, Priestess»: si apre il passaggio a nord.",
+            tip = "Un healer la rianima. Poi «Show me the path, Priestess»: si apre il passaggio a nord.",
         },
         {
             id = "umbrinoth",

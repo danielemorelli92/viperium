@@ -231,13 +231,13 @@ L.dungeonGuideAbilities = "Abilità da conoscere"
 L.dungeonGuideRoleTitle = "Il tuo ruolo"
 L.dungeonGuideOtherRoles = "Gli altri ruoli"
 L.dungeonGuideRoles = "Cosa fa ogni ruolo"
-L.dungeonGuideRoleNames = { tank = "Tank", healer = "Guaritore", damage = "Danni" }
+L.dungeonGuideRoleNames = { tank = "Tank", healer = "Healer", damage = "DPS" }
 L.dungeonGuideMissing = "Affrontalo con prudenza"
 L.dungeonGuideMissingText = "Tiralo da solo, con la zona libera e il gruppo a vita piena."
 L.dungeonGuideSource = "Da guide online per Forever, non ancora provata dalla gilda."
 L.dungeonGuideTokens = {
     tank = "Tank",
-    healer = "Guaritore",
+    healer = "Healer",
     melee = "Mischia",
     ranged = "Distanza",
     add = "Aiutanti",
@@ -304,7 +304,7 @@ L.dungeonGuidePlans = {
     },
     adds = {
         "Prima gli aiutanti",
-        "Raccogli gli aiutanti prima che vadano sul guaritore.",
+        "Raccogli gli aiutanti prima che vadano sull'healer.",
         "Attento ai nuovi arrivi: possono venire da te.",
         "Cambia bersaglio sugli aiutanti, poi torna sul boss.",
     },

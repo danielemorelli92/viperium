@@ -68,7 +68,7 @@ function Parts.author(member, own, brief)
     return name
 end
 
---- "2 Danni, Tank": the places still free.
+--- "2 DPS, Tank": the places still free.
 function Parts.missing(free)
     local names = {}
     for _, role in ipairs(Model.roles) do

@@ -176,7 +176,7 @@ add("sunkenTemple", {
                 "Il tank lo porta subito contro la parete.",
                 "Dopo ogni colpo che lancia in aria ferma i danni un momento: il tank deve riprenderlo.",
             },
-            mistakes = { "Guaritore vicino al boss: stordito lui, muore il tank." },
+            mistakes = { "Healer vicino al boss: stordito lui, muore il tank." },
             draw = {
                 ground = "water",
                 shapes = {
@@ -220,7 +220,7 @@ add("sunkenTemple", {
             },
         },
         [5717] = {
-            "Difensore, lato esterno. È il guaritore: senza interruzioni lo scontro non finisce.",
+            "Difensore, lato esterno. È l'healer: senza interruzioni lo scontro non finisce.",
             "interrupt",
             {
                 11899,
@@ -403,7 +403,7 @@ add("sunkenTemple", {
             steps = {
                 "Svuota il corridoio, poi tirali indietro verso una parete libera.",
                 "Il tank li tiene entrambi con il muso contro il muro.",
-                "Uccidete Morphaz, poi Hazzas. Il guaritore si aspetti più danni del solito.",
+                "Uccidete Morphaz, poi Hazzas. L'healer si aspetti più danni del solito.",
             },
             mistakes = { "Dividere i danni fra i due: subite due soffi per tutto lo scontro." },
             draw = {
@@ -481,7 +481,7 @@ add("sunkenTemple", {
             },
             mistakes = {
                 "Tirarlo con draconici ancora vivi: è la causa più comune di sconfitta.",
-                "Nessuna riserva: quando il tank dorme, il drago va sul guaritore.",
+                "Nessuna riserva: quando il tank dorme, il drago va sull'healer.",
             },
             draw = {
                 ground = "temple",
@@ -564,7 +564,7 @@ add("sunkenTemple", {
                         12889,
                         "Curse of Tongues",
                         "dispel",
-                        "Rallenta i lanci: toglila per prima cosa dal guaritore.",
+                        "Rallenta i lanci: toglila per prima cosa dall'healer.",
                     },
                     { 10892, "Shadow Word: Pain", "dispel", "Danno nel tempo: dissolvilo." },
                     draw = {
