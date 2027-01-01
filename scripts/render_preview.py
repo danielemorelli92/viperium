@@ -26,7 +26,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS = (
     "InterfaceIcons", "SectionIcons", "Emblem", "MinimapIcon", "Disc", "Scales", "GuideTokens", "GuideFloor",
-    "Pointer", "LootSigns", "LootRing",
+    "Pointer", "LootSigns", "LootRing", "WheelWedge", "WheelEdge",
     "CornerFill", "CornerLine", "CornerFillLeft", "CornerFillRight", "CornerFillSmall", "CornerFillTop", "CornerGlow", "CornerLineSmall",
     "CornerFrame",
 ) + tuple(sorted(path.stem for path in (ROOT / "Viperium").glob("*.blp")))
@@ -126,6 +126,9 @@ def texture_html(region, assets):
     style = box + clip_style(region)
     if region.get("round"):
         style += "clip-path:circle(50%);"
+    if region.get("rotation"):
+        # Counterclockwise in the client.
+        style += "rotate:%.4frad;" % -region["rotation"]
     builtin = region.get("builtin")
     inner = ""
     if region.get("line"):

@@ -161,7 +161,7 @@ local divided = {
 -- The facts are in ViperiumDB: a file of Viperium finds those the fixture did
 -- not write itself.
 local database
-local function withDatabase(chunk)
+local function withDatabase(chunk, path)
     return function(name, addon)
         if not database then
             loadfile51("tests/database.lua")()()
@@ -180,6 +180,10 @@ local function withDatabase(chunk)
         if not rawget(addon, "GameWindows") then
             assert(loadfile51("Viperium/GameWindows.lua"))(name, addon)
         end
+        -- Opzioni asks it about its row; the fixtures have no joystick.
+        if path:find("ReleaseView.lua", 1, true) then
+            addon.GamepadWheel = { about = function() end }
+        end
         chunk(name, addon)
     end
 end
@@ -189,7 +193,7 @@ local function loadSingle(path, ...)
         chunk = loadfile51((path:gsub("^Viperium/", "ViperiumDB/")))
     end
     if chunk and path:find("Viperium/", 1, true) == 1 then
-        chunk = withDatabase(chunk)
+        chunk = withDatabase(chunk, path)
     end
     -- The fixtures expect the Italian names, as with QuestIT active.
     if chunk and path:find("Viperium/Terms.lua", 1, true) then

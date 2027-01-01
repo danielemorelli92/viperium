@@ -679,6 +679,7 @@ DiagnosticsReport.lua
 Shell.lua
 ShellMenu.lua
 ShellBar.lua
+GamepadWheel.lua
 QuestGuideButton.lua
 Commands.lua
 LiveSurfaceChecks.lua

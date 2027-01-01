@@ -1442,6 +1442,10 @@ function Client.new(options)
         end
     end
 
+    function Region:SetRotation(radians)
+        self._rotation = radians
+    end
+
     local function colorValues(color)
         if type(color) ~= "table" then
             return { 1, 1, 1, 1 }
@@ -2316,6 +2320,7 @@ function Client.new(options)
                     }
                 end
                 entry.vertexColor = copyColor(region._vertexColor)
+                entry.rotation = region._rotation
                 entry.desaturated = region._desaturated
                 if region._builtin == "checkbox" then
                     entry.checked = region._parent._checked or false
@@ -2358,7 +2363,8 @@ function Client.new(options)
         "RegisterForDrag",
         "SetHitRectInsets",
         "SetBlendMode",
-        "SetRotation",
+        "EnableGamePadButton",
+        "EnableGamePadStick",
         "SetHorizTile",
         "SetVertTile",
         "SetSnapToPixelGrid",

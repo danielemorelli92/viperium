@@ -2425,3 +2425,12 @@ The owner saw that nearly every box had sharp corners, unlike the rest of the ga
 - **The border of a picture is one line over it** (`Theme.pictureEdge`), no longer a larger square behind it. Under 28 units it has the small corners.
 - Bars under 6 units and the plain tracks of the professions stay straight: too low for two corners. So do the scroll bars, the rail and bar of the main window, the plans of the dungeons, and the loot windows, which have corners of their own.
 - The windows and the shared controls came first (3.129.0), the boxes of the pages after (3.130.0).
+
+## Wheel for the joystick, a trial (owner, 2027-01-01)
+
+- Owner: whoever plays everything with the joystick, without other addons, must move in Viperium easily, with a wholly different approach to menus. The owner chose the wheel over the side menu with the cross. The rest of the proposal waits for what this trial shows.
+- **A frame of ours hears the buttons**, and only while the wheel is open or a page has the joystick. The navigation of the client is not entered: code of an addon there leaves the mark that ends in "has been blocked" (docs/ADDON-RULES.md).
+- **Two keys, not a frame that always listens**: LT + Menu and LT + View, because the client can make Shift, Ctrl or Alt of LT. Only free keys are taken, and free means also in the separate set of keys of the gamepad interface. They are laid over the keys of the player (`SetOverrideBinding`, as other joystick addons do) and never saved, so nothing of the player is changed. Both sticks held for a second take their place.
+- **The game comes first**: the left stick and the clicks of the sticks always go on to it, Menu on the wheel opens its own, and the start of a fight gives everything back.
+- **Kept apart**: one file, two pictures, two keys and a row of Opzioni, so that it goes away whole if the wheel does not work.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.

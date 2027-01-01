@@ -165,6 +165,7 @@ local function run(id)
             lootRoll = stage.ui.lootDesk.roll.frame,
             lootStrip = stage.ui.lootDesk.roll.strip,
             masterLoot = stage.ui.lootDesk.strip,
+            wheel = runtime.GamepadWheel.frame,
         }) do
             seen[name] = seen[name] or frame:IsShown()
         end
@@ -236,6 +237,7 @@ local wanted = {
     wishFull = { "wishFull" },
     guildLink = { "link" },
     whisperLine = { "whisper" },
+    wheel = { "wheel" },
     recruitInvite = { "recruitCard" },
     recruitBox = { "recruitLine" },
     recruitTurn = { "recruit" },

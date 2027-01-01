@@ -23,6 +23,7 @@ Rehearsal.order = {
     "gathering",
     "guildLink",
     "whisperLine",
+    "wheel",
     "announcement",
     "eventReminder",
     "eventStart",
@@ -394,6 +395,18 @@ add("notices", "suspended", function(stage)
     stage.suspended = stage.suspended or addon.SuspendedView.new(texts.suspended)
     stage.suspended:Show()
     stage.message = L.rehearsalShown.popup
+end)
+
+-- The wheel opens nothing here, and closes by itself for who has no joystick.
+add("notices", "wheel", function(stage)
+    local wheel = addon.GamepadWheel
+    stage:replace(
+        wheel,
+        "ui",
+        { core = stage.core, sample = true, pageCounts = { upgrades = 2, calendar = 1 } }
+    )
+    wheel.open()
+    stage:after(12, wheel.release)
 end)
 
 add("notices", "withoutData", function(stage)

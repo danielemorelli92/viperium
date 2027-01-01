@@ -128,6 +128,7 @@ local suites = {
     "field_data",
     "data_reports",
     "blocked_actions",
+    "gamepad_wheel",
     "gathering",
     "navigation",
     "window",

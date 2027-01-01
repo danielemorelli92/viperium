@@ -430,6 +430,7 @@ function Rehearsal:hide()
     if addon.WhisperWindow.frame then
         addon.WhisperWindow.frame:Hide()
     end
+    addon.GamepadWheel.release()
 end
 
 function Rehearsal:available()
@@ -549,6 +550,7 @@ function Rehearsal:visible()
         ui.gatheringMap and ui.gatheringMap.frame,
         ui.linkWindow and ui.linkWindow.frame,
         addon.WhisperWindow.frame,
+        addon.GamepadWheel.frame,
         ui.wishCard and ui.wishCard.toast,
         ui.wishCard and ui.wishCard.chooser,
         self.suspended,
