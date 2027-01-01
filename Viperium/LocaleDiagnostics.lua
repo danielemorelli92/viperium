@@ -579,7 +579,7 @@ L.rehearsalCases = {
     },
     wheel = {
         "Ruota per il joystick",
-        "Le pagine in cerchio, due facce da otto. Col joystick: la levetta destra o la croce sceglie, LB e RB girano, B chiude. Qui non apre le pagine e si chiude dopo pochi secondi.",
+        "Le pagine in cerchio, due facce da otto. Col joystick: la levetta destra o la croce sceglie, i dorsali girano la ruota. Qui non apre le pagine e si chiude dopo pochi secondi.",
     },
     gamepadLesson = {
         "Tasti del joystick",
@@ -591,7 +591,7 @@ L.rehearsalCases = {
     },
     whisperAnswer = {
         "Rispondi a un sussurro col joystick",
-        "Ciò che si apre con LT + View quando qualcuno ti scrive: il suo messaggio e le risposte pronte. Nella prova non parte nulla.",
+        "Ciò che si apre col joystick quando qualcuno ti scrive: il suo messaggio e le risposte pronte. Nella prova non parte nulla.",
     },
     guildLink = {
         "Link di Discord",

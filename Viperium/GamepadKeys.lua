@@ -68,6 +68,14 @@ function Keys.device(platform)
     return platform:read(pads.GetDeviceMappedState, id) or {}, pads
 end
 
+--- How the buttons of the joystick in use are marked, as the client says it:
+--- letters, shapes of a PlayStation one, or those of a Nintendo one. While none
+--- is connected it is the one of before.
+function Keys.style(platform)
+    Keys.seen = Keys.device(platform).labelStyle or Keys.seen
+    return Keys.seen or "Letters"
+end
+
 local names = {
     PAD1 = "A",
     PAD2 = "B",
@@ -80,17 +88,66 @@ local names = {
     PADFORWARD = "Menu",
     PADBACK = "View",
 }
+-- On the other joysticks: on a PlayStation one Menu is Options, and View a click
+-- on the left of the touchpad.
+local others = {
+    Shapes = {
+        PAD1 = "Croce",
+        PAD2 = "Cerchio",
+        PAD3 = "Quadrato",
+        PAD4 = "Triangolo",
+        PADLSHOULDER = "L1",
+        PADRSHOULDER = "R1",
+        PADLTRIGGER = "L2",
+        PADRTRIGGER = "R2",
+        PADFORWARD = "Options",
+        PADBACK = "Touchpad",
+        PADSOCIAL = "Share",
+    },
+    Reverse = {
+        PAD1 = "B",
+        PAD2 = "A",
+        PAD3 = "Y",
+        PAD4 = "X",
+        PADLSHOULDER = "L",
+        PADRSHOULDER = "R",
+        PADLTRIGGER = "ZL",
+        PADRTRIGGER = "ZR",
+        PADFORWARD = "+",
+        PADBACK = "-",
+    },
+}
+
+--- Whether the joystick in use has the Share of a PlayStation one: the client
+--- gives it nothing to do.
+function Keys.share(platform)
+    return Keys.style(platform) == "Shapes"
+end
+
+--- The button that `button` stands for on a PlayStation joystick: Share is the
+--- one that opens the wheel, with LT the one that goes to the window, and the
+--- touchpad does the same on both sides.
+function Keys.plain(platform, button, held)
+    if button ~= "PADSOCIAL" and button ~= "PAD6" or not Keys.share(platform) then
+        return button
+    end
+    return button == "PADSOCIAL" and not held and "PADFORWARD" or "PADBACK"
+end
 
 --- A button inside a sentence, as the client writes it: with its picture on the
 --- joystick in use.
 function Keys.text(platform, button)
     local text = platform:read(platform.api.GetBindingText, button, true)
-    return type(text) == "string" and text ~= "" and text ~= button and text or names[button] or button
+    if type(text) == "string" and text ~= "" and text ~= button then
+        return text
+    end
+    local own = others[Keys.style(platform)] or names
+    return own[button] or button
 end
 
 --- The picture of a button, as an atlas of the client.
 function Keys.atlas(platform, button)
-    local set = sets[Keys.device(platform).labelStyle] or sets.Letters
+    local set = sets[Keys.style(platform)] or sets.Letters
     return set[1] .. set[button] .. "-normal"
 end
 

@@ -1113,6 +1113,14 @@ function Page.start(ui)
     end
 end
 
+--- Another joystick was connected: the pictures on screen become its own.
+function Page.pictures()
+    if Page.ui then
+        drawSigns()
+        legend()
+    end
+end
+
 --- Everything of ours goes away; the window stays as it is.
 function Page.stop()
     local ui = Page.ui

@@ -27,6 +27,7 @@ local buttons = {
     "PADRTRIGGER",
     "PADLSTICK",
     "PADRSTICK",
+    "PADSOCIAL",
 }
 local sizes = { { 900, 600 }, { 1120, 720 }, { 1320, 840 }, { 760, 520 } }
 local screens = { { 1600, 1000 }, { 1365, 768 }, { 1024, 768 }, { 2400, 1000 } }
@@ -45,7 +46,7 @@ local function start(full)
         played = {},
         trail = {},
     }
-    pad.style = 1
+    pad.style, pad.shapes = 1, full
     api.Enum.InputDeviceInterfaceType = { Mkb = 0, Gamepad = 1 }
     api.C_InputInterfaceStyle = {
         GetCurrentStyle = function()
@@ -54,7 +55,8 @@ local function start(full)
     }
     api.C_CVar = setmetatable({
         GetCVar = function(name)
-            return name == "GamePadEmulateShift" and "PADLTRIGGER" or "none"
+            -- In the gamepad interface LT is no modifier; for the other evenings it is.
+            return not full and name == "GamePadEmulateShift" and "PADLTRIGGER" or "none"
         end,
     }, { __index = api.C_CVar })
     api.C_GamePad = {
@@ -62,7 +64,7 @@ local function start(full)
             return 1
         end,
         GetDeviceMappedState = function()
-            return { labelStyle = "Letters", sticks = {} }
+            return { labelStyle = pad.shapes and "Shapes" or "Letters", sticks = {} }
         end,
         StickIndexToConfigName = function(index)
             return ({ [0] = "Movement", "Camera" })[index]
@@ -105,6 +107,14 @@ local function down(pad, button)
     local ear = pad.wheel.ear
     pad.held[button] = true
     local kept = false
+    local watch = pad.wheel.gate
+    if not (ear and ear:IsShown()) then
+        pad.wheel.watch()
+        watch = pad.wheel.gate
+    end
+    if not (ear and ear:IsShown()) and watch and watch:IsShown() then
+        ear = watch
+    end
     if ear and ear:IsShown() then
         ear.SetPropagateKeyboardInput = function(_, on)
             pad.locked("SetPropagateKeyboardInput")
@@ -139,6 +149,7 @@ end
 
 local function wait(pad, seconds)
     for _ = 1, math.floor(seconds / 0.05 + 0.5) do
+        pad.wheel.watch()
         local ear = pad.wheel.ear
         if ear and ear:IsShown() then
             ear:GetScript("OnUpdate")(ear, 0.05)
@@ -463,6 +474,7 @@ end
 local function check(pad)
     local wheel, page = pad.wheel, pad.run.GamepadPage
     local hears = wheel.ear ~= nil and wheel.ear:IsShown()
+    assert(not (hears and wheel.gate and wheel.gate:IsShown()), "two frames hear")
     assert((wheel.mode ~= nil) == hears, "mode " .. tostring(wheel.mode) .. " and ear " .. tostring(hears))
     assert(not (pad.fighting and hears), "it hears in a fight")
     local drawn = wheel.frame ~= nil and wheel.frame:IsShown()

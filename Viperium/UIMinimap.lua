@@ -140,6 +140,7 @@ function UI:attachMinimap()
             self:show()
         else
             self:toggle()
+            addon.GamepadWheel.clicked(self)
         end
     end)
     Theme.hint(control, "|TInterface\\AddOns\\Viperium\\Emblem.tga:16:16|t " .. L.minimap, L.minimapActions)
