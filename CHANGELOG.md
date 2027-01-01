@@ -8,6 +8,7 @@
 - **Instructions in steps** for 285 quests where the count does not say enough: caves, things to use, sudden enemies.
 - The window is resized from its corner and remembers it: wider than 440 it has the map, what comes after and who takes the quest back; lower, it leaves out what matters less and never what not to take. A double click on the corner puts it back. Closed to its header it says what to do and the count. New files: close and open the game again. Not tried in the game.
 
+
 ## 3.154.0
 
 - **Raid di gilda made for the joystick**: the raids with their date, the three evenings, who is in the roster, the squad for the officers and the other goals are lists turned by LT and RT. X answers the event, puts a raid in the calendar or says that you can come on an evening; giving up an evening and leaving the roster are in «Altro».
