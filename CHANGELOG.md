@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.124.0
+
 - **"Viperium has been blocked from an action"**: the likely cause is found in the game's own code and in the reports of other addons. With the interface for the joystick, an addon that opens a window or a menu of the game leaves its mark on it, and the game refuses its own next step and blames the addon. Not reproduced in the game yet. Now:
   - The map opens from the game's own code, for everybody.
   - With the joystick interface the menus of Viperium open in a list of ours, a quest of the journal opens the map of its zone and becomes the followed one, a profession opens from the game's own code, and the player opens the group finder and the tab for sending mail.
