@@ -116,6 +116,13 @@ local function sandboxPlatform(core, sandbox)
     function platform.inCombat()
         return sandbox.combat == true or real:inCombat()
     end
+    -- Where the player really is does not keep the cards away.
+    function platform.inInstance()
+        return false
+    end
+    function platform.inGroup()
+        return false
+    end
     return platform
 end
 
@@ -326,6 +333,8 @@ function Rehearsal:reset(count)
     core.settings = self.isolate(real.settings, {
         notices = {},
         signalNotices = {},
+        groupOffers = {},
+        groupMute = {},
         eventBoundaries = {},
         calendarReminders = {},
     })
@@ -333,6 +342,7 @@ function Rehearsal:reset(count)
     self.privateRecord = {
         raceHud = record and deepCopy(record.raceHud),
         groupHud = record and deepCopy(record.groupHud),
+        groupQuick = record and deepCopy(record.groupQuick),
         pointer = record and deepCopy(record.pointer),
     }
     core.character, core.identity = real.character, real.identity
@@ -426,6 +436,8 @@ function Rehearsal:hide()
     if ui.groupHud then
         ui.groupHud:hide()
         ui.groupHud.character = nil
+        ui.groupQuick:close()
+        ui.groupAlert.answered = 0
     end
     if ui.raceHud then
         ui.raceHud:hide()
@@ -559,6 +571,7 @@ function Rehearsal:visible()
         ui.tourCard.frame,
         ui.dungeonShare.card and ui.dungeonShare.card.frame,
         ui.groupHud and ui.groupHud.card,
+        ui.groupQuick and ui.groupQuick.card,
         ui.raceHud and ui.raceHud.card,
         ui.raceHud and ui.raceHud.overtaking,
         ui.recruitHud and ui.recruitHud.shown,

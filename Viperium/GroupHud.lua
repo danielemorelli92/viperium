@@ -2,17 +2,22 @@ local _, addon = ...
 local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
 local Model, Parts = addon.SignalModel, addon.GroupParts
 
--- The search window: while the player looks for companions a button beside
--- the minimap one says so, with the number of members still to invite, and
--- opens this small window: what is searched, for how long, the places taken
--- in the group, who wants to join and the way to stop. Moving it saves its
--- place per character; hiding it never stops the search.
+-- The button of the group search beside the minimap one, and the search window.
+-- While nobody is searched the button opens the quick panel (GroupQuick.lua) and
+-- has the number of the searches of the guild that wait for an answer: it pulses
+-- until the player looks at them. While the player looks for companions it says
+-- so, with the number of members still to invite, and opens this small window:
+-- what is searched, for how long, the places taken in the group, who wants to
+-- join and the way to stop. Moving it saves its place per character; hiding it
+-- never stops the search.
 local Hud = {}
 Hud.__index = Hud
 addon.GroupHud = Hud
 
 local WIDTH, HEADER, BAND, PAD, ROW, MAX_PEOPLE = 270, 24, 46, 10, 26, 4
 local TOKEN = 42
+-- The light behind the button: how large it is and how far its pulse goes.
+local HALO, PULSE = 26, 26
 local colors = Theme.colors
 
 function Hud.new(ui)
@@ -315,6 +320,52 @@ function Hud:present(state)
     card:SetHeight(y + 6 + 24 + PAD)
 end
 
+-- The light of each state, as time goes by: a slow breath while the search is on,
+-- a ring that leaves the button while a search was not looked at.
+local lights = {}
+
+function lights.search(halo, at)
+    halo:SetAlpha(0.15 + 0.35 * (0.5 - 0.5 * math.cos(at / 2.4 * 2 * math.pi)))
+end
+
+function lights.pulse(halo, at)
+    local way = at % 1.2 / 1.2
+    halo:SetSize(HALO + way * PULSE, HALO + way * PULSE)
+    halo:SetAlpha(0.85 * (1 - way))
+end
+
+local function setLight(control, name)
+    if control.light ~= name then
+        control.light = name
+        local light, at = lights[name], 0
+        control.halo:SetSize(HALO, HALO)
+        control.halo:SetAlpha(0)
+        control:SetScript("OnUpdate", light and function(_, elapsed)
+            at = (at + elapsed) % 2.4
+            light(control.halo, at)
+        end or nil)
+    end
+end
+
+-- What the pointer reads: the searches of the player, or those that wait.
+local function minimapHint(self)
+    local searching, lines = #(self.states or {}) > 0, {}
+    for _, state in ipairs(self.states or {}) do
+        lines[#lines + 1] = { Widgets.display(state.name), state.waiting }
+    end
+    for _, offer in ipairs(not searching and self.offers or {}) do
+        local member = self.core.roster.members[offer.row.owner]
+        lines[#lines + 1] = {
+            Widgets.display(self.core.groups:label(offer.row)),
+            Parts.classed(member and member.target, member and member.classID),
+        }
+    end
+    for _, action in ipairs(searching and L.groupHudMinimapActions or L.groupQuick.minimapActions) do
+        lines[#lines + 1] = action
+    end
+    return searching and L.groupHudMinimap or L.groupQuick.minimap, lines
+end
+
 -- The button beside the minimap one, on the other side from Guidami.
 function Hud:button()
     if self.minimap or not self.ui.minimap then
@@ -322,39 +373,44 @@ function Hud:button()
     end
     local control = self.ui.createMinimapButton(self.ui.minimap:GetParent())
     self.ui.positionGroupMinimap(control)
-    local halo = Theme.disc(control, 26, colors.gold, "BACKGROUND", 1)
-    halo:SetPoint("CENTER", control.background, "CENTER")
-    control.halo = halo
+    control.halo = Theme.disc(control, HALO, colors.gold, "BACKGROUND", 1)
+    control.halo:SetPoint("CENTER", control.background, "CENTER")
+    control.halo:SetAlpha(0)
     control.icon = Theme.icon(control, "groups", 17, colors.goldBright)
     control.icon:SetPoint("CENTER", control.background, "CENTER")
     control.count = Theme.badge(control)
     control.count:SetPoint("TOPRIGHT", 4, 4)
     control:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     control:SetScript("OnClick", function(_, mouse)
+        Theme.hideTooltip()
         if mouse == "RightButton" then
             self:open(self.key)
-        else
+        elseif self.key then
             self:toggle(not (self.card and self.card:IsShown()))
+        else
+            self.ui.groupQuick:toggle()
         end
     end)
     Theme.hint(control, function()
-        local lines = {}
-        for _, state in ipairs(self.states or {}) do
-            lines[#lines + 1] = { Widgets.display(state.name), state.waiting }
-        end
-        for _, action in ipairs(L.groupHudMinimapActions) do
-            lines[#lines + 1] = action
-        end
-        return L.groupHudMinimap, lines
-    end)
-    -- A slow breath of light says the search is on.
-    control:SetScript("OnUpdate", function(_, elapsed)
-        self.phase = ((self.phase or 0) + elapsed) % 2.4
-        halo:SetAlpha(0.15 + 0.35 * (0.5 - 0.5 * math.cos(self.phase / 2.4 * 2 * math.pi)))
+        return minimapHint(self)
     end)
     control:Hide()
     self.minimap = control
     return control
+end
+
+-- The button while the player looks for nobody: always there, unless they took
+-- the buttons away from the minimap.
+local function drawIdle(self, at)
+    local settings, service = self.core.settings, self.core.groups
+    local hidden = settings and (settings.minimapHidden or settings.groupButton == false)
+    self.offers = service:offers(at)
+    local button = not hidden and self:button() or self.minimap
+    if button then
+        Theme.setBadge(button.count, #self.offers)
+        setLight(button, service:unseen(at) and not service:occupied() and "pulse" or nil)
+        button:SetShown(not hidden)
+    end
 end
 
 --- Shows or hides the window; the choice holds for the current searches.
@@ -384,6 +440,10 @@ function Hud:tick()
         return
     end
     local states, known = {}, {}
+    -- On the page Compagni every search is in sight.
+    if self.ui.page == "groups" and self.ui:onScreen() then
+        core.groups:seeOffers(at)
+    end
     for index, entry in ipairs(core.groups:own(at)) do
         states[index] = Hud.read(core.groups, entry, at)
         known[entry.key] = true
@@ -407,9 +467,8 @@ function Hud:tick()
         end
         self.card.next:Hide()
         self:present(Hud.complete(core.groups, finished))
-        if self.minimap then
-            self.minimap:Hide()
-        end
+        self.key = nil
+        drawIdle(self, at)
         if not self.card:IsShown() then
             self.card.place()
             self.card:Show()
@@ -418,7 +477,10 @@ function Hud:tick()
     end
     if #states == 0 then
         self.key, self.message = nil, nil
-        self:hide()
+        if self.card then
+            self.card:Hide()
+        end
+        drawIdle(self, at)
         return
     end
     self.page = (self.page - 1) % #states + 1
@@ -431,6 +493,7 @@ function Hud:tick()
             waiting = waiting + each.toInvite
         end
         Theme.setBadge(button.count, waiting)
+        setLight(button, "search")
         button:Show()
     end
     if self.hidden[state.key] then

@@ -81,6 +81,25 @@ function Parts.missing(free)
     return #names > 0 and L.groupsSeeking:format(table.concat(names, ", ")) or L.groupsComplete
 end
 
+--- "mancano Tank e 2 DPS": the same inside a sentence.
+function Parts.lacking(free)
+    local names, count = {}, 0
+    for _, role in ipairs(Model.roles) do
+        local places = free[role.name]
+        if places > 0 then
+            local name = L.calendarRoles[role.name]
+            names[#names + 1] = places > 1 and L.groupsSeekingMany:format(places, name) or name
+            count = count + places
+        end
+    end
+    if count == 0 then
+        return L.groupsComplete
+    end
+    local last = table.remove(names)
+    local all = #names > 0 and L.groupsLackingAnd:format(table.concat(names, ", "), last) or last
+    return (count == 1 and L.groupsLackingOne or L.groupsLacking):format(all)
+end
+
 function Parts.interested(count)
     return count == 0 and L.groupsNobodyYet
         or count == 1 and L.groupsInterestedOne
@@ -593,6 +612,18 @@ local sounds = {
 --- Group sounds are on unless the player turned them off in the settings.
 function Parts.soundsOn(settings)
     return (settings and addon.Notifications.preferences(settings) or {}).groupSounds ~= false
+end
+
+--- A search of the guild calls the player: its sound, and the icon of the game
+--- that flashes in the bar of Windows while the game is behind another window.
+function Parts.call(core)
+    if Parts.soundsOn(core.settings) then
+        addon.NoticeCard.sound(core)
+    end
+    local prefs = core.settings and addon.Notifications.preferences(core.settings) or {}
+    if prefs.groupFlash ~= false then
+        core.platform:read(core.platform.api.FlashClientIcon)
+    end
 end
 
 function Parts.sound(core, name)

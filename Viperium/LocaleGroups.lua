@@ -118,6 +118,9 @@ L.groupsNobodyYet = "Ancora nessuno"
 L.groupsSeeking = "Manca: %s"
 L.groupsSeekingMany = "%d %s"
 L.groupsComplete = "Gruppo al completo"
+L.groupsLacking = "mancano %s"
+L.groupsLackingOne = "manca %s"
+L.groupsLackingAnd = "%s e %s"
 L.groupsPlace = "Posto libero"
 L.groupsComposition = "Il gruppo"
 L.groupsWhoWants = "Vogliono unirsi"
@@ -205,7 +208,7 @@ L.groupHudTitle = "Cerchi compagni"
 L.groupHudMinimap = "Ricerca compagni attiva"
 L.groupHudMinimapActions = {
     { "Clic", "mostra o nascondi il riquadro" },
-    { "Clic destro", "apri la pagina Gruppi" },
+    { "Clic destro", "apri la pagina Compagni" },
 }
 L.groupHudMove = "Trascina per spostare · clic per aprire la pagina"
 L.groupHudHide = "Nascondi (la ricerca continua)"
@@ -224,6 +227,39 @@ L.groupAlertNoPlaces = "Gruppo aperto"
 L.groupAlertPage = "Apri pagina"
 L.groupAlertMore = "Clic per i dettagli"
 L.groupAlertLess = "Clic per ridurre"
+L.groupAlertBusy = "Mentre eri occupato"
+L.groupAlertOf = "%d di %d"
+L.groupAlertLater = "Non ora"
+L.groupAlertMute = "Silenzia per oggi"
+L.groupAlertMuteHint = "Fino alle 6:00 solo il numero accanto alla minimappa"
+L.groupAlertMuted = "Cerca gruppo silenziato fino alle 6:00. Si riattiva dal pulsante accanto alla minimappa."
+-- The quick panel, from the button beside the minimap.
+L.groupQuick = {
+    title = "Cerca gruppo",
+    move = "Trascina per spostare",
+    close = "Chiudi",
+    last = "Ultimo cercato",
+    seeking = "%s cerca già: %d su %d",
+    helping = "%s chiede aiuto",
+    company = "%s cerca compagni",
+    answered = "Hai risposto a %s",
+    own = "La tua ricerca è attiva",
+    ownHint = "Nella pagina vedi chi vuole unirsi",
+    open = "Apri la tua ricerca",
+    search = "Cerca gruppo",
+    all = "Tutti i Dungeon",
+    others = "Altre ricerche",
+    empty = "Nessun Dungeon del tuo livello per ora.",
+    muted = "Avvisi silenziati fino alle 6:00",
+    wake = "Riattiva",
+    minimap = "Cerca gruppo",
+    minimapActions = {
+        { "Clic", "cerca o rispondi" },
+        { "Clic destro", "apri la pagina Compagni" },
+    },
+    option = "Cerca gruppo accanto alla minimappa",
+    optionHint = "Un pulsante sempre pronto, con il numero di chi cerca compagni",
+}
 
 -- The search outside the guild for the places still free.
 L.outsideSearch = "Cerca fuori gilda"

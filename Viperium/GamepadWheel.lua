@@ -570,7 +570,7 @@ local function draw()
     local frame = Wheel.frame
     frame.title:SetText(L.gamepadWheel.faces[Wheel.face])
     frame.home:SetText(sign("PAD1") .. " " .. Shell.caption(groups.home))
-    frame.help:SetText(L.gamepadWheel.help:format(sign("PAD2"), sign("PADFORWARD")))
+    frame.help:SetText(L.gamepadWheel.help:format(sign("PAD4"), sign("PAD2"), sign("PADFORWARD")))
     for face = 1, 2 do
         local shown = face == Wheel.face and "neutral" or "inactive"
         frame.dots[face]:SetAtlas("gamepad-radialgamemenu-cursorbg-" .. shown)
@@ -809,6 +809,11 @@ local function pressWheel(button)
     elseif button == "PAD2" or button == "PADBACK" then
         Wheel.release(button)
         uncover()
+    elseif button == "PAD4" then
+        -- The quick panel of the group search, over the game.
+        Wheel.release(button)
+        uncover()
+        Boards.search(Wheel.ui)
     elseif button == "PADFORWARD" then
         -- On to the game, which opens its own wheel; with LT it is the key that
         -- opened ours, and would open it again.

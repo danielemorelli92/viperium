@@ -145,8 +145,18 @@ local function run(id)
         if stage.ui.groupAlert and stage.ui.groupAlert:shown() then
             seen.alert = true
             -- Every answer of the card stays on this client.
-            stage.ui.groupAlert.card.second:Click()
-            stage.ui.groupAlert.card.primary:Click()
+            local alert = stage.ui.groupAlert
+            seen.busy = seen.busy or alert.card.kicker:GetText() == runtime.L.groupAlertBusy
+            alert.card.second:Click()
+            if alert:offering() then
+                alert.card.join:Click()
+            else
+                alert.card.primary:Click()
+            end
+        end
+        if stage.ui.groupQuick and stage.ui.groupQuick:shown() then
+            seen.quick = true
+            stage.ui.groupQuick.card.go:Click()
         end
         for name, frame in pairs({
             race = stage.ui.raceHud and stage.ui.raceHud.card,
@@ -237,6 +247,8 @@ local wanted = {
     dungeon = { "alert" },
     battleground = { "alert" },
     questHelp = { "alert" },
+    groupBusy = { "alert", "busy" },
+    groupQuick = { "quick" },
     groupSearch = { "alert", "search" },
     outsideSearch = { "search" },
     gathering = { "gathering" },

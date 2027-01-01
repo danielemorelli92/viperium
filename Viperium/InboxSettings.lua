@@ -174,13 +174,13 @@ function View:buildStyle(body)
     end, 32)
     Theme.buttonFont(self.sample, "meta")
     self.sample.label:SetTextColor(unpack(Theme.buttonStyles.secondary.text))
-    self.sample:SetPoint("TOPLEFT", self.eventPersistent, "BOTTOMLEFT", 0, -8)
-    self.sample:SetPoint("TOPRIGHT", self.eventPersistent, "BOTTOMRIGHT", 0, -8)
+    self.sample:SetPoint("TOPLEFT", self.groupFlash, "BOTTOMLEFT", 0, -8)
+    self.sample:SetPoint("TOPRIGHT", self.groupFlash, "BOTTOMRIGHT", 0, -8)
     self:buildVibration(style.body)
-    self.styleHeight = sizes.panelHeader + 2 * sizes.panelPadding + 3 * 62 + 2 * 6 + 4 * 34 + 40
+    self.styleHeight = sizes.panelHeader + 2 * sizes.panelPadding + 3 * 62 + 2 * 6 + 5 * 34 + 40
 end
 
--- The sounds, and the notices of events that stay open.
+-- The sounds, the notices of events that stay open and the icon that flashes.
 function View:buildSounds(parent)
     self.sound = checkRow(parent, L.noticeSound, self.duration, function(checked)
         local stored = settings(self)
@@ -208,6 +208,13 @@ function View:buildSounds(parent)
             stored.eventPersistent = kept(checked)
         end
     end)
+    self.groupFlash = checkRow(parent, L.noticeGroupFlash, self.eventPersistent, function(checked)
+        local stored = settings(self)
+        if stored then
+            stored.groupFlash = kept(checked)
+        end
+    end)
+    Theme.hint(self.groupFlash.control, L.noticeGroupFlash, { L.noticeGroupFlashHint })
 end
 
 -- Only with the joystick, which is the one that shakes.
@@ -276,5 +283,6 @@ function View:refreshSettings()
     self.vibration.control:SetChecked(not (stored and stored.vibration == false))
     self.raceSounds.control:SetChecked(stored ~= nil and addon.RaceHud.soundsOn(stored))
     self.eventPersistent.control:SetChecked(not (stored and stored.eventPersistent == false))
+    self.groupFlash.control:SetChecked(not (stored and stored.groupFlash == false))
     self:layoutSettings()
 end

@@ -362,6 +362,7 @@ Groups.lua
 GroupInterests.lua
 GroupModeration.lua
 GroupNotices.lua
+GroupOffers.lua
 OutsideSearch.lua
 PartyRoles.lua
 OutsideFinder.lua
@@ -434,6 +435,7 @@ WhisperWindow.lua
 ReportWindow.lua
 GroupHud.lua
 GroupAlert.lua
+GroupQuick.lua
 GroupQuestsView.lua
 ChoiceList.lua
 NamePicker.lua
