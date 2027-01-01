@@ -2470,3 +2470,19 @@ The owner saw that nearly every box had sharp corners, unlike the rest of the ga
 - The same held for Spell Piercing, Physical Damage and Health every 5 seconds (about 180 more entries): the first two have a weight, the third is known and weighs nothing. An unknown stat leaves the whole item out, so a stat of little worth is still better known than not.
 - The data of the world equipment hold it too, in capital letters, generated again from the same two sources; five books and rings that had no other stat came in.
 - Simulated tests only: **NOT RUN** on Forever.
+
+## Evenings played at random: what every client must agree on (2027-01-01)
+
+Races, tournaments, events, group searches, announcements, orders, recipes, pieces given away, reserves, loot and recruiting, played at random on three to nine simulated clients with lag, reloads, closed games and bosses (`tests/random_*.lua`). What they found was corrected in these ways. Nothing of it was seen in the game: **NOT RUN** on Forever.
+
+- **The first closing of a race is the one**: when two people close it, or one closes it while another edits it, every client keeps the earlier seal (then the lower GUID), also in place of one it had. An edit later than that seal is undone and asked for again.
+- **A race closed while one was away** was known only once its organizer came back or the page was opened, so the Scaglie were missing. A seal for a race that a client does not have makes it ask, once in a session.
+- **Who has no tournaments asks for them too** at login: one short packet more. Everybody asks for them also after a silence, as for the rest.
+- **Who enrols after an end it had not heard of** is out of the race once the edit arrives, and its results stop leaving: for the others the enrolment never counted.
+- **Deletions are repeated**: at login a client tells the guild its own of the last three days (eight at most), and who opens the calendar or logs in gets those known to who may delete, on the guild channel when several wait. Before, an event stayed for who came back while the author of the deletion was away.
+- **Silence of a boss, again**. Who comes out of an instance asks what it missed, but who is still fighting does not hear it. So who comes out also says when it heard nothing (`Z|from|to|...`, one packet on the prefix of the calendar, at most eleven spans), and only who asked in one of those spans and had no answer whispers `Z` to have one. Older versions ignore both. Who logged in during the silence is answered by what it asked, no longer by whether it was heard in some way since.
+- **Two rows for one member in the reserves**: what the member chose and what who organizes wrote for them are both kept (`loot` has the one that counts, `spare` the other) and compared again whenever the rules, the date or the closing change. Before, the one that had lost was thrown away, and a closing heard later brought nothing back. It replaces, for these rows, the wait of what came after a closing.
+- **Recruiting**: a message holds its zone also when who wrote it cannot invite and the listener does not know of the campaign, and after a silence one asks the others again.
+- **A contact that came from the others stays theirs too**: what a recruiter does with it outside the campaign is told as in it. And a client that hears of a contact in an older state than its own answers with what it knows: the last word may have been lost with a closed game, and the briefing of who joins again went only one way.
+- **A list of wanted pieces is told at login** ("Lo voglio", hidden for now): who asked before its author came had no other way to know it.
+- **A contact that ran out on its own** ("taken" for five minutes without a word) is only a guess of that client: what happened after the take still wins, also when it is heard later. And who joins a campaign for the first time hears of the contacts closed in the last day, because the list may hold them from an earlier one.

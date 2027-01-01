@@ -163,6 +163,18 @@ local function fight(world)
             nightOf(player):fight()
         end
     end
+    -- The client keeps the addons silent until the boss is dead or has won.
+    if number(3) > 1 then
+        local fighters = { unpack(world.group) }
+        for _, player in ipairs(fighters) do
+            player.silenced = true
+        end
+        world:step(number(90))
+        for _, player in ipairs(fighters) do
+            player.silenced = nil
+        end
+        world:tell("the boss ends")
+    end
 end
 
 local actions = {
@@ -174,7 +186,7 @@ local actions = {
     { 4, connection },
     { 3, comeAndGo },
     { 3, takeOver },
-    { 2, fight },
+    { 4, fight },
 }
 
 -- Who can roll does it sooner or later, who has no addon in the chat.

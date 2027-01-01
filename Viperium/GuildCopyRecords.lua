@@ -208,12 +208,12 @@ local function reserveItems(core, at, actor, visit)
     for key, record in pairs(service:data() or {}) do
         local event = record.current
         if record.loot and not event.cancelled and Event.finish(event) > at then
-            for slot, row in pairs(record.loot) do
+            local function offer(row, id)
                 if not actor or row.actor == actor then
                     visit({
                         kind = "L",
                         actor = row.actor,
-                        id = key .. ":" .. slot,
+                        id = id,
                         stamp = row.revision .. ":" .. row.at,
                         copied = row.copied,
                         bodies = function()
@@ -225,6 +225,12 @@ local function reserveItems(core, at, actor, visit)
                     })
                 end
             end
+            for slot, row in pairs(record.loot) do
+                offer(row, key .. ":" .. slot)
+            end
+            for slot, row in pairs(record.spare or {}) do
+                offer(row, key .. ":" .. slot .. ":" .. row.actor)
+            end
         end
     end
 end
@@ -234,14 +240,16 @@ function kinds.L.accept(core, actor, text, at)
     return lead == "L" and core.calendar:acceptAction(lead, action, actor, at, "COPY")
 end
 
-function kinds.L.place(core, _, text)
+function kinds.L.place(core, actor, text)
     local lead, action = CalendarWire.decodeAction(text, math.huge)
     if lead ~= "L" then
         return nil, text
     end
     local key = Event.key(action.owner, action.id)
     local record = core.calendar:get(key)
-    return record and record.loot, action.slot, key .. "|" .. action.slot
+    action.actor = actor
+    local rows = record and addon.RaidReserves.place(record, action)
+    return rows, action.slot, key .. "|" .. action.slot .. (action.target == actor and "|" or "")
 end
 
 local function announcementItems(core, at, actor, visit)

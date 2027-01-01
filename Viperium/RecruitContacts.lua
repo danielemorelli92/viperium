@@ -102,7 +102,15 @@ function Service:unwritten(contact)
 end
 
 local function tellPerson(self, contact, guid, withLine)
-    self:whisper(Wire.contact(contact), guid)
+    local told = contact
+    if contact.lapsed then
+        -- Only what was heard is told: that the time ran out each client sees by itself.
+        told = setmetatable(
+            { state = "taken", by = contact.taker, changed = contact.lapsed },
+            { __index = contact }
+        )
+    end
+    self:whisper(Wire.contact(told), guid)
     if withLine and contact.text then
         self:whisper(Wire.line(contact), guid)
     end
@@ -140,16 +148,21 @@ function Service:others(contact)
     return list
 end
 
--- The recruiters hear of a contact, and who received it. Without a campaign only
--- of one that was handed over.
+-- Without a campaign the others hear only of a contact that they know already: one
+-- that was handed over, or that came from them.
+local function told(self, contact)
+    return self.joined or contact.shared or contact.heard
+end
+
+-- The recruiters hear of a contact, and who received it.
 local function share(self, contact, withLine)
-    local told = { [self.core.character] = true }
-    for _, guid in ipairs((self.joined or contact.shared) and self:others(contact) or {}) do
-        told[guid] = true
+    local done = { [self.core.character] = true }
+    for _, guid in ipairs(told(self, contact) and self:others(contact) or {}) do
+        done[guid] = true
         tellPerson(self, contact, guid, withLine)
     end
     local member = self.core.roster.members[contact.from]
-    if not told[contact.from] and member and not addon.RosterReader.away(member) then
+    if not done[contact.from] and member and not addon.RosterReader.away(member) then
         tellPerson(self, contact, contact.from)
     end
 end
@@ -169,7 +182,7 @@ end
 
 -- The conversation goes to who already hears of the contact.
 local function tellTalk(self, contact)
-    if not contact.lines or not self.outbox or not (self.joined or contact.shared) then
+    if not contact.lines or not self.outbox or not told(self, contact) then
         return
     end
     local body = Wire.packTalk(contact.name, contact.lines)
@@ -553,7 +566,20 @@ end
 
 -- What the others say ------------------------------------------------------
 
-function Service:heardContact(packet)
+-- The sender knows less than this client: it missed the rest in a fight, or the last
+-- word left nobody's client before the game closed. It hears it now, and with it the
+-- others when the word was of this player.
+local function correct(self, contact, sender)
+    if not told(self, contact) or contact.untold or contact.unkept or contact.state == "new" then
+        return
+    elseif contact.by == self.core.character then
+        share(self, contact)
+    else
+        tellPerson(self, contact, sender)
+    end
+end
+
+function Service:heardContact(packet, sender)
     local core = self.core
     local at, key = core.platform:serverTime(), Model.nameKey(packet.name)
     local contacts = self:contacts(true)
@@ -575,6 +601,8 @@ function Service:heardContact(packet)
         if math.abs(packet.changed - contact.changed) <= TOGETHER and not first then
             return
         end
+    elseif contact.lapsed and packet.changed == contact.lapsed and packet.state == "taken" then
+        return
     elseif contact.lapsed and packet.changed > contact.lapsed then
         -- Heard after the time ran out here, and said before.
         contact.lapsed = nil
@@ -584,13 +612,18 @@ function Service:heardContact(packet)
             and contact.state ~= "new"
             and Wire.ranks[packet.state] <= Wire.ranks[contact.state]
     then
+        local behind = packet.changed < contact.changed
+            or Wire.ranks[packet.state] < Wire.ranks[contact.state]
+        if behind and sender and self:recruits() then
+            correct(self, contact, sender)
+        end
         return
     end
     for _, field in ipairs({ "state", "by", "from", "version", "map", "at", "changed" }) do
         contact[field] = packet[field]
     end
     contact.guid, contact.lapsed = packet.guid or contact.guid, nil
-    contact.talk, contact.again = nil, nil
+    contact.talk, contact.again, contact.heard = nil, nil, true
     asks(contact)
     if packet.state == "invited" or packet.state == "entered" then
         contact.absent = nil
@@ -656,7 +689,7 @@ function Service:tickContacts(at)
             if contact.state == "taken" and at - contact.changed >= Service.hold then
                 -- Every client comes to the same without a word. It is only a guess of who
                 -- was away: what really happened after the take still counts.
-                contact.lapsed = contact.changed
+                contact.lapsed, contact.taker = contact.changed, contact.by
                 contact.state, contact.by, contact.changed = "open", nil, contact.changed + Service.hold
                 contact.talk, contact.again = nil, nil
                 asks(contact)

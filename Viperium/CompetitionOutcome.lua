@@ -68,10 +68,27 @@ function Service:finalize(record, winner, reason)
     return "competitionDenied"
 end
 
+-- An edit made here on a race that was already closed, before this client heard of
+-- the closing: nobody else took it (see `revise`), and a longer race must not
+-- refuse its seal. The race as the organizer has it is asked for.
+local function editedLate(self, record, row, actor)
+    local event = record.event
+    return actor ~= self.core.character
+        and (event.edited or 0) >= row.at
+        and row.at >= event.created
+        and (actor == event.owner or self:managesRaces(actor))
+end
+
+local function earlier(row, actor, seal)
+    return row.at < seal.at or (row.at == seal.at and actor < seal.actor)
+end
+
 -- A seal for a race already sealed here. The same one comes with the roster
 -- again: a row that arrived late must not keep the place of a right one. One
 -- with more results takes the place of one with fewer, because only the
--- organizer adds results: who closed first had not received them all.
+-- organizer adds results: who closed first had not received them all. Of two
+-- with the same results the first one made stays, for everybody: who closed
+-- again had not heard of it, and could break a tie in another way.
 function Service:sealedBefore(record, row, actor)
     local seal, key, guild = record.seal, Model.key(record.event), self.core.guild
     if not seal or record.cancelled then
@@ -83,12 +100,17 @@ function Service:sealedBefore(record, row, actor)
         end
         return true
     end
+    local same = row.sequence == seal.sequence
     if
-        row.sequence > seal.sequence
-        and row.at >= Model.finish(record.event)
-        and self:canSeal(record, actor, row.at)
+        (row.sequence > seal.sequence or (same and earlier(row, actor, seal)))
+        and (
+            editedLate(self, record, row, actor)
+            or (row.at >= Model.finish(record.event) and self:canSeal(record, actor, row.at))
+        )
     then
         self:reopen(record)
+        -- The same results: nothing new to tell.
+        record.told = same or nil
     end
     return false
 end
@@ -125,15 +147,21 @@ end
 function Service:acceptSeal(record, row, actor)
     if self:sealedBefore(record, row, actor) then
         return true
-    elseif
+    end
+    local late = editedLate(self, record, row, actor)
+    if
         self:closedShort(record, row, actor)
         or record.seal
         or record.cancelled
-        or row.at < Model.finish(record.event)
+        or (row.at < Model.finish(record.event) and not late)
         or (row.sequence < record.head and actor ~= row.owner)
-        or not self:canSeal(record, actor, row.at)
+        or not (late or self:canSeal(record, actor, row.at))
     then
         return false
+    end
+    if late then
+        record.lost = true
+        self:askUnknown(Model.key(record.event))
     end
     if row.sequence < record.head then
         -- The organizer lost some results in a crash and this client did
@@ -191,7 +219,10 @@ function Service:storeOutcome(record)
         end
         result = { id = key, kind = "competition", at = seal.at, participants = participants }
         guild.competitionResults[key] = result
-        self.core:notify("noticeCompetitionResult", false, record.event.title, key, "competitions")
+        if not record.told then
+            self.core:notify("noticeCompetitionResult", false, record.event.title, key, "competitions")
+        end
+        record.told = nil
     end
     if result.owner == nil then
         local row = record.event

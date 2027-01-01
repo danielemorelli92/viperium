@@ -320,6 +320,9 @@ function Wishes:tick(now, allowed)
         self.probeAt = self.probeAt or now + 20 + core.platform.jitter() * 20
         if at and now >= self.probeAt and core:transportReady() and self.transport:enqueue({ "H" }) then
             self.probed, self.probeAt = true, nil
+            -- Who asked before this one came, or was away at the last change, has no other
+            -- way to know it.
+            self.shareAt = self.shareAt or now
             self:prune(at)
         end
     elseif self.shareAt and now >= self.shareAt and core:transportReady() then

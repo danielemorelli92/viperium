@@ -31,7 +31,7 @@ function Service:reset()
     end
     self.blows = nil
     self.early, self.hints, self.recoveryCursor = {}, {}, {}
-    self.holds, self.answers, self.heard, self.asked = {}, {}, {}, {}
+    self.holds, self.answers, self.heard, self.asked, self.unknownAt = {}, {}, {}, {}, nil
     self.resumed, self.compacted = {}, nil
     self.lootWindow, self.gatherCast = nil, nil
     self.lootChatOrder, self.lootChatLines = {}, {}

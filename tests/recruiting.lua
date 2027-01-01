@@ -695,12 +695,12 @@ test("recruiting: what happened while a contact ran out counts for who comes bac
     services[1]:write(key(services[1]))
     world:step(5)
     equal(key(services[3]).state, "taken")
-    world:step(100)
+    world:step(190)
     local officer = comesBack(world, players, services, 3, function()
-        world:step(100)
+        world:step(50)
         services[1]:refuse(key(services[1]))
         -- The officer's own copy runs out as soon as they are back.
-        world:step(120)
+        world:step(50)
     end)
     equal(key(officer).state, "refused")
     equal(#officer:cards(), 0)
@@ -1259,4 +1259,87 @@ test("recruiting: what gives most is compared on enough messages, and a choice h
     equal(data.total.sent, 100)
     equal(#service:yieldTotals(30, { zone = BARRENS, band = 7 }).day, 0)
     equal(Service.weekday(addon.CalendarDate.timestamp(2026, 12, 31, 0, 0) / 86400), 4)
+end)
+
+test("recruiting: after a fight one hears what the others wrote meanwhile", function()
+    local world, players, services = guild()
+    join(world, services, 1, 2, 4)
+    local function writes(index)
+        for _ = 1, 60 do
+            world:step(1)
+            if services[index]:status().kind == "mine" then
+                return services[index]:send()
+            end
+        end
+        error("nobody can write")
+    end
+    players[2].silenced = true
+    world:step(2)
+    writes(1)
+    world:step(20)
+    equal(services[2]:table("zones", true)[ORGRIMMAR], nil)
+    players[2].silenced = nil
+    world:step(8)
+    equal(services[2]:table("zones", true)[ORGRIMMAR].guid, players[1].guid)
+end)
+
+test("recruiting: a helper holds the zone also for who does not know of the campaign", function()
+    local world, players, services = guild()
+    join(world, services, 1, 4)
+    for _ = 1, 60 do
+        world:step(1)
+        if services[4]:status().kind == "mine" then
+            break
+        end
+    end
+    equal(services[4]:status().kind, "mine")
+    -- As after a long fight: the campaign and its zones are forgotten.
+    world:step(1)
+    services[3].campaign = nil
+    equal(services[4]:send(), nil)
+    for _ = 1, 4 do
+        world:step(1)
+        services[3].campaign = nil
+    end
+    equal(services[3]:table("zones", true)[ORGRIMMAR].guid, players[4].guid)
+end)
+
+test("recruiting: a contact taken outside the campaign is known to who is in it", function()
+    local world, players, services = guild()
+    join(world, services, 1, 2, 3)
+    services[1]:own().sends[1] =
+        { map = ORGRIMMAR, version = 1, at = services[1].core.platform:serverTime(), wait = 300 }
+    answer(services[1], "Oren Dusk", "ciao")
+    services[1]:write(key(services[1]))
+    world:step(10)
+    services[2]:leave()
+    -- Nobody writes to them, and five minutes later they are of everybody again.
+    world:step(301)
+    services[2]:take(key(services[2]))
+    world:step(10)
+    for index = 1, 3 do
+        equal(key(services[index]).by, players[2].guid)
+    end
+end)
+
+test("recruiting: who kept an older state of a contact hears the newer one", function()
+    local world, players, services = guild()
+    join(world, services, 1, 2)
+    services[1]:own().sends[1] =
+        { map = ORGRIMMAR, version = 1, at = services[1].core.platform:serverTime(), wait = 300 }
+    answer(services[1], "Oren Dusk", "ciao")
+    services[1]:write(key(services[1]))
+    world:step(10)
+    -- The last word of the leader leaves nobody's client.
+    services[1]:leave()
+    world:step(5)
+    local last = key(services[1])
+    last.state, last.changed = "otherGuild", last.changed + 5
+    world:step(60)
+    equal(key(services[2]).state, "taken")
+    services[1]:join()
+    world:step(20)
+    equal(key(services[1]).state, "otherGuild")
+    equal(key(services[2]).state, "otherGuild")
+    equal(key(services[2]).by, players[1].guid)
 end)

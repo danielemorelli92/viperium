@@ -45,7 +45,7 @@ end
 
 local function writes(world, player, service, wrong)
     local state, said = service:status(), #player.said
-    if not state or state.kind ~= "mine" then
+    if not state or state.kind ~= "mine" or player.raids then
         return
     end
     service:send()
@@ -58,7 +58,9 @@ local function writes(world, player, service, wrong)
     local before = world.written[line.map]
     local passed = before and line.at - before.at or 10000
     -- Two at the same moment cannot know of each other.
-    local knows = passed > 8 and world.now - player.startedAt > HEARS
+    -- Who was fighting needs a while to come back to the city, and hears the others meanwhile.
+    local came = math.max(player.startedAt, (player.back or -60) + 60)
+    local knows = passed > 8 and world.now - came > HEARS
     if knows and passed < (line.map == ORGRIMMAR and 300 or 900) - 1 then
         wrong(("%s writes in %d after %d seconds"):format(player.name, line.map, passed))
     end
@@ -215,6 +217,7 @@ test("campaigns played at random: one box for each, one message for each wait", 
         for index = 1, 5 do
             starts(world, players[index])
         end
+        world.bosses = os.getenv("BOSSES") ~= nil
         for _ = 1, 220 do
             local player = players[number(5)]
             if player.core then
@@ -232,6 +235,7 @@ test("campaigns played at random: one box for each, one message for each wait", 
             end
             world:step(number(20))
         end
+        world:calm()
         world:step(30)
         compare(world, wrong)
     end)
