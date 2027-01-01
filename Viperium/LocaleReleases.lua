@@ -34,6 +34,39 @@ L.releaseBlocked =
 -- is in CHANGELOG.md.
 L.releaseChanges = {
     {
+        version = "3.135.0",
+        {
+            "classGuide",
+            "better",
+            "Guide di classe riviste",
+            "Talenti e rotazioni dei migliori giocatori di oggi per Rogue, Hunter, Warrior, Shaman, Paladin, Priest e Druid.",
+        },
+        {
+            "dungeonLoot",
+            "better",
+            "Boss e missioni dei Dungeon",
+            "Dettagli corretti per undici Dungeon e Raid e per venti missioni. Nuove le tappe per la cavalcatura del {Paladino|Paladin}.",
+        },
+        {
+            "upgrades",
+            "better",
+            "Percentuali di bottino aggiornate",
+            "Dungeon, Raid e mondo aperto seguono ciò che i giocatori hanno visto finora.",
+        },
+        {
+            "reputations",
+            "better",
+            "Argent Dawn e Darkmoon Faire",
+            "La guida dice fino a che grado contano i non morti e quando smette di valere ogni consegna.",
+        },
+        {
+            "rewardExperience",
+            "fixed",
+            "Posti delle missioni",
+            "Corretti oltre cento, e per Mount Hyjal anche l'ordine in cui farle.",
+        },
+    },
+    {
         version = "3.134.0",
         {
             "calendar",
