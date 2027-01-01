@@ -19,6 +19,13 @@ L.releaseBlocked =
     "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo."
 L.releaseChanges = {
     {
+        version = "3.122.0",
+        lines = {
+            "Nuovo ordine: una scelta sola dice chi mette i materiali: li dai tu, li mette l'artigiano o un po' a testa.",
+            "Bottino: in cima i pezzi che ti migliorano. Missioni: gli stessi ! e ? del gioco. In Opzioni scegli il tasto che apre Viperium.",
+        },
+    },
+    {
         version = "3.121.0",
         lines = {
             "Il riquadro di un oggetto dice se è meglio del tuo e se è nel tuo Percorso BIS. Si spegne in Opzioni > Durante il gioco.",

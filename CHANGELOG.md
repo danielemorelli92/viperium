@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.122.0
+
 - **Nuovo ordine**: one choice says who brings the materials, **Li do io**, **Li mette l’artigiano** or **Un po’ a testa**, and every row says how many of them are in the bags. The + and − are only in the third. A published order is the same as before.
 - **Easier pages**:
   - **Equipaggiamento**: **Altri elenchi** is now **Tutte le migliorie**, like the page it opens, and there the picture of a dungeon no longer covers the percentages.
