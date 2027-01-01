@@ -34,6 +34,15 @@ L.releaseBlocked =
 -- is in CHANGELOG.md.
 L.releaseChanges = {
     {
+        version = "3.145.0",
+        {
+            "rewardRecipeMaterials",
+            "new",
+            "Incudine, forgia o fuoco più vicini",
+            "Quando una lavorazione li chiede, la guida mostra il posto più vicino, con freccia e Mappa.",
+        },
+    },
+    {
         version = "3.144.0",
         {
             "addon",

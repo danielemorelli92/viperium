@@ -1692,3 +1692,15 @@ Automated tests: `tests/auction_prices.lua`, `tests/guidami.lua`, `tests/item_so
 6. With a quest that a way does not touch in the journal (Pusillin's on **Dritti ad Alzzin**): its card says that it stays out.
 7. Do the arrows turn with the road, all of them light on dark?
 8. Inside: do Nagmara and the Rugged Traveler stand where the map says?
+
+6. Inside: do Nagmara and the Rugged Traveler stand where the map says?
+
+## The nearest anvil, forge or fire (owner, 2027-01-01)
+
+Two new files: close and open the game again. Automated tests: `tests/guidami.lua`. **NOT RUN** on Forever. In game:
+
+1. Blacksmithing or Engineering with all the materials in the bags, away from a city: the step names the nearest anvil, **Portami qui** leads there and the craft works beside it.
+2. The same for a bar to smelt: a forge.
+3. Cooking with a campfire kit, or a Simple Wood and a Flint and Tinder, in the bags, far from any fire: no place, only how to light one. Does the kit work where he stands?
+4. Cooking in Orgrimmar: a fire a few steps away, on the ground and reachable.
+5. Inside an instance: the station of the city of the hearthstone.

@@ -2555,3 +2555,14 @@ Our choices, from a tour of every page with simulated members wearing real items
 - **Small arrows instead of dots**, still: an animation on up to eight maps of one page would cost time at every frame for what an arrow already says. A stretch walked both ways points as the first time; the numbers say the rest.
 - The other dungeons and raids are written (`waiting` in `DungeonMapMarks`) and not shown until the owner has judged these two. The previews and the tests show them already. The twelve short guides take the maps of Seguimi, with the way in words beside the first.
 - Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## The nearest anvil, forge or fire (owner, 2027-01-01)
+
+- Owner: when a craft needs an anvil, a forge or a campfire, the guide should show one near him.
+- **Nearest** is by distance in yards on the continent (`UnitPosition`), across the zones. Where the client hides the position, in an instance or on an isle without a station, it is the one of the city of the hearthstone, else of Orgrimmar.
+- **Only among friends** (`generate_craft_stations.py`): an anvil in an enemy camp or in an Alliance town is no help. Braziers and lamps, which the client counts as fires, are left out: many hang on walls.
+- **A fire is lit on the spot** by who has a campfire kit, or a Simple Wood and a Flint and Tinder, outdoors: the step says so, names the plainest kit, and sends to a fire only within 300 yards (our choice). Without wood it shows the nearest one and says what lights one.
+- Within 30 yards of the station there is no arrow: the button of the profession comes first.
+- A camp feature (Tanning Rack, Loom, Master Forge) has no place on the map: it is named, with where a player puts it.
+- The station is part of the craft, not a step of its own: it is looked for again each time the step is worked out.
+- Simulated tests only: **NOT RUN** on Forever.

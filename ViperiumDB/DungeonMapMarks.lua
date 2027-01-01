@@ -176,7 +176,7 @@ local waiting = {
             { "hall", 489, 62, "prendi i Boots of Valor da Kirtonos", 9022, 84194 },
         }),
         doors = {
-            { "entry", "Entrata", 13704 },
+            -- Not the entrance: the guide opens with the Skeleton Key.
             { "hall", "Viewing Room", 13873 },
             { "above", "Viewing Room", 13873 },
         },

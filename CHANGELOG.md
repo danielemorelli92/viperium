@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Maps of Dire Maul and Blackrock Depths**: under **Percorso** each way is a card that says what it gives, what it leaves out, how long it takes, when it suits and which of the player's quests stay out. The road is made of small arrows that point where to go. In Dire Maul East «Salto» is now **Dritti ad Alzzin**. Not tried in the game.
+
+## 3.145.0
+
+- **Professions**: when a craft needs an anvil, a forge or a cooking fire, the step says where the nearest one is, with the coordinates, **Portami qui** and the map. Who can light a fire on the spot is told how, instead of being sent far away. Recipes of a camp feature (Tanning Rack, Loom and the others) name it. Two new files: close and open the game again. Not tried in the game.
+
 ## 3.144.0
 
 - **Viperium on the whole screen with the joystick**: while it has the joystick a page takes the whole screen, with large words, no side menu and no buttons of the mouse; the line of the buttons is at the foot. With the mouse nothing changes. The page leaves by itself in a fight, at a death and when the game asks something. After an invite, the roles, a loot to roll, a trade or a shared quest it comes back once answered; after a ready check, a summon, a resurrection or a duel it stays away, because one plays.
