@@ -4,6 +4,7 @@
 
 - **Missioni, how to get there**: when the round is in another zone it begins with «Raggiungi …», which says which flight to take and from whom, or which ship or zeppelin, with the arrow to it. It closes itself on arrival. The same when you leave the zone halfway, and when a quest done in the round is handed in elsewhere. Flights you do not have are left out once you have opened the map of a flight master.
 - The round begins from where you come into the zone, and the line with its worth is no longer cut. New files: close and open the game again. Not tried in the game.
+- **Seguimi is now called Guidami**, as the guide of the professions and of the quests: one name for the window that goes along while playing. Where the two stood side by side they say what for: in Opzioni and beside the minimap there are **Guidami nelle professioni** and **Guidami nei Dungeon**. Only texts change, also in the guides of the app per PC. «Seguimi» typed in **Cerca** still finds it.
 
 ## 3.153.0
 

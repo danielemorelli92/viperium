@@ -4607,6 +4607,7 @@ function Fixtures.views(ui, client)
                 walk:record().dungeonWalk = nil
                 walk:saved().collapsed, walk:saved().whole = nil, nil
                 walk:saved().width, walk:saved().clear, walk.tunes = nil, nil, nil
+                walk:saved().height, walk:saved().unmapped = nil, nil
                 walk:leave()
                 ui:show()
                 client.settle()
@@ -4658,6 +4659,35 @@ function Fixtures.views(ui, client)
             walk:refresh()
         end)
     end
+    -- The window in the sizes that the player may give it: on the way, at a boss with the
+    -- most to say, and with the map put away.
+    for _, look in ipairs({
+        { "bassa", 264, 360 },
+        { "bassa-2", 264, 270 },
+        { "bassa-3", 264, 190 },
+        { "bassa-4", 264, 120 },
+        { "affiancata", 560 },
+        { "affiancata-bassa", 560, 250 },
+        { "affiancata-minima", 400, 200 },
+        { "senza-mappa", 264, nil, true },
+        { "senza-mappa-larga", 480, nil, true },
+    }) do
+        local function size()
+            walk:saved().unmapped = look[4]
+            walk:resize(look[2], look[3])
+            walk:refresh()
+        end
+        key = "blackrockDepths"
+        moment("misura-strada-" .. look[1], "Detention Block", 0, function()
+            walk:choose("emperor")
+            size()
+        end)
+        moment("misura-boss-" .. look[1], "The Iron Hall", 0, function()
+            walk:pulled(2790)
+            size()
+        end)
+    end
+    key = "sunkenTemple"
     moment("ingresso-piani", "", 0, function()
         walk.floor = "pit"
         walk:refresh()

@@ -150,10 +150,10 @@ L.dungeonShare = {
     preferenceHint = "Avvisa se un gildano del gruppo, con Viperium, può ricevere da te una missione di quel dungeon",
 }
 L.dungeonWalk = {
-    open = "Apri Seguimi",
-    preference = "Seguimi nei dungeon",
+    open = "Apri Guidami",
+    preference = "Guidami nei Dungeon",
     preferenceHint = "Si apre automaticamente entrando. Spento, resta il pulsante alla minimappa",
-    minimap = "Seguimi nel dungeon",
+    minimap = "Guidami nel Dungeon",
     minimapShow = { { "Clic", "riapri la finestra" } },
     minimapHide = { { "Clic", "chiudi la finestra" } },
     openTip = "Apre la finestra che ti accompagna nel dungeon, un passo alla volta.",
@@ -164,7 +164,13 @@ L.dungeonWalk = {
     tune = "Trasparenza",
     clear = "Trasparenza",
     resize = "Trascina per ridimensionare",
-    resizeTip = { { "Doppio clic", "misura di partenza" } },
+    resizeTip = {
+        { "Più larga", "mappa e testo affiancati" },
+        { "Più bassa", "solo l'essenziale della tappa" },
+        { "Doppio clic", "misura di partenza" },
+    },
+    hideMap = "Nascondi la mappa",
+    showMapTip = "Mostra di nuovo la mappa.",
     go = "DOVE ANDARE",
     here = "SEI ARRIVATO",
     kill = "DA UCCIDERE",

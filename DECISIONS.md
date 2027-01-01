@@ -2677,3 +2677,9 @@ The owner asked to check the other wings of Dire Maul, then every other dungeon 
 - A floor that the client's map lacks (`partial` in `scripts/generate_guide_rooms.py`) is drawn with the rooms of the minimap for everyone.
 - `Walk.absent` decides what the map of a run leaves out: the things to do of another way and the steps whose quest the player has not. A boss left alive on purpose stays on the map, because the group meets him.
 - A step may give the width of its close view (`zoom`) where the floor is small, and its `ramps` are drawn in both views.
+
+## One name for the guide: Guidami (owner, 2027-01-01)
+
+- Owner: "ogni ricorrenza di Seguimi chiamiamola Guidami". The player never reads "Seguimi" again, in the older notes of Novità too.
+- Where the two stood together the name says what for: "Guidami nelle professioni" and "Guidami nei Dungeon" in Opzioni and beside the minimap. Each keeps its own switch and its own button.
+- The code, its comments and the older entries here and in CHANGELOG.md still say Seguimi for the guide of a dungeon (`DungeonWalk`). A test (`tests/search_words.lua`) keeps the word out of the texts; only the search knows it.
