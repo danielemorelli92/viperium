@@ -67,6 +67,7 @@ local padViews = {
     collection = addon.PadDiscoveries,
     rewardRecipeMaterials = addon.PadProfessions,
     rewardExperience = addon.PadQuests,
+    recruiting = addon.PadRecruit,
 }
 
 -- The form of a request for an expedition, in "Cerca compagni".

@@ -660,6 +660,7 @@ PadRaceForm.lua
 PadTournaments.lua
 PadTour.lua
 PadQuests.lua
+PadRecruit.lua
 PadCompany.lua
 PadGroupForm.lua
 PadLoot.lua

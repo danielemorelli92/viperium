@@ -795,3 +795,119 @@ test("Missioni with the joystick: a round, the zones and the quests", function()
     more[#more - 1][2]:Click()
     equal(followed, nil)
 end)
+
+test("Reclutamento with the joystick: the look, the contacts and the texts", function()
+    local pad = start()
+    local ui, core = pad.ui, pad.game.core
+    local service, api = core.recruiting, core.platform.api
+    api.CanGuildInvite = function()
+        return true
+    end
+    core.policy.displayDirects = function()
+        return true
+    end
+    core.settings.recruitStyle = nil
+    ui:show()
+    ui:openTab("recruiting")
+    pad.game.client.settle()
+    pad.wait(0.4)
+    local view = ui:viewOf("recruiting")
+    assert(view.signed and view.listed == "campaign")
+    -- X begins: first the look of the button is chosen, and B gives up.
+    pad.press("PAD3")
+    pad.wait(0.4)
+    assert(view.choosing and not service:active())
+    equal(view.list.shown.key, "box")
+    pad.press("PAD2")
+    pad.wait(0.4)
+    assert(not view.choosing and ui:onScreen())
+    pad.press("PAD3")
+    pad.wait(0.4)
+    pad.press("PAD3")
+    pad.wait(0.4)
+    assert(service.joined and not view.choosing, "X does not begin the campaign")
+    -- X never leaves it: that is in «Altro».
+    pad.press("PAD3")
+    pad.wait(0.4)
+    assert(service.joined)
+    local leaves
+    for _, option in ipairs(view:more()) do
+        leaves = leaves or option[1] == addon.L.recruit.leaveCampaign
+    end
+    assert(leaves)
+    -- Who answered: X writes to them, A opens the line that invites.
+    local at = core.platform:serverTime()
+    service:contacts(true)[addon.OutsideModel.nameKey("Zanjara")] = {
+        name = "Zanjara",
+        classID = 8,
+        text = "ciao",
+        state = "new",
+        from = core.character,
+        version = 1,
+        map = 1454,
+        at = at,
+        wrote = at,
+        changed = at,
+    }
+    for _ = 1, 6 do
+        if view.listed ~= "contacts" then
+            pad.trigger("PADRTRIGGER")
+            pad.wait(0.3)
+        end
+    end
+    equal(view.listed, "contacts")
+    pad.wait(0.4)
+    local done = {}
+    view.contactStep = function(_, step)
+        done[#done + 1] = step
+    end
+    pad.press("PAD3", "PAD1")
+    equal(done[1], "write")
+    equal(done[2], "invite")
+    view.contactStep = nil
+    -- The texts: nothing to save until one changes.
+    for _ = 1, 6 do
+        if view.listed ~= "texts" then
+            pad.trigger("PADRTRIGGER")
+            pad.wait(0.3)
+        end
+    end
+    pad.wait(0.4)
+    pad.press("PAD3")
+    pad.wait(0.4)
+    assert(view.composing)
+    local saved
+    service.save = function(_, draft)
+        saved = draft
+        return "recruitSaved"
+    end
+    pad.press("PAD3")
+    assert(not saved, "nothing changed and it is saved")
+    pad.press("PADDUP", "PADDUP", "PADDUP", "PADDUP")
+    onto(pad, view.form, "city")
+    local city = addon.RecruitWire.waits(view:value("w")).city
+    pad.press("PADDRIGHT")
+    equal(addon.RecruitWire.waits(view:value("w")).city, city + 1)
+    pad.wait(0.4)
+    pad.press("PAD3")
+    assert(saved and saved.w and not view.composing)
+end)
+
+test("the recruiting card waits behind a page on the whole screen, with its words at the foot", function()
+    local pad = start("home")
+    local ui = pad.ui
+    local hud = ui.recruitHud
+    hud.card:show({ title = "Titolo", lines = { { "Riga" } }, rows = {} }, 0, {})
+    pad.wait(0.4)
+    local frame = hud.card.frame
+    equal(frame:GetAlpha(), 0)
+    assert(hud.card:says():find("Titolo", 1, true) and hud.card:says():find("Riga", 1, true))
+    frame.held = true
+    frame:GetScript("OnUpdate")(frame, 0.1)
+    equal(frame:GetAlpha(), 1)
+    frame.held = nil
+    ui.frame:Hide()
+    frame:GetScript("OnUpdate")(frame, 0.1)
+    equal(frame:GetAlpha(), 1)
+    equal(frame:GetScale(), 1)
+end)

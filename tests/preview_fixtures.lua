@@ -7793,7 +7793,13 @@ function Fixtures.views(ui, client)
         { "quadro-ruoli", "guildBoard", list = "roles" },
         { "quadro-occhio", "guildBoard", list = "watch" },
         { "annunci", "announcements" },
-        { "reclutamento", "recruiting" },
+        { "reclutamento-ferma", "recruiting" },
+        { "reclutamento", "recruiting", form = "recruit" },
+        { "reclutamento-contatti", "recruiting", form = "recruitContacts" },
+        { "reclutamento-numeri", "recruiting", form = "recruitNumbers" },
+        { "reclutamento-testi", "recruiting", form = "recruitTexts" },
+        { "reclutamento-modulo", "recruiting", form = "recruitForm" },
+        { "reclutamento-tasto", "recruiting", form = "recruitLook" },
         { "notifiche", "notifications" },
         { "cerca", "search" },
         { "cerca-trovati", "search", "PADDDOWN", found = "mar" },
@@ -8297,6 +8303,37 @@ for name, chapter in pairs({
         view.chapter, view.tour.picking = chapter, name == "tourZones"
         view.tour.selected = name == "tourStop" and 8 or nil
         view:refresh(true)
+    end
+end
+
+-- Reclutamento with a campaign on, each list, the form of the texts and the looks.
+for name, listed in pairs({
+    recruit = "campaign",
+    recruitContacts = "contacts",
+    recruitNumbers = "numbers",
+    recruitTexts = "texts",
+    recruitForm = "texts",
+    recruitLook = "campaign",
+}) do
+    Fixtures.padForms[name] = function(ui, step)
+        local stage, view = Fixtures.recruiting(ui.core, true), ui.recruitingPad
+        stage.cases.recruitingPage(stage)
+        step.restore = Fixtures.recruitingOver(ui)
+        view.listed, view.composing = listed, nil
+        if name == "recruitContacts" then
+            for _, contact in pairs(ui.core.recruiting:contacts()) do
+                if contact.lines then
+                    view.list:point("contact:" .. contact.name)
+                end
+            end
+        elseif name == "recruitLook" then
+            ui.core.recruiting.joined = nil
+            ui.recruitHud.choosing = "join"
+        end
+        view:refresh()
+        if name == "recruitForm" then
+            view:compose("1")
+        end
     end
 end
 

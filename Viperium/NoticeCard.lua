@@ -72,6 +72,11 @@ local function quiet(self)
     return Card.pageScale ~= nil and not self.held
 end
 
+--- Whether another board, not one of these cards, waits behind the page as well.
+function Card.behind(frame)
+    return quiet(frame)
+end
+
 --- What a card says in one line, and how many more there are: `first` if it is
 --- there, else the last that came; nil when none waits behind a page.
 function Card.news(first)

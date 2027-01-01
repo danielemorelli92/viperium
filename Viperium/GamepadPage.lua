@@ -496,6 +496,9 @@ end
 local function writeNews(line)
     local first = line.large and addon.GamepadBoards.first(addon.GamepadWheel.ui)
     local news, many = addon.NoticeCard.news(first and first.frame)
+    if first and first.says and addon.NoticeCard.behind(first.frame) then
+        news, many = first.says, news and many + 1 or 0
+    end
     local left, right, lift, taken = unpack(line.room)
     local width = (line:GetWidth() or 0) + right - left
     local shown = news ~= nil and not taken and line.large and width > 220
