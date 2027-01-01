@@ -337,6 +337,45 @@ test("on a PlayStation joystick Share alone opens the wheel", function()
     equal(wheel.mode, "page")
 end)
 
+test("another joystick connected while playing brings its own buttons", function()
+    local game, wheel, joystick = start()
+    local style = "Shapes"
+    joystick.api.C_GamePad.GetDeviceMappedState = function()
+        return style and { labelStyle = style, sticks = {} }
+    end
+    local page = game.runtime.GamepadPage
+    local function pictures()
+        local list = {}
+        for _, piece in ipairs(page.strip.parts) do
+            if piece.icon:IsShown() then
+                list[#list + 1] = piece.icon._atlas
+            end
+        end
+        return table.concat(list, " ")
+    end
+    joystick.open()
+    equal(wheel.frame.home:GetText(), "Croce Panoramica")
+    style = "Letters"
+    joystick.beat(1)
+    equal(wheel.frame.home:GetText(), "A Panoramica")
+    equal(wheel.single, false)
+    wheel.take()
+    assert(pictures():find("xbox1", 1, true) and not pictures():find("-ps-", 1, true))
+    style = "Shapes"
+    joystick.beat(1)
+    assert(pictures():find("-ps-", 1, true) and not pictures():find("xbox1", 1, true))
+    -- Taken off, the last one stays.
+    style = nil
+    joystick.beat(1)
+    assert(pictures():find("-ps-", 1, true))
+    equal(wheel.single, true)
+    wheel.press("PADBACK")
+    assert(page.strip.why:GetText():find("L2", 1, true))
+    style = "Letters"
+    joystick.beat(1)
+    assert(page.strip.why:GetText():find("LT", 1, true))
+end)
+
 test("the cross, the two faces and the middle of the wheel", function()
     local game, wheel, joystick = start()
     joystick.open()

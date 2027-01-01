@@ -68,6 +68,14 @@ function Keys.device(platform)
     return platform:read(pads.GetDeviceMappedState, id) or {}, pads
 end
 
+--- How the buttons of the joystick in use are marked, as the client says it:
+--- letters, shapes of a PlayStation one, or those of a Nintendo one. While none
+--- is connected it is the one of before.
+function Keys.style(platform)
+    Keys.seen = Keys.device(platform).labelStyle or Keys.seen
+    return Keys.seen or "Letters"
+end
+
 local names = {
     PAD1 = "A",
     PAD2 = "B",
@@ -113,7 +121,7 @@ local others = {
 --- Whether the joystick in use has the Share of a PlayStation one: the client
 --- gives it nothing to do.
 function Keys.share(platform)
-    return Keys.device(platform).labelStyle == "Shapes"
+    return Keys.style(platform) == "Shapes"
 end
 
 --- The button that `button` stands for on a PlayStation joystick: Share is the
@@ -133,13 +141,13 @@ function Keys.text(platform, button)
     if type(text) == "string" and text ~= "" and text ~= button then
         return text
     end
-    local own = others[Keys.device(platform).labelStyle] or names
+    local own = others[Keys.style(platform)] or names
     return own[button] or button
 end
 
 --- The picture of a button, as an atlas of the client.
 function Keys.atlas(platform, button)
-    local set = sets[Keys.device(platform).labelStyle] or sets.Letters
+    local set = sets[Keys.style(platform)] or sets.Letters
     return set[1] .. set[button] .. "-normal"
 end
 

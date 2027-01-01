@@ -161,6 +161,7 @@ local function assign()
         Wheel.free[key[1]] = not chord or purpose(chord) == key[2]
         both = both and Wheel.free[key[1]]
     end
+    Wheel.joystick = Keys.style(Wheel.ui.core.platform)
     Wheel.single = Keys.share(Wheel.ui.core.platform) and purpose("PADSOCIAL") == ""
     return both
 end
@@ -741,6 +742,10 @@ local function pressWheel(button)
     return true
 end
 
+local function away()
+    Page.away(Wheel.complete and L.gamepadPage.away:format(sign("PADLTRIGGER"), sign("PADBACK")) or "")
+end
+
 local function pressPage(button)
     if button == "PADFORWARD" then
         Wheel.open()
@@ -750,9 +755,7 @@ local function pressPage(button)
     elseif button == "PADBACK" then
         Wheel.release()
         if Page.grown then
-            Page.away(
-                Wheel.complete and L.gamepadPage.away:format(sign("PADLTRIGGER"), sign("PADBACK")) or ""
-            )
+            away()
         end
     else
         Page.press(button)
@@ -866,6 +869,23 @@ local function watchSticks()
     end
 end
 
+-- Another joystick was connected while playing: its own buttons everywhere.
+local function changed(ui)
+    Wheel.complete = assign()
+    if Wheel.mode == "wheel" then
+        draw()
+    elseif Wheel.mode == "page" then
+        Page.pictures()
+    elseif Page.grown and Page.strip:IsShown() then
+        away()
+    end
+    addon.GamepadLesson.pictures(ui.core.platform)
+    if ui:onScreen() then
+        -- Opzioni writes the keys.
+        ui:refresh()
+    end
+end
+
 --- Each half second (Main.lua): the joystick is served while the client shows
 --- its gamepad interface, which the player can change while the game runs, and
 --- the switch in Opzioni is on.
@@ -884,6 +904,9 @@ function Wheel.tick(ui)
     elseif Wheel.active and not wanted then
         Wheel.stop()
     elseif Wheel.active then
+        if not fighting() and Keys.style(ui.core.platform) ~= Wheel.joystick then
+            changed(ui)
+        end
         watchSticks()
     end
     if Wheel.active then
