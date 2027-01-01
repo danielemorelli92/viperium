@@ -1120,6 +1120,9 @@ Automated: `tests/recruiting.lua` (turns, waits, contacts, texts, history, traff
 23. A contact accepts the invitation: who invited has one card with **Dai il benvenuto**, the others none. Press it: one line in the chat of the guild and one whisper to the newcomer, both with their first name. Note whether the game lets both leave from one click. With another, wait five minutes with **Contatti** open: the button goes away by itself.
 24. Talk with a contact, press **Invita**, go on talking: in Contatti a click on the row shows what was said until **Invita** and nothing after. Another recruiter of the campaign reads the same within a minute.
 25. Quadro › Reclutamento › **Rendimento**, as the leader or a deputy: the messages of the last campaign are under their zone, hour and day. Click a zone: the other tables follow it, a second click lets it go.
+26. Two recruiters with this version. One talks with a contact and stops: within six minutes the other reads the last message in Contatti; after half an hour both have it among **Chiusi**, **Senza seguito**. The contact writes again: the line is back on screen and the row among **In corso**.
+27. **Ci pensa** on the line of who you talk with: the line goes away, both recruiters have them in **Da risentire**. The other one writes to them: the row has the name of the other. An invitation without an answer is there after half an hour.
+28. Statistiche: **Com'è andata con chi ha risposto** agrees with the page Contatti; the same in Quadro once the campaign is over.
 
 ## Wished pieces and their road (owner, 2026-12-29)
 
