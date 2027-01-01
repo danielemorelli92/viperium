@@ -80,11 +80,9 @@ end
 local leaving = { leave = true, stop = true }
 
 local function stateEntry(self)
-    local state, about, first, second = self:campaignState()
-    local primary = first
-    if first and leaving[first[1]] then
-        primary = second
-    end
+    local state, about, first = self:campaignState()
+    -- Alone the other step begins a campaign for the whole guild: also in «Altro».
+    local primary = first and not leaving[first[1]] and first or nil
     return {
         key = "state",
         extra = true,
@@ -548,7 +546,7 @@ local function drawLooks(self)
         entries[index] = {
             key = style,
             name = texts.styles[style],
-            text = texts.stylesAbout[style],
+            text = words.styles[style],
             icon = "announcements",
             primary = {
                 caption,
@@ -563,7 +561,7 @@ local function drawLooks(self)
                 return {
                     title = texts.styles[style],
                     subject = subject(),
-                    note = texts.stylesAbout[style],
+                    note = words.styles[style],
                 }
             end,
         }

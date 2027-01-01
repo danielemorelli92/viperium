@@ -57,7 +57,11 @@ function Tour.new(view, parent, heading)
     self.name:SetPoint("TOPLEFT", padding, -66)
     self.facts = addon.PadFacts.new(panel)
     self.gold = Parts.signed(panel, "primary", "PAD3", function()
-        self:follow()
+        if self.ended then
+            self:choose()
+        else
+            self:follow()
+        end
     end)
     self.gold.inSight = true
     self.gold:SetPoint("BOTTOMLEFT", padding, padding)
@@ -70,6 +74,8 @@ function Tour.new(view, parent, heading)
     self.empty = addon.PageParts.notice(frame, "quest", 90)
 
     self.zones = addon.PadList.new(core, frame, function() end)
+    self.why = line(self.zones.pane, "padNote", colors.goldTitle)
+    self.why:SetPoint("BOTTOMLEFT", 0, 4)
     self.pass = Parts.hidden(frame, function()
         self.selected = nil
         core.tours:skip()
@@ -83,6 +89,13 @@ function Tour.new(view, parent, heading)
     self.postpone = Parts.hidden(frame, function()
         local entry = self.zones.shown
         if entry then
+            -- The zone goes to the end, the choice stays where it was.
+            for index, zone in ipairs(self.zones.entries) do
+                if zone.key == entry.key then
+                    local after = self.zones.entries[index + 1] or self.zones.entries[index - 1]
+                    self.zones:point(after and after.key)
+                end
+            end
             self.zone = nil
             core.tours:later(entry.key)
             self.view:refresh(true)
@@ -122,7 +135,7 @@ local function zoneEntry(self, zone, index)
             self.view:refresh(true)
         end,
         primary = {
-            texts.guide,
+            words.start,
             function()
                 self.zone, self.picking, self.selected = zone.id, false, nil
                 self:follow()
@@ -160,6 +173,8 @@ local function drawZones(self, zones)
         entries[index] = zoneEntry(self, zone, index)
     end
     self.zones:set({ { "zones", texts.zones, #zones } }, "zones", entries)
+    local without = self.without and addon.NameCatalog.zoneName(self.core.platform, self.without)
+    Theme.setText(self.why, without and texts.noTour:format(display(without)) or "")
 end
 
 -- The round ------------------------------------------------------------------------
@@ -236,7 +251,7 @@ local function drawRound(self, round, zones, zone)
     self.shown = round.stops[1]
     local names, at = {}, 1
     for index, stop in ipairs(round.stops) do
-        names[index] = { stop.number, words.stop:format(index) }
+        names[index] = { stop.number, words.stop:format(stop.number) }
         if stop.number == self.selected then
             self.shown, at = stop, index
         end
@@ -268,9 +283,13 @@ local function drawRound(self, round, zones, zone)
     )
     local under = tours:under()
     self.guided = under ~= nil and under.zone == zone
-    local half = math.floor((inner - 10) * 0.58)
-    Parts.write(self.core.platform, self.gold, self.guided and words.goOn or texts.guide)
-    self.gold:SetWidth(half)
+    -- Once every stop is done there is only another zone to go to.
+    self.ended = self.shown == nil
+    local half = math.floor((inner - 10) * 0.6)
+    local caption = self.ended and texts.change or self.guided and words.goOn or words.start
+    Parts.write(self.core.platform, self.gold, caption)
+    self.gold:SetWidth(self.ended and inner or half)
+    self.change:SetShown(not self.ended)
     self.change:SetWidth(inner - 10 - half)
 end
 

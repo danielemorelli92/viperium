@@ -308,12 +308,12 @@ test("the cross stops on a row that came after the page was read, and reaches th
 end)
 
 test("a page that is still of the mouse is larger on the stage, and as before without it", function()
-    local pad = start("discord")
+    local pad = start("diagnostics")
     local ui = pad.ui
     local zoom = pad.run.GamepadStage.zoom
-    equal(ui.discord.pane:GetScale(), 1)
+    equal(ui.diagnostics.pane:GetScale(), 1)
     pad.wheel.take()
-    equal(ui.discord.pane:GetScale(), zoom)
+    equal(ui.diagnostics.pane:GetScale(), zoom)
     ui:navigate("calendar")
     local view = ui.calendarPad
     equal(view.pane:GetScale(), 1)
@@ -327,11 +327,11 @@ test("a page that is still of the mouse is larger on the stage, and as before wi
     view:openReserves(key)
     equal(view.screen, "reserves")
     equal(view.pane:GetScale(), 1)
-    ui:navigate("discord")
+    ui:navigate("diagnostics")
     pad.style = 0
     pad.wheel.tick(ui)
     pad.game.client.settle()
-    equal(ui.discord.pane:GetScale(), 1)
+    equal(ui.diagnostics.pane:GetScale(), 1)
 end)
 
 test("what is open on the stage is not drawn from the start while nobody touches it", function()

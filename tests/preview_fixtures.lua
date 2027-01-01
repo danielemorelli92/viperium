@@ -2062,7 +2062,7 @@ function Fixtures.views(ui, client)
                 damage = 13,
                 cancelled = false,
             }
-            local record, index = { current = event, responses = {}, decisions = {} }, 0
+            local record, index = { current = event, origin = event, responses = {}, decisions = {} }, 0
             for _, member in ipairs(core.roster.namedMembers) do
                 index = index + 1
                 record.responses[member.guid] = {
@@ -2685,7 +2685,7 @@ function Fixtures.views(ui, client)
             for name, value in pairs(changes) do
                 event[name] = value
             end
-            local record = { current = event, responses = {}, decisions = {} }
+            local record = { current = event, origin = event, responses = {}, decisions = {} }
             local function respond(guid, status, role, since)
                 record.responses[guid] =
                     { actor = guid, status = status, role = role, at = at - since, revision = 1 }

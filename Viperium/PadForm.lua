@@ -345,11 +345,29 @@ function Form.hourRow(field, changed)
         name = L.dateHour,
         value = ("%02d:%02d"):format(field.hour, field.minute),
         turn = function(step)
-            local wanted = (math.floor(now() / quarter) + step) * quarter
-            set(math.max(0, math.min(24 * hour - quarter, wanted)))
+            -- From between two quarters to the nearer one on that side.
+            local at = now() / quarter
+            local wanted = (step > 0 and math.floor(at) or math.ceil(at)) + step
+            set(math.max(0, math.min(24 * hour - quarter, wanted * quarter)))
         end,
         choices = Form.list(values, now, set),
         about = L.padForm.hourAbout,
+    }
+end
+
+--- A level asked of who joins: nothing is written for none.
+function Form.levelRow(field, key, name, changed)
+    local value = tonumber(field:GetText()) or 0
+    return {
+        key = key,
+        name = name,
+        value = value > 0 and tostring(value) or L.padForm.noLevel,
+        field = field,
+        turn = function(step)
+            local level = math.max(0, math.min(60, value + step))
+            field:SetText(level > 0 and tostring(level) or "")
+            changed()
+        end,
     }
 end
 

@@ -326,7 +326,9 @@ local function drawSources(self, record, at)
             icon = "competitions",
             verb = L.tournamentLink,
             open = function()
-                self:open("board", self.service:addStage(record, nil, nil, row.key))
+                local status, stage = self.service:addStage(record, nil, nil, row.key)
+                self.stageID = stage or self.stageID
+                self:open("board", status)
             end,
             sheet = function()
                 return {
@@ -378,6 +380,7 @@ function View:buildEditor()
     local holder = CreateFrame("Frame", nil, pane)
     holder:Hide()
     self.startInput, self.finishInput = self.dates:field(holder, 0, 0), self.dates:field(holder, 0, 0)
+    self.startInput.changed, self.finishInput.changed = changed, changed
     self.prizeInputs = Look.prizeInputs(holder)
     for place, input in ipairs(self.prizeInputs.inputs) do
         input.letterTitle, input.letterLimit, input.step = L.padRaces.prizeOf:format(place), 5, 25
@@ -539,7 +542,7 @@ function View:refreshEditor()
         subject = subject(),
         rows = rows,
         summary = summary,
-        problem = self.message and (L[self.message] or self.message) or nil,
+        answer = self.message and (L[self.message] or self.message) or nil,
         gold = {
             screen == "create" and L.tournamentCreate or L.tournamentSave,
             function()
@@ -589,6 +592,12 @@ function View:open(screen, message)
         return askLast(self, screen)
     end
     local other = screen ~= self.screen
+    -- B leads back onto the tournament or the stage that was open, also to a new one.
+    if self.list and screen == "list" and self.key then
+        self.list:point(self.key)
+    elseif self.list and screen == "board" and self.stageID then
+        self.list:point("stage:" .. self.stageID)
+    end
     Mouse.open(self, screen, message)
     if other and Mouse.editorTitles[self.screen] then
         self.formPad:begin()
@@ -599,6 +608,7 @@ function View:select(record)
     if self.key ~= Model.key(record.header) then
         self.listed = nil
     end
+    self.stageID = nil
     Mouse.select(self, record)
 end
 

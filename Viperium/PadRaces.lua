@@ -15,6 +15,9 @@ addon.PadRaces = View
 
 -- What is still a page of the mouse, larger.
 local ofMouse = { fishingLoot = true, adjustment = true }
+-- The pages that are a list: what was just done is said in the line under it. The
+-- others say it beside what it is about.
+local lists = { board = true, results = true, history = true, lootRules = true }
 
 local function subject(kind)
     return { file = addon.Art.competitionPicture(kind) }
@@ -330,6 +333,7 @@ function View:raceActions(race)
         put({
             words.standings,
             function()
+                self.looked = true
                 self:show("results")
             end,
         })
@@ -425,11 +429,16 @@ local function standingEntry(self, record, score, winners)
     }
 end
 
-local function registerEntry(self, record, row, index, at)
+-- A line of the register, which has the newest first: a new one moves the others.
+local function lineKey(row, left)
+    return "line:" .. (row.sequence or ("%s:%d:%d"):format(row.target, row.at or 0, left))
+end
+
+local function registerEntry(self, record, row, key, at)
     local member = self.core.roster.members[row.target]
     local source = L.competitionSources[row.source] or ""
     return {
-        key = "line:" .. index,
+        key = key,
         name = self:member(row.target),
         color = member and Theme.classColor(member.classID) or nil,
         text = row.reason ~= "" and display(row.reason) or source,
@@ -458,11 +467,13 @@ function View:refreshResults(record, at)
     local entries, outcome = {}, self:outcome(record)
     page.chapters:set(chapters, "results")
     if visible and self.audit then
-        for index, row in ipairs(self:pointsRegister(record)) do
+        local register = self:pointsRegister(record)
+        for index, row in ipairs(register) do
+            local key = lineKey(row, #register - index)
             entries[index] = {
-                key = "line:" .. index,
+                key = key,
                 make = function()
-                    return registerEntry(self, record, row, index, at)
+                    return registerEntry(self, record, row, key, at)
                 end,
             }
         end
@@ -552,22 +563,35 @@ end
 
 --- The closed races are a list beside the others, not a screen.
 function View:show(screen, message)
+    local from = self.screen
     if screen == "history" and not self.historyEntry then
         screen, self.listed = "board", "past"
     elseif screen == "board" then
         self.key, self.historyEntry = nil, nil
     end
-    local other = screen ~= self.screen
-    Mouse.show(self, screen, message)
-    if other and self.screen == "detail" then
-        self.raceCard:begin()
-    elseif other and self.raceForms then
-        self.raceForms:begin(self.screen)
+    if screen ~= "results" then
+        self.looked = nil
     end
+    Mouse.show(self, screen, message)
+    if self.screen == from then
+        return
+    elseif self.screen == "detail" then
+        self.raceCard:begin()
+    elseif self.raceForms then
+        self.raceForms:begin(self.screen, (from == "lootRules" or from == "fishingLoot") and "loot" or nil)
+    end
+end
+
+--- B leads back to the race in its list, also to one that was just published.
+function View:open(key)
+    self.listed = "next"
+    self.list:point(key)
+    Mouse.open(self, key)
 end
 
 function View:openResult(key)
     self.listed = "past"
+    self.list:point(key)
     Mouse.openResult(self, key)
 end
 
@@ -593,15 +617,17 @@ function View:shellPath()
         record and screen ~= "form" and screen ~= "lootRules" and screen ~= "fishingLoot" or self.editing
     then
         local open = record or self.service:get(self.editing)
-        put(open and display(open.event.title) or "", screen ~= "detail" and screen ~= "results" and "detail")
+        -- The standings are a chapter of the race, or what its button opened.
+        local beside = screen == "detail" or screen == "results" and not self.looked
+        put(open and display(open.event.title) or "", not beside and "detail")
     end
     if screen == "form" then
         put(self.editing and L.competitionEdit or L.competitionNew)
     elseif screen == "lootRules" or screen == "fishingLoot" then
         put(self.editing and L.competitionEdit or L.competitionNew, "form")
         put(L.lootRules)
-    elseif words.screens[screen] then
-        put(words.screens[screen])
+    elseif words.screens[screen] or self.looked then
+        put(words.screens[screen] or L.competitionResults)
     end
     return path
 end
@@ -658,8 +684,7 @@ function View:refresh(quiet)
     Mouse.refresh(self, quiet)
     addon.GamepadStage.suit(self, not ofMouse[self.screen])
     self.board:SetShown(self.screen == "board" and self.service:ready() and true or false)
-    if self.screen ~= "board" and not ofMouse[self.screen] then
-        -- Said in the page, beside what it is about.
+    if not lists[self.screen] and not ofMouse[self.screen] then
         self.status:SetText("")
     end
     local told = self.screen .. (self.key or "")
@@ -677,6 +702,7 @@ function View.new(core, frame, heading)
     self.dates.host, self.over = over, over
     self.pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -Theme.sizes.gap)
     self.pane:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -addon.GamepadStage.margin, 0)
+    Theme.font(self.status, "padNote")
     self.status:SetPoint("BOTTOMRIGHT", self.pane, "BOTTOM", -120, 4)
     self.status:SetPoint("BOTTOMLEFT", 0, 4)
     return self

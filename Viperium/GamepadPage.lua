@@ -331,7 +331,11 @@ local function wanted()
         end
     end
     if Page.gold or not stop then
-        return Page.gold, Page.goldIn
+        -- Hidden when the chosen entry has nothing for X.
+        if Page.gold and Page.gold:IsVisible() then
+            return Page.gold, Page.goldIn
+        end
+        return
     end
     local parent = stop.control
     while parent do
@@ -491,6 +495,18 @@ local function patience()
     return (signed() or Page.chosen.control.swift) and Page.glance or Page.rest
 end
 
+local SAID = 5
+
+--- What the addon says in chat, which is behind a page on the whole screen: for a few
+--- seconds at the foot, in the place of the notices.
+function Page.say(message)
+    local line = Page.strip
+    if Page.ui and line and line.large then
+        Page.said, Page.saidUntil = message, (Page.ui.core.platform:time() or 0) + SAID
+        Page.late = Page.look
+    end
+end
+
 -- A notice that came over the page, in the room between the buttons: how to
 -- reach it and what it says. Why a button is off comes before it.
 local function writeNews(line)
@@ -499,7 +515,12 @@ local function writeNews(line)
     if first and first.says and addon.NoticeCard.behind(first.frame) then
         news, many = first.says, news and many + 1 or 0
     end
+    local said = Page.said
+    if said and (not line.large or (Page.ui.core.platform:time() or 0) >= Page.saidUntil) then
+        Page.said, said = nil, nil
+    end
     local left, right, lift, taken = unpack(line.room)
+    news, many = said or news, said and 0 or many
     local width = (line:GetWidth() or 0) + right - left
     local shown = news ~= nil and not taken and line.large and width > 220
     for _, region in ipairs({ line.news, line.bell, line.newsPlus, line.newsKeys[1], line.newsKeys[2] }) do
@@ -508,7 +529,7 @@ local function writeNews(line)
     if not shown then
         return
     end
-    local keys = addon.GamepadWheel.complete and true or false
+    local keys = not said and addon.GamepadWheel.complete and true or false
     local before = keys and 92 or 0
     for index, button in ipairs({ "PADLTRIGGER", "PADBACK" }) do
         line.newsKeys[index]:SetShown(keys)
@@ -1010,6 +1031,11 @@ function Page.press(button)
     elseif button == "PAD3" then
         follow()
         local gold = wanted()
+        if not gold then
+            -- A list may have written it for the chosen entry after the page was read.
+            Page.read()
+            gold = wanted()
+        end
         if gold and gold:IsEnabled() and not Page.blocked then
             Page.click(gold)
         end

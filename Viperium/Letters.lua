@@ -37,6 +37,7 @@ local function add(field, letters)
     Letters.write(field, text .. (start and letters or Letters.lower(letters)))
 end
 
+local above = 100 -- the frame level of the letters, higher than any page is deep
 local small = { ["À"] = "à", ["È"] = "è", ["É"] = "é", ["Ì"] = "ì", ["Ò"] = "ò", ["Ù"] = "ù" }
 
 function Letters.lower(text)
@@ -299,6 +300,8 @@ local function build(window)
     local shade = CreateFrame("Frame", nil, window)
     shade:SetAllPoints()
     shade:SetFrameStrata("FULLSCREEN_DIALOG")
+    -- Over the search of a name too, which lies deeper in its page.
+    shade:SetFrameLevel(above)
     shade:EnableMouse(true)
     Theme.shadeWindow(shade)
     local card = CreateFrame("Frame", nil, shade)

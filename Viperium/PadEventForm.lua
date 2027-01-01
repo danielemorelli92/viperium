@@ -220,19 +220,9 @@ function Form:assistantRow()
 end
 
 local function levelRow(self, key, name)
-    local field = self.fields[key]
-    local value = tonumber(field:GetText()) or 0
-    return {
-        key = key,
-        name = name,
-        value = value > 0 and tostring(value) or L.padForm.noLevel,
-        field = field,
-        turn = function(step)
-            local level = math.max(0, math.min(60, value + step))
-            field:SetText(level > 0 and tostring(level) or "")
-            self:refresh()
-        end,
-    }
+    return Pad.levelRow(self.fields[key], key, name, function()
+        self:refresh()
+    end)
 end
 
 function Form:repeatRows(rows)

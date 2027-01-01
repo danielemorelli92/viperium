@@ -25,13 +25,14 @@ function View.new(core, frame, heading, _, openUpgrade)
         requested = {},
     }, View)
     self.bar = Parts.chapters(pane, core.platform, function(chapter)
+        self.asked = nil
         self:choose(chapter)
         self:refresh(true)
     end)
     self.tour = addon.PadTour.new(self, pane, heading)
     self.group = setmetatable({ view = self, core = core }, Group)
     self.list = addon.PadList.new(core, pane, function(key)
-        self.listed = key
+        self.listed, self.asked = key, nil
         self:refresh(true)
     end)
     local function hidden(run)
@@ -110,6 +111,16 @@ local function placeOf(self, quest)
     return addon.joined(person, where and display(where)), stage, place
 end
 
+--- Leads to a quest and leaves the screen to the game, also where no map opens; why it
+--- cannot be done is said at the foot of the page, which then stays.
+function View:track(quest)
+    local done = Mouse.track(self, quest)
+    if next(done) ~= nil then
+        addon.WorldMap.makeRoom()
+    end
+    return done
+end
+
 -- «Portami qui» and the journal, when the client and the quest have them.
 local function waysOf(self, quest, place)
     local platform = self.core.platform
@@ -127,6 +138,7 @@ local function waysOf(self, quest, place)
             and function()
                 self.selectedQuest = quest
                 self:openQuest()
+                self.selectedQuest = nil
             end
         or nil
     return lead, open, not journal and mapped and quest.map ~= nil
@@ -173,6 +185,14 @@ local function drawAll(self, snapshot, loading)
     local rows, _, message = self:questList(snapshot)
     if loading and not snapshot then
         rows, message = {}, L.activityReading
+    end
+    -- A quest somebody asked for and that no list has comes first, as it is.
+    local asked = self.asked
+    for _, row in ipairs(rows) do
+        asked = asked and row.quest.id ~= asked.id and asked or nil
+    end
+    if asked and asked.name then
+        rows, message = { ui.questEntries(self, { asked })[1], unpack(rows) }, nil
     end
     local counts, entries = { all = #rows }, {}
     for _, row in ipairs(rows) do
@@ -305,7 +325,7 @@ local function seek(self)
     local wanted = self.exactRecommendation or self.selectedQuest
     self.exactRecommendation, self.selectedQuest = nil, nil
     if wanted and wanted.id then
-        self.listed = "all"
+        self.listed, self.asked = "all", wanted
         self.list:point(wanted.id)
     end
 end

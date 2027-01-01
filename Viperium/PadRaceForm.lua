@@ -35,20 +35,24 @@ local function formOf(self, name)
     return pane
 end
 
-function Forms:begin(screen)
+function Forms:begin(screen, key)
     if self[screen] then
-        self[screen]:begin()
+        self[screen]:begin(key)
+    end
+end
+
+local function redraws(self)
+    return function()
+        self:refresh()
     end
 end
 
 local function hidden(self, pane, title, limit, numeric, step)
-    return Pad.field(pane, { title = title, limit = limit, numeric = numeric, step = step }, function()
-        self:refresh()
-    end)
+    return Pad.field(pane, { title = title, limit = limit, numeric = numeric, step = step }, redraws(self))
 end
 
--- The message of the last step, which stays beside what it is about.
-local function problem(self)
+-- What the golden button said, which stays beside it until a choice changes.
+local function answer(self)
     return self.message and L[self.message] or nil
 end
 
@@ -69,12 +73,11 @@ function View:buildForm()
     local holder = CreateFrame("Frame", nil, pane)
     holder:Hide()
     self.start = self.dates:field(holder, 0, 0, true)
+    self.start.changed = redraws(self)
     self.prizeInputs = Look.prizeInputs(holder)
     for place, input in ipairs(self.prizeInputs.inputs) do
         input.letterTitle, input.letterLimit, input.step = words.prizeOf:format(place), 5, 25
-        input.wrote = function()
-            self:refresh()
-        end
+        input.wrote = redraws(self)
     end
 end
 
@@ -219,13 +222,7 @@ local function playerRows(self, rows)
         about = self.hidden and L.competitionHiddenHint or words.publicAbout,
     }
     for _, level in ipairs({ { "minimum", L.calendarMinimum }, { "maximum", L.calendarMaximum } }) do
-        local field = self.formFields[level[1]]
-        rows[#rows + 1] = {
-            key = level[1],
-            name = level[2],
-            value = textOf(field) == "" and L.padForm.noLevel or nil,
-            field = field,
-        }
+        rows[#rows + 1] = Pad.levelRow(self.formFields[level[1]], level[1], level[2], redraws(self))
     end
 end
 
@@ -376,9 +373,7 @@ function View:refreshForm()
     if form.open then
         rows[#rows + 1] = placeRow(self, form.battleground)
         rows[#rows + 1] = Pad.dayRow(self.start, at, self.dates)
-        rows[#rows + 1] = Pad.hourRow(self.start, function()
-            self:refresh()
-        end)
+        rows[#rows + 1] = Pad.hourRow(self.start, redraws(self))
     end
     if not form.over then
         rows[#rows + 1] = durationRow(self)
@@ -398,7 +393,7 @@ function View:refreshForm()
         subject = subject(self.kind),
         rows = rows,
         summary = formSummary(self, form),
-        problem = problem(self),
+        answer = answer(self),
         gold = {
             form.fixed and L.competitionSaveEdit or L.competitionPublish,
             function()
@@ -411,7 +406,7 @@ function View:refreshForm()
     })
 end
 
--- What gives points: X puts a piece in the race or takes it off -------------------------
+-- What gives points: X puts a piece in the race, «Altro» takes it off ---------------------
 
 function View:buildLootRules()
     local page = CreateFrame("Frame", nil, self.pane)
@@ -432,6 +427,18 @@ function View:buildLootRules()
     page.other = Parts.hidden(page, function()
         self:chooseRule()
     end)
+    page.drop = Parts.hidden(page, function()
+        local entry = page.list.shown
+        if entry and entry.rule then
+            self:changeRule(entry.rule, true)
+        end
+    end)
+end
+
+function View:changeRule(id, remove)
+    self.message = self.rules:change(self.kind, id, 1, remove)
+    self.lootDirty = true
+    self:refresh()
 end
 
 --- A piece or a creature found by name enters the race at once.
@@ -444,22 +451,19 @@ function View:selectLootItem(id)
 end
 
 function View:lootChoices()
-    local more = { { L.lootSearch, self.lootRules.find } }
+    local more, page = {}, self.lootRules
+    if page.list.shown and page.list.shown.rule then
+        more[1] = { L.lootRemove, page.drop }
+    end
+    more[#more + 1] = { L.lootSearch, page.find }
     if self.kind < 4 then
-        more[2] = { self.kind == 3 and L.competitionUseCreature or L.pickerItem, self.lootRules.other }
+        more[#more + 1] = { self.kind == 3 and L.competitionUseCreature or L.pickerItem, page.other }
     end
     return more
 end
 
 local function lootEntry(self, row)
     local kind = self.kind
-    local function put(remove)
-        return function()
-            self.message = self.rules:change(kind, row.id, 1, remove)
-            self.lootDirty = true
-            self:refresh()
-        end
-    end
     local chosen = row.points ~= nil
     return {
         key = "loot:" .. row.id,
@@ -468,7 +472,13 @@ local function lootEntry(self, row)
         icon = kind > 2 and "check" or nil,
         value = chosen and Look.points(row.points) or nil,
         text = not row.localLoot and not chosen and words.suggested or nil,
-        primary = { chosen and L.lootRemove or words.add, put(chosen) },
+        primary = not chosen and {
+            words.add,
+            function()
+                self:changeRule(row.id)
+            end,
+        } or nil,
+        rule = chosen and row.id or nil,
         sheet = function()
             return {
                 title = display(row.name),
@@ -518,6 +528,7 @@ function View:buildScore()
     local holder = CreateFrame("Frame", nil, pane)
     holder:Hide()
     self.observed = self.dates:field(holder, 0, 0, true)
+    self.observed.changed = redraws(self)
 end
 
 -- The enrolled members; their name goes in the field that is read when saving.
@@ -565,7 +576,9 @@ function View:refreshScore(record)
             return self.scoreRule
         end, change(self, "scoreRule")),
     }
-    rows[#rows + 1] = { key = "amount", name = L.competitionAmount, field = fields.amount }
+    if row.kind ~= 4 then
+        rows[#rows + 1] = { key = "amount", name = L.competitionAmount, field = fields.amount }
+    end
     if row.matches and row.matches > 1 then
         local matches = {}
         for index = 1, row.matches do
@@ -590,13 +603,14 @@ function View:refreshScore(record)
     if not self.useNow then
         -- A result is of before: the days go back to the start of the race.
         rows[#rows + 1] = Pad.dayRow(self.observed, math.min(at, row.start), self.dates)
-        rows[#rows + 1] = Pad.hourRow(self.observed, function()
-            self:refresh()
-        end)
+        rows[#rows + 1] = Pad.hourRow(self.observed, redraws(self))
     end
     rows[#rows + 1] = { key = "reason", name = words.why, field = fields.reason, about = words.reasonAbout }
+    local observed = self.useNow and at or self.observed:value()
+    local outside = not observed or observed > at or observed < row.start or observed >= Model.limit(row)
     local missing = textOf(fields.target) == "" and words.whoFirst
         or not self.scoreRule and L.competitionChooseRule
+        or outside and words.outside
         or textOf(fields.reason) == "" and words.reasonAbout
         or nil
     self.raceForms.score:draw({
@@ -614,7 +628,7 @@ function View:refreshScore(record)
                     }
                 or nil,
         },
-        problem = problem(self),
+        answer = answer(self),
         gold = {
             L.competitionScoreSave,
             function()
@@ -683,6 +697,28 @@ function View:buildFinal()
     }
 end
 
+-- Nothing opens a closed race again, and X is also what led here: asked once more.
+local function askSeal(self)
+    self.confirm:ask({
+        title = L.competitionSeal,
+        text = words.sealHelp,
+        actions = {
+            {
+                L.competitionSeal,
+                "red",
+                function()
+                    local current = self.service:get(self.key)
+                    if current then
+                        self:closeRace(current)
+                    else
+                        self:refresh()
+                    end
+                end,
+            },
+        },
+    })
+end
+
 function View:refreshFinal(record)
     local board, rows, team = self.service:standings(record), {}, record.event.teams > 0
     local values, tied = { { "", words.shared } }, 0
@@ -734,16 +770,11 @@ function View:refreshFinal(record)
             text = L.competitionFinalReview,
             parts = rows[1] and { { words.ahead, rows } } or nil,
         },
-        problem = problem(self),
+        answer = answer(self),
         gold = {
             L.competitionSeal,
             function()
-                local current = self.service:get(self.key)
-                if current then
-                    self:closeRace(current)
-                else
-                    self:refresh()
-                end
+                askSeal(self)
             end,
             decided and textOf(self.finalFields.reason) == "" and words.reasonAbout or nil,
         },
@@ -794,7 +825,7 @@ function View:refreshHistoryReprice()
             text = changed and L.competitionRepriceSummary:format(rule, selected.points, points)
                 or L.competitionRepriceRule:format(rule, selected.points),
         },
-        problem = problem(self),
+        answer = answer(self),
         gold = {
             L.competitionRepriceConfirm,
             function()
