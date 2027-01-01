@@ -14,6 +14,30 @@ local function visible(core, entry)
     return addon.pageAvailable(Notice.page(entry.key, entry.page)) and Notice.visible(core, entry)
 end
 
+--- The notices of the character that lead to a page they have, the oldest first.
+function View.notices(core, now)
+    local rows = {}
+    for _, entry in ipairs(Notice.list(core.settings, core.character, now)) do
+        if visible(core, entry) then
+            rows[#rows + 1] = entry
+        end
+    end
+    return rows
+end
+
+--- What a notice says: its title, its category, what it is about in one line and
+--- its sign.
+function View.written(notice)
+    local _, title, detail = Notice.parts(notice.key, notice.subject, notice.points)
+    if notice.count and notice.count > 1 then
+        title = title .. (" ×%d"):format(notice.count)
+    end
+    return title,
+        L.noticeCategories[Notice.category(notice.key)],
+        detail and detail:gsub("%s*\n%s*", " · ") or nil,
+        Notice.page(notice.key, notice.page) or "notifications"
+end
+
 -- "Oggi", "Ieri", else the weekday with its date.
 local function dayName(at, now)
     local civil = Date.toRome(at)
@@ -156,18 +180,14 @@ function View:drawNotice(row, entry)
     if not notice then
         return
     end
-    local _, title, detail = Notice.parts(notice.key, notice.subject, notice.points)
-    if notice.count and notice.count > 1 then
-        title = title .. (" ×%d"):format(notice.count)
-    end
-    local category = L.noticeCategories[Notice.category(notice.key)]
-    Theme.setIcon(row.icon, Notice.page(notice.key, notice.page) or "notifications", colors.gold)
+    local title, category, detail, sign = View.written(notice)
+    Theme.setIcon(row.icon, sign, colors.gold)
     row.dot:SetVertexColor(unpack(tierColors[Notice.tier(notice.key)]))
     row:put(
         "title",
         title,
         notice.read and colors.secondary or colors.text,
-        detail and category .. " · " .. detail:gsub("%s*\n%s*", " · ") or category
+        detail and category .. " · " .. detail or category
     )
     row:put("when", type(notice.at) == "number" and Date.ago(notice.at, self.now) or "")
 end
@@ -195,22 +215,16 @@ function View:refresh(markRead)
     end
     local now = core.platform:serverTime()
     local rows, offline, unread, read = {}, 0, 0, 0
-    for _, entry in ipairs(Notice.list(core.settings, core.character, now)) do
-        if visible(core, entry) then
-            if markRead then
-                entry.read = true
-            end
-            if not entry.read then
-                unread = unread + 1
-                if entry.offline then
-                    offline = offline + 1
-                end
-            else
-                read = read + 1
-            end
-            if not self.unreadOnly or not entry.read then
-                rows[#rows + 1] = entry
-            end
+    for _, entry in ipairs(View.notices(core, now)) do
+        entry.read = entry.read or markRead or nil
+        if entry.read then
+            read = read + 1
+        else
+            unread = unread + 1
+            offline = offline + (entry.offline and 1 or 0)
+        end
+        if not self.unreadOnly or not entry.read then
+            rows[#rows + 1] = entry
         end
     end
     self.tabs.rename("unread", unread > 0 and L.noticeUnreadCount:format(unread) or L.noticeUnread)

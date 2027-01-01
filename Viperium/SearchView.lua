@@ -186,13 +186,15 @@ function View:detail(entry)
 end
 
 -- The picture of a result: of its item, else a sign.
-local function itemOf(entry)
+function View.itemOf(entry)
     return entry.kind and entry.id or entry.spell and entry.item or nil
 end
 
-local function signOf(entry)
+function View.signOf(entry)
     return entry.icon or entry.member and "members" or entry.spell and "crafting" or "overview"
 end
+
+local itemOf, signOf = View.itemOf, View.signOf
 
 -- For who searches with the joystick (Letters.lua): the letters that lead to
 -- something, and the first results in one list, the places before the items.

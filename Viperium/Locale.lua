@@ -431,6 +431,45 @@ L.padBis = {
     take = "Cosa prendi",
     why = "Perché andarci",
 }
+L.padNotices = { lists = { all = "Tutte", unread = "Da leggere" }, when = "Quando" }
+L.padSearch = { write = "Scrivi", words = "Hai scritto «%s»", again = "Scrivi cosa cerchi" }
+L.padScales = {
+    lists = { movements = "Movimenti", ways = "Come averle", shop = "Bottega" },
+    balance = "Le tue Scaglie",
+    week = "Ultimi 7 giorni",
+    when = "Quando",
+    amount = "Scaglie",
+    now = "Ne hai %s",
+    prizes = "Premi",
+}
+L.padBoard = {
+    lists = {
+        brief = "In breve",
+        watch = "Da seguire",
+        gear = "Equipaggiamento",
+        under = "Sotto il 60",
+        help = "Come aiutare",
+        roles = "Ruoli",
+        crafts = "Professioni",
+    },
+    title = "Quadro",
+    last = "Ultimi %d giorni",
+    role = "Ruolo",
+    need = "Da migliorare molto",
+    unknown = "Chi non è misurato",
+    percent = "Bis pre-raid",
+    seen = "Aggiornato",
+    missing = "I pezzi che gli mancano",
+    pieces = "Chi li aspetta",
+    own = "ha %s",
+    empty = "posto vuoto",
+    level = "Livello",
+    holes = "Posti vuoti",
+    old = "Pezzi vecchi",
+    taken = "Pre-raid presi",
+    people = "Livello %s",
+    open = "Apri il profilo",
+}
 L.padEquipment = { place = "Scelta %d di %d" }
 L.padGuide = {
     chapters = { ["do"] = "Cosa fare", phases = "Fasi", abilities = "Abilità", loot = "Bottino" },

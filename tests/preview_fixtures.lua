@@ -2297,7 +2297,7 @@ function Fixtures.views(ui, client)
     -- The board of who leads the guild, with a guild larger than the fixtures'.
     local function quadro(days, change)
         return function()
-            local addon, view = Fixtures.context.addon, ui.guildBoard
+            local addon, view = Fixtures.context.addon, ui.stage and ui.guildBoardPad or ui.guildBoard
             local function member(name, class, level)
                 return { guid = name, target = name, classID = class, level = level }
             end
@@ -2420,6 +2420,7 @@ function Fixtures.views(ui, client)
             view:draw()
         end
     end
+    Fixtures.guildState = quadro(7)
     page("quadro", "guildBoard", { quadro(7) })
     page("quadro-mese", "guildBoard", { quadro(30), "Tutti (6)" })
     page("quadro-gildano", "guildBoard", {
@@ -7659,11 +7660,19 @@ function Fixtures.views(ui, client)
         { "gare", "competitions" },
         { "tornei", "tournaments" },
         { "scaglie", "treasury" },
+        { "scaglie-come", "treasury", list = "ways" },
+        { "scaglie-bottega", "treasury", list = "shop" },
         { "quadro", "guildBoard" },
+        { "quadro-sessanta", "guildBoard", list = "gear" },
+        { "quadro-sotto", "guildBoard", list = "under" },
+        { "quadro-aiutare", "guildBoard", list = "help" },
+        { "quadro-ruoli", "guildBoard", list = "roles" },
+        { "quadro-occhio", "guildBoard", list = "watch" },
         { "annunci", "announcements" },
         { "reclutamento", "recruiting" },
         { "notifiche", "notifications" },
         { "cerca", "search" },
+        { "cerca-trovati", "search", "PADDDOWN", found = "mar" },
         { "opzioni", "options" },
         { "obiettivi", "goals" },
         { "accessi", "rewardAccess" },
@@ -7710,6 +7719,47 @@ function Fixtures.views(ui, client)
                 wheel.ui = ui
                 wheel.take()
                 client.settle()
+                if step[2] == "guildBoard" or step[2] == "treasury" or step.found then
+                    local view, movements = ui[step[2] .. "Pad"], addon.Scaglie.movements
+                    view.listed = step.list or view.listed
+                    if step.found then
+                        addon.Letters.close()
+                        view.field:SetText(step.found)
+                        for _ = 1, 200 do
+                            view.nextStep, view.nextDraw = 0, 0
+                            view:step()
+                        end
+                    elseif step[2] == "guildBoard" then
+                        Fixtures.guildState()
+                    else
+                        local at = ui.core.platform:serverTime()
+                        addon.Scaglie.movements = function()
+                            return {
+                                {
+                                    at = at - 7200,
+                                    amount = 50,
+                                    direct = true,
+                                    reason = "Aiuto dato in banca",
+                                },
+                                { at = at - 90000, amount = 150, title = "Caccia nelle Paludi", place = 1 },
+                                {
+                                    at = at - 900000,
+                                    amount = 75,
+                                    kind = "tournament",
+                                    title = "Torneo delle Vipere",
+                                    place = 3,
+                                },
+                                { at = at - 990000, amount = -20, direct = true, reason = "Date per errore" },
+                            }
+                        end
+                        view:refresh()
+                    end
+                    addon.GamepadPage.read()
+                    client.settle()
+                    step.restore = function()
+                        addon.Scaglie.movements = movements
+                    end
+                end
                 if step.guide then
                     local found
                     for _, stop in ipairs((addon.DungeonRoute.stops(step.guide[1]))) do

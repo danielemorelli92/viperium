@@ -114,7 +114,8 @@ end
 
 local memberName = Widgets.memberName
 
-function View:drawTiles(data)
+--- The four numbers on top: each with what it counts and a word more.
+function View.numbers(data)
     local raids, orders = data.raids, data.orders
     local reset = L.boardRaidsPlanned
     if raids.reset then
@@ -123,7 +124,7 @@ function View:drawTiles(data)
     elseif data.days > 7 then
         reset = L.boardRaidsMonth
     end
-    local rows = {
+    return {
         {
             L.goalsOf:format(data.active, data.total),
             data.days > 7 and L.boardActiveMonth or L.boardActiveWeek,
@@ -145,12 +146,22 @@ function View:drawTiles(data)
             orders.unassigned == 0 and L.boardOrdersNone or L.boardOrdersOpen:format(orders.unassigned),
         },
     }
-    for index, row in ipairs(rows) do
+end
+
+function View:drawTiles(data)
+    for index, row in ipairs(View.numbers(data)) do
         local tile = self.tiles[index]
         Theme.setText(tile.value, row[1])
         Theme.setText(tile.name, row[2])
         Theme.setText(tile.note, row[3])
     end
+end
+
+--- The levels of a band, in words.
+function View.levels(band)
+    return band.low == band.high and tostring(band.low)
+        or band.low == 1 and L.boardUpTo:format(band.high)
+        or L.boardBand:format(band.low, band.high)
 end
 
 function View:drawRoles(data)
@@ -166,16 +177,27 @@ function View:drawRoles(data)
             end
             self.bands[index] = row
         end
-        Theme.setText(
-            row.cells[1],
-            band.low == band.high and tostring(band.low)
-                or band.low == 1 and L.boardUpTo:format(band.high)
-                or L.boardBand:format(band.low, band.high)
-        )
+        Theme.setText(row.cells[1], View.levels(band))
         for cell, role in ipairs({ "TANK", "HEALER", "DAMAGER" }) do
             Theme.setText(row.cells[cell + 1], tostring(band[role]))
             row.cells[cell + 1]:SetTextColor(unpack(band[role] == 0 and colors.dangerText or colors.text))
         end
+    end
+end
+
+--- Who in the guild has a profession, in a few words.
+function View.crafters(craft)
+    return craft.count == 1 and L.boardCraftOne:format(Board.top)
+        or craft.count > 1 and L.boardCraftMany:format(craft.count, Board.top)
+        or craft.member and L.boardCraftBest:format(memberName(craft.member), craft.rank)
+        or L.boardCraftNone
+end
+
+function View:openCraft(craft)
+    if craft.member then
+        self.go.member(craft.member.guid)
+    else
+        self.go.members()
     end
 end
 
@@ -184,11 +206,7 @@ function View:drawCrafts(data)
         local row = self.crafts[index]
         if not row then
             row = Widgets.openingRow(self.scroll.content, lineHeight, function(entry)
-                if entry.member then
-                    self.go.member(entry.member.guid)
-                else
-                    self.go.members()
-                end
+                self:openCraft(entry)
             end)
             row.name = line(row, "body", colors.text)
             row.name:SetPoint("LEFT", 4, 0)
@@ -200,13 +218,7 @@ function View:drawCrafts(data)
         end
         row.entry = craft
         Theme.setText(row.name, L.professionNames[craft.id])
-        Theme.setText(
-            row.count,
-            craft.count == 1 and L.boardCraftOne:format(Board.top)
-                or craft.count > 1 and L.boardCraftMany:format(craft.count, Board.top)
-                or craft.member and L.boardCraftBest:format(memberName(craft.member), craft.rank)
-                or L.boardCraftNone
-        )
+        Theme.setText(row.count, View.crafters(craft))
         row.count:SetTextColor(unpack(craft.count == 0 and colors.dangerText or colors.secondary))
     end
 end
@@ -219,6 +231,20 @@ function View:openWatch(entry)
     else
         self.go.member(entry.member.guid)
     end
+end
+
+--- What deserves a look: its name and why.
+function View:watched(entry)
+    if entry.key == "squad" then
+        local raid = display(addon.DungeonCatalogue.name(self.core.platform, entry.raid) or "")
+        return L.boardSquad:format(raid), L.boardSquadCount:format(entry.count)
+    elseif entry.key == "orders" then
+        return entry.count == 1 and L.boardWaitingOne or L.boardWaiting:format(entry.count),
+            L.boardWaitingNote:format(Board.waiting)
+    elseif entry.key == "away" then
+        return memberName(entry.member), L.boardAway:format(entry.days)
+    end
+    return memberName(entry.member), L.boardAlone:format(Board.alone)
 end
 
 function View:drawWatch(data)
@@ -238,19 +264,7 @@ function View:drawWatch(data)
             self.watches[index] = row
         end
         row.entry = entry
-        local name, note
-        if entry.key == "squad" then
-            local raid = display(addon.DungeonCatalogue.name(self.core.platform, entry.raid) or "")
-            name = L.boardSquad:format(raid)
-            note = L.boardSquadCount:format(entry.count)
-        elseif entry.key == "orders" then
-            name = entry.count == 1 and L.boardWaitingOne or L.boardWaiting:format(entry.count)
-            note = L.boardWaitingNote:format(Board.waiting)
-        elseif entry.key == "away" then
-            name, note = memberName(entry.member), L.boardAway:format(entry.days)
-        else
-            name, note = memberName(entry.member), L.boardAlone:format(Board.alone)
-        end
+        local name, note = self:watched(entry)
         Theme.setText(row.name, name)
         row.name:SetTextColor(unpack(entry.member and Theme.classColor(entry.member.classID) or colors.text))
         Theme.setText(row.note, note)

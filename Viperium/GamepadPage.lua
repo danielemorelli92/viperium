@@ -1208,9 +1208,10 @@ function Page.start(ui)
     Page.read(true)
     reveal()
     -- A page that opens on its field, as Cerca does, opens on the letters.
-    local field = ui.search and ui.search.field
-    if field and not ui.board and field:IsVisible() and field:HasFocus() then
-        Page.write(field)
+    local view = not ui.board and ui.activeView
+    if view and view.asking then
+        view.asking = nil
+        Page.write(view.field)
         Page.read()
     end
 end
