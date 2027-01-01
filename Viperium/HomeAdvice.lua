@@ -45,6 +45,32 @@ local function zoneName(platform, map)
     return map and (addon.NameCatalog.zoneName(platform, map) or L.rewardProfessionZones[map]) or nil
 end
 
+--- What a zone to quest in has for the character, as a suggestion.
+function Advice.zone(zone)
+    local ready = zone.readyCount or 0
+    local open = (zone.active or 0) + (zone.available or 0)
+    local parts = {}
+    if zone.low and zone.high then
+        parts[1] = L.homeZoneLevels:format(zone.low, zone.high)
+    end
+    if ready > 0 then
+        parts[#parts + 1] = ready == 1 and L.homeZoneReadyOne or L.homeZoneReady:format(ready)
+    end
+    if open > 0 then
+        parts[#parts + 1] = open == 1 and L.homeZoneOpenOne or L.homeZoneOpen:format(open)
+    elseif (zone.potential or 0) > 0 then
+        parts[#parts + 1] = zone.potential == 1 and L.homeZonePotentialOne
+            or L.homeZonePotential:format(zone.potential)
+    end
+    return {
+        icon = "quest",
+        title = display(zone.name),
+        meta = joined(parts),
+        page = "rewardExperience",
+        target = zone,
+    }
+end
+
 local function leveling(input, add)
     local snapshot = input.snapshot
     if input.level >= capped or not snapshot then
@@ -68,28 +94,7 @@ local function leveling(input, add)
         if index > 2 then
             break
         end
-        local ready = zone.readyCount or 0
-        local open = (zone.active or 0) + (zone.available or 0)
-        local parts = {}
-        if zone.low and zone.high then
-            parts[1] = L.homeZoneLevels:format(zone.low, zone.high)
-        end
-        if ready > 0 then
-            parts[#parts + 1] = ready == 1 and L.homeZoneReadyOne or L.homeZoneReady:format(ready)
-        end
-        if open > 0 then
-            parts[#parts + 1] = open == 1 and L.homeZoneOpenOne or L.homeZoneOpen:format(open)
-        elseif (zone.potential or 0) > 0 then
-            parts[#parts + 1] = zone.potential == 1 and L.homeZonePotentialOne
-                or L.homeZonePotential:format(zone.potential)
-        end
-        add({
-            icon = "quest",
-            title = display(zone.name),
-            meta = joined(parts),
-            page = "rewardExperience",
-            target = zone,
-        })
+        add(Advice.zone(zone))
     end
 end
 

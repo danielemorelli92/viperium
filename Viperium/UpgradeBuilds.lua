@@ -184,7 +184,6 @@ function View:manualCaption()
 end
 
 View.ui = {
-    damageKinds = damageKinds,
     manualName = manualName,
     modelRoles = modelRoles,
     personalMember = personalMember,

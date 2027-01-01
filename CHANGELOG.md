@@ -10,6 +10,27 @@
 - **Diagnostica › Blocchi**: what the game refused, and **Prova a tappeto**, which opens pages and windows one by one and names the one that leaves the mark.
 - New files: close and open the game again. Mouse and keyboard keep the same menus and windows.
 
+## 3.122.0
+
+- **Nuovo ordine**: one choice says who brings the materials, **Li do io**, **Li mette l’artigiano** or **Un po’ a testa**, and every row says how many of them are in the bags. The + and − are only in the third. A published order is the same as before.
+- **Easier pages**:
+  - **Equipaggiamento**: **Altri elenchi** is now **Tutte le migliorie**, like the page it opens, and there the picture of a dungeon no longer covers the percentages.
+  - **Dungeon › loot**: the pieces that improve the character stand first, the largest gain on top.
+  - **Missioni**: the signs are those of the game: a gold ! to accept, a grey ? under way, a gold ? to hand in.
+  - **Soft reserve**: only the best piece still free has the gold **Prenota**.
+  - **Cerca compagni**: the button to publish stands right under the last field. **Aiuto per quest** is now **Aiuto per missioni**.
+  - **Chi puoi aiutare** says in words how many materials are missing.
+  - **Eventi**: the filters keep their names in the small window too.
+  - **Eventi** and **Cerca compagni**: the seat of a Healer has the letter H, no longer G.
+  - **Opzioni**: the key that opens the addon is assigned there.
+  - The way back is always at the top left.
+
+## 3.121.0
+
+- **Panoramica for who begins**: with the addon just installed the page starts with **Primi passi**: what to open in the game, the guides to choose, the guild's Discord. Each goes away once done; **Nascondi** closes them. Who already uses the addon does not see them. Below level 50 the first card is the zone for the level, with the experience, in place of the road to the best pieces, which now says "12 pezzi su 17". Without followed guides the title is **Adesso**.
+- **Tooltip of an item**, in the bags, in the chat, at the auction house, among the rewards: **Per te** says what the piece is worth for the character ("+4,8%", "come Tank +3,1%", "il tuo è meglio"), **Percorso BIS** the list of the build it is in. The number is the one of the pages. **Opzioni › Durante il gioco › Migliorie nel riquadro degli oggetti** turns the rows off.
+- **Loot of dungeons and raids**, with two builds: a piece good for both has the number of the build in play, as in **Equipaggiamento**. Before, it was the higher of the two, so one piece had two percentages. With one build nothing changes.
+
 ## 3.120.0
 
 - **Eventi › Nuovo evento**: an event for a dungeon takes five clicks and nothing to type. Choose the dungeon among the five at hand or from **Tutti i dungeon**, the day, and **Crea evento**. Title, place, minimum level, seats, length and hour are already written, from the dungeon and from the last events of the guild; a raid takes the seats of the last one like it.

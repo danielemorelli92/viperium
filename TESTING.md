@@ -1255,6 +1255,18 @@ Automated: `tests/home_finds.lua`, `tests/guides.lua`, `tests/rehearsals.lua`, t
 5. With no event and no group of the guild there are two rows, otherwise one. The empty columns at the bottom lead to Cerca compagni, Chi puoi aiutare and Calendario.
 6. **Diagnostica › Prove › Panoramica: nessuna guida e gilda ferma** shows the same page in an invented guild.
 
+## Panoramica for who begins (owner, 2027-01-01)
+
+Automated: `tests/home_advice.lua`, `tests/rehearsals.lua` (levels 10, 24, 49, 50 and 60, with and without guides), the preview `home-primi-passi`. On Forever: **NOT RUN**.
+
+1. After the update close and open the game again. With the character you always play open **Panoramica**: no **Primi passi**. From level 50 the first card is **Percorso** and counts "N pezzi su M", like the goals in **Percorso BIS**.
+2. With a character that never opened the bank with the addon: **Primi passi** is on top, below what waits for you. Open the bank: within a few seconds its line is gone. The same with the window of a profession.
+3. **Scegli** (only when no guide is followed) opens the choice of the guides; with one guide the line is gone and the title is **Stai seguendo**, without guides **Adesso**.
+4. **Apri il link** opens the window with the invite, and the line is gone. It is not there when the app has read your Discord name.
+5. **Nascondi**: what is missing goes to the bottom, under **Completa i dati di Viperium**. After `/reload` it is still so. Another character of the same PC still has its own **Primi passi**.
+6. Below level 50 the first card is a zone with **Al tuo livello**, its map, the experience ("70% verso il 25") and its quests. A click opens the page of the experience on that zone. The same zone is not in **Da scoprire**.
+7. The same in the smallest window. **Diagnostica › Prove › Panoramica: addon appena installato** shows the page at level 24.
+
 ## New pictures (owner, 2026-12-30)
 
 Automated: `tests/test_interface_icons.py`, the previews of the pages with pictures, of the guides and of Seguimi. On Forever: **NOT RUN**.
@@ -1412,6 +1424,45 @@ There are new files: close and open the game again. Automated: `tests/calendar_p
 6. Open an event made before the update and press **Salva modifiche** without touching anything: nothing changes for who has answered.
 7. **Dungeon e Raid › Maraudon › Crea evento**: the form opens with Maraudon chosen. A member who cannot create events does not see the button. **Annulla** goes back to the page of Maraudon, on the same chapter; the same from **Raid di gilda**.
 8. The same in the smallest window: no text under a button, and all of it can be reached by scrolling.
+
+## What a piece is worth, on its tooltip (owner, 2027-01-01)
+
+Automated: `tests/gain_tooltip.lua`, `tests/activities_loot.lua`. On Forever: **NOT RUN**.
+
+1. After the update close and open the game again: there is a new file.
+2. The pointer on a green or better piece of the bags: **Per te** with a percentage in green, or "il tuo è meglio" in grey. In **Equipaggiamento** the same piece has the same percentage.
+3. The same on a link of the chat, at the auction house, among the rewards of a quest and on the loot of a dungeon in the addon.
+4. A worn piece has no **Per te**; one of the lists of the build has **Percorso BIS** with "pre-raid", "raid" or "pre-raid e raid".
+5. Grey and white pieces, and those the character cannot wear, have neither row.
+6. A piece "of the Bear" and the same one "of the Monkey" have different numbers.
+7. Put a better piece on and go back to the same item: the number is another one.
+8. With two talent groups: the name of the build comes before the number.
+9. Keep the pointer on a piece in the bags for some seconds, also in a fight: no stutter.
+10. **Opzioni › Durante il gioco**: turn **Migliorie nel riquadro degli oggetti** off. The rows go, those of the soft reserves stay.
+
+## Who brings the materials of an order (2027-01-01)
+
+`/reload` is enough. **NOT RUN** on Forever.
+
+1. **Artigianato › Nuovo ordine**, a recipe with two materials, one of them in the bags: **Li do io** is chosen, a row is green when the bags have it all, else it says how many there are and how many are missing. No + and −.
+2. **Li mette l’artigiano**: the same numbers, the missing ones in grey. **Un po’ a testa**: the + and − are there and begin from what is in the bags.
+3. Quantity 3 with each of the three choices: the choice stays and the numbers follow.
+4. Publish one order with each choice: in its page the materials are of who was chosen.
+5. An enchant, an order for one artisan, and the smallest window: the same three choices, none cut.
+
+## Eleven refinements of the pages (2027-01-01)
+
+New file: close and open the game again. **NOT RUN** on Forever.
+
+1. **Equipaggiamento › Tutte le migliorie**, by source: every percentage is free of the picture, also in the smallest window.
+2. **Dungeon › loot** of a boss with several pieces for the character: after a moment the pieces that improve stand first. With the pointer over the list nothing moves.
+3. **Missioni**: a quest to accept has a gold !, one in the log a grey ?, a finished one a gold ?, as over the heads of the characters.
+4. A raid with soft reserve, **Migliori per me**: one gold **Prenota**, on the first free piece; after the click it goes to the next one. In the whole loot none.
+5. **Cerca compagni**, a new search of each kind: the button right under the last field. In the smallest window, when the fields scroll, at the bottom.
+6. **Chi puoi aiutare**, a craft with materials missing: "ne manca 1" or "ne mancano 6, più altri 2 materiali", none cut.
+7. **Eventi** in the smallest window: every filter has its name.
+8. **Opzioni › Apri con la combinazione**: **Assegna**, then a free key: it opens the addon, also after `/reload`, and the key of before no longer does. A key of the bags: it says what it is for and asks. Esc gives up and does not close the window. In combat it says that it cannot.
+9. The way back at the top left: a step of Percorso BIS, a recipe, the quests of a group, a piece in the smallest window. In a new order, the path in the top bar.
 
 ## What the client refuses with the gamepad interface (owner, 2027-01-01)
 

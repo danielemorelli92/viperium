@@ -134,6 +134,12 @@
   ],
   "why": "The comparison beside a tooltip; the client wants its tooltips used like this."
  },
+ "GetBindingName": {
+  "files": [
+   "ShortcutControl.lua"
+  ],
+  "why": "Only makes or reads values; no window, no saved state of the client."
+ },
  "GetPlayerFacing": {
   "files": [
    "Pointer.lua"
@@ -231,9 +237,10 @@
  },
  "SetBinding": {
   "files": [
+   "ShortcutControl.lua",
    "WishCapture.lua"
   ],
-  "why": "Once for each character, out of combat, and only with the list of wishes, which is off."
+  "why": "Never in combat. In Opzioni, when the player has just pressed the key to assign; for the list of wishes, which is off, once for each character."
  },
  "TooltipDataProcessor.AddTooltipPostCall": {
   "files": [

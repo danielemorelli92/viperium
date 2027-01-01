@@ -14,7 +14,7 @@ local Date, Words = addon.CalendarDate, addon.CalendarWords
 local display = addon.Widgets.display
 local headHeight, cardGap = 34, 12
 local followHeight, leadHeight, discoverHeight = 156, 122, 118
-local rowHeight, columnRows, dataHeight, checkSize = 34, 4, 28, 14
+local rowHeight, columnRows, checkSize = 34, 4, 14
 local discoverCards = 3
 -- An announcement stays here this long; then it is only in its page.
 local announcementDays = 3
@@ -234,21 +234,8 @@ local function fillColumn(frame, entries, empty, width, open)
     return headHeight + math.min(columnRows, #entries) * rowHeight
 end
 
--- A window the addon still has to read, and what for.
-local function dataRow(parent)
-    local row = CreateFrame("Frame", nil, parent)
-    row:SetHeight(dataHeight)
-    Theme.divider(row)
-    row.title = Theme.text(row, "body", colors.text)
-    row.title:SetPoint("LEFT", 2, 0)
-    row.title:SetWordWrap(false)
-    row.meta = Theme.text(row, "meta", colors.muted)
-    row.meta:SetPoint("LEFT", row.title, "RIGHT", 14, 0)
-    row.meta:SetWordWrap(false)
-    return row
-end
-
-function Dashboard.new(core, frame, title, open)
+--- `open(page, card, target)` goes to a page, `openLink(channel)` shows an invite.
+function Dashboard.new(core, frame, title, open, openLink)
     local sizes = Theme.sizes
     local pane = CreateFrame("ScrollFrame", nil, frame, "UIPanelScrollFrameTemplate")
     pane:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -sizes.gap)
@@ -280,6 +267,7 @@ function Dashboard.new(core, frame, title, open)
             open(page, card, target)
         end
     end
+    self.openLink = openLink
     self.followHead = heading(content, L.homeFollowing, L.homeEdit, function()
         self:openSettings()
     end)
@@ -314,6 +302,13 @@ function Dashboard.new(core, frame, title, open)
     self.dataHead = heading(content, L.homeDataTitle)
     Theme.setText(self.dataHead.meta, L.homeDataMeta)
     self.dataRows = {}
+    -- "Primi passi": the same place on top, for a character new to the addon.
+    self.stepHead = heading(content, L.homeSteps, L.homeStepsHide, function()
+        addon.HomeData.endSteps(core)
+        self:refresh(true)
+    end)
+    Theme.setText(self.stepHead.meta, L.homeStepsMeta)
+    self.stepRows = {}
     return self
 end
 
@@ -487,8 +482,10 @@ function Dashboard:discoveries(at, limit, shown)
     self.bare = #self.cards == 0 or addon.HomeAdvice.bare(advice)
     for _, row in ipairs(advice) do
         -- The item of a dungeon is one of many there; what the special quests give
-        -- is among the things to get.
-        local known = row.section == "extras" or row.section ~= "gear" and shown and shown[row.item or 0]
+        -- is among the things to get, and the zone of the first card is there.
+        local known = row.section == "extras"
+            or row.section ~= "gear" and shown and shown[row.item or 0]
+            or self.leadZone ~= nil and row.target == self.leadZone
         if not known then
             add(row.section, Guides.adviceID(row), {
                 title = row.title,
@@ -565,9 +562,41 @@ function Dashboard.placeHead(strip, top)
 end
 local placeHead = Dashboard.placeHead
 
-function Dashboard:drawFollowed(width, top, loading)
-    local cards = self.guides:cards()
-    local entries = {}
+-- The first card: below the level of the keys to the raids the zone to quest in,
+-- from there on the road to the best pieces. Nil while it is not known.
+function Dashboard:leadCard(snapshot)
+    local core = self.core
+    local level = core.groups:level()
+    self.leadZone = nil
+    if not level then
+        return nil
+    elseif level >= Guides.accessLevel then
+        local road = addon.BisRoad.of(core)
+        road:renew(function()
+            self.goalsDirty = true
+        end)
+        return road:card()
+    end
+    local zone = snapshot and snapshot.zones and snapshot.zones[1]
+    if not zone then
+        return nil
+    end
+    self.leadZone = zone
+    local card, platform = addon.HomeAdvice.zone(zone), core.platform
+    local current = platform:read(platform.api.UnitXP, "player")
+    local maximum = platform:read(platform.api.UnitXPMax, "player")
+    if type(current) == "number" and type(maximum) == "number" and maximum > 0 then
+        card.fraction = math.max(0, math.min(1, current / maximum))
+        card.count = L.homeLevelShare:format(math.floor(card.fraction * 100), level + 1)
+    end
+    card.kind, card.edge = L.homeAtLevel, colors.success
+    card.text, card.subject = card.meta:gsub("^%l", string.upper), subjectOf(card)
+    return card
+end
+
+--- `steps`: the page begins with "Primi passi", which already ask for the guides.
+function Dashboard:drawFollowed(width, top, loading, snapshot, steps)
+    local cards, entries = self.cards, {}
     for index, guide in ipairs(cards) do
         entries[index] = {
             kind = L.guideKinds[guide.kind],
@@ -581,17 +610,18 @@ function Dashboard:drawFollowed(width, top, loading)
             target = guide.target,
         }
     end
-    self.cards = cards
-    local road = addon.BisRoad.of(self.core)
-    road:renew(function()
-        self.goalsDirty = true
-    end)
-    local lead = road:card()
+    local lead = self:leadCard(snapshot)
+    local none = #cards == 0 and (loading or not steps)
+    -- Without a followed guide the card is what there is to do now; the
+    -- invitation to choose them has its own words.
+    local headed = #cards > 0 or lead ~= nil or loading
+    self.followHead:SetShown(headed)
+    Theme.setText(self.followHead.title, #cards > 0 and L.homeFollowing or L.homeNow)
     Theme.setText(
         self.followHead.meta,
         #cards == 1 and L.homeFollowingOne or #cards > 1 and L.homeFollowingMany:format(#cards) or ""
     )
-    top = placeHead(self.followHead, top)
+    top = headed and placeHead(self.followHead, top) or top
     local columns = width >= 800 and 4 or 2
     self.followHead.link:SetShown(#cards > 0)
     if self.lead then
@@ -600,12 +630,12 @@ function Dashboard:drawFollowed(width, top, loading)
     if not lead then
         return top
             + self:grid(self.followed, entries, columns, width, followHeight, top)
-            + self:drawUnfollowed(#cards == 0, width, top, loading)
+            + self:drawUnfollowed(none, width, top, loading)
     end
     self.lead = self.lead or self:card({}, 1)
     local below = self:placeLead(entries, width, top)
     Card.set(self.lead, lead)
-    return below + self:drawUnfollowed(#cards == 0, width, below, loading)
+    return below + self:drawUnfollowed(none, width, below, loading)
 end
 
 -- The road to the best pieces comes first and larger, with the guides beside
@@ -683,30 +713,6 @@ function Dashboard:drawGuild(width, top, at, data)
     return across == 3 and top + tallest or y
 end
 
-function Dashboard:drawData(missing, width, top)
-    self.dataHead:SetShown(#missing > 0)
-    if #missing > 0 then
-        top = placeHead(self.dataHead, top + 14)
-    end
-    for index = 1, math.max(#self.dataRows, #missing) do
-        local entry, row = missing[index], self.dataRows[index] or dataRow(self.content)
-        self.dataRows[index] = row
-        row:SetShown(entry ~= nil)
-        if entry then
-            row:ClearAllPoints()
-            row:SetPoint("TOPLEFT", 0, -top - (index - 1) * dataHeight)
-            row:SetWidth(width)
-            row.title:SetWidth(0)
-            Theme.setText(row.title, entry.title)
-            local title = math.min(math.ceil(Theme.textWidth(row.title, 8)) + 2, width - 60)
-            row.title:SetWidth(title)
-            row.meta:SetWidth(math.max(1, width - 20 - title))
-            Theme.fitText(row.meta, entry.meta, "meta", math.max(1, width - 20 - title))
-        end
-    end
-    return top + #missing * dataHeight
-end
-
 function Dashboard:refresh(force)
     local core = self.core
     local at = core.platform:serverTime()
@@ -765,15 +771,18 @@ function Dashboard:refresh(force)
     self.goalsDirty, self.state, self.width, self.drawn = nil, state, width, true
     self.nextRead = at + 5
     self.content:SetWidth(width)
+    self.cards = guides:cards()
     local top = self:drawWaiting(width, 0, at)
-    top = self:drawFollowed(width, top, loading)
+    local steps = self:steps(missing, loading)
+    top = self:drawSteps(steps, width, top)
+    top = self:drawFollowed(width, top, loading, snapshot, #steps > 0)
     local data = self:gather(at)
     self.data = data
     local shown
     top, shown = self:drawFinds(width, top, snapshot, #data.events == 0 and #data.groups == 0)
     top = self:drawDiscoveries(width, top, at, shown)
     top = self:drawGuild(width, top + 6, at, data)
-    top = self:drawData(missing, width, top)
+    top = self:drawData(#steps > 0 and {} or missing, width, top)
     self.content:SetHeight(math.max(1, top))
     local bar = self.pane.ScrollBar
     if bar and bar.SetShown then

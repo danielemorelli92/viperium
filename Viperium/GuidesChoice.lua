@@ -4,8 +4,9 @@ local Guides = addon.Guides
 -- What the addon follows until the player edits the list, `automatic` guides of
 -- different kinds at most, and what else can be followed.
 local automatic = 4
--- Below this level a dungeon key is not advised yet.
-local accessLevel = 50
+-- Below this level a dungeon key is not advised yet, and Panoramica begins with
+-- the zone to quest in rather than with the road to the best pieces.
+Guides.accessLevel = 50
 
 --- The suggestions for the character (HomeAdvice), all kinds in turn, kept
 --- while nothing they are made from is read again.
@@ -143,7 +144,7 @@ function Guides:others()
             add(Guides.id("dungeon", row.dungeonKey), 5)
         end
     end
-    if context and context.level >= accessLevel then
+    if context and context.level >= Guides.accessLevel then
         for _, key in ipairs(Guides.accesses) do
             add(Guides.id("access", key), 5)
         end

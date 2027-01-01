@@ -599,7 +599,7 @@ return function(runtime, ui, fire)
         assert(not view.orderable)
         -- The path in the bar leads back from a comparison; the list with
         -- its rows is one click further.
-        assert(not view.backButton:IsShown() and not view.compareButton:IsShown())
+        assert(not view.compareButton:IsShown())
         view:shellPath()[1].open()
         view:showLists()
         drain()

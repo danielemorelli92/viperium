@@ -922,6 +922,8 @@ end
 -- Every page and sub-view reachable from the shell, in rail order. A view
 -- opens its page and clicks through the shell like a player.
 function Fixtures.views(ui, client)
+    -- Who has used the addon for a while; home-primi-passi is the new one.
+    ui.core.settings.firstSteps = { [ui.core.character] = "over" }
     local click = clicker(client, ui)
     local list = {}
     local function page(name, pageName, steps, ready)
@@ -1083,13 +1085,18 @@ function Fixtures.views(ui, client)
         end,
         "Apri la guida",
     }, upgradesReady)
-    page("progressione-equipaggiamento-elenco", "upgrades", { "Altri elenchi" }, upgradesReady)
-    page("progressione-equipaggiamento-offerte", "upgrades", { "Altri elenchi", "In gilda" }, upgradesReady)
-    page("progressione-equipaggiamento-slot", "upgrades", { "Altri elenchi", "Per slot" }, upgradesReady)
+    page("progressione-equipaggiamento-elenco", "upgrades", { "Tutte le migliorie" }, upgradesReady)
+    page(
+        "progressione-equipaggiamento-offerte",
+        "upgrades",
+        { "Tutte le migliorie", "In gilda" },
+        upgradesReady
+    )
+    page("progressione-equipaggiamento-slot", "upgrades", { "Tutte le migliorie", "Per slot" }, upgradesReady)
     page(
         "progressione-equipaggiamento-ordinata",
         "upgrades",
-        { "Altri elenchi", "Miglior opzione" },
+        { "Tutte le migliorie", "Miglior opzione" },
         upgradesReady
     )
     -- Every source group open: the first one alone starts open.
@@ -1105,7 +1112,7 @@ function Fixtures.views(ui, client)
     page(
         "progressione-equipaggiamento-dettaglio",
         "upgrades",
-        { "Altri elenchi", unfold, "Collana di Gilneas" },
+        { "Tutte le migliorie", unfold, "Collana di Gilneas" },
         upgradesReady
     )
     -- "Come ottenerlo" for each kind of source of ItemSources, on the panel of
@@ -1124,7 +1131,7 @@ function Fixtures.views(ui, client)
         reputazione = { 21326, "r576:8" },
     }) do
         page("progressione-equipaggiamento-ottenere-" .. name, "upgrades", {
-            "Altri elenchi",
+            "Tutte le migliorie",
             unfold,
             "Collana di Gilneas",
             function()
@@ -1174,7 +1181,7 @@ function Fixtures.views(ui, client)
         end
     end
     page("progressione-equipaggiamento-confronta-oggetto", "upgrades", {
-        "Altri elenchi",
+        "Tutte le migliorie",
         unfold,
         "Collana di Gilneas",
         function()
@@ -1185,7 +1192,7 @@ function Fixtures.views(ui, client)
     page(
         "progressione-equipaggiamento-artigiani",
         "upgrades",
-        { "Altri elenchi", "Dagli artigiani" },
+        { "Tutte le migliorie", "Dagli artigiani" },
         upgradesReady
     )
     page("progressione-attunement", "rewardAccess")
@@ -1265,6 +1272,16 @@ function Fixtures.views(ui, client)
     page("artigianato-ordini-dettaglio", "crafting", { "Tutti", item(2580).name, "Passi e storico" })
     page("artigianato-ricetta", "crafting", { "Nuovo ordine", "Tunica di seta" })
     page("artigianato-nuovo-ordine-modulo", "crafting", { "Nuovo ordine", "Tunica di seta", "Ordina" })
+    page(
+        "artigianato-nuovo-ordine-artigiano",
+        "crafting",
+        { "Nuovo ordine", "Tunica di seta", "Ordina", "Li mette l’artigiano" }
+    )
+    page(
+        "artigianato-nuovo-ordine-un-po",
+        "crafting",
+        { "Nuovo ordine", "Tunica di seta", "Ordina", "Un po’ a testa" }
+    )
     page(
         "artigianato-nuovo-ordine-cambia",
         "crafting",
@@ -2430,10 +2447,10 @@ function Fixtures.views(ui, client)
         end,
     })
     page("avventure-gruppi-dungeon", "groups", { "Dungeon" })
-    page("avventure-gruppi-dettaglio", "groups", { "Aiuto per quest", "Legends of Maraudon" })
+    page("avventure-gruppi-dettaglio", "groups", { "Aiuto per missioni", "Legends of Maraudon" })
     page("avventure-gruppi-dettaglio-dungeon", "groups", { scholomance })
     page("avventure-gruppi-nuova", "groups", { "Crea un gruppo", "Missioni in gruppo" })
-    page("avventure-gruppi-nuova-aiuto", "groups", { "Crea un gruppo", "Aiuto per quest" })
+    page("avventure-gruppi-nuova-aiuto", "groups", { "Crea un gruppo", "Aiuto per missioni" })
     page("avventure-gruppi-nuova-dungeon", "groups", {
         "Crea un gruppo",
         function()
@@ -2464,7 +2481,7 @@ function Fixtures.views(ui, client)
     })
     page("avventure-gruppi-missioni-aiuto", "groups", {
         "Crea un gruppo",
-        "Aiuto per quest",
+        "Aiuto per missioni",
         "Scegli una missione dal diario",
     })
     page("avventure-gruppi-nuova-campi", "groups", { "Crea un gruppo", "Campi di battaglia" })
@@ -2810,6 +2827,57 @@ function Fixtures.views(ui, client)
         end
     end
     page("home-in-lettura", "overview", { bareHome(nil, true) })
+    -- A character of level 24 with the addon just installed.
+    page("home-primi-passi", "overview", {
+        function()
+            local core = ui.core
+            local record, zone = core.private:record(), 1442
+            local snapshot = core.activities:snapshot()
+            local inventory, bank = record.farmInventory, record.bank
+            local level, snapshotOf = core.groups.level, core.activities.snapshot
+            local steps, api = core.settings.firstSteps, core.platform.api
+            local unitXP, unitMax = api.UnitXP, api.UnitXPMax
+            record.farmInventory, record.bank = nil, nil
+            local discord = core.discord
+            core.discord = setmetatable({
+                ownName = function()
+                    return ""
+                end,
+            }, { __index = discord })
+            core.settings.firstSteps = {}
+            core.groups.level = function()
+                return 24
+            end
+            api.UnitXP, api.UnitXPMax =
+                function()
+                    return 70
+                end, function()
+                    return 100
+                end
+            local low = setmetatable({
+                dungeons = {},
+                zones = {
+                    {
+                        kind = "zone",
+                        id = zone,
+                        map = zone,
+                        name = "Stonetalon Mountains",
+                        low = 15,
+                        high = 27,
+                        potential = 15,
+                    },
+                },
+            }, { __index = snapshot })
+            core.activities.snapshot = function()
+                return low
+            end
+            bareHome({})()
+            core.activities.snapshot, core.groups.level = snapshotOf, level
+            core.discord = discord
+            core.settings.firstSteps, api.UnitXP, api.UnitXPMax = steps, unitXP, unitMax
+            record.farmInventory, record.bank = inventory, bank
+        end,
+    })
     page("home-vuota", "overview", { bareHome({}) })
     -- Competizioni and Tornei open the one race in progress first; the list
     -- is one "Indietro" away.
@@ -2868,6 +2936,24 @@ function Fixtures.views(ui, client)
     page("notifiche-lette", "notifications", { "?Segna tutte come lette", "?Segna lette" })
     page("notifiche-preferenze", "notificationSettings")
     page("impostazioni-opzioni", "options")
+    page("impostazioni-opzioni-tasto", "options", {
+        function()
+            ui.options.shortcut:listen()
+        end,
+    })
+    page("impostazioni-opzioni-tasto-occupato", "options", {
+        function()
+            local env, control = Fixtures.context.env or _G, ui.options.shortcut
+            local action = env.GetBindingAction
+            env.GetBindingAction = function()
+                return "OPENALLBAGS"
+            end
+            env.BINDING_NAME_OPENALLBAGS = "Apri tutte le borse"
+            control:listen()
+            control:press("B")
+            env.GetBindingAction = action
+        end,
+    })
     -- Resizing from the page itself keeps the options on screen.
     page("impostazioni-opzioni-compatta", "options", { "Grande", "Compatta" })
     page("impostazioni-opzioni-grande", "options", { "Compatta", "Grande" })
@@ -2932,7 +3018,7 @@ function Fixtures.views(ui, client)
             end
         end,
         chooseProfile,
-        "Altri elenchi",
+        "Tutte le migliorie",
         "Per slot",
         function()
             local view, headings = ui.upgrades, 0

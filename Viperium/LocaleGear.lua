@@ -30,7 +30,7 @@ L.equipmentReady = { "1 da indossare subito", "%d da indossare subito" }
 L.equipmentMuch = { "1 migliorabile di molto", "%d migliorabili di molto" }
 L.equipmentLittle = { "1 migliorabile di poco", "%d migliorabili di poco" }
 L.equipmentFine = { "1 già ottimo", "%d già ottimi" }
-L.equipmentLists = "Altri elenchi"
+L.equipmentLists = "Tutte le migliorie"
 L.equipmentListsHint =
     "Tutte le migliorie in un elenco, gli oggetti offerti in gilda e quelli degli artigiani."
 L.equipmentShort = {
@@ -89,6 +89,14 @@ L.equipmentOffers = "Lo offre %s"
 -- By the list the piece is in: before the raids, with them or in both.
 L.bisChip = { pre = "Bis pre-raid", raid = "Bis dei raid", both = "Bis" }
 L.bisShort = { pre = "Bis pre-raid", raid = "Bis raid", both = "Bis" }
+-- The rows on an item of the game.
+L.gainRows = {
+    you = "Per te",
+    less = "il tuo è meglio",
+    lists = { pre = "pre-raid", raid = "raid", both = "pre-raid e raid" },
+    preference = "Migliorie nel riquadro degli oggetti",
+    preferenceHint = "Dice se un pezzo è meglio del tuo e se è nel tuo Percorso BIS",
+}
 L.bisHint = {
     pre = "Il pezzo migliore di questo posto prima dei raid, per la tua build e secondo le guide pubblicate.",
     raid = "Il pezzo migliore di questo posto con i raid aperti (Onyxia's Lair, Hyjal Summit e The Barrow Deeps), per la tua build e secondo le guide pubblicate.",
@@ -167,7 +175,6 @@ L.upgradeDetailForChosen = "per la build scelta"
 L.upgradeDetailOfGear = "su tutto l’equipaggiamento"
 L.upgradeDetailEquivalent = "come %s %s"
 L.upgradeDetailHow = "Come ottenerlo"
-L.upgradeDetailBack = "Torna alle migliorie"
 L.upgradeDetailOpenRoute = "Apri fonte"
 L.upgradeDetailUnknown = "Altra fonte"
 L.upgradePilotSources = "Fonte: %s"

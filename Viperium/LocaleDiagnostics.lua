@@ -400,6 +400,7 @@ L.rehearsalShown = {
     off = "Non compare: questi avvisi sono spenti nelle tue opzioni.",
 }
 L.rehearsalTexts = {
+    leather = "{Conciatura|Leatherworking}",
     recruiting = {
         names = { "Korvash", "Zanjara", "Mirelle", "Brakka", "Thunor" },
         lines = {
@@ -641,6 +642,10 @@ L.rehearsalCases = {
     homeWaiting = {
         "Panoramica: ciò che aspetta te",
         "In cima un raid a cui non hai risposto, due pezzi migliori nelle borse e una versione nuova. «Rispondi» apre il raid: dopo la risposta la riga sparisce.",
+    },
+    homeFirst = {
+        "Panoramica: addon appena installato",
+        "Un personaggio di livello 24: in cima i primi passi, poi la zona adatta al livello. «Scegli» apre le guide, «Apri il link» qui toglie solo la voce, «Nascondi» chiude i primi passi e ciò che manca va in fondo.",
     },
     homeEmpty = {
         "Panoramica: nessuna guida e gilda ferma",

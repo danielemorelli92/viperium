@@ -5,7 +5,7 @@ local L = addon.L
 -- A search and who answers.
 L.signalKinds = {
     questing = "Missioni in gruppo",
-    help = "Aiuto per quest",
+    help = "Aiuto per missioni",
     dungeon = "Dungeon",
     battleground = "Campi di battaglia",
 }
@@ -366,8 +366,8 @@ L.helpTimes = "%s ×%d"
 L.helpReady = "Pronto"
 L.helpBank = "In banca"
 L.helpAgree = "Da concordare"
-L.helpCount = "×%d"
-L.helpOthers = "+%d"
+L.helpMissing = { "ne manca 1", "ne mancano %d" }
+L.helpOthers = { "più un altro materiale", "più altri %d materiali" }
 L.helpPropose = "Proponi"
 L.helpOffer = "Offri"
 L.helpAnswer = "Rispondi"

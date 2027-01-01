@@ -4,17 +4,7 @@ local _, addon = ...
 local L = addon.L
 local View = addon.UpgradeView
 local ui = View.ui
-local damageKinds, flatten, personalRowCurrent = ui.damageKinds, ui.flatten, ui.personalRowCurrent
-
--- Out of a list or of a comparison: to the crafts for their recipients, to the
--- list the comparison was opened from, else to the worn pieces.
-function View:goBack()
-    if self.screen == "recipients" then
-        self:load("crafts")
-    else
-        self:showBoard()
-    end
-end
+local flatten, personalRowCurrent = ui.flatten, ui.personalRowCurrent
 
 --- The first look at the page: the worn pieces and their best choices.
 function View:showBoard()
@@ -72,7 +62,7 @@ end
 
 --- The path of the bar: nothing on the first look, else the way back to it.
 function View:shellPath()
-    local text
+    local text, crafts
     if self.guideID and self:onBoard() then
         text = self.guide:title()
     elseif self.board and (self.screen ~= "personal" or self.listOpen) then
@@ -81,6 +71,17 @@ function View:shellPath()
             or self.screen == "personal" and L.upgradeChipMine
             or self.screen == "compare" and L.upgradeComparePath
             or L.upgradeRecipientsPath
+        -- Who could use a craft was opened from the list of the crafts.
+        if self.screen == "recipients" then
+            crafts = {
+                text = text,
+                open = function()
+                    self:load("crafts")
+                    self:changed()
+                end,
+            }
+            text = self:recipientName()
+        end
     end
     return text
         and {
@@ -90,8 +91,16 @@ function View:shellPath()
                     self:showBoard()
                 end,
             },
-            { text = text },
+            crafts or { text = text },
+            crafts and { text = text } or nil,
         }
+end
+
+-- The craft whose recipients are listed.
+function View:recipientName()
+    local link = self.recipientItem and self.recipientItem.link
+    local name = link and addon.DeliveryReader.itemInfo(self.core.platform, link)
+    return addon.Widgets.display(addon.GameNames.item(name) or L.pickerUnknownItem)
 end
 
 -- The entry of a choice while it may be acted on: the source of the last list,
@@ -235,27 +244,7 @@ end
 
 --- The pieces of the pre-raid list for the build the page compares with.
 function View:preRaidPieces()
-    local core, chosen = self.core, self.manualSelection
-    local member = core.roster.members[core.character]
-    if not member then
-        return {}
-    end
-    if chosen then
-        -- "model:warriorFury" or "generic:TANK".
-        local id = tostring(chosen.key):match(":(%w+)$")
-        return addon.PreRaid.pieces(addon.PreRaid.build(member.classID, id, id))
-    end
-    local profile = core.profiles:localProfile(core.character)
-    local scoring = profile and core.profiles:scoringProfile(core.character, profile)
-    local build = scoring and addon.Upgrade.resolveBuild(member, scoring)
-    if not build then
-        return {}
-    end
-    local scale = build.role
-    if scale == "DAMAGER" then
-        scale = damageKinds[member.classID]
-    end
-    return addon.PreRaid.pieces(addon.PreRaid.build(member.classID, build.variant, scale))
+    return addon.PreRaid.mine(self.core, self.manualSelection)
 end
 
 -- The board in place of the list. The rows on it are the visible ones for

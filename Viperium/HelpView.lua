@@ -135,6 +135,7 @@ function View:giveRow(index)
     row.check = Theme.icon(row, "check", 14, colors.successText)
     row.need = Theme.itemSlot(row, needSlot)
     row.needs = line(row, "body", colors.secondary)
+    row.needs:SetWordWrap(true)
     row.action = Theme.actionButton(row, "secondary", "", 96, function()
         self:act(row.entry)
     end, 28)
@@ -226,9 +227,9 @@ function View:describe(entry)
     elseif materials.state == "all" then
         return name, under, { text = L.helpReady, ready = true }
     end
-    local text = L.helpCount:format(materials.count)
+    local text = Widgets.counted(L.helpMissing, materials.count)
     if materials.others > 0 then
-        text = text .. "  " .. L.helpOthers:format(materials.others)
+        text = text .. ", " .. Widgets.counted(L.helpOthers, materials.others)
     end
     return name, under, { text = text, item = materials.id }
 end
@@ -269,7 +270,7 @@ function View:drawGive(row, entry)
             or ""
     )
     local what, under, needs = self:describe(entry)
-    Theme.setText(row.what.name, what)
+    row.title = what
     Theme.setText(row.what.under, under)
     row.what.item:SetShown(entry.item ~= nil)
     row.what.sign:SetShown(entry.item == nil)
@@ -379,7 +380,7 @@ function View:arrange()
     end
     put(self.giveTitle)
     top = top + 32
-    local who, needs, action = 150, 116, 96 + gap
+    local who, needs, action = 150, 166, 96 + gap
     local what = width - who - needs - action
     headings(self.heads, gives > 0, { 0, who, who + what }, top)
     top = top + (gives > 0 and headHeight or 0)
@@ -393,6 +394,7 @@ function View:arrange()
         row.class:SetWidth(who - gap)
         row.what:SetPoint("LEFT", who, 0)
         row.what:SetWidth(what - gap)
+        Theme.fitText(row.what.name, row.title, "body", what - gap - slot - 10)
         row.check:SetPoint("LEFT", who + what, 0)
         row.need:SetPoint("LEFT", who + what, 0)
         row.needs:SetPoint("LEFT", who + what + row.needsLeft, 0)
