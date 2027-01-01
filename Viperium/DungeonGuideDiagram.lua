@@ -7,7 +7,7 @@ local colors = Theme.colors
 -- here. An encounter stands on a painted floor, a map on its painting. Under a plan
 -- without one GuideFloor.tga gives the relief, black and more or less see-through:
 -- it lies over the ground and the roads, which bring the color.
-local Diagram = {}
+local Diagram = { questColor = Theme.hex("#6CC4F0") }
 Diagram.__index = Diagram
 addon.DungeonGuideDiagram = Diagram
 
@@ -144,6 +144,7 @@ end
 -- (GuideMapPictures.lua in ViperiumDB). `chart` = { left, right, top, bottom, map = uiMapID }
 -- is the part of the client's own map in the same place (GuideCharts.lua), or of the
 -- rooms of its minimap (GuideRooms.lua), and comes first. Under the dots of a way both have the `road`.
+-- `ways` is the road with the quests of the player (DungeonMapWays.of).
 local front = { "cone", 0.295, 0.5, 200, 130, danger, true }
 local party = { { "healer", 0.8, 0.28 }, { "ranged", 0.8, 0.72 } }
 local function scene(shapeList, tokenList, boss)
@@ -403,6 +404,106 @@ function Diagram:drawTrail(row)
     end)
 end
 
+-- The road of a guide (DungeonMapWays): dots that stand still, gold for the way and
+-- blue for the detours of a quest. Two textures each, the lower one to read it anywhere.
+function Diagram:drawRoad(ways)
+    local dots = ways and ways.dots or {}
+    self.road = self.road or {}
+    for index, place in ipairs(dots) do
+        local dot = self.road[index]
+        if not dot then
+            dot = { Theme.disc(self.middle, 11, tints.dark), Theme.disc(self.middle, 7, colors.goldBright) }
+            dot[1]:SetDrawLayer("OVERLAY", 0)
+            dot[1]:SetAlpha(0.75)
+            dot[2]:SetDrawLayer("OVERLAY", 1)
+            self.road[index] = dot
+        end
+        dot[1]:SetSize(11 * self.scale, 11 * self.scale)
+        dot[2]:SetSize(7 * self.scale, 7 * self.scale)
+        dot[2]:SetVertexColor(unpack(place.detour and Diagram.questColor or colors.goldBright))
+        for _, disc in ipairs(dot) do
+            self:place(disc, place.x, place.y)
+            disc:Show()
+        end
+    end
+    for index = #dots + 1, #self.road do
+        self.road[index][1]:Hide()
+        self.road[index][2]:Hide()
+    end
+end
+
+--- The sign of a quest in a ring of its color: what to take, to hand in or to do.
+function Diagram.questSign(parent, size)
+    local sign = CreateFrame("Frame", nil, parent)
+    sign:SetSize(size, size)
+    sign.ring = Theme.disc(sign, size, Diagram.questColor, "BORDER", 0)
+    sign.ring:SetPoint("CENTER")
+    Theme.disc(sign, size - 4, Theme.hex("#0E1713"), "BORDER", 1):SetPoint("CENTER")
+    sign.target = Theme.disc(sign, size * 0.4, Diagram.questColor, "ARTWORK")
+    sign.target:SetPoint("CENTER")
+    sign.text = Theme.text(sign, "body", Diagram.questColor)
+    sign.text:SetPoint("CENTER")
+    return sign
+end
+
+local letters = { take = "!", hand = "?" }
+
+function Diagram.setQuestSign(sign, kind)
+    Theme.setText(sign.text, letters[kind] or "")
+    sign.target:SetShown(letters[kind] == nil)
+end
+
+local function newNumber(parent, size)
+    local badge = CreateFrame("Frame", nil, parent)
+    badge:SetSize(size, size)
+    Theme.disc(badge, size, colors.goldTitle, "BORDER", 0):SetPoint("CENTER")
+    Theme.disc(badge, size - 4, Theme.hex("#0E1713"), "BORDER", 1):SetPoint("CENTER")
+    badge.text = Theme.text(badge, "body", colors.goldTitle)
+    badge.text:SetPoint("CENTER")
+    return badge
+end
+
+local function newQuest(parent, size)
+    local sign = Diagram.questSign(parent, size)
+    sign:EnableMouse(true)
+    Theme.hint(sign, function(control)
+        return control.title, control.lines
+    end)
+    return sign
+end
+
+-- The order of the stops on the left of their tokens, the quests on the right.
+function Diagram:drawSigns(ways, tokenList)
+    local function corner(badge, x, y, side, up)
+        badge:SetFrameLevel((self.top:GetFrameLevel() or 1) + 6)
+        self:place(badge, x + side * self.scale / self.width, y - up * self.scale / self.height)
+    end
+    for _, token in ipairs(tokenList) do
+        local number = ways.numbers[token.task or token[1]]
+        if number then
+            local badge = self:take("number", 22, newNumber)
+            Theme.setText(badge.text, tostring(number))
+            Theme.setText(badge.label, "")
+            corner(badge, token[2], token[3], -25, 3)
+        end
+    end
+    for _, place in ipairs(ways.signs) do
+        local badge = self:take("quest", 22, newQuest)
+        Diagram.setQuestSign(badge, place.kind)
+        Theme.setText(badge.label, place.name or "")
+        badge.title, badge.lines = L.dungeonMap.quests, {}
+        for index, quest in ipairs(place.quests) do
+            badge.lines[index] = quest.title .. ": " .. quest.about
+        end
+        if place.name then
+            badge:SetFrameLevel((self.top:GetFrameLevel() or 1) + 6)
+            self:place(badge, place.x, place.y)
+        else
+            corner(badge, place.x, place.y, 21, 16)
+        end
+    end
+end
+
 -- A color under the relief, as much lighter as the relief darkens it.
 function Diagram:under(color)
     local light = 1 / (1 - relief * self.opacity)
@@ -615,6 +716,7 @@ function Diagram:take(kind, size, create)
         token = create(self.top, size)
         token.label = Theme.text(token, "label", colors.text)
         token.label:SetPoint("TOP", token, "BOTTOM", 0, -1)
+        token.label:SetJustifyH("CENTER")
         -- Behind the name on a painted map, to read it over any color.
         token.plate = token:CreateTexture(nil, "BACKGROUND")
         token.plate:SetColorTexture(0.03, 0.05, 0.04, 0.72)
@@ -693,6 +795,8 @@ function Diagram:set(platform, drawing, width, group, resolve, choose)
         self.shapes[index]:Hide()
     end
     self:drawTrail(drawing.trail)
+    local ways = drawing.ways
+    self:drawRoad(ways)
     -- A small window has smaller tokens and only the labels of its own.
     local small, tiny = self.scale < 0.8, self.scale < 0.5
     local named = {}
@@ -712,7 +816,9 @@ function Diagram:set(platform, drawing, width, group, resolve, choose)
             local look = tokens[kind] or { kind, tints[row.color] or colors.gold }
             local token = self:take("token", tiny and 23 or small and 26 or 36, newToken)
             token.ring:SetVertexColor(unpack(tints[row.color] or look[2]))
-            token.glyph:SetShown(row.number == nil)
+            -- With the order of the stops on the map, its own number goes in the name.
+            local own = ways and row.number
+            token.glyph:SetShown(own ~= nil or row.number == nil)
             if kind == "spell" then
                 token.glyph:SetTexture((select(2, addon.ClassGuide.spell(platform, row.spell))))
                 token.glyph:SetTexCoord(0.08, 0.92, 0.08, 0.92)
@@ -720,12 +826,17 @@ function Diagram:set(platform, drawing, width, group, resolve, choose)
             else
                 Diagram.glyph(token.glyph, look[1], colors.text)
             end
-            Theme.setText(token.number, row.number and tostring(row.number) or "")
+            Theme.setText(token.number, not own and row.number and tostring(row.number) or "")
             token.mark:SetShown(row[4] ~= nil)
             if row[4] then
                 Diagram.glyph(token.mark, row[4], colors.goldTitle)
             end
             local text = row.text or not named[kind] and L.dungeonGuideTokens[kind] or ""
+            if own then
+                text = text .. " " .. own
+            elseif ways and ways.doors[text] then
+                text = text .. "\n" .. L.dungeonMap.locked
+            end
             Theme.setText(token.label, text)
             named[kind] = true
             self:place(token, row[2], row[3])
@@ -734,6 +845,9 @@ function Diagram:set(platform, drawing, width, group, resolve, choose)
     if drawing.boss then
         self:drawBoss(platform, group, drawing.boss, drawing.bossY or 0.5, tiny and 40 or small and 44 or 62)
             :SetAlpha(1)
+    end
+    if ways then
+        self:drawSigns(ways, drawing.tokens)
     end
     for key, pool in pairs(self.pools) do
         for _, token in ipairs(pool) do

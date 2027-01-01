@@ -2538,3 +2538,14 @@ The owner asked for a page that says quest by quest what to take, to leave and t
 - **Abandoning** is proposed at the end of a round, or before only when the journal has no room. One quest at a time, after a click and a confirmation with what is lost; never class quests, keys, accesses, dungeons or what is followed.
 - **The rounds wait for the rest of the login**: they are worked out last and ask the client for the rewards it does not know only from the first time the page is looked at. Asking before made Equipaggiamento late by two seconds in the simulator.
 - At level 60 the page stays closed, as before.
+
+## Road and quests on the maps of the guides (owner request, 2027-01-01)
+
+- Owner: on the maps of the dungeons the road to follow, where quests are taken and handed in, and optional ways for the quests one is doing. He saw the pictures and chose to try **Dire Maul and Blackrock Depths first**, then the others. A dungeon gets it with an entry in `DungeonMapMarks` (ViperiumDB), also an empty one.
+- **The roads are those of Seguimi**: one drawing to correct. A stretch walked there and back has its dots once. They stand still: the order is told by the numbers, and a page with six maps moves nothing.
+- **Numbers belong to the map** there: the lines beside it have a point instead, or the same number would mean two things. The pylons of Dire Maul West keep theirs in the name.
+- **Blue is the player's quests**, gold the road. A sign is there only for a quest in the journal or one that can be accepted now inside; a complete one only where it is handed in inside. So a map without quests stays as plain as before.
+- **A detour** is a step that the way chosen does not need, shown to who has a quest that still asks for it.
+- Our additions: the choice of the way, the closed doors. The choice lasts until the addon is loaded again.
+- The library of Dire Maul North has no drawn door: its quests are in the list only.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.

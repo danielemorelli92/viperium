@@ -7,6 +7,10 @@
 - **What to abandon**: old quests worth little, one at a time and only after a confirmation that says what is lost; **Tienila** is remembered. Never class quests, keys, accesses or what is followed.
 - With the joystick LT and RT go from one stop to the next. Not tried in the game yet. New files: the game must be closed and opened again.
 
+## 3.142.0
+
+- **Maps of the dungeon guides**, in the three wings of **Dire Maul** and in **Blackrock Depths** first: **Mappa e strada** shows the road to follow with the order of the stops, a choice of the way where there is more than one, and the player's quests in blue: where one is taken, done or handed in, with a list beside the map that opens the page of the quest, and the detour that only who has the quest needs. A closed door says «serve la chiave» to who has no key. Not tried in the game.
+
 ## 3.141.0
 
 - **Reclutamento › Contatti**: a conversation nobody goes on with for half an hour closes by itself as **Senza seguito**; a word of either side opens it again. A new button, **Ci pensa**, in the page and on the line of who you are talking with, keeps who may come in the group **Da risentire** for seven days, where every recruiter can write to them, invite them or close them. Who did not answer an invitation and who is still in another guild go there by themselves. **Non interessato** is only for who says no, and stays final. Who nobody has answered yet stays among **Da contattare**.

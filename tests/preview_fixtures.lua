@@ -1663,7 +1663,7 @@ function Fixtures.views(ui, client)
         end
     end
     -- The journal with some quests taken: { [id] = "active" or "ready" }.
-    local function questPage(key, id, taken, offset)
+    local function takeQuests(taken)
         return function()
             restoreJournal()
             local api = ui.core.platform.api
@@ -1695,6 +1695,11 @@ function Fixtures.views(ui, client)
                         or { { text = "Amulet of Union: 0/1", numFulfilled = 0, numRequired = 1 } }
                 end,
             }, { __index = journal })
+        end
+    end
+    local function questPage(key, id, taken, offset)
+        return function()
+            takeQuests(taken)()
             ui:navigate("dungeonQuests", nil, { key = key, quest = id })
             local view = ui.dungeonQuests
             for _ = 1, 20 do
@@ -1798,6 +1803,34 @@ function Fixtures.views(ui, client)
             guide("blackrockDepths"),
             drawing(index),
         })
+    end
+    -- The road with the quests of the player: { name, dungeon, drawing, journal, way chosen }.
+    for _, case in ipairs({
+        { "quartiere", "direMaulEast", 1, { [7441] = "active", [7489] = "active" } },
+        { "alzzin", "direMaulEast", 3, { [5526] = "active" } },
+        { "salto", "direMaulEast", 2, { [7463] = "active" }, "jump" },
+        { "corte", "direMaulWest", 1, { [97182] = "ready" } },
+        { "balconi", "direMaulWest", 3, { [7461] = "ready" } },
+        { "prigione", "direMaulWest", 4, { [7481] = "active", [7505] = "active", [7461] = "active" } },
+        { "halls", "direMaulNorth", 2, { [5518] = "active", [5525] = "ready" } },
+        { "prigioni", "blackrockDepths", 1, { [3981] = "ready", [4081] = "active" } },
+        { "chiave", "blackrockDepths", 2, { [3802] = "active", [4123] = "active" }, "key" },
+        { "strada", "blackrockDepths", 3, { [3907] = "active", [4024] = "active" }, "key" },
+        { "guarnigioni", "blackrockDepths", 4, { [4132] = "active", [4063] = "active" }, "emperor" },
+        { "taverna", "blackrockDepths", 5, { [4134] = "active", [4201] = "active" }, "emperor" },
+        { "trono", "blackrockDepths", 6, { [4003] = "active", [4083] = "active" }, "emperor" },
+        { "percorso", "blackrockDepths", 1, {} },
+    }) do
+        local name, key, index, log, route = unpack(case, 1, 5)
+        page("avventure-strada-" .. name, "dungeonGuide", {
+            takeQuests(log),
+            function()
+                ui.dungeonGuide.routes[key] = route
+            end,
+            guide(key),
+            name ~= "percorso" and drawing(index) or down(0),
+        })
+        list[#list].after = restoreJournal
     end
     for _, wing in ipairs({
         { "direMaulEast", "quartiere", "vasca", "conservatory" },

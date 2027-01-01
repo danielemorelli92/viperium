@@ -1673,3 +1673,14 @@ Close the game and open it again first: there are new files. The simulator cover
 6. **Abbandona** on a grey quest: the confirmation names it, and after it exactly that quest is gone from the journal. Nobody has tried this call in Forever: no "has been blocked" may appear. Try it also right after a fight.
 7. Fight with the window open: no error and no "has been blocked".
 8. With the joystick: LB and RB go through the chapters, LT and RT through the stops.
+
+## Road and quests on the maps of the guides (2027-01-01)
+
+**NOT RUN** on Forever.
+
+1. Dungeon e Raid > Dire Maul (East) > Mappa e strada: light dots from the entrance, 1 on Pusillin, 2 on Lethtendris, and so on over the three maps. **Percorso** > Salto: the road starts from the drop.
+2. Blackrock Depths: change **Percorso** among the four; every map follows. Without the Shadowforge Key the gates say «serve la chiave»; with it they do not.
+3. With a quest of one of these dungeons in the journal: its blue sign on the map, the line under **Le tue missioni qui** with its count, and a click on the line opens its page. Accept, finish or abandon one with the page open: the map follows.
+4. With Commander Gor'shak in the journal and complete: blue dots from Gerstahn to the cells. Without it none.
+5. Another dungeon, such as Maraudon: as before, with numbered lines.
+6. Inside: do Nagmara and the Rugged Traveler stand where the map says?

@@ -70,6 +70,7 @@ local suites = {
     "dungeon_loot",
     "newcomer",
     "dungeon_guide",
+    "dungeon_map_ways",
     "dungeon_quests",
     "dungeon_walk",
     "dungeon_walk_data",
