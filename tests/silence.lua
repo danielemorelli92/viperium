@@ -168,3 +168,22 @@ test("silence: who logs in during a boss is answered also when it says something
     world:step(60)
     equal(has(late, made), true)
 end)
+
+test("silence: a tournament made during a fight reaches who fought", function()
+    local world, players = tools.guild(5)
+    local author, fighter = players[1], players[3]
+    local inside = true
+    world:step(150)
+    fighter.core.platform.api.IsInInstance = function()
+        return inside, inside and "raid" or "none"
+    end
+    fighter.silenced = true
+    world:step(2)
+    local at = author.core.platform:serverTime()
+    local own = author.core.competitions.tournaments
+    equal(own:create("Torneo d'inverno", at - 3600, at + 86400, nil), "tournamentSaved")
+    world:step(60)
+    fighter.silenced, inside = nil, false
+    world:step(120)
+    equal(#fighter.core.competitions.tournaments:list(), 1)
+end)

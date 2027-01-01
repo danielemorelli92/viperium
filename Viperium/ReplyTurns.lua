@@ -96,6 +96,10 @@ local function answer(core, newcomers, now, since)
             end
         end
     end
+    local races = core.competitions
+    for _, guid in ipairs(races.transport and races:ready() and newcomers or {}) do
+        addon.guard(races.tournaments.recover, races.tournaments, nil, guid, now, "GUILD")
+    end
 end
 
 local function ask(core, state)
@@ -107,6 +111,8 @@ local function ask(core, state)
     core.recipes:touch()
     core.competitions.nextProbe = 0
     core.competitions:touch(true)
+    -- The tournaments have a question of their own.
+    core.competitions.tournaments:start(core.platform:time())
     if core.gearOffers.outbox and core.roster.size > 1 then
         core.gearOffers.outbox:enqueue({ "H" })
     end
