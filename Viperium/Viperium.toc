@@ -680,6 +680,10 @@ DiagnosticsReport.lua
 Shell.lua
 ShellMenu.lua
 ShellBar.lua
+GamepadKeys.lua
+GamepadStops.lua
+GamepadSheet.lua
+GamepadPage.lua
 GamepadWheel.lua
 QuestGuideButton.lua
 Commands.lua

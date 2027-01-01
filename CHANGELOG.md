@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Viperium with the joystick alone**: inside the pages the cross chooses, in a gold frame; A opens, B goes back, X presses the golden button, Y opens **Altro** with what is left; LB RB and LT RT turn the names that carry their picture; the right stick scrolls. A line under the window says what each button does now, and the window grows where the screen has room. Everything in every page can be reached, without the mouse.
+- The wheel and the pages answer as soon as the joystick interface is on: nothing to start any more. **Opzioni › Joystick** turns them off. New files: close and open the game again. Not tried in the game yet.
 - **Wheel for the joystick, a trial: it closed as soon as the right stick moved** (reported in the game). The game tells each move of a stick under several names, and two of them together looked like a stick pushed and let go; now only the one the wheel of the game reads counts. Found in the code of the game, not tried in it yet.
 - The wheel is now the one of the game: same place, same disc, light and sounds, same distances of the stick, two dots for the two faces, and the click of the right stick takes the choice back. The signs and the names stay those of Viperium. The buttons are written with their picture on the joystick in use, and the middle says which one opens Panoramica.
 - Report of Diagnostica: what the wheel heard and what closed it, in case it happens again.

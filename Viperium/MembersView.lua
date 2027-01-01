@@ -503,6 +503,7 @@ function MembersView:renderDirectory(members, full, width)
     local needed = false
     for _, key in ipairs(needs) do
         Theme.setChip(self.needChips[key], self.needs[key] and "sky" or "grey")
+        self.needChips[key].selected = self.needs[key] == true
         needed = needed or self.needs[key] == true
     end
     local filtered, problem, active = self:directory(members)

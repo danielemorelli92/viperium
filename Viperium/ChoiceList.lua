@@ -177,6 +177,27 @@ function List.close()
     end
 end
 
+--- Takes the choice after or before the one of `control`, without the list;
+--- returns false when there is none.
+function List.turn(control, step)
+    local entries, at = {}, nil
+    for _, entry in ipairs(collect(control.viperiumChoices, control)) do
+        if entry.kind == "radio" then
+            entries[#entries + 1] = entry
+            at = entry.chosen(entry.data) and #entries or at
+        end
+    end
+    local entry = entries[at and at + step or 1]
+    if not entry then
+        return false
+    end
+    entry.act(entry.data)
+    if control.GenerateMenu then
+        control:GenerateMenu()
+    end
+    return true
+end
+
 --- A dropdown of the client inside `parent`: SetupMenu, SetDefaultText and the
 --- rest are its own.
 function List.dropdown(parent)

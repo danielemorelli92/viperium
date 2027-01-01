@@ -3,7 +3,7 @@ local Game = assert(loadfile("tests/game.lua"))()
 
 -- The addon in the window of the previews, with a joystick of our own.
 local function start()
-    local bindings, held, combat, ticker, said, core = {}, {}, false, nil, {}, {}
+    local bindings, held, combat, said, core = {}, {}, false, {}, {}
     local game = Game.start(addon, World, { guild = true })
     local api, wheel = game.core.platform.api, game.runtime.GamepadWheel
     local joystick = { bindings = bindings, core = core, ours = {}, held = held, said = said, api = api }
@@ -53,13 +53,6 @@ local function start()
     api.IsKeyDown = function(key)
         return held[key] == true
     end
-    api.C_Timer.NewTicker = function(_, run)
-        ticker = { run = run }
-        function ticker.Cancel(self)
-            self.cancelled = true
-        end
-        return ticker
-    end
     game.runtime.Widgets.printLine = function(text)
         said[#said + 1] = text
     end
@@ -94,38 +87,52 @@ local function start()
     end
     function joystick.beat(count)
         for _ = 1, count do
-            ticker.run()
+            wheel.tick(game.ui)
         end
-        return ticker
+    end
+    -- The gamepad interface is on, and the wheel open.
+    function joystick.open()
+        joystick.beat(1)
+        wheel.open()
     end
     return game, wheel, joystick
 end
 
-test("the trial of the wheel takes the two free keys and gives them back", function()
+test("with the joystick the two free keys are taken, and given back when it is turned off", function()
     local game, wheel, joystick = start()
-    assert(wheel.start(game.ui))
+    joystick.fight(true)
+    joystick.beat(1)
+    assert(not wheel.active, "the keys wait for the end of the fight")
+    joystick.fight(false)
+    joystick.beat(1)
+    equal(#joystick.said, 1)
+    assert(not (wheel.frame and wheel.frame:IsShown()), "nothing opens by itself")
+    joystick.open()
     equal(joystick.bindings["SHIFT-PADFORWARD"], "VIPERIUM_WHEEL")
     equal(joystick.bindings["SHIFT-PADBACK"], "VIPERIUM_TAKE")
     assert(wheel.complete and wheel.frame:IsShown())
-    local ticker = joystick.beat(0)
-    wheel.stop()
+    game.core.settings.joystickOff = true
+    joystick.beat(1)
     equal(next(joystick.bindings), nil)
-    assert(ticker.cancelled and not wheel.active and not wheel.frame:IsShown() and not wheel.ear:IsShown())
+    assert(not wheel.active and not wheel.frame:IsShown() and not wheel.ear:IsShown())
+    game.core.settings.joystickOff = nil
+    joystick.beat(1)
+    assert(wheel.active)
+    equal(#joystick.said, 1)
 end)
 
 test("a key that does something already stays as it is, and the sticks open the wheel", function()
-    local game, wheel, joystick = start()
+    local _, wheel, joystick = start()
     joystick.bindings["SHIFT-PADFORWARD"] = "TOGGLEGAMEMENU"
-    assert(wheel.start(game.ui))
+    joystick.beat(1)
     equal(joystick.bindings["SHIFT-PADFORWARD"], "TOGGLEGAMEMENU")
     assert(not wheel.complete)
-    wheel.release()
     joystick.held.PADLSTICK = true
     joystick.beat(8)
-    assert(not wheel.frame:IsShown(), "one stick is not enough")
+    assert(not wheel.frame, "one stick is not enough")
     joystick.held.PADRSTICK = true
-    joystick.beat(3)
-    assert(not wheel.frame:IsShown())
+    joystick.beat(1)
+    assert(not wheel.frame)
     joystick.beat(1)
     assert(wheel.frame:IsShown())
     wheel.stop()
@@ -133,7 +140,7 @@ test("a key that does something already stays as it is, and the sticks open the 
     -- Taken only in the keys of the gamepad interface.
     joystick.bindings["SHIFT-PADFORWARD"] = nil
     joystick.core["SHIFT-PADFORWARD"] = "OPENRADIAL"
-    assert(wheel.start(game.ui))
+    joystick.beat(1)
     equal(joystick.bindings["SHIFT-PADFORWARD"], nil)
     equal(joystick.bindings["SHIFT-PADBACK"], "VIPERIUM_TAKE")
     assert(not wheel.complete)
@@ -144,7 +151,7 @@ test("a key that does something already stays as it is, and the sticks open the 
         return "none"
     end
     joystick.bindings["SHIFT-PADFORWARD"] = nil
-    assert(wheel.start(game.ui))
+    joystick.beat(1)
     equal(next(joystick.bindings), nil)
     assert(not wheel.complete)
 end)
@@ -156,7 +163,7 @@ test("the right stick lights a segment and opens it when let go", function()
     equal(wheel.segment(1, 0), 3)
     equal(wheel.segment(0, -1), 5)
     equal(wheel.segment(-1, 1), 8)
-    wheel.start(game.ui)
+    joystick.open()
     equal(joystick.push(0, 1, "Movement"), true)
     equal(wheel.chosen, nil)
     equal(joystick.push(0.1, 0.1), false)
@@ -181,7 +188,7 @@ test("the right stick lights a segment and opens it when let go", function()
     equal(joystick.sounds, "370996 370996 370996 371001 ")
     assert(not wheel.frame:IsShown())
     equal(game.runtime.Shell.groupOf(game.ui.page).key, "quests")
-    assert(wheel.strip:IsShown())
+    assert(game.runtime.GamepadPage.strip:IsShown())
     -- Already pushed as the wheel opens: it must rest first.
     joystick.sticks = { { x = 0, y = 0 }, { x = 1, y = 0 } }
     wheel.open()
@@ -193,9 +200,9 @@ test("the right stick lights a segment and opens it when let go", function()
 end)
 
 test("the report says what the wheel heard and what closed it", function()
-    local game, wheel, joystick = start()
+    local _, wheel, joystick = start()
     equal(wheel.trace(), "WHEEL-01 | not_opened")
-    wheel.start(game.ui)
+    joystick.open()
     equal(wheel.trace(), "WHEEL-01 | pad=Shapes closed_by=still_open | no_stick")
     joystick.push(0, 0.6, "Right")
     joystick.push(0, 0.5)
@@ -218,29 +225,24 @@ test("the report says what the wheel heard and what closed it", function()
 end)
 
 test("the buttons are written as on the joystick in use", function()
-    local game, wheel, joystick = start()
-    wheel.start(game.ui)
+    local _, wheel, joystick = start()
+    joystick.open()
     equal(wheel.frame.home:GetText(), "A Panoramica")
     assert(wheel.frame.help:GetText():find("B chiudi    Menu ruota del gioco", 1, true))
-    equal(wheel.about(), "LT + Menu: ruota. LT + View: finestra. O le due levette per un secondo")
+    equal(wheel.about(), "LT + Menu apre la ruota di Viperium, LT + View riapre la finestra dov'era")
     joystick.api.GetBindingText = function(key, short)
         return short and key ~= "PADBACK" and "|A:Gamepad_" .. key .. "_32:14:14|a" or key
     end
     wheel.open()
     equal(wheel.frame.home:GetText(), "|A:Gamepad_PAD1_32:14:14|a Panoramica")
     assert(wheel.frame.help:GetText():find("|A:Gamepad_PAD2_32:14:14|a chiudi", 1, true))
-    wheel.take()
-    local words = wheel.strip.help:GetText()
-    assert(
-        words:find("|A:Gamepad_PADLSHOULDER_32:14:14|a |A:Gamepad_PADRSHOULDER_32:14:14|a Capitoli", 1, true)
-    )
     -- The client has no picture for it: its name stays.
-    assert(words:find("View Torna al gioco", 1, true))
+    assert(wheel.about():find("+ View riapre", 1, true))
 end)
 
 test("the cross, the two faces and the middle of the wheel", function()
     local game, wheel, joystick = start()
-    wheel.start(game.ui)
+    joystick.open()
     equal(joystick.press("PADDRIGHT"), false)
     equal(wheel.chosen, 3)
     wheel.held.PADDUP = true
@@ -283,9 +285,9 @@ test("the cross, the two faces and the middle of the wheel", function()
     assert(not wheel.ear:IsShown())
 end)
 
-test("a page with the joystick: chapters, the last key, the way out", function()
+test("a page with the joystick: chapters and the way out", function()
     local game, wheel, joystick = start()
-    wheel.start(game.ui)
+    joystick.open()
     wheel.chosen = 5
     joystick.press("PAD1")
     local first = game.ui.page
@@ -293,16 +295,15 @@ test("a page with the joystick: chapters, the last key, the way out", function()
     assert(game.ui.page ~= first, "RB goes on")
     joystick.press("PADLSHOULDER")
     equal(game.ui.page, first)
-    joystick.press("PAD3")
-    equal(wheel.strip.key:GetText(), "Premuto: X")
-    equal(joystick.push(1, 0), true)
+    equal(joystick.push(1, 0), false)
+    equal(joystick.push(1, 0, "Movement"), true)
     joystick.press("PADBACK")
     assert(game.ui.frame:IsShown() and not wheel.ear:IsShown(), "the page stays, the game has the joystick")
     wheel.take()
     joystick.press("PADFORWARD")
-    assert(wheel.frame:IsShown() and not wheel.strip:IsShown())
+    assert(wheel.frame:IsShown() and not game.runtime.GamepadPage.strip:IsShown())
     joystick.press("PAD2")
-    assert(not wheel.frame:IsShown() and wheel.strip:IsShown(), "B goes back to the page")
+    assert(not wheel.frame:IsShown() and game.runtime.GamepadPage.strip:IsShown(), "B goes back to the page")
     joystick.press("PAD2")
     assert(not game.ui.frame:IsShown() and not wheel.ear:IsShown())
     wheel.take()
@@ -313,29 +314,31 @@ end)
 
 test("in combat nothing of the wheel hears the joystick", function()
     local game, wheel, joystick = start()
-    wheel.start(game.ui)
+    joystick.open()
     joystick.fight(true)
     assert(not wheel.frame:IsShown() and not wheel.ear:IsShown())
     wheel.open()
     wheel.take()
     assert(not wheel.ear:IsShown())
-    equal(#joystick.said, 2)
+    equal(#joystick.said, 3)
     wheel.stop()
     assert(wheel.active, "the keys cannot change in combat")
     joystick.fight(false)
     wheel.take()
     joystick.fight(true)
-    assert(game.ui.frame:IsShown() and not wheel.strip:IsShown() and not wheel.ear:IsShown())
+    assert(
+        game.ui.frame:IsShown() and not game.runtime.GamepadPage.strip:IsShown() and not wheel.ear:IsShown()
+    )
 end)
 
-test("without the gamepad interface there is no trial", function()
-    local game, wheel, joystick = start()
+test("without the gamepad interface nothing of it starts", function()
+    local _, wheel, joystick = start()
     joystick.api.C_InputInterfaceStyle.GetCurrentStyle = function()
         return 0
     end
-    equal(wheel.start(game.ui), false)
+    joystick.beat(2)
+    assert(not wheel.active)
     equal(next(joystick.bindings), nil)
-    wheel.ui = nil
     wheel.open()
     wheel.take()
     equal(wheel.ear, nil)

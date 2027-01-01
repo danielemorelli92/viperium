@@ -125,14 +125,11 @@ local function addWindowRows(self)
         return self.shortcut.frame
     end)
     self.wheelRow = self:addRow(L.gamepadWheel.option, function(line)
-        self.wheel = Theme.actionButton(line, "secondary", L.gamepadWheel.start, 100, function()
-            if addon.GamepadWheel.active then
-                addon.GamepadWheel.stop()
-            elseif addon.GameWindows.ui then
-                addon.GamepadWheel.start(addon.GameWindows.ui)
-            end
+        self.wheel = Theme.toggle(line, function(checked)
+            core.settings.joystickOff = not checked or nil
+            addon.GamepadWheel.tick(addon.GameWindows.ui)
             self:refresh()
-        end, 30)
+        end)
         return self.wheel
     end, L.gamepadWheel.hint)
     self.minimapRow = self:addRow(L.optionsMinimap, function(line)
@@ -282,9 +279,9 @@ function View:refresh()
     end
     self.shortcut:refresh()
     local wheel = addon.GamepadWheel
-    self.wheelRow:SetShown(wheel.active == true or addon.GameWindows.gamepad(core.platform))
+    self.wheelRow:SetShown(settings ~= nil and addon.GameWindows.gamepad(core.platform))
     Theme.setText(self.wheelRow.hint, wheel.about())
-    Theme.setText(self.wheel, wheel.active and L.gamepadWheel.stop or L.gamepadWheel.start)
+    self.wheel:SetChecked(not (settings and settings.joystickOff))
     self.minimapRow:SetShown(self.window ~= nil and self.window.hasMinimap())
     self.minimapToggle:SetChecked(not (settings and settings.minimapHidden))
     self:arrange()

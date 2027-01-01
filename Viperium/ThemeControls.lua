@@ -5,6 +5,34 @@ local _, addon = ...
 local Theme = addon.Theme
 local hex, colors, sizes = Theme.hex, Theme.colors, Theme.sizes
 
+-- With the joystick ---------------------------------------------------------
+
+-- A group of adjacent options is one thing for who plays with the joystick
+-- (GamepadStops.lua): group.turn(1 or -1) presses the option after or before
+-- the chosen one and returns whether there is one. `views` is a row of names
+-- that changes what the page shows, and goes round.
+function Theme.turning(group, options, chosen, views)
+    group.views = views
+    function group.turn(step)
+        local shown, at = {}, nil
+        for _, option in ipairs(options()) do
+            if option:IsShown() and option:IsEnabled() then
+                shown[#shown + 1] = option
+                at = chosen(option) and #shown or at
+            end
+        end
+        local wanted = at and at + step or 1
+        if group.views and #shown > 1 then
+            wanted = (wanted - 1) % #shown + 1
+        end
+        if not shown[wanted] or wanted == at then
+            return false
+        end
+        shown[wanted]:Click("LeftButton")
+        return true
+    end
+end
+
 -- Buttons ------------------------------------------------------------------
 
 function Theme.surface(parent, onClick)
@@ -136,6 +164,8 @@ end
 function Theme.iconButton(parent, name, caption, size, onClick)
     local control = Theme.button(parent, "", size, size, onClick, true)
     control.tooltip = caption
+    -- What B presses (GamepadPage.lua).
+    control.leadsBack = name == "close" and "close" or nil
     Theme.roundFill(control.fill, size)
     Theme.roundFill(control.hover, size)
     control.edge:Hide()
@@ -190,6 +220,7 @@ function Theme.backLink(parent, caption, onClick)
     Theme.buttonFont(link, "body")
     link.label:SetTextColor(unpack(colors.goldTitle))
     link:SetWidth(math.ceil(Theme.textWidth(link.label, 7)) + 20)
+    link.leadsBack = "link"
     link.trail = Theme.text(parent, "body", colors.text)
     link.trail:SetPoint("LEFT", link, "RIGHT", 6, 0)
     link.trail:SetWordWrap(false)
@@ -271,6 +302,12 @@ end
 --- A - value + stepper. `onStep(delta)` receives -1 or 1.
 function Theme.stepper(parent, onStep, width)
     local stepper = CreateFrame("Frame", nil, parent)
+    function stepper.turn(delta)
+        local control = delta < 0 and stepper.less or stepper.more
+        local able = control:IsEnabled() and true or false
+        control:Click("LeftButton")
+        return able
+    end
     stepper:SetSize(width or 96, 30)
     Theme.roundFill(Theme.rectangle(stepper, colors.well))
     local function side(caption, delta, point)
@@ -362,6 +399,15 @@ function Theme.segmentedBar(parent, height, onSelect)
     group:SetHeight(height or 34)
     group.edges = Theme.roundLine(group, colors.frame, nil, "OVERLAY")
     group.buttons, group.order = {}, {}
+    Theme.turning(group, function()
+        local options = {}
+        for index, key in ipairs(group.order) do
+            options[index] = group.buttons[key]
+        end
+        return options
+    end, function(option)
+        return option.selected
+    end, true)
     function group.set(_, items)
         local x = 1
         for _, control in pairs(group.buttons) do
@@ -418,6 +464,11 @@ function Theme.segmented(parent, items, onSelect, height)
     control:SetHeight(height or 34)
     control.edges = Theme.roundLine(control, colors.frame, nil, "OVERLAY")
     control.buttons, control.order = {}, {}
+    Theme.turning(control, function()
+        return control.order
+    end, function(option)
+        return option.key == control.selected
+    end, true)
     local left = 1
     for _, item in ipairs(items) do
         local key = item[1]
@@ -507,6 +558,11 @@ function Theme.choices(parent, captions, onSelect, joined, height)
     if group.joined then
         Theme.roundEnds(group.buttons)
     end
+    Theme.turning(group, function()
+        return group.buttons
+    end, function(option)
+        return option == group.buttons[group.selected]
+    end)
     Theme.selectChoice(group, nil)
     return group
 end

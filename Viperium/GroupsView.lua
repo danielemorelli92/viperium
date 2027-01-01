@@ -123,7 +123,7 @@ local function kindChoices(parent, onSelect)
     local group = Theme.choices(parent, captions, function(index)
         onSelect(keys[index])
     end, true, compact)
-    group.keys = keys
+    group.keys, group.views = keys, true
     return group
 end
 

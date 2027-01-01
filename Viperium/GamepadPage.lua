@@ -1,0 +1,879 @@
+local _, addon = ...
+local L, Theme = addon.L, addon.Theme
+local Keys, Stops = addon.GamepadKeys, addon.GamepadStops
+local colors = Theme.colors
+
+-- The window in the hands of the joystick: one thing is chosen, in a gold
+-- frame, and each button does the same in every page. The cross moves, A
+-- presses, B goes one step back, X presses the golden button of the page, Y
+-- opens «Altro» (GamepadSheet.lua), LB RB and LT RT turn the rows of names, the
+-- right stick scrolls. GamepadWheel.lua hears the buttons and calls in here.
+--
+-- What can be chosen is read from the frames at each press (GamepadStops.lua).
+-- Times in seconds.
+local Page = {
+    again = 0.4, -- the cross held: the first repeat, then each of the others
+    every = 0.12,
+    slide = 0.08, -- of the gold frame, from a place to the next
+    rest = 0.3, -- before the words of what is chosen appear
+    guard = 0.3, -- after a list opens, when A does nothing
+    hold = 1, -- of A, for what cannot be undone
+    look = 0.2, -- between two looks at what the page did by itself
+    speed = 900, -- of the right stick all the way, in units a second
+    largest = 1.25, -- how much the window grows
+    line = 44, -- the line of the buttons under the window
+}
+addon.GamepadPage = Page
+
+local cross = { PADDUP = { 0, 1 }, PADDRIGHT = { 1, 0 }, PADDDOWN = { 0, -1 }, PADDLEFT = { -1, 0 } }
+-- What A does to each kind of control; the others say it with their own words.
+local verbs = { CheckButton = "change", DropdownButton = "choose", EditBox = "write" }
+
+-- The gold frame --------------------------------------------------------------
+
+local function buildGlow()
+    local glow = CreateFrame("Frame", nil, UIParent)
+    Theme.roundGlow(glow, colors.goldBright)
+    local halo = CreateFrame("Frame", nil, glow)
+    halo:SetPoint("TOPLEFT", -2, 2)
+    halo:SetPoint("BOTTOMRIGHT", 2, -2)
+    halo:SetAlpha(0.35)
+    Theme.roundGlow(halo, colors.goldBright)
+    -- How long A has been held, along the lower side.
+    glow.held = Theme.rectangle(glow, colors.goldBright, "OVERLAY")
+    glow.held:SetPoint("BOTTOMLEFT", 3, 3)
+    glow.held:SetHeight(4)
+    glow.held:Hide()
+    glow:Hide()
+    return glow
+end
+
+local function settle(control)
+    Page.sliding = nil
+    Page.glow:ClearAllPoints()
+    Page.glow:SetPoint("TOPLEFT", control, "TOPLEFT", -2, 2)
+    Page.glow:SetPoint("BOTTOMRIGHT", control, "BOTTOMRIGHT", 2, -2)
+end
+
+-- From where it is to the chosen thing, so that the eye follows it.
+local function surround(stop, from)
+    local glow = Page.glow
+    local control = stop.control
+    glow:SetFrameStrata(control:GetFrameStrata())
+    glow:SetFrameLevel(math.min(9000, control:GetFrameLevel() + 30))
+    glow:Show()
+    local to = Stops.place(control)
+    if from and to then
+        Page.sliding = { from = from, to = to, since = 0 }
+    else
+        settle(control)
+    end
+end
+
+local function slide(elapsed)
+    local move, glow = Page.sliding, Page.glow
+    move.since = move.since + elapsed
+    local part = move.since / Page.slide
+    if part >= 1 then
+        return settle(Page.chosen.control)
+    end
+    local scale, at = glow:GetEffectiveScale(), {}
+    for side = 1, 4 do
+        at[side] = (move.from[side] + (move.to[side] - move.from[side]) * part) / scale
+    end
+    glow:ClearAllPoints()
+    glow:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", at[1] - 2, at[2] - 2)
+    glow:SetSize(at[3] - at[1] + 4, at[4] - at[2] + 4)
+end
+
+-- The words that the pointer would show ----------------------------------------
+
+-- Beside the window at the height of what is chosen, where it covers nothing.
+local function aside(tip, control)
+    if not tip or not tip:IsShown() or not tip:IsOwned(control) then
+        return
+    end
+    local window, screen = Stops.place(Page.ui.frame), Stops.place(UIParent)
+    local at, own = Stops.place(control), Stops.place(tip)
+    if not (window and screen and at and own) then
+        return
+    end
+    local scale, width = tip:GetEffectiveScale(), own[3] - own[1] + 12
+    local top = math.min(0, at[4] - window[4]) / scale
+    if window[3] + width <= screen[3] then
+        tip:ClearAllPoints()
+        tip:SetPoint("TOPLEFT", Page.ui.frame, "TOPRIGHT", 10, top)
+    elseif window[1] - width >= screen[1] then
+        tip:ClearAllPoints()
+        tip:SetPoint("TOPRIGHT", Page.ui.frame, "TOPLEFT", -10, top)
+    end
+end
+
+local function script(control, name)
+    local run = control:GetScript(name)
+    if run then
+        run(control)
+    end
+end
+
+local function leave()
+    local control = Page.entered
+    Page.entered, Page.since = nil, 0
+    if control then
+        script(control, "OnLeave")
+    end
+end
+
+local function enter()
+    local control = Page.chosen.control
+    Page.entered = control
+    script(control, "OnEnter")
+    aside(Theme.ownTooltip, control)
+    aside(_G.GameTooltip, control)
+end
+
+local function light(control, on)
+    if control.LockHighlight then
+        control[on and "LockHighlight" or "UnlockHighlight"](control)
+    end
+end
+
+-- The choice ------------------------------------------------------------------
+
+local function choose(stop)
+    local last = Page.chosen
+    if last and stop and last.control == stop.control and last.entry == stop.entry then
+        Page.chosen = stop
+        return
+    end
+    local from = last and last.control:IsVisible() and Stops.place(last.control)
+    leave()
+    Page.pressing = nil
+    Page.glow.held:Hide()
+    if last then
+        light(last.control, false)
+    end
+    Page.chosen = stop
+    Page.kept[Page.root] = stop
+    if stop then
+        light(stop.control, true)
+        surround(stop, from)
+    else
+        Page.glow:Hide()
+    end
+end
+
+-- The same thing after the page was drawn again: what stood on a row may now
+-- stand on another.
+local function same(stops, wanted)
+    local found
+    for _, stop in ipairs(stops) do
+        if wanted.entry ~= nil and stop.entry == wanted.entry and stop.scroll == wanted.scroll then
+            return stop
+        elseif stop.control == wanted.control then
+            found = stop
+        end
+    end
+    return found
+end
+
+-- The windows of ours that open over the game from a page.
+local function floating()
+    local ui = Page.ui
+    for _, owner in ipairs({ addon.WhisperWindow, ui.linkWindow or {}, addon.ReportWindow }) do
+        local frame = owner.frame
+        if type(frame) == "table" and frame.IsVisible and frame:IsVisible() then
+            return frame
+        end
+    end
+end
+
+-- What the joystick moves in now, and whether it lies over a page.
+local function scope()
+    local ui = Page.ui
+    local without = { [ui.rail] = true, [ui.titleBar] = true }
+    if ui.flyout then
+        without[ui.flyout] = true
+    end
+    if addon.ChoiceList.owner then
+        return addon.ChoiceList.menu, true, without
+    end
+    local cover = floating() or Stops.cover(ui.frame, without)
+    if cover then
+        return cover, true, without
+    elseif ui.loading and ui.loading.pane:IsVisible() then
+        return ui.loading.pane, true, without
+    end
+    return ui.frame, false, without
+end
+
+-- The steps of the path that have other places beside them.
+local function places()
+    local ui = Page.ui
+    for index = #ui.crumbs, 1, -1 do
+        local crumb = ui.crumbs[index]
+        if crumb:IsShown() and crumb.menu then
+            return crumb
+        end
+    end
+end
+
+local function tabbed()
+    return not Page.covered and #(Page.ui.shownTabs or {}) > 1 and Page.ui.tabStrip:IsVisible()
+end
+
+-- What LB RB and LT RT turn: the names nearest to the content first. The rows
+-- left over are things to choose, turned with left and right.
+local function rows(found)
+    local bars, chapters, far = {}, nil, nil
+    for _, bar in ipairs(found.bars) do
+        if bar.chapters and not chapters then
+            chapters = bar
+        elseif bar.far and not far then
+            far = bar
+        else
+            bars[#bars + 1] = bar
+        end
+    end
+    table.sort(bars, function(a, b)
+        return (a:GetTop() or 0) > (b:GetTop() or 0)
+    end)
+    local near = chapters
+    if tabbed() then
+        if near then
+            far = far or Page.ui.tabStrip
+        else
+            near = Page.ui.tabStrip
+        end
+    end
+    near = near or table.remove(bars, 1)
+    far = far or not Page.covered and places() or table.remove(bars, 1)
+    Page.near, Page.far = near, far
+    for _, bar in ipairs(bars) do
+        found.stops[#found.stops + 1] = { control = bar, place = Stops.place(bar), inner = {} }
+    end
+end
+
+-- The golden button of the page is pressed by X from anywhere, so the cross
+-- does not stop there. Where each row has its own they are stops as the others,
+-- and X presses the one of the chosen row.
+local function golden(found)
+    local only, count
+    for index, stop in ipairs(found.stops) do
+        if stop.control.kind == "primary" then
+            only, count = index, (count or 0) + 1
+        end
+    end
+    Page.gold = nil
+    if count == 1 then
+        local stop = table.remove(found.stops, only)
+        Page.gold = stop.control
+        if not found.stops[1] then
+            found.stops[1] = stop
+        end
+    end
+end
+
+-- The golden button for X: on the chosen row, else the one nearest to it in the
+-- page, else the only one.
+local function wanted()
+    local stop = Page.chosen
+    for _, control in ipairs(stop and stop.inner or {}) do
+        if control.kind == "primary" then
+            return control
+        end
+    end
+    if Page.gold or not stop then
+        return Page.gold
+    end
+    local parent = stop.control
+    while parent do
+        for _, other in ipairs(Page.found.stops) do
+            local above = other.control.kind == "primary" and other.control
+            while above and above ~= parent do
+                above = above:GetParent()
+            end
+            if above then
+                return other.control
+            end
+        end
+        parent = parent ~= Page.root and parent:GetParent() or nil
+    end
+end
+Page.golden = wanted
+
+-- The line of the buttons ------------------------------------------------------
+
+local function buildLine()
+    local line = CreateFrame("Frame", nil, UIParent)
+    line:SetFrameStrata("FULLSCREEN_DIALOG")
+    line:SetHeight(Page.line - 4)
+    Theme.raise(line, colors.window, colors.goldTitle)
+    line.parts = {}
+    line.why = Theme.text(line, "body", colors.secondary)
+    line.why:SetWordWrap(false)
+    line:Hide()
+    return line
+end
+
+local function part(line, index)
+    local piece = line.parts[index]
+    if not piece then
+        piece = { icon = line:CreateTexture(nil, "ARTWORK"), text = Theme.text(line, "body", colors.text) }
+        piece.icon:SetSize(24, 24)
+        piece.text:SetWordWrap(false)
+        line.parts[index] = piece
+    end
+    return piece
+end
+
+--- What a control says of itself, in one line.
+function Page.caption(control)
+    local text = control.GetText and control:GetObjectType() ~= "EditBox" and control:GetText()
+    text = text and text ~= "" and text or control.tooltip
+    return type(text) == "string" and text:gsub("|[cC]%x%x%x%x%x%x%x%x", ""):gsub("|[rR]", "") or nil
+end
+
+local function verb(control)
+    local words = L.gamepadPage
+    if control.verb then
+        return control.verb
+    end
+    local kind = verbs[control:GetObjectType()] or control.knob and "change"
+    if control.viperiumChoices then
+        kind = "choose"
+    end
+    if kind then
+        return words[kind]
+    end
+    -- A row opens; a button says what it does, unless it is long.
+    local caption = Page.caption(control)
+    return caption and control.label and #caption <= 30 and caption or words.open
+end
+
+-- Whether B goes back to something, or closes the window.
+local function previous()
+    local ui, found = Page.ui, Page.found
+    local link = found.back.link
+    if Page.covered then
+        return found.back.close or link or true
+    elseif link then
+        return link
+    end
+    local last
+    for index = #ui.crumbs, 1, -1 do
+        local crumb = ui.crumbs[index]
+        if crumb:IsShown() then
+            if last and crumb.open then
+                return crumb
+            end
+            last = true
+        end
+    end
+end
+
+local function legend()
+    local line, words = Page.strip, L.gamepadPage
+    local stop, gold = Page.chosen, wanted()
+    local control, shown = stop and stop.control, {}
+    local why = control and not control.turn and control.IsEnabled and not control:IsEnabled()
+    why = why and Theme.whyOff(control) or nil
+    local function say(button, text)
+        shown[#shown + 1] = { button, text }
+    end
+    if control and control.turn then
+        say("SIDES", words.change)
+    elseif control and not why and not (control.itemLink and not control:HasScript("OnClick")) then
+        say("PAD1", control.kind == "red" and words.hold:format(verb(control)) or verb(control))
+    end
+    if gold and gold ~= control then
+        say("PAD3", Page.caption(gold) or words.open)
+        if not gold:IsEnabled() and not why then
+            why = Theme.whyOff(gold)
+        end
+    end
+    if addon.GamepadSheet.any() then
+        say("PAD4", words.more)
+    end
+    say("PAD2", previous() and words.back or words.close)
+    local left = #shown
+    say("PADFORWARD", words.wheel)
+    say("PADBACK", words.game)
+    local x = 14
+    for index, entry in ipairs(shown) do
+        local piece = part(line, index)
+        piece.icon:SetAtlas(Keys.atlas(Page.ui.core.platform, entry[1]))
+        piece.text:SetText(entry[2])
+        piece.icon:Show()
+        piece.text:Show()
+        piece.icon:ClearAllPoints()
+        piece.text:ClearAllPoints()
+        if index <= left then
+            piece.icon:SetPoint("LEFT", x, 0)
+            piece.text:SetPoint("LEFT", piece.icon, "RIGHT", 6, 0)
+            x = x + 30 + math.ceil(Theme.textWidth(piece.text, 7)) + 18
+        end
+    end
+    local right = -14
+    for index = #shown, left + 1, -1 do
+        local piece = part(line, index)
+        piece.text:SetPoint("RIGHT", right, 0)
+        piece.icon:SetPoint("RIGHT", piece.text, "LEFT", -6, 0)
+        right = right - math.ceil(Theme.textWidth(piece.text, 7)) - 48
+    end
+    for index = #shown + 1, #line.parts do
+        line.parts[index].icon:Hide()
+        line.parts[index].text:Hide()
+    end
+    line.why:SetPoint("LEFT", x, 0)
+    line.why:SetPoint("RIGHT", right, 0)
+    line.why:SetText(why or "")
+end
+
+-- The pictures of the two buttons beside the names they turn.
+local function signs(pair, bar, first, second)
+    for index, button in ipairs({ first, second }) do
+        local sign = pair[index]
+        sign:SetShown(bar ~= nil)
+        if bar then
+            sign:SetFrameStrata(bar:GetFrameStrata())
+            sign:SetFrameLevel(math.min(9000, bar:GetFrameLevel() + 30))
+            sign.icon:SetAtlas(Keys.atlas(Page.ui.core.platform, button))
+            sign:ClearAllPoints()
+            local side = index == 1 and "LEFT" or "RIGHT"
+            if bar == Page.ui.tabStrip then
+                sign:SetPoint(index == 1 and "RIGHT" or "LEFT", bar, side, index == 1 and -2 or 4, 0)
+            else
+                -- On the corner: there is no room beside a row of names.
+                sign:SetPoint("CENTER", bar, "TOP" .. side, 0, 0)
+            end
+        end
+    end
+end
+
+local function buildSigns()
+    local pair = {}
+    for index = 1, 2 do
+        local sign = CreateFrame("Frame", nil, UIParent)
+        sign:SetSize(20, 20)
+        sign.icon = sign:CreateTexture(nil, "OVERLAY")
+        sign.icon:SetAllPoints()
+        sign:Hide()
+        pair[index] = sign
+    end
+    return pair
+end
+
+-- Reading the page --------------------------------------------------------------
+
+--- Reads what is on screen again and keeps the choice on the same thing. With
+--- `back` a page seen before starts where it was left.
+function Page.read(back)
+    local root, covered, without = scope()
+    if root ~= Page.root then
+        if Page.chosen then
+            -- What is under a board stays as it was; the frame leaves it.
+            light(Page.chosen.control, false)
+            leave()
+        end
+        if covered then
+            Page.blocked = Page.guard
+        end
+        Page.root, Page.covered, Page.chosen = root, covered, nil
+        Page.pressing = nil
+        back = true
+    end
+    local found = Stops.read(root, without)
+    Page.found = found
+    rows(found)
+    golden(found)
+    local last = Page.chosen
+    local stop = last and same(found.stops, last)
+    if not stop and last and not back and (not last.scroll or last.scroll:IsVisible()) then
+        -- Its row is gone: the one that took its place.
+        stop = last.scroll and Stops.nearest(found.stops, last.place)
+    end
+    if not stop and back then
+        for index = #Page.past, 1, -1 do
+            stop = stop or same(found.stops, Page.past[index])
+        end
+        stop = Page.kept[root] and same(found.stops, Page.kept[root]) or stop
+    end
+    choose(stop or Stops.first(found))
+    legend()
+    signs(Page.nearSigns, Page.near, "PADLSHOULDER", "PADRSHOULDER")
+    signs(Page.farSigns, Page.far, "PADLTRIGGER", "PADRTRIGGER")
+end
+
+-- Brings the choice in sight; a list that draws only the rows in sight puts
+-- other things on them.
+local function reveal()
+    if Page.chosen and Stops.reveal(Page.chosen) then
+        Page.read()
+    end
+end
+
+-- The part that the right stick moves, and the cross where there is nothing
+-- more to choose.
+local function scrolled()
+    if Page.chosen and Page.chosen.scroll then
+        return Page.chosen.scroll
+    end
+    local best, largest
+    for _, scroll in ipairs(Page.found.scrolls) do
+        local size = (scroll:GetWidth() or 0) * (scroll:GetHeight() or 0)
+        if not best or size > largest then
+            best, largest = scroll, size
+        end
+    end
+    return best
+end
+
+local function go(x, y)
+    local from = Page.chosen
+    if not from then
+        local scroll = scrolled()
+        return scroll and y ~= 0 and Stops.scroll(scroll, -y * 60)
+    elseif x ~= 0 and from.control.turn then
+        from.control.turn(x)
+        return Page.read()
+    end
+    local stops = Page.found.stops
+    local stop = Stops.next(stops, from, x, y, y ~= 0 and from.scroll ~= nil)
+    -- More of the list may be out of sight, past a title or a picture.
+    for _ = 1, 4 do
+        if stop or y == 0 or not from.scroll or not Stops.scroll(from.scroll, -y * 60) then
+            break
+        end
+        Page.read()
+        from = same(Page.found.stops, from)
+        if not from then
+            return
+        end
+        stop = Stops.next(Page.found.stops, from, x, y, true)
+    end
+    stop = stop or Stops.next(Page.found.stops, from, x, y)
+    if stop then
+        choose(stop)
+        reveal()
+        legend()
+    elseif y ~= 0 and scrolled() then
+        Stops.scroll(scrolled(), -y * 60)
+    end
+end
+
+-- The buttons -------------------------------------------------------------------
+
+local function click(control)
+    leave()
+    if control.viperiumChoices then
+        control:SetMenuOpen(true)
+    elseif control:GetObjectType() == "EditBox" then
+        Theme.focus(control)
+    elseif control.turn then
+        control.turn(1)
+    elseif control:IsEnabled() and control:HasScript("OnClick") then
+        control:Click("LeftButton")
+    end
+end
+
+-- What a press did shows now, and once more when the client has measured it.
+local function after(back)
+    if Page.ui and Page.ui:onScreen() then
+        Page.read(back)
+        reveal()
+        Page.late = 0
+    end
+end
+
+--- Presses a control for the player, as «Altro» does for what stands in it.
+function Page.click(control)
+    click(control)
+    after()
+end
+
+local function accept()
+    local stop = Page.chosen
+    if not stop or Page.blocked then
+        return
+    end
+    Page.past[#Page.past + 1] = stop
+    if #Page.past > 12 then
+        table.remove(Page.past, 1)
+    end
+    if stop.control.kind == "red" and stop.control:IsEnabled() then
+        Page.pressing = 0
+        return
+    end
+    Page.click(stop.control)
+end
+
+local function back()
+    local step = previous()
+    if not step then
+        return Page.ui:toggle()
+    elseif addon.ChoiceList.owner then
+        addon.ChoiceList.close()
+    elseif step == true then
+        Page.root:Hide()
+    elseif step.open then
+        step.open()
+    else
+        step:Click("LeftButton")
+    end
+    after(true)
+end
+
+-- The page before or after the open one in the bar.
+local function turnTabs(step)
+    local ui, at = Page.ui, 1
+    local tabs, open = ui.shownTabs, ui:currentTab()
+    for index, tab in ipairs(tabs) do
+        at = (tab.key == open or tab.key == ui.page) and index or at
+    end
+    ui:openTab(tabs[(at - 1 + step) % #tabs + 1].key)
+end
+
+local function turnPlaces(crumb, step)
+    local list, at = crumb.menu(), nil
+    for index, place in ipairs(list) do
+        at = place.selected and index or at
+    end
+    local place = list[at and (at - 1 + step) % #list + 1 or 1]
+    if place and place.open then
+        place.open()
+    end
+end
+
+local function turn(bar, step)
+    if not bar then
+        return
+    end
+    leave()
+    if bar == Page.ui.tabStrip then
+        turnTabs(step)
+    elseif bar.turn then
+        bar.turn(step)
+    else
+        turnPlaces(bar, step)
+    end
+    Page.past = {}
+    after()
+end
+
+--- A button goes down. The cross repeats while it is held, LT and RT wait to be
+--- let go: with another button they are not theirs.
+function Page.press(button)
+    Page.alone = button
+    if cross[button] then
+        Page.cross, Page.wait = button, Page.again
+        go(unpack(cross[button]))
+    elseif Page.held.PADLTRIGGER or Page.held.PADRTRIGGER then
+        return
+    elseif button == "PAD1" then
+        accept()
+    elseif button == "PAD2" then
+        back()
+    elseif button == "PAD3" then
+        if Page.chosen and not Page.entered then
+            enter()
+        end
+        local gold = wanted()
+        if gold and gold:IsEnabled() and not Page.blocked then
+            Page.click(gold)
+        end
+    elseif button == "PAD4" then
+        addon.GamepadSheet.open()
+        after()
+    elseif button == "PADLSHOULDER" or button == "PADRSHOULDER" then
+        turn(Page.near, button == "PADLSHOULDER" and -1 or 1)
+    end
+end
+
+--- A button comes up.
+function Page.release(button)
+    if button == Page.cross then
+        Page.cross = nil
+    elseif button == "PAD1" then
+        Page.pressing = nil
+        if Page.glow then
+            Page.glow.held:Hide()
+        end
+    end
+end
+
+-- The client may keep LT and RT for its Shift and its Ctrl and not tell of them
+-- as buttons: they are read as they are.
+local function triggers()
+    for button, step in pairs({ PADLTRIGGER = -1, PADRTRIGGER = 1 }) do
+        local platform = Page.ui.core.platform
+        local down = platform:read(platform.api.IsKeyDown, button) == true
+        if down and not Page.held[button] then
+            Page.alone = button
+        elseif Page.held[button] and not down and Page.alone == button then
+            Page.held[button] = nil
+            turn(Page.far, step)
+            return
+        end
+        Page.held[button] = down or nil
+    end
+end
+
+local function holding(elapsed)
+    local control, held = Page.chosen.control, Page.glow.held
+    Page.pressing = Page.pressing + elapsed
+    held:Show()
+    held:SetWidth(math.max(1, (control:GetWidth() - 2) * math.min(1, Page.pressing / Page.hold)))
+    if Page.pressing >= Page.hold then
+        Page.pressing = nil
+        held:Hide()
+        Page.click(control)
+    end
+end
+
+-- Whether the page changed by itself, or what is over it.
+local function changed()
+    local stop = Page.chosen
+    return scope() ~= Page.root
+        or stop == nil
+        or not stop.control:IsVisible()
+        or stop.entry ~= nil and stop.control.entry ~= stop.entry
+end
+
+--- The right stick, up and down.
+function Page.stick(y)
+    Page.pushed = math.abs(y) > 0.15 and y or nil
+end
+
+--- As time passes, while the window has the joystick.
+function Page.tick(elapsed)
+    Page.blocked = Page.blocked and Page.blocked > elapsed and Page.blocked - elapsed or nil
+    if Page.sliding and Page.chosen then
+        slide(elapsed)
+    end
+    triggers()
+    if not Page.ui then
+        return
+    end
+    if Page.pressing and Page.chosen then
+        holding(elapsed)
+    end
+    if Page.cross then
+        Page.wait = Page.wait - elapsed
+        if Page.wait <= 0 then
+            Page.wait = Page.every
+            go(unpack(cross[Page.cross]))
+        end
+    end
+    if Page.pushed then
+        local scroll = scrolled()
+        if scroll and Stops.scroll(scroll, -Page.pushed * Page.speed * elapsed) then
+            leave()
+        end
+    end
+    Page.since = Page.since + elapsed
+    if Page.chosen and not Page.entered and not Page.cross and Page.since >= Page.rest then
+        enter()
+        -- A row under the pointer may turn its button golden.
+        legend()
+    end
+    Page.late = (Page.late or 0) + elapsed
+    if Page.late >= Page.look then
+        Page.late = 0
+        if Page.settling or changed() then
+            Page.settling = nil
+            Page.read()
+        end
+    end
+end
+
+-- Taking the joystick and giving it back ---------------------------------------
+
+-- Who plays with the joystick sits further away: the window goes to the middle
+-- and grows as far as the screen allows, with the line of the buttons under it.
+local function makeRoom(ui, room)
+    local frame = ui.frame
+    ui.legendRoom = room
+    if room then
+        ui:applyWindowBounds()
+        local width, height = UIParent:GetWidth() - 24, UIParent:GetHeight() - room - 12
+        local scale = math.min(Page.largest, width / frame:GetWidth(), height / frame:GetHeight())
+        scale = math.max(1, scale)
+        Page.point = { frame:GetPoint(1) }
+        frame:SetScale(scale)
+        frame:ClearAllPoints()
+        frame:SetPoint("CENTER", UIParent, "CENTER", 0, room / 2 / scale)
+        Page.moved = { frame:GetPoint(1) }
+    else
+        local point, _, other, x, y = frame:GetPoint(1)
+        local scale = frame:GetScale()
+        frame:SetScale(1)
+        frame:ClearAllPoints()
+        -- Moved by the player meanwhile, it stays there.
+        if x == Page.moved[4] and y == Page.moved[5] then
+            frame:SetPoint(unpack(Page.point))
+        else
+            frame:SetPoint(point, UIParent, other, (x or 0) * scale, (y or 0) * scale)
+        end
+        ui:applyWindowBounds()
+    end
+    Theme.refreshLines()
+    if ui.shownTabs then
+        ui:layoutTabs(ui.shownTabs)
+    end
+end
+
+--- The window takes the joystick, with what was chosen the last time.
+function Page.start(ui)
+    if Page.ui then
+        Page.stop()
+    end
+    Page.ui, Page.held = ui, {}
+    Page.past, Page.kept = Page.past or {}, Page.kept or setmetatable({}, { __mode = "k" })
+    Page.glow, Page.strip = Page.glow or buildGlow(), Page.strip or buildLine()
+    Page.nearSigns, Page.farSigns = Page.nearSigns or buildSigns(), Page.farSigns or buildSigns()
+    Page.edge = Page.edge or CreateFrame("Frame", nil, ui.frame)
+    if not Page.edge.line then
+        Page.edge:SetAllPoints()
+        Page.edge:SetFrameLevel(ui.frame:GetFrameLevel() + 60)
+        Page.edge.line = Theme.roundGlow(Page.edge, colors.goldTitle)
+    end
+    Page.edge:Show()
+    makeRoom(ui, Page.line + 8)
+    local line = Page.strip
+    line:ClearAllPoints()
+    line:SetPoint("TOPLEFT", ui.frame, "BOTTOMLEFT", 2, -6)
+    line:SetPoint("TOPRIGHT", ui.frame, "BOTTOMRIGHT", -2, -6)
+    line:Show()
+    Page.since, Page.late, Page.settling, Page.pushed = 0, 0, true, nil
+    Page.root, Page.chosen, Page.cross, Page.pressing, Page.blocked = nil, nil, nil, nil, nil
+    Page.read(true)
+    reveal()
+end
+
+--- Everything of ours goes away; the window stays as it is.
+function Page.stop()
+    local ui = Page.ui
+    if not ui then
+        return
+    end
+    leave()
+    if Page.chosen then
+        light(Page.chosen.control, false)
+    end
+    Page.ui, Page.sliding, Page.cross, Page.pushed = nil, nil, nil, nil
+    addon.GamepadSheet.close()
+    Page.glow:Hide()
+    Page.strip:Hide()
+    Page.edge:Hide()
+    for _, pair in ipairs({ Page.nearSigns, Page.farSigns }) do
+        pair[1]:Hide()
+        pair[2]:Hide()
+    end
+    makeRoom(ui)
+end
+
+--- The chosen control, for the tests and for «Altro».
+function Page.current()
+    return Page.chosen and Page.chosen.control, Page.chosen
+end

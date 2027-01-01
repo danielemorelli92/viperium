@@ -36,6 +36,7 @@ function View:buildToolbar(board)
         self.day, self.page, self.sidePage, self.message = nil, 1, 1, nil
         self:refresh()
     end, true)
+    self.modes.views = true
     self.create = Theme.actionButton(board, "primary", L.calendarNew, 136, function()
         self:openForm()
     end, 32)

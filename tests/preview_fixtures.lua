@@ -7435,26 +7435,44 @@ function Fixtures.views(ui, client)
             end,
         }
     end
-    list[#list + 1] = {
-        name = "joystick-pagina",
-        page = "options",
-        open = function()
-            gamepad(true)
-            addon.GameWindows.ui = ui
-            ui:navigate("options")
-            wheel.ui = ui
-            wheel.take()
-            wheel.press("PAD1")
-            client.settle()
-        end,
-        root = function()
-            return wheel.strip
-        end,
-        after = function()
-            wheel.release()
-            gamepad(false)
-        end,
+    -- Pages in the hands of the joystick: where they open and what is pressed.
+    local pages = {
+        { "pagina", "members", "PADDDOWN" },
+        { "altro", "members", "PADDDOWN", "PAD4" },
+        { "equipaggiamento", "upgrades", "PADDDOWN", "PADDDOWN" },
+        { "missioni", "rewardExperience", "PADDDOWN" },
+        { "classe", "classGuide" },
+        { "calendario", "calendar", "PADDDOWN" },
+        { "compagni", "groups", "PADDDOWN" },
     }
+    for _, step in ipairs(pages) do
+        list[#list + 1] = {
+            name = "joystick-" .. step[1],
+            page = step[2],
+            open = function()
+                gamepad(true)
+                addon.GameWindows.ui = ui
+                ui:openTab(step[2])
+                client.settle()
+                wheel.ui = ui
+                wheel.take()
+                client.settle()
+                for index = 3, #step do
+                    wheel.press(step[index])
+                    client.settle()
+                end
+                addon.GamepadPage.tick(1)
+                client.settle()
+            end,
+            root = function()
+                return (Fixtures.context.env or _G).UIParent
+            end,
+            after = function()
+                wheel.release()
+                gamepad(false)
+            end,
+        }
+    end
     return list
 end
 

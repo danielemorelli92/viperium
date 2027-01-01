@@ -2426,7 +2426,7 @@ The owner saw that nearly every box had sharp corners, unlike the rest of the ga
 - Bars under 6 units and the plain tracks of the professions stay straight: too low for two corners. So do the scroll bars, the rail and bar of the main window, the plans of the dungeons, and the loot windows, which have corners of their own.
 - The windows and the shared controls came first (3.129.0), the boxes of the pages after (3.130.0).
 
-## Wheel for the joystick, a trial (owner, 2027-01-01)
+## Viperium with the joystick (owner, 2027-01-01)
 
 - Owner: whoever plays everything with the joystick, without other addons, must move in Viperium easily, with a wholly different approach to menus. The owner chose the wheel over the side menu with the cross. The rest of the proposal waits for what this trial shows.
 - **A frame of ours hears the buttons**, and only while the wheel is open or a page has the joystick. The navigation of the client is not entered: code of an addon there leaves the mark that ends in "has been blocked" (docs/ADDON-RULES.md).
@@ -2435,5 +2435,9 @@ The owner saw that nearly every box had sharp corners, unlike the rest of the ga
 - **As like the wheel of the client as it can be** (owner, after the first try, 2027-01-01): its art (`SetAtlas`, nothing copied), its place, sounds and distances (half way out lights, a fifth opens), and its light, which jumps from a segment to the next: the client has no other movement there. The signs, the names and Panoramica in the middle are ours.
 - **Only the stick named "Camera" counts**, as in `InputAxisBinding.lua`. The raw stick and the one without the dead zone report the same move with different lengths: together they closed the wheel at once. This was read in the code, not seen: so the report of Diagnostica says what the wheel heard the last time it was open and what closed it (`WHEEL-01`). It stays in memory and goes nowhere by itself.
 - **The buttons are written as the client writes them** (`GetBindingText`), with their picture on the joystick in use: on a PlayStation one there is no A.
-- **Kept apart**: one file, two keys and a row of Opzioni, so that it goes away whole if the wheel does not work.
+- **No trial any more**: the wheel and the pages answer whenever the client shows its gamepad interface, since who has no mouse cannot press a button to start them. A switch in Opzioni turns them off. The interface is asked for at each beat of the addon: the client has no event for it, and its own list of listeners is not ours to join.
+- **The pages say nothing of the joystick.** At each press the frames on screen are read from the window down, and what a click would press is a stop, where it stands (`GamepadStops.lua`). A new page works without a line of its own, and nothing can be forgotten. Only what a frame cannot tell is marked where it is built: a group of options is one thing (`Theme.turning`), a row of names turns with LB RB or LT RT, a control leads back.
+- **A row is one stop**: its buttons are in «Altro» with Y, its golden one under X. A golden button alone on the page is no stop: X presses it from anywhere.
+- **Every board over a page is found by its strata** (`FULLSCREEN_DIALOG`), so the joystick enters a list, a question or «Altro» by itself and B closes it. A new board over the window keeps that strata.
+- **LT and RT act when let go** and only if nothing else was pressed, and are read from the state of the keys: the client may keep them for its Shift and its Ctrl.
 - Simulated tests and offline previews only: **NOT RUN** on Forever.

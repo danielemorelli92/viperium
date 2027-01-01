@@ -23,7 +23,9 @@ function UI:applyWindowBounds(useCurrentSize)
             or maximum
     end
     local maximumWidth = limit(UIParent:GetWidth(), sizes.maximumWindow[1])
-    local maximumHeight = limit(UIParent:GetHeight(), sizes.maximumWindow[2])
+    -- Less the line of the joystick under the window, while there is one.
+    local maximumHeight =
+        limit(math.max(2, (UIParent:GetHeight() or 0) - (self.legendRoom or 0)), sizes.maximumWindow[2])
     local minimumWidth = math.min(minimum[1], maximumWidth)
     local minimumHeight = math.min(minimum[2], maximumHeight)
     frame:SetResizeBounds(minimumWidth, minimumHeight, maximumWidth, maximumHeight)
@@ -46,8 +48,9 @@ function UI:saveBounds()
             settings.window = {
                 width = self.preferredWidth,
                 height = self.preferredHeight,
-                x = x - cx,
-                y = y - cy,
+                -- It counts in its own units, larger with the joystick.
+                x = x * self.frame:GetScale() - cx,
+                y = y * self.frame:GetScale() - cy,
                 shell = 2,
             }
         end

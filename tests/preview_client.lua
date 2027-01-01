@@ -940,6 +940,14 @@ function Client.new(options)
         self._mouse = value ~= false
     end
 
+    -- A button hears the mouse unless told not to.
+    function Region:IsMouseEnabled()
+        if self._mouse == nil then
+            return self._kind ~= "Frame"
+        end
+        return self._mouse
+    end
+
     function Region:Click(...)
         if self._scripts.OnClick and self:IsEnabled() then
             self._scripts.OnClick(self, ...)
