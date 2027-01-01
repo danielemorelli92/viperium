@@ -64,4 +64,6 @@ This app is a fan project, not affiliated with Blizzard Entertainment.
 
 ## Why the app needs runFullTrust
 
-Viperium is a Win32 desktop app (Rust, Tauri and WebView2) packaged as MSIX. It needs full trust to write the addon in the game's folder, which the user chooses and which is outside the package; to read the calendar file that the game saves there; to find the game's folder in the registry; to see whether the game is running and, after an update, whether it is the window in front; and to stay in the notification area. It does not ask for administrator rights and does not read or change the game's process.
+The field takes 500 characters at most.
+
+Viperium is a Win32 desktop app (Rust, Tauri, WebView2) packaged as MSIX. It needs full trust to write the addon in the game's folder, chosen by the user and outside the package; to read the calendar file the game saves there; to find that folder in the registry; to see whether the game is running and, after an update, in front; and to stay in the notification area. It does not ask for administrator rights and does not read or change the game's process.
