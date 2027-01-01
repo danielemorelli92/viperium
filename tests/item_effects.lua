@@ -119,6 +119,10 @@ test("item effects: a range is worth its middle, and the lines read on 2027-01-0
     for stat, value in pairs(middle) do
         equal(range[stat], value)
     end
+    -- At the end of a sentence it leaves the next one alone.
+    local _, ended =
+        Effects.read("Use: Heals you for 120 to 180. Increases your armor by 320 for 20 sec.", use)
+    assert(ended.armor)
     for _, line in ipairs({
         "Equip: Has a 15% chance when landing a harmful spell or attack to Smite the target for 101 to 123 Holy damage. Damage is tripled against Undead.",
         "Equip: Your healing spells have a chance to bestow a wisp onto your target which heals them for 720 health over 18 sec. If brought below 20% health, it flourishes to instantly heal for its remaining potential.",

@@ -418,7 +418,8 @@ end
 -- Damage of one school is worth its share of the damage of every school, Spell
 -- Piercing and Physical Damage a multiple of the stat they add to.
 local function relativeWeights(context, classID)
-    local weights, id = context.weights, context.baseModelId or context.modelId
+    local weights = context.weights
+    local id = context.baseModelId or context.modelId or context.variant
     for stat, rule in pairs(relative) do
         local base, factor = weights[rule.per], rule.builds[id] or rule.classes[classID]
         weights[stat] = weights[stat] or base and factor and base * factor

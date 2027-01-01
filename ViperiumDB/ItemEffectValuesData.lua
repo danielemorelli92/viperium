@@ -657,7 +657,7 @@ addon.ItemEffectValuesData = [=[
 209624 onUse none
 209625 onUse none
 209626 onUse none
-211940 onEquip armor=320
+211940 onEquip armor=40
 213105 onUse strike=0.33
 219326 onEquip none
 219345 onUse strike=23.52

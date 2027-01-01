@@ -734,10 +734,11 @@ function Effects.read(line, facts)
     for _, prefix in ipairs(prefixes) do
         text = text:gsub(prefix, "")
     end
-    -- "270 to 450" is worth its middle.
+    -- "270 to 450" is worth its middle. The point after it ends the sentence.
     text = text:gsub("(%d[%d,]*%.?%d*) to (%d[%d,]*%.?%d*)", function(low, high)
+        local point = high:match("%.$") or ""
         low, high = numberOf(low), numberOf(high)
-        return low and high and ("%g"):format((low + high) / 2)
+        return low and high and ("%g"):format((low + high) / 2) .. point
     end)
     local cooldown
     cooldown, text = cooldownIn(text)
