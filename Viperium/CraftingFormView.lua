@@ -68,8 +68,9 @@ end
 --- The list again, for another recipe: the rest of the order stays.
 function View:changeRecipe()
     self.catalog:reset(self.target)
-    self:show("catalog")
+    -- Before it is shown: the way back to the form is drawn with the page.
     self.changing = true
+    self:show("catalog")
 end
 
 function View:scaleMaterials()

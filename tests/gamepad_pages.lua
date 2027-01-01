@@ -1412,7 +1412,12 @@ test("what can be ordered with the joystick: by profession, X orders, the letter
     pad.wait(0.6)
     pad.press("PAD3")
     equal(view.screen, "create")
-    -- Another recipe for the order being written goes straight to it.
+    -- Another recipe for the order being written: B goes back to the order as it
+    -- was, even while the list is still empty, and A straight to it.
+    view:changeRecipe()
+    pad.wait(0.6)
+    pad.press("PAD2")
+    equal(view.screen, "create")
     view:changeRecipe()
     catalog.all = recipes
     catalog:find()
@@ -1432,6 +1437,13 @@ test("Reputazioni with the joystick: pictures by filter, A opens one over them, 
     equal(mouse.filter, "all")
     assert(view.signed and not mouse.pane:IsShown())
     pad.page.read()
+    -- A name too long for its line takes a second one.
+    local lines = {}
+    for _, card in ipairs(view.shelves.pools.cards) do
+        lines[card.title:GetText()] = card.title.more > 0 and 2 or 1
+    end
+    equal(lines["Argent Dawn"], 1)
+    equal(lines["Durotar Supply and Logistics"], 2)
     local chosen = view.shelves.shown.key
     pad.press("PAD1")
     equal(mouse.selected, chosen)
