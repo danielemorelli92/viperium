@@ -10,6 +10,8 @@ local Hud = addon.DungeonWalkHud
 local PAD, FACE = Hud.pad, Hud.face
 local HEADER, ROW = Window.header, 28
 local ABILITIES = 4
+-- Between the map and the words beside it.
+local GUTTER = 14
 
 local function abilityRow(card, index)
     local row = card.abilities[index]
@@ -96,28 +98,40 @@ local function phaseAbilities(guide, phase)
     return list
 end
 
-function Hud:strategy(boss, y, drawn)
-    local card, guide = self.card, Guide.boss(self.key, boss[1])
+-- The phase of the fight shown and what to look out for in it; nil without a guide.
+local function stage(self, boss)
+    local guide = Guide.boss(self.key, boss[1])
+    if guide and self.phaseOf ~= boss[1] then
+        self.phaseOf, self.phase = boss[1], 1
+    end
+    return guide, guide and guide.phases and guide.phases[self.phase]
+end
+
+-- Where everyone stands; returns the height it takes.
+function Hud:sketch(boss, y)
+    local guide, phase = stage(self, boss)
+    if not guide then
+        return 0
+    end
+    local drawing = phase and phase.draw or guide.draw or Diagram.scenes[guide.plan]
+    -- Taller than on the page: the labels do not shrink with the drawing.
+    local least = math.max(230, 126 * 530 / self.inner)
+    drawing = setmetatable({ height = math.max(least, drawing.height or 0) }, { __index = drawing })
+    return self:draw(drawing, y, self:group(boss[1]))
+end
+
+-- What to answer, no more than `most`; of a boss in front also the phase, to choose.
+function Hud:abilityRows(boss, y, most)
+    local card, guide, phase = self.card, stage(self, boss)
     if not guide then
         return y
     end
     local abilities = guide.abilities
-    if drawn then
-        if self.phaseOf ~= boss[1] then
-            self.phaseOf, self.phase = boss[1], 1
-        end
-        local phase = guide.phases and guide.phases[self.phase]
-        if phase then
-            abilities = phaseAbilities(guide, phase)
-            y = #guide.phases > 1 and self:phaseButtons(guide.phases, y) or y
-        end
-        local drawing = phase and phase.draw or guide.draw or Diagram.scenes[guide.plan]
-        -- Taller than on the page: the labels do not shrink with the drawing.
-        local least = math.max(230, 126 * 530 / self.inner)
-        drawing = setmetatable({ height = math.max(least, drawing.height or 0) }, { __index = drawing })
-        y = y + self:draw(drawing, y, self:group(boss[1]))
+    if phase and not self.plan.below then
+        abilities = phaseAbilities(guide, phase)
+        y = #guide.phases > 1 and self:phaseButtons(guide.phases, y) or y
     end
-    for index = 1, math.min(ABILITIES, #abilities) do
+    for index = 1, math.min(most, #abilities) do
         local ability, row = abilities[index], abilityRow(card, index)
         local name, icon = Guide.spell(self.core.platform, ability)
         row.title, row.advice = Widgets.display(name), ability.advice
@@ -130,7 +144,7 @@ function Hud:strategy(boss, y, drawn)
         end
         Theme.setChip(row.chip, Guide.actions[ability.action], L.dungeonGuideActions[ability.action])
         row:ClearAllPoints()
-        row:SetPoint("TOPLEFT", PAD, -y)
+        row:SetPoint("TOPLEFT", self.left, -y)
         row:SetWidth(self.inner)
         Theme.fitText(row.name, row.title, "meta", self.inner - 34 - (row.chip:GetWidth() or 0))
         row:Show()
@@ -162,7 +176,7 @@ function Hud:choice(plan, y)
         end
         local height = 30 + math.max(14, math.ceil(row.about:GetStringHeight() or 0))
         row:ClearAllPoints()
-        row:SetPoint("TOPLEFT", PAD, -y)
+        row:SetPoint("TOPLEFT", self.left, -y)
         row:SetSize(self.inner, height)
         y = y + height + 4
     end
@@ -205,7 +219,7 @@ function Hud:stepList(plan, y)
             self:update()
         end
         row:ClearAllPoints()
-        row:SetPoint("TOPLEFT", PAD, -y)
+        row:SetPoint("TOPLEFT", self.left, -y)
         row:SetSize(self.inner, 22)
         y = y + 23
     end
@@ -261,7 +275,7 @@ function Hud:detours(plan, y)
             self:update()
         end
         row:ClearAllPoints()
-        row:SetPoint("TOPLEFT", PAD, -y)
+        row:SetPoint("TOPLEFT", self.left, -y)
         local height = 8 + math.max(14, math.ceil(row.name:GetStringHeight() or 0))
         row:SetSize(self.inner, height)
         y = y + height + 2
@@ -280,7 +294,8 @@ end
 function Hud:dress(plan, collapsed)
     local card = self.card
     local width, percent = self:measures()
-    self.width, self.inner = width, width - 2 * PAD
+    self.width = width
+    self:column(PAD, width - 2 * PAD)
     card:SetWidth(width)
     Window.setBadge(card, width >= 300)
     Window.setOpacity(card, 1 - percent / 100)
@@ -345,7 +360,7 @@ function Hud:folded(plan, subject, top)
     card.kind:Hide()
     card.room:Hide()
     card.title:Hide()
-    self:settle(y)
+    return y
 end
 
 -- What there is to do, in a word with its colour, and the room of the group.
@@ -368,7 +383,7 @@ function Hud:heading(plan, subject, y)
     -- Where the client names no room it may give the name of the dungeon.
     local named = self.room ~= addon.DungeonCatalogue.name(self.core.platform, self.key)
     card.room:ClearAllPoints()
-    card.room:SetPoint("TOPRIGHT", -PAD, -y)
+    card.room:SetPoint("TOPRIGHT", card, "TOPLEFT", self.left + self.inner, -y)
     card.room:SetWidth(self.inner - kindWidth - 6)
     Theme.fitText(card.room, named and self.room or "", "meta", self.inner - kindWidth - 6)
     card.room:Show()
@@ -396,15 +411,93 @@ function Hud:title(plan, subject, y)
     if face then
         card.face:Show()
         card.face:ClearAllPoints()
-        card.face:SetPoint("TOPLEFT", PAD, -y)
+        card.face:SetPoint("TOPLEFT", self.left, -y)
         addon.BossPortrait.set(card.face, self.core.platform, face)
         card.face.badge:Hide()
     end
     local title = not plan.step and self:overTitle() or face and Widgets.display(face.name) or plan.step.title
-    self:writeTitle(title, y + (face and 11 or 0), face and PAD + FACE + 8 or PAD)
+    self:writeTitle(title, y + (face and 11 or 0), face and self.left + FACE + 8 or self.left)
     y = y + (face and FACE + 8 or 22)
     local way = self:wayText(plan, subject)
     return way and y + self:write(card.way, way, y) + 6 or y
+end
+
+-- The map or the drawing of a fight, above the words or, in a wide window, beside them: then
+-- the words go on in what is left. Returns where the words start and where the map ends.
+function Hud:illustrate(plan, subject, top)
+    local wide, drawn = self.inner
+    if self.aside then
+        self:column(PAD, math.max(150, math.floor((wide - GUTTER) * 0.52)))
+    end
+    if subject.strategy then
+        drawn = self:sketch(subject.boss, top)
+    else
+        drawn = self:drawMap(plan, top)
+    end
+    if not self.aside then
+        return top + drawn, top + drawn
+    end
+    local taken = drawn > 0 and self.mapWidth + GUTTER or 0
+    self:column(PAD + taken, wide - taken)
+    return top, top + drawn
+end
+
+-- How much the window shows, from everything to one line, when the player made it low.
+-- 1: without advice and detours; 2: without quests, floors and the lesser buttons;
+-- 3: without the map, only the step and what to press; 4: one line.
+local levels = 4
+
+function Hud:compose(plan, subject, top, level, limit)
+    local card, step = self.card, plan.step
+    self:hideParts()
+    self:column(PAD, self.width - 2 * PAD)
+    self.level, self.mapHeight = level, nil
+    if level == levels then
+        return self:folded(plan, subject, top)
+    end
+    local _, _, ceiling = self:measures()
+    local map = step ~= nil and level < 3 and not self:saved().unmapped
+    self.aside = map and Window.beside(self.width, ceiling)
+    self.mapLimit = limit
+    if self.aside then
+        self.mapLimit = ceiling and math.max(Window.leastMap, ceiling - top - 2 * PAD) or nil
+    end
+    local y, bottom, strip = top + 9, 0, nil
+    if self.aside then
+        y, bottom = self:illustrate(plan, subject, y)
+        strip = self.left - 9
+    end
+    local tone
+    y, tone = self:heading(plan, subject, y)
+    y = self:title(plan, subject, y)
+    Window.placeStep(card, top, y + 3, tone, strip)
+    y = y + 11
+    if map and not self.aside then
+        y = self:illustrate(plan, subject, y)
+    end
+    if subject.strategy then
+        y = self:abilityRows(subject.boss, y, level < 2 and ABILITIES or 2)
+    elseif step then
+        if level < 2 and map then
+            y = plan.page and self:pageButtons(plan, y) or self:floorButtons(plan, y)
+        end
+        if level < 2 and (not plan.page or plan.last) then
+            y = self:notes(plan, y)
+        end
+        if level < 2 and plan.below then
+            y = self:abilityRows(subject.boss, y, ABILITIES)
+        end
+    end
+    if not subject.fight then
+        if level == 0 and #plan.asides > 0 then
+            y = self:detours(plan, y)
+        end
+        y = self:actions(plan, y, subject) + PAD
+    else
+        y = y + 4
+    end
+    -- Beside the words the map has its own height.
+    return math.max(y, bottom), not self.aside and not subject.strategy and self.mapHeight or nil
 end
 
 function Hud:refresh()
@@ -424,10 +517,12 @@ function Hud:refresh()
     local subject = self:subject(plan)
     local top = self:tuning(HEADER + 1 + Window.progress)
     if collapsed then
-        return self:folded(plan, subject, top)
+        return self:settle(self:folded(plan, subject, top))
     end
-    local y, tone = self:heading(plan, subject, top + 9)
     if subject.choosing or subject.listing then
+        -- What there is to choose from is never cut.
+        self.aside, self.mapLimit = nil, nil
+        local y, tone = self:heading(plan, subject, top + 9)
         local route = Walk.route(self.run)
         local title = subject.choosing and texts.chooseTitle or route and route.name or texts.stepsTitle
         self:writeTitle(title, y)
@@ -435,24 +530,10 @@ function Hud:refresh()
         y = y + 33
         return self:settle(subject.choosing and self:choice(plan, self:overview(y)) or self:stepList(plan, y))
     end
-    y = self:title(plan, subject, y)
-    Window.placeStep(card, top, y + 3, tone)
-    y = y + 11
-    if subject.strategy then
-        y = self:strategy(subject.boss, y, true)
-    elseif plan.step then
-        y = y + self:drawMap(plan, y)
-        y = plan.page and self:pageButtons(plan, y) or self:floorButtons(plan, y)
-        y = (not plan.page or plan.last) and self:notes(plan, y) or y
-        y = plan.below and self:strategy(subject.boss, y) or y
-    end
-    if subject.fight then
-        return self:settle(y + 4)
-    end
-    if #plan.asides > 0 then
-        y = self:detours(plan, y)
-    end
-    self:settle(self:actions(plan, y, subject) + PAD)
+    local _, _, ceiling = self:measures()
+    self:settle(Window.fit(ceiling, levels, function(level, limit)
+        return self:compose(plan, subject, top, level, limit)
+    end))
 end
 
 -- One row: what to press when the step is over, in gold, how to face the boss,
@@ -483,16 +564,21 @@ function Hud:actions(plan, y, subject)
         shown[2] = card.peek
     end
     -- Three words and the signs do not fit in a narrow window: two rows.
-    if ahead and self.width < 300 then
+    if ahead and self.inner < 276 and self.level < 2 then
         y = self:placeActions(y, shown, card.done) + 6
         shown = {}
     end
-    shown[#shown + 1] = card.list
+    if self.level < 2 then
+        shown[#shown + 1] = card.list
+    end
     if plan.optional then
         shown[#shown + 1] = card.skip
     end
     if next(self.run.done) or next(self.run.skipped) then
         table.insert(shown, 1, card.back)
+    end
+    if self.level > 2 or self:saved().unmapped then
+        shown[#shown + 1] = card.show
     end
     shown[#shown + 1] = card.guide
     return self:placeActions(y, shown, card.done)

@@ -95,10 +95,11 @@ function Window.setOpacity(card, opacity)
     end
 end
 
---- The corner to drag for the width; the height follows from what is shown.
---- `options` = { tip, start, change(width), reset }: `start` returns the width
---- and the height now, `change` gets the width asked for, `reset` answers a
---- double click.
+--- The corner to drag for the width and the height.
+--- `options` = { tip, start, change(width, height), reset }: `start` returns the width
+--- and the height now, `change` gets those asked for, `reset` answers a double click.
+--- The height is nil until the hand goes up or down: who only wants a wider window
+--- does not fix its height.
 function Window.addGrip(card, options)
     local grip = CreateFrame("Button", nil, card)
     grip:SetSize(14, 14)
@@ -125,15 +126,14 @@ function Window.addGrip(card, options)
         Theme.hideTooltip()
         local x, y = cursor()
         local width, height = options.start()
-        local before = width
+        local before, tall = width, nil
         grip:SetScript("OnUpdate", function()
             local nowX, nowY = cursor()
-            -- Along the side or down: the larger of the two moves counts.
-            local across, down = nowX - x, (y - nowY) * width / math.max(1, height)
-            local wanted = math.floor(width + (math.abs(across) >= math.abs(down) and across or down) + 0.5)
-            if math.abs(wanted - before) >= 3 then
-                before = wanted
-                options.change(wanted)
+            local wide, high = math.floor(width + nowX - x + 0.5), math.floor(height + y - nowY + 0.5)
+            high = (tall or math.abs(high - height) >= 10) and high or nil
+            if math.abs(wide - before) >= 3 or high and math.abs(high - (tall or 0)) >= 3 then
+                before, tall = wide, high
+                options.change(wide, high)
             end
         end)
     end)
@@ -143,6 +143,39 @@ function Window.addGrip(card, options)
     Theme.hint(grip, options.tip, options.lines)
     card.grip = grip
     return grip
+end
+
+--- Whether the map goes beside the words instead of above them: a window wide enough for
+--- two columns, sooner when the player made it low.
+function Window.beside(width, height)
+    return width >= 440 or height ~= nil and width >= 340 and height < width
+end
+
+-- Below this height a map says nothing.
+Window.leastMap = 96
+
+--- Draws the content within the height the player chose, or as tall as it is without one.
+--- `draw(level, map)` places the parts left at that level, from 0, all of them, to
+--- `levels`, one line, with the map no taller than `map`, and returns the height reached
+--- and that of a map that may be made smaller. First the map shrinks, then the parts go.
+function Window.fit(ceiling, levels, draw)
+    local level = 0
+    local height, map = draw(level)
+    while ceiling and height > ceiling do
+        local left = map and map - (height - ceiling)
+        if left and left >= Window.leastMap then
+            height = draw(level, left)
+            if height <= ceiling + 2 then
+                break
+            end
+        end
+        if level == levels then
+            break
+        end
+        level = level + 1
+        height, map = draw(level)
+    end
+    return height
 end
 
 --- A line to choose a measure of the window: its name, less, the value, more.
@@ -217,11 +250,12 @@ function Window.addStep(card)
     card.strip = Theme.rectangle(card, colors.gold, "BORDER")
 end
 
-function Window.placeStep(card, top, bottom, color)
+--- From `left` where a map stands beside it.
+function Window.placeStep(card, top, bottom, color, left)
     local height = math.max(1, bottom - top)
     for _, region in ipairs({ card.step, card.strip }) do
         region:ClearAllPoints()
-        region:SetPoint("TOPLEFT", card, "TOPLEFT", 1, -top)
+        region:SetPoint("TOPLEFT", card, "TOPLEFT", left or 1, -top)
         region:SetHeight(height)
     end
     card.step:SetPoint("TOPRIGHT", card, "TOPRIGHT", -1, -top)

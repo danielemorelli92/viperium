@@ -6,7 +6,6 @@ local colors, texts = addon.Theme.colors, addon.L.dungeonWalk
 local Theme, Window = addon.Theme, addon.GuideWindow
 local Walk, Guide, Return = addon.DungeonWalk, addon.DungeonGuide, addon.DungeonWalkReturn
 local Hud = addon.DungeonWalkHud
-local PAD = Hud.pad
 
 -- The entrance hall: from the portal or from the door the group comes out of, in
 -- green, to the door to take, in gold.
@@ -31,9 +30,12 @@ end
 local near = { width = 260, most = 450, shape = 0.72, edge = 0.14 }
 
 -- The part of a floor to look at: the boss and as much of the way to him as fits, from its
--- end back; `own` is the width for a step of a small floor. Nil where the floor is hardly larger than that, or what matters is all over it.
-function Hud.closeUp(level, way, goals, own)
+-- end back; `own` is the width for a step of a small floor, `shape` the height for its width
+-- in a low window. Nil where the floor is hardly larger than that, or what matters is all
+-- over it.
+function Hud.closeUp(level, way, goals, own, shape)
     local area, least = level.area, own or near.width
+    shape = shape or near.shape
     if not (area and way) or area[3] < least * 1.25 then
         return nil
     end
@@ -45,7 +47,7 @@ function Hud.closeUp(level, way, goals, own)
     end
     local function fits(l, r, t, b, width)
         local room = 1 - 2 * near.edge
-        return r - l <= width * room and b - t <= width * near.shape * room
+        return r - l <= width * room and b - t <= width * shape * room
     end
     left, right, top, bottom = grow(way[#way - 1], way[#way])
     for _, goal in ipairs(goals) do
@@ -72,9 +74,9 @@ function Hud.closeUp(level, way, goals, own)
     if fits(l, r, t, b, most) then
         left, right, top, bottom = l, r, t, b
         local room = 1 - 2 * near.edge
-        width = math.max(width, (r - l) / room, (b - t) / room / near.shape)
+        width = math.max(width, (r - l) / room, (b - t) / room / shape)
     end
-    local height = width * near.shape
+    local height = width * shape
     -- Within the floor, where it is larger than the view.
     local function start(from, to, size, whole)
         local at = (from + to - size) / 2
@@ -184,8 +186,13 @@ end
 
 -- Puts a drawing in the window; `choose` answers a click on a boss.
 function Hud:draw(drawing, y, group, choose)
-    local map = self.card.map
-    local height = map:set(self.core.platform, drawing, self.inner, group, function(id)
+    local map, width = self.card.map, self.inner
+    -- Within the height left for it the whole drawing is smaller, in the middle.
+    local natural = (drawing.height or 260) * math.min(1.35, width / 530)
+    if self.mapLimit and natural > self.mapLimit then
+        width = math.max(math.min(width, 150), math.floor(width * self.mapLimit / natural))
+    end
+    local height = map:set(self.core.platform, drawing, width, group, function(id)
         return self:group(id)
     end, choose)
     for _, pool in pairs(map.pools) do
@@ -194,8 +201,9 @@ function Hud:draw(drawing, y, group, choose)
         end
     end
     map.pane:ClearAllPoints()
-    map.pane:SetPoint("TOPLEFT", PAD, -y)
+    map.pane:SetPoint("TOPLEFT", self.left + (self.aside and 0 or math.floor((self.inner - width) / 2)), -y)
     map.pane:Show()
+    self.mapWidth, self.mapHeight = width, height
     return height + 8
 end
 
@@ -286,7 +294,9 @@ function Hud:drawMap(plan, y)
     end
     local height, plans = level.height, level.plan
     local move, across = nil, 1
-    local view = not page and Hud.closeUp(level, way, goals, step.zoom)
+    local shape = self.mapLimit and math.max(0.42, math.min(near.shape, self.mapLimit / self.inner))
+        or near.shape
+    local view = not page and Hud.closeUp(level, way, goals, step.zoom, shape)
     if view and not self:saved().whole then
         local placed
         move, placed, plans = enlarge(level, view)
@@ -295,7 +305,7 @@ function Hud:drawMap(plan, y)
         end
         shapes, tokens, way = placed(shapes), placed(tokens), move(Hud.within(way, view))
         picture = picture and partOf(picture, view)
-        height = 530 * near.shape
+        height = 530 * shape
         across = view[2] - view[1]
     end
     local ramp = {}
@@ -313,6 +323,7 @@ function Hud:drawMap(plan, y)
     -- On a painted map the dots lie on a dark road.
     local road = way and { { width = 20, points = way, tint = "dark" }, unpack(ramp) }
     local corner = view and addon.DungeonGuideDiagram.corner(way, tokens) or nil
+    local north = level.area and addon.DungeonGuideDiagram.corner(way or {}, tokens, corner)
     height = self:draw(
         {
             ground = level.ground,
@@ -321,7 +332,7 @@ function Hud:drawMap(plan, y)
             picture = picture,
             road = road,
             -- Where to say that the north is up, away from the sign of the view.
-            north = level.area and addon.DungeonGuideDiagram.corner(way or {}, tokens, corner),
+            north = north,
             room = plan.room,
             goals = wanted,
             shapes = shapes,
@@ -345,6 +356,7 @@ function Hud:drawMap(plan, y)
     if view then
         self:viewButton(corner)
     end
+    self:hideButton(corner or addon.DungeonGuideDiagram.corner(way or {}, tokens, north), view)
     for _, pool in pairs(self.card.map.pools) do
         for _, token in ipairs(pool) do
             local id = token.group and (tied[token.group.id] or token.group.id)
@@ -378,6 +390,21 @@ function Hud:viewButton(corner)
         corner[2] == 1 and -4 or 4,
         corner[3] == 1 and 4 or -4
     )
+    control:Show()
+end
+
+-- The sign that puts the map away, in a free corner or beside the one of the view.
+function Hud:hideButton(corner, beside)
+    local control, map = self.card.hide, self.card.map.pane
+    control:SetFrameLevel((map:GetFrameLevel() or 1) + 12)
+    control:ClearAllPoints()
+    local right, bottom = corner[2] == 1, corner[3] == 1
+    if beside then
+        local side, other = right and "RIGHT" or "LEFT", right and "LEFT" or "RIGHT"
+        control:SetPoint(side, self.card.view, other, right and -4 or 4, 0)
+    else
+        control:SetPoint(corner[1], map, corner[1], right and -4 or 4, bottom and 4 or -4)
+    end
     control:Show()
 end
 
@@ -468,7 +495,7 @@ function Hud:floorButtons(plan, y)
         shown[slot] = control
     end
     -- More than four do not fit in one line, in a narrow window more than three.
-    if #shown > (self.width < 300 and 3 or 4) then
+    if #shown > (self.inner < 276 and 3 or 4) then
         local half = math.ceil(#shown / 2)
         y = self:placeButtons(y, { unpack(shown, 1, half) }) + 4
         shown = { unpack(shown, half + 1) }
