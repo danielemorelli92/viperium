@@ -160,7 +160,7 @@ test("silence: a question that leaves as another starts to fight is answered too
     local made = publish(author)
     world:step(60)
     other.silenced = nil
-    local before = addon.CalendarWire.prefix, other.core.silence.askedAt
+    local before = other.core.silence.askedAt
     while other.core.silence.askedAt == before do
         world:step(0.5)
     end
@@ -171,6 +171,32 @@ test("silence: a question that leaves as another starts to fight is answered too
     author.silenced = nil
     world:step(180)
     equal(has(other, made), true)
+end)
+
+test("silence: a question lost in a fight is not hidden by one of another service after it", function()
+    local world, players = tools.guild(5)
+    local author, other = players[1], players[3]
+    world:step(150)
+    author.inside = true
+    author.core.platform.api.IsInInstance = function()
+        return author.inside, author.inside and "raid" or "none"
+    end
+    other.silenced = true
+    world:step(5)
+    local event = calendar.create(author.core)
+    world:step(60)
+    author.silenced = true
+    world:step(5)
+    other.silenced = nil
+    world:step(120)
+    author.silenced = nil
+    world:step(20)
+    other.core.announcements.transport:enqueue({ "H" })
+    world:step(20)
+    equal(other.core.calendar:get(event), nil)
+    author.inside = false
+    world:step(180)
+    equal(other.core.calendar:get(event) ~= nil, true)
 end)
 
 test("silence: who logs in during a boss is answered also when it says something first", function()
