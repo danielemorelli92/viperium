@@ -389,7 +389,7 @@ function View:arrange(x, y, width)
     put(self.hint, content, x, y + 24, width)
     y = y + 44
     local shown = self.gearCount > 0
-    local name = math.min(130, math.floor(width * 0.26))
+    local name = math.min(130, math.floor(width * 0.24))
     local seen, percent = 84, 44
     local role = 72
     local count = name + role + 12
@@ -403,6 +403,10 @@ function View:arrange(x, y, width)
     }
     for index, head in ipairs(self.heads) do
         put(head, content, x + columns[index][1], y, columns[index][2])
+        Theme.fitText(head, L.boardGearHeads[index], "meta")
+        if index == 3 and Theme.textWidth(head) > columns[index][2] then
+            Theme.fitText(head, L.boardGearMuchShort, "meta")
+        end
         head:SetShown(shown)
     end
     y = y + (shown and 18 or 0)

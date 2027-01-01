@@ -147,7 +147,7 @@ function View:drawMember(row, item)
     Theme.setOutline(row.edges, item.wants and colors.selectedEdge or colors.panelEdge)
     row.token:set(item.person, item.role)
     local level = item.person.member and item.person.member.level
-    Theme.setText(row.name, colored(item.person) .. (level and "  " .. level or ""))
+    Theme.fitText(row.name, colored(item.person) .. (level and "  " .. level or ""), "body")
     Theme.setText(row.note, className(self.core, item.person) or "")
 end
 

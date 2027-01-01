@@ -26,6 +26,9 @@ local names = {
     zone = function(platform, id)
         return addon.NameCatalog.zoneName(platform, id)
     end,
+    build = function(_, id)
+        return L.reportClient:format(id)
+    end,
     spell = function(platform, id)
         local spells = platform.api.C_Spell
         local name = spells and platform:read(spells.GetSpellName, id)

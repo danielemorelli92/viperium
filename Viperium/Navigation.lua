@@ -89,14 +89,26 @@ function Navigation.isTracked(platform, id)
         and platform:read(log.GetQuestWatchType, id) ~= nil
 end
 
--- Opens the map on a journal quest; false when the client cannot.
+-- Opens the map on a journal quest; false when the client cannot. With the
+-- gamepad interface the page of the quest cannot be opened by an addon without
+-- a refusal later (GameWindows.lua): the map opens on the zone of the quest,
+-- which becomes the followed one.
 function Navigation.openQuest(platform, id)
     local open = platform.api.QuestMapFrame_OpenToQuestDetails
     if type(open) ~= "function" or inCombat(platform) then
         return false
     end
+    if addon.GameWindows.gamepad(platform) then
+        local map = platform:read(platform.api.GetQuestUiMapID, id, true)
+        if not addon.WorldMap.show(platform, map) then
+            return false
+        end
+        Navigation.focusQuest(platform, id)
+        return true
+    end
     addon.WorldMap.makeRoom()
     platform:read(open, id)
+    addon.GameWindows.did(platform, "quest")
     return true
 end
 

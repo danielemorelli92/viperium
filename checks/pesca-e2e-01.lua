@@ -54,6 +54,7 @@ end
 addon.Widgets = {button = button, itemIcon = noop, setItem = noop, display = function(value) return value end, span = noop,
     memberName = function(member) return member and member.target or addon.L.none end}
 addon.LoadingView = {new = function() return {pane = frame(), set = noop} end}
+addon.ChoiceList = {dropdown = frame}
 addon.NamePicker = {new = function() return {close = noop} end, caption = noop, dropdown = frame, upcoming = function() return {} end}
 addon.DatePicker = {new = function() return {set = noop, close = noop, field = function() return {frame = frame(), set = noop} end, frame = frame()} end}
 addon.CalendarForm = {new = function() return {frame = frame()} end}

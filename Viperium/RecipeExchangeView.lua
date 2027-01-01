@@ -72,7 +72,7 @@ function View.new(core, parent, heading)
             self:refresh()
         end
     end)
-    self.skills = CreateFrame("DropdownButton", nil, pane, "WowStyle1DropdownTemplate")
+    self.skills = addon.ChoiceList.dropdown(pane)
     self.skills:SetPoint("RIGHT", self.search, "LEFT", -10, 0)
     self.skills:SetSize(170, 30)
     self.skills:SetupMenu(function(_, menu)
@@ -143,7 +143,7 @@ function View:whisper(owner)
     local member = core:verified() and owner and core.roster.members[owner]
     local chat = core.platform.api.ChatFrameUtil
     if member and chat then
-        core.platform:read(chat.SendTell, member.target)
+        addon.GameWindows.whisper(core.platform, member.target)
     end
 end
 

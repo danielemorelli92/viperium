@@ -14,6 +14,8 @@ local function page(name, run)
         local kept = core.guild.crafting
         core.guild.crafting = { shared = {}, personal = {}, artisans = kept.artisans, intents = {} }
         core.crafting.listCache = nil
+        -- The widths below are those of the page beside the narrow menu.
+        core.settings.railWide = nil
         stage.resize(1120, 720)
         ui:navigate("overview")
         local ok, problem = xpcall(function()

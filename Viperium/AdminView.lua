@@ -122,7 +122,7 @@ end
 -- The menu with the guild ranks that `role` can have.
 function AdminView:buildRankMenu(row, role)
     local core = self.core
-    local menu = CreateFrame("DropdownButton", nil, row, "WowStyle1DropdownTemplate")
+    local menu = addon.ChoiceList.dropdown(row)
     menu:SetSize(140, 26)
     menu:SetDefaultText(L.none)
     menu:SetSelectionText(function()

@@ -52,7 +52,9 @@ local function writeCard(card, find, width)
         [card.gain] = table.concat(parts, " · "),
         [card.source] = find.source or "",
     }) do
-        local space = math.max(1, region == card.name and room - effort or room)
+        -- The last line has nothing beside it: it goes nearer to the edge.
+        local space =
+            math.max(1, region == card.name and room - effort or region == card.source and room + 6 or room)
         region:SetWidth(space)
         Theme.fitText(region, text, region == card.name and "body" or "meta", space)
     end

@@ -49,11 +49,15 @@ Reports.pace, Reports.settle, Reports.spread, Reports.wanted = 5, 30, 300, 4
 --   start, finish  who gives a quest and who takes it back
 --   loot           an item of a boss that the data gives to another or to none
 --   gain           the reputation a quest gave
+--   blocked        something of the addon that the client refused
+--                  (GameWindows.lua): `subject` is the build of the client,
+--                  `amount` how often and `npc` the state, see `blocked` below
 local kinds = {
     start = { subject = "quest", place = true },
     finish = { subject = "quest", place = true },
     loot = { subject = "item" },
     gain = { subject = "quest", amount = 100000 },
+    blocked = { subject = "build", amount = 100000, text = 160 },
 }
 
 --- { id, at, mark, version, kind, subject, map, x, y, npc, amount, text }: the
@@ -81,7 +85,7 @@ local function valid(row, at)
         and addon.isInteger(row.y, 0, limit)
         and addon.isInteger(row.amount, 0, spec.amount or 0)
         and addon.isInteger(row.npc, 1, 100000000)
-        and addon.Profile.validText(row.text, Reports.maximumText)
+        and addon.Profile.validText(row.text, spec.text or Reports.maximumText)
         and not row.text:find("|", 1, true)
 end
 
@@ -260,6 +264,24 @@ function Reports:file(row)
     return true
 end
 
+--- One refusal of the client, from GameWindows.lua. The text has no name of a
+--- player: event, function, page, what was done before and the marked values.
+--- `npc` is 1, 2 more with the gamepad interface and 4 more in combat.
+function Reports:blocked(row)
+    local build = tonumber(self.core.build and self.core.build.build)
+    local text = table.concat({ row.event, row.method, row.page, row.after }, " ")
+    if row.marks ~= "" then
+        text = text .. " " .. row.marks
+    end
+    return self:file({
+        kind = "blocked",
+        subject = "build:" .. (build or 1),
+        npc = 1 + (row.gamepad and 2 or 0) + (row.combat and 4 or 0),
+        amount = row.count,
+        text = text:sub(1, kinds.blocked.text),
+    })
+end
+
 --- QUEST_DETAIL ("start") and QUEST_COMPLETE ("finish"): whoever gives or
 --- takes back a quest stands somewhere else than published.
 function Reports:quest(role)
@@ -318,6 +340,11 @@ end
 
 --- The published value a report disagrees with, as text; "none" without one.
 function Reports.mark(row)
+    -- Each refusal is one report for each version: a later one that still has
+    -- it is news.
+    if row.kind == "blocked" then
+        return row.version .. " " .. row.text
+    end
     local id = tonumber(row.subject:match("%d+"))
     if row.kind == "loot" then
         local creatures = addon.DataWatch.droppedBy(id)
@@ -334,6 +361,9 @@ end
 
 --- Whether the data of this version agrees with a report.
 function Reports.corrected(platform, row)
+    if row.kind == "blocked" then
+        return false
+    end
     local id = tonumber(row.subject:match("%d+"))
     if row.kind == "loot" then
         return addon.DataWatch.drops({ row.npc }, id) ~= false

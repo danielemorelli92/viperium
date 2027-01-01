@@ -332,7 +332,10 @@ function Search:openNative()
     local api = self.platform.api
     if self.platform:inCombat() then
         return "outsideCombat"
+    elseif addon.GameWindows.gamepad(self.platform) then
+        return "outsideOpenFinder"
     end
+    addon.GameWindows.did(self.platform, "finder")
     if
         type(api.LFGVanilla_ToggleFrame) ~= "function"
         and type(api.GroupFinderVanillaStyle_LoadUI) == "function"

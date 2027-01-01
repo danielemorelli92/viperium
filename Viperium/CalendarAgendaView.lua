@@ -55,7 +55,7 @@ function View:buildRow(index)
     row.answer = Theme.actionButton(row, "secondary", "", buttonWidth, open, 28)
     row.answer:SetPoint("RIGHT", -inset, 0)
     row.seats = Theme.text(row, "body", colors.muted)
-    row.seats:SetPoint("RIGHT", row.answer, "LEFT", -14, 0)
+    row.seats:SetPoint("RIGHT", row.answer, "LEFT", -10, 0)
     row.seats:SetWordWrap(false)
     self.eventButtons[index] = row
     return row
@@ -114,8 +114,9 @@ function View:drawRow(control, row, at, width)
         control.seats:SetTextColor(unpack(missing and colors.goldTitle or colors.muted))
     end
     for _, text in ipairs({ control.title, control.meta }) do
-        text:SetPoint("RIGHT", wide and control.seats or control.answer, "LEFT", -10, 0)
+        text:SetPoint("RIGHT", wide and control.seats or control.answer, "LEFT", -6, 0)
     end
+    Theme.fitText(control.meta, control.meta:GetText(), "meta")
 end
 
 function View:refreshList(first, finish, width, height)

@@ -94,7 +94,9 @@ function ProfileView:buildHeader(openCrafting, openComparison)
         end
     end, 34)
     self.invite = action(L.profileInvite, 86, party and party.InviteUnit, true)
-    self.contact = action(L.profileContact, 96, chat and chat.SendTell, false)
+    self.contact = action(L.profileContact, 96, function(name)
+        addon.GameWindows.whisper(core.platform, name)
+    end, false)
     self.segments = Theme.segmentedBar(pane, 32, function(key)
         if key ~= self.section then
             self:selectTab(key)
