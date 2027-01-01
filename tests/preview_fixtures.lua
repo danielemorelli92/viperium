@@ -2398,14 +2398,21 @@ function Fixtures.views(ui, client)
         return function()
             local view = ui.search
             view.field:SetText(text)
+            view:draw()
             for _ = 1, 60 do
                 view.index:advance()
             end
+            -- The group finder of the previews knows four dungeons only.
+            view.index:expedition("upperBlackrockSpire")
+            view.index.expeditions.upperBlackrockSpire = { id = 105, name = "Upper Blackrock Spire" }
             view:draw()
         end
     end
     page("cerca", "search")
     page("cerca-risultati", "search", { cerca("ma") })
+    page("cerca-dungeon", "search", { cerca("ubrs") })
+    page("cerca-sigla", "search", { cerca("sm") })
+    page("cerca-capitolo", "search", { cerca("talenti") })
     page("cerca-nulla", "search", { cerca("qwzx") })
     page("avventure-gruppi", "groups")
     local function scholomance()

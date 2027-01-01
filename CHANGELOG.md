@@ -3,6 +3,10 @@
 ## Unreleased
 
 - **Menu**: who installs the addon now starts with the wide menu, signs and names; who already has it keeps the menu as it is. An entry with a number opens the page the number belongs to, and who is already in that entry stays where they are. With the wide menu the pages cut no text that the narrow one shows whole.
+- **Cerca** understands the words players use: **ubrs**, **sm lib**, **talenti**, **conciatura**, **bis**, **quest**, **chiave** open what they mean. The best answer comes first, and Enter opens it.
+  - One dungeon brings its access, its quests and **Cerca compagni per …** with it.
+  - Before typing there are six shortcuts: the dungeon of the level, the guide of the class, Percorso BIS, the next event, Cerca compagni and Opzioni.
+  - From chat **/vm ubrs** searches at once and **/vm cerca** opens the page. The search of the other addons of the guild is now **/vm sincronizza**; **/vm aiuto** lists the commands.
 
 ## 3.119.0
 

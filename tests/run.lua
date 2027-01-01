@@ -112,6 +112,7 @@ local suites = {
     "recruiting",
     "random_recruiting",
     "search_index",
+    "search_words",
     "map_art",
     "reward_sources",
     "releases",

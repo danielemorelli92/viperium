@@ -42,6 +42,14 @@ local pageViews = {
     diagnostics = addon.DiagnosticsView,
 }
 
+-- The form of a request for an expedition, in "Cerca compagni".
+local function beginGroup(ui, activity)
+    local groups = ui:goTo("groups")
+    if groups then
+        groups:begin("dungeon", activity)
+    end
+end
+
 -- The way between the list of dungeons, a dungeon and its encounters.
 local function dungeonPages(ui)
     return {
@@ -65,10 +73,7 @@ local function dungeonPages(ui)
             ui:navigate("dungeonQuests", nil, { key = key, quest = quest })
         end,
         group = function(activity)
-            local groups = ui:goTo("groups")
-            if groups then
-                groups:begin("dungeon", activity)
-            end
+            beginGroup(ui, activity)
         end,
         upgrade = function(id)
             ui:navigate("upgrades", nil, { id = id })
@@ -245,6 +250,44 @@ function makers.search(ui, make)
             ui:openRecipe(recipe, member)
         end,
         member = member,
+        -- The places that only the words of SearchWords reach.
+        access = function(key)
+            ui:navigate("rewardAccess", nil, key)
+        end,
+        quests = function(key)
+            ui:navigate("activities", nil, { dungeonKey = key, chapter = "quests" })
+        end,
+        group = function(activity)
+            beginGroup(ui, activity)
+        end,
+        profession = function(id)
+            ui:navigate("rewardRecipeMaterials", nil, { id = id })
+        end,
+        chapter = function(section)
+            ui:openTab("classGuide")
+            local guide = ui.classGuide
+            if ui.page == "classGuide" and guide and guide.build then
+                guide:open(section)
+            end
+        end,
+        reserves = function(key)
+            local calendar = ui:goTo("calendar")
+            if calendar then
+                calendar:openReserves(key)
+            end
+        end,
+        event = function(key)
+            ui:navigate("calendar", nil, key)
+        end,
+        news = function()
+            local lines, running = addon.ReleaseNews.current(ui.core.release)
+            addon.ReleaseNews.show(ui.frame, lines, running)
+        end,
+        typed = function()
+            local text = ui.typedSearch
+            ui.typedSearch = nil
+            return text
+        end,
     })
 end
 

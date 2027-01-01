@@ -2263,3 +2263,17 @@ Proposals 5 and 12. The owner first wanted them after a try in the game, then to
 - Not solved: between 880 and 900 pixels, the narrowest window with the wide menu, the tabs of Opzioni of the administrator and one sentence are still cut. The menu can be narrowed there.
 - `check.sh` draws every page also with the wide menu (`--wide`).
 - Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## Cerca understands everyday words (owner, 2027-01-01)
+
+- Fifth of the eight proposals of Max. Of 108 everyday words 64 found nothing, and some found the wrong thing ("quest" gave The Questioner). `SearchWords.lua` holds only data: to teach a word is to add it there. `tests/search_words.lua` holds the first answer of each.
+- **Order**: a word of the table, a name that begins so, a word that begins so, the rest; pages before bosses. With two letters only whole words and the beginning of a word count, also for items and members.
+- **Pages go above the items** only when the first one is a word of the table or a name that begins so. The rule does not look at the items, whose names arrive later: nothing moves under the mouse, and Enter does not change.
+- **The rows around a dungeon** come only when one dungeon alone is at the top. "sm" and "dm" are four dungeons: sixteen rows would hide them. "Cerca compagni per …" is there when the game lists the dungeon for that character.
+- **At the last level** Esperienza is closed: quest words open Missioni di classe and the words of leveling open Percorso BIS. Soft reserve words open Raid di gilda while no raid of the player has its reserves.
+- The name of another class finds nothing, because the guide shows only the player's own.
+- Different from the image: the signs of the rows are those of the menu, and the path of the access says Dungeon, where the page is now. The page of the general options is called "Opzioni" in the results, because "Generali" alone says nothing.
+- A dungeon has other names that the page does not show ("Maglio Infausto"): they count as words and not as names, or "ma" would give Dire Maul before Maraudon.
+- "/vm" with a word that is no command searches it, so the old list of the commands moved to "/vm aiuto". "/vm cerca" looked for the other addons: nobody but who tests needs it, and it is now "/vm sincronizza". Closed commands (`diagnosi`, `collaudo`) still give the help.
+- No history of the searches is kept.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.

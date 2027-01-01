@@ -5,8 +5,13 @@ local printLine = addon.Widgets.printLine
 local Commands = {}
 addon.Commands = Commands
 
+-- The commands of who keeps the addon: closed to the others, never searched.
+local reserved = { [commands.diagnostics] = true, [commands.liveChecks] = true }
+
+--- "/vm": opens the window, runs a command or searches what is written.
 function Commands.run(self, input)
-    local command, args = addon.trim(input):match("^(%S+)%s*(.*)$")
+    local words = addon.trim(input)
+    local command, args = words:match("^(%S+)%s*(.*)$")
     command = command and addon.asciiLower(command)
     local core, status = self.core
     if not command then
@@ -52,8 +57,10 @@ function Commands.run(self, input)
                 break
             end
         end
-    else
+    elseif command == commands.help or reserved[command] then
         status = addon.pageAvailable("diagnostics") and "help" or "helpNormal"
+    else
+        self:openSearch(command == commands.search and args or words)
     end
     if status then
         printLine(L[status])

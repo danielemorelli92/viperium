@@ -500,6 +500,7 @@ RecruitYieldView.lua
 RecruitBoardView.lua
 GuildGearView.lua
 GuildBoardView.lua
+SearchWords.lua
 SearchIndex.lua
 SearchView.lua
 ScaglieUI.lua

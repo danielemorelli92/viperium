@@ -278,8 +278,6 @@ L.pickerUnknownItem = "Caricamento oggetto…"
 L.pickerUnknownZone = "Caricamento zona…"
 L.searchTip = "Cerca in tutto l’addon"
 L.searchHint = "Cerca oggetti, ricette, membri, dungeon e pagine"
-L.searchAbout =
-    "Scrivi almeno due lettere. Trovi il bottino dei dungeon, i pezzi vicini al tuo livello, le ricette che la gilda conosce, i membri e le pagine dell’addon."
 L.searchWait = "Sto leggendo i nomi degli oggetti: i risultati arrivano tra poco."
 L.searchNothing =
     "Nessun risultato. Le ricette che nessuno in gilda conosce sono in Professioni, scheda Ricette."
@@ -287,7 +285,13 @@ L.searchLoading = "ricerca in corso"
 L.searchCount = { "%d risultato", "%d risultati" }
 L.searchAll = "Tutti (%d)"
 L.searchFirst = "I primi %d di %d"
-L.searchKinds = { items = "Oggetti", recipes = "Ricette", members = "Membri", pages = "Pagine" }
+L.searchKinds = {
+    items = "Oggetti",
+    recipes = "Ricette",
+    members = "Membri",
+    pages = "Pagine",
+    shortcuts = "Scorciatoie",
+}
 L.searchKnownOwn = "la conosci"
 L.searchKnownOwnMore = "la conosci, con altri %d"
 L.searchKnownOwnMoreOne = "la conosci, con un altro"
@@ -302,6 +306,15 @@ L.searchRaid = "Raid"
 L.searchBoss = "Boss di %s"
 L.searchPage = "Pagina"
 L.searchFeast = "Festa in corso"
+L.searchPath = "%s › %s"
+L.searchAccess = "Accesso a %s"
+L.searchQuests = "Missioni di %s"
+L.searchGroup = "Cerca compagni per %s"
+L.searchReserves = "Soft reserve"
+L.searchNews = "Novità"
+L.searchForLevel = "Per il tuo livello · %d–%d"
+L.searchBis = "I pezzi migliori per te e dove prenderli"
+L.searchOptions = "Finestra, minimappa e avvisi"
 
 -- Opzioni and the button on the minimap.
 L.optionsWindow = "Finestra"
@@ -370,13 +383,16 @@ L.commands = {
     liveChecksObserve = "osserva",
     liveChecksRead = "leggi",
     hash = "hash",
-    discover = "cerca",
+    search = "cerca",
+    discover = "sincronizza",
+    help = "aiuto",
     loot = "bottino",
     mapRank = "rango",
     releaseFloor = "minimo",
     capability = "permesso",
 }
-L.help = "/viperium e /vm aprono la finestra. Comandi: bottino, diagnosi, cerca, hash."
+L.help =
+    "/vm apre la finestra, /vm seguito da una parola la cerca: /vm ubrs. Comandi: bottino, sincronizza, diagnosi, hash, aiuto."
 
 -- Start: access to the guild and loading.
 L.loadingGuild = "Lettura della gilda…"

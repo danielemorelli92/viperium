@@ -439,7 +439,7 @@ env.SlashCmdList.VIPERIUM("diagnosi")
 assert(table.concat(lines, "\n"):find("71139", 1, true))
 assert(not table.concat(lines, "\n"):find(world.guildName, 1, true))
 assert(table.concat(lines, "\n"):find(runtime.L.status:format(runtime.L.authorized), 1, true))
-env.SlashCmdList.VIPERIUM("autorizza " .. string.rep("b", 64))
+env.SlashCmdList.VIPERIUM("aiuto")
 assert(lines[#lines]:find(runtime.L.help, 1, true))
 equal(env.ViperiumDB["local"].guildHash, string.rep("a", 64))
 local function shown(widget)
@@ -4494,7 +4494,8 @@ do
         for index = 1, 70 do
             many[index] = { name = "Pagina " .. index, detail = "", page = "overview" }
         end
-        return { items = {}, recipes = {}, members = {}, pages = many, count = #many }
+        local order = runtime.SearchIndex.kinds
+        return { items = {}, recipes = {}, members = {}, pages = many, count = #many, order = order }
     end
     search:draw()
     local searchMore = search.sections.pages.more

@@ -256,6 +256,17 @@ function UI:goTo(page)
     return self.page == page and self[page] or nil
 end
 
+--- Opens Cerca with the words written in chat, or empty. While the addon is
+--- still loading, the page takes them when it is made.
+function UI:openSearch(text)
+    self.typedSearch = text
+    self:leavePreloadScreen()
+    if not self:onScreen() then
+        self:show()
+    end
+    self:navigate("search")
+end
+
 function UI:openMember(guid)
     local members = self:goTo("members")
     if members then
