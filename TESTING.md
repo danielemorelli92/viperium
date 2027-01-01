@@ -1554,6 +1554,7 @@ Simulated tests and offline pictures only: **NOT RUN** on Forever. New files: cl
 6. **Panoramica**, **Equipaggiamento**, **Percorso BIS**, **Dungeon e Raid**: cards with a picture. Expected: the picture never sticks out of the round corners; the chosen slot is joined to the board below; the chosen card has a thick round line.
 7. **Classe › Talenti** and **Missioni di classe**, **Calendario**, **Compagni › Cerca compagni**: icons, days, chosen rows. Expected: the gold mark of a chosen row stands inside the corners, the pointer lights a round box.
 8. **The main window**: open it over a light ground, with the menu narrow and wide, and change its size. Expected: no gems, four round corners of the same size, nothing of the menu or of a page out of them; the handle at the bottom right can still be dragged.
+9. **Diagnostica › Prove**, the loot of a raid: the list, a roll, the record. Expected: round corners without gems, the medallion over the frame, round buttons.
 
 If the corners are twice as large, or half, the client counts the scale of a texture in another way: say so with a picture.
 

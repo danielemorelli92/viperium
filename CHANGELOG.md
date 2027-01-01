@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Windows of the loot**: round corners as the main window, without the four gems, and round buttons and labels. Not tried in the game yet.
+
 ## 3.135.0
 
 - **Recruiting**: two recruiters whose words fell in the same second could whisper the same contact to each other without end. Who came into the guild no longer shows as a contact to answer. Who starts to recruit hears first of all who wait, then of the last twenty people let go. Not tried in the game.

@@ -48,18 +48,12 @@ const ring = `<circle cx=64 cy=64 r=59 fill=none stroke="#0a100d" stroke-width=9
 let rays = ''; for (let i = 0; i < 14; i++) { const a = i * 2 * Math.PI / 14, w = i % 2 ? .055 : .1, q = i % 2 ? 50 : 63; rays += `M64 64L${64 + q * Math.cos(a - w)} ${64 + q * Math.sin(a - w)}L${64 + q * Math.cos(a + w)} ${64 + q * Math.sin(a + w)}Z`; }
 rays = `<radialGradient id=ry gradientUnits=userSpaceOnUse cx=64 cy=64 r=63><stop offset=0 stop-color="#fff"/><stop offset=.5 stop-color="#fff" stop-opacity=.8 /><stop offset=1 stop-color="#fff" stop-opacity=0 /></radialGradient><path d="${rays}" fill="url(#ry)"/>`;
 const skull = `<circle cx=64 cy=64 r=61 fill="url(#dark)"/><g transform="translate(64 66) scale(1.75)"><path d="M0-22C-14-22-20-13-20-3-20 4-17 8-12 10V18H12V10C17 8 20 4 20-3 20-13 14-22 0-22Z" fill="url(#gold)"/><path d="M-9-5a5.5 6 0 1 0 .1 0ZM9-5a5.5 6 0 1 0 .1 0ZM0 5-3 11H3Z" fill="#0b2219"/><path d="M-5 13V18M0 13V18M5 13V18" stroke="#0b2219" stroke-width=1.6 /></g>`;
-// The upper left corner of a window, 32 units in 128 pixels: the others are its reflections.
-const corner = (fill, light, deep) => `<g transform="scale(4)"><path d="M32 4.5H17.5L4.5 17.5V32H32Z" fill="${fill}"/><path d="M32 4H17L4 17V32" fill=none stroke="#050807" stroke-width=7 stroke-opacity=.8 /><path d="M32 4H17L4 17V32" fill=none stroke="${light}" stroke-width=3 /><path d="M32 10H20L10 20V32" fill=none stroke="${G}" stroke-opacity=.32 /><path d="M8 1.6L14.4 8L8 14.4L1.6 8Z" fill="url(#emer)" stroke="${deep}" stroke-width=1.8 /></g>`;
 const gift = `<g transform="scale(4)"><path d="M5 13H27V27H5Z" fill="#c79a55"/><path d="M3 8.5H29V14H3Z" fill="#ecd08d"/><path d="M13.6 8.5H18.4V27H13.6Z" fill="#7a5423"/><path d="M16 8C11 8 8 6.5 9 4.5S15 4 16 8C17 4 22 2.5 23 4.5S21 8 16 8Z" fill=none stroke="#ecd08d" stroke-width=2 /></g>`;
 const small = D.draw(64, 64, 58, D.mul(D.rot([1, .25, 0], .32), D.facing(100)), { label: () => 0 });
 const gem = `<path d="M64 14L114 64L64 114L14 64Z" fill="url(#emer)" stroke="url(#gold)" stroke-width=14 />`;
-// A button with cut corners, stretched between its two ends.
-const button = (fill, edge, wide, clear) => `<path d="M16 3H240L253 16V48L240 61H16L3 48V16Z" fill="${fill}" ${clear ? `fill-opacity=${clear}` : 'stroke="#050807" stroke-width=6'} /><path d="M16 3H240L253 16V48L240 61H16L3 48V16Z" fill=none stroke="${edge}" stroke-width=${wide} />`;
 const cells = [medal('need'), medal('greed'), medal('pass'), ring, rays, `<circle cx=64 cy=64 r=64 fill="url(#glow)"/>`, skull,
-  corner('#1b372b', '#f6dda0', '#d9ae5f'), corner('#0d1511', '#86602c', '#a57c3e'), gift, small, gem];
-const signs = cells.map((c, i) => `<svg x=${i % 4 * 128} y=${(i >> 2) * 128} width=128 height=128 viewBox="0 0 128 128">${c}</svg>`).join('')
-  + [button('url(#btn)', 'url(#gold)', 5), button('#101d17', '#b08a4a', 3), button('url(#gold)', '#fff0be', 3), button('#ffffff', '#ffffff', 4, .16)]
-    .map((c, i) => `<svg x=${i % 2 * 256} y=${384 + (i >> 1) * 64} width=256 height=64>${c}</svg>`).join('');
+  '', '', gift, small, gem];
+const signs = cells.map((c, i) => `<svg x=${i % 4 * 128} y=${(i >> 2) * 128} width=128 height=128 viewBox="0 0 128 128">${c}</svg>`).join('');
 
 (async () => {
   const browser = await chromium.launch(), page = await browser.newPage({ deviceScaleFactor: 1 });
