@@ -38,9 +38,13 @@ function Service:maintain(at, now)
         local header = record.header
         if header.owner == me and not header.closed and self:canEdit(record) then
             self:rewrite(record)
-            if record.editor and not select(2, Model.stages(record, header.first, header.finish)) then
+            local complete = select(2, Model.stages(record, header.first, header.finish))
+            -- Also when this client has changed the tournament since: what somebody else
+            -- changed in the same moment may not be here yet.
+            if not complete then
                 self:request(record, now)
-            else
+            end
+            if complete or not record.editor then
                 self:settle(record, at)
             end
         end
@@ -67,11 +71,13 @@ end
 -- asks for the results that are missing.
 function Service:settle(record, at)
     local linked, orphans = {}, {}
-    for id in pairs(record.header.stages) do
+    for id, revision in pairs(record.header.stages) do
         local stage = record.stages[id]
-        if stage and self:orphan(stage) then
+        -- One whose last change is not here yet would be written over.
+        local held = stage and stage.revision >= revision
+        if held and self:orphan(stage) then
             orphans[#orphans + 1] = id
-        elseif stage and stage.source and not stage.confirmed then
+        elseif held and stage.source and not stage.confirmed then
             linked[#linked + 1] = stage
         end
     end

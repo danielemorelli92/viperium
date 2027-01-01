@@ -3,9 +3,9 @@
 ## Unreleased
 
 - **Guides of the dungeons**, doubts answered with sources: in **Stratholme** who comes from the living usually passes without a key, that of Barthilas also opens the gate to the ziggurats, and a Rogue needs 300 Lockpicking, not 275; in **Krol'dok Stronghold** a level 51 Rogue opens the doors of the Compound Key; in **Shaper's Terrace** Nanaya waits for the four bosses, and each crystal of Crystalline Elements has its panel; in the **Hall of Thanes** the lever is also the quick way out. Not tried in the game yet.
-- **After a boss**: what a member chose or answered while another was fighting could be missing for good on the client of who came out, or of who logged in meanwhile, when the two moments crossed by a few seconds. Every question of a client now counts, not the last one alone.
-- **Tournaments**: when two people changed two stages in the same moment, the change of the organizer could be lost and the stage be missing for most of the guild. It goes out again.
-- Both were found in simulated evenings with bosses. Not tried in the game.
+- **After a boss**: what a member chose or answered while another was fighting could be missing for good on the client of who came out, or of who logged in meanwhile, when the two moments crossed by a few seconds. The last question of each service now counts, not the last one alone.
+- **Tournaments**: when two people changed two stages in the same moment, the change of the organizer could be lost and the stage be missing for most of the guild. It goes out again. The organizer's client keeps asking for the stage of the other person when it was lost on the way, and when both changed the same stage without knowing of each other everybody ends with the same version.
+- All of this was found in simulated evenings with bosses. Not tried in the game.
 
 ## 3.139.0
 
