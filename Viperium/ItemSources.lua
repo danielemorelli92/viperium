@@ -150,7 +150,11 @@ function Sources.chain(platform, id)
             waiting[#waiting + 1] = { id = quest, open = free }
         end
     end
-    before(id, taken(id))
+    before(id, taken(id) or done(id))
+    -- Quests that wait for each other in the data would leave none to take.
+    if waiting[1] then
+        waiting[1].open = true
+    end
     return waiting, passed
 end
 

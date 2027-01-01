@@ -127,6 +127,52 @@ test("item sources: a quest that asks for several counts them all, each open or 
     equal(#waiting, 0)
 end)
 
+test("item sources: a reward already taken asks for nothing that was skipped", function()
+    local core, journal = character()
+    finish(journal, 4004, 4003)
+    local waiting, passed = Sources.chain(core.platform, 4004)
+    equal(#waiting, 0)
+    equal(passed[1], 4003)
+end)
+
+test("item sources: no quest waits for itself, and one can always be taken", function()
+    local core = character()
+    local state = {}
+    local function visit(id)
+        assert(state[id] ~= "open", "circle at quest " .. id)
+        if not state[id] then
+            state[id] = "open"
+            for _, other in ipairs((Sources.quest(id) or { before = {} }).before) do
+                visit(other)
+            end
+            state[id] = "closed"
+        end
+    end
+    local count = 0
+    for id in addon.ItemSourceData.quests:gmatch("%f[^\n%z](%d+);") do
+        count = count + 1
+        visit(tonumber(id))
+        local waiting = Sources.chain(core.platform, tonumber(id))
+        equal(not waiting[1] or waiting[1].open, true)
+    end
+    assert(count > 1000, "the quests were read")
+end)
+
+test("item steps: a long chain names each quest once and six at most", function()
+    local core = character()
+    local way = { kind = "quest", data = { questID = 95063, name = "Bloodmaster's Ring" } }
+    local more
+    for _, step in ipairs(Steps.read(core, piece, { way }).steps) do
+        if step.note == L.dungeonQuestStates.later and step.meta then
+            more = step.meta
+        end
+    end
+    -- The Purple Ones are two quests there, named once.
+    equal(select(2, more:gsub("The Purple Ones", "")), 1)
+    equal(select(2, more:gsub(", ", "")), 5)
+    has(more, L.itemStepNames:format("", 14))
+end)
+
 test("a map button of a quest names the quest and what to do there", function()
     local core = character()
     local platform, asked = core.platform, nil
