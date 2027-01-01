@@ -358,3 +358,21 @@ test("search: the words written while the addon reads the guild find its pages l
     equal(view.first.dungeon, "blackrockDepths")
     ui:navigate("overview")
 end)
+
+test("the guide has one name for who plays: Guidami, never Seguimi", function()
+    local files = 0
+    for _, manifest in ipairs({ "Viperium/Viperium.toc", "ViperiumDB/ViperiumDB.toc" }) do
+        for name in io.lines(manifest) do
+            -- The search still knows the old name.
+            local file = name:match("^[%w_]+%.lua$")
+                and name ~= "SearchWords.lua"
+                and manifest:match("^%w+/") .. name
+            for line in io.lines(file or manifest) do
+                local text = line:gsub("%-%-.*$", "")
+                assert(not file or not text:find("Seguimi", 1, true), file and file .. ": " .. line)
+            end
+            files = files + (file and 1 or 0)
+        end
+    end
+    assert(files > 400, files)
+end)

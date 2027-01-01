@@ -150,10 +150,10 @@ L.dungeonShare = {
     preferenceHint = "Avvisa se un gildano del gruppo, con Viperium, può ricevere da te una missione di quel dungeon",
 }
 L.dungeonWalk = {
-    open = "Apri Seguimi",
-    preference = "Seguimi nei dungeon",
+    open = "Apri Guidami",
+    preference = "Guidami nei Dungeon",
     preferenceHint = "Si apre automaticamente entrando. Spento, resta il pulsante alla minimappa",
-    minimap = "Seguimi nel dungeon",
+    minimap = "Guidami nel Dungeon",
     minimapShow = { { "Clic", "riapri la finestra" } },
     minimapHide = { { "Clic", "chiudi la finestra" } },
     openTip = "Apre la finestra che ti accompagna nel dungeon, un passo alla volta.",

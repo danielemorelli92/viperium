@@ -3,6 +3,7 @@
 ## Unreleased
 
 - App per PC 0.3.17: **the notice over the game has an X** that closes it before, and is one line that hangs from the upper edge for 8 seconds, away from the buffs. The rest still lets the clicks through to the game, and the X does not take the keyboard away from it. **Opzioni > Avviso sopra il gioco** turns the notice off; the Windows notification stays.
+- **Seguimi is now called Guidami**, as the guide of the professions and of the quests: one name for the window that goes along while playing. Where the two stood side by side they say what for: in Opzioni and beside the minimap there are **Guidami nelle professioni** and **Guidami nei Dungeon**. Only texts change, also in the guides of the app per PC. «Seguimi» typed in **Cerca** still finds it.
 
 ## 3.153.0
 

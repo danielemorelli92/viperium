@@ -35,7 +35,7 @@ function state(change = {}, view = {}) {
       features: { updates: on("Viperium 3.25.2 è aggiornato"), reminders: on(), discord: on() },
       settings: { started: true, trials: true, server: "", lead: 30, only_mine: true, app_updates: false, over_game: true },
       server_known: true, webhook: false, bot: false, suspended: null,
-      update: { at: now, version: "3.25.2", reload: true, notes: ["Seguimi nei Raid e nei Dungeon rimasti", "Professioni: guida più chiara, un passo alla volta"] },
+      update: { at: now, version: "3.25.2", reload: true, notes: ["Guidami nei Raid e nei Dungeon rimasti", "Professioni: guida più chiara, un passo alla volta"] },
       links: { discord: "https://discord.gg/x", telegram: "https://t.me/x" },
       presence: {
         at: now - 30, server: "Gilda di prova", online: 13,
