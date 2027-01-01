@@ -92,6 +92,12 @@ local function native(name, ...)
     end
 end
 
+-- A button as the client writes it: with its picture on the joystick in use.
+local function sign(button)
+    local text = native("GetBindingText", button, true)
+    return type(text) == "string" and text ~= "" and text ~= button and text or names[button] or button
+end
+
 local function fighting()
     return native("InCombatLockdown") ~= false
 end
@@ -186,6 +192,16 @@ local function answer(frame, kept)
     return not kept
 end
 
+-- What each stick said while the wheel was open, by the name the client gives
+-- it. It closed once by itself, and only the game can tell why: the report of
+-- Diagnostica carries this (Wheel.trace).
+local function note(stick, x, y)
+    local told = Wheel.heard[stick] or { count = 0, far = 0 }
+    Wheel.heard[stick] = told
+    told.count, told.last = told.count + 1, math.sqrt(x * x + y * y)
+    told.far = math.max(told.far, told.last)
+end
+
 local function buildEar()
     local ear = CreateFrame("Frame", nil, UIParent)
     -- Above the client's own listeners, which take the right stick while the
@@ -209,14 +225,18 @@ local function buildEar()
         -- at rest. Two of them together look like a stick pushed and let go, so
         -- only the one that the client's own wheel reads counts. On a page it
         -- turns the camera.
-        local ours = Wheel.mode == "wheel" and stick == "Camera"
+        local open = Wheel.mode == "wheel"
+        local ours = open and stick == "Camera"
+        if open then
+            note(stick, x, y)
+        end
         if ours then
             Wheel.point(x, y)
         end
         return answer(frame, ours)
     end)
     ear:SetScript("OnEvent", function()
-        Wheel.release()
+        Wheel.release("combat")
     end)
     return ear
 end
@@ -230,8 +250,9 @@ local function listen(mode)
     Wheel.ear:Show()
 end
 
---- Everything back to the game; an open page stays on screen.
-function Wheel.release()
+--- Everything back to the game; an open page stays on screen. `by` is what
+--- closed the wheel, for the report.
+function Wheel.release(by)
     Wheel.mode, Wheel.held = nil, {}
     if Wheel.ear then
         Wheel.ear:UnregisterEvent("PLAYER_REGEN_DISABLED")
@@ -239,6 +260,7 @@ function Wheel.release()
     end
     if Wheel.frame and Wheel.frame:IsShown() then
         Wheel.frame:Hide()
+        Wheel.closed = by or "other"
         sound("CLOSE")
     end
     if Wheel.strip then
@@ -248,11 +270,12 @@ end
 
 -- The wheel -------------------------------------------------------------------
 
--- A piece of the client's art at its own size.
-local function piece(frame, atlas, width, height, level)
+-- A piece of the client's art. The large ones take their size from the client,
+-- as in its own wheel; the numbers are then only for the previews.
+local function piece(frame, atlas, width, height, level, large)
     local texture = frame:CreateTexture(nil, "BACKGROUND", nil, level or 0)
-    texture:SetAtlas(atlas)
     texture:SetSize(width, height)
+    texture:SetAtlas(atlas, large)
     return texture
 end
 
@@ -283,9 +306,9 @@ local function buildWheel()
     frame:SetFrameStrata("FULLSCREEN")
     frame:SetSize(WIDTH, HEIGHT)
     frame:SetPoint("CENTER", 312, 0)
-    frame.disc = piece(frame, "gamepad-radial-menu-wheelbg", 540, 541)
+    frame.disc = piece(frame, "gamepad-radial-menu-wheelbg", 540, 541, 0, true)
     frame.disc:SetPoint("CENTER", 0, 10)
-    frame.lit = piece(frame, "gamepad-radial-menu-selected", 169, 165, 2)
+    frame.lit = piece(frame, "gamepad-radial-menu-selected", 169, 165, 2, true)
     frame.segments = {}
     for index = 1, 8 do
         frame.segments[index] = buildSegment(frame, index)
@@ -297,10 +320,9 @@ local function buildWheel()
     frame.emblem:SetPoint("CENTER", frame.disc, "CENTER", 0, 10)
     frame.home = Theme.text(frame, "meta", colors.goldTitle)
     frame.home:SetPoint("CENTER", frame.disc, "CENTER", 0, -32)
-    frame.home:SetText(Shell.caption(groups.home))
     frame.title = Theme.text(frame, "bar", colors.text)
     frame.title:SetPoint("BOTTOM", frame, "TOP", 0, 25)
-    local top = piece(frame, "gamepad-radial-menu-toptext", 487, 75, -1)
+    local top = piece(frame, "gamepad-radial-menu-toptext", 487, 75, -1, true)
     top:SetPoint("TOP", frame.title, "BOTTOM", 0, 4)
     frame.dots, frame.shoulders = {}, {}
     for face = 1, 2 do
@@ -310,13 +332,12 @@ local function buildWheel()
         frame.shoulders[face] = piece(frame, shoulders.Letters[face], 26, 26, 3)
         frame.shoulders[face]:SetPoint("CENTER", frame.dots[face], "CENTER", 28 * side, -2)
     end
-    local bottom = piece(frame, "gamepad-radial-menu-bottomtext", 570, 151, -1)
+    local bottom = piece(frame, "gamepad-radial-menu-bottomtext", 570, 151, -1, true)
     bottom:SetPoint("CENTER", frame, "BOTTOM", 0, -5)
     frame.help = Theme.text(frame, "meta", colors.goldTitle)
     frame.help:SetPoint("CENTER", bottom, "CENTER", 0, 0)
     frame.help:SetJustifyH("CENTER")
     frame.help:SetSpacing(6)
-    frame.help:SetText(L.gamepadWheel.help)
     frame:Hide()
     return frame
 end
@@ -347,6 +368,8 @@ local function draw()
     local frame = Wheel.frame
     local named = shoulders[device().labelStyle] or shoulders.Letters
     frame.title:SetText(L.gamepadWheel.faces[Wheel.face])
+    frame.home:SetText(sign("PAD1") .. " " .. Shell.caption(groups.home))
+    frame.help:SetText(L.gamepadWheel.help:format(sign("PAD2"), sign("PADFORWARD")))
     for face = 1, 2 do
         local shown = face == Wheel.face and "neutral" or "inactive"
         frame.dots[face]:SetAtlas("gamepad-radialgamemenu-cursorbg-" .. shown)
@@ -377,6 +400,7 @@ function Wheel.open()
     Wheel.frame = Wheel.frame or buildWheel()
     -- A stick already pushed when the wheel opens chooses nothing until it rests.
     Wheel.face, Wheel.chosen, Wheel.aiming, Wheel.ignored = 1, nil, false, pushed()
+    Wheel.heard, Wheel.closed = {}, nil
     draw()
     Wheel.frame:Show()
     sound("OPEN")
@@ -401,7 +425,7 @@ function Wheel.point(x, y)
         Wheel.ignored = false
         if Wheel.aiming then
             Wheel.aiming = false
-            Wheel.enter()
+            Wheel.enter("stick")
         end
     elseif length > Wheel.push and not Wheel.ignored then
         Wheel.aiming = true
@@ -410,9 +434,9 @@ function Wheel.point(x, y)
 end
 
 --- Opens the lit page, or Panoramica when none is.
-function Wheel.enter()
+function Wheel.enter(by)
     local ui, entry = Wheel.ui, Wheel.chosen and Wheel.faces[Wheel.face][Wheel.chosen]
-    Wheel.release()
+    Wheel.release(by)
     -- The rehearsal has no window to open.
     if ui.sample then
         return
@@ -439,7 +463,6 @@ local function buildStrip()
     Theme.raise(strip, colors.window, colors.goldTitle)
     strip.help = Theme.text(strip, "panel", colors.text)
     strip.help:SetPoint("LEFT", 16, 0)
-    strip.help:SetText(L.gamepadWheel.page)
     strip.key = Theme.text(strip, "panel", colors.goldTitle)
     strip.key:SetPoint("RIGHT", -16, 0)
     strip:Hide()
@@ -447,7 +470,7 @@ local function buildStrip()
 end
 
 --- Gives the joystick to the window, opened again where it was.
-function Wheel.take()
+function Wheel.take(by)
     local ui = Wheel.ui
     if not ui or addon.releaseBlocked then
         return
@@ -461,9 +484,18 @@ function Wheel.take()
     if not ui:onScreen() then
         return
     end
-    Wheel.release()
+    Wheel.release(by)
     Wheel.strip = Wheel.strip or buildStrip()
     Wheel.strip.key:SetText("")
+    Wheel.strip.help:SetText(
+        L.gamepadWheel.page:format(
+            sign("PAD2"),
+            sign("PADLSHOULDER"),
+            sign("PADRSHOULDER"),
+            sign("PADFORWARD"),
+            sign("PADBACK")
+        )
+    )
     Wheel.strip:Show()
     if Wheel.watched ~= ui.frame then
         Wheel.watched = ui.frame
@@ -508,7 +540,7 @@ local function pressWheel(button)
             choose(Wheel.segment(x, y))
         end
     elseif button == "PAD1" then
-        Wheel.enter()
+        Wheel.enter(button)
     elseif button == "PADLSHOULDER" or button == "PADRSHOULDER" then
         -- The same place stays lit: the stick may still point to it.
         Wheel.face = 3 - Wheel.face
@@ -519,13 +551,13 @@ local function pressWheel(button)
         Wheel.aiming, Wheel.ignored = false, pushed()
         choose(nil)
     elseif button == "PAD2" and Wheel.back then
-        Wheel.take()
+        Wheel.take(button)
     elseif button == "PAD2" or button == "PADBACK" then
-        Wheel.release()
+        Wheel.release(button)
     elseif button == "PADFORWARD" then
         -- On to the game, which opens its own wheel; with LT it is the key that
         -- opened ours, and would open it again.
-        Wheel.release()
+        Wheel.release(button)
         return native("IsKeyDown", "PADLTRIGGER") == true
     end
     return true
@@ -533,7 +565,7 @@ end
 
 local function pressPage(button)
     Wheel.strip.key:SetText(
-        L.gamepadWheel.pressed:format(names[button] or cross[button] and L.gamepadWheel.cross or button)
+        L.gamepadWheel.pressed:format(cross[button] and L.gamepadWheel.cross or sign(button))
     )
     if button == "PAD2" then
         Wheel.release()
@@ -567,7 +599,30 @@ end
 --- What its row in Opzioni says.
 function Wheel.about()
     local words = L.gamepadWheel
-    return Wheel.active and (Wheel.complete and words.ready or words.sticks) or words.hint
+    if not Wheel.active then
+        return words.hint
+    end
+    local held = sign("PADLTRIGGER")
+    return Wheel.complete and words.ready:format(held, sign("PADFORWARD"), held, sign("PADBACK"))
+        or words.sticks:format(held)
+end
+
+--- What the wheel heard the last time it was open and what closed it, a line of
+--- the report in Diagnostica.
+function Wheel.trace()
+    if not Wheel.heard then
+        return "WHEEL-01 | not_opened"
+    end
+    local sticks = {}
+    for name, told in pairs(Wheel.heard) do
+        sticks[#sticks + 1] = ("%s last=%.2f far=%.2f count=%d"):format(name, told.last, told.far, told.count)
+    end
+    table.sort(sticks)
+    return ("WHEEL-01 | pad=%s closed_by=%s | %s"):format(
+        device().labelStyle or "unknown",
+        Wheel.closed or "still_open",
+        sticks[1] and table.concat(sticks, ", ") or "no_stick"
+    )
 end
 
 -- Without the keys: both sticks held down for a second. Nothing is kept from
