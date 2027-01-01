@@ -48,15 +48,31 @@ local function observedLine(platform, observedAt, caption)
 end
 
 -- For the pieces of the page.
-ProfileView.ui = { segmentTop = segmentTop, observedLine = observedLine }
+ProfileView.ui = { observedLine = observedLine }
 
-function ProfileView.new(core, parent, openCrafting, openComparison)
-    local self = setmetatable({ core = core, section = "summary" }, ProfileView)
+--- `covered` leaves out the name, the buttons and the row of the sections, which the
+--- page of the joystick has over it (PadCover.lua).
+function ProfileView.new(core, parent, openCrafting, openComparison, covered)
+    local self = setmetatable({
+        core = core,
+        section = "summary",
+        covered = covered,
+        -- Where the sections begin.
+        top = covered and 0 or segmentTop + 42,
+    }, ProfileView)
     local pane = CreateFrame("Frame", nil, parent)
     pane:SetAllPoints()
     pane:Hide()
     self.pane = pane
     self:buildHeader(openCrafting, openComparison)
+    if covered then
+        -- Written and pressed as ever, and never seen.
+        local hidden = CreateFrame("Frame", nil, pane)
+        hidden:Hide()
+        for _, name in ipairs({ "name", "bio", "status", "order", "invite", "contact", "segments", "compare" }) do
+            self[name]:SetParent(hidden)
+        end
+    end
     self:buildSummary()
     self:buildList()
     return self
@@ -200,6 +216,7 @@ function ProfileView:render(member, width)
             shown[#shown + 1] = section
         end
     end
+    self.shownSections = shown
     self.segments:Show()
     self.segments:set(shown)
     self.segments:select(self.section)
@@ -214,7 +231,8 @@ function ProfileView:render(member, width)
     end
     setText(self.name, display(member.target))
     self.name:SetTextColor(unpack(Theme.classColor(member.classID)))
-    setText(self.bio, table.concat(details, " · ") .. " · ")
+    self.about = table.concat(details, " · ")
+    setText(self.bio, self.about .. " · ")
     setText(self.status, ProfileView.memberStatus(member))
     self.status:SetTextColor(unpack(ProfileView.presenceColor(member)))
     self.contact:SetShown(not current)

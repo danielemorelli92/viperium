@@ -96,6 +96,7 @@ L.professionChips = {
 L.professionPairs = {
     [164] = "{Forgiatura|Blacksmithing} {ed Estrazione|e Mining}",
     [171] = "{Alchimia|Alchemy} {ed Erbalismo|e Herbalism}",
+    [202] = "{Ingegneria|Engineering} {ed Estrazione|e Mining}",
 }
 L.professionBannerRank = "%d » %d"
 L.professionPathTitle = "Le tappe"
@@ -189,7 +190,6 @@ L.professionRouteNotes = {
 }
 L.professionRouteDisenchantStep = "Disincanta oggetti"
 L.professionRouteRank = "A %d impara il grado successivo per continuare la tappa."
-L.professionNeedsFire = "Serve un fuoco da cucina."
 
 -- The recipes to craft and where to learn them.
 L.rewardOpenProfession = "Apri %s per aggiornare le ricette note."
@@ -341,6 +341,7 @@ L.makeTitle = "Da creare tu"
 L.makeYourself = "creane %d"
 L.makeYourselfWhy = "ti costa meno che comprarli"
 L.makeSmeltWhy = "li fondi dal minerale che estrai"
+L.makeDugWhy = "li crei con ciò che estrai"
 L.makeSwap = "ricavane %d"
 L.makeSwapWhy = "dalle essenze che hai"
 
@@ -493,6 +494,17 @@ L.guidamiFacts = {
     auctionUnread = "apri la casa d’aste per vedere il prezzo",
     cheaper = "Crearlo ti costa meno che comprarlo.",
 }
+-- What a recipe asks to stand near, by SpellFocusObject.
+L.craftStations = {
+    [1] = "{Incudine|Anvil}",
+    [3] = "{Forgia|Forge}",
+    [4] = "Fuoco da cucina",
+}
+L.craftStationNeeded = "Serve"
+L.craftStationInside = { [543] = "Blackrock Depths", [623] = "Blackrock Depths" }
+L.craftStationCamp = "Si monta accanto a un fuoco da campo."
+L.craftFireKit = "Puoi accenderlo dove sei, all’aperto: usa %s."
+L.craftFireWood = "Puoi accenderlo dove sei, all’aperto: crea %s con 1 × %s e %s."
 L.guidamiKinds = {
     craft = "PRODUZIONE",
     convert = "PRODUZIONE",

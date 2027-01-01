@@ -119,7 +119,12 @@ function Choice.makes(prices, skillID, saved)
         local group = row.id ~= skillID and profile.recipes and profile.recipes[row.id]
         for item, make in pairs(group and prices.makes(row.id, group.values) or {}) do
             if not result[item] then
-                result[item] = { quantity = make.quantity, materials = make.materials, skill = row.id }
+                result[item] = {
+                    quantity = make.quantity,
+                    materials = make.materials,
+                    skill = row.id,
+                    recipe = make.recipe,
+                }
             end
         end
         if row.id == MINING and skillID ~= MINING then
@@ -190,20 +195,38 @@ function Choice.rows(result)
     return rows
 end
 
--- Marks as `own` the bars whose ore this character can dig: they are smelted,
--- not looked for or bought finished. True when the item needs no auction.
-local function markOwn(prices, makes, place, item, depth)
+-- Marks as `own` the bars whose ore this character can dig, and for a pair also
+-- the parts that the crafting profession makes of what is dug: they are made, not
+-- looked for or bought finished. True when the item needs no auction.
+local function markOwn(prices, makes, place, item, depth, paired)
     local make = depth > 0 and makes[item]
-    if not make or make.skill ~= MINING then
+    local part = make and paired and not make.skill and not make.swap
+    if not make or make.skill ~= MINING and not part then
         local unit = prices:unit(item)
         return unit and unit.source == "vendor" or place(item) ~= nil
     end
     local own = true
     for _, row in ipairs(make.materials) do
-        own = markOwn(prices, makes, place, row[1], depth - 1) and own
+        own = markOwn(prices, makes, place, row[1], depth - 1, paired) and own
+    end
+    if part then
+        -- Those of the profession are kept for every plan (AuctionPrices.makes).
+        make = addon.copy(make)
+        makes[item] = make
     end
     make.own = own or nil
     return own
+end
+
+-- Whether the character also has the profession that gathers for this one.
+local function paired(prices, skillID)
+    local profile, gatherer = Choice.profile(prices), Pairs.gatherer[skillID]
+    for _, row in ipairs(gatherer and profile and profile.professions and profile.professions.values or {}) do
+        if row.id == gatherer then
+            return true
+        end
+    end
+    return false
 end
 
 --- What is left to do for a batch of { { item, quantity } }: the
@@ -215,12 +238,12 @@ end
 function Choice.plan(prices, skillID, materials, crafts, stock, place, bought)
     local owned = Choice.ownedStock(prices.platform, stock, Choice.mailOf(prices))
     local makes = Choice.makes(prices, skillID, Choice.savedRecipes(prices, skillID))
-    local chosen = {}
+    local chosen, pair = {}, paired(prices, skillID)
     for _, row in ipairs(materials) do
         if bought and bought(row[1]) then
             chosen[row[1]], makes[row[1]] = true, nil
         elseif makes[row[1]] then
-            markOwn(prices, makes, place, row[1], 3)
+            markOwn(prices, makes, place, row[1], 3, pair)
         end
     end
     local plan = prices:plan(materials, crafts, owned, makes)

@@ -176,7 +176,7 @@ test("the search lights only the letters that lead somewhere", function()
     pad.wheel.take()
     local letters = pad.run.Letters
     local field = letters.field
-    assert(field and field == pad.ui.search.field, "the letters do not open with the page")
+    assert(field and field == pad.ui.searchPad.field, "the letters do not open with the page")
     pad.wait(0.4)
     for _, letter in ipairs({ "M", "A", "R" }) do
         local key = pad.letter(letter)

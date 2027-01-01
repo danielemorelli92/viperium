@@ -1,7 +1,7 @@
 ## Interface: 16001, 16002
 ## Title: Viperium
 ## Notes: Strumenti di collaborazione per la gilda
-## Version: 3.144.0
+## Version: 3.150.0
 ## X-Viperium-Minimum-Version: 3.0.0
 ## IconTexture: Interface\AddOns\Viperium\Emblem.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\MinimapIcon.tga
@@ -271,6 +271,7 @@ DesktopData.lua
 GuildLinks.lua
 Discord.lua
 Wishes.lua
+RaidRoster.lua
 DiscordCodec.lua
 DiscordNames.lua
 DiscordLinks.lua
@@ -362,6 +363,7 @@ GroupInterests.lua
 GroupModeration.lua
 GroupNotices.lua
 OutsideSearch.lua
+PartyRoles.lua
 OutsideFinder.lua
 OutsideChats.lua
 Scaglie.lua
@@ -519,6 +521,7 @@ WishRoadView.lua
 BisGearView.lua
 BisView.lua
 GoalsSeats.lua
+GoalsRoster.lua
 GoalsView.lua
 RecruitLooks.lua
 RecruitNumbers.lua
@@ -591,6 +594,7 @@ GuidedBatchState.lua
 ProfessionPathFood.lua
 ProfessionPathRoute.lua
 ProfessionPath.lua
+ProfessionStations.lua
 GuidamiPathStops.lua
 GuidamiPathState.lua
 GuidamiPath.lua
@@ -607,9 +611,11 @@ DashboardFinds.lua
 GamepadKeys.lua
 GamepadStage.lua
 PadParts.lua
+PadFacts.lua
 PadShelves.lua
 PadList.lua
 PadHome.lua
+PadEquipment.lua
 PadMembers.lua
 PadGroups.lua
 PadCalendar.lua
@@ -640,6 +646,23 @@ DungeonLootDrawer.lua
 DungeonLootSearch.lua
 DungeonMapWays.lua
 DungeonGuideView.lua
+PadSheet.lua
+PadCard.lua
+PadEvent.lua
+PadCompany.lua
+PadLoot.lua
+PadGuide.lua
+PadDungeon.lua
+PadDungeons.lua
+PadBis.lua
+PadNotices.lua
+PadSearch.lua
+PadScales.lua
+PadBoard.lua
+PadCrafting.lua
+PadCover.lua
+PadGallery.lua
+PadClass.lua
 DungeonQuests.lua
 DungeonQuestsView.lua
 TalentTrees.lua
@@ -707,6 +730,7 @@ ShellMenu.lua
 ShellBar.lua
 GamepadLesson.lua
 GamepadStops.lua
+GamepadTrail.lua
 GamepadSheet.lua
 GamepadPage.lua
 GamepadBoards.lua

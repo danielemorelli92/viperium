@@ -7,6 +7,50 @@
 - **What to abandon**: old quests worth little, one at a time and only after a confirmation that says what is lost; **Tienila** is remembered. Never class quests, keys, accesses or what is followed.
 - With the joystick LT and RT go from one stop to the next. Not tried in the game yet. New files: the game must be closed and opened again.
 
+## 3.150.0
+
+- **Seguimi in Dire Maul, map from close up**: it shows the room of the boss and the last stretch of the way, with the ramp of Lethtendris drawn; **Tutta** goes back to the whole floor. Not tried in the game.
+- **The game's own maps of the dungeons**, chosen on 2026-12-31, never showed: the addon asked the client for them in a way that Forever does not answer. Now they are asked by file, in the guides and in Seguimi. Not tried in the game.
+
+## 3.149.0
+
+- **The page of an event and of a search made for the joystick**: what there is to know on the left, which scrolls, and the answers on the right, all in sight. X says «Ci sono» or «Mi interessa», the roles are turned with the cross, and after an answer the choice stays on it. An event has «Risposte» as a chapter in the bar (LB and RB), by role, where who organizes invites with X and gives the places from «Altro»; the reserves of a raid and their rules follow, still as with the mouse. Who searches has a button to invite each one who answered. To edit, end, cancel or give up there is «Altro». New files: close and open the game again.
+- **A profile, a reputation and Classe made for the joystick**: who or what it is about with its picture over the whole width, the chapters in the bar turned by LB and RB, no bars at the side. X writes to a member; inviting, ordering and comparing are in «Altro», as «In Panoramica» for a reputation and «Cambia build» for a class. LT and RT go from one member or reputation to the next, and in Classe from PvE to PvP and to the class quests. New files: close and open the game again.
+
+## 3.148.0
+
+- **The other pages are larger with the joystick**: until each has a version of its own, the pages of the mouse are shown a third larger on the whole screen, and so are the page of an event, of a search and of a member. Notifiche, Gare, Scaglie and Accessi da sbloccare keep their texts apart when there is little room. Not tried in the game yet.
+- **Notifiche, Cerca, Scaglie and Quadro made for the joystick**, each a list with its sheet turned by LT and RT. A notice opens what it speaks of, and «Altro» marks all as read. Cerca opens on the letters and keeps what they found in a list by kind; X writes again. Scaglie always says the balance. Quadro has a column at a time, and the sheet of a member says which pieces are missing and where they are; the other days and the campaigns are in «Altro».
+- The letters, the ready notes and the search are larger on the whole screen. Not tried in the game yet.
+- **Roster of the raids** in **Raid di gilda**: who wants to come enters with a click and says which evenings (Friday, Saturday, Sunday); the role comes from the profile. Without a raid in the calendar the page says on which evening most can come and who is missing, and «Metti in calendario» opens the form on that day. With one, each name has its answer beside it, and who answered from outside the roster is listed too. Who is not 60 yet is under «In arrivo» with the level. Who creates the raids can add a member or take one away. New files: close and open the game again. Not tried in the game.
+- **Compagni, who is really in the group**: everybody in the party of a dungeon search holds a place, also who was invited by hand, never answered in the addon or does not have it. The places missing are right for the whole guild, the members of the guild with their name and the others as «Esterno». Who is in the party comes before who would only like to join.
+- **Roles**: the role chosen in the addon becomes the role in the game's party, by itself and out of combat. Who leads the party also sets that of the guild members whose addon did not. A role changed by hand stays. One new file: close and open the game again. Not tried in the game.
+- **Artigianato made for the joystick**: the orders (to make, yours, all, the register) and what can be ordered (everything, what helps you, each profession) are lists with their sheet, turned by LT and RT. X does the next step of an order or orders a recipe; to extend, give up or cancel, to write to the other side and to look for a recipe there is «Altro». A new file: close and open the game again.
+- **Professioni, Reputazioni and Scoperte made for the joystick**: a large picture of what is chosen, with what comes next, and under it the others. LT and RT go from the useful reputations to those begun and to all, and from what is to get to what you have; X leads to a bag or a toy without opening its page. What A opens is as with the mouse, larger. A new file: close and open the game again.
+- With the joystick a notice of an order, an event, a reserve or a search opened the page without what it speaks of, when the page of the mouse had not been opened yet.
+
+## 3.147.0
+
+The stable version after 3.86.0. It is 3.146.0 with one change: **Novità** sums up what the trials brought, in place of their single notes.
+Close and open the game after this update: from 3.86.0 many files are new.
+
+## 3.146.0
+
+- **Panoramica** with the joystick: the event just answered stays there with «Ci sei» until the page is left.
+- **Dungeon made for the joystick**: the list is a wall of pictures, and LT RT go from your level to all of them and to the raids. A dungeon has its bosses, quests and loot as chapters turned by LB RB, a boss has «Cosa fare» (your role first, and where to stand), its phases, its abilities and its loot, and LT RT go to the boss before or after. A piece opens its comparison.
+- **Equipaggiamento made for the joystick**: the slots in a grid on the left and, large beside them, the best piece for the one where the choice stands, with what changes and how to get it. LT and RT go through the choices of the slot, X puts on or opens the guide.
+- **Percorso BIS made for the joystick**: «Dove andare», «Intanto» and «Mancano» are three lists with their sheet, turned by LT and RT; LB and RB turn the goal, which says how far it is. Another build is in «Altro».
+- **B goes back where you were**: to the page you came from and on the same thing, also when a card or a piece led to another part of the addon. After a boss the dungeon is on the last one seen.
+- A link to another chapter of the dungeon already open now draws it, also with the mouse.
+- A notice that comes over a page for the joystick is a line at the foot, with the buttons that open it, and covers nothing. Not tried in the game yet.
+- The ways of a dungeon, its road and the quests on the maps are there with the joystick too.
+- **Engineering and Mining** are one path for who has both, as Blacksmithing and Mining: where to dig stones and ores, the bars to smelt, the rank of Mining a material asks for. What is made of things one digs (powders, bolts, casings, also the grinding stones of Blacksmithing) is made, as the bars are, and no longer bought when the auction sells it for less. Not tried in the game.
+- **Maps of Dire Maul and Blackrock Depths**: under **Percorso** each way is a card that says what it gives, what it leaves out, how long it takes, when it suits and which of the player's quests stay out. The road is made of small arrows that point where to go. In Dire Maul East «Salto» is now **Dritti ad Alzzin**. Not tried in the game.
+
+## 3.145.0
+
+- **Professions**: when a craft needs an anvil, a forge or a cooking fire, the step says where the nearest one is, with the coordinates, **Portami qui** and the map. Who can light a fire on the spot is told how, instead of being sent far away. Recipes of a camp feature (Tanning Rack, Loom and the others) name it. Two new files: close and open the game again. Not tried in the game.
+
 ## 3.144.0
 
 - **Viperium on the whole screen with the joystick**: while it has the joystick a page takes the whole screen, with large words, no side menu and no buttons of the mouse; the line of the buttons is at the foot. With the mouse nothing changes. The page leaves by itself in a fight, at a death and when the game asks something. After an invite, the roles, a loot to roll, a trade or a shared quest it comes back once answered; after a ready check, a summon, a resurrection or a duel it stays away, because one plays.

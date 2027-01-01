@@ -41,9 +41,11 @@ local function build()
     screen:SetScript("OnClick", List.close)
     -- The window closed with the list open: it does not come back with it.
     screen:SetScript("OnHide", List.close)
-    -- The page may go away under the open list.
+    -- The page may go away under the open list. `host`: the page of a control that
+    -- is never in sight, which only «Altro» opens.
     screen:SetScript("OnUpdate", function()
-        if not List.owner or not List.owner:IsVisible() then
+        local owner = List.owner
+        if not owner or not (owner.host or owner):IsVisible() then
             List.close()
         end
     end)

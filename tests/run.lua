@@ -26,6 +26,8 @@ local suites = {
     "crafting_pages",
     "random_orders",
     "random_offers",
+    "raid_roster",
+    "raid_roster_page",
     "profile_exchange",
     "services",
     "profession_routes",

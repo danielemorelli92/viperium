@@ -49,6 +49,19 @@ local padViews = {
     members = addon.PadMembers,
     groups = addon.PadGroups,
     calendar = addon.PadCalendar,
+    activities = addon.PadDungeon,
+    dungeonGuide = addon.PadGuide,
+    dungeonLoot = addon.PadDungeons,
+    bisRoad = addon.PadBis,
+    notifications = addon.PadNotices,
+    search = addon.PadSearch,
+    treasury = addon.PadScales,
+    guildBoard = addon.PadBoard,
+    crafting = addon.PadCrafting,
+    classGuide = addon.PadClass,
+    reputations = addon.PadReputations,
+    collection = addon.PadDiscoveries,
+    rewardRecipeMaterials = addon.PadProfessions,
 }
 
 -- The form of a request for an expedition, in "Cerca compagni".
@@ -60,20 +73,24 @@ local function beginGroup(ui, activity)
 end
 
 -- The form of a new event with this dungeon or raid already chosen. Who gives
--- up goes back to the page they come from: `back`, or that page as it was.
-local function planEvent(ui, key, back)
+-- up goes back to the page they come from: `back`, or that page as it was. `day`
+-- is the one to start from, when the page knows a good one.
+local function planEvent(ui, key, back, day)
     local page = ui.page
     local calendar = ui:goTo("calendar")
     if calendar then
         calendar:plan(key, back or function()
             ui:navigate(page)
-        end)
+        end, day)
     end
 end
 
 -- The way between the list of dungeons, a dungeon and its encounters.
 local function dungeonPages(ui)
     return {
+        home = function()
+            ui:navigate("overview")
+        end,
         list = function()
             ui:navigate("dungeonLoot")
         end,
@@ -372,13 +389,16 @@ function makers.goals(ui, make)
         event = function(key)
             ui:navigate("calendar", nil, key)
         end,
-        plan = function(key)
+        member = function(guid)
+            ui:openMember(guid)
+        end,
+        plan = function(key, day)
             local scroll = ui.goals.scroll
             local offset = scroll:GetVerticalScroll()
             planEvent(ui, key, function()
                 ui:navigate("goals", nil, key)
                 scroll:SetVerticalScroll(offset)
-            end)
+            end, day)
         end,
     })
 end
@@ -604,7 +624,11 @@ local function makePage(ui, key)
     end
     local maker = makers[name]
     local view
-    if maker then
+    if class.overMouse then
+        -- It stands over the view of the mouse, which is the one the addon knows.
+        local mouse = ui:pageView(name)
+        view = mouse and make(mouse)
+    elseif maker then
         view = maker(ui, make)
     else
         view = make()
@@ -703,6 +727,14 @@ function UI:refreshPage(quiet)
         self.summaryScroll:SetVerticalScroll(0)
     end
     local changedView = self.activeView ~= view
+    if view and view ~= self[name .. "Pad"] then
+        -- On the whole screen a page of the mouse is larger, until it has its
+        -- own. The ones of the joystick see to it themselves (Stage.suit).
+        local zoom = self.stage and addon.GamepadStage.zoom or 1
+        if view.pane:GetScale() ~= zoom then
+            view.pane:SetScale(zoom)
+        end
+    end
     if changedView then
         if self.activeView then
             self.activeView.pane:Hide()

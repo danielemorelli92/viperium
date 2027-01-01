@@ -1066,6 +1066,17 @@ Automated: `tests/outside.lua`, the rehearsal "Ricerca fuori gilda" and the prev
 10. Fill the fifth place: the search in the guild ends, the window says **Pronti a partire** and offers to remove the listing.
 11. Party member who is not leading, raid, combat, inside a dungeon: a short sentence says why the action cannot be done, never an error in red.
 
+## The party and the roles of a dungeon search (2027-01-01)
+
+Automated: `tests/outside.lua`. On Forever: **NOT RUN**. Close and open the game again first: there is a new file.
+
+1. A starts a dungeon search as Healer, B presses **Mi interessa** as Tank. Invite B, a guild member who did not answer and somebody without the addon, all by hand. In Compagni, A, B and a member outside the party see all four, and the same places missing.
+2. Within a few seconds the party shows A as healer and B as tank, with no click. Report any "has been blocked" message, in a window or in chat: `UnitSetRole` is the function. Do it with the gamepad interface too.
+3. Change the own role from the menu of the game: it stays. Choose a role again in Compagni: the party follows.
+4. With an older addon on A and B as leader: about six seconds later B's client sets A's role.
+5. Somebody leaves the party: the place is free again for everybody.
+6. The fifth enters: the role is set like for the others, and about twelve seconds later the search closes by itself.
+
 ## The windows that follow step by step, new look (2026-12-28, NOT RUN)
 
 1. After the update close and open the game again: there is a new file.
@@ -1619,10 +1630,20 @@ Pages made for the joystick
 
 26. **Panoramica**: the large part follows the choice at once, with its picture; A does what its button says. With an event to answer it is the first card, and X signs you up with your role; with two roles there is only «Rispondi».
 27. With a page open: an invite to a group, a loot to roll, a trade, a quest shared by a companion. The page leaves and the question of the game answers to the joystick. Once answered, the page comes back by itself within a second. With a ready check, a summon, a resurrection or a duel it leaves and stays away, as after a fight or a death. Open a page while running: the character stops when the stick is let go.
-28. A notice with a page open: at the top right, and LT + View reaches it.
+28. A notice with a page open: a line at the foot with its words, nothing over the page; LT + View opens its card at the top right, and B gives the page back. With the mouse the notices are where they were.
 29. **Altro** of Panoramica: the choice of the followed guides opens and closes with B.
 30. **Membri**: the sheet follows the choice, also while the cross is held down; LT and RT change the list and the names beside say which comes next; A opens the profile and B comes back to the same member. «Altro → Cerca nome» and «Invita nel gruppo».
 31. **Compagni** and **Eventi**: as Membri. X on a search is «Mi interessa», on an event «Ci sono»; on the own search X does nothing, and «Altro» has «Ferma la ricerca» under its name; A opens the page of the mouse, larger, and B comes back to the same row. The last row begins a group or an event.
+32. **Dungeon e Raid**: LT and RT go through «Al tuo livello», «Tutti» and «Raid»; A opens a dungeon and B comes back to its picture. In a dungeon LB and RB turn Boss, Missioni and Bottino. In a boss LT and RT change boss and keep the chapter, the faces at the sides are those before and after, the right stick scrolls the long guides, A on a piece opens its comparison. The words, the drawings and the frame around a choice must be as large as the rest (they are in a scaled frame).
+33. **B goes back where you were**: A on a piece of a dungeon, then B: the same loot, on the same piece. A on a boss, RT twice, B: the dungeon, on the boss seen last. X «Cerca compagni» and B: the same dungeon. A card of Panoramica and B: Panoramica, on that card. A page chosen from the wheel: B closes it, or goes up its path. In a dungeon far below your level, without «Cerca compagni», the last row of the loot ends above «Portami qui».
+34. **Equipaggiamento**: the page opens on a slot of the grid and what stands beside follows the choice. LT and RT change the choice of the slot, when it has more than one; X puts on what is in the bags (also in the game: the piece is worn, and the page and the choice go on to the next slot with something to put on), A opens the guide and B comes back to the same slot. Taking the mouse the page is that of before, not enlarged.
+35. **Percorso BIS**: LT and RT go through «Dove andare», «Intanto» and «Mancano»; LB and RB change the goal and its numbers. X is «Portami qui» or the first step of a piece, A opens the detail, larger, and B comes back to the same row. «Altro → Scegli la build» opens the list of the builds, closed by B.
+36. **The pages still of the mouse** (the guide of a profession, the form and the page of an order in Artigianato, Gare, Opzioni, the own search of a dungeon): every word as large as those around the page, nothing cut at the right or under the line at the foot, the frame around what is chosen, lists and tooltips as large as the page. Taking the mouse they are as before.
+37. **Notifiche, Cerca, Scaglie, Quadro**: LT and RT turn the lists, also where LB and RB do nothing. A on a notice opens it and B comes back to it, now read. Cerca from the wheel opens on the letters; «B» shows what was found, by kind, X writes again, A opens a result and B comes back to it. In Scaglie, who may, gives them from «Altro», and B comes back. In Quadro the names of the missing pieces arrive after a moment; «Altro → Ultimi 30 giorni» changes the numbers.
+38. **Artigianato**: LT and RT turn the orders; the sheet says who gives the materials and how many arrived. X takes an order or does its next step, and the frame stays on that order. «Annulla» and «Rinuncia» are only in «Altro» and ask first; B keeps the order. In «Cosa si può ordinare» the professions are among the lists, X opens the form, «Altro → Cerca una ricetta» opens the letters and the list takes the words as its name. «Cambia» in the form, then A on another recipe, leads back to the form with the rest as it was. A notice of an order opens that order.
+39. **Professioni, Reputazioni, Scoperte**: the large picture follows the choice and never covers the tabs; the picture of a discovery is the map of its zone. LT and RT change the group where there is one. A opens one over the pictures, B comes back to the same picture. In Professioni, Guidami goes on while the page is closed, and a new rank is on the picture. Opening Viperium with the mouse right after, the page is as before.
+40. **The page of an event and of a search**: the frame begins on «Ci sono» or «Mi interessa», the cross also goes to the roles and to the other answers, left and right change the role. After each answer the frame is on it and the seats on the left are right. LB and RB go to «Risposte» and, for a raid, to the reserves and back. The right stick scrolls the left part. Who organizes: X on an answer invites, «Altro» gives a place, «Cancella» asks first and B keeps the event. In the own search of companions for a quest each one who answered has «Invita» and «Scrivi».
+41. **A profile, a reputation, Classe**: the name with its picture over the whole width, the chapters turned by LB and RB, nothing cut by the line at the foot, the last lines fading where more follow. LT and RT go to the next member or reputation and keep the chapter. X on a profile writes; «Altro» invites and compares. In Classe «Altro → Cambia build» opens the list and the chosen build is on the page; LT leaves the class quests as RT led there. After turning chapters B goes back on the member that was opened, not on the first of the list. Opening the same pages with the mouse right after, each has its head again.
 
 ## Fishing and Cooking, and every material with its merchant (owner, 2027-01-01)
 
@@ -1701,9 +1722,49 @@ Close the game and open it again first: there are new files. The simulator cover
 
 **NOT RUN** on Forever.
 
-1. Dungeon e Raid > Dire Maul (East) > Mappa e strada: light dots from the entrance, 1 on Pusillin, 2 on Lethtendris, and so on over the three maps. **Percorso** > Salto: the road starts from the drop.
+1. Dungeon e Raid > Dire Maul (East) > Mappa e strada: light arrows from the entrance, 1 on Pusillin, 2 on Lethtendris, and so on over the three maps. Under **Percorso** two cards side by side, with what each gives, leaves out and lasts; a click on **Dritti ad Alzzin** and the road starts from the drop.
 2. Blackrock Depths: change **Percorso** among the four; every map follows. Without the Shadowforge Key the gates say «serve la chiave»; with it they do not.
 3. With a quest of one of these dungeons in the journal: its blue sign on the map, the line under **Le tue missioni qui** with its count, and a click on the line opens its page. Accept, finish or abandon one with the page open: the map follows.
-4. With Commander Gor'shak in the journal and complete: blue dots from Gerstahn to the cells. Without it none.
+4. With Commander Gor'shak in the journal and complete: blue arrows from Gerstahn to the cells. Without it none.
 5. Another dungeon, such as Maraudon: as before, with numbered lines.
-6. Inside: do Nagmara and the Rugged Traveler stand where the map says?
+6. With a quest that a way does not touch in the journal (Pusillin's on **Dritti ad Alzzin**): its card says that it stays out.
+7. Do the arrows turn with the road, all of them light on dark?
+8. Inside: do Nagmara and the Rugged Traveler stand where the map says?
+
+## The nearest anvil, forge or fire (owner, 2027-01-01)
+
+Two new files: close and open the game again. Automated tests: `tests/guidami.lua`. **NOT RUN** on Forever. In game:
+
+1. Blacksmithing or Engineering with all the materials in the bags, away from a city: the step names the nearest anvil, **Portami qui** leads there and the craft works beside it.
+2. The same for a bar to smelt: a forge.
+3. Cooking with a campfire kit, or a Simple Wood and a Flint and Tinder, in the bags, far from any fire: no place, only how to light one. Does the kit work where he stands?
+4. Cooking in Orgrimmar: a fire a few steps away, on the ground and reachable.
+5. Inside an instance: the station of the city of the hearthstone.
+
+## Engineering and Mining together (owner, 2027-01-01)
+
+Automated tests: `tests/profession_pairs.lua`, `tests/guidami.lua` and the sweep of the offline preview. **NOT RUN** on Forever. In game, with a character that has both:
+
+1. **Professioni** shows one card, Engineering e Mining, and the page both ranks.
+2. Guidami says where to dig the stone or the ore that is missing, then to smelt the bars beside a forge, then the craft beside an anvil.
+3. With a low Mining the step names the rank to reach and the price at the auction house.
+
+## The roster of the raids (2027-01-01)
+
+Automated tests: `tests/raid_roster.lua` (records, forged and old ones, who decides, damaged data), `tests/raid_roster_page.lua` (the buttons of the page) and, with many clients, `tests/random_offers.lua`. Rehearsals **Roster dei Raid** and **Squadra raid, vista da un ufficiale**. **NOT RUN** on Forever. In game, with Viperium on two characters at least, one of an officer:
+
+1. **Raid di gilda** without a raid in the calendar: «Entra nel roster» is off until an evening is chosen. Choose one and enter: the name appears under its role with the letter of the evening lit. Within half a minute the other player sees it.
+2. Change the evenings, then the role in the profile: the other player sees both, without another click.
+3. The officer takes the name away with **Aggiungi o togli** and it leaves both pages; its player enters again with a click and is back on both.
+4. Close the game of the first player, open it on a third one: once the first is back, the third sees the name within a few minutes.
+5. **Metti in calendario** opens the form on the best evening. With the raid created each name has its answer, and who answers without being in the roster is under «Fuori dal roster».
+6. A member below 60 is under «In arrivo» with the level and is not counted in the evenings.
+
+## The map of Seguimi from close up, and the game's own maps (owner, 2027-01-01)
+
+Automated tests: `tests/map_art.lua`, `tests/dungeon_walk_data.lua`. **NOT RUN** on Forever. In game:
+
+1. Dungeon e Raid > Dire Maul (East) > Mappa e strada: behind the signs there is the brown map of the game, not our grey plan. Nothing bright green.
+2. Seguimi in Dire Maul East at Lethtendris: the platform, the ladder named Rampa, the way from the north. **Tutta** and **Vicino** change the map, also at the next step.
+3. Is the ramp where the map says, and is the way around the platform right?
+4. Blackrock Depths and another Classic dungeon: the game's map there too, whole.

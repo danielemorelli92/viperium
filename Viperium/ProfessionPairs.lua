@@ -1,7 +1,7 @@
 local _, addon = ...
 -- A crafting profession and the one that gathers its materials, followed as a
--- single path when a character has both: Blacksmithing with Mining, Alchemy
--- with Herbalism. Leatherworking with Skinning has its own guided batch.
+-- single path when a character has both: Blacksmithing or Engineering with
+-- Mining, Alchemy with Herbalism. Leatherworking with Skinning has its own guided batch.
 local Pairs = {}
 addon.ProfessionPairs = Pairs
 
@@ -9,12 +9,21 @@ addon.ProfessionPairs = Pairs
 local Data = addon.ProfessionPairsData
 local smelts = Data.smelts
 
-local ALCHEMY, BLACKSMITHING, HERBALISM, MINING = 171, 164, 182, 186
+local ALCHEMY, BLACKSMITHING, ENGINEERING, HERBALISM, MINING = 171, 164, 202, 182, 186
 local TOP = 300
 
---- The gathering profession of a crafting one, and the other way round.
-Pairs.gatherer = { [BLACKSMITHING] = MINING, [ALCHEMY] = HERBALISM }
-Pairs.crafter = { [MINING] = BLACKSMITHING, [HERBALISM] = ALCHEMY }
+--- The gathering profession of a crafting one.
+Pairs.gatherer = { [BLACKSMITHING] = MINING, [ENGINEERING] = MINING, [ALCHEMY] = HERBALISM }
+local crafters = { [MINING] = { BLACKSMITHING, ENGINEERING }, [HERBALISM] = { ALCHEMY } }
+
+--- Among the professions in `found` (by ID), the one that a gathering one serves.
+function Pairs.crafter(found, id)
+    for _, craft in ipairs(crafters[id] or {}) do
+        if found[craft] then
+            return found[craft]
+        end
+    end
+end
 
 --- Adds to `makes` (AuctionPrices.makes) the bars a miner of this rank smelts
 --- and that no reading of the profession has listed yet.
@@ -43,7 +52,7 @@ function Pairs.join(skills, faction)
     end
     for index = #skills, 1, -1 do
         local skill = skills[index]
-        local craft, partner = found[Pairs.crafter[skill.id]], found[Pairs.gatherer[skill.id]]
+        local craft, partner = Pairs.crafter(found, skill.id), found[Pairs.gatherer[skill.id]]
         if known(skill) and known(craft) and craft.rank < TOP then
             table.remove(skills, index)
         elseif known(skill) and known(partner) and skill.rank < TOP then

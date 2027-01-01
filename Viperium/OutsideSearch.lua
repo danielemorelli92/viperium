@@ -11,9 +11,13 @@ addon.OutsideSearch = Search
 -- told how many places they hold.
 local actionPause, publishTimeout = 2, 6
 local inviteLife = 90
+-- How long a search outlives its last place: who took it still reads the own role
+-- there, and who leads waits for that (PartyRoles).
+local settling = 12
 
 function Search.new(core)
     local self = setmetatable({ core = core, platform = core.platform }, Search)
+    self:forgetPartyRoles()
     self:reset()
     return self
 end
@@ -25,7 +29,9 @@ function Search:reset()
     self.asked, self.heldRoles = {}, {}
     self.chats = {}
     self.publishing, self.refused, self.finished = nil, nil, nil
-    self.members, self.membersAt, self.size = nil, nil, nil
+    self.members, self.membersAt, self.size, self.fullAt = nil, nil, nil, nil
+    -- The roles already given stay known: this happens at a loading screen too, and
+    -- a role changed by hand must outlive it. They end with the party.
 end
 
 --- The game's group finder, when this client has it.
@@ -53,26 +59,27 @@ function Search:leads()
     return platform:read(api.IsInGroup) ~= true or platform:read(api.UnitIsGroupLeader, "player") == true
 end
 
---- An own dungeon search already started, the only kind outsiders can join.
-function Search:own(key, at)
+--- A dungeon search of the player, or of `owner`, already started: the only kind
+--- outsiders can join.
+function Search:own(key, at, owner)
     local row = key and self.core.groups:get(key)
-    if row and row.owner == self.core.character and row.kind == "dungeon" and row.start <= at then
+    if row and row.owner == (owner or self.core.character) and row.kind == "dungeon" and row.start <= at then
         return row
     end
 end
 
 --- The search the player's party belongs to: the one opened to outsiders,
---- else the last one started.
-function Search:current(at)
+--- else the last one started. With `owner`, the same for a companion's party.
+function Search:current(at, owner)
     at = at or self.platform:serverTime()
     if not at then
         return nil
-    elseif self:own(self.key, at) then
+    elseif not owner and self:own(self.key, at) then
         return self.key
     end
     local key, created
     for id, row in pairs(self.core.groups:data() or {}) do
-        if self:own(id, at) and (not created or row.created > created) then
+        if self:own(id, at, owner) and (not created or row.created > created) then
             key, created = id, row.created
         end
     end
@@ -131,30 +138,86 @@ function Search:unitClass(unit)
     return self.platform:plain(name), self.platform:plain(file), self.platform:plain(id)
 end
 
+--- The party as the client shows it, when it is the one of this search: the
+--- player's own, or one with its author in it.
+function Search:partyOf(key, row)
+    local own = row.owner == self.core.character
+    local party, with = self:party(), own
+    for _, person in ipairs(party) do
+        with = with or person.guid == row.owner
+    end
+    if with and #party > 0 and key == self:current(nil, not own and row.owner or nil) then
+        return party
+    end
+end
+
 --- Who holds a place beyond the members that answered the search: the rest of
---- the party, or for another member's search the outsiders its author counts.
+--- the party when the player is in it, else who its author tells, outsiders as
+--- numbers. Marks as `present` who of `listed`, by GUID, is in the party.
 function Search:extras(key, row, listed)
-    local people = {}
-    if row.owner == self.core.character then
-        if key ~= self:current() then
-            return people
-        end
-        for _, person in ipairs(self:party()) do
-            if not listed[person.guid] then
+    local people, groups, me = {}, self.core.groups, self.core.character
+    local party = self:partyOf(key, row)
+    if party then
+        for _, person in ipairs(party) do
+            person.present = true
+            if listed[person.guid] then
+                listed[person.guid].present = true
+            else
                 people[#people + 1] = person
             end
         end
+        if listed[me] then
+            listed[me].present = true
+        else
+            local member, roles = self.core.roster.members[me], groups:myRoles()
+            people[#people + 1] = {
+                guid = me,
+                member = member,
+                name = member and member.target or addon.L.none,
+                roles = roles > 0 and roles or Model.anyRole,
+                unit = "player",
+                present = true,
+                own = true,
+                online = true,
+            }
+        end
+        return people
+    elseif row.owner == me then
         return people
     end
-    local seats = self.core.groups:outsiders()[key]
+    local told, members = groups:parties()[key], self.core.roster.members
+    for guid, roles in pairs(told and told.members or {}) do
+        local member = members[guid]
+        listed[row.owner].present = true
+        if listed[guid] then
+            listed[guid].present = true
+        elseif member then
+            people[#people + 1] = {
+                guid = guid,
+                member = member,
+                name = member.target or addon.L.none,
+                roles = roles,
+                unit = "party",
+                present = true,
+                own = guid == me,
+                online = guid == me or member.presence == "memberStatusOnline",
+            }
+        end
+    end
+    table.sort(people, function(a, b)
+        return a.guid < b.guid
+    end)
+    local seats = groups:outsiders()[key]
     for _, role in ipairs(seats and Signal.roles or {}) do
         for index = 1, seats[role.name] do
+            listed[row.owner].present = true
             people[#people + 1] = {
                 guid = "outsider" .. role.name .. index,
                 name = addon.L.outsideMember,
                 roles = role.bit,
                 outsider = true,
                 unit = "outsider",
+                present = true,
                 online = true,
             }
         end
@@ -400,15 +463,20 @@ function Search:observe(event, ...)
     return false
 end
 
---- Tells the guild how many places outsiders hold, when that changes.
+--- Tells the guild who holds a place of the search by being in the party, when
+--- that changes: its members by GUID, the outsiders only as numbers.
 function Search:announce(key, row)
     local groups = self.core.groups
-    local people = groups:people(key)
+    local people, members = groups:people(key), {}
     for _, person in ipairs(people) do
         if person.hidden then
             return
         end
+        if person.present and person.member and not person.own then
+            members[person.guid] = person.roles > 0 and person.roles or Model.anyRole
+        end
     end
+    self:announceMembers(key, row, members)
     local counts, known = Model.outsiders(people), groups:outsiders()[key]
     local same = known and known.T == counts.T and known.H == counts.H and known.D == counts.D
     if same or not known and Model.count(counts) == 0 then
@@ -421,6 +489,18 @@ function Search:announce(key, row)
     end
 end
 
+function Search:announceMembers(key, row, members)
+    local groups = self.core.groups
+    local list, known = Codec.partyList(members), groups:parties()[key]
+    if list == (known and Codec.partyList(known.members) or "") then
+        return
+    end
+    local revision = known and known.revision + 1 or 1
+    if groups.transport:enqueue({ Codec.party(row.owner, row.id, revision, list) }, nil, "P/" .. key) then
+        groups:acceptParty(key, revision, members, row.owner)
+    end
+end
+
 --- Every half second with the search window.
 function Search:tick(at)
     local now, changed = self:now(), false
@@ -430,6 +510,7 @@ function Search:tick(at)
     if self.publishing and now >= self.publishing then
         self.publishing, self.refused, changed = nil, not self:listed() or nil, true
     end
+    self:alignRoles(at)
     local party = #self:party() + 1
     local key = self:current(at)
     if key ~= self.watched then
@@ -442,15 +523,16 @@ function Search:tick(at)
     if key then
         local row = self.core.groups:get(key)
         self:announce(key, row)
-        -- The last place was taken now: the guild stops being asked.
+        -- The last place was taken: the guild stops being asked.
         if party == Model.partySize and self.size and self.size < party then
+            self.fullAt = self.fullAt or now
             local people, name = self.core.groups:people(key), self.core.groups:label(row)
-            if self.core.groups:withdraw(key) == "signalWithdrawn" then
+            if now >= self.fullAt + settling and self.core.groups:withdraw(key) == "signalWithdrawn" then
                 self.finished = { key = key, row = row, name = name, people = people }
                 self.key, self.watched, changed = nil, nil, true
             end
         else
-            self.size = party
+            self.size, self.fullAt = party, nil
         end
     end
     if self.finished and party < Model.partySize then

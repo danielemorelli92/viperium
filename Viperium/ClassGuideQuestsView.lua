@@ -114,13 +114,13 @@ end
 
 function View:showQuests()
     self.questMode = true
-    self:tabChanged()
     self:readQuests()
     self.quest = self:currentQuest() and self.quest or self:firstQuest()
     self.questZone, self.questOpen = nil, nil
     self.scroll:SetVerticalScroll(0)
     self.questReveal = true
     self:rearrange()
+    self:tabChanged()
 end
 
 --- `step` opens on that step in place of the one to do now.

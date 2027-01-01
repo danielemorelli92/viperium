@@ -135,13 +135,30 @@ local function shows(self, row)
     return self.filter == "all" or (row.state == "done") == (self.filter == "done")
 end
 
-local function zoneOf(platform, row)
+--- The rewards of the filter by kind: the kinds in order, and the rows of each.
+--- The one with the first to get is on top.
+function View:listed(rows)
+    local kinds, byKind = {}, {}
+    for _, row in ipairs(rows) do
+        if shows(self, row) then
+            local kind = row.special.kind
+            if not byKind[kind] then
+                byKind[kind] = {}
+                kinds[#kinds + 1] = kind
+            end
+            table.insert(byKind[kind], row)
+        end
+    end
+    return kinds, byKind
+end
+
+function View.zoneOf(platform, row)
     local zone = row.map and addon.NameCatalog.zoneName(platform, row.map)
     return zone and addon.Widgets.display(zone)
 end
 
--- Where the character stands with it, when it has begun or has it.
-local function statusText(row)
+--- Where the character stands with it, when it has begun or has it.
+function View.statusText(row)
     if row.state == "done" then
         return L.specialDone
     elseif row.state == "later" then
@@ -190,9 +207,9 @@ function View:drawEntry(index, entry, x, y, wide)
     row.itemIcon:SetAlpha(later and 0.6 or 1)
     row.name:SetTextColor(unpack(later and colors.secondary or colors.text))
     Theme.setText(row.name, self:itemName(entry))
-    local status = statusText(entry)
+    local status = View.statusText(entry)
     local begun = entry.state == "now" and status ~= ""
-    Theme.setText(row.place, begun and status or zoneOf(platform, entry) or "")
+    Theme.setText(row.place, begun and status or View.zoneOf(platform, entry) or "")
     row.place:SetTextColor(unpack(begun and colors.goldBright or colors.secondary))
     Theme.setText(
         row.level,
@@ -223,21 +240,9 @@ function View:drawEntry(index, entry, x, y, wide)
     end
 end
 
--- The kinds follow the order of the rewards: the one with the first to get is
--- on top.
 function View:drawList(rows)
     local width = math.max(1, math.floor(self.scroll:GetWidth() or 0))
-    local kinds, byKind = {}, {}
-    for _, row in ipairs(rows) do
-        if shows(self, row) then
-            local kind = row.special.kind
-            if not byKind[kind] then
-                byKind[kind] = {}
-                kinds[#kinds + 1] = kind
-            end
-            table.insert(byKind[kind], row)
-        end
-    end
+    local kinds, byKind = self:listed(rows)
     self.filters:select(self.filter)
     local columns = width >= twoColumns and 2 or 1
     local wide = math.floor((width - (columns - 1) * columnGap) / columns)
@@ -273,7 +278,7 @@ local function facts(platform, row)
     if row.special.group and not row.held then
         parts[#parts + 1] = L.specialGroup
     end
-    local zone = zoneOf(platform, row)
+    local zone = View.zoneOf(platform, row)
     if zone then
         parts[#parts + 1] = L.specialFacts.zone
             .. ": "
@@ -340,14 +345,14 @@ function View:actionsOf(row)
         {
             tracked and L.experienceTracked or L.experienceTrack,
             function()
-                self:track()
+                self:track(row)
             end,
             disabled = fighting or tracked,
         },
         {
             row.active and not map and L.activityOpenQuest or L.questLeadMap[stageOf(row)],
             function()
-                self:openPlace()
+                self:openPlace(row)
             end,
             disabled = fighting,
         },
@@ -362,7 +367,7 @@ function View:drawDetail(row)
     self.name:SetTextColor(unpack(color))
     self.name:SetWidth(math.max(1, width - left))
     Theme.setChip(self.chip, "gold", L.specialKinds[row.special.kind])
-    Theme.setText(self.status, statusText(row))
+    Theme.setText(self.status, View.statusText(row))
     self.status:SetTextColor(unpack(todo and colors.goldBright or colors.successText))
     local y = slotSize + 14
     self.benefit:ClearAllPoints()
@@ -409,8 +414,8 @@ function View:isTracked(row)
     return row.id ~= nil and self.tracked[stop(row)] == true
 end
 
-function View:track()
-    local row = self.current
+function View:track(row)
+    row = row or self.current
     if not row or not row.id then
         return
     end
@@ -446,8 +451,9 @@ function View:track()
 end
 
 -- The map where the quest leads now, else its page in the journal.
-function View:openPlace()
-    local row, platform = self.current, self.core.platform
+function View:openPlace(row)
+    local platform = self.core.platform
+    row = row or self.current
     if not row or not row.id then
         return
     end

@@ -144,6 +144,11 @@ local routes = {
             return message == "H" or message:sub(1, 2) == "D|"
         end,
     },
+    [addon.RaidRoster.prefix] = {
+        service = function(core)
+            return core.raidRoster.transport
+        end,
+    },
 }
 if addon.LiveCheckNetwork then
     routes[addon.LiveCheckNetwork.prefix] = {

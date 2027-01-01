@@ -42,9 +42,16 @@ function View.new(core, frame, heading, go)
         gear = addon.BisGearView.new(core, pane, tabsHeight, ways),
         wishes = listed and addon.WishListView.new(core, pane, self.tabs, ways) or nil,
     }
-    local alone = { core.character }
-    pane:SetScript("OnUpdate", function()
-        local now = core.platform:time() or 0
+    self:watch()
+    self:open("todo")
+    return self
+end
+
+-- Goes on reading while the page is open.
+function View:watch()
+    local alone = { self.core.character }
+    self.pane:SetScript("OnUpdate", function()
+        local now = self.core.platform:time() or 0
         if now >= (self.nextRead or 0) then
             self.nextRead = now + 0.1
             local changed = self.squads:advance(alone, now)
@@ -55,8 +62,6 @@ function View.new(core, frame, heading, go)
             end
         end
     end)
-    self:open("todo")
-    return self
 end
 
 -- The build chosen here, nil for the one in play or for another character's.

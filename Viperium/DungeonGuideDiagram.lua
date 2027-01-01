@@ -404,31 +404,47 @@ function Diagram:drawTrail(row)
     end)
 end
 
--- The road of a guide (DungeonMapWays): dots that stand still, gold for the way and
--- blue for the detours of a quest. Two textures each, the lower one to read it anywhere.
+local pointer = "Interface\\AddOns\\Viperium\\Pointer.tga"
+
+--- A small arrow over a darker one that makes it readable on any floor.
+function Diagram.arrow(parent, size)
+    local arrow = {}
+    for index, color in ipairs({ tints.dark, colors.goldBright }) do
+        local part = parent:CreateTexture(nil, "OVERLAY", nil, index - 1)
+        part:SetTexture(pointer)
+        part:SetVertexColor(unpack(color))
+        arrow[index] = part
+    end
+    function arrow.resize(_, wanted)
+        arrow[1]:SetSize(wanted + 5, wanted + 5)
+        arrow[2]:SetSize(wanted, wanted)
+    end
+    function arrow.show(_, shown)
+        arrow[1]:SetShown(shown)
+        arrow[2]:SetShown(shown)
+    end
+    arrow:resize(size)
+    return arrow
+end
+
+-- The road of a guide (DungeonMapWays): arrows that stand still, gold for the way and
+-- blue for the detours of a quest.
 function Diagram:drawRoad(ways)
     local dots = ways and ways.dots or {}
     self.road = self.road or {}
     for index, place in ipairs(dots) do
-        local dot = self.road[index]
-        if not dot then
-            dot = { Theme.disc(self.middle, 11, tints.dark), Theme.disc(self.middle, 7, colors.goldBright) }
-            dot[1]:SetDrawLayer("OVERLAY", 0)
-            dot[1]:SetAlpha(0.75)
-            dot[2]:SetDrawLayer("OVERLAY", 1)
-            self.road[index] = dot
+        local arrow = self.road[index] or Diagram.arrow(self.middle, 14)
+        self.road[index] = arrow
+        arrow:resize(14 * self.scale)
+        arrow[2]:SetVertexColor(unpack(place.detour and Diagram.questColor or colors.goldBright))
+        for _, part in ipairs(arrow) do
+            self:place(part, place.x, place.y)
+            part:SetRotation(place.turn)
         end
-        dot[1]:SetSize(11 * self.scale, 11 * self.scale)
-        dot[2]:SetSize(7 * self.scale, 7 * self.scale)
-        dot[2]:SetVertexColor(unpack(place.detour and Diagram.questColor or colors.goldBright))
-        for _, disc in ipairs(dot) do
-            self:place(disc, place.x, place.y)
-            disc:Show()
-        end
+        arrow:show(true)
     end
     for index = #dots + 1, #self.road do
-        self.road[index][1]:Hide()
-        self.road[index][2]:Hide()
+        self.road[index]:show(false)
     end
 end
 
@@ -476,7 +492,10 @@ end
 function Diagram:drawSigns(ways, tokenList)
     local function corner(badge, x, y, side, up)
         badge:SetFrameLevel((self.top:GetFrameLevel() or 1) + 6)
-        self:place(badge, x + side * self.scale / self.width, y - up * self.scale / self.height)
+        side = side * self.scale / self.width
+        -- On the other side of a token at the edge.
+        side = (x + side > 0.99 or x + side < 0.01) and -side or side
+        self:place(badge, x + side, y - up * self.scale / self.height)
     end
     for _, token in ipairs(tokenList) do
         local number = ways.numbers[token.task or token[1]]
@@ -768,7 +787,8 @@ function Diagram:drawBoss(platform, group, x, y, size, title, choose)
 end
 
 --- Draws a scene on a width; returns its height. `group` is the encounter in
---- the middle, `resolve(id)` finds the others, `choose(group)` opens one.
+--- the middle (or, with `walk`, a map of Seguimi: its bosses get their name and its
+--- numbers, which speak of the window, are left out), `resolve(id)` finds the others, `choose(group)` opens one.
 function Diagram:set(platform, drawing, width, group, resolve, choose)
     self.scale = math.min(1.35, width / canvasWidth)
     self.width = canvasWidth * self.scale
@@ -803,22 +823,27 @@ function Diagram:set(platform, drawing, width, group, resolve, choose)
     for _, row in ipairs(drawing.tokens) do
         local kind = row[1]
         if type(kind) == "number" then
-            self:drawBoss(
-                platform,
-                resolve(kind),
-                row[2],
-                row[3],
-                tiny and 28 or small and 32 or 44,
-                row.text,
-                choose
-            ):SetAlpha(drawing.focus and not drawing.focus[kind] and 0.4 or 1)
+            self
+                :drawBoss(
+                    platform,
+                    resolve(kind),
+                    row[2],
+                    row[3],
+                    tiny and 28 or small and 32 or 44,
+                    row.text
+                        or drawing.walk
+                            and addon.Widgets.display(addon.DungeonCatalogue.sourceName(resolve(kind))),
+                    choose
+                )
+                :SetAlpha(drawing.focus and not drawing.focus[kind] and 0.4 or 1)
         else
             local look = tokens[kind] or { kind, tints[row.color] or colors.gold }
             local token = self:take("token", tiny and 23 or small and 26 or 36, newToken)
             token.ring:SetVertexColor(unpack(tints[row.color] or look[2]))
             -- With the order of the stops on the map, its own number goes in the name.
-            local own = ways and row.number
-            token.glyph:SetShown(own ~= nil or row.number == nil)
+            local number = not drawing.walk and row.number or nil
+            local own = ways and next(ways.numbers) and number
+            token.glyph:SetShown(own or number == nil)
             if kind == "spell" then
                 token.glyph:SetTexture((select(2, addon.ClassGuide.spell(platform, row.spell))))
                 token.glyph:SetTexCoord(0.08, 0.92, 0.08, 0.92)
@@ -826,7 +851,7 @@ function Diagram:set(platform, drawing, width, group, resolve, choose)
             else
                 Diagram.glyph(token.glyph, look[1], colors.text)
             end
-            Theme.setText(token.number, not own and row.number and tostring(row.number) or "")
+            Theme.setText(token.number, not own and number and tostring(number) or "")
             token.mark:SetShown(row[4] ~= nil)
             if row[4] then
                 Diagram.glyph(token.mark, row[4], colors.goldTitle)

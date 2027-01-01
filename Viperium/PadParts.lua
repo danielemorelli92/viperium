@@ -47,7 +47,8 @@ function Parts.signed(parent, kind, button, onClick)
     return control
 end
 
-local function write(platform, control, caption)
+--- Writes a button of `signed`, or hides it without a caption.
+function Parts.write(platform, control, caption)
     control:SetShown(caption ~= nil)
     if caption then
         control.sign:SetAtlas(Keys.atlas(platform, control.button))
@@ -57,12 +58,146 @@ local function write(platform, control, caption)
     end
 end
 
+--- The picture of a button of the joystick; draw(platform) as the one connected has it.
+function Parts.sign(parent, button)
+    local sign = parent:CreateTexture(nil, "ARTWORK")
+    sign:SetSize(Parts.picture, Parts.picture)
+    function sign.draw(platform)
+        sign:SetAtlas(Keys.atlas(platform, button))
+    end
+    return sign
+end
+
+--- The names of lists, or of groups of cards, that LT and RT turn: the one shown
+--- between the one before and the one after. names = { { key, name, count } }.
+function Parts.names(parent, platform, height, onTurn)
+    local bar = CreateFrame("Frame", nil, parent)
+    bar:SetPoint("TOPLEFT")
+    bar:SetHeight(height)
+    -- The pictures of its buttons are its own (GamepadPage.lua).
+    bar.views, bar.padSigned = true, true
+    -- LT and RT, also where no tabs take LB and RB.
+    bar.far = true
+    bar.names, bar.at = {}, 1
+    function bar.turn(step)
+        local names = bar.names
+        if #names < 2 then
+            return false
+        end
+        onTurn(names[(bar.at - 1 + step) % #names + 1][1])
+        return true
+    end
+    bar.signs = {}
+    for index, button in ipairs({ "PADLTRIGGER", "PADRTRIGGER" }) do
+        bar.signs[index] = Parts.sign(bar, button)
+        bar.signs[index]:SetPoint(index == 1 and "LEFT" or "RIGHT", 0, 3)
+    end
+    bar.before = Parts.line(bar, "padBody", colors.secondary)
+    bar.before:SetPoint("LEFT", Parts.picture + 12, 3)
+    bar.after = Parts.line(bar, "padBody", colors.secondary)
+    bar.after:SetPoint("RIGHT", -Parts.picture - 12, 3)
+    bar.after:SetJustifyH("RIGHT")
+    bar.now = Parts.line(bar, "padTitle", colors.goldBright)
+    bar.now:SetPoint("CENTER", 0, 3)
+    bar.now:SetJustifyH("CENTER")
+
+    local function caption(name)
+        return name and (name[3] and name[2] .. " " .. name[3] or name[2]) or ""
+    end
+
+    function bar.set(_, names, at, width)
+        bar.names, bar.at = names, at
+        bar:SetWidth(width)
+        local many = #names > 1
+        -- The one shown has the room it needs, the others what is left.
+        Theme.setText(bar.now, caption(names[at]))
+        local free = width - 2 * Parts.picture - 24
+        local own = math.min(Theme.textWidth(bar.now, 12) + 24, free * 0.7)
+        local side = math.floor((free - own) / 2)
+        for index, sign in ipairs(bar.signs) do
+            sign:SetShown(many)
+            sign.draw(platform)
+            local region = index == 1 and bar.before or bar.after
+            local step = index == 1 and -1 or 1
+            -- With two lists the other one is named once.
+            local named = #names > 2 or many and step == (at == 1 and 1 or -1)
+            local name = named and names[(at - 1 + step) % #names + 1]
+            region:SetWidth(side)
+            -- The number goes before the name is cut.
+            Theme.setText(region, caption(name))
+            if name and Theme.textWidth(region, 9) > side then
+                Theme.fitText(region, name[2], "padBody", side)
+            end
+        end
+        local room = width - 2 * (side + Parts.picture + 20)
+        bar.now:SetWidth(room)
+        Theme.fitText(bar.now, caption(names[at]), "padTitle", room)
+    end
+    return bar
+end
+
+--- The chapters of a sheet in the bar of the window, at the right, turned by LB and
+--- RB. bar:set({ { key, name } }, key) draws them.
+function Parts.chapters(pane, platform, onChoose)
+    local bar = CreateFrame("Frame", nil, pane)
+    bar:SetPoint("BOTTOMRIGHT", pane, "TOPRIGHT", 0, 20)
+    bar:SetHeight(36)
+    -- Over the bar, which has nothing there.
+    bar:SetFrameLevel((pane:GetFrameLevel() or 1) + 14)
+    bar.tabs = {}
+    Theme.turning(bar, function()
+        return bar.tabs
+    end, function(tab)
+        return tab.key == bar.chosen
+    end, true)
+    bar.chapters, bar.padSigned = true, true
+    bar.signs = { Parts.sign(bar, "PADLSHOULDER"), Parts.sign(bar, "PADRSHOULDER") }
+    bar.signs[1]:SetPoint("LEFT")
+    bar.signs[2]:SetPoint("RIGHT")
+    function bar.set(_, chapters, chosen)
+        bar.chosen = chosen
+        local x = Parts.picture + 10
+        for index, chapter in ipairs(chapters) do
+            local tab = bar.tabs[index]
+            if not tab then
+                tab = CreateFrame("Button", nil, bar)
+                tab:SetHeight(36)
+                tab.ground = Theme.roundGround(tab, colors.selected, 36)
+                tab.name = Parts.line(tab, "padBody", colors.secondary)
+                tab.name:SetPoint("CENTER")
+                tab:SetScript("OnClick", function()
+                    onChoose(tab.key)
+                end)
+                bar.tabs[index] = tab
+            end
+            tab.key = chapter[1]
+            tab.ground:SetShown(tab.key == chosen)
+            tab.name:SetTextColor(unpack(tab.key == chosen and colors.text or colors.secondary))
+            Theme.setText(tab.name, chapter[2])
+            tab:SetWidth(math.ceil(Theme.textWidth(tab.name, 9)) + 28)
+            tab:SetPoint("LEFT", x, 0)
+            tab:Show()
+            x = x + tab:GetWidth() + 4
+        end
+        for index = #chapters + 1, #bar.tabs do
+            bar.tabs[index]:Hide()
+        end
+        for _, sign in ipairs(bar.signs) do
+            sign:SetShown(#chapters > 1)
+            sign.draw(platform)
+        end
+        bar:SetWidth(x + Parts.picture + 6)
+        bar:SetShown(#chapters > 1)
+    end
+    return bar
+end
+
 --- What X and A do with an entry, on the two buttons of a page (self.gold and
 --- self.accept), side by side from x, y.
 function Parts.writeAnswers(self, entry, x, y)
     local platform = self.core.platform
-    write(platform, self.gold, entry and entry.primary and entry.primary[1])
-    write(platform, self.accept, entry and entry.open and (entry.verb or L.gamepadPage.open))
+    Parts.write(platform, self.gold, entry and entry.primary and entry.primary[1])
+    Parts.write(platform, self.accept, entry and entry.open and (entry.verb or L.gamepadPage.open))
     for _, control in ipairs({ self.gold, self.accept }) do
         control:ClearAllPoints()
         control:SetPoint("TOPLEFT", x, y)
@@ -99,4 +234,31 @@ function Parts.hidden(parent, run)
     button:Hide()
     button:SetScript("OnClick", run)
     return button
+end
+
+--- «In Panoramica» for «Altro»: more(id) gives its entries, and when there is no
+--- place for another guide the way to where they can be taken away, `home`.
+function Parts.following(core, parent, home)
+    local chosen
+    local follow = Parts.hidden(parent, function()
+        local guides = addon.Guides.of(core)
+        guides:follow(chosen, guides:follows(chosen) == nil)
+    end)
+    local leave = Parts.hidden(parent, home)
+    return function(id)
+        local guides = addon.Guides.of(core)
+        chosen = id
+        if not guides:follows(id) and guides:full() then
+            return { { L.padDungeon.full:format(addon.Guides.limit), leave } }
+        end
+        return {
+            {
+                L.guideFollow,
+                follow,
+                checked = function()
+                    return guides:follows(id) ~= nil
+                end,
+            },
+        }
+    end
 end

@@ -29,8 +29,9 @@ end
 local prepare = {}
 
 function prepare.activities(ui)
-    if ui.activities then
-        ui.activities.exactRecommendation = nil
+    local view = ui:viewOf("activities")
+    if view then
+        view.exactRecommendation = nil
     end
 end
 
@@ -74,14 +75,16 @@ end
 
 -- The menu and any link lead to the orders, not to the tab last open.
 function prepare.crafting(ui)
-    if ui.crafting and ui.crafting:shellTab() then
-        ui.crafting:leaveTab()
+    local view = ui:viewOf("crafting")
+    if view and view:shellTab() then
+        view:leaveTab()
     end
 end
 
 function prepare.groups(ui)
-    if ui.groups and ui.groups:shellTab() then
-        ui.groups:open()
+    local view = ui:viewOf("groups")
+    if view and view:shellTab() then
+        view:open()
     end
 end
 
@@ -98,7 +101,7 @@ function arrive.rewardRecipeMaterials(view, target)
 end
 
 function arrive.dungeonLoot(view, target)
-    view:open(target.key, target.group, target.item)
+    view:open(target.key, target.group, target.item, target.chapter)
 end
 arrive.dungeonGuide = arrive.dungeonLoot
 
@@ -220,6 +223,13 @@ function UI:navigate(page, card, target)
     if page == "rewardEquipment" then
         page, card, target = "upgrades", "personal", nil
     end
+    if self.stage and page == "dungeonLoot" and target then
+        -- With the joystick the loot is a chapter: of its boss, or of the dungeon
+        -- for what a chest holds.
+        local group = target.group
+        page = group and group.index and "dungeonGuide" or "activities"
+        target = { key = target.key, dungeonKey = target.key, group = group, chapter = "loot" }
+    end
     if card == "exactRecommendation" then
         if not selectRecommendation(self, page, target) then
             return
@@ -251,6 +261,16 @@ function UI:navigate(page, card, target)
     end
     if view and act then
         act(view, target, card)
+    end
+end
+
+--- Back to a page as it was left, without a target.
+function UI:returnTo(page)
+    self.waitingPage, self.page = nil, page
+    self:refresh()
+    local view = self:viewOf(page)
+    if view and view.returned then
+        view:returned()
     end
 end
 
@@ -293,7 +313,7 @@ function UI:openRecipe(recipe, member)
     if recipe.artisan and (recipe.item or recipe.service) and addon.pageAvailable("crafting") then
         self:openTab("crafting#catalog")
         if self.page == "crafting" then
-            self.crafting:selectListing({
+            self:viewOf("crafting"):selectListing({
                 guid = recipe.artisan.guid,
                 member = recipe.artisan.target,
                 profession = recipe.profession,
@@ -319,9 +339,9 @@ local shown = {}
 
 function shown.calendar(ui, notice)
     if notice.key == "noticeReserves" then
-        ui.calendar:openReserves(notice.entity)
+        ui:viewOf("calendar"):openReserves(notice.entity)
     else
-        ui.calendar:openEvent(notice.entity)
+        ui:viewOf("calendar"):openEvent(notice.entity)
     end
 end
 
@@ -329,12 +349,12 @@ function shown.crafting(ui, notice)
     local owner, id = notice.entity:match("^([^/]+)/([^/]+)$")
     local row = owner and ui.core.crafting:get(owner, id)
     if row then
-        ui.crafting:selectOrder(row)
+        ui:viewOf("crafting"):selectOrder(row)
     end
 end
 
 function shown.groups(ui, notice)
-    ui.groups:select(notice.entity)
+    ui:viewOf("groups"):select(notice.entity)
 end
 
 function shown.recipeExchange(ui, notice)

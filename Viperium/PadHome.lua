@@ -23,30 +23,34 @@ local function goTo(self, page, target)
 end
 
 -- An event to answer, with the answer at hand.
-local function eventEntry(self, record, key, at)
+local function eventEntry(self, record, key, at, came)
     local core, event = self.core, record.current
     local seats = core.calendar:seating(record, at)
     local entry = {
         key = "event:" .. key,
         kind = L.padHome.event,
-        label = L.padHome.waits,
+        label = came and L.calendarOwn.C or L.padHome.waits,
         title = display(event.title),
         text = Words.shortMoment(event.start, at),
-        mark = L.calendarReply,
+        mark = came and L.calendarOwn.C or L.calendarReply,
         subject = addon.Art.eventSubject(event.kind, (event.location or "") .. " " .. event.title),
         lines = {
             L.padHome.eventLine:format(Words.shortMoment(event.start, at), seats.seated, event.capacity),
             Words.missing(event, seats, at),
         },
-        verb = L.calendarReply,
+        verb = not came and L.calendarReply or nil,
         open = goTo(self, "calendar", key),
     }
-    entry.primary = addon.PadParts.coming(core, record, function(result)
-        if result ~= "calendarResponseSaved" then
-            addon.Widgets.printLine(L[result])
-        end
-        self:refresh(true)
-    end)
+    entry.primary = not came
+            and addon.PadParts.coming(core, record, function(result)
+                if result == "calendarResponseSaved" then
+                    self.came = key
+                else
+                    addon.Widgets.printLine(L[result])
+                end
+                self:refresh(true)
+            end)
+        or nil
     return entry
 end
 
@@ -55,6 +59,11 @@ end
 local function waiting(self, at)
     local core, cards, tiles = self.core, {}, {}
     local record, key = Waiting.event(core, at)
+    local came = self.came and self.came ~= key and core.calendar:get(self.came)
+    if came then
+        -- The one just answered stays until the page is left, as the answer seen.
+        cards[1] = eventEntry(self, came, self.came, at, true)
+    end
     for _, row in ipairs(Waiting.list(core, at)) do
         if record and row.page == "calendar" and row.target == key then
             cards[#cards + 1] = eventEntry(self, record, key, at)
@@ -263,6 +272,9 @@ function Home.new(core, frame, title, open, openLink)
     self.model.refresh = function()
         self:refresh(true)
     end
+    self.pane:HookScript("OnHide", function()
+        self.came = nil
+    end)
     -- In «Altro» (GamepadSheet.lua).
     local choose = CreateFrame("Button", nil, frame)
     choose:Hide()

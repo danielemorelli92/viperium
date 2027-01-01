@@ -182,8 +182,8 @@ function View:drawGaps(entry)
     self.gapCount = #entry.gaps
 end
 
--- Who is not measured, by reason, in one sentence.
-local function unknownText(list)
+--- Who is not measured, by reason, in one sentence.
+function View.unmeasured(list)
     local byReason, order = {}, {}
     for _, row in ipairs(list) do
         if row.reason ~= "reading" then
@@ -233,7 +233,7 @@ function View:drawGear(data)
     end
     showOnly(self.rows, count)
     showOnly(self.gaps, self.gapCount)
-    Theme.setText(self.unknown, unknownText(gear.unknown))
+    Theme.setText(self.unknown, View.unmeasured(gear.unknown))
     self.allShown = #gear.rows > fewGear
     Theme.setText(self.all, self.allGear and L.boardGearFew or L.boardGearAll:format(#gear.rows))
 end

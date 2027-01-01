@@ -111,6 +111,7 @@ local function madeRow(view, entry, skillID)
         item = entry.item,
         missing = entry.quantity,
         skill = skill,
+        recipe = make.recipe,
         swap = make.swap,
         inputs = inputs,
         facts = not make.swap and { fact } or nil,

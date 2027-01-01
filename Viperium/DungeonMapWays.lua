@@ -7,15 +7,30 @@ local Walk, Plans, Plan = addon.DungeonWalk, addon.DungeonPlans, addon.DungeonPl
 local Ways = {}
 addon.DungeonMapWays = Ways
 
--- In the units of a drawing: the space between two dots, and how far a way may start
+-- In the units of a drawing: the space between two arrows, and how far a way may start
 -- from the road to be joined to it.
-local units, gap, reach = 530, 15, 90
+local units, gap, reach = 530, 18, 90
 -- Which sign wins where several quests share a place.
 local first = { hand = 1, take = 2, work = 3 }
 
---- Whether the maps of a dungeon show the road and the quests.
+--- Whether the maps of a dungeon show the road and the quests. One with `waiting` is
+--- ready but not shown yet.
 function Ways.offered(key)
-    return addon.DungeonMapMarks[key] ~= nil and Walk.data(key) ~= nil
+    local marks = addon.DungeonMapMarks[key]
+    return marks ~= nil and not marks.waiting and Walk.data(key) ~= nil
+end
+
+--- The maps of a dungeon whose guide has none of its own, those of Seguimi: { name, draw }.
+function Ways.maps(key)
+    local data, list = Walk.data(key), {}
+    for _, floor in ipairs(data.floors or {}) do
+        list[#list + 1] = { floor[2], draw = data.levels[floor[1]] }
+    end
+    if #list == 0 then
+        local _, level = next(data.levels)
+        list[1] = { draw = level }
+    end
+    return list
 end
 
 local function source(drawing)
@@ -23,7 +38,14 @@ local function source(drawing)
     return meta and meta.__index or drawing
 end
 
-local function levelOf(data, drawing)
+-- The level of a drawing. Where the guide has its own drawing of the same floor, the
+-- marks say which one it is.
+local function levelOf(key, data, drawing)
+    for index, id in pairs(addon.DungeonMapMarks[key].parts or {}) do
+        if addon.DungeonGuide.get(key).parts[index].draw == drawing then
+            return id, data.levels[id]
+        end
+    end
     for id, level in pairs(data.levels) do
         if source(level) == source(drawing) then
             return id, level
@@ -43,14 +65,30 @@ local function shown(kind, state)
     return state == "on" or state == "ready"
 end
 
--- { [quest] = its rows of DungeonMapMarks }.
+-- { [quest] = its rows of DungeonMapMarks }. They replace what the steps say of it, but
+-- rows that only say where it is taken or handed in (`steps`) leave them what to do.
 local function marksOf(key)
     local result = {}
     for _, row in ipairs(addon.DungeonMapMarks[key].quests or {}) do
         result[row[1]] = result[row[1]] or {}
         table.insert(result[row[1]], row)
     end
+    for _, rows in pairs(result) do
+        rows.steps = true
+        for _, row in ipairs(rows) do
+            rows.steps = rows.steps and row[5] ~= "work" and row[5] ~= "bring"
+        end
+    end
     return result
+end
+
+-- What a step asks for a quest of the player, or nil: "work" or "hand".
+local function asked(quest, marks, active)
+    local state, own = active[quest[1]], marks[quest[1]]
+    if quest[3] then
+        return not own and (state == "on" or state == "ready") and "hand" or nil
+    end
+    return state == "on" and (not own or own.steps) and "work" or nil
 end
 
 -- The quests that still ask something in here: one complete only if it is handed in
@@ -64,9 +102,8 @@ local function asking(data, marks, active)
     end
     for _, step in ipairs(data.steps) do
         for _, quest in ipairs(step.quests or {}) do
-            local id = quest[1]
-            if not marks[id] and (active[id] == "on" or active[id] == "ready" and quest[3]) then
-                result[id] = active[id]
+            if asked(quest, marks, active) then
+                result[quest[1]] = active[quest[1]]
             end
         end
     end
@@ -105,12 +142,12 @@ local function levels(step)
 end
 
 -- The order of the stops: { [level] = { [token] = number } }. What no map shows has none,
--- and a detour neither.
+-- and neither a detour nor many bosses in one stop, which have their own order.
 local function numbersOf(data, entries)
     local result, number = {}, 0
     for _, entry in ipairs(entries) do
         local found = false
-        for id in pairs(entry.detour and {} or levels(entry.step)) do
+        for id in pairs((entry.detour or #entry.step.bosses > 4) and {} or levels(entry.step)) do
             result[id] = result[id] or {}
             for _, token in ipairs(data.levels[id].tokens) do
                 local name = token.task or token[1]
@@ -126,8 +163,9 @@ local function numbersOf(data, entries)
     return result
 end
 
--- Dots at one distance along the ways. A stretch walked again has them once, in the
--- color of the first; a way that starts beside the road is joined to it.
+-- Places at one distance along the ways, each with the turn of an arrow that points
+-- where one goes (0 is up, then to the left). A stretch walked again has them once, as
+-- the first time; a way that starts beside the road is joined to it.
 function Ways.dots(ways, height)
     local dots = {}
     local function near(x, y)
@@ -153,12 +191,12 @@ function Ways.dots(ways, height)
         for index = 1, #points - 1 do
             local x, y = points[index][1], points[index][2]
             local dx, dy = points[index + 1][1] - x, points[index + 1][2] - y
-            local length = math.sqrt(dx * dx + dy * dy)
+            local length, turn = math.sqrt(dx * dx + dy * dy), math.atan2(-dx, -dy)
             while rest < length do
                 local px, py = x + dx * rest / length, y + dy * rest / length
                 local _, distance = near(px, py)
                 if not distance or distance >= gap * gap * 0.72 then
-                    dots[#dots + 1] = { x = px, y = py, detour = way.detour }
+                    dots[#dots + 1] = { x = px, y = py, turn = turn, detour = way.detour }
                 end
                 rest = rest + gap
             end
@@ -171,12 +209,13 @@ function Ways.dots(ways, height)
     return dots
 end
 
--- The quests of a level as rows { id, kind, text, x?, y?, name? }, each once.
+-- What a level has for the quests, as rows { id, kind, text, x?, y?, name? }, each once.
 local function questsOf(data, entries, marks, active, id)
     local rows, seen = {}, {}
     local function add(row)
-        if not seen[row.id .. row.kind] then
-            seen[row.id .. row.kind], rows[#rows + 1] = true, row
+        local once = row.id .. row.kind .. row.text
+        if not seen[once] then
+            seen[once], rows[#rows + 1] = true, row
         end
     end
     for _, entry in ipairs(entries) do
@@ -188,11 +227,11 @@ local function questsOf(data, entries, marks, active, id)
             end
         end
         for _, quest in ipairs((token or step.level == id) and step.quests or {}) do
-            local own, state = marks[quest[1]], active[quest[1]]
-            if not own and (state == "on" or state == "ready" and quest[3]) then
+            local kind = asked(quest, marks, active)
+            if kind then
                 add({
                     id = quest[1],
-                    kind = quest[3] and "hand" or "work",
+                    kind = kind,
                     text = quest[2],
                     x = token and token[2],
                     y = token and token[3],
@@ -248,7 +287,7 @@ end
 --- more than one, `active` = { [quest] = "offer", "on" or "ready" }, `held` the keys.
 function Ways.of(key, drawing, route, active, held)
     local data = Walk.data(key)
-    local id, level = levelOf(data, drawing)
+    local id, level = levelOf(key, data, drawing)
     if not id then
         return
     end
@@ -271,6 +310,12 @@ function Ways.of(key, drawing, route, active, held)
             end
         end
     end
+    -- A map between two stops: the road of the way back is the only one on it.
+    for _, road in ipairs(#ways + #detours == 0 and data.back and data.back.roads or {}) do
+        if road[1] == id then
+            ways[#ways + 1] = { path = road[2] }
+        end
+    end
     local result = { road = #ways > 0, detours = #detours > 0, doors = {} }
     for _, way in ipairs(detours) do
         ways[#ways + 1] = way
@@ -287,8 +332,41 @@ function Ways.of(key, drawing, route, active, held)
     return result
 end
 
+local function visits(run, active, quest, rows)
+    for _, entry in ipairs(Walk.steps(run, active)) do
+        local floors = levels(entry.step)
+        for _, row in ipairs(rows or {}) do
+            if floors[row[2]] and shown(row[5], active[quest]) then
+                return true
+            end
+        end
+        for _, own in ipairs(not rows and entry.step.quests or {}) do
+            if own[1] == quest then
+                return true
+            end
+        end
+    end
+    return false
+end
+
+--- The quests of the player that still ask something in the dungeon, by what a way does
+--- with them: on it, left out.
+function Ways.missions(key, route, active)
+    local data, marks, on, out = Walk.data(key), marksOf(key), {}, {}
+    local run = { key = key, route = route, done = {}, skipped = {} }
+    local wanted = asking(data, marks, active)
+    for id, state in pairs(wanted) do
+        if state ~= "offer" then
+            table.insert(visits(run, wanted, id, marks[id]) and on or out, id)
+        end
+    end
+    table.sort(on)
+    table.sort(out)
+    return on, out
+end
+
 --- The quests of the player that the maps of a dungeon speak of and the keys of its
---- doors: active, held, counts = { [quest] = "4/10" }, and a text that changes with them.
+--- doors and ways: active, held, counts = { [quest] = "4/10" }, and a text that changes with them.
 function Ways.read(core, key)
     local platform = core.platform
     local api, active, held, counts, sign = platform.api, {}, {}, {}, {}
@@ -320,11 +398,18 @@ function Ways.read(core, key)
         end
     end
     local count = api.C_Item and api.C_Item.GetItemCount or api.GetItemCount
+    local keys = {}
     for _, door in ipairs(addon.DungeonMapMarks[key].doors or {}) do
-        local number = count and platform:read(count, door[3])
+        keys[#keys + 1] = door[3]
+    end
+    for _, route in ipairs(Walk.data(key).routes or {}) do
+        keys[#keys + 1] = route.item
+    end
+    for _, item in ipairs(keys) do
+        local number = count and held[item] == nil and platform:read(count, item)
         if type(number) == "number" then
-            held[door[3]] = number > 0
-            sign[#sign + 1] = door[3] .. tostring(held[door[3]])
+            held[item] = number > 0
+            sign[#sign + 1] = item .. tostring(held[item])
         end
     end
     return active, held, counts, table.concat(sign, " ")

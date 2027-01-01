@@ -129,15 +129,15 @@ function View:finishedFacts(result)
 end
 
 -- Raccogli/Asta beside each missing material that can be gathered, by this
--- character or by the profession joined to the one on show, Raccogli first;
--- "Venditore" beside what a merchant sells.
+-- character or by the profession joined to the one on show, or made of what is
+-- dug, Raccogli first; "Venditore" beside what a merchant sells.
 function View:presentSources(selected, result)
-    local plan, short, board = result and result.plan, {}, self.board
+    local plan, short, own, board = result and result.plan, {}, {}, self.board
     for _, entry in ipairs(plan and plan.missing or {}) do
         short[entry[1]] = entry[2]
     end
     for _, entry in ipairs(plan and plan.made or {}) do
-        short[entry.item] = entry.quantity
+        short[entry.item], own[entry.item] = entry.quantity, entry.make.own
     end
     local rows = {}
     for index, row in ipairs(self.reagentRows) do
@@ -147,6 +147,9 @@ function View:presentSources(selected, result)
         if id and short[id] and only ~= "vendor" then
             local skill = addon.GatheringPlaces and addon.GatheringPlaces.requirement(id)
             can = selected.gathering ~= nil and skill == selected.gathering.id
+                or own[id] == true
+                -- Bought by choice: it can be made again.
+                or self.farmSource[id] ~= nil
                 or self:materialPlace(id) ~= nil
         end
         if can then

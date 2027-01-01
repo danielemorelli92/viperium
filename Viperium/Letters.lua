@@ -452,6 +452,8 @@ function Letters.open(field, window, write)
         or numbers and "number"
         or field.notes and not write and "notes"
         or "write"
+    -- On the whole screen as large as the page, as far as it has room.
+    local Stage, staged = addon.GamepadStage, addon.GamepadPage.ui and addon.GamepadPage.ui.stage
     Letters.field = field
     Theme.setText(card.title, caption(field))
     card:ClearAllPoints()
@@ -467,14 +469,17 @@ function Letters.open(field, window, write)
         card:SetPoint("BOTTOMRIGHT", -Theme.sizes.frame, Theme.sizes.frame)
         card.pad.field = field
         card.well:SetWidth(card.pad:GetWidth())
+        card:SetScale(staged and 1.2 or 1)
         card.note:SetText(L.letters.hint)
     else
         local board = boardOf(card, kind, window)
         -- At the foot: what the letters change in the page stays in sight.
         card.board = board
         board:show(field)
+        local height = 114 + board:GetHeight() + 18
         card:SetPoint("BOTTOM", 0, 12)
-        card:SetSize(board:GetWidth() + 40, 114 + board:GetHeight() + 18)
+        card:SetSize(board:GetWidth() + 40, height)
+        card:SetScale(staged and math.min(Stage.zoom, (Stage.height - Stage.foot - 24) / (height + 12)) or 1)
         card.well:SetWidth(board:GetWidth())
     end
     -- From the letters B comes back to the notes.

@@ -189,17 +189,84 @@ function View:more()
         if (self.changes or 0) > 0 then
             more[#more + 1] = { L.padCalendar.seen, self.seen }
         end
+        return more
+    end
+    local record, at = self.service:get(self.key), self.core.platform:serverTime()
+    if record and at and self.screen == "detail" then
+        return self:eventActions(record, at)
+    elseif record and self.screen == "lineup" then
+        return self:answerChoices(record)
     end
     return more
 end
 
+-- These draw their chapters. The other two of an event are still of the mouse, and
+-- larger than the rest: their chapters stand in the bar where the others have them.
+local signed = { board = true, detail = true, lineup = true }
+
+function View:drawRaidTabs(record)
+    local bar, stage = self.raidTabs, addon.GamepadStage
+    local over = record ~= nil and not signed[self.screen]
+    if over and not bar then
+        local more = stage.zoom - 1
+        bar = addon.PadParts.chapters(self.pane, self.core.platform, function(chapter)
+            self:openChapter(chapter)
+        end)
+        bar:SetScale(1 / stage.zoom)
+        bar:SetPoint(
+            "BOTTOMRIGHT",
+            self.pane,
+            "TOPRIGHT",
+            stage.margin * more,
+            20 + addon.Theme.sizes.gap * more
+        )
+        self.raidTabs = bar
+    end
+    if over then
+        bar:set(self:chaptersOf(record), self.screen)
+    elseif bar then
+        bar:Hide()
+    end
+end
+
+-- The bar says what they are about and the way back: the line that says it with the
+-- mouse stays out, over them.
+local function inBar(name, build)
+    return function(self)
+        build(self)
+        local page = self[name]
+        page:SetPoint("TOPLEFT", 0, 34)
+        page.back:Hide()
+        page.back.trail:Hide()
+    end
+end
+View.buildReserves = inBar("reserves", Calendar.buildReserves)
+View.buildRules = inBar("rules", Calendar.buildRules)
+
+function View:openEvent(key)
+    if key ~= self.key then
+        self.lineupRole = nil
+    end
+    Calendar.openEvent(self, key)
+    if self.card then
+        self.card:begin()
+    end
+end
+
 function View:refresh(quiet)
     Calendar.refresh(self, quiet)
-    self.signed = self.screen == "board"
+    if addon.GamepadStage.suit(self, signed[self.screen] == true) then
+        Calendar.refresh(self)
+    end
+    if self.onTab and self.told ~= self.screen then
+        self.told = self.screen
+        self.onTab()
+    end
 end
 
 function View.new(core, frame, heading, openCompetition, go)
     local self = Calendar.new(core, frame, heading, openCompetition, go, View)
+    self.heading = heading
     self.pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -addon.Theme.sizes.gap)
     self.pane:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -addon.GamepadStage.margin, 0)
     self.status:SetPoint("BOTTOMRIGHT", self.pane, "BOTTOM", -120, 4)

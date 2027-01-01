@@ -679,6 +679,7 @@ function Wheel.enter(by)
     else
         ui:openGroup(groups[entry and entry.group or "home"])
     end
+    addon.GamepadTrail.clear()
     Wheel.take()
 end
 

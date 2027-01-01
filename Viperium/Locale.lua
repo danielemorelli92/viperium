@@ -414,6 +414,12 @@ L.padGroups = {
     from = "Capogruppo",
     about = "Cerca",
     nobody = "Nessuno lo cerca ancora",
+    searches = "Ricerche",
+    join = "Vuoi unirti?",
+    write = "Scrivi a %s",
+    invite = "Invita %s",
+    nobodyYet = "Chi risponde alla ricerca compare qui.",
+    others = "Altri %d dopo questi.",
 }
 L.padCalendar = {
     all = "Tutti",
@@ -425,7 +431,85 @@ L.padCalendar = {
     missing = "Mancano",
     seats = "Posti",
 }
+L.padClass = { own = "La tua build", other = "Un'altra build" }
+L.padEvent = {
+    event = "L'evento",
+    answers = "Risposte",
+    ready = "%s: %s",
+    role = "Ruolo",
+    level = "Livello",
+}
+L.padBis = {
+    lists = { todo = "Dove andare", meanwhile = "Intanto", gear = "Mancano" },
+    goal = "%s %d/%d",
+    take = "Cosa prendi",
+    why = "Perché andarci",
+}
+L.padNotices = { lists = { all = "Tutte", unread = "Da leggere" }, when = "Quando" }
+L.padSearch = { write = "Scrivi", words = "Hai scritto «%s»", again = "Scrivi cosa cerchi" }
+L.padScales = {
+    lists = { movements = "Movimenti", ways = "Come averle", shop = "Bottega" },
+    balance = "Le tue Scaglie",
+    week = "Ultimi 7 giorni",
+    when = "Quando",
+    amount = "Costo",
+    prizes = "Premi",
+}
+L.padGallery = {
+    reputations = { useful = "Utili a te", started = "In corso", all = "Tutte" },
+    artisan = "Crea oggetti per la gilda",
+    orders = "Quelli che puoi fare tu",
+}
+L.padCrafting = {
+    arrived = "Arrivati %d su %d",
+    promised = "Promessi %d su %d",
+    profession = "Professione",
+    ask = "Chiedi un oggetto agli artigiani",
+    choose = "Scegli",
+    clear = "Togli la ricerca",
+}
+L.padBoard = {
+    lists = {
+        brief = "In breve",
+        watch = "Da seguire",
+        gear = "Equipaggiamento",
+        under = "In crescita",
+        help = "Come aiutare",
+        roles = "Ruoli",
+        crafts = "Professioni",
+    },
+    title = "Quadro",
+    last = "Ultimi %d giorni",
+    need = "Da migliorare molto",
+    unknown = "Chi non è misurato",
+    percent = "Bis pre-raid",
+    seen = "Aggiornato",
+    missing = "Pezzi che mancano",
+    pieces = "Chi li aspetta",
+    own = "ha %s",
+    empty = "posto vuoto",
+    holes = "Posti vuoti",
+    old = "Pezzi vecchi",
+    taken = "Pre-raid presi",
+    people = "Livello %s",
+    open = "Apri il profilo",
+}
+L.padEquipment = { place = "Scelta %d di %d" }
+L.padGuide = {
+    chapters = { ["do"] = "Cosa fare", phases = "Fasi", abilities = "Abilità", loot = "Bottino" },
+    better = "Ti migliora",
+    see = "Vedi l'oggetto",
+    level = "Livello %s",
+    place = "boss %d di %d",
+}
+L.padDungeon = {
+    second = "Seconda entrata",
+    label = "Dungeon",
+    none = "Qui non c’è niente di meglio di ciò che indossi.",
+    full = "In Panoramica: già %d, togline una",
+}
 L.gamepadPage = {
+    news = "%s (+%d)",
     open = "Apri",
     choose = "Scegli",
     change = "Cambia",

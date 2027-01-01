@@ -17,7 +17,7 @@ Shelves.__index = Shelves
 addon.PadShelves = Shelves
 
 local heroHeight, artHeight, artShare = 190, 330, 0.78
-local headHeight, gap, shelfGap = 34, 14, 12
+local headHeight, gap, shelfGap, namesHeight = 34, 14, 12, 46
 local cardHeight, cardColumns, tileHeight, tileColumns = 146, 5, 74, 3
 
 -- The large part -----------------------------------------------------------------
@@ -109,6 +109,24 @@ local function buildCard(self)
     return card
 end
 
+-- A name too long for its line takes a second one, rather than lose its end.
+-- Returns how much higher it stands.
+local function writeTitle(title, text, room)
+    if title.written ~= text or title.room ~= room then
+        title.written, title.room, title.fit, title.more = text, room, nil, 0
+        title:SetWidth(room)
+        title:SetWordWrap(false)
+        Theme.fitText(title, text, title.style, room)
+        if Theme.textWidth(title) > room then
+            title:SetWordWrap(true)
+            title:SetMaxLines(2)
+            title.fit, title.more = nil, 20
+            Theme.fitText(title, text, "padBody", room)
+        end
+    end
+    return title.more
+end
+
 local function writeCard(card, entry, width)
     local room = width - 24
     if card.subject ~= entry.subject then
@@ -126,10 +144,9 @@ local function writeCard(card, entry, width)
         y = 44
     end
     card.title:SetPoint("BOTTOMLEFT", 12, y)
-    card.kind:SetPoint("BOTTOMLEFT", 12, y + 24)
+    card.kind:SetPoint("BOTTOMLEFT", 12, y + 24 + writeTitle(card.title, entry.title or "", room))
     for region, text in pairs({
         [card.kind] = entry.kind or "",
-        [card.title] = entry.title or "",
         [card.text] = entry.count or entry.text or "",
     }) do
         region:SetWidth(room)
@@ -178,6 +195,9 @@ local kinds = {
     tiles = { buildTile, writeTile, tileHeight, tileColumns },
 }
 
+--- The cards without a picture, for the pages that are not shelves.
+Shelves.tile = { build = buildTile, write = writeTile, height = tileHeight, columns = tileColumns, gap = gap }
+
 -- The controls of the next entry of a kind, made when they are needed.
 local function take(self, name)
     local pool = self.pools[name]
@@ -194,15 +214,15 @@ local function drawShelf(self, index, shelf, top)
     end
     head:SetPoint("TOPLEFT", 0, -top)
     local shelfTop = top - 4
-    Theme.setText(head, shelf.title)
+    Theme.setText(head, shelf.title or "")
     head:Show()
-    top = top + headHeight
+    top = top + (shelf.title and headHeight or 0)
     local name = shelf.tiles and "tiles" or "cards"
     local _, write, height, columns = unpack(kinds[name])
     local width = math.floor((self.width - (columns - 1) * gap) / columns)
     for place, entry in ipairs(shelf.entries) do
         local control = take(self, name)
-        control.data, control.entry, control.shelfTop = entry, entry.key, shelfTop
+        control.data, control.entry, control.shelfTop = entry, entry.key, shelf.title and shelfTop or nil
         control:SetSize(width, height)
         control:ClearAllPoints()
         control:SetPoint(
@@ -216,8 +236,27 @@ local function drawShelf(self, index, shelf, top)
     return top + math.ceil(#shelf.entries / columns) * (height + gap) + shelfGap
 end
 
---- Draws the shelves; those without entries are left out.
-function Shelves:set(shelves)
+--- Names over the shelves, turned by LT and RT, when the cards are too many for
+--- one page: onTurn(key) asks for another group.
+function Shelves:turning(onTurn)
+    self.bar = Parts.names(self.pane, self.core.platform, namesHeight, onTurn)
+    self.bar:SetPoint("TOPLEFT", 0, -heroHeight)
+    self.scroll:SetPoint("TOPLEFT", -6, -heroHeight - namesHeight)
+end
+
+--- Another group begins from its first card.
+function Shelves:fresh()
+    self.focus = nil
+    self.scroll:SetVerticalScroll(0)
+    local ui = addon.GamepadPage.ui
+    if ui and ui.frame then
+        ui.frame.begin = self.pools.cards[1]
+    end
+end
+
+--- Draws the shelves; those without entries are left out. `message` when there
+--- are none.
+function Shelves:set(shelves, message)
     self.width = math.floor(self.pane:GetWidth() or 0)
     if self.width <= 1 then
         self.width = math.floor(self.frame:GetWidth() - 2 * addon.GamepadStage.margin)
@@ -248,6 +287,7 @@ function Shelves:set(shelves)
     -- Also the last shelf can stand right under the large part, as the others.
     self.content:SetSize(self.width, math.max(top, lastTop - 4 + self.scroll:GetHeight()))
     tell(self, focused or first)
+    Theme.setText(self.message, message or "")
     addon.GamepadPage.settling = true
 end
 
@@ -279,6 +319,8 @@ function Shelves.new(core, frame, title)
     local content = CreateFrame("Frame", nil, holder)
     content:SetPoint("TOPLEFT", 6, 0)
     self.scroll, self.holder, self.content = scroll, holder, content
+    self.message = line(pane, "padHead", colors.secondary)
+    self.message:SetPoint("TOPLEFT", scroll, 6, -12)
     content:SetScript("OnSizeChanged", function(_, width, height)
         holder:SetSize(width + 12, height)
     end)

@@ -78,6 +78,7 @@ Rehearsal.order = {
     "raidReserve",
     "raidRules",
     "eventForm",
+    "raidRoster",
     "raidSquad",
     "guildBoard",
     "recruitStyle",

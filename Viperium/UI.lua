@@ -125,8 +125,9 @@ end
 
 --- Redraws the page of the player's own search, when it is the one open.
 function UI:refreshSearch()
-    if self.page == "groups" and self.groups and self.groups.screen == "outside" and self:onScreen() then
-        self.groups:refresh()
+    local view = self.page == "groups" and self:viewOf("groups")
+    if view and view.screen == "outside" and self:onScreen() then
+        view:refresh()
     end
 end
 
