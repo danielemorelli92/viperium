@@ -92,7 +92,7 @@ local function buildShade(frame)
     shade:SetAllPoints()
     shade:SetFrameStrata("FULLSCREEN_DIALOG")
     shade:EnableMouse(true)
-    Theme.rectangle(shade, { 0.02, 0.031, 0.027, 0.72 }):SetAllPoints()
+    Theme.shadeWindow(shade)
     return shade
 end
 

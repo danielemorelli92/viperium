@@ -34,6 +34,15 @@ L.releaseBlocked =
 -- is in CHANGELOG.md.
 L.releaseChanges = {
     {
+        version = "3.131.0",
+        {
+            "addon",
+            "better",
+            "Finestra principale con gli angoli tondi",
+            "La cornice è la stessa delle altre finestre, senza i quattro rombi agli angoli.",
+        },
+    },
+    {
         version = "3.130.0",
         {
             "addon",

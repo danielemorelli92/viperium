@@ -28,7 +28,7 @@ ASSETS = (
     "InterfaceIcons", "SectionIcons", "Emblem", "MinimapIcon", "Disc", "Scales", "GuideTokens", "GuideFloor",
     "Pointer", "LootSigns", "LootRing", "WheelWedge", "WheelEdge",
     "CornerFill", "CornerLine", "CornerFillLeft", "CornerFillRight", "CornerFillSmall", "CornerFillTop", "CornerGlow", "CornerLineSmall",
-    "CornerFrame",
+    "CornerFrame", "CornerWindow",
 ) + tuple(sorted(path.stem for path in (ROOT / "Viperium").glob("*.blp")))
 # Friz Quadrata (body) and Morpheus (titles) are client fonts; DejaVu Serif
 # keeps the width of the first, small capitals suggest the second. Every

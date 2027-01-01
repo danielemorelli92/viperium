@@ -1,7 +1,7 @@
 ## Interface: 16001, 16002
 ## Title: Viperium
 ## Notes: Strumenti di collaborazione per la gilda
-## Version: 3.130.0
+## Version: 3.131.0
 ## X-Viperium-Minimum-Version: 3.0.0
 ## IconTexture: Interface\AddOns\Viperium\Emblem.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\MinimapIcon.tga
@@ -18,6 +18,7 @@
 ## X-Viperium-Texture: Interface\AddOns\Viperium\CornerFillSmall.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\CornerLineSmall.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\CornerFrame.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CornerWindow.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\GuideTokens.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\GuideFloor.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\FloorCave.blp

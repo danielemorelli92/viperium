@@ -2415,7 +2415,7 @@ The owner asked for the cause of the popup that only the member with the gamepad
 
 The owner saw that nearly every box had sharp corners, unlike the rest of the game. He chose the proposal with pictures on 2027-01-01.
 
-- **What stands over the game has a raised frame, what stands inside a page a thin line.** Over the world the relief detaches the window and resembles the frames around it; on a page with forty boxes it would draw the eye away from the content. The main window keeps its frame and gems.
+- **What stands over the game has a raised frame, what stands inside a page a thin line.** Over the world the relief detaches the window and resembles the frames around it; on a page with forty boxes it would draw the eye away from the content. The main window kept its own frame and gems for one version; then the owner asked to take the gems away and round it too (2027-01-01): the same raised frame, with larger corners (10 units) and a dark seam inside, four units wide as before, over everything, so that the straight corners of the menu and of the pages end under it.
 - **Corners**: 8 units on the windows, 5 on boxes, buttons and fields, 3 under 24 units of height (labels, low buttons, small slots).
 - **Straight on purpose**: the inner sides of adjacent buttons, the side of a chosen row with the gold mark, the side of a tab joined to the board under it, lines of tables.
 - **One white picture, tinted**, whose corners the client keeps (`SetTextureSliceMargins`, in Blizzard's documentation of the `forever` branch): one texture where there were four lines. Pictures are twice as large as shown, with a scale of one half, to stay sharp. Without that function the boxes keep their straight corners.

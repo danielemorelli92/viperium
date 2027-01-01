@@ -19,6 +19,7 @@ local shapes = {
     smallFill = { folder .. "CornerFillSmall.tga", 6 },
     smallLine = { folder .. "CornerLineSmall.tga", 6 },
     frame = { folder .. "CornerFrame.tga", 20 },
+    window = { folder .. "CornerWindow.tga", 24 },
 }
 -- The pictures are twice as large as they are shown.
 local SHOWN = 0.5
@@ -204,6 +205,42 @@ function Theme.raise(parent, fill, edge)
     line:SetColorTexture(unpack(edge or colors.frameOuter))
     parent.raised = holder
     return ground, { TOP = line }
+end
+
+--- The ground and the frame of the main window. The frame is as wide as
+--- sizes.frame and stands over everything, so that the straight corners of the
+--- menu, of the bar and of the pages end under it.
+function Theme.frameWindow(frame, fill)
+    local ground = Theme.rectangle(frame, fill, "BACKGROUND")
+    local holder = CreateFrame("Frame", nil, frame)
+    holder:SetAllPoints()
+    holder:SetFrameLevel((frame:GetFrameLevel() or 1) + 45)
+    local line = holder:CreateTexture(nil, "OVERLAY")
+    line:SetAllPoints()
+    if not Theme.shape(line, "window") then
+        line:Hide()
+        ground:SetAllPoints()
+        Theme.outline(holder, colors.frameOuter, 1, 0, "BORDER")
+        Theme.outline(holder, colors.frameShadow, 1, 1, "BORDER")
+        Theme.outline(holder, colors.frame, 2, 2, "BORDER")
+        return
+    end
+    line:SetColorTexture(unpack(colors.frameOuter))
+    Theme.roundFill(ground)
+    -- Its corners are tighter than those of the frame: under it, not outside.
+    local inset = 2 * Theme.cornerUnit
+    ground:SetPoint("TOPLEFT", inset, -inset)
+    ground:SetPoint("BOTTOMRIGHT", -inset, inset)
+    frame.raised = holder
+end
+
+--- The dark sheet over the main window while a board of its own is open: it
+--- ends at the frame, whose round corners would show its straight ones.
+function Theme.shadeWindow(shade)
+    local dark = Theme.rectangle(shade, { 0.02, 0.031, 0.027, 0.72 })
+    local inset = Theme.sizes.frame * (Theme.roundFill(dark) and Theme.cornerUnit or 1)
+    dark:SetPoint("TOPLEFT", inset, -inset)
+    dark:SetPoint("BOTTOMRIGHT", -inset, inset)
 end
 
 --- A small board of its own over the game.

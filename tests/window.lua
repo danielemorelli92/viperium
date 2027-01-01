@@ -905,3 +905,17 @@ test("a row has its color from the first time it is drawn", function()
     equal(drawn(true), table.concat({ red, green, blue, 1 }, " "))
     equal(drawn(false), "0 0 0 0")
 end)
+
+test("the frame of the main window is rounded and stands over its pages", function()
+    local game = boot()
+    game.ui:build()
+    local frame = game.ui.frame
+    local line = frame.raised:GetRegions()
+    equal(line.corners, "window")
+    assert(line:GetTexture():find("CornerWindow.tga", 1, true))
+    for _, child in ipairs({ frame:GetChildren() }) do
+        if child ~= frame.raised and child:GetFrameStrata() == frame:GetFrameStrata() then
+            assert(child:GetFrameLevel() < frame.raised:GetFrameLevel())
+        end
+    end
+end)
