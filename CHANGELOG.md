@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **"Binding header VIPERIUM was attempted to be loaded more than once"**: the two keys of the joystick wheel repeated the header of the group, which the client takes once. Reported in the game with 3.130.0. The automatic checks now stop it. Not tried in the game yet.
+
 ## 3.131.0
 
 - **The main window has rounded corners too**, and the four gems around it are gone. A new file: close and open the game again. Not tried in the game yet.
