@@ -71,6 +71,8 @@ local padViews = {
     discord = addon.PadDiscord,
     rewardAccess = addon.PadAccess,
     recipeExchange = addon.PadRecipes,
+    awardLog = addon.PadLog,
+    goals = addon.PadGoals,
 }
 
 -- The form of a request for an expedition, in "Cerca compagni".
@@ -402,11 +404,13 @@ function makers.goals(ui, make)
             ui:openMember(guid)
         end,
         plan = function(key, day)
-            local scroll = ui.goals.scroll
-            local offset = scroll:GetVerticalScroll()
+            local scroll = ui:viewOf("goals").scroll
+            local offset = scroll and scroll:GetVerticalScroll()
             planEvent(ui, key, function()
                 ui:navigate("goals", nil, key)
-                scroll:SetVerticalScroll(offset)
+                if scroll then
+                    scroll:SetVerticalScroll(offset)
+                end
             end, day)
         end,
     })

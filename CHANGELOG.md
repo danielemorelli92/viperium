@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Raid di gilda made for the joystick**: the raids with their date, the three evenings, who is in the roster, the squad for the officers and the other goals are lists turned by LT and RT. X answers the event, puts a raid in the calendar or says that you can come on an evening; giving up an evening and leaving the roster are in «Altro».
+- **Registro delle Scaglie made for the joystick**: from a character to the movements to all there is to know of one of them, and B goes back to the row it came from. New files: close and open the game again. Not tried in the game yet.
 - With the joystick what the addon writes in chat, which is behind the page, is also at the foot of the screen for five seconds.
 - **Missioni with the joystick**: the stop has the same number in the panel and on the map, X says «Comincia il giro» or «Continua il giro» and, once the round is over, leads to another zone; «Portami qui» always leaves the screen to the game; a quest opened from elsewhere is the first of the list also when no list has it; a zone without a round says so.
 - **The forms made for the joystick**: a new event, a search for companions, an order, an announcement, the rules of the loot of a raid and Opzioni have one row for each choice. Left and right change it where it stands, A opens all there is to choose or the letters, and beside the rows there is what comes of them with the golden button, which X presses from anywhere. The month is turned by LB and RB. In an order the materials are rows too, and «Altro» takes one away. What is of the window of the mouse (menu, size, shortcut) is not in Opzioni with the joystick.

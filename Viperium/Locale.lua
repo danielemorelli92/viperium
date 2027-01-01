@@ -528,6 +528,31 @@ L.padRules = {
     reopen = "Le prenotazioni sono chiuse",
     contested = "Contesi",
 }
+L.padGoals = {
+    lists = { raids = "Raid", evenings = "Le sere" },
+    leads = "Guida",
+    seats = "Posti",
+    ready = "Pronti",
+    there = "Ci sei",
+    come = "Ci sono",
+    notThere = "Questa sera non posso più",
+    leave = "Esci dal roster",
+    best = "È la sera migliore per adesso.",
+    role = "Ruolo",
+    noRole = "Non ancora noto",
+    level = "Livello",
+    ready60 = "60, pronto per i raid",
+    nextRaid = "Prossimo raid",
+    gaps = "%d pezzi da migliorare",
+    improve = "Da migliorare",
+    members = "Vedi i membri",
+}
+L.padLog = {
+    movements = "Movimenti",
+    all = "Tutto il dettaglio",
+    gone = "Non è più in gilda",
+    clear = "Togli la ricerca",
+}
 L.padRecipes = {
     lists = { bags = "Le tue", W = "Richieste", O = "Disponibili" },
     search = "Cerca una ricetta",

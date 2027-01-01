@@ -2029,7 +2029,7 @@ function Fixtures.views(ui, client)
                         }
                     or nil
             end
-            ui.goals:refresh()
+            ui:viewOf("goals"):refresh()
             return function()
                 data.members = {}
             end
@@ -2081,8 +2081,8 @@ function Fixtures.views(ui, client)
             policy.displayModerates = function()
                 return officer
             end
-            ui.goals:choose(nil)
-            ui.goals.refresh = function() end
+            ui:viewOf("goals"):choose(nil)
+            ui:viewOf("goals").refresh = function() end
             addon.Squads.of(core).fits = {}
             policy.displayModerates = nil
             core.calendar:data(true)[key] = nil
@@ -2332,6 +2332,7 @@ function Fixtures.views(ui, client)
             end),
         })
     end
+    Fixtures.goals = { roster(), squad(true) }
     page("obiettivi", "goals", { roster(true) })
     page("obiettivi-roster", "goals", { roster() })
     page("bis-manca", "bisRoad", { road })
@@ -6168,9 +6169,9 @@ function Fixtures.views(ui, client)
                 -- Nothing here is a race of the page list.
                 guild.competitions = {}
                 ui:navigate("awardLog")
-                ui.awardLog:choose(roll[1] or me)
+                ui:viewOf("awardLog"):choose(roll[1] or me)
                 if after then
-                    after(ui.awardLog)
+                    after(ui:viewOf("awardLog"))
                 end
                 client.settle()
             end,
@@ -6184,6 +6185,7 @@ function Fixtures.views(ui, client)
         }
     end
     awardLog("tesoro-registro")
+    Fixtures.awardLog = list[#list]
     awardLog("tesoro-registro-gara", function(view)
         view.moveRows[3]:Click()
     end)
@@ -7788,6 +7790,9 @@ function Fixtures.views(ui, client)
         { "scaglie", "treasury" },
         { "scaglie-come", "treasury", list = "ways" },
         { "scaglie-bottega", "treasury", list = "shop" },
+        { "registro", "treasury", form = "log" },
+        { "registro-persona", "treasury", form = "logPerson" },
+        { "registro-dettaglio", "treasury", form = "logFacts" },
         { "quadro", "guildBoard" },
         { "quadro-sessanta", "guildBoard", list = "gear" },
         { "quadro-sotto", "guildBoard", list = "under" },
@@ -7809,7 +7814,10 @@ function Fixtures.views(ui, client)
         { "cerca", "search" },
         { "cerca-trovati", "search", "PADDDOWN", found = "mar" },
         { "opzioni", "options" },
-        { "obiettivi", "goals" },
+        { "obiettivi", "goals", form = "goalsRaids" },
+        { "obiettivi-sere", "goals", form = "goalsEvenings" },
+        { "obiettivi-roster", "goals", form = "goalsRoster" },
+        { "obiettivi-squadra", "goals", form = "goalsSquad" },
         { "accessi", "rewardAccess" },
         { "ricette", "recipeExchange", form = "recipes" },
         { "ricette-gilda", "recipeExchange", form = "recipesAsked" },
@@ -8095,6 +8103,21 @@ end
 
 --- How each form of the joystick is opened.
 Fixtures.padForms = {
+    log = function(ui, step)
+        Fixtures.awardLog.open()
+        step.restore = Fixtures.awardLog.after
+        ui:viewOf("awardLog"):go()
+    end,
+    logPerson = function(_, step)
+        Fixtures.awardLog.open()
+        step.restore = Fixtures.awardLog.after
+    end,
+    logFacts = function(ui, step)
+        Fixtures.awardLog.open()
+        step.restore = Fixtures.awardLog.after
+        local view = ui:viewOf("awardLog")
+        view:go(view.guid, view.list.entries[3].key)
+    end,
     recipes = function(ui)
         Fixtures.missingPatterns(ui:viewOf("recipeExchange"))
     end,
@@ -8435,6 +8458,28 @@ function Fixtures.waitingEvent(addon, core)
     end
     return record, function()
         Waiting.event, Waiting.list = event, list
+    end
+end
+
+-- Raid di gilda with a roster and the next raid, on one of its lists.
+for name, listed in pairs({
+    goalsRaids = "raids",
+    goalsEvenings = "evenings",
+    goalsRoster = "roster",
+    goalsSquad = "squad",
+}) do
+    Fixtures.padForms[name] = function(ui, step)
+        local view = ui:viewOf("goals")
+        view.choose = function()
+            view.listed = listed
+            view:refresh()
+        end
+        local undo = Fixtures.goals[1]()
+        Fixtures.goals[2]()
+        step.restore = function()
+            view.refresh, view.choose = nil, nil
+            undo()
+        end
     end
 end
 

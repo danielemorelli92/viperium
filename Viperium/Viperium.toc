@@ -664,6 +664,8 @@ PadRecruit.lua
 PadDiscord.lua
 PadAccess.lua
 PadRecipes.lua
+PadLog.lua
+PadGoals.lua
 PadCompany.lua
 PadGroupForm.lua
 PadLoot.lua

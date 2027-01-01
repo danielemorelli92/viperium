@@ -1653,6 +1653,8 @@ Pages made for the joystick
 48. **Discord e Telegram**: the code in the sheet of each channel is read by a phone from the sofa and opens the invite. X on somebody who is in the game writes to them, A opens the profile.
 49. **Accessi da sbloccare**: each key opens on the step that comes next and X shows the right place on the map. «Altro» puts it in Panoramica.
 50. **Ricette**: «Altro» › «Apri» the profession opens its window without «has been blocked», and the list is right once it is read. X on a missing recipe asks for it, and the same row in «Altro» has «Ritira». With a copy in the bags, «Le tue» offers it with X and the sheet says who could use it.
+51. **Registro delle Scaglie** (who may see it): A on a character opens the movements, A on a movement all there is to know of it, and B goes back each time to the row it came from. The search is in «Altro».
+52. **Raid di gilda**: on «Le sere» X says that you can come and the choice stays on that evening; pressed again it does nothing. «Altro» gives up one of two evenings, and with one only offers just to leave the roster. With an event in the calendar X opens it and B comes back to the raid. An officer sees «Squadra», with A that opens the profile.
 
 ## Fishing and Cooking, and every material with its merchant (owner, 2027-01-01)
 
