@@ -42,6 +42,10 @@ local pageViews = {
     diagnostics = addon.DiagnosticsView,
 }
 
+-- The pages drawn apart for the joystick, under the name of the one they stand
+-- for; the others are the same as with the mouse, on the whole screen.
+local padViews = { dashboard = addon.PadHome }
+
 -- The form of a request for an expedition, in "Cerca compagni".
 local function beginGroup(ui, activity)
     local groups = ui:goTo("groups")
@@ -503,8 +507,9 @@ end
 function makers.options(ui, make)
     return make(function()
         ui:navigate("overview")
-        if ui.dashboard and ui.activeView == ui.dashboard then
-            ui.dashboard:openSettings()
+        local view = ui.activeView
+        if view and (view == ui.dashboard or view == ui.dashboardPad) then
+            view:openSettings()
         end
     end, function(enabled)
         local professions = ui.rewardRecipeMaterials
@@ -577,9 +582,17 @@ function makers.discord(ui, make)
     end)
 end
 
-local function makePage(ui, name)
+-- The name that the view of a page has in the window: with the joystick another
+-- one, where there is a page made for it.
+local function viewName(ui, name)
+    return ui.stage and padViews[name] and name .. "Pad" or name
+end
+
+local function makePage(ui, key)
+    local name = key:gsub("Pad$", "")
+    local class = key ~= name and padViews[name] or pageViews[name]
     local function make(...)
-        return pageViews[name].new(ui.core, ui.frame, ui.contentAnchor or ui.heading, ...)
+        return class.new(ui.core, ui.frame, ui.contentAnchor or ui.heading, ...)
     end
     local maker = makers[name]
     local view
@@ -662,7 +675,11 @@ function UI:refreshPage(quiet)
     local name = page == "overview" and home and "dashboard" or page
     local view
     if pageViews[name] then
-        view = self:pageView(name)
+        view = self:pageView(viewName(self, name))
+        if not view and viewName(self, name) ~= name then
+            -- The one of the joystick cannot be made: the other is still there.
+            view = self:pageView(name)
+        end
         if not view then
             self.page = "overview"
             return self:refreshPage()

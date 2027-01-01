@@ -595,6 +595,10 @@ HomeFinds.lua
 Dashboard.lua
 DashboardWaiting.lua
 DashboardFinds.lua
+GamepadKeys.lua
+GamepadStage.lua
+PadShelves.lua
+PadHome.lua
 InboxView.lua
 InboxSettings.lua
 AnnouncementsView.lua
@@ -685,7 +689,6 @@ DiagnosticsReport.lua
 Shell.lua
 ShellMenu.lua
 ShellBar.lua
-GamepadKeys.lua
 GamepadLesson.lua
 GamepadStops.lua
 GamepadSheet.lua

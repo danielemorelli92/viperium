@@ -218,6 +218,7 @@ end
 
 --- While the loading board covers the page the menu has nothing to open.
 function UI:showMenu(shown)
+    shown = shown and not self.stage
     if self.rail:IsShown() ~= shown then
         self.rail:SetShown(shown)
         self:hideFlyout()

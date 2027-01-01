@@ -371,6 +371,15 @@ L.gamepadWheel = {
     },
 }
 -- What the buttons of the joystick do in a page.
+-- Panoramica with the joystick (PadHome.lua).
+L.padHome = {
+    waits = "Ti aspetta una risposta",
+    now = "Puoi farlo subito",
+    event = "Evento",
+    eventLine = "%s · iscritti %d su %d",
+    underWay = "In corso",
+    guild = "In gilda",
+}
 L.gamepadPage = {
     open = "Apri",
     choose = "Scegli",
@@ -383,7 +392,6 @@ L.gamepadPage = {
     close = "Chiudi",
     wheel = "Ruota",
     game = "Gioco",
-    away = "%s + %s  Torna qui",
     on = "Sì",
     off = "No",
 }

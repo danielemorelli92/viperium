@@ -273,6 +273,9 @@ function UI:refresh(inputsChanged, quiet)
     if inputsChanged and self.dashboard then
         self.dashboard.stepsDirty = true
     end
+    if inputsChanged and self.dashboardPad then
+        self.dashboardPad.model.stepsDirty = true
+    end
     self:refreshNotices()
     self:refreshFloating()
     if not self:onScreen() then

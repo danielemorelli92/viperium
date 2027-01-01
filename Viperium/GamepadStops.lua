@@ -246,6 +246,11 @@ function Stops.reveal(stop)
         return false
     end
     local room, at = scroll:GetHeight(), scroll:GetVerticalScroll()
+    -- On a shelf (PadShelves.lua) the whole shelf, from its name.
+    local shelf = stop.control.shelfTop
+    if shelf and top - last - shelf <= room then
+        return Stops.scroll(scroll, shelf - at)
+    end
     local margin = math.min(24, math.max(0, (room - first + last) / 2))
     local wanted = math.min(math.max(at, top - last + margin - room), top - first - margin)
     return Stops.scroll(scroll, wanted - at)

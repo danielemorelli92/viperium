@@ -16,12 +16,12 @@ local Page = {
     every = 0.12,
     slide = 0.08, -- of the gold frame, from a place to the next
     rest = 0.3, -- before the words of what is chosen appear
+    glance = 0.15, -- the same where the page itself tells them
     guard = 0.3, -- after a list opens, when A does nothing
     hold = 1, -- of A, for what cannot be undone
     look = 0.2, -- between two looks at what the page did by itself
     speed = 900, -- of the right stick all the way, in units a second
-    largest = 1.25, -- how much the window grows
-    line = 44, -- the line of the buttons under the window
+    line = 44, -- the line of the buttons under a board
 }
 addon.GamepadPage = Page
 
@@ -453,6 +453,12 @@ local function readOnly(control)
     return control.itemLink and (not control:HasScript("OnClick") or control.idle and control.idle())
 end
 
+-- Whether the page on screen draws the pictures of A and X on its own buttons.
+local function signed()
+    local view = Page.ui.activeView
+    return view ~= nil and view.signed == true and Page.root == Page.ui.frame
+end
+
 local function legend()
     local line, words, pad = Page.strip, L.gamepadPage, ownPad() or {}
     local moving = Page.moving and L.gamepadBoards
@@ -495,15 +501,25 @@ local function legend()
     else
         say("PAD2", pad.PAD2 and pad.PAD2[1] or previous() and words.back or words.close)
     end
+    if signed() then
+        -- The page has A and X on its own buttons: not said twice.
+        for index = #shown, 1, -1 do
+            if shown[index][1] == "PAD1" or shown[index][1] == "PAD3" then
+                table.remove(shown, index)
+            end
+        end
+    end
     local left = #shown
     -- A board over the game is narrow: it says only its own.
     if not Page.ui.pad then
         say("PADFORWARD", words.wheel)
-        say("PADBACK", words.game)
     end
-    local x = 14
+    local x, side = line.start, line.large and 30 or 24
+    local lift = line.large and 6 or 0
     for index, entry in ipairs(shown) do
         local piece = part(line, index)
+        Theme.font(piece.text, line.large and "padBody" or "body")
+        piece.icon:SetSize(side, side)
         piece.icon:SetAtlas(Keys.atlas(Page.ui.core.platform, entry[1]))
         piece.text:SetText(entry[2])
         piece.icon:Show()
@@ -511,17 +527,17 @@ local function legend()
         piece.icon:ClearAllPoints()
         piece.text:ClearAllPoints()
         if index <= left then
-            piece.icon:SetPoint("LEFT", x, 0)
+            piece.icon:SetPoint("LEFT", x, lift)
             piece.text:SetPoint("LEFT", piece.icon, "RIGHT", 6, 0)
-            x = x + 30 + math.ceil(Theme.textWidth(piece.text, 7)) + 18
+            x = x + side + 6 + math.ceil(Theme.textWidth(piece.text, 7)) + (line.large and 28 or 18)
         end
     end
-    local right = -14
+    local right = -line.start
     for index = #shown, left + 1, -1 do
         local piece = part(line, index)
-        piece.text:SetPoint("RIGHT", right, 0)
+        piece.text:SetPoint("RIGHT", right, lift)
         piece.icon:SetPoint("RIGHT", piece.text, "LEFT", -6, 0)
-        right = right - math.ceil(Theme.textWidth(piece.text, 7)) - 48
+        right = right - math.ceil(Theme.textWidth(piece.text, 7)) - side - 24
     end
     for index = #shown + 1, #line.parts do
         line.parts[index].icon:Hide()
@@ -530,12 +546,12 @@ local function legend()
     if Page.ui.board then
         fitLine(line, x - right + (why and 260 or 0))
     end
-    line.why:SetPoint("LEFT", x, 0)
-    line.why:SetPoint("RIGHT", right, 0)
+    line.why:SetPoint("LEFT", x, lift)
+    line.why:SetPoint("RIGHT", right, lift)
     line.why:SetText(why or "")
     local own, scroll = wanted()
     Page.told = own
-    Page.goldSign:SetShown(own ~= nil and not unseen(own, scroll))
+    Page.goldSign:SetShown(own ~= nil and not own.padSigned and not unseen(own, scroll))
     if Page.goldSign:IsShown() then
         put(Page.goldSign, own, "PAD3")
         Page.goldSign:SetPoint("CENTER", own, "TOPRIGHT", 0, 0)
@@ -958,6 +974,29 @@ local function holding(elapsed)
     end
 end
 
+--- The left stick, as the cross: one step each time it is pushed, then again
+--- and again while it is held.
+function Page.lean(x, y)
+    local far, button = math.max(math.abs(x), math.abs(y)), nil
+    if far >= (Page.leaning and 0.35 or 0.55) then
+        if math.abs(x) > math.abs(y) then
+            button = x > 0 and "PADDRIGHT" or "PADDLEFT"
+        else
+            button = y > 0 and "PADDUP" or "PADDDOWN"
+        end
+    end
+    if button ~= Page.leaning then
+        local last = Page.leaning
+        Page.leaning = button
+        if last then
+            Page.release(last)
+        end
+        if button then
+            Page.press(button)
+        end
+    end
+end
+
 --- The right stick, up and down.
 function Page.stick(y)
     Page.pushed = math.abs(y) > 0.15 and y or nil
@@ -1004,7 +1043,7 @@ function Page.tick(elapsed)
         end
     end
     Page.since = Page.since + elapsed
-    if Page.chosen and not Page.entered and not Page.cross and Page.since >= Page.rest then
+    if Page.chosen and not Page.entered and Page.since >= (signed() and Page.glance or Page.rest) then
         enter()
         -- A row under the pointer may turn its button golden.
         legend()
@@ -1024,47 +1063,37 @@ end
 
 -- Taking the joystick and giving it back ---------------------------------------
 
--- Who plays with the joystick sits further away: the window goes to the middle
--- and grows as far as the screen allows, with the line of the buttons under it.
--- It stays so until it closes: shrinking at each look at the wheel or at the
--- game would make it jump.
-local function makeRoom(ui, room)
-    local frame = ui.frame
-    ui.legendRoom = room
-    if room then
-        ui:applyWindowBounds()
-        local width, height = UIParent:GetWidth() - 24, UIParent:GetHeight() - room - 12
-        local scale = math.min(Page.largest, width / frame:GetWidth(), height / frame:GetHeight())
-        scale = math.max(1, scale)
-        Page.point = { frame:GetPoint(1) }
-        frame:SetScale(scale)
-        frame:ClearAllPoints()
-        frame:SetPoint("CENTER", UIParent, "CENTER", 0, room / 2 / scale)
-        Page.moved = { frame:GetPoint(1) }
-    else
-        local point, _, other, x, y = frame:GetPoint(1)
-        local scale = frame:GetScale()
-        frame:SetScale(1)
-        frame:ClearAllPoints()
-        -- Moved by the player meanwhile, it stays there.
-        if x == Page.moved[4] and y == Page.moved[5] then
-            frame:SetPoint(unpack(Page.point))
-        else
-            frame:SetPoint(point, UIParent, other, (x or 0) * scale, (y or 0) * scale)
-        end
-        ui:applyWindowBounds()
+-- The line of the buttons: under a board a box of its own; in the window the foot
+-- of the screen, whose box ends out of sight on three sides.
+local function placeLine(staged)
+    local line, stage = Page.strip, addon.GamepadStage
+    line.start = staged and stage.margin + 12 or 14
+    line.large = staged
+    line:SetScale(staged and Page.ui.frame:GetScale() or 1)
+    line:SetClampedToScreen(not staged)
+    line:SetFrameStrata(staged and "HIGH" or "FULLSCREEN_DIALOG")
+    line:SetHeight(staged and stage.foot + 12 or Page.line - 4)
+    line:ClearAllPoints()
+    if staged then
+        line:SetPoint("BOTTOMLEFT", UIParent, -12, -12)
+        line:SetPoint("BOTTOMRIGHT", UIParent, 12, -12)
     end
-    Theme.refreshLines()
-    if ui.shownTabs then
-        ui:layoutTabs(ui.shownTabs)
+    for _, sign in ipairs(Page.allSigns) do
+        sign:SetScale(line:GetScale())
+        sign:SetSize(staged and stage.sign or 20, staged and stage.sign or 20)
     end
 end
 
--- The line stands under the window.
-local function underWindow(line, frame)
-    line:ClearAllPoints()
-    line:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", 2, -6)
-    line:SetPoint("TOPRIGHT", frame, "BOTTOMRIGHT", -2, -6)
+--- The window takes the whole screen. It stays so until it closes: shrinking at
+--- each look at the wheel would make it jump.
+function Page.grow(ui)
+    if Page.grown ~= ui then
+        Page.grown = ui
+        addon.GamepadStage.open(ui)
+        if ui:onScreen() then
+            ui:refresh()
+        end
+    end
 end
 
 --- The window takes the joystick, or a board over the game (GamepadBoards.lua),
@@ -1085,24 +1114,23 @@ function Page.start(ui)
     Page.edge:SetFrameStrata(ui.frame:GetFrameStrata())
     Page.edge:SetFrameLevel(math.min(9000, ui.frame:GetFrameLevel() + 60))
     Page.edge.line = Page.edge.line or Theme.roundGlow(Page.edge, colors.goldTitle)
-    Page.edge:Show()
+    -- On the whole screen there is nothing around the page to tell it from.
+    Page.edge:SetShown(ui.board ~= nil)
+    Page.allSigns =
+        { Page.goldSign, Page.nearSigns[1], Page.nearSigns[2], Page.farSigns[1], Page.farSigns[2] }
     local line = Page.strip
-    line:ClearAllPoints()
     if ui.board then
         -- Under the board, or over it at the foot of the screen (fitLine).
         local place = Stops.place(ui.frame)
         Page.low = place ~= nil and place[2] < (Page.line + 8) * UIParent:GetEffectiveScale()
     else
-        if Page.grown ~= ui then
-            makeRoom(ui, Page.line + 8)
-            Page.grown = ui
-        end
-        underWindow(line, ui.frame)
+        Page.grow(ui)
     end
+    placeLine(not ui.board)
     line:Show()
     Page.since, Page.late, Page.settling, Page.pushed = 0, 0, true, nil
     Page.root, Page.chosen, Page.cross, Page.pressing, Page.blocked = nil, nil, nil, nil, nil
-    Page.moving, Page.run = nil, nil
+    Page.moving, Page.run, Page.leaning = nil, nil, nil
     Page.read(true)
     reveal()
     -- A page that opens on its field, as Cerca does, opens on the letters.
@@ -1148,21 +1176,6 @@ function Page.stop()
     end
 end
 
---- The window is left open and the game has the joystick: the line under it
---- says how to come back, `text` with its two pictures.
-function Page.away(text)
-    local line = Page.strip
-    underWindow(line, Page.grown.frame)
-    for _, piece in ipairs(line.parts) do
-        piece.icon:Hide()
-        piece.text:Hide()
-    end
-    line.why:SetPoint("LEFT", 14, 0)
-    line.why:SetPoint("RIGHT", -14, 0)
-    line.why:SetText(text)
-    line:Show()
-end
-
 --- The window has closed, or the joystick is off: it has its own size and place
 --- again.
 function Page.restore()
@@ -1170,7 +1183,7 @@ function Page.restore()
     if ui then
         Page.grown = nil
         Page.strip:Hide()
-        makeRoom(ui)
+        addon.GamepadStage.close(ui)
     end
 end
 

@@ -126,6 +126,13 @@ Theme.textStyles = {
     chip = { "body", 11 },
     tag = { "body", 10 },
     badge = { "body", 11, "OUTLINE" },
+    -- On the whole screen, for who sits further away (GamepadStage.lua).
+    padHero = { "body", 38 },
+    padLarge = { "body", 30 },
+    padTitle = { "body", 23 },
+    padHead = { "body", 19 },
+    padBody = { "body", 17 },
+    padNote = { "body", 15 },
 }
 
 function Theme.font(region, style)
@@ -229,6 +236,10 @@ local smaller = {
     body = "meta",
     button = "meta",
     meta = "label",
+    padHero = "padLarge",
+    padLarge = "padTitle",
+    padHead = "padBody",
+    padBody = "padNote",
 }
 
 local function cut(region, width)

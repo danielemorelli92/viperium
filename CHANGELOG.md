@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Viperium on the whole screen with the joystick**: while it has the joystick a page takes the whole screen, with large words, no side menu and no buttons of the mouse; the line of the buttons is at the foot. With the mouse nothing changes. The page leaves by itself in a fight and when the game asks something (invite, ready check, summon, resurrection, loot, duel, trade), or at a death.
+- **Panoramica made for the joystick**: shelves of pictures and, large above them, what the chosen one is. An event that waits comes first, and X answers «Ci sono» at once when you have one role only. The other pages follow, group by group; until then they are those of the mouse, on the whole screen.
+- The left stick moves the choice as the cross does. View closes the page, and LT + View (or Share on a PlayStation joystick, then the wheel) opens it again where it was. Notices over a page stand at the bottom right, as large as the page. Not tried in the game yet.
+
 ## 3.140.0
 
 - **Guides of the dungeons**, doubts answered with sources: in **Stratholme** who comes from the living usually passes without a key, that of Barthilas also opens the gate to the ziggurats, and a Rogue needs 300 Lockpicking, not 275; in **Krol'dok Stronghold** a level 51 Rogue opens the doors of the Compound Key; in **Shaper's Terrace** Nanaya waits for the four bosses, and each crystal of Crystalline Elements has its panel; in the **Hall of Thanes** the lever is also the quick way out. Not tried in the game yet.

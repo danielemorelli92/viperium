@@ -2463,6 +2463,19 @@ The owner saw that nearly every box had sharp corners, unlike the rest of the ga
 - **A way in without keys**: the button of the minimap gives the joystick to the window it opens.
 - Simulated tests and offline previews only: **NOT RUN** on Forever.
 
+## Pages made for the joystick (owner, 2027-01-01)
+
+- Owner, with the wheel working: the pages are still thought for the mouse; **the whole addon** needs a version for the joystick. Four pictures were approved the same day ("mi piace tutto"); the size of the window is ours to choose, then it is looked at again. It replaces "the left stick always goes on to the game", "the window stays as large until it closes" and "View leaves the window open" of the section above.
+- **The whole screen, always 680 units high** (`GamepadStage.lua`, the one place where the size stands): a page has the same room on every screen and the smallest words are as large as 24 pixels at 1080. On very wide screens it stays in the middle. The stage is the same window dressed otherwise, so every page works in it before it has a version of its own.
+- **Under the questions of the client** (strata HIGH, not DIALOG), and away when one comes, in a fight and at a death: who has no mouse could not move the page from over them. It does not come back by itself; LT + View opens it where it was.
+- **View closes the page**: left open without the joystick it would hide the whole game.
+- **The left stick is the cross while a page is open**: the character would walk unseen. One already pushed when the page opens goes on walking until it is let go.
+- **A page of its own only where it is needed** (`padViews` in `UIPages.lua`): the view of the joystick takes the same data as that of the mouse and only draws it. Panoramica (`PadHome.lua`) asks `Dashboard` for everything, so no rule stands in two places.
+- **Five forms for all pages** (shelves, list with its sheet, sheet, form, map). The first is `PadShelves.lua`: large above, what the chosen card is and what A and X do; the page moves by whole shelves. Only what can be stopped on has a border.
+- **X answers an event at once only when one role is possible**: with more the player chooses, on the page of the event.
+- **Notices over a page** go to the bottom right and are as large as it, whatever place was chosen for them over the game: at the top right they covered filters and golden buttons.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.
+
 ## Cooking goes on with the fish (owner, 2027-01-01)
 
 - Owner, at Cooking 235: the joined path of Fishing and Cooking sent him to gather 116 Zesty Clam Meat for Undermine Clam Chowder. It must say where to fish, and cook the catch. Supersedes, for the joined path, "other food can win" and "at the cap of Fishing the fish has its auction price": a recipe counts only when what it asks for is fished within reach, or already gathered, and the rest is sold by merchants.

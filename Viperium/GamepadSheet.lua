@@ -57,6 +57,11 @@ local function entries()
             end
         end
     end
+    -- What a page made for the joystick keeps only here.
+    local view = Page.ui.activeView
+    for _, entry in ipairs(view and view.more or {}) do
+        page[#page + 1] = entry
+    end
     while #own + #page > Sheet.most and page[1] do
         table.remove(page)
     end

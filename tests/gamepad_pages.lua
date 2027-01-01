@@ -325,28 +325,118 @@ test("the joystick turns itself off in Opzioni, and the pictures follow what is 
     assert(not pad.page.goldSign:IsShown() and not pad.page.strip:IsShown())
 end)
 
-test("the window keeps its larger size until it closes", function()
+test("with the joystick the window takes the whole screen, and is as before without", function()
     local pad = start("members")
-    pad.ui.frame:Hide()
+    local game, frame = pad.game, pad.ui.frame
+    local stage = game.runtime.GamepadStage
+    frame:Hide()
+    pad.ui:show()
+    game.client.settle()
+    local function where()
+        local point, _, other, x, y = frame:GetPoint(1)
+        local size = { point, other or point, x, y, frame:GetWidth(), frame:GetHeight() }
+        return table.concat(size, " ") .. frame:GetFrameStrata()
+    end
+    local before, scaled = where(), 1
+    frame.SetScale = function(_, value)
+        scaled = value
+    end
+    for _, screen in ipairs({ { 1600, 1000 }, { 1280, 720 }, { 3440, 1440 } }) do
+        game.client.screenWidth, game.client.screenHeight = unpack(screen)
+        pad.wheel.take()
+        local scale = screen[2] / stage.height
+        assert(math.abs(scaled - scale) < 0.001)
+        equal(frame:GetWidth(), math.min(stage.widest, screen[1] / scale))
+        equal(frame:GetHeight(), stage.height - stage.top - stage.foot)
+        equal(frame:GetFrameStrata(), "HIGH", "under the questions of the game")
+        for _, name in ipairs({ "rail", "closeButton", "searchButton", "settingsButton", "resizeHandle" }) do
+            assert(not pad.ui[name]:IsShown(), name)
+        end
+        pad.press("PADFORWARD", "PAD2")
+        assert(pad.ui.stage and pad.page.strip:IsShown(), "the wheel opens over it")
+        pad.press("PADBACK")
+        assert(not frame:IsShown() and not pad.page.strip:IsShown() and not pad.ui.stage)
+    end
+    game.client.screenWidth, game.client.screenHeight = 1600, 1000
+    pad.ui:show()
+    game.client.settle()
+    equal(where(), before)
+    equal(scaled, 1)
+    assert(pad.ui.rail:IsShown() and pad.ui.closeButton:IsShown() and pad.ui.searchButton:IsShown())
+end)
+
+test("the page on the whole screen leaves when the game asks something", function()
+    local pad = start("members")
+    local ears = pad.ui.stageParts.ears
+    ears:GetScript("OnEvent")(ears, "READY_CHECK")
+    assert(not pad.ui.frame:IsShown() and not pad.wheel.ear:IsShown())
+    equal(pad.ui.stage, nil)
+end)
+
+test("Panoramica with the joystick: the large part follows the choice, A opens, X does", function()
+    local pad = start("overview")
+    local home = pad.ui.dashboardPad
+    equal(pad.ui.activeView, home)
+    local shelves, seen = home.shelves, 0
+    for _, step in ipairs({ "", "PADDRIGHT", "PADDDOWN", "PADDDOWN", "PADDLEFT" }) do
+        if step ~= "" then
+            pad.press(step)
+        end
+        pad.page.tick(1)
+        local data = pad.page.chosen.control.data
+        assert(data, "only the cards are stopped on")
+        equal(shelves.shown, data)
+        seen = seen + 1
+    end
+    equal(seen, 5)
+    local key = shelves.focus
+    home:refresh(true)
+    equal(shelves.focus, key, "drawn again on the same card")
+    pad.press("PAD4")
+    pad.wait(0.5)
+    pad.press("PAD1")
+    assert(home.settings and home.settings.shade:IsShown(), "Altro holds the choice of the guides")
+    pad.press("PAD2")
+    assert(not home.settings.shade:IsShown())
+    local opened
+    shelves.shown.open = function()
+        opened = true
+    end
+    pad.press("PAD1")
+    assert(opened)
+    pad.press("PADBACK")
     pad.ui:show()
     pad.game.client.settle()
-    local function where()
-        local point, _, other, x, y = pad.ui.frame:GetPoint(1)
-        return table.concat({ point, other or point, x, y, pad.ui.frame:GetHeight() }, " ")
+    equal(pad.ui.activeView, pad.ui.dashboard, "with the mouse the page of the mouse")
+end)
+
+test("an event that waits is the first thing of Panoramica, and X answers it", function()
+    local pad = start("overview")
+    pad.press("PADBACK")
+    local record, restore = Game.fixtures.waitingEvent(pad.run, pad.game.core)
+    local core, answer = pad.game.core, nil
+    core.calendar.respond = function(_, event, state, role)
+        answer = { event, state, role }
+        return "calendarResponseSaved"
     end
-    local before = where()
+    local mine = 4
+    core.groups.myRoles = function()
+        return mine
+    end
     pad.wheel.take()
-    local larger = where()
-    assert(larger ~= before, "in the middle, over the line of the buttons")
-    pad.press("PADFORWARD")
-    equal(where(), larger, "the wheel opens over it")
-    pad.press("PAD2", "PADBACK")
-    equal(where(), larger, "the game has the joystick, the window stays")
-    for _, region in ipairs({ pad.page.glow, pad.page.edge, pad.page.nearSigns[1], pad.page.goldSign }) do
-        assert(not region:IsShown())
-    end
-    assert(pad.page.strip:IsShown(), "the line says how to come back")
-    pad.ui.frame:Hide()
-    assert(not pad.page.strip:IsShown())
-    equal(where(), before)
+    local home = pad.ui.dashboardPad
+    home:refresh(true)
+    pad.press("PADDUP", "PADDUP", "PADDUP", "PADDUP", "PADDUP", "PADDUP", "PADDLEFT", "PADDLEFT", "PADDLEFT")
+    pad.page.tick(1)
+    equal(pad.page.chosen.control.data.title, record.current.title)
+    pad.press("PAD3")
+    equal(answer[1], record)
+    equal(answer[2] .. answer[3], "CD")
+    -- Two roles: the event asks which, on its page.
+    mine, answer = 6, nil
+    home:refresh(true)
+    pad.page.tick(1)
+    pad.press("PAD3")
+    equal(answer, nil)
+    restore()
 end)

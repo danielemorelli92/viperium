@@ -60,6 +60,17 @@ function Card.setPlacement(core, place)
     style.place, style.x, style.y, style.bottom = place, nil, nil, nil
 end
 
+--- Over a page on the whole screen (GamepadStage.lua) the cards are as large as
+--- the page, in the corner where its buttons never are, over the line at the foot.
+function Card.onPage(scale)
+    Card.pageScale = scale
+    Card.arrange()
+end
+
+local function sizeOf(style)
+    return Card.scale(style) * (Card.pageScale or 1)
+end
+
 -- Offsets are in the units of the card, so a scaled card divides them. A card
 -- in the upper half of the screen grows downwards, in the lower half upwards.
 local function place(self, offset)
@@ -67,10 +78,13 @@ local function place(self, offset)
         return
     end
     local style = Card.style(self.core)
-    local scale, where = Card.scale(style), Card.placement(style)
+    local scale, where = sizeOf(style), Card.pageScale and "page" or Card.placement(style)
     self:SetScale(scale)
     self:ClearAllPoints()
-    if where == "custom" then
+    if where == "page" then
+        local foot = addon.GamepadStage.foot + 12
+        self:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", -24, foot + offset / scale)
+    elseif where == "custom" then
         local x, y = style.x * UIParent:GetWidth(), style.y * UIParent:GetHeight()
         local upper = y >= 0
         y = y + (upper and -offset or offset)
@@ -92,7 +106,7 @@ local function offsetOf(self)
         if card == self then
             break
         end
-        offset = offset + card:GetHeight() * Card.scale(Card.style(card.core)) + GAP
+        offset = offset + card:GetHeight() * sizeOf(Card.style(card.core)) + GAP
     end
     return offset
 end
