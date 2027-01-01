@@ -535,7 +535,8 @@ local function legend()
     elseif control and (control.turn or numbers(control)) then
         say("SIDES", words.change)
     end
-    if moving or control and control.turn then
+    local listed = control and (control.viperiumChoices or control.opens)
+    if moving or control and control.turn and not listed then
         why = nil
     elseif pad.PAD1 then
         say("PAD1", pad.PAD1[1])
@@ -562,9 +563,11 @@ local function legend()
         say("PAD2", pad.PAD2 and pad.PAD2[1] or previous() and words.back or words.close)
     end
     if signed() then
-        -- The page has A and X on its own buttons: not said twice.
+        -- The page has A and X on its own buttons: not said twice. The rows of a form
+        -- (PadForm.lua) do not say what A does with them.
+        local told = control and control.padTold
         for index = #shown, 1, -1 do
-            if shown[index][1] == "PAD1" or shown[index][1] == "PAD3" then
+            if shown[index][1] == "PAD1" and not told or shown[index][1] == "PAD3" then
                 table.remove(shown, index)
             end
         end
@@ -770,7 +773,7 @@ local function go(x, y)
         return scroll and y ~= 0 and Stops.scroll(scroll, -y * 60)
     elseif x ~= 0 and from.control.turn then
         from.control.turn(x)
-        return Page.read()
+        return Page.ui and Page.read()
     elseif x ~= 0 and numbers(from.control) then
         -- Held, it runs.
         Page.run = (Page.run or 0) + 1
@@ -812,7 +815,7 @@ local function click(control)
     elseif control:GetObjectType() == "EditBox" then
         Page.field = control
         Theme.focus(control)
-    elseif control.turn then
+    elseif control.turn and not control.opens then
         control.turn(1)
     elseif control:IsEnabled() and control:HasScript("OnClick") then
         control:Click("LeftButton")

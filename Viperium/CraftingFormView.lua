@@ -492,6 +492,8 @@ local function bagWords(have, wanted, supply)
         supply == "maker" and colors.muted or colors.goldTitle
 end
 
+ui.bagWords = bagWords
+
 function View:drawDraftRow(row, material)
     local share = self.supply == "share"
     local color = Theme.setItemSlot(row.slot, material.item)

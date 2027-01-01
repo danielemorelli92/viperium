@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **The forms made for the joystick**: a new event, a search for companions, an order, an announcement, the rules of the loot of a raid and Opzioni have one row for each choice. Left and right change it where it stands, A opens all there is to choose or the letters, and beside the rows there is what comes of them with the golden button, which X presses from anywhere. The month is turned by LB and RB. In an order the materials are rows too, and «Altro» takes one away. What is of the window of the mouse (menu, size, shortcut) is not in Opzioni with the joystick.
+- **Annunci made for the joystick**: a list with the whole text beside it. New files: close and open the game again. Not tried in the game yet.
+
 ## 3.149.0
 
 - **The page of an event and of a search made for the joystick**: what there is to know on the left, which scrolls, and the answers on the right, all in sight. X says «Ci sono» or «Mi interessa», the roles are turned with the cross, and after an answer the choice stays on it. An event has «Risposte» as a chapter in the bar (LB and RB), by role, where who organizes invites with X and gives the places from «Altro»; the reserves of a raid and their rules follow, still as with the mouse. Who searches has a button to invite each one who answered. To edit, end, cancel or give up there is «Altro». New files: close and open the game again.

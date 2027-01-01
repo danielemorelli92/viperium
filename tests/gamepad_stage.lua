@@ -317,10 +317,15 @@ test("a page that is still of the mouse is larger on the stage, and as before wi
     ui:navigate("calendar")
     local view = ui.calendarPad
     equal(view.pane:GetScale(), 1)
-    view:openEvent(next(pad.game.core.calendar:data()))
+    local key, event = next(pad.game.core.calendar:data())
+    view:openEvent(key)
     equal(view.pane:GetScale(), 1)
     view:openForm()
     equal(view.screen, "form")
+    equal(view.pane:GetScale(), 1)
+    event.current.kind = "raid"
+    view:openReserves(key)
+    equal(view.screen, "reserves")
     equal(view.pane:GetScale(), zoom)
     view:openBoard()
     equal(view.pane:GetScale(), 1)
@@ -336,7 +341,9 @@ test("what is open on the stage is not drawn from the start while nobody touches
     local ui, Calendar = pad.ui, pad.run.CalendarView
     pad.wheel.take()
     ui:navigate("calendar")
-    ui.calendarPad:openEvent(next(pad.game.core.calendar:data()))
+    local key, event = next(pad.game.core.calendar:data())
+    event.current.kind = "raid"
+    ui.calendarPad:openEvent(key)
     pad.game.client.settle()
     local was, anew = Calendar.refresh, 0
     Calendar.refresh = function(self, quiet)
@@ -347,7 +354,7 @@ test("what is open on the stage is not drawn from the start while nobody touches
         ui:refresh(false, true)
     end
     equal(anew, 0)
-    ui.calendarPad:openForm()
+    ui.calendarPad:openReserves(key)
     anew = 0
     for _ = 1, 3 do
         ui:refresh(false, true)

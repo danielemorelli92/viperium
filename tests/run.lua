@@ -138,6 +138,7 @@ local suites = {
     "blocked_actions",
     "gamepad_wheel",
     "gamepad_pages",
+    "gamepad_forms",
     "gamepad_stage",
     "gamepad_writing",
     "gamepad_boards",

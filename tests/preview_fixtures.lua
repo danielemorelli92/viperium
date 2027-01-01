@@ -7737,6 +7737,29 @@ function Fixtures.views(ui, client)
         { "dungeon", "dungeonLoot", dungeon = { dungeonKey = "blackrockDepths" } },
         { "dungeon-bottino", "dungeonLoot", dungeon = { dungeonKey = "blackrockDepths", chapter = "loot" } },
         { "dungeon-missioni", "dungeonLoot", dungeon = { dungeonKey = "maraudon", chapter = "quests" } },
+        { "evento-modulo", "calendar", form = "event" },
+        { "evento-modulo-elenco", "calendar", "PAD1", form = "event" },
+        { "evento-modulo-raid", "calendar", "PAD1", form = "raid" },
+        { "gruppo-modulo", "groups", form = "group" },
+        { "gruppo-modulo-aiuto", "groups", form = "help" },
+        { "gruppo-modulo-ruoli", "groups", "PADDDOWN", "PAD1", form = "groupDungeon" },
+        {
+            "ordine-modulo",
+            "crafting",
+            "PAD3",
+            "PADDDOWN",
+            "PADDDOWN",
+            "PADDDOWN",
+            "PADDDOWN",
+            "PADDDOWN",
+            "PADDRIGHT",
+            "PADDRIGHT",
+            "PADDDOWN",
+            order = "catalog",
+        },
+        { "ordine-modulo-chi", "crafting", "PAD3", "PADDDOWN", "PAD1", order = "catalog" },
+        { "annunci-modulo", "announcements", form = "announcement" },
+        { "raid-regole-scelte", "calendar", event = { {}, "THDDDDD", "CD" }, form = "rules" },
         { "lettere", "search", typed = "Ma" },
         { "campo", "groups", typed = "gra" },
         { "note", "groups", typed = "Puntuali.", notes = true },
@@ -7863,6 +7886,11 @@ function Fixtures.views(ui, client)
                     addon.GamepadPage.read()
                     client.settle()
                 end
+                if step.form then
+                    Fixtures.padForms[step.form](ui)
+                    addon.GamepadPage.read()
+                    client.settle()
+                end
                 if step.dungeon then
                     ui:navigate("activities", nil, step.dungeon)
                     for _ = 1, 30 do
@@ -7935,6 +7963,44 @@ function Fixtures.views(ui, client)
     end
     return list
 end
+
+--- How each form of the joystick is opened.
+Fixtures.padForms = {
+    announcement = function(ui)
+        ui.announcementsPad:compose()
+        Fixtures.context.addon.Letters.write(
+            ui.announcementsPad.text,
+            "Stasera alle 21 Onyxia: portate le pozioni."
+        )
+    end,
+    rules = function(ui)
+        ui.calendarPad:openChapter("rules")
+        ui.calendarPad:changeRules({ raid = "onyxiasLair" })
+    end,
+    group = function(ui)
+        ui.groupsPad:begin("dungeon")
+    end,
+    help = function(ui)
+        ui.groupsPad:begin("help")
+        ui.groupsPad.input.planned = true
+        ui.groupsPad:refresh()
+    end,
+    groupDungeon = function(ui)
+        local view = ui.groupsPad
+        view:begin("dungeon")
+        local found = {}
+        for _, entry in ipairs(view:dungeonChoices(0)) do
+            found[#found + 1] = entry.activity
+        end
+        view:begin("dungeon", found[1])
+    end,
+    event = function(ui)
+        ui.calendarPad:openForm()
+    end,
+    raid = function(ui)
+        ui.calendarPad:plan("barrowDeeps")
+    end,
+}
 
 --- The searches are of the character, and the others of the guild answered, or of
 --- another for a `dungeon`. Returns what puts all back.

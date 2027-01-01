@@ -262,6 +262,7 @@ end)
 test("what cannot be undone asks for A held down", function()
     local pad = start("options")
     local control, pressed = pad.seen(), 0
+    equal(control.turn, nil)
     control.kind = "red"
     control:SetScript("OnClick", function()
         pressed = pressed + 1

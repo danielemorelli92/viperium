@@ -22,6 +22,8 @@ local function remaining(seconds)
         or L.announcementSoon
 end
 
+View.remaining = remaining
+
 local function key(row)
     return row.owner .. ":" .. row.id
 end

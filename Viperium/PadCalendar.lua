@@ -200,9 +200,9 @@ function View:more()
     return more
 end
 
--- These draw their chapters. The other two of an event are still of the mouse, and
+-- These draw their chapters. The reserves of an event are still of the mouse, and
 -- larger than the rest: their chapters stand in the bar where the others have them.
-local signed = { board = true, detail = true, lineup = true }
+local signed = { board = true, detail = true, lineup = true, form = true, rules = true }
 
 function View:drawRaidTabs(record)
     local bar, stage = self.raidTabs, addon.GamepadStage
@@ -255,8 +255,14 @@ end
 
 function View:refresh(quiet)
     Calendar.refresh(self, quiet)
-    if addon.GamepadStage.suit(self, signed[self.screen] == true) then
+    local stage = addon.GamepadStage
+    if stage.suit(self, signed[self.screen] == true) then
+        addon.PadForm.over(self.pane):SetScale(stage.zoom / self.pane:GetScale())
         Calendar.refresh(self)
+    end
+    if self.screen == "form" or self.screen == "rules" then
+        -- Said in the form, beside what it is about.
+        self.status:SetText("")
     end
     if self.onTab and self.told ~= self.screen then
         self.told = self.screen
@@ -267,6 +273,7 @@ end
 function View.new(core, frame, heading, openCompetition, go)
     local self = Calendar.new(core, frame, heading, openCompetition, go, View)
     self.heading = heading
+    addon.PadForm.over(self.pane, self.confirm)
     self.pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -addon.Theme.sizes.gap)
     self.pane:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -addon.GamepadStage.margin, 0)
     self.status:SetPoint("BOTTOMRIGHT", self.pane, "BOTTOM", -120, 4)

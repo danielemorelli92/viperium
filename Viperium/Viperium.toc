@@ -640,8 +640,14 @@ DungeonMapWays.lua
 DungeonGuideView.lua
 PadSheet.lua
 PadCard.lua
+PadForm.lua
 PadEvent.lua
+PadEventForm.lua
+PadRules.lua
+PadOptions.lua
+PadAnnouncements.lua
 PadCompany.lua
+PadGroupForm.lua
 PadLoot.lua
 PadGuide.lua
 PadDungeon.lua
@@ -652,6 +658,7 @@ PadSearch.lua
 PadScales.lua
 PadBoard.lua
 PadCrafting.lua
+PadOrderForm.lua
 PadCover.lua
 PadGallery.lua
 PadClass.lua

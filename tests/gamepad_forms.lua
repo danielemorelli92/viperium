@@ -1,0 +1,281 @@
+local addon, World, equal, test = ...
+local Game = assert(loadfile("tests/game.lua"))()
+
+-- The addon with the gamepad interface on and the joystick in the window.
+local function start(page)
+    local game = Game.start(addon, World, { guild = true })
+    local run = game.runtime
+    local wheel, pages, api = run.GamepadWheel, run.GamepadPage, game.core.platform.api
+    api.Enum.InputDeviceInterfaceType = { Mkb = 0, Gamepad = 1 }
+    api.C_InputInterfaceStyle = {
+        GetCurrentStyle = function()
+            return 1
+        end,
+    }
+    local held = {}
+    api.IsKeyDown = function(key)
+        return held[key] == true
+    end
+    wheel.ui = game.ui
+    if page then
+        game.ui:show()
+        game.ui:openTab(page)
+        game.client.settle()
+    end
+    wheel.take()
+    local pad = { ui = game.ui, run = run, page = pages, wheel = wheel, held = held, game = game }
+    function pad.wait(seconds)
+        local ear = wheel.ear
+        for _ = 1, math.max(1, math.floor(seconds / 0.05 + 0.5)) do
+            if ear:IsShown() then
+                ear:GetScript("OnUpdate")(ear, 0.05)
+            end
+        end
+        game.client.settle()
+    end
+    function pad.press(...)
+        for _, button in ipairs({ ... }) do
+            local ear = wheel.ear
+            assert(ear:IsShown(), "nobody hears " .. button)
+            ear:GetScript("OnGamePadButtonDown")(ear, button)
+            ear:GetScript("OnGamePadButtonUp")(ear, button)
+            game.client.settle()
+        end
+    end
+    function pad.trigger(button)
+        held[button] = true
+        pad.wait(0.05)
+        held[button] = nil
+        pad.wait(0.05)
+    end
+    function pad.seen()
+        return pages.current()
+    end
+    return pad
+end
+
+-- The row of a form about `key`, and the press of the cross on it.
+local function rowOf(form, key)
+    for index = 1, form.count do
+        if form.rows[index].entry == key then
+            return form.rows[index]
+        end
+    end
+end
+
+local function onto(pad, form, key)
+    for _ = 1, 40 do
+        if pad.seen() == rowOf(form, key) then
+            pad.wait(0.4)
+            return pad.seen()
+        end
+        pad.press("PADDDOWN")
+    end
+    error("the cross does not reach " .. key)
+end
+
+local function raid(pad)
+    local service = pad.ui.calendarPad.service
+    local key, record = next(pad.game.core.calendar:data())
+    local current = record.current
+    current.kind, current.title, current.location = "raid", "Onyxia's Lair", "Onyxia's Lair"
+    service.canAct = function()
+        return true
+    end
+    return key, service
+end
+
+test("an event is made with the joystick: each row turns where it stands", function()
+    local pad = start("calendar")
+    local view = pad.ui.calendarPad
+    view:openForm()
+    pad.wait(0.4)
+    local form = view.form.pad
+    equal(pad.seen().entry, "place")
+    local days = onto(pad, form, "day")
+    local was = days.value:GetText()
+    pad.press("PADDRIGHT")
+    assert(days.value:GetText() ~= was, "right is the day after")
+    equal(pad.seen(), days)
+    pad.press("PADDLEFT")
+    equal(days.value:GetText(), was)
+    -- A opens the month; LB and RB turn it and B leaves it alone.
+    pad.press("PAD1")
+    pad.wait(0.4)
+    assert(pad.page.covered, "the month is over the form")
+    pad.press("PADRSHOULDER", "PAD2")
+    equal(view.screen, "form")
+    equal(pad.seen(), days)
+    local hours = onto(pad, form, "hour")
+    was = hours.value:GetText()
+    pad.press("PADDRIGHT")
+    assert(hours.value:GetText() ~= was)
+    pad.press("PAD1")
+    assert(pad.run.ChoiceList.owner == hours, "A opens the hours")
+    pad.press("PAD2")
+    equal(pad.seen(), hours)
+    pad.press("PAD3")
+    pad.game.client.settle()
+    assert(view.screen ~= "form" or not form.gold:IsEnabled() or view.message, "X answers")
+    if view.screen == "form" then
+        pad.press("PAD2")
+    end
+    assert(view.screen ~= "form", "B leaves the form")
+end)
+
+test("a search is made with the joystick: the kind redraws the rows under the choice", function()
+    local pad = start("groups")
+    local view = pad.ui.groupsPad
+    view:begin("dungeon")
+    pad.wait(0.4)
+    local form = view.formPad
+    for _ = 1, 20 do
+        pad.press("PADDUP")
+    end
+    local seen = pad.seen()
+    equal(seen, form.rows[1])
+    assert(seen.turn, "the first row turns")
+    for _ = 1, 4 do
+        pad.press("PADDRIGHT")
+        equal(pad.seen(), rowOf(form, seen.entry))
+    end
+    pad.press("PAD2")
+    assert(view.screen ~= "form", "B leaves the form")
+end)
+
+test("an announcement is written with the joystick and then corrected", function()
+    local pad = start("announcements")
+    local view, L, service = pad.ui.announcementsPad, pad.run.L, pad.game.core.announcements
+    local policy = pad.game.core.policy
+    policy.displayCan = function()
+        return true
+    end
+    policy.can = policy.displayCan
+    view:refresh()
+    local many = #view.list.entries - 1
+    view.list.entries[many + 1].open()
+    pad.wait(0.4)
+    assert(view.composing and not view.form.gold:IsEnabled(), "nothing to publish yet")
+    equal(pad.seen().entry, "text")
+    pad.press("PAD1")
+    assert(pad.run.Letters.field == view.text, "A opens the letters")
+    pad.run.Letters.write(view.text, "Stasera Onyxia")
+    pad.press("PAD2")
+    equal(pad.seen().entry, "text")
+    assert(view.form.gold:IsEnabled())
+    equal(view.form.text:GetText(), "Stasera Onyxia")
+    local lasts = onto(pad, view.form, "hours")
+    equal(lasts.value:GetText(), "1 giorno")
+    pad.press("PADDRIGHT")
+    equal(lasts.value:GetText(), "2 giorni")
+    local given
+    local save = service.save
+    service.save = function(self, text, hours, record, ...)
+        given = { text, hours, record }
+        return save(self, text, hours, record, ...)
+    end
+    pad.press("PAD3")
+    equal(given[1], "Stasera Onyxia")
+    equal(given[2], 48)
+    equal(given[3], nil)
+    assert(L[view.message], "it says what came of it")
+    if view.composing then
+        pad.press("PAD2")
+        equal(view.composing, nil)
+    end
+    equal(pad.ui.page, "announcements")
+end)
+
+test("the rules of the loot are kept one by one, and the choice stays on the row", function()
+    local pad = start("calendar")
+    local view = pad.ui.calendarPad
+    local key, service = raid(pad)
+    local given = {}
+    service.setReserveRules = function(_, _, rules)
+        given[#given + 1] = rules
+        return "reservesSaved"
+    end
+    view:openEvent(key)
+    view:openChapter("rules")
+    pad.wait(0.4)
+    local form = view.rules.pad
+    equal(pad.seen().entry, "raid")
+    assert(not rowOf(form, "count"):IsEnabled(), "the raid comes first")
+    pad.press("PADDRIGHT")
+    equal(#given, 1)
+    assert(given[1].raid)
+    equal(pad.seen().entry, "raid")
+    equal(form.problem, nil)
+    pad.press("PAD2")
+    equal(view.screen, "board")
+end)
+
+test("Opzioni with the joystick: what is of the mouse is not there, a switch turns", function()
+    local pad = start("options")
+    local view, L = pad.ui.optionsPad, pad.run.L
+    local names = {}
+    for index = 1, view.pad.count do
+        names[view.pad.rows[index].name:GetText()] = view.pad.rows[index]
+    end
+    equal(names[L.optionsMenu], nil)
+    equal(names[L.optionsWindowSize], nil)
+    equal(names[L.optionsShortcut], nil)
+    assert(not view.mouse.pane:IsShown())
+    -- Its own switch only by A: a slip of the cross would take the page away.
+    equal(names[L.gamepadWheel.option].turn, nil)
+    local control = onto(pad, view.pad, names["Pulsante sulla minimappa"].entry)
+    local was = control.value:GetText()
+    pad.press("PADDLEFT")
+    assert(control.value:GetText() ~= was)
+    equal(pad.seen(), control)
+    pad.press("PAD1")
+    equal(control.value:GetText(), was)
+    equal(pad.seen(), control)
+end)
+
+test("an order is written with the joystick, its materials too", function()
+    local pad = start("crafting")
+    local view = pad.ui.craftingPad
+    view.service.hasSupplier = function()
+        return true
+    end
+    view:openForm({
+        recipe = 12,
+        item = 2580,
+        name = "Robe",
+        words = "robe",
+        profession = 197,
+        professionName = "Tailoring",
+        makers = {},
+        output = {
+            item = 2580,
+            minimum = 1,
+            maximum = 1,
+            materials = {
+                { quantity = 3, options = { { id = 401 } } },
+                { quantity = 2, options = { { id = 402 } } },
+            },
+        },
+    })
+    equal(view.screen, "create")
+    pad.wait(0.4)
+    local form = view.orderPad
+    equal(pad.seen().entry, "quantity")
+    pad.press("PADDRIGHT")
+    equal(pad.seen().value:GetText(), "2")
+    equal(pad.seen().entry, "quantity")
+    local many = #view.formMaterials
+    assert(many > 0, "the materials of the recipe")
+    local item = view.formMaterials[1].item
+    onto(pad, form, "material:" .. item)
+    local offered
+    for _, row in ipairs(view:more()) do
+        offered = row[2]
+    end
+    assert(offered, "«Altro» takes the material away")
+    offered:Click("LeftButton")
+    equal(#view.formMaterials, many - 1)
+    equal(rowOf(form, "material:" .. item), nil)
+    pad.press("PAD2")
+    assert(view.screen ~= "create", "B leaves the form")
+end)

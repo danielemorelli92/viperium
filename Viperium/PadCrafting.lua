@@ -258,7 +258,7 @@ function Recipes.new(view, pane)
     self.search = Theme.textField(pane, 200, L.craftSearchHint, 150)
     self.search:Hide()
     self.search.letterTitle = L.craftSearchHint
-    self.search:HookScript("OnTextChanged", function(field)
+    local function changed(field)
         local query = addon.trim(field:GetText())
         if query ~= self.query then
             self.query = query
@@ -266,7 +266,9 @@ function Recipes.new(view, pane)
             self:turn("all")
             self:refresh()
         end
-    end)
+    end
+    self.search.wrote = changed
+    self.search:HookScript("OnTextChanged", changed)
     self.write = Parts.hidden(pane, function()
         addon.GamepadPage.write(self.search)
     end)
@@ -418,21 +420,29 @@ end
 
 --- What «Altro» offers over the two lists.
 function View:more()
+    if self.screen == "create" then
+        return self:orderMore()
+    end
     return self.signed and self[self.screen]:more() or {}
 end
 
 function View:refresh()
     Mouse.refresh(self)
-    local own = self.screen == "board" or self.screen == "catalog"
-    if addon.GamepadStage.suit(self, own) then
+    local stage, form = addon.GamepadStage, self.screen == "create"
+    if stage.suit(self, self.screen == "board" or self.screen == "catalog" or form) then
+        addon.PadForm.over(self.pane):SetScale(stage.zoom / self.pane:GetScale())
         Mouse.refresh(self)
     end
+    -- The form says it beside its golden button.
+    self.status:SetAlpha(form and 0 or 1)
 end
 
 function View.new(core, frame, heading, openUpgrade)
     local self = Mouse.new(core, frame, heading, openUpgrade, View)
     if self then
+        self.parent = frame
         self.pane:SetPoint("BOTTOMRIGHT", -addon.GamepadStage.margin, 0)
+        addon.PadForm.over(self.pane, self.picker.pane)
         self.status:SetPoint("BOTTOMLEFT", 0, 4)
         self.status:SetPoint("BOTTOMRIGHT", self.pane, "BOTTOM", -120, 4)
         self.status:SetJustifyH("LEFT")

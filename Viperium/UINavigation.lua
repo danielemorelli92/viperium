@@ -387,7 +387,7 @@ function shown.announcements(ui, notice)
     local at = ui.core.platform:serverTime()
     local row = at and ui.core.announcements:get(notice.entity, at)
     if row then
-        ui.announcements:select(row)
+        ui:viewOf("announcements"):select(row)
     end
 end
 

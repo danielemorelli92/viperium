@@ -24,6 +24,10 @@ function Letters.write(field, text)
     end
     field.byJoystick = true
     field:SetText(text)
+    -- A field that is never on screen may not hear of it from the client.
+    if field.wrote then
+        field.wrote(field)
+    end
 end
 
 local function add(field, letters)
