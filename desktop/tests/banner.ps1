@@ -1,0 +1,71 @@
+# Starts the built app with a new version that waits, while a window that fills the
+# screen stands for the game: the notice must come over it and leave it the focus
+# and the clicks. Only for a throwaway Windows machine.
+param([Parameter(Mandatory)][string]$Program, [string]$Pictures)
+$ErrorActionPreference = 'Stop'
+. $PSScriptRoot/window.ps1
+Add-Type @'
+using System; using System.Runtime.InteropServices;
+public static class Screen32 {
+    public struct Area { public int Left, Top, Right, Bottom; }
+    public struct Spot { public int X, Y; }
+    [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string kind, string title);
+    [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr window);
+    [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr window, out Area area);
+    [DllImport("user32.dll")] public static extern IntPtr WindowFromPoint(Spot spot);
+    [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr window);
+}
+'@
+$store = "$env:LOCALAPPDATA\io.github.danielemorelli92.viperium"
+$game = 'C:\Banner\_forever_'
+$addon = "$game\Interface\AddOns\Viperium"
+New-Item -ItemType Directory -Force $addon, $store | Out-Null
+Set-Content "$addon\Viperium.toc" '## Version: 3.147.0'
+
+# Windows PowerShell still makes programs; the new one does not.
+$source = @'
+using System.Drawing; using System.Windows.Forms;
+public static class Game { [System.STAThread] public static void Main() {
+    Application.Run(new Form { Text = "Il gioco", FormBorderStyle = FormBorderStyle.None, WindowState = FormWindowState.Maximized, BackColor = Color.DarkOliveGreen });
+} }
+'@
+Set-Content C:\Banner\game.cs $source
+powershell.exe -NoProfile -Command "Add-Type -Path C:\Banner\game.cs -ReferencedAssemblies System.Windows.Forms, System.Drawing -OutputType WindowsApplication -OutputAssembly '$game\WowForever.exe'"
+
+function Get-Banner {
+    $window = [Screen32]::FindWindow([NullString]::Value, 'Viperium: nuova versione')
+    if ($window -ne [IntPtr]::Zero -and [Screen32]::IsWindowVisible($window)) { $window }
+}
+function Test-Banner([bool]$Restart) {
+    $case = if ($Restart) { 'restart' } else { 'reload' }
+    @{ folder = $game; started = $true; autostart = $false; features = @{ updates = $false } } | ConvertTo-Json | Set-Content "$store\impostazioni.json" -Encoding utf8NoBOM
+    @{ update = @{ at = 1; version = '3.147.0'; notes = @(); reload = $true; restart = $Restart; told = $false } } | ConvertTo-Json -Depth 4 | Set-Content "$store\memoria.json" -Encoding utf8NoBOM
+    $playing = Start-Process "$game\WowForever.exe" -PassThru
+    $window = Wait-For 'the window of the game' { $playing.Refresh(); $playing.MainWindowHandle }
+    $app = Start-Process $Program '--background' -PassThru
+    [Screen32]::SetForegroundWindow($window) | Out-Null
+    $banner = Wait-For "the notice: $case" { Get-Banner } 60
+    $since = Get-Date
+    Start-Sleep 2
+    Save-Picture "banner-$case"
+    if ([Screen32]::GetForegroundWindow() -ne $window) { throw 'The notice took the focus from the game' }
+    $area, $screen = [Screen32+Area]::new(), [Screen32+Area]::new()
+    [Screen32]::GetWindowRect($banner, [ref]$area) | Out-Null
+    [Screen32]::GetWindowRect($window, [ref]$screen) | Out-Null
+    Write-Host "notice at $($area.Left),$($area.Top) to $($area.Right),$($area.Bottom) of $($screen.Right)x$($screen.Bottom)"
+    if ([Math]::Abs(($area.Left + $area.Right) - ($screen.Left + $screen.Right)) -gt 4 -or $area.Top -lt $screen.Top) { throw 'The notice is not in its place' }
+    $spot = [Screen32+Spot]@{ X = ($area.Left + $area.Right) / 2; Y = ($area.Top + $area.Bottom) / 2 }
+    if ([Screen32]::WindowFromPoint($spot) -ne $window) { throw 'The notice takes the clicks of the game' }
+    Wait-For 'the notice goes away' { -not (Get-Banner) } | Out-Null
+    Write-Host "shown for $([int]((Get-Date) - $since).TotalSeconds) s"
+    Start-Sleep 12
+    if (Get-Banner) { throw 'The notice came twice' }
+    if ($app.HasExited) { throw 'The app stopped with the notice' }
+    if (-not (Get-Content "$store\memoria.json" -Raw | ConvertFrom-Json).update.told) { throw 'The notice would come again' }
+    Stop-Process $app, $playing
+    $app.WaitForExit()
+}
+Test-Banner $false
+Test-Banner $true
+Remove-Item "$store\impostazioni.json", "$store\memoria.json"

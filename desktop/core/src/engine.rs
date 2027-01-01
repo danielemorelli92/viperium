@@ -58,6 +58,11 @@ pub trait System {
     /// Names of the running programs, or an error when they cannot be read.
     fn programs(&self) -> Result<Vec<String>>;
     fn notify(&self, title: &str, text: &str);
+    /// Name of the program whose window is in front.
+    fn front(&self) -> Option<String>;
+    /// Tells of an installed version over the window of the game, for a few
+    /// seconds: Windows holds back its own notices while a game fills the screen.
+    fn tell_over_game(&self, version: &str, restart: bool);
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -121,6 +126,14 @@ pub struct Update {
     /// It also added files or pictures: the game sees them only when it starts.
     #[serde(default)]
     pub restart: bool,
+    /// Told over the game, or no longer to be told. One noted by an app before
+    /// 0.3.16 may have been loaded long ago.
+    #[serde(default = "yes")]
+    pub told: bool,
+}
+
+fn yes() -> bool {
+    true
 }
 
 /// What a feature reports: a line for the window and when to run again.
@@ -432,6 +445,9 @@ impl Engine {
         if self.installed().is_none() {
             return;
         }
+        // Before the features: an app that renews itself right after this update
+        // tells it at its next start.
+        self.tell_in_game();
         self.read_calendar();
         for index in 0..self.slots.len() {
             if now < self.slots[index].due {
@@ -444,6 +460,17 @@ impl Engine {
                 self.slots[index].due = now + features::updates::CHECK;
                 let _ = self.with(index, |_, context| features::updates::look_for_app(context));
             }
+        }
+    }
+
+    /// Once for each version, as soon as the window of the game is in front.
+    fn tell_in_game(&mut self) {
+        let Some(client) = self.client.as_ref().filter(|_| self.playing) else { return };
+        let Some(update) = self.memory.update.as_mut().filter(|update| update.reload && !update.told) else { return };
+        if self.system.front().is_some_and(|name| client.runs_in(&[name])) {
+            update.told = true;
+            self.system.tell_over_game(&update.version, update.restart);
+            self.unsaved |= store(&self.store.join("memoria.json"), &self.memory).is_err();
         }
     }
 

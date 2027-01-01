@@ -1,7 +1,7 @@
 //! What the features ask of the computer: network, secrets, running programs
 //! and notices.
 
-use crate::store;
+use crate::{banner, store};
 use std::io::Read;
 use std::path::PathBuf;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -126,6 +126,34 @@ impl System for Computer {
 
     fn notify(&self, title: &str, text: &str) {
         notify(&self.app, title, text);
+    }
+
+    fn front(&self) -> Option<String> {
+        #[cfg(windows)]
+        {
+            use windows::core::PWSTR;
+            use windows::Win32::Foundation::CloseHandle;
+            use windows::Win32::System::Threading::{OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION};
+            use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId};
+            let (mut process, mut path) = (0, [0u16; 1024]);
+            let mut length = path.len() as u32;
+            // This right gives the name of the program and nothing inside it.
+            unsafe {
+                GetWindowThreadProcessId(GetForegroundWindow(), Some(&mut process));
+                let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, process).ok()?;
+                let named = QueryFullProcessImageNameW(handle, PROCESS_NAME_WIN32, PWSTR(path.as_mut_ptr()), &mut length);
+                let _ = CloseHandle(handle);
+                named.ok()?;
+            }
+            let path = String::from_utf16_lossy(&path[..length as usize]);
+            path.rsplit('\\').next().map(String::from)
+        }
+        #[cfg(not(windows))]
+        None
+    }
+
+    fn tell_over_game(&self, version: &str, restart: bool) {
+        banner::show(&self.app, version, restart);
     }
 }
 

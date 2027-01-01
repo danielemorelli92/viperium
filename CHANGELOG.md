@@ -3,6 +3,9 @@
 ## Unreleased
 
 - **The other pages are larger with the joystick**: until each has a version of its own, the pages of the mouse are shown a third larger on the whole screen, and so are the page of an event, of a search and of a member. Notifiche, Gare, Scaglie and Accessi da sbloccare keep their texts apart when there is little room. Not tried in the game yet.
+
+- App per PC 0.3.16: **a new version is told over the game**. When the app updates the addon with the game open, a small notice comes at the top of the game window for 12 seconds and says whether `/reload` is enough or the game must be closed and opened again. Once for each version; it takes neither the focus nor the clicks. Tried on Windows with a stand-in for the game, not with the game yet.
+
 ## 3.146.0
 
 - **Panoramica** with the joystick: the event just answered stays there with «Ci sei» until the page is left.

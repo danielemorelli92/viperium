@@ -11,6 +11,8 @@ struct World {
     secrets: BTreeMap<Secret, String>,
     programs: Vec<String>,
     notices: Vec<String>,
+    front: Option<&'static str>,
+    told: Vec<String>,
 }
 
 struct Fake(Rc<RefCell<World>>);
@@ -54,6 +56,12 @@ impl System for Fake {
     }
     fn notify(&self, title: &str, text: &str) {
         self.0.borrow_mut().notices.push(format!("{title}|{text}"));
+    }
+    fn front(&self) -> Option<String> {
+        self.0.borrow().front.map(String::from)
+    }
+    fn tell_over_game(&self, version: &str, restart: bool) {
+        self.0.borrow_mut().told.push(format!("{version}{}", if restart { " restart" } else { "" }));
     }
 }
 
@@ -170,6 +178,38 @@ fn updates_while_playing_and_tells_how_to_load_the_new_version() {
         bench.world.borrow().notices,
         ["Viperium 3.6.0 installato|Novità\nPer usarla subito scrivi /reload in gioco."]
     );
+}
+
+#[test]
+fn a_new_version_is_told_once_over_the_game_when_it_is_in_front() {
+    let mut bench = Bench::new();
+    bench.publish(&[("3.5.0", "")]);
+    bench.engine.command(Command::Install).unwrap();
+    bench.world.borrow_mut().programs = vec!["WowForever.exe".into()];
+    bench.world.borrow_mut().front = Some("firefox.exe");
+    bench.publish(&[("3.6.0", "")]);
+    bench.later(6 * 3600);
+    bench.later(10);
+    assert!(bench.world.borrow().told.is_empty(), "the game is behind another window");
+    // The app starts again before the player is back in the game.
+    bench.engine = Bench::engine(&bench.root, &bench.world, "");
+    bench.world.borrow_mut().front = Some("WowForever.exe");
+    bench.later(10);
+    bench.later(10);
+    assert_eq!(bench.world.borrow().told, ["3.6.0"]);
+    bench.engine = Bench::engine(&bench.root, &bench.world, "");
+    bench.later(10);
+    assert_eq!(bench.world.borrow().told.len(), 1);
+    // Another one, never seen in front before the game is closed.
+    bench.world.borrow_mut().front = None;
+    bench.publish(&[("3.7.0", "")]);
+    bench.later(6 * 3600);
+    bench.world.borrow_mut().programs.clear();
+    bench.later(60);
+    bench.world.borrow_mut().programs = vec!["WowForever.exe".into()];
+    bench.world.borrow_mut().front = Some("WowForever.exe");
+    bench.later(60);
+    assert_eq!(bench.world.borrow().told.len(), 1, "the new start of the game read it");
 }
 
 #[test]

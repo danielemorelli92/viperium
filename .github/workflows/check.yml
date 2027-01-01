@@ -50,6 +50,9 @@ jobs:
       - name: Start the app
         shell: pwsh
         run: ./desktop/tests/start.ps1 desktop/target/release/viperium-desktop.exe
+      - name: Tell of a new version over the game
+        shell: pwsh
+        run: ./desktop/tests/banner.ps1 desktop/target/release/viperium-desktop.exe -Pictures dist/pictures
       - name: Pack the app for the Microsoft Store
         shell: pwsh
         run: ./scripts/Build-Store.ps1 desktop/target/release/viperium-desktop.exe "$PWD/dist/Viperium-Store.msix"

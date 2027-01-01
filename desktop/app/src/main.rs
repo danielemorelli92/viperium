@@ -1,6 +1,7 @@
 //! The window, the icon near the clock and the thread that runs the features.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod banner;
 mod signin;
 mod store;
 mod system;
@@ -572,7 +573,7 @@ fn main() {
             Ok(())
         })
         .on_window_event(|window, event| {
-            if let WindowEvent::Destroyed = event {
+            if let (WindowEvent::Destroyed, "main") = (event, window.label()) {
                 closed(window.app_handle());
             }
         })
