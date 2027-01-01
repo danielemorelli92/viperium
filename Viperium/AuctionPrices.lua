@@ -59,7 +59,7 @@ function Prices:store()
         store = {}
         settings.auctionPrices[key] = store
     end
-    for _, field in ipairs({ "items", "vendors", "patterns", "recipes", "rewards" }) do
+    for _, field in ipairs({ "items", "vendors", "patterns", "recipes", "rewards", "absent" }) do
         if type(store[field]) ~= "table" then
             store[field] = {}
         end

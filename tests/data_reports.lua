@@ -787,6 +787,72 @@ test("the loot of a boss that the data gives to another, or to none, reaches the
     assert(text:find("item:9000001 ~ why=unlisted ~ published=none", 1, true))
 end)
 
+-- Opens the window of a merchant that stands in Thunder Bluff; false is an item
+-- that the client does not know yet.
+local function shop(core, creature, name, items)
+    local api = core.platform.api
+    api.UnitGUID = function(unit)
+        return unit == "npc" and "Creature-0-1-1-1-" .. creature .. "-0000000001" or core.character
+    end
+    api.UnitName = function()
+        return name
+    end
+    api.GetMerchantNumItems = function()
+        return #items
+    end
+    api.GetMerchantItemID = function(index)
+        return items[index] or nil
+    end
+    core.prices:merchant()
+end
+
+test("a merchant seen without a supply is no longer advised for it, and the administrator knows", function()
+    local world, cores = guild({ "Muzio", "Beta" })
+    local core, model = cores[2], addon.RewardRecipeMaterials
+    local guid, called = core.platform.api.UnitGUID, core.platform.api.UnitName
+    core.platform.api.C_Map = {
+        GetBestMapForUnit = function()
+            return 1456
+        end,
+    }
+    core.platform.api.UnitFactionGroup = function()
+        return "Horde"
+    end
+    local function seller(item)
+        return model.guidamiMerchantSource(core, item).name
+    end
+    -- On Forever the merchants of trade goods have no Rune Thread.
+    equal(seller(14341), "Mahu")
+    equal(seller(8343), "Shadi Mistrunner")
+    -- Not read whole, or none of the supplies: it proves nothing.
+    shop(core, 8363, "Shadi Mistrunner", { 2320, false })
+    shop(core, 8363, "Shadi Mistrunner", { 999999 })
+    equal(seller(8343), "Shadi Mistrunner")
+    local stock = {}
+    for _, item in ipairs(model.merchantStock(8363)) do
+        stock[#stock + 1] = item ~= 8343 and item or nil
+    end
+    local revision = core.prices.revision
+    shop(core, 8363, "Shadi Mistrunner", stock)
+    assert(core.prices.revision > revision)
+    equal(seller(8343), "Mahu")
+    equal(seller(2320), "Shadi Mistrunner")
+    core.platform.api.UnitGUID, core.platform.api.UnitName = guid, called
+    equal(#core.dataReports:own().rows, 1)
+    world:step(400)
+    local rows = List.rows(cores[1])
+    equal(#rows, 1)
+    assert(rows[1].detail:find("lo vende Shadi Mistrunner", 1, true), rows[1].detail)
+    assert(
+        rows[1].line:find("stock ~ item:8343 ~ why=value ~ published=sold ~ seen=missing ~ npc=8363", 1, true)
+    )
+    -- It has it again.
+    stock[#stock + 1] = 8343
+    shop(core, 8363, "Shadi Mistrunner", stock)
+    equal(seller(8343), "Shadi Mistrunner")
+    equal(next(core.prices:absentSupplies()), nil)
+end)
+
 test("the loot history names the fight, whose creatures the addon knows", function()
     local _, cores = guild({ "Muzio", "Beta" })
     local core, api = cores[2], cores[2].platform.api

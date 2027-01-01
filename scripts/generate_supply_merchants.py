@@ -7,6 +7,7 @@ recipes the ones RecipeSourceData.lua names to the Horde:
     python3 -I scripts/generate_supply_merchants.py --reference PATH_TO_ARCHIVE
 
 The archive is the QuestieDB package of generate_quest_places.py (REFERENCES.md).
+Its stocks are those of Classic: `correct` takes away what Forever has changed.
 """
 
 import argparse
@@ -24,6 +25,27 @@ COSTS = ROOT / "ViperiumDB" / "ProfessionCostsData.lua"
 BATTLEGROUNDS = {1459, 1460, 1461}
 SOURCES = ROOT / "ViperiumDB" / "RecipeSourceData.lua"
 OUTPUT = ROOT / "ViperiumDB" / "SupplyMerchantsData.lua"
+
+COARSE_THREAD, RUNE_THREAD, PINK_DYE, CRYSTAL_VIAL, IMBUED_VIAL = 2320, 14341, 10290, 8925, 18256
+# Trade goods merchants still seen with Crystal Vials: Banalash and Blimo Gadgetspring.
+CRYSTAL_TRADERS = {989, 12957}
+# Meilosh sells to who has a reputation with Timbermaw Hold only.
+REPUTATION = {11557}
+
+
+def correct(merchant, stock):
+    """What is left of a Classic stock: on Forever the merchants of general trade
+    goods have neither Rune Thread nor the best vials, only the specialists do."""
+    if merchant in REPUTATION:
+        return set()
+    gone = set()
+    if PINK_DYE not in stock:
+        gone.add(RUNE_THREAD)
+    if COARSE_THREAD in stock:
+        gone.add(IMBUED_VIAL)
+        if merchant not in CRYSTAL_TRADERS:
+            gone.add(CRYSTAL_VIAL)
+    return stock - gone
 
 
 def place(reference, merchant):
@@ -51,7 +73,7 @@ def extract(path):
     for merchant in sorted(sold):
         spot, name = place(reference, merchant), reference.name("Npc", merchant)
         if spot and name:
-            rows.append((merchant, name, *spot, tuple(sorted(sold[merchant]))))
+            rows.append((merchant, name, *spot, tuple(sorted(correct(merchant, sold[merchant])))))
     return rows
 
 

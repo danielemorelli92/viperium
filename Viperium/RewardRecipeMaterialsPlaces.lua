@@ -74,11 +74,11 @@ function RecipeMaterials.localProgress(progress, id, capital)
     return progress
 end
 
-local merchants, sellers
+local merchants, sellers, stocks
 
 -- The merchants of SupplyMerchantsData by name, and by what they sell.
 local function readMerchants()
-    merchants, sellers = {}, {}
+    merchants, sellers, stocks = {}, {}, {}
     for id, name, map, x, y, stock in
         addon.SupplyMerchantsData.merchants:gmatch("(%d+);([^;]+);(%d+);([%d.]+);([%d.]+);(%d+)")
     do
@@ -91,7 +91,7 @@ local function readMerchants()
             y = tonumber(y) / 100,
             supplies = #supplies,
         }
-        merchants[name] = merchant
+        merchants[name], stocks[merchant.id] = merchant, supplies
         for _, item in ipairs(supplies) do
             sellers[item] = sellers[item] or {}
             table.insert(sellers[item], merchant)
@@ -108,18 +108,34 @@ function RecipeMaterials.merchantNamed(name)
     return merchants[name]
 end
 
-local function sellersOf(item)
+--- The supplies that the data gives to a merchant (creature ID).
+function RecipeMaterials.merchantStock(npc)
+    if not stocks then
+        readMerchants()
+    end
+    return stocks[npc] or {}
+end
+
+-- Without those this character saw without the item, unless nobody is left.
+local function sellersOf(item, prices)
     if not sellers then
         readMerchants()
     end
-    return sellers[item]
+    local absent = prices and prices:absentSupplies() or {}
+    local all, left = sellers[item], {}
+    for _, vendor in ipairs(all or {}) do
+        if not (absent[vendor.id] and absent[vendor.id][item]) then
+            left[#left + 1] = vendor
+        end
+    end
+    return left[1] and left or all
 end
 
 -- The seller of an item in a city: the one with the most supplies, as the
 -- other materials are then bought from it too.
-local function catalogVendor(item, map)
+local function catalogVendor(known, map)
     local best
-    for _, vendor in ipairs(sellersOf(item)) do
+    for _, vendor in ipairs(known) do
         if
             (not map or vendor.map == map)
             and (
@@ -144,7 +160,7 @@ local function normalizedPosition(x, y)
         and (x ~= 0 or y ~= 0)
 end
 
-local function nearestVendor(platform, item)
+local function nearestVendor(platform, known)
     local api = platform.api
     local maps = api.C_Map
     if not maps or platform:read(api.IsInInstance) == true then
@@ -184,7 +200,7 @@ local function nearestVendor(platform, item)
         width, height = 1, 1
     end
     local best, bestDistance
-    for _, vendor in ipairs(sellersOf(item)) do
+    for _, vendor in ipairs(known) do
         if vendor.map == map then
             local distance = ((vendor.x - x) * width) ^ 2 + ((vendor.y - y) * height) ^ 2
             if not best or distance < bestDistance or distance == bestDistance and vendor.id < best.id then
@@ -198,18 +214,19 @@ end
 --- Who sells a supply: the nearest on the player's map, else in the city of the
 --- hearthstone, else in Orgrimmar. { name, map, city, place, x, y }: `place` is
 --- the zone with the coordinates. Nil for what no merchant is known to sell.
-function RecipeMaterials.guidamiMerchantSource(platform, item)
-    if not sellersOf(item) then
+function RecipeMaterials.guidamiMerchantSource(core, item)
+    local platform, known = core.platform, sellersOf(item, core.prices)
+    if not known then
         return nil
     end
-    local vendor, mapChanged = nearestVendor(platform, item)
+    local vendor, mapChanged = nearestVendor(platform, known)
     if not vendor then
         local current = capitalOnMap(platform)
-        vendor = current and catalogVendor(item, current)
+        vendor = current and catalogVendor(known, current)
     end
     if not vendor then
         local bound = capitalAtBind(platform)
-        vendor = (bound and catalogVendor(item, bound)) or catalogVendor(item, 1454) or catalogVendor(item)
+        vendor = (bound and catalogVendor(known, bound)) or catalogVendor(known, 1454) or catalogVendor(known)
     end
     local city = localizedCapital(platform, vendor.map)
         or capitals[vendor.map]

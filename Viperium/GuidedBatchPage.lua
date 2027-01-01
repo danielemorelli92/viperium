@@ -249,8 +249,7 @@ local function planBatch(view, skill, faction, level, record, withdrawal)
         level = level,
         vendor = function(item)
             if vendors[item] == nil then
-                vendors[item] = addon.RewardRecipeMaterials.guidamiMerchantSource(core.platform, item)
-                    or false
+                vendors[item] = addon.RewardRecipeMaterials.guidamiMerchantSource(core, item) or false
             end
             return vendors[item] or nil
         end,

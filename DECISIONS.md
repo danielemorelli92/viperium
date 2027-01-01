@@ -2398,3 +2398,11 @@ The owner asked for the cause of the popup that only the member with the gamepad
 - **The next quest is open, the later ones take a line each** with what they want, so that materials can be put aside.
 - **Learned** means the spell of the specialization, or its last quest done with the rank it asks for: a wrong answer of the client must not send somebody to begin again. Changing is shown as what it costs, never advised.
 - Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## Merchants that lack a supply (owner, 2027-01-01)
+
+- Owner, in the game: Shadi Mistrunner does not sell Rune Thread, which the guide sent him to buy from her. The stocks of QuestieDB are those of Classic; `generate_supply_merchants.py` now corrects them with one rule for all the merchants of trade goods (REFERENCES.md).
+- The addon corrects the rest from the merchant windows the player opens: a supply of the data that is not there is remembered for that merchant, and the next one is named. A sold out item stays in the window, so limited stock is not mistaken for a missing item. A window not read whole, or with none of the supplies of that merchant, proves nothing: a filter or a reputation may hide them.
+- If nobody is left for a supply, all of its merchants are named again: a doubtful place is better than none.
+- The guild is not told: each finding goes once to the administrator with the slow traffic of `DataReports` (kind `stock`), and the next version corrects it for everybody. A new row of `FieldData` would be sent by every member to every other.
+- A merchant that sells a supply the data does not give it is not reported: there are many, and they send nobody to the wrong place.

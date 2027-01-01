@@ -51,7 +51,7 @@ end
 local from = {}
 
 function from.vendor(view, row)
-    local vendor = addon.RewardRecipeMaterials.guidamiMerchantSource(view.core.platform, row.item)
+    local vendor = addon.RewardRecipeMaterials.guidamiMerchantSource(view.core, row.item)
     row.vendor, row.detail, row.facts = vendor, L.professionSourceVendor, {}
     if vendor then
         row.place = vendor.city and addon.Widgets.display(vendor.city) or nil
