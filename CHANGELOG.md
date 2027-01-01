@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Seguimi is now called Guidami**, as the guide of the professions and of the quests: one name for the window that goes along while playing. Where the two stood side by side they say what for: in Opzioni and beside the minimap there are **Guidami nelle professioni** and **Guidami nei Dungeon**. Only texts change, also in the guides of the app per PC. «Seguimi» typed in **Cerca** still finds it.
+
 ## 3.153.0
 
 - **Opzioni › Suoni** is a new page: for each thing that makes a sound (annunci, eventi, who looks for companions, orders, races, recruiting and the others) the player chooses which sound of the game it is, hears it with **Ascolta**, or takes **Nessuno**. **Suoni di Viperium** silences everything, the wheel of the joystick included, and keeps the choices; **Ripristina** puts every sound back as it was at the start, which is how the addon sounded until now. The three switches of **Avvisi** are gone: who had turned them off keeps the silence. Two notices with the same sound within eight seconds are heard once; with different sounds both are heard. It works with the joystick. New files: close and open the game again. Not tried in the game.

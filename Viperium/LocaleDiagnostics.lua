@@ -521,7 +521,7 @@ L.rehearsalCases = {
         "La pagina di The Pariah's Instructions a metà strada, con due compagni in gruppo: uno ha la missione, l’altro no. Le frecce in alto passano alle altre missioni.",
     },
     dungeonWalk = {
-        "Seguimi in un dungeon",
+        "Guidami in un Dungeon",
         "La finestra ti accompagna in Sunken Temple: ogni pochi secondi il gruppo cambia stanza o uccide un boss. Prova anche i pulsanti, l'angolo in basso a destra per la dimensione e il simbolo in alto per la trasparenza.",
     },
     entrance = {
@@ -545,7 +545,7 @@ L.rehearsalCases = {
         "Per seguirne un altro scegli quale mettere in pausa. Resta comunque nella lista.",
     },
     dungeonWalkLong = {
-        "Seguimi in un dungeon lungo",
+        "Guidami in un Dungeon lungo",
         "A Blackrock Depths scegli prima il percorso. Poi prova «Tappe» e le righe facoltative. Alla fine un wipe: rientri e vedi la strada dall'entrata.",
     },
     pointer = {
