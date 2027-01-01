@@ -453,6 +453,12 @@ function makers.options(ui, make)
             ui:applyWindowBounds()
             ui:saveBounds()
         end,
+        news = function()
+            local notes, version = addon.ReleaseNews.current(ui.core.release)
+            if notes then
+                addon.ReleaseNews.show(ui, notes, version)
+            end
+        end,
         menu = function()
             ui:applyRail()
             ui:refresh()

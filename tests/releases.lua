@@ -1,4 +1,5 @@
 local addon, World, equal, test = ...
+local Game = assert(loadfile("tests/game.lua"))()
 local Release = addon.Release
 
 local function connect(world, player, version, minimum, debugBuild, db)
@@ -171,32 +172,99 @@ end)
 test("operational change notes reflect only newly installed versions", function()
     local world = World.new()
     local player = world:player("Leader", 1)
-    local release = connect(world, player, "2.0.0", "2.0.0", false).release
+    local release = connect(world, player, "3.65.0", "3.0.0", false).release
     assert(#release:notesSince(nil) > 0)
-    equal(release:notesSince("2.0.0"), nil)
+    equal(release:notesSince("3.65.0"), nil)
     -- A first install shows only the newest entry up to the build; an upgrade
     -- across a major version shows only that major's notes.
     local newest, before = addon.L.releaseChanges[1], addon.L.releaseChanges[2]
     equal(newest.version, addon.version)
     local major, count = addon.version:match("^%d+"), 0
     for _, entry in ipairs(addon.L.releaseChanges) do
-        count = count + (entry.version:match("^%d+") == major and #entry.lines or 0)
+        count = count + (entry.version:match("^%d+") == major and #entry or 0)
     end
     release = connect(world, player, newest.version, major .. ".0.0", false).release
-    equal(#release:notesSince(nil), #newest.lines)
+    equal(#release:notesSince(nil), #newest)
     local upgrade = release:notesSince("2.16.0")
     equal(#upgrade, count)
-    equal(upgrade[1], newest.lines[1])
-    equal(#release:notesSince(before.version), #newest.lines)
+    equal(upgrade[1], newest[1])
+    equal(#release:notesSince(before.version), #newest)
     equal(release:notesSince(newest.version), nil)
-    release = connect(world, player, "2.0.0", "2.0.0", true).release
+    release = connect(world, player, "3.65.0", "3.0.0", true).release
     equal(release:notesSince(nil), nil)
+end)
+
+test("every release note names its page, what it is and the thing, in few words", function()
+    local L, groupOf = addon.L, Game.start(addon, World, { guild = true }).runtime.Shell.groupOf
+    for _, entry in ipairs(L.releaseChanges) do
+        assert(Release.parse(entry.version) and #entry > 0, entry.version)
+        for _, note in ipairs(entry) do
+            local page, kind, title, detail = unpack(note)
+            local where = entry.version .. ": " .. tostring(title)
+            assert(groupOf(page) or L.releaseAreas[page], where)
+            assert(L.releaseKinds[kind], where)
+            assert(#title <= 50 and not title:find("%.$"), where)
+            assert(#detail <= 200 and detail:find("%.$"), where)
+            -- Who reads the notes has already done what the update asked.
+            for _, text in ipairs({ title, detail }) do
+                assert(not text:find("/reload") and not text:lower():find("riapri il gioco"), where)
+            end
+        end
+    end
+end)
+
+test("the notes stand by entry of the menu and lead to their page", function()
+    local game = Game.start(addon, World, { guild = true })
+    local ui, News = game.ui, game.runtime.ReleaseNews
+    local notes = {
+        { "app", "new", "App", "A." },
+        { "calendar", "fixed", "Terza", "A." },
+        { "groups#help", "better", "Aiuto", "A." },
+        { "calendar", "new", "Prima", "A." },
+        { "calendar", "new", "Seconda", "A." },
+    }
+    local areas, counts = News.digest(notes)
+    equal(#areas, 3)
+    equal(areas[1].title, addon.L.navigationNames.help)
+    equal(areas[2].title, addon.L.navigationNames.events)
+    equal(areas[3].title, addon.L.releaseAreas.app)
+    equal(areas[2].notes[1][3] .. areas[2].notes[2][3] .. areas[2].notes[3][3], "PrimaSecondaTerza")
+    equal(counts.new, 3)
+
+    ui:show()
+    News.show(ui, notes, "3.120.0")
+    local shade = ui.frame.newsWindow
+    local function row(title)
+        for _, region in ipairs(shade.pools.note) do
+            if region:IsShown() and region.title:GetText() == title then
+                return region
+            end
+        end
+    end
+    equal(row("App").arrow:IsShown(), false)
+    row("Aiuto"):GetScript("OnClick")()
+    equal(shade:IsShown(), false)
+    equal(ui.page, "groups")
+
+    -- After many versions an area opens on a click, and closes with the window.
+    notes = {}
+    for index = 1, 13 do
+        notes[index] = { "calendar", "new", "Nota " .. index, "A." }
+    end
+    News.show(ui, notes, "3.120.0")
+    assert(row("Nota 3") and not row("Nota 4") and not row("App"))
+    local more = shade.pools.more[1]
+    equal(more.label:GetText(), addon.L.releaseMore:format(10))
+    more:GetScript("OnClick")(more)
+    assert(row("Nota 13") and not more:IsShown())
+    News.show(ui, notes, "3.120.0")
+    assert(not row("Nota 4") and more:IsShown())
 end)
 
 test("an update never opens the window: its notes wait for the player", function()
     local world = World.new()
     local player = world:player("Leader", 1)
-    local core = connect(world, player, "2.0.0", "2.0.0", false)
+    local core = connect(world, player, "3.65.0", "3.0.0", false)
     world:step(2)
     local displayed = 0
     local function login()
@@ -225,7 +293,7 @@ test("an update never opens the window: its notes wait for the player", function
     local shownNotes
     local news = addon.ReleaseNews
     addon.ReleaseNews = {
-        showUpdate = function(_, _, lines)
+        showUpdate = function(_, lines)
             shownNotes = lines
         end,
     }
@@ -240,7 +308,7 @@ test("an update never opens the window: its notes wait for the player", function
     ui:toggle()
     equal(ui.page, "overview")
     equal(shownNotes, ui.releaseNotes)
-    equal(core.settings.lastOperationalVersion, "2.0.0")
+    equal(core.settings.lastOperationalVersion, "3.65.0")
     -- Once only: the next opening stays on the page the player left.
     ui.page, ui.frame, shownNotes = "groups", nil, nil
     ui:toggle()
@@ -251,7 +319,7 @@ test("an update never opens the window: its notes wait for the player", function
     core.settings.lastOperationalVersion = nil
     core.settings.hideReleaseNotes = true
     equal(login().releaseNotes, nil)
-    equal(core.settings.lastOperationalVersion, "2.0.0")
+    equal(core.settings.lastOperationalVersion, "3.65.0")
     equal(displayed, 3)
 end)
 

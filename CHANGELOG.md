@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Novità**: the notes of an update stand under the entry of the menu they are about, each with what it is (**Nuovo**, **Migliorato**, **Corretto**), a title and a short line. A click on one opens its page. After many skipped versions each entry shows its first three and **Mostra altre** opens the others. No note says to reload or to open the game again: who reads it has already done so. Not tried in the game yet.
+
 ## 3.120.0
 
 - **Eventi › Nuovo evento**: an event for a dungeon takes five clicks and nothing to type. Choose the dungeon among the five at hand or from **Tutti i dungeon**, the day, and **Crea evento**. Title, place, minimum level, seats, length and hour are already written, from the dungeon and from the last events of the guild; a raid takes the seats of the last one like it.

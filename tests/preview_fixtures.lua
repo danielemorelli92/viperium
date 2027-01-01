@@ -6427,7 +6427,7 @@ function Fixtures.views(ui, client)
                 ui:toggle()
             end
             ui.page = "options"
-            ui.releaseNotes, ui.releaseNotesPending = Fixtures.context.addon.L.releaseChanges[1].lines, true
+            ui.releaseNotes, ui.releaseNotesPending = Fixtures.context.addon.L.releaseChanges[1], true
             ui:toggle()
             client.settle()
         end,
@@ -6442,7 +6442,7 @@ function Fixtures.views(ui, client)
         open = function()
             local lines = {}
             for _, entry in ipairs(Fixtures.context.addon.L.releaseChanges) do
-                for _, line in ipairs(entry.lines) do
+                for _, line in ipairs(entry) do
                     lines[#lines + 1] = line
                 end
             end

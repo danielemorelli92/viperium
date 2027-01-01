@@ -114,7 +114,7 @@ Presence is event driven and the guild is silent while idle. Measured in the 100
 | `PlayedTime` | One silent played-time request per login, recorded by `Private`. |
 | `Notifications`, `NoticeSession` | Per-character notice history with high, medium and low tiers, category preferences, combat deferral and the offline summary. `InboxView` lists it by day, `InboxSettings` has the options, shown also in Impostazioni › Notifiche. |
 | `TechnicalLog` | Per-character log of technical faults, shown on the Diagnostics page (administrator or debug builds only). |
-| `Release`, `ReleaseNews`, `ReleaseView` | Release envelope and minimum floor; the "Novità di Viperium" window with the notes of the current major; the page "Opzioni". |
+| `Release`, `ReleaseNews`, `ReleaseView` | Release envelope and minimum floor; the "Novità di Viperium" window, with the notes by entry of the menu; the page "Opzioni". |
 | `DebugLog`, `DiagnosticsReport`, `LiveChecks`, `LiveSurfaceChecks`, `LiveCheckNetwork`, `DebugRole` | Debug builds only: local log, the report that Diagnostica copies, live-check report and the administrator's role preview. |
 | `DiagnosticsDualSpec`, `DiagnosticsEquipment`, `DiagnosticsBattlegrounds` | Debug builds only: readings made for the test report alone, about the talents of the other build, the reviewed necks and shoulders, and the end of a battleground. Each adds its functions to the part it looks at; `scripts/package.py` leaves them out of the published package. |
 
