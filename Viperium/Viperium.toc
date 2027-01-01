@@ -600,6 +600,7 @@ ProfessionStations.lua
 GuidamiPathStops.lua
 GuidamiPathState.lua
 GuidamiPath.lua
+ProfessionSpecializationChoice.lua
 ProfessionSpecializationView.lua
 ProfessionPages.lua
 ProfessionStep.lua

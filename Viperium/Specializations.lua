@@ -720,6 +720,88 @@ function Specializations.keys(professions)
     return keys
 end
 
+--- What is left to do for a path, as the lines { name, value, done } of the
+--- choice: what the guide of a path has in common with the others.
+function Specializations.costs(core, guide)
+    local T = addon.L.specialization.costs
+    local path = guide.path
+    if guide.state == "learned" then
+        return { { T.mine, "", true } }
+    end
+    local own, skill = member(core), addon.WorldGear.profession(core, path.profession)
+    local level, rank = own and own.level or 0, skill and skill.rank or 0
+    local groups = { path }
+    if Specializations.makes(core) and path.plans and plansNeeded(core, path) then
+        groups = { path.plans, path }
+    end
+    local total, left, make, gather, dungeon = 0, 0, 0, 0, nil
+    for _, group in ipairs(groups) do
+        for _, quest in ipairs(group) do
+            local _, over = version(core, quest)
+            total = total + 1
+            if not over then
+                left = left + 1
+                dungeon = dungeon or quest.dungeon
+                for _, need in ipairs(quest.needs or {}) do
+                    local missing = math.max(0, need.count - addon.PieceCosts.held(core, need.item))
+                    if need.craft then
+                        make = make + missing
+                    else
+                        gather = gather + missing
+                    end
+                end
+            end
+        end
+    end
+    local rows = {
+        { T.need, T.needText:format(path.level, path.rank), level >= path.level and rank >= path.rank },
+        { T.quests, T.questsText:format(left, total - left), left == 0 },
+        { T.make, make > 0 and tostring(make) or T.none, make == 0 },
+        { T.gather, gather > 0 and tostring(gather) or T.none, gather == 0 },
+    }
+    return rows
+end
+
+--- The paths to choose among now: the two ways of a smith, then the masteries
+--- once Weaponsmith is learned. Nothing where a profession has no choice.
+function Specializations.options(core, profession)
+    local keys, parent = {}, nil
+    if profession == 164 and has(core, "weaponsmith") then
+        parent = "weaponsmith"
+    end
+    for _, key in ipairs(Data.order[profession] or {}) do
+        local path = Data.paths[key]
+        if not path.special and path.parent == parent then
+            keys[#keys + 1] = key
+        end
+    end
+    return keys
+end
+
+--- The path whose guide is open: the one the player has in the game, else the
+--- one chosen here. Nil while there is still to choose.
+function Specializations.followed(core, profession)
+    local options = Specializations.options(core, profession)
+    for _, key in ipairs(options) do
+        if has(core, key) then
+            return key
+        end
+    end
+    local chosen = choices(core).guides
+    chosen = type(chosen) == "table" and chosen[profession] or nil
+    for _, key in ipairs(options) do
+        if key == chosen then
+            return key
+        end
+    end
+end
+
+function Specializations.follow(core, key)
+    local own = choices(core, true)
+    own.guides = type(own.guides) == "table" and own.guides or {}
+    own.guides[Data.paths[key].profession] = key
+end
+
 --- The path to open first: what the player chose, while there is something to
 --- do in it, else the one learned last, the one under way, the one advised.
 function Specializations.first(core, professions)

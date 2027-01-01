@@ -41,6 +41,21 @@ function View.new(page, parent)
         self:redraw()
     end, true, 28)
     self.steps = addon.StepList.new(frame)
+    self.change = Theme.actionButton(frame, "secondary", T.change, 150, function()
+        self.choosing = true
+        self.page.scroll:SetVerticalScroll(0)
+        self:redraw()
+    end, 30)
+    self.choice = addon.ProfessionSpecializationChoice.new(frame, self.core, {
+        choose = function(key)
+            Spec.follow(self.core, key)
+            self:choose(key)
+        end,
+        back = function()
+            self.choosing = nil
+            self:redraw()
+        end,
+    })
     self.side = CreateFrame("Frame", nil, frame)
     self.parts = {}
     for _, key in ipairs({ "why", "creates", "guild", "know" }) do
@@ -132,7 +147,7 @@ end
 
 function View:choose(key)
     Spec.choose(self.core, key)
-    self.key = key
+    self.key, self.choosing = key, nil
     self.page.scroll:SetVerticalScroll(0)
     self:redraw()
 end
@@ -161,7 +176,10 @@ function View:drawCards(keys, width, top)
     if #keys > columns then
         columns = math.ceil(#keys / 2)
     end
-    local wide = math.min(420, math.floor((width - (columns - 1) * cardGap) / math.max(1, columns)))
+    local wide = math.min(
+        self.single and width or 420,
+        math.floor((width - (columns - 1) * cardGap) / math.max(1, columns))
+    )
     for index = 1, math.max(#keys, #self.cards) do
         local key, card = keys[index], self.cards[index]
         if key and not card then
@@ -180,8 +198,8 @@ function View:drawCards(keys, width, top)
             card:SetPoint("TOPLEFT", column * (wide + cardGap), -top - row * (cardHeight + cardGap))
             local kind, tone = standing(self.core, guide, self.advised[key] and key)
             Card.set(card, {
-                kind = kind,
-                tone = tone,
+                kind = self.single and guide.state ~= "learned" and addon.joined(T.following, kind) or kind,
+                tone = self.single and colors.successText or tone,
                 title = guide.name,
                 info = T.paths[key],
                 subject = { file = Art.professionPicture(guide.path.profession) },
@@ -272,6 +290,9 @@ function View:drawSide(guide, x, top, width)
         path.parent and T.notes.masters or not path.special and T.notes[path.profession] or nil,
     }
     notes[#notes + 1] = T.notes[guide.key]
+    if guide.state ~= "learned" and self.single then
+        table.insert(notes, 1, T.freeNow)
+    end
     y = placePart(parts.know, T.know, Names.prose(table.concat(notes, "\n\n")), y, width)
     side:SetHeight(math.max(1, y))
     return top + y
@@ -306,7 +327,7 @@ end
 
 -- The name of the chosen path, how it stands and "In Panoramica".
 function View:drawHead(guide, top, width)
-    self.title:Show()
+    self.title:SetShown(not self.single)
     Theme.setText(self.title, guide.name)
     self.title:ClearAllPoints()
     self.title:SetPoint("TOPLEFT", 0, -top - 8)
@@ -322,7 +343,7 @@ function View:drawHead(guide, top, width)
         self.chip:SetPoint("LEFT", self.title, "RIGHT", 12, 0)
         -- On a narrow page only the card says it.
         local taken = Theme.textWidth(self.title, 9) + 12 + self.chip:GetWidth() + 12 + self.follow:GetWidth()
-        self.chip:SetShown(taken <= width)
+        self.chip:SetShown(not self.single and taken <= width)
     end
     addon.FollowButton.set(
         self.follow,
@@ -330,13 +351,21 @@ function View:drawHead(guide, top, width)
     )
     self.follow:ClearAllPoints()
     self.follow:SetPoint("TOPRIGHT", self.frame, "TOPLEFT", width, -top - 3)
-    top = top + headHeight
+    if self.single then
+        self.change:Show()
+        Theme.setText(self.change.label, guide.state == "learned" and T.compare or T.change)
+        self.change:ClearAllPoints()
+        self.change:SetPoint("TOPRIGHT", self.frame, "TOPLEFT", self.across, -top - 3)
+        self.follow:ClearAllPoints()
+        self.follow:SetPoint("TOPRIGHT", self.change, "TOPLEFT", -10, 0)
+    end
+    top = top + (self.single and 0 or headHeight)
     local making = (guide.state == "open" or guide.state == "started") and Spec.crafts(guide.key)
     self.makes:SetShown(making)
     if making then
         Theme.selectChoice(self.makes, Spec.makes(self.core) and 1 or 2)
         self.makes:ClearAllPoints()
-        self.makes:SetPoint("TOPLEFT", 0, -top)
+        self.makes:SetPoint("TOPLEFT", 0, -top - (self.single and 4 or 0))
         top = top + Theme.layoutChoices(self.makes, width) + 10
     end
     return top
@@ -374,7 +403,34 @@ function View:draw(selected, width, top, wanted)
     if not real then
         top = self:drawNone(professions, #keys > 0, top, width)
     end
-    local after = self:drawCards(keys, width, top)
+    local options = Spec.options(core, owner)
+    local followed = Spec.followed(core, owner)
+    self.single, self.across = #options > 0, width
+    self.choice.frame:Hide()
+    self.change:Hide()
+    if #options > 0 and (not followed or self.choosing) then
+        self.follow:Hide()
+        self.steps:draw({}, width, 0, top)
+        for _, card in ipairs(self.cards) do
+            card:Hide()
+        end
+        return self.choice:draw({
+            keys = options,
+            advised = self.advised,
+            following = followed,
+            profession = owner,
+            standing = function(row)
+                if row.key == followed and row.state ~= "learned" then
+                    return T.following, colors.successText
+                end
+                return standing(core, row, self.advised[row.key] and row.key)
+            end,
+        }, width, top)
+    end
+    if followed then
+        self.key = followed
+    end
+    local after = self:drawCards(#options > 0 and { followed } or keys, width, top)
     if #keys == 0 then
         addon.FollowButton.set(self.follow, nil)
         self.steps:draw({}, width, 0, top)
