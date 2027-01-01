@@ -6,8 +6,8 @@ local _, addon = ...
 -- quests: { quest, level of the walk, x, y, kind, text, name }, in pixels of the floor.
 -- They replace what the steps say of that quest. Kinds: "take" for who can accept it,
 -- "work" with the quest under way, "hand" once it is complete, "bring" handed in there as
--- soon as one has it. Without `text` the row says what the kind means; `name` is written
--- on the map where no token stands.
+-- soon as one has it. `text` is the row beside the map; `name`, if any, is written on the
+-- map where no token stands.
 -- doors: { level, text of the token, key item }.
 
 local west = {
