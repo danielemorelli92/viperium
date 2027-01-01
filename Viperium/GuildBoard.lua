@@ -353,6 +353,16 @@ local function watch(self, board, at)
     return rows
 end
 
+--- Asks who is in the game for the profiles that this client never had or has old,
+--- while the page is open.
+function Board:request()
+    local guids = {}
+    for index, member in ipairs(self.core.roster.namedMembers) do
+        guids[index] = member.guid
+    end
+    self.core.profiles:requestOld(guids)
+end
+
 --- The whole board for the last `days`.
 function Board:read(at, days)
     local core = self.core

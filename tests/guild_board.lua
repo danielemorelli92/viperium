@@ -338,6 +338,47 @@ test("board: the last level by what is missing, the others by age, and who is un
     equal(board.gear.rows[1].need, 1)
 end)
 
+test("board: the profiles nobody has asked for yet come while the page is open", function()
+    local core, cores, world = guild(4)
+    own(core)
+    for index = 2, 4 do
+        own(cores[index]).combat.runs = { since = 1, { key = "deadmines", at = 2, mates = index } }
+    end
+    local board = Board.new(core)
+    local function watch(seconds)
+        for _ = 1, seconds / 10 do
+            board:request()
+            world:step(10)
+        end
+    end
+    local function runs(index)
+        local profile = core.profiles:memberProfile(cores[index].character)
+        return profile and profile.combat and profile.combat.runs or {}
+    end
+    equal(#runs(2), 0)
+    watch(120)
+    equal(board:read(core.platform:serverTime(), 7).known, 4)
+    for index = 2, 4 do
+        equal(runs(index)[1].mates, index)
+    end
+    -- Nothing more is asked until half a day later: a change may not have been heard.
+    local from = world.now
+    watch(60)
+    local function questions()
+        return world:count(from, function(packet)
+            return packet.prefix == addon.ProfileSync.prefix and packet.message:find("^V|") ~= nil
+        end)
+    end
+    equal(questions(), 0)
+    table.insert(own(cores[2]).combat.runs, 1, { key = "maraudon", at = 3, mates = 1 })
+    own(cores[2]).combat.observedAt = own(cores[2]).combat.observedAt + 1
+    world.now = world.now + 13 * 3600
+    from = world.now
+    watch(120)
+    equal(#runs(2), 2)
+    equal(questions(), 3)
+end)
+
 test("board: activity, orders, raids and what to watch", function()
     local core, cores = guild(4)
     local at = core.platform:serverTime()

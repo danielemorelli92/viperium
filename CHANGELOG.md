@@ -2,10 +2,16 @@
 
 ## Unreleased
 
+## 3.136.0
+
 - **Dungeon quests of the classes**: the Paladin's book and **Quel'Serrar** (Warrior and Paladin) in Dire Maul and Onyxia's Lair, the blood of the Warlock in Dire Maul East. Each book says its own scholar of the Athenaeum.
 - **Lord Valthalak's Amulet**: both pieces for every class, each in its own dungeon, the bracers of both halves of Blackrock Spire and the last fight in the upper one. **Seguimi** has the step where the brazier is used, Mor Grayhoof in Lower Blackrock Spire included.
 - **Pages as a member sees them** (every class at levels 10, 25, 40, 55 and 60, with and without QuestIT): **Equipaggiamento** called «già ottimi» pieces it had nothing to compare with, below level 15 or before the specialization is read; now it says nothing of them. **Accessi da sbloccare** opens on the key of Dalaran below level 50, not on one of level 55. With QuestIT the professions read from the client are in Italian everywhere. In **Alla tua portata** the zone of a quest comes first, so that a long name does not hide it; gains of 100% and more have no decimals; shorter texts where the end was cut.
 - **Windows of the loot**: round corners as the main window, without the four gems, and round buttons and labels. Not tried in the game yet.
+- **Quadro**: while the page is open it asks who is in the game for the profiles it lacks or has from half a day before. It counted only the members whose page had been opened, or the artisans. **Raid di gilda** reads the old ones again too.
+- **Races**: an edit that the organizer made without knowing that another had already closed the race is taken back on their client too. A closing stands for everybody also when who made it had not heard that the race got longer: before, it stayed open on the clients that knew. The same for who cancels a race without knowing that it got shorter, and for who closes one without knowing that a member had left: that member stays in the standings, and everybody has the outcome.
+- **Tournaments**: a stage that somebody missed is asked of each manager in the game in turn, and of who changed the tournament last only the first time: if that client missed it too, it never came. A stage changed by a manager who did not have its last change is the same for everybody again.
+- The corrections of the Quadro, races and tournaments were found in simulated evenings and by reading the code. Not tried in the game.
 
 ## 3.135.0
 

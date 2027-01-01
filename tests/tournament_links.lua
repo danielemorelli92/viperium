@@ -269,6 +269,47 @@ test("linked stages converge after the tournament organizer reconnects", functio
     equal(stageOf(t.c, t).start, moved)
 end)
 
+test("a stage that the last to change a tournament misses comes from another manager", function()
+    local t = setup()
+    local own = t.b.competitions.tournaments
+    for _, core in ipairs({ t.b, t.c }) do
+        stageOf(core, t)
+        core.competitions.tournaments:get(t.key).stages[t.manual] = nil
+    end
+    equal(own:addStage(own:get(t.key), "Pesca", t.first), "tournamentSyncing")
+    equal(own:setDouble(own:get(t.key), t.id, true), "tournamentSaved")
+    t.world:step(10)
+    local tournaments, asked = t.c.competitions.tournaments, 0
+    local held = tournaments:get(t.key)
+    equal(held.editor, t.vice.guid)
+    for _ = 1, 20 do
+        if not held.stages[t.manual] then
+            asked = asked + (tournaments:request(held, t.c.platform:time()) and 1 or 0)
+        end
+        t.world:step(5)
+    end
+    equal(held.stages[t.manual].scores[t.member.guid], 10)
+    equal(asked, 2)
+end)
+
+test("who changes a stage without having the last change of it gives theirs to everybody", function()
+    local t = setup()
+    local first, second = t.a.competitions.tournaments, t.b.competitions.tournaments
+    local before = addon.copy(second:get(t.key).stages[t.manual])
+    equal(first:setDouble(first:get(t.key), t.manual, true), "tournamentSaved")
+    t.world:step(20)
+    -- The change is announced, and its stage never came.
+    second:get(t.key).stages[t.manual] = before
+    equal(second:confirm(second:get(t.key), t.manual), "tournamentSaved")
+    t.world:step(20)
+    for _, core in ipairs({ t.a, t.b, t.c, t.d }) do
+        local _, held = stageOf(core, t)
+        local stage = held.stages[t.manual]
+        equal(stage.revision, held.header.stages[t.manual])
+        equal(tostring(stage.confirmed) .. " " .. tostring(stage.double), "false nil")
+    end
+end)
+
 test("stage records carry their void state and visibility on the wire", function()
     local at = 1800000000
     local row = {

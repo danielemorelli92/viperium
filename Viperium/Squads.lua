@@ -318,16 +318,7 @@ end
 
 --- Asks for the profiles of the squad that never arrived or are out of date.
 function Squads:request(team)
-    local core = self.core
-    for _, row in ipairs(team.rows) do
-        if
-            row.guid ~= core.character
-            and (row.state == "profile" or core.profiles.stale[row.guid])
-            and row.member.presence ~= "memberStatusOffline"
-        then
-            core.profiles:requestMemberProfile(row.guid, true)
-        end
-    end
+    self.core.profiles:requestOld(team.guids)
 end
 
 --- Goals the shared profiles show by themselves: enough members at the level

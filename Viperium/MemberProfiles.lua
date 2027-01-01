@@ -269,6 +269,36 @@ function MemberProfiles:requestMemberProfile(guid, background)
     self.transport:request(guid, now, candidates, guess and "guess" or background and "background" or "page")
 end
 
+-- Who was away or in a fight does not hear that a profile changed: for the pages that
+-- count the whole guild it is read again after this long.
+local AGE = 12 * 3600
+
+--- Whether the profile of a member has to be read: never received, changed since, or old.
+function MemberProfiles:isOld(guid)
+    local profile, at = self:memberProfile(guid), self.platform:serverTime()
+    return not profile
+        or self.stale[guid] ~= nil
+        or not localProfile(self.core, guid) and at ~= nil and at - (profile.readAt or 0) > AGE
+end
+
+--- Asks in the background, one member at a time, for the profiles that have to be read:
+--- first those never received, then those read longest ago.
+function MemberProfiles:requestOld(guids)
+    local sync, rows = self.core.sync, {}
+    for _, guid in ipairs(guids) do
+        if guid ~= self.core.character and sync and sync.peers[guid] and self:isOld(guid) then
+            local profile = self:memberProfile(guid)
+            rows[#rows + 1] = { guid = guid, at = profile and (profile.readAt or 0) or -1 }
+        end
+    end
+    table.sort(rows, function(a, b)
+        return a.at < b.at or a.at == b.at and a.guid < b.guid
+    end)
+    for _, row in ipairs(rows) do
+        self:requestMemberProfile(row.guid, true)
+    end
+end
+
 function MemberProfiles:outgoingProfile(owner, offset)
     local core = self.core
     if not core:verified() then
