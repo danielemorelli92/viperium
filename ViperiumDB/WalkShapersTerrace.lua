@@ -290,7 +290,7 @@ addon.DungeonWalkData.shapersTerrace = {
                 { 572, 354, 600, 326, 634, 292, 690, 278, 722, 288, 735, 320, 735, 372 },
                 [walk] = { 640, 256, 700, 264, 726, 288, 735, 320, 735, 372 },
             },
-            tip = "Il Titan Panel la chiama solo dopo i quattro pannelli colorati.",
+            tip = "Il Titan Panel la chiama solo dopo i quattro boss dei pannelli colorati.",
         },
     },
     floors = { { "west", "Ovest" }, { "middle", "Centro" }, { "east", "Est" } },

@@ -162,7 +162,7 @@ addon.DungeonWalkData.kroldokStronghold = {
                     312,
                 },
             },
-            tip = "La chiave apre anche la porta dietro Zarmok.",
+            tip = "La chiave apre anche la porta dietro Zarmok. Senza, serve un {ladro|Rogue} con 255 di Lockpicking.",
         },
         {
             id = "nargurk",

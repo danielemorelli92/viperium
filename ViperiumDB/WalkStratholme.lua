@@ -341,7 +341,7 @@ addon.DungeonWalkData.stratholme = {
                 },
                 [festival] = { points("822,128 822,190 850,214 916,208") },
             },
-            tip = "Se il cancello è chiuso serve la Key to the City o un {ladro|Rogue}.",
+            tip = "Da qui il cancello è aperto. Se Barthilas scappa lo ritrovate al mattatoio: la chiave la lascia lo stesso.",
         },
         {
             id = "aurius",
@@ -435,7 +435,7 @@ addon.DungeonWalkData.stratholme = {
             bosses = { { 10435, 482, name = "Magistrate Barthilas" } },
             way = { "A ovest, al cancello della piazza" },
             path = { toSquare },
-            tip = "È scappato qui quando avete aperto l'ingresso di servizio.",
+            tip = "Scappa qui appena vi vede nella parte dei non morti. Lascia la Key to the City.",
         },
         {
             id = "ramstein",

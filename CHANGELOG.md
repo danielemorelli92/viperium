@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Guides of the dungeons**, doubts answered with sources: in **Stratholme** the gate from the living to the undead needs no key, and Barthilas drops his also when he runs to the Slaughterhouse; in **Krol'dok Stronghold** a Rogue opens the doors of the Compound Key; in **Shaper's Terrace** Nanaya waits for the four bosses, and each crystal of Crystalline Elements is near the panel of its colour; in the **Hall of Thanes** the lever is also the quick way out. Not tried in the game yet.
+
 ## 3.138.0
 
 - **Percorso BIS** is there from level 56. Before it the menu, the wheel of the joystick, the search, Panoramica, the raid you sign up to, its guide and the tooltip of an item say nothing of it, and Panoramica keeps the zone of your level. Not tried in the game yet.
