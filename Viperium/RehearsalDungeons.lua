@@ -170,13 +170,30 @@ add("notices", "questTour", function(stage)
             return true
         end)
     end
-    stop(1)
-    stage:after(7, function()
+    -- From Thunder Bluff: how to get there, then the stops.
+    local flights = addon.JourneyData.flights
+    state = {
+        kind = "travel",
+        round = round,
+        stop = round.stops[1],
+        zone = zone,
+        way = {
+            id = 0,
+            legs = { { kind = "flight", from = flights[2], to = flights[14] }, { kind = "walk" } },
+        },
+    }
+    card:tick()
+    stage:after(5, function()
+        if state then
+            stop(1)
+        end
+    end)
+    stage:after(10, function()
         if state then
             stop(2)
         end
     end)
-    stage:after(14, function()
+    stage:after(15, function()
         if state then
             local mission = { id = 8365, name = "Pirate Hats Ahoy!", xp = 390, full = 3900, share = 0.1 }
             state = { kind = "leave", round = round, mission = mission, count = 1 }

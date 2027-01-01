@@ -210,6 +210,27 @@ end
 
 local draw = {}
 
+-- Out of the zone: what to take to get there, then the stop that waits.
+function draw.travel(self, state, y)
+    local platform = self.core.platform
+    local name = addon.NameCatalog.zoneName(platform, state.zone) or state.round.name
+    y = add(self, y, { text = texts.reach:format(display(name)), title = true })
+    for _, row in ipairs(Words.way(platform, state.way)) do
+        y = add(self, y, {
+            lead = row.lead,
+            leadColor = colors.muted,
+            text = row.text,
+            color = row.muted and colors.secondary or colors.text,
+        })
+    end
+    Window.placeStep(self.frame, self.top, y + 4, colors.success)
+    y = add(self, y + 12, { lead = texts.next, text = display(state.stop.title), color = colors.secondary })
+    if state.stop.zone then
+        y = Window.placeActions(self.frame, { self.frame.skip }, WIDTH - PAD - 84, y + 6, 84)
+    end
+    return y
+end
+
 function draw.stop(self, state, y)
     local stop, round = state.stop, state.round
     y = add(self, y, { text = display(stop.title), title = true })
@@ -358,6 +379,7 @@ local function sign(self, state)
         tostring(self:small()),
         state.mission and state.mission.id or state.row and state.row.id or "",
         state.count or "",
+        state.way and (state.way.flying and "flying" or state.way.id) or "",
     }, "|")
 end
 
@@ -382,12 +404,18 @@ function Card:show(state)
     local round, small = state.round, self:small()
     Theme.setText(frame.heading, display(round.name))
     local stop = state.stop
-    Theme.setText(frame.count, stop and texts.of:format(stop.number, round.total) or "")
+    Theme.setText(frame.count, stop and stop.number and texts.of:format(stop.number, round.total) or "")
     if frame.collapse.icon then
         frame.collapse.icon:SetRotation(small and 0 or math.pi)
     end
     addon.Art.drawMap(frame.zone, self.core.platform, round.zone, WIDTH - 2, Window.header, frame.tiles, 0.9)
-    Window.setProgress(frame, stop and round.done or 1, stop and round.total or 1, WIDTH, true)
+    Window.setProgress(
+        frame,
+        stop and stop.number and round.done or 1,
+        stop and stop.number and round.total or 1,
+        WIDTH,
+        true
+    )
     for _, control in ipairs({ frame.skip, frame.abandon, frame.keep, frame.go, frame.other }) do
         control:Hide()
     end
