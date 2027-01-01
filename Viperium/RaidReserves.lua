@@ -181,9 +181,11 @@ end
 --- The rows written by `actor`, the rules first.
 function Reserves.written(record, actor)
     local rows = {}
-    for _, row in pairs(record.loot or {}) do
-        if row.actor == actor then
-            rows[#rows + 1] = row
+    for _, held in ipairs({ record.loot or {}, record.spare or {} }) do
+        for _, row in pairs(held) do
+            if row.actor == actor then
+                rows[#rows + 1] = row
+            end
         end
     end
     table.sort(rows, function(a, b)
@@ -380,36 +382,77 @@ end
 
 local Calendar = addon.Calendar
 
+-- The two choices for one member, what they wrote and what who organizes wrote for them,
+-- may come in any order, and before or after the rules that say when the choices closed.
+-- So both are kept, the one that counts in `record.loot` and the other in `record.spare`:
+-- every client with the same rows shows the same.
+
+-- Whether the member wrote the row about themselves.
+local function byMember(row)
+    return row.target ~= nil and row.actor == row.target
+end
+
+--- The rows that take the place of `row` or that it replaces: its table and slot.
+function Reserves.place(record, row)
+    local held, spare = record.loot and record.loot[row.slot], record.spare and record.spare[row.slot]
+    if spare and byMember(spare) == byMember(row) or held and byMember(held) ~= byMember(row) then
+        record.spare = record.spare or {}
+        return record.spare, row.slot
+    end
+    record.loot = record.loot or {}
+    return record.loot, row.slot
+end
+
+-- Puts in `record.loot` the choice that counts for a slot.
+local function elect(record, slot)
+    local held, spare = record.loot[slot], record.spare and record.spare[slot]
+    if not spare then
+        return
+    end
+    local own, other = held, spare
+    if not held or not byMember(held) then
+        own, other = spare, held
+    end
+    local counts = not other and own or (late(record, own) or Event.newer(other, own)) and other or own
+    record.loot[slot] = counts
+    record.spare[slot] = counts == own and other or own
+end
+
+--- Chooses again what counts, after the rules or the dates of the event changed.
+function Reserves.elect(record)
+    for slot in pairs(record.spare or {}) do
+        elect(record, slot)
+    end
+end
+
+--- The highest revision written about a slot.
+function Reserves.revision(record, slot)
+    local held, spare = record.loot and record.loot[slot], record.spare and record.spare[slot]
+    return math.max(held and held.revision or 0, spare and spare.revision or 0)
+end
+
 --- Stores a row of a raid if its author may write it and it is newer. The
---- caller has already checked the event and its dates. Second result true when
---- it only came after the closing.
+--- caller has already checked the event and its dates. Returns whether it counts.
 function Calendar:acceptLoot(record, row, copied)
     local event, actor = record.current, row.actor
     local members = self.core.roster.members
-    local own = row.target ~= nil and row.target == actor
     if event.kind ~= "raid" or (row.target and not members[row.target]) then
         return false
-    elseif not own and not self:mayManage(event, actor) then
+    elseif not byMember(row) and not self:mayManage(event, actor) then
         return false
     end
-    record.loot = record.loot or {}
-    if own and late(record, row) then
-        return false, true
-    end
-    local held = record.loot[row.slot]
+    local rows, slot = Reserves.place(record, row)
+    local held = rows[slot]
     local previous = held
     if held and held.actor == actor and held.copied and not copied then
         previous = held.base
-    end
-    if previous and previous.target and late(record, previous) then
-        previous = nil
     end
     if not Event.newer(row, previous) then
         return false
     end
     if not held then
         local count = 0
-        for _ in pairs(record.loot) do
+        for _ in pairs(rows) do
             count = count + 1
         end
         if count >= Reserves.maxRows then
@@ -418,6 +461,11 @@ function Calendar:acceptLoot(record, row, copied)
     end
     row.copied = copied or nil
     row.base = copied and held and (held.copied and held.base or not held.copied and held) or nil
-    record.loot[row.slot] = row
-    return true
+    rows[slot] = row
+    if slot == "S" then
+        Reserves.elect(record)
+    else
+        elect(record, slot)
+    end
+    return record.loot[slot] == row and not (byMember(row) and late(record, row))
 end

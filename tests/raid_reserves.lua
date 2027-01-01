@@ -493,3 +493,44 @@ test("the administrator lets the whole guild reserve everything, and back", func
     equal(choose(first, key, addon.DungeonCatalogue.equipment("hyjalSummit")[2]), "reservesSaved")
     equal(#read(first, key).byGuid[guid].items, 2)
 end)
+
+-- Two rows for one member: what they chose after a closing they had not heard of, and what
+-- who organizes had written for them. They come with the rules in any order.
+test("what who organizes chose for a member stays, whatever came first with the closing", function()
+    local world, players, cores, key = setup({ manual = true })
+    local record, at = cores[1].calendar:get(key), cores[1].platform:serverTime()
+    world.now = world.now + 30
+    local target = players[2].guid
+    local rows = {
+        {
+            players[1],
+            {
+                slot = "S",
+                raid = raid,
+                hidden = false,
+                manual = true,
+                closed = at + 10,
+                revision = 2,
+                at = at + 10,
+            },
+        },
+        { players[1], { slot = "V", target = target, items = { loot[1] }, revision = 1, at = at + 20 } },
+        { players[2], { slot = "V", target = target, items = { loot[2] }, revision = 2, at = at + 20 } },
+    }
+    for index, order in ipairs({ { 1, 2, 3 }, { 2, 3, 1 }, { 3, 2, 1 }, { 3, 1, 2 } }) do
+        local core = cores[4]
+        local own = core.calendar:get(key)
+        own.loot, own.spare = { S = record.loot.S }, nil
+        for _, which in ipairs(order) do
+            local message = Codec.action("L", record.current, rows[which][2])
+            core:receive(Codec.prefix, core.release:encode(message), "GUILD", rows[which][1].name)
+        end
+        local board = read(core, key)
+        equal(board.rules.closed, true)
+        equal(
+            index .. ":" .. tostring(board.byItem[loot[1]] and board.byItem[loot[1]][1].guid),
+            index .. ":" .. target
+        )
+        equal(board.byItem[loot[2]], nil)
+    end
+end)

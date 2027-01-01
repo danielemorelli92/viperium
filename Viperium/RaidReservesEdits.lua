@@ -10,8 +10,8 @@ local max = 4294967295
 -- Writes one row about `record`, here and to the guild. A row still waiting to
 -- leave is replaced by the next one about the same thing.
 local function tell(self, record, row, at)
-    local event, held = record.current, record.loot and record.loot[row.slot]
-    row.revision, row.at = held and held.revision + 1 or 1, at
+    local event = record.current
+    row.revision, row.at = Reserves.revision(record, row.slot) + 1, at
     if row.revision > max then
         return "calendarLimit"
     end
