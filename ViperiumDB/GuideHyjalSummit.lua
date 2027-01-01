@@ -434,7 +434,7 @@ add("hyjalSummit", {
                         1287664,
                         "Unstable Possession",
                         "watch",
-                        "Se non basta il tempo rientra in Gharalis, che torna a vita piena e colpisce più forte. Si ripete.",
+                        "Se non basta il tempo rientra in Gharalis, che torna a vita piena. Colpisce un poco più forte ma subisce il 20% di danni in più.",
                     },
                     draw = {
                         ground = "stone",
@@ -1284,7 +1284,7 @@ add("hyjalSummit", {
                         1269868,
                         "Savage Slam",
                         "move",
-                        "Carica un giocatore e stordisce chi gli sta attorno: via dal punto d'arrivo.",
+                        "Carica un giocatore e stordisce chi ha entro 15 metri: via dal punto d'arrivo.",
                     },
                     draw = {
                         ground = "temple",

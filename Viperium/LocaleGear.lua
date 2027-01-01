@@ -634,7 +634,7 @@ L.pieceChainOver = "Catena finita"
 L.pieceNotes = {
     book = "Lo lasciano i boss e i libri impolverati di Dire Maul, e si vende all'asta",
     deck = "Si compone con l'asso e le carte dal 2 all'8, da boss e nemici o all'asta",
-    tickets = "Si ricevono con le consegne alla fiera: ne servono circa 70",
+    tickets = "Si ricevono con le consegne alla fiera: servono 60 consegne da 20 biglietti",
     dreams = "Una missione della catena si fa dentro Stratholme",
     korrak = "Si fa dentro Alterac Valley",
 }

@@ -174,7 +174,7 @@ add("barrowDeeps", {
                 1302609,
                 "Bitter Cold",
                 "tank",
-                "Ogni Rime Slam aggiunge un segno che aumenta i danni subiti. I due tank si alternano.",
+                "Ogni Rime Slam aggiunge un segno che aumenta i danni subiti. Non sparisce: i tank si alternano ogni 8-10 segni.",
             },
             {
                 1302766,
@@ -186,7 +186,7 @@ add("barrowDeeps", {
                 1302987,
                 "Stalagmite Upheaval",
                 "spread",
-                "Due punte corrono sottoterra verso due giocatori a caso.",
+                "Punte di ghiaccio sotto giocatori a caso, 5 metri attorno: chi attacca da lontano tiene 8 metri dagli altri.",
             },
             {
                 1302882,
@@ -202,6 +202,7 @@ add("barrowDeeps", {
             },
             { 1305338, "Snowdrift", "move", "La pozza gelata: non fermatevi dentro." },
             steps = {
+                "Prima liberate la caverna, anche gli elementali lungo le pareti: si uniscono allo scontro.",
                 "Portatelo sul bordo della sala, non al centro.",
                 "Durante Frigid Squall continuate a colpire e correte in fuori.",
                 "Dopo ogni Furious Smash il tank lo sposta lungo il bordo, verso una zona pulita.",
@@ -243,7 +244,7 @@ add("barrowDeeps", {
                         1301177,
                         "Bolla d'acqua",
                         "kill",
-                        "Il totem d'acqua chiude un giocatore in una bolla: rompetela.",
+                        "Il totem d'acqua chiude un giocatore in una bolla che resta anche senza totem: rompetela.",
                     },
                     {
                         1302131,
@@ -494,6 +495,7 @@ add("barrowDeeps", {
             },
             mistakes = {
                 "Lo stesso gruppo su due sfere di fila.",
+                "Arrivare al 10% vicino a un'immagine o in una pozza: restate bloccati 12 secondi.",
                 "Trovarsi già su un lato quando parte Inexorable Advance: aspettatela al centro.",
             },
             draw = {
@@ -529,13 +531,13 @@ add("barrowDeeps", {
                 1292375,
                 "Primal Attraction",
                 "control",
-                "Il più lontano da ogni boss cammina verso di lui e muore se arriva. Rallentatelo e colpitelo fino al 50% della vita.",
+                "Il più lontano da ogni boss cammina verso di lui e muore a 15 metri. Rallentatelo e colpitelo finché si libera, verso metà vita.",
             },
             {
                 1292397,
                 "Out With a Bang",
                 "move",
-                "Due giocatori hanno 6 secondi per portare la sfera al bordo: lascia una pozza che resta.",
+                "Due giocatori hanno 6 secondi per portare la sfera al bordo, a 15 metri dagli altri: lascia una pozza che resta.",
             },
             {
                 1293180,
@@ -551,7 +553,7 @@ add("barrowDeeps", {
                 "Le pozze vanno ai bordi, una accanto all'altra.",
             },
             tank = "Tieni il tuo boss a un'estremità della sala: se si avvicinano diventano molto più forti.",
-            damage = "Con Primal Attraction colpisci il compagno attirato fino al 50% della vita, poi fermati.",
+            damage = "Con Primal Attraction colpisci il compagno attirato finché si libera, verso metà vita, poi fermati subito.",
             mistakes = { "Lasciare danni nel tempo sul compagno liberato: muore dopo essere stato salvato." },
             draw = {
                 ground = "temple",
@@ -597,7 +599,7 @@ add("barrowDeeps", {
                         1310753,
                         "Mark of the Raven",
                         "kite",
-                        "Il raggio insegue un giocatore: portatelo in giro senza farlo passare sugli altri.",
+                        "Il raggio insegue un giocatore: portatelo in giro senza farlo passare sugli altri. Una colonna lo ferma.",
                     },
                     draw = {
                         ground = "temple",
@@ -659,6 +661,20 @@ add("barrowDeeps", {
                         "Bersaglio unico di tutti. I suoi spiriti non si possono uccidere e fanno sempre più male, ma spariscono con lui.",
                         "Ability_Racial_Avatar",
                     },
+                    {
+                        0,
+                        "Spell Mantle",
+                        "watch",
+                        "Per 3 secondi l'Avatar riflette le magie: chi lancia si ferma.",
+                        "Spell_Shadow_AntiShadow",
+                    },
+                    {
+                        0,
+                        "Assimilate",
+                        "watch",
+                        "Morto l'Avatar, Sonya resta stordita 10 secondi e subisce più danni: usate quello che resta.",
+                        "Spell_Shadow_GatherShadows",
+                    },
                     draw = {
                         ground = "temple",
                         shapes = { { "ring", 0.4, 0.45, 110, 110, "danger" } },
@@ -703,7 +719,7 @@ add("barrowDeeps", {
                         1295767,
                         "Mark of Chaos",
                         "move",
-                        "Sul giocatore a caso evoca un infernale: portatelo in fondo alla sala. Il tank lascia pozze: si sposta di continuo.",
+                        "Chi ce l'ha corre in fondo alla sala e solo lì si dissolve: nasce un infernale che resta. Il tank lascia pozze: si sposta di continuo.",
                     },
                     { 1295719, "Rain of Chaos", "heal", "Danno a tutti per 6 secondi: cure ad area." },
                     draw = {

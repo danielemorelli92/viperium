@@ -70,14 +70,19 @@ function Costs.finished(core, id)
     return log ~= nil and core.platform:read(log.IsQuestFlaggedCompleted, id) == true
 end
 
+--- How much of a currency the character has, nil when the client does not say.
+function Costs.purse(platform, currency)
+    local api = platform.api.C_CurrencyInfo
+    local info = api and platform:read(api.GetCurrencyInfo, currency)
+    local amount = type(info) == "table" and platform:plain(info.quantity)
+    return addon.isInteger(amount, 0, 10000000) and amount or nil
+end
+
 --- The Tarnished Undermine Real of the character, nil when nothing says it.
 function Costs.wallet(core)
     return cached(core, "reals", function()
-        local platform = core.platform
-        local api = platform.api.C_CurrencyInfo
-        local info = api and platform:read(api.GetCurrencyInfo, Data.reals.currency)
-        local amount = type(info) == "table" and platform:plain(info.quantity)
-        if addon.isInteger(amount, 0, 10000000) then
+        local amount = Costs.purse(core.platform, Data.reals.currency)
+        if amount then
             return amount
         end
         local held = Costs.held(core, Data.reals.item)
@@ -162,7 +167,11 @@ function Costs.quest(core, questID)
     if not row then
         return nil
     end
-    local held = row.item and math.min(row.count, Costs.held(core, row.item)) or 0
+    local held = row.item and Costs.held(core, row.item) or 0
+    if row.currency then
+        held = math.max(held, Costs.purse(core.platform, row.currency) or 0)
+    end
+    held = math.min(row.count or 0, held)
     local at = row.event and core.platform:serverTime()
     return {
         row = row,

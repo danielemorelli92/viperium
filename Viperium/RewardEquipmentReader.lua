@@ -176,6 +176,9 @@ function Reader.darkmoonSource(platform)
         false,
         false
     )
+    -- On Forever the tickets are a currency, in Classic an item.
+    local purse = addon.PieceCosts.purse(platform, 515)
+    count = addon.isInteger(count, 0, 10000000) and math.max(count, purse or 0) or purse
     if addon.isInteger(count, 0, 10000000) then
         source.detail = addon.L.rewardDarkmoonCount:format(count, needed)
         if count < needed then

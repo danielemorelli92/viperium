@@ -623,9 +623,9 @@ local factions = {
         vendor = { npc = "Quartermaster Miranda Breechlock", map = 1423, x = 71.8, y = 50.2 },
         steps = {
             { npc = "Argent Officer Garush", map = 1420, x = 83.3, y = 68.1, level = 50, quest = 5401 },
-            { map = 1422, level = 50, gain = 5, upTo = 5 },
+            { map = 1422, level = 50, gain = 5, upTo = 6 },
             { level = 55, gain = 450 },
-            { map = 1422, level = 50, from = 6, gain = 50 },
+            { map = 1422, level = 50, from = 7, gain = 50 },
         },
         rewards = {
             { rank = 5, item = 13724, level = 45, minor = true },

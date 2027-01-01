@@ -629,7 +629,7 @@ add("darkmoonFaire", {
             name = "Biglietti",
             blocks = {
                 {
-                    text = "Ogni consegna dà anche reputazione con la fiera. Le consegne di livello basso spariscono quando la reputazione sale; quelle dal livello 40 restano sempre.",
+                    text = "Ogni consegna dà anche reputazione con la fiera. Le consegne dal livello 1, 10, 20 e 30 spariscono a 500, 1.100, 1.700 e 2.500 punti. Quelle dal livello 40 restano sempre: dopo 5.999 punti danno solo biglietti.",
                 },
                 {
                     card = "20 biglietti a consegna",
@@ -791,8 +791,8 @@ add("fishingContest", {
             "High Test Eternium Fishing Line",
             kind = "use",
             section = 2,
-            note = "+5 a {Pesca|Fishing} sulla canna: pesca un Dezian Queenfish",
-            skill = { 356, 1 },
+            note = "+5 a {Pesca|Fishing} sulla canna: pesca un Dezian Queenfish. Vuole {Pesca|Fishing} 150",
+            skill = { 356, 150 },
         },
     },
     sections = {
@@ -925,18 +925,18 @@ add("lunarFestival", {
             "Pattern: Festival Dress",
             kind = "recipe",
             section = 1,
-            note = "Da Fariel Starsong, 5 monete. {Sartoria|Tailoring} 250",
+            note = "Da Fariel Starsong, 5 monete. {Sartoria|Tailoring} 205",
             level = 50,
-            skill = { 197, 250 },
+            skill = { 197, 205 },
         },
         {
             21723,
             "Pattern: Festival Suit",
             kind = "recipe",
             section = 1,
-            note = "Da Fariel Starsong, 5 monete. {Sartoria|Tailoring} 250",
+            note = "Da Fariel Starsong, 5 monete. {Sartoria|Tailoring} 205",
             level = 50,
-            skill = { 197, 250 },
+            skill = { 197, 205 },
         },
         {
             21738,

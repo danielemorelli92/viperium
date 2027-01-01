@@ -529,6 +529,11 @@ local arms = {
         { spells.rend, "Se è finito." },
         { spells.spear, "Se il resto non è pronto.", from = 25 },
         { spells.heroic, "Solo sopra 80 di {rabbia|Rage}." },
+        {
+            spells.hamstring,
+            "Se niente altro è pronto, sopra il 20% di vita: con Windfury Totem può dare colpi in più.",
+            from = 8,
+        },
     },
     play = {
         {
@@ -687,8 +692,8 @@ local protection = {
         { spells.wall, "Emergenza", "60% di danni in meno per 12 secondi, ogni 4 minuti.", from = 28 },
     },
     layouts = {
-        { "Raid", text = "103-0505000500-050032120331021351" },
-        { "Dungeon", text = "04-05050005-050530120301021351" },
+        { "Raid e Dungeon", text = "04-05050005-050530120301021351" },
+        { "Più minaccia", text = "3-0505000501-050032120331021351" },
     },
     why = {
         { 23922, "Il colpo che fa più minaccia." },

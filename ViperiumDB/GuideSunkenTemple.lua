@@ -306,6 +306,7 @@ add("sunkenTemple", {
                 "move",
                 "Fuoco a terra su un'area ampia. State larghi e uscite subito.",
             },
+            { 8376, "Earthgrab Totem", "kill", "Un totem che blocca chi è vicino: distruggilo subito." },
             { 12492, "Healing Wave", "interrupt", "Si cura: tieni sempre un'interruzione pronta." },
             steps = {
                 "Libera tutta la sala con i banchi, un gruppo alla volta in un angolo: i nemici fanno scappare.",

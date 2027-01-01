@@ -103,9 +103,9 @@ test("item sources: chests and named creatures come with their chance", function
     equal(facts[L.howToRandom], nil)
     facts = read(core, 899)
     equal(facts[L.howTo.from], "Venom Web Spider")
-    equal(facts[L.howTo.chance], "1%")
+    equal(facts[L.howTo.chance], "0,8%")
     -- Two hundredths of a percent are not "0%".
-    equal(read(core, 7752)[L.howTo.chance], L.howToHardlyEver)
+    equal(read(core, 14660)[L.howTo.chance], L.howToHardlyEver)
 end)
 
 test("item sources: nothing the Alliance alone gets, nor rank gear nobody sells", function()
@@ -343,4 +343,40 @@ test("every supply has a merchant with its place, in each city of the Horde", fu
     local seen = model.guidamiMerchantSource(core, 1)
     equal(seen.name, "Zul")
     equal(seen.x, 0.5)
+end)
+
+test("a craft asks for the rank its trainer asks for", function()
+    local ranks, compared = {}, 0
+    for _, rows in pairs(addon.TrainerRecipes) do
+        for _, row in ipairs(rows) do
+            ranks[row[1]] = row[2]
+        end
+    end
+    for _, slot in ipairs(slots) do
+        for _, row in ipairs(Gear.list(slot)) do
+            for _, fact in ipairs((Sources.read(row.id) or {}).facts or {}) do
+                local asked = fact.letter == "c" and ranks[tonumber(fact[1])]
+                if asked then
+                    compared = compared + 1
+                    equal(tonumber(fact[2]), asked, fact[1])
+                end
+            end
+        end
+    end
+    assert(compared > 20)
+end)
+
+-- Dun Morogh, Elwynn Forest, Loch Modan, Westfall, Teldrassil and Darkshore.
+test("nobody is sent to the first zones of the Alliance for a random drop", function()
+    for _, slot in ipairs(slots) do
+        for _, row in ipairs(Gear.list(slot)) do
+            for _, fact in ipairs((Sources.read(row.id) or {}).facts or {}) do
+                for map in (fact.letter == "w" and fact[2] or ""):gmatch("%d+") do
+                    for _, land in ipairs({ 1426, 1429, 1432, 1436, 1438, 1439 }) do
+                        assert(tonumber(map) ~= land, row.id .. " in " .. map)
+                    end
+                end
+            end
+        end
+    end
 end)

@@ -12,11 +12,11 @@ Adult Plainstrider|1412 42 68.6
 Aelthalyste|1458 49 18.3
 Agamand Mills|1420 43.4 49.4
 Ageron Kargal|1420 61.6 52.7
-Al'Aketh Convert|2521 47.3 19.9
+Al'Aketh Convert|2521 47.2 20
 Alaana Stormwalker|1412 33.4 22.5
 Algernon|1458 51.7 74.7
 Alodan the Hopeful|1456 25.4 14.7
-Altar of Reverence|1428 39.5 27.8
+Altar of Reverence|1428 39.5 28
 Ambermill|1421 63.4 64.3 t
 Anastasia Hartwell|1458 85.1 10
 Anastasia Miller|1417 26.8 64.4
@@ -36,10 +36,11 @@ Azure Key|1435 69.9 53.5 d
 Balnir Snapdragons|1420 77.6 62
 Barton|1416 62 45.6
 Bath'rah the Windwatcher|1416 80.5 66.9
+Bath'rah's Cauldron|1416 79.3 66.8
 Big Will|1413 68.6 48.7
 Black Lodestone|1428 12.4 31.6
 Blackmaw Champion|1447 38 30.4
-Blackmaw Shaman|1447 45.5 25.9|2482 68.9 62.4 d
+Blackmaw Shaman|1447 44.1 23.6|2482 68.9 62.4 d
 Blessed Arcanite Barding|1422 69.7 73.2 d|1444 59.2 45.1 d
 Blood of Morphaz|1435 69.9 53.5 d
 Bloodcap|1449 29.3 42.4
@@ -68,7 +69,7 @@ Carendin Halgar|1458 85.1 26
 Cazul|1454 47.1 46.4
 Charger's Lost Soul|1422 69.7 73.2 d
 Charlga Razorflank|1413 42.9 90.2 d
-Child of Apa'ro|1447 43.1 32.2
+Child of Apa'ro|1447 43 33
 Chimaera Matriarch|1442 33.6 74.7
 Cleft of Shadow|1454 43.9 54.6 t
 Coleman Farthing|1420 61.7 52.3
@@ -168,7 +169,7 @@ Imprisoned Felhound Spirit|1443 52.9 68.1
 Imprisoned Infernal Spirit|1443 51.5 75.6
 Impsy|1448 41.4 45
 Infernal Orb|1443 80.5 77.8
-Injured Deathguard|1420 31.9 64
+Injured Deathguard|1420 31.8 64
 Ironbark Protector|1444 59.2 45.1 d
 Ironhide Devilsaur|1449 57.3 61.8
 Irontree Wanderer|1448 48.7 20.4
@@ -191,6 +192,7 @@ Kranal Fiss|1413 56 19.9
 Kroshius|1448 45.7 34.8
 Kroshius' Infernal Core|1448 45.7 34.8
 Kuramaa|2521 42.4 68.8
+Kuramaa's Stump|2521 42.4 68.8
 Kurgul|1454 47.5 46.7
 Lady Sylvanas Windrunner|1458 58 91.8
 Laughing Sister|1440 59.8 54.7
@@ -240,13 +242,14 @@ Offering of Bone|1446 38.7 20.1 d
 Offering of Flesh|1446 38.7 20.1 d
 Ogtinc|1447 42.4 42.6
 Olariaan Swiftburn|2521 51.2 86.2
-Old Fire-Eye|1421 50.1 86.2
+Old Fire-Eye|1421 49.2 86.5
 Onyxia|1445 52.6 76.8 d
 Ophek|1411 54.4 41.3
 Orm Stonehoof|1456 39 56
 Ormak Grimshot|1454 66 18.5
 Ornery Galestrider|2521 57.8 70.4
 Ott|1424 60.4 26.2
+Overlord Ramtusk|1413 42.9 90.2 d
 Owen Thadd|1458 73.4 33
 Padlocked Reliquary|1420 82.6 33.8 d
 Pendant of the Sea Lion|1450 36 41.4
@@ -285,7 +288,7 @@ Royal Quarter|1458 56.2 92.2 t
 Rudolph Gelhardt|1420 11.5 64.2
 Rumbling Exile|1417 35.7 58.8
 Ruzan|1411 42.6 69
-Sacred Stag Heart|1447 43.1 32.2
+Sacred Stag Heart|1447 43 33
 Saeyleenan|2521 48.6 32.3
 Sagorne Creststrider|1454 38.7 35.9
 Sanath Lim-yo|1447 28.1 50.1
@@ -295,7 +298,7 @@ Scarlet Initiate's Uniform|1420 81.2 32.1
 Scarlet Scryer|1420 82.6 33.8 d
 Scarlet Zealot|1420 52.1 67.1
 Scryer's Key|1420 82.6 33.8 d
-Sealed Azure Bag|1447 44.2 23.4
+Sealed Azure Bag|1447 44.1 23.6
 Seer Ravenfeather|1412 44.4 76.8
 Sen'jin Village|1411 56 74.7 t
 Sepulcher|1421 43.2 41.3 t
@@ -320,7 +323,7 @@ Silixiz's Tower Key|1413 54.8 6
 Sister's Half-Key|1421 44.8 67.8 d
 Skybreaker Bulwark|2521 56.6 50.4
 Skypriest Faladiel|2521 64.4 63.7
-Slack-Jawed Ghoul|1423 28.6 70.4
+Slack-Jawed Ghoul|1423 29.5 68.4
 Sneed|1436 42.5 71.7 d
 Spellbound War Chest|1446 38.7 20.1 d
 Spirit Rise|1456 25.3 15.3 t
@@ -341,8 +344,8 @@ Tainted Ooze|1448 41.4 50.2
 Tajarri|1450 36.5 40.1
 Talisman of Kazdor|1446 38.7 20.1 d
 Tanis Alderwood|1458 65.5 37.5
-Tarnished Drudge|1420 13.1 64.1
-Tarnished Zealot|1420 12.9 63.3
+Tarnished Drudge|1420 12.9 63.1
+Tarnished Zealot|1420 12.9 63.2
 Tarren Mill|1424 62.8 19 t
 Taskmaster Fizzule|1413 55.4 5.6
 Tattered Manuscript|1441 43.4 32.7
@@ -398,7 +401,7 @@ Venya Marthand|1420 31 66.4
 Vile Concoction|1446 38.7 20.1 d
 Vile Familiar|1411 44.2 55.3
 Vile Fin Attacker|1420 16.4 57.1
-Vile Fin Seer|1420 16.2 55.9
+Vile Fin Seer|1420 16.3 55.9
 Vuldren Alpha|2521 51.2 80.5
 War Quarter|1458 49.4 15.9 t
 Ward of the Dead|1446 38.7 20.1 d

@@ -561,6 +561,7 @@ local protection = {
         { 13444, "Il mana è la tua {rabbia|Rage}." },
         { 13446, "Per le emergenze." },
         { 13454, "Più danni sacri, quindi più minaccia." },
+        { 20750, "Sull’arma: altri danni sacri." },
     },
     mistakes = {
         { spells.rage, "Dimenticare Righteous Fury.", "Controllala prima di ogni boss." },
@@ -602,13 +603,15 @@ local holy = {
         { spells.vigil, "Tutto il gruppo", "Poi Holy Shock sullo stesso compagno.", from = 40 },
         { spells.favor, "Emergenza", "La prossima cura è {critica|crit}. Ogni 2 minuti.", from = 20 },
     },
-    layouts = { { "Al 60", text = "55320015022101251-503020005001" } },
+    layouts = { { "Al 60", text = "50320115022101251-50002-050330002" } },
     why = {
         { 20210, "Le cure {critiche|crit} ridanno il 70% del loro mana." },
         { 426065, "Dopo un {critico|Crit} Holy Light è un secondo più veloce, per 15 secondi." },
         { 1328548, "Le cure sul tank valgono di più." },
         { 5923, "I {critici|crit} curano molto di più." },
         { 20257, "10% di {Intelletto|Intellect} in più." },
+        { 20117, "Più {critici|crit}, quindi più mana che torna." },
+        { 1311074, "Judgement ti ridà mana." },
     },
     statNotes = {
         crit = "Ogni {critico|Crit} ridà mana e prepara Holy Light.",
@@ -622,6 +625,7 @@ local holy = {
         { spells.shock, "Appena è pronta, se qualcuno ha perso vita.", from = 30 },
         { spells.flash, "In tutti gli altri casi.", from = 20 },
         { spells.cleanse, "Su chi ha veleni, malattie o magie.", from = 42 },
+        { spells.judge, "Quando nessuno ha bisogno di te, con un sigillo attivo: ti ridà mana." },
     },
     play = {
         {
@@ -642,6 +646,7 @@ local holy = {
     kit = {
         { 13444, "Appena puoi recuperarla tutta." },
         { 13511, "Molto più mana, per gli scontri lunghi." },
+        { 20747, "Sull’arma: mana e cure." },
         { 12662, "Altro mana, in cambio di vita." },
     },
     mistakes = {

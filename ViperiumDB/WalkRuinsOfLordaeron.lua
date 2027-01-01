@@ -83,7 +83,7 @@ addon.DungeonWalkData.ruinsOfLordaeron = {
             level = "ruins",
             bosses = { { 250631, 3357, name = "The Abandoned" } },
             rooms = { market },
-            way = { "A nord: statua dagli occhi rossi" },
+            way = { "A nord: statua dagli occhi accesi" },
             path = { { 384, 430, 418, 430, 418, 390, 411, 358 } },
             tip = "Avvicinarsi alla statua fa partire tre ondate, poi arriva lui.",
         },

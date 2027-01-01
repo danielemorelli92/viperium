@@ -53,7 +53,7 @@ journey[576] = {
         },
         {
             "Verso Neutral",
-            "Fai le missioni di Nafien e Salfa e continua con i nemici. Metti da parte piume e perline: ti servono dopo.",
+            "Fai le missioni di Nafien e Salfa e continua con i nemici. Ad Azshara puoi già fare The Legashi Threat e consegnare le corna. Metti da parte piume e perline: ti servono dopo.",
         },
         {
             "Blackmaw Hold subito",
@@ -61,7 +61,7 @@ journey[576] = {
         },
         {
             "Azshara e furbolg",
-            "Completa la catena di Rageroar e consegna i Legashi Horn. I furbolg ostili contano fino a Revered.",
+            "Completa la catena di Rageroar e continua con le Legashi Horn. I furbolg ostili contano fino a Revered.",
         },
         {
             "Solo consegne",
@@ -175,19 +175,19 @@ journey[529] = {
     phases = {
         {
             "Commission e Plaguelands",
-            "Prendi il {monile|Trinket} al Bulwark e tienilo addosso. I non morti all'aperto contano solo fino a Friendly.",
+            "Prendi il {monile|Trinket} al Bulwark e tienilo addosso. I non morti all'aperto contano fino a Honored.",
         },
         {
             "Scholomance e Stratholme",
-            "I nemici comuni dei due dungeon contano fino a Honored. Metti da parte le Scourgestone.",
+            "Qui nemici comuni e boss danno punti insieme: rendono più delle Plaguelands. Metti da parte le Scourgestone.",
         },
         {
-            "Consegna le Scourgestone",
-            "Ora usa quelle messe da parte. Tieni 10 Valor Token per il mantello di Revered.",
+            "Ancora nei dungeon",
+            "I nemici comuni contano fino a Revered: tieni ancora le Scourgestone. Per il mantello di Revered servono 10 Valor Token, uno a consegna.",
         },
         {
             "Boss e pietre",
-            "Continua con i boss dei due dungeon. A Exalted servono 25 token per il Chromatic Mantle.",
+            "Ora consegna le pietre messe da parte e continua con i boss dei due dungeon. A Exalted servono 25 token per il Chromatic Mantle.",
         },
     },
     sources = {
@@ -195,7 +195,7 @@ journey[529] = {
             "Non morti delle Plaguelands",
             "Nell'est delle Eastern Plaguelands cade circa una Minion's Scourgestone ogni 3 nemici.",
         },
-        { "Nemici di Scholomance e Stratholme", "5 punti l'uno, fino a Honored." },
+        { "Nemici di Scholomance e Stratholme", "5 punti l'uno, fino a Revered." },
         {
             "Un giro di Scholomance o Stratholme",
             "Solo i boss: 25 punti l'uno, 50 per Ras Frostwhisper e Baron Rivendare.",
@@ -222,7 +222,7 @@ journey[529] = {
         },
         {
             "Non consegnare subito le pietre",
-            "Prima di Honored bastano i nemici: le pietre valgono lo stesso anche dopo.",
+            "Prima di Revered bastano i nemici: le pietre valgono lo stesso anche dopo.",
         },
         {
             "Da piccolo a Tirisfal",

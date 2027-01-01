@@ -19,7 +19,11 @@ SNAPSHOT = ROOT / "catalogues" / "zone_quests.json"
 SUPPLEMENT = ROOT / "catalogues" / "zone_quest_supplement.json"
 OUTPUT = ROOT / "ViperiumDB" / "ZoneQuestData.lua"
 RACES = {2, 5, 6, 8, 34}
-REFERENCE = "1.1.17"
+REFERENCE = "1.1.20"
+# Givers of Mount Hyjal whose side the reference lost after 1.1.17.
+SIDES = {244512: b"H", 265788: b"H", 267121: b"AH"}
+# A reward of another game mode and a contest of one week between players.
+SKIPPED = {96383, 96919}
 WITHDRAWN = b"no longer available within the game"
 
 
@@ -146,6 +150,8 @@ def extract(reference):
         if not (starters and type(minimum) is int and 1 <= minimum <= 60
                 and type(level) is int and 1 <= level <= 60 and outdoor(info.get(17))):
             continue
+        if identifier in SKIPPED or b"<NYI>" in info.get(1, b""):
+            continue
         # Season of Discovery leftovers, still in the client: "no longer available".
         if any(WITHDRAWN in text for text in quest.get(b"8") or [] if isinstance(text, bytes)):
             continue
@@ -161,7 +167,7 @@ def extract(reference):
         races = sorted(race for race in RACES if race_mask & (1 << (race - 1))) if race_mask else []
         if race_mask and not races:
             continue
-        if any(scalars(records[b"Npc"].get(npc, {})).get(13) not in (b"H", b"AH") for npc in starters):
+        if any(scalars(records[b"Npc"].get(npc, {})).get(13, SIDES.get(npc)) not in (b"H", b"AH") for npc in starters):
             continue
         all_spawns = [spawns(b"Npc", npc) for npc in starters]
         maps = set.union(*all_spawns)

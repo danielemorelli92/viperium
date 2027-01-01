@@ -119,6 +119,9 @@ OLD_RANKS = re.compile(
 # to one above: for the seven pieces without a list of creatures.
 BELOW, ABOVE = 3, 1
 SPARSE = 5
+# The first zones of the Alliance: no place to send a Horde character of level 10.
+# Dun Morogh, Elwynn Forest, Loch Modan, Westfall, Teldrassil and Darkshore.
+ALLIANCE_LANDS = {1426, 1429, 1432, 1436, 1438, 1439}
 # Places are packed in characters of this alphabet, as in GatheringSpots.lua:
 # three for one on a grid of 512 by 512; two on a grid of 50 by 50, as fine as
 # ForeverDB is, for the enemies of random drops.
@@ -138,6 +141,9 @@ class HowTo:
         self.lua, self.names = lua_reader(), names
         text = (ROOT / "ViperiumDB" / "RecipeSourceData.lua").read_text(encoding="utf-8")
         self.patterns = dict(re.findall(r"^(\d+);(\S+)$", text, re.M))
+        text = (ROOT / "ViperiumDB" / "TrainerRecipes.lua").read_text(encoding="utf-8")
+        # The rank that lets learn a recipe: for some ForeverDB has the one where it turns yellow.
+        self.trained = {int(spell): rank for spell, rank in re.findall(r"\{ (\d+), (\d+), \d+, \d+, \d+, ", text)}
         self.tables = {}
         for file in sorted(folder.glob("ForeverDB*.lua")):
             rows = None
@@ -336,7 +342,8 @@ class HowTo:
                     self.mark("d", int(source))
         for item in row.get("re") or {}:
             self.things[f"m{item}"] = f"{self.get('item', item)[1]};"
-        return f"c{spell}:{row['l']}:{patterns}:{'t' if row.get('t') else ''}:{reagents}"
+        rank = self.trained.get(spell, row["l"])
+        return f"c{spell}:{rank}:{patterns}:{'t' if row.get('t') else ''}:{reagents}"
 
     def add(self, item, codes, slot):
         """The line of an item: `codes` are its sources in WorldGearData."""
@@ -362,7 +369,7 @@ class HowTo:
                     self.crowd.add(npc)
                     for area, points in self.places(f"c{npc}").items():
                         # A few stand on a map of a whole continent.
-                        if area in self.zones:
+                        if area in self.zones and area not in ALLIANCE_LANDS:
                             maps[area] += len(points)
             most = sorted(maps.items(), key=lambda row: (-row[1], row[0]))[:3]
             # Not a zone with a handful of them beside a full one.

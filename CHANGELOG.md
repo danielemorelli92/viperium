@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- **Class guides**: the Combat Rogue has the talents of today's best players, and all three Rogues new finishers (**Eviscerate** in place of Rupture, **Garrote** for Subtlety); with daggers it says to use **Backstab**. The melee Hunter has a second way to play, in and out of melee without a pet. Arms uses **Hamstring** when nothing else is ready, Enhancement keeps **Magma Totem** down. Marksmanship plays without a pet; Bear, Protection Warrior, Restoration Shaman and Holy Priest have the talents most used in raids.
+- **Chances to drop**: brought to what players had seen by 1 January, for dungeons, raids and the open world. Fourteen crafts ask for the rank their trainer asks for, and no common piece sends to the first zones of the Alliance.
+- **Quests of Mount Hyjal**: where many objectives are, and which quest comes first. Places of over a hundred quests corrected.
+- **Reputazioni**: the undead outdoors count for the Argent Dawn until Honored, those of Scholomance and Stratholme until Revered, and the advice follows. Quests that ask for a standing say it.
+- **Darkmoon Faire**: the tickets are read from the currencies of the character, and the guide says when each hand-in stops.
+- **Bosses**: details corrected in The Barrow Deeps, Hyjal Summit, Onyxia's Lair, Krol'dok Stronghold, Shaper's Terrace, Dire Maul East, Sunken Temple, The Drowned City, Excavation Site, City of Dalaran and Hall of Thanes.
+- **BIS of the raids**: shoulders and feet of the Protection Paladin.
+- **Healers**: talents of today's best players for Discipline and Holy Paladin, a second Restoration Druid with Insect Swarm, oils for the weapon. Marksmanship: shots go on while casting, only movement stops them.
+- **Quests of the dungeons**: twenty details corrected from Alcaz Prison to Blackrock Spire. New: The Princess Saved? and the three dungeon steps of the Paladin's charger, also in **Seguimi**.
+- **Herbs**: each place gives twice as many since 17 December, and a point of Herbalism stays likely for longer. Five more herds to skin.
+
 ## 3.134.0
 
 - **Hard reserves with a name**: in **Regole** of a raid, the menu beside a piece the guild keeps has **A una persona…**, a member or somebody of another guild. The name is on the page of the event, in the list of the loot and on the item. When the piece drops, the master looter has **Consegna** for that person at once; if they are not in the group the list says so and the master looter chooses. Older versions show the reason instead of the name. Not tried in the game yet.

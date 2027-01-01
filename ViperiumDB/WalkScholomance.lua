@@ -251,7 +251,7 @@ addon.DungeonWalkData.scholomance = {
             title = "Death Knight Darkreaver",
             level = "rattlegore",
             floors = join({ [ossuary] = "classes" }, entryFloors),
-            needs = { 8258 },
+            needs = { 8258, 97185 },
             bosses = { { 14516, name = "Death Knight Darkreaver" } },
             way = join({
                 "Nella sala di Rattlegore, dopo di lui",
@@ -261,7 +261,10 @@ addon.DungeonWalkData.scholomance = {
                 way("355,558 355,602 282,602 282,540 283,500 300,456 318,428"),
                 [ossuary] = way("360,386 360,410 362,520 366,530 366,628 298,628 298,590"),
             }, entryPath),
-            quests = { { 8258, "usa qui il Divination Scryer" } },
+            quests = {
+                { 8258, "usa qui il Divination Scryer" },
+                { 97185, "usa qui il Divination Scryer: un sigillo per ogni ondata" },
+            },
             tip = "Arrivano ondate di spiriti: uccideteli tutti, poi appare lui.",
         },
         {

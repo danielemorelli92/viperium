@@ -263,3 +263,30 @@ test("The progress of a class quest follows the journal", function()
     equal(finished, 4)
     equal(current, nil)
 end)
+
+-- On Forever the Horde has Paladins: their charger goes through three dungeons.
+test("The charger of the Paladin is among the quests of its dungeons and in their walks", function()
+    local Walk = addon.DungeonWalk
+    for id, key in pairs({ [97179] = "stratholme", [97182] = "direMaulWest", [97185] = "scholomance" }) do
+        equal(addon.DungeonCatalogue.quest(id).dungeons[1], key)
+        assert(#addon.DungeonQuests.guide(id).work > 0, id)
+        local said = {}
+        for _, quest in ipairs(Walk.questIDs(key)) do
+            said[quest] = true
+        end
+        assert(said[id], key .. " walk")
+    end
+    -- The rite in the room of Rattlegore is a step only for who has one of its quests.
+    local function rite(active)
+        for _, entry in
+            ipairs(Walk.steps({ key = "scholomance", route = "all", done = {}, skipped = {} }, active))
+        do
+            if entry.step.id == "darkreaver" then
+                return #Walk.quests(entry.step, active)
+            end
+        end
+    end
+    equal(rite({}), nil)
+    equal(rite({ [97185] = "on" }), 1)
+    equal(rite({ [8258] = "on" }), 1)
+end)

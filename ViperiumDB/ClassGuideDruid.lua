@@ -637,11 +637,18 @@ local bear = {
             from = 44,
         },
     },
-    layouts = { { "Al 60", text = "-50230332123110125511-055" } },
+    layouts = {
+        { "Raid", text = "050022-5023030212310112501-055" },
+        { "Più difesa", text = "-50230332123110125511-055" },
+    },
     why = {
         { 407995, "Il colpo che fa più minaccia, ogni 6 secondi." },
         { 1328617, "Minaccia continua, e tiene attivo il 15% di Rend and Tear." },
-        { 417051, "10% di {schivata|Dodge} in più, e ogni {schivata|Dodge} dà {rabbia|Rage}." },
+        { 16819, "Solo per «Raid»: 4% di {impatto|Hit}, meno colpi mancati." },
+        {
+            417051,
+            "Solo per «Più difesa»: 10% di {schivata|Dodge} in più, e ogni {schivata|Dodge} dà {rabbia|Rage}.",
+        },
         { 16929, "Molta {armatura|Armor} in più, anche dalla {Difesa|Defense}." },
         { 17003, "20% di {Tempra|Stamina} in più in {Forma d’Orso|Bear Form}." },
         { 16947, "Swipe fa il 30% in più: serve soprattutto nei dungeon." },
@@ -856,6 +863,7 @@ local balance = {
     kit = {
         { 13512, "Molta {potenza magica|Spell Power} per 2 ore. In raid." },
         { 13454, "{Potenza magica|Spell Power}, meno cara della fiasca." },
+        { 20750, "Sull’arma: altra {potenza magica|Spell Power}." },
         { 13444, "Appena puoi recuperarla tutta, nei boss lunghi." },
         { 12662, "Altro mana, in cambio di vita." },
     },
@@ -910,7 +918,10 @@ local restoration = {
             from = 30,
         },
     },
-    layouts = { { "Al 60", text = "05102201--5553005123113051" } },
+    layouts = {
+        { "Al 60", text = "05102201--5553005123113051" },
+        { "Con Insect Swarm", text = "552022011--0553005103113051" },
+    },
     why = {
         { 17106, "Metà del mana continua a tornare mentre curi." },
         {
@@ -921,6 +932,8 @@ local restoration = {
         { 1223083, "Le cure nel tempo durano di più." },
         { 17104, "10% di cure in più su tutto." },
         { 408120, "La cura per tutto il gruppo." },
+        { 5570, "Solo per «Con Insect Swarm»: il boss manca più spesso." },
+        { 16814, "Solo per «Con Insect Swarm»: Wrath più rapido e a metà mana." },
     },
     statNotes = {
         spirit = "Fa tornare il mana e rende più forte Bloom.",
@@ -934,7 +947,7 @@ local restoration = {
         { spells.regrowth, "Sul tank sempre, sugli altri se hanno perso molta vita." },
         { spells.rejuvenation, "Sul tank sempre, e su chi sta per prendere danni continui." },
         { spells.wild, "Se tutto il gruppo è ferito, meglio con Omen of Clarity.", from = 40 },
-        { spells.swarm, "Sul boss: lo fa mancare più spesso.", from = 25 },
+        { spells.swarm, "Se hai il talento, sul boss: lo fa mancare più spesso.", from = 25 },
         { spells.wrath, "Nei momenti tranquilli, per cercare Omen of Clarity." },
     },
     play = {
@@ -966,6 +979,7 @@ local restoration = {
         { 13444, "Appena puoi recuperarla tutta." },
         { 12662, "Altro mana, in cambio di vita: non quando il gruppo prende danni." },
         { 13511, "Molto più mana. Per gli scontri lunghi in raid." },
+        { 20747, "Sull’arma: mana e cure." },
     },
     mistakes = {
         { spells.rejuvenation, "Rinnovare le cure prima che finiscano.", "Aspetta: Bloom cura alla fine." },

@@ -104,6 +104,12 @@
   {"id": 96018, "name": "Powering the Pylons", "npc": "Mordent Evenshade", "map": 2652, "minimum": 35, "any": [96010]},
   {"id": 96136, "name": "Call of Air", "npc": "Alaana Stormwalker", "map": 1412, "minimum": 30, "class": 7, "excluded": [1531, 1532]},
   {"id": 96204, "name": "The Windshaper's Wrath", "npc": "Lumina Windsinger", "map": 1421, "minimum": 18, "class": 2, "any": [91862]},
+  {"id": 97174, "name": "A Worthy Endeavor", "npc": "Alodan the Hopeful", "map": 1456, "minimum": 60, "class": 2, "excluded": [7638, 7670]},
+  {"id": 97175, "name": "Due Sacrifice", "npc": "Danitha Morr", "map": 1420, "minimum": 60, "class": 2, "any": [97174], "excluded": [7637]},
+  {"id": 97176, "name": "Exorcising Terrordale", "npc": "Danitha Morr", "map": 1420, "minimum": 60, "class": 2, "any": [97177], "excluded": [7640]},
+  {"id": 97177, "name": "Acts of Mercy", "npc": "Zayus", "map": 1454, "minimum": 60, "class": 2, "any": [97175], "excluded": [7639]},
+  {"id": 97178, "name": "Ott of Tarren Mill", "npc": "Danitha Morr", "map": 1420, "minimum": 60, "class": 2, "excluded": [7641]},
+  {"id": 97180, "name": "Ott's Finest Work", "npc": "Ott", "map": 1424, "minimum": 60, "class": 2, "any": [7642, 97179], "excluded": [7648]},
   {"id": 97411, "name": "An Earnest Proposition", "npc": "Mokvar", "map": 1454, "minimum": 58, "class": 2, "excluded": [8913, 8914, 8915, 8916, 8917, 8918, 8919, 8920, 84155, 84156, 84157, 84158, 84159, 84160, 84161, 84162]},
   {"id": 97412, "name": "Just Compensation", "npc": "Mokvar", "map": 1454, "minimum": 58, "class": 2, "any": [8978], "excluded": [84171, 84172, 84173, 84174, 84175, 84176, 84177, 84178]}
 ]

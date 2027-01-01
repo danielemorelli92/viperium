@@ -204,6 +204,7 @@ addon.DungeonWalkData.stratholme = {
             },
             quests = {
                 { 5243, "Holy Water nelle Supply Crate lungo le strade" },
+                { 97179, "per Ott: 5 Holy Water dalle Supply Crate" },
                 { 5282, "usa l'Egan's Blaster sui fantasmi, non ucciderli" },
                 { 5212, "campioni di carne dai non morti, non dagli scheletri" },
             },
@@ -379,6 +380,7 @@ addon.DungeonWalkData.stratholme = {
                 { 8945, "da quel cancello avete 45 minuti: non fermatevi" },
                 { 5213, "cerca gli Scourge Data nello ziggurat" },
                 { 5243, "Holy Water nelle Supply Crate lungo le strade" },
+                { 97179, "per Ott: 5 Holy Water dalle Supply Crate" },
                 { 5212, "campioni di carne dai non morti, non dagli scheletri" },
             },
             tip = "Morto lui, entrate nello ziggurat e uccidete tutti gli Acolyte.",
