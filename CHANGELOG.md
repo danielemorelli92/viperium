@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.139.0
+
 - **Equipaggiamento below level 15**: over 850 pieces of the first levels, rewards of the Horde's quests, goods of the merchants near home, crafts and drops, each with its way. Below level 10 the page proposed nothing at all, because a character without talents has no specialization: now it uses the plain build of the class. A slot where what is worn is the best says so, and the slots the game fills only from the first dungeons say that too. What Zephras Isle gives shows only to who is there, and below level 10 so does what is in Durotar, Mulgore and Tirisfal Glades. Of the merchants who sell a piece the nearest is named. Not tried in the game.
 
 ## 3.138.0
