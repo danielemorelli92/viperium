@@ -600,6 +600,7 @@ DashboardFinds.lua
 GamepadKeys.lua
 GamepadStage.lua
 PadParts.lua
+PadFacts.lua
 PadShelves.lua
 PadList.lua
 PadHome.lua
@@ -635,6 +636,9 @@ DungeonLootSearch.lua
 DungeonMapWays.lua
 DungeonGuideView.lua
 PadSheet.lua
+PadCard.lua
+PadEvent.lua
+PadCompany.lua
 PadLoot.lua
 PadGuide.lua
 PadDungeon.lua

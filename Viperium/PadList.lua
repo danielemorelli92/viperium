@@ -11,8 +11,7 @@ local colors, line = Theme.colors, Parts.line
 -- names = { { key, name, count } }. entry = { key, name, color, text, value,
 -- classID, online, item, icon, verb, open, primary = { caption, run }, extra,
 -- sheet }. The `extra` ones are not counted; sheet() gives { title, color, text,
--- subject, note, facts = { { name, value } }, parts = { { title, { { icon, title,
--- text, color } } } } } (an icon that is a number is an item) only when it is looked at.
+-- subject } with what PadFacts.lua writes, only when it is looked at.
 local List = {}
 List.__index = List
 addon.PadList = List
@@ -20,7 +19,6 @@ addon.PadList = List
 local share, between = 0.46, 28
 local headHeight, rowHeight, rowGap, footHeight = 46, 62, 7, 26
 local artHeight, portrait, padding = 150, 76, 26
-local factHeight, nameShare = 36, 0.32
 
 -- The rows ---------------------------------------------------------------------
 
@@ -151,10 +149,7 @@ local function buildSheet(self)
     sheet.title:SetPoint("TOPLEFT", padding + portrait + 20, -40)
     sheet.text = line(front, "padHead", colors.text)
     sheet.text:SetPoint("TOPLEFT", padding + portrait + 20, -78)
-    sheet.note = line(front, "padBody", colors.text)
-    sheet.note:SetWordWrap(true)
-    sheet.note:SetPoint("TOPLEFT", padding, -136)
-    sheet.facts, sheet.parts, sheet.rows = {}, {}, {}
+    sheet.facts = addon.PadFacts.new(front)
     self.gold = Parts.signed(front, "primary", "PAD3", function()
         local entry = self.shown
         if entry and entry.primary then
@@ -163,42 +158,6 @@ local function buildSheet(self)
     end)
     self.accept = Parts.signed(front, nil, "PAD1")
     return sheet
-end
-
-local function take(pool, index, make)
-    pool[index] = pool[index] or make()
-    pool[index]:Show()
-    return pool[index]
-end
-
-local function factRow(front)
-    local row = CreateFrame("Frame", nil, front)
-    row:SetHeight(factHeight)
-    row.name = line(row, "padBody", colors.secondary)
-    row.name:SetPoint("LEFT")
-    row.value = line(row, "padBody", colors.text)
-    Theme.line(row, "BOTTOM", colors.divider)
-    return row
-end
-
-local function partRow(front)
-    local row = CreateFrame("Frame", nil, front)
-    row:SetHeight(46)
-    row.icon = Theme.icon(row, "quest", 28, colors.goldTitle)
-    row.icon:SetPoint("LEFT", 2, 0)
-    row.picture = row:CreateTexture(nil, "ARTWORK")
-    row.picture:SetSize(32, 32)
-    row.picture:SetPoint("LEFT")
-    row.around = Theme.pictureEdge(row, row.picture, colors.frame, 32)
-    row.title = line(row, "padBody", colors.text)
-    row.text = line(row, "padNote", colors.secondary)
-    row.text:SetPoint("TOPLEFT", 42, -25)
-    return row
-end
-
-local function fit(region, text, room)
-    region:SetWidth(room)
-    Theme.fitText(region, text or "", region.style, room)
 end
 
 -- Fills the sheet down to the buttons: what has no room is left to the page
@@ -219,71 +178,10 @@ local function writeSheet(self, entry)
         sheet.art:set(data.subject)
     end
     sheet.title:SetTextColor(unpack(data.color or colors.goldBright))
-    fit(sheet.title, data.title, width - portrait - 20)
-    fit(sheet.text, data.text, width - portrait - 20)
-    local y, floor = 136, (sheet:GetHeight() or 0) - Parts.button - 2 * 18
-    sheet.note:SetShown(data.note ~= nil)
-    if data.note then
-        sheet.note:SetWidth(width)
-        Theme.setText(sheet.note, data.note)
-        y = y + math.ceil(sheet.note:GetStringHeight() or 20) + 12
-    end
-    local facts, parts, rows = 0, 0, 0
-    for _, fact in ipairs(data.facts or {}) do
-        if y + factHeight <= floor then
-            facts = facts + 1
-            local row = take(sheet.facts, facts, function()
-                return factRow(front)
-            end)
-            local name = math.floor(width * nameShare)
-            row:SetPoint("TOPLEFT", padding, -y)
-            row:SetWidth(width)
-            row.value:SetPoint("LEFT", name, 0)
-            fit(row.name, fact[1], name - 10)
-            fit(row.value, fact[2], width - name)
-            y = y + factHeight
-        end
-    end
-    for _, part in ipairs(data.parts or {}) do
-        if y + 16 + 30 + 46 <= floor then
-            parts = parts + 1
-            local title = take(sheet.parts, parts, function()
-                return line(front, "padHead", colors.goldTitle)
-            end)
-            title:SetPoint("TOPLEFT", padding, -y - 16)
-            fit(title, part[1], width)
-            y = y + 46
-            for _, item in ipairs(part[2]) do
-                if y + 46 <= floor then
-                    rows = rows + 1
-                    local row = take(sheet.rows, rows, function()
-                        return partRow(front)
-                    end)
-                    row:SetPoint("TOPLEFT", padding, -y)
-                    row:SetWidth(width)
-                    row.title:SetPoint("LEFT", 42, item[3] and 11 or 0)
-                    local piece = type(item[1]) == "number"
-                    row.icon:SetShown(not piece)
-                    row.picture:SetShown(piece)
-                    row.around:SetShown(piece)
-                    if piece then
-                        row.picture:SetTexture(addon.Widgets.itemTexture(item[1]) or 134400)
-                    else
-                        Theme.setIcon(row.icon, item[1], colors.goldTitle)
-                    end
-                    row.title:SetTextColor(unpack(item[4] or colors.text))
-                    fit(row.title, item[2], width - 42)
-                    fit(row.text, item[3], width - 42)
-                    y = y + 46
-                end
-            end
-        end
-    end
-    for pool, used in pairs({ [sheet.facts] = facts, [sheet.parts] = parts, [sheet.rows] = rows }) do
-        for index = used + 1, #pool do
-            pool[index]:Hide()
-        end
-    end
+    addon.PadFacts.fit(sheet.title, data.title, width - portrait - 20)
+    addon.PadFacts.fit(sheet.text, data.text, width - portrait - 20)
+    local floor = (sheet:GetHeight() or 0) - Parts.button - 2 * 18
+    sheet.facts:write(data, padding, 136, width, floor)
     Parts.writeAnswers(self, entry, padding, -(floor + 18))
 end
 

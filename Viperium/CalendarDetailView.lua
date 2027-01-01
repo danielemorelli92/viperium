@@ -231,6 +231,7 @@ local function stateChip(event, at)
     end
     return "green", L.calendarStateOpen
 end
+View.ui.stateChip = stateChip
 
 --- Title, picture and chips: the kind, whether one can still answer, how far
 --- the day is and how many dates of the series follow.

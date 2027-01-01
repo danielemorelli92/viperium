@@ -124,7 +124,7 @@ end
 --- The size of what was drawn in `content`, in its own units.
 function Sheet:sized(width, height)
     self.content:SetSize(math.max(1, width), math.max(1, height))
-    self.holder:SetSize(self.width + 12, math.max(1, height * Sheet.zoom))
+    self.holder:SetSize(self.width + 12, math.max(1, height * self.zoom))
     self:more()
 end
 

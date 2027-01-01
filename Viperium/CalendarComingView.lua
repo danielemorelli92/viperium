@@ -92,6 +92,8 @@ local function groupsOf(event, seats, live)
     return groups
 end
 
+View.ui.groupsOf = groupsOf
+
 function View:drawPerson(row, seat, event)
     local member, own = self.core.roster.members[seat.guid], seat.guid == self.core.character
     local role = Event.reserved(event) == 0 and Event.asksRole(event) and seat.role or nil

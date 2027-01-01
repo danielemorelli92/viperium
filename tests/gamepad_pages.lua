@@ -709,54 +709,199 @@ test("Membri with the joystick: the sheet follows the choice, LT and RT change t
     equal(pad.ui.activeView, pad.ui.members)
 end)
 
-test(
-    "Compagni and Eventi with the joystick: every list, every sheet, the screens of the mouse under A",
-    function()
-        for page, screen in pairs({ groups = "details", calendar = "detail" }) do
-            local pad = start(page)
-            local view = pad.ui[page .. "Pad"]
-            local list, opened = view.list, 0
-            equal(pad.ui.activeView, view)
-            for _ = 1, #list.names do
-                pad.trigger("PADRTRIGGER")
-                for index = 1, #list.entries do
-                    local _, stop = pad.seen()
-                    equal(stop.entry, list.entries[index].key)
-                    pad.page.tick(1)
-                    equal(list.shown.key, stop.entry)
-                    assert(list.sheet:IsShown() and (list.sheet.title:GetText() or "") ~= "")
-                    pad.press("PADDDOWN")
-                end
-            end
-            for index, entry in ipairs(list.entries) do
-                local leaves = entry.key:find("^activity:") or entry.key == "new"
-                if not leaves and entry.verb ~= addon.L.calendarOpenRace and opened == 0 then
-                    for _ = 1, #list.entries do
-                        pad.press("PADDUP")
-                    end
-                    for _ = 2, index do
-                        pad.press("PADDDOWN")
-                    end
-                    equal(select(2, pad.seen()).entry, entry.key)
-                    pad.press("PAD1")
-                    pad.wait(0.4)
-                    if view.screen == screen then
-                        opened = opened + 1
-                        equal(view.signed, false)
-                        pad.press("PAD2")
-                        equal(view.screen, "board")
-                        equal(select(2, pad.seen()).entry, entry.key, "back on the same one")
-                    end
-                end
-            end
-            equal(#view:more() > 0, true)
-            equal(opened, 1, page)
-            pad.press("PADBACK")
-            pad.ui:show()
-            equal(pad.ui.activeView, pad.ui[page])
+-- The captions of «Altro», which stays open and closes with B.
+local function others(pad)
+    pad.press("PAD4")
+    pad.wait(0.4)
+    local names = {}
+    for index, row in ipairs(pad.run.GamepadSheet.card.rows) do
+        names[index] = row:IsShown() and row.label:GetText() or nil
+    end
+    assert(pad.run.GamepadSheet.shade:IsShown(), "it stays open")
+    pad.press("PAD2")
+    return table.concat(names, ",")
+end
+
+test("an event with the joystick: X answers, the choice stays there, its chapters are in the bar", function()
+    local pad = start("calendar")
+    local view, L = pad.ui.calendarPad, pad.run.L
+    local key
+    for _, entry in ipairs(view.list.entries) do
+        key = entry.primary and entry.key or key
+    end
+    view:openEvent(key)
+    pad.page.read()
+    pad.wait(0.4)
+    local card, given = view.card, {}
+    equal(pad.seen(), card.gold)
+    view.service.respond = function(_, record, status, role)
+        given[#given + 1] = status .. role
+        record.responses[view.core.character] = {
+            actor = view.core.character,
+            status = status,
+            role = role,
+            at = pad.ui.core.platform:serverTime(),
+            revision = 1,
+        }
+        return "calendarResponseSaved"
+    end
+    pad.press("PADDUP")
+    equal(pad.seen().turn ~= nil, true, "the roles are turned")
+    pad.press("PADDLEFT")
+    equal(view.roleIndex, 2)
+    pad.press("PAD3")
+    pad.wait(0.4)
+    equal(given[1], "CH")
+    equal(card.gold:IsShown(), false)
+    local control = pad.seen()
+    equal(control.kind, "chosen", "the gold frame is on the answer given")
+    equal(control.label:GetText(), pad.run.CalendarWords.answer(view.service:get(key).current, "C", "H"))
+    pad.press("PADDDOWN", "PAD1")
+    pad.wait(0.4)
+    equal(given[2], "UH")
+    equal(pad.seen().label:GetText(), L.calendarAnswers.U, "on the new one, not on the old")
+    equal(pad.seen().kind, "chosen")
+    local more = others(pad)
+    equal(more:find(L.calendarAnswers.R, 1, true), nil, "what is in sight is not repeated")
+    pad.press("PADRSHOULDER")
+    equal(view.screen, "lineup")
+    equal(view.signed, true)
+    equal(view.answered.entries[1].guid ~= nil, true)
+    pad.press("PADLSHOULDER")
+    equal(view.screen, "detail")
+    pad.press("PAD2")
+    equal(view.screen, "board")
+end)
+
+test("who organizes a raid with the joystick: a place, an invitation, the end asks first", function()
+    local pad = start("calendar")
+    local view, L = pad.ui.calendarPad, pad.run.L
+    local service, done = view.service, {}
+    local key
+    for _, entry in ipairs(view.list.entries) do
+        key = service:get(entry.key) and entry.key or key
+    end
+    local record, me = service:get(key), view.core.character
+    for _, member in ipairs(view.core.roster.namedMembers) do
+        if member.guid ~= me and not done.guid then
+            done.guid = member.guid
+            record.current.minimum, record.current.maximum = 0, 0
+            record.responses[member.guid] =
+                { actor = member.guid, status = "C", role = "D", at = record.current.created, revision = 1 }
         end
     end
-)
+    service.canAct = function()
+        return true
+    end
+    service.decide = function(_, _, guid, choice)
+        done.decided = guid .. choice
+        return "calendarSaved"
+    end
+    service.invite = function(_, _, guid)
+        done.invited = guid
+        return "calendarInvited"
+    end
+    view:openEvent(key)
+    pad.page.read()
+    assert(others(pad):find(L.calendarEdit, 1, true))
+    view.cancel:Click()
+    pad.wait(0.4)
+    equal(view.confirm:IsShown(), true)
+    pad.press("PAD2")
+    equal(view.confirm:IsShown(), false)
+    pad.press("PADRSHOULDER")
+    pad.wait(0.4)
+    while view.answered.shown.guid ~= done.guid do
+        pad.press("PADDDOWN")
+        pad.page.tick(1)
+    end
+    pad.press("PAD3")
+    equal(done.invited, done.guid)
+    assert(others(pad):find(L.calendarWait, 1, true))
+    pad.press("PAD4")
+    pad.wait(0.4)
+    pad.press("PADDDOWN", "PAD1")
+    equal(done.decided, done.guid .. "W")
+end)
+
+test("a search with the joystick: X joins, the choice stays, and «Altro» takes it back", function()
+    local pad = start("groups")
+    local view, L = pad.ui.groupsPad, pad.run.L
+    local service, key = view.service, nil
+    for _, entry in ipairs(view.list.entries) do
+        key = entry.primary and entry.primary[1] == L.signalInterested and entry.key or key
+    end
+    assert(key, "a search one can join")
+    view:select(key)
+    pad.page.read()
+    pad.wait(0.4)
+    equal(pad.seen(), view.card.gold)
+    local interested = false
+    service.interestRoster = function()
+        return {}, interested
+    end
+    service.setInterest = function(_, _, active)
+        interested = active
+        return active and "signalInterestAdded" or "signalInterestRemoved"
+    end
+    pad.press("PAD3")
+    pad.wait(0.4)
+    equal(interested, true)
+    equal(view.screen, "details")
+    equal(view.card.gold:IsShown(), false)
+    equal(pad.seen().inSight, true, "on what is left to do")
+    assert(others(pad):find(L.signalInterestCancel, 1, true))
+    view.giveUp:Click()
+    equal(interested, false)
+    pad.press("PAD2")
+    equal(view.screen, "board")
+end)
+
+test("Compagni and Eventi with the joystick: every list, every sheet, the page of one under A", function()
+    for page, screen in pairs({ groups = "details", calendar = "detail" }) do
+        local pad = start(page)
+        local view = pad.ui[page .. "Pad"]
+        local list, opened = view.list, 0
+        equal(pad.ui.activeView, view)
+        for _ = 1, #list.names do
+            pad.trigger("PADRTRIGGER")
+            for index = 1, #list.entries do
+                local _, stop = pad.seen()
+                equal(stop.entry, list.entries[index].key)
+                pad.page.tick(1)
+                equal(list.shown.key, stop.entry)
+                assert(list.sheet:IsShown() and (list.sheet.title:GetText() or "") ~= "")
+                pad.press("PADDDOWN")
+            end
+        end
+        for index, entry in ipairs(list.entries) do
+            local leaves = entry.key:find("^activity:") or entry.key == "new"
+            if not leaves and entry.verb ~= addon.L.calendarOpenRace and opened == 0 then
+                for _ = 1, #list.entries do
+                    pad.press("PADDUP")
+                end
+                for _ = 2, index do
+                    pad.press("PADDDOWN")
+                end
+                equal(select(2, pad.seen()).entry, entry.key)
+                pad.press("PAD1")
+                pad.wait(0.4)
+                if view.screen == screen then
+                    opened = opened + 1
+                    equal(view.signed, true)
+                    pad.press("PAD2")
+                    equal(view.screen, "board")
+                    equal(select(2, pad.seen()).entry, entry.key, "back on the same one")
+                end
+            end
+        end
+        equal(#view:more() > 0, true)
+        equal(opened, 1, page)
+        pad.press("PADBACK")
+        pad.ui:show()
+        equal(pad.ui.activeView, pad.ui[page])
+    end
+end)
 
 -- Opens a dungeon or the guide of one of its stops with the joystick in hand.
 local function dungeon(key, chapter)

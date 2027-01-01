@@ -15,7 +15,7 @@ addon.PadGroups = View
 local undoes = { [L.signalWithdraw] = true, [L.signalInterestCancel] = true }
 
 -- What a group gives the player, a line for each.
-local function gives(needs)
+function View.gives(needs)
     local rows = {}
     for index, phrase in ipairs(needs and addon.GroupNeeds.phrases(needs, true) or {}) do
         rows[index] = { "check", phrase }
@@ -41,7 +41,7 @@ function View:suggestionEntry(entry)
                 title = name,
                 text = L.padGroups.nobody,
                 subject = addon.Art.dungeonSubject(entry.key) or { icon = "dungeon" },
-                parts = gives(entry.needs),
+                parts = View.gives(entry.needs),
             }
         end,
     }
@@ -65,7 +65,7 @@ function View:sheetOf(entry, at)
         text = entry.own and Group.waiting(self.service, row, at) or L.signalKinds[Model.category(row)],
         subject = Group.subject(core, row),
         facts = facts,
-        parts = not entry.own and gives(self.service.needs:of(row, at)) or nil,
+        parts = not entry.own and View.gives(self.service.needs:of(row, at)) or nil,
     }
 end
 
@@ -170,7 +170,7 @@ end
 --- What «Altro» offers over the board.
 function View:more()
     if self.screen ~= "board" then
-        return {}
+        return self.screen == "details" and self:searchActions() or {}
     end
     local more, shown = { { L.signalNew, self.create } }, self.list.shown
     local entry = shown and self.searches and self.searches[shown.key]
@@ -187,13 +187,18 @@ end
 function View:refresh(quiet)
     Groups.refresh(self, quiet)
     -- The other screens are still those of the mouse.
-    if addon.GamepadStage.suit(self, self.screen == "board") then
+    if addon.GamepadStage.suit(self, self.screen == "board" or self.screen == "details") then
         Groups.refresh(self)
+    end
+    if self.onTab and self.told ~= self.screen then
+        self.told = self.screen
+        self.onTab()
     end
 end
 
 function View.new(core, frame, heading, go)
     local self = Groups.new(core, frame, heading, go, View)
+    self.parent, self.heading = frame, heading
     self.pane:SetPoint("BOTTOMRIGHT", -addon.GamepadStage.margin, 0)
     self.status:SetPoint("BOTTOMRIGHT", self.pane, "BOTTOM", -120, 4)
     self.status:SetPoint("BOTTOMLEFT", 0, 4)
