@@ -5486,6 +5486,12 @@ function Fixtures.views(ui, client)
         basta = "over",
         viaggio = "travel",
         volo = "flying",
+        prepara = "prepare",
+        campo = "field",
+        oggetto = "use",
+        minima = "tiny",
+        grande = "large",
+        bassa = "low",
     }) do
         floating("giro-" .. name, function()
             return ui.tourCard.frame
@@ -5509,7 +5515,95 @@ function Fixtures.views(ui, client)
             end
             local state = { kind = kind == "small" and "stop" or kind, round = round }
             state.stop, state.following = round.stops[2], round.stops[3]
-            if kind == "leave" then
+            if kind == "field" or kind == "large" or kind == "low" or kind == "use" or kind == "tiny" then
+                -- A stop of Tanaris, or of Un'Goro with something to use.
+                local use = kind == "use"
+                local function mission(id, title, xp)
+                    return { id = id, name = title, xp = xp, level = 44 }
+                end
+                local first = use and mission(3786, "Morrowgrain Research", 6600)
+                    or mission(1707, "Water Pouch Bounty", 3300)
+                local second = mission(1690, "Wastewander Justice", 3100)
+                state.kind = "stop"
+                state.round = setmetatable({
+                    name = use and "Un'Goro Crater" or "Tanaris",
+                    zone = use and 1449 or 1446,
+                    row = { missions = use and { first } or { first, second } },
+                    along = {},
+                }, { __index = round })
+                state.stop = {
+                    number = 3,
+                    field = true,
+                    x = use and 47 or 62,
+                    y = use and 52.9 or 35.5,
+                    title = use and "Morrowgrain" or "Wastewander Bandit",
+                    lines = {},
+                    tags = {},
+                    tasks = {
+                        {
+                            kind = "work",
+                            quest = use and 3786 or 1690,
+                            index = 1,
+                            mission = use and first or second,
+                        },
+                        not use and { kind = "work", quest = 1707, index = 1, mission = first } or nil,
+                    },
+                }
+                local asked = {
+                    [1690] = {
+                        { type = "monster", text = "Wastewander Bandit slain", have = 3, need = 10 },
+                        { type = "monster", text = "Wastewander Thief slain", have = 0, need = 10 },
+                    },
+                    [1707] = { { type = "item", text = "Wastewander Water Pouch", have = 2, need = 5 } },
+                    [3786] = { { type = "item", text = "Morrowgrain", have = 3, need = 10 } },
+                }
+                local runtime = Fixtures.context.runtime
+                runtime.ActivityReader.objectives = function(_, id)
+                    return asked[id]
+                end
+                -- The simulated client has no pictures of the zones: the ground stays empty.
+                runtime.MapArt.read = function()
+                    return { width = 1002, height = 668, pieces = {}, complete = true }
+                end
+            elseif kind == "prepare" then
+                local mission = round.stops[1].tasks[1].mission
+                state.stop = round.stops[1]
+                state.pack = {
+                    sign = "",
+                    kind = "bank",
+                    place = Fixtures.context.addon.JourneyData.banks[3],
+                    rows = {
+                        {
+                            item = 11022,
+                            name = "Packet of Tharlendris Seeds",
+                            state = "bank",
+                            have = 0,
+                            bank = 20,
+                            mission = mission,
+                        },
+                        {
+                            item = 10561,
+                            name = "Mithril Casing",
+                            state = "missing",
+                            have = 0,
+                            bank = 0,
+                            left = 1,
+                            price = 12000,
+                            age = 90000,
+                            how = "Si crea con Engineering",
+                            mission = mission,
+                        },
+                        {
+                            item = 11020,
+                            name = "Evergreen Pouch",
+                            state = "have",
+                            have = 1,
+                            bank = 0,
+                            mission = mission,
+                        },
+                    },
+                }
+            elseif kind == "leave" then
                 state.mission = { id = 544, name = "Prison Break In", xp = 310, full = 3100, share = 0.1 }
                 state.count, state.stop = 2, nil
                 state.following = { name = "Khan Dez'hepah" }
@@ -5530,14 +5624,20 @@ function Fixtures.views(ui, client)
                     },
                 }
             end
-            ui.tourCard:saved().small = kind == "small" or nil
+            local saved = ui.tourCard:saved()
+            saved.small = (kind == "small" or kind == "tiny") or nil
+            saved.width = (kind == "large" or kind == "low") and 500 or nil
+            saved.height = kind == "low" and 210 or nil
             tours.tick = function()
                 return state
             end
             ui.tourCard:tick()
             return true
         end
+        local runtime = Fixtures.context.runtime
+        local objectives, art = runtime.ActivityReader.objectives, runtime.MapArt.read
         view.after = function()
+            runtime.ActivityReader.objectives, runtime.MapArt.read = objectives, art
             core.tours.tick = nil
             core.tours:stop()
             ui.tourCard:close()

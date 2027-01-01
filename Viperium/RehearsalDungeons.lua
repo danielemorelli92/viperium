@@ -170,9 +170,44 @@ add("notices", "questTour", function(stage)
             return true
         end)
     end
-    -- From Thunder Bluff: how to get there, then the stops.
+    stage:replace(tours, "choose", function() end)
+    -- From Thunder Bluff: what to have first, how to get there, then the stops.
     local flights = addon.JourneyData.flights
+    local mission = { id = 3786, name = "Morrowgrain Research", xp = 6600 }
     state = {
+        kind = "prepare",
+        round = round,
+        stop = round.stops[1],
+        pack = {
+            sign = "",
+            kind = "bank",
+            place = addon.JourneyData.banks[3],
+            rows = {
+                {
+                    item = 11022,
+                    name = "Packet of Tharlendris Seeds",
+                    state = "bank",
+                    have = 0,
+                    bank = 20,
+                    mission = mission,
+                },
+                {
+                    item = 8483,
+                    name = "Wastewander Water Pouch",
+                    state = "missing",
+                    have = 0,
+                    bank = 0,
+                    need = 5,
+                    left = 5,
+                    price = 1250,
+                    age = 0,
+                    mission = { id = 1707, name = "Water Pouch Bounty", xp = 3300 },
+                },
+            },
+        },
+    }
+    card:tick()
+    local travel = {
         kind = "travel",
         round = round,
         stop = round.stops[1],
@@ -182,25 +217,30 @@ add("notices", "questTour", function(stage)
             legs = { { kind = "flight", from = flights[2], to = flights[14] }, { kind = "walk" } },
         },
     }
-    card:tick()
     stage:after(5, function()
+        if state then
+            state = travel
+            card:tick()
+        end
+    end)
+    stage:after(9, function()
         if state then
             stop(1)
         end
     end)
-    stage:after(10, function()
+    stage:after(13, function()
         if state then
             stop(2)
         end
     end)
-    stage:after(15, function()
+    stage:after(17, function()
         if state then
-            local mission = { id = 8365, name = "Pirate Hats Ahoy!", xp = 390, full = 3900, share = 0.1 }
-            state = { kind = "leave", round = round, mission = mission, count = 1 }
+            local poor = { id = 8365, name = "Pirate Hats Ahoy!", xp = 390, full = 3900, share = 0.1 }
+            state = { kind = "leave", round = round, mission = poor, count = 1 }
             card:tick()
         end
     end)
-    stage:after(21, function()
+    stage:after(22, function()
         if state then
             state = { kind = "next", round = round, row = row }
             card:tick()

@@ -39,6 +39,7 @@ local function works(platform, mission, zone, taken)
                 x = place.x,
                 y = place.y,
                 target = name ~= "" and name or nil,
+                asks = place.kind,
                 creature = place.kind == "monster" or place.kind == "item",
                 objective = row.objective,
                 mission = mission,

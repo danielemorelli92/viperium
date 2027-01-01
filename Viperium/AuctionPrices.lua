@@ -396,6 +396,15 @@ function Prices:money(copper)
     return parts[1] and table.concat(parts, " ") or L.priceCopper:format(0)
 end
 
+--- How long ago a price was read, in words.
+function Prices.when(age)
+    local L, days = addon.L, math.floor(age / DAY)
+    return days == 0 and L.priceToday
+        or days == 1 and L.priceYesterday
+        or days > 21 and L.priceOld
+        or L.priceDays:format(days)
+end
+
 -- What the missing materials cost, with where and when the prices were read
 -- (list of Facts). Empty when nothing is missing.
 function Prices:costFacts(cost)
@@ -411,12 +420,7 @@ function Prices:costFacts(cost)
                 names[#names + 1] = L.priceSources[source]
             end
         end
-        local days = math.floor(cost.age / DAY)
-        local when = days == 0 and L.priceToday
-            or days == 1 and L.priceYesterday
-            or days > 21 and L.priceOld
-            or L.priceDays:format(days)
-        facts[2] = { L.priceFacts.read, when, detail = table.concat(names, ", ") }
+        facts[2] = { L.priceFacts.read, Prices.when(cost.age), detail = table.concat(names, ", ") }
     end
     if not cost.known then
         facts[#facts + 1] = L.pricePartial:format(cost.unpriced)
