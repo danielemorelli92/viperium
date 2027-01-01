@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.152.0
+
 - **Mappa e strada, every dungeon and raid**: the ways compared in cards, the road with arrows and the quests on the maps, as in Dire Maul and Blackrock Depths.
 - **Seguimi checked step by step** over the game's own maps. Dire Maul West and North: the ways go round walls, pillars and pylons, the ramp of the hall of Slip'kik is shown from close up, and the map leaves out the signs of the other way and of quests you do not have. Killing every boss of North, the chest of Mizzle is the last step.
 - **Upper Blackrock Spire** showed the map of another floor for the runes and the Rookery. **Wailing Caverns**: the eastern tunnels, which the game's map lacks, are drawn with the pieces of the minimap.

@@ -1375,7 +1375,7 @@ test("the maps of every dungeon with the joystick: LT and RT go through all the 
     end
     local journal = pad.run.DungeonCatalogue.journal()
     for _, entry in ipairs(journal) do
-        walk(entry)
+        walk(entry, pad.run.DungeonMapWays.offered(entry.key))
     end
     assert(maps > 10, "the dungeons have no maps")
     -- The bosses of the tavern are drawn on a floor of their own: they have their stops too.
@@ -1389,13 +1389,6 @@ test("the maps of every dungeon with the joystick: LT and RT go through all the 
         assert(names[pad.run.L.padGuide.stop:format(number)], "stop " .. number .. " is missing")
     end
     guide.routes.blackrockDepths = nil
-    -- As they will be when the page shows the steps of all of them.
-    for _, marks in pairs(pad.run.DungeonMapMarks) do
-        marks.waiting = nil
-    end
-    for _, entry in ipairs(journal) do
-        walk(entry, true)
-    end
     -- From a stop to its boss and back.
     pad.ui:navigate("dungeonGuide", nil, { key = "blackrockDepths" })
     guide:choose(guide.stops[1])
