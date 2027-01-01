@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.155.0
+
 - **Guidami in the dungeons, the window takes the size you give it.** Its corner now changes the height too. In a low window the parts that matter most stay, and the words never get smaller; an advice that does not fit leaves a «!» that opens it. In a wide one the map stands beside the words. The wheel in the header has three ready shapes: **Alta**, as before, **Larga** and **Bassa**. **Mappa**, among the buttons, puts the map away and brings it back; at a boss it is **Posizioni**, remembered by itself. One new file: close and open the game again. Not tried in the game.
 - **Guidami nelle missioni, a new window**: first what to do, in full («Uccidine altri 7», then the name), with the figure of the creature or the item, its level and a bar with the count; then the quest it is for. Each thing to collect says who leaves it and how often. What else is to be done there, and what the same creature leaves for other quests, are rows under it.
 - **Before leaving for a zone** the window looks at all the quests of the round there: what lies in the bank is to be taken first, and what you have neither in the bags nor in the bank and can be bought has its auction price, with how old it is, and two buttons: **Lo compro** leads to the auction house, **Me lo procuro** goes on. Without a known price it says only that it can be looked for there. **Salta** goes straight to the zone.
