@@ -55,6 +55,8 @@ function Scan.new(service, member, level, now)
         preparation = {},
         turnIns = {},
         zoneQuests = {},
+        -- The quests of the journal with what was found, for the rounds.
+        judged = {},
         mapNames = {},
     }, Scan)
     service.items = self.items
@@ -555,6 +557,9 @@ function Scan:judge(quest)
     self:addToDungeons(quest, found)
     found.area = self:area(quest, found)
     self:addToZones(quest, found)
+    if not offered then
+        self.judged[#self.judged + 1] = { quest, found }
+    end
     self:addRow(quest, found)
     self.step()
 end
@@ -757,6 +762,7 @@ function Service:scan(member, level, now)
     end
     scan:planDungeons()
     scan:planZones()
+    scan.result.tours = addon.QuestTourPlan.read(scan)
     self.questRequests = scan.requests
     scan:requestMaterials()
     if not self.result then

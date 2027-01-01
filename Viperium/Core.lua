@@ -23,6 +23,7 @@ local services = {
     { key = "groups", class = "Groups", reset = true, start = "start", turn = 3 },
     { key = "outside", class = "OutsideSearch", reset = true },
     { key = "activities", class = "Activities", reset = true },
+    { key = "tours", class = "QuestTours", reset = true },
     { key = "competitions", class = "Competitions", reset = true, start = "start", turn = 4 },
     { key = "awardLog", class = "AwardLog", reset = true },
     { key = "announcements", class = "Announcements", reset = true, start = "start", turn = 9 },

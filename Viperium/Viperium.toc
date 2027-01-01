@@ -143,6 +143,7 @@ LocaleReputations.lua
 LocaleReputationTowns.lua
 LocaleReputationZones.lua
 LocaleJoystick.lua
+LocaleTours.lua
 Terms.lua
 DebugLog.lua
 Digest.lua
@@ -291,6 +292,8 @@ SignalReader.lua
 OutsideModel.lua
 ActivityReader.lua
 QuestPlaces.lua
+QuestFacts.lua
+QuestRoute.lua
 SpecialQuests.lua
 QuestZones.lua
 ProfessionAdvice.lua
@@ -347,7 +350,10 @@ MapArt.lua
 RewardEquipmentReader.lua
 DungeonPlan.lua
 Activities.lua
+QuestTourPlan.lua
 ActivitiesScan.lua
+QuestTourStops.lua
+QuestTours.lua
 RewardExperience.lua
 SignalCopies.lua
 GroupNeeds.lua
