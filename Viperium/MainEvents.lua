@@ -207,6 +207,9 @@ local handlers = {
     MERCHANT_SHOW = function()
         core.prices:merchant()
     end,
+    TAXIMAP_OPENED = function()
+        core.tours.journey:learn()
+    end,
     BANKFRAME_OPENED = function()
         private:bank(true)
     end,

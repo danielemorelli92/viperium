@@ -34,6 +34,51 @@ L.releaseBlocked =
 -- is in CHANGELOG.md.
 L.releaseChanges = {
     {
+        version = "3.154.0",
+        {
+            "rewardExperience",
+            "better",
+            "Raggiungi la zona",
+            "Quando il giro è lontano, la prima fermata dice quale volo, nave o zeppelin prendere.",
+        },
+        {
+            "groups",
+            "new",
+            "Cerca gruppo in due clic",
+            "Dal pulsante accanto alla minimappa, sempre visibile. Pulsa finché non hai guardato le ricerche nuove.",
+        },
+        {
+            "groups",
+            "better",
+            "Avvisi che restano",
+            "Il riquadro di chi cerca compagni resta finché rispondi, e non esce quando sei occupato.",
+        },
+        {
+            "addon",
+            "better",
+            "Guidami ovunque",
+            "La guida che ti accompagna ha un solo nome: nelle professioni, nelle missioni e nei Dungeon.",
+        },
+        {
+            "goals",
+            "new",
+            "Raid di gilda con il joystick",
+            "Il roster e le sere a tutto schermo, in elenchi girati da LT e RT.",
+        },
+        {
+            "rewardRecipeMaterials",
+            "new",
+            "Artigianato con il joystick",
+            "Un ordine, una ricetta, il profilo artigiano e la guida di una professione hanno la loro pagina.",
+        },
+        {
+            "addon",
+            "new",
+            "Ultime pagine per il joystick",
+            "Suoni, Avvisi, Feste del gioco, Registro delle Scaglie, una scoperta e una missione di un Dungeon.",
+        },
+    },
+    {
         version = "3.153.0",
         {
             "sounds",
@@ -44,7 +89,7 @@ L.releaseChanges = {
         {
             "dungeonLoot",
             "fixed",
-            "Seguimi a Dire Maul North",
+            "Guidami a Dire Maul North",
             "Uccisi tutti i boss, non chiede più di consegnare una missione a Kromcrush.",
         },
     },
@@ -59,7 +104,7 @@ L.releaseChanges = {
         {
             "dungeonLoot",
             "fixed",
-            "Strade di Seguimi",
+            "Strade di Guidami",
             "A Dire Maul West e North girano attorno a muri e piloni. Corrette le mappe di Upper Blackrock Spire e Wailing Caverns.",
         },
         {
@@ -128,13 +173,13 @@ L.releaseChanges = {
         {
             "dungeonLoot",
             "fixed",
-            "Seguimi dopo Old Ironbark",
+            "Guidami dopo Old Ironbark",
             "La tappa si chiude automaticamente quando risponde o sfonda la porta. Così anche a Zul'Farrak, Shadowfang Keep e Dire Maul North.",
         },
         {
             "dungeonLoot",
             "better",
-            "Seguimi da vicino",
+            "Guidami da vicino",
             "In tutti i Dungeon, con «Tutta» per il piano intero. Una N segna il nord e i nomi vicini non si coprono più.",
         },
         {
@@ -150,12 +195,12 @@ L.releaseChanges = {
             "dungeonLoot",
             "fixed",
             "Mappe dei Dungeon classici",
-            "Dietro le guide e dietro Seguimi c'è la mappa vera del gioco.",
+            "Dietro le guide e dietro Guidami c'è la mappa vera del gioco.",
         },
         {
             "dungeonLoot",
             "better",
-            "Seguimi a Dire Maul",
+            "Guidami a Dire Maul",
             "La mappa è da vicino, con la rampa di Lethtendris. Il tasto Tutta mostra il piano intero.",
         },
     },
@@ -412,7 +457,7 @@ L.releaseChanges = {
         {
             "dungeonLoot",
             "new",
-            "Seguimi nei dungeon e nei raid",
+            "Guidami nei Dungeon e nei Raid",
             "Ti porta da un boss all'altro, con la mappa e la strategia. Compare quando entri.",
         },
         {

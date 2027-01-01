@@ -480,7 +480,7 @@ function Board:askBefore(order, action)
     local caption = view:actionName(order, action)
     self.confirm:ask({
         title = display(view:orderTitle(order)),
-        text = L.craftAsk[action],
+        text = L.craftAsk[action] or L.craftAsk.cancel,
         actions = {
             {
                 caption,

@@ -131,6 +131,7 @@ addon.SearchWords = {
                 "tasto",
                 "freccia",
                 "guidami",
+                -- What Guidami in a dungeon was called up to 3.153.0.
                 "seguimi",
             },
         },

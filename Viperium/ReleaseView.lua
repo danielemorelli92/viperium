@@ -154,6 +154,7 @@ end
 -- What helps while playing: windows and arrows outside the addon.
 local function addPlayRows(self, onGuidamiPreference)
     self:addSection(L.optionsPlay)
+    addPreference(self, "groupButton", L.groupQuick.option, L.groupQuick.optionHint)
     addPreference(self, "raceHud", L.raceHudPreference, L.raceHudHint)
     addPreference(self, "pointer", L.pointerPreference, L.pointerHint, function(shown)
         local pointer = addon.WorldMap.pointer

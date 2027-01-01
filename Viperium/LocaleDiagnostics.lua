@@ -521,7 +521,7 @@ L.rehearsalCases = {
         "La pagina di The Pariah's Instructions a metà strada, con due compagni in gruppo: uno ha la missione, l’altro no. Le frecce in alto passano alle altre missioni.",
     },
     dungeonWalk = {
-        "Seguimi in un dungeon",
+        "Guidami in un Dungeon",
         "La finestra ti accompagna in Sunken Temple: ogni pochi secondi il gruppo cambia stanza o uccide un boss. Prova anche i pulsanti, l'angolo in basso a destra per la dimensione e il simbolo in alto per la trasparenza.",
     },
     entrance = {
@@ -545,7 +545,7 @@ L.rehearsalCases = {
         "Per seguirne un altro scegli quale mettere in pausa. Resta comunque nella lista.",
     },
     dungeonWalkLong = {
-        "Seguimi in un dungeon lungo",
+        "Guidami in un Dungeon lungo",
         "A Blackrock Depths scegli prima il percorso. Poi prova «Tappe» e le righe facoltative. Alla fine un wipe: rientri e vedi la strada dall'entrata.",
     },
     pointer = {
@@ -558,7 +558,7 @@ L.rehearsalCases = {
     },
     dungeonNeeded = {
         "Dungeon che ti serve",
-        "Lo stesso avviso quando lì hai missioni o oggetti utili: il riquadro mostra i motivi e «Mi interessa».",
+        "Lo stesso avviso quando lì hai missioni o oggetti utili, con i motivi. Resta finché scegli «Mi interessa», «Non ora» o «Silenzia per oggi».",
     },
     questHelp = {
         "Aiuto per una missione che hai anche tu",
@@ -567,6 +567,14 @@ L.rehearsalCases = {
     battleground = {
         "Campo di battaglia per il tuo livello",
         "Un gildano cerca compagni per un campo di battaglia. Serve almeno il livello 10.",
+    },
+    groupBusy = {
+        "Due ricerche mentre sei occupato",
+        "Arrivano mentre combatti: non compare nulla. Qualche secondo dopo la fine esce la prima, «1 di 2», e con la risposta la seconda.",
+    },
+    groupQuick = {
+        "Riquadro rapido",
+        "Quello che si apre dal pulsante accanto alla minimappa: un gildano cerca già, oppure scegli un altro Dungeon e premi «Cerca gruppo».",
     },
     groupSearch = {
         "Cerchi un gruppo e qualcuno si propone",

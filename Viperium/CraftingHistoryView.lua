@@ -194,6 +194,8 @@ local function factsOf(self, order)
     return facts
 end
 
+View.eventsOf, View.factsOf, View.countedActions = eventsOf, factsOf, countedActions
+
 local function addActionButtons(self, order, actions, controls)
     for index, action in ipairs(actions) do
         local control = actionButton(self, index)

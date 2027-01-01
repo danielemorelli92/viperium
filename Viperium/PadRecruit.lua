@@ -290,9 +290,9 @@ local function counted(rows)
     return result
 end
 
-local function numbersEntries(self)
-    local service = self.core.recruiting
-    local campaign = service:session()
+--- What a campaign gave, on now or over, as the entries of a list.
+function View.numbersOf(core, campaign)
+    local service = core.recruiting
     if not campaign then
         return {}
     end
@@ -622,7 +622,7 @@ local function drawLists(self)
         end
         message = texts.noContacts
     elseif self.listed == "numbers" then
-        entries = numbersEntries(self)
+        entries = View.numbersOf(self.core, self.core.recruiting:session())
     elseif self.listed == "texts" then
         for index, key in ipairs(Wire.keys) do
             entries[index] = textEntry(self, key)

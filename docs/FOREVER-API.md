@@ -342,11 +342,13 @@ Build 71139 documents `C_Map.GetMapArtLayers(uiMapID)` with layer and tile dimen
 
 ## Group search window
 
-The search window and cards use `C_PartyInfo.InviteUnit(name)` (a click of the player), `C_Texture.GetAtlasInfo` for the role icons (`groupfinder-icon-role-large-*`, with the role initial when the atlas is missing) and `PlaySound` with the first `SOUNDKIT` name the client has among `PVP_ENTER_QUEUE`, `UI_GROUP_FINDER_RECEIVE_APPLICATION`, `READY_CHECK` and `IG_PLAYER_INVITE`. A missing name means no sound, never an error. **NOT RUN** on Forever.
+The search window and cards use `C_PartyInfo.InviteUnit(name)` (a click of the player), `C_Texture.GetAtlasInfo` for the role icons (`groupfinder-icon-role-large-*`, with the role initial when the atlas is missing) and the sounds of `Sounds.lua`. **NOT RUN** on Forever.
+
+A search of a guildmate calls `FlashClientIcon()`, which makes the icon of the game flash in the bar of Windows while another window is in front. The [wiki](https://warcraft.wiki.gg/wiki/API_FlashClientIcon) lists it for Forever since 1.60.1 without restrictions; a client without it does nothing. Whether the player is busy comes from `InCombatLockdown`, `IsInInstance` and `IsInGroup`. **NOT RUN** on Forever.
 
 ## Notice cards
 
-`Sounds.lua` plays every sound but those of the wheel: `PlaySound` with the first `SOUNDKIT` name of a choice for which it answers `true`. All the names are in `SoundKitConstants.lua` of the `forever` branch of Gethe/wow-ui-source (1.60.1.71619); which of them are heard is **NOT RUN**. `NoticeCard.lua` moves the card with `StartMoving`, `StopMovingOrSizing` and `GetCenter`, and sizes it with `SetScale`. **NOT RUN** on Forever.
+`Sounds.lua` plays every sound but those of the wheel: `PlaySound` with the first `SOUNDKIT` name of a choice for which it answers `true`. The names are in `SoundKitConstants.lua` of the `forever` branch of Gethe/wow-ui-source (1.60.1.71619), all but `LEVEL_UP`, which that client does not have; which of them are heard is **NOT RUN**. `NoticeCard.lua` moves the card with `StartMoving`, `StopMovingOrSizing` and `GetCenter`, and sizes it with `SetScale`. **NOT RUN** on Forever.
 
 ## Finished dungeons, board and proposals
 

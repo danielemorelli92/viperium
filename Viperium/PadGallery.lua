@@ -318,8 +318,28 @@ function Discoveries:draw()
     self.shelves.bar:set(names, at, math.min(700, self.shelves.width))
 end
 
+function Discoveries:bare(on)
+    self.mouse:bare(on)
+end
+
+function Discoveries:head()
+    local mouse = self.mouse
+    local row = mouse.current
+    local status = mouse.statusText(row)
+    local first = (mouse:actionsOf(row) or {})[1]
+    return {
+        title = mouse:itemName(row),
+        color = addon.Theme.qualityColor(addon.Theme.itemQuality(row.special.item)),
+        text = addon.joined(L.specialKinds[row.special.kind], status ~= "" and status or nil),
+        subject = row.map and self:zone(row.map) or self:subject(addon.Art.picture("BannerProgression")),
+        gold = first and not first.disabled and first or nil,
+    }
+end
+
 function Discoveries.new(core, frame, heading, mouse)
-    return Gallery.new(Discoveries, core, frame, heading, mouse)
+    local self = Gallery.new(Discoveries, core, frame, heading, mouse)
+    self.cover:scrolls(mouse.detail)
+    return self
 end
 
 -- Professioni ------------------------------------------------------------------------
@@ -365,6 +385,63 @@ function Professions:entryOf(skill)
     }
 end
 
+function Professions:bare(on)
+    self.mouse:bare(on)
+end
+
+function Professions:show(chapter)
+    self.mouse:openChapter(chapter == "special" and 2 or 1)
+end
+
+local function shownSkill(mouse)
+    for _, skill in ipairs(mouse.skills or {}) do
+        if skill.id == mouse.selectedSkill then
+            return skill
+        end
+    end
+end
+
+function Professions:head()
+    local mouse = self.mouse
+    local skill = shownSkill(mouse)
+    if not skill then
+        return { title = L.navigationTabs.rewardRecipeMaterials }
+    end
+    local entry, chapters = self:entryOf(skill), L.specialization.chapters
+    -- Started, the guide is stopped from «Altro»: X never undoes.
+    local starts = mouse.guideToggle:IsShown() and not mouse.farmingEnabled and mouse.chapter ~= 2
+    return {
+        title = entry.title,
+        text = entry.lines[2],
+        subject = entry.subject,
+        fraction = entry.fraction,
+        chapters = { { "path", chapters[1] }, { "special", chapters[2] } },
+        chapter = mouse.chapter == 2 and "special" or "path",
+        gold = starts and {
+            L.farmToggleOff,
+            function()
+                mouse:setGuidamiActive(true, true)
+                addon.WorldMap.makeRoom()
+            end,
+        } or nil,
+    }
+end
+
+--- «Altro» stops the guide and puts the profession in Panoramica.
+function Professions:more()
+    local mouse = self.mouse
+    local skill = self.inside and shownSkill(mouse)
+    if not skill then
+        return {}
+    end
+    local id = skill.id == "combined" and skill.fishing.id or skill.id
+    local more = self.following(addon.Guides.id("profession", id))
+    if mouse.farmingEnabled then
+        table.insert(more, 1, { L.farmToggleOn, self.stop })
+    end
+    return more
+end
+
 function Professions:draw()
     local mouse, entries = self.mouse, {}
     for index, skill in ipairs(mouse.skills or {}) do
@@ -398,6 +475,14 @@ end
 
 function Professions.new(core, frame, heading, mouse)
     local self = Gallery.new(Professions, core, frame, heading, mouse)
+    self.cover:scrolls(mouse.scroll)
+    self.following = addon.PadParts.following(core, self.pane, function()
+        addon.GameWindows.ui:openTab("overview")
+    end)
+    self.stop = addon.PadParts.hidden(self.pane, function()
+        mouse:stopGuidami(true)
+        self:settle()
+    end)
     -- The view goes on reading by itself: what it finds is drawn here too.
     mouse.onSkills = function()
         if self.pane:IsVisible() then

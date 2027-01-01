@@ -137,6 +137,9 @@ function List:draw(steps, width, left, top, chosen)
                 if entry then
                     Theme.setText(button.label, entry[1])
                     button.action = entry[2]
+                    if at == 1 then
+                        Theme.styleButton(button, entry.quiet and "secondary" or "primary")
+                    end
                     button:SetEnabled(not entry.disabled)
                     local wide = math.ceil(Theme.textWidth(button.label, 7)) + 30
                     button:SetWidth(wide)

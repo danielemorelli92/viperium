@@ -12,6 +12,7 @@ local smallest = "barrowDeeps"
 local View = {}
 View.__index = View
 addon.GoalsView = View
+View.smallest = smallest
 
 local heroHeight, rowHeight, lineHeight, memberHeight = 116, 54, 34, 30
 local gap = 36
@@ -230,6 +231,8 @@ local function nextDay(weekday, at)
     local today = select(6, Date.parts(civil))
     return Date.midnight(civil) + (weekday - today) % 7 * Date.day
 end
+
+View.nextDay = nextDay
 
 function View:drawRoster(at)
     local core, entry, me = self.core, self.entry, self.core.character

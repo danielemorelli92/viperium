@@ -81,6 +81,20 @@ function Parts.missing(free)
     return #names > 0 and L.groupsSeeking:format(table.concat(names, ", ")) or L.groupsComplete
 end
 
+--- "Tank, Healer e 2 DPS": the same inside a sentence.
+function Parts.lacking(free)
+    local names = {}
+    for _, role in ipairs(Model.roles) do
+        local places = free[role.name]
+        if places > 0 then
+            local name = L.calendarRoles[role.name]
+            names[#names + 1] = places > 1 and L.groupsSeekingMany:format(places, name) or name
+        end
+    end
+    local last = table.remove(names)
+    return #names > 0 and L.groupsLackingAnd:format(table.concat(names, ", "), last) or last
+end
+
 function Parts.interested(count)
     return count == 0 and L.groupsNobodyYet
         or count == 1 and L.groupsInterestedOne
@@ -580,4 +594,15 @@ function Parts.gain(item, dual)
         return L.activityLootRole:format(item.role)
     end
     return percent or ""
+end
+
+--- A search of the guild calls the player: the sound of its category, and the icon
+--- of the game that flashes in the bar of Windows while the game is behind
+--- another window.
+function Parts.call(core, notice)
+    addon.Sounds.play(core, addon.Notifications.category(notice))
+    local prefs = core.settings and addon.Notifications.preferences(core.settings) or {}
+    if prefs.groupFlash ~= false then
+        core.platform:read(core.platform.api.FlashClientIcon)
+    end
 end

@@ -385,25 +385,200 @@ test("a stop skipped goes last, skipped again it leaves the round and can come b
     equal(names(state.round):find("take" .. quest, 1, true) ~= nil, true)
 end)
 
-test("the window stays away out of the zone and comes back where it was", function()
+-- Zones side by side on one continent, forty yards for each hundredth; the
+-- player stands in the middle of the one they are in.
+local function travels(game)
+    local west = { [1449] = 0, [1446] = 20000, [1456] = 60000, [1454] = 90000, [1411] = 90000 }
+    local east = { [1420] = 0, [1458] = 0 }
+    for _, node in ipairs(addon.JourneyData.flights) do
+        if node.net == "kingdoms" then
+            east[node.map] = east[node.map] or node.map * 20000
+        end
+    end
+    game.api.CreateVector2D = function(x, y)
+        return { x, y }
+    end
+    local function world(map, x, y)
+        return east[map] and 0 or 1, -y * 4000, (east[map] or west[map] or map * 20000) - x * 4000
+    end
+    game.api.C_Map.GetWorldPosFromMapPos = function(map, point)
+        local continent, north, side = world(map, point[1], point[2])
+        return continent,
+            {
+                GetXY = function()
+                    return north, side
+                end,
+            }
+    end
+    game.api.UnitPosition = function()
+        local continent, north, side = world(game.zone, game.x, game.y)
+        return north, side, 0, continent
+    end
+    game.api.GetPlayerFacing = function()
+        return 0
+    end
+    game.api.UnitOnTaxi = function()
+        return game.flying == true
+    end
+end
+
+local function legs(way)
+    local parts = {}
+    for index, leg in ipairs(way.legs) do
+        parts[index] = leg.kind .. (leg.to and " " .. (leg.to.town or leg.to.place) or "")
+    end
+    return table.concat(parts, ", ")
+end
+
+test("out of the zone the round says how to get there, and goes on once there", function()
     local game = hunting()
-    local tours = game.core.tours
-    game.zone = 1446
-    tours:start(1449)
-    -- On the way there it already says where to go.
-    local state = game.settle()
-    equal(state.kind, "stop")
-    game.zone = 1449
-    state = game.settle()
-    local words = names(state.round)
-    game.zone = 1446
-    equal(game.settle(), nil)
-    game.zone = 1449
-    -- After a /reload the saved round goes on with the same way.
-    tours:reset()
-    equal(names(game.settle().round), words)
+    local tours, pins = game.core.tours, {}
+    travels(game)
+    game.zone = 1456
+    game.x, game.y = 0.5, 0.5
+    local lead = addon.WorldMap.lead
+    addon.WorldMap.lead = function(_, map, x, _, label, _, detail)
+        pins[#pins + 1] = { map, x, label, detail }
+    end
+    local ok, problem = pcall(function()
+        tours:start(1449)
+        local state = game.settle()
+        equal(state.kind, "travel")
+        equal(legs(state.way), "flight Marshal's Refuge, walk")
+        equal(pins[#pins][1], 1456)
+        equal(pins[#pins][3], "Tal")
+        equal(pins[#pins][4], addon.L.tours.by.flight .. " Marshal's Refuge")
+        local rows = addon.QuestTourWords.way(game.core.platform, state.way)
+        equal(rows[1].text, "Marshal's Refuge")
+        equal(rows[2].muted, true)
+        -- In flight the zones below change nothing.
+        game.flying, game.zone = true, 1446
+        state = game.settle()
+        equal(state.way.flying, true)
+        equal(legs(state.way), "flight Marshal's Refuge, walk")
+        -- It comes to the north of the crater: the round begins there.
+        game.flying, game.zone = false, 1449
+        game.x, game.y = 0.45, 0.06
+        state = game.settle()
+        equal(state.kind, "stop")
+        equal(pins[#pins][1], 1449)
+        local words = names(state.round)
+        -- Away in the middle of it: the way back, and the same round.
+        game.zone = 1456
+        equal(game.settle().kind, "travel")
+        game.zone = 1449
+        -- After a /reload too.
+        tours:reset()
+        equal(names(game.settle().round), words)
+    end)
+    addon.WorldMap.lead = lead
+    assert(ok, problem)
     tours:stop()
     equal(game.settle(), nil)
+end)
+
+test("on the way to the zone another guide keeps the arrow it took", function()
+    local game = hunting()
+    local tours, map, leads = game.core.tours, addon.WorldMap, {}
+    travels(game)
+    game.zone = 1456
+    game.x, game.y = 0.5, 0.5
+    local lead, before = map.lead, map.pointer
+    local pointer = { owner = "entrance" }
+    function pointer.enabled()
+        return true
+    end
+    function pointer:clear()
+        self.owner = nil
+    end
+    map.pointer = pointer
+    map.lead = function(_, zone, _, _, _, owner)
+        leads[#leads + 1], pointer.owner = zone, owner
+    end
+    local ok, problem = pcall(function()
+        -- Who starts the round gives it the arrow, from one zone to the next.
+        tours:start(1449)
+        game.settle()
+        game.zone = 1454
+        game.settle()
+        equal(table.concat(leads, " "), "1456 1454")
+        -- «Portami qui» of a dungeon, then other zones and a flight.
+        pointer.owner = "entrance"
+        for _, zone in ipairs({ 1456, 1446 }) do
+            game.zone, game.flying = zone, zone == 1446
+            equal(game.settle().kind, "travel")
+        end
+        game.zone, game.flying = 1454, false
+        equal(game.settle().kind, "travel")
+        equal(#leads, 2)
+        equal(pointer.owner, "entrance")
+        -- There, the first stop is pointed at.
+        game.zone = 1449
+        equal(game.settle().kind, "stop")
+        equal(leads[3], 1449)
+    end)
+    map.lead, map.pointer = lead, before
+    assert(ok, problem)
+end)
+
+test("the way takes only the flights the character has, and ships between the continents", function()
+    local game = hunting()
+    travels(game)
+    game.zone = 1456
+    local journey = game.core.tours.journey
+    local basin, glades = { map = 1449, x = 50, y = 50 }, { map = 1420, x = 50, y = 50 }
+    equal(legs(journey:way(basin)), "flight Marshal's Refuge, walk")
+    local known = { "Thunder Bluff, Mulgore", "Orgrimmar, Durotar", "Gadgetzan, Tanaris", "Somewhere, Else" }
+    game.api.NumTaxiNodes = function()
+        return #known
+    end
+    game.api.TaxiNodeName = function(index)
+        return known[index]
+    end
+    game.api.TaxiNodeGetType = function(index)
+        return index == 1 and "CURRENT" or index == 4 and "NONE" or "REACHABLE"
+    end
+    journey:learn()
+    equal(legs(journey:way(basin)), "flight Gadgetzan, walk")
+    local way = legs(journey:way(glades))
+    equal(way, "flight Orgrimmar, zeppelin Undercity, walk")
+    -- Who does not say where they are has no way, only the place.
+    game.api.UnitPosition = nil
+    game.zone = 1454
+    equal(journey:way(basin).legs, nil)
+    equal(addon.QuestTourWords.way(game.core.platform, {})[1].text, addon.L.tours.ride)
+end)
+
+test("a quest done in the round and handed in elsewhere closes it", function()
+    local game = hunting()
+    local tours = game.core.tours
+    travels(game)
+    tours:start(1449)
+    local state = game.settle()
+    local person, tour = addon.QuestTourPlan.person, tours:under()
+    addon.QuestTourPlan.person = function(id, role, zone)
+        if id == 4291 and role == "finish" then
+            return { map = 1446, x = 50, y = 50, npc = "Somebody" }
+        end
+        return person(id, role, zone)
+    end
+    local ok, problem = pcall(function()
+        game.journal[1].ready = true
+        tour.taken[4291] = true
+        game.x, game.y = 0.45, 0.1
+        local stop = tours:carried(tour)
+        equal(stop.zone, 1446)
+        equal(stop.lines[1].kind, "hand")
+        equal(tours:lead(state.round, stop).kind, "travel")
+        game.zone = 1446
+        equal(tours:lead(state.round, stop).kind, "stop")
+        equal(addon.QuestTours.skippable(stop), true)
+        tours.round = { zone = 1449, stops = {}, done = 3, total = 3 }
+        equal(tours:skip(), true)
+        equal(tours:carried(tour), nil)
+    end)
+    addon.QuestTourPlan.person = person
+    assert(ok, problem)
 end)
 
 test("a quest taken on one's own joins the round, one abandoned leaves it", function()

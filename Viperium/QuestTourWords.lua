@@ -23,10 +23,36 @@ function Words.reason(platform, mission)
     return words[mission.reason]
 end
 
+--- The way to a zone as words, what to take now first: { lead?, text, muted? }.
+function Words.way(platform, way)
+    local rows = {}
+    if way.flying then
+        return { { text = texts.flying } }
+    end
+    for index, leg in ipairs(way.legs or {}) do
+        if leg.kind ~= "walk" then
+            rows[#rows + 1] = { lead = texts.by[leg.kind], text = display(leg.to.town or leg.to.place) }
+            if index == 1 then
+                local from = leg.from
+                local zone = addon.NameCatalog.zoneName(platform, from.map) or from.town
+                rows[#rows + 1] = {
+                    text = from.npc and texts.from.flight:format(display(from.npc), display(zone))
+                        or texts.from[leg.kind]:format(display(from.place)),
+                    muted = true,
+                }
+            end
+        end
+    end
+    if not rows[1] then
+        rows[1] = { text = texts.ride }
+    end
+    return rows
+end
+
 --- The quests offered at a stop that are better left there.
 function Words.refusedAt(round, stop)
     local rows = {}
-    if not stop.field then
+    if not stop.field and not stop.zone then
         for _, mission in ipairs(round.row.refused or {}) do
             local place = addon.QuestTourPlan.person(mission.id, "start", round.zone)
             if

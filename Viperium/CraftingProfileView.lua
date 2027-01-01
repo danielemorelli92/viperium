@@ -141,6 +141,8 @@ local function count(values)
     return total
 end
 
+View.skillsOf, View.recipesOf, View.orderedSkills, View.countOf = skillsOf, recipesOf, ordered, count
+
 -- The recipes the player knows that the public orders ask most.
 function View:mostAsked(profile)
     local byRecipe, rows = {}, {}

@@ -4,12 +4,15 @@ local _, addon = ...
 -- done, a quest handed in or abandoned, a level, another scan), never with
 -- time, and the stop under way stays until it is done, skipped or gone.
 local Stops, Plan, Signals = addon.QuestTourStops, addon.QuestTourPlan, addon.SignalReader
+local Journey = addon.Journey
 local Tours = {
     owner = "tour",
     -- Seconds the line of a quest that joined the round is shown.
     notice = 8,
     -- Seconds a zone put off stays last.
     rest = 64800,
+    -- Seconds a quest done in the round may take to be handed in out of its zone.
+    carry = 1200,
 }
 Tours.__index = Tours
 addon.QuestTours = Tours
@@ -24,6 +27,7 @@ function Tours:reset()
     self.round, self.missions, self.previews, self.added = nil, {}, {}, nil
     self.dirty, self.sign, self.journal, self.source, self.kept = true, nil, nil, nil, nil
     self.led, self.late, self.version = nil, nil, (self.version or 0) + 1
+    self.journey, self.passed = Journey.new(self.core), nil
 end
 
 function Tours:record()
@@ -32,7 +36,7 @@ function Tours:record()
 end
 
 -- What is saved of the round under way: { zone, quests, out, late, under, done,
--- finished, reached, taken, skips }.
+-- finished, reached, taken, skips, left }.
 function Tours:under()
     local record = self:record()
     local tour = record and record.questTour
@@ -112,6 +116,16 @@ local function standing(platform, zone)
         or nil
 end
 
+-- Where a round begins: where the player is, or where they will come to the zone.
+local function begins(self, zone)
+    local platform = self.core.platform
+    local at = standing(platform, zone)
+    if at or Signals.zone(platform) == zone then
+        return at
+    end
+    return self.journey:entrance(self.journey:way({ map = zone, x = 50, y = 50 }), zone)
+end
+
 local function stageOf(platform, id)
     local stage = addon.Navigation.questStage(platform, id)
     if not stage and platform:read(platform.api.C_QuestLog.IsQuestFlaggedCompleted, id) == true then
@@ -142,7 +156,7 @@ function Tours:preview(zone)
             stages[mission.id] = stageOf(platform, mission.id)
         end
         local tasks, meanwhile = Stops.tasks(platform, zone, row.missions, stages, {})
-        return Stops.read(platform, row, tasks, meanwhile, { from = standing(platform, zone) })
+        return Stops.read(platform, row, tasks, meanwhile, { from = begins(self, zone) })
     end, function(round)
         local entry = self.previews[zone]
         if entry and entry.source == source then
@@ -362,7 +376,7 @@ function Tours:work()
     end
     self.core.slices:run("tour", function()
         return Stops.read(platform, row, tasks, meanwhile, {
-            from = standing(platform, tour.zone) or tour.at,
+            from = standing(platform, tour.zone) or tour.at or begins(self, tour.zone),
             under = tour.under,
             done = tour.done,
         })
@@ -421,8 +435,11 @@ function Tours:stop()
     touch(self)
 end
 
---- Whether a stop can be skipped: not when it only takes quests back.
+--- Whether a stop can be skipped: not when it only takes quests back in the zone.
 function Tours.skippable(stop)
+    if stop and stop.zone then
+        return true
+    end
     for _, task in ipairs(stop and stop.tasks or {}) do
         if task.kind ~= "hand" then
             return true
@@ -435,6 +452,16 @@ end
 --- nothing else is left, its quests leave the round.
 function Tours:skip()
     local tour, round = self:under(), self.round
+    local carried = tour and round and not round.stops[1] and self:carried(tour)
+    if carried then
+        tour.left = tour.left or {}
+        for _, task in ipairs(carried.tasks) do
+            tour.left[task.quest] = true
+        end
+        self.led = nil
+        touch(self)
+        return true
+    end
     local stop = round and round.stops[1]
     if not tour or not Tours.skippable(stop) then
         return false
@@ -575,8 +602,81 @@ function Tours:crowded(stop)
     return taking and addon.isInteger(limit, 10, 200) and #(addon.NameCatalog.quests(platform) or {}) >= limit
 end
 
+-- The quests done in the round that are handed in out of its zone: a stop where
+-- the nearest one is, nil without any. Worked out again when the journal, the
+-- round or the zone of the player changes.
+function Tours:carried(tour)
+    local platform = self.core.platform
+    local sign = ("%s|%d|%d"):format(tostring(self.journal), self.version, Signals.zone(platform))
+    if self.carrying and self.carrying.sign == sign then
+        return self.carrying.stop
+    end
+    local best, places = nil, {}
+    for id in pairs(tour.taken) do
+        local mission = self.missions[id]
+        if mission and not (tour.left and tour.left[id]) and stageOf(platform, id) == "ready" then
+            local place = Plan.person(id, "finish", tour.zone)
+            if place and place.map and place.x and place.map ~= tour.zone and not Plan.indoors(id, place) then
+                local way = self.journey:way({ map = place.map, x = place.x, y = place.y })
+                local entry =
+                    { mission = mission, map = place.map, x = place.x, y = place.y, npc = place.npc }
+                entry.cost = way.cost
+                places[#places + 1] = entry
+                if
+                    way.cost
+                    and way.cost <= Tours.carry
+                    and (not best or way.cost < best.cost or way.cost == best.cost and id < best.mission.id)
+                then
+                    best = entry
+                end
+            end
+        end
+    end
+    local near = { best }
+    for _, entry in ipairs(places) do
+        if
+            best
+            and entry ~= best
+            and entry.map == best.map
+            and addon.QuestRoute.distance(entry, best) <= addon.QuestRoute.people
+        then
+            near[#near + 1] = entry
+        end
+    end
+    -- The ways just worked out may be new: the sign is the one of before.
+    self.carrying = { sign = sign, stop = best and Stops.away(platform, best.map, near) or nil }
+    return self.carrying.stop
+end
+
+--- The way to the zone of a round, for who is not there: nil in it, and where the
+--- client does not say where the player is.
+function Tours:approach(round)
+    local stop = round.stops[1]
+    local here = Signals.zone(self.core.platform)
+    if not stop or here == 0 or here == round.zone or indoors(self.core.platform) then
+        return nil
+    end
+    return self.journey:way({ map = round.zone, x = stop.x, y = stop.y })
+end
+
+-- A stop to do now: where it is, or the way there from another zone.
+function Tours:lead(round, stop, following)
+    local zone, here = stop.zone or round.zone, Signals.zone(self.core.platform)
+    if here == zone or here == 0 then
+        return { kind = "stop", round = round, stop = stop, following = following }
+    end
+    return {
+        kind = "travel",
+        round = round,
+        stop = stop,
+        zone = zone,
+        way = self.journey:way({ map = zone, x = stop.x, y = stop.y }),
+    }
+end
+
 --- What the window shows: nil when it stays away, else { kind = "stop", stop,
---- following } , { kind = "wait" } while it is not known yet what comes next,
+--- following }, { kind = "travel", stop, zone, way } out of the zone of the stop,
+--- { kind = "wait" } while it is not known yet what comes next,
 --- { kind = "leave", mission, index, count, following }, { kind = "next", row } or
 --- { kind = "over" }, with the round.
 function Tours:state()
@@ -584,15 +684,9 @@ function Tours:state()
     if not tour or not round or round.zone ~= tour.zone or indoors(self.core.platform) then
         return nil
     end
-    local here = Signals.zone(self.core.platform)
-    if here == tour.zone then
-        tour.reached = true
-    elseif tour.reached and #round.stops > 0 then
-        return nil
-    end
     local stop = round.stops[1]
     if stop and not self:crowded(stop) then
-        return { kind = "stop", round = round, stop = stop, following = round.stops[2] }
+        return self:lead(round, stop, round.stops[2])
     elseif not stop and self.late then
         return { kind = "wait", round = round }
     end
@@ -606,7 +700,11 @@ function Tours:state()
             following = leaves[2],
         }
     elseif stop then
-        return { kind = "stop", round = round, stop = stop, following = round.stops[2] }
+        return self:lead(round, stop, round.stops[2])
+    end
+    local carried = self:carried(tour)
+    if carried then
+        return self:lead(round, carried)
     end
     local zones = self:zones() or {}
     return { kind = zones[1] and "next" or "over", round = round, row = zones[1] }
@@ -637,27 +735,44 @@ function Tours.says(stop)
 end
 
 -- Points at the stop under way, once for each: who chooses another place, or
--- closes the arrow, keeps it until the next stop.
+-- closes the arrow, keeps it until the next stop. On the way to the zone they keep
+-- it until they are there, whatever zones and flights they pass: «Portami qui» of a
+-- dungeon gives up when another guide takes the arrow.
 function Tours:point(state)
-    local stop = state and state.kind == "stop" and state.stop
-    if not stop then
+    local stop = state and state.stop
+    local pointer = addon.WorldMap.pointer
+    if
+        stop
+        and state.kind == "travel"
+        and self.led
+        and pointer
+        and pointer:enabled()
+        and pointer.owner ~= Tours.owner
+    then
+        return
+    end
+    if not stop or state.way and state.way.flying then
         self:release()
         return
     end
-    local key = ("%d:%.1f:%.1f"):format(state.round.zone, stop.x, stop.y)
+    local map, x, y, label, detail =
+        stop.zone or state.round.zone, stop.x, stop.y, stop.title, Tours.says(stop)
+    if state.kind == "travel" then
+        local leg = state.way.legs and state.way.legs[1]
+        local name = addon.NameCatalog.zoneName(self.core.platform, map) or ""
+        label, detail = addon.L.tours.reach:format(name), nil
+        if leg and leg.kind ~= "walk" then
+            map, x, y = leg.from.map, leg.from.x, leg.from.y
+            label = leg.from.npc or leg.from.place
+            detail = addon.L.tours.by[leg.kind] .. " " .. (leg.to.town or leg.to.place)
+        end
+    end
+    local key = ("%d:%.1f:%.1f"):format(map, x, y)
     if self.led == key or self.core.platform:inCombat() then
         return
     end
     self.led = key
-    addon.WorldMap.lead(
-        self.core.platform,
-        state.round.zone,
-        stop.x,
-        stop.y,
-        stop.title,
-        Tours.owner,
-        Tours.says(stop)
-    )
+    addon.WorldMap.lead(self.core.platform, map, x, y, label, Tours.owner, detail)
 end
 
 -- Running ------------------------------------------------------------------------
@@ -687,6 +802,23 @@ function Tours:follow()
     end
 end
 
+-- The first time in the zone, before anything is done, the round begins from where
+-- the player came in. A change of zone draws the page again.
+function Tours:arrive()
+    local platform, tour = self.core.platform, self:under()
+    local here = Signals.zone(platform)
+    if here == tour.zone and not tour.reached and not Journey.airborne(platform) then
+        tour.reached = true
+        if tour.done == 0 and next(tour.skips) == nil and standing(platform, tour.zone) then
+            tour.under, tour.at, self.sign, self.dirty = {}, nil, nil, true
+        end
+    end
+    if self.passed ~= here then
+        self.passed = here
+        touch(self)
+    end
+end
+
 --- Every half second while Viperium runs: nothing to do without a round.
 function Tours:tick()
     if not self.core:ready() then
@@ -707,6 +839,7 @@ function Tours:tick()
         end
         return nil
     end
+    self:arrive()
     self:follow()
     if self.dirty or self.source ~= planOf(self) then
         self:work()

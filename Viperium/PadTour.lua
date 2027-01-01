@@ -212,7 +212,19 @@ function Tour:stopParts(round, stop)
             colors.dangerText,
         }
     end
-    return { { nil, rows } }
+    local way = stop == round.stops[1] and self.core.tours:approach(round)
+    if not way then
+        return { { nil, rows } }
+    end
+    local road = {}
+    for _, row in ipairs(Words.way(self.core.platform, way)) do
+        if row.muted then
+            road[#road][3] = road[#road][3] .. " " .. row.text
+        else
+            road[#road + 1] = { "activities", row.text, row.lead or "" }
+        end
+    end
+    return { { texts.reach:format(display(round.name)), road }, { stop.title, rows } }
 end
 
 -- What gets done on the way and how much the round is worth, under the map.

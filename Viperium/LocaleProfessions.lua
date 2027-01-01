@@ -454,9 +454,9 @@ L.gatherMapGrow = "Mostra anche le zone"
 L.gatherMapClose = "Chiudi"
 
 -- Guidami, the follow-along window.
-L.guidamiPreference = "Guidami"
+L.guidamiPreference = "Guidami nelle professioni"
 L.guidamiHint = "Percorsi e passi per far salire le professioni"
-L.guidamiMinimap = "Guidami"
+L.guidamiMinimap = "Guidami nelle professioni"
 L.guidamiMinimapActions = {
     pause = { { "Clic", "metti in pausa" }, { "Clic destro", "smetti di guidarmi" } },
     resume = { { "Clic", "riprendi" }, { "Clic destro", "smetti di guidarmi" } },
