@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Dungeon quests of the classes**: the Paladin's book and **Quel'Serrar** (Warrior and Paladin) in Dire Maul and Onyxia's Lair, the blood of the Warlock in Dire Maul East. Each book says its own scholar of the Athenaeum.
+
 ## 3.135.0
 
 - **Recruiting**: two recruiters whose words fell in the same second could whisper the same contact to each other without end. Who came into the guild no longer shows as a contact to answer. Who starts to recruit hears first of all who wait, then of the last twenty people let go. Not tried in the game.
@@ -14,7 +16,6 @@
 - **BIS of the raids**: shoulders and feet of the Protection Paladin.
 - **Healers**: talents of today's best players for Discipline and Holy Paladin, a second Restoration Druid with Insect Swarm, oils for the weapon. Marksmanship: shots go on while casting, only movement stops them.
 - **Quests of the dungeons**: twenty details corrected from Alcaz Prison to Blackrock Spire. New: The Princess Saved? and the three dungeon steps of the Paladin's charger, also in **Seguimi**.
-- **Dungeon quests of the classes**: the Paladin's book and **Quel'Serrar** (Warrior and Paladin) in Dire Maul and Onyxia's Lair, the blood of the Warlock in Dire Maul East. Each book says its own scholar of the Athenaeum.
 - **Herbs**: each place gives twice as many since 17 December, and a point of Herbalism stays likely for longer. Five more herds to skin.
 
 ## 3.134.0
