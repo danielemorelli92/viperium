@@ -47,6 +47,8 @@ fn stay(app: &AppHandle, page: &str, game: &Area) {
     let window = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App(page.into()))
         .title("Viperium: nuova versione")
         .inner_size(330.0, 25.0)
+        // Without it Windows makes any window as high as a title bar at least.
+        .min_inner_size(330.0, 25.0)
         .decorations(false)
         .resizable(false)
         .skip_taskbar(true)
