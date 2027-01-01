@@ -19,16 +19,18 @@ local function joined(...)
     return ids(skills)
 end
 
-test("Blacksmithing joins Mining and Alchemy joins Herbalism, in any order", function()
+test("Blacksmithing and Engineering join Mining, Alchemy joins Herbalism, in any order", function()
     equal(joined(skill(164, 80), skill(186, 40), skill(185, 10)), "164+186,185")
     equal(joined(skill(182, 40), skill(185, 10), skill(171, 80)), "185,171+182")
     -- A finished gathering profession still gathers for the other one.
     equal(joined(skill(164, 80), skill(186, 300)), "164+186")
+    equal(joined(skill(186, 40), skill(202, 80)), "202+186")
+    equal(Pairs.successor({ skill(202, 300), skill(186, 40) }, 202), 186)
 end)
 
 test("a pair stays apart when a half is missing, finished or unreadable", function()
     equal(joined(skill(164, 80), skill(182, 40)), "164,182")
-    equal(joined(skill(202, 80), skill(186, 40)), "202,186")
+    equal(joined(skill(202, 300), skill(186, 40)), "202,186")
     equal(joined(skill(164, 300), skill(186, 40)), "164,186")
     equal(joined({ id = 164 }, skill(186, 40)), "164,186")
     local alliance = { skill(164, 80), skill(186, 40) }
@@ -113,4 +115,23 @@ test("a low Mining names the rank that the missing bar asks for", function()
     equal(need.missing, 60)
     equal(Pairs.need({ id = 186, rank = 65 }, plan), nil)
     equal(Pairs.need({ id = 182, rank = 1 }, plan), nil)
+end)
+
+test("an engineer digs the stones of the powders and smelts the bars of the parts", function()
+    local prices = fixture({ id = 186, rank = 70 }, { [2836] = 1, [2841] = 1, [2770] = 500, [2771] = 500 })
+    local function place(item)
+        return (item == 2836 or item == 2770 or item == 2771) and {} or nil
+    end
+    local plan = Choice.plan(prices, 202, { { 2836, 1 } }, 16, none, place)
+    equal(plan.sources[2836], "gather")
+    plan = Choice.plan(prices, 202, { { 2841, 2 }, { 2880, 1 } }, 25, none, place)
+    equal(plan.made[#plan.made].item, 2841)
+    equal(plan.sources[2770], "gather")
+    -- The stone of the next powder asks for a higher Mining.
+    local need = Pairs.need(
+        { id = 186, rank = 70 },
+        Choice.plan(prices, 202, { { 2838, 1 } }, 10, none, function() end)
+    )
+    equal(need.item, 2838)
+    equal(need.rank, 125)
 end)

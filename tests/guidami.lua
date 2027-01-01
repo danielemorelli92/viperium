@@ -512,3 +512,15 @@ guided("the craft says where the nearest anvil, forge or fire is, or how to ligh
     bags[2841], bags[12184], bags[4470], bags[4471] = nil, nil, nil, nil
     api.UnitPosition, api.GetPlayerFacing = nil, nil
 end)
+
+guided("Mining followed alone goes on with Engineering once it is learned", function()
+    local mining = { id = 186, name = "Estrazione", rank = 40, maximum = 75 }
+    learn({ mining })
+    local view = follow(186)
+    equal(view.guided, 186)
+    learn({ mining, { id = 202, name = "Ingegneria", rank = 1, maximum = 75 } })
+    view = open(186)
+    equal(view.guided, 202)
+    equal(view.guidamiState ~= nil, true)
+    view:setGuidamiActive(false)
+end)

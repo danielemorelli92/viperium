@@ -9,6 +9,7 @@
 - **B goes back where you were**: to the page you came from and on the same thing, also when a card or a piece led to another part of the addon. After a boss the dungeon is on the last one seen.
 - A link to another chapter of the dungeon already open now draws it, also with the mouse.
 - The left stick moves the choice as the cross does. View closes the page, and LT + View (or Share on a PlayStation joystick, then the wheel) opens it again where it was. A notice that comes over a page is a line at the foot, with the buttons that open it, and covers nothing. Not tried in the game yet.
+- **Engineering and Mining** are one path for who has both, as Blacksmithing and Mining: where to dig stones and ores, the bars to smelt, the rank of Mining a material asks for. Not tried in the game.
 
 ## 3.145.0
 
