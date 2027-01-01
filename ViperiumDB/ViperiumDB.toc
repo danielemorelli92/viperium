@@ -28,6 +28,7 @@ PreRaidData.lua
 ItemSourceData.lua
 DropAreasData.lua
 PieceCostData.lua
+SpecializationData.lua
 ClassTalents.lua
 GatheringSpots.lua
 MapOverlayData.lua

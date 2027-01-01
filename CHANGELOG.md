@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Professioni › Specializzazione**: a second chapter on the page of every profession. For Blacksmithing, Leatherworking and Engineering it advises the specialization for the class and the way it is played, says why, and leads to it step by step: level and rank, where each quest is taken, every thing to hand in with how many are in the bags or in the bank, where its recipe comes from, the materials still missing. What is done already counts. **Creo io gli oggetti** or **Li compro o li ordino** changes the steps. The three masteries of Weaponsmith and the way from one specialization to another are there too.
+- The other professions have no specialization in Forever, and the page says so; Mining and Tailoring show their special quest (Smelt Dark Iron, Shadoweave Mask).
+- A specialization can be followed in **Panoramica**. **Diagnostica › Prove**: "Specializzazione di una professione". New files: close and open the game again. Not tried in the game yet.
 - **Guide of a piece**: each quest before the reward has its own line and says how it stands: **Fatta**, **Da prendere**, **In corso** (with what is still missing), **Da consegnare**, **Più avanti**. Before, one line said "Completa le 3 missioni che vengono prima". Long chains group what is behind and what is far ahead. The last quest keeps its map button while it is in the journal.
 - **Map buttons of the quests** say what they show: where a quest is taken, done or handed in, or the entrance of its dungeon. The map, the arrow, TomTom and World of Tools name the quest and what to do there, where the point had no words. The same holds for merchants.
 - The same words in the chain of the second dungeon set, the keys of the dungeons, **Oggetti speciali**, **Reputazioni** and "Come ottenerlo".

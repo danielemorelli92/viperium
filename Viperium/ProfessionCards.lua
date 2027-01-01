@@ -310,6 +310,7 @@ end
 
 -- Shows one guide from its top, or the cards without an id.
 function View:openSkill(id)
+    self.chapter, self.specialization.key = nil, nil
     self.selectedSkill, self.lastOpenedSkill = id, id or self.lastOpenedSkill
     self.scroll:SetVerticalScroll(0)
     self:refresh(true)
@@ -320,8 +321,9 @@ function View:showCards()
     self:openSkill(nil)
 end
 
--- Opens the guide of one profession, as Home profession tiles do.
-function View:showSkill(id)
+-- Opens the guide of one profession, as Home profession tiles do; `path` is the
+-- specialization to open in it.
+function View:showSkill(id, path)
     if not addon.isInteger(id, 1, 100000) then
         return
     end
@@ -330,6 +332,10 @@ function View:showSkill(id)
         self:refresh(true)
     end
     self:openSkill(id)
+    if path then
+        addon.Specializations.choose(self.core, path)
+        self:openChapter(2)
+    end
 end
 
 --- The path in the bar: the professions, then the guide with the others.

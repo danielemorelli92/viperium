@@ -2349,3 +2349,14 @@ How it fills (`CalendarPlan.lua`):
 - All the quests a quest asks for count, not only the first missing one. Where one of several is enough, the one done counts, then the one in the journal.
 - **The point has words**: a strip on top of the client's map, outside its canvas like the one of Guidami, until the map closes; the same words go to the arrow, TomTom and World of Tools. Nothing is drawn on the map itself.
 - Simulated tests and offline previews only: **NOT RUN** on Forever. To look at first: the strip on the real map, and with World of Tools.
+
+## Specializations of the professions (owner request, 2027-01-01)
+
+- Owner: crafting should guide not only through the ranks but also to the specializations with their quests, for every profession: which one suits him, where to go, what to do step by step, besides what he has already done.
+- **A chapter of the page of a profession**, beside the ranks, on every profession: one without a specialization says so instead of leaving a doubt. Same parts as Accessi: cards, steps, a side column ("One look for every guide").
+- **Facts as they are in Forever** (`SpecializationData`): only Blacksmithing, Leatherworking and Engineering have a choice. Mining and Tailoring have one special quest each, shown in the same place.
+- **The advice** is a short table, class and way of playing, and always says why. Who would wear nothing of what the profession makes is advised the path the guild has the least. A mastery follows the weapon in the hand. Our choice, to be corrected by use.
+- **Made or bought**: by default the character makes what the quests ask for, so Armorsmith includes the quests that teach the Ornate Mithril plans; the other choice leads to the orders of the guild and the auction house.
+- **The next quest is open, the later ones take a line each** with what they want, so that materials can be put aside.
+- **Learned** means the spell of the specialization, or its last quest done with the rank it asks for: a wrong answer of the client must not send somebody to begin again. Changing is shown as what it costs, never advised.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.

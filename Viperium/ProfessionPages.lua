@@ -266,7 +266,9 @@ function View:refresh(force)
         if self.farmMetrics and self.farmDiagnostic and self.farmingEnabled then
             self.farmMetrics.hits = self.farmMetrics.hits + 1
         end
-        if self.layoutDue and self.quiet ~= false then
+        -- The steps of a specialization follow the quests and what is in the bags.
+        local steps = self.questsChanged and self.chapter == 2
+        if (self.layoutDue or steps) and self.quiet ~= false then
             self:layout()
         end
         return

@@ -1474,3 +1474,16 @@ A new file: close and open the game again. Simulated only, **NOT RUN** on Foreve
 4. Take the quest and go back to the page: within three seconds the step says In corso, with what is missing, and the button leads to where it is done.
 5. With World of Tools: its map has the same words beside the place.
 6. Accessi, Oggetti speciali, Reputazioni: the button of the next step says what it shows.
+
+## Specializations of the professions (owner request, 2027-01-01)
+
+New files: close and open the game again. Simulated only, **NOT RUN** on Forever.
+
+1. Professioni › a profession › Specializzazione: one card is **Consigliata per te** and the side column says why.
+2. Who has a specialization: its card says **È la tua**. If it does not, note the profession and the rank.
+3. The steps agree with the journal and the bags: a quest done is behind, each thing to hand in counts bags and bank.
+4. **Mostra dove si prende**, **Mostra dove prendere la ricetta** and **Mostra i nemici** open the map on the right place.
+5. **Li compro o li ordino**: the steps lead to the orders. The choice stays after /reload.
+6. **In Panoramica** adds the card; a click on it opens this chapter.
+7. Alchemy, Enchanting, Herbalism, Skinning, Cooking, Fishing, First Aid: one line says there is no specialization.
+8. Changing one (the book in Tanaris, going back to the master for Blacksmithing) is from online guides: to confirm when somebody does it.

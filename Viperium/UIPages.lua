@@ -432,6 +432,9 @@ function makers.rewardRecipeMaterials(ui, make)
             crafting:openShellTab("registration")
         end
     end
+    professions.openDungeon = function(key)
+        ui:navigate("activities", nil, { dungeonKey = key })
+    end
     professions.openProfession = function(state)
         return ui:openGuidamiProfession(state)
     end

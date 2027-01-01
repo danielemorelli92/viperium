@@ -192,13 +192,28 @@ function View.layoutStepLines(_, card, offset, width)
     return offset
 end
 
+-- The chapter "Specializzazione" under the banner, in the place of the path.
+local function layoutSpecialization(self, width, top)
+    local selected
+    for _, skill in ipairs(self.skills or {}) do
+        selected = selected or skill.id == self.selectedSkill and skill or nil
+    end
+    self.legacyGuide:Hide()
+    if self.farmingPanel then
+        self.farmingPanel.frame:Hide()
+    end
+    self.follow:Hide()
+    self.specialization.frame:Show()
+    self:finishLayout(self.specialization:draw(selected, width, top) + 12)
+end
+
 function View:layout(width)
     -- Behind a closed window nobody sees it: laid out once, when it opens.
     if self.quiet == false then
         self.layoutDue = true
         return
     end
-    self.layoutDue = nil
+    self.layoutDue, self.questsChanged = nil, nil
     width = math.max(1, width or self.scroll:GetWidth() or 460)
     self.content:SetWidth(width)
     local y = 0
@@ -260,6 +275,11 @@ function View:layout(width)
         self:finishLayout(height)
         return
     end
+    local special = self.chapter == 2
+    if special then
+        -- It leads through the ranks: not a thing of this chapter.
+        self.guideToggle:Hide()
+    end
     local bannerHeight = self:layoutBanner(width)
     if self.guideFile then
         Art.coverFile(self.guidePicture, self.guideFile, width - 2, bannerHeight - 2)
@@ -268,6 +288,16 @@ function View:layout(width)
     self.guideHeader:SetPoint("TOPLEFT", self.guide, "TOPLEFT")
     self.guideHeader:SetPoint("TOPRIGHT", self.guide, "TOPRIGHT")
     self.guideHeader:SetHeight(bannerHeight)
+    self.chapters:ClearAllPoints()
+    self.chapters:SetPoint("TOPLEFT", self.guide, "TOPLEFT", 0, -bannerHeight - 8)
+    Theme.selectChoice(self.chapters, special and 2 or 1)
+    local top = bannerHeight + 8 + Theme.layoutChoices(self.chapters, width) + 10
+    if special then
+        layoutSpecialization(self, width, top)
+        return
+    end
+    self.specialization.frame:Hide()
+    self.follow:Show()
     local farm = self.farmingPanel
-    self:layoutBoard(farm and farm.frame:IsShown() and farm or self.board, width, bannerHeight + 8)
+    self:layoutBoard(farm and farm.frame:IsShown() and farm or self.board, width, top)
 end

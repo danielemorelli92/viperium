@@ -28,7 +28,9 @@ def extract(path):
     pieces = (DATA / "ItemSourceData.lua").read_text(encoding="utf-8")
     recipes = (DATA / "RecipeSourceData.lua").read_text(encoding="utf-8")
     known = set(re.findall(r"^d(\d+);\d+:", pieces, re.M))
+    specializations = (DATA / "SpecializationData.lua").read_text(encoding="utf-8")
     wanted = set(re.findall(r"[;,]d(\d+)", recipes)) | set(re.findall(r"[;,]d(\d+):", pieces))
+    wanted |= set(re.findall(r'"d(\d+)"', specializations))
     for creature in sorted(map(int, wanted - known)):
         spawns = reference.record("Npc", creature).get("7")
         if not isinstance(spawns, dict) or any(area in reference.entrances for area in spawns):

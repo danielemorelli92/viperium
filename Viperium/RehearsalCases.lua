@@ -87,6 +87,7 @@ Rehearsal.order = {
     "missingData",
     "worldEvents",
     "firstProfession",
+    "specialization",
     "firstDungeon",
     "dungeonPlan",
     "dungeonQuest",

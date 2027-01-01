@@ -4132,6 +4132,137 @@ function Fixtures.views(ui, client)
     return list
 end
 
+-- Professioni › Specializzazione: each profession with a choice, at different
+-- points of it, and two without.
+local specializationViews = Fixtures.views
+function Fixtures.views(ui, client)
+    local list = specializationViews(ui, client)
+    local core = ui.core
+    local api = core.platform.api
+    -- The names of what the quests ask for, which the client here does not have.
+    local itemNames, addon = {}, Fixtures.context.addon
+    for id, text in pairs(addon.SpecializationData.materials) do
+        itemNames[id] = text
+    end
+    for _, path in pairs(addon.SpecializationData.paths) do
+        for _, group in ipairs({ path, path.plans or {} }) do
+            for _, quest in ipairs(group) do
+                for _, need in ipairs(quest.needs or {}) do
+                    itemNames[need.item] = need.name
+                end
+            end
+        end
+    end
+    -- `state` = { done = { quest = true }, taken = { quest = true }, held = { item =
+    -- count }, spells = { spell = true }, path = the one clicked, buy = true }.
+    local function specialization(name, rows, state)
+        local saved = {}
+        local view
+        list[#list + 1] = {
+            name = name,
+            page = "rewardRecipeMaterials",
+            open = function()
+                if not ui.frame:IsShown() then
+                    ui:show()
+                end
+                ui:navigate("rewardRecipeMaterials")
+                view = ui.rewardRecipeMaterials
+                local profile = core.profiles:localProfile(core.character)
+                saved.professions, saved.log, saved.count, saved.book, saved.settings =
+                    profile.professions,
+                    api.C_QuestLog,
+                    api.C_Item.GetItemCount,
+                    api.C_SpellBook,
+                    core.settings.specializations
+                profile.professions = { values = rows }
+                api.C_QuestLog = setmetatable({
+                    IsQuestFlaggedCompleted = function(id)
+                        return state.done ~= nil and state.done[id] == true
+                    end,
+                    IsOnQuest = function(id)
+                        return state.taken ~= nil and state.taken[id] == true
+                    end,
+                }, { __index = saved.log })
+                saved.name = api.C_Item.GetItemNameByID
+                api.C_Item.GetItemNameByID = function(id)
+                    return itemNames[id] or saved.name(id)
+                end
+                api.C_Item.GetItemCount = function(id)
+                    return state.held and state.held[id] or 0
+                end
+                api.C_SpellBook = setmetatable({
+                    IsSpellKnown = function(id)
+                        return state.spells ~= nil and state.spells[id] == true
+                    end,
+                }, { __index = saved.book })
+                saved.enum = api.Enum
+                api.Enum = setmetatable({ SpellBookSpellBank = { Player = 0 } }, { __index = saved.enum })
+                core.settings.specializations =
+                    { [core.character] = { buy = state.buy, [rows[1].id] = state.path } }
+                view:showSkill(rows[1].id)
+                view:openChapter(2)
+                client.settle()
+            end,
+            after = function()
+                core.profiles:localProfile(core.character).professions = saved.professions
+                api.C_QuestLog, api.C_Item.GetItemCount, api.C_SpellBook = saved.log, saved.count, saved.book
+                core.settings.specializations = saved.settings
+                api.C_Item.GetItemNameByID, api.Enum = saved.name, saved.enum
+                view.selectedSkill, view.chapter = nil, nil
+                view:refresh(true)
+                client.settle()
+            end,
+        }
+    end
+    local function row(id, name, rank)
+        return { slot = 1, id = id, name = name, rank = rank, maximum = 300 }
+    end
+    local smith, tanner = row(164, "Forgiatura", 232), row(165, "Conciatura", 240)
+    local taken = { [5302] = true }
+    specialization(
+        "progressione-professioni-specializzazione",
+        { smith },
+        { taken = taken, held = { [3853] = 4, [3855] = 1 } }
+    )
+    specialization(
+        "progressione-professioni-specializzazione-ordini",
+        { smith },
+        { taken = taken, held = { [3853] = 4, [3855] = 1 }, buy = true }
+    )
+    specialization(
+        "progressione-professioni-specializzazione-armature",
+        { smith, row(186, "Estrazione", 250) },
+        {
+            path = "armorsmith",
+            done = { [2756] = true, [2757] = true, [2760] = true, [2761] = true },
+            held = { [3860] = 25 },
+        }
+    )
+    specialization(
+        "progressione-professioni-specializzazione-maestria",
+        { row(164, "Forgiatura", 275) },
+        { done = { [5302] = true }, spells = { [9787] = true } }
+    )
+    specialization(
+        "progressione-professioni-specializzazione-cuoio",
+        { tanner },
+        { path = "elemental", held = { [7077] = 2, [7079] = 1 } }
+    )
+    specialization("progressione-professioni-specializzazione-esclusa", { tanner }, {
+        path = "dragonscale",
+        done = { [5146] = true },
+        spells = { [10658] = true },
+    })
+    specialization(
+        "progressione-professioni-specializzazione-ingegneria",
+        { row(202, "Ingegneria", 190) },
+        { path = "gnomish" }
+    )
+    specialization("progressione-professioni-specializzazione-nessuna", { row(171, "Alchimia", 210) }, {})
+    specialization("progressione-professioni-specializzazione-sartoria", { row(197, "Sartoria", 240) }, {})
+    return list
+end
+
 -- Professioni: the leveling routes of the crafting professions, on a step
 -- learned from a trainer, one from a vendor and the disenchanting one.
 local routeViews = Fixtures.views

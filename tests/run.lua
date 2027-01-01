@@ -28,6 +28,7 @@ local suites = {
     "services",
     "profession_routes",
     "profession_pairs",
+    "specializations",
     "slices",
     "faults",
     "reply_turns",

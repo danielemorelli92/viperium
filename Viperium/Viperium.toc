@@ -117,6 +117,7 @@ LocaleNotices.lua
 LocaleGear.lua
 LocaleWishes.lua
 LocaleProfessions.lua
+LocaleSpecializations.lua
 LocaleCrafting.lua
 LocaleDungeons.lua
 LocaleGroups.lua
@@ -528,6 +529,7 @@ Navigation.lua
 QuestLead.lua
 PictureCard.lua
 Guides.lua
+Specializations.lua
 GuidesReaders.lua
 GuidesChoice.lua
 GuidePicker.lua
@@ -563,6 +565,7 @@ ProfessionPath.lua
 GuidamiPathStops.lua
 GuidamiPathState.lua
 GuidamiPath.lua
+ProfessionSpecializationView.lua
 ProfessionPages.lua
 ProfessionStep.lua
 HomeAdvice.lua

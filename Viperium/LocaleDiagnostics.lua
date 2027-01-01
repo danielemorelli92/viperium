@@ -710,6 +710,10 @@ L.rehearsalCases = {
         "Guide agli eventi del gioco",
         "Le guide di tutti gli eventi, anche fuori stagione. Nella finestra vera ognuna compare solo mentre l'evento è in corso.",
     },
+    specialization = {
+        "Specializzazione di una professione",
+        "Un fabbro a metà strada per Weaponsmith: i passi fatti sono verdi, il prossimo dice cosa manca. Prova i due modi sopra i passi e le altre schede.",
+    },
     firstProfession = {
         "Personaggio senza professioni",
         "Le professioni da imparare, con quelle consigliate alla tua classe e gli istruttori più vicini. I pulsanti Mappa aprono davvero la mappa.",
