@@ -315,6 +315,40 @@ test("Each class looks for the amulet of Valthalak where it is sent", function()
     end
 end)
 
+test("Each piece of Lord Valthalak's Amulet has its dungeon, its classes and its step", function()
+    local Walk, Catalogue = addon.DungeonWalk, addon.DungeonCatalogue
+    local places = {
+        lowerBlackrockSpire = { 8966, 8989 },
+        direMaulEast = { 8967, 8990 },
+        stratholme = { 8968, 8991 },
+        scholomance = { 8969, 8992 },
+    }
+    local left, right = {}, {}
+    for key, pair in pairs(places) do
+        for index, id in ipairs(pair) do
+            local quest, side = Catalogue.quest(id), index == 1 and left or right
+            equal(quest.dungeons[1], key)
+            for _, class in ipairs(quest.classes) do
+                equal(side[class], nil)
+                side[class] = key
+            end
+            local found
+            for _, entry in
+                ipairs(Walk.steps({ key = key, route = "all", done = {}, skipped = {} }, { [id] = "on" }))
+            do
+                if not entry.optional and #Walk.quests(entry.step, { [id] = "on" }) > 0 then
+                    found = entry.step.id
+                end
+            end
+            assert(found, id .. " walk")
+        end
+    end
+    -- Every class has one of each, in two different dungeons.
+    for _, class in ipairs({ 1, 2, 3, 4, 5, 7, 8, 9, 11 }) do
+        assert(left[class] and right[class] and left[class] ~= right[class], class)
+    end
+end)
+
 -- On Forever the Horde has Paladins: their charger goes through three dungeons.
 test("The charger of the Paladin is among the quests of its dungeons and in their walks", function()
     local Walk = addon.DungeonWalk

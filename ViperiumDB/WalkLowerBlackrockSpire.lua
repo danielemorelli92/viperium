@@ -86,6 +86,17 @@ addon.DungeonWalkData.lowerBlackrockSpire = {
             path = { way("578,428 560,411 523,411 523,366") },
         },
         {
+            id = "grayhoof",
+            title = "Mor Grayhoof",
+            level = "trollsDown",
+            needs = { 8966, 8989 },
+            bosses = { { 16080, name = "Mor Grayhoof" } },
+            rooms = { tazz },
+            way = { "Da Voone, usa il Brazier" },
+            path = { way("578,428 560,411 523,411 523,366") },
+            quests = { { 8966, "prendi il pezzo dell'amuleto" }, { 8989, "prendi il pezzo dell'amuleto" } },
+        },
+        {
             id = "smolderweb",
             title = "Mother Smolderweb",
             level = "worgs",

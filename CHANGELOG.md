@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-- **Dungeon quests of the classes**: the Paladin's book and **Quel'Serrar** (Warrior and Paladin) in Dire Maul and Onyxia's Lair, the blood of the Warlock in Dire Maul East. Each book says its own scholar of the Athenaeum. The left piece of **Lord Valthalak's Amulet** is shown in Stratholme only to Hunter and Rogue, in Scholomance only to Paladin, Priest and Shaman.
+- **Dungeon quests of the classes**: the Paladin's book and **Quel'Serrar** (Warrior and Paladin) in Dire Maul and Onyxia's Lair, the blood of the Warlock in Dire Maul East. Each book says its own scholar of the Athenaeum.
+- **Lord Valthalak's Amulet**: both pieces for every class, each in its own dungeon, and the last fight in Upper Blackrock Spire. **Seguimi** has the step where the brazier is used, Mor Grayhoof in Lower Blackrock Spire included.
 
 ## 3.135.0
 

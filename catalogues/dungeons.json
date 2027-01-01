@@ -14740,6 +14740,177 @@
       "objective": true
     },
     {
+      "id": 8966,
+      "npc": "Bodley",
+      "name": "The Left Piece of Lord Valthalak's Amulet",
+      "map": 1415,
+      "minimum": 58,
+      "classes": [
+        1,
+        8
+      ],
+      "any": [
+        8962,
+        8963,
+        8964,
+        8965
+      ],
+      "excluded": [
+        8967,
+        8968,
+        8969
+      ],
+      "dungeons": [
+        "lowerBlackrockSpire"
+      ],
+      "objective": true
+    },
+    {
+      "id": 8967,
+      "npc": "Bodley",
+      "name": "The Left Piece of Lord Valthalak's Amulet",
+      "map": 1415,
+      "minimum": 58,
+      "classes": [
+        9,
+        11
+      ],
+      "any": [
+        8962,
+        8963,
+        8964,
+        8965
+      ],
+      "excluded": [
+        8966,
+        8968,
+        8969
+      ],
+      "dungeons": [
+        "direMaulEast"
+      ],
+      "objective": true
+    },
+    {
+      "id": 8989,
+      "npc": "Bodley",
+      "name": "The Right Piece of Lord Valthalak's Amulet",
+      "map": 1415,
+      "minimum": 58,
+      "classes": [
+        2,
+        7,
+        11
+      ],
+      "any": [
+        8985,
+        8986,
+        8987,
+        8988
+      ],
+      "excluded": [
+        8990,
+        8991,
+        8992
+      ],
+      "dungeons": [
+        "lowerBlackrockSpire"
+      ],
+      "objective": true
+    },
+    {
+      "id": 8990,
+      "npc": "Bodley",
+      "name": "The Right Piece of Lord Valthalak's Amulet",
+      "map": 1415,
+      "minimum": 58,
+      "classes": [
+        1,
+        4
+      ],
+      "any": [
+        8985,
+        8986,
+        8987,
+        8988
+      ],
+      "excluded": [
+        8989,
+        8991,
+        8992
+      ],
+      "dungeons": [
+        "direMaulEast"
+      ],
+      "objective": true
+    },
+    {
+      "id": 8991,
+      "npc": "Bodley",
+      "name": "The Right Piece of Lord Valthalak's Amulet",
+      "map": 1415,
+      "minimum": 58,
+      "classes": [
+        5,
+        8
+      ],
+      "any": [
+        8985,
+        8986,
+        8987,
+        8988
+      ],
+      "excluded": [
+        8989,
+        8990,
+        8992
+      ],
+      "dungeons": [
+        "stratholme"
+      ],
+      "objective": true
+    },
+    {
+      "id": 8992,
+      "npc": "Bodley",
+      "name": "The Right Piece of Lord Valthalak's Amulet",
+      "map": 1415,
+      "minimum": 58,
+      "classes": [
+        3,
+        9
+      ],
+      "any": [
+        8985,
+        8986,
+        8987,
+        8988
+      ],
+      "excluded": [
+        8989,
+        8990,
+        8991
+      ],
+      "dungeons": [
+        "scholomance"
+      ],
+      "objective": true
+    },
+    {
+      "id": 8995,
+      "npc": "Bodley",
+      "name": "Mea Culpa, Lord Valthalak",
+      "map": 1415,
+      "minimum": 58,
+      "all": [
+        8994
+      ],
+      "dungeons": [
+        "upperBlackrockSpire"
+      ],
+      "objective": true
+    },
+    {
       "id": 9016,
       "npc": "Anthion Harmon",
       "name": "Anthion's Parting Words",

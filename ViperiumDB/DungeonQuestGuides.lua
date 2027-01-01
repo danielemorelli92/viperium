@@ -61,6 +61,8 @@ addon.DungeonQuestGuides = {
     [96987] = "Prendi The Founding of Dalaran~È un libro da cliccare, in fondo all'Atrium of Fortune: Dalaran Tome|!Si prende e si consegna da Rexxie Copperclutch, vicino all'ingresso delle fogne.",
     [96988] = "Raccogli 6 Cracked Sentry Core~Dalle sentinelle e dai loro resti a terra",
     -- Dire Maul East
+    [8967] = "Usa il Brazier of Beckoning per evocare *Isalien*~Nella sala di Alzzin the Wildshaper, dopo averlo ucciso|Sconfiggila e prendi il pezzo dell'amuleto~Left Piece of Lord Valthalak's Amulet|!Riporta a Bodley anche il braciere.",
+    [8990] = "Usa il Brazier of Beckoning per evocare *Isalien*~Nella sala di Alzzin the Wildshaper, dopo averlo ucciso|Sconfiggila e prendi il pezzo dell'amuleto~Right Piece of Lord Valthalak's Amulet|!Riporta a Bodley anche il braciere.",
     [5526] = "Sconfiggi *Alzzin the Wildshaper*|Prendi un frammento della Felvine~Compare dopo la sua morte|Chiudilo nella Reliquary of Purity~Diventa Sealed Reliquary of Purity",
     [7441] = "Insegui *Pusillin*~Scappa più volte: seguilo fino in fondo|Sconfiggilo e prendi il Book of Incantations|!Lascia anche la Crescent Key, che apre le porte di Dire Maul.",
     [7463] = "Sconfiggi *Hydrospawn*~Hydrospawn Essence",
@@ -116,6 +118,8 @@ addon.DungeonQuestGuides = {
     [94974] = "Porta 4 Thick Leather e 12 Iron Bar~Da un artigiano di gilda o all'asta|!La scorciatoia la apre anche un {ladro|Rogue} con {Scasso|Lockpicking} 255.",
     [94975] = "Raccogli 15 Cultist Ear~Dal Twilight's Hammer|#kroldokStronghold:2",
     -- Lower Blackrock Spire
+    [8966] = "Usa il Brazier of Beckoning per evocare *Mor Grayhoof*~Nella sala di War Master Voone, dopo averlo ucciso|Sconfiggilo e prendi il pezzo dell'amuleto~Left Piece of Lord Valthalak's Amulet|!Riporta a Bodley anche il braciere.",
+    [8989] = "Usa il Brazier of Beckoning per evocare *Mor Grayhoof*~Nella sala di War Master Voone, dopo averlo ucciso|Sconfiggilo e prendi il pezzo dell'amuleto~Right Piece of Lord Valthalak's Amulet|!Riporta a Bodley anche il braciere.",
     [4724] = "Sconfiggi *Halycon*~Nella tana dei worg",
     [4729] = "Usa la gabbia su un Bloodaxe Worg Pup~Ti dà il Caged Worg Pup|!I cuccioli sono nella tana dei worg: non uccideteli tutti.|#lowerBlackrockSpire:4",
     [4742] = "Trova la Unadorned Seal of Ascension~Bottino casuale dei nemici del dungeon|Sconfiggi *Highlord Omokk*~Gemstone of Spirestone|Sconfiggi *War Master Voone*~Gemstone of Smolderthorn|Sconfiggi *Overlord Wyrmthalak*~Gemstone of Bloodaxe|!È la strada per aprire Upper Blackrock Spire.",
@@ -193,6 +197,7 @@ addon.DungeonQuestGuides = {
     [8258] = "Usa il Divination Scryer nella Great Ossuary~È la sala sotterranea di Rattlegore|Sconfiggi gli spiriti che compaiono|Sconfiggi *Death Knight Darkreaver* e prendi la testa~Darkreaver's Head|#scholomance:5",
     [97185] = "Usa il Divination Scryer nella Great Ossuary~È la sala sotterranea di Rattlegore|Sconfiggi le ondate di spiriti~Ognuna teme un sigillo diverso|Sconfiggi Death Knight Darkreaver e prendi Charger's Lost Soul|Libera il cavallo~Usa Charger's Lost Soul sul suo corpo|#scholomance:5|!I sigilli, uno per ondata, sono nella guida del {Paladino|Paladin}, alla missione del cavallo.",
     [8969] = "Usa il Brazier of Beckoning per evocare *Kormok*~Nella sala di Ras Frostwhisper, dopo averlo ucciso|Sconfiggilo e prendi il pezzo dell'amuleto~Left Piece of Lord Valthalak's Amulet|!Riporta a Bodley anche il braciere.",
+    [8992] = "Usa il Brazier of Beckoning per evocare *Kormok*~Nella sala di Ras Frostwhisper, dopo averlo ucciso|Sconfiggilo e prendi il pezzo dell'amuleto~Right Piece of Lord Valthalak's Amulet|!Riporta a Bodley anche il braciere.",
     [9020] = "Sconfiggi *Rattlegore*~Shadowcraft Boots, a Scholomance|Sconfiggi *Baron Rivendare*~Shadowcraft Pants, a Stratholme|Sconfiggi *Cannon Master Willey*~Shadowcraft Spaulders, a Stratholme",
     [9021] = "Sconfiggi *Jandice Barov*~Dreadmist Mantle, a Scholomance|Sconfiggi *Baroness Anastari*~Dreadmist Sandals, a Stratholme|Sconfiggi *Baron Rivendare*~Dreadmist Leggings, a Stratholme",
     [9022] = "Sconfiggi *Kirtonos the Herald*~Boots of Valor, a Scholomance|Sconfiggi *Baron Rivendare*~Legplates of Valor, a Stratholme|Sconfiggi *Warchief Rend Blackhand*~Spaulders of Valor, in Upper Blackrock Spire",
@@ -221,7 +226,8 @@ addon.DungeonQuestGuides = {
     [5848] = "Trova il quadro con le due lune~Nella Scarlet Bastion, nella stanza di Archivist Galford|Prendi Of Love and Family~È dietro l'altro quadro|#stratholme:2",
     [6163] = "Sconfiggi *Ramstein the Gorger* e prendi la testa~Head of Ramstein the Gorger",
     [8945] = "Raggiungi e sconfiggi *Baron Rivendare* entro 45 minuti~Il tempo parte entrando nella parte dei non morti|=Libera Ysida Harmon~È nella gabbia vicino a Rivendare|!Conta il tempo: dite al gruppo che è una corsa.",
-    [8968] = "Usa il Brazier of Beckoning per evocare *Jarien and Sothos*|Sconfiggili e prendi il pezzo dell'amuleto~Left Piece of Lord Valthalak's Amulet|!Riporta a Bodley anche il braciere.",
+    [8968] = "Usa il Brazier of Beckoning per evocare *Jarien and Sothos*~Nella sala di Balnazzar, dopo averlo ucciso|Sconfiggili e prendi il pezzo dell'amuleto~Left Piece of Lord Valthalak's Amulet|!Riporta a Bodley anche il braciere.",
+    [8991] = "Usa il Brazier of Beckoning per evocare *Jarien and Sothos*~Nella sala di Balnazzar, dopo averlo ucciso|Sconfiggili e prendi il pezzo dell'amuleto~Right Piece of Lord Valthalak's Amulet|!Riporta a Bodley anche il braciere.",
     [9019] = "Sconfiggi *Maleki the Pallid*~Devout Sandals, a Stratholme|Sconfiggi *Baron Rivendare*~Devout Skirt, a Stratholme|Sconfiggi *Solakar Flamewreath*~Devout Mantle, in Upper Blackrock Spire",
     [84190] = "Sconfiggi *Maleki the Pallid*~Devout Sandals, a Stratholme|Sconfiggi *Baron Rivendare*~Devout Skirt, a Stratholme|Sconfiggi *Solakar Flamewreath*~Devout Mantle, in Upper Blackrock Spire",
     [84330] = "Sconfiggi *Maleki the Pallid*~Necrotic Runestone|=Trova il Rotting Dwarf Corpse~Vicino all'Undercroft, a Eastern Plaguelands",
@@ -252,6 +258,7 @@ addon.DungeonQuestGuides = {
     [2342] = "Prendi il Garrett Family Treasure~Garrett Family Chest, nella South Common Hall",
     [2418] = "Raccogli 8 Dentrium Power Stone|Raccogli 8 An'Alleum Power Stone|!Le lasciano nani e trogg, anche fuori dal dungeon.",
     -- Upper Blackrock Spire
+    [8995] = "Usa il Brazier of Beckoning per evocare *Lord Valthalak*~Nella sala di The Beast, dopo averla liberata|Usa Lord Valthalak's Amulet sul suo corpo~Prima di uscire dal dungeon|=Parla con lo Spirit of Lord Valthalak~Compare lì, sul posto",
     [4735] = "Usa il Collectronic Module su 8 Rookery Egg~Nella sala delle uova|!Le uova vicine possono schiudersi: avvisate il gruppo.|#upperBlackrockSpire:2",
     [4743] = "Indebolisci Emberstrife~A Dustwallow Marsh, nel Wyrmbog|Appoggia l'Unforged Seal of Ascension davanti a lui|Usa l'Orb of Draconic Energy e fai soffiare il fuoco sul sigillo~Forged Seal of Ascension|!Si fa fuori dal dungeon, in gruppo.",
     [4768] = "Prendi la Darkstone Tablet~A terra nella Rookery, la sala delle uova|#upperBlackrockSpire:2",

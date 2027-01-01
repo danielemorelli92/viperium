@@ -186,6 +186,7 @@ addon.DungeonWalkData.upperBlackrockSpire = {
             bosses = { { 16042, 3070, name = "Lord Valthalak" } },
             way = { "Con il Brazier, nella sala di The Beast" },
             path = { way("548,304 580,312 620,304 632,266") },
+            quests = { { 8995, "usa l'amuleto sul suo corpo, poi parla con lo spirito", true } },
         },
         {
             id = "drakkisath",

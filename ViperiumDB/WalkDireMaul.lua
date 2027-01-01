@@ -254,6 +254,7 @@ addon.DungeonWalkData.direMaulEast = {
             during = { "alzzin" },
             bosses = { { 16097, name = "Isalien" } },
             way = { "Morto Alzzin, usa il Brazier lì" },
+            quests = { { 8967, "prendi il pezzo dell'amuleto" }, { 8990, "prendi il pezzo dell'amuleto" } },
         },
     },
     floors = { { "quarter", "Quartiere" }, { "pool", "Vasca" }, { "conservatory", "Alzzin" } },
