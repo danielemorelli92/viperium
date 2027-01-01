@@ -57,6 +57,13 @@ local function entries()
             end
         end
     end
+    -- What a page made for the joystick keeps only here; `own` is of the chosen row.
+    local view = Page.ui.activeView
+    local more = view and view.more
+    for _, entry in ipairs(type(more) == "function" and more(view) or more or {}) do
+        local part = entry.own and own or page
+        part[#part + 1] = entry
+    end
     while #own + #page > Sheet.most and page[1] do
         table.remove(page)
     end
@@ -164,7 +171,8 @@ function Sheet.open()
     end
     local card, y = Sheet.card, 62
     local _, stop = Page.current()
-    Theme.setText(card.title, own[1] and title(stop) or L.gamepadPage.more)
+    local data = stop and stop.control.data
+    Theme.setText(card.title, own[1] and (title(stop) or data and data.name) or L.gamepadPage.more)
     card.page:SetShown(own[1] ~= nil and page[1] ~= nil)
     local index = 0
     for part, list in ipairs({ own, page }) do

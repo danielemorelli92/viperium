@@ -6331,6 +6331,7 @@ o75298;Large Solid Chest;
 186;28;|185;Tiger Mastery
 187;28;|186;Tiger Mastery
 188;28;|187;Tiger Mastery
+189;30;;Bloodscalp Ears
 190;28;|583;Panther Mastery
 191;28;|190;Panther Mastery
 192;28;|191;Panther Mastery
@@ -6339,7 +6340,10 @@ o75298;Large Solid Chest;
 195;28;|194;Raptor Mastery
 196;28;|195;Raptor Mastery
 197;28;|196;Raptor Mastery
+201;28;;Investigate the Camp
 208;28;188.193.197;Big Game Hunter
+209;37;|189;Skullsplitter Tusks
+213;31;;Hostile Takeover
 232;38;;Errand for Apothecary Zinge
 238;38;|232;Errand for Apothecary Zinge
 243;38;|238;Into the Field
@@ -6436,12 +6440,14 @@ o75298;Large Solid Chest;
 575;26;;Supply and Demand
 576;37;|597;Keep An Eye Out
 577;31;|575;Some Assembly Required
+580;40;;Whiskey Slim's Lost Grog
 581;30;;Hunt for Yenniku
 582;30;|581;Headhunting
 583;28;;Welcome to the Jungle
 584;30;|582;Bloodscalp Clan Heads
 585;30;|584;Speaking with Nezzliok
 586;30;|584;Speaking with Gan'zulah
+587;37;|597;Up to Snuff
 588;30;585.586;The Fate of Yenniku
 589;30;|588;The Singing Crystals
 591;30;|589;The Mind's Eye
@@ -6500,6 +6506,8 @@ o75298;Large Solid Chest;
 692;30;|687;The Lost Fragments
 698;35;;Lack of Surplus
 699;35;|698;Lack of Surplus
+703;33;;Barbecued Buzzard Wings
+705;30;;Pearl Diving
 709;30;;Solution to Doom
 710;35;;Study of the Elements: Rock
 711;35;|710;Study of the Elements: Rock
@@ -6566,6 +6574,7 @@ o75298;Large Solid Chest;
 863;13;|858;The Escape
 864;38;|654;Return to Apothecary Zinge
 865;13;;Raptor Horns
+866;9;;Root Samples
 867;12;;Harpy Raiders
 868;17;;Egg Hunt
 869;9;;Raptor Thieves
@@ -6584,6 +6593,8 @@ o75298;Large Solid Chest;
 891;13;;The Guns of Northwatch
 892;9;|890;The Missing Shipment
 894;10;;Samophlange
+895;11;;WANTED: Baron Longshore
+896;13;;Miner's Fortune
 898;13;;Free From the Hold
 899;14;;Consumed by Hatred
 900;10;|894;Samophlange
@@ -6595,8 +6606,10 @@ o75298;Large Solid Chest;
 913;10;|907;Cry of the Thunderhawk
 914;11;|1490;Leaders of the Fang
 924;9;|809;The Demon Seed
+959;14;;Trouble at the Docks
 962;14;;Serpentbloom
 974;51;;Finding the Source
+977;52;|3783;Are We There, Yeti?
 980;51;|974;The New Springs
 992;38;;Gadgetzan Water Survey
 1000;54;;The New Frontier
@@ -6605,13 +6618,24 @@ o75298;Large Solid Chest;
 1018;54;;The New Frontier
 1048;33;;Into The Scarlet Monastery
 1049;28;;Compendium of the Fallen
+1069;15;;Deepmoss Spider Eggs
 1090;17;;Gerenzo's Orders
 1092;17;|1090;Gerenzo's Orders
+1093;16;;Super Reaper 6000
+1094;16;|1093;Further Instructions
+1095;16;|1094;Further Instructions
+1096;16;|1095;Gerenzo Wrenchwhistle
 1102;29;;A Vengeful Fate
+1104;28;;Salt Flat Venom
+1105;28;;Hardened Shells
+1106;26;1104.1105;Martek the Exiled
+1108;28;|1106;Indurium
 1123;54;|1000.1004.1018;Rabine Saturna
 1124;54;|1123;Wasteland
 1125;54;|1124;The Spirits of Southwind
 1126;54;|1125;Hive in the Tower
+1137;28;|1108;News for Fizzle
+1144;23;;Willix the Importer
 1166;38;;Overlord Mok'Morokk's Concern
 1168;38;;Army of the Black Dragon
 1169;38;;Identifying the Brood
@@ -6625,16 +6649,21 @@ o75298;Large Solid Chest;
 1181;29;|1180;Goblin Sponsorship
 1182;29;|1181;Goblin Sponsorship
 1183;29;|1182;Goblin Sponsorship
+1185;54;|6845;Under the Chitin Was...
 1186;29;|1183;The Eighteenth Pilot
 1187;29;|1186;Razzeric's Tweaking
 1188;29;|1187;Safety First
 1189;29;|1188;Safety First
+1190;29;|1137;Keeping Pace
+1194;29;|1190;Rizzle's Schematics
 1205;35;;Deadmire
+1221;20;;Blueleaf Tubers
 1238;30;;The Lost Report
 1239;30;|1238;The Severed Head
 1240;30;|1239;The Troll Witchdoctor
 1261;30;|1240;Marg Speaks
 1262;30;|1261;Report to Zor
+1270;30;;Stinky's Escape
 1318;56;;Unfinished Gordok Business
 1358;10;|1359;Sample for Helbrim
 1359;10;|3221;Zinge's Delivery
@@ -6663,6 +6692,7 @@ o75298;Large Solid Chest;
 1480;25;;The Corrupter
 1481;25;|1480;The Corrupter
 1482;25;|1481;The Corrupter
+1483;16;;Ziz Fizziks
 1484;25;|1482;The Corrupter
 1485;1;;Vile Familiars
 1486;13;;Deviate Hides
@@ -6670,6 +6700,8 @@ o75298;Large Solid Chest;
 1488;25;|1484;The Corrupter
 1489;12;|880;Hamuul Runetotem
 1490;12;|1489;Nara Wildmane
+1491;13;|865;Smart Drinks
+1492;9;;Wharfmaster Dizzywig
 1498;10;;Path of Defense
 1499;1;|1470.1485;Vile Familiars
 1502;10;|1498.1819;Thun'grim Firegaze
@@ -6681,6 +6713,9 @@ o75298;Large Solid Chest;
 1531;30;;Call of Air
 1532;30;;Call of Air
 1560;40;;Tooga's Quest
+1690;40;;Wastewander Justice
+1691;40;|1690;More Wastewander Justice
+1707;40;;Water Pouch Bounty
 1712;30;;Cyclonian
 1713;30;|1712;The Summoning
 1740;20;;The Orb of Soran'ruk
@@ -6711,9 +6746,14 @@ o75298;Large Solid Chest;
 2339;37;|2338;Find the Gems and Power Source
 2340;37;|2339;Deliver the Gems
 2341;40;|2340;Necklace Recovery, Take 3
+2418;30;;Power Stones
+2605;44;;The Thirsty Goblin
+2606;44;|2605;In Good Taste
 2621;45;|2784;The Disgraced One
 2622;45;|2621;The Missing Orders
 2623;45;|2622;The Swamp Talker
+2641;44;|2606;Sprinkle's Secret Ingredient
+2661;44;|2641;Delivery for Marin
 2681;45;|2801;The Stones That Bind Us
 2701;45;|2702;Heroes of Old
 2702;45;|2681;Heroes of Old
@@ -6736,6 +6776,7 @@ o75298;Large Solid Chest;
 2771;40;|2764;A Good Head On Your Shoulders
 2772;40;|2764;The World At Your Feet
 2773;40;|2764;The Mithril Kid
+2781;39;;WANTED: Caliph Scorpidsting
 2782;42;|2742;Rin'ji's Secret
 2784;45;;Fall From Grace
 2801;45;|2623;A Tale of Sorrow
@@ -6751,8 +6792,11 @@ o75298;Large Solid Chest;
 2860;30;2858.2859;Master of the Wild Leather
 2862;39;;War on the Woodpaw
 2863;39;|2862;Alpha Strike
+2864;40;;Tran'rek
+2865;40;;Scarab Shells
 2873;40;;Stoley's Shipment
 2874;40;|2873;Deliver to MacKinley
+2875;40;;WANTED: Andre Firebeard
 2882;40;;Cuergo's Gold
 2902;39;|2863;Woodpaw Investigation
 2903;39;|2902;The Battle Plans
@@ -6787,6 +6831,7 @@ o75298;Large Solid Chest;
 3301;10;|880;Mura Runetotem
 3321;40;2771.2772.2773;Did You Lose This?
 3341;37;;Bring the End
+3362;45;;Thistleshrub Valley
 3373;48;;The Essence of Eranikus
 3376;3;;Break Sharptusk!
 3379;46;;Shadoweaver
@@ -6810,12 +6855,15 @@ o75298;Large Solid Chest;
 3520;40;;Screecher Spirits
 3527;40;|3520;The Prophecy of Mosh'aru
 3528;40;|4787;The God Hakkar
+3601;47;;Kim'jael Indeed!
 3602;45;|3511;Azsharite
 3621;45;|3602;The Formation of Felbane
 3625;45;|3621;Enchanted Azsharite Fel Weaponry
 3626;45;|3625;Return to the Blasted Lands
 3627;45;|3626;Uniting the Shattered Amulet
 3628;45;|3627;You Are Rakh'likh, Demon
+3721;45;648.836.2767;An OOX of Your Own
+3783;52;;Are We There, Yeti?
 3821;48;;Dreadmaul Rock
 3822;48;|3821;Krom'Grul
 3844;47;;It's a Secret to Everybody
@@ -6875,7 +6923,9 @@ o75298;Large Solid Chest;
 4494;50;|32.7732;March of the Silithid
 4496;50;|4494;Bungle in the Jungle
 4501;49;;Beware of Pterrordax
+4502;49;;Volcanic Activity
 4503;49;;Shizzle's Flyer
+4504;48;;Super Sticky
 4507;50;|4496;Pawn Captures Queen
 4509;50;|4507;Calm Before the Storm
 4511;50;|4509;Calm Before the Storm
@@ -6903,7 +6953,7 @@ o75298;Large Solid Chest;
 4867;55;;Urok Doomhowl
 4882;52;;Guarding Secrets
 4883;52;|4882;Guarding Secrets
-4903;55;;Warlord's Command
+4903;55;98325;Warlord's Command
 4941;55;|4903;Eitrigg's Wisdom
 4961;35;1799.4962;Cleansing of the Orb of Orahil
 4962;35;;Shard of a Felhound
@@ -6918,16 +6968,19 @@ o75298;Large Solid Chest;
 4984;51;;The Wildlife Suffers Too
 4985;51;|4984;The Wildlife Suffers Too
 4987;51;|4985;Glyphed Oaken Branch
+5021;50;;Better Late Than Never
 5047;57;;Pip Quickwit, At Your Service!
 5054;53;;Ursius of the Shardtooth
 5055;53;|5054;Brumeran of the Chillwind
 5056;53;|5055;Shy-Rotam
 5057;53;|5056;Past Endeavors
+5058;52;;Mrs. Dalson's Diary
 5060;52;;Locked Away
 5063;57;|5047;Cap of the Scarlet Savant
 5065;40;|3528;The Lost Tablets of Mosh'aru
 5067;57;|5047;Leggings of Arcana
 5068;57;|5047;Breastplate of Bloodthirst
+5082;52;;Threat of the Winterfall
 5083;52;;Winterfall Firewater
 5084;52;|5083;Falling to Corruption
 5085;52;|5084;Mystery Goo
@@ -6938,10 +6991,12 @@ o75298;Large Solid Chest;
 5103;55;;Hot Fiery Death
 5121;52;|5087;High Chief Winterfall
 5122;55;;The Medallion of Faith
+5123;52;|5087;The Final Piece
 5124;55;|5103;Fiery Plate Gauntlets
 5125;55;|5122;Aurius' Reckoning
 5126;55;;Lorax's Tale
 5127;55;|5126;The Demon Forge
+5128;52;|5123;Words of the High Chief
 5149;50;;Pamela's Doll
 5152;50;|5149;Auntie Marlene
 5153;50;|5152;A Strange Historian
@@ -6953,6 +7008,7 @@ o75298;Large Solid Chest;
 5160;57;;The Matron Protectorate
 5161;57;|5160;Wrath of the Blue Flight
 5162;57;|5161;Wrath of the Blue Flight
+5163;52;|977;Are We There, Yeti?
 5164;57;|5162;Catalogue of the Wayward
 5165;48;|5159;Dousing the Flames of Protection
 5166;57;|5164;Breastplate of the Chromatic Flight
@@ -6964,6 +7020,8 @@ o75298;Large Solid Chest;
 5204;49;|5203;Retribution of the Light
 5206;50;5168.5181;Marauders of Darrowshire
 5210;50;|5154;Brother Carlin
+5212;55;;The Flesh Does Not Lie
+5213;55;|5212;The Active Agent
 5214;55;;The Great Ezra Grimm
 5228;50;|5096;The Scourge Cauldrons
 5229;50;|5228;Target: Felstone Field
@@ -6990,6 +7048,8 @@ o75298;Large Solid Chest;
 5382;55;;Doctor Theolen Krastinov, the Butcher
 5384;55;|5515;Kirtonos the Herald
 5385;49;|5204;The Remains of Trey Lightforge
+5401;50;;Argent Dawn Commission
+5405;50;;Argent Dawn Commission
 5461;57;|5384;The Human, Ras Frostwhisper
 5462;57;|5461;The Dying, Ras Frostwhisper
 5463;57;|5462;Menethil's Gift
@@ -6997,13 +7057,24 @@ o75298;Large Solid Chest;
 5465;57;|5464;Soulbound Keepsake
 5466;57;|5465;The Lich, Ras Frostwhisper
 5501;33;;Bone Collector
+5503;50;;Argent Dawn Commission
+5504;55;;Mantles of the Dawn
+5513;55;;Mantles of the Dawn
 5515;55;|5382;Krastinov's Bag of Horrors
+5517;55;;Chromatic Mantle of the Dawn
+5518;56;;The Gordok Ogre Suit
 5522;57;|4735;Leonid Barthalomew
+5524;55;;Chromatic Mantle of the Dawn
+5525;57;;Free Knot!
 5526;56;|5527;Shards of the Felvine
 5527;56;;A Reliquary of Purity
+5529;55;;Plagued Hatchlings
+5531;57;|5522;Betina Bigglezink
+5534;47;|3601;Kim'jael's "Missing" Equipment
 5542;52;;Demon Dogs
 5543;52;;Blood Tinged Skies
 5544;52;;Carrion Grubbage
+5561;30;;Kodo Roundup
 5721;55;|5941;The Battle of Darrowshire
 5722;9;;Searching for the Lost Satchel
 5724;9;|5722;Returning the Lost Satchel
@@ -7013,8 +7084,10 @@ o75298;Large Solid Chest;
 5728;9;|5727;Hidden Enemies
 5729;9;|5728;Hidden Enemies
 5730;9;|5729;Hidden Enemies
+5741;30;;Sceptre of Light
 5742;52;5542.5543.5544;Redemption
 5781;52;|5742;Of Forgotten Memories
+5821;30;;Bodyguard for Hire
 5845;52;|5781;Of Lost Honor
 5846;52;|5845;Of Love and Family
 5848;52;|5846;Of Love and Family
@@ -7023,11 +7096,17 @@ o75298;Large Solid Chest;
 5863;44;;The Dunemaul Compound
 5941;50;|5206;Return to Chromie
 5942;50;|5721;Hidden Treasures
+5943;32;;Gizelton Caravan
 5944;52;|5862;In Dreams
+6021;50;;Zaeldarr the Outcast
 6022;54;;To Kill With Purpose
 6024;54;;Hameya's Plea
 6026;54;;That's Asking A Lot
+6027;30;|5741;Book of the Ancients
+6029;50;;The Everlook Report
+6030;50;;Duke Nicholas Zverenhoff
 6031;50;;Runecloth
+6032;50;;Sacred Cloth
 6041;54;|6026;When Smokey Sings, I Get Violent
 6042;54;;Un-Life's Little Annoyances
 6133;54;;The Ranger Lord's Behest
@@ -7040,8 +7119,13 @@ o75298;Large Solid Chest;
 6148;56;|6147;The Scarlet Oracle, Demetria
 6163;56;6135.6136;Ramstein
 6421;14;;Boulderslide Ravine
+6441;21;;Satyr Horns
 6481;14;|6421;Earthen Arise
 6561;18;;Blackfathom Villainy
+6562;17;;Trouble in the Deeps
+6563;17;;The Essence of Aku'Mai
+6564;17;;Allegiance to the Old Gods
+6565;17;|6564;Allegiance to the Old Gods
 6566;55;|4974;What the Wind Carries
 6567;55;|6566;The Champion of the Horde
 6568;55;|6567;The Testament of Rexxar
@@ -7062,13 +7146,18 @@ o75298;Large Solid Chest;
 6824;60;|6823;Hands of the Enemy
 6844;54;|1126;Umber, Archivist
 6845;54;|6844;Uncovering Past Secrets
+6921;21;;Amongst the Ruins
 6922;21;;Baron Aquanis
 7003;45;;Zapped Giants
 7028;41;;Twisted Evils
 7029;41;;Vyletongue Corruption
 7064;45;;Corruption of Earth and Seed
+7066;45;;Seed of Life
 7067;39;;The Pariah's Instructions
 7068;39;;Shadowshard Fragments
+7082;51;;The Graveyards of Alterac
+7101;51;;Towers and Bunkers
+7124;51;;Capture a Mine
 7142;58;;The Battle for Alterac
 7161;51;;Proving Grounds
 7163;51;|7161;Rise and Be Recognized
@@ -7078,6 +7167,10 @@ o75298;Large Solid Chest;
 7167;51;|7166;The Eye of Command
 7181;51;;The Legend of Korrak
 7201;50;|3906;The Last Element
+7224;51;;Enemy Booty
+7241;51;;In Defense of Frostwolf
+7281;51;;Brotherly Love
+7302;51;;Fallen Sky Lords
 7441;54;;Pusillin and the Elder Azj'Tordin
 7461;56;;The Madness Within
 7486;60;|6824;A Hero's Reward
@@ -7120,10 +7213,12 @@ o75298;Large Solid Chest;
 7703;60;;Unfinished Gordok Business
 7704;45;;Look at the Size of It!
 7721;45;;Fuel for the Zapping
+7722;45;;What the Flux?
 7723;45;;Curse These Fat Fingers
 7724;45;;Fiery Menace!
 7727;45;;Incendosaurs? Whateverosaur is More Like It
 7728;45;;STOLEN: Smithing Tuyere and Lookout's Spyglass
+7729;45;;JOB OPPORTUNITY: Culling the Competition
 7730;39;|2903;Zukk'ash Infestation
 7731;39;|2903;Stinglasher
 7732;39;7730.7731;Zukk'ash Report
@@ -7150,8 +7245,12 @@ o75298;Large Solid Chest;
 7929;1;;Darkmoon Elementals Deck
 7940;55;;1200 Tickets - Orb of the Darkmoon
 7981;55;;1200 Tickets - Amulet of the Darkmoon
+8121;60;;Take Four Bases
+8122;60;;Take Five Bases
 8152;53;|7790;Rapid Escape
 8153;50;;Courser Antlers
+8162;20;;Cut Arathor Supply Lines
+8171;20;;The Battle for Arathi Basin!
 8181;40;|4788;Confront Yeh'kinya
 8193;1;;Master Angler
 8221;1;;Rare Fish - Keefer's Angelfish
@@ -7171,15 +7270,23 @@ o75298;Large Solid Chest;
 8258;60;|7667;The Darkreaver Menace
 8272;51;|7142;Hero of the Frostwolf
 8273;42;|2782;Oran's Gratitude
+8276;54;;Taking Back Silithus
 8277;54;;Deadly Desert Venom
 8278;54;|8277;Noggle's Last Hope
 8279;54;|8285;The Twilight Lexicon
+8280;54;;Securing the Supply Lines
+8281;54;|8280;Stepping Up Security
 8282;54;|8278;Noggle's Lost Satchel
 8283;54;;WANTED: Deathclasp, Terror of the Sands
 8284;54;;The Twilight Mystery
 8285;54;|8284;The Deserter
+8286;60;;What Tomorrow Brings
 8287;54;|8279;A Terrible Purpose
+8288;60;|8286;Only One May Rise
+8301;60;|8288;The Path of the Righteous
+8303;60;|8301;Anachronos
 8304;58;;Dearest Natalia
+8305;60;|8303;Long Forgotten Memories
 8306;58;|8304;Into The Maw of Madness
 8308;58;;Brann Bronzebeard's Lost Letter
 8309;58;|8304;Glyph Chasing
@@ -7187,9 +7294,22 @@ o75298;Large Solid Chest;
 8314;58;8309.8310;Unraveling the Mystery
 8315;58;|8314;The Calling
 8316;58;|8315;Armaments of War
+8318;57;;Secret Communication
 8320;60;;Twilight Geolords
 8321;60;|8320;Vyral the Vile
+8331;60;;Aurel Goldleaf
+8332;60;;Dukes of the Council
+8341;60;;Lords of the Council
+8343;60;;Goldleaf's Discovery
+8348;60;|8332;Signet of the Dukes
+8349;60;|8332;Bor Wildmane
+8351;60;|8341;Bor Wishes to Speak
+8352;60;|8341;Scepter of the Council
+8361;60;;Abyssal Contacts
+8365;40;;Pirate Hats Ahoy!
 8366;40;;Southsea Shakedown
+8367;51;;For Great Honor
+8368;10;;Battle of Warsong Gulch
 8376;58;|8315;Armaments of War
 8377;58;|8315;Armaments of War
 8378;58;|8315;Armaments of War
@@ -7210,12 +7330,23 @@ o75298;Large Solid Chest;
 8425;50;|8424;Voodoo Feathers
 8460;45;;Timbermaw Ally
 8461;45;;Deadwood of the North
+8462;45;|8460;Speak to Nafien
 8464;45;;Winterfall Activity
+8465;45;|8461;Speak to Salfa
+8470;45;;Deadwood Ritual Totem
+8471;50;;Winterfall Ritual Totem
 8481;45;;The Root of All Evil
+8519;60;|8305;A Pawn on the Eternal Board
 8551;35;;The Captain's Chest
 8552;40;;The Monogrammed Sash
 8553;40;|8552;The Captain's Cutlass
 8554;40;|615.8553;Facing Negolash
+8555;60;|8519;The Charge of the Dragonflights
+8575;60;|8555;Azuregos's Magical Ledger
+8576;60;|8575;Translating the Ledger
+8584;60;|8576;Never Ask Me About My Business
+8585;60;|8584;The Isle of Dread!
+8586;60;|8585;Dirge's Kickin' Chimaerok Chops
 8769;40;;A Ticking Present
 8869;50;;Sweet Serenity
 8921;58;|8923;The Ectoplasmic Distiller
@@ -7284,6 +7415,7 @@ o75298;Large Solid Chest;
 86777;47;|86791;Master Feardred
 86791;47;|86752;Missing Blackmaw Scouts
 86792;47;|86791;Thinning Their Forces
+86796;47;;Later, Satyr
 86797;47;86777.86792;Return to Rageroar
 86798;47;|86797;Timbermaw Reinforcements
 86799;47;;Encroaching Corruption
@@ -7315,6 +7447,7 @@ o75298;Large Solid Chest;
 91611;50;|91610;Deadliest Catch
 91685;45;|91569;Ley of the Land
 91696;54;|91698;Open Season
+91697;54;|93831;Meet the Elders
 91698;54;|93952;Barkskin Breakout
 91754;54;;Rub Some Dirt In It
 91755;54;;Leaves to Ligatures
@@ -7338,6 +7471,7 @@ o75298;Large Solid Chest;
 92100;54;;Anywhere But Here
 92101;54;|96550;Lifted by Legacy
 92102;54;|92101;Praise
+92111;54;|93952;Of Friend and Fur
 92169;54;|90647;Paying Back the Pact
 92171;54;|93773;Taking to New Heights
 92317;54;|96939;Stolen Life
@@ -7385,6 +7519,8 @@ o75298;Large Solid Chest;
 92700;4;|92579;The Grand Skyseer
 92703;5;|92693;Deliver the News
 92743;30;|1369;A Conqueror's Crown
+92754;30;|1369;A New Need for Shadow Protection
+92755;30;|1370;Mysterious Mysticism
 92814;30;|1370;I Need a Tailor
 92817;30;|1370;Leather Technique
 92818;30;|1369;Big, No, MASSIVE Iron Axes
@@ -7418,17 +7554,21 @@ o75298;Large Solid Chest;
 93066;35;92893.92894;Bristleback Retreat
 93072;35;|93066;Long-Term Solutions
 93122;35;93058.93062;Checking Things Out
+93125;35;93058.93062;Going Home
 93127;54;|93407;Summit Sentries
 93128;35;|93122;Khan Jehn
 93129;35;|93066;Threat of Starvation
 93159;8;;The Strange Hermit
 93161;1;;The Ancient Hilt
+93163;40;;None
 93165;8;|94484.94493;Mercy Falls on Deaf Ears
 93172;8;|93159;Free the Hollows
 93188;35;93072.93129;Return to Orgrul
 93196;35;|93188;Khan Jehn
 93197;56;;Mending Communications
+93225;30;;Carved Centaur Totems
 93269;56;|93406;Top of the Post
+93314;60;;The Gods of the Summit
 93320;6;|92871;Tower Defense
 93341;35;|93394;Forlorn Gardens
 93394;35;|93016;Meeting the Magister
@@ -7438,6 +7578,7 @@ o75298;Large Solid Chest;
 93444;56;92329.92533.93407;Bait the Beast
 93450;35;|93394;Phantasmal Problems
 93510;54;|96550;Wake Memories
+93521;57;;Challenger of the Gods
 93546;35;|93450;Spectral Iron Ore
 93547;57;|93407;A Thorny Solution
 93551;54;|93510;Praise
@@ -7459,18 +7600,36 @@ o75298;Large Solid Chest;
 93773;54;|95006;The Pact
 93786;35;;A Message in Blood
 93787;36;;Food for the Taking
+93788;36;;Borrowed Blades
+93825;54;|91697;Barkbound Blessings
+93826;54;|91697;Deal Dread to Deadwood
+93827;54;|91697;Windswept Wards
+93828;54;;Herbs of the Hollow
 93830;54;;Water of Hyjal
+93831;54;|92111;Sweetpaw Jam
+93832;54;;Shatter the Stonewatchers
+93833;54;;Wicked Wisdom
+93834;54;;Burrow Beetles
 93848;54;|92833;Work Well Done
 93926;5;|92528;The Western Watch
 93927;5;|93926;A Last Request
 93952;54;;Balance Through Strength
 93958;7;|92947;The Inner Sanctum
 93971;36;;Farholde Scouting Report
+93976;36;|93788;The Goblin Trader
 94411;4;|92595;Meddlesome Mages
 94479;54;;One Person's Trash
 94483;36;93786.93787;Show Them How It's Done
 94484;8;;Unnerving Silence
+94485;8;|94484.94493;Tears of the Lady
+94486;8;|94484.94493;Feathers for Binding
+94487;8;|94484.94493;Unwanted and Unworthy
+94488;8;94485.94486.94487;The Ties That Bind
+94489;8;94485.94486.94487;The Wounds of Betrayal
+94490;9;94485.94486.94487;Ripped Missive
+94491;8;|94490;The Fate of the Den
 94493;8;;A Sacrifice in Vain
+94504;54;|92111;Barkskin Beginnings
 94533;36;|96109;Snargl's Snout
 94556;36;;Jom-jom's Escape
 94568;6;|92644;The Cult's True Plans
@@ -7488,6 +7647,9 @@ o75298;Large Solid Chest;
 94745;38;|94744;Carving a Path
 94748;38;|94744;Break Their Chains
 94768;38;94745.94748;Bring Me His Head
+94872;30;|93225;Buying Friendship: Magram
+94873;30;|93225;Buying Friendship: Gelkis
+94895;36;;Lost Shipping Crate
 94962;36;|94739;Bloodmaster's Ring
 94964;36;|94962;Bloodmaster's Ring
 94965;36;|94737;Bloodmaster's Ring
@@ -7500,11 +7662,19 @@ o75298;Large Solid Chest;
 95036;20;|95034;A Moon-Kissed Blade
 95063;36;|94965;Bloodmaster's Ring
 95107;54;;Deeproar Down
+95108;54;;Mystic Mix
 95111;20;|95036;An Underrated Talent
+95118;36;;Saltwater Savages
+95119;38;;Unfriendly Competition
 95120;36;;WANTED: Old Rot-Chum
+95121;36;;A Taste of the Sea
+95122;38;|95119;Unchecked Expansion
+95123;38;|95119;A Blast Ye Scurvy Dogs!
+95124;38;|95123;Admiral Lamora
 95125;20;|95111;Ott's Masterwork
 95126;20;|95125;The Moonsilver Blade
 95140;20;|95126;Old Fire-Eye
+95165;38;|95123;See Ya, Scallywags!
 95183;38;95424.95425;Step One: Rock
 95216;16;|451;The New Plague
 95217;7;;The Quarry's Smith
@@ -7515,15 +7685,27 @@ o75298;Large Solid Chest;
 95278;38;|94768;It Is Time, Brother...
 95284;48;;The Elite of the Elite
 95285;48;|95284;Right Place, Wrong Time
+95288;38;|93976;Smuggler's Paradise
+95293;38;|95288;Smuggler's Special
+95294;38;|95293;Smuggler's Bargain
+95295;36;|95294;I Know a Guy
+95296;36;|95294;Shipping and Handling
 95309;48;|95285;No Orc Left Behind
+95312;36;|95383;Coming to Collect
 95316;54;95380.96262;The Experimental Method
 95317;54;;Notation, Notation, Notation
 95318;54;|95320;Taste of Ash
 95319;54;|95318;Crystalline Collection
 95320;54;;A Curious Question
+95321;36;|95312;Tazzik's Dues
+95322;36;|95295;Get the Goods
+95325;36;|95322;We've Been Robbed!
+95326;36;|95325;The Big Payback
+95327;36;|95326;All's Well That Ends Well
 95378;54;|95319;The Hydra's Head
 95379;54;|95319;A Revenge So Sweet
 95380;54;|95317;A Prolific Source
+95383;36;|95296;Shipping and Handling
 95384;32;;Partial Mystical Notes
 95385;35;;Torn Mystical Scroll
 95417;36;|94727;The Purple Ones
@@ -7537,6 +7719,7 @@ o75298;Large Solid Chest;
 95432;36;|95431;Rise Up!
 95433;36;|95432;Death to the Executioner
 95454;48;|95309;The Honor of the Kor'kron
+95472;36;|95321;Consolation Prize
 95483;48;|96369;Thrall Needs to Know
 95494;14;;Bruised Pride and Lion Hides
 95495;14;95494.95507;The Hermit Tanner
@@ -7561,6 +7744,7 @@ o75298;Large Solid Chest;
 95882;38;;WANTED: Scoutmaster Vargas
 95928;55;;Crystalline Elements
 95981;10;|482;Watching the Roads
+95982;36;;Not My Circus
 95992;38;;WANTED: Ghostmaw
 96003;54;|92960;Drawing Down the Malevolent
 96010;35;|92914;Fragments of the Pylons
@@ -7576,19 +7760,31 @@ o75298;Large Solid Chest;
 96136;30;;Call of Air
 96204;18;|91862;The Windshaper's Wrath
 96209;54;|92612;The Ancient, Orokai
+96241;23;;Talkin' bout Toxins, Mon
 96252;55;;Tarnished Treasures
 96255;54;|96435;Amalgamated Marrow
+96259;23;;Defending the Dead
+96260;23;;Stronger than Steel
 96262;54;|95317;Prickly Pinecones
+96265;60;;Secret of the Barrow Deeps
 96321;54;;The Dying God
 96322;54;96255.95379;A Revenge Now Bitter
 96332;48;|95285;A Little Payback
 96334;48;|95285;Blood Red Bandanas
+96335;48;;The Man in the Iron Chains
+96337;48;|96335;More Valuable Than Gold
 96369;48;|95454;Bad News for Folkar
+96379;48;|96337;State Secrets
 96395;10;;An Ancient Grudge
 96403;10;;Important Heirlooms
 96435;54;|95378;A Fitting End
 96550;54;|92100;Battle Recall
 96558;56;|93567;Soldier's Solace
+96666;54;;Burrow Bonding
+96774;30;;Ancient Gurubashi Idol
+96775;42;;Zum'rah's Head
+96776;43;;An'she's Radiance
+96830;54;;Farsight Guided
 96874;6;;This Is Spinal Axe
 96895;10;;The Argent Emissary
 96896;10;|96899;A Righteous Cause
@@ -7614,14 +7810,19 @@ o75298;Large Solid Chest;
 97010;56;|97009;Blind Vengeance
 97029;1;|93161;Eluvi'ana
 97049;55;;Essence of Seeping Slimes
+97196;34;;The Coldbringer's Eye
+97197;46;;Fragment of the Firelands
+97198;52;;Blackmaw Magic
 97223;5;;Bloodtalon Matriarch
 97225;4;;Forgotten Loa Idols
+97235;60;;A Ring of Gems
 97243;10;;Call of Fire
 97244;10;|97243;Call of Fire
 97245;10;|97244;Call of Fire
 97246;5;;Meal Appeal
 97249;5;|97246;Favorite Food
 97250;18;;Wrongly Blamed, Justly Corrected
+97253;9;;Parts and Pieces
 97257;10;|97245;Call of Fire
 97264;55;;Shardtooth Pulling
 97270;55;;Brawl at the Maul
@@ -7639,6 +7840,8 @@ o75298;Large Solid Chest;
 97411;58;;An Earnest Proposition
 97412;58;|8978;Just Compensation
 97490;56;;Halt the Hail
+97530;40;;Dunemaul Dues
+97534;40;;Gritty Business
 97558;6;;Hides for the Forsaken
 97821;37;;Mirage Mirror
 97986;53;|8152;Argent Arbiter
@@ -7647,9 +7850,21 @@ o75298;Large Solid Chest;
 98109;53;|97986;Bleeding Edge
 98203;45;;Witch Doctor Ti'ik
 98205;39;;Whelps are the Worst!
+98215;39;;Dragon Scales, Post Burnt Tails
+98231;39;;Active Ingredient
+98248;10;;Shipping Label
 98298;9;|99;Arugal's Folly
+98325;55;;Blood and Thunder
+98477;48;;Unstable Magic
 98545;10;|96896;Leonid's Letter
 98823;24;|95664;Earthen Echo
+98887;30;;Conflict at Darkspear Islands
+98889;40;;Conflict at Darkspear Islands
+98891;50;;Conflict at Darkspear Islands
+98893;60;;Conflict at Darkspear Islands
+98894;60;|98887.98889.98891.98893;Conflict at Darkspear Islands
+98908;50;;The Battle for Darkspear Islands!
+98919;50;;Conquering the Island
 99048;9;;A Missing Hand
 99049;9;|99048;Threat from Below
 99051;9;|99049;Threat from Below
@@ -7664,7 +7879,11 @@ o75298;Large Solid Chest;
 99187;50;;The Reliquary of Tyr
 99233;55;;Brawl at the Maul
 99234;55;;Brawl at the Maul
+99600;60;|93314;The Darkness Below
+99602;60;|99600;The Wild King Must Die
 99670;54;|92833;Return to Jereman
+100361;1;|98248;You're Hired!
+100363;1;|100361;Special Deliveries
 ]],
     spots = [[
 d10077;1428:z0Z

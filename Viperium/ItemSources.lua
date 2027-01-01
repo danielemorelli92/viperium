@@ -158,6 +158,23 @@ function Sources.chain(platform, id)
     return waiting, passed
 end
 
+--- Whether nothing that comes before `id` is left to do: `nextQuest` counts none.
+--- Only the quests right before it are asked about, without following the chain.
+function Sources.free(platform, id)
+    local log = platform.api.C_QuestLog or {}
+    local entry = Sources.quest(id)
+    local list = entry and entry.before or {}
+    local missing = 0
+    for _, other in ipairs(list) do
+        if platform:read(log.IsQuestFlaggedCompleted, other) ~= true then
+            missing = missing + 1
+        elseif entry.any then
+            return true
+        end
+    end
+    return missing == 0
+end
+
 --- The quest to do now to reach `id`, and how many come before `id` from there
 --- on, that one included.
 function Sources.nextQuest(platform, id)

@@ -62,7 +62,7 @@ function Quests.pickup(core, activity)
     for _, id in ipairs(Catalogue.questIDs(byKey)) do
         if Catalogue.quest(id).objective then
             local offer = Activities.catalogueOffer(platform, id, member, level, faction)
-            if offer then
+            if offer and addon.QuestNeeds.met(platform, id) then
                 rows[#rows + 1] =
                     { id = id, name = offer.name, npc = offer.npc, map = offer.map, pickup = true }
             end

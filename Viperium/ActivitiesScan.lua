@@ -264,10 +264,12 @@ function Scan:requestQuest(id)
     self.requests[id] = previous
 end
 
--- Whether an offer is one that the character can take and nothing else shows.
+-- Whether an offer is one that the character can take and nothing else shows. What
+-- the client offers itself asks for nothing more.
 function Scan:suggests(offer)
     return not self.guided[offer.id]
         and not self.seen[offer.id]
+        and (offer.source ~= "catalogue" or addon.QuestNeeds.met(self.platform, offer.id))
         and Reader.canSuggest(self.platform, offer, self.member, self.level, self.faction)
 end
 
@@ -641,6 +643,7 @@ function Scan:planZones()
     local function possible(fact)
         return not self.guided[fact.id]
             and not DungeonCatalogue.quest(fact.id)
+            and addon.QuestNeeds.met(platform, fact.id)
             and Reader.canSuggest(
                 platform,
                 { id = fact.id, source = "zone", zoneFact = fact },

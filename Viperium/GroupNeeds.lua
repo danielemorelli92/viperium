@@ -129,7 +129,7 @@ local function readDungeon(core, activity)
             needs.quests[#needs.quests + 1] = { id = quest.id, name = quest.name }
         end
         for _, quest in ipairs(row.preparation) do
-            if not quest.chain then
+            if not quest.chain and addon.QuestNeeds.met(core.platform, quest.id) then
                 needs.pickup[#needs.pickup + 1] =
                     { id = quest.id, name = quest.name, npc = quest.npc, map = quest.map }
             end

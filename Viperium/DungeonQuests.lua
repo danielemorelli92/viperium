@@ -354,16 +354,39 @@ local function questName(entry)
     return Widgets.display(entry.name)
 end
 
+-- What the giver wants before offering a quest, each once: a chain can ask the
+-- same twice. A dungeon to enter has its entrance as place.
+local function addNeeds(steps, entry, seen)
+    for _, need in ipairs(entry.needs or {}) do
+        if not seen[need.title] then
+            seen[need.title] = true
+            local doors = need.dungeon and addon.DungeonEntrance.data(need.dungeon)
+            local door = doors and doors.doors[1]
+            local point = door and door[#door]
+            steps[#steps + 1] = {
+                kind = "need",
+                need = need,
+                title = need.title,
+                meta = need.meta,
+                place = point and { map = point[1], x = point[2], y = point[3], inside = need.dungeon }
+                    or nil,
+                state = "todo",
+            }
+        end
+    end
+end
+
 --- The steps of a quest, the prequests first: { kind, title, meta?, state,
---- note?, boss?, quest?, place? }. `entry` comes from DungeonPlan.
+--- note?, boss?, quest?, need?, place? }. `entry` comes from DungeonPlan.
 function Quests.steps(platform, entry)
     local guide, steps = Quests.guide(entry.id), {}
     local waiting = entry.before or {}
-    local shown = #waiting > before + 1 and before or #waiting
+    local shown, asked = #waiting > before + 1 and before or #waiting, {}
     for index = 1, shown do
         local previous = waiting[index]
         local text = previous.stage == "ready" and L.dungeonQuestBeforeReady or L.dungeonQuestBefore
-        steps[index] = {
+        addNeeds(steps, previous, asked)
+        steps[#steps + 1] = {
             kind = "before",
             quest = previous,
             place = Quests.place(previous),
@@ -387,6 +410,7 @@ function Quests.steps(platform, entry)
             state = "todo",
         }
     end
+    addNeeds(steps, entry, asked)
     steps[#steps + 1] = takeStep(platform, entry, guide)
     local work = {}
     for _, row in ipairs(guide and guide.work or {}) do
@@ -418,7 +442,7 @@ function Quests.steps(platform, entry)
 end
 
 local stagePlaces = { ready = "finish", active = "work" }
-local kindPlaces = { take = "start", hand = "finish", work = "work" }
+local kindPlaces = { take = "start", need = "work", hand = "finish", work = "work" }
 
 --- The places to show on a map: where the next step is done and, before it is
 --- taken, who gives the quest. The number is the one of the step, and two
@@ -465,6 +489,8 @@ function Quests.state(entry)
         return L.specialFromLevel:format(entry.minimum), "waiting"
     elseif entry.after then
         return L.dungeonQuestStates.later, "waiting"
+    elseif entry.needs then
+        return L.dungeonQuestNeeds, "waiting"
     end
     return L.dungeonQuestStates.offer, "offer"
 end
@@ -481,6 +507,8 @@ local function about(platform, entry)
         return guide and guide.work[1] and guide.work[1].title or L.activityDetailInJournal
     elseif entry.after then
         return L.planAfter:format(Widgets.display(entry.after))
+    elseif entry.needs then
+        return entry.needs[1].title
     elseif entry.within then
         return addon.joined(npcName(entry.npc), L.dungeonQuestInside)
     end
@@ -495,7 +523,9 @@ function Quests.single(platform, entry)
     if first then
         -- A chain often keeps one name: then who gives it says more.
         first = L.dungeonQuestFirst:format(
-            first.name ~= entry.name and questName(first) or placeOf(platform, first)
+            first.needs and first.needs[1].title
+                or first.name ~= entry.name and questName(first)
+                or placeOf(platform, first)
         )
     end
     return {

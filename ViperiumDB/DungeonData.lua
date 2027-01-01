@@ -3272,6 +3272,7 @@ addon.DungeonData = {
             faction = "Horde",
             objective = true,
             dungeons = { "lowerBlackrockSpire" },
+            any = { 98325 },
             races = { 2, 5, 6, 8, 34 },
             choice = { 13958, 13959, 13961, 13962, 13963 },
         },
@@ -6190,5 +6191,6 @@ addon.DungeonData = {
         [97180] = { name = "Ott's Finest Work", npc = "Ott", map = 1424, minimum = 60, class = 2, any = { 97179 } },
         [97411] = { name = "An Earnest Proposition", npc = "Mokvar", map = 1454, minimum = 58, class = 2, excluded = { 84155, 84156, 84157, 84158, 84159, 84160, 84161, 84162 } },
         [97412] = { name = "Just Compensation", npc = "Mokvar", map = 1454, minimum = 58, class = 2, any = { 8978 }, excluded = { 84171, 84172, 84173, 84174, 84175, 84176, 84177, 84178 } },
+        [98325] = { name = "Blood and Thunder", npc = "Warlord Goretooth", map = 1418, minimum = 55, races = { 2, 5, 6, 8, 34 } },
     },
 }

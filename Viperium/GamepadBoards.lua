@@ -272,7 +272,7 @@ function Boards.host(ui, board)
     return {
         core = ui.core,
         frame = frame,
-        board = true,
+        board = board,
         keep = board.keep,
         pad = withMove(board),
         crumbs = {},

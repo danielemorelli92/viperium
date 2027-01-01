@@ -212,6 +212,9 @@ function Stops.first(found)
         local value = 1
         if hidden(stop) then
             value = 0
+        elseif stop.control.kind == "red" then
+            -- Never on what cannot be undone.
+            value = 0.5
         elseif stop.scroll and sizes[stop.scroll] * 4 >= largest and kind ~= "EditBox" then
             value = stop.control.selected == true and 4 or 3
         elseif kind ~= "EditBox" and not stop.control.viperiumChoices then
@@ -246,6 +249,11 @@ function Stops.reveal(stop)
         return false
     end
     local room, at = scroll:GetHeight(), scroll:GetVerticalScroll()
+    -- On a shelf (PadShelves.lua) the whole shelf, from its name.
+    local shelf = stop.control.shelfTop
+    if shelf and top - last - shelf <= room then
+        return Stops.scroll(scroll, shelf - at)
+    end
     local margin = math.min(24, math.max(0, (room - first + last) / 2))
     local wanted = math.min(math.max(at, top - last + margin - room), top - first - margin)
     return Stops.scroll(scroll, wanted - at)

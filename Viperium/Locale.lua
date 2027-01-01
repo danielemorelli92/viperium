@@ -371,6 +371,60 @@ L.gamepadWheel = {
     },
 }
 -- What the buttons of the joystick do in a page.
+-- Panoramica with the joystick (PadHome.lua).
+L.padHome = {
+    waits = "Ti aspetta una risposta",
+    now = "Puoi farlo subito",
+    event = "Evento",
+    eventLine = "%s · iscritti %d su %d",
+    underWay = "In corso",
+    guild = "In gilda",
+}
+-- A list with its sheet (PadList.lua), and Membri (PadMembers.lua).
+L.padList = { place = "%d di %d" }
+L.padMembers = {
+    lists = {
+        all = "Tutti",
+        online = "Online",
+        tank = "Tank",
+        healer = "Healer",
+        damager = "DPS",
+        artisan = "Artigiani",
+        near = "Vicino a te",
+        quests = "Missioni in comune",
+    },
+    level = "%s · livello %d",
+    where = "Dove si trova",
+    plays = "Può fare",
+    crafts = "Professioni",
+    voice = "Discord",
+    profile = "Apri il profilo",
+    invite = "Invita nel gruppo",
+    together = "Potete farle insieme",
+    both = "L'avete presa tutti e due",
+}
+L.padGroups = {
+    all = "Tutte",
+    questing = "In gruppo",
+    help = "Aiuto",
+    dungeon = "Dungeon",
+    battleground = "PvP",
+    why = "Perché no",
+    state = "A che punto è",
+    from = "Capogruppo",
+    about = "Cerca",
+    nobody = "Nessuno lo cerca ancora",
+}
+L.padCalendar = {
+    all = "Tutti",
+    changed = "Cambiati",
+    new = "Invita la gilda a fare qualcosa insieme",
+    seen = "Ho visto i cambiamenti",
+    coming = "Chi viene",
+    answer = "La tua risposta",
+    missing = "Mancano",
+    seats = "Posti",
+}
 L.gamepadPage = {
     open = "Apri",
     choose = "Scegli",
@@ -383,7 +437,6 @@ L.gamepadPage = {
     close = "Chiudi",
     wheel = "Ruota",
     game = "Gioco",
-    away = "%s + %s  Torna qui",
     on = "Sì",
     off = "No",
 }

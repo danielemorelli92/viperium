@@ -34,6 +34,48 @@ L.releaseBlocked =
 -- is in CHANGELOG.md.
 L.releaseChanges = {
     {
+        version = "3.144.0",
+        {
+            "addon",
+            "new",
+            "Con il joystick, a tutto schermo",
+            "Le pagine sono a tutto schermo e con testi più grandi. Con il mouse non cambia nulla.",
+        },
+        {
+            "overview",
+            "new",
+            "Panoramica per il joystick",
+            "Immagini da scorrere e, in grande, i dettagli di quella scelta. Con X rispondi agli eventi.",
+        },
+        {
+            "members",
+            "new",
+            "Membri, Compagni ed Eventi per il joystick",
+            "L'elenco a sinistra e la scheda di chi o cosa hai scelto accanto.",
+        },
+    },
+    {
+        version = "3.143.0",
+        {
+            "rewardExperience",
+            "better",
+            "Cosa chiede una missione",
+            "Il primo passo dice cosa serve prima: un Dungeon in cui essere entrati, una reputazione, una professione o un'altra missione.",
+        },
+        {
+            "rewardExperience",
+            "fixed",
+            "Portami lì",
+            "Non porta più da chi non ti offrirebbe ancora la missione.",
+        },
+        {
+            "reputations",
+            "better",
+            "Missioni in ordine",
+            "Una missione che ne aspetta un'altra sta in Più avanti e dice quale viene prima.",
+        },
+    },
+    {
         version = "3.142.0",
         {
             "dungeonLoot",

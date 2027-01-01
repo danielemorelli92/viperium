@@ -11599,7 +11599,10 @@
       "dungeons": [
         "lowerBlackrockSpire"
       ],
-      "objective": true
+      "objective": true,
+      "any": [
+        98325
+      ]
     },
     {
       "id": 4941,

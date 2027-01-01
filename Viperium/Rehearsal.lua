@@ -396,6 +396,8 @@ end
 --- Hides what the last rehearsal left on screen.
 function Rehearsal:hide()
     local ui = self.ui
+    -- Before its cards: a card that goes gives the joystick to what is left.
+    addon.GamepadWheel.release()
     ui.pendingNotices = nil
     ui:hideNotices()
     if self.suspended then
@@ -434,7 +436,6 @@ function Rehearsal:hide()
     if addon.WhisperWindow.frame then
         addon.WhisperWindow.frame:Hide()
     end
-    addon.GamepadWheel.release()
 end
 
 function Rehearsal:available()

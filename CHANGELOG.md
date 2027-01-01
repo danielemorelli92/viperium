@@ -7,6 +7,21 @@
 - **What to abandon**: old quests worth little, one at a time and only after a confirmation that says what is lost; **Tienila** is remembered. Never class quests, keys, accesses or what is followed.
 - With the joystick LT and RT go from one stop to the next. Not tried in the game yet. New files: the game must be closed and opened again.
 
+## 3.144.0
+
+- **Viperium on the whole screen with the joystick**: while it has the joystick a page takes the whole screen, with large words, no side menu and no buttons of the mouse; the line of the buttons is at the foot. With the mouse nothing changes. The page leaves by itself in a fight, at a death and when the game asks something. After an invite, the roles, a loot to roll, a trade or a shared quest it comes back once answered; after a ready check, a summon, a resurrection or a duel it stays away, because one plays.
+- **Panoramica made for the joystick**: shelves of pictures and, large above them, what the chosen one is. An event that waits comes first, and X answers «Ci sono» at once when you have one role only. The other pages follow, group by group; until then they are those of the mouse, on the whole screen.
+- **Membri made for the joystick**: the names on the left and, beside them, who the chosen one is, where, what they play and craft, and the quests you share. LT and RT change the list (Online, Tank, Healer, DPS, Artigiani, Vicino a te, Missioni in comune), X writes, A opens the profile, and «Altro» looks for a name or invites to the group.
+- **Compagni** and **Eventi** have the same list with its sheet: who leads, who is missing and what you find there, with «Mi interessa» or «Ci sono» on X. What takes something back («Ferma la ricerca», «Rinuncia») is only in «Altro», under the name of the chosen row. The page of one search or event and the forms are still those of the mouse, on the whole screen.
+- With the wheel open over a card of Viperium (a whisper, a notice that waits), B goes back to the card and no longer opens the page.
+- The left stick moves the choice as the cross does. View closes the page, and LT + View (or Share on a PlayStation joystick, then the wheel) opens it again where it was. Notices over a page stand at the top right, as large as the page. Not tried in the game yet.
+
+## 3.143.0
+
+- **What a quest asks before it is offered**: a dungeon quest said to go to its giver also when something else was missing (owner, A Reliquary of Purity). Now the first step says it: a dungeon to have entered once, with the way to its entrance, a standing, the rank of a profession, another quest to have taken. 166 quests of the addon ask something of this kind, most of them Timbermaw Hold, the centaur clans and the crafting quests. The same words are wherever one quest is named, and **Portami lì** no longer leads to a giver who would offer nothing.
+- **Warlord's Command** comes after **Blood and Thunder**, the questions of the same Warlord Goretooth.
+- **Reputazioni**: a quest whose previous one is not done is under «Più avanti» and says which comes first, instead of under «Da fare». Not tried in the game.
+
 ## 3.142.0
 
 - **Maps of the dungeon guides**, in the three wings of **Dire Maul** and in **Blackrock Depths** first: **Mappa e strada** shows the road to follow with the order of the stops, a choice of the way where there is more than one, and the player's quests in blue: where one is taken, done or handed in, with a list beside the map that opens the page of the quest, and the detour that only who has the quest needs. A closed door says «serve la chiave» to who has no key. Not tried in the game.

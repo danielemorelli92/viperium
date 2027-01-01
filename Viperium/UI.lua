@@ -289,6 +289,9 @@ function UI:refresh(inputsChanged, quiet)
     if inputsChanged and self.dashboard then
         self.dashboard.stepsDirty = true
     end
+    if inputsChanged and self.dashboardPad then
+        self.dashboardPad.model.stepsDirty = true
+    end
     self:refreshNotices()
     self:refreshFloating()
     if not self:onScreen() then
@@ -299,6 +302,9 @@ function UI:refresh(inputsChanged, quiet)
     local member = core.state == "authorized"
     if not member and self.members then
         self.members:clearSelection()
+    end
+    if not member and self.membersPad then
+        self.membersPad:clearSelection()
     end
     self:refreshNavigation(member, adminVisible, authority)
     local previous = self.activeView

@@ -245,7 +245,7 @@ function UI:navigate(page, card, target)
     if page == "groups" then
         self.core.groups:touch()
     end
-    local view, act = self[page], begin[page]
+    local view, act = self:viewOf(page), begin[page]
     if card or target then
         act = arriveByCard[page] or target and arrive[page]
     end
@@ -258,7 +258,7 @@ end
 --- another one stays on screen.
 function UI:goTo(page)
     self:navigate(page)
-    return self.page == page and self[page] or nil
+    return self.page == page and self:viewOf(page) or nil
 end
 
 --- Opens Cerca with the words written in chat, or empty. While the addon is

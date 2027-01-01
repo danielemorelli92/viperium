@@ -381,11 +381,6 @@ test("another joystick connected while playing brings its own buttons", function
     joystick.beat(1)
     assert(pictures():find("-ps-", 1, true))
     equal(wheel.single, true)
-    wheel.press("PADBACK")
-    assert(page.strip.why:GetText():find("L2", 1, true))
-    style = "Letters"
-    joystick.beat(1)
-    assert(page.strip.why:GetText():find("LT", 1, true))
 end)
 
 test("the cross, the two faces and the middle of the wheel", function()
@@ -476,9 +471,12 @@ test("a page with the joystick: chapters and the way out", function()
     joystick.press("PADLSHOULDER")
     equal(game.ui.page, first)
     equal(joystick.push(1, 0), false)
-    equal(joystick.push(1, 0, "Movement"), true)
+    equal(joystick.push(1, 0, "Movement"), false, "the left stick is the cross")
     joystick.press("PADBACK")
-    assert(game.ui.frame:IsShown() and not wheel.ear:IsShown(), "the page stays, the game has the joystick")
+    assert(
+        not game.ui.frame:IsShown() and not wheel.ear:IsShown(),
+        "the game has the joystick and the screen"
+    )
     wheel.take()
     joystick.press("PADFORWARD")
     assert(wheel.frame:IsShown() and not game.runtime.GamepadPage.strip:IsShown())
@@ -512,11 +510,6 @@ test("in combat nothing of the wheel hears the joystick", function()
     joystick.fight(false)
     wheel.take()
     equal(game.ui.page, page)
-    wheel.press("PADBACK")
-    joystick.fight(true)
-    assert(game.ui.frame:IsShown(), "left open to read it meanwhile")
-    wheel.take()
-    assert(not game.ui.frame:IsShown(), "LT and View put it away")
 end)
 
 test("without the gamepad interface nothing of it starts", function()

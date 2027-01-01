@@ -1128,7 +1128,7 @@ addon.ZoneQuestData = {
         { id = 96978, start = 2482, minimum = 54, level = 57, any = { 96931 } },
         { id = 96979, start = 2482, minimum = 56, level = 57 },
         { id = 90865, start = 2482, minimum = 54, level = 58, any = { 91881, 94782 } },
-        { id = 91698, start = 2482, minimum = 54, level = 58 },
+        { id = 91698, start = 2482, minimum = 54, level = 58, any = { 93952 } },
         { id = 92011, start = 2482, work = 2482, minimum = 54, level = 58, any = { 92009 } },
         { id = 92100, start = 2482, minimum = 54, level = 58 },
         { id = 92101, start = 2482, minimum = 54, level = 58, races = { 2, 6, 8, 34 }, any = { 96550 } },
