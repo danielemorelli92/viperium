@@ -12,10 +12,15 @@ local MINING, COOKING = 186, 185
 local ORGRIMMAR = 1454
 -- The features a player puts beside a campfire (SpellFocusObject).
 local FIRST_FEATURE, LAST_FEATURE = 2248, 2281
--- The campfires of Cooking, the best first; the first one asks for one wood.
-local KITS, BASIC_KIT, WOOD = { 279974, 279961, 279981 }, 279981, 4470
+-- The campfires of Cooking, the plainest first: any of them cooks. The basic one
+-- asks for one wood and the flint, which stays.
+local KITS, BASIC_KIT, WOOD, FLINT = { 279981, 279961, 279974 }, 279981, 4470, 4471
+-- The Cooking that the others ask for to be placed.
+local KIT_RANKS = { [279961] = 90, [279974] = 220 }
 -- Farther than this a fire is not worth the walk for who can light one, yards.
 Stations.walk = 300
+-- Within this the station is at hand: it needs no arrow, yards.
+Stations.beside = 30
 
 local asked, places
 
@@ -79,14 +84,22 @@ function Stations.nearest(platform, kind, city)
 end
 
 -- How to light a fire here, and whether the character has what it takes.
-local function ownFire(platform)
+local function ownFire(view)
+    local platform, rank = view.core.platform, view:ownSkill(COOKING).rank or 1
+    local function owned(item)
+        return (bagCount(platform, item) or 0) > 0
+    end
     for _, kit in ipairs(KITS) do
-        if (bagCount(platform, kit) or 0) > 0 then
+        if owned(kit) and rank >= (KIT_RANKS[kit] or 1) then
             return L.craftFireKit:format(itemLabel(platform, kit)), true
         end
     end
-    local wood = (bagCount(platform, WOOD) or 0) > 0
-    return L.craftFireWood:format(itemLabel(platform, BASIC_KIT), itemLabel(platform, WOOD)), wood
+    local text = L.craftFireWood:format(
+        itemLabel(platform, BASIC_KIT),
+        itemLabel(platform, WOOD),
+        itemLabel(platform, FLINT)
+    )
+    return text, owned(WOOD) and owned(FLINT)
 end
 
 --- Adds to a step of Guidami what its recipe asks to stand near: the nearest
@@ -105,7 +118,7 @@ function Stations.add(view, state, recipe, skill)
     end
     local own, ready
     if kind == FIRE and skill == COOKING then
-        own, ready = ownFire(platform)
+        own, ready = ownFire(view)
     end
     local place, distance = Stations.nearest(platform, kind, view.capital)
     if place and not (ready and (distance or math.huge) > Stations.walk) then
@@ -114,7 +127,9 @@ function Stations.add(view, state, recipe, skill)
         local name = L.craftStations[kind]
         facts[#facts + 1] = { name, zone and L.professionSpot:format(zone, place.x, place.y) }
         state.place = zone
-        state.map = { map = place.map, x = place.x, y = place.y, label = name }
+        if not distance or distance > Stations.beside then
+            state.map = { map = place.map, x = place.x, y = place.y, label = name }
+        end
     elseif not own then
         facts[#facts + 1] =
             { L.craftStationNeeded, addon.joined(Data.names[kind], L.craftStationInside[kind]) }

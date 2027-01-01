@@ -501,8 +501,8 @@ L.craftStations = {
 L.craftStationNeeded = "Serve"
 L.craftStationInside = { [543] = "Blackrock Depths", [623] = "Blackrock Depths" }
 L.craftStationCamp = "Si monta accanto a un fuoco da campo."
-L.craftFireKit = "Puoi accenderlo dove sei: usa %s."
-L.craftFireWood = "Puoi accenderlo dove sei: crea %s con 1 × %s."
+L.craftFireKit = "Puoi accenderlo dove sei, all’aperto: usa %s."
+L.craftFireWood = "Puoi accenderlo dove sei, all’aperto: crea %s con 1 × %s e %s."
 L.guidamiKinds = {
     craft = "PRODUZIONE",
     convert = "PRODUZIONE",

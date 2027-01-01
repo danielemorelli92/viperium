@@ -3899,7 +3899,7 @@ function Fixtures.views(ui, client)
     local axes = { [164] = { food(2741, "Bronze Axe", 2849, { { 2841, 7 }, { 2880, 4 }, { 2319, 1 } }) } }
     local bars = { [2841] = 200, [2880] = 200, [2319] = 200 }
     profession("guidami-incudine", { smith }, 164, axes, nil, true, bars)
-    local fuel = { [12184] = 60, [2692] = 60, [8365] = 60, [4470] = 3 }
+    local fuel = { [12184] = 60, [2692] = 60, [8365] = 60, [4470] = 3, [4471] = 1 }
     profession("guidami-fuoco", { cooking }, 185, meals, markets, true, fuel)
     -- A crafting profession with the one that gathers for it.
     local miner = { id = 186, name = "Estrazione", rank = 104, maximum = 150 }

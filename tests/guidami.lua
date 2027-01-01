@@ -475,21 +475,31 @@ guided("the craft says where the nearest anvil, forge or fire is, or how to ligh
     where = { 600, -3000, 1 }
     bags[4470] = 1
     core.guidamiInputsChanged = true
+    -- The wood alone does not do without the flint.
+    equal(open(185).guidamiState.map ~= nil, true)
+    bags[4471] = 1
+    core.guidamiInputsChanged = true
     state = open(185).guidamiState
     equal(state.action, "craft")
     equal(state.map, nil)
-    equal(state.facts[#state.facts]:find("Puoi accenderlo dove sei: crea", 1, true), 1)
+    equal(state.facts[#state.facts]:find("Puoi accenderlo dove sei, all’aperto: crea", 1, true), 1)
     bags[279981] = 1
     core.guidamiInputsChanged = true
     state = open(185).guidamiState
-    equal(state.facts[#state.facts]:find("Puoi accenderlo dove sei: usa", 1, true), 1)
+    equal(state.facts[#state.facts]:find("Puoi accenderlo dove sei, all’aperto: usa", 1, true), 1)
     -- Without wood the nearest fire has the arrow, as one a few steps away.
     bags[4470], bags[279981] = nil, nil
     core.guidamiInputsChanged = true
     equal(open(185).guidamiState.map ~= nil, true)
-    bags[4470], where = 1, { 1785, -4480, 1 }
+    bags[4470], where = 1, { 1785, -4440, 1 }
     core.guidamiInputsChanged = true
     equal(open(185).guidamiState.map.map, 1454)
+    -- Beside it the step has its place and no arrow.
+    where = { 1785, -4494, 1 }
+    core.guidamiInputsChanged = true
+    state = open(185).guidamiState
+    equal(state.map, nil)
+    equal(state.place ~= nil, true)
 
     -- What the recipes ask for, by their spell.
     local Stations = addon.ProfessionStations
@@ -499,6 +509,6 @@ guided("the craft says where the nearest anvil, forge or fire is, or how to ligh
     local step = {}
     Stations.add(ui.rewardRecipeMaterials, step, 19066, 165)
     equal(step.map, nil)
-    bags[2841], bags[12184], bags[4470] = nil, nil, nil
+    bags[2841], bags[12184], bags[4470], bags[4471] = nil, nil, nil, nil
     api.UnitPosition, api.GetPlayerFacing = nil, nil
 end)

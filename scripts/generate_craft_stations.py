@@ -24,6 +24,8 @@ UNDERCITY = 1458
 ALLIANCE = {1426, 1429, 1431, 1432, 1433, 1436, 1438, 1439, 1453, 1455, 1457}
 ZONES = {*range(1411, 1459), 2482, 2521, 2524, 2548, 2652} - {1414, 1415} - ALLIANCE
 FRIENDS = 40
+# The people of Caer Darrow, seen only with the Spectral Essence.
+GHOSTS = {11277, 11279, 11280, 11281}
 # Spots this close are one for the player.
 APART = {ANVIL: 15, FORGE: 15, FIRE: 40}
 # The decorations the client counts as fires are often out of reach (braziers on
@@ -100,12 +102,14 @@ def zone_of(maps, edges, continent, x, y, z):
 
 
 def creatures(tables):
-    """Who stands where, without the guests of the events."""
+    """Who stands where, without the guests of the events. Creatures marked for
+    both sides are also the neutral ones to fight: those leave money."""
     sides, found = {"H": "friend", "AH": "friend", "A": "foe"}, defaultdict(list)
     for key, row in tables["spw"].items():
-        if not str(key).startswith("c") or int(key[1:]) in tables["nevent"]:
+        if not str(key).startswith("c") or int(key[1:]) in tables["nevent"] or int(key[1:]) in GHOSTS:
             continue
-        side = sides.get((tables["nfac"].get(int(key[1:])) or "").strip('"'), "other")
+        mark = (tables["nfac"].get(int(key[1:])) or "").strip('"')
+        side = "other" if mark == "AH" and int(key[1:]) in tables["gold"] else sides.get(mark, "other")
         for values in groups(row):
             for x, y in zip(values[1::2], values[2::2]):
                 found[int(values[0])].append((x, y, side))

@@ -1697,6 +1697,6 @@ Two new files: close and open the game again. Automated tests: `tests/guidami.lu
 
 1. Blacksmithing or Engineering with all the materials in the bags, away from a city: the step names the nearest anvil, **Portami qui** leads there and the craft works beside it.
 2. The same for a bar to smelt: a forge.
-3. Cooking with a Simple Wood or a campfire kit in the bags, far from any fire: no place, only how to light one. Does the kit work where he stands?
+3. Cooking with a campfire kit, or a Simple Wood and a Flint and Tinder, in the bags, far from any fire: no place, only how to light one. Does the kit work where he stands?
 4. Cooking in Orgrimmar: a fire a few steps away, on the ground and reachable.
 5. Inside an instance: the station of the city of the hearthstone.
