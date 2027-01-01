@@ -356,6 +356,7 @@ Activities.lua
 QuestTourPlan.lua
 ActivitiesScan.lua
 QuestTourStops.lua
+Journey.lua
 QuestTours.lua
 SignalCopies.lua
 GroupNeeds.lua

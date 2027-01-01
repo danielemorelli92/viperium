@@ -12,6 +12,7 @@
 - The button **pulses** until you have looked, never while you are busy. One sound for each search, and the icon of the game flashes in the bar of Windows when the game is behind another window; both can be turned off in Opzioni, and so can the button.
 - Only who is of the right level and has a role still free is called; the same person starting the same search again within half an hour is not news. New files: close and open the game again. Not tried in the game.
 - **Seguimi is now called Guidami**, as the guide of the professions and of the quests: one name for the window that goes along while playing. Where the two stood side by side they say what for: in Opzioni and beside the minimap there are **Guidami nelle professioni** and **Guidami nei Dungeon**. Only texts change, also in the guides of the app per PC. «Seguimi» typed in **Cerca** still finds it.
+- **Suoni, Avvisi, Feste del gioco and the page of a quest of a dungeon made for the joystick**. In Suoni and Avvisi each choice is a row: left and right change it, and a sound is heard at once; X plays it again or shows a notice to try, and the sounds of the start are in «Altro». A feast has its chapters with LB and RB; from a quest LT and RT lead to the one before and after. Every page has now its own but Diagnostica.
 
 ## 3.153.0
 

@@ -943,7 +943,7 @@ function Fixtures.views(ui, client)
         list[#list + 1] = {
             name = name,
             page = pageName,
-            settle = ready and 40 or 0,
+            settle = ready and 120 or 0,
             ready = ready,
             open = function()
                 Fixtures.setMenu(ui)
@@ -1219,7 +1219,8 @@ function Fixtures.views(ui, client)
             return false
         end
         local zone = view.chapter == "tour" and view.tour:current()
-        return not zone or view.core.tours:read(zone) ~= nil
+        -- The page is drawn again a moment after the round is ready.
+        return not zone or view.core.tours:read(zone) ~= nil and not view.tour.message:IsShown()
     end
     page("progressione-esperienza", "rewardExperience", nil, questsReady)
     page("progressione-esperienza-fermata", "rewardExperience", {
@@ -5450,6 +5451,8 @@ function Fixtures.views(ui, client)
         ridotto = "small",
         attesa = "wait",
         basta = "over",
+        viaggio = "travel",
+        volo = "flying",
     }) do
         floating("giro-" .. name, function()
             return ui.tourCard.frame
@@ -5481,6 +5484,18 @@ function Fixtures.views(ui, client)
                 state.row, state.stop = zones[2], nil
             elseif kind == "wait" or kind == "over" then
                 state.stop, state.following = nil, nil
+            elseif kind == "travel" or kind == "flying" then
+                local Data = Fixtures.context.addon.JourneyData
+                state.kind, state.stop, state.zone = "travel", round.stops[1], round.zone
+                state.way = {
+                    id = 1,
+                    flying = kind == "flying",
+                    legs = {
+                        { kind = "flight", from = Data.flights[2], to = Data.flights[1] },
+                        { kind = "zeppelin", from = Data.crossings[1][1], to = Data.crossings[1][2] },
+                        { kind = "walk" },
+                    },
+                }
             end
             ui.tourCard:saved().small = kind == "small" or nil
             tours.tick = function()

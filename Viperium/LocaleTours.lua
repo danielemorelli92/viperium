@@ -13,6 +13,12 @@ addon.L.tours = {
     does = { hand = "Consegna %s", take = "Prendi %s", work = "%s" },
     meanwhile = "Intanto",
     next = "Poi",
+    -- The way to a zone: what to take now, from whom, and what comes after.
+    reach = "Raggiungi %s",
+    by = { flight = "Vola a", ship = "Nave per", zeppelin = "Zeppelin per" },
+    from = { flight = "da %s, %s", ship = "dal molo di %s", zeppelin = "dalla torre di %s" },
+    flying = "In volo",
+    ride = "Segui la freccia",
     reward = "Premio",
     rewardAt = "%s alla fermata %d",
     skins = "Pelli",
@@ -62,6 +68,7 @@ addon.L.tours = {
     skinsHere = "Qui raccogli le pelli che ti servono",
     improves = "Ti migliora: %s. È il premio della fermata %d",
     worth = "Il giro vale circa %s di livello",
+    worthShort = "Circa %s di livello",
     worthMore = "Il giro vale circa %s livelli",
     shares = {
         { 0.07, "un ventesimo" },

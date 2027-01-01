@@ -174,10 +174,11 @@ function Page:reason(row, place)
 end
 
 --- "un quinto": the share of a level in words, because the round changes.
-function Page.share(fraction)
+function Page.share(fraction, short)
     for _, step in ipairs(texts.shares) do
         if fraction < step[1] then
-            return step[2] == "un" and texts.worthOne or texts.worth:format(step[2])
+            return step[2] == "un" and texts.worthOne
+                or (short and texts.worthShort or texts.worth):format(step[2])
         end
     end
     return texts.worthMore:format(("%.1f"):format(fraction):gsub("%.0$", ""):gsub("%.", ","))
@@ -328,6 +329,23 @@ local function stopRow(self, index, y, width, stop)
     return y + bottom + 7
 end
 
+-- Before the first stop, for who is in another zone: how to get there.
+local function wayRow(self, index, y, width, round, way)
+    local row = rowOf(self, index)
+    plainRow(self, index, y, width, { sign = "›", text = texts.reach:format(display(round.name)) })
+    row.title:ClearAllPoints()
+    row.title:SetPoint("TOPLEFT", LEFT, -9)
+    row.title:SetPoint("RIGHT", -10, 0)
+    row.title:SetTextColor(unpack(colors.goldBright))
+    local rows = Words.way(self.core.platform, way)
+    for _, line in ipairs(rows) do
+        line.color = line.muted and colors.muted or nil
+    end
+    local bottom = writeWords(row.words, row, rows, LEFT - 2, 28, width - 8)
+    row:SetSize(width, bottom + 7)
+    return y + bottom + 7
+end
+
 function Page:drawStops(round, width)
     local tours, index, y = self.core.tours, 0, 0
     local under = tours:under()
@@ -350,6 +368,11 @@ function Page:drawStops(round, width)
                 y = plainRow(self, index, y, width, { done = true, sign = "", text = display(name) })
             end
         end
+    end
+    local way = tours:approach(round)
+    if way then
+        index = index + 1
+        y = wayRow(self, index, y, width, round, way)
     end
     for _, stop in ipairs(round.stops) do
         index = index + 1
@@ -572,7 +595,12 @@ function Page:drawWorth(round, width)
         return
     end
     now = addon.isInteger(now, 0, maximum) and now or 0
+    self.worth:SetWidth(0)
     Theme.setText(self.worth, Page.share(round.xp / maximum))
+    if Theme.textWidth(self.worth, 6) > width then
+        Theme.setText(self.worth, Page.share(round.xp / maximum, true))
+    end
+    self.worth:SetWidth(width)
     self.bar:SetWidth(width)
     Theme.setProgress(self.bar, now / maximum, width)
     local from = (width - 2) * now / maximum

@@ -417,6 +417,24 @@ function Stops.recount(round, tasks, meanwhile)
     round.meanwhile = meanwhile
 end
 
+--- A stop out of the round, in another zone: quests to hand in there. `places` are
+--- { mission, x, y, npc } near each other.
+function Stops.away(platform, zone, places)
+    local stop = { zone = zone, x = places[1].x, y = places[1].y, tasks = {}, tags = {} }
+    for index, place in ipairs(places) do
+        stop.tasks[index] = {
+            quest = place.mission.id,
+            kind = "hand",
+            x = place.x,
+            y = place.y,
+            npc = place.npc,
+            mission = place.mission,
+        }
+    end
+    stop.title, stop.lines = title(platform, zone, stop), lines(stop)
+    return stop
+end
+
 --- The round of a zone: { zone, name, stops, meanwhile, done, total, xp, row }.
 --- A stop is { number, x, y, field, title, lines, tags, tasks }. Call it from a
 --- job of Slices: a long round takes a few frames.

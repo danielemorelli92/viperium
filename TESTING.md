@@ -92,30 +92,23 @@ Automated T13 fixtures check positive and negative comparisons, role overrides, 
 
 Alpha.2 adds ordinary, specialty and reagent bag cases, negative capacity and incomplete rows, native permanent stat deltas without double counting, a temporary weapon enhancement and known set piece changes. The live-entry simulation opens a comparison from a member profile. Craft result fixtures cover late item data and suppression for a matching active order. The combined Forever session remains pending.
 
-
 ## Milestone 0.6 calendar alpha
 
 Automated T15 coverage exercises UTC date parsing, leap years, daily, weekly, biweekly and monthly occurrences across the Rome clock changes and month ends, the series date preview, cancelling the following occurrences, the offline change box on the calendar page, native role and configured capability limits, co-organizer and officer scope, level requirements, deterministic cap and role quotas, withdrawal after cutoff, explicit promotion, revision conflicts and cancellation replay. The multi-client fixture drops an event fragment and recovers an enrollment after the organizer reconnects. It also checks reminder thresholds and deduplication, in-combat invite refusal and the real addon entry point for event creation and signup. Forever client checks are **NOT RUN**. [Client checklist](docs/DEVELOPMENT.md#calendar-checks-for-060-alpha3).
 
-
 Alpha.2 adds automated tests for stale calendar forms, scoped Lua error capture and handler forwarding, bounded event history with priority for errors, sanitization of restored entries, and the copyable UI using a synthetic error. Packaging checks compare the two deploy modes. The installer exercises changing mode at the same version. The debug export, native Lua hook and remaining calendar checks are pending on Forever.
 
-
 Alpha.3 verifies that scheduled and change notifications survive deduplication for same-title events. It also exercises reserve, manual waitlist, promotion and automatic restoration through two simulated clients.
-
 
 ## Milestone 0.7 groups alpha
 
 T16 fixtures exercise lowest-rank posting and applying, receiver authority, manual and deterministic automatic approval, level and role eligibility, native occupancy with no duplicate reservation, explicit click invitation, offline application recovery, old quest completion versus fresh local evidence, role/quest/zone sorting, public moderation recovery and expiry. The simulated addon window creates a listing and opens its application list. The Forever client checks are **NOT RUN**. [Combined checklist](docs/DEVELOPMENT.md#groups-and-assistance-checks-for-070-alpha2).
 
-
 Alpha.2 fixtures cover approval while a live party grows ahead of the published count, suppression of duplicate invitations, edit continuity during occupancy updates, delayed application after a role restriction, and both packet orders for competing terminal actions.
-
 
 ## Milestone 0.8 competition alpha
 
 Automated T17–T19 scenarios exercise restricted creation, all-rank eligible enrollment, calendar linkage, own hunting credit in the expected time and map, fallback-only loot and duel hints, unique duel pair results, offline evidence retry and deduplication, hidden score privacy, moderator corrections, team ties, stale participant roster recovery and retention of finalized outcomes. The simulated addon UI creates a fishing competition. Forever client checks are **NOT RUN**. [Combined checks](docs/DEVELOPMENT.md#competition-checks-for-080-alpha2).
-
 
 Alpha.2 fixtures exercise a lost private acknowledgement before finalization, exclusion of a delayed result, character-scoped retries across one installation, safe handling of unknown legacy authors and public/hidden archive visibility after active record expiry. The simulated UI opens the competition archive.
 
@@ -658,7 +651,6 @@ In game, with the default UI scale and then with UI scale 0.64 (Opzioni di siste
 4. The window banner changes picture when you move between Home, Gilda, Artigianato, Dungeon & Raid, Eventi and Tesoro; the emblem, title and buttons stay readable over it.
 5. Gilda › Membri and Annunci: each member shows a round class emblem; a member of unknown class keeps the initial.
 6. Attunement, Reputazioni (a faction), Bottini and a calendar event whose place names a dungeon (for example "Maraudon"): a picture on top. On the minimum window size the event detail hides its picture and keeps the description visible.
-
 
 ## Planned functions completed on 2026-12-23
 
@@ -1711,7 +1703,7 @@ Close the game and open it again first: there are new files. The simulator cover
 
 1. Open **Missioni**: a zone that suits the level, its map with the numbers of the list, nothing that the character cannot take. **Cambia zona** lists the others.
 2. **Guidami**: the window opens and the arrow leads to the first stop. Take, finish and turn in a quest: the window and the arrow go on by themselves, within a second or two.
-3. Take a quest of the zone that is not in the round: it joins without a question. Leave the zone: the window hides, and comes back with you. Enter a dungeon: it leaves the place to the Guidami of the dungeon.
+3. Take a quest of the zone that is not in the round: it joins without a question. Leave the zone: the window says how to go back (see "How to get to the round"). Enter a dungeon: it leaves the place to the Guidami of the dungeon.
 4. `/reload` halfway: the same stops, and the window where it was.
 5. **Salta** twice on a stop: first it goes last, then out, and **Rimetti** brings it back.
 6. **Abbandona** on a grey quest: the confirmation names it, and after it exactly that quest is gone from the journal. Nobody has tried this call in Forever: no "has been blocked" may appear. Try it also right after a fight.
@@ -1810,6 +1802,17 @@ Automated tests: `tests/map_art.lua`, `tests/dungeon_walk_data.lua`. **NOT RUN**
 2. Guidami in Dire Maul East at Lethtendris: the platform, the ladder named Rampa, the way from the north. **Tutta** and **Vicino** change the map, also at the next step.
 3. Is the ramp where the map says, and is the way around the platform right?
 4. Blackrock Depths and another Classic dungeon: the game's map there too, whole.
+
+## How to get to the round of Missioni (2027-01-01)
+
+`tests/quest_tours.lua`, the rehearsal of the round and the previews `giro-viaggio` and `giro-volo` cover it. **NOT RUN** on Forever. Close and open the game after the update.
+
+1. In a town, open the map of the flight master and close it. In **Missioni** choose a zone that is not where you are and press **Guidami**: the window says «Raggiungi …» with a flight you have. Without that flight it names another town.
+2. Is the arrow on the flight master, and then on the ship or the zeppelin? In flight the window says «In volo» and the arrow is hidden.
+3. Land, then walk into the zone: «Raggiungi …» goes away by itself and the first stop is near where you came in.
+4. Leave the zone halfway: the window says how to go back. Come back: the stop is the one of before.
+5. Finish a round with a quest to hand in elsewhere: the last stop is there. **Salta** ends the round.
+6. At Thunder Bluff, does the arrow take the lift into account? Write what it does.
 
 ## The sounds of the addon (owner, 2027-01-01)
 

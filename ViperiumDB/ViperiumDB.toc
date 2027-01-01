@@ -61,6 +61,7 @@ WorldEventGuides.lua
 DungeonQuestFacts.lua
 QuestNeedsData.lua
 DungeonEntranceData.lua
+JourneyData.lua
 DungeonQuestGuides.lua
 DungeonGuideLow.lua
 DungeonGuideMid.lua
