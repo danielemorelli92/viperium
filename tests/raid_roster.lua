@@ -120,6 +120,48 @@ test("roster: only who creates raids decides for the others, and a later click w
     equal(select(2, cores[1].raidRoster:bodies()), nil)
 end)
 
+test("roster: what an officer decided lives on when its author decides no longer", function()
+    local world, cores, players = guild({ "Muzio", "Beta", "Gamma" })
+    local target = cores[3].character
+    players[2].order = 2
+    world:step(40)
+    equal(cores[2].raidRoster:decide(target, true, "H"), true)
+    world:step(30)
+    equal(inside(cores[1], target), true)
+    -- Who decides tells it itself.
+    equal(select(2, cores[1].raidRoster:bodies()), nil)
+    players[2].order = 5
+    world:step(40)
+    equal(cores[2].raidRoster:decides(), false)
+    equal(select(2, cores[2].raidRoster:bodies()), nil)
+    local late = world:player("Delta", 5)
+    local core = world:connect(late)
+    world:setPresence(late, nil)
+    world:step(120)
+    local there, _, roles = core.raidRoster:of(target)
+    equal(there, true)
+    equal(roles, "H")
+    equal(core.raidRoster:data().decisions[target].by, cores[1].character)
+end)
+
+test("roster: two decisions of the same moment leave the same one everywhere", function()
+    local _, cores = guild({ "Muzio", "Beta", "Gamma" })
+    local target, at = cores[3].character, cores[1].platform:serverTime()
+    local said = { { true, "T" }, { true, "H" }, { false } }
+    local function hear(order)
+        local service = cores[2].raidRoster
+        service:data(true).decisions = {}
+        for _, index in ipairs(order) do
+            local row = { target = target, at = at, inside = said[index][1], role = said[index][2] }
+            service:acceptSnapshot(Codec.unpack(Codec.decisions({ row }), at), cores[1].character)
+        end
+        local decision = service:data().decisions[target]
+        return tostring(decision.inside) .. tostring(decision.role)
+    end
+    equal(hear({ 1, 2, 3 }), hear({ 3, 2, 1 }))
+    equal(hear({ 2, 1, 3 }), hear({ 3, 1, 2 }))
+end)
+
 test("roster: forged and old records change nothing", function()
     local _, cores = guild({ "Muzio", "Beta", "Gamma" })
     local service, beta, gamma = cores[1].raidRoster, cores[2].character, cores[3].character

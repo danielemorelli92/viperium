@@ -106,10 +106,10 @@ end)
 page("the roster page: a raid shows each answer, also from outside the roster", function(core, view)
     local data, at = core.raidRoster:data(true), core.platform:serverTime()
     local members, me = others(core), core.character
-    local silent, guest
+    local silent, guest, away
     for _, member in ipairs(members) do
         if member.level == 60 then
-            silent, guest = silent or member, silent and member or nil
+            silent, guest, away = silent or member, guest or silent and member, guest and member
         end
     end
     data.members[me] = { at = at, changed = at, evenings = 7, roles = "T" }
@@ -141,7 +141,7 @@ page("the roster page: a raid shows each answer, also from outside the roster", 
     end
     core.calendar:data(true)[addon.CalendarEvent.key(me, event.id)] = {
         current = event,
-        responses = { [guest.guid] = answer(guest.guid, "C") },
+        responses = { [guest.guid] = answer(guest.guid, "C"), [away.guid] = answer(away.guid, "N") },
         decisions = {},
     }
     view:refresh()
@@ -154,5 +154,7 @@ page("the roster page: a raid shows each answer, also from outside the roster", 
     end
     equal(states[silent.guid], L.roster.silent)
     equal(states[guest.guid], L.calendarStates.C)
+    -- Who says no from outside the roster is not listed.
+    equal(states[away.guid], nil)
     equal(view.roster.captions[#view.roster.captions]:GetText(), L.roster.guests)
 end)
