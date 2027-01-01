@@ -119,7 +119,6 @@ function View:buildSources(pane)
     self.nextRace:SetPoint("TOPLEFT", 0, -ways - 30)
     self.nextRace:SetPoint("RIGHT")
     self.nextRace:SetWordWrap(true)
-    self.nextRace:SetSpacing(3)
     part:SetHeight(sizes.partHeader + sizes.partGap + ways + 70)
 end
 

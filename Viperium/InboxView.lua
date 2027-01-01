@@ -174,10 +174,8 @@ end
 
 function View:refresh(markRead)
     local core = self.core
-    local sizes, scale = Theme.sizes, self.pane:GetScale()
-    local sides = scale > 1 and 2 * addon.GamepadStage.margin or sizes.contentLeft + sizes.padX
-    local width = math.floor((self.frame:GetWidth() - sides) / scale)
-    local height = math.floor(((self.frame:GetHeight() or sizes.window[2]) - sizes.contentTop - 18) / scale)
+    local width = math.floor(self.frame:GetWidth() - Theme.sizes.contentLeft - Theme.sizes.padX)
+    local height = math.floor((self.frame:GetHeight() or Theme.sizes.window[2]) - Theme.sizes.contentTop - 18)
     if self.width ~= width or self.height ~= height then
         self.width, self.height = width, height
         self.pane:SetWidth(width)

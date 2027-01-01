@@ -2,7 +2,11 @@
 
 ## Unreleased
 
-- **The other pages are larger with the joystick**: until each has a version of its own, the pages of the mouse are shown a third larger on the whole screen, and so are the page of an event, of a search and of a member. Notifiche, Gare, Scaglie and Accessi da sbloccare keep their texts apart when there is little room. Not tried in the game yet.
+## 3.147.0
+
+The stable version after 3.86.0. It is 3.146.0 with one change: **Novità** sums up what the trials brought, in place of their single notes.
+Close and open the game after this update: from 3.86.0 many files are new.
+
 ## 3.146.0
 
 - **Panoramica** with the joystick: the event just answered stays there with «Ci sei» until the page is left.

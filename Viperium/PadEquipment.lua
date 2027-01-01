@@ -3,10 +3,10 @@ local L, Theme, Widgets, Parts = addon.L, addon.Theme, addon.Widgets, addon.PadP
 
 -- Equipaggiamento with the joystick: every slot in a grid on the left and, large
 -- beside it, the comparison of the one where the choice stands. LT and RT go
--- through its choices. The board is that of the mouse (EquipmentBoard.lua), only
--- placed otherwise: the page reads the bags and the guild while it is open, and
--- two of them would do it twice. The window makes it larger.
-local Equipment = {}
+-- through its choices. The board is that of the mouse (EquipmentBoard.lua), with
+-- larger units and placed otherwise: the page reads the bags and the guild while
+-- it is open, and two of them would do it twice.
+local Equipment = { zoom = 1.35 }
 addon.PadEquipment = Equipment
 
 local columns, cellWidth, between, barHeight = 6, 58, 18, 40
@@ -18,7 +18,7 @@ local function choices(board)
         board:render()
     end)
     bar.far = true
-    bar:SetScale(1 / addon.GamepadStage.zoom)
+    bar:SetScale(1 / Equipment.zoom)
     return bar
 end
 
@@ -36,6 +36,7 @@ function Equipment.dress(board)
         return board.begins == true
     end
     board.staged = staged
+    board.frame:SetScale(staged and Equipment.zoom or 1)
     if not board.choices then
         board.choices = choices(board)
         -- Back from another page, on the slot left there.
@@ -72,10 +73,10 @@ local function placeChoices(board, left, width)
     if #names < 2 then
         return 0
     end
-    bar:SetPoint("TOPLEFT", left * addon.GamepadStage.zoom, 0)
-    bar:set(names, at, width * addon.GamepadStage.zoom)
+    bar:SetPoint("TOPLEFT", left * Equipment.zoom, 0)
+    bar:set(names, at, width * Equipment.zoom)
     Theme.fitText(bar.now, L.padEquipment.place:format(at, #names), "padHead")
-    return barHeight / addon.GamepadStage.zoom
+    return barHeight / Equipment.zoom
 end
 
 --- Places the board in `width` of its own units.

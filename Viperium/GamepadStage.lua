@@ -16,7 +16,6 @@ local Stage = {
     margin = 44, -- left and right of a page
     widest = 1600, -- on a wider screen the page stays in the middle
     sign = 26, -- the pictures of the buttons
-    zoom = 1.35, -- what is the same as with the mouse, for who sits further away
     look = 0.5, -- seconds between two looks at a question of the client
     patience = 120, -- how long the page waits for its answer
 }
@@ -146,18 +145,6 @@ local function dress(ui, staged)
     Theme.font(ui.heading, staged and "page" or "bar")
     ui.barStart = staged and Stage.margin + 44 or nil
     ui.heading:SetPoint("LEFT", ui.barStart or 20, 0)
-end
-
---- Whether a page shows what was made for the joystick or a part of the mouse,
---- which is larger here. Returns whether that changed: it is to be drawn again.
-function Stage.suit(view, own)
-    local scale = own and 1 or Stage.zoom
-    local changed = view.pane:GetScale() ~= scale
-    view.signed = own
-    if changed then
-        view.pane:SetScale(scale)
-    end
-    return changed
 end
 
 --- The size of the window on the screen there is now (UI:applyWindowBounds).

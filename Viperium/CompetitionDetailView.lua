@@ -573,8 +573,6 @@ function View:refreshStandings(record)
     local rest = height - boardHeight(height) - detailHead - 4 - 22 - 34 - 12 - 44
     local size = math.max(1, math.min(#self.standingRows, math.floor(rest / 44)))
     self:drawStandings(self.standingRows, record, board, 0, size, width - sideWidth(width) - 28)
-    -- In a low panel the notice stays above the button.
-    self.standingsEmpty:SetPoint("BOTTOMRIGHT", -16, rest < 180 and 36 or 0)
     self.standingsEmpty:say(
         not visible and self:concealedText(record) or (#board == 0 and L.competitionNoScores or nil)
     )

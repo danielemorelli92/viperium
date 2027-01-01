@@ -187,9 +187,7 @@ end
 function View:refresh(quiet)
     Groups.refresh(self, quiet)
     -- The other screens are still those of the mouse.
-    if addon.GamepadStage.suit(self, self.screen == "board") then
-        Groups.refresh(self)
-    end
+    self.signed = self.screen == "board"
 end
 
 function View.new(core, frame, heading, go)

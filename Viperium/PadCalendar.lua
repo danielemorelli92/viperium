@@ -195,9 +195,7 @@ end
 
 function View:refresh(quiet)
     Calendar.refresh(self, quiet)
-    if addon.GamepadStage.suit(self, self.screen == "board") then
-        Calendar.refresh(self)
-    end
+    self.signed = self.screen == "board"
 end
 
 function View.new(core, frame, heading, openCompetition, go)

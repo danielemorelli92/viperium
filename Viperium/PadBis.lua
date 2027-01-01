@@ -12,6 +12,7 @@ View.__index = View
 addon.PadBis = View
 
 local lists = { "todo", "meanwhile", "gear" }
+local zoom = 1.35
 
 local function piecesOf(core, pieces)
     local rows = {}
@@ -309,7 +310,7 @@ function View.new(core, frame, heading, go)
     local larger = CreateFrame("Frame", nil, pane)
     larger:SetPoint("TOPLEFT")
     larger:SetPoint("BOTTOMRIGHT", 0, 9)
-    larger:SetScale(addon.GamepadStage.zoom)
+    larger:SetScale(zoom)
     -- Of the pages of the mouse only what they know, without their frames: the
     -- detail of a card takes the place of the list.
     local help = setmetatable({ core = core, pane = larger, top = 0, scroll = self.list.pane }, Road)
