@@ -15,6 +15,9 @@ public static class Screen32 {
     [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr window);
     [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr window, out Area area);
     [DllImport("user32.dll")] public static extern IntPtr WindowFromPoint(Spot spot);
+    [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+    [DllImport("user32.dll")] public static extern void mouse_event(uint what, int x, int y, uint data, UIntPtr extra);
+    [DllImport("user32.dll")] public static extern IntPtr GetAncestor(IntPtr window, uint which);
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr window);
 }
 '@
@@ -88,6 +91,29 @@ function Test-Banner([bool]$Restart) {
     if ($gold -lt 200) { throw 'The notice is empty' }
     $spot = [Screen32+Spot]@{ X = ($area.Left + $area.Right) / 2; Y = ($area.Top + $area.Bottom) / 2 }
     if ([Screen32]::WindowFromPoint($spot) -ne $window) { throw 'The notice takes the clicks of the game' }
+    if ($Restart) {
+        # The X closes it at once; a button already down when the mouse gets there does not.
+        $x, $y = ($area.Right - 20), $spot.Y
+        [Screen32]::SetCursorPos($spot.X, $y) | Out-Null
+        [Screen32]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero)
+        Start-Sleep -Milliseconds 100
+        [Screen32]::SetCursorPos($x, $y) | Out-Null
+        Start-Sleep -Milliseconds 100
+        [Screen32]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
+        Start-Sleep -Milliseconds 300
+        if (-not (Get-Banner)) { throw 'A drag from the game closed the notice' }
+        $under = [Screen32]::GetAncestor([Screen32]::WindowFromPoint([Screen32+Spot]@{ X = $x; Y = $y }), 2)
+        if ($under -ne $banner) { throw 'The X lets the click through' }
+        Save-Picture 'banner-close'
+        [Screen32]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero)
+        Start-Sleep -Milliseconds 80
+        if ([Screen32]::GetForegroundWindow() -ne $window) { throw 'The X took the focus from the game' }
+        [Screen32]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
+        Start-Sleep -Milliseconds 500
+        if (Get-Banner) { throw 'The X does not close the notice' }
+        if ([Screen32]::GetForegroundWindow() -ne $window) { throw 'The X took the focus from the game' }
+        Write-Host 'ok: the X closes it and the game keeps the focus'
+    }
     Wait-For 'the notice goes away' { -not (Get-Banner) } | Out-Null
     Write-Host "shown for $([int]((Get-Date) - $since).TotalSeconds) s"
     Start-Sleep 12

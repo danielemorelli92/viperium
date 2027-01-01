@@ -1,9 +1,9 @@
 //! The notice over the game: a small window above the others that takes neither
-//! the focus nor the clicks and goes away alone. It is a window of the app, as
-//! any other: nothing is drawn inside the game.
+//! the focus nor the clicks, except on its X, and goes away alone. It is a window
+//! of the app, as any other: nothing is drawn inside the game.
 
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
 const LABEL: &str = "banner";
@@ -11,6 +11,12 @@ const LABEL: &str = "banner";
 const SHOWN: Duration = Duration::from_secs(12);
 /// From the top of the game, in parts of its height.
 const TOP: f64 = 0.03;
+/// The side of the square at the right end that closes it, as in `ui/banner.css`.
+#[cfg(windows)]
+const CLOSE: f64 = 44.0;
+/// Shorter than any click.
+#[cfg(windows)]
+const LOOK: Duration = Duration::from_millis(15);
 static SHOWING: AtomicBool = AtomicBool::new(false);
 
 /// Whether the app must stay open: an update of the app would take the notice
@@ -53,7 +59,7 @@ fn stay(app: &AppHandle, page: &str, game: &Area) {
     let Ok(window) = window else { return };
     let _ = window.set_ignore_cursor_events(true);
     if appear(&window, game).is_some() {
-        std::thread::sleep(SHOWN);
+        wait(&window, Instant::now() + SHOWN);
     }
     let _ = window.destroy();
 }
@@ -91,6 +97,55 @@ fn appear(window: &WebviewWindow, game: &Area) -> Option<()> {
     }
     Some(())
 }
+
+/// Until the end, or a click on the X. Only there the window stops letting the
+/// mouse through. The page would take the focus with the click, so it gets none:
+/// its window is disabled and the buttons are read here.
+#[cfg(windows)]
+fn wait(window: &WebviewWindow, end: Instant) {
+    use windows::Win32::Foundation::{POINT, RECT};
+    use windows::Win32::UI::Input::KeyboardAndMouse::{EnableWindow, GetAsyncKeyState, VK_LBUTTON, VK_RBUTTON};
+    use windows::Win32::UI::WindowsAndMessaging::{
+        GetCursorPos, GetWindow, GetWindowLongPtrW, GetWindowRect, SetWindowLongPtrW, GWL_EXSTYLE, GW_CHILD, WS_EX_TRANSPARENT,
+    };
+    let (Ok(handle), Ok(scale)) = (window.hwnd(), window.scale_factor()) else { return };
+    let side = (CLOSE * scale) as i32;
+    // Either button: for who swaps them the main one is the right.
+    let down = || unsafe { GetAsyncKeyState(i32::from(VK_LBUTTON.0)) < 0 || GetAsyncKeyState(i32::from(VK_RBUTTON.0)) < 0 };
+    if let Ok(page) = unsafe { GetWindow(handle, GW_CHILD) } {
+        let _ = unsafe { EnableWindow(page, false) };
+    }
+    let (mut ready, mut pressed) = (false, false);
+    while Instant::now() < end || pressed {
+        std::thread::sleep(LOOK);
+        let (mut spot, mut area) = (POINT::default(), RECT::default());
+        if unsafe { GetCursorPos(&mut spot).is_err() || GetWindowRect(handle, &mut area).is_err() } {
+            return;
+        }
+        let over = (area.right - side..area.right).contains(&spot.x) && (area.top..area.bottom).contains(&spot.y);
+        let held = down();
+        if pressed {
+            // The release stays here too, not in the game.
+            if !held {
+                return;
+            }
+        } else if held {
+            // One that began elsewhere, such as turning the view, is of the game.
+            pressed = ready && over;
+        } else if over != ready {
+            ready = over;
+            unsafe {
+                let style = GetWindowLongPtrW(handle, GWL_EXSTYLE);
+                let through = WS_EX_TRANSPARENT.0 as isize;
+                SetWindowLongPtrW(handle, GWL_EXSTYLE, if over { style & !through } else { style | through });
+            }
+            let _ = window.eval(format!("document.body.classList.toggle('close', {over})"));
+        }
+    }
+}
+
+#[cfg(not(windows))]
+fn wait(_: &WebviewWindow, _: Instant) {}
 
 #[cfg(not(windows))]
 fn appear(_: &WebviewWindow, _: &Area) -> Option<()> {

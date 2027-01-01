@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- App per PC 0.3.17: **the notice over the game has an X** that closes it before its 12 seconds. The rest still lets the clicks through to the game, and the X does not take the keyboard away from it. **Opzioni > Avviso sopra il gioco** turns the notice off; the Windows notification stays.
+
 ## 3.152.0
 
 - **Mappa e strada, every dungeon and raid**: the ways compared in cards, the road with arrows and the quests on the maps, as in Dire Maul and Blackrock Depths.

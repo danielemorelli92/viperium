@@ -18,7 +18,7 @@ The pages **Dungeon e Raid** and **Classi** (`ui/guides.js`, `ui/guides.css`) dr
 
 What it never does: read the game's memory or screen, touch its process or traffic, press keys, or give combat information. It lists the running programs by name, only to know whether the game is open, and reads which program has the window in front only while a new version waits to be told.
 
-**A new version with the game open** (`Engine::tell_in_game`, `app/src/banner.rs`, `ui/banner.html`): besides the Windows notification, which Windows holds back while a game fills the screen, a small window of the app comes over the game for 12 seconds, once for each version, as soon as the game is in front. It says whether `/reload` is enough. It takes neither the focus nor the clicks. The app cannot know about combat, so it stays small, silent and at the upper edge. `desktop/tests/banner.ps1` tries it on Windows with a window that stands for the game.
+**A new version with the game open** (`Engine::tell_in_game`, `app/src/banner.rs`, `ui/banner.html`): besides the Windows notification, which Windows holds back while a game fills the screen, a small window of the app comes over the game for 12 seconds, once for each version, as soon as the game is in front. It says whether `/reload` is enough. It never takes the focus, and the clicks only on its X, which closes it before. `over_game` in the options turns it off. The app cannot know about combat, so it stays small, silent and at the upper edge. `desktop/tests/banner.ps1` tries it on Windows with a window that stands for the game.
 
 | Path | Use |
 |---|---|

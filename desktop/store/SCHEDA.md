@@ -35,8 +35,7 @@ Installa l'addon Viperium per World of Warcraft: Forever, lo tiene aggiornato e 
 
 ## Novità di questa versione
 
-- Se l'addon si aggiorna mentre giochi, un piccolo avviso sopra il gioco ti dice se basta /reload o se devi riaprirlo
-- Guide di dungeon, raid e classi corrette
+- L'avviso che l'addon si è aggiornato, sopra il gioco, si può chiudere con la X o spegnere dalle Opzioni
 
 ## Termini di ricerca
 
@@ -56,7 +55,7 @@ You do not need the game to test it:
 
 The pages "Dungeon e Raid" (dungeons and raids) and "Classi" (classes) are guides to read; they work without the game. Their pictures are our own drawings, not files of the game.
 
-When the app installs a new version of the addon while the game is open, it shows a small notice at the top of the screen for 12 seconds, once for each version. It is a normal window of the app: it takes neither the focus nor the clicks, and nothing is added to the game. You cannot see it without the game.
+When the app installs a new version of the addon while the game is open, it shows a small notice at the top of the screen for 12 seconds, once for each version. It is a normal window of the app: it never takes the focus, it takes clicks only on its X, which closes it sooner, and nothing is added to the game. The switch "Avviso sopra il gioco", in the page "Opzioni", turns it off. You cannot see it without the game.
 
 The addon is installed only after the user presses "Installa". Automatic updates of the addon can be turned off with the switch "Aggiorna l'addon automaticamente" of the first page.
 

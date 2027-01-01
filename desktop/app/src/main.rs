@@ -140,7 +140,7 @@ enum Action {
     Install { autostart: Option<bool> },
     Uninstall { data: bool, app: bool },
     Toggle { feature: String, on: bool },
-    Options { server: String, lead: u64, only_mine: bool, trials: bool, app_updates: bool },
+    Options { server: String, lead: u64, only_mine: bool, trials: bool, app_updates: bool, over_game: bool },
     Webhook { value: String },
     Bot { value: String },
     Autostart { on: bool },
@@ -224,8 +224,8 @@ fn act(app: AppHandle, shared: State<Shared>, action: Action) -> Result<Page> {
             }
         }
         Action::Toggle { feature, on } => ask(&shared, Command::Toggle { feature, on })?,
-        Action::Options { server, lead, only_mine, trials, app_updates } => {
-            ask(&shared, Command::Options { server, lead, only_mine, trials, app_updates })?;
+        Action::Options { server, lead, only_mine, trials, app_updates, over_game } => {
+            ask(&shared, Command::Options { server, lead, only_mine, trials, app_updates, over_game })?;
         }
         Action::Webhook { value } => ask(&shared, Command::SetSecret { name: Secret::Webhook, value })?,
         Action::Bot { value } => ask(&shared, Command::SetSecret { name: Secret::Bot, value })?,
