@@ -10,6 +10,7 @@ local PAUSE = 8
 
 -- What can be chosen, in the order of the list. Each has the names of SOUNDKIT
 -- to try, the first that the client plays: the one meant, then what stands for it.
+-- A level gained has no name there, only its number.
 local choices = {
     { "pop", "UI_BNET_TOAST", "MAP_PING", "IG_MAINMENU_OPTION_CHECKBOX_ON" },
     { "ping", "MAP_PING" },
@@ -29,7 +30,7 @@ local choices = {
     { "called", "PVP_THROUGH_QUEUE" },
     { "role", "LFG_ROLE_CHECK" },
     { "ready", "READY_CHECK" },
-    { "level", "LEVEL_UP" },
+    { "level", 888, "READY_CHECK" },
     { "bell", "AUCTION_WINDOW_OPEN" },
     { "alarm", "ALARM_CLOCK_WARNING_3", "ALARM_CLOCK_WARNING_2", "UI_BNET_TOAST" },
     { "raid", "RAID_WARNING" },
@@ -154,17 +155,23 @@ function Sounds.setOn(core, on)
     preferences(core, true).mute = not on or nil
 end
 
+-- The number of a sound in this client, from its name in SOUNDKIT.
+local function number(core, kit)
+    local has = core.platform.api and core.platform.api.SOUNDKIT
+    local id = type(kit) == "number" and kit or type(has) == "table" and has[kit]
+    return type(id) == "number" and id or nil
+end
+
 --- The choices of a kind that this client has, the silence first. The one of now is
 --- always there.
 function Sounds.choicesOf(core, kind)
-    local list, has = { "none" }, core.platform.api.SOUNDKIT
+    local list = { "none" }
     if kind == "wheel" then
         list[2] = "wheel"
         return list
     end
     for _, choice in ipairs(choices) do
-        local there = type(has) == "table" and type(has[choice[2]]) == "number"
-        if there or choice[1] == Sounds.chosen(core, kind) then
+        if number(core, choice[2]) or choice[1] == Sounds.chosen(core, kind) then
             list[#list + 1] = choice[1]
         end
     end
@@ -174,10 +181,10 @@ end
 -- Plays the first name of a choice that the client has. It answers false, or
 -- nothing at all, for a sound that it does not play.
 local function sound(core, choice)
-    local api = core.platform.api
-    for _, kit in ipairs(api and type(api.SOUNDKIT) == "table" and kits[choice] or {}) do
-        local id = api.SOUNDKIT[kit]
-        if type(id) == "number" and core.platform:read(api.PlaySound, id) == true then
+    local play = core.platform.api and core.platform.api.PlaySound
+    for _, kit in ipairs(play and kits[choice] or {}) do
+        local id = number(core, kit)
+        if id and core.platform:read(play, id) == true then
             return kit
         end
     end

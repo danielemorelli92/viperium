@@ -2659,6 +2659,8 @@ The owner asked for a page that says quest by quest what to take, to leave and t
 - **One place for every sound** (`Sounds.lua`): a new one is a row of `groups` with the choice it starts with and a name in `LocaleSounds.lua`, and is played with `Sounds.play(core, kind)`. Nothing else calls `PlaySound`, but for the wheel of the joystick, which has the sounds of the one of the game.
 - **A page of its own**, beside Avvisi: twenty-five rows did not fit in the panel of the look of the notices, which now has a button to it.
 - **Only sounds of the game** (`SOUNDKIT`), no files of ours: nothing to download, and they follow the volume of its effects.
+- The client's `SOUNDKIT` has no `LEVEL_UP`, which would be silent: a level gained is played by its number, 888 (`Spells/LevelUp.ogg`, warcraft.wiki.gg, API PlaySound), then by the ready check. A test holds the names that the client has: a new one is looked up there first (`Blizzard_SharedXML/Mainline/SoundKitConstants.lua`).
+- The page is brought up to date twice a second, as every page: a list is made again only when its choice changes, or the open one would flicker and lose clicks.
 - **It starts as it sounded before**, the race silent included. The three switches `sound`, `groupSounds` and `raceSounds` are turned into choices once (`Sounds.migrate`). Only what differs from the start is saved.
 - The pause of eight seconds between notices counts for each sound: a notice with a sound of its own is not lost behind the one before.
 - **NOT RUN** on Forever.
