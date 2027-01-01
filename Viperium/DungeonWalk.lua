@@ -293,6 +293,10 @@ end
 --- or a room or an item, and where the bosses are clicked on the map.
 function Walk.ending(step)
     local voice, loot = step.says ~= nil, false
+    -- A quest handed in during the step closes it as well.
+    for _, quest in ipairs(step.quests or {}) do
+        voice = voice or quest[3] == true
+    end
     for _, boss in ipairs(step.bosses) do
         if type(boss[1]) == "string" and not boss.item and not step.over then
             return voice and "voice" or "hand"

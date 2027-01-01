@@ -204,9 +204,9 @@ L.dungeonWalk = {
     skipTip = "Passa al prossimo passo senza fare questo.",
     done = "Fatto",
     endings = {
-        hand = "Questa tappa non avanza da sola: quando è finita, premi «Fatto».",
-        voice = "Di solito avanza da sola. Se resta qui, premi «Fatto».",
-        loot = "Avanza da sola se apri il suo corpo. Altrimenti premi «Fatto».",
+        hand = "Questa tappa non avanza automaticamente: quando è finita, premi «Fatto».",
+        voice = "Di solito avanza automaticamente. Se resta qui, premi «Fatto».",
+        loot = "Avanza automaticamente se apri il suo corpo. Altrimenti premi «Fatto».",
     },
     doneTip = "Segna questo passo come finito e passa al prossimo.",
     back = "Indietro",

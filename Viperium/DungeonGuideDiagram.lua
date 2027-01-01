@@ -840,7 +840,8 @@ function Diagram:partLabels(map)
     end)
     for _, token in ipairs(list) do
         local x, disc = token.spot[1], discs[token]
-        local half, high = (token.label:GetStringWidth() or 0) / 2, token.label:GetStringHeight() or 0
+        -- The dark plate behind the words is wider than them by 4 on each side.
+        local half, high = (token.label:GetStringWidth() or 0) / 2 + 4, token.label:GetStringHeight() or 0
         local box = { x - half, x + half, disc[4] + 1, disc[4] + 1 + high }
         local function hits(others)
             for other, row in pairs(others) do
