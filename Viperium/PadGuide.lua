@@ -82,9 +82,12 @@ function View:drawBetter(x)
     card.sign.draw(self.core.platform)
 end
 
---- The chapters of a stop; the way through and the enemies have only one.
+--- The chapters of a stop; the enemies have only one, the way through also its maps.
 function View:chapterList()
     local stop, names = self.chosen, L.padGuide.chapters
+    if stop.kind == "overview" then
+        return self:hasMaps() and { { "do", names.way }, { "maps", names.maps } } or { { "do", names.way } }
+    end
     if stop.kind ~= "boss" then
         return { { "do", names["do"] } }
     end
@@ -231,6 +234,11 @@ function View:layoutPage()
         after = self:neighbour(1),
     })
     sheet.chapters:set(chapters, self.chapter)
+    local maps = stop.kind == "overview" and self.chapter == "maps"
+    self:showMaps(maps)
+    if maps then
+        return self:layoutMaps()
+    end
     self:answer(stop)
     sheet:place(top)
     local width = math.floor(sheet.width / Sheet.zoom)
@@ -247,6 +255,7 @@ end
 --- The chapter on screen stays while LT and RT go from a boss to the next.
 function View:choose(stop)
     self.chosen = stop
+    self.from = stop.kind ~= "overview" and self.from or nil
     -- Where the page of the dungeon goes back to.
     View.seen = { key = self.key, stop = stop }
     self.sheet:top()
@@ -258,25 +267,36 @@ end
 
 --- Opens a dungeon on one of its stops, and on a chapter: "loot" from a piece.
 function View:open(key, group, _, chapter)
-    self.chapter = chapter or "do"
+    self.chapter, self.place, self.from = chapter or "do", nil, nil
     Mouse.open(self, key, group)
 end
 
---- The path in the bar: the names of the bosses are on the page.
+--- The path in the bar: the names of the bosses are on the page. From a stop of the maps
+--- to its boss, or to another after it, B leads back to that stop.
 function View:shellPath()
     if not self.key then
         return nil
     end
-    local key = self.key
-    return {
+    local key, from = self.key, self.from
+    local path = {
         {
             text = Widgets.display(Catalogue.name(self.core.platform, key)),
             open = function()
                 self.go.dungeon(key)
             end,
         },
-        { text = self.chosen.name },
     }
+    if from then
+        path[2] = {
+            text = from.name,
+            open = function()
+                self.chapter = "maps"
+                self:choose(from)
+            end,
+        }
+    end
+    path[#path + 1] = { text = self.chosen.name }
+    return path
 end
 
 -- How many pieces of the boss have their answer.

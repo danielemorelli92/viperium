@@ -1,7 +1,7 @@
 ## Interface: 16001, 16002
 ## Title: Viperium
 ## Notes: Strumenti di collaborazione per la gilda
-## Version: 3.151.0
+## Version: 3.152.0
 ## X-Viperium-Minimum-Version: 3.0.0
 ## IconTexture: Interface\AddOns\Viperium\Emblem.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\MinimapIcon.tga
@@ -648,10 +648,27 @@ DungeonMapWays.lua
 DungeonGuideView.lua
 PadSheet.lua
 PadCard.lua
+PadForm.lua
 PadEvent.lua
+PadEventForm.lua
+PadRules.lua
+PadReserves.lua
+PadOptions.lua
+PadAnnouncements.lua
+PadRaces.lua
+PadRaceForm.lua
+PadTournaments.lua
+PadTour.lua
+PadQuests.lua
+PadRecruit.lua
+PadDiscord.lua
+PadAccess.lua
+PadRecipes.lua
 PadCompany.lua
+PadGroupForm.lua
 PadLoot.lua
 PadGuide.lua
+PadRoute.lua
 PadDungeon.lua
 PadDungeons.lua
 PadBis.lua
@@ -660,6 +677,7 @@ PadSearch.lua
 PadScales.lua
 PadBoard.lua
 PadCrafting.lua
+PadOrderForm.lua
 PadCover.lua
 PadGallery.lua
 PadClass.lua
@@ -693,6 +711,7 @@ WishCard.lua
 GainTooltip.lua
 WishCapture.lua
 GatheringMapView.lua
+PadMap.lua
 GuidamiFrame.lua
 GuidamiFrameContent.lua
 RaceHud.lua

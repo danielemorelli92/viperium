@@ -35,7 +35,7 @@ CHARTS = {
     "stratholme": {317: [1, 2], 318: [3, 4, "arrival"]},
     "sunkenTemple": {220: [3]},
     "uldaman": {230: [1, 2, 3], 231: [4]},
-    "upperBlackrockSpire": {"stadium": [1, 2, 3, 4]},
+    "upperBlackrockSpire": {254: [1], 255: [2], "stadium": [3, 4]},
     "wailingCaverns": {279: ["east", "west"]},
     "zulfarrak": {219: [1, 2]},
 }

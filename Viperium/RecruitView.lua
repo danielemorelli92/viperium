@@ -103,8 +103,10 @@ local function setStep(button, step, caption, kind)
     end
 end
 
-function View:drawBand()
-    local service, band, texts = self.core.recruiting, self.band, L.recruit
+--- What the campaign is now for the player: its state, what it means and the two steps
+--- there are, { step, caption, kind }.
+function View:campaignState()
+    local service, texts = self.core.recruiting, L.recruit
     local recruits = service:recruits()
     local state, about
     local first, second
@@ -133,6 +135,12 @@ function View:drawBand()
             first, second = { "start", texts.start, "primary" }, { "alone", texts.goAlone, "secondary" }
         end
     end
+    return state, about, first, second
+end
+
+function View:drawBand()
+    local service, band = self.core.recruiting, self.band
+    local state, about, first, second = self:campaignState()
     Theme.setText(band.state, state)
     band.state:SetTextColor(unpack(service:active() and colors.successText or colors.text))
     Theme.setText(band.about, about)
@@ -633,6 +641,16 @@ local function screens(self)
     return list
 end
 
+-- What RecruitView has for the page of the joystick (PadRecruit.lua).
+View.ui = {
+    stepsOf = stepsOf,
+    stepNames = stepNames,
+    contactRows = contactRows,
+    readable = readable,
+    changed = changed,
+    screens = screens,
+}
+
 -- The first choice of the look ---------------------------------------------
 
 local sample = { kind = "mine", left = 7, total = 10 }
@@ -692,6 +710,19 @@ function View:buildChoice()
     self.choice = frame
 end
 
+--- The button as each look shows it, for the choice.
+function View:sampleLook()
+    local service = self.core.recruiting
+    local place = service.place or {}
+    return Looks.describe({
+        kind = sample.kind,
+        left = sample.left,
+        total = sample.total,
+        zone = place.name or service:zoneName(1454),
+        text = service:texts()[1],
+    }, tostring)
+end
+
 function View:drawChoice()
     if not self.choice then
         self:buildChoice()
@@ -703,14 +734,7 @@ function View:drawChoice()
     frame.confirm:SetText(caption)
     Theme.setText(frame.confirm.label, caption)
     local width, height = self.pane:GetWidth() or 0, self.pane:GetHeight() or 0
-    local place = service.place or {}
-    local view = Looks.describe({
-        kind = sample.kind,
-        left = sample.left,
-        total = sample.total,
-        zone = place.name or service:zoneName(1454),
-        text = service:texts()[1],
-    }, tostring)
+    local view = self:sampleLook()
     local across = width >= 900
     local size = across and math.floor((width - 2 * 16) / 3) or width
     local tall = across and math.min(330, height - 120) or nil

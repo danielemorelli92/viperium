@@ -1,0 +1,1188 @@
+local addon, World, equal, test = ...
+local Game = assert(loadfile("tests/game.lua"))()
+
+-- The addon with the gamepad interface on and the joystick in the window.
+local function start(page)
+    local game = Game.start(addon, World, { guild = true })
+    local run = game.runtime
+    local wheel, pages, api = run.GamepadWheel, run.GamepadPage, game.core.platform.api
+    api.Enum.InputDeviceInterfaceType = { Mkb = 0, Gamepad = 1 }
+    api.C_InputInterfaceStyle = {
+        GetCurrentStyle = function()
+            return 1
+        end,
+    }
+    local held = {}
+    api.IsKeyDown = function(key)
+        return held[key] == true
+    end
+    wheel.ui = game.ui
+    if page then
+        game.ui:show()
+        game.ui:openTab(page)
+        game.client.settle()
+    end
+    wheel.take()
+    local pad = { ui = game.ui, run = run, page = pages, wheel = wheel, held = held, game = game }
+    function pad.wait(seconds)
+        local ear = wheel.ear
+        for _ = 1, math.max(1, math.floor(seconds / 0.05 + 0.5)) do
+            if ear:IsShown() then
+                ear:GetScript("OnUpdate")(ear, 0.05)
+            end
+        end
+        game.client.settle()
+    end
+    function pad.press(...)
+        for _, button in ipairs({ ... }) do
+            local ear = wheel.ear
+            assert(ear:IsShown(), "nobody hears " .. button)
+            ear:GetScript("OnGamePadButtonDown")(ear, button)
+            ear:GetScript("OnGamePadButtonUp")(ear, button)
+            game.client.settle()
+        end
+    end
+    function pad.trigger(button)
+        held[button] = true
+        pad.wait(0.05)
+        held[button] = nil
+        pad.wait(0.05)
+    end
+    function pad.seen()
+        return pages.current()
+    end
+    return pad
+end
+
+-- The row of a form about `key`, and the press of the cross on it.
+local function rowOf(form, key)
+    for index = 1, form.count do
+        if form.rows[index].entry == key then
+            return form.rows[index]
+        end
+    end
+end
+
+local function onto(pad, form, key)
+    for _ = 1, 40 do
+        if pad.seen() == rowOf(form, key) then
+            pad.wait(0.4)
+            return pad.seen()
+        end
+        pad.press("PADDDOWN")
+    end
+    error("the cross does not reach " .. key)
+end
+
+local function raid(pad)
+    local service = pad.ui.calendarPad.service
+    local key, record = next(pad.game.core.calendar:data())
+    local current = record.current
+    current.kind, current.title, current.location = "raid", "Onyxia's Lair", "Onyxia's Lair"
+    service.canAct = function()
+        return true
+    end
+    return key, service
+end
+
+test("an event is made with the joystick: each row turns where it stands", function()
+    local pad = start("calendar")
+    local view = pad.ui.calendarPad
+    view:openForm()
+    pad.wait(0.4)
+    local form = view.form.pad
+    equal(pad.seen().entry, "place")
+    local days = onto(pad, form, "day")
+    local was = days.value:GetText()
+    pad.press("PADDRIGHT")
+    assert(days.value:GetText() ~= was, "right is the day after")
+    equal(pad.seen(), days)
+    pad.press("PADDLEFT")
+    equal(days.value:GetText(), was)
+    -- A opens the month; LB and RB turn it and B leaves it alone.
+    pad.press("PAD1")
+    pad.wait(0.4)
+    assert(pad.page.covered, "the month is over the form")
+    pad.press("PADRSHOULDER", "PAD2")
+    equal(view.screen, "form")
+    equal(pad.seen(), days)
+    local hours = onto(pad, form, "hour")
+    was = hours.value:GetText()
+    pad.press("PADDRIGHT")
+    assert(hours.value:GetText() ~= was)
+    pad.press("PAD1")
+    assert(pad.run.ChoiceList.owner == hours, "A opens the hours")
+    pad.press("PAD2")
+    equal(pad.seen(), hours)
+    pad.press("PAD3")
+    pad.game.client.settle()
+    assert(view.screen ~= "form" or not form.gold:IsEnabled() or view.message, "X answers")
+    if view.screen == "form" then
+        pad.press("PAD2")
+    end
+    assert(view.screen ~= "form", "B leaves the form")
+end)
+
+test("what was refused is said until a choice changes, and B leads back on what was made", function()
+    local pad = start("calendar")
+    local view, L = pad.ui.calendarPad, pad.run.L
+    view:openForm()
+    pad.wait(0.4)
+    local form = view.form.pad
+    pad.press("PADDRIGHT")
+    onto(pad, form, "tanks")
+    while view.form.counts.tanks < 2 do
+        pad.press("PADDRIGHT")
+    end
+    pad.press("PAD3")
+    equal(form.about:GetText(), L.calendarQuotaTooMany)
+    pad.press("PADDDOWN", "PADDUP")
+    equal(form.about:GetText(), L.calendarQuotaTooMany)
+    pad.press("PADDLEFT")
+    equal(form.about:GetText(), L.padForm.seatsAbout)
+    while view.form.counts.tanks > 1 do
+        pad.press("PADDLEFT")
+    end
+    pad.press("PAD3")
+    equal(view.screen, "detail")
+    local made = view.key
+    pad.wait(0.4)
+    pad.press("PAD2")
+    equal(view.screen, "board")
+    equal(pad.seen().entry, made)
+end)
+
+test("a search is made with the joystick: the kind redraws the rows under the choice", function()
+    local pad = start("groups")
+    local view = pad.ui.groupsPad
+    view:begin("dungeon")
+    pad.wait(0.4)
+    local form = view.formPad
+    for _ = 1, 20 do
+        pad.press("PADDUP")
+    end
+    local seen = pad.seen()
+    equal(seen, form.rows[1])
+    assert(seen.turn, "the first row turns")
+    for _ = 1, 4 do
+        pad.press("PADDRIGHT")
+        equal(pad.seen(), rowOf(form, seen.entry))
+    end
+    pad.press("PAD2")
+    assert(view.screen ~= "form", "B leaves the form")
+end)
+
+test("an announcement is written with the joystick and then corrected", function()
+    local pad = start("announcements")
+    local view, L, service = pad.ui.announcementsPad, pad.run.L, pad.game.core.announcements
+    local policy = pad.game.core.policy
+    policy.displayCan = function()
+        return true
+    end
+    policy.can = policy.displayCan
+    view:refresh()
+    local many = #view.list.entries - 1
+    view.list.entries[many + 1].open()
+    pad.wait(0.4)
+    assert(view.composing and not view.form.gold:IsEnabled(), "nothing to publish yet")
+    equal(pad.seen().entry, "text")
+    pad.press("PAD1")
+    assert(pad.run.Letters.field == view.text, "A opens the letters")
+    pad.run.Letters.write(view.text, "Stasera Onyxia")
+    pad.press("PAD2")
+    equal(pad.seen().entry, "text")
+    assert(view.form.gold:IsEnabled())
+    equal(view.form.text:GetText(), "Stasera Onyxia")
+    local lasts = onto(pad, view.form, "hours")
+    equal(lasts.value:GetText(), "1 giorno")
+    pad.press("PADDRIGHT")
+    equal(lasts.value:GetText(), "2 giorni")
+    local given
+    local save = service.save
+    service.save = function(self, text, hours, record, ...)
+        given = { text, hours, record }
+        return save(self, text, hours, record, ...)
+    end
+    pad.press("PAD3")
+    equal(given[1], "Stasera Onyxia")
+    equal(given[2], 48)
+    equal(given[3], nil)
+    assert(L[view.message], "it says what came of it")
+    if view.composing then
+        pad.press("PAD2")
+        equal(view.composing, nil)
+    end
+    equal(pad.ui.page, "announcements")
+end)
+
+test("the rules of the loot are kept one by one, and the choice stays on the row", function()
+    local pad = start("calendar")
+    local view = pad.ui.calendarPad
+    local key, service = raid(pad)
+    local given = {}
+    service.setReserveRules = function(_, _, rules)
+        given[#given + 1] = rules
+        return "reservesSaved"
+    end
+    view:openEvent(key)
+    view:openChapter("rules")
+    pad.wait(0.4)
+    local form = view.rules.pad
+    equal(pad.seen().entry, "raid")
+    assert(not rowOf(form, "count"):IsEnabled(), "the raid comes first")
+    pad.press("PADDRIGHT")
+    equal(#given, 1)
+    assert(given[1].raid)
+    equal(pad.seen().entry, "raid")
+    equal(form.problem, nil)
+    pad.press("PAD2")
+    equal(view.screen, "board")
+end)
+
+test("Opzioni with the joystick: what is of the mouse is not there, a switch turns", function()
+    local pad = start("options")
+    local view, L = pad.ui.optionsPad, pad.run.L
+    local names = {}
+    for index = 1, view.pad.count do
+        names[view.pad.rows[index].name:GetText()] = view.pad.rows[index]
+    end
+    equal(names[L.optionsMenu], nil)
+    equal(names[L.optionsWindowSize], nil)
+    equal(names[L.optionsShortcut], nil)
+    assert(not view.mouse.pane:IsShown())
+    -- Its own switch only by A: a slip of the cross would take the page away.
+    equal(names[L.gamepadWheel.option].turn, nil)
+    local control = onto(pad, view.pad, names["Pulsante sulla minimappa"].entry)
+    local was = control.value:GetText()
+    pad.press("PADDLEFT")
+    assert(control.value:GetText() ~= was)
+    equal(pad.seen(), control)
+    pad.press("PAD1")
+    equal(control.value:GetText(), was)
+    equal(pad.seen(), control)
+end)
+
+test("an order is written with the joystick, its materials too", function()
+    local pad = start("crafting")
+    local view = pad.ui.craftingPad
+    view.service.hasSupplier = function()
+        return true
+    end
+    view:openForm({
+        recipe = 12,
+        item = 2580,
+        name = "Robe",
+        words = "robe",
+        profession = 197,
+        professionName = "Tailoring",
+        makers = {},
+        output = {
+            item = 2580,
+            minimum = 1,
+            maximum = 1,
+            materials = {
+                { quantity = 3, options = { { id = 401 } } },
+                { quantity = 2, options = { { id = 402 } } },
+            },
+        },
+    })
+    equal(view.screen, "create")
+    pad.wait(0.4)
+    local form = view.orderPad
+    equal(pad.seen().entry, "quantity")
+    pad.press("PADDRIGHT")
+    equal(pad.seen().value:GetText(), "2")
+    equal(pad.seen().entry, "quantity")
+    local many = #view.formMaterials
+    assert(many > 0, "the materials of the recipe")
+    local item = view.formMaterials[1].item
+    onto(pad, form, "material:" .. item)
+    local offered
+    for _, row in ipairs(view:more()) do
+        offered = row[2]
+    end
+    assert(offered, "«Altro» takes the material away")
+    offered:Click("LeftButton")
+    equal(#view.formMaterials, many - 1)
+    equal(rowOf(form, "material:" .. item), nil)
+    pad.wait(0.4)
+    equal(pad.seen().entry, "material:" .. view.formMaterials[1].item)
+    view.formMaterials = { view.formMaterials[1] }
+    view:more()[1][2]:Click("LeftButton")
+    pad.wait(0.4)
+    equal(pad.seen().entry, "add")
+    pad.press("PAD2")
+    assert(view.screen ~= "create", "B leaves the form")
+end)
+
+test("the soft reserves with the joystick: X reserves and only «Altro» gives up", function()
+    local pad = start("calendar")
+    local view, L, Reserves = pad.ui.calendarPad, pad.run.L, pad.run.RaidReserves
+    local key, service = raid(pad)
+    local own, other = pad.game.core.character, nil
+    local members, seats = pad.game.core.roster.members, {}
+    for guid in pairs(members) do
+        other = guid ~= own and guid or other
+    end
+    local function seat(guid)
+        seats[guid] = seats[guid] or { guid = guid, member = members[guid], items = {}, valid = 0 }
+        return seats[guid]
+    end
+    Reserves.read = function()
+        local board = {
+            rules = { raid = "onyxiasLair", count = 2, closed = false },
+            byGuid = { [own] = seat(own), [other] = seat(other) },
+            members = { seat(own), seat(other) },
+            byItem = {},
+            hard = {},
+            heirs = {},
+            chosen = 0,
+        }
+        for _, entry in ipairs(board.members) do
+            entry.valid = #entry.items
+            for _, item in ipairs(entry.items) do
+                board.byItem[item.id] = board.byItem[item.id] or {}
+                table.insert(board.byItem[item.id], entry)
+            end
+        end
+        return board
+    end
+    Reserves.bookable = function()
+        return true
+    end
+    service.reserveProblem = function() end
+    service.toggleReserve = function(_, _, id, guid)
+        local items = seat(guid or own).items
+        for index, item in ipairs(items) do
+            if item.id == id then
+                table.remove(items, index)
+                return "reservesSaved"
+            end
+        end
+        items[#items + 1] = { id = id, state = "ok" }
+        return "reservesSaved"
+    end
+    view:openEvent(key)
+    view:openChapter("reserves")
+    pad.wait(0.4)
+    local list = view.reserves.list
+    equal(#list.entries, 2)
+    assert(list.entries[1].extra, "two places are free")
+    pad.press("PAD1")
+    equal(list.listed, "best")
+    pad.wait(0.4)
+    pad.trigger("PADRTRIGGER")
+    equal(list.listed, "all")
+    pad.press("PADDDOWN")
+    pad.wait(0.4)
+    local row, piece = pad.seen(), list.shown.key
+    pad.press("PAD3")
+    equal(#seat(own).items, 1)
+    equal(pad.seen(), row)
+    equal(list.shown.key, piece)
+    -- X pressed twice does not take it back.
+    equal(list.shown.primary, nil)
+    pad.press("PAD3")
+    equal(#seat(own).items, 1)
+    local drop = view:more()[1]
+    equal(drop[1], L.reserves.drop)
+    drop[2]:Click("LeftButton")
+    equal(#seat(own).items, 0)
+    pad.trigger("PADRTRIGGER")
+    equal(list.listed, "taken")
+    pad.wait(0.4)
+    pad.trigger("PADRTRIGGER")
+    equal(list.listed, "people")
+    pad.wait(0.4)
+    pad.press("PADDDOWN")
+    pad.wait(0.4)
+    pad.press("PAD3")
+    equal(view.reserveFor, other)
+    equal(#view:shellPath(), 3)
+    pad.wait(0.4)
+    pad.press("PAD2")
+    equal(view.screen, "reserves")
+    equal(view.reserveFor, nil)
+    pad.wait(0.4)
+    pad.press("PAD2")
+    equal(view.screen, "board")
+end)
+
+test("the map of a piece with the joystick: LB and RB turn the zones, B closes it, X leads there", function()
+    local pad = start("calendar")
+    local run, opened = pad.run, 0
+    local places = {
+        { map = 1434, points = { { 0.3, 0.3 }, { 0.31, 0.3 }, { 0.7, 0.7 } } },
+        { map = 1446, points = { { 0.4, 0.6 } } },
+    }
+    local function open()
+        run.SourceMapView.shared(pad.game.core).open("Robe", {}, places, 1434)
+        opened = opened + 1
+        pad.wait(0.4)
+    end
+    open()
+    local map = run.PadMap.spots
+    assert(map.frame:IsVisible() and pad.page.root == map.frame, "the map has the joystick")
+    equal(map.view.map, 1434)
+    pad.press("PADRSHOULDER")
+    equal(map.view.map, 1446)
+    equal(pad.ui.page, "calendar")
+    pad.press("PAD2")
+    assert(not map.frame:IsShown() and pad.ui:onScreen(), "B closes only the map")
+    open()
+    local led
+    local lead = run.WorldMap.lead
+    run.WorldMap.lead = function(_, zone, x)
+        led = { zone, x }
+    end
+    pad.press("PAD3")
+    run.WorldMap.lead = lead
+    equal(led[1], 1434)
+    assert(led[2] < 40, "where most of them are")
+    assert(not map.frame:IsShown() and not pad.ui.frame:IsShown(), "the game is in sight")
+    equal(opened, 2)
+end)
+
+test("«Dove farmare» with the joystick: LT and RT go round the areas, X leaves the small map", function()
+    local pad = start("calendar")
+    local core, run, ui = pad.game.core, pad.run, pad.ui
+    local values = core.profiles:localProfile(core.character).professions.values
+    values[#values + 1] = { slot = 5, id = 182, name = "", rank = 170, maximum = 300 }
+    assert(ui:openGathering({ skill = 182 }))
+    pad.wait(0.4)
+    local farm = run.PadMap.gathering
+    local areas = #farm.route.areas
+    assert(areas > 1 and #farm.zones > 1, "several areas and zones")
+    equal(farm.target, 1)
+    pad.trigger("PADRTRIGGER")
+    equal(farm.target, 2)
+    pad.wait(0.4)
+    pad.press("PADRSHOULDER")
+    equal(farm.map, farm.zones[2].map)
+    equal(farm.target, 1)
+    pad.wait(0.4)
+    pad.press("PADLSHOULDER")
+    pad.wait(0.4)
+    pad.trigger("PADRTRIGGER")
+    local map = farm.map
+    pad.wait(0.4)
+    pad.press("PAD3")
+    assert(not farm.room.frame:IsShown() and not ui.frame:IsShown())
+    assert(ui.gatheringMap.frame:IsShown() and ui.gatheringMap.small)
+    equal(ui.gatheringMap.map, map)
+    equal(ui.gatheringMap.target, 2)
+    equal(pad.wheel.mode, nil)
+    ui:show()
+    assert(not farm.room.frame:IsShown(), "the map does not come back with the window")
+    -- Nor does it hide a page chosen in the wheel.
+    pad.wheel.take()
+    assert(ui:openGathering({ skill = 182 }) and farm.room.frame:IsVisible())
+    ui:navigate("members")
+    pad.wait(0.4)
+    assert(not farm.room.frame:IsShown() and pad.page.root == ui.frame, "the page is in sight")
+end)
+
+test("a race with the joystick: joined with X, its standings, and B goes back a step at a time", function()
+    local pad = start("competitions")
+    local view, core, L = pad.ui.competitionsPad, pad.game.core, pad.run.L
+    local service = core.competitions
+    local at = core.platform:serverTime()
+    service.canCreate = function()
+        return true
+    end
+    view:openForm()
+    pad.wait(0.4)
+    local form = view.raceForms.form
+    equal(pad.seen().entry, "kind")
+    assert(not form.gold:IsEnabled(), "without a title there is no race")
+    local kind = view.kind
+    pad.press("PADDRIGHT")
+    assert(view.kind ~= kind and pad.seen().entry == "kind", "right is another kind, the choice stays")
+    while view.kind ~= 5 do
+        pad.press("PADDRIGHT")
+    end
+    onto(pad, form, "title")
+    pad.press("PAD1")
+    assert(pad.run.Letters.field == view.formFields.title, "A opens the letters")
+    pad.run.Letters.write(view.formFields.title, "Corsa a piedi")
+    pad.press("PAD2")
+    equal(view.screen, "form")
+    -- What gives points: X puts it in, B comes back to the form.
+    onto(pad, form, "loot")
+    pad.press("PAD1")
+    equal(view.screen, "lootRules")
+    pad.press("PAD3")
+    equal(#view.rules.drafts[5], 1)
+    pad.press("PAD2")
+    equal(view.screen, "form")
+    equal(pad.seen().entry, "loot")
+    local rule = onto(pad, form, "rule:" .. view.rules.drafts[5][1].id)
+    pad.press("PADDRIGHT")
+    equal(view.rules.drafts[5][1].points, 2)
+    equal(pad.seen(), rule)
+    onto(pad, form, "prize:1")
+    pad.press("PADDRIGHT")
+    equal(view.formFields.title:GetText(), "Corsa a piedi")
+    equal((view.prizeInputs:values())[1], 25)
+    local sent
+    service.create = function(_, row)
+        sent = row
+        return "competitionInvalid"
+    end
+    pad.press("PAD3")
+    equal(sent.title, "Corsa a piedi")
+    equal(sent.prizes[1], 25)
+    equal(view.screen, "form")
+    assert(form.about:GetText():find(L.competitionInvalid, 1, true), "what is wrong is beside the button")
+    pad.press("PAD2")
+    equal(view.screen, "board")
+    -- A race in progress.
+    local owner
+    for guid in pairs(core.roster.members) do
+        owner = guid ~= core.character and guid or owner
+    end
+    local event = {
+        id = ("e"):rep(16),
+        owner = owner,
+        title = "Caccia",
+        description = "",
+        prize = "",
+        start = at - 600,
+        duration = 60,
+        kind = 5,
+        zone = 0,
+        teams = 0,
+        minimum = 0,
+        maximum = 0,
+        hidden = false,
+        prizes = { 100, 50, 25 },
+        rules = { { id = 1, points = 2 } },
+    }
+    local record =
+        { event = event, players = {}, ledger = {}, index = {}, pending = {}, duels = {}, head = 0 }
+    record.players[owner] = { at = at - 700, team = 0, revision = 1 }
+    local key = pad.run.CompetitionModel.key(event)
+    core.guild.competitions[key] = record
+    local joined
+    service.join = function(_, current, team)
+        joined = { current, team }
+        record.players[core.character] = { at = at, team = team, revision = 1 }
+        return "competitionJoined"
+    end
+    view:refresh()
+    view.list.entries[1].open()
+    pad.wait(0.4)
+    equal(view.screen, "detail")
+    pad.press("PAD3")
+    equal(joined[1], record)
+    equal(view.screen, "detail")
+    assert(not view.raceCard.gold:IsShown(), "who is in has nothing golden to do")
+    pad.press("PADRSHOULDER")
+    equal(view.screen, "results")
+    pad.trigger("PADRTRIGGER")
+    equal(view.audit, true)
+    pad.press("PADLSHOULDER")
+    equal(view.screen, "detail")
+    local offered = {}
+    for _, entry in ipairs(view:more()) do
+        offered[entry[1]] = entry[2]
+    end
+    assert(offered[L.competitionLeave], "leaving is in «Altro»")
+    offered[L.competitionLeave]:Click()
+    pad.wait(0.4)
+    assert(view.confirm:IsShown(), "after the start it is asked first")
+    pad.press("PAD2")
+    assert(not view.confirm:IsShown())
+    equal(view.screen, "detail")
+    pad.press("PAD2")
+    equal(view.screen, "board")
+    pad.trigger("PADRTRIGGER")
+    equal(view.listed, "past")
+end)
+
+test("who manages a race with the joystick: made, its loot, and closed once it was asked", function()
+    local pad = start("competitions")
+    local view, core, L = pad.ui.competitionsPad, pad.game.core, pad.run.L
+    local service = core.competitions
+    service.canCreate = function()
+        return true
+    end
+    local function offered(caption)
+        for _, entry in ipairs(view:more()) do
+            if entry[1] == caption then
+                return entry[2]
+            end
+        end
+    end
+    view:openForm()
+    pad.wait(0.4)
+    local form = view.raceForms.form
+    view.kind = 2
+    view.formFields.title:SetText("Stoffe")
+    view:refresh()
+    -- The letters lie over the search of a zone, which is open under them.
+    onto(pad, form, "place")
+    pad.press("PAD1")
+    local letters, picker = pad.run.Letters, view.picker
+    assert(letters.field and picker.pane:IsShown(), "A opens the search with its letters")
+    assert(letters.card:GetFrameLevel() > picker.card.body:GetFrameLevel() + 2, "the letters are on top")
+    pad.press("PAD2", "PAD2")
+    local day = onto(pad, form, "day")
+    local before = day.value:GetText()
+    pad.press("PADDRIGHT")
+    assert(day.value:GetText() ~= before, "the row says the new day at once")
+    -- X only puts a piece in the race, each in turn; «Altro» takes the chosen one off.
+    onto(pad, form, "loot")
+    pad.press("PAD1")
+    assert(not offered(L.lootRemove))
+    pad.press("PAD3", "PAD3", "PADDDOWN", "PAD3")
+    equal(#view.rules.drafts[2], 2)
+    offered(L.lootRemove):Click()
+    equal(#view.rules.drafts[2], 1)
+    pad.press("PAD2")
+    equal(pad.seen().entry, "loot")
+    pad.press("PAD3")
+    equal(view.screen, "detail", view.message)
+    local key = view.key
+    pad.press("PAD2")
+    equal(pad.seen().entry, key)
+    -- Over since a while: X leads to the closing and, pressed again, only asks.
+    local record = service:get(key)
+    record.event.start = core.platform:serverTime() - 2 * record.event.duration * 60
+    record.players[core.character] = { at = record.event.start - 60, team = 0, revision = 1 }
+    view:refresh()
+    pad.wait(0.4)
+    pad.press("PAD1")
+    equal(view.key, key)
+    pad.press("PAD3")
+    equal(view.screen, "final")
+    pad.press("PAD3")
+    assert(view.confirm:IsShown() and not record.seal, "nothing is closed by pressing X twice")
+    pad.press("PAD2")
+    pad.wait(0.4)
+    equal(view.screen, "final")
+    pad.press("PAD3")
+    pad.wait(0.4)
+    local ear = pad.wheel.ear
+    ear:GetScript("OnGamePadButtonDown")(ear, "PAD1")
+    pad.wait(1.5)
+    ear:GetScript("OnGamePadButtonUp")(ear, "PAD1")
+    assert(record.seal, "A, held, closes it")
+    equal(view.screen, "detail")
+    -- The button of the standings is where B comes back.
+    pad.press("PAD1")
+    equal(view.screen, "results")
+    pad.press("PAD2")
+    equal(view.screen, "detail")
+    equal(pad.seen().entry, L.padRaces.standings)
+end)
+
+test("X acts on each entry of a list, also after one that has nothing for it", function()
+    local pad = start("calendar")
+    local list, asked = pad.ui.calendarPad.list, nil
+    assert(not list.shown.primary, "a race has no answer in the calendar")
+    for _ = 1, #list.entries do
+        if not list.shown.primary then
+            pad.press("PADDDOWN")
+            pad.wait(0.4)
+        end
+    end
+    list.shown.primary[2] = function()
+        asked = list.shown.key
+    end
+    pad.press("PAD3")
+    equal(asked, list.shown.key)
+end)
+
+test("a tournament with the joystick: made, a stage by hand with its points, and closed", function()
+    local pad = start("tournaments")
+    local view, core, L = pad.ui.tournamentsPad, pad.game.core, pad.run.L
+    local service = core.competitions.tournaments
+    core.competitions.canCreate = function()
+        return true
+    end
+    service.canEdit = function()
+        return true
+    end
+    view:redraw()
+    view:addEditor("create")
+    pad.wait(0.4)
+    local form = view.formPad
+    equal(pad.seen().entry, "title")
+    view.titleInput:SetText("Coppa")
+    view:redraw()
+    local last = onto(pad, form, "last")
+    local before = last.value:GetText()
+    for _ = 1, 3 do
+        pad.press("PADDRIGHT")
+    end
+    assert(last.value:GetText() ~= before, "the row says the new day at once")
+    onto(pad, form, "prize:1")
+    pad.press("PADDRIGHT")
+    pad.press("PAD3")
+    equal(view.screen, "board", view.message)
+    local record = view:record()
+    equal(record.header.title, "Coppa")
+    equal(record.header.finish - record.header.first, 4 * 86400)
+    equal(view.listed, "stages")
+    view:addEditor("newStage")
+    view.titleInput:SetText("Pesca")
+    view:redraw()
+    pad.wait(0.4)
+    pad.press("PAD3")
+    equal(view.screen, "stage", view.message)
+    local function offered(caption)
+        for _, entry in ipairs(view:more()) do
+            if entry[1] == caption then
+                return entry[2]
+            end
+        end
+    end
+    offered(L.tournamentEnterPoints):Click()
+    pad.wait(0.4)
+    equal(pad.seen().entry, "add")
+    pad.press("PAD1")
+    assert(pad.run.ChoiceList.owner, "A opens the members of the guild")
+    pad.wait(0.4)
+    pad.press("PAD1")
+    local guid = next(view.scoring)
+    assert(guid, "who was chosen has a row")
+    onto(pad, form, "score:" .. guid)
+    pad.press("PADDRIGHT", "PADDRIGHT")
+    equal(pad.seen().entry, "score:" .. guid)
+    pad.press("PAD3")
+    equal(view.screen, "stage", view.message)
+    equal(view:record().stages[view.stageID].scores[guid], 3)
+    offered(L.tournamentConfirmStage):Click()
+    assert(not offered(L.tournamentEnterPoints), "a confirmed stage is closed")
+    pad.press("PAD2")
+    equal(view.screen, "board")
+    equal(pad.seen().entry, "stage:" .. view.stageID)
+    offered(L.tournamentClose):Click()
+    pad.wait(0.4)
+    assert(view.confirm:IsShown())
+    pad.press("PAD2")
+    assert(not view.confirm:IsShown() and view.screen == "board", "B keeps the tournament open")
+    local key = view.key
+    pad.press("PAD2")
+    equal(view.screen, "list")
+    equal(pad.seen().entry, key)
+end)
+
+test("Missioni with the joystick: a round, the zones and the quests", function()
+    local pad = start()
+    local ui, api = pad.ui, pad.game.core.platform.api
+    api.UnitLevel = function()
+        return 50
+    end
+    local tours, advice = ui.core.tours, ui.core.activities
+    local function mission(id, name, kind)
+        return { id = id, name = name, offered = kind == "offer", ready = kind == "ready", xp = 900 }
+    end
+    local function zone(id, name)
+        return { id = id, name = name, missions = { mission(2875, "WANTED", "offer") }, refused = {} }
+    end
+    local function stop(number, title)
+        local lines = { { kind = "take", name = title .. " quest", quest = number, mission = {} } }
+        return { number = number, title = title, x = 10 * number, y = 20, lines = lines, tags = {} }
+    end
+    local zones = { zone(1446, "Tanaris"), zone(1444, "Feralas") }
+    local followed, later
+    tours.zones = function()
+        return zones
+    end
+    tours.row = function(_, id)
+        return id == 1446 and zones[1] or id == 1444 and zones[2] or nil
+    end
+    tours.under = function()
+        return followed and { zone = followed, finished = {} } or nil
+    end
+    tours.read = function(_, id)
+        return {
+            zone = id,
+            name = id == 1446 and "Tanaris" or "Feralas",
+            row = tours:row(id),
+            stops = { stop(1, "Ada"), stop(2, "Bruno"), stop(3, "Carla") },
+            out = { mission(4, "Left behind") },
+            meanwhile = {},
+            done = 0,
+            xp = 500,
+        }
+    end
+    tours.start = function(_, id)
+        followed = id
+    end
+    tours.stop = function()
+        followed = nil
+    end
+    tours.later = function(_, id)
+        later = id
+    end
+    tours.look, tours.tick = function() end, function() end
+    advice.advance, advice.keepTours = function() end, function() end
+    advice.snapshot = function()
+        return advice.result, false
+    end
+    advice.result = {
+        tours = { group = { mission(7068, "Shadowshard Fragments") } },
+        quests = {
+            { id = 2875, name = "WANTED", kind = "quest", source = "npc", map = 1446, xp = 900 },
+            { id = 7068, name = "Shadowshard Fragments", kind = "quest", xp = 500 },
+        },
+    }
+    ui:show()
+    ui:openTab("rewardExperience")
+    pad.wheel.take()
+    pad.wait(0.4)
+    local view = ui.rewardExperiencePad
+    local tour = view.tour
+    equal(tour.name:GetText(), "Ada")
+    equal(pad.page.current(), tour.gold)
+    pad.trigger("PADRTRIGGER")
+    equal(tour.name:GetText(), "Bruno")
+    pad.trigger("PADLTRIGGER")
+    pad.trigger("PADLTRIGGER")
+    equal(tour.name:GetText(), "Carla")
+    -- What left the round comes back from «Altro».
+    equal(#view:more(), 1)
+    pad.press("PADDRIGHT")
+    equal(pad.page.current(), tour.change)
+    pad.press("PAD1")
+    pad.wait(0.4)
+    equal(tour.picking, true)
+    equal(pad.page.current(), tour.zones.table.rows[1])
+    pad.press("PADDDOWN")
+    pad.wait(0.4)
+    view:more()[1][2]:Click()
+    equal(later, 1444)
+    equal(tour.zones.shown.key, 1446, "the choice goes after the zone put off")
+    pad.press("PAD2")
+    pad.wait(0.4)
+    equal(tour.picking, false, "B goes back to the round")
+    equal(pad.page.current(), tour.gold)
+    assert(ui:onScreen(), "B closed the window")
+    pad.press("PADRSHOULDER")
+    pad.wait(0.4)
+    equal(view.chapter, "group")
+    equal(view.list.shown.name, "Shadowshard Fragments")
+    pad.press("PADRSHOULDER")
+    pad.wait(0.4)
+    equal(view.chapter, "all")
+    equal(#view.list.entries, 2)
+    pad.trigger("PADRTRIGGER")
+    equal(#view.list.entries, 1)
+    -- A link to a quest opens it among all of them.
+    ui:navigate("rewardExperience", nil, { kind = "quest", id = 7068 })
+    pad.wait(0.4)
+    equal(view.list.shown.key, 7068)
+    equal(pad.page.current().entry, 7068)
+    -- One that no list has comes first, and goes away with another list.
+    ui:navigate("rewardExperience", nil, { kind = "quest", id = 99, name = "Far away", source = "npc" })
+    pad.wait(0.4)
+    equal(view.list.shown.key, 99)
+    equal(#view.list.entries, 3)
+    pad.trigger("PADRTRIGGER")
+    pad.wait(0.4)
+    pad.trigger("PADLTRIGGER")
+    pad.wait(0.4)
+    equal(#view.list.entries, 2)
+    -- What is said in chat is also at the foot, for a while.
+    pad.run.Widgets.printLine("Ti porto a Tanaris.")
+    pad.wait(0.4)
+    assert(pad.page.strip.news:IsShown() and pad.page.strip.news:GetText():find("Ti porto", 1, true))
+    pad.game.world.now = pad.game.world.now + 6
+    pad.wait(0.4)
+    assert(
+        not (pad.page.strip.news:GetText() or ""):find("Ti porto", 1, true)
+            or not pad.page.strip.news:IsShown()
+    )
+    pad.press("PADRSHOULDER")
+    pad.wait(0.4)
+    equal(view.chapter, "tour")
+    pad.press("PAD3")
+    equal(followed, 1446)
+    assert(not ui:onScreen(), "who starts a round plays")
+    -- X never undoes: the second time it goes back to the game, and «Altro» stops.
+    ui:show()
+    pad.wheel.take()
+    pad.wait(0.4)
+    view:refresh(true)
+    pad.press("PAD3")
+    equal(followed, 1446)
+    view:refresh(true)
+    local more = view:more()
+    equal(more[#more - 1][1], pad.run.L.tours.stop)
+    more[#more - 1][2]:Click()
+    equal(followed, nil)
+end)
+
+test("Reclutamento with the joystick: the look, the contacts and the texts", function()
+    local pad = start()
+    local ui, core = pad.ui, pad.game.core
+    local service, api = core.recruiting, core.platform.api
+    api.CanGuildInvite = function()
+        return true
+    end
+    core.policy.displayDirects = function()
+        return true
+    end
+    core.settings.recruitStyle = nil
+    ui:show()
+    ui:openTab("recruiting")
+    pad.game.client.settle()
+    pad.wait(0.4)
+    local view = ui:viewOf("recruiting")
+    assert(view.signed and view.listed == "campaign")
+    -- X begins: first the look of the button is chosen, and B gives up.
+    pad.press("PAD3")
+    pad.wait(0.4)
+    assert(view.choosing and not service:active())
+    equal(view.list.shown.key, "box")
+    pad.press("PAD2")
+    pad.wait(0.4)
+    assert(not view.choosing and ui:onScreen())
+    pad.press("PAD3")
+    pad.wait(0.4)
+    pad.press("PAD3")
+    pad.wait(0.4)
+    assert(service.joined and not view.choosing, "X does not begin the campaign")
+    -- X never leaves it: that is in «Altro».
+    pad.press("PAD3")
+    pad.wait(0.4)
+    assert(service.joined)
+    local leaves
+    for _, option in ipairs(view:more()) do
+        leaves = leaves or option[1] == addon.L.recruit.leaveCampaign
+    end
+    assert(leaves)
+    -- Who answered: X writes to them, A opens the line that invites.
+    local at = core.platform:serverTime()
+    service:contacts(true)[addon.OutsideModel.nameKey("Zanjara")] = {
+        name = "Zanjara",
+        classID = 8,
+        text = "ciao",
+        state = "new",
+        from = core.character,
+        version = 1,
+        map = 1454,
+        at = at,
+        wrote = at,
+        changed = at,
+    }
+    for _ = 1, 6 do
+        if view.listed ~= "contacts" then
+            pad.trigger("PADRTRIGGER")
+            pad.wait(0.3)
+        end
+    end
+    equal(view.listed, "contacts")
+    pad.wait(0.4)
+    local done = {}
+    view.contactStep = function(_, step)
+        done[#done + 1] = step
+    end
+    pad.press("PAD3", "PAD1")
+    equal(done[1], "write")
+    equal(done[2], "invite")
+    view.contactStep = nil
+    -- The texts: nothing to save until one changes.
+    for _ = 1, 6 do
+        if view.listed ~= "texts" then
+            pad.trigger("PADRTRIGGER")
+            pad.wait(0.3)
+        end
+    end
+    pad.wait(0.4)
+    pad.press("PAD3")
+    pad.wait(0.4)
+    assert(view.composing)
+    local saved
+    service.save = function(_, draft)
+        saved = draft
+        return "recruitSaved"
+    end
+    pad.press("PAD3")
+    assert(not saved, "nothing changed and it is saved")
+    pad.press("PADDUP", "PADDUP", "PADDUP", "PADDUP")
+    onto(pad, view.form, "city")
+    local city = addon.RecruitWire.waits(view:value("w")).city
+    pad.press("PADDRIGHT")
+    equal(addon.RecruitWire.waits(view:value("w")).city, city + 1)
+    pad.wait(0.4)
+    pad.press("PAD3")
+    assert(saved and saved.w and not view.composing)
+end)
+
+test("the recruiting card waits behind a page on the whole screen, with its words at the foot", function()
+    local pad = start("home")
+    local ui = pad.ui
+    local hud = ui.recruitHud
+    hud.card:show({ title = "Titolo", lines = { { "Riga" } }, rows = {} }, 0, {})
+    pad.wait(0.4)
+    local frame = hud.card.frame
+    equal(frame:GetAlpha(), 0)
+    assert(hud.card:says():find("Titolo", 1, true) and hud.card:says():find("Riga", 1, true))
+    frame.held = true
+    frame:GetScript("OnUpdate")(frame, 0.1)
+    equal(frame:GetAlpha(), 1)
+    frame.held = nil
+    ui.frame:Hide()
+    frame:GetScript("OnUpdate")(frame, 0.1)
+    equal(frame:GetAlpha(), 1)
+    equal(frame:GetScale(), 1)
+end)
+
+test("Discord with the joystick: who is there, and the code of a channel in its sheet", function()
+    local pad = start()
+    local ui, core = pad.ui, pad.game.core
+    local me = core.roster.members[core.character]
+    core.discord.presence = function()
+        return {
+            at = 1,
+            online = 2,
+            voice = { { name = "Taverna", members = { "Uno" } } },
+            others = { "Due" },
+        }
+    end
+    core.discord.member = function(_, name)
+        return name == "Uno" and me or nil
+    end
+    core.discord.link = function(_, channel)
+        return channel == "D" and "https://discord.gg/esempio" or nil
+    end
+    ui:show()
+    ui:openTab("discord")
+    pad.game.client.settle()
+    pad.wait(0.4)
+    local view = ui:viewOf("discord")
+    equal(view.listed, "people")
+    equal(#view.list.entries, 2)
+    equal(view.list.shown.name, "Uno")
+    assert(not view.plate)
+    pad.trigger("PADRTRIGGER")
+    pad.wait(0.4)
+    equal(view.list.shown.channel, "D")
+    assert(view.plate:IsShown(), "no code to frame")
+    for _ = 1, 3 do
+        pad.press("PADDDOWN")
+        pad.wait(0.4)
+    end
+    equal(view.list.shown.key, "own")
+    assert(not view.plate:IsShown(), "the code stays over the name")
+    pad.trigger("PADLTRIGGER")
+    pad.wait(0.4)
+    pad.press("PAD1")
+    assert(ui:viewOf("members").memberGuid == me.guid, "A does not open the profile")
+end)
+
+test("Accessi with the joystick: LT and RT turn the keys, each opens on its next step", function()
+    local pad = start("rewardAccess")
+    local ui = pad.ui
+    local view = ui:viewOf("rewardAccess")
+    local opened
+    view.mapped = function(_, place)
+        return place ~= nil
+    end
+    view.openPlace = function(_, place)
+        opened = place
+    end
+    view:choose("dalaran")
+    pad.wait(0.4)
+    pad.trigger("PADLTRIGGER")
+    pad.wait(0.4)
+    equal(view.target, "scholomance")
+    local shown = view.list.shown
+    assert(shown.key:find("^step:"), "it opens on " .. shown.key)
+    assert(pad.seen() and shown.primary)
+    pad.press("PAD3")
+    assert(opened, "X shows nothing on the map")
+    for _ = 1, 8 do
+        if view.list.shown.key ~= "gate" then
+            pad.press("PADDUP")
+            pad.wait(0.4)
+        end
+    end
+    equal(view.list.shown.key, "gate")
+    assert(view:more()[1][1] == addon.L.guideFollow)
+    -- A quest that changes is read again.
+    view.fresh = nil
+    ui:refresh()
+    equal(view.target, "scholomance")
+end)
+
+test("Ricette with the joystick: the missing ones, a search, a request and its end in «Altro»", function()
+    local pad = start()
+    local ui, core = pad.ui, pad.game.core
+    local service, words = core.recipes, addon.L.padRecipes
+    local skill = { id = 165, name = "Leatherworking", rank = 100, maximum = 150 }
+    local function recipe(item, name, rank)
+        return {
+            item = item,
+            spell = 900000 + item,
+            name = name,
+            profession = 165,
+            professionName = "Leatherworking",
+            rank = rank,
+            transferable = true,
+        }
+    end
+    local wish = { kind = "W", item = 3, spell = 900003, state = "open", expires = 0 }
+    local rows = {
+        { recipe = recipe(1, "Pattern: Alpha", 40) },
+        { recipe = recipe(2, "Pattern: Beta", 120) },
+        { recipe = recipe(3, "Pattern: Gamma", 130), wish = wish },
+    }
+    service.checklist.professions = function()
+        return { skill }
+    end
+    service.checklist.rows = function()
+        return rows, "recipeMissingEmpty"
+    end
+    service.metadataFor = function(_, item)
+        return rows[item] and rows[item].recipe
+    end
+    local published, cancelled
+    service.publish = function(_, kind, item, days)
+        published = { kind, item, days }
+        return "recipeSaved"
+    end
+    service.cancel = function(_, row)
+        cancelled = row
+        return "recipeSaved"
+    end
+    ui:show()
+    ui:openTab("recipeExchange")
+    pad.game.client.settle()
+    pad.wait(0.4)
+    local view = ui:viewOf("recipeExchange")
+    equal(view.list.shown.entry, rows[2])
+    pad.press("PAD3")
+    equal(table.concat(published, ","), "W,2,14")
+    pad.press("PADDDOWN")
+    pad.wait(0.4)
+    equal(view.list.shown.entry, rows[3])
+    published = nil
+    pad.press("PAD3")
+    assert(not published and not cancelled, "X takes a request back")
+    local first = view:more()[1]
+    equal(first[1], addon.L.recipeCancel)
+    first[2]:GetScript("OnClick")(first[2])
+    equal(cancelled, wish)
+    view.search:SetText("alpha")
+    view.search.wrote(view.search)
+    pad.game.client.settle()
+    equal(#view.list.entries, 1)
+    equal(view:more()[#view:more()][1], words.clear)
+    view.search:SetText("")
+    view.search.wrote(view.search)
+    equal(#view.list.entries, 3)
+    -- The other lists, and back round to the profession.
+    for _, key in ipairs({ "bags", "W", "O", 165 }) do
+        pad.trigger("PADRTRIGGER")
+        pad.wait(0.3)
+        equal(view.list.listed, key)
+    end
+    -- A notice leads to who asks for one.
+    view:open(3, "someone", wish)
+    equal(view.list.listed, "W")
+end)

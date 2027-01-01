@@ -48,6 +48,8 @@ local function questEntries(self, rows)
     return entries, lines
 end
 
+View.ui.questEntries = questEntries
+
 --- The list of all the quests: the entries, the same as text and, when there are
 --- none, what to say instead.
 function View:questList(snapshot)

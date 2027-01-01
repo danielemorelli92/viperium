@@ -36,6 +36,8 @@ local function named(names, creature)
     return table.concat(shown, ", ")
 end
 
+Map.zoneName, Map.named = zoneName, named
+
 local function saved(core)
     local private = core.private
     local record = private and private:record()

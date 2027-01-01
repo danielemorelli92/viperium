@@ -425,7 +425,7 @@ test("The close view holds the boss, the end of the way and the stretch that is 
     local step = data.steps[2]
     local view = Hud.closeUp(data.levels.quarter, step.path[1], { data.levels.quarter.tokens[3] })
     assert(view[2] - view[1] < 0.35)
-    assert(step.ramp[2] < view[4] and step.ramp[4] > view[3])
+    assert(step.ramps[1][2] < view[4] and step.ramps[1][4] > view[3])
 end)
 
 test("What a creature says and a quest handed in close the steps without a boss", function()
@@ -489,4 +489,25 @@ test("The sign of the north keeps away from the way, the tokens and the other si
     equal(Diagram.corner({}, {})[1], "TOPRIGHT")
     equal(Diagram.corner({}, {}, Diagram.corner({}, {}))[1], "TOPLEFT")
     equal(Diagram.corner({ 0, 0.05, 1, 0.05 }, { { 1, 0.9, 0.9 } })[1], "BOTTOMLEFT")
+end)
+
+test("A run leaves out of the map the things of another way and those without their quest", function()
+    local run = Walk.run({}, "direMaulNorth", 1000)
+    run.route = "all"
+    local away = Walk.absent(run, {})
+    assert(away.trap and away.disguise and not away.tribute)
+    run.route = "tribute"
+    away = Walk.absent(run, {})
+    assert(not away.trap and not away.tribute)
+    for creature in pairs(away) do
+        assert(type(creature) == "string", "a boss left alive is still there")
+    end
+    local west = Walk.run({}, "direMaulWest", 1000)
+    for _, step in ipairs(Walk.data("direMaulWest").steps) do
+        if step.needs then
+            local boss = step.bosses[1][1]
+            assert(Walk.absent(west, {})[boss])
+            equal(Walk.absent(west, { [step.needs[1]] = true })[boss], nil)
+        end
+    end
 end)

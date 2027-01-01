@@ -260,6 +260,8 @@ local function crowded(points)
     return best
 end
 
+Sources.crowded = crowded
+
 local function zoneName(core, map)
     return map and addon.NameCatalog.zoneName(core.platform, map) or nil
 end

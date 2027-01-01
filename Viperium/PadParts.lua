@@ -69,15 +69,16 @@ function Parts.sign(parent, button)
 end
 
 --- The names of lists, or of groups of cards, that LT and RT turn: the one shown
---- between the one before and the one after. names = { { key, name, count } }.
-function Parts.names(parent, platform, height, onTurn)
+--- between the one before and the one after. names = { { key, name, count } }. With
+--- `near` it is turned by LB and RB.
+function Parts.names(parent, platform, height, onTurn, near)
     local bar = CreateFrame("Frame", nil, parent)
     bar:SetPoint("TOPLEFT")
     bar:SetHeight(height)
     -- The pictures of its buttons are its own (GamepadPage.lua).
     bar.views, bar.padSigned = true, true
     -- LT and RT, also where no tabs take LB and RB.
-    bar.far = true
+    bar.far = not near
     bar.names, bar.at = {}, 1
     function bar.turn(step)
         local names = bar.names
@@ -88,7 +89,9 @@ function Parts.names(parent, platform, height, onTurn)
         return true
     end
     bar.signs = {}
-    for index, button in ipairs({ "PADLTRIGGER", "PADRTRIGGER" }) do
+    for index, button in
+        ipairs(near and { "PADLSHOULDER", "PADRSHOULDER" } or { "PADLTRIGGER", "PADRTRIGGER" })
+    do
         bar.signs[index] = Parts.sign(bar, button)
         bar.signs[index]:SetPoint(index == 1 and "LEFT" or "RIGHT", 0, 3)
     end
