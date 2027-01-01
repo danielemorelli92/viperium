@@ -879,7 +879,7 @@ function Service:receive(message, channel, sender, now)
     elseif packet.kind == "H" then
         self:heardHello(sender, packet.stamp, now)
     elseif packet.kind == "C" then
-        self:heardContact(packet)
+        self:heardContact(packet, sender)
     else
         self:heardLine(packet)
     end

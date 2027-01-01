@@ -9,7 +9,7 @@
 - **Calendar**: a deleted event goes away also for who was out of the game at the deletion.
 - **During a boss** the addon hears and says nothing. What was missed now arrives also when several fought at different times, and who logs in meanwhile is always answered: events, races, reserves, orders, recipes.
 - **Soft reserve**: what who organizes chose for a member is no longer lost when that member had chosen late.
-- **Recruiting**: after a dungeon the button knows at once what the others have written in the zone.
+- **Recruiting**: after a dungeon the button knows at once what the others have written in the zone. Who takes care of a contact outside the campaign no longer looks free to the others, and who comes back into it corrects what they had of its contacts.
 - Found in some thousands of simulated evenings. Not tried in the game.
 
 ## 3.132.0

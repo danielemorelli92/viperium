@@ -140,16 +140,21 @@ function Service:others(contact)
     return list
 end
 
--- The recruiters hear of a contact, and who received it. Without a campaign only
--- of one that was handed over.
+-- Without a campaign the others hear only of a contact that they know already: one
+-- that was handed over, or that came from them.
+local function told(self, contact)
+    return self.joined or contact.shared or contact.heard
+end
+
+-- The recruiters hear of a contact, and who received it.
 local function share(self, contact, withLine)
-    local told = { [self.core.character] = true }
-    for _, guid in ipairs((self.joined or contact.shared) and self:others(contact) or {}) do
-        told[guid] = true
+    local done = { [self.core.character] = true }
+    for _, guid in ipairs(told(self, contact) and self:others(contact) or {}) do
+        done[guid] = true
         tellPerson(self, contact, guid, withLine)
     end
     local member = self.core.roster.members[contact.from]
-    if not told[contact.from] and member and not addon.RosterReader.away(member) then
+    if not done[contact.from] and member and not addon.RosterReader.away(member) then
         tellPerson(self, contact, contact.from)
     end
 end
@@ -169,7 +174,7 @@ end
 
 -- The conversation goes to who already hears of the contact.
 local function tellTalk(self, contact)
-    if not contact.lines or not self.outbox or not (self.joined or contact.shared) then
+    if not contact.lines or not self.outbox or not told(self, contact) then
         return
     end
     local body = Wire.packTalk(contact.name, contact.lines)
@@ -553,7 +558,20 @@ end
 
 -- What the others say ------------------------------------------------------
 
-function Service:heardContact(packet)
+-- The sender knows less than this client: it missed the rest in a fight, or the last
+-- word left nobody's client before the game closed. It hears it now, and with it the
+-- others when the word was of this player.
+local function correct(self, contact, sender)
+    if not told(self, contact) or contact.untold or contact.unkept or contact.state == "new" then
+        return
+    elseif contact.by == self.core.character then
+        share(self, contact)
+    else
+        tellPerson(self, contact, sender)
+    end
+end
+
+function Service:heardContact(packet, sender)
     local core = self.core
     local at, key = core.platform:serverTime(), Model.nameKey(packet.name)
     local contacts = self:contacts(true)
@@ -581,13 +599,18 @@ function Service:heardContact(packet)
             and contact.state ~= "new"
             and Wire.ranks[packet.state] <= Wire.ranks[contact.state]
     then
+        local behind = packet.changed < contact.changed
+            or Wire.ranks[packet.state] < Wire.ranks[contact.state]
+        if behind and sender and self:recruits() then
+            correct(self, contact, sender)
+        end
         return
     end
     for _, field in ipairs({ "state", "by", "from", "version", "map", "at", "changed" }) do
         contact[field] = packet[field]
     end
     contact.guid = packet.guid or contact.guid
-    contact.talk, contact.again = nil, nil
+    contact.talk, contact.again, contact.heard = nil, nil, true
     asks(contact)
     if packet.state == "invited" or packet.state == "entered" then
         contact.absent = nil
