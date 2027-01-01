@@ -605,11 +605,11 @@ local melee = {
     },
     why = {
         { 1310627, "{Critici|Crit} più forti e seconda arma migliore." },
-        { 1317257, "Danno, e la corsa per uscire a tirare." },
+        { 1317257, "Solo per «Sempre in mischia»: danno, e la corsa per uscire a tirare." },
         { 1310496, "Trappole pronte il 40% prima." },
         { 1310532, "Accende Mongoose Bite senza {dover schivare|un Dodge}." },
         { 19290, "3% di {impatto|Hit} gratis." },
-        { 415370, "Solo per Dentro e fuori: più danno senza compagno." },
+        { 415370, "Solo per «Dentro e fuori»: più danno senza compagno." },
     },
     statNotes = {
         weaponDps = "Due armi: la più lenta nella mano principale.",
@@ -621,7 +621,7 @@ local melee = {
         { spells.raptor, "Appena è pronto." },
         { spells.immolation, "Appena è pronta.", from = 16 },
         { spells.mongoose, "Quando si accende.", from = 16 },
-        { spells.kick, "Appena è pronto.", from = 30 },
+        { spells.kick, "Se hai il talento, appena è pronto.", from = 30 },
         { spells.serpent, "Se è finito, quando sei fuori.", from = 4 },
         { spells.multi, "Se entri ed esci: ogni volta che sei fuori.", from = 18 },
         { spells.arcane, "Se entri ed esci: fuori, quando Multi-Shot non è pronto.", from = 6 },
@@ -637,6 +637,7 @@ local melee = {
                 { spells.serpent, "Oltre 8 metri" },
                 { spells.raptor, "Torna dentro" },
             },
+            "«Dentro e fuori» non ha Strider Kick: esci a piedi, di poco oltre gli 8 metri.",
         },
         {
             "Quale delle due",
@@ -645,7 +646,7 @@ local melee = {
                 { spells.auto, "Dentro e fuori: più danno" },
                 { spells.multi, "Fuori, mentre aspetti" },
             },
-            "Dentro e fuori si gioca senza compagno: entri per i colpi in mischia, esci per ogni sparo automatico.",
+            "«Dentro e fuori» si gioca senza compagno: entri per i colpi in mischia, esci per ogni sparo automatico.",
         },
     },
     kit = {

@@ -647,7 +647,7 @@ addon.DungeonWalkData.blackrockDepths = {
             rooms = { seat },
             way = { "Oltre Magmus, la sala del trono" },
             path = { { 808, 77, 858, 77, 884, 74 } },
-            quests = { { 4003, "Moira deve restare viva. Poi parlale", true } },
+            quests = { { 4003, "Moira deve restare viva. Poi parlale: ti manda da Thrall", true } },
         },
     },
     floors = {

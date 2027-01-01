@@ -644,10 +644,10 @@ local bear = {
     why = {
         { 407995, "Il colpo che fa più minaccia, ogni 6 secondi." },
         { 1328617, "Minaccia continua, e tiene attivo il 15% di Rend and Tear." },
-        { 16819, "Solo per Raid: 4% di {impatto|Hit}, meno colpi mancati." },
+        { 16819, "Solo per «Raid»: 4% di {impatto|Hit}, meno colpi mancati." },
         {
             417051,
-            "Solo per Più difesa: 10% di {schivata|Dodge} in più, e ogni {schivata|Dodge} dà {rabbia|Rage}.",
+            "Solo per «Più difesa»: 10% di {schivata|Dodge} in più, e ogni {schivata|Dodge} dà {rabbia|Rage}.",
         },
         { 16929, "Molta {armatura|Armor} in più, anche dalla {Difesa|Defense}." },
         { 17003, "20% di {Tempra|Stamina} in più in {Forma d’Orso|Bear Form}." },
@@ -932,8 +932,8 @@ local restoration = {
         { 1223083, "Le cure nel tempo durano di più." },
         { 17104, "10% di cure in più su tutto." },
         { 408120, "La cura per tutto il gruppo." },
-        { 5570, "Solo per Con Insect Swarm: il boss manca più spesso." },
-        { 16814, "Solo per Con Insect Swarm: Wrath più rapido e a metà mana." },
+        { 5570, "Solo per «Con Insect Swarm»: il boss manca più spesso." },
+        { 16814, "Solo per «Con Insect Swarm»: Wrath più rapido e a metà mana." },
     },
     statNotes = {
         spirit = "Fa tornare il mana e rende più forte Bloom.",

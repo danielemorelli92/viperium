@@ -450,6 +450,18 @@ local combat = {
         { spells.slice, "Primo finale", "30 secondi con 5 punti e i talenti.", from = 10 },
         { spells.evis, "Secondo finale", "A 5 punti, con Slice and Dice attiva." },
         { spells.flurry, "Due nemici", "I colpi arrivano anche a chi è vicino.", from = 30 },
+        {
+            spells.cold,
+            "Momento migliore",
+            "Con spade o asce: il prossimo Eviscerate è {critico|crit}. Ogni 3 minuti.",
+            from = 25,
+        },
+        {
+            spells.rush,
+            "Momento migliore",
+            "Con i pugnali: {energia|Energy} doppia per 15 secondi. Ogni 5 minuti.",
+            from = 40,
+        },
     },
     layouts = {
         { "Spade o asce", text = "00530320241001-320013220201232115" },
@@ -457,7 +469,7 @@ local combat = {
     },
     why = {
         { 1329284, "Shank torna prima e ridà più {energia|Energy}." },
-        { 16513, "I veleni fanno più danno." },
+        { 16513, "Solo per «Spade o asce»: i veleni fanno più danno." },
         { 14165, "Dura quasi la metà in più." },
         { 30919, "Il boss schiva e para di meno." },
         { 13877, "Più veloce per 15 secondi, e colpisci anche chi è vicino." },
@@ -471,6 +483,7 @@ local combat = {
         { spells.slice, "Se è finita o sta finendo.", from = 10 },
         { spells.shank, "Appena è pronto, con poca {energia|Energy}.", from = 24 },
         { spells.evis, "A 5 punti, con Slice and Dice attiva. Con i pugnali già a 4." },
+        { spells.backstab, "Con i pugnali, quando sei alle spalle.", from = 4 },
         { spells.sinister, "In tutti gli altri casi." },
     },
     play = {

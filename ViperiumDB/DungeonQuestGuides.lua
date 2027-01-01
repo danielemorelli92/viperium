@@ -82,6 +82,7 @@ addon.DungeonQuestGuides = {
     -- Dire Maul West
     [7461] = "Spegni i 5 piloni~Sconfiggi i guardiani intorno a ognuno|Sconfiggi *Immol'thar*~La barriera cade con l'ultimo pilone|Sconfiggi *Prince Tortheldrin*~Nell'Athenaeum",
     [7631] = "Leggi Mor'zul's Instructions|Sconfiggi *Immol'thar*~Il rituale si fa nella sua prigione|Evoca e sconfiggi lo Xorothian Dreadsteed|=Parla con il Dreadsteed Spirit~Compare alla fine del rituale|!Serve un gruppo: arrivano ondate di demoni.",
+    [97182] = "Porta con te il mangime~Manna-Enriched Horse Feed: da Nathanos Blightcaller, a Eastern Plaguelands|Sconfiggi *Tendris Warpwood*~Prima tutti gli Ironbark Protector della corte|Dai il mangime all'Ancient Equine Spirit~Compare nella corte, morto Tendris|=Fai benedire la bardatura dallo spirito~Solo dopo che ha mangiato|!Senza il mangime serve un altro giro.",
     -- The Drowned City
     [95775] = "Ricalca la prima tavola~Sul grande teschio di troll, lungo le scale dopo Zul'Alai|Ricalca la seconda tavola~Dietro *Var'Taka*|Ricalca la terza tavola~Nella bocca del serpente di pietra, davanti alla nave dei pirati|Ricalca la quarta tavola~Dietro *Min'loth the Serpent*|!Tieni pelle e carboncino nelle borse.",
     [95776] = "Sconfiggi *Var'Taka*",

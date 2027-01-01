@@ -273,6 +273,7 @@ addon.DungeonWalkData.direMaulWest = {
             title = "Tendris Warpwood",
             level = "court",
             bosses = { { 11489, 350, name = "Tendris Warpwood" } },
+            quests = { { 97182, "poi mangime e bardatura allo spirito del cavallo", true } },
             way = { "A ovest, giù nella corte" },
             path = { { 690, 357, 560, 352, 356, 362 } },
             tip = "Prima uccidete tutti gli Ancient della corte: li chiama in aiuto.",
