@@ -346,7 +346,7 @@ The search window and cards use `C_PartyInfo.InviteUnit(name)` (a click of the p
 
 ## Notice cards
 
-`Sounds.lua` plays every sound but those of the wheel: `PlaySound` with the first `SOUNDKIT` name of a choice for which it answers `true`. All the names are in `SoundKitConstants.lua` of the `forever` branch of Gethe/wow-ui-source (1.60.1.71619); which of them are heard is **NOT RUN**. `NoticeCard.lua` moves the card with `StartMoving`, `StopMovingOrSizing` and `GetCenter`, and sizes it with `SetScale`. **NOT RUN** on Forever.
+`Sounds.lua` plays every sound but those of the wheel: `PlaySound` with the first `SOUNDKIT` name of a choice for which it answers `true`. The names are in `SoundKitConstants.lua` of the `forever` branch of Gethe/wow-ui-source (1.60.1.71619), all but `LEVEL_UP`, which that client does not have; which of them are heard is **NOT RUN**. `NoticeCard.lua` moves the card with `StartMoving`, `StopMovingOrSizing` and `GetCenter`, and sizes it with `SetScale`. **NOT RUN** on Forever.
 
 ## Finished dungeons, board and proposals
 
