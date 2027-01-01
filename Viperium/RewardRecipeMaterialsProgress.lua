@@ -240,6 +240,17 @@ local function combinedCraft(stage, cooking, have)
     }
 end
 
+--- Where the fish of a stage is caught at this rank of Fishing, { map, location,
+--- fishingMinimum, fishingNoEscape }: the waters of the stage, else the poorer
+--- ones that ask for less. Nil while none is within reach.
+function RecipeMaterials.stageWaters(stage, rank)
+    local lower = stage.lowerWaters
+    if addon.isInteger(rank, stage.fishingMinimum or 1, 300) then
+        return stage
+    end
+    return lower and addon.isInteger(rank, lower.fishingMinimum, 300) and lower or nil
+end
+
 function RecipeMaterials.combinedAvailable(profile, faction)
     local professions = profile and profile.professions
     return faction == "Horde" and profession(professions, 185) ~= nil and profession(professions, 356) ~= nil
@@ -301,12 +312,13 @@ function RecipeMaterials.combinedStep(profile, faction, level, stock)
 
     local fishingRankKnown = addon.isInteger(fishing.maximum, 1, 300)
         and addon.isInteger(fishing.rank, 1, fishing.maximum)
-    if state == "fish" and stage.fishingMinimum then
-        if not fishingRankKnown then
-            state = "fishingUnknown"
-        elseif fishing.rank < stage.fishingMinimum then
-            state = "fishingSkill"
-        end
+    local waters = fishingRankKnown and RecipeMaterials.stageWaters(stage, fishing.rank) or nil
+    if state == "fish" and stage.fishingMinimum and not waters then
+        state = fishingRankKnown and "fishingSkill" or "fishingUnknown"
+    elseif state == "cook" and craft and fishingRankKnown and not waters then
+        -- No more of this fish can be caught: only what is there is cooked.
+        craft.craftCount = math.min(craft.craftCount, craft.reagents[1].have)
+        craft.target = math.min(craft.target, cooking.rank + craft.craftCount)
     end
 
     local previous = combinedStages[index - 1]
@@ -320,10 +332,10 @@ function RecipeMaterials.combinedStep(profile, faction, level, stock)
         return { state = "bridgeCook", stage = previous }
     end
 
-    local result = { state = state, stage = stage, craft = craft }
+    local result = { state = state, stage = stage, craft = craft, waters = waters }
     -- A fishing destination is actionable only with a confirmed recipe and a usable fishing route.
     if state == "fish" or not stage.fishingMinimum then
-        result.map = stage.map
+        result.map = (waters or stage).map
     end
     if
         (state == "cook" and artisanFishingPending)
@@ -337,8 +349,10 @@ function RecipeMaterials.combinedStep(profile, faction, level, stock)
         result.fishingUnlock = RecipeMaterials.progress(profile, faction, level, 356)
     end
     if state == "fishingSkill" then
-        -- Where to raise Fishing until the fish of the stage is within reach.
+        -- Where to raise Fishing until the fish of the stage is within reach: no
+        -- waters at the cap of its rank, which `fishingUnlock` raises first.
         result.fishingHint = RecipeMaterials.progress(profile, faction, level, 356).fishingHint
+        result.fishingNeeded = (stage.lowerWaters or stage).fishingMinimum
     end
     return result
 end

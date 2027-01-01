@@ -125,6 +125,7 @@ local function forecast(prices, skill, seen, saved, stock, first, options, limit
             makes = options.makes,
             stations = options.stations,
             only = options.only,
+            open = recipe.id,
             offers = addon.RecipeOffers and addon.RecipeOffers.list(
                 prices,
                 { id = skill.id, rank = rank, maximum = skill.maximum },
@@ -331,15 +332,15 @@ end
 
 -- A step already begun goes on until its last craft while its recipe gives
 -- points, also when a cheaper one shows up, when it turns green or when a price
--- is missing: only materials that nobody sells and nobody has end it. Returns
--- the entry to use, the same with the crafts left, and whether it holds a better
--- one back.
+-- is missing: only materials that nobody sells and nobody has end it, or what
+-- was gathered for it once there is no more (`most`). Returns the entry to use,
+-- the same with the crafts left, and whether it holds a better one back.
 local function underWay(prices, asked, best, unpriced)
     local skill, open = asked.skill, asked.open
     local entry = open and (best and best.entries[open.id] or unpriced[open.id])
     if
         not entry
-        or not begun(open, skill, entry.recipe, asked.owned)
+        or not begun(open, skill, entry.recipe, asked.held)
         or best and entry.scarce and not best.scarce and not supplied(entry.recipe, asked.owned)
     then
         return best, best, false
@@ -353,6 +354,10 @@ local function underWay(prices, asked, best, unpriced)
         first.points = prices.reach(entry.recipe, skill.rank, first.lot, skill.maximum)
     else
         first.lot, first.points = prices.crafts(entry.recipe, skill.rank, open.to - skill.rank)
+    end
+    if entry.most and entry.most < first.lot then
+        first.lot = entry.most
+        first.points = prices.reach(entry.recipe, skill.rank, first.lot, skill.maximum)
     end
     first.underWay = true
     return entry, first, entry ~= best
@@ -437,16 +442,20 @@ local function weighGuide(prices, asked, best, rival, known, result)
 end
 
 -- One comparison. `asked` is what Choice.compare was asked, with the `owned`
--- count of an item, the `saved` recipes and the step under way (`open`).
+-- count of an item, what is really `held` of it, the `saved` recipes and the
+-- step under way (`open`).
 local function work(prices, asked)
     local skill, guide, saved, owned = asked.skill, asked.guide, asked.saved, asked.owned
     local seen, estimated = reading(prices.platform, skill, asked.capture, saved)
     local makes = Choice.makes(prices, skill.id, saved)
     local offers = addon.RecipeOffers and addon.RecipeOffers.list(prices, skill, saved, owned) or {}
+    local open = asked.open
+    local advised = open and captured(seen, open.id)
     local best, skipped, unpriced = prices:cheapest(seen, owned, {
         makes = makes,
         stations = asked.stations,
         only = asked.only,
+        open = advised and begun(open, skill, advised, asked.held) and open.id or nil,
         noResale = guide and not outputOf(prices.platform, guide) and not captured(seen, guide.id),
         offers = offers,
         guide = guide and guide.id,
@@ -466,6 +475,7 @@ local function work(prices, asked)
         points = best.points,
         lot = best.lot,
         learn = best.recipe.learn,
+        ready = best.ready,
         target = math.min(skill.rank + first.points, skill.maximum),
         held = held,
         underWay = first.underWay,
@@ -509,8 +519,9 @@ end
 --- With `ahead` the comparison goes on to the cap: `steps` has what to make and
 --- until which rank, the first of them for the recipe chosen, and a step already
 --- begun (`openStep`) keeps its recipe (`held`) until its last craft.
---- `only` { key, allows } compares only some recipes (Prices:cheapest); the key
---- changes with what it allows.
+--- `only` { key, enough, stock } compares only some recipes (Prices:cheapest);
+--- the key changes with what it allows, and its stock is the real one when
+--- `stock` counts also what is free to get.
 --- Costs are net of `resale`, the income of the recipe shown. When the product
 --- of the guide's recipe is unknown, both costs are without it.
 function Choice.compare(prices, skill, capture, guide, stock, stations, ahead, only)
@@ -531,6 +542,8 @@ function Choice.compare(prices, skill, capture, guide, stock, stations, ahead, o
         capture = capture,
         guide = guide,
         owned = owned,
+        held = only and only.stock and Choice.ownedStock(platform, only.stock, Choice.mailOf(prices))
+            or owned,
         saved = saved,
         stations = stations,
         ahead = ahead,

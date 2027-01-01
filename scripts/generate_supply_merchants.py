@@ -32,6 +32,11 @@ CRYSTAL_TRADERS = {989, 12957}
 # Meilosh sells to who has a reputation with Timbermaw Hold only.
 REPUTATION = {11557}
 
+# The wowcalc page of Undercity has both with Bleach, Green and Blue Dye, and
+# Felicia Doan without Black, Gray, Yellow and Purple Dye and Heavy Silken Thread.
+ADDED = {4561: {2324, 2605, 6260}, 4775: {2324, 2605, 6260}}
+MISSING = {4775: {2325, 4340, 4341, 4342, 8343}}
+
 
 def correct(merchant, stock):
     """What is left of a Classic stock: on Forever the merchants of general trade
@@ -45,7 +50,7 @@ def correct(merchant, stock):
         gone.add(IMBUED_VIAL)
         if merchant not in CRYSTAL_TRADERS:
             gone.add(CRYSTAL_VIAL)
-    return stock - gone
+    return (stock | ADDED.get(merchant, set())) - gone - MISSING.get(merchant, set())
 
 
 def place(reference, merchant):

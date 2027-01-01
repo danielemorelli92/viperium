@@ -2,8 +2,9 @@
 
 ## Unreleased
 
-- **Fishing and Cooking**: the path no longer sends the character to gather other food, as the clams of Undermine Clam Chowder. It says where to fish and cooks the catch. What is already in the bags or in the bank is cooked first. With Fishing too low it says where to raise it.
+- **Fishing and Cooking**: the path no longer sends the character to gather other food, as the clams of Undermine Clam Chowder. It says where to fish and cooks the catch. What is already in the bags or in the bank is cooked first, to the last one. For Cooking 225 the fish is at Tanaris, or in Stranglethorn Vale while Fishing is below 205; below 130 it says where to raise it.
 - **Materials from a merchant**: milk, drinks, flour, seeds, inks and the others that had no merchant now have the name, the zone and the coordinates, 21 in all. Not tried in the game.
+- **Merchants of Undercity**: Felicia Doan is no longer advised for four dyes and Heavy Silken Thread, which she does not sell; she and Daniel Bartlett are for Bleach, Green Dye and Blue Dye.
 
 ## 3.130.0
 

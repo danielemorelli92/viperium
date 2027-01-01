@@ -36,6 +36,7 @@ addon.SupplyMerchantsData = {
         { 2320, 2321, 2324, 2325, 2604, 2605, 4291, 4340, 4341, 4342, 6260, 6261, 8343, 10290, 14341 },
         { 2320, 2321, 2324, 2325, 2604, 2678, 2692, 2880, 3371, 3372, 3466, 3713, 3857, 4289, 4291, 4340, 4341, 4342, 4399, 4400, 6217, 6530, 8343 },
         { 2320, 2321, 2324, 2325, 2604, 2678, 2692, 2880, 3371, 3372, 3466, 3713, 3857, 4289, 4291, 4340, 4341, 4342, 4399, 4400, 6217, 6530, 8343, 8925 },
+        { 2320, 2321, 2324, 2604, 2605, 2678, 2692, 2880, 3371, 3372, 3466, 3713, 3857, 4289, 4291, 4399, 4400, 4536, 6217, 6260, 6530 },
         { 2320, 2321, 2324, 2604, 2605, 2678, 2692, 2880, 3371, 4289, 6217, 6260, 6530 },
         { 2320, 2321, 2324, 2678, 2692, 2880, 3371, 3372, 3466, 3713, 3857, 4289, 4291, 4399, 4400, 6217, 6530 },
         { 2320, 2321, 2324, 2678, 2692, 2880, 3371, 3372, 4289, 6217, 6530 },
@@ -72,114 +73,114 @@ addon.SupplyMerchantsData = {
     },
     merchants = [[
 982;Thultash;1435;46.5;54.3;9
-983;Thultazor;1435;45.8;52.8;52
+983;Thultazor;1435;45.8;52.8;53
 989;Banalash;1435;44.8;56.6;30
 1146;Vharr;1434;32.4;27.9;0
-1148;Nerrist;1434;32.7;29.2;36
+1148;Nerrist;1434;32.7;29.2;37
 1149;Uthok;1434;31.6;27.9;14
 1669;Defias Profiteer;1436;43.5;66.8;0
 2115;Joshua Kien;1420;32.3;65.4;1
-2118;Abigail Shiel;1420;61.0;52.4;38
+2118;Abigail Shiel;1420;61.0;52.4;39
 2134;Mrs. Winters;1420;61.2;52.6;16
 2140;Edwin Harly;1421;44.0;39.9;12
 2388;Innkeeper Shay;1424;62.8;19.0;9
-2393;Christoph Jeffcoat;1424;62.3;19.0;32
+2393;Christoph Jeffcoat;1424;62.3;19.0;33
 2394;Mallen Swain;1424;61.9;21.0;28
 2397;Derak Nightfall;1424;63.1;19.4;15
 2401;Kayren Soothallow;1424;62.6;19.9;6
-2480;Bro'kin;1416;38.2;38.9;53
-2481;Bliztik;1431;18.0;54.4;53
+2480;Bro'kin;1416;38.2;38.9;54
+2481;Bliztik;1431;18.0;54.4;54
 2482;Zarena Cromwind;1434;28.3;75.5;0
 2483;Jaquilina Dramet;1434;35.8;10.7;0
-2622;Sly Garrett;1434;28.4;76.8;50
-2626;Old Man Heming;1434;27.4;77.2;60
+2622;Sly Garrett;1434;28.4;76.8;51
+2626;Old Man Heming;1434;27.4;77.2;61
 2663;Narkk;1434;28.1;74.4;0
 2664;Kelsey Yance;1434;28.2;74.3;15
 2670;Xizk Goodstitch;1434;28.7;76.9;28
 2672;Cowardly Crosby;1434;27;82.5;28
-2684;Rizz Loosebolt;1416;47.3;35.2;47
-2685;Mazk Snipeshot;1434;28.5;75.1;47
-2687;Gnaz Blunderflame;1434;51.0;35.2;47
-2688;Ruppo Zipcoil;1425;34.3;37.8;47
-2698;George Candarte;1424;92.0;38.2;34
-2699;Rikqiz;1434;28.5;76.0;34
+2684;Rizz Loosebolt;1416;47.3;35.2;48
+2685;Mazk Snipeshot;1434;28.5;75.1;48
+2687;Gnaz Blunderflame;1434;51.0;35.2;48
+2688;Ruppo Zipcoil;1425;34.3;37.8;48
+2698;George Candarte;1424;92.0;38.2;35
+2699;Rikqiz;1434;28.5;76.0;35
 2806;Bale;1448;34.8;53.2;6
-2819;Tunkk;1417;74.8;34.6;34
+2819;Tunkk;1417;74.8;34.6;35
 2820;Graud;1417;74.1;32.4;14
-2821;Keena;1417;74.1;32.7;36
+2821;Keena;1417;74.1;32.7;37
 2832;Nixxrax Fillamug;1434;27.0;77.2;2
 2838;Crazk Sparks;1434;28.4;76.7;0
-2839;Haren Kanmae;1434;28.3;74.6;48
+2839;Haren Kanmae;1434;28.3;74.6;49
 2843;Jutak;1434;27.5;77.5;0
-2844;Hurklor;1434;29.0;75.1;46
-2846;Blixrez Goodstitch;1434;28.2;77.5;34
-2847;Jansen Underwood;1434;29.1;75.5;46
-2848;Glyx Brewright;1434;28.1;78.1;53
+2844;Hurklor;1434;29.0;75.1;47
+2846;Blixrez Goodstitch;1434;28.2;77.5;35
+2847;Jansen Underwood;1434;29.1;75.5;47
+2848;Glyx Brewright;1434;28.1;78.1;54
 2908;Grawl;1418;3.1;45.9;14
-2999;Taur Stonehoof;1456;39.8;55.6;46
-3002;Kurm Stonehoof;1456;34.4;56.6;45
+2999;Taur Stonehoof;1456;39.8;55.6;47
+3002;Kurm Stonehoof;1456;34.4;56.6;46
 3005;Mahu;1456;43.8;45.1;27
-3010;Mani Winterhoof;1456;47.4;33.7;53
-3012;Nata Dawnstrider;1456;45.0;38.8;56
-3014;Nida Winterhoof;1456;49.6;39.6;53
-3015;Kuna Thunderhorn;1456;47;45.7;48
-3017;Nan Mistrunner;1456;47.3;42.5;58
+3010;Mani Winterhoof;1456;47.4;33.7;54
+3012;Nata Dawnstrider;1456;45.0;38.8;57
+3014;Nida Winterhoof;1456;49.6;39.6;54
+3015;Kuna Thunderhorn;1456;47;45.7;49
+3017;Nan Mistrunner;1456;47.3;42.5;59
 3027;Naal Mistrunner;1456;51.0;52.5;15
-3029;Sewa Mistrunner;1456;55.8;47.0;60
+3029;Sewa Mistrunner;1456;55.8;47.0;61
 3072;Kawnie Softbreeze;1412;44.8;77.0;1
 3076;Moorat Longstride;1412;45.3;61.3;16
-3081;Wunna Darkmane;1412;45.6;61.7;38
+3081;Wunna Darkmane;1412;45.6;61.7;39
 3096;Captured Servant of Azora;1433;69.4;79.5;28
 3134;Kzixx;1431;81.8;19.8;0
 3158;Duokna;1411;42.6;67.3;1
 3164;Jark;1411;54.4;42.2;16
-3167;Wuark;1411;51.9;41.1;45
-3168;Flakk;1411;53.0;42.0;38
+3167;Wuark;1411;51.9;41.1;46
+3168;Flakk;1411;53.0;42.0;39
 3186;K'waii;1411;56.3;73.4;16
-3187;Tai'tasi;1411;56.4;73.8;38
+3187;Tai'tasi;1411;56.4;73.8;39
 3313;Trak'gen;1454;48.1;80.5;6
-3323;Horthus;1454;45.4;56.5;63
-3329;Kor'jus;1454;49.0;54.2;59
-3333;Shankys;1454;70.0;29.8;60
-3334;Rekkul;1454;42.1;49.5;50
-3335;Hagrus;1454;46.0;45.7;63
-3342;Shan'ti;1454;37.4;52.3;58
-3346;Kithas;1454;53.9;38.0;56
-3348;Kor'geld;1454;56.0;34.1;53
+3323;Horthus;1454;45.4;56.5;64
+3329;Kor'jus;1454;49.0;54.2;60
+3333;Shankys;1454;70.0;29.8;61
+3334;Rekkul;1454;42.1;49.5;51
+3335;Hagrus;1454;46.0;45.7;64
+3342;Shan'ti;1454;37.4;52.3;59
+3346;Kithas;1454;53.9;38.0;57
+3348;Kor'geld;1454;56.0;34.1;54
 3350;Asoran;1454;46.1;40.9;14
-3351;Magenius;1454;45.7;40.9;63
-3356;Sumi;1454;82.6;24.0;46
-3358;Gorina;1454;73.3;26.6;45
+3351;Magenius;1454;45.7;40.9;64
+3356;Sumi;1454;82.6;24.0;47
+3358;Gorina;1454;73.3;26.6;46
 3364;Borya;1454;63.1;51.5;28
-3366;Tamar;1454;63.0;45.5;34
-3367;Felika;1454;60.6;48.9;35
+3366;Tamar;1454;63.0;45.5;35
+3367;Felika;1454;60.6;48.9;36
 3400;Xen'to;1454;57.6;52.9;15
-3405;Zeal'aya;1454;55.0;39.5;50
-3410;Jin'sora;1454;78.1;38.5;48
+3405;Zeal'aya;1454;55.0;39.5;51
+3410;Jin'sora;1454;78.1;38.5;49
 3411;Denni'ka;1442;73.6;95.4;9
-3413;Sovik;1454;75.5;25.4;47
-3477;Hraq;1413;51.1;29.0;46
+3413;Sovik;1454;75.5;25.4;48
+3477;Hraq;1413;51.1;29.0;47
 3481;Barg;1413;51.7;29.9;12
-3482;Tari'qa;1413;51.7;30.0;31
+3482;Tari'qa;1413;51.7;30.0;32
 3485;Wrahk;1413;52.2;31.7;28
 3489;Zargh;1413;52.6;29.8;0
-3490;Hula'mahi;1413;51.4;30.2;51
-3495;Gagsprocket;1413;62.6;36.3;47
-3497;Kilxx;1413;62.8;38.2;60
+3490;Hula'mahi;1413;51.4;30.2;52
+3495;Gagsprocket;1413;62.6;36.3;48
+3497;Kilxx;1413;62.8;38.2;61
 3498;Jazzik;1413;61.9;38.8;11
-3499;Ranik;1413;61.9;38.7;33
-3500;Tarhus;1444;74.6;44.9;63
+3499;Ranik;1413;61.9;38.7;34
+3500;Tarhus;1444;74.6;44.9;64
 3522;Constance Brisboise;1420;52.6;55.8;0
 3537;Zixil;1424;55.4;34.7;0
-3544;Jason Lemieux;1424;60.5;19.5;59
-3547;Hamlin Atkins;1420;58.3;50.7;59
-3548;Selina Weston;1420;61.8;50.0;53
-3550;Martine Tramblay;1420;65.9;59.6;60
-3551;Patrice Dwyer;1421;42.9;41.8;50
-3556;Andrew Hilbert;1421;43.2;40.7;33
-3572;Zizzek;1413;62.0;39.1;60
+3544;Jason Lemieux;1424;60.5;19.5;60
+3547;Hamlin Atkins;1420;58.3;50.7;60
+3548;Selina Weston;1420;61.8;50.0;54
+3550;Martine Tramblay;1420;65.9;59.6;61
+3551;Patrice Dwyer;1421;42.9;41.8;51
+3556;Andrew Hilbert;1421;43.2;40.7;34
+3572;Zizzek;1413;62.0;39.1;61
 3577;Dalaran Brewmaster;1421;62.6;65.0;20
-3578;Dalaran Miner;1421;62.5;62.6;45
+3578;Dalaran Miner;1421;62.5;62.6;46
 3621;Kurll;1447;21.8;52.1;9
 3689;Laer Stepperunner;1441;21.1;31.9;9
 3708;Gruna;1428;65.7;23.9;9
@@ -189,63 +190,63 @@ addon.SupplyMerchantsData = {
 3884;Jhawna Oatwind;1412;46.8;64.5;9
 3934;Innkeeper Boorand Plainswind;1413;52.0;29.9;7
 4082;Grawnal;1442;45.9;58.7;11
-4083;Jeeda;1442;47.6;61.6;63
+4083;Jeeda;1442;47.6;61.6;64
 4086;Veenix;1442;58.2;51.7;0
-4453;Wizzle Brassbolts;1441;78.1;77.1;47
+4453;Wizzle Brassbolts;1441;78.1;77.1;48
 4553;Ronald Burch;1458;62.3;43.1;15
 4554;Tawny Grisette;1458;65.2;49.8;8
 4555;Eleanor Rusk;1458;69.2;48.9;5
-4561;Daniel Bartlett;1458;64.0;37.4;35
-4562;Thomas Mordan;1458;69.7;39.0;63
+4561;Daniel Bartlett;1458;64.0;37.4;26
+4562;Thomas Mordan;1458;69.7;39.0;64
 4571;Morley Bates;1458;72.9;26.7;8
-4574;Lizbeth Cromwell;1458;81.0;30.8;60
-4575;Hannah Akeley;1458;82.8;15.8;63
+4574;Lizbeth Cromwell;1458;81.0;30.8;61
+4575;Hannah Akeley;1458;82.8;15.8;64
 4577;Millie Gregorian;1458;70.6;30.1;28
-4581;Salazar Bloch;1458;77.4;39.3;62
-4585;Ezekiel Graves;1458;75.2;51.2;50
-4587;Elizabeth Van Talen;1458;75.5;74.3;47
-4589;Joseph Moore;1458;70.1;58.4;34
-4597;Samuel Van Brunt;1458;61.4;30.1;46
-4599;Sarah Killian;1458;56.7;36.9;45
-4602;Benijah Fenner;1458;58.8;32.8;48
-4604;Abigail Sawyer;1458;54.7;38.8;48
-4610;Algernon;1458;51.7;74.7;53
-4615;Katrina Alliestar;1458;54.7;48.9;50
-4617;Thaddeus Webb;1458;62.4;61.0;56
-4775;Felicia Doan;1458;64.1;50.6;35
+4581;Salazar Bloch;1458;77.4;39.3;63
+4585;Ezekiel Graves;1458;75.2;51.2;51
+4587;Elizabeth Van Talen;1458;75.5;74.3;48
+4589;Joseph Moore;1458;70.1;58.4;35
+4597;Samuel Van Brunt;1458;61.4;30.1;47
+4599;Sarah Killian;1458;56.7;36.9;46
+4602;Benijah Fenner;1458;58.8;32.8;49
+4604;Abigail Sawyer;1458;54.7;38.8;49
+4610;Algernon;1458;51.7;74.7;54
+4615;Katrina Alliestar;1458;54.7;48.9;51
+4617;Thaddeus Webb;1458;62.4;61.0;57
+4775;Felicia Doan;1458;64.1;50.6;31
 4875;Turhaw;1441;45.4;51.2;9
 4876;Jawn Highmesa;1441;45.9;51.5;10
-4877;Jandia;1441;46.2;51.5;32
-4878;Montarr;1441;45.1;50.8;63
+4877;Jandia;1441;46.2;51.5;33
+4878;Montarr;1441;45.1;50.8;64
 4879;Ogg'marr;1445;36.7;31.0;9
-5411;Krinkle Goodsteel;1446;51.5;28.8;46
-5594;Alchemist Pestlezugg;1446;50.9;27.0;53
+5411;Krinkle Goodsteel;1446;51.5;28.8;47
+5594;Alchemist Pestlezugg;1446;50.9;27.0;54
 5611;Barkeep Morag;1454;54.6;67.7;2
 5688;Innkeeper Renee;1420;61.7;52.0;8
-5695;Vance Undergloom;1420;61.8;51.6;55
+5695;Vance Undergloom;1420;61.8;51.6;56
 5748;Killian Sanatha;1421;33;17.9;0
-5757;Lilly;1421;43.0;50.8;56
-5758;Leo Sarn;1421;53.9;82.2;56
-5783;Kalldan Felmoon;1413;45.9;35.7;34
+5757;Lilly;1421;43.0;50.8;57
+5758;Leo Sarn;1421;53.9;82.2;57
+5783;Kalldan Felmoon;1413;45.9;35.7;35
 5814;Innkeeper Thulbek;1434;31.5;29.8;7
 5817;Shimra;1454;47.9;80.3;26
 5871;Larhka;1413;52.0;29.7;9
-5886;Gwyn Farrow;1421;44.0;39.8;59
-5940;Harn Longcast;1412;46.7;59.1;60
-5942;Zansoa;1411;56.1;73.4;60
+5886;Gwyn Farrow;1421;44.0;39.8;60
+5940;Harn Longcast;1412;46.7;59.1;61
+5942;Zansoa;1411;56.1;73.4;61
 5944;Yonada;1413;45.0;59.3;27
-6028;Burkrum;1440;73.5;60.3;48
+6028;Burkrum;1440;73.5;60.3;49
 6495;Riznek;1441;80.5;76.5;9
 6567;Ghok'kah;1445;35.1;30.8;28
 6568;Vizzklick;1446;51.0;27.4;28
 6574;Jun'ha;1417;72.7;36.5;28
-6730;Jinky Twizzlefixxit;1441;77.7;77.9;47
+6730;Jinky Twizzlefixxit;1441;77.7;77.9;48
 6739;Innkeeper Bates;1421;43.2;41.3;8
 6741;Innkeeper Norman;1458;67.7;37.9;8
 6746;Innkeeper Pala;1456;45.8;64.7;9
 6747;Innkeeper Kauth;1412;45.9;64.2;9
-6777;Zan Shivsproket;1416;86.0;80.0;47
-6779;Smudge Thunderwood;1416;86.1;79.6;50
+6777;Zan Shivsproket;1416;86.0;80.0;48
+6779;Smudge Thunderwood;1416;86.1;79.6;51
 6791;Innkeeper Wiley;1413;62.0;39.4;9
 6807;Innkeeper Skindle;1434;27.0;77.3;9
 6928;Innkeeper Grosk;1411;51.5;41.6;9
@@ -256,7 +257,7 @@ addon.SupplyMerchantsData = {
 7731;Innkeeper Jayka;1442;47.5;62.1;9
 7733;Innkeeper Fizzgrimble;1446;52.5;27.9;9
 7737;Innkeeper Greul;1444;74.8;45.2;9
-7854;Jangdor Swiftstrider;1444;74.4;42.9;34
+7854;Jangdor Swiftstrider;1444;74.4;42.9;35
 7940;Darnall;1450;51.5;33.2;28
 8125;Dirge Quikcleave;1446;52.6;28.1;9
 8131;Blizrik Buckshot;1446;50.7;27.5;0
@@ -265,159 +266,159 @@ addon.SupplyMerchantsData = {
 8143;Loorana;1444;75.5;43.9;9
 8145;Sheendra Tallgrass;1444;74.5;42.7;29
 8152;Harnor;1443;51.2;53.3;8
-8158;Bronk;1444;76.1;43.3;53
-8176;Gharash;1435;45.5;51.4;46
-8177;Rartar;1435;45.4;56.9;53
-8305;Kixxle;1437;50.2;37.7;53
+8158;Bronk;1444;76.1;43.3;54
+8176;Gharash;1435;45.5;51.4;47
+8177;Rartar;1435;45.4;56.9;54
+8305;Kixxle;1437;50.2;37.7;54
 8307;Tarban Hearthgrain;1413;55.2;32.1;15
-8361;Chepi;1456;36.4;54.9;63
+8361;Chepi;1456;36.4;54.9;64
 8362;Kuruk;1456;38.9;64.7;6
-8363;Shadi Mistrunner;1456;40.6;64;35
-8678;Jubie Gadgetspring;1447;45.3;91.0;47
-8679;Knaz Blunderflame;1434;51.0;35.2;47
+8363;Shadi Mistrunner;1456;40.6;64;36
+8678;Jubie Gadgetspring;1447;45.3;91.0;48
+8679;Knaz Blunderflame;1434;51.0;35.2;48
 8878;Muuran;1443;55.6;56.5;0
-9179;Jazzrik;1418;42.5;52.5;46
+9179;Jazzrik;1418;42.5;52.5;47
 9356;Innkeeper Shul'kar;1418;2.8;45.9;9
 9501;Innkeeper Adegwa;1417;73.8;32.5;9
-9544;Yuka Screwspigot;1428;66.1;21.9;47
-9548;Cawind Trueaim;1444;74.9;45.7;48
-9551;Starn;1441;44.9;50.7;48
-9552;Zanara;1445;35.5;30.1;48
-9555;Mu'uta;1417;72.5;33.4;48
-9636;Kireena;1443;51.0;53.5;32
+9544;Yuka Screwspigot;1428;66.1;21.9;48
+9548;Cawind Trueaim;1444;74.9;45.7;49
+9551;Starn;1441;44.9;50.7;49
+9552;Zanara;1445;35.5;30.1;49
+9555;Mu'uta;1417;72.5;33.4;49
+9636;Kireena;1443;51.0;53.5;33
 10856;Argent Quartermaster Hasana;1420;83.3;68.1;0
 10857;Argent Quartermaster Lightspark;1422;42.8;83.7;0
 11038;Caretaker Alen;1423;69.9;53.7;3
 11106;Innkeeper Sikewa;1443;24.1;68.2;9
 11116;Innkeeper Abeqwa;1441;46.1;51.5;9
 11118;Innkeeper Vizzie;1452;61.4;38.8;9
-11185;Xizzer Fizzbolt;1452;60.8;38.6;47
-11186;Lunnix Sprocketslip;1452;61.8;38.6;45
+11185;Xizzer Fizzbolt;1452;60.8;38.6;48
+11186;Lunnix Sprocketslip;1452;61.8;38.6;46
 11187;Himmik;1452;61.3;39.2;9
-11188;Evie Whirlbrew;1452;60.8;37.8;53
-11189;Qia;1452;61.2;37.2;36
+11188;Evie Whirlbrew;1452;60.8;37.8;54
+11189;Qia;1452;61.2;37.2;37
 11278;Magnus Frostwake;1422;68.1;77.6;0
 11287;Baker Masterson;1422;69.5;79.7;9
 11536;Quartermaster Miranda Breechlock;1423;71.8;50.2;0
 11555;Gorn One Eye;1448;65.2;2.7;13
 11557;Meilosh;1448;65.7;2.8;0
-11874;Masat T'andr;1435;26.5;31.5;34
+11874;Masat T'andr;1435;26.5;31.5;35
 12019;Dargon;1450;48.9;39.2;9
 12021;Daeolyn Summerleaf;1450;45.2;34.7;6
 12022;Lorelae Wintersong;1450;48.2;40.1;29
 12026;My'lanna;1450;44.5;33.9;9
 12027;Tukk;1443;24.9;71.8;6
 12028;Lah'Mawhani;1443;23.1;71.6;29
-12029;Narianna;1450;53.3;42.7;48
-12031;Mai'Lahii;1443;22.6;72.0;60
+12029;Narianna;1450;53.3;42.7;49
+12031;Mai'Lahii;1443;22.6;72.0;61
 12033;Wulan;1443;26.2;69.7;15
-12043;Kulwia;1442;45.4;59.3;33
+12043;Kulwia;1442;45.4;59.3;34
 12196;Innkeeper Kaylisk;1440;74.0;60.6;9
-12245;Vendor-Tron 1000;1443;60.3;38.1;36
+12245;Vendor-Tron 1000;1443;60.3;38.1;37
 12246;Super-Seller 680;1443;40.5;79.3;14
-12384;Augustus the Touched;1423;11.4;26.4;59
-12941;Jase Farlane;1423;70.9;48.1;36
-12943;Werg Thickblade;1420;83.3;69.7;34
-12956;Zannok Hidepiercer;1451;82;17.7;34
-12957;Blimo Gadgetspring;1447;45.2;90.8;37
-12958;Gigget Zipcoil;1425;34.5;38.6;36
+12384;Augustus the Touched;1423;11.4;26.4;60
+12941;Jase Farlane;1423;70.9;48.1;37
+12943;Werg Thickblade;1420;83.3;69.7;35
+12956;Zannok Hidepiercer;1451;82;17.7;35
+12957;Blimo Gadgetspring;1447;45.2;90.8;38
+12958;Gigget Zipcoil;1425;34.5;38.6;37
 12959;Nergal;1449;43.3;7.7;5
-12962;Wik'Tar;1440;11.7;34.1;60
+12962;Wik'Tar;1440;11.7;34.1;61
 13420;Penney Copperpinch;1454;53.2;65.9;0
 13429;Nardstrum Copperpinch;1458;68.2;38.9;0
 13432;Seersa Copperpinch;1456;43.7;59.2;0
-13476;Balai Lok'Wein;1445;36.5;30.4;63
-14624;Master Smith Burninate;1427;38.8;28.5;44
-14637;Zorbin Fandazzle;1444;44.8;43.4;47
+13476;Balai Lok'Wein;1445;36.5;30.4;64
+14624;Master Smith Burninate;1427;38.8;28.5;45
+14637;Zorbin Fandazzle;1444;44.8;43.4;48
 14731;Lard;1425;78.1;81.4;9
-14737;Smith Slagtree;1425;77.2;80.1;46
+14737;Smith Slagtree;1425;77.2;80.1;47
 14738;Otho Moji'ko;1425;79.4;79.1;15
-14739;Mystic Yayo'jin;1425;78.8;78.2;63
-14740;Katoom the Angler;1425;80.3;81.5;60
+14739;Mystic Yayo'jin;1425;78.8;78.2;64
+14740;Katoom the Angler;1425;80.3;81.5;61
 14828;Gelvas Grimegate;1412;38.1;44.7;0
-14846;Lhara;1412;37.4;44.9;54
-14847;Professor Thaddeus Paleo;1412;37.4;45.0;53
+14846;Lhara;1412;37.4;44.9;55
+14847;Professor Thaddeus Paleo;1412;37.4;45.0;54
 14921;Rin'wosho the Trader;1434;15.1;16;0
-14961;Mirvyna Jinglepocket;1416;40.0;80.2;61
-14962;Dillord Copperpinch;1416;62.0;58.6;61
+14961;Mirvyna Jinglepocket;1416;40.0;80.2;62
+14962;Dillord Copperpinch;1416;62.0;58.6;62
 14963;Gapp Jinglepocket;1440;62.1;82.8;25
 14964;Hecht Copperpinch;1413;46.7;8.3;25
 15124;Targot Jinglepocket;1417;46.5;45.3;25
 15125;Kosco Copperpinch;1417;74.2;29.3;25
 15165;Haughty Modiste;1446;66.6;22.3;28
 15174;Calandrath;1451;51.9;39.2;4
-15175;Khur Hornstriker;1451;48.7;37;51
-15176;Vargus;1451;51.2;38.9;46
-15179;Mishta;1451;49.9;36.3;36
+15175;Khur Hornstriker;1451;48.7;37;52
+15176;Vargus;1451;51.2;38.9;47
+15179;Mishta;1451;49.9;36.3;37
 15293;Aendel Windspear;1451;62.6;49.8;0
-15419;Kania;1451;52.0;39.7;56
-16015;Vi'el;1452;58.9;78.4;63
+15419;Kania;1451;52.0;39.7;57
+16015;Vi'el;1452;58.9;78.4;64
 16256;Jessica Chambers;1423;71.8;48.5;9
-16376;Craftsman Wilhelm;1423;71.2;49.9;46
-17598;Renn'az;1425;76.8;81.4;48
-32426;Coira Longrifle;1416;10.3;65.6;41
+16376;Craftsman Wilhelm;1423;71.2;49.9;47
+17598;Renn'az;1425;76.8;81.4;49
+32426;Coira Longrifle;1416;10.3;65.6;42
 43411;Lenedil Moonwing;2482;70.9;50.8;18
 222261;Maximillian "The Greaser";1441;79.8;77.2;0
 243815;Sebelia;2482;70.9;51.5;20
-243855;Toron Rockhoof;2482;68.9;47.3;46
-244512;Ortak Lomgok;2482;12.9;52.9;55
+243855;Toron Rockhoof;2482;68.9;47.3;47
+244512;Ortak Lomgok;2482;12.9;52.9;56
 248196;Apothecary Durelle;1413;49.9;29.5;0
 248197;Gor'mak;1413;49.8;29.7;0
-248198;Aza'bek;1413;49.7;29.4;42
+248198;Aza'bek;1413;49.7;29.4;43
 248199;Beneris;1413;49.7;29.8;0
 248200;Fizzlefuse;1413;49.8;29.7;0
 248201;Pawani;1413;49.6;29.7;0
 248202;Jim'bek;1413;49.6;29.5;0
-251905;Zerril Softbreeze;2521;43.9;43.8;42
-251913;Aedi Thriceforged;2521;44.9;44.4;46
+251905;Zerril Softbreeze;2521;43.9;43.8;43
+251913;Aedi Thriceforged;2521;44.9;44.4;47
 251991;Taleen Shimmerthread;2521;44.9;44.2;28
-251993;Indari Sunseam;2521;44.7;44.5;34
-252376;Emerii Tallgust;2521;63.7;80.7;39
+251993;Indari Sunseam;2521;44.7;44.5;35
+252376;Emerii Tallgust;2521;63.7;80.7;40
 252380;Othesia Evengale;2521;64.4;81.2;28
 252390;Antelariaa Cloudgaze;2521;63.0;77.8;22
-252449;Iallion Featherfall;2521;59.0;75.5;31
-252479;Daeann Steelwind;2521;65.5;80.3;45
+252449;Iallion Featherfall;2521;59.0;75.5;32
+252479;Daeann Steelwind;2521;65.5;80.3;46
 253139;Gorhak;1443;66.2;79.4;0
 253140;Molkar;1443;35.7;92.2;0
 254089;Coriella Calmbreeze;2521;43.0;43.2;19
 254151;Vayn Moongaze;2521;63.8;36.0;0
 254358;Veena Vericloud;2521;44.7;45.5;22
-254360;Belandiel Farflight;2521;44.8;45.0;31
-255701;Maralus;2652;42.9;78.8;36
-255703;Naria;2652;51.5;72.3;58
+254360;Belandiel Farflight;2521;44.8;45.0;32
+255701;Maralus;2652;42.9;78.8;37
+255703;Naria;2652;51.5;72.3;59
 255704;Arondel;2652;51.6;72.4;9
 255894;Innkeeper Zizplink;2548;78.8;54.0;20
 255895;Grizzek;2548;76.7;53.2;18
 255897;Friz Frazzlespark;2548;77.1;52.9;23
 255940;Donaal Downbreeze;2521;62.2;72.6;19
-256629;Dala Fairmaw;2482;21.1;78.5;40
+256629;Dala Fairmaw;2482;21.1;78.5;41
 256675;Innkeeper Toka;2548;58.0;45.1;20
 256728;Na'zok;2548;70.7;28.1;0
-257003;Ishlee Breezewhisper;2521;59.6;76.1;39
-257004;Eaysaa Brightgust;2521;59.2;76.4;57
-257005;Valiena Swiftgale;2521;59.2;76.3;53
-257006;Nyalah Brightfire;2521;60.6;72.7;43
-257008;Baelann Swiftcurrent;2521;63.3;75.7;60
-257019;Nyassa Swiftdraught;2521;43.7;43.4;53
-257020;Nasalanna Windsinger;2521;43.2;43.1;56
-257022;Messana Crestwind;2521;44.8;44.6;45
-257024;Mendalass Tattermend;2521;43.3;43.4;39
-259766;Mika Darby;2548;77.8;52.0;46
-259962;Fimbo Greasemitz;2548;79.0;54.2;42
+257003;Ishlee Breezewhisper;2521;59.6;76.1;40
+257004;Eaysaa Brightgust;2521;59.2;76.4;58
+257005;Valiena Swiftgale;2521;59.2;76.3;54
+257006;Nyalah Brightfire;2521;60.6;72.7;44
+257008;Baelann Swiftcurrent;2521;63.3;75.7;61
+257019;Nyassa Swiftdraught;2521;43.7;43.4;54
+257020;Nasalanna Windsinger;2521;43.2;43.1;57
+257022;Messana Crestwind;2521;44.8;44.6;46
+257024;Mendalass Tattermend;2521;43.3;43.4;40
+259766;Mika Darby;2548;77.8;52.0;47
+259962;Fimbo Greasemitz;2548;79.0;54.2;43
 260343;Maka;2548;58.2;45.9;24
-260487;Gritta Chumwater;2548;78.4;55.0;60
-260560;Krikshank;2548;76.8;51.1;50
+260487;Gritta Chumwater;2548;78.4;55.0;61
+260560;Krikshank;2548;76.8;51.1;51
 260566;Fizzix Boomshot;2548;78.6;53.6;0
 260570;Stitch Pinwizzle;2548;77.3;51.4;28
 261313;Naluk;2548;57.9;45.8;17
-262469;Tuu'li;1442;71.5;99.8;49
+262469;Tuu'li;1442;71.5;99.8;50
 264078;Sutara Plainstalker;1412;34.6;23;0
 264797;Aisarra Nightmeadow;2482;71.1;51.2;0
 265346;Aurian Highgrove;1437;52.8;80.3;21
 266901;Pexmit;2482;46.9;80.7;0
-267324;Margaret Weaver;1420;32.6;65.8;39
-267327;Kagil;1411;40.8;67.9;39
-267330;Nawka Wildsong;1412;44.5;76.7;39
-270780;Qujo;1425;78.0;77.8;42
+267324;Margaret Weaver;1420;32.6;65.8;40
+267327;Kagil;1411;40.8;67.9;40
+267330;Nawka Wildsong;1412;44.5;76.7;40
+270780;Qujo;1425;78.0;77.8;43
 ]],
 }
