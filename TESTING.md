@@ -1660,3 +1660,16 @@ Automated tests: `tests/auction_prices.lua`, `tests/guidami.lua`, `tests/item_so
 3. Open a piece of a merchant: he is in the land where the character is, where the map says, and sells it at that price. Is a piece he sells bound when bought?
 4. Head, neck, shoulders, rings and trinkets without a piece: the page says that they come with the dungeons.
 5. No piece of Zephras Isle for who is not there; on the isle they appear.
+
+## The round of Missioni (owner, 2027-01-01)
+
+Close the game and open it again first: there are new files. The simulator covers the rules and the looks; these need the client.
+
+1. Open **Missioni**: a zone that suits the level, its map with the numbers of the list, nothing that the character cannot take. **Cambia zona** lists the others.
+2. **Guidami**: the window opens and the arrow leads to the first stop. Take, finish and turn in a quest: the window and the arrow go on by themselves, within a second or two.
+3. Take a quest of the zone that is not in the round: it joins without a question. Leave the zone: the window hides, and comes back with you. Enter a dungeon: it leaves the place to Seguimi.
+4. `/reload` halfway: the same stops, and the window where it was.
+5. **Salta** twice on a stop: first it goes last, then out, and **Rimetti** brings it back.
+6. **Abbandona** on a grey quest: the confirmation names it, and after it exactly that quest is gone from the journal. Nobody has tried this call in Forever: no "has been blocked" may appear. Try it also right after a fight.
+7. Fight with the window open: no error and no "has been blocked".
+8. With the joystick: LB and RB go through the chapters, LT and RT through the stops.

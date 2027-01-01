@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Missioni** is a new page with three chapters. **Giro** works out a round of one zone for the character: the stops in order on the list and on the map, and for each one what to turn in, to do and to take, what not to take and why, and what else gets done meanwhile. It counts experience first, then the dungeons and professions followed in Panoramica and the rewards that improve the equipment, at every level. **In gruppo** has the elite quests and the dungeons; **Tutte** the quests one by one, as before.
+- **While playing**: **Guidami** opens a small window with the stop of now, and the arrow goes on by itself to the next. It changes only when something happens (taken, done, turned in, abandoned, a level). **Salta** puts a stop at the end, and the second time out of the round. Out of the zone the window hides, in a dungeon it leaves the place to Seguimi, after /reload the round is the same.
+- **What to abandon**: old quests worth little, one at a time and only after a confirmation that says what is lost; **Tienila** is remembered. Never class quests, keys, accesses or what is followed.
+- With the joystick LT and RT go from one stop to the next. Not tried in the game yet. New files: the game must be closed and opened again.
+
 ## 3.141.0
 
 - **Reclutamento › Contatti**: a conversation nobody goes on with for half an hour closes by itself as **Senza seguito**; a word of either side opens it again. A new button, **Ci pensa**, in the page and on the line of who you are talking with, keeps who may come in the group **Da risentire** for seven days, where every recruiter can write to them, invite them or close them. Who did not answer an invitation and who is still in another guild go there by themselves. **Non interessato** is only for who says no, and stays final. Who nobody has answered yet stays among **Da contattare**.

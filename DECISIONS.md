@@ -2526,3 +2526,15 @@ Our choices, from a tour of every page with simulated members wearing real items
 - **Nothing compared is not «good»**: a slot counts as «già ottimo» only when the scan compared at least one piece for it, or for the slot paired with it (rings, trinkets, main hand for the off hand). The catalogue has few pieces below level 15, and nothing is compared until the client tells the specialization. A gain is an answer as much as a refusal: with two weak rings every ring is a gain for the weaker one, and the stronger one still reads that it can be improved. Pieces that the character cannot wear are no answer. The list kept for the next login remembers the slots without one.
 - **Accessi da sbloccare** opens on the key that suits the level: Dalaran below `Guides.accessLevel`, the first of the list from there on. What is chosen stays. The card of a key says from which level it serves, only to who is below it.
 - **Professions** keep the client's name in what is stored and sent; `GameNames.profession` changes it only on screen and only with QuestIT. The steps of a guide that waits for the profession window keep the client's name, which is the one to look for.
+
+## The round of Missioni (owner, 2027-01-01)
+
+The owner asked for a page that says quest by quest what to take, to leave and to abandon, as RestedXP does, and approved the pictures with the window in the rounded corners of the addon. It replaces the zone cards and "Prossime tappe"; `RewardExperience` is gone. Not tried in the game.
+
+- **One zone at a time**, chosen by experience, then by what is followed (dungeons, gathering) and by useful rewards. A reward counts when it fills an empty slot or is a fifth better than what is worn; below level 40 only a weapon weighs on the zone.
+- **Stops, not quests, are numbered**: the same number in the list, on the map and in the window. Words: Prendi, Non prendere (with the reason), Abbandona.
+- **Nothing changes by time.** Only a fact changes the round, and the stop of now stays until it is done, skipped or impossible. So the arrow never jumps.
+- **No time is shown**, because it would be our guess: the page says which part of a level the round is worth.
+- **Abandoning** is proposed at the end of a round, or before only when the journal has no room. One quest at a time, after a click and a confirmation with what is lost; never class quests, keys, accesses, dungeons or what is followed.
+- **The rounds wait for the rest of the login**: they are worked out last and ask the client for the rewards it does not know only from the first time the page is looked at. Asking before made Equipaggiamento late by two seconds in the simulator.
+- At level 60 the page stays closed, as before.
