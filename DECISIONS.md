@@ -2572,3 +2572,13 @@ Our choices, from a tour of every page with simulated members wearing real items
 - A camp feature (Tanning Rack, Loom, Master Forge) has no place on the map: it is named, with where a player puts it.
 - The station is part of the craft, not a step of its own: it is looked for again each time the step is worked out.
 - Simulated tests only: **NOT RUN** on Forever.
+
+## The party and the roles of a dungeon search (owner, 2027-01-01)
+
+- Owner: who is invited straight into the party counts too, also without the addon, and the roles of the party should be those of the addon.
+- **Who counts.** A client in the same party as the author reads the party itself. The others get a `P` packet from the author: the guild members in the party, by GUID with their role mask. Outsiders stay numbers in the `X` packet, never named to the guild. Older versions ignore `P`: they keep missing who never answered.
+- **The party comes first** (`SignalModel.seat`): who is in it always holds a place, even with a role already taken, before who only pressed «Mi interessa».
+- **Roles.** Someone listed in the search has the role of the addon; someone who only came along has the one of the party. A single role is used as it is, more than one become the role of the place held.
+- **Setting them** (`PartyRoles`): `UnitSetRole`, for oneself at once; the leader for a guild member with one role, after six seconds. Never for outsiders, never in combat. One request for each role, so a change by hand stays until the player chooses again in the addon.
+- **Refusal.** The documentation of the client marks the function as restricted without saying how; a report of July 2026 on another version says only in combat. If the role has not changed after four seconds it is not asked again by itself, only after a choice of the role in Compagni.
+- Simulated tests only: **NOT RUN** on Forever.

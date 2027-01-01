@@ -1066,6 +1066,16 @@ Automated: `tests/outside.lua`, the rehearsal "Ricerca fuori gilda" and the prev
 10. Fill the fifth place: the search in the guild ends, the window says **Pronti a partire** and offers to remove the listing.
 11. Party member who is not leading, raid, combat, inside a dungeon: a short sentence says why the action cannot be done, never an error in red.
 
+## The party and the roles of a dungeon search (2027-01-01)
+
+Automated: `tests/outside.lua`. On Forever: **NOT RUN**. Close and open the game again first: there is a new file.
+
+1. A starts a dungeon search as Healer, B presses **Mi interessa** as Tank. Invite B, a guild member who did not answer and somebody without the addon, all by hand. In Compagni, A, B and a member outside the party see all four, and the same places missing.
+2. Within a few seconds the party shows A as healer and B as tank, with no click. Report any "has been blocked" message, in a window or in chat: `UnitSetRole` is the function. Do it with the gamepad interface too.
+3. Change the own role from the menu of the game: it stays. Choose a role again in Compagni: the party follows.
+4. With an older addon on A and B as leader: about six seconds later B's client sets A's role.
+5. Somebody leaves the party: the place is free again for everybody.
+
 ## The windows that follow step by step, new look (2026-12-28, NOT RUN)
 
 1. After the update close and open the game again: there is a new file.

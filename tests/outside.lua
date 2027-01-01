@@ -671,3 +671,181 @@ test("an answer that arrives before its search waits for it", function()
     equal(#c.groups:interestRoster(key), 1)
     equal(c.groups:people(key)[2].roles, 2)
 end)
+
+local function mate(core, role)
+    return { guid = core.character, name = "Mate", class = "PRIEST", level = 20, role = role }
+end
+
+local function rounds(world, cores, count)
+    for _ = 1, count or 12 do
+        for _, core in ipairs(cores) do
+            core.outside.members = nil
+            core.outside:tick(core.platform:serverTime())
+        end
+        world:step(1)
+    end
+end
+
+-- The client takes the roles an addon sets, or refuses them.
+local function roles(core, source, refuses)
+    local api, set = core.platform.api, {}
+    local read, mine = api.UnitGroupRolesAssigned, "DAMAGER"
+    api.UnitGroupRolesAssigned = function(unit)
+        return unit == "player" and mine or read(unit)
+    end
+    api.UnitSetRole = function(unit, role)
+        set[#set + 1] = unit .. "=" .. role
+        if refuses then
+            return false
+        elseif unit == "player" then
+            mine = role
+        else
+            source.party[tonumber(unit:sub(6))].role = role
+        end
+        return true
+    end
+    return set, function(role)
+        mine = role
+    end
+end
+
+local function free(core, key)
+    local left, count = core.outside:free(key)
+    return ("%d%d%d %d"):format(left.T, left.H, left.D, count)
+end
+
+test("who is in the party holds a place for everybody, with or without an answer", function()
+    local world = World.new()
+    local a, aParty = player(world, "Author", 1)
+    local b, bParty = player(world, "Bea", 6)
+    local c = player(world, "Carla", 6)
+    local d = player(world, "Dino", 6)
+    world:step(6)
+    local key = start(a, 2)
+    world:step(6)
+    equal(b.groups:setInterest(key, true, 1), "signalInterestAdded")
+    world:step(6)
+    equal(free(c, key), "003 3")
+    -- The picture of the owner: a tank who leads, the author, a stranger and a
+    -- member of the guild who never answered.
+    local stranger = outsider(1, "Weeda Lock", "DAMAGER")
+    aParty.party = { mate(b, "TANK"), stranger, mate(d, "DAMAGER") }
+    bParty.party = { mate(a, "HEALER"), stranger, mate(d, "DAMAGER") }
+    b.outside.members = nil
+    equal(free(b, key), "001 1")
+    rounds(world, { a, b })
+    for _, core in ipairs({ a, b, c }) do
+        equal(free(core, key), "001 1")
+        equal(#core.groups:people(key), 4)
+    end
+    -- The member who only came along sees their own name in the group.
+    equal(#d.groups:people(key), 4)
+    local found
+    for _, person in ipairs(d.groups:people(key)) do
+        found = found or person.own
+    end
+    equal(found, true)
+    -- Who logs in later learns it too.
+    a.groups:recover(c.character, world.now + 60, a.platform:serverTime())
+    -- They leave.
+    aParty.party, bParty.party = {}, {}
+    rounds(world, { a, b })
+    equal(free(c, key), "003 3")
+end)
+
+test("a party packet is taken only from the author and only when whole", function()
+    local world = World.new()
+    local a, b = player(world, "Author", 1), player(world, "Bea", 6)
+    local c = player(world, "Carla", 6)
+    world:step(6)
+    local key = start(a)
+    world:step(6)
+    local owner, id = key:match("^(.*):(.*)$")
+    local packet = Codec.party(owner, id, 3, Codec.partyList({ [c.character] = 4 }))
+    b.groups:receive(packet, "GUILD", c.character, world.now)
+    equal(b.groups:parties()[key], nil)
+    b.groups:receive(packet, "GUILD", a.character, world.now)
+    equal(b.groups:parties()[key].members[c.character], 4)
+    equal(b.groups:acceptParty(key, 3, {}, a.character), false)
+    local head = "P|" .. owner .. "|" .. id .. "|4|"
+    for _, bad in ipairs({
+        head .. c.character .. "=8",
+        head .. c.character .. "=0",
+        head .. owner .. "=1",
+        head .. c.character .. "=1," .. c.character .. "=1",
+        head .. c.character .. "=1,",
+        head .. "Weeda=1",
+        "P|" .. owner .. "|" .. id .. "|0|",
+    }) do
+        equal(Codec.decodeParty(bad), nil)
+    end
+    equal(Codec.decodeParty(head), key)
+end)
+
+test("who is in the party is seated before who would like to join", function()
+    local here = { roles = 7, present = true, name = "here" }
+    local other = { roles = 1, present = true, name = "second tank" }
+    local seats, others, left = Signal.seat({
+        { roles = 1, name = "wants" },
+        { roles = 1, present = true, name = "tank" },
+        other,
+        here,
+    })
+    equal(seats.T[1].name, "tank")
+    equal(others[1].name, "wants")
+    equal(left.T + left.H + left.D, 2)
+end)
+
+test("the role of the search becomes the role in the party", function()
+    local world = World.new()
+    local a, aParty = player(world, "Author", 1)
+    local b, bParty = player(world, "Bea", 6)
+    world:step(6)
+    local key = start(a, 2)
+    world:step(6)
+    b.groups:setInterest(key, true, 1)
+    world:step(6)
+    aParty.party = { mate(b, "TANK") }
+    bParty.party = { mate(a, "DAMAGER") }
+    local set, byHand = roles(a, aParty)
+    a.platform.inCombat = function()
+        return true
+    end
+    rounds(world, { a }, 3)
+    equal(#set, 0)
+    a.platform.inCombat = function()
+        return false
+    end
+    rounds(world, { a }, 3)
+    equal(table.concat(set, ","), "player=HEALER")
+    -- What the player changes by hand stays.
+    byHand("DAMAGER")
+    rounds(world, { a }, 10)
+    equal(#set, 1)
+    -- Until they choose again in the addon.
+    a.groups:chooseRoles(2)
+    rounds(world, { a }, 2)
+    equal(#set, 2)
+    -- Who leads waits for the other client, then sets the role once.
+    local led = roles(b, bParty)
+    rounds(world, { b }, 3)
+    equal(table.concat(led, ","), "player=TANK")
+    rounds(world, { b }, 10)
+    equal(table.concat(led, ","), "player=TANK,party1=HEALER")
+    bParty.party[1].role = "DAMAGER"
+    rounds(world, { b }, 10)
+    equal(#led, 2)
+end)
+
+test("a role the client refuses is asked again only by a choice", function()
+    local world = World.new()
+    local a, source = player(world, "Author", 1, { party = { outsider(1, "Kaelis Thorne", "DAMAGER") } })
+    world:step(6)
+    start(a, 2)
+    local set = roles(a, source, true)
+    rounds(world, { a }, 15)
+    equal(table.concat(set, ","), "player=HEALER")
+    a.groups:chooseRoles(2)
+    rounds(world, { a }, 15)
+    equal(#set, 2)
+end)

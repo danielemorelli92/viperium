@@ -47,6 +47,44 @@ function Codec.decodeOutsiders(packet)
     end
 end
 
+-- The guild members in the party of the author, with or without the addon, and
+-- the role mask of each. An empty list says that the party is over. Older
+-- versions ignore it.
+function Codec.party(owner, id, revision, list)
+    return table.concat({ "P", owner, id, revision, list }, "|")
+end
+
+--- A party as one text, always in the same order: { [guid] = roles }.
+function Codec.partyList(members)
+    local parts = {}
+    for guid, roles in pairs(members) do
+        parts[#parts + 1] = guid .. "=" .. roles
+    end
+    table.sort(parts)
+    return table.concat(parts, ",")
+end
+
+function Codec.decodeParty(packet)
+    local owner, id, revision, list = packet:match("^P|([^|]+)|([0-9a-f]+)|(%d+)|([^|]*)$")
+    local number = owner and Framing.number(revision)
+    if not (addon.isGUID(owner) and addon.isHex(id, 16) and number and number > 0) then
+        return
+    end
+    local members, count = {}, 0
+    for entry in list:gmatch("[^,]+") do
+        local guid, roles = entry:match("^([^=]+)=([1-7])$")
+        count = count + 1
+        if not guid or not addon.isGUID(guid) or guid == owner or members[guid] or count > 4 then
+            return
+        end
+        members[guid] = tonumber(roles)
+    end
+    if Codec.partyList(members) ~= list then
+        return
+    end
+    return owner .. ":" .. id, number, members
+end
+
 -- A moderator (the addon administrator, Signore or Vicario) withdraws someone
 -- else's signal. The sender is the moderator; receivers check the authority.
 function Codec.moderation(owner, id, at)

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Compagni, who is really in the group**: everybody in the party of a dungeon search holds a place, also who was invited by hand, never answered in the addon or does not have it. The places missing are right for the whole guild, the members of the guild with their name and the others as «Esterno». Who is in the party comes before who would only like to join.
+- **Roles**: the role chosen in the addon becomes the role in the game's party, by itself and out of combat. Who leads the party also sets that of the guild members whose addon did not. A role changed by hand stays. One new file: close and open the game again. Not tried in the game.
+
 ## 3.146.0
 
 - **Panoramica** with the joystick: the event just answered stays there with «Ci sei» until the page is left.
