@@ -1536,3 +1536,15 @@ New files: close and open the game again. Simulated only, **NOT RUN** on Forever
 9. Who begins Engineering again: at 225 the book in Tanaris offers the choice. Blacksmithing: Krathok does.
 10. After an update of the game, whether Leatherworking can be changed: then take `[165]` out of `Data.fixed` and put it in `Data.book.professions`.
 11. Blacksmithing and Mining together: from Panoramica Smelt Dark Iron opens its own card. In Cerca, **specializzazione** and the name of a path open the chapter.
+
+## Rounded corners (owner, 2027-01-01)
+
+Simulated tests and offline pictures only: **NOT RUN** on Forever. New files: close and open the game.
+
+1. Open **Guidami** and **Seguimi** over a light ground (snow, sand). Expected: round corners, a golden frame in relief with a thin dark line all around, nothing square sticking out of the corners.
+2. Look at the gold button and the dark one. Expected: round corners, the shade of the gold from bottom to top without bands or cuts; under the pointer no square appears.
+3. Change the UI scale (small, normal, large) and the size of the window. Expected: lines of the same weight on the four sides, neither missing nor blurred; corners of the same size, not stretched on wide buttons.
+4. **Opzioni**: switches, selectors with two or more parts, number fields. Expected: only the two ends of a selector are round.
+5. **Diagnostica › Prove**: a notice, the race window, the group window, the recruiting. Expected: the same frame.
+
+If the corners are twice as large, or half, the client counts the scale of a texture in another way: say so with a picture.

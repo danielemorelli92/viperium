@@ -799,3 +799,54 @@ test("the talents of one's own profile are asked for again only when they are no
         equal(asked, index - 1, status)
     end
 end)
+
+test("a rounded box keeps its picture when its color changes", function()
+    local game = boot()
+    local Theme = game.runtime.Theme
+    local fill, edges = Theme.roundBox(game.env.UIParent, { 0.1, 0.2, 0.3, 1 }, { 1, 1, 1, 1 })
+    local picture = fill:GetTexture()
+    assert(picture:find("CornerFill.tga", 1, true))
+    fill:SetColorTexture(0.5, 0.6, 0.7)
+    equal(fill:GetTexture(), picture)
+    equal(table.concat({ fill:GetVertexColor() }, " "), "0.5 0.6 0.7 1")
+    Theme.setOutline(edges, { 0.2, 0.4, 0.6, 0.5 })
+    assert(edges.TOP:GetTexture():find("CornerLine.tga", 1, true))
+    equal(table.concat({ edges.TOP:GetVertexColor() }, " "), "0.2 0.4 0.6 0.5")
+    Theme.showOutline(edges, false)
+    equal(edges.TOP:IsShown(), false)
+end)
+
+test("only the ends of adjacent buttons are rounded, also when one is hidden", function()
+    local game = boot()
+    local Theme = game.runtime.Theme
+    local control = Theme.segmented(game.env.UIParent, { { "a", "A" }, { "b", "B" }, { "c", "C" } }, function() end)
+    local function shapes()
+        local list = {}
+        for index, option in ipairs(control.order) do
+            list[index] = option:IsShown() and option.fill.corners or "-"
+        end
+        return table.concat(list, " ")
+    end
+    equal(shapes(), "left straight right")
+    control.order[3]:Hide()
+    control.layout()
+    equal(shapes(), "left right -")
+    control.select("b")
+    equal(control.order[2].fill.corners, "right")
+end)
+
+test("without the parts of the client the boxes keep their straight corners", function()
+    local game = boot()
+    local Theme, Region = game.runtime.Theme, getmetatable(game.env.UIParent).__index
+    local saved = Region.SetTextureSliceMargins
+    Region.SetTextureSliceMargins = nil
+    local ok, problem = pcall(function()
+        local control = Theme.actionButton(game.env.UIParent, "primary", "Iscriviti", 120)
+        assert(control.edges.TOP and control.edges.LEFT)
+        equal(control.fill.corners, nil)
+        local _, edges = Theme.raise(game.env.UIParent, { 0, 0, 0, 1 })
+        assert(edges.BOTTOM)
+    end)
+    Region.SetTextureSliceMargins = saved
+    assert(ok, problem)
+end)

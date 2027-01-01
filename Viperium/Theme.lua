@@ -264,6 +264,7 @@ end
 function Theme.rectangle(parent, color, layer)
     local region = parent:CreateTexture(nil, layer or "BACKGROUND")
     region:SetColorTexture(unpack(color))
+    region.tone = color
     return region
 end
 
@@ -325,16 +326,16 @@ function Theme.refreshLines()
 end
 
 -- A one-unit line along one side of a frame.
-function Theme.line(parent, side, color, thickness, layer, inset)
+function Theme.line(parent, side, color, thickness, layer, inset, around)
     local line = Theme.rectangle(parent, color, layer or "BORDER")
-    inset = inset or 0
+    inset, around = inset or 0, around or parent
     if side == "TOP" or side == "BOTTOM" then
-        line:SetPoint(side .. "LEFT", inset, side == "TOP" and -inset or inset)
-        line:SetPoint(side .. "RIGHT", -inset, side == "TOP" and -inset or inset)
+        line:SetPoint(side .. "LEFT", around, side .. "LEFT", inset, side == "TOP" and -inset or inset)
+        line:SetPoint(side .. "RIGHT", around, side .. "RIGHT", -inset, side == "TOP" and -inset or inset)
         Theme.pixelSize(line, "SetHeight", thickness or 1)
     else
-        line:SetPoint("TOP" .. side, side == "LEFT" and inset or -inset, -inset)
-        line:SetPoint("BOTTOM" .. side, side == "LEFT" and inset or -inset, inset)
+        line:SetPoint("TOP" .. side, around, "TOP" .. side, side == "LEFT" and inset or -inset, -inset)
+        line:SetPoint("BOTTOM" .. side, around, "BOTTOM" .. side, side == "LEFT" and inset or -inset, inset)
         Theme.pixelSize(line, "SetWidth", thickness or 1)
     end
     return line
@@ -344,10 +345,10 @@ function Theme.divider(parent, strong)
     return Theme.line(parent, "BOTTOM", strong and colors.dividerStrong or colors.divider)
 end
 
-function Theme.outline(parent, color, thickness, inset, layer)
+function Theme.outline(parent, color, thickness, inset, layer, around)
     local lines = {}
     for _, side in ipairs({ "TOP", "BOTTOM", "LEFT", "RIGHT" }) do
-        lines[side] = Theme.line(parent, side, color, thickness, layer, inset)
+        lines[side] = Theme.line(parent, side, color, thickness, layer, inset, around)
     end
     return lines
 end
@@ -513,8 +514,7 @@ end
 --- body is inset by the dialog padding below the header.
 function Theme.dialog(parent, title)
     local panel = CreateFrame("Frame", nil, parent)
-    Theme.rectangle(panel, colors.surface):SetAllPoints()
-    panel.edges = Theme.outline(panel, colors.panelEdge)
+    panel.edges = select(2, Theme.raise(panel, colors.surface))
     local header = CreateFrame("Frame", nil, panel)
     header:SetPoint("TOPLEFT", 1, -1)
     header:SetPoint("TOPRIGHT", -1, -1)

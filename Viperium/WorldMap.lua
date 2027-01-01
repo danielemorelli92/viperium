@@ -190,9 +190,8 @@ WorldMap.noteLevel = 9500
 
 local function createNote()
     local Theme = addon.Theme
-    local note = Theme.plate(UIParent)
+    local note = Theme.raisedPlate(UIParent)
     note:EnableMouse(false)
-    Theme.setOutline(note.edges, Theme.colors.gold)
     note.title = Theme.text(note, "body", Theme.colors.goldTitle)
     note.title:SetPoint("TOPLEFT", 12, -8)
     note.detail = Theme.text(note, "meta", Theme.colors.text)

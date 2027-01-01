@@ -44,6 +44,7 @@ end
 -- The real theme over the frame stub; its clickable surfaces register as
 -- buttons so the fixture can find and click them.
 assert(loadfile(source .. "/Theme.lua"))("Viperium", addon)
+assert(loadfile(source .. "/ThemeCorners.lua"))("Viperium", addon)
 local surface = addon.Theme.surface
 addon.Theme.surface = function(parent, onClick)
     local control = surface(parent, onClick)

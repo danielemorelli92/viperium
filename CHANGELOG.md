@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Rounded corners**, as the game has them. The windows over the game (**Guidami**, **Seguimi**, notices, race, groups, recruiting, maps, Novità, confirmations) have a raised golden frame; buttons, fields, labels, selectors, switches, progress bars and item slots have a thin rounded line. The boxes of the pages follow in the next version. New files: close and open the game again. Not tried in the game yet.
+
 ## 3.128.0
 
 - With the joystick interface, a field of Viperium no longer takes the keyboard from the chat of the game while it is open: press the field to write in it. It could lead to the same "Viperium has been blocked". Found in the code, not seen in the game.

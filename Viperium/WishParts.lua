@@ -125,7 +125,8 @@ function Parts.icon(parent, size, onClick)
     end
     function slot.resize(_, value)
         slot:SetSize(value, value)
-        slot.itemIcon:SetSize(value - 2, value - 2)
+        local side = value - 2 * Theme.pictureInset(value)
+        slot.itemIcon:SetSize(side, side)
     end
     return slot
 end

@@ -227,9 +227,9 @@ test("the client's map says what the point is for until it closes", function()
     }
     function api.OpenWorldMap() end
     local Theme, WorldMap = addon.Theme, addon.WorldMap
-    local saved = { Theme.plate, Theme.text, Theme.setText, Theme.setOutline, WorldMap.note }
+    local saved = { Theme.raisedPlate, Theme.text, Theme.setText, Theme.setOutline, WorldMap.note }
     local texts = {}
-    Theme.plate, Theme.text, Theme.setOutline = region, region, function() end
+    Theme.raisedPlate, Theme.text, Theme.setOutline = region, region, function() end
     Theme.setText = function(target, value)
         texts[target] = value
     end
@@ -248,6 +248,6 @@ test("the client's map says what the point is for until it closes", function()
         addon.Navigation.openQuestPlace(core.platform, 4003)
         equal(note.visible, false)
     end)
-    Theme.plate, Theme.text, Theme.setText, Theme.setOutline, WorldMap.note = unpack(saved, 1, 5)
+    Theme.raisedPlate, Theme.text, Theme.setText, Theme.setOutline, WorldMap.note = unpack(saved, 1, 5)
     assert(ok, problem)
 end)

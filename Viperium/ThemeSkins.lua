@@ -91,10 +91,12 @@ function Theme.styleDropdown(control)
     Theme.hideArt(control)
     local fill = control:CreateTexture(nil, "BACKGROUND")
     fill:SetAllPoints()
+    Theme.roundFill(fill)
     fill:SetColorTexture(unpack(colors.well))
-    control.fieldEdges = Theme.outline(control, colors.wellEdge)
+    control.fieldEdges = Theme.roundLine(control, colors.wellEdge)
     local hover = control:CreateTexture(nil, "HIGHLIGHT")
     hover:SetAllPoints()
+    Theme.roundFill(hover)
     hover:SetColorTexture(unpack(colors.railHover))
     local left, right, gap = Theme.dropdownInsets(control:GetWidth())
     local chevron = Theme.icon(control, "down", Theme.chevronSize, colors.gold)
@@ -119,24 +121,11 @@ function Theme.styleInputBox(box)
     end
     box.viperiumStyled = true
     Theme.hideArt(box)
-    local fill = box:CreateTexture(nil, "BACKGROUND")
-    fill:SetPoint("TOPLEFT", -6, 2)
-    fill:SetPoint("BOTTOMRIGHT", 2, -2)
-    fill:SetColorTexture(unpack(colors.well))
-    local edges = {}
-    for _, side in ipairs({ "TOP", "BOTTOM", "LEFT", "RIGHT" }) do
-        local line = Theme.rectangle(box, colors.wellEdge, "BORDER")
-        if side == "TOP" or side == "BOTTOM" then
-            line:SetPoint(side .. "LEFT", fill, side .. "LEFT")
-            line:SetPoint(side .. "RIGHT", fill, side .. "RIGHT")
-            line:SetHeight(1)
-        else
-            line:SetPoint("TOP" .. side, fill, "TOP" .. side)
-            line:SetPoint("BOTTOM" .. side, fill, "BOTTOM" .. side)
-            line:SetWidth(1)
-        end
-        edges[side] = line
-    end
+    local fill = Theme.rectangle(box, colors.well)
+    local unit = Theme.roundFill(fill) and Theme.cornerUnit or 1
+    fill:SetPoint("TOPLEFT", -6 * unit, 2 * unit)
+    fill:SetPoint("BOTTOMRIGHT", 2 * unit, -2 * unit)
+    local edges = Theme.roundLine(box, colors.wellEdge, nil, "BORDER", fill)
     box.fieldEdges = edges
     if box.HookScript then
         box:HookScript("OnEditFocusGained", function()

@@ -191,8 +191,7 @@ function Hud:openMenu(anchor)
         menu:SetSize(168, 3 * 30 + 8)
         menu:SetClampedToScreen(true)
         Theme.solid(menu)
-        Theme.rectangle(menu, colors.railSolid):SetAllPoints()
-        Theme.outline(menu, colors.frame)
+        Theme.raise(menu, colors.railSolid)
         menu.rows = {}
         for index, style in ipairs(addon.Recruiting.styles) do
             local row = Theme.button(menu, L.recruit.styles[style], 166, 30, function()

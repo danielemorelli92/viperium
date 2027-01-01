@@ -64,7 +64,7 @@ local function widget()
 end
 
 CreateFrame = widget
-for _, name in ipairs({ "Theme", "ThemeControls", "ThemeParts", "ThemeSkins", "ThemeTooltip" }) do
+for _, name in ipairs({ "Theme", "ThemeCorners", "ThemeControls", "ThemeParts", "ThemeSkins", "ThemeTooltip" }) do
     assert(loadfile("Viperium/" .. name .. ".lua"))("Viperium", addon)
 end
 addon.isInteger = function(value, minimum, maximum)
