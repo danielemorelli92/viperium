@@ -406,6 +406,7 @@ Facts.lua
 GroupParts.lua
 NoticeCard.lua
 LinkWindow.lua
+WhisperWindow.lua
 ReportWindow.lua
 GroupHud.lua
 GroupAlert.lua

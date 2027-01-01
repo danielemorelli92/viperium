@@ -35,6 +35,7 @@ With the **gamepad interface** this happens easily: the client keeps the window 
 
 - open or close a window of the client through its Lua (`ShowUIPanel`, `QuestMapFrame_OpenToQuestDetails`); a function of the client itself (`C_Map.OpenWorldMap`, `C_TradeSkillUI.OpenTradeSkill`) is the way;
 - open a menu of the client: use `addon.ChoiceList.dropdown`;
+- open the chat (`ChatFrameUtil.SendTell`, `OpenChat`): the mark stays on which chat line is active, and every later use of the chat spreads it until a `/reload`. Seen in the game on 2027-01-01. Use `GameWindows.whisper`;
 - create a frame inside a window of the client: create it outside, then `SetParent`.
 
 `GameWindows.gamepad(platform)` tells whether that interface is on. After opening anything of the client call `GameWindows.did(platform, action)`: a mark is then recorded at the action that left it.

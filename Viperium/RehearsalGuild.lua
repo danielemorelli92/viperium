@@ -18,6 +18,11 @@ add("notices", "guildLink", function(stage)
     ui.linkWindow:open("D", addon.GuildLinks.url("D", "esempio"))
 end)
 
+-- The line to a player, as with the gamepad interface: nothing leaves from here.
+add("notices", "whisperLine", function(stage)
+    addon.WhisperWindow.open(stage.core.platform, guestName(stage, 1))
+end)
+
 add("notices", "recipeWanted", function(stage)
     local subject = L.recipeWantedBy:format(guestName(stage, 1), texts.recipe)
     stage.core:notify("noticeRecipeWanted", false, subject, "prova", "recipeExchange")

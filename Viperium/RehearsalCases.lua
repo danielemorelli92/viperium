@@ -22,6 +22,7 @@ Rehearsal.order = {
     "outsideSearch",
     "gathering",
     "guildLink",
+    "whisperLine",
     "announcement",
     "eventReminder",
     "eventStart",

@@ -295,7 +295,7 @@ L.reportKinds = {
 L.blockedTab = "Blocchi"
 L.blockedRun = "Prova a tappeto"
 L.blockedNote =
-    "Apre una alla volta le pagine e le finestre del gioco e trova quale provoca il blocco. Dura meno di un minuto."
+    "Apre una alla volta pagine e finestre e trova quale provoca il blocco. Intanto cambia bersaglio qualche volta."
 L.blockedEmpty = "Il gioco non ha bloccato nulla su questo account."
 L.blockedCombat = "Non si può fare in combattimento."
 L.blockedNoGamepad =
@@ -304,6 +304,9 @@ L.blockedBefore = "Prima della prova"
 L.blockedPage = "Pagina %s"
 L.blockedWhere = "Dove"
 L.blockedFound = "Causa"
+L.blockedRefused = "Bloccata"
+L.blockedHere = "Il gioco ha bloccato un'azione in questo momento: la causa può essere una riga sopra."
+L.blockedAfter = "Dopo la prova"
 L.blockedSkipped = "Saltata"
 L.blockedNothing = "Questo personaggio non ha nulla da aprire qui."
 L.blockedMarks = "Valori toccati: %s"
@@ -328,7 +331,13 @@ L.blockedActions = {
     dressing = "Camerino",
 }
 L.blockedCommand =
-    "Col joystick apri Viperium dal pulsante sulla minimappa: dalla chat il gioco può bloccare l'addon."
+    "Col joystick apri Viperium dal pulsante sulla minimappa: dalla chat il gioco può bloccare l'addon. Se succede, scrivi /reload."
+
+-- The line to write to a player, with the joystick.
+L.whisperTo = "Scrivi a %s"
+L.whisperHint = "Messaggio"
+L.whisperSend = "Invia"
+L.whisperFailed = "Messaggio non inviato: riprova tra poco."
 
 -- Copies of who is offline.
 L.relayCategory = "Che cosa cercare"
@@ -561,6 +570,10 @@ L.rehearsalCases = {
     gathering = {
         "Dove farmare",
         "La finestra con le zone migliori per un erborista del tuo livello. Le zone sono vere, il grado è inventato.",
+    },
+    whisperLine = {
+        "Scrivi a un gildano col joystick",
+        "La finestra che prende il posto della chat del gioco. Scrivi, premi Invia: si chiude. Nella prova non parte nulla.",
     },
     guildLink = {
         "Link di Discord",

@@ -1482,7 +1482,9 @@ There are new files: close and open the game again. Automated: `tests/blocked_ac
 3. Open a menu (Equipaggiamento, the build): a list of Viperium opens under it. Choose, press elsewhere, change page with the list open, close the window with Esc and open it again: the list is closed each time.
 4. **Mappa** on any page opens the map on the right zone. A quest of the journal opens the map of its zone.
 5. Play for a while changing target after each of these. Expected: no popup. If one comes, it is in **Blocchi** and, for the other members, in **Differenze** with the word **Azione bloccata**.
-6. Turn the gamepad interface off: menus, quests and map are as before.
+6. After `/reload`, press **Contatta** on a member, write, **Invia**: a window of Viperium opens, not the chat, and the message appears in the chat. Change target several times: no popup. Then open the chat with the gamepad, close it and change target again: no popup.
+7. During **Prova a tappeto** change target a few times. The last line, **Dopo la prova**, says **OK**.
+8. Turn the gamepad interface off: menus, quests, map and whispers are as before.
 
 Not faults: the first time in a session, the window of a profession opened from Viperium may show its first recipe instead of the one asked for, because the game listens for the answer only after it has loaded that window. In combat some refusals are only a line in the chat, without an event: **Blocchi** cannot record them, so note that line by hand if it comes.
 

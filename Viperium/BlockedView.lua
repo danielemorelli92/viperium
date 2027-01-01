@@ -46,22 +46,26 @@ function View:rows()
         rows[#rows + 1] = {
             row.name,
             row.marks[1] and L.blockedMarks:format(table.concat(row.marks, ", "))
+                or row.refused and L.blockedHere
                 or row.state == "skipped" and L.blockedNothing
                 or "",
             state = row.state,
-            chip = row.state == "error" and L.blockedFound
+            chip = row.state == "error" and (row.marks[1] and L.blockedFound or L.blockedRefused)
                 or row.state == "ok" and L.diagnosticsStates.ok
                 or L.blockedSkipped,
         }
     end
     local at = self.core.platform:serverTime()
     for _, row in ipairs(addon.GameWindows.list()) do
-        rows[#rows + 1] = {
-            at and row.at and addon.CalendarWords.shortMoment(row.at, at) or "",
-            addon.ReportList.blocked(row.method, row.event, row.page, row.after, row.gamepad),
-            state = "error",
-            chip = (row.count or 1) == 1 and L.blockedOnce or L.blockedTimes:format(row.count),
-        }
+        -- What an older version did wrong says nothing of this one.
+        if row.version == nil or row.version == addon.version then
+            rows[#rows + 1] = {
+                at and row.at and addon.CalendarWords.shortMoment(row.at, at) or "",
+                addon.ReportList.blocked(row.method, row.event, row.page, row.after, row.gamepad),
+                state = "error",
+                chip = (row.count or 1) == 1 and L.blockedOnce or L.blockedTimes:format(row.count),
+            }
+        end
     end
     return rows
 end

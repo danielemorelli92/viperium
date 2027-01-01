@@ -7225,6 +7225,20 @@ function Fixtures.views(ui, client)
         end,
     }
     list[#list + 1] = {
+        name = "joystick-sussurro",
+        page = "diagnostics",
+        open = function()
+            ui:navigate("diagnostics")
+            addon.WhisperWindow.open(core.platform, "Alba Prova", "")
+            addon.WhisperWindow.frame:SetParent(ui.frame)
+            addon.WhisperWindow.status:SetText(addon.L.whisperFailed)
+            client.settle()
+        end,
+        after = function()
+            addon.WhisperWindow.frame:Hide()
+        end,
+    }
+    list[#list + 1] = {
         name = "joystick-elenco",
         page = "diagnostics",
         open = function()

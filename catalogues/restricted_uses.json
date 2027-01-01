@@ -32,9 +32,10 @@
    "OutsideChats.lua",
    "RecruitContacts.lua",
    "Recruiting.lua",
-   "RehearsalRecruiting.lua"
+   "RehearsalRecruiting.lua",
+   "WhisperWindow.lua"
   ],
-  "why": "Called by a click of the player: loot of a raid, answers and phrases of the recruiting. The rehearsals replace it with nothing."
+  "why": "Called by a click of the player: loot of a raid, answers and phrases of the recruiting, the line to a player with the gamepad interface. The rehearsals replace it with nothing."
  },
  "C_LFGList.CreateListing": {
   "files": [
@@ -86,10 +87,9 @@
  },
  "ChatFrameUtil.GetActiveWindow": {
   "files": [
-   "BlockedSweep.lua",
-   "GroupParts.lua"
+   "GameWindows.lua"
   ],
-  "why": "Only makes or reads values; no window, no saved state of the client."
+  "why": "Only reads which chat line is open, after a whisper opened with mouse and keyboard, to put the ready text there."
  },
  "ChatFrameUtil.SendTell": {
   "files": [
@@ -100,7 +100,7 @@
    "ProfileView.lua",
    "RecruitContacts.lua"
   ],
-  "why": "RISK with the gamepad interface, not settled: writes which chat line is active. Called only by GameWindows.whisper, from a click; the other files ask whether it exists."
+  "why": "Never with the gamepad interface: it writes which chat line is active, and the client then refuses its own actions until a /reload (seen in the game, 2027-01-01). Called only by GameWindows.whisper, from a click; the other files ask whether it exists."
  },
  "CreateColor": {
   "files": [
