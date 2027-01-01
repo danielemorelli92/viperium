@@ -15,6 +15,7 @@ local function start()
         return false
     end
     -- The one the sample guild has: each test shows its own.
+    game.core.groups:mute(game.core.platform:serverTime())
     game.ui:hideNotices()
     game.ui.pendingNotices = nil
     local pad = { game = game, run = run, ui = game.ui, wheel = run.GamepadWheel, boards = run.GamepadBoards }

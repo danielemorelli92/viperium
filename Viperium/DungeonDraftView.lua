@@ -1,6 +1,6 @@
 local _, addon = ...
 local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
-local Model, Reader, Parts = addon.SignalModel, addon.SignalReader, addon.GroupParts
+local Reader, Parts = addon.SignalReader, addon.GroupParts
 local Draft = {}
 Draft.__index = Draft
 addon.DungeonDraftView = Draft
@@ -98,15 +98,10 @@ end
 --- Chooses a dungeon for the draft: the journal quests of that dungeon and
 --- the goals that make sense for this character come already selected.
 function Draft.select(view, activity)
-    local input, level = view.input, view.service:level()
-    input.activity = activity.id
-    input.quests, input.questNames = Reader.dungeonQuests(view.core.platform, activity)
-    local at = view.core.platform:serverTime()
-    local needs = at and view.service.needs:dungeon(activity, at)
-    input.xp = Model.level(level) and level < 60 and level >= activity.low and level <= activity.high
-    input.loot = needs ~= nil and #needs.items > 0
-    if not input.xp and not input.loot and #input.quests == 0 then
-        input.loot = true
+    local input = view.input
+    local chosen = view.service:dungeonInput(activity, view.core.platform:serverTime())
+    for _, field in ipairs({ "activity", "quests", "questNames", "xp", "loot" }) do
+        input[field] = chosen[field]
     end
     view.message = nil
 end

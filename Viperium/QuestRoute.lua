@@ -139,19 +139,29 @@ local function moved(order, first, last, to)
     return result
 end
 
--- Moves one task, or those done together, to wherever the way gets shorter.
--- `fixed` tasks at the start stay there.
+-- Moves one task, those done together or up to three stops in a row to wherever the
+-- way gets shorter. `fixed` tasks at the start stay there.
 local function shorten(order, from, fixed)
     local best = length(order, from)
+    local function stopEnd(index)
+        while order[index + 1] and order[index + 1].at == order[index].at do
+            index = index + 1
+        end
+        return index
+    end
     for _ = 1, 4 do
         local better = false
         local first = fixed + 1
         while first <= #order do
-            local group = first
-            while order[group + 1] and order[group + 1].at == order[first].at do
-                group = group + 1
+            local lasts = { stopEnd(first) }
+            for count = 2, 3 do
+                local before = lasts[count - 1]
+                lasts[count] = before and before < #order and stopEnd(before + 1) or nil
             end
-            for _, last in ipairs(group > first and { group, first } or { first }) do
+            if lasts[1] > first then
+                lasts[#lasts + 1] = first
+            end
+            for _, last in ipairs(lasts) do
                 for to = fixed + 1, #order + 1 do
                     if to < first or to > last + 1 then
                         local other = moved(order, first, last, to)

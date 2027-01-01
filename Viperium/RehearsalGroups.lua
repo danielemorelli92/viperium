@@ -58,6 +58,28 @@ add("notices", "battleground", function(stage)
     battlegroundSignal(stage, 1)
 end)
 
+-- Two searches that start during a fight: nothing before its end, then one at a
+-- time.
+add("notices", "groupBusy", function(stage)
+    stage.needs = noNeeds()
+    stage.combat = true
+    stage:after(1, function()
+        dungeonSignal(stage, 1, dungeons(stage)[1])
+        battlegroundSignal(stage, 2)
+    end)
+    stage:after(7, function()
+        stage.combat = nil
+    end)
+end)
+
+add("notices", "groupQuick", function(stage)
+    stage.needs = noNeeds()
+    dungeonSignal(stage, 1, dungeons(stage)[1])
+    stage:after(0.5, function()
+        stage.ui.groupQuick:open()
+    end)
+end)
+
 add("notices", "groupSearch", function(stage)
     stage.needs = noNeeds()
     -- The last one is already in the player's group.

@@ -47,14 +47,26 @@ local function alertPad(alert)
             control:Click("LeftButton")
         end
     end
+    local offer = alert:offering()
     local pad = {
         PAD2 = {
             words.later,
             function()
-                alert:finish()
+                if offer then
+                    alert:refuse()
+                else
+                    alert:finish()
+                end
             end,
             leaves = true,
         },
+        PADRSHOULDER = offer and {
+            L.groupAlertMute,
+            function()
+                alert:mute()
+            end,
+            leaves = true,
+        } or nil,
         PAD4 = {
             alert.expanded and words.less or words.more,
             function()
@@ -200,6 +212,7 @@ local function addStanding(ui, add)
     add(ui.gatheringMap and ui.gatheringMap.frame)
     add(ui.entrance and ui.entrance.card and ui.entrance.card.frame)
     add(ui.tourCard and ui.tourCard.frame, { keep = true })
+    add(ui.groupQuick and ui.groupQuick.card, {})
     add(group and group.card)
     add(ui.raceHud and ui.raceHud.card)
 end
@@ -324,6 +337,12 @@ function Boards.take(ui, board)
     end
     wheel.take(nil, Boards.host(ui, board))
     return wheel.mode == "page"
+end
+
+--- Opens the quick panel of the group search and gives it the joystick.
+function Boards.search(ui)
+    local quick = ui.groupQuick
+    return quick ~= nil and quick:open() and Boards.take(ui, { frame = quick.card })
 end
 
 --- The board next to one, towards (x, y): the cross goes there from the last

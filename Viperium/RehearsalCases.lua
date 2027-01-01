@@ -18,6 +18,8 @@ Rehearsal.order = {
     "dungeonNeeded",
     "questHelp",
     "battleground",
+    "groupBusy",
+    "groupQuick",
     "groupSearch",
     "outsideSearch",
     "gathering",

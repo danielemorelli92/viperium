@@ -115,6 +115,8 @@ local function indoors(id, place)
     return place ~= nil and addon.DungeonQuests ~= nil and addon.DungeonQuests.inside(id, place) ~= nil
 end
 
+Plan.indoors = indoors
+
 -- The zone where there is something to do for a quest of the journal, and
 -- whether that is inside a dungeon. One that is done in more zones stays in
 -- `followed`, where its round is, as long as something is left there.

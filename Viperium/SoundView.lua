@@ -86,7 +86,7 @@ end
 
 -- What the player has: who cannot recruit, or plays without the joystick, does
 -- not find sounds that never come.
-local function offered(core, group)
+function View.offered(core, group)
     if group == "recruiting" then
         return core:ready() and core.recruiting:visible()
     elseif group == "joystick" then
@@ -101,7 +101,7 @@ function View:refresh()
     self.all:SetChecked(on)
     self.resetRow:SetShown(on and Sounds.changed(core))
     for _, group in ipairs(self.groups) do
-        local shown = on and offered(core, group.key)
+        local shown = on and View.offered(core, group.key)
         group.title:SetShown(shown)
         for _, row in ipairs(group.kinds) do
             row:SetShown(shown)

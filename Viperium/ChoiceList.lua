@@ -188,6 +188,10 @@ function List.show(control)
     menu.scroll.content:SetSize(width - bar - 4, height)
     local again = List.owner == control
     List.owner = control
+    if not again then
+        -- The joystick begins on what is chosen now: A pressed twice changes nothing.
+        menu.begin = first and List.rows[first] or nil
+    end
     screen:Show()
     if not again then
         menu.scroll:SetVerticalScroll(

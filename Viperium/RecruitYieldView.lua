@@ -19,6 +19,8 @@ local function hundred(value)
     return tostring(math.floor(value + 0.5))
 end
 
+View.hundred = hundred
+
 function View.new(core, parent)
     local self = setmetatable({ core = core, tiles = {}, tables = {}, chosen = {} }, View)
     self.scroll = Widgets.scrollFrame(parent)

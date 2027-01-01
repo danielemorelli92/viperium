@@ -34,6 +34,51 @@ L.releaseBlocked =
 -- is in CHANGELOG.md.
 L.releaseChanges = {
     {
+        version = "3.154.0",
+        {
+            "rewardExperience",
+            "better",
+            "Raggiungi la zona",
+            "Quando il giro è lontano, la prima fermata dice quale volo, nave o zeppelin prendere.",
+        },
+        {
+            "groups",
+            "new",
+            "Cerca gruppo in due clic",
+            "Dal pulsante accanto alla minimappa, sempre visibile. Pulsa finché non hai guardato le ricerche nuove.",
+        },
+        {
+            "groups",
+            "better",
+            "Avvisi che restano",
+            "Il riquadro di chi cerca compagni resta finché rispondi, e non esce quando sei occupato.",
+        },
+        {
+            "addon",
+            "better",
+            "Guidami ovunque",
+            "La guida che ti accompagna ha un solo nome: nelle professioni, nelle missioni e nei Dungeon.",
+        },
+        {
+            "goals",
+            "new",
+            "Raid di gilda con il joystick",
+            "Il roster e le sere a tutto schermo, in elenchi girati da LT e RT.",
+        },
+        {
+            "rewardRecipeMaterials",
+            "new",
+            "Artigianato con il joystick",
+            "Un ordine, una ricetta, il profilo artigiano e la guida di una professione hanno la loro pagina.",
+        },
+        {
+            "addon",
+            "new",
+            "Ultime pagine per il joystick",
+            "Suoni, Avvisi, Feste del gioco, Registro delle Scaglie, una scoperta e una missione di un Dungeon.",
+        },
+    },
+    {
         version = "3.153.0",
         {
             "sounds",

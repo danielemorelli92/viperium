@@ -143,10 +143,9 @@ function Groups:acceptParty(key, revision, members, sender)
     return true
 end
 
---- The roles the player offers: the last ones chosen on this character, else
---- those declared in the profile, else the role of the active build. Zero when
---- none is known.
-function Groups:myRoles()
+--- The roles the player said they play: the last ones chosen on this character,
+--- else those declared in the profile; nil when they never said.
+function Groups:chosenRoles()
     local me, settings = self.core.character, self.core.settings
     local saved = settings and type(settings.groupRoles) == "table" and settings.groupRoles[me]
     if addon.isInteger(saved, 1, 7) then
@@ -154,8 +153,15 @@ function Groups:myRoles()
     end
     local profile = self.core.profiles and self.core.profiles:localProfile(me)
     local declared = profile and type(profile.combat) == "table" and Profile.declaredRoles(profile.combat)
-    if declared and declared > 0 then
-        return declared
+    return declared and declared > 0 and declared or nil
+end
+
+--- The roles the player offers: those they said, else the role of the active
+--- build. Zero when none is known.
+function Groups:myRoles()
+    local chosen = self:chosenRoles()
+    if chosen then
+        return chosen
     end
     local now = self.platform:time() or 0
     if not self.guessedAt or now >= self.guessedAt then
@@ -212,6 +218,7 @@ function Groups:setInterest(key, active, roles)
     then
         self:interests()[key][me].roles = roles > 0 and roles or nil
         self.transport:enqueue(packets, nil, outboundKey)
+        self:answerOffer(key, active and "joined" or "later")
         return active and "signalInterestAdded" or "signalInterestRemoved"
     end
     return "signalRetry"

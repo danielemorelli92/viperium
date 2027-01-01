@@ -73,6 +73,9 @@ L.noticeGroups = {
 }
 L.noticeDurationLabel = "Quanto restano a schermo"
 L.noticeEventKeep = "Tieni aperti gli avvisi degli eventi"
+L.noticeGroupFlash = "Icona che lampeggia per i gruppi"
+L.noticeGroupFlashHint =
+    "Nella barra di Windows, quando un gildano cerca compagni e il gioco è dietro altre finestre"
 L.noticeUnread = "Da leggere"
 L.noticeUnreadCount = "Da leggere · %d"
 L.noticeMarkRead = "Segna tutte come lette"
@@ -116,6 +119,17 @@ L.noticeSample = "Mostra un avviso di prova"
 L.noticeSampleKicker = "Avviso di prova"
 L.noticeSampleTitle = "Gli avvisi compaiono qui"
 L.noticeSampleDetail = "Trascinami dove preferisci: ricorderò il posto."
+-- Avvisi with the joystick: what each choice means.
+L.padNoticeOptions = {
+    modes = {
+        auto = "Consigliato: a schermo se ti riguarda, altrimenti nell’elenco della campanella.",
+        popup = "Ogni avviso compare a schermo.",
+        center = "Gli avvisi vanno solo nell’elenco della campanella.",
+        off = "Questi avvisi non arrivano.",
+    },
+    look = "Vale mentre giochi, quando questa finestra è chiusa.",
+    sounds = "Scegli quale suono accompagna ogni avviso.",
+}
 L.noticeVibration = "Vibrazione per bottino e inviti"
 L.noticeStyleTitle = "Aspetto"
 L.noticeNow = "ora"

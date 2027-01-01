@@ -1,7 +1,7 @@
 ## Interface: 16001, 16002
 ## Title: Viperium
 ## Notes: Strumenti di collaborazione per la gilda
-## Version: 3.153.0
+## Version: 3.154.0
 ## X-Viperium-Minimum-Version: 3.0.0
 ## IconTexture: Interface\AddOns\Viperium\Emblem.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\MinimapIcon.tga
@@ -356,6 +356,7 @@ Activities.lua
 QuestTourPlan.lua
 ActivitiesScan.lua
 QuestTourStops.lua
+Journey.lua
 QuestTours.lua
 SignalCopies.lua
 GroupNeeds.lua
@@ -364,6 +365,7 @@ Groups.lua
 GroupInterests.lua
 GroupModeration.lua
 GroupNotices.lua
+GroupOffers.lua
 OutsideSearch.lua
 PartyRoles.lua
 OutsideFinder.lua
@@ -436,6 +438,7 @@ WhisperWindow.lua
 ReportWindow.lua
 GroupHud.lua
 GroupAlert.lua
+GroupQuick.lua
 GroupQuestsView.lua
 ChoiceList.lua
 NamePicker.lua
@@ -657,6 +660,8 @@ PadEventForm.lua
 PadRules.lua
 PadReserves.lua
 PadOptions.lua
+PadSounds.lua
+PadNoticeOptions.lua
 PadAnnouncements.lua
 PadRaces.lua
 PadRaceForm.lua
@@ -667,6 +672,11 @@ PadRecruit.lua
 PadDiscord.lua
 PadAccess.lua
 PadRecipes.lua
+PadLog.lua
+PadRecruitBoard.lua
+PadCopies.lua
+PadAdmin.lua
+PadGoals.lua
 PadCompany.lua
 PadGroupForm.lua
 PadLoot.lua
@@ -680,12 +690,14 @@ PadSearch.lua
 PadScales.lua
 PadBoard.lua
 PadCrafting.lua
+PadOrder.lua
 PadOrderForm.lua
 PadCover.lua
 PadGallery.lua
 PadClass.lua
 DungeonQuests.lua
 DungeonQuestsView.lua
+PadOver.lua
 TalentTrees.lua
 RotationPlayer.lua
 GuidePictures.lua

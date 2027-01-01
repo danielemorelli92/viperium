@@ -210,6 +210,16 @@ local function layoutSpecialization(self, width, top)
     self:finishLayout(self.specialization:draw(selected, width, top, wanted) + 12)
 end
 
+--- Without its banner and its chapters, or with them again.
+function View:bare(on)
+    if self.bared ~= on then
+        self.bared = on
+        self.guideHeader:SetShown(not on)
+        self.chapters:SetShown(not on)
+        self:layout()
+    end
+end
+
 function View:layout(width)
     -- Behind a closed window nobody sees it: laid out once, when it opens.
     if self.quiet == false then
@@ -283,8 +293,9 @@ function View:layout(width)
         -- It leads through the ranks: not a thing of this chapter.
         self.guideToggle:Hide()
     end
-    local bannerHeight = self:layoutBanner(width)
-    if self.guideFile then
+    -- With the joystick the head and the chapters are of the page (PadGallery.lua).
+    local bannerHeight = self.bared and 0 or self:layoutBanner(width)
+    if self.guideFile and not self.bared then
         Art.coverFile(self.guidePicture, self.guideFile, width - 2, bannerHeight - 2)
     end
     self.guideHeader:ClearAllPoints()
@@ -294,7 +305,7 @@ function View:layout(width)
     self.chapters:ClearAllPoints()
     self.chapters:SetPoint("TOPLEFT", self.guide, "TOPLEFT", 0, -bannerHeight - 8)
     Theme.selectChoice(self.chapters, special and 2 or 1)
-    local top = bannerHeight + 8 + Theme.layoutChoices(self.chapters, width) + 10
+    local top = self.bared and 0 or bannerHeight + 8 + Theme.layoutChoices(self.chapters, width) + 10
     if special then
         layoutSpecialization(self, width, top)
         return
@@ -302,7 +313,7 @@ function View:layout(width)
     if self.specialization then
         self.specialization.frame:Hide()
     end
-    self.follow:Show()
+    self.follow:SetShown(not self.bared)
     local farm = self.farmingPanel
     self:layoutBoard(farm and farm.frame:IsShown() and farm or self.board, width, top)
 end
