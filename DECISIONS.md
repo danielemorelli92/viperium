@@ -2348,6 +2348,8 @@ How it fills (`CalendarPlan.lua`):
 - **One line for each quest** (`Sources.chain`): up to four ahead, else three and "Poi altre N missioni"; up to three behind, else one line with their names. Only the next step has buttons, as before.
 - All the quests a quest asks for count, not only the first missing one. Where one of several is enough, the one done counts, then the one in the journal.
 - **The point has words**: a strip on top of the client's map, outside its canvas like the one of Guidami, until the map closes; the same words go to the arrow, TomTom and World of Tools. Nothing is drawn on the map itself.
+- Both strips stand at `WorldMap.noteLevel` (9500): the client draws the explored areas as a pin as large as the map (level 2002) and other pins up to 9000, in the same strata. The strip is 360 wide, clear of the floor menu on the small map.
+- No quest may wait for itself: 95183 and 95427 closed a circle in the item database, so `generate_world_gear.py` takes theirs from `catalogues/zone_quests.json` (`BEFORE`). Should another appear, the first quest of a chain always counts as one that can be taken.
 - Simulated tests and offline previews only: **NOT RUN** on Forever. To look at first: the strip on the real map, and with World of Tools.
 
 ## Specializations of the professions (owner request, 2027-01-01)

@@ -8,7 +8,9 @@
 - **Guide of a piece**: each quest before the reward has its own line and says how it stands: **Fatta**, **Da prendere**, **In corso** (with what is still missing), **Da consegnare**, **Più avanti**. Before, one line said "Completa le 3 missioni che vengono prima". Long chains group what is behind and what is far ahead. The last quest keeps its map button while it is in the journal.
 - **Map buttons of the quests** say what they show: where a quest is taken, done or handed in, or the entrance of its dungeon. The map, the arrow, TomTom and World of Tools name the quest and what to do there, where the point had no words. The same holds for merchants.
 - The same words in the chain of the second dungeon set, the keys of the dungeons, **Oggetti speciali**, **Reputazioni** and "Come ottenerlo".
-- A quest that asks for several others counts them all (In Dreams has ten before it, not eight).
+- A quest that asks for several others counts them all (In Dreams has ten before it, not eight). A reward already taken no longer asks for a quest skipped before it, and a long chain names each quest once, six at most.
+- The chains of Bloodmaster's Ring and The Wayward Warrior went round in a circle in the data: none of their quests could be started. Corrected.
+- The strip of **Guidami** on the world map stands above the explored areas and the pins.
 - **Diagnostica › Prove**: "Missioni per ottenere un pezzo". A new file: close and open the game again. Not tried in the game yet.
 
 ## 3.123.0

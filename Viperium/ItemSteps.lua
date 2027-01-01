@@ -126,15 +126,28 @@ local function questStep(list, lead, ...)
     return list[#list]
 end
 
--- Quests named one by one before "and N more".
-local shownQuests = 3
+-- Quests with a line of their own, and names on the line of the others.
+local shownQuests, shownNames = 3, 6
 
+-- The names of the quests from `first` on, each once: chains repeat them.
 local function questNames(platform, ids, first)
-    local names = {}
+    local names, seen, others = {}, {}, {}
     for index = first, #ids do
-        names[#names + 1] = addon.QuestLead.name(platform, ids[index])
+        local name = addon.QuestLead.name(platform, ids[index])
+        if name and not seen[name] then
+            if #names < shownNames then
+                seen[name] = true
+                names[#names + 1] = name
+            else
+                others[#others + 1] = name
+            end
+        end
     end
-    return table.concat(names, ", ")
+    if #others == 1 then
+        names[#names + 1] = others[1]
+    end
+    local text = table.concat(names, ", ")
+    return #others > 1 and addon.L.itemStepNames:format(text, #others) or text
 end
 
 -- The quests that come before the one with the reward, each with its state.

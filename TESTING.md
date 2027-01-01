@@ -1469,7 +1469,7 @@ New file: close and open the game again. **NOT RUN** on Forever.
 A new file: close and open the game again. Simulated only, **NOT RUN** on Forever.
 
 1. Equipaggiamento › a piece that comes from a quest (Thrall's Resolve) › Apri la guida: each quest before it says Fatta, Da prendere, In corso, Da consegnare or Più avanti, as the journal does.
-2. Press the button of the next step: the map opens and a strip on top names the quest, what to do and the zone. It goes away with the map and does not come back when the map is opened by hand.
+2. Press the button of the next step: the map opens and a strip on top names the quest, what to do and the zone. In a zone already explored, and in the small map, nothing covers it. It goes away with the map and does not come back when the map is opened by hand.
 3. The arrow has the name of the quest; under it the distance and who to talk to. The mouse on it shows all of it.
 4. Take the quest and go back to the page: within three seconds the step says In corso, with what is missing, and the button leads to where it is done.
 5. With World of Tools: its map has the same words beside the place.

@@ -562,6 +562,7 @@ L.itemStepPassed = "%d missioni già fatte"
 L.itemStepPassedNote = "Fatte"
 L.itemStepTaken = "Presa"
 L.itemStepMore = "Poi altre %d missioni"
+L.itemStepNames = "%s e altre %d"
 -- The map button of a quest says what the place is for (QuestLead).
 L.questLeadMap = {
     offer = "Mostra dove si prende",

@@ -6171,7 +6171,7 @@ o2849;Battered Chest;1433;15.2;36.2
 95125;20;|95111;Ott's Masterwork
 95126;20;|95125;The Moonsilver Blade
 95140;20;|95126;Old Fire-Eye
-95183;38;|95420;Step One: Rock
+95183;38;95424.95425;Step One: Rock
 95260;38;;Terrors From the Deep
 95261;38;|95260;It Takes Guts
 95267;38;|95261;The Monster Surfaces
@@ -6195,7 +6195,7 @@ o2849;Battered Chest;1433;15.2;36.2
 95420;36;|95418;Land of Giants
 95424;36;|95420;Might Makes Right
 95425;36;|95420;Unworthy Champion
-95427;36;|95433;Twilight No More!
+95427;36;95601.95602;Twilight No More!
 95428;36;95424.95425;Clugfist's Decree
 95431;38;|94744;Rumblings of Discontent
 95432;36;|95431;Rise Up!

@@ -200,6 +200,15 @@ function Pointer:place()
     card:SetPoint("CENTER", UIParent, "CENTER", x * UIParent:GetWidth(), y * UIParent:GetHeight())
 end
 
+--- The words of its tooltip: the place, what to do there, what the mouse does.
+function Pointer.hint(place)
+    local rows = { unpack(L.pointerActions) }
+    if place.detail then
+        table.insert(rows, 1, place.detail)
+    end
+    return place.label or L.pointerTitle, rows
+end
+
 local function build(self)
     local card = CreateFrame("Button", nil, UIParent)
     card:SetFrameStrata("MEDIUM")
@@ -229,8 +238,7 @@ local function build(self)
     card.distance:SetJustifyH("LEFT")
     card.distance:SetWordWrap(false)
     Theme.hint(card, function()
-        local place = self.target or {}
-        return place.label or L.pointerTitle, { place.detail, unpack(L.pointerActions) }
+        return Pointer.hint(self.target or {})
     end)
     card:SetScript("OnClick", function()
         local place = self.target

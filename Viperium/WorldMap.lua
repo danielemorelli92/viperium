@@ -177,7 +177,11 @@ end
 
 -- The point on the client's map has no words: a strip at the top of the map
 -- says what it is for, until the map closes.
-local noteWidth = 420
+local noteWidth = 360
+--- Above every pin of the map: the explored areas are one as large as the map,
+--- and the highest pins reach 9000.
+WorldMap.noteLevel = 9500
+
 local function createNote()
     local Theme = addon.Theme
     local note = Theme.plate(UIParent)
@@ -228,7 +232,7 @@ local function explain(platform, map, label, detail)
     note:ClearAllPoints()
     note:SetPoint("TOP", container or frame, "TOP", 0, -12)
     note:SetFrameStrata(frame:GetFrameStrata())
-    note:SetFrameLevel(frame:GetFrameLevel() + 20)
+    note:SetFrameLevel(WorldMap.noteLevel)
     note:SetSize(
         noteWidth,
         20 + math.ceil(note.title:GetStringHeight() or 16) + math.ceil(note.detail:GetStringHeight() or 14)
