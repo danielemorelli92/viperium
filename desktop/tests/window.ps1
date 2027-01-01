@@ -9,8 +9,11 @@ function Wait-For([string]$What, [scriptblock]$Test, [int]$Seconds = 40) {
         if ($found) { Write-Host "ok: $What"; return $found }
         Start-Sleep -Milliseconds 500
     }
-    Save-Picture 'failed'
-    Get-Names | ForEach-Object { Write-Host "shown: $_" }
+    # The names of the people on Discord stay out of the public logs.
+    if (-not $Private) {
+        Save-Picture 'failed'
+        Get-Names | ForEach-Object { Write-Host "shown: $_" }
+    }
     throw "Not seen: $What"
 }
 function Get-Store { Get-Process Viperium -ErrorAction Ignore }
