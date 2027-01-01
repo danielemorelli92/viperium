@@ -7763,7 +7763,11 @@ function Fixtures.views(ui, client)
         { "bis-frattempo", "bisRoad", bis = "meanwhile" },
         { "bis-manca", "bisRoad", bis = "gear" },
         { "bis-dettaglio", "bisRoad", bis = "detail" },
-        { "missioni", "rewardExperience", "PADDDOWN" },
+        { "missioni", "rewardExperience", form = "tour" },
+        { "missioni-fermata", "rewardExperience", form = "tourStop" },
+        { "missioni-zone", "rewardExperience", form = "tourZones" },
+        { "missioni-gruppo", "rewardExperience", form = "tourGroup" },
+        { "missioni-tutte", "rewardExperience", "PADDDOWN", form = "tourAll" },
         { "classe", "classGuide" },
         { "professioni", "rewardRecipeMaterials" },
         { "professione", "rewardRecipeMaterials", "PAD1" },
@@ -8000,7 +8004,7 @@ function Fixtures.views(ui, client)
                     client.settle()
                 end
                 if step.form then
-                    Fixtures.padForms[step.form](ui, step, addon)
+                    Fixtures.padForms[step.form](ui, step, addon, client)
                     addon.GamepadPage.read()
                     client.settle()
                 end
@@ -8268,6 +8272,31 @@ for name, show in pairs({
         step.restore = finish
         ui.competitionsPad.audit = nil
         show(ui.competitionsPad, key)
+    end
+end
+
+-- Missioni, once the advice and the round of the zone are worked out.
+for name, chapter in pairs({
+    tour = "tour",
+    tourStop = "tour",
+    tourZones = "tour",
+    tourGroup = "group",
+    tourAll = "all",
+}) do
+    Fixtures.padForms[name] = function(ui, _, _, client)
+        local view, advice = ui.rewardExperiencePad, ui.core.activities
+        for _ = 1, 200 do
+            advice:snapshot()
+            local done = advice.result and advice.result.tours and not advice.job
+            local zone = done and view.tour:current()
+            if zone and ui.core.tours:read(zone) then
+                break
+            end
+            client.tick(0.5)
+        end
+        view.chapter, view.tour.picking = chapter, name == "tourZones"
+        view.tour.selected = name == "tourStop" and 8 or nil
+        view:refresh(true)
     end
 end
 

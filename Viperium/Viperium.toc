@@ -658,6 +658,8 @@ PadAnnouncements.lua
 PadRaces.lua
 PadRaceForm.lua
 PadTournaments.lua
+PadTour.lua
+PadQuests.lua
 PadCompany.lua
 PadGroupForm.lua
 PadLoot.lua

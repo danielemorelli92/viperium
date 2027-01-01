@@ -66,6 +66,7 @@ local padViews = {
     reputations = addon.PadReputations,
     collection = addon.PadDiscoveries,
     rewardRecipeMaterials = addon.PadProfessions,
+    rewardExperience = addon.PadQuests,
 }
 
 -- The form of a request for an expedition, in "Cerca compagni".
@@ -704,6 +705,11 @@ end
 --- The view on screen for a page, if it was made: with the joystick its own.
 function UI:viewOf(name)
     return self[viewName(self, name)] or self[name]
+end
+
+--- The same, made if nobody opened it yet.
+function UI:readyView(name)
+    return self:pageView(viewName(self, name))
 end
 
 function UI:refreshPage(quiet)

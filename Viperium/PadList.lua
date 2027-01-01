@@ -9,7 +9,7 @@ local colors, line = Theme.colors, Parts.line
 -- names, the rows and the sheets; here they are only drawn.
 --
 -- names = { { key, name, count } }. entry = { key, name, color, text, value,
--- classID, online, item, icon, verb, open, primary = { caption, run }, extra,
+-- classID, online, item, file, icon, verb, open, primary = { caption, run }, extra,
 -- sheet }. The `extra` ones are not counted; sheet() gives { title, color, text,
 -- subject } with what PadFacts.lua writes, only when it is looked at.
 local List = {}
@@ -56,10 +56,10 @@ local function buildRow(self, row)
     end)
 end
 
--- One of the three: a class, an item or a sign of ours.
+-- One of the four: a class, an item, a picture of the game or a sign of ours.
 local function writePicture(holder, entry)
     holder.avatar:SetShown(entry.classID ~= nil)
-    holder.picture:SetShown(entry.item ~= nil)
+    holder.picture:SetShown(entry.item ~= nil or entry.file ~= nil)
     holder.around:SetShown(entry.item ~= nil)
     holder.icon:SetShown(entry.icon ~= nil)
     if entry.classID then
@@ -67,6 +67,8 @@ local function writePicture(holder, entry)
         addon.Art.setPortrait(holder.avatar, entry.classID)
     elseif entry.item then
         holder.picture:SetTexture(addon.Widgets.itemTexture(entry.item) or 134400)
+    elseif entry.file then
+        holder.picture:SetTexture(entry.file)
     elseif entry.icon then
         Theme.setIcon(holder.icon, entry.icon, colors.goldTitle)
     end

@@ -37,12 +37,12 @@ end
 
 -- A link to a quest opens Esperienza also at the level cap.
 function prepare.rewardExperience(ui, target)
-    local view = ui.rewardExperience
+    local view = ui:viewOf("rewardExperience")
     if view then
         view.exactRecommendation = nil
     end
     if type(target) == "table" and target.kind == "quest" and ui.core:ready() then
-        view = ui:pageView("rewardExperience")
+        view = ui:readyView("rewardExperience")
         if view then
             view.questLink = true
         end

@@ -623,3 +623,129 @@ test("a tournament with the joystick: made, a stage by hand with its points, and
     pad.press("PAD2")
     equal(view.screen, "list")
 end)
+
+test("Missioni with the joystick: a round, the zones and the quests", function()
+    local pad = start()
+    local ui, api = pad.ui, pad.game.core.platform.api
+    api.UnitLevel = function()
+        return 50
+    end
+    local tours, advice = ui.core.tours, ui.core.activities
+    local function mission(id, name, kind)
+        return { id = id, name = name, offered = kind == "offer", ready = kind == "ready", xp = 900 }
+    end
+    local function zone(id, name)
+        return { id = id, name = name, missions = { mission(2875, "WANTED", "offer") }, refused = {} }
+    end
+    local function stop(number, title)
+        local lines = { { kind = "take", name = title .. " quest", quest = number, mission = {} } }
+        return { number = number, title = title, x = 10 * number, y = 20, lines = lines, tags = {} }
+    end
+    local zones = { zone(1446, "Tanaris"), zone(1444, "Feralas") }
+    local followed, later
+    tours.zones = function()
+        return zones
+    end
+    tours.row = function(_, id)
+        return id == 1446 and zones[1] or id == 1444 and zones[2] or nil
+    end
+    tours.under = function()
+        return followed and { zone = followed, finished = {} } or nil
+    end
+    tours.read = function(_, id)
+        return {
+            zone = id,
+            name = id == 1446 and "Tanaris" or "Feralas",
+            row = tours:row(id),
+            stops = { stop(1, "Ada"), stop(2, "Bruno"), stop(3, "Carla") },
+            out = { mission(4, "Left behind") },
+            meanwhile = {},
+            done = 0,
+            xp = 500,
+        }
+    end
+    tours.start = function(_, id)
+        followed = id
+    end
+    tours.stop = function()
+        followed = nil
+    end
+    tours.later = function(_, id)
+        later = id
+    end
+    tours.look, tours.tick = function() end, function() end
+    advice.advance, advice.keepTours = function() end, function() end
+    advice.snapshot = function()
+        return advice.result, false
+    end
+    advice.result = {
+        tours = { group = { mission(7068, "Shadowshard Fragments") } },
+        quests = {
+            { id = 2875, name = "WANTED", kind = "quest", source = "npc", map = 1446, xp = 900 },
+            { id = 7068, name = "Shadowshard Fragments", kind = "quest", xp = 500 },
+        },
+    }
+    ui:show()
+    ui:openTab("rewardExperience")
+    pad.wheel.take()
+    pad.wait(0.4)
+    local view = ui.rewardExperiencePad
+    local tour = view.tour
+    equal(tour.name:GetText(), "Ada")
+    equal(pad.page.current(), tour.gold)
+    pad.trigger("PADRTRIGGER")
+    equal(tour.name:GetText(), "Bruno")
+    pad.trigger("PADLTRIGGER")
+    pad.trigger("PADLTRIGGER")
+    equal(tour.name:GetText(), "Carla")
+    -- What left the round comes back from «Altro».
+    equal(#view:more(), 1)
+    pad.press("PADDRIGHT")
+    equal(pad.page.current(), tour.change)
+    pad.press("PAD1")
+    pad.wait(0.4)
+    equal(tour.picking, true)
+    equal(pad.page.current(), tour.zones.table.rows[1])
+    pad.press("PADDDOWN")
+    pad.wait(0.4)
+    view:more()[1][2]:Click()
+    equal(later, 1444)
+    pad.press("PAD2")
+    pad.wait(0.4)
+    equal(tour.picking, false, "B goes back to the round")
+    equal(pad.page.current(), tour.gold)
+    assert(ui:onScreen(), "B closed the window")
+    pad.press("PADRSHOULDER")
+    pad.wait(0.4)
+    equal(view.chapter, "group")
+    equal(view.list.shown.name, "Shadowshard Fragments")
+    pad.press("PADRSHOULDER")
+    pad.wait(0.4)
+    equal(view.chapter, "all")
+    equal(#view.list.entries, 2)
+    pad.trigger("PADRTRIGGER")
+    equal(#view.list.entries, 1)
+    -- A link to a quest opens it among all of them.
+    ui:navigate("rewardExperience", nil, { kind = "quest", id = 7068 })
+    pad.wait(0.4)
+    equal(view.list.shown.key, 7068)
+    equal(pad.page.current().entry, 7068)
+    pad.press("PADRSHOULDER")
+    pad.wait(0.4)
+    equal(view.chapter, "tour")
+    pad.press("PAD3")
+    equal(followed, 1446)
+    assert(not ui:onScreen(), "who starts a round plays")
+    -- X never undoes: the second time it goes back to the game, and «Altro» stops.
+    ui:show()
+    pad.wheel.take()
+    pad.wait(0.4)
+    view:refresh(true)
+    pad.press("PAD3")
+    equal(followed, 1446)
+    view:refresh(true)
+    local more = view:more()
+    equal(more[#more - 1][1], pad.run.L.tours.stop)
+    more[#more - 1][2]:Click()
+    equal(followed, nil)
+end)

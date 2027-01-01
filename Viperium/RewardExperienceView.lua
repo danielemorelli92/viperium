@@ -51,6 +51,7 @@ View.ui = {
     navigation = navigation,
     number = number,
     questState = questState,
+    signs = signs,
 }
 
 function View.new(core, frame, heading, _, openUpgrade)

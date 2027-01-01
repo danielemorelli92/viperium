@@ -528,6 +528,21 @@ L.padRules = {
     reopen = "Le prenotazioni sono chiuse",
     contested = "Contesi",
 }
+L.padQuests = {
+    lists = { all = "Tutte", turnIn = "Da consegnare", active = "Nel diario", offer = "Da prendere" },
+    group = "Da fare in gruppo",
+    stop = "Fermata %d",
+    stops = "%d fermate",
+    goOn = "Continua",
+    skip = "Salta questa fermata",
+    restore = "Rimetti nel giro: %s",
+    notTake = "Non prendere",
+    see = "Vedi il giro",
+    state = "Stato",
+    zone = "Zona",
+    gives = "Vale",
+    quests = "Missioni",
+}
 L.padRaces = {
     next = "In programma",
     past = "Concluse",

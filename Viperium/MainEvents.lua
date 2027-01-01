@@ -256,8 +256,9 @@ local handlers = {
         if item and ui.activities then
             ui.activities:itemInfoUpdated(item, available)
         end
-        if item and ui.rewardExperience and ui.rewardExperience.itemInfoUpdated then
-            ui.rewardExperience:itemInfoUpdated(item, available)
+        local quests = ui:viewOf("rewardExperience")
+        if item and quests and quests.itemInfoUpdated then
+            quests:itemInfoUpdated(item, available)
         end
         if available and item and ui.collection then
             ui.collection:itemInfoUpdated(item)
@@ -271,8 +272,9 @@ local handlers = {
             core.activities:itemChanged(item)
             core.recipes:itemChanged(item)
             core.prices:itemChanged(item)
-            if item and ui.competitions then
-                ui.competitions:itemInfoUpdated(item)
+            local races = ui:viewOf("competitions")
+            if item and races then
+                races:itemInfoUpdated(item)
             end
             if ui.upgrades then
                 ui.upgrades:retirePersonalRows()

@@ -118,8 +118,9 @@ end
 
 --- Redraws the page Missioni when the round changes under it.
 function UI:refreshTours()
-    if self.page == "rewardExperience" and self.rewardExperience and self:onScreen() then
-        self.rewardExperience:refresh()
+    local view = self.page == "rewardExperience" and self:viewOf("rewardExperience")
+    if view and self:onScreen() then
+        view:refresh()
     end
 end
 
@@ -208,7 +209,8 @@ local function settlePage(self)
         -- "Livella" ends at the last level, unless a quest of it was opened.
         local platform = core.platform
         local level = platform:read(platform.api.UnitLevel, "player")
-        local questLink = self.rewardExperience and self.rewardExperience.questLink
+        local view = self:viewOf("rewardExperience")
+        local questLink = view and view.questLink
         if addon.isInteger(level, 60, 65535) and not questLink then
             self.page = "overview"
         end
