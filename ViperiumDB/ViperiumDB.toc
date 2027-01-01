@@ -113,6 +113,7 @@ GuideMapPictures.lua
 GuideCharts.lua
 GuideRooms.lua
 GuideRoomsClassic.lua
+DungeonMapMarks.lua
 ClassGuideScenes.lua
 ClassGuideWarrior.lua
 ClassGuidePaladin.lua

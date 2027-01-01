@@ -3,7 +3,7 @@ local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
 local colors = Theme.colors
 local Catalogue, Model, Guide = addon.DungeonCatalogue, addon.DungeonLootModel, addon.DungeonGuide
 local Portrait, Head, Route = addon.BossPortrait, addon.DungeonHead, addon.DungeonRoute
-local Diagram = addon.DungeonGuideDiagram
+local Diagram, Ways = addon.DungeonGuideDiagram, addon.DungeonMapWays
 -- Dungeon › a dungeon › a boss: how to clear it. One stop of the way through
 -- at a time over the whole page: what to do on the left, starting from the role
 -- of the player; on the right the positions drawn from above and the abilities,
@@ -19,7 +19,7 @@ function View.new(core, frame, heading, go)
     local pane = CreateFrame("Frame", nil, frame)
     pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -Theme.sizes.gap)
     pane:SetPoint("BOTTOMRIGHT", -22, 18)
-    local self = setmetatable({ core = core, pane = pane, go = go }, View)
+    local self = setmetatable({ core = core, pane = pane, go = go, routes = {} }, View)
     self.head = Head.new(pane, "guide", function()
         go.loot(self.key, self.chosen.group)
     end, function(step)
@@ -72,6 +72,7 @@ function View:open(key, group)
     self.key, Catalogue.chosen = key, key
     Portrait.stock(self.core, key)
     self.guide = Guide.get(key)
+    self:readWays()
     self.stops, self.count = Route.stops(key)
     self.chosen = self.stops[1]
     for _, stop in ipairs(self.stops) do
@@ -150,36 +151,68 @@ function View:pair(first, second)
     end
 end
 
+-- The quests and the keys of the player, for the maps; whether something changed.
+function View:readWays()
+    if not (self.key and Ways.offered(self.key)) then
+        self.active = nil
+        return false
+    end
+    local before = self.sign
+    self.active, self.held, self.counts, self.sign = Ways.read(self.core, self.key)
+    return before ~= self.sign
+end
+
+-- The way through shown on the maps: the one last chosen here, or the first.
+function View:route()
+    local routes = addon.DungeonWalk.data(self.key).routes
+    return routes and (self.routes[self.key] or routes[1].id), routes
+end
+
+-- The road and the quests of a map, the quests with their words.
+function View:waysOf(drawing)
+    local ways = self.active and drawing and Ways.of(self.key, drawing, self:route(), self.active, self.held)
+    for _, quest in ipairs(ways and ways.quests or {}) do
+        local data = Catalogue.quest(quest.id) or addon.DungeonData.steps[quest.id]
+        quest.title = Widgets.display(
+            addon.NameCatalog.questName(self.core.platform, quest.id)
+                or addon.GameNames.quest(quest.id, data.name)
+        )
+        quest.about = quest.text:gsub("^%l", string.upper)
+        quest.count = quest.kind == "work" and self.counts[quest.id] or nil
+    end
+    return ways or nil
+end
+
 function View:layoutOverview()
     local blocks, guide = self.blocks, self.guide
     if guide.about then
         blocks:text(guide.about)
     end
-    local active = View.activeQuests or {}
-    addon.DungeonMapWays.counts = View.counts
-    local data = addon.DungeonWalk.data(self.key)
-    local routes = data and data.routes
-    local route = routes and (self.route and self.route[self.key] or routes[1].id)
-    if routes then
-        blocks:choice(L.dungeonMapRoute, routes, route, function(id)
-            self.route = self.route or {}
-            self.route[self.key] = id
-            self:layoutPage()
-        end)
+    if self.active then
+        local chosen, routes = self:route()
+        if routes then
+            blocks:choice(L.dungeonMap.route, routes, chosen, function(id)
+                self.routes[self.key] = id
+                self:layoutPage()
+            end)
+        end
     end
     for _, part in ipairs(guide.parts or {}) do
+        local ways = self:waysOf(part.draw)
         blocks:title(part[1])
-        local ways = part.draw and addon.DungeonMapWays.of(self.key, part.draw, route, active)
         self:beside(function()
             for index, step in ipairs(part) do
                 if index > 1 then
-                    blocks:step(step, nil, "dot")
+                    -- On the map the numbers are the order of the stops.
+                    blocks:step(step, not ways and index - 1 or nil)
                 end
             end
             if ways and #ways.quests > 0 then
-                blocks:title(L.dungeonMapQuests)
+                blocks:title(L.dungeonMap.quests)
                 for _, quest in ipairs(ways.quests) do
-                    blocks:quest(self.core.platform, quest)
+                    blocks:quest(quest, function()
+                        self.go.quests(self.key, quest.id)
+                    end)
                 end
             end
         end, function()
@@ -367,6 +400,9 @@ end
 function View:refresh()
     if not self.key then
         self:open(Catalogue.chosen or Model.start(self.core, addon.DungeonUpgrades.of(self.core):member()))
+    end
+    if self:readWays() and self.chosen.kind == "overview" then
+        self:layoutPage()
     end
     self:arrange()
     Portrait.settle(self.core.platform)

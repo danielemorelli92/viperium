@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Maps of the dungeon guides**, in the three wings of **Dire Maul** and in **Blackrock Depths** first: **Mappa e strada** shows the road to follow with the order of the stops, a choice of the way where there is more than one, and the player's quests in blue: where one is taken, done or handed in, with a list beside the map that opens the page of the quest, and the detour that only who has the quest needs. A closed door says «serve la chiave» to who has no key. Not tried in the game.
+
 ## 3.140.0
 
 - **Guides of the dungeons**, doubts answered with sources: in **Stratholme** who comes from the living usually passes without a key, that of Barthilas also opens the gate to the ziggurats, and a Rogue needs 300 Lockpicking, not 275; in **Krol'dok Stronghold** a level 51 Rogue opens the doors of the Compound Key; in **Shaper's Terrace** Nanaya waits for the four bosses, and each crystal of Crystalline Elements has its panel; in the **Hall of Thanes** the lever is also the quick way out. Not tried in the game yet.

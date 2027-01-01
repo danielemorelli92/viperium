@@ -1657,3 +1657,14 @@ Automated tests: `tests/auction_prices.lua`, `tests/guidami.lua`, `tests/item_so
 3. Open a piece of a merchant: he is in the land where the character is, where the map says, and sells it at that price. Is a piece he sells bound when bought?
 4. Head, neck, shoulders, rings and trinkets without a piece: the page says that they come with the dungeons.
 5. No piece of Zephras Isle for who is not there; on the isle they appear.
+
+## Road and quests on the maps of the guides (2027-01-01)
+
+**NOT RUN** on Forever.
+
+1. Dungeon e Raid > Dire Maul (East) > Mappa e strada: light dots from the entrance, 1 on Pusillin, 2 on Lethtendris, and so on over the three maps. **Percorso** > Salto: the road starts from the drop.
+2. Blackrock Depths: change **Percorso** among the four; every map follows. Without the Shadowforge Key the gates say «serve la chiave»; with it they do not.
+3. With a quest of one of these dungeons in the journal: its blue sign on the map, the line under **Le tue missioni qui** with its count, and a click on the line opens its page. Accept, finish or abandon one with the page open: the map follows.
+4. With Commander Gor'shak in the journal and complete: blue dots from Gerstahn to the cells. Without it none.
+5. Another dungeon, such as Maraudon: as before, with numbered lines.
+6. Inside: do Nagmara and the Rugged Traveler stand where the map says?

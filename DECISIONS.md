@@ -2523,3 +2523,14 @@ Our choices, from a tour of every page with simulated members wearing real items
 - **Nothing compared is not «good»**: a slot counts as «già ottimo» only when the scan compared at least one piece for it, or for the slot paired with it (rings, trinkets, main hand for the off hand). The catalogue has few pieces below level 15, and nothing is compared until the client tells the specialization. A gain is an answer as much as a refusal: with two weak rings every ring is a gain for the weaker one, and the stronger one still reads that it can be improved. Pieces that the character cannot wear are no answer. The list kept for the next login remembers the slots without one.
 - **Accessi da sbloccare** opens on the key that suits the level: Dalaran below `Guides.accessLevel`, the first of the list from there on. What is chosen stays. The card of a key says from which level it serves, only to who is below it.
 - **Professions** keep the client's name in what is stored and sent; `GameNames.profession` changes it only on screen and only with QuestIT. The steps of a guide that waits for the profession window keep the client's name, which is the one to look for.
+
+## Road and quests on the maps of the guides (owner request, 2027-01-01)
+
+- Owner: on the maps of the dungeons the road to follow, where quests are taken and handed in, and optional ways for the quests one is doing. He saw the pictures and chose to try **Dire Maul and Blackrock Depths first**, then the others. A dungeon gets it with an entry in `DungeonMapMarks` (ViperiumDB), also an empty one.
+- **The roads are those of Seguimi**: one drawing to correct. A stretch walked there and back has its dots once. They stand still: the order is told by the numbers, and a page with six maps moves nothing.
+- **Numbers belong to the map** there: the lines beside it have a point instead, or the same number would mean two things. The pylons of Dire Maul West keep theirs in the name.
+- **Blue is the player's quests**, gold the road. A sign is there only for a quest in the journal or one that can be accepted now inside; a complete one only where it is handed in inside. So a map without quests stays as plain as before.
+- **A detour** is a step that the way chosen does not need, shown to who has a quest that still asks for it.
+- Our additions: the choice of the way, the closed doors. The choice lasts until the addon is loaded again.
+- The library of Dire Maul North has no drawn door: its quests are in the list only.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.

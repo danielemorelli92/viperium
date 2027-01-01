@@ -115,116 +115,6 @@ function Blocks:drawing(drawing, ...)
     self.y = self.y + pane.diagram:set(self.core.platform, drawing, self.width, ...) + 8
 end
 
---- One of a few ways to choose from, in a line.
-function Blocks:choice(caption, list, chosen, choose)
-    local row = self:block("choice", function(parent)
-        local pane = CreateFrame("Frame", nil, parent)
-        pane.caption = Theme.text(pane, "meta", colors.goldTitle)
-        pane.caption:SetPoint("LEFT")
-        pane.bar = Theme.segmentedBar(pane, 30, function(id)
-            pane.choose(id)
-        end)
-        pane.bar:SetPoint("LEFT", pane.caption, "RIGHT", 12, 0)
-        return pane
-    end)
-    row:SetSize(self.width, 30)
-    row.choose = choose
-    Theme.setText(row.caption, caption)
-    local items = {}
-    for index, entry in ipairs(list) do
-        items[index] = { entry.id, entry.name }
-    end
-    row.bar.current = chosen
-    row.bar:set(items)
-    self.y = self.y + 38
-end
-
-local questMarks = { take = "!", hand = "?" }
---- A quest of the player on the map beside: its sign, its name and what to do there.
-function Blocks:quest(platform, quest)
-    local id, about, kind = unpack(quest)
-    local row = self:block("quest", function(parent)
-        local pane = CreateFrame("Frame", nil, parent)
-        Theme.disc(pane, 22, Diagram.questColor, "BORDER", 0):SetPoint("TOPLEFT", 2, -2)
-        Theme.disc(pane, 18, Theme.hex("#0E1713"), "BORDER", 1):SetPoint("TOPLEFT", 4, -4)
-        pane.sign = Theme.text(pane, "body", Diagram.questColor)
-        pane.sign:SetPoint("CENTER", pane, "TOPLEFT", 13, -13)
-        pane.glyph = Theme.disc(pane, 9, Diagram.questColor, "ARTWORK")
-        pane.glyph:SetPoint("CENTER", pane, "TOPLEFT", 13, -13)
-        pane.count = Theme.text(pane, "body", colors.secondary)
-        pane.count:SetPoint("TOPRIGHT", 0, -1)
-        pane.name = Theme.text(pane, "body", colors.goldTitle)
-        pane.name:SetPoint("TOPLEFT", 36, -1)
-        pane.about = Theme.text(pane, "body", colors.text)
-        pane.about:SetPoint("TOPLEFT", 36, -18)
-        pane.about:SetWordWrap(true)
-        return pane
-    end)
-    Theme.setText(row.sign, questMarks[kind] or "")
-    row.glyph:SetShown(not questMarks[kind])
-    Theme.setText(row.count, quest[4] or "")
-    Theme.setText(row.name, Widgets.display(addon.GameNames.quest(id, (addon.DungeonCatalogue.quest(id) or addon.DungeonData.steps[id]).name)))
-    about = about or L.dungeonMapKinds[kind]
-    row.about:SetWidth(self.width - 36)
-    Theme.setText(row.about, (about:gsub("^%l", string.upper)))
-    local height = 18 + Blocks.height(row.about, 16) + 8
-    row:SetSize(self.width, height)
-    self.y = self.y + height
-end
-
---- What the signs of a map mean: only those that are on it.
-function Blocks:legend(ways)
-    local list, seen = {}, {}
-    if #ways.roads > 0 then
-        list[1] = { "dots", colors.goldBright, L.dungeonMapLegend.road }
-    end
-    if #ways.detours > 0 then
-        list[#list + 1] = { "dots", Diagram.questColor, L.dungeonMapLegend.detour }
-    end
-    for _, mark in ipairs(ways.marks) do
-        if not seen[mark[1]] then
-            seen[mark[1]] = true
-            list[#list + 1] = { mark[1], Diagram.questColor, L.dungeonMapLegend[mark[1]] }
-        end
-    end
-    local x = self.x
-    for _, entry in ipairs(list) do
-        local cell = self:block("legend", function(parent)
-            local pane = CreateFrame("Frame", nil, parent)
-            pane.dots = {}
-            for index = 1, 3 do
-                pane.dots[index] = Theme.disc(pane, 6, colors.frame)
-                pane.dots[index]:SetPoint("LEFT", (index - 1) * 9, 0)
-            end
-            pane.sign = Theme.text(pane, "body", colors.text)
-            pane.sign:SetPoint("LEFT", 8, 0)
-            pane.glyph = Theme.disc(pane, 9, Diagram.questColor, "ARTWORK")
-            pane.glyph:SetPoint("LEFT", 8, 0)
-            pane.text = Theme.text(pane, "meta", colors.secondary)
-            pane.text:SetPoint("LEFT", 30, 0)
-            return pane
-        end)
-        local kind, color = entry[1], entry[2]
-        for _, dot in ipairs(cell.dots) do
-            dot:SetShown(kind == "dots")
-            dot:SetVertexColor(unpack(color))
-        end
-        cell.sign:SetTextColor(unpack(color))
-        Theme.setText(cell.sign, questMarks[kind] or "")
-        cell.glyph:SetShown(kind == "work")
-        Theme.setText(cell.text, entry[3])
-        local width = 30 + (cell.text:GetStringWidth() or 60) + 16
-        if x + width > self.x + self.width + 16 then
-            x, self.y = self.x, self.y + 18
-        end
-        cell:ClearAllPoints()
-        cell:SetPoint("TOPLEFT", x, -self.y)
-        cell:SetSize(width, 18)
-        x = x + width
-    end
-    self.y = self.y + 24
-end
-
 local function newStep(parent)
     local step = CreateFrame("Frame", nil, parent)
     -- What is for the player stands on a panel (`tone` "own").
@@ -255,7 +145,8 @@ local function newStep(parent)
 end
 
 -- A numbered step, or a line with a glyph and maybe a name before it. The `tone`
--- is "own" for what the player does, "other" for what somebody else does.
+-- is "own" for what the player does, "other" for what somebody else does. With neither
+-- number nor glyph it is a point of a list.
 function Blocks:step(text, number, glyph, color, label, tone)
     local own = tone == "own"
     self.y = self.y + (own and 7 or 0)
@@ -273,15 +164,12 @@ function Blocks:step(text, number, glyph, color, label, tone)
     Theme.setText(step.text, text)
     Theme.setText(step.number, number and tostring(number) or "")
     Theme.setText(step.label, label or "")
-    step.glyph:SetShown(glyph ~= nil and glyph ~= "dot")
-    local plain = glyph == "dot"
+    local plain = number == nil and glyph == nil
     step.ring:SetShown(not plain)
     step.hole:SetShown(not plain)
     step.dot:SetShown(plain)
-    if plain then
-        step.text:SetPoint("TOPLEFT", 28, -5)
-        step.text:SetWidth(width - 28)
-    elseif glyph then
+    step.glyph:SetShown(glyph ~= nil)
+    if glyph then
         Diagram.glyph(step.glyph, glyph, color or colors.goldTitle)
         step.label:SetTextColor(unpack(color or colors.goldTitle))
     end
@@ -289,6 +177,120 @@ function Blocks:step(text, number, glyph, color, label, tone)
     height = math.max(28, height)
     step:SetHeight(height)
     self.y = self.y + height + 2 + (own and 9 or 0)
+end
+
+--- A few ways to choose from in one line: { id, name }.
+function Blocks:choice(caption, list, chosen, choose)
+    local row = self:block("choice", function(parent)
+        local pane = CreateFrame("Frame", nil, parent)
+        pane.caption = Theme.text(pane, "meta", colors.goldTitle)
+        pane.caption:SetPoint("LEFT")
+        pane.bar = Theme.segmentedBar(pane, 30, function(id)
+            pane.choose(id)
+        end)
+        pane.bar:SetPoint("LEFT", pane.caption, "RIGHT", 12, 0)
+        return pane
+    end)
+    row:SetSize(self.width, 30)
+    row.choose = choose
+    Theme.setText(row.caption, caption)
+    local items = {}
+    for index, entry in ipairs(list) do
+        items[index] = { entry.id, entry.name }
+    end
+    row.bar.current = chosen
+    row.bar:set(items)
+    self.y = self.y + 38
+end
+
+--- A quest of the player on the map beside: { kind, title, about, count? }. A click
+--- opens its page.
+function Blocks:quest(quest, open)
+    local row = self:block("quest", function(parent)
+        local pane = CreateFrame("Button", nil, parent)
+        pane.light = Theme.rectangle(pane, colors.surface)
+        pane.light:SetAllPoints()
+        pane.light:Hide()
+        pane:SetScript("OnEnter", function(control)
+            control.light:Show()
+        end)
+        pane:SetScript("OnLeave", function(control)
+            control.light:Hide()
+        end)
+        pane.sign = Diagram.questSign(pane, 22)
+        pane.sign:SetPoint("TOPLEFT", 2, -4)
+        pane.count = Theme.text(pane, "body", colors.secondary)
+        pane.count:SetPoint("TOPRIGHT", -4, -3)
+        pane.title = Theme.text(pane, "body", colors.goldTitle)
+        pane.title:SetPoint("TOPLEFT", 36, -3)
+        pane.title:SetWordWrap(false)
+        pane.about = Theme.text(pane, "body", colors.text)
+        pane.about:SetPoint("TOPLEFT", 36, -20)
+        pane.about:SetWordWrap(true)
+        return pane
+    end)
+    row:SetScript("OnClick", open)
+    Diagram.setQuestSign(row.sign, quest.kind)
+    Theme.setText(row.count, quest.count or "")
+    Theme.fitText(row.title, quest.title, "body", self.width - 44 - (row.count:GetStringWidth() or 0))
+    row.about:SetWidth(self.width - 40)
+    Theme.setText(row.about, quest.about)
+    local height = 20 + Blocks.height(row.about, 16) + 6
+    row:SetSize(self.width, height)
+    self.y = self.y + height + 2
+end
+
+local function newLegend(parent)
+    local cell = CreateFrame("Frame", nil, parent)
+    cell.dots = {}
+    for index = 1, 3 do
+        cell.dots[index] = Theme.disc(cell, 6, colors.goldBright)
+        cell.dots[index]:SetPoint("LEFT", (index - 1) * 9, 0)
+    end
+    cell.sign = Diagram.questSign(cell, 18)
+    cell.sign:SetPoint("LEFT", 4, 0)
+    cell.text = Theme.text(cell, "meta", colors.secondary)
+    cell.text:SetPoint("LEFT", 30, 0)
+    return cell
+end
+
+--- What the signs of a map mean (DungeonMapWays.of): only those that are on it.
+function Blocks:legend(ways)
+    local texts, list, seen = L.dungeonMap.legend, {}, {}
+    if ways.road then
+        list[1] = { text = texts.road, color = colors.goldBright }
+    end
+    if ways.detours then
+        list[#list + 1] = { text = texts.detour, color = Diagram.questColor }
+    end
+    for _, sign in ipairs(ways.signs) do
+        if not seen[sign.kind] then
+            seen[sign.kind], list[#list + 1] = true, { text = texts[sign.kind], kind = sign.kind }
+        end
+    end
+    if #list == 0 then
+        return
+    end
+    local left, start = 0, self.x
+    for _, entry in ipairs(list) do
+        local cell = self:block("legend", newLegend)
+        Theme.setText(cell.text, entry.text)
+        for _, dot in ipairs(cell.dots) do
+            dot:SetShown(entry.color ~= nil)
+            dot:SetVertexColor(unpack(entry.color or colors.goldBright))
+        end
+        cell.sign:SetShown(entry.kind ~= nil)
+        Diagram.setQuestSign(cell.sign, entry.kind)
+        local width = 30 + math.ceil(cell.text:GetStringWidth() or 60)
+        if left > 0 and left + width > self.width then
+            left, self.y = 0, self.y + 20
+        end
+        cell:ClearAllPoints()
+        cell:SetPoint("TOPLEFT", start + left, -self.y)
+        cell:SetSize(width, 18)
+        left = left + width + 16
+    end
+    self.y = self.y + 26
 end
 
 --- One line for what is not needed now: a click opens it (`open`) or closes it.
