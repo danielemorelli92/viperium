@@ -34,6 +34,15 @@ L.releaseBlocked =
 -- is in CHANGELOG.md.
 L.releaseChanges = {
     {
+        version = "3.128.0",
+        {
+            "rewardRecipeMaterials",
+            "new",
+            "Specializzazioni delle professioni",
+            "Quale fa per te, dove prendere le missioni e cosa fare passo passo, con ciò che hai già fatto.",
+        },
+    },
+    {
         version = "3.127.0",
         {
             "addon",

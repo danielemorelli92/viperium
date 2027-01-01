@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.128.0
+
 - With the joystick interface, a field of Viperium no longer takes the keyboard from the chat of the game while it is open: press the field to write in it. It could lead to the same "Viperium has been blocked". Found in the code, not seen in the game.
 - **Professioni › Specializzazione**: a second chapter on the page of every profession. For Blacksmithing, Leatherworking and Engineering it advises the specialization for the class and the way it is played, says why, and leads to it step by step: level and rank, where each quest is taken, every thing to hand in with how many are in the bags or in the bank, where its recipe comes from, the materials still missing. What is done already counts. **Creo io gli oggetti** or **Li compro o li ordino** changes the steps. The three masteries of Weaponsmith and the way from one specialization to another are there too. Armorsmith and Weaponsmith say what to choose with Krathok Moltenfist, without which their quest does not appear; Leatherworking says that for now it cannot be changed.
 - The other professions have no specialization in Forever, and the page says so; Mining and Tailoring show their special quest (Smelt Dark Iron, Shadoweave Mask).
