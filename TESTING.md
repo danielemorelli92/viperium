@@ -1714,3 +1714,14 @@ Automated tests: `tests/profession_pairs.lua`, `tests/guidami.lua` and the sweep
 1. **Professioni** shows one card, Engineering e Mining, and the page both ranks.
 2. Guidami says where to dig the stone or the ore that is missing, then to smelt the bars beside a forge, then the craft beside an anvil.
 3. With a low Mining the step names the rank to reach and the price at the auction house.
+
+## The roster of the raids (2027-01-01)
+
+Automated tests: `tests/raid_roster.lua` (records, forged and old ones, who decides, damaged data), `tests/raid_roster_page.lua` (the buttons of the page) and, with many clients, `tests/random_offers.lua`. Rehearsals **Roster dei Raid** and **Squadra raid, vista da un ufficiale**. **NOT RUN** on Forever. In game, with Viperium on two characters at least, one of an officer:
+
+1. **Raid di gilda** without a raid in the calendar: «Entra nel roster» is off until an evening is chosen. Choose one and enter: the name appears under its role with the letter of the evening lit. Within half a minute the other player sees it.
+2. Change the evenings, then the role in the profile: the other player sees both, without another click.
+3. The officer takes the name away with **Aggiungi o togli** and it leaves both pages; its player enters again with a click and is back on both.
+4. Close the game of the first player, open it on a third one: once the first is back, the third sees the name within a few minutes.
+5. **Metti in calendario** opens the form on the best evening. With the raid created each name has its answer, and who answers without being in the roster is under «Fuori dal roster».
+6. A member below 60 is under «In arrivo» with the level and is not counted in the evenings.

@@ -12,7 +12,7 @@ local party = 5
 local usualHour = 21 * 3600
 
 -- Seats of each raid as in our guides: all, Tank, Healer, DPS.
-local raidSeats = {
+Plan.seats = {
     barrowDeeps = { 10, 2, 2, 6 },
     hyjalSummit = { 20, 2, 5, 13 },
     onyxiasLair = { 40, 4, 8, 28 },
@@ -143,7 +143,7 @@ function Plan.fill(core, key, except)
     local seats = { party, 1, 1, 3 }
     if kind == "raid" then
         seats = last and Event.reserved(last) > 0 and { last.capacity, last.tanks, last.healers, last.damage }
-            or raidSeats[key]
+            or Plan.seats[key]
     end
     values.capacity, values.tanks, values.healers, values.damage = unpack(seats)
     return values

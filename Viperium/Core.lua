@@ -35,12 +35,13 @@ local services = {
     { key = "guildCopies", class = "GuildCopies", reset = true, start = "start", turn = 13 },
     { key = "recruiting", class = "Recruiting", reset = true, start = "start", turn = 14 },
     { key = "wishes", class = "Wishes", reset = true, start = "start", turn = 15 },
+    { key = "raidRoster", class = "RaidRoster", reset = true, start = "start", turn = 16 },
     { key = "lootNight", class = "LootNight", reset = true, start = "start" },
     { key = "upgrades", class = "Upgrades" },
     { key = "reputationGains", class = "ReputationGains" },
     { key = "prices", class = "AuctionPrices" },
-    { key = "liveCheckNetwork", class = "LiveCheckNetwork", turn = 16 },
-    { key = "liveCheckShare", class = "LiveCheckShare", turn = 17 },
+    { key = "liveCheckNetwork", class = "LiveCheckNetwork", turn = 17 },
+    { key = "liveCheckShare", class = "LiveCheckShare", turn = 18 },
     { key = "preload", class = "Preload" },
 }
 local turns = {}

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Roster of the raids** in **Raid di gilda**: who wants to come enters with a click and says which evenings (Friday, Saturday, Sunday); the role comes from the profile. Without a raid in the calendar the page says on which evening most can come and who is missing, and «Metti in calendario» opens the form on that day. With one, each name has its answer beside it, and who answered from outside the roster is listed too. Who is not 60 yet is under «In arrivo» with the level. Who creates the raids can add a member or take one away. New files: close and open the game again. Not tried in the game.
+
 ## 3.146.0
 
 - **Panoramica** with the joystick: the event just answered stays there with «Ci sei» until the page is left.

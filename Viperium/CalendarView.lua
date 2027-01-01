@@ -251,24 +251,25 @@ function View:openRow(row)
     end
 end
 
-function View:openForm(record)
+function View:openForm(record, day)
     local at = self.core.platform:serverTime()
     if at and self.service:ready() then
         self.screen, self.message, self.formBack = "form", nil, nil
         self.confirm:Hide()
         self:need("form")
-        self.form:open(record, at, self.day)
+        self.form:open(record, at, day or self.day)
         self:refresh()
     end
 end
 
 --- A new event for a dungeon or a raid, already chosen in the form; `back` is
---- where who gives up returns, the calendar without it.
-function View:plan(key, back)
+--- where who gives up returns, the calendar without it; `day` is the civil
+--- midnight to start from.
+function View:plan(key, back, day)
     if not addon.CalendarPlan.allowed(self.core, key) then
         return
     end
-    self:openForm()
+    self:openForm(nil, day)
     if self.screen == "form" then
         self.form:chooseKind(addon.CalendarPlan.kindOf(key))
         self.form:choosePlace(key)

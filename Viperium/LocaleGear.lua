@@ -812,12 +812,12 @@ L.rewardMissingExternalEvidence = "Su questa ricompensa non abbiamo ancora dati 
 
 -- Raid di gilda: readiness for the raids.
 L.goalsKicker = "Obiettivo della gilda"
-L.goalsKickerNone = "Raid"
+L.goalsKickerNone = "Raid di gilda"
 L.goalsNoDate = "Nessuna uscita in calendario"
 L.goalsWhen = "%s · squadra di %d, la guida %s"
 L.goalsGuide = "Guida del raid"
 L.goalsEvent = "Vedi l’evento"
-L.goalsPlan = "Crea la squadra"
+L.goalsPlan = "Metti in calendario"
 L.goalsSquad = "Squadra"
 L.goalsAverage = "In media %d%% del bis pre-raid"
 L.goalsRead = "Profili letti: %d su %d"
@@ -848,9 +848,6 @@ L.goalsSeatsMissing = "ne mancano %d"
 L.goalsSeatsFull = "al completo"
 L.goalsShared =
     "Contano i pezzi addosso, in borsa e in banca; di chi ha una versione precedente, solo quelli addosso. Il dettaglio per nome lo vedono gli ufficiali."
-L.goalsNoSquad = "La squadra nasce quando un ufficiale mette il raid in calendario. Intanto puoi prepararti."
-L.goalsNoSquadOfficer =
-    "Crea la squadra: metti il raid in calendario e chi si iscrive ne fa parte. Qui vedrai quanto manca al bis pre-raid."
 L.goalsNext = "%s: %s"
 L.goalsDetails = "Dettaglio della squadra"
 L.goalsDetailsHint = "visibile solo agli ufficiali"
@@ -863,11 +860,43 @@ L.goalsMemberState = {
     profile = "Profilo non ancora ricevuto: arriva quando entra con Viperium",
     build = "Talenti non ancora ricevuti: arrivano quando entra con Viperium",
 }
+L.goalsNone = "Nessun raid in calendario"
 L.goalsOthers = "Altri obiettivi"
 L.goalsLevel = "%d membri al livello %d"
 L.goalsLevelCount = "Adesso %d su %d"
 L.goalsCraft = "%s a 300"
 L.goalsCraftCount = "%s è a %d"
+
+-- Raid di gilda: who wants to raid and on which evenings.
+L.roster = {
+    title = "Roster",
+    ask = "Ti va di venire ai raid con la gilda?",
+    inside = "Sei nel roster",
+    insideAs = "Sei nel roster come %s",
+    choose = "Sei nel roster: scegli le tue sere",
+    enter = "Entra nel roster",
+    leave = "Esci",
+    pick = "Scegli almeno una sera.",
+    last = "È la tua unica sera: per lasciare il roster premi Esci.",
+    evenings = "Quando ci siamo",
+    seats = "per un raid da %d: %s",
+    ready = "%d al 60",
+    best = "La sera migliore è %s: %d al 60. %s.",
+    letters = { "V", "S", "D" },
+    count = "%d al 60, %d in arrivo",
+    level = "livello %d",
+    coming = "In arrivo",
+    guests = "Fuori dal roster",
+    silent = "Non ha risposto",
+    nobody = "Ancora nessuno: puoi essere il primo.",
+    noRole = "Ruolo non ancora noto: %s",
+    shared = "V, S e D sono le sere di ognuno: venerdì, sabato e domenica. Chi non entra in gioco da %d giorni non compare.",
+    away = "Chi non entra in gioco da %d giorni non compare.",
+    edit = "Aggiungi o togli",
+    add = "aggiungi",
+    remove = "nel roster, togli",
+    refused = "Ora non si può cambiare il roster. Riprova tra poco.",
+}
 
 -- The probe labels join the stat tables the comparison views read.
 for key, label in pairs(L.upgradeProbeStats) do
