@@ -300,14 +300,18 @@ end
 
 -- The guild ------------------------------------------------------------------------
 
--- What the guild hears from this character: its own word and what it decided.
+-- What the guild hears from this character: its own word, what it decided and what
+-- was decided by who creates raids no longer. Nobody hears that one any more: without
+-- another voice who joins later would see another roster.
 function Roster:bodies()
     local data, me = self:data(), self.core.character
     local own, rows = data and data.members[me], {}
-    for guid, row in pairs(data and data.decisions or {}) do
+    local decides = self:decides()
+    for guid, row in pairs(decides and data and data.decisions or {}) do
         -- A later word of the member has closed the matter.
         local said = data.members[guid]
-        if row.by == me and not (said and said.at > row.at) then
+        local mine = row.by == me or not (row.by and self:decides(row.by))
+        if mine and not (said and said.at > row.at) then
             rows[#rows + 1] = { target = guid, at = row.at, inside = row.inside, role = row.role }
         end
     end
@@ -317,7 +321,7 @@ function Roster:bodies()
     for index = #rows, Roster.decided + 1, -1 do
         rows[index] = nil
     end
-    local decided = #rows > 0 and self:decides() and Codec.decisions(rows) or nil
+    local decided = #rows > 0 and Codec.decisions(rows) or nil
     while decided and #decided > Codec.maxParts * Wire.partSize do
         rows[#rows] = nil
         decided = Codec.decisions(rows)
@@ -335,9 +339,14 @@ local function share(self, recipient)
     end
 end
 
--- Of two decisions the later; at the same moment the same one on every client.
-local function later(row, actor, previous)
-    return not previous or row.at > previous.at or row.at == previous.at and actor > (previous.by or "")
+local function choice(row)
+    return (row.inside and "+" or "-") .. (row.role or "")
+end
+
+-- Of two decisions the later; at the same moment the same one on every client,
+-- whoever tells it.
+local function later(row, previous)
+    return not previous or row.at > previous.at or row.at == previous.at and choice(row) > choice(previous)
 end
 
 function Roster:acceptSnapshot(row, actor)
@@ -356,10 +365,7 @@ function Roster:acceptSnapshot(row, actor)
         changed = true
     elseif self:decides(actor) then
         for _, decision in ipairs(row.rows) do
-            if
-                core.roster.members[decision.target]
-                and later(decision, actor, data.decisions[decision.target])
-            then
+            if core.roster.members[decision.target] and later(decision, data.decisions[decision.target]) then
                 data.decisions[decision.target] =
                     { at = decision.at, by = actor, inside = decision.inside, role = decision.role }
                 changed = true

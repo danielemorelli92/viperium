@@ -241,16 +241,15 @@ function View:drawRoster(at)
     seats = { T = seats[2], H = seats[3], D = seats[4] }
     if entry then
         answers, guests = {}, {}
-        for _, seat in ipairs(core.calendar:lineup(entry.record, at)) do
-            answers[seat.guid] = seat
-        end
         local listed = {}
         for _, row in ipairs(rows) do
             listed[row.guid] = true
         end
         for _, seat in ipairs(core.calendar:lineup(entry.record, at)) do
+            answers[seat.guid] = seat
             local member = core.roster.members[seat.guid]
-            if member and not listed[seat.guid] then
+            -- Who says no from outside the roster is of no use here.
+            if member and not listed[seat.guid] and seat.status ~= "N" then
                 guests[#guests + 1] =
                     { guid = seat.guid, member = member, evenings = 0, roles = seat.role or "", ready = true }
             end
