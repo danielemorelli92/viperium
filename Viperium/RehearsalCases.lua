@@ -88,6 +88,7 @@ Rehearsal.order = {
     "missingData",
     "worldEvents",
     "firstProfession",
+    "specialization",
     "firstDungeon",
     "dungeonPlan",
     "dungeonQuest",
@@ -338,6 +339,9 @@ local function profiles(stage, make)
         return held[guid]
     end
     service.localProfile = service.memberProfile
+    function service.scoringProfile(_, _, profile)
+        return profile
+    end
     stage.core.profiles = service
 end
 

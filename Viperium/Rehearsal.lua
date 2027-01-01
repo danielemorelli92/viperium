@@ -207,6 +207,11 @@ function Rehearsal.new(core)
         record = function()
             return self.privateRecord
         end,
+        -- The page of a profession asks for prices: here only the published ones.
+        learningCost = function(_, spell)
+            return addon.ProfessionCosts.recipe(spell), false
+        end,
+        rankCost = addon.Private.rankCost,
     }
     -- Answers from the desktop app stay readable, requests stay here.
     sandbox.discord = setmetatable({ touch = function() end }, { __index = core.discord })

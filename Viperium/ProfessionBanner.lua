@@ -54,6 +54,18 @@ function View:createBanner(guide)
     self.guideToggle:Hide()
     -- "In Panoramica" stands on the title of the path (`layoutBoard`).
     self.follow = addon.FollowButton.new(guide, self.core, 30, true)
+    -- The two chapters of a profession: its ranks and its specialization.
+    self.chapters = Theme.choices(guide, L.specialization.chapters, function(index)
+        self:openChapter(index)
+    end, true, 30)
+end
+
+--- Opens a chapter of the guide on the page: 1 the ranks, 2 the specialization,
+--- at `path` when one is asked for.
+function View:openChapter(index, path)
+    self.chapter, self.wantedPath = index, path
+    self.scroll:SetVerticalScroll(0)
+    self:refresh(true)
 end
 
 -- The banner of a guide: its name and a bar for each profession, rank -> cap of

@@ -157,5 +157,17 @@ function Guides:others()
     for _, id in ipairs(ids) do
         add(Guides.id("profession", id), 6)
     end
+    -- The specialization of each, once the character can take it.
+    for _, id in ipairs(ids) do
+        local key = addon.Specializations.first(self.core, { id })
+        local path = key and addon.SpecializationData.paths[key]
+        if
+            path
+            and context.level >= path.level
+            and addon.Specializations.state(self.core, key) ~= "closed"
+        then
+            add(Guides.id("specialization", key), 3)
+        end
+    end
     return rows
 end

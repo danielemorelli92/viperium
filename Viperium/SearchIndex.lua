@@ -254,7 +254,27 @@ local function addWords(row, words)
     end
 end
 
---- The professions the player has, and the page of each.
+-- The chapter "Specializzazione" of a profession, and each of its paths by name.
+local function addSpecializations(rows, core, id, name)
+    local Spec, Data = addon.Specializations, addon.SpecializationData
+    local title = L.searchSpecialization:format(name)
+    local function add(text, detail, key)
+        local target = { id = id, specialization = key }
+        rows[#rows + 1] =
+            { name = text, detail = detail, go = "specialization", target = target, icon = "upgrades" }
+        return rows[#rows]
+    end
+    for index, key in ipairs(Data.order[id] or {}) do
+        if index == 1 then
+            local chapter = add(title, L.navigationTabs.rewardRecipeMaterials, Spec.first(core, { id }))
+            addWords(chapter, Words.specialization)
+        end
+        add(Spec.name(Data.paths[key]), title, key)
+    end
+end
+
+--- The professions the player has, the page of each and its chapter of the
+--- specialization.
 function Index:professions()
     local core, rows, known = self.core, {}, {}
     local profile = core.profiles:localProfile(core.character)
@@ -271,6 +291,7 @@ function Index:professions()
                 words = {},
             }
             addWords(rows[#rows], Words.professions[skill.id])
+            addSpecializations(rows, core, skill.id, name)
         end
     end
     return rows, known

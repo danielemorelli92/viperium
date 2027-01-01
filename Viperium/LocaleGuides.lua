@@ -9,6 +9,7 @@ L.guideKinds = {
     reputation = "Reputazione",
     access = "Accesso",
     profession = "Professione",
+    specialization = "Specializzazione",
     holiday = "Festa",
     dungeon = "Dungeon",
 }

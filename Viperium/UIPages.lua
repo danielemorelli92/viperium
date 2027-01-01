@@ -284,6 +284,9 @@ function makers.search(ui, make)
         profession = function(id)
             ui:navigate("rewardRecipeMaterials", nil, { id = id })
         end,
+        specialization = function(target)
+            ui:navigate("rewardRecipeMaterials", nil, target)
+        end,
         chapter = function(section)
             ui:openTab("classGuide")
             local guide = ui.classGuide
@@ -478,6 +481,9 @@ function makers.rewardRecipeMaterials(ui, make)
         if crafting and not registered then
             crafting:openShellTab("registration")
         end
+    end
+    professions.openDungeon = function(key)
+        ui:navigate("activities", nil, { dungeonKey = key })
     end
     professions.openProfession = function(state)
         return ui:openGuidamiProfession(state)

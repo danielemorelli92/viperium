@@ -1520,3 +1520,19 @@ A new file: close and open the game again. Simulated only, **NOT RUN** on Foreve
 4. Take the quest and go back to the page: within three seconds the step says In corso, with what is missing, and the button leads to where it is done.
 5. With World of Tools: its map has the same words beside the place.
 6. Accessi, Oggetti speciali, Reputazioni: the button of the next step says what it shows.
+
+## Specializations of the professions (owner request, 2027-01-01)
+
+New files: close and open the game again. Simulated only, **NOT RUN** on Forever.
+
+1. Professioni › a profession › Specializzazione: one card is **Consigliata per te** and the side column says why.
+2. Who has a specialization: its card says **È la tua**. If it does not, note the profession and the rank.
+3. The steps agree with the journal and the bags: a quest done is behind, each thing to hand in counts bags and bank.
+4. **Mostra dove si prende**, **Mostra dove prendere la ricetta** and **Mostra i nemici** open the map on the right place.
+5. **Li compro o li ordino**: the steps lead to the orders. The choice stays after /reload.
+6. **In Panoramica** adds the card; a click on it opens this chapter.
+7. Alchemy, Enchanting, Herbalism, Skinning, Cooking, Fishing, First Aid: one line says there is no specialization.
+8. Blacksmithing 200, level 40: The Way of the Weaponsmith (or The Art of the Armorsmith) is not offered; after the choice with Krathok Moltenfist in Orgrimmar it is.
+9. Who begins Engineering again: at 225 the book in Tanaris offers the choice. Blacksmithing: Krathok does.
+10. After an update of the game, whether Leatherworking can be changed: then take `[165]` out of `Data.fixed` and put it in `Data.book.professions`.
+11. Blacksmithing and Mining together: from Panoramica Smelt Dark Iron opens its own card. In Cerca, **specializzazione** and the name of a path open the chapter.

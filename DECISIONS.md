@@ -2390,6 +2390,19 @@ The owner asked for the cause of the popup that only the member with the gamepad
 - No quest may wait for itself: 95183 and 95427 closed a circle in the item database, so `generate_world_gear.py` takes theirs from `catalogues/zone_quests.json` (`BEFORE`). Should another appear, the first quest of a chain always counts as one that can be taken.
 - Simulated tests and offline previews only: **NOT RUN** on Forever. To look at first: the strip on the real map, and with World of Tools.
 
+## Specializations of the professions (owner request, 2027-01-01)
+
+- Owner: crafting should guide not only through the ranks but also to the specializations with their quests, for every profession: which one suits him, where to go, what to do step by step, besides what he has already done.
+- **A chapter of the page of a profession**, beside the ranks, on every profession: one without a specialization says so instead of leaving a doubt. Same parts as Accessi: cards, steps, a side column ("One look for every guide").
+- **Facts as they are in Forever** (`SpecializationData`): only Blacksmithing, Leatherworking and Engineering have a choice. Mining and Tailoring have one special quest each, shown in the same place.
+- **The advice** is a short table, class and way of playing, and always says why. Who would wear nothing of what the profession makes is advised the path the guild has the least. A mastery follows the weapon in the hand. Our choice, to be corrected by use.
+- **Made or bought**: by default the character makes what the quests ask for, so Armorsmith includes the quests that teach the Ornate Mithril plans; the other choice leads to the orders of the guild and the auction house.
+- **The next quest is open, the later ones take a line each** with what they want, so that materials can be put aside.
+- **Learned** means the spell of the specialization, or its last quest done with the rank it asks for: a wrong answer of the client must not send somebody to begin again. Changing is shown as what it costs, never advised.
+- **Leatherworking has no steps to change** (`Data.fixed`): who began the profession again on Forever had the same specialization, and the book had nothing to choose. Sending somebody to lose the profession for nothing is worse than saying that it cannot be done. A path closed by another one leaves Panoramica.
+- **Nothing of it for the character**: a rule without a path (a Shaman who heals or casts, for Blacksmithing) is advised what the guild has the least, and the reason says so.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.
+
 ## Merchants that lack a supply (owner, 2027-01-01)
 
 - Owner, in the game: Shadi Mistrunner does not sell Rune Thread, which the guide sent him to buy from her. The stocks of QuestieDB are those of Classic; `generate_supply_merchants.py` now corrects them with one rule for all the merchants of trade goods (REFERENCES.md).

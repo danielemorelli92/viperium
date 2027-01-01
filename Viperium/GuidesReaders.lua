@@ -247,3 +247,27 @@ function readers.item(self, id)
         next = guide.next and guide.next.title,
     }
 end
+
+-- A specialization of a profession, or the special quest of one without.
+function readers.specialization(self, key)
+    local Specializations = addon.Specializations
+    local path = addon.SpecializationData.paths[key]
+    if not path or not addon.WorldGear.profession(self.core, path.profession) then
+        return nil
+    end
+    local guide = Specializations.read(self.core, key)
+    -- Another way was taken: nothing of this one is to do.
+    if guide.state == "closed" then
+        return nil
+    end
+    return {
+        title = guide.name,
+        subject = { file = Art.professionPicture(path.profession) },
+        page = "rewardRecipeMaterials",
+        target = { id = path.profession, specialization = key },
+        done = guide.done,
+        total = guide.total,
+        finished = guide.finished,
+        next = guide.next and guide.next.title,
+    }
+end

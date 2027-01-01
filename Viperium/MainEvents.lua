@@ -62,6 +62,10 @@ local function rewardAccessChanged()
     if ui.rewardAccess then
         ui.rewardAccess.fresh = nil
     end
+    -- The steps of a specialization follow the same quests.
+    if ui.rewardRecipeMaterials then
+        ui.rewardRecipeMaterials.questsChanged = true
+    end
 end
 
 local function craftingContextChanged()

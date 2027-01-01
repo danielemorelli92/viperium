@@ -94,7 +94,7 @@ end
 arrive.rewardExperience = arrive.activities
 
 function arrive.rewardRecipeMaterials(view, target)
-    view:showSkill(target.id)
+    view:showSkill(target.id, target.specialization)
 end
 
 function arrive.dungeonLoot(view, target)

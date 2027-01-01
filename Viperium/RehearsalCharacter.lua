@@ -186,6 +186,8 @@ add("scenes", "homeWaiting", function(stage)
             personalRevision = 0,
             ownedSets = { active = { owner = me(stage), personalRevision = 0, swaps = swaps } },
             loadoutOwned = function() end,
+            -- The reputations ask for the builds, which would write the real set.
+            loadoutBoth = function() end,
         }, { __index = stage.real.upgrades })
     )
     local release = stage.real.release
@@ -338,6 +340,43 @@ end
 add("scenes", "firstProfession", function(stage)
     newcomer(stage)
     stage:openPage("rewardRecipeMaterials")
+end)
+
+-- A blacksmith on the way to Weaponsmith: the quest is taken, half of what it
+-- asks for is in the bags.
+add("scenes", "specialization", function(stage)
+    local core, api = stage.core, stage.core.platform.api
+    stage:replace(core.roster.members[me(stage)], "level", 46)
+    profiles(stage, function()
+        return {
+            professions = {
+                values = {
+                    { slot = 1, id = 164, name = addon.L.professionNames[164], rank = 232, maximum = 300 },
+                    { slot = 2, id = 186, name = addon.L.professionNames[186], rank = 240, maximum = 300 },
+                },
+                observedAt = clock(stage),
+            },
+        }
+    end)
+    stage:replace(api, "C_QuestLog", {
+        IsQuestFlaggedCompleted = function()
+            return false
+        end,
+        IsOnQuest = function(id)
+            return id == 5302
+        end,
+    })
+    stage:replace(api, "C_SpellBook", {
+        IsSpellKnown = function()
+            return false
+        end,
+    })
+    stage:replace(addon.PieceCosts, "held", function(_, id)
+        return ({ [3853] = 4, [3855] = 1 })[id] or 0
+    end)
+    core.settings.specializations = nil
+    stage:openPage("rewardRecipeMaterials")
+    stage.window.views.rewardRecipeMaterials:showSkill(164, "weaponsmith")
 end)
 
 add("scenes", "firstDungeon", function(stage)

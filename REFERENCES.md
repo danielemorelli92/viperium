@@ -312,6 +312,18 @@ Game changes checked up to the hotfixes of 2026-12-23, on [Blizzard](https://wor
 
 Names, slots, classes and faction were checked against the WoWSims database. Pieces only the Alliance can get were replaced by the Horde one of the same kind, or left out. Rugged Mantle (227808) could not be confirmed as obtainable.
 
+## Profession specializations
+
+`SpecializationData.lua` is written by hand, read on 2027-01-01:
+
+- Quests, alternatives, levels, ranks, objectives, givers: QuestieDB 1.1.17 for Forever. Items, recipes, ranks, materials, levels of the enemies: ForeverDB 2026.12.26.331. Both archives and hashes are below. Facts only.
+- The places of the enemies that leave the elements and Worn Dragonscale: `scripts/generate_drop_areas.py`, from the same QuestieDB archive.
+- No specialization of Alchemy and Tailoring: [Conquest Capped](https://conquestcapped.com/) ("There is no Elixir, Potion or Transmutation Master in Forever") and ForeverDB, whose skill table has the ten spells of `Profile.professionSpecializations` and not 28672, 28675, 28677, 26797, 26798, 26801.
+- Whom each suits, the membership card (14 days, 2 gold), the exclusions: the guides for Forever of hardcorehelper.com, theforeverguides.com, zockify.com, [Warcraft Tavern](https://www.warcrafttavern.com/forever/guides/), destructoid.com, rankedboost.com, wowhandbook.com and the Engineering overview of Wowhead.
+- Krathok Moltenfist and the line to choose before the quest of Armorsmith or Weaponsmith appears: [Blizzard](https://eu.support.blizzard.com/en/article/240905), [wow-professions](https://www.wow-professions.com/forever/weaponsmith-specialization), [Magic Game World](https://www.magicgameworld.com/wow-forever-why-the-way-of-the-weaponsmith-is-missing-at-200-blacksmithing/).
+- Changing, at rank 225: Blizzard for [Blacksmithing](https://eu.support.blizzard.com/en/article/247912) (Krathok again) and [Engineering](https://us.support.blizzard.com/en/article/17838) (the book in Tanaris). Leatherworking cannot, from the text and the comments of [Warcraft Tavern](https://www.warcrafttavern.com/forever/guides/leatherworking-specializations/).
+- The advice by class and way of playing is ours, made from these guides and from what each path creates.
+
 ## What a piece asks for
 
 Read on 2026-12-30 for `PieceCostData.lua`. Only facts were taken, no text. Nothing was tried in the game by us.
