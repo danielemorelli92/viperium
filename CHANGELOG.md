@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.144.0
+
 - **Viperium on the whole screen with the joystick**: while it has the joystick a page takes the whole screen, with large words, no side menu and no buttons of the mouse; the line of the buttons is at the foot. With the mouse nothing changes. The page leaves by itself in a fight, at a death and when the game asks something. After an invite, the roles, a loot to roll, a trade or a shared quest it comes back once answered; after a ready check, a summon, a resurrection or a duel it stays away, because one plays.
 - **Panoramica made for the joystick**: shelves of pictures and, large above them, what the chosen one is. An event that waits comes first, and X answers «Ci sono» at once when you have one role only. The other pages follow, group by group; until then they are those of the mouse, on the whole screen.
 - **Membri made for the joystick**: the names on the left and, beside them, who the chosen one is, where, what they play and craft, and the quests you share. LT and RT change the list (Online, Tank, Healer, DPS, Artigiani, Vicino a te, Missioni in comune), X writes, A opens the profile, and «Altro» looks for a name or invites to the group.
