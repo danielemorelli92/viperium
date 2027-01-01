@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.154.0
+
 - **Raid di gilda made for the joystick**: the raids with their date, the three evenings, who is in the roster, the squad for the officers and the other goals are lists turned by LT and RT. X answers the event, puts a raid in the calendar or says that you can come on an evening; giving up an evening and leaving the roster are in «Altro».
 - **Artigianato, the pages that open, made for the joystick**: an order has what there is to know on the left and the next step on the right, with X; how many is chosen with two buttons, and cancelling, extending and the way of delivery are in «Altro». A recipe has X to order it, and the profile of the artisan has one row for each profession.
 - **The guide of a profession and the page of a discovery** have the head of the joystick, with the chapters turned by LB and RB and the golden button in the corner. X starts Guidami and never stops it: that is in «Altro».
@@ -13,7 +15,8 @@
 - Only who is of the right level and has a role still free is called; the same person starting the same search again within half an hour is not news. New files: close and open the game again. Not tried in the game.
 - **Seguimi is now called Guidami**, as the guide of the professions and of the quests: one name for the window that goes along while playing. Where the two stood side by side they say what for: in Opzioni and beside the minimap there are **Guidami nelle professioni** and **Guidami nei Dungeon**. Only texts change, also in the guides of the app per PC. «Seguimi» typed in **Cerca** still finds it.
 - **Suoni, Avvisi, Feste del gioco and the page of a quest of a dungeon made for the joystick**. In Suoni and Avvisi each choice is a row: left and right change it, and a sound is heard at once; X plays it again or shows a notice to try, and the sounds of the start are in «Altro». A feast has its chapters with LB and RB; from a quest LT and RT lead to the one before and after. Every page has now its own but Diagnostica.
-
+- **Missioni, how to get there**: when the round is in another zone it begins with «Raggiungi …», which says which flight to take and from whom, or which ship or zeppelin, with the arrow to it. It closes itself on arrival. The same when you leave the zone halfway, and when a quest done in the round is handed in elsewhere. Flights you do not have are left out once you have opened the map of a flight master.
+- The round begins from where you come into the zone, and the line with its worth is no longer cut. New files: close and open the game again. Not tried in the game.
 
 ## 3.153.0
 
