@@ -647,6 +647,9 @@ PadRules.lua
 PadReserves.lua
 PadOptions.lua
 PadAnnouncements.lua
+PadRaces.lua
+PadRaceForm.lua
+PadTournaments.lua
 PadCompany.lua
 PadGroupForm.lua
 PadLoot.lua

@@ -308,12 +308,12 @@ test("the cross stops on a row that came after the page was read, and reaches th
 end)
 
 test("a page that is still of the mouse is larger on the stage, and as before without it", function()
-    local pad = start("competitions")
+    local pad = start("discord")
     local ui = pad.ui
     local zoom = pad.run.GamepadStage.zoom
-    equal(ui.competitions.pane:GetScale(), 1)
+    equal(ui.discord.pane:GetScale(), 1)
     pad.wheel.take()
-    equal(ui.competitions.pane:GetScale(), zoom)
+    equal(ui.discord.pane:GetScale(), zoom)
     ui:navigate("calendar")
     local view = ui.calendarPad
     equal(view.pane:GetScale(), 1)
@@ -327,28 +327,28 @@ test("a page that is still of the mouse is larger on the stage, and as before wi
     view:openReserves(key)
     equal(view.screen, "reserves")
     equal(view.pane:GetScale(), 1)
-    ui:navigate("competitions")
+    ui:navigate("discord")
     pad.style = 0
     pad.wheel.tick(ui)
     pad.game.client.settle()
-    equal(ui.competitions.pane:GetScale(), 1)
+    equal(ui.discord.pane:GetScale(), 1)
 end)
 
 test("what is open on the stage is not drawn from the start while nobody touches it", function()
     local pad = start("notifications")
-    local ui, Competitions = pad.ui, pad.run.CompetitionView
+    local ui, Races = pad.ui, pad.run.PadRaces
     pad.wheel.take()
     ui:navigate("competitions")
     pad.game.client.settle()
-    local was, anew = Competitions.refresh, 0
-    Competitions.refresh = function(self, quiet)
+    local was, anew = Races.refresh, 0
+    Races.refresh = function(self, quiet)
         anew = anew + (quiet and 0 or 1)
         return was(self, quiet)
     end
     for _ = 1, 3 do
         ui:refresh(false, true)
     end
-    Competitions.refresh = was
+    Races.refresh = was
     equal(anew, 0)
-    equal(ui.competitions.pane:GetScale(), pad.run.GamepadStage.zoom)
+    equal(ui.competitionsPad.pane:GetScale(), 1)
 end)

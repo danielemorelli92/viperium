@@ -435,3 +435,191 @@ test("«Dove farmare» with the joystick: LT and RT go round the areas, X leaves
     ui:show()
     assert(not farm.room.frame:IsShown(), "the map does not come back with the window")
 end)
+
+test("a race with the joystick: joined with X, its standings, and B goes back a step at a time", function()
+    local pad = start("competitions")
+    local view, core, L = pad.ui.competitionsPad, pad.game.core, pad.run.L
+    local service = core.competitions
+    local at = core.platform:serverTime()
+    service.canCreate = function()
+        return true
+    end
+    view:openForm()
+    pad.wait(0.4)
+    local form = view.raceForms.form
+    equal(pad.seen().entry, "kind")
+    assert(not form.gold:IsEnabled(), "without a title there is no race")
+    local kind = view.kind
+    pad.press("PADDRIGHT")
+    assert(view.kind ~= kind and pad.seen().entry == "kind", "right is another kind, the choice stays")
+    while view.kind ~= 5 do
+        pad.press("PADDRIGHT")
+    end
+    onto(pad, form, "title")
+    pad.press("PAD1")
+    assert(pad.run.Letters.field == view.formFields.title, "A opens the letters")
+    pad.run.Letters.write(view.formFields.title, "Corsa a piedi")
+    pad.press("PAD2")
+    equal(view.screen, "form")
+    -- What gives points: X puts it in, B comes back to the form.
+    local loot = onto(pad, form, "loot")
+    pad.press("PAD1")
+    equal(view.screen, "lootRules")
+    pad.press("PAD3")
+    equal(#view.rules.drafts[5], 1)
+    pad.press("PAD2")
+    equal(view.screen, "form")
+    equal(loot.entry, "loot")
+    local rule = onto(pad, form, "rule:" .. view.rules.drafts[5][1].id)
+    pad.press("PADDRIGHT")
+    equal(view.rules.drafts[5][1].points, 2)
+    equal(pad.seen(), rule)
+    onto(pad, form, "prize:1")
+    pad.press("PADDRIGHT")
+    equal(view.formFields.title:GetText(), "Corsa a piedi")
+    equal((view.prizeInputs:values())[1], 25)
+    local sent
+    service.create = function(_, row)
+        sent = row
+        return "competitionInvalid"
+    end
+    pad.press("PAD3")
+    equal(sent.title, "Corsa a piedi")
+    equal(sent.prizes[1], 25)
+    equal(view.screen, "form")
+    assert(form.about:GetText():find(L.competitionInvalid, 1, true), "what is wrong is beside the button")
+    pad.press("PAD2")
+    equal(view.screen, "board")
+    -- A race in progress.
+    local owner
+    for guid in pairs(core.roster.members) do
+        owner = guid ~= core.character and guid or owner
+    end
+    local event = {
+        id = ("e"):rep(16),
+        owner = owner,
+        title = "Caccia",
+        description = "",
+        prize = "",
+        start = at - 600,
+        duration = 60,
+        kind = 5,
+        zone = 0,
+        teams = 0,
+        minimum = 0,
+        maximum = 0,
+        hidden = false,
+        prizes = { 100, 50, 25 },
+        rules = { { id = 1, points = 2 } },
+    }
+    local record =
+        { event = event, players = {}, ledger = {}, index = {}, pending = {}, duels = {}, head = 0 }
+    record.players[owner] = { at = at - 700, team = 0, revision = 1 }
+    local key = pad.run.CompetitionModel.key(event)
+    core.guild.competitions[key] = record
+    local joined
+    service.join = function(_, current, team)
+        joined = { current, team }
+        record.players[core.character] = { at = at, team = team, revision = 1 }
+        return "competitionJoined"
+    end
+    view:refresh()
+    view.list.entries[1].open()
+    pad.wait(0.4)
+    equal(view.screen, "detail")
+    pad.press("PAD3")
+    equal(joined[1], record)
+    equal(view.screen, "detail")
+    assert(not view.raceCard.gold:IsShown(), "who is in has nothing golden to do")
+    pad.press("PADRSHOULDER")
+    equal(view.screen, "results")
+    pad.trigger("PADRTRIGGER")
+    equal(view.audit, true)
+    pad.press("PADLSHOULDER")
+    equal(view.screen, "detail")
+    local offered = {}
+    for _, entry in ipairs(view:more()) do
+        offered[entry[1]] = entry[2]
+    end
+    assert(offered[L.competitionLeave], "leaving is in «Altro»")
+    offered[L.competitionLeave]:Click()
+    pad.wait(0.4)
+    assert(view.confirm:IsShown(), "after the start it is asked first")
+    pad.press("PAD2")
+    assert(not view.confirm:IsShown())
+    equal(view.screen, "detail")
+    pad.press("PAD2")
+    equal(view.screen, "board")
+    pad.trigger("PADRTRIGGER")
+    equal(view.listed, "past")
+end)
+
+test("a tournament with the joystick: made, a stage by hand with its points, and closed", function()
+    local pad = start("tournaments")
+    local view, core, L = pad.ui.tournamentsPad, pad.game.core, pad.run.L
+    local service = core.competitions.tournaments
+    core.competitions.canCreate = function()
+        return true
+    end
+    service.canEdit = function()
+        return true
+    end
+    view:redraw()
+    view:addEditor("create")
+    pad.wait(0.4)
+    local form = view.formPad
+    equal(pad.seen().entry, "title")
+    view.titleInput:SetText("Coppa")
+    view:redraw()
+    onto(pad, form, "last")
+    for _ = 1, 3 do
+        pad.press("PADDRIGHT")
+    end
+    onto(pad, form, "prize:1")
+    pad.press("PADDRIGHT")
+    pad.press("PAD3")
+    equal(view.screen, "board", view.message)
+    local record = view:record()
+    equal(record.header.title, "Coppa")
+    equal(record.header.finish - record.header.first, 4 * 86400)
+    equal(view.listed, "stages")
+    view:addEditor("newStage")
+    view.titleInput:SetText("Pesca")
+    view:redraw()
+    pad.wait(0.4)
+    pad.press("PAD3")
+    equal(view.screen, "stage", view.message)
+    local function offered(caption)
+        for _, entry in ipairs(view:more()) do
+            if entry[1] == caption then
+                return entry[2]
+            end
+        end
+    end
+    offered(L.tournamentEnterPoints):Click()
+    pad.wait(0.4)
+    equal(pad.seen().entry, "add")
+    pad.press("PAD1")
+    assert(pad.run.ChoiceList.owner, "A opens the members of the guild")
+    pad.wait(0.4)
+    pad.press("PAD1")
+    local guid = next(view.scoring)
+    assert(guid, "who was chosen has a row")
+    onto(pad, form, "score:" .. guid)
+    pad.press("PADDRIGHT", "PADDRIGHT")
+    equal(pad.seen().entry, "score:" .. guid)
+    pad.press("PAD3")
+    equal(view.screen, "stage", view.message)
+    equal(view:record().stages[view.stageID].scores[guid], 3)
+    offered(L.tournamentConfirmStage):Click()
+    assert(not offered(L.tournamentEnterPoints), "a confirmed stage is closed")
+    pad.press("PAD2")
+    equal(view.screen, "board")
+    offered(L.tournamentClose):Click()
+    pad.wait(0.4)
+    assert(view.confirm:IsShown())
+    pad.press("PAD2")
+    assert(not view.confirm:IsShown() and view.screen == "board", "B keeps the tournament open")
+    pad.press("PAD2")
+    equal(view.screen, "list")
+end)

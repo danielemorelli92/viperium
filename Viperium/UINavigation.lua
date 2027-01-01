@@ -370,16 +370,16 @@ end
 
 function shown.competitions(ui, notice)
     if notice.key == "noticeCompetitionResult" then
-        ui.competitions:openResult(notice.entity)
+        ui:viewOf("competitions"):openResult(notice.entity)
     else
-        ui.competitions:open(notice.entity)
+        ui:viewOf("competitions"):open(notice.entity)
     end
 end
 
 function shown.tournaments(ui, notice)
     local record = ui.core.competitions.tournaments:get(notice.entity)
     if record then
-        ui.tournaments:select(record)
+        ui:viewOf("tournaments"):select(record)
     end
 end
 

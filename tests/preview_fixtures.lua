@@ -7788,6 +7788,21 @@ function Fixtures.views(ui, client)
         { "dove-farmare", "calendar", form = "farm" },
         { "dove-trovarlo", "calendar", form = "spots" },
         { "raid-regole-scelte", "calendar", event = { {}, "THDDDDD", "CD" }, form = "rules" },
+        { "torneo", "tournaments", form = "cup" },
+        { "torneo-tappe", "tournaments", form = "cupStages" },
+        { "torneo-tappa", "tournaments", form = "cupStage" },
+        { "torneo-punti", "tournaments", form = "cupPoints" },
+        { "torneo-modulo", "tournaments", form = "cupForm" },
+        { "gare", "competitions", form = "races" },
+        { "gara", "competitions", form = "race" },
+        { "gara-classifica", "competitions", form = "raceResults" },
+        { "gara-registro", "competitions", form = "raceAudit" },
+        { "gara-risultato", "competitions", form = "raceScore" },
+        { "gara-mancano", "competitions", form = "raceWaiting" },
+        { "gara-chiusura", "competitions", form = "raceFinal" },
+        { "gara-modulo", "competitions", form = "raceForm" },
+        { "gara-modulo-punti", "competitions", form = "raceFish" },
+        { "gara-bottino", "competitions", form = "raceLoot" },
         { "lettere", "search", typed = "Ma" },
         { "campo", "groups", typed = "gra" },
         { "note", "groups", typed = "Puntuali.", notes = true },
@@ -7915,7 +7930,7 @@ function Fixtures.views(ui, client)
                     client.settle()
                 end
                 if step.form then
-                    Fixtures.padForms[step.form](ui, nil, addon)
+                    Fixtures.padForms[step.form](ui, step, addon)
                     addon.GamepadPage.read()
                     client.settle()
                 end
@@ -8016,7 +8031,7 @@ Fixtures.padForms = {
         local places = { { map = 1434, points = points }, { map = 1446, points = { { 0.4, 0.6 } } } }
         addon.PadMap.source("Tunica di seta", {}, places, 1434, function() end)
     end,
-    reserves = function(ui, list)
+    reserves = function(ui, _, _, list)
         local view = ui.calendarPad
         view:openChapter("rules")
         view:changeRules({ raid = "onyxiasLair" })
@@ -8028,10 +8043,10 @@ Fixtures.padForms = {
         view:refresh()
     end,
     reservesMine = function(ui)
-        Fixtures.padForms.reserves(ui, "mine")
+        Fixtures.padForms.reserves(ui, nil, nil, "mine")
     end,
     reservesPeople = function(ui)
-        Fixtures.padForms.reserves(ui, "people")
+        Fixtures.padForms.reserves(ui, nil, nil, "people")
     end,
     rules = function(ui)
         ui.calendarPad:openChapter("rules")
@@ -8061,6 +8076,158 @@ Fixtures.padForms = {
         ui.calendarPad:plan("barrowDeeps")
     end,
 }
+
+-- A race of three battlegrounds: begun when `live`, otherwise over with two members
+-- who still have to play, as in `seriesViews`.
+function Fixtures.seriesRace(ui, live)
+    local core, Model = ui.core, Fixtures.context.addon.CompetitionModel
+    local at, people = core.platform:serverTime(), {}
+    for guid in pairs(core.roster.members) do
+        if guid ~= core.character then
+            people[#people + 1] = guid
+        end
+    end
+    table.sort(people)
+    table.insert(people, 1, core.character)
+    local event = {
+        id = (live and "c" or "d"):rep(16),
+        owner = core.character,
+        title = live and "Onore della settimana" or "Serata campi di battaglia",
+        description = "Si gioca anche in gruppo.",
+        prize = "",
+        created = at - 9000,
+        start = at - 7300,
+        duration = live and 240 or 120,
+        kind = Model.battleground,
+        zone = Model.anyBattleground,
+        teams = 0,
+        minimum = 0,
+        maximum = 0,
+        hidden = false,
+        matches = 3,
+        scoring = Model.scoring.best,
+        prizes = { 100, 50, 25 },
+        rules = { { id = 1, points = 1 }, { id = 2, points = 25 } },
+    }
+    local record =
+        { event = event, players = {}, ledger = {}, index = {}, pending = {}, duels = {}, head = 0 }
+    for place, results in ipairs({ { 612, 480, 733 }, { 905, 310, 655 }, { 540, 720 }, { 388 } }) do
+        record.players[people[place]] = { at = at - 8000, team = 0, revision = 1 }
+        for match, honor in ipairs(results) do
+            local sequence = #record.ledger + 1
+            local id = ("%016x"):format(sequence)
+            record.ledger[sequence] = {
+                id = id,
+                target = people[place],
+                delta = honor,
+                amount = honor,
+                rule = 1,
+                match = match,
+                source = "N",
+                at = at - 600,
+                reason = "",
+            }
+            record.index[id], record.head = sequence, sequence
+        end
+    end
+    local key = Model.key(event)
+    core.guild.competitions[key] = record
+    return key,
+        function()
+            core.guild.competitions[key] = nil
+            core.competitions.archives = nil
+        end
+end
+
+-- The pages of a race, each from `show(view, key)`.
+for name, show in pairs({
+    races = function(view)
+        view:show("board")
+    end,
+    race = function(view, key)
+        view:open(key)
+    end,
+    raceResults = function(view, key)
+        view:open(key)
+        view:show("results")
+    end,
+    raceAudit = function(view, key)
+        view:open(key)
+        view.audit = true
+        view:show("results")
+    end,
+    raceScore = function(view, key)
+        view:open(key)
+        view:openScore(view.service:get(key))
+    end,
+    raceWaiting = function(view, key)
+        view:open(key)
+        view:beginClosing(view.service:get(key))
+    end,
+    raceFinal = function(view, key)
+        view:open(key)
+        view:beginClosing(view.service:get(key))
+        view:show("final")
+    end,
+    raceForm = function(view)
+        view:openForm()
+    end,
+    raceFish = function(view)
+        view:openForm()
+        for index, id in ipairs({ 6291, 6303, 6289, 6358 }) do
+            view.rules:change(1, id, index * 2)
+        end
+        view.formFields.title:SetText("Pesca del venerdì")
+        view:refresh()
+        view:refresh()
+        view.raceForms.form.sheet.scroll:SetVerticalScroll(420)
+    end,
+    raceLoot = function(view)
+        view:openForm()
+        view.kind = 2
+        for _, id in ipairs({ 2589, 2592, 2770 }) do
+            view.rules:change(2, id, 2)
+        end
+        view:refresh()
+        view:chooseLoot()
+    end,
+}) do
+    Fixtures.padForms[name] = function(ui, step)
+        local live = name ~= "raceWaiting" and name ~= "raceFinal"
+        local key, finish = Fixtures.seriesRace(ui, live)
+        step.restore = finish
+        ui.competitionsPad.audit = nil
+        show(ui.competitionsPad, key)
+    end
+end
+
+-- The pages of the tournament of the guild, each from `show(view, record)`.
+for name, show in pairs({
+    cup = function() end,
+    cupStages = function(view)
+        view.listed = "stages"
+        view:redraw()
+    end,
+    cupStage = function(view, record)
+        view.stageID = view.service:stages(record, record.header.first, record.header.finish)[1].id
+        view:open("stage")
+    end,
+    cupPoints = function(view, record)
+        local stage = view.service:stages(record, record.header.first, record.header.finish)[1]
+        view.stageID = stage.id
+        view:openPoints(stage)
+    end,
+    cupForm = function(view)
+        view:addEditor("create")
+    end,
+}) do
+    Fixtures.padForms[name] = function(ui)
+        local view = ui.tournamentsPad
+        local record = view.service:list()[1]
+        view:select(record)
+        show(view, record)
+    end
+end
 
 --- The searches are of the character, and the others of the guild answered, or of
 --- another for a `dungeon`. Returns what puts all back.

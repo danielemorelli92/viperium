@@ -6,6 +6,7 @@
 - **Soft reserve made for the joystick**: your pieces and the places still free, the best for you, all the loot, what is reserved and who has chosen are lists turned by LT and RT. X reserves a piece or gives it up, A compares it. Who organizes chooses for another from the list of who has chosen, and B leads back.
 - **Maps made for the joystick**: the way through a dungeon has two chapters, «Percorso» with the ways and the advice in words and «Mappe» with one map at a time, large. LT and RT go from a stop to the next, also on another map, and beside it there is how to get there, what to mind, the quests done there and the way to what to do against the boss. «Dove farmare» and the map of where a piece is found take the whole screen: LB and RB turn the zones, LT and RT the areas of the lap, X leads there.
 - **Annunci made for the joystick**: a list with the whole text beside it. New files: close and open the game again. Not tried in the game yet.
+- **Gare and Tornei made for the joystick**: the races on and over are lists turned by LT and RT, with the sheet of the chosen one. A race has «La gara» and «Classifica» as chapters in the bar; X does what comes next (take part, enter a result, close). Its form, the points, the prizes, the loot that counts, a result by hand and the closing have one row for each choice. A tournament has «Classifica» and «Tappe», and who organizes finds the points, the sources and a new stage in «Altro». Closing and removing ask first. New files: close and open the game again. Not tried in the game yet.
 
 ## 3.150.0
 
