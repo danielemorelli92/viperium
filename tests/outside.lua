@@ -477,6 +477,10 @@ test("the last place taken stops the search of the guild", function()
     equal(a.outside.finished, nil)
     source.party[4] = outsider(4, "Person 4", "DAMAGER")
     a.outside.members = nil
+    a.outside:tick(a.platform:serverTime())
+    -- The search stays a moment for who took the last place.
+    equal(a.outside.finished, nil)
+    world:step(13)
     equal(a.outside:tick(a.platform:serverTime()), true)
     equal(#a.outside.finished.people, 5)
     equal(a.groups:get(key), nil)
@@ -848,4 +852,88 @@ test("a role the client refuses is asked again only by a choice", function()
     a.groups:chooseRoles(2)
     rounds(world, { a }, 15)
     equal(#set, 2)
+end)
+
+test("who takes the last place gets the role too, whoever sees the party first", function()
+    local world = World.new()
+    local cores, sources = {}, {}
+    for index, name in ipairs({ "Author", "Bea", "Carla", "Dino", "Elio" }) do
+        cores[index], sources[index] = player(world, name, index == 1 and 1 or 6)
+    end
+    world:step(6)
+    local key = start(cores[1], 2)
+    world:step(6)
+    for index, role in ipairs({ false, 1, 4, 4, 4 }) do
+        if role then
+            cores[index].groups:setInterest(key, true, role)
+        end
+    end
+    world:step(6)
+    local function party(count)
+        for index = 1, count do
+            sources[index].party = {}
+            for other = 1, count do
+                if other ~= index then
+                    table.insert(sources[index].party, mate(cores[other], "DAMAGER"))
+                end
+            end
+        end
+    end
+    party(4)
+    rounds(world, cores, 3)
+    local set = roles(cores[5], sources[5])
+    cores[5].platform.api.UnitGroupRolesAssigned = function()
+        return "NONE"
+    end
+    party(5)
+    rounds(world, { cores[1] }, 2)
+    rounds(world, { cores[5] }, 2)
+    equal(table.concat(set, ","), "player=DAMAGER")
+    rounds(world, cores, 14)
+    equal(cores[5].groups:get(key), nil)
+end)
+
+test("a role changed by hand outlives a loading screen and another leader", function()
+    local world = World.new()
+    local a, aParty = player(world, "Author", 1)
+    local b, bParty = player(world, "Bea", 6)
+    world:step(6)
+    local key = start(a, 2)
+    world:step(6)
+    b.groups:setInterest(key, true, 1)
+    world:step(6)
+    aParty.party, bParty.party = { mate(b, "TANK") }, { mate(a, "HEALER") }
+    local set, byHand = roles(a, aParty)
+    rounds(world, { a }, 3)
+    equal(table.concat(set, ","), "player=HEALER")
+    byHand("DAMAGER")
+    a.outside:reset()
+    rounds(world, { a }, 10)
+    equal(#set, 1)
+    -- Bea sees the role of the author, then leads when it has changed.
+    local leads = false
+    b.platform.api.UnitIsGroupLeader = function()
+        return leads
+    end
+    local led = roles(b, bParty)
+    rounds(world, { b }, 3)
+    bParty.party[1].role, leads = "DAMAGER", true
+    rounds(world, { b }, 12)
+    equal(table.concat(led, ","), "player=TANK")
+end)
+
+test("where the client hides the choice of a role the addon asks nothing", function()
+    local world = World.new()
+    local a, source = player(world, "Author", 1, { party = { outsider(1, "Kaelis Thorne", "DAMAGER") } })
+    world:step(6)
+    start(a, 2)
+    local set = roles(a, source)
+    a.platform.api.CanShowSetRoleButton = function()
+        return false
+    end
+    rounds(world, { a }, 5)
+    equal(#set, 0)
+    a.platform.api.CanShowSetRoleButton = nil
+    rounds(world, { a }, 2)
+    equal(#set, 1)
 end)

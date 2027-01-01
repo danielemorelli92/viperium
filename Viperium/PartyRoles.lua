@@ -69,6 +69,14 @@ local function allowed(platform, unit, bit)
     return not ok or platform:plain(can[bit]) ~= false
 end
 
+-- Whether roles can be set now: the menu of the game asks the same.
+local function settable(platform)
+    local api = platform.api
+    return type(api.UnitSetRole) == "function"
+        and platform:read(api.CanShowSetRoleButton) ~= false
+        and platform:read(api.HasLFGRestrictions) ~= true
+end
+
 function Search:alignRoles(at)
     local platform, state = self.platform, self.partyRoles
     local api, me, party = platform.api, self.core.character, self:party()
@@ -77,7 +85,7 @@ function Search:alignRoles(at)
             self:forgetPartyRoles()
         end
         return
-    elseif type(api.UnitSetRole) ~= "function" or platform:inCombat() or not self.core:verified() then
+    elseif platform:inCombat() or not settable(platform) or not self.core:verified() then
         return
     end
     at = at or platform:serverTime()
@@ -88,7 +96,7 @@ function Search:alignRoles(at)
     local now, units = self:now(), { [me] = "player" }
     local leads = platform:read(api.UnitIsGroupLeader, "player") == true
     for _, person in ipairs(party) do
-        units[person.guid] = leads and person.member and person.unit or nil
+        units[person.guid] = person.member and person.unit or nil
     end
     local people = self.core.groups:people(key)
     local seats = Signal.seat(people)
@@ -104,12 +112,12 @@ function Search:alignRoles(at)
             bit = words[person.roles] and person.roles
         end
         if unit and bit then
-            self:alignRole(unit, person.guid, bit, own, now)
+            self:alignRole(unit, person.guid, bit, own, leads, now)
         end
     end
 end
 
-function Search:alignRole(unit, guid, bit, own, now)
+function Search:alignRole(unit, guid, bit, own, leads, now)
     local platform, state = self.platform, self.partyRoles
     local assigned = platform:read(platform.api.UnitGroupRolesAssigned, unit)
     if assigned == nil then
@@ -119,6 +127,9 @@ function Search:alignRole(unit, guid, bit, own, now)
         if own then
             state.asked = nil
         end
+        return
+    elseif not own and not leads then
+        -- Only looked at: who leads later does not undo what was changed by hand.
         return
     elseif own and state.asked and now >= state.asked + answerTime then
         -- Asked and nothing changed: only a choice of the player asks again.

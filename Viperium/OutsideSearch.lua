@@ -11,9 +11,13 @@ addon.OutsideSearch = Search
 -- told how many places they hold.
 local actionPause, publishTimeout = 2, 6
 local inviteLife = 90
+-- How long a search outlives its last place: who took it still reads the own role
+-- there, and who leads waits for that (PartyRoles).
+local settling = 12
 
 function Search.new(core)
     local self = setmetatable({ core = core, platform = core.platform }, Search)
+    self:forgetPartyRoles()
     self:reset()
     return self
 end
@@ -25,8 +29,9 @@ function Search:reset()
     self.asked, self.heldRoles = {}, {}
     self.chats = {}
     self.publishing, self.refused, self.finished = nil, nil, nil
-    self.members, self.membersAt, self.size = nil, nil, nil
-    self:forgetPartyRoles()
+    self.members, self.membersAt, self.size, self.fullAt = nil, nil, nil, nil
+    -- The roles already given stay known: this happens at a loading screen too, and
+    -- a role changed by hand must outlive it. They end with the party.
 end
 
 --- The game's group finder, when this client has it.
@@ -518,15 +523,16 @@ function Search:tick(at)
     if key then
         local row = self.core.groups:get(key)
         self:announce(key, row)
-        -- The last place was taken now: the guild stops being asked.
+        -- The last place was taken: the guild stops being asked.
         if party == Model.partySize and self.size and self.size < party then
+            self.fullAt = self.fullAt or now
             local people, name = self.core.groups:people(key), self.core.groups:label(row)
-            if self.core.groups:withdraw(key) == "signalWithdrawn" then
+            if now >= self.fullAt + settling and self.core.groups:withdraw(key) == "signalWithdrawn" then
                 self.finished = { key = key, row = row, name = name, people = people }
                 self.key, self.watched, changed = nil, nil, true
             end
         else
-            self.size = party
+            self.size, self.fullAt = party, nil
         end
     end
     if self.finished and party < Model.partySize then

@@ -1075,6 +1075,7 @@ Automated: `tests/outside.lua`. On Forever: **NOT RUN**. Close and open the game
 3. Change the own role from the menu of the game: it stays. Choose a role again in Compagni: the party follows.
 4. With an older addon on A and B as leader: about six seconds later B's client sets A's role.
 5. Somebody leaves the party: the place is free again for everybody.
+6. The fifth enters: the role is set like for the others, and about twelve seconds later the search closes by itself.
 
 ## The windows that follow step by step, new look (2026-12-28, NOT RUN)
 
