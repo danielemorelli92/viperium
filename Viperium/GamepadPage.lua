@@ -267,8 +267,9 @@ local function rows(found)
         return (a:GetTop() or 0) > (b:GetTop() or 0)
     end)
     local near = chapters
+    local view = Page.ui.activeView
     if tabbed() then
-        if near then
+        if near or view and view.farTabs then
             far = far or Page.ui.tabStrip
         else
             near = Page.ui.tabStrip
@@ -284,7 +285,8 @@ end
 
 -- The golden button of the page is pressed by X from anywhere, so the cross
 -- does not stop there. Where each row has its own they are stops as the others,
--- and X presses the one of the chosen row.
+-- and X presses the one of the chosen row. Among the answers of a page, which are
+-- in sight all together (`inSight`), it is a stop too.
 local function golden(found)
     Page.gold = nil
     local pad = ownPad()
@@ -299,7 +301,10 @@ local function golden(found)
         end
     end
     if count == 1 then
-        local stop = table.remove(found.stops, only)
+        local stop = found.stops[only]
+        if not stop.control.inSight then
+            table.remove(found.stops, only)
+        end
         Page.gold, Page.goldIn = stop.control, stop.scroll
         if not found.stops[1] then
             found.stops[1] = stop
@@ -940,7 +945,6 @@ local function turn(bar, step)
     else
         turnPlaces(bar, step)
     end
-    Page.past = {}
     after()
 end
 

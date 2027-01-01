@@ -5,6 +5,11 @@
 - **Seguimi in Dire Maul, map from close up**: it shows the room of the boss and the last stretch of the way, with the ramp of Lethtendris drawn; **Tutta** goes back to the whole floor. Not tried in the game.
 - **The game's own maps of the dungeons**, chosen on 2026-12-31, never showed: the addon asked the client for them in a way that Forever does not answer. Now they are asked by file, in the guides and in Seguimi. Not tried in the game.
 
+## 3.149.0
+
+- **The page of an event and of a search made for the joystick**: what there is to know on the left, which scrolls, and the answers on the right, all in sight. X says «Ci sono» or «Mi interessa», the roles are turned with the cross, and after an answer the choice stays on it. An event has «Risposte» as a chapter in the bar (LB and RB), by role, where who organizes invites with X and gives the places from «Altro»; the reserves of a raid and their rules follow, still as with the mouse. Who searches has a button to invite each one who answered. To edit, end, cancel or give up there is «Altro». New files: close and open the game again.
+- **A profile, a reputation and Classe made for the joystick**: who or what it is about with its picture over the whole width, the chapters in the bar turned by LB and RB, no bars at the side. X writes to a member; inviting, ordering and comparing are in «Altro», as «In Panoramica» for a reputation and «Cambia build» for a class. LT and RT go from one member or reputation to the next, and in Classe from PvE to PvP and to the class quests. New files: close and open the game again.
+
 ## 3.148.0
 
 - **The other pages are larger with the joystick**: until each has a version of its own, the pages of the mouse are shown a third larger on the whole screen, and so are the page of an event, of a search and of a member. Notifiche, Gare, Scaglie and Accessi da sbloccare keep their texts apart when there is little room. Not tried in the game yet.

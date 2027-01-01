@@ -5,7 +5,7 @@ local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
 local Profile, Directory = addon.Profile, addon.MemberDirectory
 local colors, display, setText = Theme.colors, Widgets.display, Theme.setText
 local ProfileView = addon.ProfileView
-local segmentTop, line = ProfileView.ui.segmentTop, Theme.textLine
+local line = Theme.textLine
 local observedLine = ProfileView.ui.observedLine
 
 local lineHeight, columnGap, splitWidth = 32, 32, 600
@@ -43,7 +43,7 @@ end
 function ProfileView:buildSummary()
     self.scroll = Widgets.scrollFrame(self.pane)
     self.scroll:ClearAllPoints()
-    self.scroll:SetPoint("TOPLEFT", 0, -segmentTop - 46)
+    self.scroll:SetPoint("TOPLEFT", 0, -self.top - 4)
     self.scroll:SetPoint("BOTTOMRIGHT", -14, 0)
     self.summary = self.scroll
     local content = self.scroll.content

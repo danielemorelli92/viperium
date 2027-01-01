@@ -318,6 +318,9 @@ test("a page that is still of the mouse is larger on the stage, and as before wi
     local view = ui.calendarPad
     equal(view.pane:GetScale(), 1)
     view:openEvent(next(pad.game.core.calendar:data()))
+    equal(view.pane:GetScale(), 1)
+    view:openForm()
+    equal(view.screen, "form")
     equal(view.pane:GetScale(), zoom)
     view:openBoard()
     equal(view.pane:GetScale(), 1)
@@ -328,7 +331,7 @@ test("a page that is still of the mouse is larger on the stage, and as before wi
     equal(ui.competitions.pane:GetScale(), 1)
 end)
 
-test("an open event on the stage is not drawn from the start while nobody touches it", function()
+test("what is open on the stage is not drawn from the start while nobody touches it", function()
     local pad = start("notifications")
     local ui, Calendar = pad.ui, pad.run.CalendarView
     pad.wheel.take()
@@ -340,6 +343,12 @@ test("an open event on the stage is not drawn from the start while nobody touche
         anew = anew + (quiet and 0 or 1)
         return was(self, quiet)
     end
+    for _ = 1, 3 do
+        ui:refresh(false, true)
+    end
+    equal(anew, 0)
+    ui.calendarPad:openForm()
+    anew = 0
     for _ = 1, 3 do
         ui:refresh(false, true)
     end

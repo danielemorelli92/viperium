@@ -6,7 +6,9 @@ local _, addon = ...
 -- everything; only the pictures to choose from are its own (PadShelves.lua).
 --
 -- A page gives opened() (whether the view of the mouse shows more than the
--- choice), draw() and, when LT and RT turn its groups, turn(key).
+-- choice), draw() and, when LT and RT turn its groups, turn(key). With head() what
+-- is opened has the head of a page of the joystick too (PadCover.lua), and bare(on)
+-- takes that of the mouse away.
 local Gallery = { overMouse = true }
 Gallery.__index = Gallery
 addon.PadGallery = Gallery
@@ -26,9 +28,18 @@ function Gallery:settle()
     local inside, mouse = self:opened(), self.mouse
     local changed = self.inside ~= inside
     self.inside, self.signed = inside, not inside
-    self.shelves.pane:SetShown(not inside)
-    mouse.pane:SetScale(addon.GamepadStage.zoom)
+    if self.shelves then
+        self.shelves.pane:SetShown(not inside)
+    end
     mouse.pane:SetShown(inside)
+    if not self.cover then
+        mouse.pane:SetScale(addon.GamepadStage.zoom)
+    elseif inside then
+        self:bare(true)
+        changed = self.cover:dress(self:head()) or changed
+    else
+        self.cover.sheet.pane:Hide()
+    end
     if not inside then
         self:draw()
     elseif changed then
@@ -49,7 +60,15 @@ function Gallery.new(class, core, frame, heading, mouse)
     -- The picture of the page goes under the bar, which belongs to the window.
     pane:SetFrameLevel(frame:GetFrameLevel() or 1)
     local self = setmetatable({ core = core, pane = pane, mouse = mouse, signed = true }, class)
-    self.shelves = addon.PadShelves.new(core, pane, heading)
+    if self.draw then
+        self.shelves = addon.PadShelves.new(core, pane, heading)
+    end
+    if self.head then
+        self.cover = addon.PadCover.new(core, pane, heading, mouse.pane, function(chapter)
+            self:show(chapter)
+            self:settle()
+        end, self.under)
+    end
     if self.turn then
         self.shelves:turning(function(key)
             self:turn(key)
@@ -71,6 +90,10 @@ function Gallery.new(class, core, frame, heading, mouse)
     end
     pane:SetScript("OnHide", function()
         mouse.pane:Hide()
+        if self.cover and self.cover.dressed then
+            self.cover:undress()
+            self:bare(false)
+        end
     end)
     return self
 end
@@ -157,8 +180,53 @@ function Gallery:subject(file)
     return self.subjects[file]
 end
 
+function Reputations:show(chapter)
+    self.mouse:show(chapter)
+end
+
+-- The view of the mouse is made a little at a time: there may be nothing yet.
+function Reputations:bare(on)
+    local guide = self.mouse.guide
+    if guide then
+        if not self.faded then
+            self.faded = true
+            self.cover:scrolls(guide.scroll, guide.rewards.scroll, guide.rewards.cardScroll)
+        end
+        guide:bare(on)
+    end
+end
+
+function Reputations:head()
+    local guide = self.mouse.guide
+    local status, Detail = guide and guide.status, addon.ReputationDetailView
+    if not status then
+        return { title = "" }
+    end
+    local faction, missing = status.faction, Detail.missing(status)
+    local standing = status.known and Detail.ui.standingName(status.rank) or L.reputationUnknown
+    return {
+        title = faction.name,
+        text = missing ~= "" and standing .. " · " .. missing or standing,
+        about = L.reputationGuide[faction.id].summary,
+        subject = self:subject(addon.Art.reputationFile(faction.id)),
+        fraction = status.complete and 1 or status.known and status.progress or 0,
+        chapters = Detail.chapters(status),
+        chapter = guide.chapter,
+    }
+end
+
+--- «Altro» puts the guide in Panoramica, or takes it away.
+function Reputations:more()
+    local id = self.inside and self.mouse.selected
+    return id and self.following(addon.Guides.id("reputation", id)) or {}
+end
+
 function Reputations.new(core, frame, heading, mouse)
-    return Gallery.new(Reputations, core, frame, heading, mouse)
+    local self = Gallery.new(Reputations, core, frame, heading, mouse)
+    self.following = addon.PadParts.following(core, self.pane, function()
+        addon.GameWindows.ui:openTab("overview")
+    end)
+    return self
 end
 
 -- Scoperte ---------------------------------------------------------------------------

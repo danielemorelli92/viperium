@@ -34,6 +34,39 @@ L.releaseBlocked =
 -- is in CHANGELOG.md.
 L.releaseChanges = {
     {
+        version = "3.149.0",
+        {
+            "calendar",
+            "new",
+            "Un evento con il joystick",
+            "Cosa serve sapere a sinistra, le risposte a destra sempre in vista. X risponde, le risposte degli altri sono un capitolo.",
+        },
+        {
+            "groups",
+            "new",
+            "Una ricerca con il joystick",
+            "Stessa pagina degli eventi: X dice che ti interessa, il ruolo si sceglie con la croce.",
+        },
+        {
+            "members",
+            "new",
+            "Il profilo con il joystick",
+            "Ritratto a tutta larghezza e capitoli con LB e RB. X scrive, LT e RT passano da un membro all'altro.",
+        },
+        {
+            "reputations",
+            "new",
+            "Una reputazione con il joystick",
+            "Immagine in grande e capitoli con LB e RB. LT e RT passano da una reputazione all'altra.",
+        },
+        {
+            "classGuide",
+            "new",
+            "Classe con il joystick",
+            "I capitoli con LB e RB, da PvE a PvP con LT e RT. La build si cambia da «Altro».",
+        },
+    },
+    {
         version = "3.148.0",
         {
             "goals",

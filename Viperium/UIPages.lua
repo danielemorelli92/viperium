@@ -58,6 +58,7 @@ local padViews = {
     treasury = addon.PadScales,
     guildBoard = addon.PadBoard,
     crafting = addon.PadCrafting,
+    classGuide = addon.PadClass,
     reputations = addon.PadReputations,
     collection = addon.PadDiscoveries,
     rewardRecipeMaterials = addon.PadProfessions,
