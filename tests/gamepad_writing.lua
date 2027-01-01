@@ -352,22 +352,3 @@ test("the search of the members lights the letters that go on, and opens one fro
     rows[1].open()
     equal(view.memberGuid, first.guid)
 end)
-
-test("LT and RT go through the stops of a round", function()
-    local pad = start()
-    pad.ui:show()
-    pad.ui:navigate("rewardExperience")
-    pad.game.client.settle()
-    pad.wheel.take()
-    local view = pad.ui.activeView
-    local page, chosen = view.tour, nil
-    local Theme = pad.run.Theme
-    for index = 1, 2 do
-        page.rows[index] = Theme.tableRow(page.scroll.content, function()
-            chosen = index
-        end)
-    end
-    Theme.selectRow(page.rows[1], true)
-    assert(page.scroll.far and page.scroll.turn(1))
-    equal(chosen, 2)
-end)

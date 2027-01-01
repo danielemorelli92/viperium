@@ -932,7 +932,7 @@ function View:draw()
     if roll.phase == "open" and not self.started then
         self.started = true
         if face == "choose" then
-            addon.NoticeCard.sound(self.core)
+            addon.Sounds.play(self.core, "loot")
             addon.GamepadKeys.shake(self.core)
         end
     end

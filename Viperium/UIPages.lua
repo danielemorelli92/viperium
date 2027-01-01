@@ -34,6 +34,7 @@ local pageViews = {
     collection = addon.CollectionView,
     notifications = addon.InboxView,
     notificationSettings = addon.InboxView,
+    sounds = addon.SoundView,
     announcements = addon.AnnouncementsView,
     discord = addon.DiscordView,
     publicCopies = addon.PublicRelayView,
@@ -57,11 +58,20 @@ local padViews = {
     search = addon.PadSearch,
     treasury = addon.PadScales,
     guildBoard = addon.PadBoard,
+    announcements = addon.PadAnnouncements,
+    competitions = addon.PadRaces,
+    tournaments = addon.PadTournaments,
+    options = addon.PadOptions,
     crafting = addon.PadCrafting,
     classGuide = addon.PadClass,
     reputations = addon.PadReputations,
     collection = addon.PadDiscoveries,
     rewardRecipeMaterials = addon.PadProfessions,
+    rewardExperience = addon.PadQuests,
+    recruiting = addon.PadRecruit,
+    discord = addon.PadDiscord,
+    rewardAccess = addon.PadAccess,
+    recipeExchange = addon.PadRecipes,
 }
 
 -- The form of a request for an expedition, in "Cerca compagni".
@@ -473,6 +483,9 @@ function makers.calendar(ui, make)
         lootRecord = function()
             ui.lootDesk:open("record")
         end,
+        upgrade = function(id)
+            ui:navigate("upgrades", nil, { id = id })
+        end,
     })
 end
 
@@ -598,8 +611,10 @@ function makers.notifications(ui, make)
     )
 end
 
-function makers.notificationSettings(_, make)
-    return make(nil, "settings")
+function makers.notificationSettings(ui, make)
+    return make(nil, "settings", function()
+        ui:navigate("sounds")
+    end)
 end
 
 function makers.discord(ui, make)
@@ -607,6 +622,8 @@ function makers.discord(ui, make)
         ui:openLink(channel)
     end, function()
         return ui.managesLinks
+    end, function(guid)
+        ui:openMember(guid)
     end)
 end
 
@@ -697,6 +714,11 @@ end
 --- The view on screen for a page, if it was made: with the joystick its own.
 function UI:viewOf(name)
     return self[viewName(self, name)] or self[name]
+end
+
+--- The same, made if nobody opened it yet.
+function UI:readyView(name)
+    return self:pageView(viewName(self, name))
 end
 
 function UI:refreshPage(quiet)

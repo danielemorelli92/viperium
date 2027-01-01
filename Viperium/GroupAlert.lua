@@ -478,7 +478,7 @@ local function call(self, record)
         record.heard = true
         if self.answered == 0 then
             addon.GamepadKeys.shake(self.core)
-            Parts.call(self.core)
+            Parts.call(self.core, record.notice)
         end
     end
 end

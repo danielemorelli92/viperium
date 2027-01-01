@@ -3,8 +3,8 @@ local L, Theme, Widgets, Art = addon.L, addon.Theme, addon.Widgets, addon.Art
 local Model, Needs = addon.SignalModel, addon.GroupNeeds
 
 -- What the group board, the search window and the proposal card share: who is
--- looking, the five places of a dungeon group, the picture of a search and
--- its sounds.
+-- looking, the five places of a dungeon group and the picture of a
+-- search.
 local Parts = {}
 addon.GroupParts = Parts
 
@@ -601,41 +601,13 @@ function Parts.gain(item, dual)
     return percent or ""
 end
 
--- The first sound of the list this client has. They come from the game: the
--- queue, an application received.
-local sounds = {
-    queue = { "PVP_ENTER_QUEUE", "UI_GROUP_FINDER_RECEIVE_APPLICATION", "IG_PLAYER_INVITE" },
-    interest = { "UI_GROUP_FINDER_RECEIVE_APPLICATION", "READY_CHECK", "IG_PLAYER_INVITE" },
-    leave = { "IG_MAINMENU_OPTION_CHECKBOX_OFF", "IG_MAINMENU_OPTION_CHECKBOX_ON" },
-}
-
---- Group sounds are on unless the player turned them off in the settings.
-function Parts.soundsOn(settings)
-    return (settings and addon.Notifications.preferences(settings) or {}).groupSounds ~= false
-end
-
---- A search of the guild calls the player: its sound, and the icon of the game
---- that flashes in the bar of Windows while the game is behind another window.
-function Parts.call(core)
-    if Parts.soundsOn(core.settings) then
-        addon.NoticeCard.sound(core)
-    end
+--- A search of the guild calls the player: the sound of its category, and the icon
+--- of the game that flashes in the bar of Windows while the game is behind
+--- another window.
+function Parts.call(core, notice)
+    addon.Sounds.play(core, addon.Notifications.category(notice))
     local prefs = core.settings and addon.Notifications.preferences(core.settings) or {}
     if prefs.groupFlash ~= false then
         core.platform:read(core.platform.api.FlashClientIcon)
-    end
-end
-
-function Parts.sound(core, name)
-    local api = core.platform.api
-    if not Parts.soundsOn(core.settings) or not api.SOUNDKIT then
-        return
-    end
-    for _, kit in ipairs(sounds[name]) do
-        local id = api.SOUNDKIT[kit]
-        if type(id) == "number" then
-            core.platform:read(api.PlaySound, id)
-            return kit
-        end
     end
 end

@@ -103,7 +103,8 @@ test("saved notice preferences migrate once without losing explicit choices", fu
     equal(prefs.competitionPoints, nil)
     equal(prefs.bottom, true)
     equal(prefs.duration, 8)
-    equal(prefs.sound, true)
+    -- The three switches of the sounds are now choices (tests/sounds.lua).
+    equal(prefs.sound, nil)
     equal(legacy.noticeMode, "center")
     -- A second run and later explicit changes are stable.
     prefs.recipes = nil
@@ -256,37 +257,4 @@ test("the cards keep the place and size of the player and earlier choices", func
     x, y = Card.dragged(400, 200, 80, 1600, 1000, 100)
     equal(x, -0.25)
     equal(y, -0.44)
-end)
-
-test("a notice makes one quiet sound unless it is turned off", function()
-    local Card, played, now = addon.NoticeCard, {}, 100
-    local core = {
-        settings = {},
-        platform = {
-            api = {
-                PlaySound = function(id)
-                    played[#played + 1] = id
-                end,
-                SOUNDKIT = { UI_BNET_TOAST = 7, MAP_PING = 8 },
-            },
-            time = function()
-                return now
-            end,
-            read = function(_, call, ...)
-                return call(...)
-            end,
-        },
-    }
-    equal(Card.sound(core), "UI_BNET_TOAST")
-    equal(Card.sound(core), nil)
-    now = 120
-    equal(Card.sound(core), "UI_BNET_TOAST")
-    core.settings.noticePreferences = { sound = false }
-    now = 140
-    equal(Card.sound(core), nil)
-    equal(#played, 2)
-    -- The race sounds followed the old switch and now have their own.
-    equal(addon.RaceHud.soundsOn({}), false)
-    equal(addon.RaceHud.soundsOn({ sound = true }), true)
-    equal(addon.RaceHud.soundsOn({ sound = true, raceSounds = false }), false)
 end)

@@ -71,7 +71,8 @@ View.ui = {
     showAction = showAction,
 }
 
-function View.new(core, parent, heading)
+--- `class` is the page of who plays with the joystick, made on this one.
+function View.new(core, parent, heading, class)
     local pane = CreateFrame("Frame", nil, parent)
     pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -10)
     pane:SetPoint(
@@ -87,7 +88,7 @@ function View.new(core, parent, heading)
         parent = parent,
         stagePage = 1,
         standingPage = 1,
-    }, View)
+    }, class or View)
     self.dates = DatePicker.new(pane, core.platform)
     self.content = panel(pane)
     self.status = Theme.text(pane, "meta", colors.goldTitle)

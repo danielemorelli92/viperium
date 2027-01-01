@@ -60,8 +60,24 @@ local function build()
     Theme.roundLine(over, colors.frame)
     menu.scroll = Widgets.scrollFrame(menu)
     Theme.styleScrollBar(menu.scroll)
+    -- On the whole screen there is no bar: the last row fades when others follow.
+    menu.fade = over:CreateTexture(nil, "OVERLAY")
+    menu.fade:SetPoint("BOTTOMLEFT", 2, 2)
+    menu.fade:SetPoint("BOTTOMRIGHT", -2, 2)
+    menu.fade:SetHeight(List.row * 1.4)
+    Theme.gradient(menu.fade, colors.flyout, { colors.flyout[1], colors.flyout[2], colors.flyout[3], 0 })
+    menu.scroll:HookScript("OnVerticalScroll", List.follow)
     screen:Hide()
     List.screen, List.menu, List.rows = screen, menu, {}
+end
+
+--- Whether more of it is under what is shown.
+function List.follow()
+    local menu = List.menu
+    local below = menu.scroll.content:GetHeight()
+        - (menu.scroll:GetVerticalScroll() or 0)
+        - (menu.scroll:GetHeight() or 0)
+    menu.fade:SetShown(menu.scroll.ScrollBar:GetAlpha() == 0 and below > 4)
 end
 
 local function pick(row)
@@ -100,6 +116,7 @@ local function rowAt(index)
     row.label:SetJustifyH("LEFT")
     row.label:SetWordWrap(false)
     row:SetScript("OnClick", pick)
+    row.verb = addon.L.gamepadPage.choose
     List.rows[index] = row
     return row
 end
@@ -145,11 +162,18 @@ function List.show(control)
     for index = #entries + 1, #List.rows do
         List.rows[index]:Hide()
     end
-    width = math.min(width, List.widest)
+    -- On the whole screen, for the joystick, as large as the rest of the page.
+    local stage = addon.GamepadStage
+    local zoom = home == addon.GameWindows.ui.frame and addon.GameWindows.ui.stage and stage.zoom or 1
+    -- A row of a form opens it over what stands beside the rows (PadForm.lua).
+    local over = zoom > 1 and control.listOver
+    menu:SetScale(zoom)
+    width = over and over:GetWidth() / zoom or math.min(width / zoom, List.widest)
     local height = #entries * List.row
-    local visible = math.min(height, List.tallest)
+    local visible = math.min(height, over and over:GetHeight() / zoom - 8 or List.tallest)
     -- Room for the scroll bar only when there is one.
-    local bar = height > visible and 24 or 4
+    local bar = height > visible and zoom == 1 and 24 or 4
+    menu.scroll.ScrollBar:SetAlpha(zoom == 1 and 1 or 0)
     screen:SetParent(home)
     screen:SetFrameStrata("FULLSCREEN_DIALOG")
     screen:ClearAllPoints()
@@ -157,7 +181,7 @@ function List.show(control)
     menu:SetFrameLevel((screen:GetFrameLevel() or 1) + 5)
     menu:SetSize(width, visible + 8)
     menu:ClearAllPoints()
-    menu:SetPoint("TOPLEFT", control, "BOTTOMLEFT", 0, -2)
+    menu:SetPoint("TOPLEFT", over or control, over and "TOPLEFT" or "BOTTOMLEFT", 0, over and 0 or -2)
     menu.scroll:ClearAllPoints()
     menu.scroll:SetPoint("TOPLEFT", 4, -4)
     menu.scroll:SetPoint("BOTTOMRIGHT", -bar, 4)
@@ -170,6 +194,7 @@ function List.show(control)
             math.max(0, math.min(height - visible, (first or 0) * List.row - visible / 2))
         )
     end
+    List.follow()
 end
 
 function List.close()

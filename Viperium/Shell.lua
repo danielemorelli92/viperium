@@ -101,6 +101,7 @@ Shell.groups = {
         pages = {
             "options",
             "notificationSettings",
+            "sounds",
             "diagnostics",
             "publicCopies",
             "administration",
@@ -240,7 +241,8 @@ local function pageVisible(ui, page, group, memberAccess, adminVisible)
         -- Nothing to earn at the last level; a link to a quest still opens it.
         local platform = ui.core.platform
         local level = platform:read(platform.api.UnitLevel, "player")
-        local linked = ui.rewardExperience and ui.rewardExperience.questLink
+        local view = ui:viewOf("rewardExperience")
+        local linked = view and view.questLink
         if addon.isInteger(level, 60, 65535) and not linked then
             return false
         end

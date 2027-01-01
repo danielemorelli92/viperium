@@ -162,6 +162,10 @@ function Picker:build()
     local shade = Theme.rectangle(pane, { 0, 0, 0, 0.55 })
     shade:SetAllPoints()
     local card = Theme.dialog(pane, "")
+    if self.host.solid then
+        -- The larger words of a page for the joystick would show through it.
+        Theme.roundGround(card, Theme.colors.flyout):SetDrawLayer("BACKGROUND", -1)
+    end
     local width = 7 * cellWidth + 6 * cellGap + 2 * Theme.sizes.dialogPadding
     card:SetSize(width, Theme.sizes.panelHeader + 48 + 6 * (cellHeight + cellGap) + 50)
     card:SetPoint("CENTER")
@@ -177,6 +181,12 @@ function Picker:build()
     end)
     self.next:SetPoint("RIGHT", -6, 0)
     self.previous:SetPoint("RIGHT", self.next, "LEFT", -4, 0)
+    -- With the joystick LB and RB turn the months (GamepadPage.lua).
+    card.header.views = true
+    function card.header.turn(step)
+        self:move(step)
+        return true
+    end
     for index, name in ipairs(L.calendarWeekdays) do
         local weekday = Theme.text(body, "label", Theme.colors.muted)
         weekday:SetPoint("TOPLEFT", (index - 1) * (cellWidth + cellGap), 0)
@@ -259,6 +269,9 @@ function Picker:refresh()
         if shown then
             Theme.setText(cell, tostring(number))
             local chosen, today = civil == self.active.civilDay, civil == self.today
+            if chosen then
+                self.pane.begin = cell
+            end
             cell.fill:SetColorTexture(unpack(chosen and Theme.colors.selected or Theme.colors.well))
             Theme.setOutline(
                 cell.edges,

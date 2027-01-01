@@ -390,6 +390,8 @@ function Parts.confirm(parent)
     box.text:SetWordWrap(true)
     box.text:SetJustifyV("TOP")
     box.card, box.buttons = card, {}
+    -- With the joystick always from the first answer.
+    box.fresh = true
     for index = 1, 3 do
         box.buttons[index] = Theme.actionButton(card.body, "secondary", "", 120, function()
             local action = box.actions[index]

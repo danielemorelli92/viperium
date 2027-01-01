@@ -594,10 +594,9 @@ do
     assert(start() == "1,2", "the next one where the first is missing")
     assert(start(true) == "1,2", "alone too")
     local style = runtime.NoticeCard.style(stage.core, true)
-    local chosen = style.sound
-    style.sound = false
+    style.mute = true
     assert(start() == "", "sounds off")
-    style.sound = chosen
+    style.mute = nil
     -- Another for each message, only when it leaves.
     stage.core.platform.api.SOUNDKIT.UI_MAP_WAYPOINT_CHAT_SHARE = 3
     local answer

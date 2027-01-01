@@ -129,8 +129,33 @@ local function layTalks(self, frame, talks)
     return y
 end
 
+-- Over a page on the whole screen it is a line at the foot, as the notices
+-- (NoticeCard.lua), until the joystick is given to it; then it is as large as they are.
+local function follow(holder)
+    local Notice = addon.NoticeCard
+    local large = Notice.pageScale and holder.held and Notice.pageScale or 1
+    holder:SetAlpha(Notice.behind(holder) and 0 or 1)
+    if holder:GetScale() ~= large then
+        holder:SetScale(large)
+        if large == 1 then
+            holder.place()
+        else
+            holder:ClearAllPoints()
+            holder:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", -24, -74)
+        end
+    end
+end
+
+--- What it asks, in one line.
+function Card:says()
+    local shown = self.shown
+    local line = shown and shown.lines and shown.lines[1] and shown.lines[1][1]
+    return shown and addon.joined(shown.title, line) or L.recruit.minimapContacts
+end
+
 local function build(self)
     local holder = CreateFrame("Frame", nil, UIParent)
+    holder:SetScript("OnUpdate", follow)
     -- Before our window, which may be what asked.
     holder:SetFrameStrata("FULLSCREEN")
     holder:SetWidth(WIDTH)
@@ -257,6 +282,7 @@ function Card:show(content, more, talks)
         holder.place()
         holder:Show()
     end
+    follow(holder)
 end
 
 function Card:close()
@@ -479,7 +505,7 @@ function Card:refresh()
         talks[index], behind = nil, behind + 1
     end
     if not busy and service:news(cards, talks) then
-        addon.NoticeCard.sound(self.core)
+        addon.Sounds.play(self.core, "recruitAnswer")
     end
     if content or not busy and talks[1] then
         self:show(content, behind, busy and {} or talks)

@@ -342,10 +342,9 @@ function View:refreshRules(record, at)
     self:drawHard(board, sideWidth - 2 * sizes.panelPadding - 22)
 end
 
--- Who has still to choose. Returns where it ends.
-function View:drawPeople(board, y, inner)
-    local page = self.rules
-    put(page.people, y)
+--- Who has still to choose, in words: how many have, the names and the pieces that
+--- more than one wants.
+function View.ui.peopleWords(board)
     local waiting, contested = {}, 0
     for _, entry in ipairs(board.members) do
         if entry.valid == 0 then
@@ -363,14 +362,19 @@ function View:drawPeople(board, y, inner)
     else
         words = (#waiting == 1 and text.missingOne or text.missing):format((View.ui.reserveNames(waiting)))
     end
+    local title = text.people
     if #board.members > 0 then
-        Theme.setText(
-            page.people,
-            text.people .. " · " .. text.chosenCount:format(board.chosen, #board.members)
-        )
-    else
-        Theme.setText(page.people, text.people)
+        title = title .. " · " .. text.chosenCount:format(board.chosen, #board.members)
     end
+    return title, words, contested
+end
+
+-- Writes them. Returns where it ends.
+function View:drawPeople(board, y, inner)
+    local page = self.rules
+    local title, words, contested = View.ui.peopleWords(board)
+    put(page.people, y)
+    Theme.setText(page.people, title)
     put(page.missing, y - 24, inner)
     Theme.setText(page.missing, words)
     y = y - 24 - math.ceil(page.missing:GetStringHeight() or 16) - 6

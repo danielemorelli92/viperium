@@ -88,7 +88,7 @@ end
 local function sound(name)
     local kit = Wheel.ui.core.platform.api.SOUNDKIT
     local id = type(kit) == "table" and kit["GAMEPAD_RADIAL_MENU_" .. name]
-    if type(id) == "number" then
+    if type(id) == "number" and addon.Sounds.heard(Wheel.ui.core, "wheel") then
         native("PlaySound", id)
     end
 end

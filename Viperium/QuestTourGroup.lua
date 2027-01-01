@@ -73,8 +73,8 @@ local function rowOf(self, index)
     return row
 end
 
--- The quest as the other chapters know it.
-local function questOf(self, mission)
+--- The quest as the other chapters know it.
+function Page:questOf(mission)
     local result = self.core.activities.result
     for _, quest in ipairs(result and result.quests or {}) do
         if quest.id == mission.id then
@@ -82,6 +82,15 @@ local function questOf(self, mission)
         end
     end
     return { id = mission.id, name = mission.name, kind = "quest", ready = mission.ready, xp = mission.xp }
+end
+
+--- Where it is done, and that it is against elite enemies.
+function Page.about(platform, mission)
+    if mission.indoors and mission.dungeon then
+        return texts.groupInside:format(display(addon.DungeonCatalogue.name(platform, mission.dungeon)))
+    end
+    local zone = mission.zone and addon.NameCatalog.zoneName(platform, mission.zone)
+    return addon.joined(zone and display(zone), mission.elite and texts.groupElite or nil)
 end
 
 function Page:draw()
@@ -98,7 +107,7 @@ function Page:draw()
         local row = mission and rowOf(self, index) or self.rows[index]
         row:SetShown(mission ~= nil)
         if mission then
-            row.quest = questOf(self, mission)
+            row.quest = self:questOf(mission)
             row:ClearAllPoints()
             row:SetPoint("TOPLEFT", 0, -(index - 1) * (HEIGHT + GAP))
             row:SetWidth(width - 2)
@@ -112,15 +121,7 @@ function Page:draw()
             row.name:SetWidth(room)
             row.text:SetWidth(room)
             Theme.setText(row.name, display(mission.name))
-            local zone = mission.zone and addon.NameCatalog.zoneName(platform, mission.zone)
-            local parts = {}
-            if mission.indoors and mission.dungeon then
-                local name = addon.DungeonCatalogue.name(platform, mission.dungeon)
-                parts[1] = texts.groupInside:format(display(name))
-            else
-                parts[1] = zone and display(zone)
-                parts[#parts + 1] = mission.elite and texts.groupElite or nil
-            end
+            local parts = { Page.about(platform, mission) }
             if mission.xp then
                 parts[#parts + 1] = L.experienceXP:format(addon.grouped(mission.xp))
             end

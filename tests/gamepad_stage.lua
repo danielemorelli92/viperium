@@ -308,51 +308,47 @@ test("the cross stops on a row that came after the page was read, and reaches th
 end)
 
 test("a page that is still of the mouse is larger on the stage, and as before without it", function()
-    local pad = start("competitions")
+    local pad = start("diagnostics")
     local ui = pad.ui
     local zoom = pad.run.GamepadStage.zoom
-    equal(ui.competitions.pane:GetScale(), 1)
+    equal(ui.diagnostics.pane:GetScale(), 1)
     pad.wheel.take()
-    equal(ui.competitions.pane:GetScale(), zoom)
+    equal(ui.diagnostics.pane:GetScale(), zoom)
     ui:navigate("calendar")
     local view = ui.calendarPad
     equal(view.pane:GetScale(), 1)
-    view:openEvent(next(pad.game.core.calendar:data()))
+    local key, event = next(pad.game.core.calendar:data())
+    view:openEvent(key)
     equal(view.pane:GetScale(), 1)
     view:openForm()
     equal(view.screen, "form")
-    equal(view.pane:GetScale(), zoom)
-    view:openBoard()
     equal(view.pane:GetScale(), 1)
-    ui:navigate("competitions")
+    event.current.kind = "raid"
+    view:openReserves(key)
+    equal(view.screen, "reserves")
+    equal(view.pane:GetScale(), 1)
+    ui:navigate("diagnostics")
     pad.style = 0
     pad.wheel.tick(ui)
     pad.game.client.settle()
-    equal(ui.competitions.pane:GetScale(), 1)
+    equal(ui.diagnostics.pane:GetScale(), 1)
 end)
 
 test("what is open on the stage is not drawn from the start while nobody touches it", function()
     local pad = start("notifications")
-    local ui, Calendar = pad.ui, pad.run.CalendarView
+    local ui, Races = pad.ui, pad.run.PadRaces
     pad.wheel.take()
-    ui:navigate("calendar")
-    ui.calendarPad:openEvent(next(pad.game.core.calendar:data()))
+    ui:navigate("competitions")
     pad.game.client.settle()
-    local was, anew = Calendar.refresh, 0
-    Calendar.refresh = function(self, quiet)
+    local was, anew = Races.refresh, 0
+    Races.refresh = function(self, quiet)
         anew = anew + (quiet and 0 or 1)
         return was(self, quiet)
     end
     for _ = 1, 3 do
         ui:refresh(false, true)
     end
+    Races.refresh = was
     equal(anew, 0)
-    ui.calendarPad:openForm()
-    anew = 0
-    for _ = 1, 3 do
-        ui:refresh(false, true)
-    end
-    Calendar.refresh = was
-    equal(anew, 0)
-    equal(ui.calendarPad.pane:GetScale(), pad.run.GamepadStage.zoom)
+    equal(ui.competitionsPad.pane:GetScale(), 1)
 end)
