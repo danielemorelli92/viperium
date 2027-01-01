@@ -4,6 +4,7 @@
 
 - **Dungeon › loot**: armor one kind lighter that may improve one of the character's builds (Battleborn Armbraces for a Fury Warrior) is listed with the own pieces. Before, it was grey under **Per altre classi** and hidden by **Per me**, although the title counted it. Reputazioni and the loot now ask the same rule.
 - **Equipaggiamento**: a piece of the bags has one percentage everywhere, its share of what is worn now. In **Cosa indossi** it was of the set with the other pieces already on.
+- **Roles**: everywhere in the addon, and in the guides of the app, they are called **Tank**, **Healer** and **DPS**, with or without QuestIT. In **Equipaggiamento** the general roles are **DPS fisico** and **DPS magico**.
 
 ## 3.118.0
 

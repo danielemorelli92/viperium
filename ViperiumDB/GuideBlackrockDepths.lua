@@ -529,7 +529,7 @@ add("blackrockDepths", {
                 0,
                 "Pausa",
                 "heal",
-                "Il guaritore beve mentre il gruppo finisce i più deboli.",
+                "L'healer beve mentre il gruppo finisce i più deboli.",
                 "INV_Drink_17",
             },
             steps = {

@@ -807,7 +807,7 @@ local pvpEnhancementBuild = {
             "Chi colpire",
             draw = "healerFirst",
             icons = { { spells.purge, "Purge" } },
-            "Il guaritore: Purge, Frost Shock e addosso. Earth Shock sulla prima cura.",
+            "L’healer: Purge, Frost Shock e addosso. Earth Shock sulla prima cura.",
         },
         {
             "Se sono in due",
@@ -841,7 +841,7 @@ local pvpRestorationBuild = {
     suits = "shamanRestoration",
     name = "{Rigenerazione|Restoration}",
     icon = spells.riptide,
-    about = "Il guaritore con più strumenti: cure, totem, Purge e un’interruzione ogni 6 secondi.",
+    about = "L’healer con più strumenti: cure, totem, Purge e un’interruzione ogni 6 secondi.",
     flow = {
         { spells.riptide, "Chi è colpito" },
         { spells.lesser, "Sotto pressione" },

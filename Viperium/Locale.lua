@@ -233,7 +233,7 @@ L.homeSearchMates = "Crea un gruppo ›"
 L.homeToday = "oggi"
 L.homeDayAt = "%s %s"
 L.homeWeekdaysShort = { "lun", "mar", "mer", "gio", "ven", "sab", "dom" }
-L.homeRoles = { T = "Tank", H = "Guaritore", D = "Danni" }
+L.homeRoles = { T = "Tank", H = "Healer", D = "DPS" }
 L.homeSeeks = "gioca come %s"
 L.homeWorkingMeta = "Da consegnare"
 
@@ -343,7 +343,7 @@ L.dateToday = "Oggi"
 L.dateNow = "Adesso"
 L.dateHour = "Ora"
 L.dateMinute = "Minuti"
-L.combatRoles = { TANK = "Tank", HEALER = "Guaritore", DAMAGER = "Danni" }
+L.combatRoles = { TANK = "Tank", HEALER = "Healer", DAMAGER = "DPS" }
 L.popup = "avviso e centro"
 L.center = "solo centro"
 L.clockUnavailable = "orologio del client non disponibile"

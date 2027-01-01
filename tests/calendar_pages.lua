@@ -321,7 +321,7 @@ page("a raid says who is missing and one button answers", function(core, _, view
     view:openEvent(key)
     view:chooseRole(1)
     equal(view.signup.title:GetText(), L.calendarQuestion)
-    equal(view.needs:GetText(), "Mancano 1 Tank e 2 Guaritori")
+    equal(view.needs:GetText(), "Mancano 1 Tank e 2 Healer")
     equal(view.answers.C.label:GetText(), "Ci sono")
     equal(view.answers.C.kind, "primary")
     equal(open(view), "CURN")
@@ -333,12 +333,12 @@ page("a raid says who is missing and one button answers", function(core, _, view
     stage.press(view.answers.C)
     equal(answered(), "CT Ci sei, come Tank")
     equal(view.answers.C.kind, "chosen")
-    equal(view.needs:GetText(), "Mancano 2 Guaritori")
+    equal(view.needs:GetText(), "Mancano 2 Healer")
     equal(view.answerNote:GetText(), L.calendarNoteChange:format(Words.moment(at + 8 * day - hour)))
     -- Another role takes the place of the first at once.
     stage.press(view.role.buttons[2])
-    equal(answered(), "CH Ci sei, come Guaritore")
-    equal(view.needs:GetText(), "Mancano 1 Tank e 1 Guaritore")
+    equal(answered(), "CH Ci sei, come Healer")
+    equal(view.needs:GetText(), "Mancano 1 Tank e 1 Healer")
     -- No seat is left for one more of the damage dealers.
     stage.press(view.role.buttons[3])
     equal(answered(), "CD In lista d’attesa")
@@ -347,7 +347,7 @@ page("a raid says who is missing and one button answers", function(core, _, view
     stage.press(view.answers.U)
     equal(answered(), "UD Ci sono")
     equal(view.others.selected, 1)
-    assert(view.answerNote:GetText():find(L.calendarNoteFullRole:format("Danni"), 1, true))
+    assert(view.answerNote:GetText():find(L.calendarNoteFullRole:format("DPS"), 1, true))
     stage.press(view.answers.N)
     equal(view.others.selected, 3)
 end)
@@ -515,7 +515,7 @@ page("the agenda says who is missing and what the player answered", function(cor
     })
     view:refresh()
     local raid, second = view.eventButtons[1], view.eventButtons[2]
-    equal(said(raid), date .. " | ore 21:02 | Onyxia's Lair | Mancano 1 Tank e 2 Guaritori | Rispondi")
+    equal(said(raid), date .. " | ore 21:02 | Onyxia's Lair | Mancano 1 Tank e 2 Healer | Rispondi")
     equal(said(second):match("Festa.*"), "Festa | 0 su 40 posti | Rispondi")
     -- The button leads to the event, where the answer is given.
     stage.press(raid.answer)
@@ -523,12 +523,12 @@ page("the agenda says who is missing and what the player answered", function(cor
     view:chooseRole(1)
     stage.press(view.answers.C)
     view:openBoard()
-    equal(said(raid):match("Mancano.*"), "Mancano 2 Guaritori | Ci sei, Tank")
+    equal(said(raid):match("Mancano.*"), "Mancano 2 Healer | Ci sei, Tank")
     equal(raid.answer.kind, "chosen")
     -- A narrow window has who is missing below the title.
     stage.resize(724, 542)
     equal(raid.seats:IsVisible(), false)
-    equal(said(raid):match("Mancano.*"), "Mancano 2 Guaritori | Ci sei, Tank")
+    equal(said(raid):match("Mancano.*"), "Mancano 2 Healer | Ci sei, Tank")
     -- Nothing is asked for an event that is off.
     equal(core.calendar:cancel(core.calendar:get(party)), "calendarCancelled")
     view:refresh()
@@ -584,7 +584,7 @@ page("Panoramica asks for the answer to the next event and leads to it", functio
     end
     local row = assert(waiting())
     equal(row.title:GetText(), ("Onyxia's Lair, %s 21:00"):format(Words.shortDay(start)))
-    equal(row.meta:GetText(), "Mancano 2 Tank, 3 Guaritori e 5 per i danni")
+    equal(row.meta:GetText(), "Mancano 2 Tank, 3 Healer e 5 DPS")
     equal(row.go.label:GetText(), L.calendarReply)
     stage.press(row.go)
     equal(ui.page, "calendar")

@@ -217,11 +217,11 @@ local pvpAffliction = {
         drain = { spells.drain, cast = 5 },
     },
     steps = {
-        { "corruption", "Corruption su tutti quelli a tiro, guaritori per primi.", phase = "Su tutti" },
+        { "corruption", "Corruption su tutti quelli a tiro, healer per primi.", phase = "Su tutti" },
         { "amplify", "Amplify Curse…" },
         { "agony", "…e Bane of Agony sul bersaglio della squadra." },
         { "siphon", "Siphon Life: mentre soffre, tu ti curi." },
-        { "fear", "Fear sul guaritore quando i tuoi attaccano.", phase = "Attacca" },
+        { "fear", "Fear sull’healer quando i tuoi attaccano.", phase = "Attacca" },
         { "wrack", "Wrack sul bersaglio: tutto corre il doppio." },
         { "bolt", "Nightfall acceso: Shadow Bolt istantaneo." },
         { "coil", "Ti raggiungono: Death Coil, 3 secondi in fuga.", phase = "Se arrivano" },
@@ -469,7 +469,7 @@ local affliction = {
     mistakes = {
         { spells.wrack, "Wrack senza Agony attiva.", "Prima tutte e tre, poi Wrack." },
         { spells.agony, "Rimettere Agony in anticipo.", "Gli ultimi secondi sono i più forti." },
-        { spells.tap, "Life Tap con poca vita.", "Il guaritore ha altro da fare: usalo presto." },
+        { spells.tap, "Life Tap con poca vita.", "L’healer ha altro da fare: usalo presto." },
     },
 }
 local demonology = {
@@ -675,7 +675,7 @@ local pvpDemonologyBuild = {
     },
     why = {
         { 19028, "Il motivo per cui è così difficile ucciderti." },
-        { 1225217, "Resistere: il demone che ferma i guaritori." },
+        { 1225217, "Resistere: il demone che ferma gli healer." },
         { 425464, "Il sacrificio e il demone insieme." },
         { 18697, "Resistere: 15% di vita in più." },
         { 17959, "Danno: i {critici|crit} di Shadow Bolt valgono doppio." },
@@ -699,10 +699,10 @@ local pvpDemonologyBuild = {
     },
     play = {
         {
-            "Interrompere il guaritore",
+            "Interrompere l’healer",
             draw = "interrupt",
             icons = { { spells.lock, "Spell Lock" } },
-            "Manda il Felhunter sul guaritore, tu resta con la squadra.",
+            "Manda il Felhunter sull’healer, tu resta con la squadra.",
         },
         {
             "Se ti raggiungono",
@@ -729,7 +729,7 @@ local pvpDemonologyBuild = {
         {
             spells.hunter,
             "Lasciare il demone fermo.",
-            "Mandalo sul guaritore, e ordina tu Spell Lock.",
+            "Mandalo sull’healer, e ordina tu Spell Lock.",
         },
         { spells.tap, "Life Tap nel mezzo dello scontro.", "Fallo prima, o dietro un ostacolo." },
     },
@@ -741,15 +741,15 @@ local pvpAfflictionBuild = {
     suits = "warlockAffliction",
     name = "{Afflizione|Affliction}",
     icon = spells.agony,
-    about = "Nei grandi scontri consumi tutta la squadra nemica. Nessun guaritore riesce a starti dietro.",
+    about = "Nei grandi scontri consumi tutta la squadra nemica. Nessun healer riesce a starti dietro.",
     flow = {
         { spells.corruption, "Su tutti" },
         { { spells.amplify, spells.agony }, "Sul bersaglio" },
-        { spells.fear, "Sul guaritore" },
+        { spells.fear, "Sull’healer" },
         { spells.wrack, "Finisci" },
     },
     rules = {
-        { spells.corruption, "Su tutti, sempre", "Più nemici soffrono, meno i guaritori riescono." },
+        { spells.corruption, "Su tutti, sempre", "Più nemici soffrono, meno gli healer riescono." },
         { spells.wrack, "Wrack al riparo", "6 secondi fermo: solo se nessuno ti guarda." },
         {
             spells.exhaustion,
@@ -758,7 +758,7 @@ local pvpAfflictionBuild = {
         },
     },
     spells = {
-        { spells.fear, "Controllo", "Sul guaritore, quando i tuoi attaccano.", from = 8 },
+        { spells.fear, "Controllo", "Sull’healer, quando i tuoi attaccano.", from = 8 },
         { spells.exhaustion, "Distanza", "30% più lento per 12 secondi.", from = 25 },
         { spells.tongues, "Contro chi lancia", "Ogni incantesimo diventa molto più lento.", from = 26 },
         { spells.coil, "Difesa", "3 secondi in fuga, e ti cura.", from = 42 },
@@ -788,9 +788,9 @@ local pvpAfflictionBuild = {
     caps = { kind = "spell", hit = 4 },
     rotations = { { "In un campo di battaglia", pvpAffliction } },
     priority = {
-        { spells.corruption, "Su ogni nemico a tiro, guaritori prima.", from = 4 },
+        { spells.corruption, "Su ogni nemico a tiro, healer prima.", from = 4 },
         { spells.agony, "Sul bersaglio della squadra.", from = 8 },
-        { spells.fear, "Sul guaritore, quando si attacca.", from = 8 },
+        { spells.fear, "Sull’healer, quando si attacca.", from = 8 },
         { spells.bolt, "Con Nightfall acceso." },
         { spells.wrack, "Se nessuno ti guarda.", from = 40 },
         { spells.drain, "Quando hai perso vita.", from = 14 },
@@ -840,7 +840,7 @@ local pvpDestruction = {
         tap = { spells.tap },
     },
     steps = {
-        { "tongues", "Curse of Tongues sul guaritore: cura molto più piano.", phase = "Da lontano" },
+        { "tongues", "Curse of Tongues sull’healer: cura molto più piano.", phase = "Da lontano" },
         { "bolt", "Shadow Bolt da 36 metri sul bersaglio della squadra." },
         { "immolate", "Immolate: serve per tutto il resto.", phase = "Il colpo" },
         { "lock", "Il Felhunter ferma la cura con Spell Lock…" },

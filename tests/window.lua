@@ -447,14 +447,14 @@ test("the page of a boss begins with the player's own role", function()
         return table.concat(names, " ")
     end
     -- The others wait in one line, and a click opens them.
-    equal(roles(2), "Guaritore*")
+    equal(roles(2), "Healer*")
     local fold = view.blocks.pools.fold[1]
-    equal(fold.note:GetText(), "Tank · Danni")
+    equal(fold.note:GetText(), "Tank · DPS")
     fold:Click()
-    equal(roles(2), "Guaritore* Tank Danni")
-    equal(roles(5), "Tank* Danni* Guaritore")
+    equal(roles(2), "Healer* Tank DPS")
+    equal(roles(5), "Tank* DPS* Healer")
     -- Nothing stands out when the role can be any.
-    equal(roles(7), "Tank Guaritore Danni")
+    equal(roles(7), "Tank Healer DPS")
 end)
 
 test("a drop says on its card how much it improves the player", function()

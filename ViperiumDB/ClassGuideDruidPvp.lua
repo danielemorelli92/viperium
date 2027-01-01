@@ -215,7 +215,7 @@ local cat = {
         { spells.bite, "Finisci" },
     },
     rules = {
-        { spells.prowl, "Attacca per primo", "Guaritori e incantatori soli sono i bersagli migliori." },
+        { spells.prowl, "Attacca per primo", "Healer e incantatori soli sono i bersagli migliori." },
         {
             spells.direBear,
             "{Orso|Bear} prima dei colpi",
@@ -282,7 +282,7 @@ local cat = {
         {
             "Chi colpire",
             draw = "healerFirst",
-            "Prima il guaritore lasciato solo, mai chi sta in mezzo ai suoi.",
+            "Prima l’healer lasciato solo, mai chi sta in mezzo ai suoi.",
         },
         { "L’apertura", draw = "stealth", "Sempre alle spalle. Aspetta che stia già combattendo." },
         {
@@ -326,7 +326,7 @@ local carrier = {
     rules = {
         { spells.regrowth, "Curati prima", "Le cure nel tempo lavorano mentre corri." },
         { spells.dash, "Dash dopo la stanza", "Dura 15 secondi e torna dopo 5 minuti: una volta a corsa." },
-        { spells.travel, "Vai verso i compagni", "Con un guaritore accanto vali il doppio." },
+        { spells.travel, "Vai verso i compagni", "Con un healer accanto vali il doppio." },
     },
     spells = {
         { spells.bark, "Difesa", "20% di danni fisici in meno, in ogni forma.", from = 44 },
@@ -342,7 +342,7 @@ local carrier = {
     },
     layouts = {
         { "Da solo", text = "-052023021220121205-055330010211" },
-        { "Con un guaritore", text = "-5523230212310210051-05503" },
+        { "Con un healer", text = "-5523230212310210051-05503" },
     },
     why = {
         { 16929, "Molta {armatura|Armor} in più." },

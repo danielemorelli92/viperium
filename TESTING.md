@@ -433,7 +433,7 @@ Simulated coverage includes the placeholder lifecycle, selection, compatible off
 ### 2.8 Feral upgrades and two-handed weapons
 
 1. Equip Heavehammer on a Feral Druid and set the profile role to **Difesa**. Open **Migliorie → Confronta** with **Ruolo automatico** and compare Alliance Outrunner Staff, Striking Staff and Harpoon of Command. With the reported base stats and engine version 5, expect Harpoon of Command to score clearly higher on the Bear scale, Striking Staff marginally higher (weapon DPS counts fully in Bear Form) and Alliance Outrunner Staff lower. Confirm the offhand is shown as occupied by the two-handed weapon.
-2. Select **Danni fisici** for the same item. Expect the Cat profile and a different score. Verify that changing the active shapeshift form leaves the automatic recommendation profile unchanged. Check the Harpoon comparison against its native dodge and hit percentages.
+2. Select **DPS fisico** for the same item. Expect the Cat profile and a different score. Verify that changing the active shapeshift form leaves the automatic recommendation profile unchanged. Check the Harpoon comparison against its native dodge and hit percentages.
 
 The regression tests exercise the reported item stats, the recommendations list, rating units and two-handed swaps. The live client test is **NOT RUN**.
 
@@ -1188,7 +1188,7 @@ Automated: `tests/window.lua` (a button that is off, names that fit, the button 
 7. Let a race end: the organizer reads **Da chiudere**, a member **In attesa della chiusura**, and both still see its page. After **Chiudi la gara** it is in Storico gare and the points arrive.
 8. **Eventi › Tornei › Inserisci punti** with a wrong name on the second line: the line is selected and the sentence at the bottom names it. Correct it and save.
 9. **Artigianato › Nuovo ordine**: the list of the recipes opens. Write a few letters, **Ordina**, then the way back on top: the letters are still there. In the form write a note, **Cambia**, another recipe: the note is still there.
-10. **Dungeon**, page of a boss, with a character who heals: **Il tuo ruolo** is Guaritore on its panel, the other two are below. With both a tank and a healer build both are on top.
+10. **Dungeon**, page of a boss, with a character who heals: **Il tuo ruolo** is Healer on its panel, the other two are below. With both a tank and a healer build both are on top.
 11. **Dungeon › Bottino** of a boss: a piece that improves the player has its percentage on the card, the same of Equipaggiamento. Gold when it is an estimate.
 12. A guide (access, reputation, piece): **In Panoramica** has an empty ring, a press puts the check and the guide is on Panoramica. With eight guides there the button of a ninth is off and the pointer says why. Take one away from Panoramica and come back: the button works.
 13. **Notifiche**: **Tutte** and **Da leggere · N**. Reading a notice takes it from the second list and lowers the number.

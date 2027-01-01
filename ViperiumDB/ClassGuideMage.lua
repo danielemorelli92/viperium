@@ -226,7 +226,7 @@ local pvpArcane = {
         nova = { spells.nova, lasts = 8, cooldown = 21 },
     },
     steps = {
-        { "sheep", "Polymorph sul guaritore, o sul secondo nemico.", phase = "Togline uno" },
+        { "sheep", "Polymorph sull’healer, o sul secondo nemico.", phase = "Togline uno" },
         { "blast", "Arcane Blast sul bersaglio.", phase = "Prepara" },
         { "blast", "Un altro. Portalo intorno al 60% di vita." },
         { "power", "Arcane Power…", phase = "Tutto insieme" },
@@ -600,7 +600,7 @@ local pvpFrostBuild = {
         { spells.blink, "Distanza" },
     },
     rules = {
-        { spells.sheep, "Uno sempre in Polymorph", "Il guaritore, o chi viene da te." },
+        { spells.sheep, "Uno sempre in Polymorph", "L’healer, o chi viene da te." },
         {
             spells.counter,
             "Counterspell per la cura",
@@ -659,7 +659,7 @@ local pvpFrostBuild = {
             "Uno fuori gioco",
             draw = "control",
             icons = { { spells.sheep } },
-            "Polymorph sul guaritore mentre i tuoi uccidono l’altro.",
+            "Polymorph sull’healer mentre i tuoi uccidono l’altro.",
         },
         {
             "Se ti raggiungono",
@@ -732,7 +732,7 @@ local pvpArcaneBuild = {
     rotations = { { "Il colpo", pvpArcane } },
     priority = {
         { spells.counter, "Sulla cura più importante.", from = 24 },
-        { spells.sheep, "Sul guaritore o sul secondo nemico.", from = 8 },
+        { spells.sheep, "Sull’healer o sul secondo nemico.", from = 8 },
         { spells.wrath, "Su chi è al 60%, con tutto attivo.", from = 25 },
         { spells.fireBlast, "Per finire, o in movimento.", from = 6 },
         { spells.blast, "In tutti gli altri casi.", from = 20 },
@@ -778,7 +778,7 @@ local pvpFire = {
         { "scorch", "Scorch mentre aspetti. Se è {critico|crit}, un’altra carica." },
         { "scorch", "Ancora Scorch." },
         { "fire", "Fire Blast: ora di solito hai tre cariche." },
-        { "counter", "Counterspell sul guaritore: 4 secondi muto.", phase = "Il colpo" },
+        { "counter", "Counterspell sull’healer: 4 secondi muto.", phase = "Il colpo" },
         { "pyro", "Con tre cariche Pyroblast parte in un attimo." },
         { "fire", "Fire Blast subito dopo." },
         { "blink", "Ti stordiscono? Blink, non prima.", phase = "Se arriva" },

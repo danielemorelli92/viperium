@@ -309,7 +309,7 @@ local versus = {
 }
 local trinket = { Guide.insignia, "Per lo stordimento che ti farebbe perdere, non per il primo." }
 local tea = { 7676, "100 {energia|Energy} subito: un colpo in più." }
-local healing = { 13446, "Quando non hai un guaritore." }
+local healing = { 13446, "Quando non hai un healer." }
 local slow = { 3776, "Su tutte e due le armi: nessuno ti scappa." }
 
 local leveling = {
@@ -708,7 +708,7 @@ local pvpSubtlety = {
             "Chi colpire",
             draw = "healerFirst",
             icons = { { spells.cheap, "Cheap Shot" } },
-            "Il guaritore, da nascosto, mentre i suoi sono impegnati.",
+            "L’healer, da nascosto, mentre i suoi sono impegnati.",
         },
         {
             "Difendere una bandiera",
@@ -941,10 +941,10 @@ local pvpCombat = {
             "Alla bandiera",
             draw = "healerFirst",
             icons = { { spells.kick, "Ferma le cure" } },
-            "Entra dopo i tuoi, quando il guaritore è impegnato. Blade Flurry se sono vicini.",
+            "Entra dopo i tuoi, quando l’healer è impegnato. Blade Flurry se sono vicini.",
         },
         {
-            "Proteggere il tuo guaritore",
+            "Proteggere il tuo healer",
             flow = {
                 { spells.gouge, "Ferma chi lo attacca" },
                 { spells.riposte, "Disarma" },

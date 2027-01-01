@@ -210,7 +210,7 @@ scenes.healerFirst = {
         { "arrow", 0.42, 0.5, 40, 40, "gold", true },
     },
     tokens = {
-        { "heal", 0.24, 0.5, text = "Il guaritore", color = "danger" },
+        { "heal", 0.24, 0.5, text = "L’healer", color = "danger" },
         enemy(0.6, 0.18),
         enemy(0.6, 0.8),
         you(0.56, 0.5),

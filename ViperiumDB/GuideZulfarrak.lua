@@ -103,7 +103,7 @@ add("zulfarrak", {
     },
     tips = {
         "Per Gahz'rilla uno di voi deve avere il Mallet of Zul'Farrak.",
-        "Sulla scalinata servono attacchi ad area e un guaritore con il mana pieno.",
+        "Sulla scalinata servono attacchi ad area e un healer con il mana pieno.",
         "Portate chi interrompe le cure: le usano quasi tutti i boss.",
     },
     mobs = {

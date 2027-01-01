@@ -17,7 +17,7 @@ function Words.sentence(text)
     return (text:gsub("^%l", string.upper))
 end
 
---- "1 Tank, 2 Guaritori e 3 per i danni".
+--- "1 Tank, 2 Healer e 3 DPS".
 function Words.list(parts)
     local last = #parts
     if last < 2 then
@@ -130,7 +130,7 @@ function Words.levels(event)
 end
 
 --- The people that these places wait for (a number for each role): "1 Tank e 2
---- Guaritori", and how many they are.
+--- Healer", and how many they are.
 function Words.people(places)
     local parts, total = {}, 0
     for _, role in ipairs(Event.roles) do
@@ -143,7 +143,7 @@ function Words.people(places)
     return Words.list(parts), total
 end
 
---- "Mancano 1 Tank e 2 Guaritori", given the seats taken (Calendar:seating).
+--- "Mancano 1 Tank e 2 Healer", given the seats taken (Calendar:seating).
 --- Nil when no seat waits for a role.
 function Words.missing(event, seats, at)
     if event.cancelled or not Event.reserving(event, at) then

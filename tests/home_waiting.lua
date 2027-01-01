@@ -119,7 +119,7 @@ test("the lines come in order: the event, the pieces, the new version", function
     local list = Waiting.list(core, now)
     equal(#list, 3)
     equal(list[1].target, "raid")
-    equal(list[1].meta, "Mancano 2 Tank, 3 Guaritori e 5 per i danni")
+    equal(list[1].meta, "Mancano 2 Tank, 3 Healer e 5 DPS")
     equal(list[2].page, "upgrades")
     equal(list[3].title, "È uscita Viperium 3.52.0")
     -- Nothing to press: the app updates it.

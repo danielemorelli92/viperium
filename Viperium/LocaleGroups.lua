@@ -335,7 +335,7 @@ L.outsideWhispers = {
         ask = "Ciao, avete posto per un %s di livello %d per %s?",
         askAny = "Ciao, avete posto per un livello %d per %s?",
         askMany = "Ciao, siamo in %d: avete posto per %s?",
-        roles = { T = "tank", H = "guaritore", D = "danni" },
+        roles = { T = "tank", H = "healer", D = "DPS" },
     },
     enUS = {
         hello = "Hi, we are running %s. Want to join?",

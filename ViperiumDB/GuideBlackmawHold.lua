@@ -207,11 +207,11 @@ add("blackmawHold", {
                 5568,
                 "Trample",
                 "range",
-                "Ferisce chi è vicino e può stordire: guaritore e tiratori lontani.",
+                "Ferisce chi è vicino e può stordire: healer e tiratori lontani.",
             },
             steps = {
                 "Aspettate che la ronda lo allontani e uccidete i quattro Ritualist, uno alla volta.",
-                "Poi il tank prende il boss. Guaritore e tiratori restano lontani.",
+                "Poi il tank prende il boss. Healer e tiratori restano lontani.",
                 "Quando sta per stordire, chi può si allontana.",
             },
             tank = "Non ingaggiarlo finché i quattro Ritualist sono vivi.",
@@ -228,12 +228,12 @@ add("blackmawHold", {
             steps = {
                 "Liberate bene attorno: chi scappa può tirare altri gruppi.",
                 "Il tank raccoglie le larve, gli altri le uccidono ad area appena escono.",
-                "Dopo l'urlo, liberate per primo il guaritore.",
+                "Dopo l'urlo, liberate per primo l'healer.",
             },
             tank = "Raccogli le larve e tieni una difesa per Maul.",
             healer = "Togli le malattie. Fear Ward su di te o sul tank prima dell'urlo.",
             damage = "Larve ad area appena escono, poi il boss.",
-            mistakes = { "Ignorare le larve: finiscono tutte sul guaritore." },
+            mistakes = { "Ignorare le larve: finiscono tutte sull'healer." },
         },
         [247209] = {
             "State larghi e interrompi i fulmini. I lupi restano anche dopo la sua morte.",
@@ -284,7 +284,7 @@ add("blackmawHold", {
             { 1248008, "Fire Nova", "range", "Brucia chi è vicino." },
             steps = {
                 "Bevete, poi parlate con Elder Bramblesnap.",
-                "Il tank raccoglie ragni, lupi e orsi e li tiene lontani dal guaritore.",
+                "Il tank raccoglie ragni, lupi e orsi e li tiene lontani dall'healer.",
                 "Appena un totem si può colpire, tutti su quello. Poi di nuovo le bestie.",
                 "Caduti i tre totem, tutti sullo spirito: è la parte facile.",
             },
@@ -348,7 +348,7 @@ add("blackmawHold", {
             "Raro, vicino alla rampa prima del Behemoth. Uno sciamano: interrompi i fulmini.",
             "interrupt",
             { 9532, "Lightning Bolt", "interrupt", "Il suo danno principale." },
-            { 13281, "Earth Shock", "range", "Interrompe chi lancia: guaritore lontano." },
+            { 13281, "Earth Shock", "range", "Interrompe chi lancia: healer lontano." },
         },
         [250034] = {
             "Rara, nella Festering Grotto. Attacca di sorpresa da invisibile.",
