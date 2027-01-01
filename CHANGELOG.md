@@ -2,7 +2,11 @@
 
 ## Unreleased
 
-
+- **Raid di gilda made for the joystick**: the raids with their date, the three evenings, who is in the roster, the squad for the officers and the other goals are lists turned by LT and RT. X answers the event, puts a raid in the calendar or says that you can come on an evening; giving up an evening and leaving the roster are in «Altro».
+- **Artigianato, the pages that open, made for the joystick**: an order has what there is to know on the left and the next step on the right, with X; how many is chosen with two buttons, and cancelling, extending and the way of delivery are in «Altro». A recipe has X to order it, and the profile of the artisan has one row for each profession.
+- **The guide of a profession and the page of a discovery** have the head of the joystick, with the chapters turned by LB and RB and the golden button in the corner. X starts Guidami and never stops it: that is in «Altro».
+- **Quadro › Reclutamento, Dati di chi è offline and Amministrazione made for the joystick**: the campaigns that are over and what each zone, hour and day gave are lists turned by LT and RT; the copies have one for each kind, and X asks for more. In Amministrazione each rank and permission is a row, changed only from its list and never by left and right alone.
+- **Registro delle Scaglie made for the joystick**: from a character to the movements to all there is to know of one of them, and B goes back to the row it came from. New files: close and open the game again. Not tried in the game yet.
 
 ## 3.153.0
 

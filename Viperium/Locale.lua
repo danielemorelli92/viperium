@@ -528,6 +528,31 @@ L.padRules = {
     reopen = "Le prenotazioni sono chiuse",
     contested = "Contesi",
 }
+L.padGoals = {
+    lists = { raids = "Raid", evenings = "Le sere" },
+    leads = "Guida",
+    seats = "Posti",
+    ready = "Pronti",
+    there = "Ci sei",
+    come = "Ci sono",
+    notThere = "Questa sera non posso più",
+    leave = "Esci dal roster",
+    best = "È la sera migliore per adesso.",
+    role = "Ruolo",
+    noRole = "Non ancora noto",
+    level = "Livello",
+    ready60 = "60, pronto per i raid",
+    nextRaid = "Prossimo raid",
+    gaps = "%d pezzi da migliorare",
+    improve = "Da migliorare",
+    members = "Vedi i membri",
+}
+L.padLog = {
+    movements = "Movimenti",
+    all = "Tutto il dettaglio",
+    gone = "Non è più in gilda",
+    clear = "Togli la ricerca",
+}
 L.padRecipes = {
     lists = { bags = "Le tue", W = "Richieste", O = "Disponibili" },
     search = "Cerca una ricetta",
@@ -587,6 +612,26 @@ L.padRecruit = {
     now = "Adesso",
     before = "Prima",
     free = "Si può scrivere adesso",
+    past = { list = "Campagne", alone = "Senza campagna", zone = "Zone", band = "Ore", day = "Giorni" },
+    chosen = "Scelta",
+    only = "Solo questa",
+    allOf = "Togli la scelta",
+    onlyAbout = "Con A le altre due liste contano solo questa.",
+    everything = "Togli tutte le scelte",
+}
+L.padCopies = {
+    ask = "Cerca altre copie",
+    asked = "Ricerca",
+    about = "Ciò che ha scritto chi adesso è offline, chiesto ai gildani online con Viperium.",
+}
+L.padAdmin = {
+    nobody = "Nessuno",
+    from = "Da %s in su",
+    guild = "Per tutta la gilda",
+    rank = "Il grado della gilda che ha questo ruolo in Viperium. La scelta vale subito per tutti.",
+    permission = "Il ruolo più basso che può farlo. La scelta vale subito per tutti.",
+    floor = "Chi ha una versione più vecchia deve aggiornare.",
+    tests = "Versioni di prova",
 }
 L.padQuests = {
     lists = { all = "Tutte", turnIn = "Da consegnare", active = "Nel diario", offer = "Da prendere" },
@@ -736,6 +781,18 @@ L.padCrafting = {
     ask = "Chiedi un oggetto agli artigiani",
     choose = "Scegli",
     clear = "Togli la ricerca",
+    state = "A che punto è",
+    amount = "Quanti: %d su %d",
+    less = "Uno in meno",
+    more = "Uno in più",
+    another = "Un altro materiale",
+    nothing = "Adesso non devi fare nulla.",
+    extend = "Proroga di %s",
+    method = "Consegna: %s",
+    result = "Risultato",
+    needs = "Serve",
+    read = "Ultima lettura",
+    recipes = "Le tue ricette",
 }
 L.padBoard = {
     lists = {
@@ -765,6 +822,7 @@ L.padBoard = {
 }
 L.padEquipment = { place = "Scelta %d di %d" }
 L.padGuide = {
+    marked = "È il punto in evidenza sulla mappa.",
     chapters = {
         ["do"] = "Cosa fare",
         phases = "Fasi",

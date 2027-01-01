@@ -1186,3 +1186,207 @@ test("Ricette with the joystick: the missing ones, a search, a request and its e
     view:open(3, "someone", wish)
     equal(view.list.listed, "W")
 end)
+
+test("Registro with the joystick: a character, a movement and back onto the rows left", function()
+    local pad = start()
+    local ui, core = pad.ui, pad.game.core
+    local log, me = core.awardLog, core.character
+    local other = "Player-1-0000FFFF"
+    local function race(title, at)
+        local step = { what = "award", at = at, rows = { [me] = { 5, 10, 1 }, [other] = { 2, 0, 2 } } }
+        return { key = title, kind = "competition", title = title, at = at, owner = me, steps = { step } }
+    end
+    local data = { races = { one = race("Prima", 1000), two = race("Seconda", 2000) }, names = {} }
+    log.canView = function()
+        return true
+    end
+    log.update = function() end
+    log.data = function()
+        return data
+    end
+    log.evidence = function()
+        return nil
+    end
+    ui:show()
+    ui:navigate("awardLog")
+    pad.game.client.settle()
+    local view = ui:readyView("awardLog")
+    view:refresh()
+    equal(#view.list.entries, 2)
+    view:go(other)
+    equal(view.list.listed, other)
+    equal(#view.list.entries, 2)
+    equal(view.list.entries[1].key, "two#1")
+    view:go(other, "one#1")
+    equal(view.list.listed, "facts")
+    local path = view:shellPath()
+    equal(#path, 3)
+    path[2].open()
+    equal(view.list.listed, other)
+    equal(view.list.shown.key, "one#1", "B does not come back to the movement")
+    view:shellPath()[1].open()
+    equal(view.list.shown.key, other, "B does not come back to the character")
+    assert(view:shellPath() == nil)
+    view.search:SetText("nobody")
+    view.search.wrote(view.search)
+    equal(#view.list.entries, 0)
+    equal(#view:more(), 2)
+end)
+
+test("Raid di gilda with the joystick: the evenings, the roster and what X does twice", function()
+    local pad = start()
+    local ui, core = pad.ui, pad.game.core
+    ui:show()
+    ui:navigate("goals")
+    pad.game.client.settle()
+    local view = ui:readyView("goals")
+    equal(view.list.listed, "raids")
+    assert(#view.list.entries >= 3)
+    local function evenings()
+        local inside, mask = core.raidRoster:of(core.character)
+        return inside and mask or nil
+    end
+    view.listed = "evenings"
+    view:refresh()
+    equal(evenings(), nil)
+    local entry = view.list.shown
+    equal(entry.key, "evening:1")
+    entry.primary[2]()
+    equal(evenings(), 1)
+    equal(view.list.shown.key, "evening:1", "the choice does not stay on its evening")
+    assert(not view.list.shown.primary, "X pressed twice undoes the evening")
+    -- The only evening is given up by leaving the roster.
+    equal(#view:more(), 1)
+    view.list:point("evening:3")
+    view:refresh()
+    view.list.shown.primary[2]()
+    equal(evenings(), 5)
+    equal(#view:more(), 2)
+    view.without:GetScript("OnClick")(view.without)
+    equal(evenings(), 1)
+    view.listed = "roster"
+    view:refresh()
+    equal(#view.list.entries, 1)
+    equal(view.list.shown.key, core.character)
+    view.leave:GetScript("OnClick")(view.leave)
+    equal(evenings(), nil)
+    equal(#view.list.entries, 0)
+    -- A raid asked for from elsewhere is the one chosen.
+    view:choose("hyjalSummit")
+    equal(view.list.listed, "raids")
+    equal(view.list.shown.key, "hyjalSummit")
+end)
+
+test("the campaigns that are over with the joystick: A opens one, B comes back to it", function()
+    local pad = start()
+    local core = pad.game.core
+    local service, at = core.recruiting, core.platform:serverTime()
+    local function campaign(begun)
+        return {
+            start = begun,
+            stop = begun + 3600,
+            starter = core.character,
+            people = { [core.character] = { recruiter = true, sent = 3, joined = begun } },
+        }
+    end
+    local rows = { campaign(at - 9000), campaign(at - 90000) }
+    service.pastList = function()
+        return rows
+    end
+    service.totals = function()
+        return {
+            sent = 3,
+            replies = 1,
+            invited = 1,
+            entered = 1,
+            recruiters = 1,
+            helpers = 0,
+            zones = {},
+            versions = {},
+        }
+    end
+    service.outcomes = function()
+        return { entered = 1, again = 0, running = 0, waiting = 0, silent = 0, refused = 0 }
+    end
+    core.policy.displayModerates = function()
+        return true
+    end
+    core.policy.displayDirects = core.policy.displayModerates
+    pad.ui:show()
+    pad.ui:navigate("guildBoard")
+    pad.game.client.settle()
+    local view = pad.ui:readyView("guildBoard")
+    view:show("recruiting")
+    local past = view.recruit
+    equal(#past.list.entries, 2)
+    past:show(rows[2])
+    equal(#view:shellPath(), 3)
+    equal(past.list.listed, "numbers")
+    past.listed = "people"
+    past:refresh()
+    equal(#past.list.entries, 1)
+    view:shellPath()[2].open()
+    equal(past.list.shown.key, "past:" .. rows[2].start)
+    equal(#view:shellPath(), 2)
+    -- A day is what the other lists keep to, until it is taken away.
+    service.yieldTotals = function(_, _, chosen)
+        local day = { { key = 2, sent = 30, replies = 9, entered = 1, rate = 30 } }
+        return { total = {}, zone = {}, band = {}, day = day, chosen = chosen }
+    end
+    past.listed = "day"
+    past:refresh()
+    past.list.shown.open()
+    equal(past.chosen.day, 2)
+    equal(#view:more(), 4)
+    past.all:GetScript("OnClick")(past.all)
+    equal(past.chosen.day, nil)
+end)
+
+test("Amministrazione with the joystick: no choice changes by left and right alone", function()
+    local pad = start()
+    local ui, core = pad.ui, pad.game.core
+    local asked = {}
+    core.policy.manage = function()
+        return {}
+    end
+    core.policy.changeCapability = function(_, key, role)
+        asked[#asked + 1] = key .. role
+    end
+    ui:show()
+    ui:navigate("administration")
+    pad.game.client.settle()
+    local view = ui:readyView("administration")
+    view:refresh()
+    assert(ui.admin.covered and not ui.admin.pane:IsShown())
+    local checked = 0
+    for index = 1, view.pad.count or #view.pad.rows do
+        local data = view.pad.rows[index].data
+        if data and (data.choices or data.set) then
+            equal(data.turn, false)
+            checked = checked + 1
+        end
+    end
+    assert(checked >= 6, "the permissions are not there")
+    equal(#asked, 0)
+end)
+
+test("the copies of who is offline with the joystick: X asks the guild, LT and RT turn the kinds", function()
+    local pad = start()
+    local ui, core = pad.ui, pad.game.core
+    local asked = {}
+    core.publicRelay.query = function(_, kind)
+        asked[#asked + 1] = kind
+        return "relayWaiting"
+    end
+    ui:show()
+    ui:navigate("publicCopies")
+    pad.game.client.settle()
+    local view = ui:readyView("publicCopies")
+    view:refresh()
+    view.list.shown.primary[2]()
+    equal(asked[1], view.kind)
+    view.list.onList("O")
+    equal(view.list.listed, "O")
+    view.list.shown.primary[2]()
+    equal(asked[2], "O")
+end)

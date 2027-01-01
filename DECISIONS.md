@@ -2501,6 +2501,12 @@ The owner saw that nearly every box had sharp corners, unlike the rest of the ga
 - **X answers an event at once only when one role is possible**: with more the player chooses, on the page of the event.
 - **Notices over a page** are a line at the foot, beside the button of the wheel: in the upper corner they covered the name and the facts of a sheet. The card itself stays there unseen, and shows in that corner, as large as the page, once LT + View gives it the joystick. Its time runs as always.
 - Simulated tests and offline previews only: **NOT RUN** on Forever.
+- **Registro delle Scaglie** is one list that goes deeper, from the characters to the movements to the facts of one, with the way in the bar: B follows it back to the row left.
+- **Raid di gilda** turns five lists with LT and RT. An evening is said with X and taken back only from «Altro», because X never undoes; with a single evening left the way out is leaving the roster, as with the mouse.
+- **The page of an order** (`PadOrder.lua`) never asks for a number to be written: how many are sent or received is turned with two buttons from all that is left. After a step X waits a second, because the step that follows comes on the same button.
+- **Amministrazione** is a form where the cross changes nothing: each choice goes to the whole guild at once, so it is made only from its list.
+- **Diagnostica** keeps the page of the mouse, larger: it is a tool for who develops the addon, with texts to be copied with a keyboard.
+- **The guide of a profession and the page of a discovery** keep the steps drawn for the mouse under the head of the joystick (`PadCover.lua`), since what they say is already one thing after the other.
 
 ## Cooking goes on with the fish (owner, 2027-01-01)
 

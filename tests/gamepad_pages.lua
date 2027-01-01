@@ -1355,8 +1355,7 @@ test("the maps of every dungeon with the joystick: LT and RT go through all the 
             seen[part] = true
             assert((guide.panel.name:GetText() or "") ~= "", name)
             local text = guide.panel.text
-            -- A map without the steps of Seguimi has something to say all the same.
-            assert(ways or (text:GetText() or "") ~= "", name .. ": nothing beside the map")
+            assert((text:GetText() or "") ~= "", name .. ": nothing beside the map")
             local low = text:GetStringHeight() + 98
             local floor = guide.panel:GetHeight()
                 - 22
@@ -1642,7 +1641,7 @@ test("Artigianato with the joystick: the orders by list, A opens one and B comes
     assert(offered["Annulla"] and offered["Proroga"] and offered["Nuovo ordine"])
     pad.press("PAD1")
     equal(view.screen, "detail")
-    assert(not view.signed and view.pane:GetScale() > 1)
+    assert(view.signed and view.pane:GetScale() == 1)
     pad.press("PAD2")
     equal(view.screen, "board")
     equal(view.pane:GetScale(), 1)
@@ -1658,6 +1657,86 @@ test("Artigianato with the joystick: the orders by list, A opens one and B comes
     pad.press("PAD2")
     equal(view.board.confirm:IsShown(), false)
     equal(view.screen, "board")
+end)
+
+test("the page of an order with the joystick: how many, X once, and what takes back asks first", function()
+    local pad, view, orders = workshop()
+    local mine, done = orders[1], {}
+    mine.assignee, mine.status, mine.sent = orders[2].owner, "working", 1
+    view.nextStep = function()
+        return { action = "receive", caption = "Ricevuti", text = "Sono arrivati", quantity = 2 }
+    end
+    view.service.act = function(_, _, action, amount)
+        done[#done + 1] = action .. (amount and ":" .. tostring(amount) or "")
+        return "craftSaved"
+    end
+    view:selectOrder(mine)
+    pad.game.client.settle()
+    pad.page.read()
+    equal(view.amount, 2)
+    local function press(caption)
+        for _, place in ipairs(view.orderCard.placed) do
+            if place.control.entry == caption then
+                place.control:Click("LeftButton")
+                return
+            end
+        end
+        error("no " .. caption)
+    end
+    press("Uno in meno")
+    equal(view.amount, 1)
+    press("Uno in meno")
+    equal(view.amount, 1)
+    pad.wait(0.6)
+    pad.press("PAD3", "PAD3")
+    equal(table.concat(done, " "), "receive:1", "X pressed twice takes the next step too")
+    local offered = {}
+    for _, row in ipairs(view:more()) do
+        offered[row[1]] = row[2]
+    end
+    assert(offered["Proroga di 3 giorni"] and offered["Annulla"])
+    pad.page.click(offered["Annulla"])
+    equal(view.board.confirm:IsShown(), true)
+    equal(#done, 1)
+end)
+
+test("the page of a recipe and the profile of the artisan with the joystick", function()
+    local pad, view = workshop()
+    view.selectedRecipe = {
+        guid = "x",
+        member = "Dante",
+        profession = 197,
+        professionName = "Tailoring",
+        recipe = 1,
+        item = 2581,
+        name = "Robe",
+    }
+    view:show("recipe")
+    assert(view.signed)
+    equal(#view:more(), 1)
+    -- Nobody takes orders for it: X has nothing to press.
+    assert(not view.recipeCard.gold:IsShown())
+    view.skillsOf = function()
+        return { { id = 197, name = "Tailoring", rank = 10, maximum = 75 }, { id = 356, name = "Fishing" } }
+    end
+    local asked = {}
+    view.service.setRegistration = function(_, id, on)
+        asked[#asked + 1] = id .. tostring(on)
+        return "craftSaved"
+    end
+    pad.ui:openTab("crafting#registration")
+    pad.game.client.settle()
+    assert(view.signed)
+    equal(view.screen, "registration")
+    local found
+    for _, row in ipairs(view.profileForm.rows) do
+        if row:IsShown() and row.entry == 197 then
+            found = row
+        end
+        assert(row.entry ~= 356, "a profession without recipes is offered")
+    end
+    found:Click("LeftButton")
+    equal(asked[1], "197true")
 end)
 
 test("a notice of an order opens its page, and the menu the list, with the joystick", function()
@@ -1815,6 +1894,11 @@ test("Scoperte with the joystick: a shelf for each kind, X leads there", functio
     pad.trigger("PADRTRIGGER")
     equal(mouse.filter, "done")
     equal(view.shelves.shown.key, "barov")
+    -- Its page has the head of the joystick, and one golden button at most.
+    view:select("baubleBag")
+    assert(view.cover.sheet.pane:IsShown() and not mouse.name:IsShown())
+    view:select(nil)
+    assert(not view.cover.sheet.pane:IsShown())
 end)
 
 test("Professioni with the joystick: a picture each, the guide of one opens over them", function()
@@ -1836,4 +1920,22 @@ test("Professioni with the joystick: a picture each, the guide of one opens over
     pad.press("PAD1")
     equal(mouse.selectedSkill, 197)
     assert(mouse.pane:IsShown() and not view.signed)
+    -- X starts the guide and never stops it, which is in «Altro».
+    mouse.guideToggle:Show()
+    local started = 0
+    mouse.setGuidamiActive = function()
+        started, mouse.farmingEnabled = started + 1, true
+    end
+    mouse.stopGuidami = function()
+        mouse.farmingEnabled = nil
+    end
+    view:head().gold[2]()
+    equal(started, 1)
+    equal(view:head().gold, nil)
+    equal(#view:more(), 2)
+    view.stop:GetScript("OnClick")(view.stop)
+    equal(#view:more(), 1)
+    view:show("special")
+    equal(mouse.chapter, 2)
+    equal(view:head().chapter, "special")
 end)

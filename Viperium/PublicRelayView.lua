@@ -146,6 +146,8 @@ local function memberName(core, guid)
     return Widgets.memberName(member)
 end
 
+View.label, View.memberName = label, memberName
+
 function View:layout()
     local width = self.pane:GetWidth() or 0
     local wide = width == 0 or width >= 640
