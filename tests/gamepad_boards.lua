@@ -424,3 +424,52 @@ test("pressing A again and again on Abbandona keeps the quest", function()
     card.frame.abandon:Click("LeftButton")
     equal(gone, 1)
 end)
+
+test("the guide in a dungeon: its shapes, its map and the steps with the joystick alone", function()
+    local pad = start()
+    local walk, page = pad.ui.dungeonWalk, pad.run.GamepadPage
+    walk:arrive("sunkenTemple", "")
+    pad.game.client.settle()
+    local card, saved = walk.card, walk:saved()
+    pad.boards.take(pad.ui, { frame = card, keep = true })
+    pad.wait(0.4)
+    local function press(control)
+        assert(control:IsShown(), "it is not there to press")
+        page.click(control)
+        pad.game.client.settle()
+        assert(card:IsShown() and pad.wheel.mode == "page", "the joystick lost the window")
+        assert(page.current() and page.current():IsVisible(), "nothing is chosen")
+    end
+    press(card.tune)
+    press(card.shapeRow.shapes.wide)
+    assert(saved.width == 460 and saved.height == 200 and card.map.pane:IsShown())
+    press(card.shapeRow.shapes.low)
+    equal(saved.height, 190)
+    press(card.figure)
+    assert(card.map.pane:IsShown())
+    press(card.figure)
+    assert(not card.map.pane:IsShown())
+    press(card.figure)
+    press(card.tune)
+    press(card.done)
+    local function shoulder()
+        for _, board in ipairs(pad.boards.list(pad.ui)) do
+            if board.frame == card then
+                return board.pad().PADLSHOULDER
+            end
+        end
+    end
+    -- In a low window the way back has no button: the shoulder still does it.
+    local after = walk.plan.step
+    assert(shoulder(), "no way back")
+    shoulder()[2]()
+    assert(walk.plan.step ~= after)
+    press(card.tune)
+    press(card.shapeRow.shapes.tall)
+    assert(saved.width == nil and saved.height == nil)
+    press(card.list:IsShown() and card.list or card.stepsSign)
+    assert(card.guide:IsShown() and card.shut:IsShown())
+    press(card.shut)
+    pad.press("PAD2")
+    assert(card:IsShown() and pad.wheel.mode == nil, "B leaves the window where it is")
+end)

@@ -26,6 +26,7 @@ end
 --- reduced to one line { collapse, collapseTip } and, for one whose look the
 --- player chooses, { tune, tuneTip }.
 function Window.addHeader(card, options)
+    card.headerHeight, card.progressHeight = Window.header, Window.progress
     local header = CreateFrame("Button", nil, card)
     header:SetPoint("TOPLEFT", 1, -1)
     header:SetPoint("TOPRIGHT", -1, -1)
@@ -145,37 +146,43 @@ function Window.addGrip(card, options)
     return grip
 end
 
---- Whether the map goes beside the words instead of above them: a window wide enough for
---- two columns, sooner when the player made it low.
+--- Whether the figure (a map, a drawing, a face) goes beside the words instead of above them: a
+--- window wide enough for two columns, sooner when the player made it low. The words keep at
+--- least `Window.words`.
 function Window.beside(width, height)
-    return width >= 440 or height ~= nil and width >= 340 and height < width
+    return width >= 460 or height ~= nil and width >= 380 and height < width
+end
+Window.words = 200
+
+--- What a window with a height chosen by the player shows. `parts` are { key, height, must?,
+--- needs? } in order of importance and `room` is what the header leaves. What must be there
+--- is, then each part that still fits; one that `needs` another only with it. Returns
+--- { [key] = true } and what is left, for the figure.
+function Window.choose(room, parts)
+    local shown = {}
+    for _, part in ipairs(parts) do
+        if part.must then
+            room, shown[part[1]] = room - part[2], true
+        end
+    end
+    for _, part in ipairs(parts) do
+        local key, height = part[1], part[2]
+        if not shown[key] and height > 0 and height <= room and (not part.needs or shown[part.needs]) then
+            room, shown[key] = room - height, true
+        end
+    end
+    return shown, room
 end
 
--- Below this height a map says nothing.
-Window.leastMap = 96
-
---- Draws the content within the height the player chose, or as tall as it is without one.
---- `draw(level, map)` places the parts left at that level, from 0, all of them, to
---- `levels`, one line, with the map no taller than `map`, and returns the height reached
---- and that of a map that may be made smaller. First the map shrinks, then the parts go.
-function Window.fit(ceiling, levels, draw)
-    local level = 0
-    local height, map = draw(level)
-    while ceiling and height > ceiling do
-        local left = map and map - (height - ceiling)
-        if left and left >= Window.leastMap then
-            height = draw(level, left)
-            if height <= ceiling + 2 then
-                break
-            end
-        end
-        if level == levels then
-            break
-        end
-        level = level + 1
-        height, map = draw(level)
-    end
-    return height
+--- The header of a low window is lower, with the name in smaller letters. It follows the size
+--- that the player chose and never the step, or it would jump from one to the next. Returns
+--- where the content starts.
+function Window.setHeader(card, low)
+    card.low = low
+    card.headerHeight = low and 28 or Window.header
+    card.progressHeight = low and 3 or Window.progress
+    card.header:SetHeight(card.headerHeight)
+    return card.headerHeight + 1 + card.progressHeight
 end
 
 --- A line to choose a measure of the window: its name, less, the value, more.
@@ -207,13 +214,13 @@ end
 --- Puts a wide picture behind the header; the first the client holds.
 function Window.setPicture(card, files, width)
     local key = files and files[1]
-    if card.pictured == key and card.picturedWidth == width then
+    if card.pictured == key and card.picturedWidth == width and card.picturedLow == card.low then
         return
     end
-    card.pictured, card.picturedWidth = key, width
+    card.pictured, card.picturedWidth, card.picturedLow = key, width, card.low
     local file = files and addon.Art.setFirst(card.picture, files)
     if file then
-        addon.Art.coverFile(card.picture, file, width - 2, Window.header)
+        addon.Art.coverFile(card.picture, file, width - 2, card.headerHeight)
     end
     card.picture:SetShown(file ~= nil)
 end
@@ -232,8 +239,14 @@ function Window.setProgress(card, done, total, width, whole)
         local fraction = whole and total > 0 and done / total or index <= done and 1 or 0
         for _, region in pairs(piece) do
             region:ClearAllPoints()
-            region:SetPoint("TOPLEFT", card, "TOPLEFT", 1 + (index - 1) * (each + 2), -(Window.header + 1))
-            region:SetHeight(Window.progress)
+            region:SetPoint(
+                "TOPLEFT",
+                card,
+                "TOPLEFT",
+                1 + (index - 1) * (each + 2),
+                -(card.headerHeight + 1)
+            )
+            region:SetHeight(card.progressHeight)
             region:SetShown(index <= count)
         end
         piece.ground:SetWidth(math.max(1, each))
@@ -337,6 +350,27 @@ function Window.drawMap(card, platform, place, zone, width, height)
     return true
 end
 
+--- A line with the ready shapes of the window: `shapes` = { { id, name, tip } }, and `choose(id)`.
+function Window.shapeRow(card, name, shapes, choose)
+    local row = CreateFrame("Frame", nil, card)
+    row:SetHeight(24)
+    row.name = Theme.text(row, "meta", colors.text)
+    row.name:SetPoint("LEFT")
+    Theme.setText(row.name, name)
+    row.shapes = {}
+    for index = #shapes, 1, -1 do
+        local id, caption, tip = unpack(shapes[index])
+        local control = Theme.button(row, caption, 50, 20, function()
+            choose(id)
+        end, true)
+        Theme.buttonFont(control, "meta")
+        Theme.hint(control, caption, { tip })
+        control:SetPoint("RIGHT", -(#shapes - index) * 54, 0)
+        row.shapes[id] = control
+    end
+    return row
+end
+
 --- One row of tabs, for floors and phases: the chosen one is green with a gold
 --- line, so that gold stays the color of the main action.
 function Window.styleTab(control, selected)
@@ -365,20 +399,32 @@ function Window.placeActions(card, controls, left, top, width, primary)
     local wide = #controls - squares
     local rest = width - squares * 26 - (#controls - 1) * GAP
     local each = wide > 0 and math.floor(rest / wide) or 0
+    -- The same for all or, where a long word would be cut, what each word needs and a part of
+    -- what is left.
+    local words, longest = 0, 0
+    for _, control in ipairs(controls) do
+        if not control.square then
+            Theme.buttonFont(control, "meta")
+            control.need = Theme.textWidth(control.label, 10) + 12
+            words, longest = words + control.need, math.max(longest, control.need)
+        end
+    end
+    local own = longest > each and words <= rest and (rest - words) / wide
     local x = left
     for _, control in ipairs(controls) do
         control:ClearAllPoints()
         control:SetPoint("TOPLEFT", card, "TOPLEFT", x, -top)
-        control:SetSize(control.square and 26 or each, 26)
+        local size = control.square and 26 or own and math.floor(control.need + own) or each
+        control:SetSize(size, 26)
         if not control.square then
             Theme.styleButton(control, control == primary and "primary" or "secondary", true)
             Theme.buttonFont(
                 control,
-                Theme.fitText(control.label, control.label:GetText(), "meta", each - 10)
+                Theme.fitText(control.label, control.label:GetText(), "meta", size - 10)
             )
         end
         control:Show()
-        x = x + (control.square and 26 or each) + GAP
+        x = x + size + GAP
     end
     return top + 26
 end

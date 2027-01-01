@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Guidami in the dungeons, the window takes the size you give it.** Its corner now changes the height too. In a low window the parts that matter most stay, and the words never get smaller; an advice that does not fit leaves a «!» that opens it. In a wide one the map stands beside the words. The wheel in the header has three ready shapes: **Alta**, as before, **Larga** and **Bassa**. **Mappa**, among the buttons, puts the map away and brings it back; at a boss it is **Posizioni**, remembered by itself. One new file: close and open the game again. Not tried in the game.
 - **Seguimi is now called Guidami**, as the guide of the professions and of the quests: one name for the window that goes along while playing. Where the two stood side by side they say what for: in Opzioni and beside the minimap there are **Guidami nelle professioni** and **Guidami nei Dungeon**. Only texts change, also in the guides of the app per PC. «Seguimi» typed in **Cerca** still finds it.
 
 ## 3.153.0

@@ -9,7 +9,9 @@ local PAD, FACE = Hud.pad, Hud.face
 
 -- The width and the height the player may give to the window, and how much of its grounds
 -- may go. Without a height the window is as tall as what it shows.
-local size = { default = 264, least = 232, most = 720, low = 84, high = 900 }
+local size = { default = 264, least = 232, most = 720, low = 136, high = 900 }
+-- The ready shapes, in the line under the transparency.
+local shapes = { tall = {}, wide = { 460, 200 }, low = { 264, 190 } }
 local clear = { most = 70, step = 10 }
 
 local function bounded(value, least, most, default)
@@ -48,15 +50,14 @@ function Hud:resize(width, height)
     self:refresh()
 end
 
---- Puts the map away, or brings it back: also in a window too low for it, which then is as
---- tall as it needs.
-function Hud:showMap(shown)
+--- Puts away the map of the road, or where everyone stands at a boss, or brings it back. Each
+--- is remembered by itself. Where it does not fit, the window grows for that step only.
+function Hud:toggleFigure()
     Theme.hideTooltip()
-    local saved = self:saved()
-    saved.unmapped = not shown or nil
-    if shown and self.level > 2 then
-        saved.height = nil
-    end
+    local saved, key = self:saved(), self.facing and "unplaced" or "unmapped"
+    local shown = self.figured
+    saved[key] = shown or nil
+    self.grown = not shown and self.plan.step or nil
     self:refresh()
 end
 
@@ -86,7 +87,29 @@ function Hud:tuning(y)
     row:ClearAllPoints()
     row:SetPoint("TOPLEFT", PAD, -(y + 5))
     row:SetWidth(self.inner)
-    return self.tunes and y + 34 or y
+    return self:shaping(self.tunes and y + 29 or y)
+end
+
+-- The line of the ready shapes, that of now lit: the only way to them without a mouse.
+function Hud:shaping(y)
+    local card = self.card
+    local row = card.shapeRow
+    if not row then
+        row = Window.shapeRow(card, texts.shape, texts.shapes, function(id)
+            Theme.hideTooltip()
+            self:resize(shapes[id][1], shapes[id][2])
+        end)
+        card.shapeRow = row
+    end
+    local saved = self:saved()
+    for id, control in pairs(row.shapes) do
+        Window.styleTab(control, saved.width == shapes[id][1] and saved.height == shapes[id][2])
+    end
+    row:SetShown(self.tunes == true)
+    row:ClearAllPoints()
+    row:SetPoint("TOPLEFT", PAD, -y)
+    row:SetWidth(self.inner)
+    return self.tunes and y + 30 or y
 end
 
 function Hud.button(card, caption, tip, action)
@@ -185,19 +208,27 @@ function Hud:build()
     card.peek = Hud.button(card, texts.peek, texts.peekTip, function()
         self:preview()
     end)
-    card.hide = Theme.iconButton(card, "close", texts.hideMap, 20, function()
-        self:showMap(false)
-    end)
-    Theme.styleButton(card.hide, "secondary", true)
-    card.show = Hud.button(card, texts.map, texts.showMapTip, function()
-        self:showMap(true)
+    card.figure = Hud.button(card, texts.map, texts.figureTip, function()
+        self:toggleFigure()
     end)
     local function list()
         self.listing = not self.listing or nil
         self:refresh()
     end
     card.list = Hud.button(card, texts.steps, texts.stepsTip, list)
-    card.shut = Hud.button(card, texts.map, texts.mapTip, list)
+    card.stepsSign = Window.signButton(card, "activities", texts.steps, texts.stepsTip, list)
+    card.shut = Hud.button(card, texts.shut, texts.mapTip, list)
+    -- An advice that did not fit never goes in silence.
+    card.missing = Hud.button(card, "!", nil, function()
+        Theme.hideTooltip()
+        self.told = self.plan.step
+        self:refresh()
+    end)
+    card.missing:SetSize(18, 18)
+    card.missing.label:SetTextColor(unpack(colors.goldBright))
+    Theme.hint(card.missing, function(control)
+        return texts.missing, { control.words }
+    end)
     card.forward = Hud.button(card, texts.forward, texts.forwardTip, function()
         self:turn(self.run.back and self.run.back.page + 1 or 1)
     end)
@@ -229,9 +260,14 @@ function Hud:write(region, text, y, left)
 end
 
 -- The title of the window in one line, smaller when the name is long.
-function Hud:writeTitle(title, y, left)
+function Hud:writeTitle(title, y, left, right)
     self:write(self.card.title, title, y, left)
-    Theme.fitText(self.card.title, title, "panel", self.left + self.inner - (left or self.left))
+    Theme.fitText(
+        self.card.title,
+        title,
+        "panel",
+        self.left + self.inner - (left or self.left) - (right or 0)
+    )
 end
 
 -- Buttons side by side, as wide as the column.
@@ -274,8 +310,9 @@ function Hud:hideParts()
         card.shut,
         card.forward,
         card.whole,
-        card.hide,
-        card.show,
+        card.figure,
+        card.missing,
+        card.stepsSign,
         -- Made with the first close view: last, so that none is lost before it.
         card.view,
     }) do

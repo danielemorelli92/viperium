@@ -722,6 +722,7 @@ DungeonWalkHud.lua
 DungeonWalkHudCard.lua
 DungeonWalkHudMap.lua
 DungeonWalkHudPage.lua
+DungeonWalkHudLayout.lua
 RehearsalFinder.lua
 Rehearsal.lua
 RehearsalCases.lua

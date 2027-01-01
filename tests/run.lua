@@ -77,6 +77,7 @@ local suites = {
     "dungeon_quests",
     "dungeon_walk",
     "dungeon_walk_data",
+    "dungeon_walk_sizes",
     "dungeon_walk_classic",
     "dungeon_walk_forever",
     "dungeon_walk_return",

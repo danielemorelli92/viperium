@@ -4606,7 +4606,7 @@ function Fixtures.views(ui, client)
                 walk:record().dungeonWalk = nil
                 walk:saved().collapsed, walk:saved().whole = nil, nil
                 walk:saved().width, walk:saved().clear, walk.tunes = nil, nil, nil
-                walk:saved().height, walk:saved().unmapped = nil, nil
+                walk:saved().height, walk:saved().unmapped, walk.grown = nil, nil, nil
                 walk:leave()
                 ui:show()
                 client.settle()
@@ -4661,19 +4661,19 @@ function Fixtures.views(ui, client)
     -- The window in the sizes that the player may give it: on the way, at a boss with the
     -- most to say, and with the map put away.
     for _, look in ipairs({
-        { "bassa", 264, 360 },
-        { "bassa-2", 264, 270 },
-        { "bassa-3", 264, 190 },
-        { "bassa-4", 264, 120 },
-        { "affiancata", 560 },
-        { "affiancata-bassa", 560, 250 },
-        { "affiancata-minima", 400, 200 },
-        { "senza-mappa", 264, nil, true },
-        { "senza-mappa-larga", 480, nil, true },
+        { "alta", 264 },
+        { "larga", 460, 200 },
+        { "bassa", 264, 190 },
+        { "media", 264, 320 },
+        { "minima", 232, 136 },
+        { "stesa", 720, 300 },
+        { "bassa-mappa", 264, 190, "grown" },
+        { "alta-senza", 264, nil, "unmapped" },
     }) do
         local function size()
-            walk:saved().unmapped = look[4]
             walk:resize(look[2], look[3])
+            walk:saved().unmapped = look[4] == "unmapped" or nil
+            walk.grown = look[4] == "grown" and walk.plan.step or nil
             walk:refresh()
         end
         key = "blackrockDepths"
@@ -4681,10 +4681,13 @@ function Fixtures.views(ui, client)
             walk:choose("emperor")
             size()
         end)
-        moment("misura-boss-" .. look[1], "The Iron Hall", 0, function()
+        moment("misura-boss-" .. look[1], "The Imperial Seat", 0, function()
+            walk:choose("emperor")
             walk:pulled(2790)
             size()
         end)
+        key = "sunkenTemple"
+        moment("misura-arrivo-" .. look[1], "Lair of the Chosen", 2, size)
     end
     key = "sunkenTemple"
     moment("ingresso-piani", "", 0, function()

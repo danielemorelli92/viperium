@@ -29,6 +29,18 @@ end
 -- for its width, and the room left around the way.
 local near = { width = 260, most = 450, shape = 0.72, edge = 0.14 }
 
+-- A view as wide as `width` around { left, right, top, bottom }, in pixels: within the floor,
+-- where it is larger than the view.
+local function frame(area, box, width, shape)
+    local wide, tall, height = area[3], area[4], width * shape
+    local function start(from, to, size, whole)
+        local at = (from + to - size) / 2
+        return size < whole and math.max(0, math.min(whole - size, at)) or (whole - size) / 2
+    end
+    local x, y = start(box[1], box[2], width, wide), start(box[3], box[4], height, tall)
+    return { x / wide, (x + width) / wide, y / tall, (y + height) / tall }
+end
+
 -- The part of a floor to look at: the boss and as much of the way to him as fits, from its
 -- end back; `own` is the width for a step of a small floor, `shape` the height for its width
 -- in a low window. Nil where the floor is hardly larger than that, or what matters is all
@@ -76,14 +88,36 @@ function Hud.closeUp(level, way, goals, own, shape)
         local room = 1 - 2 * near.edge
         width = math.max(width, (r - l) / room, (b - t) / room / shape)
     end
-    local height = width * shape
-    -- Within the floor, where it is larger than the view.
-    local function start(from, to, size, whole)
-        local at = (from + to - size) / 2
-        return size < whole and math.max(0, math.min(whole - size, at)) or (whole - size) / 2
+    return frame(area, { left, right, top, bottom }, width, shape)
+end
+
+--- The whole way and its goal in a strip of a floor: where there is no close view and the
+--- floor is too tall for the window. Nil where the way needs all the floor.
+function Hud.strip(level, way, goals, shape)
+    local area = level.area
+    if not (area and way) then
+        return nil
     end
-    local x, y = start(left, right, width, wide), start(top, bottom, height, tall)
-    return { x / wide, (x + width) / wide, y / tall, (y + height) / tall }
+    local wide, tall = area[3], area[4]
+    local left, right, top, bottom = math.huge, -math.huge, math.huge, -math.huge
+    local function grow(x, y)
+        left, right = math.min(left, x * wide), math.max(right, x * wide)
+        top, bottom = math.min(top, y * tall), math.max(bottom, y * tall)
+    end
+    for index = 1, #way - 1, 2 do
+        grow(way[index], way[index + 1])
+    end
+    for _, goal in ipairs(goals) do
+        grow(goal[2], goal[3])
+    end
+    -- A narrower edge before giving up.
+    for _, edge in ipairs({ near.edge, near.edge / 2 }) do
+        local room = 1 - 2 * edge
+        local width = math.max(near.width, (right - left) / room, (bottom - top) / room / shape)
+        if width <= wide then
+            return frame(area, { left, right, top, bottom }, width, shape)
+        end
+    end
 end
 
 -- The last stretch of a way inside a view, from where it comes in.
@@ -184,13 +218,30 @@ local function partOf(picture, view)
     return part
 end
 
+-- On a very small map only the start and the goal keep their names.
+function Hud.sparse(drawing)
+    local path, tokens = drawing.trail.path, {}
+    for index, token in ipairs(drawing.tokens) do
+        local start = math.abs(token[2] - path[1]) < 0.08 and math.abs(token[3] - path[2]) < 0.08
+        tokens[index] = token
+        if not start and not drawing.goals[token.task or token[1]] then
+            tokens[index] = addon.copy(token)
+            tokens[index].text = nil
+        end
+    end
+    return setmetatable({ tokens = tokens }, { __index = drawing })
+end
+
 -- Puts a drawing in the window; `choose` answers a click on a boss.
 function Hud:draw(drawing, y, group, choose)
     local map, width = self.card.map, self.inner
     -- Within the height left for it the whole drawing is smaller, in the middle.
     local natural = (drawing.height or 260) * math.min(1.35, width / 530)
     if self.mapLimit and natural > self.mapLimit then
-        width = math.max(math.min(width, 150), math.floor(width * self.mapLimit / natural))
+        width = math.max(math.min(width, 80), math.floor(width * self.mapLimit / natural))
+    end
+    if width < 180 and drawing.trail then
+        drawing = Hud.sparse(drawing)
     end
     local height = map:set(self.core.platform, drawing, width, group, function(id)
         return self:group(id)
@@ -201,9 +252,8 @@ function Hud:draw(drawing, y, group, choose)
         end
     end
     map.pane:ClearAllPoints()
-    map.pane:SetPoint("TOPLEFT", self.left + (self.aside and 0 or math.floor((self.inner - width) / 2)), -y)
+    map.pane:SetPoint("TOPLEFT", self.left + math.floor((self.inner - width) / 2), -y)
     map.pane:Show()
-    self.mapWidth, self.mapHeight = width, height
     return height + 8
 end
 
@@ -297,6 +347,9 @@ function Hud:drawMap(plan, y)
     local shape = self.mapLimit and math.max(0.42, math.min(near.shape, self.mapLimit / self.inner))
         or near.shape
     local view = not page and Hud.closeUp(level, way, goals, step.zoom, shape)
+    if not view and self.mapLimit and height * self.inner / 530 > self.mapLimit then
+        view = Hud.strip(level, way, goals, shape)
+    end
     if view and not self:saved().whole then
         local placed
         move, placed, plans = enlarge(level, view)
@@ -323,7 +376,6 @@ function Hud:drawMap(plan, y)
     -- On a painted map the dots lie on a dark road.
     local road = way and { { width = 20, points = way, tint = "dark" }, unpack(ramp) }
     local corner = view and addon.DungeonGuideDiagram.corner(way, tokens) or nil
-    local north = level.area and addon.DungeonGuideDiagram.corner(way or {}, tokens, corner)
     height = self:draw(
         {
             ground = level.ground,
@@ -332,7 +384,7 @@ function Hud:drawMap(plan, y)
             picture = picture,
             road = road,
             -- Where to say that the north is up, away from the sign of the view.
-            north = north,
+            north = level.area and addon.DungeonGuideDiagram.corner(way or {}, tokens, corner),
             room = plan.room,
             goals = wanted,
             shapes = shapes,
@@ -356,7 +408,6 @@ function Hud:drawMap(plan, y)
     if view then
         self:viewButton(corner)
     end
-    self:hideButton(corner or addon.DungeonGuideDiagram.corner(way or {}, tokens, north), view)
     for _, pool in pairs(self.card.map.pools) do
         for _, token in ipairs(pool) do
             local id = token.group and (tied[token.group.id] or token.group.id)
@@ -390,21 +441,6 @@ function Hud:viewButton(corner)
         corner[2] == 1 and -4 or 4,
         corner[3] == 1 and 4 or -4
     )
-    control:Show()
-end
-
--- The sign that puts the map away, in a free corner or beside the one of the view.
-function Hud:hideButton(corner, beside)
-    local control, map = self.card.hide, self.card.map.pane
-    control:SetFrameLevel((map:GetFrameLevel() or 1) + 12)
-    control:ClearAllPoints()
-    local right, bottom = corner[2] == 1, corner[3] == 1
-    if beside then
-        local side, other = right and "RIGHT" or "LEFT", right and "LEFT" or "RIGHT"
-        control:SetPoint(side, self.card.view, other, right and -4 or 4, 0)
-    else
-        control:SetPoint(corner[1], map, corner[1], right and -4 or 4, bottom and 4 or -4)
-    end
     control:Show()
 end
 
