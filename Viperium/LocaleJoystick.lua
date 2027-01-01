@@ -116,7 +116,7 @@ L.gamepadLesson = {
     share = "Basta anche Share, a sinistra del touchpad.",
     done = "Ho capito",
     left = {
-        { "Sposta la scelta" },
+        { "Sposta la scelta", "anche con la levetta sinistra" },
         { "Apre o conferma" },
         { "Indietro di un passo" },
         { "Il pulsante d'oro", "l'azione principale della pagina" },
@@ -127,7 +127,7 @@ L.gamepadLesson = {
         { "Quello prima, quello dopo", "il boss, il dungeon, il gildano" },
         { "Scorre la pagina" },
         { "La ruota" },
-        { "Torna al gioco", "la finestra resta aperta" },
+        { "Torna al gioco", "poi riprendi da dove eri" },
     },
     openers = {
         { "Apre la ruota", "Mentre giochi: da lì vai in ogni pagina." },

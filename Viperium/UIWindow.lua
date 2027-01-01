@@ -14,6 +14,10 @@ local pageMinimums = { rewardRecipeMaterials = { 884, 622 } }
 
 function UI:applyWindowBounds(useCurrentSize)
     local frame = self.frame
+    self.windowPage = self.page
+    if self.stage then
+        return addon.GamepadStage.fit(self)
+    end
     local sizes = Theme.sizes
     local minimum = pageMinimums[self.page] or sizes.minimumWindow
     local scale = frame.GetEffectiveScale and frame:GetEffectiveScale() or 1
@@ -23,9 +27,7 @@ function UI:applyWindowBounds(useCurrentSize)
             or maximum
     end
     local maximumWidth = limit(UIParent:GetWidth(), sizes.maximumWindow[1])
-    -- Less the line of the joystick under the window, while there is one.
-    local maximumHeight =
-        limit(math.max(2, (UIParent:GetHeight() or 0) - (self.legendRoom or 0)), sizes.maximumWindow[2])
+    local maximumHeight = limit(UIParent:GetHeight(), sizes.maximumWindow[2])
     local minimumWidth = math.min(minimum[1], maximumWidth)
     local minimumHeight = math.min(minimum[2], maximumHeight)
     frame:SetResizeBounds(minimumWidth, minimumHeight, maximumWidth, maximumHeight)
@@ -36,21 +38,20 @@ function UI:applyWindowBounds(useCurrentSize)
     if frame:GetWidth() ~= width or frame:GetHeight() ~= height then
         frame:SetSize(width, height)
     end
-    self.windowPage = self.page
 end
 
 function UI:saveBounds()
     local settings = self.core.settings
-    if settings then
+    -- On the whole screen it is where the joystick wants it, not the player.
+    if settings and not self.stage then
         local x, y = self.frame:GetCenter()
         local cx, cy = UIParent:GetCenter()
         if x and y and cx and cy then
             settings.window = {
                 width = self.preferredWidth,
                 height = self.preferredHeight,
-                -- It counts in its own units, larger with the joystick.
-                x = x * self.frame:GetScale() - cx,
-                y = y * self.frame:GetScale() - cy,
+                x = x - cx,
+                y = y - cy,
                 shell = 2,
             }
         end
@@ -60,6 +61,9 @@ end
 --- The player moves the window, or changes its size by the corner.
 function UI:startDrag(sizing)
     local frame = self.frame
+    if self.stage then
+        return
+    end
     if sizing then
         self.dragged = { width = frame:GetWidth(), height = frame:GetHeight() }
         frame:StartSizing("BOTTOMRIGHT")
@@ -163,7 +167,7 @@ local function buildFrame(self)
 end
 
 -- The stone with its scales and the gold frame, rounded as the other windows.
-local function buildStone(frame)
+local function buildStone(self, frame)
     local sizes = Theme.sizes
     Theme.frameWindow(frame, colors.window)
     -- A faint viper-scale pattern over the stone, tiled at its own size.
@@ -171,6 +175,7 @@ local function buildStone(frame)
     scales:SetPoint("TOPLEFT", sizes.frame, -sizes.frame)
     scales:SetPoint("BOTTOMRIGHT", -sizes.frame, sizes.frame)
     scales:SetTexture(addon.Art.addonFile("Scales"), "REPEAT", "REPEAT")
+    self.scales = scales
     frame:HookScript("OnSizeChanged", function(_, width, height)
         scales:SetTexCoord(0, (width or 256) / 256, 0, (height or 256) / 256)
     end)
@@ -302,7 +307,7 @@ end
 
 function UI:build()
     local frame = buildFrame(self)
-    buildStone(frame)
+    buildStone(self, frame)
     buildFooter(self, frame)
     local anchor = CreateFrame("Frame", nil, frame)
     anchor:SetHeight(1)
@@ -405,10 +410,10 @@ function UI:refreshChrome(view)
             or L.shellSyncedHours:format(math.floor(minutes / 60))
     end
     Theme.setText(self.footerSync, synced)
-    self.footerSync:SetShown(home)
+    self.footerSync:SetShown(home and not self.stage)
     local version = type(addon.version) == "string" and addon.version or nil
     Theme.setText(self.footerVersion, home and version and L.shellVersion:format(version) or "")
-    self.footerVersion:SetShown(home)
+    self.footerVersion:SetShown(home and not self.stage)
     local now = at or 0
     if self.skinnedPage ~= self.page or now >= (self.skinnedAt or 0) then
         self.skinnedPage, self.skinnedAt = self.page, now + 1

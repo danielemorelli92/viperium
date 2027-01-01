@@ -161,6 +161,8 @@ end
 function Table:set(entries, opened)
     self.entries, self.opened = entries, opened
     self:refresh()
+    -- Rows may have come and gone: the joystick reads them at its next look.
+    addon.GamepadPage.settling = true
 end
 
 function Table:refresh()
