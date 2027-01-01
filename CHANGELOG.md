@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- **Engineering and Mining** are one path for who has both, as Blacksmithing and Mining: where to dig stones and ores, the bars to smelt, the rank of Mining a material asks for. Not tried in the game.
+- **Engineering and Mining** are one path for who has both, as Blacksmithing and Mining: where to dig stones and ores, the bars to smelt, the rank of Mining a material asks for. What is made of things one digs (powders, bolts, casings, also the grinding stones of Blacksmithing) is made, as the bars are, and no longer bought when the auction sells it for less. Not tried in the game.
 
 ## 3.145.0
 

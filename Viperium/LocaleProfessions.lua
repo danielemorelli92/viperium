@@ -341,6 +341,7 @@ L.makeTitle = "Da creare tu"
 L.makeYourself = "creane %d"
 L.makeYourselfWhy = "ti costa meno che comprarli"
 L.makeSmeltWhy = "li fondi dal minerale che estrai"
+L.makeDugWhy = "li crei con ciò che estrai"
 L.makeSwap = "ricavane %d"
 L.makeSwapWhy = "dalle essenze che hai"
 
