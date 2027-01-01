@@ -6,6 +6,12 @@
 - The other professions have no specialization in Forever, and the page says so; Mining and Tailoring show their special quest (Smelt Dark Iron, Shadoweave Mask).
 - A specialization can be followed in **Panoramica**. **Diagnostica › Prove**: "Specializzazione di una professione". New files: close and open the game again. Not tried in the game yet.
 
+## 3.127.0
+
+- **"Viperium has been blocked from an action"**: reproduced in the game with **Prova a tappeto**. It came from the buttons that open a whisper: with the joystick interface they now open a small window of Viperium (**Scrivi a …**), and the message leaves without opening the chat of the game. With mouse and keyboard nothing changes. The correction is not tried in the game yet.
+- **Prova a tappeto** finds also what it missed: it reads the values of the chat, counts what the game refuses at each step and waits a few seconds at the end. **Blocchi** shows only what the running version met.
+- **Diagnostica › Prove**: "Scrivi a un gildano col joystick". A new file: close and open the game again.
+
 ## 3.126.0
 
 - **Merchants of the professions**: Shadi Mistrunner and the other merchants of general trade goods are no longer advised for Rune Thread, Imbued Vials and (most of them) Crystal Vials, which on Forever only the specialists sell. Meilosh, who sells to friends of Timbermaw Hold only, is no longer advised for dyes and threads.

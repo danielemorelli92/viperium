@@ -2335,13 +2335,15 @@ How it fills (`CalendarPlan.lua`):
 
 The owner asked for the cause of the popup that only the member with the gamepad sees, for a sweep in Diagnostica that finds it, and for a local list of the forbidden functions with the rules for addons.
 
-- **The cause is an inference**, from the interface code of build 71619 and from what authors of other addons traced in the game (REFERENCES.md). Nobody has reproduced it with Viperium. That is why the addon records by itself what was refused and after what.
+- **The cause**: first an inference, from the interface code of build 71619 and from what authors of other addons traced in the game (REFERENCES.md). The owner reproduced the popup with the sweep of 3.124.0 or later (2027-01-01): every refusal came after the step of the whisper.
+- **The whisper**: `ChatFrameUtil.SendTell` writes `LAST_ACTIVE_CHAT_EDIT_BOX` from our code. As the chat takes the focus, `FocusGamepad` reads it and then puts the buttons of the chat in the list of the active ones, which `SetPreferredGamepadInteractTarget` depends on. The mark on the chat line stays until `/reload`. With the gamepad interface the player now writes in a window of ours (`WhisperWindow.lua`) and the message leaves with `SendChatMessage`. With mouse and keyboard the chat opens as before.
+- **Why the sweep said OK**: an entry taken out of a list leaves its mark on the empty place after the last one, which a loop reads and the sweep did not. It now reads that place and the two chat values, counts the refusals during each step, and waits eight seconds at the end.
 - **One place for the client's own windows**: `GameWindows.lua` says whether the gamepad interface is on and notes what the addon opened. It is asked at each use, because the player can change it while the game runs.
 - **Mouse and keyboard change in one thing only**: the map opens with `C_Map.OpenWorldMap` instead of the older global.
 - **The dropdowns stay the client's control**; only what a press opens changes with the gamepad interface (`ChoiceList.lua`). Pages describe a menu once.
 - **The refusals travel with Differenze**, as a report of kind `blocked`: one for each different refusal and version, however often it repeats. An administrator with an older version rejects it, and the member asks again more and more rarely.
 - **The chat command stays**, with a hint: taking it away could leave a member without a way to open the window.
-- **Not settled**: whether a whisper opened by a button leaves the mark. It is the last step of the sweep.
+- **The command of the chat leaves the same mark** by the same way: the client closes its chat line after our code has run.
 - **The list fails the checks**: a new use of a listed function needs its reason in `catalogues/restricted_uses.json` (docs/ADDON-RULES.md).
 - Simulated tests and offline previews only: **NOT RUN** on Forever.
 

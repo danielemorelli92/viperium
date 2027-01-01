@@ -427,6 +427,9 @@ function Rehearsal:hide()
     if ui.linkWindow then
         ui.linkWindow.frame:Hide()
     end
+    if addon.WhisperWindow.frame then
+        addon.WhisperWindow.frame:Hide()
+    end
 end
 
 function Rehearsal:available()
@@ -545,6 +548,7 @@ function Rehearsal:visible()
         ui.recruitHud and ui.recruitHud.lineWindow and ui.recruitHud.lineWindow.frame,
         ui.gatheringMap and ui.gatheringMap.frame,
         ui.linkWindow and ui.linkWindow.frame,
+        addon.WhisperWindow.frame,
         ui.wishCard and ui.wishCard.toast,
         ui.wishCard and ui.wishCard.chooser,
         self.suspended,

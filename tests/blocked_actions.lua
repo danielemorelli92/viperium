@@ -169,13 +169,22 @@ test("the sweep names the step that leaves a mark", function()
             marks.focusedFrame = "Viperium"
         end
     end
+    local line = addon.WhisperWindow.open
+    addon.WhisperWindow.open = function() end
     local sweep = addon.BlockedSweep.new(core, ui, function()
         done = done + 1
     end)
     equal(sweep:start(), nil)
     while sweep.running do
+        -- The client refuses something in the wait at the end.
+        if sweep.index == #sweep.queue then
+            Windows.refused("ADDON_ACTION_FORBIDDEN", "Viperium", "SetPreferredGamepadInteractTarget()")
+        end
         later()
     end
+    addon.WhisperWindow.open = line
+    equal(sweep.rows[#sweep.rows].refused, true)
+    sweep.rows[#sweep.rows] = nil
     equal(done, 1)
     equal(opened[#opened], "diagnostics")
     equal(sweep.rows[1].name, addon.L.blockedBefore)
@@ -188,4 +197,86 @@ test("the sweep names the step that leaves a mark", function()
     equal(table.concat(found, " "), "focusedFrame")
     gamepad(core.platform.api, false)
     equal(sweep:start(), "blockedNoGamepad")
+end)
+
+test("with the gamepad interface a whisper never touches the chat of the client", function()
+    local _, cores = guild()
+    local platform = cores[2].platform
+    local api, calls, sent = platform.api, 0, {}
+    Windows.start(cores[2], window)
+    local told = api.ChatFrameUtil
+    api.ChatFrameUtil = {
+        SendTell = function()
+            calls = calls + 1
+        end,
+    }
+    api.C_ChatInfo = setmetatable({
+        SendChatMessage = function(text, kind, _, name)
+            sent[#sent + 1] = kind .. " " .. name .. " " .. text
+        end,
+    }, { __index = api.C_ChatInfo })
+    local open, opened = addon.WhisperWindow.open, nil
+    addon.WhisperWindow.open = function(_, name, text)
+        opened = name .. " " .. tostring(text)
+    end
+    gamepad(api, true)
+    Windows.whisper(platform, "Alfa", "ciao")
+    addon.WhisperWindow.open = open
+    equal(calls, 0)
+    equal(opened, "Alfa ciao")
+    gamepad(api, false)
+    Windows.whisper(platform, "Alfa")
+    equal(calls, 1)
+    -- What the window sends, and when it keeps the text.
+    local Line, text, shown = addon.WhisperWindow, "  ciao  ", true
+    local frame, field, status = Line.frame, Line.field, Line.status
+    Line.platform, Line.name = platform, "Alfa"
+    Line.field = {
+        GetText = function()
+            return text
+        end,
+        SetText = function(_, value)
+            text = value
+        end,
+    }
+    Line.frame = {
+        Hide = function()
+            shown = false
+        end,
+    }
+    Line.status = {
+        GetText = function() end,
+        SetText = function() end,
+    }
+    local locked = true
+    api.C_ChatInfo.InChatMessagingLockdown = function()
+        return locked
+    end
+    Line.send()
+    equal(#sent, 0)
+    equal(shown, true)
+    locked = false
+    Line.send()
+    equal(table.concat(sent, ","), "WHISPER Alfa ciao")
+    equal(shown, false)
+    equal(text, "")
+    Line.send()
+    equal(#sent, 1)
+    Line.frame, Line.field, Line.status = frame, field, status
+    api.ChatFrameUtil = told
+end)
+
+test("a mark is found on the chat line and on the place a taken entry leaves", function()
+    local _, cores = guild()
+    local api = cores[2].platform.api
+    gamepad(api, true)
+    local stack = { {} }
+    api.GamepadSharedUtility.InputBindingManager.bindingSetStack = stack
+    api.issecurevariable = function(holder, key)
+        if holder == stack and key == 2 or holder == api and key == "LAST_ACTIVE_CHAT_EDIT_BOX" then
+            return false, "Viperium"
+        end
+        return true, nil
+    end
+    equal(table.concat(Windows.marks(cores[2].platform), ","), "bindingSetStack,LAST_ACTIVE_CHAT_EDIT_BOX")
 end)

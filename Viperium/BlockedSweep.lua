@@ -5,7 +5,7 @@ local L = addon.L
 -- windows of the client that it uses, one a second, and after each one reads
 -- whether the client's gamepad values carry the mark of Viperium
 -- (GameWindows.lua). The step that leaves it is the cause of a later refusal.
-local Sweep = { pace = 1 }
+local Sweep = { pace = 1, wait = 8 }
 Sweep.__index = Sweep
 addon.BlockedSweep = Sweep
 
@@ -65,16 +65,13 @@ local windows = {
         function(self)
             local platform, roster = self.core.platform, self.core.roster
             local own = roster and roster.members[self.core.character]
-            local chat = platform.api.ChatFrameUtil
-            if not own or not own.target or type(chat) ~= "table" then
+            if not own or not own.target then
                 return false
             end
             -- To oneself, and nothing is sent: the line stays empty.
             addon.GameWindows.whisper(platform, own.target)
-            local line = platform:read(chat.GetActiveWindow)
-            if type(line) == "table" and line.ClearFocus then
-                line:SetText("")
-                line:ClearFocus()
+            if addon.WhisperWindow.frame then
+                addon.WhisperWindow.frame:Hide()
             end
             return true
         end,
@@ -101,6 +98,14 @@ function Sweep:steps()
     for _, window in ipairs(windows) do
         steps[#steps + 1] = { L.blockedActions[window[1]], window[2] }
     end
+    -- A refusal comes only when the target changes: time for it to happen.
+    steps[#steps + 1] = {
+        L.blockedAfter,
+        function()
+            return true
+        end,
+        Sweep.wait,
+    }
     return steps
 end
 
@@ -152,8 +157,9 @@ function Sweep:next()
         self.rows[#self.rows + 1] = { name = L.blockedCombat, state = "warn", marks = {} }
         return self:finish()
     end
+    local refusals = addon.GameWindows.refusals
     local opened = addon.guard(step[2], self)
-    self.core.platform.api.C_Timer.After(Sweep.pace, function()
+    self.core.platform.api.C_Timer.After(step[3] or Sweep.pace, function()
         local fresh = {}
         for _, name in ipairs(addon.GameWindows.marks(self.core.platform)) do
             if not self.known[name] then
@@ -161,10 +167,12 @@ function Sweep:next()
                 fresh[#fresh + 1] = name
             end
         end
+        local refused = addon.GameWindows.refusals > refusals
         self.rows[#self.rows + 1] = {
             name = step[1],
-            state = fresh[1] and "error" or opened and "ok" or "skipped",
+            state = (fresh[1] or refused) and "error" or opened and "ok" or "skipped",
             marks = fresh,
+            refused = refused,
         }
         self:next()
     end)

@@ -10,7 +10,7 @@ local _, addon = ...
 -- on?", asked by whoever opens a window of the client, and a light record of
 -- what was refused, with what the addon had done just before. See
 -- docs/ADDON-RULES.md.
-local Windows = { limit = 20, recent = 600, delay = 1 }
+local Windows = { limit = 20, recent = 600, delay = 1, refusals = 0 }
 addon.GameWindows = Windows
 
 local owners = { Viperium = true, ViperiumDB = true, Viperium_Dati = true }
@@ -36,8 +36,14 @@ local watched = {
     { "GamepadSharedUtility.InputBindingManager", "bindingSetStack" },
     { "GamepadSharedUtility.InputBindingManager", "currentCoreBindingActive" },
     { "GamepadSharedUtility.InputBindingManager", "assumeCoreBindingsUsable" },
+    -- Which chat line is active: read each time the chat takes the focus, just
+    -- before its buttons join the list above.
+    { "", "LAST_ACTIVE_CHAT_EDIT_BOX" },
+    { "", "ACTIVE_CHAT_EDIT_BOX" },
 }
--- Lists whose single entries carry a mark as well.
+-- Lists whose single entries carry a mark as well, and so does the empty place
+-- after the last one: a loop over the list reads it, and an entry taken away
+-- leaves its mark there.
 local lists = { shownFrames = true, bindingSetStack = true }
 
 local function marked(api, holder, key)
@@ -53,12 +59,12 @@ function Windows.marks(platform)
     end
     for _, place in ipairs(watched) do
         local first, second = place[1]:match("^(%w+)%.(%w+)$")
-        local holder = type(api[first]) == "table" and api[first][second]
+        local holder = not first and api or type(api[first]) == "table" and api[first][second]
         local key = place[2]
         if type(holder) == "table" then
             local found = marked(api, holder, key)
             if not found and lists[key] and type(holder[key]) == "table" then
-                for index = 1, #holder[key] do
+                for index = 1, #holder[key] + 1 do
                     found = found or marked(api, holder[key], index)
                 end
             end
@@ -126,6 +132,7 @@ end
 --- ADDON_ACTION_FORBIDDEN and ADDON_ACTION_BLOCKED.
 function Windows.refused(event, owner, method)
     if Windows.core and owners[owner] then
+        Windows.refusals = Windows.refusals + 1
         record(event == "ADDON_ACTION_FORBIDDEN" and "forbidden" or "blocked", method)
     end
 end
@@ -155,12 +162,22 @@ function Windows.did(platform, action)
     end)
 end
 
---- Opens the chat on a whisper to `name`, for the player to write it.
-function Windows.whisper(platform, name)
+--- Opens a whisper to `name`, for the player to write it: in the chat, or in a
+--- line of ours with the gamepad interface (WhisperWindow.lua). `text` is there
+--- to read, change and send.
+function Windows.whisper(platform, name, text)
+    if Windows.gamepad(platform) then
+        addon.WhisperWindow.open(platform, name, text)
+        return
+    end
     local chat = platform.api.ChatFrameUtil
     if type(chat) == "table" and type(chat.SendTell) == "function" then
         platform:read(chat.SendTell, name)
         Windows.did(platform, "whisper")
+        local box = text and platform:read(chat.GetActiveWindow)
+        if type(box) == "table" and type(box.Insert) == "function" then
+            platform:read(box.Insert, box, text)
+        end
     end
 end
 

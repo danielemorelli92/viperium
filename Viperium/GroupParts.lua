@@ -373,21 +373,10 @@ function Parts.canInvite(core)
     return party ~= nil and type(party.InviteUnit) == "function"
 end
 
-function Parts.whisper(core, person)
+function Parts.whisper(core, person, text)
     local member = person and core.roster and core.roster.members[person.guid]
     if member and member.target and Parts.canWhisper(core) then
-        addon.GameWindows.whisper(core.platform, member.target)
-    end
-end
-
---- Opens a whisper to a member with a text the player reads, changes and
---- sends. Without a readable chat box only the whisper opens.
-function Parts.propose(core, person, text)
-    Parts.whisper(core, person)
-    local util = core.platform.api.ChatFrameUtil
-    local box = util and core.platform:read(util.GetActiveWindow)
-    if type(box) == "table" and type(box.Insert) == "function" then
-        core.platform:read(box.Insert, box, text)
+        addon.GameWindows.whisper(core.platform, member.target, text)
     end
 end
 

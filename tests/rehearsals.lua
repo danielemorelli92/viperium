@@ -120,6 +120,11 @@ local function run(id)
             end
             stage.ui.gatheringTaken = true
         end
+        local whisper = runtime.WhisperWindow.frame
+        if whisper and whisper:IsShown() then
+            seen.whisper = true
+            whisper:Hide()
+        end
         local link = stage.ui.linkWindow
         if link and link.frame:IsShown() then
             seen.link = true
@@ -230,6 +235,7 @@ local wanted = {
     wishSaved = { "wish" },
     wishFull = { "wishFull" },
     guildLink = { "link" },
+    whisperLine = { "whisper" },
     recruitInvite = { "recruitCard" },
     recruitBox = { "recruitLine" },
     recruitTurn = { "recruit" },
