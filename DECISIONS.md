@@ -2503,6 +2503,8 @@ The owner saw that nearly every box had sharp corners, unlike the rest of the ga
 - Simulated tests and offline previews only: **NOT RUN** on Forever.
 - **Registro delle Scaglie** is one list that goes deeper, from the characters to the movements to the facts of one, with the way in the bar: B follows it back to the row left.
 - **Raid di gilda** turns five lists with LT and RT. An evening is said with X and taken back only from «Altro», because X never undoes; with a single evening left the way out is leaving the roster, as with the mouse.
+- **The page of an order** (`PadOrder.lua`) never asks for a number to be written: how many are sent or received is turned with two buttons from all that is left. After a step X waits a second, because the step that follows comes on the same button.
+- **The guide of a profession and the page of a discovery** keep the steps drawn for the mouse under the head of the joystick (`PadCover.lua`), since what they say is already one thing after the other.
 
 ## Cooking goes on with the fish (owner, 2027-01-01)
 

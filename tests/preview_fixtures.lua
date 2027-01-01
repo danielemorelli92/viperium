@@ -7782,6 +7782,7 @@ function Fixtures.views(ui, client)
         { "artigianato-ricette", "crafting", "PADDDOWN", order = "catalog" },
         { "artigianato-ricetta", "crafting", "PAD1", order = "catalog" },
         { "artigianato-modulo", "crafting", "PAD3", order = "catalog" },
+        { "artigianato-profilo", "crafting", form = "artisanProfile" },
         { "scoperte", "collection" },
         { "scoperta", "collection", "PADDRIGHT", "PAD1" },
         { "reputazioni", "reputations" },
@@ -8481,6 +8482,10 @@ for name, listed in pairs({
             undo()
         end
     end
+end
+
+function Fixtures.padForms.artisanProfile(ui)
+    ui:openTab("crafting#registration")
 end
 
 return Fixtures

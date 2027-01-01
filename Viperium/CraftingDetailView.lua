@@ -321,6 +321,8 @@ local function noteOf(self, order, now)
     end
 end
 
+View.noteOf = noteOf
+
 -- The next step, or the action chosen among the others.
 local function drawStep(self, order)
     local step = self.chosenAction

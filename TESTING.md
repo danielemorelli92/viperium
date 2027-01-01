@@ -1655,6 +1655,8 @@ Pages made for the joystick
 50. **Ricette**: «Altro» › «Apri» the profession opens its window without «has been blocked», and the list is right once it is read. X on a missing recipe asks for it, and the same row in «Altro» has «Ritira». With a copy in the bags, «Le tue» offers it with X and the sheet says who could use it.
 51. **Registro delle Scaglie** (who may see it): A on a character opens the movements, A on a movement all there is to know of it, and B goes back each time to the row it came from. The search is in «Altro».
 52. **Raid di gilda**: on «Le sere» X says that you can come and the choice stays on that evening; pressed again it does nothing. «Altro» gives up one of two evenings, and with one only offers just to leave the roster. With an event in the calendar X opens it and B comes back to the raid. An officer sees «Squadra», with A that opens the profile.
+53. **Artigianato**: the page of an order you take, from «Prendi in carico» to the delivery. Less and more change how many, X records the step and, pressed twice at once, does not record the next one too. «Altro» cancels only after a question. In «Profilo artigiano» left and right register a profession, and A on the same one among «Le tue ricette» opens its window without «has been blocked».
+54. **Professioni** and **Scoperte**: a profession opened with X on «Guidami» leaves the screen to the game with the small window of the guide; back on the page «Altro» has «Smetti di guidarmi». On a bag or an object X leads there and the piece shows its card when the choice is on it.
 
 ## Fishing and Cooking, and every material with its merchant (owner, 2027-01-01)
 

@@ -3,6 +3,8 @@
 ## Unreleased
 
 - **Raid di gilda made for the joystick**: the raids with their date, the three evenings, who is in the roster, the squad for the officers and the other goals are lists turned by LT and RT. X answers the event, puts a raid in the calendar or says that you can come on an evening; giving up an evening and leaving the roster are in «Altro».
+- **Artigianato, the pages that open, made for the joystick**: an order has what there is to know on the left and the next step on the right, with X; how many is chosen with two buttons, and cancelling, extending and the way of delivery are in «Altro». A recipe has X to order it, and the profile of the artisan has one row for each profession.
+- **The guide of a profession and the page of a discovery** have the head of the joystick, with the chapters turned by LB and RB and the golden button in the corner. X starts Guidami and never stops it: that is in «Altro».
 - **Registro delle Scaglie made for the joystick**: from a character to the movements to all there is to know of one of them, and B goes back to the row it came from. New files: close and open the game again. Not tried in the game yet.
 - With the joystick what the addon writes in chat, which is behind the page, is also at the foot of the screen for five seconds.
 - **Missioni with the joystick**: the stop has the same number in the panel and on the map, X says «Comincia il giro» or «Continua il giro» and, once the round is over, leads to another zone; «Portami qui» always leaves the screen to the game; a quest opened from elsewhere is the first of the list also when no list has it; a zone without a round says so.

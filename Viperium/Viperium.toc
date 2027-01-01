@@ -679,6 +679,7 @@ PadSearch.lua
 PadScales.lua
 PadBoard.lua
 PadCrafting.lua
+PadOrder.lua
 PadOrderForm.lua
 PadCover.lua
 PadGallery.lua
