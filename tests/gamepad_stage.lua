@@ -306,3 +306,24 @@ test("the cross stops on a row that came after the page was read, and reaches th
     pad.page.tick(pad.page.look)
     walk()
 end)
+
+test("a page that is still of the mouse is larger on the stage, and as before without it", function()
+    local pad = start("notifications")
+    local ui = pad.ui
+    local zoom = pad.run.GamepadStage.zoom
+    equal(ui.notifications.pane:GetScale(), 1)
+    pad.wheel.take()
+    equal(ui.notifications.pane:GetScale(), zoom)
+    ui:navigate("calendar")
+    local view = ui.calendarPad
+    equal(view.pane:GetScale(), 1)
+    view:openEvent(next(pad.game.core.calendar:data()))
+    equal(view.pane:GetScale(), zoom)
+    view:openBoard()
+    equal(view.pane:GetScale(), 1)
+    ui:navigate("notifications")
+    pad.style = 0
+    pad.wheel.tick(ui)
+    pad.game.client.settle()
+    equal(ui.notifications.pane:GetScale(), 1)
+end)

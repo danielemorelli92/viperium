@@ -64,6 +64,7 @@ function View.new(core, frame, heading)
     self.meta:SetPoint("LEFT", self.title, "RIGHT", 12, -1)
     self.meta:SetWordWrap(false)
     self.follow = addon.FollowButton.new(content, core, 30)
+    self.meta:SetPoint("RIGHT", self.follow, "LEFT", -12, 0)
     self.steps = addon.StepList.new(content)
     -- The group's side: levels, who can open and how else to get in.
     local side = CreateFrame("Frame", nil, content)

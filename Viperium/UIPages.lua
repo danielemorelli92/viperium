@@ -707,6 +707,13 @@ function UI:refreshPage(quiet)
         self.summaryScroll:SetVerticalScroll(0)
     end
     local changedView = self.activeView ~= view
+    if view then
+        -- On the whole screen a page of the mouse is larger, until it has its own.
+        local zoom = self.stage and view ~= self[name .. "Pad"] and addon.GamepadStage.zoom or 1
+        if view.pane:GetScale() ~= zoom then
+            view.pane:SetScale(zoom)
+        end
+    end
     if changedView then
         if self.activeView then
             self.activeView.pane:Hide()
