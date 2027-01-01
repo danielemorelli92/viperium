@@ -1022,7 +1022,7 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - **Class filter**: supersedes "below level 40" for Warriors and Paladins, who keep mail until 46. With the real catalogue and the 71346 item export, levels 40 to 46 had no item for the waist, and at times none for hands, shoulders and legs.
 - **Real-item check** (offline, same export): from level 30 every specialization has a dungeon item with a scored stat for each armor slot and weapon at levels 30, 40, 50 and 60, except the shoulders of Holy Paladins (30) and the wrist of Restoration Druids (40 and 50). 113 catalogue items are missing from that export and were not counted. Trinkets with stats for physical roles start after 30. Relics have no stats and are not ranked. At level 20 heads and some shoulders are missing. These are gaps of the game's loot, not of the addon.
 - **Training estimate**: later ranks of a talent count only when the character has the talent.
-- Still open: single-school damage has no verified stat key; Rogue poisons are read only at the trainer; other members' talents are not verified by the client, so they are compared with the class table.
+- Still open: single-school damage has no verified stat key (scored since 2027-01-01, "Damage of one school of magic"); Rogue poisons are read only at the trainer; other members' talents are not verified by the client, so they are compared with the class table.
 - Simulated tests only: **NOT RUN** on Forever.
 
 ## The addon works out the step, the guides check it (owner, 2026-12-24)
@@ -2460,3 +2460,11 @@ The owner saw that nearly every box had sharp corners, unlike the rest of the ga
 - What the next standing opens: three rewards of that standing only, the one in the title. The merchant is among the people, no longer repeated.
 - The icons of the advice went away with their cards.
 - Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## Damage of one school of magic (2027-01-01)
+
+- Found while going through what had stayed open: "+88 Shadow Damage" was an unknown stat, so the comparison was partial and the item was never recommended. 287 entries of the item database have one, among them the weapons a Shadow Priest or a Warlock looks for.
+- It had been left out until the key of the client was verified. The strings of the Forever client name all six (`ITEM_MOD_SHADOW_DAMAGE_DONE_SHORT`); holy was already read that way. Waiting for a proof in the game helped nobody: the owner's rule is to start from what is found online and correct it with the game.
+- **A point counts for the share of the damage that the build deals with that school**, published where a source has it and an estimate elsewhere (`specialization-weights.md`). It never counts for a healer.
+- The data of the world equipment hold it too, in capital letters, generated again from the same two sources; five books and rings that had no other stat came in.
+- Simulated tests only: **NOT RUN** on Forever.

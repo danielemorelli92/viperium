@@ -80,6 +80,26 @@ Chance to miss by level of the enemy (`sim/core/target.go`): melee 5%, 5.5%, 6% 
 
 Shadow Focus (15260) changes the hit of one school (aura 107), which `GetSpellHitModifier` is expected to leave out; the other hit talents are general (auras 54 and 55) and already in the client's value.
 
+## Damage of one school (engine version 20, 2027-01-01)
+
+Of the 7,901 items of the WoWSims Forever database 287 entries raise the damage of one school for a character up to 60 (shadow 88, fire 67, frost 49, arcane 33, holy 32, nature 18), some of them weapons with 60 to 100 points. The engine ignored all but holy. Keys: `ITEM_MOD_<SCHOOL>_DAMAGE_DONE_SHORT`, from the strings of the Forever client; **that `GetItemStats` returns them is not seen in the game yet**. When it does not, the "Equip:" line gives the value (`ItemEffects`).
+
+A point is worth its share of a point of Spell Damage (`UpgradeWeights.lua`, `schoolShares`):
+
+| Build | Share | Source |
+|---|---|---|
+| Shadow | shadow 1 | WoWSims Forever at e9a5db4, `ui/specs/priest/dps/presets.ts` |
+| Balance | arcane 0.62, nature 0.38 | same, `druid/balance/presets.ts` |
+| Elemental | nature 0.69, fire 0.31 | same, `shaman/elemental/presets.ts` |
+| Arcane, Fire, Frost | own school 1 | its rotations, `mage/dps/apls`: a few spells of another school are left out |
+| Affliction | shadow 1 | its rotation, `warlock/dps/builds` |
+| Destruction | fire 0.85, shadow 0.15 | **estimate** on its rotation (Immolate, Conflagrate, Incinerate; Shadowburn and a curse) |
+| Demonology | fire 0.5, shadow 0.5 | **estimate**: two builds, one for each school |
+| Enhancement | nature 0.5, fire 0.5 | **estimate**: the preset gives both schools the whole value of Spell Damage, which would count it twice |
+| Mage, Warlock, Priest, Druid, Shaman without a build | fire and frost 0.5, shadow 1, shadow 1, as Balance, as Elemental | **estimate** |
+
+Retribution and Protection keep their own value of holy damage. Healers, and who fights with weapons only, get nothing. Against players the shares are those of the base build.
+
 ## Against other players (2026-12-26)
 
 `Viperium/PvpWeights.lua` has a full set of weights for each of the 28 builds of the guides against players. Units are those of the base build. **Estimates**, not simulations: conquestcapped.com publishes editorial numbers for 13 specializations and an order for the others.
@@ -96,7 +116,6 @@ Shadow Focus (15260) changes the hit of one school (aura 107), which `GetSpellHi
 - **Shaman tank:** no published weights. It can be chosen by hand and uses the generic (Warrior) tank table.
 - Haste and expertise have no published value for several specializations; they keep the earlier values of the role table.
 - Living Spirit still multiplies Spirit on top of the published Restoration Druid weight, so Spirit may count slightly too much with that talent.
-- Damage for a single school (fire, frost, shadow and so on) stays unscored: the native stat keys are not verified.
 - Relics have effects and no stats, so they are not ranked.
 - The talents another member shares are not verified by the client, so guild-benefit comparisons for them use the class table.
 

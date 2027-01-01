@@ -1578,3 +1578,11 @@ Automated tests: `tests/auction_prices.lua`, `tests/guidami.lua`, `tests/item_so
 2. With clams already in the bags or in the bank: the step is to cook them, and milk and spices have a merchant, a zone and **Mappa**. After the last one the step goes fishing: it never asks for more clams.
 3. Ice Cold Milk in Orgrimmar: the merchant the guide names sells it.
 4. With Fishing 130-204: the step is to fish Raw Spotted Yellowtail in Stranglethorn Vale, and the coast there gives it. Below 130 it says where to raise Fishing; at 75/75 it names the trainer.
+
+## Damage of one school of magic (2027-01-01)
+
+`/reload` is enough. **NOT RUN** on Forever. Needs a Mage, a Warlock, a Shadow Priest, a Balance Druid or an Elemental Shaman.
+
+1. **Equipaggiamento**, open an item with "+N Fire Damage" (or another school), in the bags or from a link: the comparison has a line **Fire Damage** with that number, and no warning that something is missing.
+2. A Fire Mage gains from it, a Frost Mage does not; the other way round with Frost Damage.
+3. **Impostazioni › Diagnostica**, the probe of the worn items: no key with `?` such as `?ITEM_MOD_FIRE_DAMAGE…`. Report it with its name if there is one.

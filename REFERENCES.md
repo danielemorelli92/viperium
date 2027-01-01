@@ -296,6 +296,10 @@ Read on 2026-12-25 for `Upgrade.lua`, `ClassSpecs.lua`, `DruidUpgrade.lua` and `
 - [OneGear](https://github.com/DBSixSeven/OneGear) at 0aba784 (GPL-3.0) and [Pawn Forever](https://github.com/turlockmike/pawn-forever) at c70655f (MIT): the same starting weights, taken from GearQuest, for the builds WoWSims does not measure. OneGear also values effects: its assumptions (1.5 procs per minute when nothing is known, bonuses of one area at 15%) were compared with ours, which use the rates measured on Forever.
 - timesaver.gg, dated 2026-12-01: the earlier weights, still one of the sources of the median.
 
+## Damage of one school
+
+Read on 2027-01-01. Names of the stats: `Resources/GlobalStrings/enUS.lua` of [Ketho/BlizzardInterfaceResources](https://github.com/Ketho/BlizzardInterfaceResources), branch `forever` (`ITEM_MOD_FIRE_DAMAGE_DONE_SHORT` and the other five). Items and shares of each build: [WoWSims Forever](https://github.com/wowsims/forever) at e9a5db4 (MIT). `WorldGearData.lua` and `ItemSourceData.lua` were generated again from the sources of "World equipment" (the item database at fda2018), keeping the prices corrected by hand since. Facts only.
+
 ## Best in slot
 
 Read on 2026-12-28 for `PreRaidData.lua`, the pre-raid and the raid list of each build. Only the item of each slot was taken, no text.

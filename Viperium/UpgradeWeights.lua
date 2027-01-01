@@ -272,7 +272,37 @@ local weaponSpeeds = {
     [7] = { share = 0.6, reference = 3.5 },
 }
 
+-- How much of the damage of a build is of each school of magic: a point of
+-- "Fire Damage" is worth that share of a point of damage of every school. The
+-- shares of Shadow, Balance and Elemental are those of WoWSims Forever; those of
+-- a Mage follow its rotations there, one school each. Demonology, whose two
+-- builds burn or curse, Destruction and Enhancement are estimates, as is a Mage
+-- without a specialization yet
+-- (docs/research/gear/scoring/specialization-weights.md).
+local schoolShares = {
+    builds = {
+        priestShadow = { shadow = 1 },
+        shamanElemental = { nature = 0.69, fire = 0.31 },
+        shamanEnhancement = { nature = 0.5, fire = 0.5 },
+        mageArcane = { arcane = 1 },
+        mageFire = { fire = 1 },
+        mageFrost = { frost = 1 },
+        warlockAffliction = { shadow = 1 },
+        warlockDemonology = { fire = 0.5, shadow = 0.5 },
+        warlockDestruction = { fire = 0.85, shadow = 0.15 },
+        druidBalance = { arcane = 0.62, nature = 0.38 },
+    },
+    classes = {
+        [5] = { shadow = 1 },
+        [7] = { nature = 0.69, fire = 0.31 },
+        [8] = { fire = 0.5, frost = 0.5 },
+        [9] = { shadow = 1 },
+        [11] = { arcane = 0.62, nature = 0.38 },
+    },
+}
+
 Upgrade.Weights = {
+    schools = schoolShares,
     roles = roleWeights,
     classes = classWeights,
     talents = talentRules,

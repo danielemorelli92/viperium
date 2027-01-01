@@ -108,6 +108,11 @@ local flat = {
 }
 local resistances =
     { "fireResistance", "natureResistance", "frostResistance", "shadowResistance", "arcaneResistance" }
+for _, school in ipairs({ "holy", "fire", "nature", "frost", "shadow", "arcane" }) do
+    local stat = { school .. "Damage" }
+    flat[school .. " damage"], flat[school .. " spell damage"], flat[school .. " damage done"] =
+        stat, stat, stat
+end
 flat["all resistances"], flat["resist all"], flat["resistances"] = resistances, resistances, resistances
 
 -- Percent bonuses: the canonical stat and the rating whose conversion it uses.

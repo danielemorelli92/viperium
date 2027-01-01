@@ -35,7 +35,6 @@ local statNames = {
     FERAL_ATTACK_POWER = "feralAttackPower",
     SPELL_POWER = "spellPower",
     SPELL_DAMAGE_DONE = "spellDamage",
-    HOLY_DAMAGE_DONE = "holyDamage",
     SPELL_HEALING_DONE = "healing",
     HEALING_DONE = "healing",
     CRIT_RATING = "critRating",
@@ -53,12 +52,19 @@ local statNames = {
     DAMAGE_PER_SECOND = "weaponDps",
 }
 
+-- Damage of one school of magic ("+81 Fire Damage"), as the strings of the
+-- client name it (REFERENCES.md, "Damage of one school").
+local schools = { "holy", "fire", "nature", "frost", "shadow", "arcane" }
+for _, school in ipairs(schools) do
+    statNames[school:upper() .. "_DAMAGE_DONE"] = school .. "Damage"
+end
+
 -- Magic resistances come as a school name and as RESISTANCEn_NAME with the
 -- same value (Forever probe, 1.60.1.71619: 17749 NATURE_RESISTANCE:10 and
 -- RESISTANCE3_NAME:10; 12602 FIRE_RESISTANCE:8 and RESISTANCE2_NAME:8). They
 -- matter only in some encounters: known stats with no weight in any role,
 -- so an item that carries one is no longer partial.
-for index, school in ipairs({ "holy", "fire", "nature", "frost", "shadow", "arcane" }) do
+for index, school in ipairs(schools) do
     local stat = school .. "Resistance"
     statNames[school:upper() .. "_RESISTANCE"] = stat
     statNames["RESISTANCE" .. index .. "_NAME"] = stat
@@ -197,7 +203,6 @@ local equipLineStats = {
     feralAttackPower = true,
     spellPower = true,
     spellDamage = true,
-    holyDamage = true,
     healing = true,
     critRating = true,
     hitRating = true,
@@ -210,6 +215,9 @@ local equipLineStats = {
     blockValue = true,
     mana = true,
 }
+for _, school in ipairs(schools) do
+    equipLineStats[school .. "Damage"] = true
+end
 -- "Equip: +N Attack Power when fighting <creatures>." is that stat too.
 for _, stat in pairs(statNames) do
     if stat:find("^attackPowerVs") then

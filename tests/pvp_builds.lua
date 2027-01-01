@@ -54,8 +54,13 @@ test("a build against players keeps the role of its base and replaces its weight
                 equal(context.percentWeights[stat], weight * ratings)
             end
         end
-        for stat in pairs(context.weights) do
-            assert(weights[stat] or stat == "defense", build.id .. " keeps the raid value of " .. stat)
+        for stat, weight in pairs(context.weights) do
+            -- One school of magic follows the spell damage of this build.
+            local school = stat:find("%aDamage$") and weight <= (weights.spellDamage or 0)
+            assert(
+                weights[stat] or stat == "defense" or school,
+                build.id .. " keeps the raid value of " .. stat
+            )
         end
         assert(context.weights.stamina > base.weights.stamina or base.role == "TANK", build.id)
         assert(L.upgradeManualModelNames[build.id]:find("PvP", 1, true), build.id)

@@ -22,8 +22,8 @@ local _, addon = ...
 -- Version 17 values the speed of a weapon, measures the off hand, lowers the
 -- hit and expertise caps below level 60 and knows the weapon type talents.
 -- Version 19 knows a worn piece by its item and not by its link, and does not
--- advise another copy of it.
-local Upgrade = { version = 19 }
+-- advise another copy of it. Version 20 knows the damage of one school of magic.
+local Upgrade = { version = 20 }
 addon.Upgrade = Upgrade
 
 -- The stats that are combat ratings on Forever.
