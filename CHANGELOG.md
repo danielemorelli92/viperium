@@ -11,6 +11,7 @@
 - **A search of a guildmate waits for an answer**: its card stays on the screen until **Mi interessa**, **Non ora** or **Silenzia per oggi** (until six in the morning), with the places still free. It never comes during a fight, in a Dungeon, a Raid, a battleground or while you are in a group: the button has the number, and when you are done the searches still open come one at a time.
 - The button **pulses** until you have looked, never while you are busy. One sound for each search, and the icon of the game flashes in the bar of Windows when the game is behind another window; both can be turned off in Opzioni, and so can the button.
 - Only who is of the right level and has a role still free is called; the same person starting the same search again within half an hour is not news. New files: close and open the game again. Not tried in the game.
+- **Seguimi is now called Guidami**, as the guide of the professions and of the quests: one name for the window that goes along while playing. Where the two stood side by side they say what for: in Opzioni and beside the minimap there are **Guidami nelle professioni** and **Guidami nei Dungeon**. Only texts change, also in the guides of the app per PC. «Seguimi» typed in **Cerca** still finds it.
 
 ## 3.153.0
 

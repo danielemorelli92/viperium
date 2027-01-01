@@ -2694,3 +2694,9 @@ The owner asked to check the other wings of Dire Maul, then every other dungeon 
 - "Per oggi" ends at six in the morning of Rome: who plays after midnight is still in the same evening.
 - `FlashClientIcon` only asks Windows for attention and does nothing when the game is in front.
 - **NOT RUN** on Forever.
+
+## One name for the guide: Guidami (owner, 2027-01-01)
+
+- Owner: "ogni ricorrenza di Seguimi chiamiamola Guidami". The player never reads "Seguimi" again, in the older notes of Novità too.
+- Where the two stood together the name says what for: "Guidami nelle professioni" and "Guidami nei Dungeon" in Opzioni and beside the minimap. Each keeps its own switch and its own button.
+- The code, its comments and the older entries here and in CHANGELOG.md still say Seguimi for the guide of a dungeon (`DungeonWalk`). A test (`tests/search_words.lua`) keeps the word out of the texts; only the search knows it.
