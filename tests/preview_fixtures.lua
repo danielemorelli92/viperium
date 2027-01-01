@@ -7843,6 +7843,10 @@ function Fixtures.views(ui, client)
         { "cerca", "search" },
         { "cerca-trovati", "search", "PADDDOWN", found = "mar" },
         { "opzioni", "options" },
+        { "suoni", "sounds" },
+        { "avvisi", "notificationSettings" },
+        { "festa", "worldEvents", form = "feast" },
+        { "missione-dungeon", "dungeonQuests", form = "dungeonQuest" },
         { "copie", "publicCopies" },
         { "amministrazione", "administration" },
         { "quadro-campagne", "guildBoard", form = "pastCampaigns" },
@@ -8513,6 +8517,24 @@ for name, listed in pairs({
             view.refresh, view.choose = nil, nil
             undo()
         end
+    end
+end
+
+function Fixtures.padForms.feast(ui, step)
+    local platform = ui.core.platform
+    platform.serverTime = function()
+        return 1798286400 -- 26 December 13:00.
+    end
+    step.restore = function()
+        platform.serverTime = nil
+    end
+    ui:navigate("worldEvents", nil, "winterVeil")
+end
+
+function Fixtures.padForms.dungeonQuest(ui)
+    ui:navigate("dungeonQuests", nil, { key = "maraudon", quest = 7067 })
+    for _ = 1, 20 do
+        ui.dungeonQuestsPad:refresh()
     end
 end
 

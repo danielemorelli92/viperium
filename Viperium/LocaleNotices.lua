@@ -116,6 +116,17 @@ L.noticeSample = "Mostra un avviso di prova"
 L.noticeSampleKicker = "Avviso di prova"
 L.noticeSampleTitle = "Gli avvisi compaiono qui"
 L.noticeSampleDetail = "Trascinami dove preferisci: ricorderò il posto."
+-- Avvisi with the joystick: what each choice means.
+L.padNoticeOptions = {
+    modes = {
+        auto = "Consigliato: a schermo se ti riguarda, altrimenti nell’elenco della campanella.",
+        popup = "Ogni avviso compare a schermo.",
+        center = "Gli avvisi vanno solo nell’elenco della campanella.",
+        off = "Questi avvisi non arrivano.",
+    },
+    look = "Vale mentre giochi, quando questa finestra è chiusa.",
+    sounds = "Scegli quale suono accompagna ogni avviso.",
+}
 L.noticeVibration = "Vibrazione per bottino e inviti"
 L.noticeStyleTitle = "Aspetto"
 L.noticeNow = "ora"

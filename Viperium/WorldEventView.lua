@@ -82,6 +82,21 @@ function View:show(section)
     self.section = section
     self.scroll:SetVerticalScroll(0)
     self:refresh(true)
+    if self.onTab then
+        self.onTab()
+    end
+end
+
+--- Without the band and the chapters, which the page of the joystick has on top of
+--- it (PadOver.lua).
+function View:bare(on)
+    if self.bared ~= on then
+        self.bared = on
+        self.band:SetShown(not on)
+        self.strip:SetShown(not on)
+        self.panel:SetPoint("TOPLEFT", 0, on and 0 or -bandHeight - Parts.chaptersHeight - 2 * gap)
+        self:refresh(true)
+    end
 end
 
 local function newItem(parent)
@@ -378,6 +393,7 @@ function View:layout(event, width, at)
     for index, section in ipairs(event.guide.sections) do
         items[index + 1] = { index, section.name }
     end
+    self.event, self.chapters = event, items
     self.strip:set(items, self.section)
     self.strip:arrange(width)
     local across = self.section == overview and width >= twoColumns

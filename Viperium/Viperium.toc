@@ -657,6 +657,8 @@ PadEventForm.lua
 PadRules.lua
 PadReserves.lua
 PadOptions.lua
+PadSounds.lua
+PadNoticeOptions.lua
 PadAnnouncements.lua
 PadRaces.lua
 PadRaceForm.lua
@@ -692,6 +694,7 @@ PadGallery.lua
 PadClass.lua
 DungeonQuests.lua
 DungeonQuestsView.lua
+PadOver.lua
 TalentTrees.lua
 RotationPlayer.lua
 GuidePictures.lua
