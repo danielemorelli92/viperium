@@ -260,7 +260,7 @@ function View:refresh()
             release.mode == "D" and L.releaseDebug or L.releaseOperational
         )
     )
-    self.news:SetShown(self.window ~= nil and addon.ReleaseNews.current(release) ~= nil)
+    self.news:SetShown(self.window ~= nil and self.window.hasNews())
     local settings = core.settings
     self.preferenceRow:SetShown(settings ~= nil)
     self.preference:SetChecked(settings and settings.hideReleaseNotes ~= true)

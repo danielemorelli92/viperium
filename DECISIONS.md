@@ -2311,6 +2311,8 @@ How it fills (`CalendarPlan.lua`):
 
 - Owner: more schematic than a plain list, perhaps by category, the details left to us. And no advice to reload or to open the game again: who sees the list has already done it, or the new notes would not be there. A start without some of its files still says it in the chat, in place of the addon (`Main.lua`).
 - **By entry of the menu, then by kind.** A member looks for what they use; the versions in which it came say nothing to them. In an entry what is new comes first, then better, then fixed, the latest version before.
+- **Only what this member can open.** A note about a page they do not have (Quadro, Reclutamento for who does not recruit) is left out and not counted; the app and what is everywhere stay. With nothing left the window does not open and the notes count as read.
+- **Opzioni › Novità** opens the whole update again for the session, because a click on a note closes the window; afterwards the notes of the running version.
 - **A note is data**: `{ page, kind, title, detail }` in `LocaleReleases.lua`, whose comment has the rules. A test holds the page, the kind, the lengths and the missing advice. Instructions for the update belong to the notes on GitHub.
 - The notes before 3.65.0 left the addon: that entry already sums up what came before it, and CHANGELOG.md has them all. What a later trial corrected or replaced is not told.
 - Simulated tests and offline previews only: **NOT RUN** on Forever.

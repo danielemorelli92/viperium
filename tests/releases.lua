@@ -230,6 +230,9 @@ test("the notes stand by entry of the menu and lead to their page", function()
     equal(areas[3].title, addon.L.releaseAreas.app)
     equal(areas[2].notes[1][3] .. areas[2].notes[2][3] .. areas[2].notes[3][3], "PrimaSecondaTerza")
     equal(counts.new, 3)
+    equal(areas[2].icon, "calendar")
+    equal(News.digest({ { "options", "new", "Opzione", "A." } })[1].icon, "options")
+    equal(News.digest({ { "overview", "new", "Casa", "A." } })[1].icon, "overview")
 
     ui:show()
     News.show(ui, notes, "3.120.0")
@@ -259,6 +262,29 @@ test("the notes stand by entry of the menu and lead to their page", function()
     assert(row("Nota 13") and not more:IsShown())
     News.show(ui, notes, "3.120.0")
     assert(not row("Nota 4") and more:IsShown())
+
+    -- After a click on a note Opzioni opens the whole update again.
+    ui.releaseNotes = notes
+    row("Nota 1"):GetScript("OnClick")()
+    equal(shade:IsShown(), false)
+    ui:navigate("options")
+    assert(ui.options.news:IsShown())
+    ui.options.news:GetScript("OnClick")(ui.options.news)
+    assert(shade:IsShown())
+    equal(shade.total, 13)
+    shade:Hide()
+
+    -- What this member cannot open is not told; with nothing left, no window.
+    ui.tabs.recruiting.available = false
+    local hidden = { "recruiting", "new", "Nascosta", "A." }
+    News.show(ui, { hidden, { "addon", "new", "Ovunque", "A." } }, "3.120.0")
+    equal(shade.total, 1)
+    assert(row("Ovunque") and not row("Nascosta"))
+    shade:Hide()
+    News.show(ui, { hidden }, "3.120.0")
+    equal(shade:IsShown(), false)
+    ui.releaseNotes = { hidden }
+    equal(News.available(ui), nil)
 end)
 
 test("an update never opens the window: its notes wait for the player", function()

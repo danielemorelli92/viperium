@@ -28,12 +28,15 @@ local chips = { new = "green", better = "gold", fixed = "grey" }
 
 --- The notes by entry of the menu, in its order, then the app and what is
 --- everywhere. In each the new things come first, the latest version before.
---- Gives { { key, title, icon, notes } } and how many there are of each kind.
-function News.digest(notes)
-    local areas, found, counts = {}, {}, {}
+--- A note about a page that is not open to this member (`tabs` of the interface)
+--- is left out. Gives { { key, title, icon, notes } }, how many there are of each
+--- kind and in all.
+function News.digest(notes, tabs)
+    local areas, found, counts, total = {}, {}, {}, 0
     for _, kind in ipairs(kinds) do
         for _, note in ipairs(notes) do
-            if note[2] == kind then
+            local tab = tabs and tabs[note[1]]
+            if note[2] == kind and (not tab or tab.available) then
                 local group = addon.Shell.groupOf(note[1])
                 local key = group and group.key or note[1]
                 if not found[key] then
@@ -41,6 +44,7 @@ function News.digest(notes)
                 end
                 table.insert(found[key].notes, note)
                 counts[kind] = (counts[kind] or 0) + 1
+                total = total + 1
             end
         end
     end
@@ -52,9 +56,11 @@ function News.digest(notes)
     for _, area in ipairs(areas) do
         local group = area.group
         area.title = group and addon.Shell.caption(group) or L.releaseAreas[area.key]
-        area.icon = group and (group.icon or "overview") or area.key == "app" and "publicCopies" or "options"
+        area.icon = group and (group.icon or group.emblem and "overview")
+            or area.key == "app" and "publicCopies"
+            or "options"
     end
-    return areas, counts
+    return areas, counts, total
 end
 
 local function summary(counts)
@@ -177,7 +183,7 @@ local function fillNote(shade, row, note)
     Theme.setChip(row.kind, chips[note[2]], L.releaseKinds[note[2]])
     Theme.setText(row.title, note[3])
     Theme.setText(row.detail, note[4])
-    -- A page this member cannot open is told and leads nowhere.
+    -- The app and what is everywhere have no page to lead to.
     local leads = tab ~= nil and tab.available == true
     row:EnableMouse(leads)
     row.arrow:SetShown(leads)
@@ -285,18 +291,29 @@ local function build(frame)
     return shade
 end
 
---- Opens the window over whatever page the interface is showing.
+--- Opens the window over whatever page the interface is showing, unless no note
+--- is for this member.
 function News.show(ui, notes, version)
+    local areas, counts, total = News.digest(notes, ui.tabs)
+    if total == 0 then
+        return
+    end
     local shade = ui.frame.newsWindow or build(ui.frame)
     ui.frame.newsWindow = shade
-    shade.ui, shade.opened, shade.total = ui, {}, #notes
-    local counts
-    shade.areas, counts = News.digest(notes)
+    shade.ui, shade.opened, shade.areas, shade.total = ui, {}, areas, total
     Theme.setText(shade.title, versionTitle(version))
     Theme.setText(shade.card.summary, summary(counts))
     shade:Show()
     shade.scroll:SetVerticalScroll(0)
     shade.draw()
+end
+
+--- The notes that Opzioni opens: those of the update installed since the last
+--- time, for the whole session, else those of the running version. Nil when none
+--- is for this member.
+function News.available(ui)
+    local notes = ui.releaseNotes or News.current(ui.core.release)
+    return notes and select(3, News.digest(notes, ui.tabs)) > 0 and notes or nil
 end
 
 --- The notes of an update, titled after the newest release among them.

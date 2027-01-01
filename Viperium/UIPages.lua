@@ -456,10 +456,10 @@ function makers.options(ui, make)
             ui:saveBounds()
         end,
         news = function()
-            local notes, version = addon.ReleaseNews.current(ui.core.release)
-            if notes then
-                addon.ReleaseNews.show(ui, notes, version)
-            end
+            addon.ReleaseNews.showUpdate(ui, addon.ReleaseNews.available(ui))
+        end,
+        hasNews = function()
+            return addon.ReleaseNews.available(ui) ~= nil
         end,
         menu = function()
             ui:applyRail()
