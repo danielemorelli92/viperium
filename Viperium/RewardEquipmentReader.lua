@@ -30,8 +30,8 @@ function Reader.dungeonSources(key, id, state, ordinaryEntrance)
     return sources
 end
 
---- The source of a piece that a boss gives only through a quest (the sets of the
---- raids): the loot of the boss does not name it.
+--- A boss as the source of a piece his loot does not name: what he leaves is for
+--- the quest that gives it (the sets of the raids).
 function Reader.bossSource(key, npc)
     return {
         key = ("dungeon:%s:boss:%d"):format(key, npc),

@@ -203,7 +203,7 @@ Data.recipes = {
     [9979] = { quest = 2772, name = "The World At Your Feet", place = "Tanaris" },
     [9980] = { quest = 2771, name = "A Good Head On Your Shoulders", place = "Tanaris" },
     [19093] = { quest = 7493, name = "The Journey Has Just Begun", place = "Orgrimmar" },
-    [19435] = { quest = 6032, name = "Sacred Cloth", place = "Winterspring" },
+    [19435] = { quest = 6032, name = "Sacred Cloth", place = "Felwood", rank = 5, faction = "Timbermaw Hold" },
 }
 for spell = 24846, 24851 do
     Data.recipes[spell] = { npc = 15293, name = "Aendel Windspear", place = "Silithus" }

@@ -175,6 +175,8 @@ local function documented(recipe)
             npc = extra.npc,
             name = extra.name,
             place = extra.place,
+            rank = extra.rank,
+            faction = extra.faction,
         })
     end
     if #rows == 0 then
@@ -350,7 +352,9 @@ function Sources.text(source)
             display(spot and L.professionSpot:format(source.place, spot.x, spot.y) or source.place)
     end
     if source.rank then
-        parts[#parts + 1] = addon.HomeAdvice.standingName(source.rank)
+        local standing = addon.HomeAdvice.standingName(source.rank)
+        parts[#parts + 1] = source.faction and L.wish.standing:format(display(source.faction), standing)
+            or standing
     end
     if source.kind == "unfound" then
         return L.recipeSourceUnfound

@@ -303,13 +303,14 @@ function View:pieceName(id)
     return display(name or text.loading), name and Theme.qualityColor(Theme.itemQuality(id)) or colors.muted
 end
 
--- The best pieces of the player's build, by the lists of the guide.
+-- The best pieces of the player's build, by the lists of the guide, and the build.
 function View:bestPieces()
     local core = self.core
     local squads = addon.Squads.of(core)
     squads:advance({ core.character }, core.platform:time() or 0)
     local known = squads:fit(core.character)
-    return addon.PreRaid.pieces(known.fit and known.fit.build or known.build)
+    local build = known.fit and known.fit.build or known.build
+    return addon.PreRaid.pieces(build), build
 end
 
 --- The loot of a raid under a filter, in the order it is listed: for the player
@@ -317,13 +318,17 @@ end
 function View:reserveEntries(board, filter)
     local loot, entries = Catalogue.lootGroups(board.rules.raid), {}
     if filter == "best" then
-        local best, values = self:bestPieces(), addon.DungeonUpgrades.of(self.core).values
+        local pieces, build = self:bestPieces()
+        local values = addon.DungeonUpgrades.of(self.core).values
         for _, id in ipairs(loot.items) do
             local value = values[id] or nil
-            if best[id] == "raid" or best[id] == "both" or value then
+            -- What the player has already is not to be reserved.
+            local best = (pieces[id] == "raid" or pieces[id] == "both")
+                and addon.PreRaid.missing(self.core, build, id)
+            if best or value then
                 entries[#entries + 1] = {
                     id = id,
-                    best = best[id] == "raid" or best[id] == "both",
+                    best = best,
                     value = value,
                     gain = value and value.percent or 0,
                 }
@@ -391,7 +396,9 @@ function View:drawPiece(row, entry)
     Theme.setItemSlot(row.slot, id)
     local name, color = self:pieceName(id)
     local slot = addon.DungeonLootModel.slot(Catalogue.itemFacts(self.core.platform, id))
-    local meta = L.dungeonLootSlots[slot]
+    local set = addon.PieceCosts.raidToken(id)
+    -- A corrupted piece counts for the slot of the piece it becomes.
+    local meta = set and L.equipmentSlots[set.part.slot .. "Slot"] or L.dungeonLootSlots[slot]
     if self.reserveFilter == "best" then
         local source = Catalogue.sources(rules.raid, id)[1]
         local gain = entry.value and addon.ComparisonPresentation.brief(entry.value)

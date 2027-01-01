@@ -14,6 +14,11 @@ local function classes(platform, id)
     if named[id] ~= nil then
         return named[id]
     end
+    -- Who can hand in a corrupted piece is known before the client has its tooltip.
+    local token = addon.PieceCosts.raidToken(id)
+    if token then
+        return token.classes
+    end
     local api = platform.api
     local reader, info = api.C_TooltipInfo, api.C_CreatureInfo
     local data = reader and platform:read(reader.GetItemByID, id)
@@ -84,8 +89,8 @@ function Fit.classNames(platform, id)
     return table.concat(list, ", ")
 end
 
---- What a piece is for the player: "bis" of the build, "build" when it is
---- better than what is worn, "use", or "no" for another class.
+--- What a piece is for the player: "bis" of the build and still to get, "build"
+--- when it is better than what is worn, "use", or "no" for another class.
 function Fit.own(core, id)
     local platform, member = core.platform, core.roster and core.roster.members[core.character]
     if not Fit.usable(platform, id, member and member.classID) then
@@ -94,8 +99,8 @@ function Fit.own(core, id)
     local squads = addon.Squads.of(core)
     squads:advance({ core.character }, platform:time() or 0)
     local known = squads:fit(core.character)
-    local best = addon.PreRaid.pieces(known and (known.fit and known.fit.build or known.build))[id]
-    if best then
+    local build = known and (known.fit and known.fit.build or known.build)
+    if addon.PreRaid.pieces(build)[id] and addon.PreRaid.missing(core, build, id) then
         return "bis"
     end
     local upgrades = addon.DungeonUpgrades.of(core)

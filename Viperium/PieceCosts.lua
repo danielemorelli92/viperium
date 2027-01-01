@@ -44,39 +44,57 @@ local function setPiece(id)
 end
 
 local GROUPS = { "Warden", "Sentinel", "Harbinger" }
-local raidPieces
---- What a piece of the sets of the raids asks for: { part (PieceCostData.raidSets),
---- token = { id, name }, quest }, nil for any other piece.
-function Costs.raidPiece(id)
+local raidPieces, raidTokens
+local function readSets()
+    if raidPieces then
+        return
+    end
     local Sets = Data.raidSets
-    if not raidPieces then
-        raidPieces = {}
-        for _, part in ipairs(Sets.parts) do
-            for _, row in ipairs(addon.WorldGear.list(part.slot)) do
-                -- The other pieces of the same bosses are for every class.
-                local group = row.sources == part.code and Sets.groups[tonumber(row.classes, 16)]
-                if group then
-                    raidPieces[row.id] = {
-                        part = part,
-                        token = { id = part.tokens[group], name = part.token:format(GROUPS[group]) },
-                        quest = part.quests[group],
-                    }
-                end
-            end
+    raidPieces, raidTokens = {}, {}
+    for _, part in ipairs(Sets.parts) do
+        for group, id in ipairs(part.tokens) do
+            raidTokens[id] = {
+                part = part,
+                token = { id = id, name = part.token:format(GROUPS[group]) },
+                quest = part.quests[group],
+                classes = {},
+            }
+        end
+        for class, group in pairs(Sets.groups) do
+            raidTokens[part.tokens[group]].classes[class] = true
+        end
+        for _, row in ipairs(addon.WorldGear.list(part.slot)) do
+            -- The other pieces of the same bosses are for every class.
+            local group = row.sources == part.code and Sets.groups[tonumber(row.classes, 16)]
+            raidPieces[row.id] = group and raidTokens[part.tokens[group]] or nil
         end
     end
+end
+
+--- What a piece of the sets of the raids asks for: { part (PieceCostData.raidSets),
+--- token = { id, name }, quest, classes = { [classID] = true } }, nil for any other
+--- piece.
+function Costs.raidPiece(id)
+    readSets()
     return raidPieces[id]
 end
 
---- The same in words: { token, items, where, quest }.
+--- The same from what the boss leaves, the corrupted piece of three classes.
+function Costs.raidToken(id)
+    readSets()
+    return raidTokens[id]
+end
+
+--- The same in words: { token, items, where, quest, note }.
 function Costs.raidWants(core, set)
     local platform, display = core.platform, addon.Widgets.display
     local function name(id, fallback)
         return display(addon.NameCatalog.itemName(platform, id) or fallback)
     end
-    local names, places, seen = {}, {}, {}
+    local names, places, seen, note = {}, {}, {}, nil
     for index, item in ipairs(set.part.items) do
         names[index] = name(item.id, item.name)
+        note = note or addon.L.pieceNotes[item.note]
         if not seen[item.dungeon] then
             seen[item.dungeon] = true
             places[#places + 1] = display(addon.DungeonCatalogue.name(platform, item.dungeon) or "")
@@ -87,6 +105,7 @@ function Costs.raidWants(core, set)
         items = table.concat(names, ", "),
         where = table.concat(places, ", "),
         quest = display(addon.GameNames.quest(set.quest, set.part.quest)),
+        note = note,
     }
 end
 
@@ -115,6 +134,45 @@ end
 function Costs.finished(core, id)
     local log = core.platform.api.C_QuestLog
     return log ~= nil and core.platform:read(log.IsQuestFlaggedCompleted, id) == true
+end
+
+--- How far the way of a piece of the sets of the raids is: "boss" until the
+--- character has what he leaves, "dungeon" and the first `item` still missing,
+--- "hand" with everything in the bags, "done" once the quest is over.
+function Costs.raidStage(core, set)
+    if Costs.finished(core, set.quest) then
+        return "done"
+    elseif Costs.held(core, set.token.id) == 0 then
+        return "boss"
+    end
+    for _, item in ipairs(set.part.items) do
+        if Costs.held(core, item.id) == 0 then
+            return "dungeon", item
+        end
+    end
+    return "hand"
+end
+
+--- Where to go now for such a piece, as a source of the lists; nil once the
+--- quest is over, as for the other quests.
+function Costs.raidSource(core, id, set)
+    local stage, item = Costs.raidStage(core, set)
+    local boss = addon.RewardEquipmentReader.bossSource
+    if stage == "boss" then
+        return boss(set.part.raid, set.part.boss)
+    elseif stage == "dungeon" then
+        return boss(item.dungeon, item.boss)
+    elseif stage == "hand" then
+        return {
+            key = ("quest:%d:%d"):format(set.quest, id),
+            kind = "quest",
+            state = "unknown",
+            letter = "q",
+            number = set.quest,
+            questID = set.quest,
+            name = set.part.quest,
+        }
+    end
 end
 
 --- How much of a currency the character has, nil when the client does not say.

@@ -788,7 +788,7 @@ function describe.dungeon(core, id, source, _, result)
     local set = addon.PieceCosts.raidPiece(id)
     if set then
         local wants = addon.PieceCosts.raidWants(core, set)
-        add(facts, "from", addon.Widgets.display(addon.GameNames.source(source)))
+        add(facts, "from", addon.Widgets.display(addon.DungeonCatalogue.bossName(set.part.boss)))
         add(facts, "needs", wants.token, wants.items)
         add(facts, "quest", wants.quest, L.pieceRaidGiver)
         return

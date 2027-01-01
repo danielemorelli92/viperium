@@ -128,6 +128,23 @@ function PreRaid.pieces(build)
     return sets[build]
 end
 
+--- Whether the character still has to get a piece of a list (PreRaid.pieces): not
+--- one already owned, nor what a boss leaves for a piece of the sets once that piece
+--- is there or the quest is over.
+function PreRaid.missing(core, build, id)
+    local Costs, owned = addon.PieceCosts, addon.ItemSteps.owned
+    local set = Costs.raidToken(id)
+    if owned(core, id) or set and Costs.finished(core, set.quest) then
+        return false
+    end
+    for _, piece in ipairs(set and Data.raid[build] or {}) do
+        if Costs.raidPiece(piece) == set and owned(core, piece) then
+            return false
+        end
+    end
+    return true
+end
+
 --- The best pieces of the player: of the profile `chosen` by hand in Equipaggiamento,
 --- else of the build in play.
 function PreRaid.mine(core, chosen)

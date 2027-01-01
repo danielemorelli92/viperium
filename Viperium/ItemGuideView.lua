@@ -271,7 +271,7 @@ function View:renderSide(guide)
         local cost = addon.PieceCosts.read(self.core, self.id, way.data)
         kind = cost and cost.kind or way.effort ~= "now" and "unpriced" or kind
     end
-    local text = kind and L.itemGuideKinds[kind]
+    local text = kind and (way.raid and L.bis.detail.raidEffort or L.itemGuideKinds[kind])
     self.brief:SetShown(text ~= nil)
     Theme.setText(self.briefText, text or "")
 end

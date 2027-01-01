@@ -146,7 +146,7 @@ local function source(core, id, code)
     local L, platform = addon.L, core.platform
     local set = addon.PieceCosts.raidPiece(id)
     if set then
-        return addon.RewardEquipmentReader.bossSource(set.part.raid, set.part.boss)
+        return addon.PieceCosts.raidSource(core, id, set)
     end
     local letter, first, second = code:match("^(%l)(%d*):?(%d*)")
     local zone = tonumber(code:match("@(%d+)"))

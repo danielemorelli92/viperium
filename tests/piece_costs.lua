@@ -450,8 +450,16 @@ test(
         }) do
             has(text, part)
         end
+        -- The road takes it from the raid, and what the boss leaves is a best piece too.
+        local fact = Road.facts(core, 280455, true)
+        equal(fact.raid, "onyxiasLair")
+        equal(fact.npc, 10184)
+        equal(PreRaid.pieces("mageArcane")[279031], "raid")
+        equal(PreRaid.pieces("mageArcane")[279032], nil)
+
+        -- With it in the bags nobody goes back to the raid: the quest, then the dungeon.
         client.items[279031], client.items[285808] = 1, 1
-        local _, steps = titles(core, 280455)
+        local _, steps, near = titles(core, 280455)
         local state = {}
         for _, step in ipairs(steps) do
             state[step.title] = step.state
@@ -459,20 +467,66 @@ test(
         equal(state["Procurati Corrupted Helm of the Warden"], "done")
         equal(state["Procurati Eye of Blackhand"], "done")
         equal(state["Procurati Eye of Drakkisath"], "todo")
-        client.taken[98970] = true
-        text = titles(core, 280455)
-        lacks(text, "Consegna The Eyes of the Spire\nIndossalo")
+        equal(Steps.read(core, 280455).next.title, "Prendi la missione The Eyes of the Spire")
+        equal(near.data.dungeon .. " " .. near.data.name, "upperBlackrockSpire General Drakkisath")
+        equal(near.effort, "short")
+        assert(not near.raid)
+        fact = Road.facts(core, 280455, true)
+        equal(fact.dungeon, "upperBlackrockSpire")
+        equal(fact.raid, nil)
+        -- With everything only the hand-in is left, and after it nothing: the quest is there once.
+        client.items[285868], client.taken[98970] = 1, true
+        equal(select(3, titles(core, 280455)).data.questID, 98970)
+        equal(Steps.read(core, 280455).next.title, "Consegna The Eyes of the Spire")
+        client.done[98970] = true
+        equal(#Steps.ways(core, 280455), 0)
 
-        -- The road takes it from the raid, and what the boss leaves is a best piece too.
-        local fact = Road.facts(core, 280455, true)
-        equal(fact.raid, "onyxiasLair")
-        equal(fact.npc, 10184)
-        equal(PreRaid.pieces("mageArcane")[279031], "raid")
-        equal(PreRaid.pieces("mageArcane")[279032], nil)
         local facts = addon.ItemSources.describe(core, 280455, way.data).facts
         equal(facts[2][2] or facts[2].value, "Corrupted Helm of the Warden")
     end
 )
+
+test("piece costs: what the character owns is no best piece of the loot any more", function()
+    local core, client = character(8)
+    local build = "mageArcane"
+    local view = setmetatable({
+        core = core,
+        bestPieces = function()
+            return PreRaid.pieces(build), build
+        end,
+    }, { __index = addon.CalendarView })
+    addon.Squads.of(core).fit = function()
+        return { build = build }
+    end
+    -- In the reserves and, the same, in the windows of the loot.
+    local function best(id, raid)
+        local listed = false
+        for _, entry in ipairs(view:reserveEntries({ rules = { raid = raid } }, "best")) do
+            listed = listed or entry.id == id and entry.best
+        end
+        equal(addon.LootFit.own(core, id) == "bis", listed)
+        return listed
+    end
+    local corrupted, helm, other = 279031, 280455, 278226
+    equal(best(279032, "onyxiasLair"), false)
+    -- Who rolls for it is known without the tooltip of the client.
+    for class, group in pairs(addon.PieceCostData.raidSets.groups) do
+        equal(addon.LootFit.usable(core.platform, corrupted, class), group == 1)
+    end
+    -- The corrupted piece itself, or the helm it becomes.
+    for _, id in ipairs({ corrupted, helm }) do
+        equal(best(corrupted, "onyxiasLair"), true)
+        client.items[id] = 1
+        equal(best(corrupted, "onyxiasLair"), false)
+        client.items[id] = nil
+    end
+    -- Handed in for another version of the piece.
+    client.done[98970] = true
+    equal(best(corrupted, "onyxiasLair"), false)
+    equal(best(other, "hyjalSummit"), true)
+    client.items[other] = 1
+    equal(best(other, "hyjalSummit"), false)
+end)
 
 test("piece costs: a recipe without an item of its own says where it is learned", function()
     local core = character(8)
@@ -487,7 +541,7 @@ test("piece costs: a recipe without an item of its own says where it is learned"
     end
     for _, fact in ipairs(addon.ItemSources.describe(core, 15802, way.data).facts) do
         local text = type(fact) == "string" and fact or fact[2] or ""
-        found = found or text:find("Sacred Cloth", 1, true)
+        found = found or text:find("Sacred Cloth, Felwood, Timbermaw Hold · ", 1, true)
     end
     Gear.profession = profession
     assert(found)

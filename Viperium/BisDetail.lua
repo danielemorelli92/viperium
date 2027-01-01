@@ -76,9 +76,11 @@ local function piece(ctx, fact)
     local set = Costs.raidPiece(id)
     if set then
         local wants = Costs.raidWants(core, set)
-        row.lines[1] = D.take:format(wants.token) .. " " .. giver(core, fact)
-        row.lines[2] = D.raidSet:format(wants.items, wants.where)
-        row.lines[3] = D.raidSetGive:format(wants.quest)
+        row.lines[1] = Costs.held(core, set.token.id) > 0 and D.firstHeld:format(wants.token)
+            or D.take:format(wants.token) .. " " .. giver(core, fact)
+        row.lines[2] = D.raidSet:format(wants.quest, wants.items, wants.where)
+            .. (wants.note and " " .. wants.note .. "." or "")
+        row.lines[3] = D.raidSetGive
         return row
     elseif not fact.target then
         row.lines[1] = giver(core, fact)

@@ -218,20 +218,42 @@ local function accessStep(core, list, dungeon)
     end
 end
 
+-- Into a dungeon or a raid: the level, the key, the group.
+local function groupSteps(core, list, dungeon, needed)
+    local L = addon.L
+    local instance = addon.DungeonData.instances[dungeon]
+    local name = display(addon.DungeonCatalogue.name(core.platform, dungeon) or "")
+    local low, high = instance.level and instance.level[1], instance.level and instance.level[2]
+    levelStep(core, list, math.max(needed or 0, low or 0))
+    accessStep(core, list, dungeon)
+    add(
+        list,
+        (instance.raid and L.itemStepRaid or L.itemStepGroup):format(name),
+        low and high and L.itemStepLevels:format(low, high) or nil,
+        false,
+        { "group", dungeon },
+        { "dungeon", dungeon }
+    )
+end
+
 -- A piece of the sets of the raids: what the boss leaves, the quest, what it
--- wants from a dungeon and the hand-in.
-local function raidSetSteps(core, source, list, set)
+-- wants from a dungeon and the hand-in. With what he leaves in the bags nobody
+-- has to go back to the raid.
+local function raidSetSteps(core, list, set, needed)
     local L, Costs, platform = addon.L, addon.PieceCosts, core.platform
-    local lead = addon.QuestLead.read(platform, set.quest, set.part.quest)
-    local offer, handed = lead.stage == "offer", lead.stage == "done"
-    local function get(item, name, where, ...)
-        local held = handed or Costs.held(core, item) > 0
-        name = display(addon.NameCatalog.itemName(platform, item) or name)
-        add(list, L.itemStepGet:format(name), where, held, ...)
+    if Costs.raidStage(core, set) == "boss" then
+        groupSteps(core, list, set.part.raid, needed)
+    else
+        levelStep(core, list, needed)
     end
-    local boss = display(addon.GameNames.source(source))
+    local lead = addon.QuestLead.read(platform, set.quest, set.part.quest)
+    local function get(item, name, where, ...)
+        name = display(addon.NameCatalog.itemName(platform, item) or name)
+        add(list, L.itemStepGet:format(name), where, Costs.held(core, item) > 0, ...)
+    end
+    local boss = display(addon.DungeonCatalogue.bossName(set.part.boss))
     get(set.token.id, set.token.name, L.itemStepRaidToken:format(boss))
-    if offer then
+    if lead.stage == "offer" then
         questStep(list, lead)
     else
         add(list, L.itemStepTake:format(lead.name), nil, true)
@@ -248,32 +270,16 @@ local function raidSetSteps(core, source, list, set)
             { "dungeon", item.dungeon }
         )
     end
-    if offer then
-        add(list, L.itemStepHandIn:format(lead.name), L.itemStepReward, false)
+    if lead.stage == "ready" then
+        questStep(list, lead, L.itemStepReward)
     else
-        questStep(list, lead, not handed and L.itemStepReward)
+        add(list, L.itemStepHandIn:format(lead.name), L.itemStepReward, false)
     end
 end
 
 function builders.dungeon(core, id, source, list, needed)
     local L = addon.L
-    local instance = addon.DungeonData.instances[source.dungeon]
-    local name = display(addon.DungeonCatalogue.name(core.platform, source.dungeon) or "")
-    local low, high = instance.level and instance.level[1], instance.level and instance.level[2]
-    levelStep(core, list, math.max(needed or 0, low or 0))
-    accessStep(core, list, source.dungeon)
-    add(
-        list,
-        (instance.raid and L.itemStepRaid or L.itemStepGroup):format(name),
-        low and high and L.itemStepLevels:format(low, high) or nil,
-        false,
-        { "group", source.dungeon },
-        { "dungeon", source.dungeon }
-    )
-    local set = addon.PieceCosts.raidPiece(id)
-    if set then
-        return raidSetSteps(core, source, list, set)
-    end
+    groupSteps(core, list, source.dungeon, needed)
     local chance = addon.ItemSources.dungeonChance(id, source)
     local times = chance and math.max(1, math.floor(10000 / chance + 0.5))
     add(
@@ -662,7 +668,10 @@ function Steps.build(core, id, way)
     elseif way then
         local data = way.who and way or way.data
         local build = builders[way.who and (way.kind == "guild" and "guild" or "artisan") or way.kind]
-        if build and data then
+        local set = addon.PieceCosts.raidPiece(id)
+        if set then
+            raidSetSteps(core, list, set, needed)
+        elseif build and data then
             build(core, id, data, list, needed, addon.ItemSources.read(id))
         end
     end

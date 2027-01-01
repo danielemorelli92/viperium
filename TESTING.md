@@ -1632,6 +1632,7 @@ Automated tests: `tests/auction_prices.lua`, `tests/guidami.lua`, `tests/item_so
 ## Sets of the raids and recipes (2027-01-01)
 
 1. A level 60 character: **Percorso BIS** with the raids, or **Lo voglio** on a piece of the class set (the helm of Onyxia). Its guide must list the raid, the corrupted piece, the quest of Loren Ravenlock, the things of the dungeon and the hand-in.
-2. With the corrupted piece in the bags its step is done. **Mostra dove si prende** must lead to Loren Ravenlock, in Mount Hyjal.
-3. Soft reserve of a raid, filter of the best pieces: the corrupted piece of the class is there with **BIS** when the list of the build has a piece of the set.
+2. With the corrupted piece in the bags its step is done and the raid is gone from the guide: the next step is the quest, and **Mostra dove si prende** must lead to Loren Ravenlock, in Mount Hyjal. **Percorso BIS** has moved the piece under the dungeon.
+3. Soft reserve of a raid, filter of the best pieces: the corrupted piece of the class is there with **BIS** and its slot when the list of the build has a piece of the set.
 4. At the hand-in: is the piece chosen among the versions of the class? If not, tell us: the addon says so.
+5. After the hand-in the corrupted piece is no longer among the best pieces of the soft reserve, nor **BIS** in the window of the loot. Can the quest be taken again for another version? The addon goes by what the client says of it.
