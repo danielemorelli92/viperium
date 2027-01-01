@@ -1578,6 +1578,14 @@ Writing
 12. **Scrivi** in a search for a dungeon: the sentence with the name of the dungeon and the role. **Scrivi altro…**: letters, suggested words, X deletes (held, it goes on), Y is a space, B goes back to the sentences.
 13. **Cerca**: the letters open by themselves, only the useful ones are lit, the results are on the right. The field of a search on another page opens the letters and the page follows. A field of numbers changes with left and right.
 
+Later additions
+
+20. The first page opened with the joystick shows the sheet of the buttons, once; A closes it. Again from **Opzioni → Tasti del joystick**. The pictures are those of the joystick in use.
+21. The card beside the wheel follows the lit page and covers nothing.
+22. The note of an order and of an event: ready lines go in and out, B keeps them.
+23. Discord and Telegram in the menu of the guild: the phone reads the code from the screen.
+24. The joystick shakes shortly with the raid loot and a search for companions; not with the option off.
+
 Over the game
 
 14. A notice: A, X, Y and B do what the line under it says, and its time stops meanwhile. With two notices the cross goes from one to the other.

@@ -49,7 +49,7 @@ end
 
 --- One more or one less in a field of numbers; held, it runs.
 function Letters.number(field, step, pace)
-    local value = (tonumber(field:GetText()) or 0) + step * (pace or 1)
+    local value = (tonumber(field:GetText()) or 0) + step * (pace or 1) * (field.step or 1)
     local limit = field.letterLimit
     value = math.max(0, math.min(value, limit and 10 ^ limit - 1 or 99999))
     Letters.write(field, ("%d"):format(value))
@@ -197,6 +197,66 @@ function Letters.board(parent, kind, caption, done)
     return board
 end
 
+-- The ready notes of a field, put in and taken out of its text.
+local function notesBoard(parent, changed, write)
+    local board = CreateFrame("Frame", nil, parent)
+    board:SetWidth(460)
+    board.rows = {}
+    local function row(index, onClick)
+        local control = surface(board, 460, 40, onClick, "body")
+        control.label:ClearAllPoints()
+        control.label:SetPoint("LEFT", 14, 0)
+        control:SetPoint("TOPLEFT", 0, -(index - 1) * 46)
+        board.rows[index] = control
+        return control
+    end
+    function board.show(_, field)
+        board.field = field
+        for index, note in ipairs(field.notes) do
+            local control = board.rows[index]
+                or row(index, function(self)
+                    local text = board.field:GetText() or ""
+                    local from, to = text:find(self.note, 1, true)
+                    if from then
+                        text = text:sub(1, from - 1) .. text:sub(to + 1)
+                    else
+                        text = text .. " " .. self.note
+                    end
+                    Letters.write(board.field, (addon.trim(text):gsub("%s+", " ")))
+                    board:draw()
+                end)
+            control.note = note
+            control.label:SetText(note)
+            control:Show()
+        end
+        for index = #field.notes + 1, #board.rows do
+            board.rows[index]:Hide()
+        end
+        local y = #field.notes * 46
+        board.other = board.other or surface(board, 460, 40, write, "body")
+        board.other.label:SetText(L.letters.write)
+        board.other.verb = L.gamepadPage.write
+        board.other:SetPoint("TOPLEFT", 0, -y)
+        board:SetHeight(y + 40)
+        board:Show()
+        board:draw()
+    end
+    function board.draw()
+        local text = board.field:GetText() or ""
+        for _, control in ipairs(board.rows) do
+            if control:IsShown() then
+                local chosen = text:find(control.note, 1, true) ~= nil
+                control.fill:SetColorTexture(unpack(chosen and colors.selected or colors.surface))
+                Theme.setOutline(control.edges, chosen and colors.goldTitle or colors.divider)
+                control.selected = chosen
+                control.verb = chosen and L.letters.remove or L.letters.put
+            end
+        end
+        changed()
+    end
+    return board
+end
+
 -- The sheet over the window ------------------------------------------------------
 
 local function result(card, index)
@@ -275,7 +335,7 @@ local function build(window)
         shade:Hide()
         Letters.field = nil
     end)
-    shade.pad = {
+    shade.letterPad = {
         PAD3 = {
             L.letters.erase,
             function()
@@ -350,14 +410,47 @@ local function caption(field)
     return field.letterTitle or hint and hint ~= "" and hint or L.letters.title
 end
 
---- Opens it on a field of the window.
-function Letters.open(field, window)
+-- The board of a kind, made once.
+local function boardOf(card, kind, window)
+    local board = card.boards[kind]
+    if board then
+        return board
+    end
+    local function changed()
+        card.text:SetText(Letters.shown(card.boards[kind].field))
+    end
+    if kind == "notes" then
+        board = notesBoard(card, changed, function()
+            Letters.open(Letters.field, window, true)
+        end)
+    else
+        board = Letters.board(card, kind, L.letters.done, function()
+            local written = Letters.field
+            local enter = written:GetScript("OnEnterPressed")
+            Letters.close()
+            if enter then
+                enter(written)
+            end
+        end)
+        board.changed = changed
+    end
+    board:SetPoint("TOPLEFT", 20, -114)
+    card.boards[kind] = board
+    return board
+end
+
+--- Opens it on a field of the window: on its ready notes when it has some, or
+--- with `write` on the letters.
+function Letters.open(field, window, write)
     if not Letters.shade then
         build(window)
     end
     field:ClearFocus()
     local card, numbers = Letters.card, field.IsNumeric and field:IsNumeric()
-    local kind = field.letters and "search" or numbers and "number" or "write"
+    local kind = field.letters and "search"
+        or numbers and "number"
+        or field.notes and not write and "notes"
+        or "write"
     Letters.field = field
     Theme.setText(card.title, caption(field))
     card:ClearAllPoints()
@@ -375,29 +468,19 @@ function Letters.open(field, window)
         card.well:SetWidth(card.pad:GetWidth())
         card.note:SetText(L.letters.hint)
     else
-        local board = card.boards[kind]
-        if not board then
-            board = Letters.board(card, kind, L.letters.done, function()
-                local written = Letters.field
-                local enter = written:GetScript("OnEnterPressed")
-                Letters.close()
-                if enter then
-                    enter(written)
-                end
-            end)
-            board:SetPoint("TOPLEFT", 20, -114)
-            board.changed = function()
-                card.text:SetText(Letters.shown(board.field))
-            end
-            card.boards[kind] = board
-        end
+        local board = boardOf(card, kind, window)
         -- At the foot: what the letters change in the page stays in sight.
+        card.board = board
+        board:show(field)
         card:SetPoint("BOTTOM", 0, 12)
         card:SetSize(board:GetWidth() + 40, 114 + board:GetHeight() + 18)
         card.well:SetWidth(board:GetWidth())
-        card.board = board
-        board:show(field)
     end
+    -- From the letters B comes back to the notes.
+    Letters.shade.stepBack = write and function()
+        Letters.open(field, window)
+    end or nil
+    Letters.shade.pad = kind ~= "notes" and Letters.shade.letterPad or nil
     Letters.shade:Show()
     Letters.refresh()
 end

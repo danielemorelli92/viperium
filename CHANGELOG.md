@@ -8,7 +8,11 @@
 - **Answering a whisper**: a notice shows who wrote, and LT + View opens the answers. Viperium never sends anything by itself.
 - **Search and fields without a keyboard**: **Cerca** lights only the letters that lead to something and shows the results beside them; the other fields open the letters, and the numbers change with left and right.
 - **What stands over the game answers to the joystick**: a line says LT + View when something waits for an answer. The raid loot has A Need, X Greed, B Pass; notices, the campaign, Seguimi, Guidami and the others have their buttons written under them, and Y moves the ones that stay on the screen. The cross goes from one to the next.
-- **Diagnostica › Prove**: "Rispondi a un sussurro col joystick". New files: close and open the game again. None of this is tried in the game yet.
+- **Notes without writing**: with the joystick the note of an order and of an event opens on ready lines, to put in and take out; **Scrivi altro…** has the letters.
+- **Discord and Telegram**: with the joystick the window of the invite shows a code to frame with the phone.
+- **The buttons explained**: a sheet the first time the window is used with the joystick, then from **Opzioni › Tasti del joystick**. Beside the wheel a card says what the lit page is and what waits there.
+- **Short vibration** for the raid loot and the searches for companions, off in the options of the notices.
+- **Diagnostica › Prove**: "Tasti del joystick" and "Rispondi a un sussurro col joystick". New files: close and open the game again. None of this is tried in the game yet.
 - **Wheel for the joystick, a trial: it closed as soon as the right stick moved** (reported in the game). The game tells each move of a stick under several names, and two of them together looked like a stick pushed and let go; now only the one the wheel of the game reads counts. Found in the code of the game, not tried in it yet.
 - The wheel is now the one of the game: same place, same disc, light and sounds, same distances of the stick, two dots for the two faces, and the click of the right stick takes the choice back. The signs and the names stay those of Viperium. The buttons are written with their picture on the joystick in use, and the middle says which one opens Panoramica.
 - Report of Diagnostica: what the wheel heard and what closed it, in case it happens again.

@@ -70,6 +70,9 @@ function Form.new(view)
         assistant = field(content, L.calendarAssistant, 72),
     }
     self.fields.duration:SetNumeric(true)
+    -- For the joystick (Letters.lua).
+    self.fields.duration.step = 15
+    self.fields.description.notes = L.letters.eventNotes
     self.zoneButton = Theme.actionButton(content, "secondary", L.pickerZone, 110, function()
         local platform = self.view.core.platform
         local maps = platform.api.C_Map

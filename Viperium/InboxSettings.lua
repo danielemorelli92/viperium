@@ -176,7 +176,8 @@ function View:buildStyle(body)
     self.sample.label:SetTextColor(unpack(Theme.buttonStyles.secondary.text))
     self.sample:SetPoint("TOPLEFT", self.eventPersistent, "BOTTOMLEFT", 0, -8)
     self.sample:SetPoint("TOPRIGHT", self.eventPersistent, "BOTTOMRIGHT", 0, -8)
-    self.styleHeight = sizes.panelHeader + 2 * sizes.panelPadding + 3 * 62 + 2 * 6 + 4 * 34 + 40
+    self:buildVibration(style.body)
+    self.styleHeight = sizes.panelHeader + 2 * sizes.panelPadding + 3 * 62 + 2 * 6 + 5 * 34 + 40
 end
 
 -- The sounds, and the notices of events that stay open.
@@ -205,6 +206,17 @@ function View:buildSounds(parent)
         local stored = settings(self)
         if stored then
             stored.eventPersistent = kept(checked)
+        end
+    end)
+end
+
+-- Only with the joystick, which is the one that shakes.
+function View:buildVibration(parent)
+    self.vibration = checkRow(parent, L.noticeVibration, self.sample, function(checked)
+        local stored = settings(self)
+        if stored then
+            stored.vibration = kept(checked)
+            addon.GamepadKeys.shake(self.core)
         end
     end)
 end
@@ -259,6 +271,8 @@ function View:refreshSettings()
     self.duration.control.select(core.settings and Notice.duration(core.settings))
     self.sound.control:SetChecked(not (stored and stored.sound == false))
     self.groupSounds.control:SetChecked(not (stored and stored.groupSounds == false))
+    self.vibration:SetShown(addon.GameWindows.gamepad(core.platform))
+    self.vibration.control:SetChecked(not (stored and stored.vibration == false))
     self.raceSounds.control:SetChecked(stored ~= nil and addon.RaceHud.soundsOn(stored))
     self.eventPersistent.control:SetChecked(not (stored and stored.eventPersistent == false))
     self:layoutSettings()

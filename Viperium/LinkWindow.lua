@@ -95,6 +95,64 @@ function Window.new(parent, save)
     return self
 end
 
+local MODULE, QUIET = 6, 4
+
+-- The address as a square to frame with the phone, for who plays with the
+-- joystick and cannot copy it. Each line of dark modules is one rectangle.
+local function drawCode(self, url)
+    local rows, size
+    self.field.readOnly = false
+    if url and addon.GameWindows.gamepad(addon.GameWindows.core and addon.GameWindows.core.platform) then
+        rows, size = addon.QRCode.make(url)
+    end
+    local plate = self.plate
+    if not rows then
+        if plate then
+            plate:Hide()
+        end
+        return 0
+    end
+    -- Nothing to copy with the joystick: what to do is under the code.
+    self.field.readOnly = true
+    Theme.setText(self.hint, "")
+    if not plate then
+        plate = CreateFrame("Frame", nil, self.frame)
+        Theme.rectangle(plate, { 1, 1, 1, 1 }):SetAllPoints()
+        plate.words = Theme.text(plate, "body", colors.goldTitle)
+        plate.words:SetPoint("TOP", plate, "BOTTOM", 0, -8)
+        plate.words:SetText(L.guildLinkFrame)
+        plate.bars = {}
+        self.plate = plate
+    end
+    local side, used = (size + 2 * QUIET) * MODULE, 0
+    plate:SetSize(side, side)
+    plate:ClearAllPoints()
+    plate:SetPoint("TOP", self.field, "BOTTOM", 0, -14)
+    for y = 0, size - 1 do
+        local from
+        for x = 0, size do
+            local dark = x < size and rows[y][x]
+            if dark and not from then
+                from = x
+            elseif from and not dark then
+                used = used + 1
+                local bar = plate.bars[used] or Theme.rectangle(plate, { 0, 0, 0, 1 }, "ARTWORK")
+                plate.bars[used] = bar
+                bar:ClearAllPoints()
+                bar:SetPoint("TOPLEFT", (from + QUIET) * MODULE, -(y + QUIET) * MODULE)
+                bar:SetSize((x - from) * MODULE, MODULE)
+                bar:Show()
+                from = nil
+            end
+        end
+    end
+    for index = used + 1, #plate.bars do
+        plate.bars[index]:Hide()
+    end
+    plate:Show()
+    return side + 24
+end
+
 function Window:select()
     self.field:SetText(self.url)
     Theme.focus(self.field)
@@ -149,11 +207,14 @@ function Window:open(channel, url, manages, editing)
     self.field.placeholder:SetText(L.guildLinkExamples[channel])
     self.primary:SetShown(self.editing)
     self.change:SetShown(manages and not self.editing or false)
-    self.frame:SetHeight((manages or self.editing) and 178 or 132)
+    local code = drawCode(self, not self.editing and url or nil)
+    self.frame:SetHeight(((manages or self.editing) and 178 or 132) + code)
     self.frame:Show()
     self.field:SetText(url or "")
-    Theme.focus(self.field)
-    self.field:HighlightText()
+    if not self.field.readOnly then
+        Theme.focus(self.field)
+        self.field:HighlightText()
+    end
 end
 
 --- Shows a line to paste in the chat: { title, text, hint, copied }.
@@ -165,6 +226,7 @@ function Window:openLine(line)
     self.hint:SetTextColor(unpack(colors.text))
     self.primary:Hide()
     self.change:Hide()
+    drawCode(self, nil)
     self.frame:SetHeight(132)
     self.frame:Show()
     self:select()

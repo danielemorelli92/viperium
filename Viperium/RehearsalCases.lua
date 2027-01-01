@@ -25,6 +25,7 @@ Rehearsal.order = {
     "whisperLine",
     "whisperAnswer",
     "wheel",
+    "gamepadLesson",
     "announcement",
     "eventReminder",
     "eventStart",

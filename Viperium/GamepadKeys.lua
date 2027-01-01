@@ -1,7 +1,7 @@
 local _, addon = ...
 -- The joystick in use and the pictures of its buttons, which the client ships
 -- for each kind (Blizzard_SharedXML, InputIconTexture.lua).
-local Keys = {}
+local Keys = { strength = 0.5, length = 0.25 }
 addon.GamepadKeys = Keys
 
 -- By the name the client gives to the letters on the buttons: its own folder of
@@ -20,6 +20,8 @@ local sets = {
         PADFORWARD = "menu",
         PADBACK = "view",
         SIDES = "dpadleftright",
+        CROSS = "dpadall",
+        RIGHT = "stick-r",
     },
     Shapes = {
         "gamepad-ps-",
@@ -34,6 +36,8 @@ local sets = {
         PADFORWARD = "menu",
         PADBACK = "touchpad",
         SIDES = "dpadleftright",
+        CROSS = "dpadall",
+        RIGHT = "stickr",
     },
     Reverse = {
         "gamepad-switch-128x-",
@@ -48,6 +52,8 @@ local sets = {
         PADFORWARD = "plus",
         PADBACK = "minus",
         SIDES = "dpad-leftright",
+        CROSS = "dpad-all",
+        RIGHT = "stick-r",
     },
 }
 
@@ -86,4 +92,19 @@ end
 function Keys.atlas(platform, button)
     local set = sets[Keys.device(platform).labelStyle] or sets.Letters
     return set[1] .. set[button] .. "-normal"
+end
+
+--- A short shake for what runs out, as the loot of a raid: the joystick is felt
+--- also by who looks elsewhere. Off in Opzioni of the notices.
+function Keys.shake(core)
+    local pads = core.platform.api.C_GamePad
+    local stored = core.settings and addon.Notifications.preferences(core.settings)
+    if not addon.GameWindows.gamepad(core.platform) or stored and stored.vibration == false or not pads then
+        return false
+    end
+    core.platform:read(pads.SetVibration, "Low", Keys.strength)
+    C_Timer.After(Keys.length, function()
+        core.platform:read(pads.StopVibration)
+    end)
+    return true
 end

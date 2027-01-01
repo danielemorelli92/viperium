@@ -581,6 +581,10 @@ L.rehearsalCases = {
         "Ruota per il joystick",
         "Le pagine in cerchio, due facce da otto. Col joystick: la levetta destra o la croce sceglie, LB e RB girano, B chiude. Qui non apre le pagine e si chiude dopo pochi secondi.",
     },
+    gamepadLesson = {
+        "Tasti del joystick",
+        "Ciò che si vede la prima volta che apri la finestra col joystick. Poi si ritrova in Opzioni. «Ho capito» lo chiude.",
+    },
     whisperLine = {
         "Scrivi a un gildano col joystick",
         "La finestra che prende il posto della chat del gioco: frasi pronte, oppure «Scrivi altro…» con le lettere sullo schermo. Nella prova non parte nulla.",

@@ -230,3 +230,83 @@ test("letters of two bytes come and go whole, and the limit holds", function()
     equal(field:GetText(), "pi")
     equal(letters.lower("CITTÀ È"), "città è")
 end)
+
+test("the notes of a field are put in and taken out without writing", function()
+    local pad = start()
+    pad.ui:show()
+    pad.ui:navigate("members")
+    pad.game.client.settle()
+    pad.wheel.take()
+    local letters, notes = pad.run.Letters, pad.run.L.letters.orderNotes
+    local field = pad.run.Theme.textField(pad.ui.frame, 200, "Note", 100)
+    field.notes = notes
+    field:SetText("Alba.")
+    pad.run.GamepadPage.write(field)
+    pad.game.client.settle()
+    pad.wait(0.6)
+    local board = letters.card.board
+    equal(pad.run.GamepadPage.current(), board.rows[1])
+    pad.press("PAD1", "PADDDOWN", "PAD1")
+    equal(field:GetText(), "Alba. " .. notes[1] .. " " .. notes[2])
+    pad.press("PADDUP", "PAD1")
+    equal(field:GetText(), "Alba. " .. notes[2])
+    pad.press("PADDDOWN", "PADDDOWN", "PADDDOWN", "PAD1")
+    assert(letters.card.board ~= board, "the letters do not open")
+    pad.press("PAD2")
+    equal(letters.card.board, board)
+    pad.press("PAD2")
+    equal(letters.field, nil)
+    equal(field:GetText(), "Alba. " .. notes[2])
+end)
+
+test("the invite is a code to frame with the phone, the same each time", function()
+    local code = start().run.QRCode
+    local rows, size = code.make("https://discord.gg/VX5sS44C2j")
+    equal(size, 29)
+    local sum = 0
+    for y = 0, size - 1 do
+        for x = 0, size - 1 do
+            assert(type(rows[y][x]) == "boolean", "a module is missing")
+            sum = (sum * 2 + (rows[y][x] and 1 or 0)) % 1000003
+        end
+    end
+    -- Read back by a real reader of codes (OpenCV) when it was written.
+    equal(sum, 963590)
+    equal(select(2, code.make(("a"):rep(78))), 33)
+    equal(code.make(("a"):rep(79)), nil)
+end)
+
+test("the buttons are explained once, the first time the window has the joystick", function()
+    local pad = start()
+    local lesson, settings = pad.run.GamepadLesson, pad.ui.core.settings
+    pad.wheel.active, pad.wheel.complete = true, true
+    pad.wheel.take()
+    pad.game.client.settle()
+    assert(lesson.shown.shade:IsVisible())
+    pad.wait(0.6)
+    equal(pad.run.GamepadPage.current(), lesson.shown.done)
+    pad.press("PAD2")
+    assert(not lesson.shown.shade:IsShown() and pad.ui:onScreen())
+    pad.wheel.release()
+    pad.wheel.take()
+    assert(settings.joystickTaught and not lesson.shown.shade:IsShown())
+end)
+
+test("the joystick shakes for what runs out, and stops by itself", function()
+    local pad = start()
+    local api, core, done = pad.game.core.platform.api, pad.ui.core, {}
+    api.C_GamePad = {
+        SetVibration = function(kind, strength)
+            done[#done + 1] = kind .. strength
+        end,
+        StopVibration = function()
+            done[#done + 1] = "stop"
+        end,
+    }
+    assert(pad.run.GamepadKeys.shake(core))
+    pad.game.client.settle()
+    equal(table.concat(done, " "), "Low0.5 stop")
+    pad.run.Notifications.preferences(core.settings, true).vibration = false
+    assert(not pad.run.GamepadKeys.shake(core))
+    equal(#done, 2)
+end)

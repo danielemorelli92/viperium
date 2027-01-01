@@ -277,6 +277,33 @@ local function buildSegment(frame, index)
     return segment
 end
 
+-- Beside the wheel, on the side the client leaves free: what the lit page is and
+-- what waits there now, so that none is opened for nothing.
+local CARD, LINES = 290, 3
+
+local function buildCard(frame)
+    local card = CreateFrame("Frame", nil, frame)
+    Theme.raise(card, colors.window)
+    card:SetPoint("RIGHT", frame.disc, "LEFT", -6, 0)
+    card.title = Theme.text(card, "panel", colors.goldBright)
+    card.title:SetPoint("TOPLEFT", 18, -16)
+    card.about = Theme.text(card, "meta", colors.secondary)
+    card.about:SetPoint("TOPLEFT", card.title, "BOTTOMLEFT", 0, -6)
+    card.about:SetWidth(CARD - 36)
+    card.about:SetJustifyH("LEFT")
+    card.about:SetWordWrap(true)
+    card.lines = {}
+    for index = 1, LINES do
+        local line = Theme.text(card, "body", colors.mint)
+        line:SetPoint("TOPLEFT", index == 1 and card.about or card.lines[index - 1], "BOTTOMLEFT", 0, -10)
+        line:SetWidth(CARD - 36)
+        line:SetJustifyH("LEFT")
+        line:SetWordWrap(true)
+        card.lines[index] = line
+    end
+    return card
+end
+
 local function buildWheel()
     local frame = CreateFrame("Frame", nil, UIParent)
     frame:SetFrameStrata("FULLSCREEN")
@@ -285,6 +312,7 @@ local function buildWheel()
     frame.disc = piece(frame, "gamepad-radial-menu-wheelbg", 540, 541, 0, true)
     frame.disc:SetPoint("CENTER", 0, 10)
     frame.lit = piece(frame, "gamepad-radial-menu-selected", 169, 165, 2, true)
+    frame.card = buildCard(frame)
     frame.segments = {}
     for index = 1, 8 do
         frame.segments[index] = buildSegment(frame, index)
@@ -327,6 +355,50 @@ local function count(group)
     return sum
 end
 
+--- What waits on the pages of an entry, a line each. With nothing lit it is
+--- Panoramica, which has them all.
+function Wheel.news(entry)
+    local ui, lines = Wheel.ui, {}
+    local core, words, pages = ui.core, L.gamepadWheel.news, {}
+    local group = entry and groups[entry.group]
+    for _, page in ipairs(group and group.pages or {}) do
+        pages[page] = true
+    end
+    if entry and entry.page == "notifications" then
+        local unread = ui:unreadNotices()
+        lines[1] = unread > 0 and (unread == 1 and words.unread[1] or words.unread[2]:format(unread)) or nil
+        return lines
+    end
+    for _, row in ipairs(Wheel.waiting or {}) do
+        if not entry or pages[row.page] then
+            lines[#lines + 1] = row.title
+        end
+    end
+    for _, page in ipairs({ "groups", "crafting", "recruiting" }) do
+        local value = pages[page] and core:ready() and (ui.pageCounts or {})[page]
+        if type(value) == "number" and value > 0 then
+            lines[#lines + 1] = value == 1 and words[page][1] or words[page][2]:format(value)
+        end
+    end
+    return lines
+end
+
+local function drawCard()
+    local frame = Wheel.frame
+    local card, entry = frame.card, Wheel.chosen and Wheel.faces[Wheel.face][Wheel.chosen]
+    local group = groups[entry and entry.group or not entry and "home"]
+    card.title:SetText(group and Shell.caption(group) or L[entry.page])
+    card.about:SetText(group and L.navigationAbout[group.key] or L.gamepadWheel.pages[entry.page] or "")
+    local lines = Wheel.news(entry)
+    local height = 16 + card.title:GetStringHeight() + 6 + card.about:GetStringHeight()
+    for index, line in ipairs(card.lines) do
+        line:SetText(lines[index] or "")
+        line:SetShown(lines[index] ~= nil)
+        height = height + (lines[index] and 10 + line:GetStringHeight() or 0)
+    end
+    card:SetSize(CARD, math.ceil(height + 18))
+end
+
 -- As in the wheel of the client the light jumps from a segment to the next,
 -- with a sound, and nothing else moves.
 local function light()
@@ -338,6 +410,7 @@ local function light()
         -- The picture points down; the client turns it the other way round.
         lit:SetRotation(math.pi - (index - 1) * math.pi / 4)
     end
+    drawCard()
 end
 
 local function draw()
@@ -377,6 +450,8 @@ function Wheel.open()
     -- A stick already pushed when the wheel opens chooses nothing until it rests.
     Wheel.face, Wheel.chosen, Wheel.aiming, Wheel.ignored = 1, nil, false, pushed()
     Wheel.heard, Wheel.closed = {}, nil
+    local core, at = Wheel.ui.core, Wheel.ui.core.platform:serverTime()
+    Wheel.waiting = at and core:ready() and core.settings and addon.HomeWaiting.list(core, at) or {}
     Wheel.style = Keys.device(Wheel.ui.core.platform).labelStyle
     draw()
     Wheel.frame:Show()
@@ -457,6 +532,11 @@ function Wheel.take(by, board)
                 Wheel.release()
             end
         end)
+    end
+    local settings = not board and Wheel.active and ui.core.settings
+    if settings and not settings.joystickTaught then
+        settings.joystickTaught = true
+        addon.GamepadLesson.open(ui.core.platform, ui.frame)
     end
     listen("page")
     Page.start(ui)

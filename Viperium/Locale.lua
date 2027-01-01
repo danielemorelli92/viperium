@@ -354,6 +354,20 @@ L.gamepadWheel = {
     combat = "Viperium si apre a fine combattimento.",
     bindingWheel = "Apri la ruota",
     bindingTake = "Usa il joystick nella finestra",
+    lesson = "Tasti del joystick",
+    lessonShow = "Vedi",
+    -- Beside the wheel: what a page is and what waits there.
+    pages = {
+        options = "Finestra, tasti, riquadri mentre giochi.",
+        notifications = "Ciò che è successo mentre non c'eri.",
+        search = "Oggetti, missioni, dungeon, gildani.",
+    },
+    news = {
+        unread = { "1 notifica da leggere", "%d notifiche da leggere" },
+        groups = { "1 richiesta fa per te", "%d richieste fanno per te" },
+        crafting = { "1 ordine che puoi fare", "%d ordini che puoi fare" },
+        recruiting = { "1 persona aspetta una risposta", "%d persone aspettano una risposta" },
+    },
 }
 -- What the buttons of the joystick do in a page.
 L.gamepadPage = {

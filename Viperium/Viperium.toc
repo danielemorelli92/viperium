@@ -418,6 +418,7 @@ ListTable.lua
 Facts.lua
 GroupParts.lua
 NoticeCard.lua
+QRCode.lua
 LinkWindow.lua
 Phrases.lua
 Letters.lua
@@ -684,6 +685,7 @@ Shell.lua
 ShellMenu.lua
 ShellBar.lua
 GamepadKeys.lua
+GamepadLesson.lua
 GamepadStops.lua
 GamepadSheet.lua
 GamepadPage.lua

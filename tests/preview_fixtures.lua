@@ -7440,7 +7440,7 @@ function Fixtures.views(ui, client)
                 local env = Fixtures.context.env or _G
                 local stand = wheel.frame.stand or env.CreateFrame("Frame", nil, env.UIParent)
                 wheel.frame.stand = stand
-                stand:SetSize(640, 760)
+                stand:SetSize(1240, 760)
                 stand:SetPoint("CENTER")
                 stand:Show()
                 wheel.frame:SetParent(stand)
@@ -7455,6 +7455,51 @@ function Fixtures.views(ui, client)
             end,
         }
     end
+    list[#list + 1] = {
+        name = "joystick-codice",
+        page = "home",
+        open = function()
+            gamepad(true)
+            addon.GameWindows.core, wheel.ui = core, ui
+            ui:navigate("home")
+            ui.linkWindow = ui.linkWindow or addon.LinkWindow.new(ui.frame)
+            ui.linkWindow:open("D", "https://discord.gg/esempio")
+            client.settle()
+            wheel.take()
+            client.settle()
+        end,
+        root = function()
+            return (Fixtures.context.env or _G).UIParent
+        end,
+        after = function()
+            ui.linkWindow.frame:Hide()
+            wheel.release()
+            gamepad(false)
+        end,
+    }
+    list[#list + 1] = {
+        name = "joystick-tasti",
+        page = "release",
+        open = function()
+            gamepad(true)
+            wheel.ui = ui
+            ui:navigate("release")
+            wheel.active, wheel.complete = true, true
+            addon.GamepadLesson.open(core.platform, ui.frame)
+            client.settle()
+            wheel.take()
+            client.settle()
+        end,
+        root = function()
+            return (Fixtures.context.env or _G).UIParent
+        end,
+        after = function()
+            addon.GamepadLesson.close()
+            wheel.active, wheel.complete = nil, nil
+            wheel.release()
+            gamepad(false)
+        end,
+    }
     -- What stands over the game with the window closed.
     for _, name in ipairs({ "avviso", "risposta", "seguimi" }) do
         list[#list + 1] = {
@@ -7507,6 +7552,7 @@ function Fixtures.views(ui, client)
         { "compagni", "groups", "PADDDOWN" },
         { "lettere", "search", typed = "Ma" },
         { "campo", "groups", typed = "gra" },
+        { "note", "groups", typed = "Puntuali.", notes = true },
     }
     for _, step in ipairs(pages) do
         list[#list + 1] = {
@@ -7527,7 +7573,9 @@ function Fixtures.views(ui, client)
                 if step.typed then
                     local letters = addon.Letters
                     if not letters.field then
-                        addon.GamepadPage.write(addon.Theme.textField(ui.frame, 200, "Note", 120))
+                        local field = addon.Theme.textField(ui.frame, 200, "Note", 120)
+                        field.notes = step.notes and addon.L.letters.eventNotes or nil
+                        addon.GamepadPage.write(field)
                     end
                     letters.write(letters.field, step.typed)
                     letters.refresh()

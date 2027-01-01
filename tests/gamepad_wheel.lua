@@ -7,6 +7,7 @@ local function start()
     local game = Game.start(addon, World, { guild = true })
     local api, wheel = game.core.platform.api, game.runtime.GamepadWheel
     local joystick = { bindings = bindings, core = core, ours = {}, held = held, said = said, api = api }
+    game.core.settings.joystickTaught = true
     api.Enum.InputDeviceInterfaceType = { Mkb = 0, Gamepad = 1 }
     api.C_InputInterfaceStyle = {
         GetCurrentStyle = function()
@@ -345,4 +346,29 @@ test("without the gamepad interface nothing of it starts", function()
     wheel.open()
     wheel.take()
     equal(wheel.ear, nil)
+end)
+
+test("beside the wheel: what the lit page is and what waits there", function()
+    local game, wheel, joystick = start()
+    local words = game.runtime.L
+    game.runtime.HomeWaiting.list = function()
+        return {
+            { title = "Maraudon, domani", page = "calendar" },
+            { title = "Due pezzi", page = "upgrades" },
+        }
+    end
+    game.ui.unreadNotices = function()
+        return 2
+    end
+    joystick.open()
+    local card = wheel.frame.card
+    equal(card.lines[2]:GetText(), "Due pezzi")
+    joystick.press("PADDUP")
+    equal(card.about:GetText(), words.navigationAbout.equipment)
+    equal(card.lines[1]:GetText(), "Due pezzi")
+    assert(not card.lines[2]:IsShown())
+    joystick.press("PADRSHOULDER")
+    equal(card.lines[1]:GetText(), "Maraudon, domani")
+    joystick.push(-1, 0)
+    equal(card.lines[1]:GetText(), "2 notifiche da leggere")
 end)

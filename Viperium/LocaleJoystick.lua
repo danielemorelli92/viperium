@@ -110,6 +110,33 @@ L.gamepadBoards = {
     sticks = "Tieni premute le due levette: %s",
 }
 
+-- What the buttons do (GamepadLesson.lua), in the order of its columns.
+L.gamepadLesson = {
+    title = "I tasti, uguali in ogni pagina",
+    done = "Ho capito",
+    left = {
+        { "Sposta la scelta" },
+        { "Apre o conferma" },
+        { "Indietro di un passo" },
+        { "Il pulsante d'oro", "l'azione principale della pagina" },
+        { "Altro", "tutto ciò che non si vede" },
+    },
+    right = {
+        { "Capitolo prima, capitolo dopo" },
+        { "Quello prima, quello dopo", "il boss, il dungeon, il gildano" },
+        { "Scorre la pagina" },
+        { "La ruota" },
+        { "Torna al gioco", "la finestra resta aperta" },
+    },
+    openers = {
+        { "Apre la ruota", "Mentre giochi: da lì vai in ogni pagina." },
+        { "Passa a Viperium", "L'avviso che aspetta, o la finestra dov'era." },
+    },
+}
+
+-- Under the code to frame with the phone (LinkWindow.lua).
+L.guildLinkFrame = "Inquadra il codice con il telefono per entrare."
+
 L.letters = {
     title = "Scrivi",
     add = "Aggiungi %s",
@@ -117,6 +144,17 @@ L.letters = {
     erase = "Cancella",
     space = "Spazio",
     done = "Fatto",
+    put = "Metti",
+    remove = "Togli",
+    write = "Scrivi altro…",
+    -- Notes ready for a field: more than one can be chosen.
+    orderNotes = { "Con calma.", "Mi serve presto.", "Scrivimi prima di iniziare." },
+    eventNotes = {
+        "Portate pozioni e cibo.",
+        "Puntuali.",
+        "Va bene anche chi non l'ha mai fatto.",
+        "Ci si trova all'entrata.",
+    },
     found = "Risultati",
     start = "Forse cerchi",
     hint = "Accese le lettere che portano a qualcosa: la croce salta le altre.",

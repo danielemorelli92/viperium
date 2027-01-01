@@ -62,7 +62,7 @@ local function visit(found, frame, scroll, owner)
             visit(found, content, frame, owner)
         end
     elseif kind == "EditBox" then
-        if not owner then
+        if not owner and not frame.readOnly then
             add(found, frame, scroll)
         end
     elseif clickable(frame) then
