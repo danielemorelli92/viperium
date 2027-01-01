@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.133.0
+
 - **Viperium with the joystick alone**: inside the pages the cross chooses, in a gold frame; A opens, B goes back, X presses the golden button, Y opens **Altro** with what is left; LB RB and LT RT turn the names that carry their picture; the right stick scrolls. A line under the window says what each button does now, and the window grows where the screen has room. Everything in every page can be reached, without the mouse.
 - The wheel and the pages answer as soon as the joystick interface is on: nothing to start any more. **Opzioni › Joystick** turns them off. New files: close and open the game again. Not tried in the game yet.
 - **Messages without a keyboard**: with the joystick interface **Scrivi** opens the sentences ready for that place (a search, an order, a recipe, a profile, a recruit), with names, roles and items already in them. A sends. The two used last are at the top, **Scrivi altro…** has the letters on the screen with the words suggested.
