@@ -6544,6 +6544,14 @@ function Fixtures.views(ui, client)
     loot("elenco", "lootReserved", {}, window)
     loot("elenco-assegna", "lootMaster", {}, window)
     loot("registro", "lootRecord", {}, window)
+    loot("registro-prima", "lootRecord", {
+        {
+            0,
+            function(desk)
+                desk.list:turn(1)
+            end,
+        },
+    }, window)
     loot("master-loot", "masterLootOff", {}, function(desk)
         return desk.strip
     end)

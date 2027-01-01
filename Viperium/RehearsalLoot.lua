@@ -316,5 +316,21 @@ add("notices", "lootRecord", function(stage)
         row.at, row.done = at - 1080 - index * 60, given[1] == "D" and at - index * 60 or nil
         says(stage, "I", row)
     end
+    -- And an evening of last week.
+    local old = { id = at - 7 * 86400, at = at - 7 * 86400, raid = "barrowDeeps", pieces = {} }
+    for index, given in ipairs({ { "N", 3, 92 }, { "S", 6, 45 }, { "O", 2 } }) do
+        old.pieces[index] = {
+            id = index,
+            boss = 1,
+            item = rows[index].item,
+            state = "D",
+            how = given[1],
+            value = given[3],
+            target = state.guid(given[2]),
+            at = old.at - index * 300,
+            done = old.at - index * 240,
+        }
+    end
+    stage.core.guild.lootLog = { old }
     stage.ui.lootDesk:open("record")
 end)

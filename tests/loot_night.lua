@@ -643,6 +643,41 @@ test("a hard reserve with a name goes to who is written, once and when they are 
     equal(#left.holders, 0, "the second copy is chosen by hand")
 end)
 
+test("the evenings gone by stay in the record, the names of who left the guild too", function()
+    local world, players, cores = Loot.start({ "Muzio", "Zunji", "Kuro" }, { [2] = { a } })
+    Loot.kill(world, cores, { a, c })
+    local first = cores[1].lootNight
+    first:award(piece(cores[1], a), players[2].guid, "O")
+    world:step(2)
+    local before = first:data().id
+    for _, core in ipairs(cores) do
+        equal(#core.lootNight:evenings(), 1)
+    end
+    world:step(addon.LootNight.rest + 60)
+    Loot.kill(world, cores, { b })
+    for _, core in ipairs(cores) do
+        local evenings = core.lootNight:evenings()
+        -- Nothing is given yet tonight: only the one before is there.
+        equal(#evenings, 1)
+        equal(evenings[1].id, before)
+        equal(#core.lootNight:pieces(nil, evenings[1]), 1, "what nobody had is not kept")
+        equal(core.lootNight.raidOf(evenings[1]), "barrowDeeps")
+        core.roster.members[players[2].guid] = nil
+        core.lootNight.members = { byGuid = {}, byKey = {}, hidden = 0 }
+        equal((core.lootNight:nameOf(players[2].guid, evenings[1])), players[2].name)
+    end
+    -- No more than the last ones.
+    for index = 1, 15 do
+        first:data().id = before + index * 30000
+        for _, one in pairs(first:data().pieces) do
+            one.state, one.how = "B", "B"
+        end
+        first:archive()
+    end
+    equal(#cores[1].guild.lootLog, addon.LootNight.maxEvenings)
+    equal(cores[1].guild.lootLog[1].id, before + 15 * 30000)
+end)
+
 test("who was not there when the boss fell learns that the roll is not theirs", function()
     local world, players, cores = Loot.start({ "Muzio", "Zunji", "Kuro", "Brakka" })
     local late = table.remove(world.group)

@@ -303,6 +303,9 @@ function makers.search(ui, make)
         event = function(key)
             ui:navigate("calendar", nil, key)
         end,
+        lootRecord = function()
+            ui.lootDesk:open("record")
+        end,
         news = function()
             local notes = addon.ReleaseNews.available(ui)
             if notes then
@@ -434,6 +437,9 @@ function makers.calendar(ui, make)
         end,
         fights = function(raid)
             ui:navigate("dungeonGuide", nil, { key = raid, group = "boss" })
+        end,
+        lootRecord = function()
+            ui.lootDesk:open("record")
         end,
     })
 end

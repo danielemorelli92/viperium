@@ -38,11 +38,11 @@ local function reason(piece)
     return piece.how == "S" and how:format(piece.value or 0) or how
 end
 
-local function givenTo(self, piece)
+local function givenTo(self, piece, evening)
     if piece.state == "B" then
         return texts.bankLine .. " · " .. texts.how.B
     end
-    return texts.to:format(Kit.name(self.night, piece.target)) .. " · " .. reason(piece)
+    return texts.to:format(Kit.name(self.night, piece.target, evening)) .. " · " .. reason(piece)
 end
 
 -- Equal pieces still to give are one row.
@@ -174,15 +174,16 @@ function List:sections(boss)
     return sections
 end
 
---- The record of the evening: what is still to hand over, then the rest, the
---- last first.
-function List:record()
+--- The record of an evening: what is still to hand over, then the rest, the
+--- last first. Without one, of this evening.
+function List:record(evening)
     local night, left, done = self.night, {}, {}
-    for _, piece in ipairs(night:pieces()) do
+    local now = not evening or evening == night:data()
+    for _, piece in ipairs(night:pieces(nil, evening)) do
         local row = { piece = piece, count = 1, at = piece.done or piece.at }
         if piece.state == "W" then
             local seconds = night:timeLeft(piece)
-            row.note, row.lit = givenTo(self, piece), true
+            row.note, row.lit = givenTo(self, piece, evening), true
             row.time = seconds <= 0 and texts.leftOver
                 or seconds >= 3600 and texts.left:format(
                     math.floor(seconds / 3600),
@@ -190,10 +191,10 @@ function List:record()
                 )
                 or texts.leftMinutes:format(math.max(1, math.floor(seconds / 60)))
             row.warn = true
-            row.act = night:gives() and "hand" or nil
+            row.act = now and night:gives() and "hand" or nil
             left[#left + 1] = row
         elseif piece.state ~= "N" then
-            row.note = givenTo(self, piece)
+            row.note = givenTo(self, piece, evening)
             row.time = date("%H:%M", row.at)
             done[#done + 1] = row
         end
@@ -338,9 +339,19 @@ local function build(self)
     scroll:SetPoint("BOTTOMRIGHT", -side, 44)
     scroll.content:SetWidth(width - 2 * side)
     frame.other = Kit.quiet(frame.panel, 13, colors.soft, function()
-        self.mode = self.mode == "boss" and "record" or "boss"
+        self.mode, self.evening = self.mode == "boss" and "record" or "boss", nil
         self:draw()
     end)
+    frame.before = Kit.quiet(frame.panel, 13, colors.soft, function()
+        self:turn(1)
+    end)
+    frame.before:set(texts.before)
+    frame.before:SetPoint("BOTTOMLEFT", side, 16)
+    frame.after = Kit.quiet(frame.panel, 13, colors.soft, function()
+        self:turn(-1)
+    end)
+    frame.after:set(texts.after)
+    frame.after:SetPoint("BOTTOMRIGHT", -side, 16)
     frame.time = Kit.quiet(frame.panel, 13, colors.soft, function()
         self.night:changeSeconds()
         self:draw()
@@ -359,7 +370,27 @@ end
 
 --- Opens the list of the last boss, or the record.
 function List:open(mode)
-    self.mode, self.wanted = mode or "boss", true
+    self.mode, self.wanted, self.evening = mode or "boss", true, nil
+    self:draw()
+end
+
+-- The evening the record shows, by its place among `evenings`: the one chosen,
+-- found again by its name, else the last.
+function List:eveningAt(evenings)
+    for index, evening in ipairs(evenings) do
+        if evening.id == self.evening then
+            return index
+        end
+    end
+    return 1
+end
+
+--- Another evening: `step` 1 for the one before.
+function List:turn(step)
+    local evenings = self.night:evenings()
+    local evening = evenings[self:eveningAt(evenings) + step]
+    self.evening = evening and evening.id or self.evening
+    self.scroll:SetVerticalScroll(0)
     self:draw()
 end
 
@@ -380,6 +411,7 @@ function List:draw()
         self.mode = "record"
     end
     local sections, left
+    local before, after = false, false
     if self.mode == "boss" then
         sections = self:sections(boss.id)
         frame.title:SetText(boss.name or texts.common)
@@ -396,11 +428,22 @@ function List:draw()
         )
         frame.other:set(texts.toRecord)
     else
-        sections, left = self:record()
+        local evenings = night:evenings()
+        local index = self:eveningAt(evenings)
+        local evening = evenings[index]
+        sections, left = self:record(evening)
         frame.title:SetText(texts.record)
+        -- With others to leaf through, the day; else how it stands.
+        local day = evenings[2] and addon.CalendarWords.day(evening.at)
+        local key = day and night.raidOf(evening)
+        local raid = key and addon.DungeonCatalogue.name(self.core.platform, key)
         frame.about:SetText(
-            #sections == 0 and "" or left > 0 and texts.recordLeft:format(left) or texts.recordNone
+            day and (raid and texts.evening:format(day, raid) or day)
+                or #sections == 0 and ""
+                or left > 0 and texts.recordLeft:format(left)
+                or texts.recordNone
         )
+        before, after = evenings[index + 1] ~= nil, index > 1
         frame.other:set(texts.toLoot)
     end
     local times = self.mode == "boss" and night:gives()
@@ -411,6 +454,8 @@ function List:draw()
     frame.other:ClearAllPoints()
     frame.other:SetPoint(times and "BOTTOMLEFT" or "BOTTOM", times and side or 0, 16)
     frame.other:SetShown(boss ~= nil)
+    frame.before:SetShown(before)
+    frame.after:SetShown(after)
     frame.medal:set(nil)
     local y, rows, count = 0, 0, 0
     if #sections == 0 then

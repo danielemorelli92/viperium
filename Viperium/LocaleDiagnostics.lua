@@ -710,7 +710,7 @@ L.rehearsalCases = {
     },
     lootRecord = {
         "Registro del bottino",
-        "Il bottino della serata: un pezzo da consegnare con il tempo che resta, gli altri con chi li ha avuti e perché.",
+        "Il bottino della serata: un pezzo da consegnare con il tempo che resta, gli altri con chi li ha avuti e perché. «Serata prima» mostra quella della settimana scorsa.",
     },
     raidReady = {
         "Prima del raid",

@@ -3,6 +3,7 @@
 ## Unreleased
 
 - **Hard reserves with a name**: in **Regole** of a raid, the menu beside a piece the guild keeps has **A una persona…**, a member or somebody of another guild. The name is on the page of the event, in the list of the loot and on the item. When the piece drops, the master looter has **Consegna** for that person at once; if they are not in the group the list says so and the master looter chooses. Older versions show the reason instead of the name. Not tried in the game yet.
+- **Record of the loot**: the last twelve evenings stay, with who had each piece and why; **Serata prima** and **Serata dopo** leaf through them. It opens from the tab **Soft reserve** of a raid (**Registro del bottino**) and from **Cerca**, not only with `/vm bottino`. Each client keeps the evenings it was there for. A new file: close and open the game again. Not tried in the game yet.
 
 ## 3.131.0
 

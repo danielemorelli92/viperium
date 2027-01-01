@@ -45,6 +45,10 @@ L.lootNight = {
     interrupted = "Tiro interrotto dal boss: riparti quando vuoi",
     toLoot = "Bottino",
     toRecord = "Registro",
+    openRecord = "Registro del bottino ›",
+    before = "‹ Serata prima",
+    after = "Serata dopo ›",
+    evening = "%s, %s",
     -- The roll.
     coming = "Nessun tiro conta prima della partenza",
     comingSoft = "Soft reserve di %s",

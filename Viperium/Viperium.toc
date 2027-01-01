@@ -306,6 +306,7 @@ LootWire.lua
 LootNight.lua
 LootNightRolls.lua
 LootNightHands.lua
+LootLog.lua
 WorldGear.lua
 PieceCosts.lua
 ItemSources.lua

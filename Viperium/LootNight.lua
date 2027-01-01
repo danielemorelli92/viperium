@@ -53,15 +53,18 @@ end
 local function open(self, at)
     local night = self:data()
     if not night or at - night.at > Night.rest then
+        self:archive()
         night = { id = at, at = at, bosses = {}, pieces = {} }
         self.core.guild.lootNight = night
     end
     return night
 end
 
---- The pieces, in the order they came: all, or of one boss.
-function Night:pieces(boss)
-    local night, list = self:data(), {}
+--- The pieces, in the order they came: all, or of one boss; of `night`, one of
+--- the evenings, or of this one.
+function Night:pieces(boss, night)
+    night = night or self:data()
+    local list = {}
     for _, piece in pairs(night and night.pieces or {}) do
         if not boss or piece.boss == boss then
             list[#list + 1] = piece
@@ -100,11 +103,12 @@ function Night:gives()
     return self.masterGuid ~= nil and self.masterGuid == self.core.character
 end
 
---- The name of somebody, also of who has left the group.
-function Night:nameOf(guid)
+--- The name of somebody, also of who has left the group, or the guild after an
+--- evening gone by (`night`).
+function Night:nameOf(guid, night)
     local member = self:group().byGuid[guid]
     local known = self.core.roster and self.core.roster.members[guid]
-    local night = self:data()
+    night = night or self:data()
     local kept = night and night.names and night.names[guid]
     return member and member.name or known and known.target or kept and kept.name or addon.L.none,
         member and member.classID or known and known.classID or kept and kept.classID
@@ -496,6 +500,7 @@ local function follow(self, id)
     elseif not at or id > at + 120 or at - id > 86400 then
         return nil
     end
+    self:archive()
     night = { id = id, at = at, bosses = {}, pieces = {} }
     self.core.guild.lootNight = night
     return night

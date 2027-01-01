@@ -313,6 +313,17 @@ function spots.reserves(index, page)
         }
 end
 
+function spots.lootRecord(index, page)
+    local last = index.core.lootNight and index.core.lootNight:evenings()[1]
+    return last
+        and {
+            name = L.searchLootRecord,
+            detail = addon.CalendarWords.day(last.at),
+            go = "lootRecord",
+            icon = page.icon,
+        }
+end
+
 function spots.news(index)
     return addon.ReleaseNews.current(index.core.release)
         and { name = L.searchNews, detail = L.navigationNames.tools, go = "news", icon = "announcements" }

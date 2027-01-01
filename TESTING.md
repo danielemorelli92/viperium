@@ -1341,7 +1341,8 @@ Automated: `tests/loot_roll.lua`, `tests/loot_night.lua`, `tests/raid_reserves.l
 11. A soft reserve of a member who is not in the group: A reads "Prenotato da …, non nel gruppo".
 12. Before the raid A opens **Regole**, and beside a piece the guild keeps chooses **A una persona…** and B. Expected: B reads "Per …" with their name on the page of the event and on the item. When the piece drops A has **Consegna** and the row names B, who reads "Hard reserve: è per te". Out of the group: "per …, non nel gruppo", and A chooses.
 13. In each of the three raids: entering opens Seguimi, which never happened there before (`/dump select(8, GetInstanceInfo())` gives 249 in Onyxia's Lair, 2981 in Hyjal Summit, 3052 in The Barrow Deeps); opening the body names the boss, and `/vm bottino` keeps the name.
-14. A boss pulled during a roll: the window goes away and the piece is still to roll afterwards.
+14. The evening after (more than six hours without loot), with one piece given: **Calendario**, a raid, **Soft reserve › Registro del bottino**. Expected: **Serata prima** shows the pieces of the last time with the names. Alone: **Diagnostica › Prove › Registro del bottino**.
+15. A boss pulled during a roll: the window goes away and the piece is still to roll afterwards.
 
 ## The client's own maps in the guides (owner, 2026-12-31)
 
