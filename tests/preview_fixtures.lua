@@ -7759,6 +7759,14 @@ function Fixtures.views(ui, client)
         },
         { "ordine-modulo-chi", "crafting", "PAD3", "PADDDOWN", "PAD1", order = "catalog" },
         { "annunci-modulo", "announcements", form = "announcement" },
+        {
+            "raid-riserve-persone",
+            "calendar",
+            event = { {}, "THDDDDD", "CD" },
+            form = "reservesPeople",
+        },
+        { "raid-riserve-mie", "calendar", event = { {}, "THDDDDD", "CD" }, form = "reservesMine" },
+        { "raid-riserve-bottino", "calendar", event = { {}, "THDDDDD", "CD" }, form = "reserves" },
         { "raid-regole-scelte", "calendar", event = { {}, "THDDDDD", "CD" }, form = "rules" },
         { "lettere", "search", typed = "Ma" },
         { "campo", "groups", typed = "gra" },
@@ -7972,6 +7980,23 @@ Fixtures.padForms = {
             ui.announcementsPad.text,
             "Stasera alle 21 Onyxia: portate le pozioni."
         )
+    end,
+    reserves = function(ui, list)
+        local view = ui.calendarPad
+        view:openChapter("rules")
+        view:changeRules({ raid = "onyxiasLair" })
+        view:changeRules({ count = 2 })
+        view:openChapter("reserves")
+        local pieces = view:reserveEntries(view.reserveBoard, "all")
+        view:book(pieces[3].id)
+        view.reserveFilter = list or "all"
+        view:refresh()
+    end,
+    reservesMine = function(ui)
+        Fixtures.padForms.reserves(ui, "mine")
+    end,
+    reservesPeople = function(ui)
+        Fixtures.padForms.reserves(ui, "people")
     end,
     rules = function(ui)
         ui.calendarPad:openChapter("rules")

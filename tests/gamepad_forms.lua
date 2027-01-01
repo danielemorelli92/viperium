@@ -279,3 +279,91 @@ test("an order is written with the joystick, its materials too", function()
     pad.press("PAD2")
     assert(view.screen ~= "create", "B leaves the form")
 end)
+
+test("the soft reserves with the joystick: X reserves and gives up, B leaves who one chose for", function()
+    local pad = start("calendar")
+    local view, L, Reserves = pad.ui.calendarPad, pad.run.L, pad.run.RaidReserves
+    local key, service = raid(pad)
+    local own, other = pad.game.core.character, nil
+    local members, seats = pad.game.core.roster.members, {}
+    for guid in pairs(members) do
+        other = guid ~= own and guid or other
+    end
+    local function seat(guid)
+        seats[guid] = seats[guid] or { guid = guid, member = members[guid], items = {}, valid = 0 }
+        return seats[guid]
+    end
+    Reserves.read = function()
+        local board = {
+            rules = { raid = "onyxiasLair", count = 2, closed = false },
+            byGuid = { [own] = seat(own), [other] = seat(other) },
+            members = { seat(own), seat(other) },
+            byItem = {},
+            hard = {},
+            heirs = {},
+            chosen = 0,
+        }
+        for _, entry in ipairs(board.members) do
+            entry.valid = #entry.items
+            for _, item in ipairs(entry.items) do
+                board.byItem[item.id] = board.byItem[item.id] or {}
+                table.insert(board.byItem[item.id], entry)
+            end
+        end
+        return board
+    end
+    Reserves.bookable = function()
+        return true
+    end
+    service.reserveProblem = function() end
+    service.toggleReserve = function(_, _, id, guid)
+        local items = seat(guid or own).items
+        for index, item in ipairs(items) do
+            if item.id == id then
+                table.remove(items, index)
+                return "reservesSaved"
+            end
+        end
+        items[#items + 1] = { id = id, state = "ok" }
+        return "reservesSaved"
+    end
+    view:openEvent(key)
+    view:openChapter("reserves")
+    pad.wait(0.4)
+    local list = view.reserves.list
+    equal(#list.entries, 2)
+    assert(list.entries[1].extra, "two places are free")
+    pad.press("PAD1")
+    equal(list.listed, "best")
+    pad.wait(0.4)
+    pad.trigger("PADRTRIGGER")
+    equal(list.listed, "all")
+    pad.press("PADDDOWN")
+    pad.wait(0.4)
+    local row, piece = pad.seen(), list.shown.key
+    pad.press("PAD3")
+    equal(#seat(own).items, 1)
+    equal(pad.seen(), row)
+    equal(list.shown.key, piece)
+    equal(list.shown.primary[1], L.reserves.drop)
+    pad.press("PAD3")
+    equal(#seat(own).items, 0)
+    pad.trigger("PADRTRIGGER")
+    equal(list.listed, "taken")
+    pad.wait(0.4)
+    pad.trigger("PADRTRIGGER")
+    equal(list.listed, "people")
+    pad.wait(0.4)
+    pad.press("PADDDOWN")
+    pad.wait(0.4)
+    pad.press("PAD3")
+    equal(view.reserveFor, other)
+    equal(#view:shellPath(), 3)
+    pad.wait(0.4)
+    pad.press("PAD2")
+    equal(view.screen, "reserves")
+    equal(view.reserveFor, nil)
+    pad.wait(0.4)
+    pad.press("PAD2")
+    equal(view.screen, "board")
+end)

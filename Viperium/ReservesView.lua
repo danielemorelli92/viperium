@@ -360,11 +360,11 @@ function View:reserveEntries(board, filter)
     return entries
 end
 
--- Whether the open member has a piece, and whether they may reserve it.
+-- The choice the open member made of a piece or false, and whether they may reserve it.
 local function choiceOf(self, board, id)
     local target, mine = board.byGuid[self.reserveFor or self.core.character], false
     for _, choice in ipairs(target and target.items or {}) do
-        mine = mine or choice.id == id
+        mine = mine or choice.id == id and choice
     end
     local rules = board.rules
     local open = not self.reserveIssue
@@ -373,6 +373,8 @@ local function choiceOf(self, board, id)
         and Reserves.bookable(self.core, rules.raid, id)
     return mine, open, target ~= nil and target.valid >= rules.count
 end
+
+View.ui.choiceOf = choiceOf
 
 -- The first of the best pieces that can be reserved now: the only gold button.
 local function firstChoice(self, board, entries)
@@ -453,6 +455,8 @@ local function choiceWords(self, board, choice, guid)
     end
     return (count == 1 and text.also or text.alsoMany):format(others), colors.secondary
 end
+
+View.ui.choiceWords = choiceWords
 
 --- The chosen pieces and the places still free. Returns the height they take.
 function View:drawChoices(board, guid, width)

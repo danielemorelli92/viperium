@@ -3,6 +3,7 @@
 ## Unreleased
 
 - **The forms made for the joystick**: a new event, a search for companions, an order, an announcement, the rules of the loot of a raid and Opzioni have one row for each choice. Left and right change it where it stands, A opens all there is to choose or the letters, and beside the rows there is what comes of them with the golden button, which X presses from anywhere. The month is turned by LB and RB. In an order the materials are rows too, and «Altro» takes one away. What is of the window of the mouse (menu, size, shortcut) is not in Opzioni with the joystick.
+- **Soft reserve made for the joystick**: your pieces and the places still free, the best for you, all the loot, what is reserved and who has chosen are lists turned by LT and RT. X reserves a piece or gives it up, A compares it. Who organizes chooses for another from the list of who has chosen, and B leads back.
 - **Annunci made for the joystick**: a list with the whole text beside it. New files: close and open the game again. Not tried in the game yet.
 
 ## 3.149.0

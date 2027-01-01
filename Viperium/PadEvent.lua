@@ -33,7 +33,7 @@ function View:buildDetail()
     end)
 end
 
---- The chapters of an event; the reserves are still of the mouse.
+--- The chapters of an event.
 function View:chaptersOf(record)
     local words, tabs = L.padEvent, L.reserves.tabs
     local list = { { "detail", words.event }, { "lineup", words.answers } }
@@ -339,6 +339,13 @@ function View:shellPath()
     if not record and not form then
         return nil
     end
+    local other = self.screen == "reserves" and self.reserveFor
+    local event = {
+        text = record and display(record.current.title) or L.calendarNew,
+        open = other and function()
+            self:openReserves(self.key)
+        end or nil,
+    }
     return {
         {
             text = L.navigationNames.events,
@@ -350,6 +357,7 @@ function View:shellPath()
                 end
             end,
         },
-        { text = record and display(record.current.title) or L.calendarNew },
+        event,
+        other and { text = L.reserves.of:format(self.reserveWho or "") } or nil,
     }
 end

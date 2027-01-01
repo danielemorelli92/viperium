@@ -326,8 +326,6 @@ test("a page that is still of the mouse is larger on the stage, and as before wi
     event.current.kind = "raid"
     view:openReserves(key)
     equal(view.screen, "reserves")
-    equal(view.pane:GetScale(), zoom)
-    view:openBoard()
     equal(view.pane:GetScale(), 1)
     ui:navigate("competitions")
     pad.style = 0
@@ -338,28 +336,19 @@ end)
 
 test("what is open on the stage is not drawn from the start while nobody touches it", function()
     local pad = start("notifications")
-    local ui, Calendar = pad.ui, pad.run.CalendarView
+    local ui, Competitions = pad.ui, pad.run.CompetitionView
     pad.wheel.take()
-    ui:navigate("calendar")
-    local key, event = next(pad.game.core.calendar:data())
-    event.current.kind = "raid"
-    ui.calendarPad:openEvent(key)
+    ui:navigate("competitions")
     pad.game.client.settle()
-    local was, anew = Calendar.refresh, 0
-    Calendar.refresh = function(self, quiet)
+    local was, anew = Competitions.refresh, 0
+    Competitions.refresh = function(self, quiet)
         anew = anew + (quiet and 0 or 1)
         return was(self, quiet)
     end
     for _ = 1, 3 do
         ui:refresh(false, true)
     end
+    Competitions.refresh = was
     equal(anew, 0)
-    ui.calendarPad:openReserves(key)
-    anew = 0
-    for _ = 1, 3 do
-        ui:refresh(false, true)
-    end
-    Calendar.refresh = was
-    equal(anew, 0)
-    equal(ui.calendarPad.pane:GetScale(), pad.run.GamepadStage.zoom)
+    equal(ui.competitions.pane:GetScale(), pad.run.GamepadStage.zoom)
 end)

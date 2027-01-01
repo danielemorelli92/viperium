@@ -196,52 +196,14 @@ function View:more()
         return self:eventActions(record, at)
     elseif record and self.screen == "lineup" then
         return self:answerChoices(record)
+    elseif record and self.screen == "reserves" then
+        return self:reserveChoices()
     end
     return more
 end
 
--- These draw their chapters. The reserves of an event are still of the mouse, and
--- larger than the rest: their chapters stand in the bar where the others have them.
-local signed = { board = true, detail = true, lineup = true, form = true, rules = true }
-
-function View:drawRaidTabs(record)
-    local bar, stage = self.raidTabs, addon.GamepadStage
-    local over = record ~= nil and not signed[self.screen]
-    if over and not bar then
-        local more = stage.zoom - 1
-        bar = addon.PadParts.chapters(self.pane, self.core.platform, function(chapter)
-            self:openChapter(chapter)
-        end)
-        bar:SetScale(1 / stage.zoom)
-        bar:SetPoint(
-            "BOTTOMRIGHT",
-            self.pane,
-            "TOPRIGHT",
-            stage.margin * more,
-            20 + addon.Theme.sizes.gap * more
-        )
-        self.raidTabs = bar
-    end
-    if over then
-        bar:set(self:chaptersOf(record), self.screen)
-    elseif bar then
-        bar:Hide()
-    end
-end
-
--- The bar says what they are about and the way back: the line that says it with the
--- mouse stays out, over them.
-local function inBar(name, build)
-    return function(self)
-        build(self)
-        local page = self[name]
-        page:SetPoint("TOPLEFT", 0, 34)
-        page.back:Hide()
-        page.back.trail:Hide()
-    end
-end
-View.buildReserves = inBar("reserves", Calendar.buildReserves)
-View.buildRules = inBar("rules", Calendar.buildRules)
+-- Each page draws its chapters in the bar.
+function View.drawRaidTabs() end
 
 function View:openEvent(key)
     if key ~= self.key then
@@ -255,24 +217,20 @@ end
 
 function View:refresh(quiet)
     Calendar.refresh(self, quiet)
-    local stage = addon.GamepadStage
-    if stage.suit(self, signed[self.screen] == true) then
-        addon.PadForm.over(self.pane):SetScale(stage.zoom / self.pane:GetScale())
-        Calendar.refresh(self)
-    end
-    if self.screen == "form" or self.screen == "rules" then
-        -- Said in the form, beside what it is about.
+    if self.screen == "form" or self.screen == "rules" or self.screen == "reserves" then
+        -- Said in the page, beside what it is about.
         self.status:SetText("")
     end
-    if self.onTab and self.told ~= self.screen then
-        self.told = self.screen
+    local told = self.screen .. (self.screen == "reserves" and self.reserveFor or "")
+    if self.onTab and self.told ~= told then
+        self.told = told
         self.onTab()
     end
 end
 
 function View.new(core, frame, heading, openCompetition, go)
     local self = Calendar.new(core, frame, heading, openCompetition, go, View)
-    self.heading = heading
+    self.heading, self.signed = heading, true
     addon.PadForm.over(self.pane, self.confirm)
     self.pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -addon.Theme.sizes.gap)
     self.pane:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -addon.GamepadStage.margin, 0)

@@ -496,6 +496,19 @@ L.padOrderForm = {
     shareAbout = "Con sinistra e destra quanti ne porti tu, con A quanti ne servono in tutto.",
     materialAbout = "Quanti ne servono. Per toglierlo dall’ordine c’è «Altro».",
 }
+L.padReserves = {
+    own = "Le tue",
+    mine = "Tua",
+    free = "Posto libero",
+    freeAbout = "Scegli un pezzo dal bottino",
+    choose = "Scegli al suo posto",
+    compare = "Confronta",
+    slot = "Posto",
+    from = "Da",
+    worth = "Per te",
+    line = "Scelte %d su %d",
+    record = "Registro del bottino",
+}
 L.padRules = {
     about = "Chi si prende cosa: ogni scelta vale subito",
     shownAbout = "Quando ognuno vede le scelte degli altri.",

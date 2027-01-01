@@ -475,6 +475,9 @@ function makers.calendar(ui, make)
         lootRecord = function()
             ui.lootDesk:open("record")
         end,
+        upgrade = function(id)
+            ui:navigate("upgrades", nil, { id = id })
+        end,
     })
 end
 

@@ -644,6 +644,7 @@ PadForm.lua
 PadEvent.lua
 PadEventForm.lua
 PadRules.lua
+PadReserves.lua
 PadOptions.lua
 PadAnnouncements.lua
 PadCompany.lua
