@@ -1,7 +1,7 @@
 local _, addon = ...
--- The menu on the left, one entry for each thing a member looks for. It shows
--- only signs until the player widens it; pointing at an entry opens the flyout
--- with its name and its pages.
+-- The menu on the left, one entry for each thing a member looks for: with the
+-- names at the first installation, only signs once the player narrows it.
+-- Pointing at an entry opens the flyout with its name and its pages.
 local L = addon.L
 local UI = addon.UI
 local Theme = addon.Theme
@@ -267,7 +267,7 @@ local function fitNames(items)
 end
 
 -- Whether the window has room for the names, and whether they are shown: the
--- choice is saved, narrow until the player asks.
+-- choice is saved, wide at the first installation (Store.open).
 local function railState(self)
     local settings = self.core.settings
     local room = (self.frame:GetWidth() or 0) >= wideMinimum

@@ -34,6 +34,33 @@ L.releaseBlocked =
 -- is in CHANGELOG.md.
 L.releaseChanges = {
     {
+        version = "3.124.0",
+        {
+            "addon",
+            "better",
+            "Cerca capisce le parole di tutti i giorni",
+            "ubrs, talenti, chiave: il risultato giusto è il primo. Anche dalla chat, con /vm ubrs.",
+        },
+        {
+            "addon",
+            "better",
+            "Menu con i nomi",
+            "Per chi installa l'addon adesso. Una voce con un numero apre la pagina che lo riguarda.",
+        },
+        {
+            "addon",
+            "fixed",
+            "Blocco dell'addon con il joystick",
+            "Con l'interfaccia per il joystick i menu e le finestre di Viperium si aprono in un altro modo, per non farsi bloccare dal gioco.",
+        },
+        {
+            "recruiting",
+            "better",
+            "Il benvenuto solo nei primi 5 minuti",
+            "Poi il pulsante sparisce e accanto al nome resta «Entrato in gilda».",
+        },
+    },
+    {
         version = "3.123.0",
         {
             "addon",

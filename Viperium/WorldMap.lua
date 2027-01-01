@@ -14,8 +14,11 @@ function WorldMap.makeRoom()
     end
 end
 
+-- C_Map.OpenWorldMap first: with it the client opens the map from its own code.
+-- The older global runs the window's Lua inside the addon's, which leaves the
+-- addon's mark on it (GameWindows.lua).
 local function nativeOpener(api)
-    local open = api.OpenWorldMap or (api.C_Map and api.C_Map.OpenWorldMap)
+    local open = api.C_Map and api.C_Map.OpenWorldMap or api.OpenWorldMap
     return type(open) == "function" and open or nil
 end
 
@@ -37,7 +40,10 @@ local function announce(platform, map, x, y, label)
     end
     local marker = WorldMap.marker
     if not marker then
-        marker = CreateFrame("Frame", nil, canvas)
+        -- Put there after it is made: the client's gamepad code follows every
+        -- CreateFrame inside its own windows.
+        marker = CreateFrame("Frame")
+        marker:SetParent(canvas)
         marker:SetSize(1, 1)
         marker:SetPoint("CENTER")
         marker._fdjKey = "Viperium"
@@ -190,6 +196,7 @@ function WorldMap.show(platform, map, x, y, label)
     WorldMap.makeRoom()
     announce(platform, map, x, y, label)
     platform:read(open, map)
+    addon.GameWindows.did(platform, "map")
     return true
 end
 

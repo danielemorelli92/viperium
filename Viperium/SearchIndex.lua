@@ -1,8 +1,10 @@
 local _, addon = ...
 local L = addon.L
 local Catalogue, Catalog, World = addon.DungeonCatalogue, addon.NameCatalog, addon.WorldGear
+local Words, Moments = addon.SearchWords, addon.CalendarWords
 -- One search over the whole addon: items, recipes the guild knows, members
--- and pages (with dungeons, bosses, reputations and the feasts under way).
+-- and pages (with dungeons, bosses, reputations and the feasts under way), by
+-- their name or by the words players use for them (SearchWords).
 -- The client gives the name of an item only after loading it, so the names
 -- are read a batch at a time while the page is open.
 local Index = {
@@ -20,6 +22,8 @@ local Index = {
 }
 Index.__index = Index
 addon.SearchIndex = Index
+
+local keyOf, rankOf
 
 function Index.new(core)
     return setmetatable({ core = core }, Index)
@@ -124,6 +128,7 @@ end
 --- Starts over: the page was opened again.
 function Index:reset()
     self.queue, self.position, self.recipeList = nil, 1, nil
+    self.pages, self.expeditions = nil, nil
 end
 
 --- Reads the next batch of item names. True when one of them carries the words
@@ -144,9 +149,9 @@ function Index:advance()
         queue[index] = false
         local name, original = Catalog.itemName(platform, row.id)
         if name then
-            row.name, row.match = name, addon.GameNames.searchKey(name, original)
+            row.name, row.match = name, keyOf(name, original)
             self.items[#self.items + 1] = row
-            news = news or self.query ~= nil and row.match:find(self.query, 1, true) ~= nil
+            news = news or self.query ~= nil and rankOf(self.query, row.match) ~= nil
         else
             row.tries = row.tries + 1
             if row.tries == 1 then
@@ -172,14 +177,64 @@ function Index:wait()
     return self.position > self.roundEnd and Index.round or self.asked and Index.pause or 0
 end
 
--- Names that begin with the words first, bosses after the pages, then in order.
-local function sorted(rows, query)
-    for _, row in ipairs(rows) do
-        row.first = Catalog.key(row.name):find(query, 1, true) == 1 and 0 or 1
+-- How names are compared: no capitals, no accents, "pre-raid" as "pre raid".
+local function plain(text)
+    return (Catalog.key(text):gsub("%-", " "))
+end
+
+function keyOf(name, original)
+    return (addon.GameNames.searchKey(name, original or name):gsub("%-", " "))
+end
+
+--- The words of a search, ready to be compared; nil while they are too short.
+local function queryOf(text)
+    text = plain(text)
+    if #text < Index.shortest then
+        return nil
     end
+    return {
+        text = text,
+        line = "\n" .. text,
+        -- Where a word begins with them.
+        start = "%f[%w]" .. text:gsub("%p", "%%%0"),
+        -- Two letters are inside half of the names.
+        short = #text == Index.shortest,
+    }
+end
+
+-- How well a name answers: 1 begins with the words, 2 one of its words does,
+-- 3 has them inside; nil not at all.
+function rankOf(query, match)
+    local at = match:find(query.text, 1, true)
+    if not at then
+        return nil
+    elseif at == 1 or match:find(query.line, 1, true) then
+        return 1
+    elseif match:find(query.start) then
+        return 2
+    end
+    return not query.short and 3 or nil
+end
+
+-- The same for a place: 0 when it is one of its words in SearchWords.
+local function placeRank(query, row)
+    local rank = rankOf(query, row.match)
+    for _, word in ipairs(row.words or {}) do
+        if word == query.text then
+            return 0
+        elseif word:find(query.start) then
+            rank = math.min(rank or 2, 2)
+        end
+    end
+    return rank
+end
+
+-- The best answer first; at the same point the pages before the bosses, then in
+-- order of name.
+local function sorted(rows)
     table.sort(rows, function(a, b)
-        if a.first ~= b.first then
-            return a.first < b.first
+        if a.rank ~= b.rank then
+            return a.rank < b.rank
         elseif (a.boss or false) ~= (b.boss or false) then
             return b.boss == true
         elseif a.name ~= b.name then
@@ -190,33 +245,140 @@ local function sorted(rows, query)
     return rows
 end
 
-local function matches(query, name, original)
-    return name and addon.GameNames.searchKey(name, original or name):find(query, 1, true) ~= nil
+-- The places -------------------------------------------------------------------
+
+local function addWords(row, words)
+    row.words = row.words or {}
+    for _, word in ipairs(words or {}) do
+        row.words[#row.words + 1] = plain(word)
+    end
 end
 
-function Index:places(query, pages)
-    local core, rows = self.core, {}
-    for _, page in ipairs(pages) do
-        if matches(query, page.name) then
-            rows[#rows + 1] = { name = page.name, detail = page.section, page = page.key, icon = page.icon }
+--- The professions the player has, and the page of each.
+function Index:professions()
+    local core, rows, known = self.core, {}, {}
+    local profile = core.profiles:localProfile(core.character)
+    for _, skill in ipairs(profile and profile.professions and profile.professions.values or {}) do
+        local name = L.professionNames[skill.id]
+        if name then
+            known[skill.id] = true
+            rows[#rows + 1] = {
+                name = name,
+                detail = L.navigationTabs.rewardRecipeMaterials,
+                go = "profession",
+                target = skill.id,
+                icon = "upgrades",
+                words = {},
+            }
+            addWords(rows[#rows], Words.professions[skill.id])
         end
     end
-    for _, entry in ipairs(Catalogue.journal()) do
-        local dungeon = Catalogue.name(core.platform, entry.key) or entry.name
-        if matches(query, dungeon, entry.name) then
-            rows[#rows + 1] = {
-                name = dungeon,
-                detail = entry.raid and L.searchRaid or L.searchDungeon:format(entry.low, entry.high),
-                dungeon = entry.key,
-                icon = "dungeon",
+    return rows, known
+end
+
+-- The spot of a page that a word asks for, when there is one now.
+local spots = {}
+
+function spots.reserves(index, page)
+    local core = index.core
+    local raid = core.calendar and addon.RaidReserves.next(core, core.platform:serverTime())
+    return raid
+        and {
+            name = L.searchReserves,
+            detail = raid.record.current.title,
+            go = "reserves",
+            target = raid.key,
+            icon = page.icon,
+        }
+end
+
+function spots.news(index)
+    return addon.ReleaseNews.current(index.core.release)
+        and { name = L.searchNews, detail = L.navigationNames.tools, go = "news", icon = "announcements" }
+end
+
+-- The pages with their words, and the places inside them that the words name.
+local function wordedPages(self, pages)
+    local rows, byKey = {}, {}
+    for _, page in ipairs(pages) do
+        local row = { name = page.name, detail = page.section, page = page.key, icon = page.icon }
+        if page.key == "options" then
+            -- "Generali" says nothing outside Opzioni.
+            row.match = keyOf(page.name .. "\n" .. L.navigationNames.tools)
+            row.name, row.detail = L.navigationNames.tools, L.searchOptions
+        end
+        rows[#rows + 1], byKey[page.key] = row, row
+    end
+    for _, place in ipairs(Words.places) do
+        local page
+        for _, key in ipairs(place.pages) do
+            page = page or byKey[key]
+        end
+        local row = page and place.place and spots[place.place](self, page)
+        if page and place.section then
+            row = {
+                name = L.classGuideSections[place.section][1],
+                detail = page.name,
+                go = "chapter",
+                target = place.section,
+                icon = page.icon,
             }
         end
+        if row then
+            rows[#rows + 1] = row
+        end
+        if page then
+            addWords(row or page, place.words)
+        end
+    end
+    local member = self.core.roster.members[self.core.character]
+    if byKey.classGuide then
+        addWords(byKey.classGuide, member and Words.classes[member.classID])
+    end
+    local page = byKey.rewardRecipeMaterials
+    if page then
+        local professions, known = self:professions()
+        for _, row in ipairs(professions) do
+            rows[#rows + 1] = row
+        end
+        for id, words in pairs(Words.professions) do
+            if not known[id] then
+                addWords(page, words)
+            end
+        end
+    end
+    return rows, byKey
+end
+
+local function dungeonRow(core, entry)
+    return {
+        name = Catalogue.name(core.platform, entry.key) or entry.name,
+        detail = entry.raid and L.searchRaid or L.searchDungeon:format(entry.low, entry.high),
+        dungeon = entry.key,
+        icon = "dungeon",
+    }
+end
+
+--- Everything that has a place of its own, with the words that lead there. Read
+--- once, when the search opens: nothing of it is made again at each letter.
+function Index:prepare(pages)
+    local core = self.core
+    local rows, byKey = wordedPages(self, pages)
+    for _, entry in ipairs(Catalogue.journal()) do
+        local dungeon = dungeonRow(core, entry)
+        -- "The Deadmines" begins with Deadmines too. Its other names are words:
+        -- the page does not show them, so they do not go before those it shows.
+        dungeon.match = keyOf(dungeon.name .. "\n" .. dungeon.name:gsub("^The ", ""), entry.name)
+        addWords(dungeon, Catalogue.names(entry.key))
+        addWords(dungeon, Words.dungeons[entry.key])
+        rows[#rows + 1] = dungeon
         for _, group in ipairs(Catalogue.lootGroups(entry.key).groups) do
             local name = group.kind == "boss" and group.name and Catalogue.sourceName(group)
-            if name and matches(query, name, group.name) then
+            if name then
                 rows[#rows + 1] = {
                     name = name,
-                    detail = L.searchBoss:format(dungeon),
+                    match = keyOf(name, group.name),
+                    detail = L.searchBoss:format(dungeon.name),
                     dungeon = entry.key,
                     group = group,
                     boss = true,
@@ -226,61 +388,200 @@ function Index:places(query, pages)
         end
     end
     for _, faction in ipairs(addon.ReputationGuide.factions) do
-        if matches(query, faction.name) then
-            rows[#rows + 1] = {
-                name = faction.name,
-                detail = L.navigationNames.reputations,
-                faction = faction.id,
-                icon = "administration",
-            }
-        end
+        rows[#rows + 1] = {
+            name = faction.name,
+            detail = L.navigationNames.reputations,
+            faction = faction.id,
+            icon = "administration",
+        }
     end
     for _, event in ipairs(addon.WorldEvents.active(core.platform:serverTime())) do
-        if matches(query, event.guide.name) then
-            rows[#rows + 1] = {
-                name = event.guide.name,
-                detail = L.searchFeast,
-                feast = event.key,
-                icon = "activities",
-            }
+        rows[#rows + 1] = {
+            name = event.guide.name,
+            detail = L.searchFeast,
+            feast = event.key,
+            icon = "activities",
+        }
+    end
+    for _, row in ipairs(rows) do
+        row.match = row.match or keyOf(row.name)
+    end
+    self.pages, self.placeList, self.byPage = pages, rows, byKey
+end
+
+-- The expedition of a dungeon, as the form of "Cerca compagni" lists it: those
+-- the character may enter, whatever the level they are advised for.
+function Index:expedition(key)
+    if not self.expeditions then
+        local platform = self.core.platform
+        local member = self.core.roster.members[self.core.character]
+        local rows = addon.SignalReader.dungeons(platform, member and member.level, true)
+        self.expeditions = rows and select(2, Catalogue.forActivities(platform, rows))
+    end
+    return self.expeditions and self.expeditions[key]
+end
+
+--- What is usually wanted of a dungeon besides its page: the access, when it
+--- has one, its quests and who to go with.
+function Index:around(dungeon)
+    local key, rows = dungeon.dungeon, {}
+    local function add(text, detail, icon, go, target)
+        rows[#rows + 1] =
+            { name = text:format(dungeon.name), detail = detail, icon = icon, go = go, target = target }
+    end
+    local section = L.searchPath
+    for access, instance in pairs(addon.Guides.accessInstances) do
+        if instance == key and self.byPage.rewardAccess then
+            local detail = section:format(L.navigationNames.dungeons, L.navigationTabs.rewardAccess)
+            add(L.searchAccess, detail, "quest", "access", access)
+        end
+    end
+    local quests = section:format(L.navigationNames.dungeons, L.navigationNames.quests)
+    add(L.searchQuests, quests, "quest", "quests", key)
+    local activity = self.byPage.groups and self:expedition(key)
+    if activity then
+        add(L.searchGroup, L.navigationNames.help, "groups", "group", activity)
+    end
+    return rows
+end
+
+--- The places that answer, the best first. One dungeon alone at the top brings
+--- what is around it.
+function Index:places(query)
+    local rows, dungeon, several = {}, nil, false
+    for _, row in ipairs(self.placeList) do
+        row.rank = placeRank(query, row)
+        if row.rank then
+            rows[#rows + 1] = row
+        end
+    end
+    sorted(rows)
+    local best = rows[1] and rows[1].rank
+    for index, row in ipairs(rows) do
+        if row.rank == best and row.dungeon and not row.boss then
+            dungeon, several = dungeon or index, dungeon ~= nil
+        end
+    end
+    if dungeon and not several and best <= 1 then
+        for offset, row in ipairs(self:around(rows[dungeon])) do
+            table.insert(rows, dungeon + offset, row)
         end
     end
     return rows
 end
 
---- What carries the words, by kind; nil while they are too short. `pages` are
---- the tabs open to the player: { key, name, section, icon }.
+--- What carries the words, by kind, and the order of the kinds; nil while the
+--- words are too short. `pages` are the tabs open to the player, { key, name,
+--- section, icon }: the same table means the same pages.
 function Index:find(text, pages)
-    local query, core = Catalog.key(text), self.core
-    self.query = #query >= Index.shortest and query or nil
-    if not self.query then
+    local query, core = queryOf(text), self.core
+    self.query = query
+    if not query then
         return nil
     end
+    if self.pages ~= pages then
+        self:prepare(pages)
+    end
     local result = { items = {}, recipes = {}, members = {} }
-    for _, row in ipairs(self.items or {}) do
-        if row.match:find(query, 1, true) then
-            result.items[#result.items + 1] = row
+    local function look(kind, row, match)
+        row.rank = rankOf(query, match)
+        if row.rank then
+            result[kind][#result[kind] + 1] = row
         end
     end
-    self.recipeList = self.recipeList or self:recipes()
-    for _, row in ipairs(self.recipeList) do
-        if matches(query, row.name, row.original) then
-            result.recipes[#result.recipes + 1] = row
+    for _, row in ipairs(self.items or {}) do
+        look("items", row, row.match)
+    end
+    if not self.recipeList then
+        self.recipeList = self:recipes()
+        for _, row in ipairs(self.recipeList) do
+            row.match = keyOf(row.name or "", row.original)
         end
+    end
+    for _, row in ipairs(self.recipeList) do
+        look("recipes", row, row.match)
     end
     for _, member in ipairs(core.roster.namedMembers) do
-        local name = member.target
-        if name and matches(query, name) then
-            result.members[#result.members + 1] = { name = name, member = member }
+        if member.target then
+            look("members", { name = member.target, member = member }, keyOf(member.target))
         end
     end
-    result.pages = self:places(query, pages)
     result.count = 0
-    for _, kind in ipairs(Index.kinds) do
-        sorted(result[kind], query)
+    for _, kind in ipairs({ "items", "recipes", "members" }) do
+        sorted(result[kind])
         result.count = result.count + #result[kind]
     end
+    result.pages = self:places(query)
+    result.count = result.count + #result.pages
+    -- A place called by its word or its first letters goes before the items. It
+    -- does not depend on them: their names arrive later, and nothing moves.
+    local first = result.pages[1]
+    result.order = first and first.rank <= 1 and not first.boss and Index.pagesFirst or Index.kinds
     return result
 end
 
 Index.kinds = { "items", "recipes", "members", "pages" }
+Index.pagesFirst = { "pages", "items", "recipes", "members" }
+
+-- Before typing ----------------------------------------------------------------
+
+-- The next appointment of the guild: its key and the event.
+local function nextEvent(core, at)
+    local best, first
+    for key, record in pairs(core.calendar and core.calendar:data() or {}) do
+        local event = record.current
+        if
+            addon.CalendarEvent.live(event, at)
+            and core.roster.members[event.owner]
+            and (not first or event.start < first.start)
+        then
+            best, first = key, event
+        end
+    end
+    return best, first
+end
+
+--- Six ways in for who has not typed yet: the dungeon of the level, the guide of
+--- the class, the road to the pieces, the next event, the groups and Opzioni.
+function Index:shortcuts(pages)
+    if self.pages ~= pages then
+        self:prepare(pages)
+    end
+    local core, byPage, rows = self.core, self.byPage, {}
+    local member, at = core.roster.members[core.character], core.platform:serverTime()
+    local function page(key, detail)
+        local row = byPage[key]
+        if row then
+            rows[#rows + 1] = { name = row.name, detail = detail or row.detail, page = key, icon = row.icon }
+        end
+        return row
+    end
+    local level = member and member.level
+    local key = level and byPage.dungeonLoot and Catalogue.forLevel(level)
+    for _, entry in ipairs(key and Catalogue.journal() or {}) do
+        if entry.key == key then
+            local row = dungeonRow(core, entry)
+            if entry.low <= level then
+                row.detail = L.searchForLevel:format(entry.low, entry.high)
+            end
+            rows[#rows + 1] = row
+        end
+    end
+    page("classGuide", member and L.classGuideClassNames[member.classID])
+    page("bisRoad", L.searchBis)
+    local event, details = nextEvent(core, at)
+    if event and byPage.calendar then
+        rows[#rows + 1] = {
+            name = details.title,
+            detail = Moments.sentence(Moments.shortMoment(details.start, at)),
+            go = "event",
+            target = event,
+            icon = "calendar",
+        }
+    else
+        page("calendar", L.homeNoEvents)
+    end
+    page("groups")
+    page("options")
+    return rows
+end

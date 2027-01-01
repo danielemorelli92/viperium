@@ -104,7 +104,11 @@ local function buildRow(self, index)
     row.where = Theme.text(row, "meta", colors.secondary)
     row.where:SetWidth(whereWidth)
     row.where:SetPoint("RIGHT", -(self.actionWidth + 20), 0)
-    row.where:SetWordWrap(false)
+    -- The zone goes to a second line where the column is narrow.
+    row.where:SetWordWrap(true)
+    if row.where.SetMaxLines then
+        row.where:SetMaxLines(2)
+    end
     row.skill = Theme.text(row, "body", colors.text)
     row.skill:SetWidth(skillWidth)
     row.skill:SetPoint("RIGHT", row.where, "LEFT", -8, 0)
@@ -479,7 +483,7 @@ function View.fillRecipe(row, entry, missing, core)
     local color = Theme.setItemSlot(row.slot, entry.recipe.item)
     local recipe = entry.recipe
     row:SetText(nameOf(recipe))
-    Theme.setText(row.name, nameOf(recipe))
+    Theme.fitText(row.name, nameOf(recipe), "body")
     row.name:SetTextColor(unpack(color))
     Theme.setText(row.skill, recipe.rank and tostring(recipe.rank) or "")
     local where, tone = whereText(entry, missing, core)

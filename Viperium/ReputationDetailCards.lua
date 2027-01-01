@@ -349,10 +349,28 @@ function Detail:drawCard(item, index, y, width, x)
         line:SetPoint("TOPLEFT", left, -(bottom + 4))
         line:SetWidth(math.max(1, width - left - pad))
         Theme.setText(line.right, entry.right or "")
-        local room = width - left - pad - 28 - Theme.textWidth(line.right, 6)
+        local whole = width - left - pad - 20
+        local room = whole - 8 - Theme.textWidth(line.right, 6)
         Theme.fitText(line.name, entry.text, "meta", math.max(1, room))
+        -- Too long for one line: what is needed goes under the count.
+        local under = entry.right ~= nil and Theme.textWidth(line.name, 6) > room
+        if under then
+            Theme.fitText(line.name, entry.text, "meta", whole)
+        end
+        line:SetHeight(under and 2 * lineHeight - 8 or lineHeight)
+        line.name:ClearAllPoints()
+        line.right:ClearAllPoints()
+        line.name:SetPoint(under and "TOPLEFT" or "LEFT", 10, under and -7 or 0)
+        line.right:SetPoint(under and "BOTTOMRIGHT" or "RIGHT", -10, under and 7 or 0)
+        line.name:SetPoint(
+            "RIGHT",
+            under and line or line.right,
+            under and "RIGHT" or "LEFT",
+            under and -10 or -8,
+            0
+        )
         line:Show()
-        bottom = bottom + 4 + lineHeight
+        bottom = bottom + 4 + line:GetHeight()
     end
     for position = #lines + 1, #card.lines do
         card.lines[position]:Hide()

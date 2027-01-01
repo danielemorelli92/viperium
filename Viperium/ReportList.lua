@@ -68,6 +68,25 @@ function describe.stock(_, row)
     return L.reportSold:format(addon.GameNames.npc(row.text)), L.reportNotSold, "sold", "missing"
 end
 
+--- A refusal of the client in words.
+function List.blocked(method, event, page, after, gamepad)
+    return L.blockedDetail[event == "marked" and "marked" or "refused"]:format(
+        L.blockedActions[after] or L.blockedActions.none,
+        method,
+        page,
+        gamepad and L.blockedGamepad or L.blockedMouse
+    )
+end
+
+function describe.blocked(_, row)
+    local event, method, page, after = row.text:match("^(%S+) (%S+) (%S+) (%S+)")
+    return nil,
+        List.blocked(method or row.text, event, page or "?", after, row.npc % 4 >= 2),
+        nil,
+        tostring(row.amount),
+        "refused"
+end
+
 -- What single members saw, each thing once.
 local function reports(core, result)
     for _, row in ipairs(core.dataReports:list()) do
@@ -81,7 +100,9 @@ local function reports(core, result)
                 addon.DataSubjects.label(core, row.subject),
                 L.reportKinds[row.kind]
             ),
-            detail = known and L.reportCompared:format(known, seen) or L.reportUnlisted:format(seen),
+            detail = known and L.reportCompared:format(known, seen)
+                or row.kind == "blocked" and seen
+                or L.reportUnlisted:format(seen),
             meta = (members == 1 and L.reportMember or L.reportMembers):format(members),
             line = line(
                 "S",

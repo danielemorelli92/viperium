@@ -5,7 +5,7 @@ Picker.__index = Picker
 addon.NamePicker = Picker
 
 function Picker.dropdown(parent, caption, width, x, y, build)
-    local control = CreateFrame("DropdownButton", nil, parent, "WowStyle1DropdownTemplate")
+    local control = addon.ChoiceList.dropdown(parent)
     control:SetPoint("TOPLEFT", x, y)
     control:SetSize(width, 24)
     control:SetDefaultText(caption)

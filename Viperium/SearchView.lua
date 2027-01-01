@@ -18,7 +18,9 @@ local drawEvery = 0.2
 local line = Theme.textLine
 
 --- go = { pages(), page(key), dungeon(key, group, item), faction(id),
---- feast(key), special(key), item(id), recipe(row), member(guid) }.
+--- feast(key), special(key), item(id), recipe(row), member(guid), typed() }; the
+--- places with a `go` of their own call it with their `target` (SearchIndex).
+--- typed() gives once the words written in chat, nil without any.
 function View.new(core, frame, heading, go)
     local pane = CreateFrame("Frame", nil, frame)
     pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -Theme.sizes.gap)
@@ -70,6 +72,10 @@ end
 -- A frame with words in the field: reads the next names, and draws the page
 -- again only for those that carry the words, and at the end.
 function View:step()
+    local typed = self.go.typed()
+    if typed then
+        self:begin(typed)
+    end
     local index, now = self.index, self.core.platform:time() or 0
     if not self.result then
         return
@@ -83,12 +89,26 @@ function View:step()
     end
 end
 
---- Opened by the button of the bar: the words may be typed at once.
-function View:start()
+-- The pages open to the player now: everything is looked for from the start.
+function View:readPages()
     self.index:reset()
+    self.pages, self.member = self.go.pages(), self.core:ready()
     self.nextStep = nil
+end
+
+--- Opened by the button of the bar, where the words may be typed at once, or
+--- from chat with the words already there.
+function View:start()
+    self:begin(self.go.typed())
+end
+
+function View:begin(typed)
+    self:readPages()
+    if typed then
+        self.field:SetText(typed)
+    end
     self.field:SetFocus()
-    if self.field.HighlightText then
+    if self.field.HighlightText and not typed then
         self.field:HighlightText()
     end
     self:draw()
@@ -96,7 +116,9 @@ end
 
 function View:choose(entry)
     local go = self.go
-    if entry.member then
+    if entry.go then
+        go[entry.go](entry.target)
+    elseif entry.member then
         go.member(entry.member.guid)
     elseif entry.spell then
         go.recipe(entry)
@@ -202,15 +224,31 @@ function View:row(section, index)
 end
 
 function View:draw()
-    local result = self.index:find(self.field:GetText(), self.go.pages())
+    if not self.pages then
+        self:readPages()
+    end
+    local result = self.index:find(self.field:GetText(), self.pages)
     self.result, self.first = result, nil
+    -- Before typing, the shortcuts take the place of the results.
+    local shown = result or { shortcuts = self.index:shortcuts(self.pages), order = { "shortcuts" } }
+    self.order = shown.order
     self.fresh, self.nextDraw = nil, (self.core.platform:time() or 0) + drawEvery
-    for _, kind in ipairs(Index.kinds) do
-        local section, list = self:section(kind), result and result[kind] or {}
+    for kind, section in pairs(self.sections) do
+        if not shown[kind] then
+            section.shown = 0
+            section.title:Hide()
+            section.more:Hide()
+            for _, row in ipairs(section.rows) do
+                row:Hide()
+            end
+        end
+    end
+    for _, kind in ipairs(shown.order) do
+        local section, list = self:section(kind), shown[kind]
         section.shown = math.min(#list, self.open[kind] and mostRows or perKind)
         for index = 1, section.shown do
             local row, entry = self:row(section, index), list[index]
-            self.first = self.first or entry
+            self.first = self.first or result and entry
             row.entry = entry
             local item = entry.kind and entry.id or entry.spell and entry.item
             row.item:SetShown(item ~= nil)
@@ -253,11 +291,26 @@ function View:draw()
     )
     Theme.setText(
         self.note,
-        not result and L.searchAbout
-            or result.count == 0 and (loading and L.searchWait or L.searchNothing)
-            or ""
+        result and result.count == 0 and (loading and L.searchWait or L.searchNothing) or ""
     )
     self:arrange()
+end
+
+-- The shortcuts stand beside one another under their title. Returns the height.
+local function placeShortcuts(section, columns, size)
+    section.title:ClearAllPoints()
+    section.title:SetPoint("TOPLEFT", 0, -4)
+    for index = 1, section.shown do
+        local row, column = section.rows[index], (index - 1) % columns
+        row:ClearAllPoints()
+        row:SetPoint(
+            "TOPLEFT",
+            column * (size + columnGap),
+            -headHeight - math.floor((index - 1) / columns) * rowHeight
+        )
+        row:SetWidth(size)
+    end
+    return headHeight + math.ceil(section.shown / columns) * rowHeight + 16
 end
 
 function View:arrange()
@@ -274,9 +327,11 @@ function View:arrange()
     local columns = width >= 760 and 2 or 1
     local size = columns == 1 and width or math.floor((width - columnGap) / 2)
     local heights = { 0, columns == 2 and 0 or math.huge }
-    for _, kind in ipairs(Index.kinds) do
+    for _, kind in ipairs(self.order or {}) do
         local section = self.sections[kind]
-        if section and section.shown > 0 then
+        if kind == "shortcuts" then
+            heights = { placeShortcuts(section, columns, size), 0 }
+        elseif section.shown > 0 then
             local column = heights[2] < heights[1] and 2 or 1
             local x, y = (column - 1) * (size + columnGap), heights[column]
             section.title:ClearAllPoints()
@@ -298,9 +353,17 @@ function View:arrange()
 end
 
 -- The results change with the words and the names that arrive, both drawn at
--- once: the refresh of the window only sees to the first look.
+-- once: the refresh of the window only sees to the first look, and to the pages
+-- that open when the addon has read the guild.
 function View:refresh()
-    if self.core:verified() and not self.drawn then
+    if not self.core:verified() then
+        return
+    end
+    if self.pages and self.member ~= self.core:ready() then
+        self:readPages()
+        self.drawn = nil
+    end
+    if not self.drawn then
         self:draw()
     end
 end

@@ -1898,7 +1898,7 @@ What the review of 3.43.0 and 3.44.0 decided, where a later change could undo it
 - **Texts** are records with their author, the last one of each key in force. The name of the guild is `{gilda}` in the defaults, given by the client: it is never in the source. The defaults follow the message the guild used before the addon (owner, 2026-12-29), with an invitation to whisper at the end, since only whispers count.
 - **The register has its own tab, Modifiche** (owner, 2026-12-30): under the texts it was long and out of place. One line for each change, the whole texts before and after it under the pointer.
 - **The conversation of a contact** (owner, 2026-12-31) is kept until "Invita" or "Non interessato", at most sixty lines, and goes away with the contact after seven days. The recruiters who already hear of the contact receive it when it is handed over and when it closes. "Non riguarda noi" deletes it and tells nobody. What is said after the invitation is private and is not kept.
-- **The welcome is a button, never automatic** (owner, 2026-12-31): one click for a line in the chat of the guild and a whisper about Discord and help. Only who took care of the contact has it, once; the card offers it for an hour, the page for as long as the contact is kept. One text each, without rotation, written by who writes the others.
+- **The welcome is a button, never automatic** (owner, 2026-12-31): one click for a line in the chat of the guild and a whisper about Discord and help. Only who took care of the contact has it, once; the card and the page offer it for five minutes from when they came in (owner, 2027-01-01: later it makes no sense), and then the row says only "Entrato in gilda". Who came in while the recruiter was out of the game counts from the last word, so after a long absence there is no button. One text each, without rotation, written by who writes the others.
 - **What each zone and hour gives** (owner, 2026-12-31): zone, three hours of the day in Italy and weekday, by who sent the message, not by who invited. Each client counts only what happened on it: its messages, the whispers it received, the newcomers its recruiter took care of, for the last message of who received the whisper. A record is one day of one member and only its author can tell it, so a repeated or late one changes nothing. The hour of an answer is the one of the whisper, at most a quarter of an hour after the message. Counts and levels only, never a name of who answered. Who is still in the guild later is left out: it says how the guild is, not how the recruiting went. The counting came before its page, because what is not counted is lost.
 - **Rendimento compares the answers, not who came in**: newcomers are so few that one more would change the first place. No rate under thirty messages. Three tables and not a grid of days and hours, whose fifty-six cells would be empty for months. The average level is of who came in (owner: the average, not a band).
 - In a window where the tabs do not fit, "Reclutamento" and "Discord e Telegram" are "Recluta" and "Discord".
@@ -2331,6 +2331,20 @@ How it fills (`CalendarPlan.lua`):
 - **Filters of the events.** The second row costs 28 points of the month in the small window.
 - **Key of the window.** The new key takes the place of the old one. A taken key is asked about and never taken in silence. Not in combat, when the game refuses it. The game's own page of the keys shows the same one.
 
+## What the client refuses to the addon (owner, 2027-01-01)
+
+The owner asked for the cause of the popup that only the member with the gamepad sees, for a sweep in Diagnostica that finds it, and for a local list of the forbidden functions with the rules for addons.
+
+- **The cause is an inference**, from the interface code of build 71619 and from what authors of other addons traced in the game (REFERENCES.md). Nobody has reproduced it with Viperium. That is why the addon records by itself what was refused and after what.
+- **One place for the client's own windows**: `GameWindows.lua` says whether the gamepad interface is on and notes what the addon opened. It is asked at each use, because the player can change it while the game runs.
+- **Mouse and keyboard change in one thing only**: the map opens with `C_Map.OpenWorldMap` instead of the older global.
+- **The dropdowns stay the client's control**; only what a press opens changes with the gamepad interface (`ChoiceList.lua`). Pages describe a menu once.
+- **The refusals travel with Differenze**, as a report of kind `blocked`: one for each different refusal and version, however often it repeats. An administrator with an older version rejects it, and the member asks again more and more rarely.
+- **The chat command stays**, with a hint: taking it away could leave a member without a way to open the window.
+- **Not settled**: whether a whisper opened by a button leaves the mark. It is the last step of the sweep.
+- **The list fails the checks**: a new use of a listed function needs its reason in `catalogues/restricted_uses.json` (docs/ADDON-RULES.md).
+- Simulated tests and offline previews only: **NOT RUN** on Forever.
+
 ## Novità by entry of the menu (owner, 2027-01-01)
 
 - Owner: more schematic than a plain list, perhaps by category, the details left to us. And no advice to reload or to open the game again: who sees the list has already done it, or the new notes would not be there. A start without some of its files still says it in the chat, in place of the addon (`Main.lua`).
@@ -2339,6 +2353,28 @@ How it fills (`CalendarPlan.lua`):
 - **Opzioni › Novità** opens the whole update again for the session, because a click on a note closes the window; afterwards the notes of the running version.
 - **A note is data**: `{ page, kind, title, detail }` in `LocaleReleases.lua`, whose comment has the rules. A test holds the page, the kind, the lengths and the missing advice. Instructions for the update belong to the notes on GitHub.
 - The notes before 3.65.0 left the addon: that entry already sums up what came before it, and CHANGELOG.md has them all. What a later trial corrected or replaced is not told.
+
+## Names in the menu at the first installation (owner, 2027-01-01)
+
+- Owner: all eight proposals for an easier addon (Max, 2027-01-01), this is the seventh. It changes "Menu of symbols, narrow by default" only for who has no saved data: `Store.open` creates the settings with `railWide`. An update changes nothing, because the settings are there already.
+- **A number is a promise**: a click on the entry opens what was counted (`UI:openGroup`), not the first page nor the last one seen. Inside the entry the click does nothing while there is a number, so that it never takes away what one is reading.
+- The wide menu takes 146 pixels from every page. In the normal window seventeen places cut a text that the narrow menu showed whole. They now give it room, a second line or smaller letters; only two change words: "Da migliorare molto" loses "molto" where the column of the Quadro is short, and a group for a dungeon leaves out the word "Dungeon" where the line is short.
+- Not solved: at about 880 pixels, the narrowest window with the wide menu, the tabs of Opzioni of the administrator and one sentence are still cut. The menu can be narrowed there.
+- `check.sh` draws every page also with the wide menu (`--wide`).
+- Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## Cerca understands everyday words (owner, 2027-01-01)
+
+- Fifth of the eight proposals of Max. Of 108 everyday words 64 found nothing, and some found the wrong thing ("quest" gave The Questioner). `SearchWords.lua` holds only data: to teach a word is to add it there. `tests/search_words.lua` holds the first answer of each.
+- **Order**: a word of the table, a name that begins so, a word that begins so, the rest; pages before bosses. With two letters only whole words and the beginning of a word count, also for items and members.
+- **Pages go above the items** only when the first one is a word of the table or a name that begins so. The rule does not look at the items, whose names arrive later: nothing moves under the mouse, and Enter does not change.
+- **The rows around a dungeon** come only when one dungeon alone is at the top. "sm" and "dm" are four dungeons: sixteen rows would hide them. "Cerca compagni per …" is there when the game lists the dungeon for that character.
+- **At the last level** Esperienza is closed: quest words open Missioni di classe and the words of leveling open Percorso BIS. Soft reserve words open Raid di gilda while no raid of the player has its reserves.
+- The name of another class finds nothing, because the guide shows only the player's own.
+- Different from the image: the signs of the rows are those of the menu, and the path of the access says Dungeon, where the page is now. The page of the general options is called "Opzioni" in the results, because "Generali" alone says nothing.
+- A dungeon has other names that the page does not show ("Maglio Infausto"): they count as words and not as names, or "ma" would give Dire Maul before Maraudon.
+- "/vm" with a word that is no command searches it, so the old list of the commands moved to "/vm aiuto". "/vm cerca" looked for the other addons: nobody but who tests needs it, and it is now "/vm sincronizza". Closed commands (`diagnosi`, `collaudo`) still give the help.
+- No history of the searches is kept.
 - Simulated tests and offline previews only: **NOT RUN** on Forever.
 
 ## Merchants that lack a supply (owner, 2027-01-01)

@@ -311,6 +311,17 @@ function UI:openGuidamiProfession(state)
         return false
     end
     local professions, trades = api.ProfessionsUtil, api.C_TradeSkillUI
+    addon.GameWindows.did(platform, "profession")
+    -- The client opens its window by itself from these two; the Lua of
+    -- ProfessionsUtil would run as the addon's (GameWindows.lua).
+    if addon.GameWindows.gamepad(platform) then
+        professions = nil
+        if addon.isInteger(state.recipe, 1, 4294967295) and type(trades) == "table" then
+            if type(trades.OpenRecipe) == "function" and pcall(trades.OpenRecipe, state.recipe) then
+                return true
+            end
+        end
+    end
     if addon.isInteger(state.recipe, 1, 4294967295) and type(professions) == "table" then
         local open = professions.OpenProfessionFrameToRecipe
         if type(open) == "function" and pcall(open, state.recipe) then

@@ -440,7 +440,7 @@ env.SlashCmdList.VIPERIUM("diagnosi")
 assert(table.concat(lines, "\n"):find("71139", 1, true))
 assert(not table.concat(lines, "\n"):find(world.guildName, 1, true))
 assert(table.concat(lines, "\n"):find(runtime.L.status:format(runtime.L.authorized), 1, true))
-env.SlashCmdList.VIPERIUM("autorizza " .. string.rep("b", 64))
+env.SlashCmdList.VIPERIUM("aiuto")
 assert(lines[#lines]:find(runtime.L.help, 1, true))
 equal(env.ViperiumDB["local"].guildHash, string.rep("a", 64))
 local function shown(widget)
@@ -4357,8 +4357,9 @@ do
             names.guild,
         }, ",")
     )
-    -- Narrow until the player asks; the names come with the wide menu, which
-    -- a small window does not have room for.
+    -- Who had the addon before keeps the narrow menu until they ask; the names
+    -- come with the wide one, which a small window does not have room for.
+    mainUi.core.settings.railWide = nil
     window:SetSize(1120, 720)
     tick()
     local toggle, helpItem = mainUi.railToggle, mainUi.railItems.dungeons
@@ -4438,10 +4439,17 @@ do
     events.scripts.OnClick(events)
     equal(mainUi.heading:GetText(), runtime.L.navigationNames.events)
     assert(shown(tournamentsTab) and not shown(admin))
-    -- A rail group reopens on its last tab.
     tournamentsTab.scripts.OnClick(tournamentsTab)
     overview.scripts.OnClick(overview)
     assert(overview.marker:IsShown() and not shown(mainUi.tabStrip))
+    -- With a number, the event of today, it opens the page that counts it.
+    equal(mainUi.pageCounts.calendar, 1)
+    events.scripts.OnClick(events)
+    equal(mainUi.page, "calendar")
+    -- Without one it reopens on its last tab.
+    tournamentsTab.scripts.OnClick(tournamentsTab)
+    overview.scripts.OnClick(overview)
+    mainUi.pageCounts = {}
     events.scripts.OnClick(events)
     equal(mainUi.page, "tournaments")
     -- Scoperte opens on the special items every time; a link to a running
@@ -4507,7 +4515,8 @@ do
         for index = 1, 70 do
             many[index] = { name = "Pagina " .. index, detail = "", page = "overview" }
         end
-        return { items = {}, recipes = {}, members = {}, pages = many, count = #many }
+        local order = runtime.SearchIndex.kinds
+        return { items = {}, recipes = {}, members = {}, pages = many, count = #many, order = order }
     end
     search:draw()
     local searchMore = search.sections.pages.more

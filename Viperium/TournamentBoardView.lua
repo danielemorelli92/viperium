@@ -353,7 +353,7 @@ function View:refreshBoard(record, at, canEdit, room)
     local all, complete = self.service:stages(record, header.first, header.finish)
     self:drawBoardChips(header, at, all, complete)
     local narrow = room.width < 560
-    local stagesWidth = narrow and 184 or math.max(240, math.min(340, math.floor(room.width * 0.36)))
+    local stagesWidth = narrow and 184 or math.max(240, math.min(340, math.floor(room.width * 0.42)))
     local standingsWidth = room.width - stagesWidth - sizes.gap
     local panelHeight = room.height + top - 22
     self.stagesPanel:ClearAllPoints()

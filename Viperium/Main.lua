@@ -181,6 +181,7 @@ local function installCommands()
     _G.SLASH_VIPERIUM2 = "/vm"
     SlashCmdList.VIPERIUM = function(input)
         if not addon.releaseBlocked then
+            addon.GameWindows.command(platform)
             addon.Commands.run(ui, input)
         end
     end
@@ -201,6 +202,7 @@ local function beat()
     local farmRead = addon.guard(private.tick, private)
     local guidamiInputsChanged = farmRead or core.guidamiInputsChanged
     core.guidamiInputsChanged = nil
+    addon.guard(addon.GameWindows.tick)
     addon.guard(ui.releaseNotices, ui)
     addon.guard(ui.refresh, ui, guidamiInputsChanged, true)
     if report then
@@ -240,6 +242,7 @@ local function initialize(loadedName)
         playedTime = playedTime,
         purchases = addon.AuctionPurchases.watch(platform, core.private),
     })
+    addon.GameWindows.start(core, ui)
     installCommands()
     if type(C_Timer) == "table" and type(C_Timer.NewTicker) == "function" then
         ticker = C_Timer.NewTicker(0.5, beat)
