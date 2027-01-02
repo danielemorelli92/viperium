@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **The guide of a profession no longer sends to a merchant of a feast that is over.** At 290 in Leatherworking it still said «Impara Winter Boots» from Nardstrum Copperpinch, who leaves with Winter Veil. Now the recipe is offered only while the feast runs, or while somebody auctions it, and then the window says «Resta fino a» with day and hour. The same holds for every recipe of the merchants of Winter Veil, of the Lunar Festival and of the Darkmoon Faire, and for Holiday Spices and Holiday Spirits. Where a recipe comes from now names the feast. Not tried in the game.
+
 ## 3.163.0
 
 - **On every item, who in the guild can make it**: «Lo fanno» and up to three names, in green who is online, then how many others. It comes from the recipes members already share; nothing new is sent. Nothing is written when nobody can. Opzioni turns it off. Not tried in the game.

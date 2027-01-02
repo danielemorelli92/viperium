@@ -356,6 +356,10 @@ function Sources.text(source)
         parts[#parts + 1] = source.faction and L.wish.standing:format(display(source.faction), standing)
             or standing
     end
+    local season = #parts > 0 and addon.WorldEvents.ofSource(source)
+    if season then
+        parts[#parts + 1] = L.recipeSourceSeason:format(L.worldEventShort[season])
+    end
     if source.kind == "unfound" then
         return L.recipeSourceUnfound
     elseif #parts == 0 then

@@ -183,6 +183,16 @@ local function withDatabase(chunk, path)
         if not rawget(addon, "GameWindows") then
             assert(loadfile51("Viperium/GameWindows.lua"))(name, addon)
         end
+        -- Who sells only during a feast, for the prices and the professions.
+        if
+            not rawget(addon, "WorldEvents")
+            and (path:find("AuctionPrices.lua", 1, true) or path:find("ProfessionFacts.lua", 1, true))
+        then
+            if not rawget(addon, "CalendarDate") then
+                assert(loadfile51("Viperium/CalendarDate.lua"))(name, addon)
+            end
+            assert(loadfile51("Viperium/WorldEvents.lua"))(name, addon)
+        end
         -- Opzioni asks it about its row and Main tells it the time; the
         -- fixtures have no joystick.
         if

@@ -8,6 +8,9 @@ local Events = {}
 addon.WorldEvents = Events
 
 local guides = {}
+-- The event that something exists for, by what it is: names of merchants and
+-- containers, IDs of items and quests (`season` of WorldEventGuides.lua).
+local seasonal = { sellers = {}, goods = {}, quests = {}, containers = {} }
 
 --- Registers the guide of an event (format in WorldEventGuides.lua).
 function Events.add(key, guide)
@@ -17,6 +20,11 @@ function Events.add(key, guide)
             if block.quest then
                 guide.quests[block.quest] = block
             end
+        end
+    end
+    for kind, values in pairs(guide.season or {}) do
+        for _, value in ipairs(values) do
+            seasonal[kind][value] = key
         end
     end
     guides[key] = guide
@@ -109,6 +117,30 @@ function Events.window(key, at)
         found[key] = row
     end
     return row[1], row[2], row[3]
+end
+
+--- The event of a recipe source (RecipeSources), nil for one always there.
+function Events.ofSource(source)
+    return source.quest and seasonal.quests[source.quest]
+        or source.kind == "container" and seasonal.containers[source.name]
+        or (source.kind == "vendor" or source.kind == "alliance") and seasonal.sellers[source.name]
+        or nil
+end
+
+--- What limits the sale of an item by a merchant, either may be nil: nil when
+--- they are always there, else { key, finish }, without `finish` while the
+--- event is not running and nobody sells it.
+function Events.sale(platform, item, seller)
+    local key = seasonal.goods[item or 0] or seasonal.sellers[seller or ""]
+    if not key then
+        return nil
+    end
+    local at = platform:serverTime()
+    local _, finish = nil, nil
+    if at then
+        _, finish = Events.window(key, at)
+    end
+    return { key = key, finish = finish }
 end
 
 --- The events running at `at`, the one that ends first on top:

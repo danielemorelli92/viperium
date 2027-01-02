@@ -11,6 +11,8 @@ L.learningWords = {
     pattern = "Schema: %s.",
     cost = "Costa %s.",
     needs = "Serve %s.",
+    -- The event and when it ends: "oggi 06:00", "11 gen 04:00".
+    season = "Il venditore c’è solo durante l’evento %s, fino a %s.",
 }
 L.professionAdvised = "Consigliata"
 L.professionTrainerMap = "Mappa"
@@ -476,6 +478,8 @@ L.guidamiFacts = {
     vendor = "Venditore",
     drop = "Creatura",
     cost = "Costo",
+    -- When the merchant of a feast leaves.
+    leaves = "Resta fino a",
     gather = "Raccogli",
     alternative = "In alternativa",
     auction = "All’asta",
