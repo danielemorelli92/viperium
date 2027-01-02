@@ -1540,13 +1540,17 @@ test("Raid di gilda with the joystick: a roster made, the evenings and who is in
     view.list.shown.primary[2]()
     equal(standing(), "asked")
     equal(view.list.shown.key, id, "the choice does not stay on its roster")
-    -- X twice on an evening is there and back, and the choice stays.
+    -- X says an evening and never takes it back, and the choice stays.
     list("mine")
     equal(#view.list.entries, 7)
     local day = view.list.shown.key
     view.list.shown.primary[2]()
     assert(addon.RosterWeek.free(service:week(me), view.shown.today))
     equal(view.list.shown.key, day)
+    assert(not view.list.shown.primary, "X pressed twice undoes the evening")
+    press(view.without)
+    equal(addon.RosterWeek.free(service:week(me), view.shown.today), false)
+    view.list.shown.primary[2]()
     view.list.shown.open()
     equal(view.hours.scope, view.shown.today)
     press(view.hours.pad.gold)

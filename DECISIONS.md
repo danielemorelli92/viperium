@@ -2522,7 +2522,7 @@ The owner saw that nearly every box had sharp corners, unlike the rest of the ga
 - **Notices over a page** are a line at the foot, beside the button of the wheel: in the upper corner they covered the name and the facts of a sheet. The card itself stays there unseen, and shows in that corner, as large as the page, once LT + View gives it the joystick. Its time runs as always.
 - Simulated tests and offline previews only: **NOT RUN** on Forever.
 - **Registro delle Scaglie** is one list that goes deeper, from the characters to the movements to the facts of one, with the way in the bar: B follows it back to the row left.
-- **Raid di gilda** turns five lists with LT and RT. An evening is said with X and taken back only from «Altro», because X never undoes; with a single evening left the way out is leaving the roster, as with the mouse.
+- **Raid di gilda** turns its lists with LT and RT. An evening is said with X and taken back only from «Altro», because X never undoes.
 - **The page of an order** (`PadOrder.lua`) never asks for a number to be written: how many are sent or received is turned with two buttons from all that is left. After a step X waits a second, because the step that follows comes on the same button.
 - **Amministrazione** is a form where the cross changes nothing: each choice goes to the whole guild at once, so it is made only from its list.
 - **Diagnostica** keeps the page of the mouse, larger: it is a tool for who develops the addon, with texts to be copied with a keyboard.
@@ -2645,6 +2645,8 @@ The owner asked for a page that says quest by quest what to take, to leave and t
 - Simulated tests only: **NOT RUN** on Forever.
 
 ## The roster of the raids (owner, 2027-01-01)
+
+> Replaced on 2027-01-02 by the rosters of the officers, below. Never judged in the game.
 
 - Owner: approved from pictures, with "Sì, entra chi vuole": everybody enters with a click, an officer can add or take away and chooses who comes only when the seats are not enough.
 - **Who is up for it, not who was chosen**: at 60 there are few, and the trouble is filling the seats. So no "Titolari" and "Panchina", only «Al 60» and «In arrivo» with the level. Candidatures, seats kept, people from outside and attendance are left out.
@@ -2846,6 +2848,23 @@ Owner, on a list of nine functions: "Mi piacciono tutti tranne il 9 che poi lo g
 - **Enough is a different share for each build** (`PreRaidData.enough`), our choice: ordinary pieces of level 50 to 60 are worth from 30% to 90% of the pre-raid list depending on the build, so one number for all would call every healer druid unready. Estimated offline (REFERENCES.md, "Enough for a raid"); to be corrected with the real numbers of the guild.
 - **What is not known is never missing**: a third state, counted apart.
 - Shown only for events of at most ten places: the owner decided nothing for the larger Raids.
+
+## Rosters made by the officers (owner, 2027-01-02)
+
+- Owner: "si crea un roster, le persone si propongono, gli ufficiali accettano. Magari nel roster possiamo fare in modo che le persone possano dichiarare quando potrebbero essere liberi in questa settimana", and "in futuro ci saranno più roster paralleli che fanno certi tipi di content". Approved from pictures ("Sì, sviluppali"), several from the start. It replaces the roster where everybody entered by themselves. What follows beyond those words is our choice.
+- **One roster does one thing**: a Raid or the Dungeons at 60. Each has other seats, another access and another lock. Another content is another roster, which can start from the members of this one.
+- **Who may create raids decides**: makes, changes, closes, accepts, adds who has no addon and takes away. «Lo guida» only tells whom to ask.
+- **An evening and a hour, not a yes to a roster**: each one says on which of the next seven days it is free and from when until when, once for every roster. What was never said reads «non l’ha detto», not «non può». The evenings of always count until said otherwise («di solito») and ask for one word a week, only of who is in a roster or asks to be. Before the first confirmation a click is the usual evening.
+- **The three evenings are computed, not chosen by us** (the owner asked): those of the next seven days when most of who is accepted is free, and the page says so. Any other day is one click away.
+- **An evening has an hour**: the one that fills most seats, the earliest when they are equal. Only who can stay for the whole time counts: three hours for a Raid, two for a Dungeon.
+- **A proposal never lets anybody in**, and only who leaves cancels what an officer accepted: who asks before hearing that it was let in stays in. Who leaves and asks again is accepted again.
+- **«Più avanti», never a refusal**: who still lacks level, access or equipment goes there by itself and comes back by itself; an officer can also put somebody there. The person reads what is missing, never that it was set aside.
+- **«Accetta i pronti» only for ten seats at most**, because the owner decided what "pronto" is only for a Raid of ten. For larger Raids level and access are shown, the equipment is not judged.
+- **Busy is who has a seat** in another event at those hours. Who is in its queue, or answered «Forse», stays free. Two answers «Ci sono» at the same hours are not prevented: the player chooses which to keep.
+- **Two events of the same Raid**: the one made from a roster belongs to it; one made elsewhere goes to the only roster of that Raid or, when they are more, to the one the officer picks. Without a pick it belongs to none.
+- **The characters of a player** share the evenings only on the computer of the player. Nothing that is sent tells that two characters are of one person, so the time when the week was said stays there.
+- **Carried over**: the members of the roster of 3.148.0 can be taken into the first new roster, with their evenings. An earlier version does not see the new rosters.
+- Simulated tests only: **NOT RUN** on Forever.
 
 ## Merchants of a feast (owner, 2027-01-02)
 

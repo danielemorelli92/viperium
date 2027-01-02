@@ -109,6 +109,12 @@ function View:buildActions(pane)
     self.create = Parts.hidden(pane, function()
         self:openForm(nil)
     end)
+    self.without = Parts.hidden(pane, function()
+        local entry = self.list.shown
+        if entry and entry.free then
+            self:told(service:toggle(entry.free))
+        end
+    end)
     self.always = Parts.hidden(pane, function()
         self:told(service:always())
     end)
@@ -413,12 +419,14 @@ local function mineEntry(self, day)
         value = free and text.pad[state] or nil,
         color = free and colors.goldTitle or nil,
         icon = free and "check" or "calendar",
-        primary = {
-            free and text.pad.busy or text.pad.free,
+        -- X never undoes: to take an evening back is in «Altro».
+        free = free and day or nil,
+        primary = not free and {
+            text.pad.free,
             function()
                 self:told(service:toggle(day))
             end,
-        },
+        } or nil,
         verb = text.pad.hours,
         open = function()
             self:openHours(free and day or nil)
@@ -737,8 +745,11 @@ function View:more()
     local edits = service:decides(nil, true)
     if self.listed == "mine" then
         local week, today = self.shown.week, self.shown.today
+        if entry and entry.free then
+            more[1] = { text.pad.busy, self.without, own = true }
+        end
         if not Week.waits(week, today) and not Week.choosing(week) and Week.differs(week, today) then
-            more[1] = { text.always, self.always }
+            more[#more + 1] = { text.always, self.always }
         end
         return more
     elseif self.listed == "proposals" then
