@@ -53,16 +53,17 @@ end
 
 local function createButtons(view, farm)
     local frame = farm.frame
-    farm.routeToggle = Theme.button(frame, L.farmRouteExpand, 234, 28, function()
-        farm.routeExpanded = not farm.routeExpanded
+    Board.routeToggle(farm, function()
         view:refresh(true)
     end)
-    Board.button(farm.routeToggle, "secondary")
+    Board.addNotes(farm, function()
+        view:layout()
+    end)
     farm.placeMapButton = Board.button(
         Theme.button(frame, L.experienceZoneMap, 180, 30, function()
             openPlace(view, farm)
         end),
-        "primary"
+        "secondary"
     )
     farm.placeMapButton:Hide()
     -- One button buys every material that can also be gathered.
@@ -76,7 +77,7 @@ local function createButtons(view, farm)
                 showTrainer(view.core, farm.trainerSource)
             end
         end),
-        "primary"
+        "secondary"
     )
     farm.trainerMap:Hide()
     farm.readProfession = view:openerButton(frame)
@@ -111,7 +112,6 @@ function View:createFarmingPanel()
         mapButtons = {},
         complete = wrapped(pathBox, "GameFontHighlight", Theme.colors.gold, 4),
         lastReading = addon.Facts.new(pathBox),
-        priceNote = addon.Facts.new(materialsBox),
         toggle = self.guideToggle,
     }
     createButtons(self, farm)

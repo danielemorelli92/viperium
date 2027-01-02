@@ -12,7 +12,11 @@ local tunnels, storehouse = "Skitterweb Tunnels", "The Storehouse"
 local lair, chamber = "Halycon's Lair", "Chamber of Battle"
 
 -- From the portal to the ogres (floors 253 and 252).
-local ogres = drawing({ 342, 204, 340, 238 }, "stone", {
+-- The portal is west of the hall: areatrigger_teleport of the instance, and the minimap.
+local ogres = drawing({ 244, 206, 442, 236 }, "stone", {
+    { room = city, 12, points("262,256 284,256") },
+    { room = city, 50, points("280,256 458,256") },
+    { room = city, 14, points("369,276 369,284") },
     { room = city, 14, points("366,280 380,282 386,290 386,342") },
     { room = city, 14, points("366,322 410,322") },
     { room = city, 14, points("386,310 402,304 424,304") },
@@ -34,7 +38,9 @@ local ogres = drawing({ 342, 204, 340, 238 }, "stone", {
     { room = mokdoom, 38, points("396,400 396,435") },
     { tint = "dark", over = true, 30, points("625,342 625,386") },
 }, {
-    { "door", 369, 282, text = "Entrata" },
+    { "door", 268, 256, text = "Entrata" },
+    { "door", 369, 282, text = "A destra", turn = true },
+    { "stairs", 617, 284, text = "Scale" },
     { 9196, 386, 392, text = "Omokk" },
     { "watch", 520, 386, text = "Ponte" },
     { "stairs", 540, 341, text = "Ai troll" },
@@ -155,15 +161,15 @@ add("lowerBlackrockSpire", {
     parts = {
         {
             "1 · Gli ogre",
-            "Entrati, ignorate la porta in alto a sinistra: porta a Upper Blackrock Spire.",
-            "Fate il giro della grande sala, poi il ponte verso ovest: Highlord Omokk è in fondo.",
+            "Entrati, a metà della prima sala prendete il passaggio a destra: quello a sinistra porta a Upper Blackrock Spire.",
+            "Seguite il passaggio fino alle scale e scendete nella sala degli ogre. Il ponte verso ovest porta a Highlord Omokk.",
             "Tenete la sua testa se volete evocare Urok.",
             draw = ogres,
         },
         {
             "2 · I troll, piano di sopra",
             "Ripassate il ponte e subito a sinistra scendete dai troll.",
-            "Attraversate la sala: Vosh'gajin è giù per la scala a sud.",
+            "Attraversate la sala: Vosh'gajin è oltre la scala a sud.",
             draw = trollsUp,
         },
         {
@@ -330,7 +336,7 @@ add("lowerBlackrockSpire", {
             { 27543, "{Forma d'orso|Bear Form}", "heal", "Colpisce molto più forte: cura il tank." },
             {
                 27545,
-                "{Forma di felino|Cat Form}",
+                "{Forma Felina|Cat Form}",
                 "heal",
                 "Attacca più in fretta: tieni alta la vita del tank.",
             },

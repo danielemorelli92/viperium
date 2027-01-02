@@ -38,9 +38,15 @@ Art.dungeonStems = {
     zulfarrak = "ZulFarrak",
 }
 
---- The path of a picture that ships with Viperium.
+--- The path of a sign or of a pattern that ships with Viperium.
 function Art.addonFile(name)
     return "Interface\\AddOns\\Viperium\\" .. name .. ".tga"
+end
+
+--- The path of a painting: compressed, with smaller copies of itself (scripts/blp.py).
+--- Without its ending, as the addons whose BLP pictures are seen in the game write it.
+function Art.painting(name)
+    return "Interface\\AddOns\\Viperium\\" .. name
 end
 
 -- One original picture for every instance, composed for a wide, low band: a
@@ -56,14 +62,14 @@ for key in pairs(addon.DungeonData and addon.DungeonData.instances or {}) do
 end
 local covers = {}
 for _, cover in pairs(Art.custom) do
-    covers[Art.addonFile(cover.file)] = cover
+    covers[Art.painting(cover.file)] = cover
 end
 
 --- The original picture of a reputation, composed like the instance ones, or
 --- nil.
 function Art.reputationFile(id)
     local journey = addon.ReputationJourney.get(id)
-    local file = journey and journey.cover and Art.addonFile(journey.cover)
+    local file = journey and journey.cover and Art.painting(journey.cover)
     if file and not covers[file] then
         covers[file] = { aspect = 6, focus = 0.66 }
     end
@@ -71,11 +77,11 @@ function Art.reputationFile(id)
 end
 
 -- Original pictures of the professions, the competitions and the guild. The
--- forge and the workshop share the instance pictures that show an anvil and
--- the gears, battlegrounds the banner of the Warsong Outriders.
+-- forge shares the banner of the orders, which shows an anvil, the workshop the
+-- gears of Gnomeregan, battlegrounds the banner of the Warsong Outriders.
 Art.professionPictures = {
     [129] = "ProfFirstAid",
-    [164] = "CoverBlackrockDepths",
+    [164] = "BannerCrafting",
     [165] = "ProfLeather",
     [171] = "ProfAlchemy",
     [182] = "ProfHerbalism",
@@ -87,13 +93,26 @@ Art.professionPictures = {
     [356] = "ProfFishing",
     [393] = "ProfLeather",
 }
+-- The specializations of the professions; the special quests have none.
+Art.specializationPictures = {
+    armorsmith = "SpecArmorsmith",
+    weaponsmith = "SpecWeaponsmith",
+    swordsmith = "SpecSwordsmith",
+    hammersmith = "SpecHammersmith",
+    axesmith = "SpecAxesmith",
+    dragonscale = "SpecDragonscale",
+    elemental = "SpecElemental",
+    tribal = "SpecTribal",
+    gnomish = "SpecGnomish",
+    goblin = "SpecGoblin",
+}
 -- In the order of Locale competitionKinds.
 Art.competitionPictures =
     { "ProfFishing", "ProfHerbalism", "EventHunt", "EventDuel", "EventTrophy", "RepWarsong" }
 
 --- The path of a wide picture by its name, ready for a banner.
 function Art.picture(name)
-    local file = Art.addonFile(name)
+    local file = Art.painting(name)
     covers[file] = covers[file] or { aspect = 6, focus = 0.66 }
     return file
 end
@@ -101,6 +120,12 @@ end
 --- The picture of a profession by skill line; the guild fire for others.
 function Art.professionPicture(id)
     return Art.picture(Art.professionPictures[id] or "GuildFire")
+end
+
+--- The picture of a specialization, else the one of its profession.
+function Art.specializationPicture(key, profession)
+    local own = Art.specializationPictures[key]
+    return own and Art.picture(own) or Art.professionPicture(profession)
 end
 
 function Art.competitionPicture(kind)
@@ -120,14 +145,6 @@ function Art.keep(file)
     end
     kept[file] = keeper:CreateTexture()
     kept[file]:SetTexture(file)
-end
-
---- Crops the subject of an original picture as a square, for a list row.
-function Art.thumbnail(texture, file)
-    local cover = covers[file]
-    texture:SetTexture(file)
-    local half = 1 / cover.aspect / 2
-    texture:SetTexCoord(cover.focus - half, cover.focus + half, 0, 1)
 end
 
 local icons = "Interface\\Icons\\"
@@ -175,7 +192,7 @@ function Art.dungeonFiles(platform, key, map, shape)
     local record = journal(platform, map)
     local stem = key and Art.dungeonStems[key]
     if shape ~= "icon" and key and Art.custom[key] then
-        add(Art.addonFile(Art.custom[key].file))
+        add(Art.painting(Art.custom[key].file))
     end
     if shape == "icon" then
         if stem then
@@ -291,13 +308,15 @@ function Art.banner(parent, platform, shadeFrom, quiet, dim)
     local veil = canvas:CreateTexture(nil, "OVERLAY")
     veil:SetPoint("BOTTOMLEFT")
     veil:SetPoint("BOTTOMRIGHT")
-    Theme.gradient(veil, { from[1], from[2], from[3], 0.85 }, { from[1], from[2], from[3], 0 })
+    -- Where text lies over the whole picture, the shade behind it is taller.
+    local reach, strength = dim and 0.72 or 0.45, dim and 0.92 or 0.85
+    Theme.gradient(veil, { from[1], from[2], from[3], strength }, { from[1], from[2], from[3], 0 })
 
     function frame.redraw()
         local subject = frame.subject
         local width, height = frame:GetWidth(), frame:GetHeight()
         shade:SetWidth(math.max(1, (width or 0) * 0.55))
-        veil:SetHeight(math.max(1, (height or 0) * 0.45))
+        veil:SetHeight(math.max(1, (height or 0) * reach))
         if not subject then
             return
         end
@@ -406,11 +425,10 @@ end
 function Art.iconTile(parent, size)
     local tile = CreateFrame("Frame", nil, parent)
     tile:SetSize(size, size)
-    Theme.rectangle(tile, Theme.colors.frameShadow, "BORDER"):SetAllPoints()
-    tile.edges = Theme.outline(tile, Theme.colors.frame)
+    tile.edges =
+        select(2, Theme.roundBox(tile, Theme.colors.frameShadow, Theme.colors.frame, size, "OVERLAY"))
     tile.icon = tile:CreateTexture(nil, "ARTWORK")
-    tile.icon:SetPoint("TOPLEFT", 1, -1)
-    tile.icon:SetPoint("BOTTOMRIGHT", -1, 1)
+    Theme.inside(tile.icon, tile, size)
     tile.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     return tile
 end

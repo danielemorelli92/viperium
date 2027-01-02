@@ -183,7 +183,7 @@ local consumables = {
     [20750] = { "Wizard Oil", "", 0, 0, "Consumabile", 1 },
     [20844] = { "Deadly Poison V", "", 0, 0, "Consumabile", 1 },
 }
--- Pieces of the pre-raid list of Fury, for Obiettivi and Equipaggiamento.
+-- Pieces of the pre-raid list of Fury, for Percorso BIS and Equipaggiamento.
 local preRaid = {
     [12640] = { "Lionheart Helm", "INVTYPE_HEAD", 4, 4, "Piastre", 4 },
     [252484] = { "Timbermaw Tunic", "INVTYPE_CHEST", 4, 2, "Cuoio", 4 },
@@ -616,6 +616,12 @@ function Fixtures.populate(context, core, tick)
         profile.combat = { observedAt = at, role = role, preferred = role }
         -- One of them plays two roles, the other every one.
         profile.combat.preferredRoles = place == 1 and 3 or 7
+        -- One craft with a wait each: ready for the tailor, not yet for the other.
+        if place == 1 then
+            profile.waits = { [13] = { skill = profession, ready = at, at = at, told = true } }
+        else
+            profile.waits = { [21] = { skill = profession, ready = at + 130000, at = at } }
+        end
         try("registration " .. profession, function()
             return artisan.crafting:setRegistration(profession, true)
         end)
@@ -833,6 +839,7 @@ Fixtures.pageViewNames = {
     awardLog = "AwardLogView",
     notifications = "InboxView",
     notificationSettings = "InboxView",
+    sounds = "SoundView",
     publicCopies = "PublicRelayView",
     options = "ReleaseView",
     administration = "AdminView",
@@ -889,6 +896,103 @@ local function clicker(client, ui)
 end
 
 --- The recruiting rehearsals work on any core: here on that of the previews.
+-- What each member says of its accesses and of the raids of the week (EntryShare), by
+-- its place in the list above: steps done of Onyxia, or true with the amulet, and the
+-- raid already begun.
+local entries = {
+    { true },
+    { true },
+    { true, "onyxiasLair" },
+    { 1 },
+    { true },
+    { 0 },
+    { 2 },
+    false,
+    { true },
+    { 0 },
+    false,
+    { 0 },
+    { true, "onyxiasLair", true },
+    { 3 },
+    { 2 },
+    { 0 },
+    false,
+    { 1 },
+}
+local restoreEntries
+function Fixtures.entries(core)
+    -- The addon of the window, not the one of the other clients.
+    local addon, platform = Fixtures.context.runtime, core.platform
+    local Share, Keys, said = addon.EntryShare, addon.RewardKeys, {}
+    local at, index = platform:serverTime(), 0
+    for _, member in ipairs(core.roster.namedMembers) do
+        local row = member.guid ~= core.character and entries[index + 1]
+        index = index + (member.guid ~= core.character and 1 or 0)
+        row = member.guid == core.character and { 2 } or row
+        if row then
+            local access, has = {}, row[1] == true
+            for place, key in ipairs(addon.Guides.accesses) do
+                local total = key == "onyxia" and 4 or #Keys.routes[key].steps
+                local owns = key == "onyxia" and has
+                    or key ~= "onyxia" and index % 9 == place and member.guid ~= core.character
+                local done = owns and total or key == "onyxia" and row[1] or (index * place) % 3
+                done = type(done) == "number" and done or 0
+                access[key] = { done = done, total = total, step = owns and 0 or done + 1, has = owns }
+            end
+            local weeks = {}
+            if row[2] then
+                weeks[row[2]] = { til = at + 6 * 86400, down = 1, guild = row[3] }
+            end
+            said[member.guid] = { access = access, weeks = weeks }
+        end
+    end
+    local of, log = Share.of, platform.api.C_QuestLog
+    local flagged, onQuest = log.IsQuestFlaggedCompleted, log.IsOnQuest
+    -- The two halves of Blackrock Spire are in the group finder too.
+    local finder = platform.api.C_LFGList
+    local listed, described = finder.GetAvailableActivities, finder.GetActivityInfoTable
+    finder.GetAvailableActivities = function(...)
+        local ids = { 105, 106 }
+        for _, id in ipairs(listed(...)) do
+            ids[#ids + 1] = id
+        end
+        return ids
+    end
+    finder.GetActivityInfoTable = function(id)
+        local name = ({ [105] = "Lower Blackrock Spire", [106] = "Upper Blackrock Spire" })[id]
+        return name
+                and {
+                    shortName = name,
+                    fullName = name,
+                    categoryID = 2,
+                    minLevel = 55,
+                    minLevelSuggestion = 55,
+                    maxLevelSuggestion = 60,
+                }
+            or described(id)
+    end
+    Share.of = function(_, guid)
+        return said[guid]
+    end
+    log.IsQuestFlaggedCompleted = function(id)
+        return id == 98325 or id == 4903 or flagged(id)
+    end
+    log.IsOnQuest = function(id)
+        return id == 6569 or onQuest(id)
+    end
+    restoreEntries = function()
+        Share.of, log.IsQuestFlaggedCompleted, log.IsOnQuest = of, flagged, onQuest
+        finder.GetAvailableActivities, finder.GetActivityInfoTable = listed, described
+    end
+end
+
+function Fixtures.noEntries()
+    if restoreEntries then
+        restoreEntries()
+        restoreEntries = nil
+    end
+end
+
 function Fixtures.recruiting(core, recruiter)
     local addon = Fixtures.context.addon
     local guests = {}
@@ -919,23 +1023,33 @@ function Fixtures.recruitingOver(ui)
     end
 end
 
+-- Every view starts with the narrow menu, or with the wide one on request
+-- (`--wide`), whatever the one before left.
+function Fixtures.setMenu(ui)
+    local settings = ui.core.settings
+    if (settings.railWide or nil) ~= (Fixtures.wide or nil) then
+        settings.railWide = Fixtures.wide or nil
+        if ui.rail then
+            ui:applyRail()
+        end
+    end
+end
+
 -- Every page and sub-view reachable from the shell, in rail order. A view
 -- opens its page and clicks through the shell like a player.
 function Fixtures.views(ui, client)
+    -- Who has used the addon for a while; home-primi-passi is the new one.
+    ui.core.settings.firstSteps = { [ui.core.character] = "over" }
     local click = clicker(client, ui)
     local list = {}
     local function page(name, pageName, steps, ready)
         list[#list + 1] = {
             name = name,
             page = pageName,
-            settle = ready and 40 or 0,
+            settle = ready and 120 or 0,
             ready = ready,
             open = function()
-                -- Shell: every view starts with the narrow menu.
-                if ui.core.settings.railWide then
-                    ui.core.settings.railWide = nil
-                    ui:applyRail()
-                end
+                Fixtures.setMenu(ui)
                 -- The calendar opens as the first time, on the agenda.
                 ui.core.settings.calendarMode = nil
                 -- A fresh view per preview, so one view's state (an open
@@ -949,7 +1063,10 @@ function Fixtures.views(ui, client)
                     view.pane:Hide()
                     ui[key] = nil
                 end
-                ui:navigate(pageName)
+                -- From the menu: no page to come back to.
+                ui:beginAt(function()
+                    ui:navigate(pageName)
+                end)
                 client.settle()
                 -- Sliced readers finish before the first click.
                 if ready and steps and client.tick then
@@ -1001,6 +1118,41 @@ function Fixtures.views(ui, client)
         end,
     }
     page("home-modifica", "overview", { "Modifica" })
+    -- What the guild has reached (GuildDiary): one to congratulate for, one that was.
+    function Fixtures.milestones()
+        local core, guids = ui.core, {}
+        local at = core.platform:serverTime()
+        for guid in pairs(core.roster.members) do
+            guids[#guids + 1] = guid ~= core.character and guid or nil
+        end
+        table.sort(guids)
+        local function name(guid)
+            return core.roster.members[guid].target
+        end
+        core.guild.diary = {
+            milestones = {
+                { kind = "level", guid = guids[2], name = name(guids[2]), at = at - 3600 },
+                {
+                    kind = "craft",
+                    guid = guids[3],
+                    name = name(guids[3]),
+                    subject = 197,
+                    at = at - 90000,
+                    done = true,
+                },
+            },
+        }
+    end
+    page("home-traguardi", "overview", {
+        function()
+            Fixtures.milestones()
+            ui.dashboard:refresh(true)
+            ui.dashboard.pane:SetVerticalScroll(400)
+        end,
+    })
+    list[#list].after = function()
+        ui.core.guild.diary = nil
+    end
     -- The menu: the card of an entry, and the names beside the signs.
     local function point(key)
         return function()
@@ -1019,7 +1171,7 @@ function Fixtures.views(ui, client)
     page("menu-largo-schede", "members", { widen })
     page("gilda-membri", "members")
     page("gilda-membri-filtri", "members", { "Filtri" })
-    page("gilda-membri-mi-serve", "members", { "Guaritore" })
+    page("gilda-membri-mi-serve", "members", { "Healer" })
     page("gilda-membri-vicino", "members", { "Vicino a me" })
     page("gilda-membri-nessuno", "members", {
         "Tank",
@@ -1083,13 +1235,18 @@ function Fixtures.views(ui, client)
         end,
         "Apri la guida",
     }, upgradesReady)
-    page("progressione-equipaggiamento-elenco", "upgrades", { "Altri elenchi" }, upgradesReady)
-    page("progressione-equipaggiamento-offerte", "upgrades", { "Altri elenchi", "In gilda" }, upgradesReady)
-    page("progressione-equipaggiamento-slot", "upgrades", { "Altri elenchi", "Per slot" }, upgradesReady)
+    page("progressione-equipaggiamento-elenco", "upgrades", { "Tutte le migliorie" }, upgradesReady)
+    page(
+        "progressione-equipaggiamento-offerte",
+        "upgrades",
+        { "Tutte le migliorie", "In gilda" },
+        upgradesReady
+    )
+    page("progressione-equipaggiamento-slot", "upgrades", { "Tutte le migliorie", "Per slot" }, upgradesReady)
     page(
         "progressione-equipaggiamento-ordinata",
         "upgrades",
-        { "Altri elenchi", "Miglior opzione" },
+        { "Tutte le migliorie", "Miglior opzione" },
         upgradesReady
     )
     -- Every source group open: the first one alone starts open.
@@ -1105,7 +1262,7 @@ function Fixtures.views(ui, client)
     page(
         "progressione-equipaggiamento-dettaglio",
         "upgrades",
-        { "Altri elenchi", unfold, "Collana di Gilneas" },
+        { "Tutte le migliorie", unfold, "Collana di Gilneas" },
         upgradesReady
     )
     -- "Come ottenerlo" for each kind of source of ItemSources, on the panel of
@@ -1124,7 +1281,7 @@ function Fixtures.views(ui, client)
         reputazione = { 21326, "r576:8" },
     }) do
         page("progressione-equipaggiamento-ottenere-" .. name, "upgrades", {
-            "Altri elenchi",
+            "Tutte le migliorie",
             unfold,
             "Collana di Gilneas",
             function()
@@ -1174,7 +1331,7 @@ function Fixtures.views(ui, client)
         end
     end
     page("progressione-equipaggiamento-confronta-oggetto", "upgrades", {
-        "Altri elenchi",
+        "Tutte le migliorie",
         unfold,
         "Collana di Gilneas",
         function()
@@ -1185,28 +1342,69 @@ function Fixtures.views(ui, client)
     page(
         "progressione-equipaggiamento-artigiani",
         "upgrades",
-        { "Altri elenchi", "Dagli artigiani" },
+        { "Tutte le migliorie", "Dagli artigiani" },
         upgradesReady
     )
     page("progressione-attunement", "rewardAccess")
+    -- The same with what the guild says of its accesses.
+    local function company(key)
+        return function()
+            Fixtures.entries(ui.core)
+            ui:viewOf("rewardAccess"):choose(key)
+            ui:viewOf("rewardAccess"):refresh(true)
+        end
+    end
+    page("accessi-gilda", "rewardAccess", { company("onyxia") })
+    list[#list].after = Fixtures.noEntries
+    page("accessi-gilda-chiave", "rewardAccess", { company("ubrs") })
+    list[#list].after = Fixtures.noEntries
     page("progressione-attunement-barrow", "rewardAccess", { "Barrow Deeps" })
     page("progressione-attunement-dalaran", "rewardAccess", { "City of Dalaran" })
     page("progressione-attunement-scholomance", "rewardAccess", { "Scholomance" })
     page("progressione-attunement-ubrs", "rewardAccess", { "Upper Blackrock Spire" })
     local function questsReady()
         local view = ui.rewardExperience
-        return view and view.snapshot and not view.loading
+        local advice = ui.core.activities
+        -- The rewards the client still has to send bring another reading.
+        if not view or not view.snapshot or view.loading or advice.job or advice.nextRead then
+            return false
+        elseif not (advice.result and advice.result.tours) then
+            return false
+        end
+        local zone = view.chapter == "tour" and view.tour:current()
+        -- The page is drawn again a moment after the round is ready.
+        return not zone or view.core.tours:read(zone) ~= nil and not view.tour.message:IsShown()
     end
     page("progressione-esperienza", "rewardExperience", nil, questsReady)
-    page("progressione-esperienza-zona", "rewardExperience", { "Searing Gorge" }, questsReady)
-    page("progressione-esperienza-offerta", "rewardExperience", { "Ghost-o-plasm" }, questsReady)
-    page("progressione-esperienza-traccia", "rewardExperience", {
-        "Portami alla prossima missione",
-        -- The press opens the map and closes the window: reopen it to see the state.
+    page("progressione-esperienza-fermata", "rewardExperience", {
         function()
-            ui:show()
+            local view = ui.rewardExperience
+            view.tour.selected = 8
+            view:refresh(true)
         end,
-    })
+    }, questsReady)
+    page("progressione-esperienza-zone", "rewardExperience", { "Cambia zona" }, questsReady)
+    page("progressione-esperienza-gruppo", "rewardExperience", { "In gruppo" }, questsReady)
+    page("progressione-esperienza-tutte", "rewardExperience", { "Tutte" }, questsReady)
+    page("progressione-esperienza-spazio", "rewardExperience", { "Fai spazio" }, questsReady)
+    page("progressione-esperienza-spazio-chiedi", "rewardExperience", {
+        "Fai spazio",
+        function()
+            local space = ui.rewardExperience.space
+            local mission = (space:missions() or {})[1]
+            if mission then
+                space:ask(mission)
+            end
+        end,
+    }, questsReady)
+    page(
+        "progressione-esperienza-offerta",
+        "rewardExperience",
+        { "Tutte", "The Pariah's Instructions" },
+        questsReady
+    )
+    page("progressione-esperienza-consegna", "rewardExperience", { "Tutte", "Blackmaw Magic" }, questsReady)
+    page("progressione-esperienza-dentro", "rewardExperience", { "Tutte", "Operative Bijou" }, questsReady)
     page("progressione-professioni", "rewardRecipeMaterials")
     page("progressione-professioni-percorso", "rewardRecipeMaterials", { "Conciatura" })
     page("progressione-collezione", "collection")
@@ -1217,26 +1415,20 @@ function Fixtures.views(ui, client)
     page("progressione-reputazioni-in-corso", "reputations", { "In corso" })
     page("progressione-reputazioni-tutte", "reputations", { "Tutte e 22" })
     page("progressione-reputazioni-dettaglio", "reputations", { "Tutte e 22", "Argent Dawn" })
-    -- The narrow page has shorter captions for some chapters.
-    local function chapter(key)
-        return function()
-            ui.reputations:show(key)
+    page("progressione-reputazioni-guida", "reputations", { "Timbermaw Hold" })
+    page("progressione-reputazioni-guida-aperta", "reputations", {
+        "Timbermaw Hold",
+        function()
+            local detail = ui.reputations.guide
+            for _, kind in ipairs({ "source", "fold" }) do
+                local blocks = kind == "fold" and detail.road or detail.road.pools.stage[1].blocks
+                local row = blocks.pools[kind][#blocks.pools[kind]];
+                (row.onClick or row.action)(row)
+            end
             client.settle()
-        end
-    end
-    page("progressione-reputazioni-guida", "reputations", { "Timbermaw Hold", "Percorso" })
+        end,
+    })
     page("progressione-reputazioni-guida-missioni", "reputations", { "Timbermaw Hold", "Missioni" })
-    page("progressione-reputazioni-guida-punti", "reputations", { "Timbermaw Hold", chapter("sources") })
-    page(
-        "progressione-reputazioni-guida-consigli",
-        "reputations",
-        { "Tutte e 22", "Argent Dawn", "Consigli" }
-    )
-    page(
-        "progressione-reputazioni-guida-personaggi",
-        "reputations",
-        { "Tutte e 22", "Everlook", chapter("people") }
-    )
     page("progressione-reputazioni-ricompense", "reputations", { "Tutte e 22", "The Defilers", "Ricompense" })
     page(
         "progressione-reputazioni-ricompense-oggetto",
@@ -1261,8 +1453,19 @@ function Fixtures.views(ui, client)
     page("artigianato-ordini-registro", "crafting", { "Registro" })
     page("artigianato-ordini-aperto", "crafting", { "Tutti", item(2580).name })
     page("artigianato-ordini-dettaglio", "crafting", { "Tutti", item(2580).name, "Passi e storico" })
+    page("artigianato-ricette-attese", "crafting", { "Nuovo ordine" })
     page("artigianato-ricetta", "crafting", { "Nuovo ordine", "Tunica di seta" })
     page("artigianato-nuovo-ordine-modulo", "crafting", { "Nuovo ordine", "Tunica di seta", "Ordina" })
+    page(
+        "artigianato-nuovo-ordine-artigiano",
+        "crafting",
+        { "Nuovo ordine", "Tunica di seta", "Ordina", "Li mette l’artigiano" }
+    )
+    page(
+        "artigianato-nuovo-ordine-un-po",
+        "crafting",
+        { "Nuovo ordine", "Tunica di seta", "Ordina", "Un po’ a testa" }
+    )
     page(
         "artigianato-nuovo-ordine-cambia",
         "crafting",
@@ -1277,7 +1480,7 @@ function Fixtures.views(ui, client)
     page("artigianato-profilo", "crafting", { "Profilo artigiano" })
     -- Ricette: the Leatherworking patterns still to learn, already read,
     -- grouped by profession rank with the character's Expert group open.
-    local function missingPatterns()
+    local function missingPatterns(view)
         local job = { index = 1, pending = {}, missing = {}, resume = 0 }
         local exchange = ui.core.recipes
         for pattern, rank in pairs(Fixtures.patternRanks) do
@@ -1294,9 +1497,11 @@ function Fixtures.views(ui, client)
             exchange.metadata[pattern] = { recipe, nil, 165 }
         end
         exchange.checklist.jobs[165] = job
-        ui.recipeExchange.profession = 165
-        ui.recipeExchange:refresh()
+        view = type(view) == "table" and view.recipes and view or ui.recipeExchange
+        view.profession = 165
+        view:refresh()
     end
+    Fixtures.missingPatterns = missingPatterns
     page("artigianato-ricette", "recipeExchange", { missingPatterns })
     page("artigianato-ricette-ordinate", "recipeExchange", { missingPatterns, "?ABILITÀ" })
     page("artigianato-ricette-gruppi", "recipeExchange", { missingPatterns, "Journeyman · abilità 76-150" })
@@ -1347,7 +1552,7 @@ function Fixtures.views(ui, client)
         client.settle()
         -- The expedition is read in slices.
         for _ = 1, 40 do
-            if ui.activities.selected and ui.activities.lootButton:IsVisible() then
+            if ui.activities.selected and ui.activities.strip:IsVisible() then
                 break
             end
             client.tick(1)
@@ -1388,7 +1593,7 @@ function Fixtures.views(ui, client)
                 name = "Maraudon",
                 dungeonKey = "maraudon",
                 goal = "gear",
-                activity = { id = 104, low = 46, high = 55, mapID = 349 },
+                activity = { id = 104, name = "Maraudon", low = 46, high = 55, mapID = 349 },
                 turnIn = { { id = 7066, name = "Seed of Life", xp = 11900 } },
                 quests = {
                     {
@@ -1465,9 +1670,12 @@ function Fixtures.views(ui, client)
             "maraudon",
             { level = 50, faction = "Horde", class = 11, race = 6 }
         )
-        view.details:set(view.selected)
-        view.subtitle:SetText(view:summary(view.selected))
-        view:placeLower()
+        view.quests.given = function()
+            return view.selected.plan
+        end
+        view.quests:read()
+        view:chooseChapter("quests")
+        view.quests:draw()
     end
     local openMaraudon = list[#list].open
     local states = {
@@ -1483,8 +1691,7 @@ function Fixtures.views(ui, client)
                 { [92914] = true, [96010] = true }
             )
             local view = ui.activities
-            view.details:expand(96018)
-            view.scroll:SetVerticalScroll(230)
+            view.quests.table.scroll:SetVerticalScroll(230)
         end,
         pronto = function()
             local taken, done = { [7067] = "active", [7068] = "active", [7028] = "active" }, {}
@@ -1509,7 +1716,12 @@ function Fixtures.views(ui, client)
     page("avventure-spedizioni-bottino", "dungeonLoot", {
         restoreSnapshot,
         recommended,
-        "Bottino",
+        function()
+            local view = ui.activities
+            view:chooseChapter("loot")
+            local row = view.details.panels[1].rows[1]
+            row:GetScript("OnClick")(row)
+        end,
         expectPage("dungeonLoot"),
         expectSameDungeon,
     })
@@ -1580,16 +1792,18 @@ function Fixtures.views(ui, client)
         end
     end
     -- As inside the dungeon, with every button.
+    local instanceInfo = ui.core.platform.api.GetInstanceInfo
     page("avventure-dungeon-seguimi", "activities", {
-        hub("alcazPrison"),
         function()
-            local view = ui.activities
-            view.walk:Show()
-            view.group:Show()
-            view.width = nil
-            view:arrange(view.pane:GetWidth())
+            ui.core.platform.api.GetInstanceInfo = function()
+                return "Alcaz Island Prison", "party", 1, "Normal", 5, 0, false, 2994
+            end
         end,
+        hub("alcazPrison"),
     })
+    list[#list].after = function()
+        ui.core.platform.api.GetInstanceInfo = instanceInfo
+    end
     page("avventure-dungeon-lungo", "activities", { hub("blackrockDepths") })
     page("avventure-dungeon-due-entrate", "activities", { hub("stratholme") })
     page("avventure-dungeon-incursione", "activities", { hub("onyxiasLair") })
@@ -1620,7 +1834,7 @@ function Fixtures.views(ui, client)
         end
     end
     -- The journal with some quests taken: { [id] = "active" or "ready" }.
-    local function questPage(key, id, taken, offset)
+    local function takeQuests(taken)
         return function()
             restoreJournal()
             local api = ui.core.platform.api
@@ -1652,6 +1866,11 @@ function Fixtures.views(ui, client)
                         or { { text = "Amulet of Union: 0/1", numFulfilled = 0, numRequired = 1 } }
                 end,
             }, { __index = journal })
+        end
+    end
+    local function questPage(key, id, taken, offset)
+        return function()
+            takeQuests(taken)()
             ui:navigate("dungeonQuests", nil, { key = key, quest = id })
             local view = ui.dungeonQuests
             for _ = 1, 20 do
@@ -1671,10 +1890,14 @@ function Fixtures.views(ui, client)
         { "-consegna", "maraudon", 7029, taken },
         { "-boss", "scarletLibrary", 1048, taken },
         { "-prequest", "blackrockDepths", 4003 },
+        { "-requisito", "direMaulEast", 5526 },
+        { "-requisiti", "direMaulEast" },
         { "-statue", "sunkenTemple", 3447 },
         { "-zona", "maraudon", 7067, nil, 330 },
         { "-dentro", "blackrockDepths", 3982, { [3981] = "ready" }, 330 },
         { "-prequest-fuori", "maraudon", 93404 },
+        { "-seguimi", "blackfathomDeeps", 6922, nil, 330 },
+        { "-seguimi-due", "wailingCaverns", 914, nil, 560 },
     }) do
         list[#list + 1] = {
             name = "avventure-missioni" .. case[1],
@@ -1699,9 +1922,7 @@ function Fixtures.views(ui, client)
     page("avventure-guida-boss", "dungeonGuide", { guide("maraudon", "Princess Theradras") })
     page("avventure-guida-ruoli", "dungeonGuide", {
         guide("maraudon", "Princess Theradras"),
-        function()
-            ui.dungeonGuide.scroll:SetVerticalScroll(260)
-        end,
+        "Gli altri ruoli",
     })
     page("avventure-guida-nuovo", "dungeonGuide", { guide("shapersTerrace", "Direhorn Matriarch") })
     page("avventure-guida-classic", "dungeonGuide", { guide("sunkenTemple", "Gasher") })
@@ -1713,7 +1934,7 @@ function Fixtures.views(ui, client)
     end
     page("avventure-guida-mappa", "dungeonGuide", { guide("sunkenTemple"), down(80) })
     page("avventure-guida-mappa-anello", "dungeonGuide", { guide("sunkenTemple"), down(560) })
-    page("avventure-guida-mappa-fossa", "dungeonGuide", { guide("sunkenTemple"), down(1010) })
+    page("avventure-guida-mappa-fossa", "dungeonGuide", { guide("sunkenTemple"), down(620) })
     page("avventure-guida-eranikus", "dungeonGuide", { guide("sunkenTemple", "Shade of Eranikus") })
     page("avventure-guida-eranikus-schema", "dungeonGuide", {
         guide("sunkenTemple", "Shade of Eranikus"),
@@ -1755,6 +1976,46 @@ function Fixtures.views(ui, client)
             guide("blackrockDepths"),
             drawing(index),
         })
+    end
+    -- The road with the quests of the player: { name, dungeon, drawing, journal, way chosen }.
+    for _, case in ipairs({
+        { "quartiere", "direMaulEast", 1, { [7441] = "active", [7489] = "active" } },
+        { "alzzin", "direMaulEast", 3, { [5526] = "active" } },
+        { "salto", "direMaulEast", 2, { [7463] = "active" }, "jump" },
+        { "corte", "direMaulWest", 1, { [97182] = "ready" } },
+        { "balconi", "direMaulWest", 3, { [7461] = "ready" } },
+        { "prigione", "direMaulWest", 4, { [7481] = "active", [7505] = "active", [7461] = "active" } },
+        { "halls", "direMaulNorth", 2, { [5518] = "active", [5525] = "ready" } },
+        { "prigioni", "blackrockDepths", 1, { [3981] = "ready", [4081] = "active" } },
+        { "chiave", "blackrockDepths", 2, { [3802] = "active", [4123] = "active" }, "key" },
+        { "strada", "blackrockDepths", 3, { [3907] = "active", [4024] = "active" }, "key" },
+        { "guarnigioni", "blackrockDepths", 4, { [4132] = "active", [4063] = "active" }, "emperor" },
+        { "taverna", "blackrockDepths", 5, { [4134] = "active", [4201] = "active" }, "emperor" },
+        { "trono", "blackrockDepths", 6, { [4003] = "active", [4083] = "active" }, "emperor" },
+        { "percorso", "blackrockDepths", 1, { [4003] = "active", [4081] = "active" } },
+        { "percorso-maul", "direMaulEast", 1, { [7441] = "active", [5526] = "active" }, "jump" },
+        { "maraudon", "maraudon", 1, { [7044] = "active", [7068] = "active", [7028] = "active" } },
+        { "stratholme", "stratholme", 4, { [5125] = "active", [8945] = "ready", [9017] = "active" } },
+        { "spire", "lowerBlackrockSpire", 1, { [4742] = "ready", [4867] = "ready", [4903] = "active" } },
+        { "tempio", "sunkenTemple", 1, { [3447] = "active", [3446] = "active" } },
+        { "alcaz", "alcazPrison", 3, { [96335] = "ready", [95309] = "active" } },
+        { "hyjal", "hyjalSummit", 5, { [93314] = "ready", [99600] = "ready" } },
+        { "gnomeregan", "gnomeregan", 1, { [2841] = "active", [2904] = "active", [4602] = "active" } },
+        { "gnomeregan-fine", "gnomeregan", 4, { [2841] = "active" } },
+        { "shadowfang", "shadowfangKeep", 1, { [1098] = "active", [1013] = "active" } },
+        { "thanes", "hallOfThanes", 1, { [96395] = "ready" } },
+        { "dalaran", "cityOfDalaran", 2, { [96987] = "active", [96988] = "active" } },
+    }) do
+        local name, key, index, log, route = unpack(case, 1, 5)
+        page("avventure-strada-" .. name, "dungeonGuide", {
+            takeQuests(log),
+            function()
+                ui.dungeonGuide.routes[key] = route
+            end,
+            guide(key),
+            name:find("^percorso") and down(0) or drawing(index),
+        })
+        list[#list].after = restoreJournal
     end
     for _, wing in ipairs({
         { "direMaulEast", "quartiere", "vasca", "conservatory" },
@@ -1802,7 +2063,7 @@ function Fixtures.views(ui, client)
     page("avventure-spedizioni-guida", "dungeonGuide", {
         restoreSnapshot,
         recommended,
-        "Percorso",
+        "Mappa e strada",
         expectPage("dungeonGuide"),
     })
     page("aiuto-chi-puoi-aiutare", "groups", {
@@ -1845,6 +2106,7 @@ function Fixtures.views(ui, client)
                     materials = { state = "some", id = 4304, count = 6, others = 2 },
                 },
                 { kind = "enchant", guid = guids[3], slots = { "ChestSlot", "BackSlot" }, count = 2 },
+                { kind = "bag", guid = guids[4], worn = 0, item = 10050, materials = { state = "all" } },
             }
             local function offer(slot, delta, id, index)
                 return {
@@ -1853,9 +2115,22 @@ function Fixtures.views(ui, client)
                     comparison = { slot = slot, delta = delta, item = { link = "item:" .. id .. ":0" } },
                 }
             end
-            service.offers = { offer("WristSlot", 14.5, 15077, 3), offer("HandsSlot", 9.9, 8347, 3) }
+            local bag = offer(nil, 4, 10050, 3)
+            bag.comparison.comparisonMetric, bag.comparison.deltaRaw = "capacity", 4
+            local crafted = bag.comparison.item
+            crafted.bagKind, crafted.family, crafted.transferable = "regular", 0, true
+            crafted.capacity, crafted.minLevel = 12, 0
+            service.offers = { offer("WristSlot", 14.5, 15077, 3), offer("HandsSlot", 9.9, 8347, 3), bag }
             help.alone = function()
-                return { WristSlot = { id = 35, value = 19, place = addon.L.upgradePilotSourceKinds.quest } }
+                return {
+                    WristSlot = { id = 35, value = 19, place = addon.L.upgradePilotSourceKinds.quest },
+                    bags = {
+                        id = 11845,
+                        special = "durotarBag",
+                        value = 2,
+                        place = addon.L.upgradePilotSourceKinds.quest,
+                    },
+                }
             end
             help:refresh()
         end,
@@ -1895,21 +2170,118 @@ function Fixtures.views(ui, client)
                 or nil
         end
         addon.Squads.of(core).fits[guid] = percent
-                and { state = "read", fit = { build = "warriorFury", percent = percent, gaps = gaps } }
-            or { state = index % 2 == 0 and "level" or "profile" }
+                and {
+                    state = "read",
+                    at = math.huge,
+                    fit = { build = "warriorFury", percent = percent, gaps = gaps },
+                }
+            or { state = index % 2 == 0 and "level" or "profile", at = math.huge }
+    end
+    -- The rosters of `contents`, one after the other: most of the guild is in the first
+    -- one with its evenings, four ask to come in, some said nothing. `own` is how the
+    -- player stands in it: "in", "asked" or nothing.
+    local function rosters(contents, own, officer, open)
+        return function()
+            local addon, core = Fixtures.context.runtime, ui.core
+            local Week, Codec = addon.RosterWeek, addon.RosterWire
+            local data, at = core.raidRoster:data(true), core.platform:serverTime()
+            data.words, data.rosters, data.links = {}, {}, {}
+            local today, made = Week.today(at), {}
+            for index, content in ipairs(contents) do
+                local id = Codec.id(at - (10 - index) * 86400, core.character)
+                made[index] = {
+                    id = id,
+                    changed = at - 86400,
+                    content = content,
+                    name = ({ onyxiasLair = "Onyxia", dungeon = "Dungeon del martedì" })[content]
+                        or "The Barrow Deeps",
+                    seats = content == "onyxiasLair" and { T = 2, H = 4, D = 14 } or { T = 2, H = 2, D = 6 },
+                    leads = { core.character },
+                    state = "o",
+                    decisions = {},
+                    asks = {},
+                    gone = {},
+                }
+                data.rosters[id] = made[index]
+            end
+            local roles, place = { "T", "H", "DT", "D", "D", "H", "D", "TD", "D" }, 0
+            for _, member in ipairs(core.roster.namedMembers) do
+                local me = member.guid == core.character
+                place = place + (me and 0 or 1)
+                local word = Week.new()
+                word.changed, word.week, word.rosters = at - 3600, 0, {}
+                word.roles = me and "T" or roles[place % #roles + 1]
+                if me or place % 5 ~= 0 then
+                    word.usual = place % 3 == 0 and 48 or 112
+                    if me and own == "in" or place % 4 ~= 0 and not me then
+                        Week.confirm(word, today)
+                    end
+                    if place % 6 == 1 then
+                        word.days[today + 2] = { free = true, from = 44, till = 48 }
+                    end
+                end
+                for index, roster in ipairs(made) do
+                    local asks = me and own == "asked" or not me and place > 12 and place < 17
+                    local inside = me and own == "in" or not me and not asks and place < 20
+                    if index > 1 then
+                        asks, inside = false, place % (index + 2) == 0 and not me
+                    end
+                    if asks then
+                        word.rosters[roster.id] = { left = 0, asked = at - 7200 }
+                    elseif inside then
+                        roster.decisions[member.guid] =
+                            { at = at - 7200, inside = true, role = word.roles:sub(1, 1) }
+                    end
+                end
+                data.words[member.guid] = word
+            end
+            if not own then
+                data.words[core.character] = nil
+            end
+            local view, before = ui:viewOf("goals"), core.policy.displayModerates
+            local creates = core.calendar.canCreate
+            if officer ~= nil then
+                core.policy.displayModerates = function()
+                    return officer
+                end
+                core.calendar.canCreate = function(calendar, kind, guid, preview)
+                    if guid == core.character then
+                        return officer
+                    end
+                    return creates(calendar, kind, guid, preview)
+                end
+            end
+            view:choose(nil)
+            if open then
+                open(view)
+            end
+            return function()
+                data.words, data.rosters = {}, {}
+                core.policy.displayModerates, core.calendar.canCreate = before, creates
+                if view.form then
+                    view.form.frame:Hide()
+                end
+                if view.week then
+                    view.week.open, view.proposals.open = nil, nil
+                end
+            end
+        end
     end
     -- The next raid with who signed up and how close each one is to the list.
-    local function squad(officer)
+    local function squad(officer, known, ten)
         return function()
             local addon, core = Fixtures.context.addon, ui.core
+            if known then
+                Fixtures.entries(core)
+            end
             local at, me = core.platform:serverTime(), core.character
             local event = {
                 id = ("c"):rep(16),
                 owner = me,
                 actor = me,
                 kind = "raid",
-                title = "Onyxia's Lair",
-                location = "Onyxia's Lair",
+                title = ten and "The Barrow Deeps" or "Onyxia's Lair",
+                location = ten and "The Barrow Deeps" or "Onyxia's Lair",
                 description = "",
                 created = at - 90000,
                 changed = at - 90000,
@@ -1917,15 +2289,15 @@ function Fixtures.views(ui, client)
                 start = at + 4 * 86400,
                 cutoff = at + 4 * 86400,
                 duration = 180,
-                capacity = 20,
+                capacity = ten and 10 or 20,
                 minimum = 0,
                 maximum = 0,
                 tanks = 2,
-                healers = 5,
-                damage = 13,
+                healers = ten and 2 or 5,
+                damage = ten and 6 or 13,
                 cancelled = false,
             }
-            local record, index = { current = event, responses = {}, decisions = {} }, 0
+            local record, index = { origin = event, current = event, responses = {}, decisions = {} }, 0
             for _, member in ipairs(core.roster.namedMembers) do
                 index = index + 1
                 record.responses[member.guid] = {
@@ -1944,8 +2316,15 @@ function Fixtures.views(ui, client)
             policy.displayModerates = function()
                 return officer
             end
-            ui.goals:open("guild")
-            ui.goals.refresh = function() end
+            local view = ui:viewOf("goals")
+            view:choose(nil)
+            if ten and view.squadTitle then
+                -- The squad is under the roster.
+                client.settle()
+                local _, _, _, _, top = view.squadTitle:GetPoint(1)
+                view.scroll:SetVerticalScroll(-top)
+            end
+            view.refresh = function() end
             addon.Squads.of(core).fits = {}
             policy.displayModerates = nil
             core.calendar:data(true)[key] = nil
@@ -1980,8 +2359,10 @@ function Fixtures.views(ui, client)
         api.C_Item.GetItemCount = function(id, bank)
             return bank and owned[id] == "bank" and 1 or 0
         end
-        ui.goals:open("gear")
-        ui.goals.refresh = function() end
+        core.settings.wishMode = "pre"
+        ui.bisRoad:wishesChanged()
+        ui.bisRoad:open("gear")
+        ui.bisRoad.refresh = function() end
         core.profiles.localProfile, api.C_Item.GetItemCount = read, count
         addon.Squads.of(core).fits = {}
     end
@@ -2002,10 +2383,19 @@ function Fixtures.views(ui, client)
         { 871, "Flurry Axe", 4 },
         { 13098, "Painweaver Band", 3 },
     }
-    --- `tab` of Obiettivi with the first `followed` of `count` pieces followed.
-    local function wishes(tab, count, followed, after)
+    local bearNames = {
+        [226798] = "Feralheart Pauldrons",
+        [226797] = "Feralheart Waistguard",
+        [226803] = "Feralheart Treads",
+        [16718] = "Wildheart Spaulders",
+        [16716] = "Wildheart Belt",
+        [16715] = "Wildheart Boots",
+    }
+    --- `tab` of Percorso BIS with the first `followed` of `count` pieces followed.
+    local function wishes(tab, count, followed, after, bare, pad)
         return function()
-            local addon, core = Fixtures.context.addon, ui.core
+            local addon, core = Fixtures.context.runtime, ui.core
+            local view = pad and ui.bisRoadPad or ui.bisRoad
             local at = core.platform:serverTime()
             local items, owned = {}, addon.ItemSteps.owned
             local name, quality = core.platform.api.C_Item.GetItemNameByID, addon.Theme.itemQuality
@@ -2015,11 +2405,17 @@ function Fixtures.views(ui, client)
                 real[row[1]] = row
                 items[row[1]] = { at = at - index * 600, followed = index <= followed and index or nil }
             end
+            -- `bare`: nothing of the lists is owned, as for a new character.
+            local costs = addon.PieceCosts
+            local held = costs.held
             addon.ItemSteps.owned = function(owner, id)
-                return not real[id] and owned(owner, id) or nil
+                return not bare and not real[id] and owned(owner, id) or nil
             end
+            costs.held = bare and function()
+                return 0
+            end or held
             core.platform.api.C_Item.GetItemNameByID = function(id)
-                return real[id] and real[id][2] or name and name(id)
+                return bearNames[id] or real[id] and real[id][2] or name and name(id)
             end
             addon.Theme.itemQuality = function(id)
                 return real[id] and real[id][3] or quality(id)
@@ -2035,41 +2431,220 @@ function Fixtures.views(ui, client)
             end
             core.guild.wishes = shared
             squadFit(1, core.character)
-            ui.goals:open(tab)
+            view:open(tab)
+            view:wishesChanged()
             if after then
                 after(core)
             end
             client.settle()
-            ui.goals.refresh = function() end
-            for _, view in pairs(ui.goals.wishPages) do
-                view.draw = function() end
+            view.refresh = function() end
+            for _, shown in pairs(view.pages or {}) do
+                shown.draw = function() end
             end
             core.settings.wishes, core.guild.wishes, core.settings.wishMode = nil, nil, nil
             addon.ItemSteps.owned, addon.Theme.itemQuality = owned, quality
+            costs.held = held
             core.platform.api.C_Item.GetItemNameByID = name
             addon.Squads.of(core).fits = {}
         end
     end
-    page("obiettivi-lista", "goals", { wishes("list", 13, 9) })
-    page("obiettivi-lista-vuota", "goals", { wishes("list", 0, 0) })
-    page("obiettivi-percorso", "goals", { wishes("road", 13, 9) })
-    page("obiettivi-percorso-bis", "goals", {
-        wishes("road", 13, 9, function(core)
+    -- A list of the page of the joystick, for a bear of level 60.
+    function Fixtures.bearRoad(tab)
+        wishes("todo", 0, 0, function(core)
+            local member = core.roster.members[core.character]
+            local class = member.classID
+            member.classID = 11
+            ui.bisRoadPad:chooseBuild("feralBear")
+            ui.bisRoadPad:choose(tab)
+            client.settle()
+            member.classID = class
+        end, true, true)()
+    end
+    page("bis-percorso", "bisRoad", { wishes("todo", 13, 9) })
+    page("bis-percorso-raid", "bisRoad", {
+        wishes("todo", 13, 9, function(core)
             core.settings.wishMode = "raid"
-            ui.goals:wishesChanged()
+            ui.bisRoad:wishesChanged()
         end),
     })
-    page("obiettivi-percorso-vuoto", "goals", { wishes("road", 0, 0) })
-    page("obiettivi", "goals")
-    page("obiettivi-strada", "goals", { road })
-    page("obiettivi-squadra", "goals", { squad(false) })
-    page("obiettivi-squadra-ufficiale", "goals", { squad(true) })
+    page("bis-percorso-vuoto", "bisRoad", { wishes("todo", 0, 0) })
+    for name, id in pairs({ catena = 226868, real = 272440 }) do
+        page("progressione-equipaggiamento-guida-" .. name, "upgrades", {
+            function()
+                ui.upgrades:openGuide(id)
+                client.settle()
+            end,
+        }, upgradesReady)
+    end
+    -- The reward of a chain (Thrall's Resolve): a quest to take inside a
+    -- dungeon, one in progress, the last one to hand in.
+    for name, state in pairs({
+        prendere = { done = 3982 },
+        corso = { done = 4002, [4003] = "active" },
+        consegna = { done = 4003, [4004] = "ready" },
+        -- Penelope's Rose, whose giver shows nothing; then a quest of the world.
+        nascosta = { done = 0, item = 15805 },
+        svolta = { done = 0, item = 15805, [5382] = "active" },
+    }) do
+        local saved, owned
+        page("progressione-equipaggiamento-guida-missione-" .. name, "upgrades", {
+            function()
+                local api = ui.core.platform.api
+                owned = api.C_Item.GetItemCount
+                api.C_Item.GetItemCount = function()
+                    return 0
+                end
+                saved = api.C_QuestLog
+                api.C_QuestLog = setmetatable({
+                    IsQuestFlaggedCompleted = function(quest)
+                        return quest >= 3900 and quest <= state.done
+                    end,
+                    IsOnQuest = function(quest)
+                        return state[quest] ~= nil
+                    end,
+                    ReadyForTurnIn = function(quest)
+                        return state[quest] == "ready"
+                    end,
+                    GetQuestObjectives = function()
+                        return { { type = "event", text = "Speak with Princess Moira Bronzebeard: 0/1" } }
+                    end,
+                }, { __index = saved })
+                ui.upgrades:openGuide(state.item or 12544)
+                client.settle()
+            end,
+        }, upgradesReady)
+        list[#list].after = function()
+            ui.core.platform.api.C_QuestLog = saved
+            ui.core.platform.api.C_Item.GetItemCount = owned
+        end
+    end
+    -- The road of a build that is not in play.
+    page("bis-altra-build", "bisRoad", {
+        wishes("todo", 0, 0, function(core)
+            local member = core.roster.members[core.character]
+            local class = member.classID
+            member.classID = 11
+            ui.bisRoad:chooseBuild("feralBear")
+            member.classID = class
+        end, true),
+    })
+    -- At level 56: the levels to reach between what can be done, then a level
+    -- before everything and its detail.
+    for name, level in pairs({ ordine = 56, sali = 30, ["dettaglio-livello"] = 56 }) do
+        page("bis-" .. name, "bisRoad", {
+            wishes("todo", 0, 0, function(core)
+                local member = core.roster.members[core.character]
+                local class, own = member.classID, member.level
+                member.classID, member.level = 11, level
+                ui.bisRoad:chooseBuild("feralBear")
+                if name == "dettaglio-livello" then
+                    ui.bisRoad.pages.todo:showDetail("step:level:58")
+                end
+                client.settle()
+                member.classID, member.level = class, own
+            end, true),
+        })
+    end
+    -- The detail of a card: a dungeon, the chain, the Real, a reputation.
+    for name, key in pairs({
+        dungeon = "step:lowerBlackrockSpire",
+        passi = "step:lowerBlackrockSpire",
+        catena = "errand:chain:",
+        real = "errand:reals:",
+        reputazione = "errand:standing:529",
+    }) do
+        page("bis-dettaglio-" .. name, "bisRoad", {
+            wishes("todo", 0, 0, function(core)
+                local member = core.roster.members[core.character]
+                local class = member.classID
+                member.classID = 11
+                ui.bisRoad:chooseBuild("feralBear")
+                member.classID = class
+                ui.bisRoad.pages.todo:showDetail(key)
+                if name == "passi" then
+                    client.settle()
+                    ui.bisRoad.pages.todo.detail.scroll:SetVerticalScroll(420)
+                end
+            end, true),
+        })
+    end
+    -- Below the last level, and without talents.
+    for state, name in pairs({ level = "bis-percorso-livello", build = "bis-percorso-senza-build" }) do
+        page(name, "bisRoad", {
+            wishes("todo", 0, 0, function(core)
+                local member = core.roster.members[core.character]
+                local level = member.level
+                member.level = 46
+                Fixtures.context.addon.Squads.of(core).fits[core.character] =
+                    { state = state, at = math.huge, build = state == "level" and "warriorFury" or nil }
+                ui.bisRoad:wishesChanged()
+                member.level = level
+            end),
+        })
+    end
+    local one = { "barrowDeeps" }
+    Fixtures.goals = {
+        dated = rosters({ "onyxiasLair" }, "in", true),
+        squad = squad(true),
+        ready = squad(true, false, true),
+        ten = rosters({ "barrowDeeps" }, "in", true),
+        plain = rosters({ "barrowDeeps", "dungeon" }, "in", true),
+        none = rosters({}, nil, true),
+    }
+    for _, view in ipairs({
+        { "obiettivi", rosters({}, nil, true) },
+        { "obiettivi-nessuno", rosters({}, nil, false) },
+        { "obiettivi-roster", rosters(one, nil, false) },
+        {
+            "obiettivi-roster-ufficiale",
+            rosters(one, "in", true, function(view)
+                view.proposals.open = true
+                view:refresh()
+            end),
+        },
+        {
+            "obiettivi-orari",
+            rosters(one, "asked", false, function(view)
+                view.week.open = true
+                view:refresh()
+            end),
+        },
+        { "obiettivi-tre", rosters({ "barrowDeeps", "onyxiasLair", "dungeon" }, "in", true) },
+        {
+            "obiettivi-nuovo",
+            rosters(one, "in", true, function(view)
+                view:openForm(nil)
+            end),
+        },
+        {
+            "obiettivi-modifica",
+            rosters(one, "in", true, function(view)
+                view:openForm(view.shown.roster)
+            end),
+        },
+    }) do
+        local undo
+        page(view[1], "goals", {
+            function()
+                undo = view[2]()
+            end,
+        })
+        list[#list].after = function()
+            undo()
+        end
+    end
+    page("bis-manca", "bisRoad", { road })
+    page("obiettivi-squadra", "goals", { rosters({ "onyxiasLair" }, "in", false), squad(false) })
+    page("obiettivi-squadra-ufficiale", "goals", { rosters({ "onyxiasLair" }, "in", true), squad(true) })
+    page("obiettivi-pronti", "goals", { rosters({ "barrowDeeps" }, "in", true), squad(true, false, true) })
+    page("obiettivi-entrata", "goals", { rosters({ "onyxiasLair" }, "in", true), squad(true, true) })
+    list[#list].after = Fixtures.noEntries
     -- The board of who leads the guild, with a guild larger than the fixtures'.
     local function quadro(days, change)
         return function()
-            local addon, view = Fixtures.context.addon, ui.guildBoard
+            local addon, view = Fixtures.context.addon, ui.stage and ui.guildBoardPad or ui.guildBoard
             local function member(name, class, level)
-                return { guid = name, name = name, classID = class, level = level }
+                return { guid = name, target = name, classID = class, level = level }
             end
             local people = {
                 member("Tarhan", 11, 45),
@@ -2083,9 +2658,65 @@ function Fixtures.views(ui, client)
                 member("Mokra", 7, 56),
                 member("Sharnak", 1, 51),
             }
-            local gear = {}
-            for index, share in ipairs({ -18, -11, -6, -3, -1, 2, 4, 5, 12, 15 }) do
-                gear[index] = { member = people[index], level = people[index].level, share = share }
+            local PreRaid, places = addon.PreRaid, addon.PreRaidData.slots
+            local at = Fixtures.context.core and Fixtures.context.core.platform:serverTime()
+                or view.core.platform:serverTime()
+            local function move(name, class, level, to, from, stay)
+                return {
+                    guid = name,
+                    name = name,
+                    class = class,
+                    level = level,
+                    from = at - from * 86400,
+                    to = at - to * 86400,
+                    came = stay and { at - (from + stay) * 86400, at - (to + stay) * 86400 } or nil,
+                }
+            end
+            local rows, under = {}, {}
+            for index, entry in ipairs({
+                { "Ormak", 7, "shamanRestoration", "HEALER", { 1, 2, 5, 6, 7, 12, 15 }, 61 },
+                { "Zulrin", 3, "hunterMarksman", "DAMAGER", { 1, 2, 4, 5, 10, 14 }, 66 },
+                { "Gorzak", 1, "warriorProtection", "TANK", { 9, 15, 17, 1, 16 }, 72 },
+                { "Velna", 5, "priestHoly", "HEALER", { 4, 9, 15, 17 }, 78 },
+                { "Skarn", 4, "rogueCombat", "DAMAGER", { 7, 13, 14 }, 84 },
+                { "Ismara", 8, "mageFrost", "DAMAGER", { 2 }, 93 },
+            }) do
+                local gaps = {}
+                for place, slot in ipairs(entry[5]) do
+                    gaps[place] = {
+                        slot = places[slot],
+                        id = PreRaid.piece(entry[3], places[slot]),
+                        own = place ~= 2 and PreRaid.piece("retribution", places[slot]) or nil,
+                        held = ({ "worn", "bags", "bank" })[place % 3 + 1],
+                        percent = 9,
+                    }
+                end
+                rows[index] = {
+                    member = member(entry[1], entry[2], 60),
+                    role = entry[4],
+                    percent = entry[6],
+                    gaps = gaps,
+                    need = #gaps,
+                    at = at - index * index * 5000,
+                }
+            end
+            for index, entry in ipairs({
+                { 1, 2, 5 },
+                { 2, 1, 4 },
+                { 8, 0, 4 },
+                { 3, 0, 3 },
+                { 4, 0, 2, 4 },
+                { 9, 0, 0, 3 },
+            }) do
+                local person = people[entry[1]]
+                under[index] = {
+                    member = person,
+                    level = person.level,
+                    empty = entry[2],
+                    old = entry[3],
+                    taken = entry[4],
+                    need = entry[2] + entry[3],
+                }
             end
             local data = {
                 days = days,
@@ -2103,7 +2734,17 @@ function Fixtures.views(ui, client)
                     unassigned = 2,
                     waiting = 2,
                 },
-                gear = gear,
+                gear = {
+                    rows = rows,
+                    total = 9,
+                    unknown = {
+                        { member = member("Grishka", 9, 60), reason = "pvp" },
+                        { member = member("Rukthar", 7, 60), reason = "profile" },
+                        { member = member("Brukk", 1, 60), reason = "old" },
+                    },
+                },
+                under = under,
+                help = view.board:help(rows),
                 roles = {
                     { low = 1, high = 39, TANK = 0, HEALER = 1, DAMAGER = 3 },
                     { low = 40, high = 49, TANK = 0, HEALER = 1, DAMAGER = 2 },
@@ -2117,6 +2758,18 @@ function Fixtures.views(ui, client)
                     { id = 171, count = 2, rank = 300, member = people[9] },
                     { id = 197, count = 3, rank = 300, member = people[5] },
                     { id = 165, count = 4, rank = 300, member = people[4] },
+                },
+                moves = {
+                    since = at - 90 * 86400,
+                    days = days,
+                    new = 7,
+                    stayed = 5,
+                    came = {
+                        move("Gorzak", 1, 60, 1, 1),
+                        move("Nerisse", 8, 49, 3, 5),
+                        move("Karnok", 4, 52, 6, 6),
+                    },
+                    left = { move("Vashnik", 9, 41, 2, 4, 12) },
                 },
                 watch = {
                     { key = "squad", raid = "onyxiasLair", check = "access", count = 14, total = 20 },
@@ -2135,11 +2788,25 @@ function Fixtures.views(ui, client)
             view:draw()
         end
     end
+    Fixtures.guildState = quadro(7)
     page("quadro", "guildBoard", { quadro(7) })
-    page("quadro-mese", "guildBoard", { quadro(30), "Tutti (10)" })
+    page("quadro-entrate", "guildBoard", {
+        quadro(7),
+        function()
+            ui.guildBoard.scroll:SetVerticalScroll(560)
+        end,
+    })
+    page("quadro-mese", "guildBoard", { quadro(30), "Tutti (6)" })
+    page("quadro-gildano", "guildBoard", {
+        quadro(7),
+        function()
+            ui.guildBoard.gear.rows[1]:Click()
+        end,
+    })
     page("quadro-vuoto", "guildBoard", {
         quadro(7, function(data)
-            data.gear, data.watch = {}, {}
+            data.gear = { rows = {}, unknown = {}, total = 0 }
+            data.under, data.help, data.watch = {}, {}, {}
             for _, craft in ipairs(data.crafts) do
                 craft.count, craft.rank, craft.member = 0, 0, nil
             end
@@ -2151,6 +2818,7 @@ function Fixtures.views(ui, client)
             local stage = Fixtures.recruiting(ui.core, true)
             stage.cases.recruitingPage(stage)
             stage.cases.recruitingPast(stage)
+            stage.cases.recruitingYields(stage)
             if change then
                 change(ui.core.recruiting, stage)
             end
@@ -2165,6 +2833,13 @@ function Fixtures.views(ui, client)
     end
     recruitPage("reclutamento-persone", "people")
     recruitPage("reclutamento-contatti", "contacts")
+    recruitPage("reclutamento-conversazione", "contacts", function(service)
+        for _, contact in pairs(service:contacts()) do
+            if contact.lines then
+                ui.recruiting.reading = contact
+            end
+        end
+    end)
     recruitPage("reclutamento-numeri", "numbers")
     recruitPage("reclutamento-testi", "texts")
     recruitPage("reclutamento-modifiche", "changes")
@@ -2178,33 +2853,46 @@ function Fixtures.views(ui, client)
         service:resetTexts()
         ui.recruitHud.choosing = "join"
     end)
-    local function pastCampaigns(open)
-        page(open and "quadro-campagna" or "quadro-campagne", "guildBoard", {
-            campaign("people"),
-            function()
-                ui.guildBoard.screen = "recruiting"
-                ui.guildBoard:draw()
-                local view = ui.guildBoard.recruit
-                view.open = open and ui.core.recruiting:pastList()[1] or nil
-                view:refresh()
-            end,
-        })
+    local function pastCampaigns(open, screen)
+        page(
+            screen and "quadro-rendimento" or open and "quadro-campagna" or "quadro-campagne",
+            "guildBoard",
+            {
+                campaign("people"),
+                function()
+                    ui.guildBoard.screen = "recruiting"
+                    ui.guildBoard:draw()
+                    local view = ui.guildBoard.recruit
+                    view.open = open and ui.core.recruiting:pastList()[1] or nil
+                    view.screen = screen or "list"
+                    view:refresh()
+                end,
+            }
+        )
         list[#list].after = Fixtures.recruitingOver(ui)
     end
     pastCampaigns(false)
     pastCampaigns(true)
+    pastCampaigns(false, "yield")
     local function cerca(text)
         return function()
             local view = ui.search
             view.field:SetText(text)
+            view:draw()
             for _ = 1, 60 do
                 view.index:advance()
             end
+            -- The group finder of the previews knows four dungeons only.
+            view.index:expedition("upperBlackrockSpire")
+            view.index.expeditions.upperBlackrockSpire = { id = 105, name = "Upper Blackrock Spire" }
             view:draw()
         end
     end
     page("cerca", "search")
     page("cerca-risultati", "search", { cerca("ma") })
+    page("cerca-dungeon", "search", { cerca("ubrs") })
+    page("cerca-sigla", "search", { cerca("sm") })
+    page("cerca-capitolo", "search", { cerca("talenti") })
     page("cerca-nulla", "search", { cerca("qwzx") })
     page("avventure-gruppi", "groups")
     local function scholomance()
@@ -2237,10 +2925,10 @@ function Fixtures.views(ui, client)
         end,
     })
     page("avventure-gruppi-dungeon", "groups", { "Dungeon" })
-    page("avventure-gruppi-dettaglio", "groups", { "Aiuto per quest", "Legends of Maraudon" })
+    page("avventure-gruppi-dettaglio", "groups", { "Aiuto per missioni", "Legends of Maraudon" })
     page("avventure-gruppi-dettaglio-dungeon", "groups", { scholomance })
     page("avventure-gruppi-nuova", "groups", { "Crea un gruppo", "Missioni in gruppo" })
-    page("avventure-gruppi-nuova-aiuto", "groups", { "Crea un gruppo", "Aiuto per quest" })
+    page("avventure-gruppi-nuova-aiuto", "groups", { "Crea un gruppo", "Aiuto per missioni" })
     page("avventure-gruppi-nuova-dungeon", "groups", {
         "Crea un gruppo",
         function()
@@ -2271,7 +2959,7 @@ function Fixtures.views(ui, client)
     })
     page("avventure-gruppi-missioni-aiuto", "groups", {
         "Crea un gruppo",
-        "Aiuto per quest",
+        "Aiuto per missioni",
         "Scegli una missione dal diario",
     })
     page("avventure-gruppi-nuova-campi", "groups", { "Crea un gruppo", "Campi di battaglia" })
@@ -2328,7 +3016,7 @@ function Fixtures.views(ui, client)
             for name, value in pairs(changes) do
                 event[name] = value
             end
-            local record = { current = event, responses = {}, decisions = {} }
+            local record = { origin = event, current = event, responses = {}, decisions = {} }
             local function respond(guid, status, role, since)
                 record.responses[guid] =
                     { actor = guid, status = status, role = role, at = at - since, revision = 1 }
@@ -2349,6 +3037,7 @@ function Fixtures.views(ui, client)
             end)
         end
     end
+    Fixtures.gathering = gathering
     -- Its page, that stays as it is drawn.
     local function opened(key, finish)
         ui.calendar:openEvent(key)
@@ -2383,6 +3072,208 @@ function Fixtures.views(ui, client)
     local party =
         { kind = "social", title = "Festa in taverna", tanks = 0, healers = 0, damage = 0, capacity = 40 }
     page("evento-festa", "calendar", { gathering(party, "DDDDDDDDDD", nil, opened) })
+    -- The loot of a raid: who has reserved what, and the rules of who organizes.
+    local function reserves(screen, options)
+        options = options or {}
+        return gathering(
+            { title = options.title or "The Barrow Deeps", location = options.title or "The Barrow Deeps" },
+            "THHDDDDDD",
+            options.answer ~= "" and (options.answer or "CD") or nil,
+            function(key, finish)
+                local view, core = ui:pageView("calendar"), ui.core
+                local at, record = core.platform:serverTime(), core.calendar:data()[key]
+                local event, addon = record.current, Fixtures.context.addon
+                if options.mine then
+                    event.owner, event.actor = core.character, core.character
+                end
+                if options.near then
+                    event.start, event.cutoff = at + 600, at + 300
+                    event.changed = at - 90000
+                end
+                local loot = {}
+                record.loot = loot
+                if not options.empty then
+                    loot.S = {
+                        slot = "S",
+                        actor = event.owner,
+                        at = at - 80000,
+                        revision = 1,
+                        raid = options.raid or "barrowDeeps",
+                    }
+                    loot.S.hidden, loot.S.count = options.hidden, options.count
+                    local best, people = view:bestPieces(), {}
+                    local wanted, others = {}, {}
+                    for _, id in ipairs(addon.DungeonCatalogue.lootGroups("barrowDeeps").items) do
+                        table.insert(best[id] and best[id] ~= "pre" and wanted or others, id)
+                    end
+                    for guid in pairs(record.responses) do
+                        people[#people + 1] = guid
+                    end
+                    table.sort(people)
+                    for index, guid in ipairs(people) do
+                        local items = { wanted[index % 3 + 1] or others[index], others[index * 7] }
+                        if index % 4 ~= 0 or guid == core.character then
+                            if guid == core.character then
+                                items = options.free and {}
+                                    or { wanted[1], options.free == nil and others[14] or nil }
+                            end
+                            loot["V" .. guid] = {
+                                slot = "V" .. guid,
+                                target = guid,
+                                actor = guid,
+                                at = at - 7000,
+                                revision = 1,
+                                items = items,
+                            }
+                        end
+                    end
+                    for index, reason in ipairs({ "L", "T" }) do
+                        local id = others[#others - index * 3]
+                        loot["H" .. id] = {
+                            slot = "H" .. id,
+                            item = id,
+                            reason = reason,
+                            actor = event.owner,
+                            at = at - 70000,
+                            revision = 1,
+                        }
+                        loot["N" .. id] = index == 2
+                                and {
+                                    slot = "N" .. id,
+                                    piece = id,
+                                    heir = people[2],
+                                    actor = event.owner,
+                                    at = at - 69000,
+                                    revision = 1,
+                                }
+                            or nil
+                    end
+                end
+                view.key = key
+                if options.home then
+                    -- Made here when no page of the calendar came before.
+                    view.pane:Hide()
+                    ui.dashboard:refresh(true)
+                    ui.dashboard.refresh = function() end
+                    return finish()
+                end
+                view.reserveFor = options.other and event.owner or nil
+                view.screen, view.message = screen, nil
+                view:refresh()
+                if options.filter then
+                    view.reserveFilter = options.filter
+                end
+                client.settle()
+                view:refresh()
+                if options.after then
+                    options.after(view)
+                end
+                view.refresh = function() end
+                finish()
+            end
+        )
+    end
+    -- What the evening was, once it is over.
+    local function evening(options)
+        local title = options.title or "The Barrow Deeps"
+        return gathering({ title = title, location = title }, "TTHHHDDDD", "CD", function(key, finish)
+            local view = ui:pageView("calendar")
+            Fixtures.pastEvening(ui.core, key, options)
+            view.key, view.screen, view.message = key, "report", nil
+            view:refresh()
+            client.settle()
+            view:refresh()
+            view.refresh = function() end
+            Fixtures.noEvening(ui.core)
+            finish()
+        end)
+    end
+    page("raid-resoconto", "calendar", { evening({ mine = true }) })
+    page("raid-resoconto-assente", "calendar", { evening({ away = true }) })
+    page("raid-resoconto-onyxia", "calendar", { evening({ title = "Onyxia's Lair", raid = "onyxiasLair" }) })
+    -- Half an hour before: what the player has along, and who comes for who organizes.
+    local function before(screen, options)
+        local title = "The Barrow Deeps"
+        return gathering({ title = title, location = title }, "TTHHHDDDD", "CD", function(key, finish)
+            local view = ui:pageView("calendar")
+            Fixtures.hourBefore(ui.core, key, options)
+            view.key, view.screen, view.message = key, screen, nil
+            view:refresh()
+            client.settle()
+            view:refresh()
+            view.refresh = function() end
+            Fixtures.noHourBefore(ui.core)
+            finish()
+        end)
+    end
+    page("raid-prima", "calendar", { before("detail", {}) })
+    page("raid-prima-rotto", "calendar", { before("detail", { broken = true }) })
+    page("raid-prima-chi", "calendar", { before("lineup", { mine = true }) })
+    page("raid-prima-membro", "calendar", { before("lineup", {}) })
+    page("raid-soft-reserve", "calendar", { reserves("reserves", { free = false }) })
+    page("raid-soft-reserve-bottino", "calendar", { reserves("reserves", { filter = "all" }) })
+    page(
+        "raid-soft-reserve-prenotati",
+        "calendar",
+        { reserves("reserves", { filter = "taken", hidden = true }) }
+    )
+    page("raid-soft-reserve-chiuse", "calendar", { reserves("reserves", { near = true, filter = "taken" }) })
+    page("raid-soft-reserve-nessun-raid", "calendar", { reserves("reserves", { empty = true }) })
+    page("raid-soft-reserve-altro", "calendar", { reserves("reserves", { mine = true, other = true }) })
+    page("raid-regole", "calendar", { reserves("rules", { mine = true }) })
+    page("raid-regole-vuote", "calendar", { reserves("rules", { mine = true, empty = true }) })
+    page("raid-evento-con-reserve", "calendar", { reserves("detail", { mine = true }) })
+    -- Before the raid, under the answer.
+    page("raid-prima-senza-risposta", "calendar", { reserves("detail", { answer = "" }) })
+    page("raid-prima-da-scegliere", "calendar", { reserves("detail", { free = true }) })
+    page("raid-prima-in-riserva", "calendar", { reserves("detail", { free = true, answer = "RD" }) })
+    page("raid-prima-chiuse", "calendar", { reserves("detail", { near = true }) })
+    page("raid-prima-onyxia", "calendar", {
+        reserves("detail", { free = true, title = "Onyxia's Lair", raid = "onyxiasLair" }),
+    })
+    page("raid-prima-in-fondo", "calendar", {
+        reserves("detail", {
+            free = true,
+            title = "Onyxia's Lair",
+            raid = "onyxiasLair",
+            after = function(view)
+                view.answerScroll:SetVerticalScroll(300)
+            end,
+        }),
+    })
+    page("home-soft-reserve", "overview", { reserves("detail", { free = true, home = true }) })
+    page("raid-nuovo-evento", "calendar", {
+        function()
+            ui.calendar:plan("barrowDeeps")
+        end,
+    })
+    -- The form with a dungeon, and with all that is under "Altre opzioni".
+    page("evento-dungeon", "calendar", {
+        function()
+            ui.calendar:plan("maraudon")
+        end,
+    })
+    page("evento-dungeon-opzioni", "calendar", {
+        function()
+            ui.calendar:plan("maraudon")
+            local form = ui.calendar.form
+            form.more, form.patternIndex, form.customCutoff = true, 1, true
+            form:refresh()
+            form.main.scroll:SetVerticalScroll(260)
+        end,
+    })
+    page("evento-dalla-pagina-del-dungeon", "activities", {
+        function()
+            ui:navigate("activities", nil, { dungeonKey = "maraudon" })
+        end,
+    })
+    page("evento-sociale", "calendar", {
+        function()
+            ui.calendar:openForm()
+            ui.calendar.form:chooseKind("social")
+            ui.calendar.form:refresh()
+        end,
+    })
     page("evento-annullato", "calendar", { gathering({ cancelled = true }, "THD", "CT", opened) })
     -- The agenda with a raid that needs people, one the player comes to and one
     -- where the seats are over.
@@ -2420,6 +3311,102 @@ function Fixtures.views(ui, client)
             finish()
         end),
     })
+    -- Panoramica of who follows nothing in a guild where nothing goes on, and
+    -- before the first reading has anything to propose.
+    local function bareHome(followed, reading)
+        return function()
+            local core, home = ui.core, ui.dashboard
+            local kept = {}
+            local function replace(object, key, value)
+                kept[#kept + 1] = { object, key, rawget(object, key) }
+                object[key] = value
+            end
+            replace(core.settings, "followed", { [core.character] = followed })
+            replace(home, "gather", function()
+                return { available = {}, working = 0, events = {}, signals = {}, groups = {}, crafted = {} }
+            end)
+            replace(core.announcements, "list", function()
+                return {}
+            end)
+            replace(home, "drawWaiting", function(_, _, top)
+                for _, row in ipairs(home.waiting or {}) do
+                    row:Hide()
+                end
+                return top
+            end)
+            if reading then
+                replace(home.guides, "advice", function()
+                    return {}
+                end)
+                replace(home.guides, "automatic", function()
+                    return {}
+                end)
+                replace(core.activities, "snapshot", function()
+                    return nil, true
+                end)
+            end
+            -- The view before may have stopped the page.
+            home.refresh = nil
+            home:refresh(true)
+            home.refresh = function() end
+            for _, entry in ipairs(kept) do
+                entry[1][entry[2]] = entry[3]
+            end
+        end
+    end
+    page("home-in-lettura", "overview", { bareHome(nil, true) })
+    -- A character of level 24 with the addon just installed.
+    page("home-primi-passi", "overview", {
+        function()
+            local core = ui.core
+            local record, zone = core.private:record(), 1442
+            local snapshot = core.activities:snapshot()
+            local inventory, bank = record.farmInventory, record.bank
+            local level, snapshotOf = core.groups.level, core.activities.snapshot
+            local steps, api = core.settings.firstSteps, core.platform.api
+            local unitXP, unitMax = api.UnitXP, api.UnitXPMax
+            record.farmInventory, record.bank = nil, nil
+            local discord = core.discord
+            core.discord = setmetatable({
+                ownName = function()
+                    return ""
+                end,
+            }, { __index = discord })
+            core.settings.firstSteps = {}
+            core.groups.level = function()
+                return 24
+            end
+            api.UnitXP, api.UnitXPMax =
+                function()
+                    return 70
+                end, function()
+                    return 100
+                end
+            local low = setmetatable({
+                dungeons = {},
+                zones = {
+                    {
+                        kind = "zone",
+                        id = zone,
+                        map = zone,
+                        name = "Stonetalon Mountains",
+                        low = 15,
+                        high = 27,
+                        potential = 15,
+                    },
+                },
+            }, { __index = snapshot })
+            core.activities.snapshot = function()
+                return low
+            end
+            bareHome({})()
+            core.activities.snapshot, core.groups.level = snapshotOf, level
+            core.discord = discord
+            core.settings.firstSteps, api.UnitXP, api.UnitXPMax = steps, unitXP, unitMax
+            record.farmInventory, record.bank = inventory, bank
+        end,
+    })
+    page("home-vuota", "overview", { bareHome({}) })
     -- Competizioni and Tornei open the one race in progress first; the list
     -- is one "Indietro" away.
     page("eventi-competizioni", "competitions")
@@ -2476,7 +3463,37 @@ function Fixtures.views(ui, client)
     page("notifiche", "notifications")
     page("notifiche-lette", "notifications", { "?Segna tutte come lette", "?Segna lette" })
     page("notifiche-preferenze", "notificationSettings")
+    -- This client plays every sound of the game.
+    ui.core.platform.api.SOUNDKIT = setmetatable({}, {
+        __index = function()
+            return 1
+        end,
+    })
+    page("impostazioni-suoni", "sounds")
+    page("impostazioni-suoni-spenti", "sounds", {
+        function()
+            ui.sounds.all:Click()
+        end,
+    })
     page("impostazioni-opzioni", "options")
+    page("impostazioni-opzioni-tasto", "options", {
+        function()
+            ui.options.shortcut:listen()
+        end,
+    })
+    page("impostazioni-opzioni-tasto-occupato", "options", {
+        function()
+            local env, control = Fixtures.context.env or _G, ui.options.shortcut
+            local action = env.GetBindingAction
+            env.GetBindingAction = function()
+                return "OPENALLBAGS"
+            end
+            env.BINDING_NAME_OPENALLBAGS = "Apri tutte le borse"
+            control:listen()
+            control:press("B")
+            env.GetBindingAction = action
+        end,
+    })
     -- Resizing from the page itself keeps the options on screen.
     page("impostazioni-opzioni-compatta", "options", { "Grande", "Compatta" })
     page("impostazioni-opzioni-grande", "options", { "Compatta", "Grande" })
@@ -2506,7 +3523,7 @@ function Fixtures.views(ui, client)
             client.tick(1)
         end
     end
-    -- The mark of the pre-raid list, on the choice and in its row.
+    -- The mark of the pre-raid list, on a choice still to get and in its row.
     page("progressione-equipaggiamento-bis", "upgrades", {
         function()
             local board = ui.upgrades.board
@@ -2514,9 +3531,9 @@ function Fixtures.views(ui, client)
             for _, choice in ipairs(row.choices) do
                 choice.bis = nil
             end
-            row.choices[1].bis, row.choices[2].bis = "raid", "both"
+            row.choices[1].bis, row.choices[3].bis = "raid", "pre"
             board:select("BackSlot")
-            board.picked, board.pickedID = row.choices[2].link, row.choices[2].id
+            board.picked, board.pickedID = row.choices[3].link, row.choices[3].id
             board:render()
         end,
     }, upgradesReady)
@@ -2541,7 +3558,7 @@ function Fixtures.views(ui, client)
             end
         end,
         chooseProfile,
-        "Altri elenchi",
+        "Tutte le migliorie",
         "Per slot",
         function()
             local view, headings = ui.upgrades, 0
@@ -2844,6 +3861,10 @@ local journal = {
     { 2605, "The Thirsty Goblin", 49, 1446, xp = 5000 },
     { header = "The Hinterlands" },
     { 7840, "Lard Lost His Lunch", 49, 1425, xp = 5100 },
+    { header = "Blackmaw Hold" },
+    { 97198, "Blackmaw Magic", 57, 0, ready = true, xp = 16100 },
+    { header = "Blackrock Spire" },
+    { 4981, "Operative Bijou", 59, 0, ready = true, xp = 11850 },
     { header = "Hillsbrad Foothills" },
     { 544, "Prison Break In", 35, 1424 },
 }
@@ -2891,6 +3912,7 @@ local mapNames = {
     [1446] = "Tanaris",
     [1448] = "Felwood",
     [1449] = "Un'Goro Crater",
+    [1412] = "Mulgore",
     [1454] = "Orgrimmar",
     [1456] = "Thunder Bluff",
     [1458] = "Undercity",
@@ -3250,8 +4272,9 @@ function Fixtures.views(ui, client)
         reset()
     end, window)
     -- Other professions of this character for one view, and the one shown.
-    local function profession(name, skills, shown, recipes, prices, guided)
+    local function profession(name, skills, shown, recipes, prices, guided, held)
         local profile, saved
+        local items, itemCount = core.platform.api.C_Item, nil
         derived(name, function()
             profile = core.profiles:localProfile(core.character)
             saved = profile.professions
@@ -3262,6 +4285,12 @@ function Fixtures.views(ui, client)
                         and recipes[skill.id]
                         and { rank = skill.rank, maximum = skill.maximum, recipes = recipes[skill.id] }
                     or captures[skill.id]
+            end
+            itemCount = items.GetItemCount
+            if held then
+                items.GetItemCount = function(id)
+                    return held[id] or 0
+                end
             end
             Fixtures.prices(core, prices)
             reread()
@@ -3274,7 +4303,7 @@ function Fixtures.views(ui, client)
             if guided then
                 reset()
             end
-            profile.professions = saved
+            profile.professions, items.GetItemCount = saved, itemCount
             for id in pairs(recipes or {}) do
                 core.activities:professionCaptures()[id] = nil
             end
@@ -3318,11 +4347,19 @@ function Fixtures.views(ui, client)
     profession("guidami-erbalismo-grado", { full }, 182, nil, nil, true)
     local smith = { id = 164, name = "Forgiatura", rank = 130, maximum = 150 }
     profession("guidami-forgiatura", { smith }, 164, nil, nil, true)
+    -- All the materials are here: where the anvil is, and how to light a fire.
+    local axes = { [164] = { food(2741, "Bronze Axe", 2849, { { 2841, 7 }, { 2880, 4 }, { 2319, 1 } }) } }
+    local bars = { [2841] = 200, [2880] = 200, [2319] = 200 }
+    profession("guidami-incudine", { smith }, 164, axes, nil, true, bars)
+    local fuel = { [12184] = 60, [2692] = 60, [8365] = 60, [4470] = 3, [4471] = 1 }
+    profession("guidami-fuoco", { cooking }, 185, meals, markets, true, fuel)
     -- A crafting profession with the one that gathers for it.
     local miner = { id = 186, name = "Estrazione", rank = 104, maximum = 150 }
     local joined = { { id = 164, name = "Forgiatura", rank = 75, maximum = 150 }, miner }
     local ores = { [2770] = { 40, 900 }, [2771] = { 70, 900 }, [2840] = { 55, 900 } }
     profession("progressione-professioni-forgiatura-estrazione", joined, 164, nil, ores)
+    local gears = { { id = 202, name = "Ingegneria", rank = 105, maximum = 150 }, miner }
+    profession("progressione-professioni-ingegneria-estrazione", gears, 202, nil, ores)
     local low = {
         { id = 164, name = "Forgiatura", rank = 12, maximum = 75 },
         { id = 186, name = "Estrazione", rank = 12, maximum = 75 },
@@ -3616,6 +4653,247 @@ function Fixtures.views(ui, client)
     return list
 end
 
+-- Professioni › Specializzazione: each profession with a choice, at different
+-- points of it, and two without.
+local specializationViews = Fixtures.views
+function Fixtures.views(ui, client)
+    local list = specializationViews(ui, client)
+    local core = ui.core
+    local api = core.platform.api
+    -- The names of what the quests ask for, which the client here does not have.
+    local itemNames, addon = {}, Fixtures.context.addon
+    for id, text in pairs(addon.SpecializationData.materials) do
+        itemNames[id] = text
+    end
+    for _, path in pairs(addon.SpecializationData.paths) do
+        for _, group in ipairs({ path, path.plans or {} }) do
+            for _, quest in ipairs(group) do
+                for _, need in ipairs(quest.needs or {}) do
+                    itemNames[need.item] = need.name
+                end
+            end
+        end
+    end
+    -- `state` = { done = { quest = true }, taken = { quest = true }, held = { item =
+    -- count }, spells = { spell = true }, follow = the chosen one, buy = true,
+    -- recipes = { spell = true } known, unread = true for recipes never read }.
+    local function specialization(name, rows, state)
+        local saved = {}
+        local view
+        list[#list + 1] = {
+            name = name,
+            page = "rewardRecipeMaterials",
+            -- `guided`: the window of Guidami in the place of the page.
+            root = state.guided and not state.ranks and function()
+                return ui.guidamiObjective
+            end or nil,
+            open = function()
+                if not ui.frame:IsShown() then
+                    ui:show()
+                end
+                ui:navigate("rewardRecipeMaterials")
+                view = ui.rewardRecipeMaterials
+                local profile = core.profiles:localProfile(core.character)
+                saved.professions, saved.log, saved.count, saved.book, saved.settings =
+                    profile.professions,
+                    api.C_QuestLog,
+                    api.C_Item.GetItemCount,
+                    api.C_SpellBook,
+                    core.settings.specializations
+                profile.professions = { values = rows }
+                api.C_QuestLog = setmetatable({
+                    IsQuestFlaggedCompleted = function(id)
+                        return state.done ~= nil and state.done[id] == true
+                    end,
+                    IsOnQuest = function(id)
+                        return state.taken ~= nil and state.taken[id] == true
+                    end,
+                }, { __index = saved.log })
+                saved.name = api.C_Item.GetItemNameByID
+                api.C_Item.GetItemNameByID = function(id)
+                    return itemNames[id] or saved.name(id)
+                end
+                api.C_Item.GetItemCount = function(id)
+                    return state.held and state.held[id] or 0
+                end
+                api.C_SpellBook = setmetatable({
+                    IsSpellKnown = function(id)
+                        return state.spells ~= nil and state.spells[id] == true
+                    end,
+                }, { __index = saved.book })
+                saved.enum = api.Enum
+                api.Enum = setmetatable({ SpellBookSpellBank = { Player = 0 } }, { __index = saved.enum })
+                core.settings.specializations = { [core.character] = { buy = state.buy } }
+                core.recipes.learning = function(_, recipe)
+                    if not state.unread then
+                        return state.recipes ~= nil and state.recipes[recipe.spell] == true
+                    end
+                end
+                if state.class then
+                    local member = core.roster.members[core.character]
+                    saved.class, saved.level = member.classID, member.level
+                    member.classID, member.level = state.class, state.level
+                    core.profiles.scoringProfile = function()
+                        return { combat = { role = "TANK" } }
+                    end
+                end
+                if state.follow then
+                    addon.Specializations.follow(core, state.follow)
+                end
+                view:showSkill(rows[1].id)
+                view:openChapter(2)
+                if state.choosing then
+                    view.specialization.choosing = true
+                    view:layout()
+                end
+                if state.guided then
+                    view:setGuidamiActive(true, true)
+                    if not state.ranks then
+                        ui:toggle()
+                    end
+                end
+                if state.ranks then
+                    -- As before its first opening, unless a path is followed.
+                    core.settings.specializations[core.character].opened = nil
+                    view:openChapter(1)
+                elseif state.cards then
+                    core.settings.specializations[core.character].opened = nil
+                    view:openSkill(nil)
+                end
+                client.settle()
+            end,
+            after = function()
+                core.recipes.learning = nil
+                core.profiles:localProfile(core.character).professions = saved.professions
+                api.C_QuestLog, api.C_Item.GetItemCount, api.C_SpellBook = saved.log, saved.count, saved.book
+                core.settings.specializations = saved.settings
+                if state.class then
+                    local member = core.roster.members[core.character]
+                    member.classID, member.level = saved.class, saved.level
+                    core.profiles.scoringProfile = nil
+                end
+                if state.guided then
+                    view:setGuidamiActive(false)
+                    ui:show()
+                end
+                view.specialization.choosing = nil
+                api.C_Item.GetItemNameByID, api.Enum = saved.name, saved.enum
+                view.selectedSkill, view.chapter = nil, nil
+                view:refresh(true)
+                client.settle()
+            end,
+        }
+    end
+    local function row(id, name, rank)
+        return { slot = 1, id = id, name = name, rank = rank, maximum = 300 }
+    end
+    local smith, tanner = row(164, "Forgiatura", 232), row(165, "Conciatura", 240)
+    local taken = { [5302] = true }
+    specialization(
+        "progressione-professioni-specializzazione",
+        { smith },
+        { taken = taken, held = { [3853] = 4, [3855] = 1 }, follow = "weaponsmith" }
+    )
+    specialization(
+        "progressione-professioni-specializzazione-ordini",
+        { smith },
+        { taken = taken, held = { [3853] = 4, [3855] = 1 }, follow = "weaponsmith", buy = true }
+    )
+    -- A Druid who has done the seven quests before the last one of Tribal.
+    local wild = { [2854] = true, [2856] = true, [2857] = true, [2855] = true, [2858] = true }
+    wild[2859], wild[2860] = true, true
+    local hides = { row(165, "Conciatura", 284), row(393, "Scuoiatura", 300) }
+    for name, more in pairs({
+        scegli = {},
+        scelta = { follow = "tribal" },
+        cambia = { follow = "tribal", choosing = true },
+        guidami = { follow = "tribal", guided = true },
+    }) do
+        more.class, more.level, more.done = 11, 57, wild
+        specialization("progressione-professioni-specializzazione-" .. name, hides, more)
+    end
+    -- Guidami with a recipe to get, pieces to make and an enemy to look for.
+    for name, state in pairs({
+        ricetta = { taken = taken, held = { [3853] = 4, [3855] = 1 }, follow = "weaponsmith" },
+        leggi = { taken = taken, follow = "weaponsmith", unread = true },
+        crea = {
+            taken = taken,
+            held = { [3853] = 1, [3859] = 20 },
+            follow = "weaponsmith",
+            recipes = { [3496] = true },
+        },
+        -- The chapter of the ranks says what comes first.
+        salire = { taken = taken, follow = "weaponsmith", ranks = true },
+        ordine = { taken = taken, held = { [3853] = 4, [3855] = 1 }, follow = "weaponsmith", buy = true },
+    }) do
+        state.guided = true
+        specialization("progressione-professioni-specializzazione-guidami-" .. name, { smith }, state)
+    end
+    specialization(
+        "progressione-professioni-specializzazione-guidami-raccogli",
+        { smith, row(186, "Estrazione", 250) },
+        {
+            follow = "armorsmith",
+            done = { [2756] = true, [2757] = true, [2760] = true },
+            taken = { [2761] = true },
+            held = { [3860] = 25 },
+            guided = true,
+        }
+    )
+    specialization(
+        "progressione-professioni-specializzazione-guidami-nemici",
+        { tanner },
+        { follow = "elemental", taken = { [5146] = true }, held = { [7077] = 2, [7079] = 1 }, guided = true }
+    )
+    -- The rank just reached: the chapter blinks, and so does the card.
+    specialization("progressione-professioni-specializzazione-sbloccata", hides, { ranks = true })
+    specialization("progressione-professioni-specializzazione-sbloccata-elenco", hides, { cards = true })
+    -- Nothing begun yet, with a special quest under the choice.
+    specialization(
+        "progressione-professioni-specializzazione-inizio",
+        { smith, row(186, "Estrazione", 250) },
+        {}
+    )
+    -- From one way of the smiths to a mastery of the other.
+    specialization(
+        "progressione-professioni-specializzazione-cambio",
+        { row(164, "Forgiatura", 275) },
+        { follow = "weaponsmith", done = { [5301] = true }, spells = { [9788] = true } }
+    )
+    specialization(
+        "progressione-professioni-specializzazione-armature",
+        { smith, row(186, "Estrazione", 250) },
+        {
+            follow = "armorsmith",
+            done = { [2756] = true, [2757] = true, [2760] = true, [2761] = true },
+            held = { [3860] = 25 },
+        }
+    )
+    specialization(
+        "progressione-professioni-specializzazione-maestria",
+        { row(164, "Forgiatura", 275) },
+        { done = { [5302] = true }, spells = { [9787] = true } }
+    )
+    specialization(
+        "progressione-professioni-specializzazione-cuoio",
+        { tanner },
+        { follow = "elemental", held = { [7077] = 2, [7079] = 1 } }
+    )
+    specialization("progressione-professioni-specializzazione-esclusa", { tanner }, {
+        follow = "dragonscale",
+        done = { [5146] = true },
+        spells = { [10658] = true },
+    })
+    specialization(
+        "progressione-professioni-specializzazione-ingegneria",
+        { row(202, "Ingegneria", 210) },
+        { follow = "gnomish" }
+    )
+    specialization("progressione-professioni-specializzazione-nessuna", { row(171, "Alchimia", 210) }, {})
+    specialization("progressione-professioni-specializzazione-sartoria", { row(197, "Sartoria", 240) }, {})
+    return list
+end
+
 -- Professioni: the leveling routes of the crafting professions, on a step
 -- learned from a trainer, one from a vendor and the disenchanting one.
 local routeViews = Fixtures.views
@@ -3664,6 +4942,25 @@ function Fixtures.views(ui, client)
         { [785] = { 340, 210 }, [2450] = { 505, 12 }, [3371] = { 60, 400 } }
     )
     route("progressione-professioni-sartoria", 197, "Sartoria", 262, 300)
+    -- Everything that a click opens, open.
+    route("progressione-professioni-aperta", 197, "Sartoria", 262, 300)
+    local opened = list[#list]
+    local plain, over = opened.open, opened.after
+    local function toggle()
+        local board = ui.rewardRecipeMaterials.board
+        for _, control in ipairs({ board.steps[1], board.why, board.routeToggle }) do
+            control:GetScript("OnClick")(control)
+        end
+        client.settle()
+    end
+    opened.open = function()
+        plain()
+        toggle()
+    end
+    opened.after = function()
+        toggle()
+        over()
+    end
     route("progressione-professioni-incantamento", 333, "Incantamento", 8, 75)
     return list
 end
@@ -3715,7 +5012,8 @@ function Fixtures.views(ui, client)
                 key = Fixtures.context.addon.CompetitionModel.key(event)
                 local function score(target, delta, rule)
                     local sequence = #record.ledger + 1
-                    record.players[target] = record.players[target] or { at = at - 1000, team = 0 }
+                    record.players[target] = record.players[target]
+                        or { at = at - 1000, team = 0, revision = 1 }
                     local id = ("%016x"):format(sequence)
                     record.ledger[sequence] = { id = id, target = target, delta = delta, rule = rule }
                     record.index[id], record.head = sequence, sequence
@@ -3777,8 +5075,9 @@ function Fixtures.views(ui, client)
             end,
             after = function()
                 walk:record().dungeonWalk = nil
-                walk:saved().collapsed = nil
+                walk:saved().collapsed, walk:saved().whole = nil, nil
                 walk:saved().width, walk:saved().clear, walk.tunes = nil, nil, nil
+                walk:saved().height, walk:saved().unmapped, walk.grown = nil, nil, nil
                 walk:leave()
                 ui:show()
                 client.settle()
@@ -3830,6 +5129,56 @@ function Fixtures.views(ui, client)
             walk:refresh()
         end)
     end
+    -- The window in the sizes that the player may give it: on the way, at a boss with the
+    -- most to say, and with the map put away.
+    for _, look in ipairs({
+        { "alta", 264 },
+        { "larga", 460, 200 },
+        { "bassa", 264, 190 },
+        { "media", 264, 320 },
+        { "minima", 232, 136 },
+        { "stesa", 720, 300 },
+        { "bassa-mappa", 264, 190, "grown" },
+        { "alta-senza", 264, nil, "unmapped" },
+    }) do
+        local function size()
+            walk:resize(look[2], look[3])
+            walk:saved().unmapped = look[4] == "unmapped" or nil
+            walk.grown = look[4] == "grown" and walk.plan.step or nil
+            walk:refresh()
+        end
+        key = "blackrockDepths"
+        moment("misura-strada-" .. look[1], "Detention Block", 0, function()
+            walk:choose("emperor")
+            size()
+        end)
+        moment("misura-boss-" .. look[1], "The Imperial Seat", 0, function()
+            walk:choose("emperor")
+            walk:pulled(2790)
+            size()
+        end)
+        key = "sunkenTemple"
+        moment("misura-arrivo-" .. look[1], "Lair of the Chosen", 2, size)
+    end
+    -- Every step of the Spire, whose floors lie one over the other.
+    key = "lowerBlackrockSpire"
+    for steps = 0, 6 do
+        for _, look in ipairs({ { "larga", 460, 200 }, { "alta" } }) do
+            moment(
+                ("spire-%d-%s"):format(steps, look[1]),
+                steps > 0 and "Hordemar City" or "",
+                steps,
+                function()
+                    walk:resize(look[2], look[3])
+                end
+            )
+        end
+    end
+    key = "upperBlackrockSpire"
+    moment("spire-alta-larga", "", 0, function()
+        walk:resize(460, 200)
+    end)
+    key = "sunkenTemple"
     moment("ingresso-piani", "", 0, function()
         walk.floor = "pit"
         walk:refresh()
@@ -3837,6 +5186,36 @@ function Fixtures.views(ui, client)
     moment("arrivo-mappa", "Lair of the Chosen", 2, function()
         walk:preview()
     end)
+    key = "direMaulEast"
+    local function maul(name, steps, whole)
+        moment("maul-" .. name, "", 0, function()
+            walk:choose("all")
+            for _ = 1, steps do
+                walk:finish()
+            end
+            walk:saved().whole = whole
+            walk:refresh()
+        end)
+    end
+    for index, name in ipairs({ "pusillin", "lethtendris", "hydrospawn", "zevrim", "ironbark", "alzzin" }) do
+        maul(name, index - 1)
+    end
+    maul("lethtendris-tutta", 1, true)
+    for _, wing in ipairs({
+        { "maul-west-", "direMaulWest", nil, 10 },
+        { "maul-tributo-", "direMaulNorth", "tribute", 7 },
+        { "maul-ogre-", "direMaulNorth", "all", 7 },
+    }) do
+        key = wing[2]
+        for index = 1, wing[4] do
+            moment(wing[1] .. index, "", 0, function()
+                walk:choose(wing[3])
+                for _ = 2, index do
+                    walk:finish()
+                end
+            end)
+        end
+    end
     key = "alcazPrison"
     local below = "Maximum Security"
     moment("alcaz-entrata", "", 0)
@@ -4576,12 +5955,311 @@ function Fixtures.views(ui, client)
         end
         ui.pointer:show({ label = "Karolek", world = { north = 334, west = 60, continent = 1 } })
     end)
+    -- A place on another continent: what to take first.
+    floating("freccia-viaggio", function()
+        return ui.pointer.card
+    end, function()
+        local api, tower = core.platform.api, Fixtures.context.runtime.JourneyData.crossings[1]
+        api.UnitPosition = function()
+            return 100, 50, 0, 1
+        end
+        api.GetPlayerFacing = function()
+            return 0.6
+        end
+        ui.pointer:rehearse("Master Apothecary Faranell", {
+            legs = { { kind = tower.kind, from = tower[1], to = tower[2] }, { kind = "walk" } },
+        })
+    end)
     for name, asked in pairs({ chiave = "scholomance", sottacqua = "drownedCity", gnomeregan = "gnomeregan" }) do
         floating("entrata-" .. name, function()
             return ui.entrance.card.frame
         end, function()
             ui.entrance:show(asked)
         end)
+    end
+    floating("raid-altro-gruppo", function()
+        return ui.raidElsewhere.card
+    end, function()
+        local at, me = core.platform:serverTime(), core.character
+        local event = { start = at + 3 * 86400, owner = me, id = ("c"):rep(16) }
+        ui.raidElsewhere:show({
+            key = "sample",
+            raid = "onyxiasLair",
+            event = event,
+            record = { current = event, responses = { [me] = { status = "C" } } },
+        }, at, true)
+    end)
+    -- The window of a round: a stop under way, what to leave, where to go next, while
+    -- it is not known yet and when there is nowhere to go.
+    for name, kind in pairs({
+        fermata = "stop",
+        lascia = "leave",
+        finito = "next",
+        ridotto = "small",
+        attesa = "wait",
+        basta = "over",
+        viaggio = "travel",
+        volo = "flying",
+        prepara = "prepare",
+        banca = "bank",
+        ["oggetto-banca"] = "stored",
+        campo = "field",
+        oggetto = "use",
+        uccidi = "hunt",
+        ["uccidi-bassa"] = "hunt",
+        ["oggetto-banca-bassa"] = "stored",
+        ["bottino-bassa"] = "drop",
+        bottino = "drop",
+        ["bottino-stretta"] = "narrow",
+        minima = "tiny",
+        grande = "large",
+        bassa = "low",
+    }) do
+        floating("giro-" .. name, function()
+            return ui.tourCard.frame
+        end, function() end)
+        local view = list[#list]
+        local after = view.after
+        -- The round is worked out in slices, after the advice.
+        view.settle = 200
+        view.ready = function()
+            local tours = core.tours
+            core.activities:snapshot()
+            local zones = tours:zones() or {}
+            if not zones[1] then
+                return false
+            elseif not tours:under() then
+                tours:start(zones[1].id)
+            end
+            local round = tours.round
+            if not round then
+                return false
+            end
+            local state = { kind = kind == "small" and "stop" or kind, round = round }
+            state.stop, state.following = round.stops[2], round.stops[3]
+            if
+                kind == "field"
+                or kind == "large"
+                or kind == "low"
+                or kind == "use"
+                or kind == "stored"
+                or kind == "tiny"
+            then
+                -- A stop of Tanaris, or of Un'Goro with something to use.
+                local use = kind == "use" or kind == "stored"
+                local function mission(id, title, xp)
+                    return { id = id, name = title, xp = xp, level = 44 }
+                end
+                local first = use and mission(3786, "Morrowgrain Research", 6600)
+                    or mission(1707, "Water Pouch Bounty", 3300)
+                local second = mission(1690, "Wastewander Justice", 3100)
+                state.kind = "stop"
+                state.round = setmetatable({
+                    name = use and "Un'Goro Crater" or "Tanaris",
+                    zone = use and 1449 or 1446,
+                    row = { missions = use and { first } or { first, second } },
+                    along = {},
+                }, { __index = round })
+                state.stop = {
+                    number = 3,
+                    field = true,
+                    x = use and 47 or 62,
+                    y = use and 52.9 or 35.5,
+                    title = use and "Morrowgrain" or "Wastewander Bandit",
+                    lines = {},
+                    tags = {},
+                    tasks = {
+                        {
+                            kind = "work",
+                            quest = use and 3786 or 1690,
+                            index = 1,
+                            mission = use and first or second,
+                        },
+                        not use and { kind = "work", quest = 1707, index = 1, mission = first } or nil,
+                    },
+                }
+                local asked = {
+                    [1690] = {
+                        { type = "monster", text = "Wastewander Bandit slain", have = 3, need = 10 },
+                        { type = "monster", text = "Wastewander Thief slain", have = 0, need = 10 },
+                    },
+                    [1707] = { { type = "item", text = "Wastewander Water Pouch", have = 2, need = 5 } },
+                    [3786] = { { type = "item", text = "Morrowgrain", have = 3, need = 10 } },
+                }
+                local runtime = Fixtures.context.runtime
+                runtime.ActivityReader.objectives = function(_, id)
+                    return asked[id]
+                end
+                -- The simulated client has no pictures of the zones: the ground stays empty.
+                runtime.MapArt.read = function()
+                    return { width = 1002, height = 668, pieces = {}, complete = true }
+                end
+            elseif kind == "hunt" or kind == "drop" or kind == "narrow" then
+                -- Un'Goro: a quest that wants two creatures dead, the first one done, and
+                -- one that wants what they leave.
+                local hunt = kind == "hunt"
+                local mission = hunt and { id = 4501, name = "Beware of Pterrordax", xp = 5650 }
+                    or { id = 4503, name = "Shizzle's Flyer", xp = 4900 }
+                state.kind = "stop"
+                state.round = setmetatable({
+                    name = "Un'Goro Crater",
+                    zone = 1449,
+                    row = { missions = { mission } },
+                    along = {},
+                    meanwhile = {},
+                }, { __index = round })
+                state.stop = {
+                    number = 1,
+                    field = true,
+                    x = 28.4,
+                    y = 41.6,
+                    title = "Frenzied Pterrordax",
+                    lines = {},
+                    tags = {},
+                    tasks = { { kind = "work", quest = mission.id, index = 2, mission = mission } },
+                }
+                local runtime = Fixtures.context.runtime
+                runtime.NameCatalog.itemName = function(_, id)
+                    return id == 11830 and "Webbed Diemetradon Scale" or "Webbed Pterrordax Scale"
+                end
+                runtime.ActivityReader.objectives = function(_, id)
+                    return id == 4501
+                            and {
+                                {
+                                    type = "monster",
+                                    text = "Pterrordax slain: 10/10",
+                                    have = 10,
+                                    need = 10,
+                                    done = true,
+                                },
+                                {
+                                    type = "monster",
+                                    text = "Frenzied Pterrordax slain: 8/15",
+                                    have = 8,
+                                    need = 15,
+                                },
+                            }
+                        or id == 4503 and {
+                            {
+                                type = "item",
+                                text = "Webbed Diemetradon Scale: 8/8",
+                                have = 8,
+                                need = 8,
+                                done = true,
+                            },
+                            { type = "item", text = "Webbed Pterrordax Scale: 3/8", have = 3, need = 8 },
+                        }
+                        or nil
+                end
+            elseif kind == "bank" then
+                local place = Fixtures.context.addon.JourneyData.banks[6]
+                local mission = { id = 3786, name = "Morrowgrain Research" }
+                state.kind, state.stop, state.way =
+                    "prepare", round.stops[1], { legs = { { kind = "walk" } } }
+                state.round = setmetatable({ name = "Un'Goro Crater", zone = 1449 }, { __index = round })
+                state.pack = { sign = "passing", kind = "bank", passing = true, place = place }
+                state.pack.rows = {
+                    {
+                        item = 11040,
+                        name = "Morrowgrain",
+                        state = "bank",
+                        have = 0,
+                        bank = 12,
+                        take = 10,
+                        mission = mission,
+                    },
+                }
+            elseif kind == "prepare" then
+                local mission = round.stops[1].tasks[1].mission
+                state.stop = round.stops[1]
+                state.pack = {
+                    sign = "",
+                    kind = "bank",
+                    place = Fixtures.context.addon.JourneyData.banks[3],
+                    rows = {
+                        {
+                            item = 11022,
+                            name = "Packet of Tharlendris Seeds",
+                            state = "bank",
+                            have = 0,
+                            bank = 20,
+                            mission = mission,
+                        },
+                        {
+                            item = 10561,
+                            name = "Mithril Casing",
+                            state = "missing",
+                            have = 0,
+                            bank = 0,
+                            left = 1,
+                            price = 12000,
+                            age = 90000,
+                            how = "Si crea con Engineering",
+                            mission = mission,
+                        },
+                        {
+                            item = 11020,
+                            name = "Evergreen Pouch",
+                            state = "have",
+                            have = 1,
+                            bank = 0,
+                            mission = mission,
+                        },
+                    },
+                }
+            elseif kind == "leave" then
+                state.mission = { id = 544, name = "Prison Break In", xp = 310, full = 3100, share = 0.1 }
+                state.count, state.stop = 2, nil
+                state.following = { name = "Khan Dez'hepah" }
+            elseif kind == "next" then
+                state.row, state.stop = zones[2], nil
+            elseif kind == "wait" or kind == "over" then
+                state.stop, state.following = nil, nil
+            elseif kind == "travel" or kind == "flying" then
+                local Data = Fixtures.context.addon.JourneyData
+                state.kind, state.stop, state.zone = "travel", round.stops[1], round.zone
+                state.way = {
+                    id = 1,
+                    flying = kind == "flying",
+                    legs = {
+                        { kind = "flight", from = Data.flights[2], to = Data.flights[1] },
+                        { kind = "zeppelin", from = Data.crossings[1][1], to = Data.crossings[1][2] },
+                        { kind = "walk" },
+                    },
+                }
+            end
+            if kind == "stored" then
+                local runtime = Fixtures.context.runtime
+                runtime.QuestTourPack.banked = function()
+                    return 12
+                end
+                runtime.NameCatalog.itemName = function()
+                    return "Morrowgrain"
+                end
+            end
+            local saved = ui.tourCard:saved()
+            saved.small = (kind == "small" or kind == "tiny") or nil
+            saved.width = (kind == "large" or kind == "low") and 500 or kind == "narrow" and 264 or nil
+            -- As tall as it was when it had less to say.
+            local low = name:find("%-bassa$") and 200 or nil
+            saved.height = kind == "low" and 210 or low
+            tours.tick = function()
+                return state
+            end
+            ui.tourCard:tick()
+            return true
+        end
+        local runtime = Fixtures.context.runtime
+        local objectives, art = runtime.ActivityReader.objectives, runtime.MapArt.read
+        local itemName, banked = runtime.NameCatalog.itemName, runtime.QuestTourPack.banked
+        view.after = function()
+            runtime.NameCatalog.itemName, runtime.QuestTourPack.banked = itemName, banked
+            runtime.ActivityReader.objectives, runtime.MapArt.read = objectives, art
+            core.tours.tick = nil
+            core.tours:stop()
+            ui.tourCard:close()
+            after()
+        end
     end
     floating("missioni-da-condividere", function()
         return ui.dungeonShare.card.frame
@@ -4594,10 +6272,14 @@ function Fixtures.views(ui, client)
             {
                 id = 7067,
                 name = "The Pariah's Instructions",
-                to = { { name = "Tarmira" }, { name = "Zulgash" } },
+                to = { { guid = "Tarmira", name = "Tarmira" }, { guid = "Zulgash", name = "Zulgash" } },
             },
-            { id = 7068, name = "Shadowshard Fragments", to = { { name = "Zulgash" } } },
-            { id = 7064, name = "Corruption of Earth and Seed", to = { { name = "Zulgash" } } },
+            { id = 7068, name = "Shadowshard Fragments", to = { { guid = "Zulgash", name = "Zulgash" } } },
+            {
+                id = 7064,
+                name = "Corruption of Earth and Seed",
+                to = { { guid = "Zulgash", name = "Zulgash" } },
+            },
         }
         share.sent = { [7068] = {} }
         core.platform.api.QuestLogPushQuest = function() end
@@ -4613,7 +6295,11 @@ function Fixtures.views(ui, client)
         { "attesa", "bar", "recruitTurn", 200 },
         { "invito", "bar", "recruitInvite", false, false },
         { "risposta", "bar", "recruitAnswer" },
+        { "benvenuto", "bar", "recruitWelcome" },
         { "invita", "bar", "recruitBox" },
+        { "parlando", "bar", "recruitAnswer", 0 },
+        { "parlando-nuovo", "bar", "recruitAnswer", 1 },
+        { "parlando-altri", "bar", "recruitAnswer", 3 },
         { "aiutante", "bar", "recruitHelper", false, false },
         { "ultimo", "bar", "recruitLast" },
     }) do
@@ -4634,6 +6320,9 @@ function Fixtures.views(ui, client)
             if id == "recruitTurn" then
                 local zone = core.recruiting:table("zones", true)[1454]
                 zone.at = core.platform:serverTime() - (waits or 301)
+            end
+            if id == "recruitAnswer" and waits then
+                addon.RehearsalCases.recruitingTalk(stage, waits)
             end
             ui.recruitHud:tick()
         end)
@@ -4812,16 +6501,51 @@ function Fixtures.views(ui, client)
             ui.groups:refresh()
         end,
     }
-    local function proposal(notice, entity, scope)
+    local function proposal(notice, entity, scope, record, position)
         ui.groupAlert = ui.groupAlert or Fixtures.context.addon.GroupAlert.new(ui)
-        assert(ui.groupAlert:show(notice, { entity = entity, scope = scope }))
+        assert(ui.groupAlert:show(notice, { entity = entity, scope = scope }, record, position))
+    end
+    -- A search that came during something else.
+    local function busy(entity, value)
+        for _, offer in ipairs(core.groups:offers(core.platform:serverTime())) do
+            if offer.key == entity then
+                offer.record.busy = value
+            end
+        end
+    end
+    local function quick()
+        ui.groupAlert:finish()
+        assert(ui.groupQuick:open())
+    end
+    local function quickCard()
+        return ui.groupQuick.card
+    end
+    floating("gruppo-rapido", quickCard, quick)
+    floating("gruppo-rapido-cerca", quickCard, function()
+        quick()
+        ui.groupQuick.everything = true
+        ui.groupQuick:refresh()
+        local control = ui.groupQuick.card.rows[2]
+        control._scripts.OnClick(control, "LeftButton")
+        core.groups:mute(core.platform:serverTime())
+        ui.groupQuick:refresh()
+    end)
+    for index = #list - 1, #list do
+        local after = list[index].after
+        list[index].after = function()
+            core.groups:unmute()
+            ui.groupQuick.everything = nil
+            ui.groupQuick:close()
+            after()
+        end
     end
     floating("gruppo-proposta", function()
         return ui.groupAlert.card
     end, function()
         for _, entry in ipairs(core.groups:list("dungeon", core.platform:serverTime())) do
             if not entry.own then
-                proposal("noticeSignalDungeonNeeded", entry.key)
+                busy(entry.key, true)
+                proposal("noticeSignalDungeonNeeded", entry.key, nil, { busy = true }, "1 di 3")
             end
         end
     end)
@@ -4830,7 +6554,8 @@ function Fixtures.views(ui, client)
     end, function()
         for _, entry in ipairs(core.groups:list("dungeon", core.platform:serverTime())) do
             if not entry.own then
-                proposal("noticeSignalDungeonNeeded", entry.key)
+                busy(entry.key, nil)
+                proposal("noticeSignalDungeonNeeded", entry.key, nil, {}, "1 di 3")
                 ui.groupAlert:expand(true)
             end
         end
@@ -5273,9 +6998,9 @@ function Fixtures.views(ui, client)
                 -- Nothing here is a race of the page list.
                 guild.competitions = {}
                 ui:navigate("awardLog")
-                ui.awardLog:choose(roll[1] or me)
+                ui:viewOf("awardLog"):choose(roll[1] or me)
                 if after then
-                    after(ui.awardLog)
+                    after(ui:viewOf("awardLog"))
                 end
                 client.settle()
             end,
@@ -5289,6 +7014,7 @@ function Fixtures.views(ui, client)
         }
     end
     awardLog("tesoro-registro")
+    Fixtures.awardLog = list[#list]
     awardLog("tesoro-registro-gara", function(view)
         view.moveRows[3]:Click()
     end)
@@ -5705,6 +7431,7 @@ function Fixtures.views(ui, client)
         scene("prova-gilda-vuota-" .. page, "emptyGuild", page)
     end
     scene("prova-pezzi-in-borsa", "gearAtHand")
+    scene("prova-missioni-pezzo", "questPiece")
     scene("prova-registro", "awardLog")
     scene("prova-fuori-gilda", "outsidePlayers")
     -- Its other states: groups, a conversation, the listing to publish.
@@ -5756,6 +7483,245 @@ function Fixtures.views(ui, client)
     return list
 end
 
+-- The windows of the loot of a raid, each one from its rehearsal: `moves` are
+-- the seconds to let pass and what the player does then.
+--- Makes the event `key` one of yesterday, with what the evening was.
+function Fixtures.pastEvening(core, key, options)
+    local addon, record = Fixtures.context.runtime, core.calendar:data()[key]
+    local event, Date = record.current, addon.CalendarDate
+    local today = Date.midnight(Date.toRome(core.platform:serverTime()))
+    event.start = Date.fromRome(today - Date.day + 21 * 3600)
+    event.cutoff = event.start
+    if options.mine then
+        event.owner, event.actor = core.character, core.character
+        core.policy.displayModerates = function()
+            return true
+        end
+    end
+    local people = {}
+    for guid, answer in pairs(record.responses) do
+        answer.at = event.start - 7200
+        people[#people + 1] = guid
+    end
+    table.sort(people)
+    -- One of who was coming was not there.
+    table.remove(people)
+    addon.RehearsalCases.raidEvening(core, key, options.raid or "barrowDeeps", event.start + 240, people)
+    if options.away then
+        core.guild.lootLog = nil
+    end
+end
+
+--- Makes the event `key` begin in half an hour, with what each one has said to have.
+function Fixtures.hourBefore(core, key, options)
+    local record = core.calendar:data()[key]
+    local event, at, people = record.current, core.platform:serverTime(), {}
+    event.start, event.cutoff = at + 1700, at + 1700
+    if options.mine then
+        event.owner, event.actor = core.character, core.character
+    end
+    core.policy.displayModerates = function()
+        return options.mine == true
+    end
+    for guid in pairs(record.responses) do
+        people[#people + 1] = guid ~= core.character and guid or nil
+    end
+    table.sort(people)
+    local rows = {}
+    for index, guid in ipairs(people) do
+        rows[guid] = index ~= 6 and { repair = 100 - index, drinks = true, food = true } or nil
+    end
+    rows[people[2]].repair = 18
+    rows[people[4]].drinks, rows[people[4]].food = false, false
+    rows[people[5]].repair, rows[people[5]].drinks, rows[people[5]].food = 0, false, false
+    rows[people[7]].food = false
+    rows[core.character] = { repair = 34, drinks = false, food = true }
+    core.raidCheck:data(true)[key] = rows
+    core.raidCheck.reading = nil
+    core.raidCheck.sample = options.broken and { repair = 0, broken = 2, drinks = 3, food = 0 }
+        or { repair = 34, broken = 0, drinks = 0, food = 12 }
+end
+
+function Fixtures.noHourBefore(core)
+    core.guild.raidChecks, core.raidCheck.sample, core.raidCheck.reading = nil, nil, nil
+    core.policy.displayModerates = nil
+end
+
+function Fixtures.noEvening(core)
+    core.guild.lootLog, core.guild.raidReports, core.policy.displayModerates = nil, nil, nil
+end
+
+local lootNightViews = Fixtures.views
+function Fixtures.views(ui, client)
+    local list = lootNightViews(ui, client)
+    local clock = client.now
+    local function loot(name, id, moves, root)
+        local shift, platform, time, server = 0, nil, nil, nil
+        local function stage()
+            return ui.diagnostics.rehearsals.rehearsal
+        end
+        list[#list + 1] = {
+            name = "bottino-" .. name,
+            page = "diagnostics",
+            root = function()
+                local desk = stage().ui.lootDesk
+                return root and root(desk) or desk.roll.frame
+            end,
+            open = function()
+                ui:navigate("diagnostics")
+                ui.diagnostics.mode = "rehearsals"
+                ui.diagnostics:refresh()
+                client.settle()
+                shift = 0
+                ui.diagnostics.rehearsals:start(id)
+                platform = stage().core.platform
+                time, server = rawget(platform, "time"), rawget(platform, "serverTime")
+                function client.now()
+                    return clock() + shift
+                end
+                platform.time = client.now
+                function platform.serverTime()
+                    return math.floor(getmetatable(platform).__index.serverTime(platform) + shift)
+                end
+                local function pass(seconds)
+                    for _ = 1, seconds * 2 do
+                        shift = shift + 0.5
+                        stage():tick()
+                        stage().ui.lootDesk:refresh()
+                    end
+                end
+                pass(3)
+                for _, move in ipairs(moves) do
+                    pass(move[1])
+                    if move[2] then
+                        move[2](stage().ui.lootDesk, stage())
+                    end
+                    stage().ui.lootDesk:refresh()
+                end
+                client.settle()
+            end,
+            after = function()
+                platform.time, platform.serverTime, client.now = time, server, clock
+                ui.diagnostics.rehearsals.rehearsal:finish(true)
+                ui.diagnostics.mode = "status"
+                client.settle()
+            end,
+        }
+    end
+    local function press(key)
+        return function(desk)
+            desk.roll.parts[key]:Click()
+        end
+    end
+    local function window(desk)
+        return desk.list.frame
+    end
+    local function strip(desk)
+        return desk.roll.strip
+    end
+    local function start(desk)
+        desk.list.rows[1].button:Click()
+    end
+    loot("elenco", "lootReserved", {}, window)
+    loot("elenco-assegna", "lootMaster", {}, window)
+    loot("registro", "lootRecord", {}, window)
+    loot("registro-prima", "lootRecord", {
+        {
+            0,
+            function(desk)
+                desk.list:turn(1)
+            end,
+        },
+    }, window)
+    loot("master-loot", "masterLootOff", {}, function(desk)
+        return desk.strip
+    end)
+    loot("tiro-presenta", "lootReserved", { { 4.5 } })
+    loot("tiro-prenotato", "lootReserved", { { 8 } })
+    loot("tiro-libero", "lootFree", { { 8 } })
+    loot("tiro-attesa", "lootReserved", { { 8, press("N") } })
+    loot("tiro-dado", "lootReserved", { { 8, press("N") }, { 2 } })
+    loot("tiro-numero", "lootReserved", { { 8, press("N") }, { 3.5 } })
+    loot("tiro-in-testa", "lootReserved", { { 8, press("N") }, { 6.5 } })
+    loot("tiro-vinto", "lootReserved", { { 8, press("N") }, { 13 } })
+    loot("tiro-perso", "lootFree", { { 8, press("G") }, { 13 } })
+    loot("tiro-altri", "lootWatched", { { 8 } }, strip)
+    loot("tiro-consegna", "lootMaster", {
+        { 0, start },
+        { 16, press("more") },
+    })
+    loot("tiro-conferma", "lootMaster", {
+        { 0, start },
+        {
+            16,
+            function(desk)
+                desk.roll.asks = "again"
+            end,
+        },
+    })
+    loot("tiro-disconnesso", "lootReserved", {
+        { 9 },
+        {
+            0,
+            function(_, stage)
+                local night, other = stage.core.lootNight, stage.guests[2]
+                night.masterGuid = stage.core.character
+                stage:replace(night, "tick", function() end)
+                night.roll.giver = night.masterGuid
+                night.roll.phase, night.mine = "waiting", { choice = "P", at = 0 }
+                night.roll.people[night.masterGuid].choice = "P"
+                night.wait = { reason = "gone", guid = other, till = stage.core.platform:time() + 40 }
+            end,
+        },
+    })
+    -- Everybody passes on the piece of a row.
+    local function unwanted(row)
+        return function(desk, stage)
+            local night = stage.core.lootNight
+            stage:replace(night, "systemLine", function() end)
+            desk.list.rows[row].button:Click()
+            local signal = night.roll.signal
+            function night.roll.signal(roll, guid, at)
+                return signal(roll, guid, at, "P", 1)
+            end
+        end
+    end
+    loot("tiro-senza-riserve", "lootMaster", { { 0, unwanted(1) }, { 18 } })
+    loot("tiro-senza-richieste", "lootMaster", { { 0, unwanted(4) }, { 18 } })
+    -- A client that keeps the lines of `/roll` from the addons.
+    local function hide(_, stage)
+        stage:replace(stage.core.platform.api, "issecretvalue", function(value)
+            return type(value) == "string" and value:find(" rolls ", 1, true) ~= nil
+        end)
+    end
+    loot("nascosto-tiro", "lootReserved", { { 0, hide }, { 8, press("N") }, { 6 } })
+    loot("nascosto-assegna", "lootMaster", { { 0, hide }, { 0, start }, { 16 } })
+    loot("tiro-pari", "lootReserved", {
+        { 9 },
+        {
+            0,
+            function(desk, stage)
+                local roll = stage.core.lootNight.roll
+                roll.tie, roll.kind = true, "T"
+                desk.roll.lastRows =
+                    { { guid = stage.guests[2], value = 64 }, { guid = stage.core.character, value = 64 } }
+                desk.roll.roll = nil
+            end,
+        },
+    })
+    loot("a-chi", "lootMaster", {
+        {
+            0,
+            function(desk)
+                desk:pick(1)
+            end,
+        },
+    }, function(desk)
+        return desk.picker.frame
+    end)
+    return list
+end
+
 -- The notices over the game, one by one and together on the whole screen.
 local noticeViews = Fixtures.views
 function Fixtures.views(ui, client)
@@ -5804,6 +7770,13 @@ function Fixtures.views(ui, client)
         ["avviso-lungo"] = function()
             notify("noticeArtisanIncompatible", "crafting")
         end,
+        ["avviso-specializzazione"] = function()
+            local profile = core.profiles:localProfile(core.character)
+            local saved, row = profile.professions, { slot = 1, id = 165, rank = 225, maximum = 300 }
+            profile.professions = { values = { row } }
+            notify("noticeSpecialization", "rewardRecipeMaterials", "165", "Leatherworking")
+            profile.professions = saved
+        end,
     }
     local function add(name, root, open)
         list[#list + 1] = {
@@ -5835,7 +7808,7 @@ function Fixtures.views(ui, client)
                 ui:toggle()
             end
             ui.page = "options"
-            ui.releaseNotes, ui.releaseNotesPending = Fixtures.context.addon.L.releaseChanges[1].lines, true
+            ui.releaseNotes, ui.releaseNotesPending = Fixtures.context.addon.L.releaseChanges[1], true
             ui:toggle()
             client.settle()
         end,
@@ -5850,7 +7823,7 @@ function Fixtures.views(ui, client)
         open = function()
             local lines = {}
             for _, entry in ipairs(Fixtures.context.addon.L.releaseChanges) do
-                for _, line in ipairs(entry.lines) do
+                for _, line in ipairs(entry) do
                     lines[#lines + 1] = line
                 end
             end
@@ -5885,7 +7858,8 @@ function Fixtures.views(ui, client)
         samples["avviso-annuncio"]()
         for _, entry in ipairs(core.groups:list("dungeon", core.platform:serverTime())) do
             if not entry.own then
-                notify("noticeSignalDungeonNeeded", "groups", entry.key)
+                ui.groupAlert = ui.groupAlert or Fixtures.context.addon.GroupAlert.new(ui)
+                assert(ui.groupAlert:show("noticeSignalDungeonNeeded", { entity = entry.key }, {}, ""))
                 break
             end
         end
@@ -5930,14 +7904,19 @@ function Fixtures.sweep(ui)
     cases[#cases + 1] = { 185, 356 }
     cases[#cases + 1] = { 164, 186 }
     cases[#cases + 1] = { 171, 182 }
-    -- Every recipe of the Blacksmithing route learned, so that it asks for bars.
-    local smithing = { name = "Forgiatura", values = {} }
-    for rank = 1, 299 do
-        local addon = Fixtures.context.runtime or Fixtures.context.addon
-        local step = addon.ProfessionRoutes.step({ id = 164, rank = rank, maximum = 300 }, "Horde")
-        smithing.values[step.recipe.id] = {}
+    cases[#cases + 1] = { 202, 186 }
+    -- Every recipe of the route learned, so that it asks for bars.
+    local function learned(id)
+        local recipes = { name = titles[id], values = {} }
+        for rank = 1, 299 do
+            local addon = Fixtures.context.runtime or Fixtures.context.addon
+            local step = addon.ProfessionRoutes.step({ id = id, rank = rank, maximum = 300 }, "Horde")
+            recipes.values[step.recipe.id] = {}
+        end
+        return recipes
     end
-    -- Mining read, with the smelts that Blacksmithing uses.
+    local smithing, engineering = learned(164), learned(202)
+    -- Mining read, with the smelts that the two use.
     local smelts = { name = "Estrazione", values = {} }
     for recipe, bar in pairs({ [2657] = { 2840, 2770 }, [3304] = { 3576, 2771 }, [3307] = { 3575, 2772 } }) do
         smelts.values[recipe] = {
@@ -5954,7 +7933,7 @@ function Fixtures.sweep(ui)
     end)
     profile.recipes = {}
     for _, case in ipairs(cases) do
-        profile.recipes = case[2] == 186 and { [164] = smithing, [186] = smelts } or {}
+        profile.recipes = case[2] == 186 and { [164] = smithing, [186] = smelts, [202] = engineering } or {}
         for _, level in ipairs({ 5, 30, 60 }) do
             member.level = level
             for _, maximum in ipairs({ 75, 150, 225, 300 }) do
@@ -6133,8 +8112,8 @@ function Fixtures.views(ui, client)
     guide("guida-classe-talenti", "talents")
     guide("guida-classe-talenti-perche", "talents", nil, down(420))
     guide("guida-classe-talenti-60", "talents", "druidBalance")
-    guide("guida-classe-statistiche", "stats", "feralCat")
-    guide("guida-classe-statistiche-orso", "stats", "feralBear")
+    guide("guida-classe-statistiche", "gear", "feralCat")
+    guide("guida-classe-statistiche-orso", "gear", "feralBear")
     guide("guida-classe-rotazione", "rotation", "feralCat", at(7.6))
     -- The controls and the meters, in sight at the minimum size too.
     guide("guida-classe-rotazione-comandi", "rotation", "feralCat", down(200))
@@ -6143,19 +8122,23 @@ function Fixtures.views(ui, client)
     guide("guida-classe-rotazione-cura", "rotation", "druidRestoration", at(6))
     guide("guida-classe-situazioni", "play")
     guide("guida-classe-situazioni-gatto", "play", "feralCat")
-    guide("guida-classe-consumabili", "kit", "feralCat")
-    guide("guida-classe-errori", "mistakes", "feralCat")
+    guide("guida-classe-consumabili", "gear", "feralCat")
+    guide("guida-classe-errori", "overview", "feralCat")
     -- The class quests: `taken` are done (true) or in the journal ("active").
-    local function missions(name, classID, race, level, quest, taken, offset, way)
+    local function missions(name, classID, race, level, quest, taken, offset, way, step)
         guide(name, "overview", nil, function(view)
             local log, member = core.platform.api.C_QuestLog, core.roster.members[core.character]
             missionKept = {
                 race = member.raceID,
+                count = core.platform.api.C_Item.GetItemCount,
                 IsQuestFlaggedCompleted = log.IsQuestFlaggedCompleted,
                 IsOnQuest = log.IsOnQuest,
                 GetQuestObjectives = log.GetQuestObjectives,
                 GetTitleForQuestID = log.GetTitleForQuestID,
             }
+            core.platform.api.C_Item.GetItemCount = function()
+                return 0
+            end
             log.IsQuestFlaggedCompleted = function(id)
                 return taken[id] == true
             end
@@ -6169,17 +8152,20 @@ function Fixtures.views(ui, client)
             member.raceID, member.level = race, level
             view:refresh()
             view:openQuest(quest)
-            if way then
-                view:chooseQuest(view.quest, way)
+            if way or step then
+                view:chooseQuest(view.quest, way, step)
             end
             client.settle()
-            view.scroll:SetVerticalScroll(offset or 0)
+            if offset then
+                view.scroll:SetVerticalScroll(offset)
+            end
         end, classID)
         local case, clean = list[#list], list[#list].after
         case.after = function()
             local log = core.platform.api.C_QuestLog
+            core.platform.api.C_Item.GetItemCount = missionKept.count
             for key, value in pairs(missionKept) do
-                if key ~= "race" then
+                if key ~= "race" and key ~= "count" then
                     log[key] = value
                 end
             end
@@ -6191,8 +8177,9 @@ function Fixtures.views(ui, client)
         end
     end
     missions("missioni-classe", 1, 2, 12, 1498, { [1505] = true, [1498] = "active" })
-    missions("missioni-classe-mappa", 1, 2, 12, 1498, { [1505] = true, [1498] = "active" }, 420)
-    missions("missioni-classe-passi", 1, 2, 12, 1498, { [1505] = true, [1498] = "active" }, 1000)
+    missions("missioni-classe-mappa", 1, 2, 12, 1498, { [1505] = true, [1498] = "active" }, 190)
+    -- Another step open in place of the current one.
+    missions("missioni-classe-passi", 1, 2, 12, 1498, { [1505] = true, [1498] = "active" }, 0, nil, 4)
     missions("missioni-classe-druido", 11, 6, 17, 30, { [27] = true, [28] = true, [30] = "active" })
     missions(
         "missioni-classe-druido-mappa",
@@ -6201,11 +8188,22 @@ function Fixtures.views(ui, client)
         17,
         30,
         { [27] = true, [28] = true, [30] = "active" },
-        380
+        250
     )
-    missions("missioni-classe-luoghi", 11, 6, 45, 81924, { [81924] = "active" }, 480)
-    missions("missioni-classe-nomi", 11, 6, 45, 81924, { [81924] = "active" }, 830)
+    missions("missioni-classe-luoghi", 11, 6, 45, 81924, { [81924] = "active" }, 560)
+    missions("missioni-classe-nomi", 11, 6, 45, 81924, { [81924] = "active" }, 150)
     missions("missioni-classe-strade", 9, 5, 20, 1472, {})
+    -- A long one far ahead opens on its step, a long name in the small window.
+    local far = {}
+    for _, id in ipairs({ 1825, 1838, 1848, 1839, 1842, 1843, 1840 }) do
+        far[id] = true
+    end
+    far[1844] = "active"
+    missions("missioni-classe-avanti", 1, 2, 22, 1844, far)
+    missions("missioni-classe-garona", 4, 2, 60, 7498, { [7498] = "active" })
+    -- The book to get comes first, and what to bring says from where.
+    missions("missioni-classe-libro", 5, 5, 60, 7504, {})
+    missions("missioni-classe-materiali", 2, 5, 60, 97179, { [97179] = "active" }, 0)
     missions(
         "missioni-classe-dungeon",
         7,
@@ -6216,13 +8214,13 @@ function Fixtures.views(ui, client)
         700
     )
     guide("guida-classe-pvp", "overview", "pvpCat")
-    guide("guida-classe-pvp-statistiche", "stats", "pvpCat")
+    guide("guida-classe-pvp-statistiche", "gear", "pvpCat")
     guide("guida-classe-pvp-rotazione", "rotation", "pvpCat", at(4.5))
     guide("guida-classe-pvp-bandiera", "play", "pvpCarrier")
     guide("guida-classe-pvp-equilibrio", "play", "pvpBalance")
     guide("guida-classe-pvp-cura", "play", "pvpRestoration")
     guide("guida-classe-pvp-classi", "versus", "pvpCat")
-    guide("guida-classe-pvp-oggetti", "kit", "pvpCat")
+    guide("guida-classe-pvp-oggetti", "gear", "pvpCat")
     -- The other classes: the page of a build, its rotation, its situations
     -- and, against players, what to do against each class.
     for _, row in ipairs({
@@ -6254,7 +8252,7 @@ function Fixtures.views(ui, client)
     }) do
         local name = "guida-pvp-" .. row[2]
         guide(name, "overview", row[3], nil, row[1])
-        guide(name .. "-statistiche", "stats", row[3], nil, row[1])
+        guide(name .. "-statistiche", "gear", row[3], nil, row[1])
         guide(name .. "-rotazione", "rotation", row[3], at(9), row[1])
         guide(name .. "-situazioni", "play", row[3], nil, row[1])
     end
@@ -6308,6 +8306,13 @@ function Fixtures.views(ui, client)
     at("eventi-mondo-pesca-breve", "worldEvents", sunday, section("fishingContest", 0))
     at("eventi-mondo-luna-breve", "worldEvents", 1801742400, section("lunarFestival", 0))
     at("eventi-mondo-amore-breve", "worldEvents", 1802520000, section("loveInTheAir", 0))
+    at("eventi-mondo-presi", "worldEvents", boxing, function(view)
+        section("winterVeil", 0)(view)
+        view.ownedOpen = true
+        view:refresh(true)
+        client.settle()
+        view.scroll:SetVerticalScroll(300)
+    end)
     at("eventi-mondo-regali", "worldEvents", boxing, section("winterVeil", 2))
     at("eventi-mondo-ricette", "worldEvents", boxing, section("winterVeil", 3))
     at("eventi-mondo-pesca", "worldEvents", sunday, section("fishingContest", 1))
@@ -6419,6 +8424,1307 @@ function Fixtures.views(ui, client)
         view:openShellTab("registration")
     end)
     return list
+end
+
+-- What the client refused, and the list that takes the place of its menus
+-- with the gamepad interface.
+local blockedViews = Fixtures.views
+function Fixtures.views(ui, client)
+    local list = blockedViews(ui, client)
+    local addon, core = Fixtures.context.runtime or Fixtures.context.addon, ui.core
+    local api = core.platform.api
+    local function gamepad(on)
+        api.Enum.InputDeviceInterfaceType = { Mkb = 0, Gamepad = 1 }
+        api.C_InputInterfaceStyle = {
+            GetCurrentStyle = function()
+                return on and 1 or 0
+            end,
+        }
+    end
+    list[#list + 1] = {
+        name = "diagnostica-blocchi",
+        page = "diagnostics",
+        open = function()
+            ui:navigate("diagnostics")
+            local at = core.platform:serverTime()
+            core.settings.blockedActions = {
+                {
+                    event = "marked",
+                    method = "currentCoreBindingActive",
+                    page = "dungeonLoot",
+                    after = "whisper",
+                    gamepad = true,
+                    at = at - 9000,
+                    count = 1,
+                },
+                {
+                    event = "forbidden",
+                    method = "SetPreferredGamepadInteractTarget",
+                    page = "rewardExperience",
+                    after = "map",
+                    gamepad = true,
+                    at = at - 7000,
+                    count = 2882,
+                },
+            }
+            local view = ui.diagnostics
+            view.blocked.sweep = {
+                rows = {
+                    { name = "Pagina Dungeon e Raid", state = "ok", marks = {} },
+                    { name = "Mappa", state = "error", marks = { "focusedFrame", "isUIFocused" } },
+                    { name = "Missione nel diario", state = "skipped", marks = {} },
+                },
+            }
+            view.modes.buttons.blocked:Click()
+            client.settle()
+        end,
+        after = function()
+            core.settings.blockedActions, ui.diagnostics.blocked.sweep = nil, nil
+            ui.diagnostics.modes.buttons.status:Click()
+        end,
+    }
+    for _, name in ipairs({ "joystick-sussurro", "joystick-frasi", "joystick-scrivi" }) do
+        list[#list + 1] = {
+            name = name,
+            page = "diagnostics",
+            open = function()
+                local window, whole = addon.WhisperWindow, name == "joystick-sussurro"
+                gamepad(true)
+                addon.GameWindows.core = core
+                ui:navigate("diagnostics")
+                local about = { kind = "group", place = "Scholomance", role = "DPS" }
+                window.open(
+                    core.platform,
+                    core.roster.namedMembers[2].target,
+                    nil,
+                    whole and { kind = "reply", text = "Ciao, stasera vieni a Scholomance con noi?" } or about
+                )
+                if name == "joystick-scrivi" then
+                    window.write("Ciao, per Scho")
+                end
+                client.settle()
+                addon.GamepadWheel.ui = ui
+                addon.GamepadWheel.take(nil, addon.GamepadBoards.host(ui, { frame = window.frame }))
+                client.settle()
+            end,
+            root = function()
+                return (Fixtures.context.env or _G).UIParent
+            end,
+            after = function()
+                addon.GamepadWheel.release()
+                addon.WhisperWindow.frame:Hide()
+                gamepad(false)
+            end,
+        }
+    end
+    list[#list + 1] = {
+        name = "joystick-elenco",
+        page = "diagnostics",
+        open = function()
+            gamepad(true)
+            addon.GameWindows.core = core
+            ui:navigate("diagnostics")
+            ui.diagnostics.modes.buttons.log:Click()
+            ui.diagnostics.characterMenu:SetMenuOpen(true)
+            -- The list does not come back with a window closed over it.
+            ui.frame:Hide()
+            ui.frame:Show()
+            assert(not addon.ChoiceList.screen:IsShown(), "the list came back with the window")
+            ui.diagnostics.characterMenu:SetMenuOpen(true)
+            assert(addon.ChoiceList.screen:IsShown(), "the list does not open")
+            client.settle()
+        end,
+        after = function()
+            addon.ChoiceList.close()
+            gamepad(false)
+            ui.diagnostics.modes.buttons.status:Click()
+        end,
+    }
+    local wheel = addon.GamepadWheel
+    for index, name in ipairs({ "1", "2", "bassa" }) do
+        local face = index == 2 and 2 or 1
+        local available = addon.pageAvailable
+        list[#list + 1] = {
+            name = "joystick-ruota-" .. name,
+            page = "home",
+            open = function()
+                gamepad(true)
+                ui:navigate("home")
+                wheel.ui = ui
+                if name == "bassa" then
+                    addon.pageAvailable = function(page)
+                        return page ~= "bisRoad" and available(page)
+                    end
+                end
+                wheel.open()
+                addon.pageAvailable = available
+                if face == 2 then
+                    wheel.press("PADRSHOULDER")
+                end
+                wheel.press(face == 1 and "PADDRIGHT" or "PADDDOWN")
+                client.settle()
+            end,
+            -- What stands around the wheel goes out of its frame.
+            root = function()
+                local env = Fixtures.context.env or _G
+                local stand = wheel.frame.stand or env.CreateFrame("Frame", nil, env.UIParent)
+                wheel.frame.stand = stand
+                stand:SetSize(1240, 760)
+                stand:SetPoint("CENTER")
+                stand:Show()
+                wheel.frame:SetParent(stand)
+                wheel.frame:ClearAllPoints()
+                wheel.frame:SetPoint("CENTER", stand)
+                client.settle()
+                return stand
+            end,
+            after = function()
+                wheel.release()
+                wheel.frame.stand:Hide()
+                gamepad(false)
+            end,
+        }
+    end
+    list[#list + 1] = {
+        name = "joystick-codice",
+        page = "home",
+        open = function()
+            gamepad(true)
+            addon.GameWindows.core, wheel.ui = core, ui
+            ui:navigate("home")
+            ui.linkWindow = ui.linkWindow or addon.LinkWindow.new(ui.frame)
+            ui.linkWindow:open("D", "https://discord.gg/esempio")
+            client.settle()
+            wheel.take()
+            client.settle()
+        end,
+        root = function()
+            return (Fixtures.context.env or _G).UIParent
+        end,
+        after = function()
+            ui.linkWindow.frame:Hide()
+            wheel.release()
+            gamepad(false)
+        end,
+    }
+    list[#list + 1] = {
+        name = "joystick-tasti",
+        page = "release",
+        open = function()
+            gamepad(true)
+            wheel.ui = ui
+            ui:navigate("release")
+            wheel.active, wheel.complete = true, true
+            addon.GamepadLesson.open(core.platform, ui.frame)
+            client.settle()
+            wheel.take()
+            client.settle()
+        end,
+        root = function()
+            return (Fixtures.context.env or _G).UIParent
+        end,
+        after = function()
+            addon.GamepadLesson.close()
+            wheel.active, wheel.complete = nil, nil
+            wheel.release()
+            gamepad(false)
+        end,
+    }
+    -- What stands over the game with the window closed.
+    for _, name in ipairs({ "avviso", "risposta", "seguimi" }) do
+        list[#list + 1] = {
+            name = "joystick-" .. name,
+            page = "home",
+            open = function()
+                gamepad(true)
+                addon.GameWindows.ui, wheel.ui = ui, ui
+                if ui.frame:IsShown() then
+                    ui:toggle()
+                end
+                if name == "seguimi" then
+                    ui:hideNotices()
+                    ui.dungeonWalk:arrive("sunkenTemple", "")
+                    ui.dungeonWalk:finish()
+                    ui.dungeonWalk:arrive("sunkenTemple", "The Pit of Sacrifice")
+                end
+                client.settle()
+                if name == "avviso" then
+                    wheel.complete = true
+                    addon.GamepadBoards.tick(ui, true, true)
+                else
+                    wheel.answer()
+                    addon.GamepadPage.tick(1)
+                end
+                client.settle()
+            end,
+            root = function()
+                return (Fixtures.context.env or _G).UIParent
+            end,
+            after = function()
+                wheel.release()
+                addon.GamepadBoards.tick(ui, false)
+                ui.dungeonWalk:record().dungeonWalk = nil
+                ui.dungeonWalk:leave()
+                gamepad(false)
+                ui:show()
+                client.settle()
+            end,
+        }
+    end
+    -- Pages in the hands of the joystick: where they open and what is pressed.
+    local pages = {
+        { "panoramica", "overview", "PADDDOWN" },
+        { "panoramica-stretta", "overview", wide = 907 },
+        { "panoramica-evento", "overview", waits = true },
+        {
+            "panoramica-traguardi",
+            "overview",
+            "PADDDOWN",
+            "PADDDOWN",
+            "PADDDOWN",
+            "PADDDOWN",
+            "PADDDOWN",
+            "PADDDOWN",
+            form = "milestones",
+        },
+        { "panoramica-sotto", "overview", "PADDDOWN", "PADDDOWN", "PADDDOWN" },
+        { "pagina", "members", "PADDDOWN" },
+        { "altro", "members", "PADDDOWN", "PAD4" },
+        { "equipaggiamento", "upgrades" },
+        { "equipaggiamento-scelta", "upgrades", "PADDLEFT", "PADDLEFT" },
+        { "equipaggiamento-sotto", "upgrades", "PADDDOWN", "PADDDOWN", "PADDDOWN" },
+        { "bis", "bisRoad", bis = "todo" },
+        { "bis-frattempo", "bisRoad", bis = "meanwhile" },
+        { "bis-manca", "bisRoad", bis = "gear" },
+        { "bis-dettaglio", "bisRoad", bis = "detail" },
+        { "missioni", "rewardExperience", form = "tour" },
+        { "missioni-fermata", "rewardExperience", form = "tourStop" },
+        { "missioni-zone", "rewardExperience", form = "tourZones" },
+        { "missioni-gruppo", "rewardExperience", form = "tourGroup" },
+        { "missioni-tutte", "rewardExperience", "PADDDOWN", form = "tourAll" },
+        { "missioni-spazio", "rewardExperience", form = "tourSpace" },
+        { "missioni-spazio-chiedi", "rewardExperience", "PAD1", form = "tourSpace" },
+        { "classe", "classGuide" },
+        { "classe-rotazione", "classGuide", form = "rotation" },
+        { "professioni", "rewardRecipeMaterials" },
+        { "professione", "rewardRecipeMaterials", "PAD1" },
+        { "professione-passo", "rewardRecipeMaterials", form = "professionStep" },
+        { "professione-passi", "rewardRecipeMaterials", form = "professionSteps" },
+        { "professioni-sbloccata", "rewardRecipeMaterials", form = "pathsUnlocked" },
+        { "professione-sbloccata", "rewardRecipeMaterials", form = "pathsUnlockedInside" },
+        { "artigianato", "crafting", order = "all" },
+        { "artigianato-miei", "crafting", "PAD4", order = "mine" },
+        { "artigianato-registro", "crafting", order = "audit" },
+        { "artigianato-ordine", "crafting", "PAD1", order = "all" },
+        { "artigianato-ricette", "crafting", "PADDDOWN", order = "catalog" },
+        { "artigianato-ricetta", "crafting", "PAD1", order = "catalog" },
+        { "artigianato-modulo", "crafting", "PAD3", order = "catalog" },
+        { "artigianato-profilo", "crafting", form = "artisanProfile" },
+        { "scoperte", "collection" },
+        { "scoperta", "collection", "PADDRIGHT", "PAD1" },
+        { "reputazioni", "reputations" },
+        { "gare", "competitions" },
+        { "tornei", "tournaments" },
+        { "scaglie", "treasury" },
+        { "scaglie-come", "treasury", list = "ways" },
+        { "scaglie-bottega", "treasury", list = "shop" },
+        { "registro", "treasury", form = "log" },
+        { "registro-persona", "treasury", form = "logPerson" },
+        { "registro-dettaglio", "treasury", form = "logFacts" },
+        { "quadro", "guildBoard" },
+        { "quadro-sessanta", "guildBoard", list = "gear" },
+        { "quadro-sotto", "guildBoard", list = "under" },
+        { "quadro-aiutare", "guildBoard", list = "help" },
+        { "quadro-ruoli", "guildBoard", list = "roles" },
+        { "quadro-occhio", "guildBoard", list = "watch" },
+        { "quadro-entrate", "guildBoard", list = "moves" },
+        { "annunci", "announcements" },
+        { "reclutamento-ferma", "recruiting" },
+        { "reclutamento", "recruiting", form = "recruit" },
+        { "reclutamento-contatti", "recruiting", form = "recruitContacts" },
+        { "reclutamento-numeri", "recruiting", form = "recruitNumbers" },
+        { "reclutamento-testi", "recruiting", form = "recruitTexts" },
+        { "reclutamento-modulo", "recruiting", form = "recruitForm" },
+        { "reclutamento-tasto", "recruiting", form = "recruitLook" },
+        { "discord", "discord" },
+        { "discord-canali", "discord", form = "discordChannels" },
+        { "accessi-chiave", "rewardAccess", form = "accessKey" },
+        { "notifiche", "notifications" },
+        { "cerca", "search" },
+        { "cerca-trovati", "search", "PADDDOWN", found = "mar" },
+        { "opzioni", "options" },
+        { "opzioni-tasti", "options", "PADDDOWN", "PADDDOWN", "PAD1", form = "joystickKeys" },
+        { "suoni", "sounds" },
+        { "avvisi", "notificationSettings" },
+        { "festa", "worldEvents", form = "feast" },
+        { "missione-dungeon", "dungeonQuests", form = "dungeonQuest" },
+        { "copie", "publicCopies" },
+        { "amministrazione", "administration" },
+        { "quadro-campagne", "guildBoard", form = "pastCampaigns" },
+        { "quadro-rendimento", "guildBoard", form = "pastYield" },
+        { "obiettivi", "goals", form = "goalsRaids" },
+        { "obiettivi-nessuno", "goals", form = "goalsNone" },
+        { "obiettivi-roster-scelto", "goals", form = "goalsRosters" },
+        { "obiettivi-mie-sere", "goals", form = "goalsMine" },
+        { "obiettivi-sere", "goals", form = "goalsEvenings" },
+        { "obiettivi-proposte", "goals", form = "goalsProposals" },
+        { "obiettivi-nuovo", "goals", form = "goalsForm" },
+        { "obiettivi-modifica", "goals", form = "goalsChange" },
+        { "obiettivi-orari", "goals", form = "goalsHours" },
+        { "obiettivi-roster", "goals", form = "goalsRoster" },
+        { "obiettivi-squadra", "goals", form = "goalsSquad" },
+        { "obiettivi-pronti", "goals", form = "goalsReady" },
+        { "accessi", "rewardAccess" },
+        { "accessi-gilda", "rewardAccess", form = "accessGuild" },
+        { "ricette", "recipeExchange", form = "recipes" },
+        { "ricette-gilda", "recipeExchange", form = "recipesAsked" },
+        { "calendario", "calendar", "PADDDOWN" },
+        { "compagni", "groups", "PADDDOWN" },
+        { "compagni-dettaglio", "groups", "PADDDOWN", "PAD1" },
+        { "compagni-mia", "groups", "PADDDOWN", "PAD1", mine = true },
+        { "compagni-gruppo", "groups", "PADDDOWN", "PAD1", mine = "dungeon" },
+        { "calendario-dettaglio", "calendar", "PADDDOWN", "PADDDOWN", "PAD1" },
+        { "raid", "calendar", event = { { minimum = 58 }, "THDDDDD" } },
+        { "raid-risposto", "calendar", event = { { minimum = 58 }, "THDDDDD", "CT" } },
+        { "raid-risposte", "calendar", "PADRSHOULDER", "PADDDOWN", event = { {}, "THDDDDD", "CD" } },
+        { "raid-altro", "calendar", "PAD4", event = { {}, "THDDDDD", "CD" } },
+        { "raid-riserve", "calendar", "PADRSHOULDER", "PADRSHOULDER", event = { {}, "THDDDDD", "CD" } },
+        { "raid-regole", "calendar", "PADLSHOULDER", event = { {}, "THDDDDD", "CD" } },
+        { "profilo", "members", "PADDDOWN", "PAD1" },
+        { "profilo-proprio", "members", member = true },
+        { "profilo-equip", "members", "PADRSHOULDER", member = true },
+        { "reputazione", "reputations", "PADDDOWN", "PADDDOWN", reputation = 576 },
+        { "boss", "dungeonLoot", guide = { "blackrockDepths", "Phalanx" } },
+        { "boss-abilita", "dungeonLoot", "PADRSHOULDER", guide = { "blackrockDepths", "Phalanx" } },
+        { "boss-bottino", "dungeonLoot", "PADLSHOULDER", guide = { "blackrockDepths", "Phalanx" } },
+        { "boss-fasi", "dungeonLoot", "PADRSHOULDER", guide = { "onyxiasLair", "Onyxia" } },
+        { "boss-percorso", "dungeonLoot", guide = { "blackrockDepths", "" } },
+        { "boss-mappe", "dungeonLoot", "PADRSHOULDER", guide = { "blackrockDepths", "" } },
+        { "boss-mappe-tappa", "dungeonLoot", "PADRSHOULDER", guide = { "direMaulWest", "" } },
+        { "boss-mappe-semplici", "dungeonLoot", "PADRSHOULDER", guide = { "sunkenTemple", "" } },
+        { "equipaggiamento-anello", "upgrades", form = "pair" },
+        { "dungeons", "dungeonLoot", "PADDRIGHT" },
+        { "dungeon", "dungeonLoot", dungeon = { dungeonKey = "blackrockDepths" } },
+        { "dungeon-bottino", "dungeonLoot", dungeon = { dungeonKey = "blackrockDepths", chapter = "loot" } },
+        { "dungeon-missioni", "dungeonLoot", dungeon = { dungeonKey = "maraudon", chapter = "quests" } },
+        { "evento-modulo", "calendar", form = "event" },
+        { "evento-modulo-elenco", "calendar", "PAD1", form = "event" },
+        { "evento-modulo-raid", "calendar", "PAD1", form = "raid" },
+        { "gruppo-modulo", "groups", form = "group" },
+        { "gruppo-modulo-aiuto", "groups", form = "help" },
+        { "gruppo-modulo-ruoli", "groups", "PADDDOWN", "PAD1", form = "groupDungeon" },
+        {
+            "ordine-modulo",
+            "crafting",
+            "PAD3",
+            "PADDDOWN",
+            "PADDDOWN",
+            "PADDDOWN",
+            "PADDDOWN",
+            "PADDDOWN",
+            "PADDRIGHT",
+            "PADDRIGHT",
+            "PADDDOWN",
+            order = "catalog",
+        },
+        { "ordine-modulo-chi", "crafting", "PAD3", "PADDDOWN", "PAD1", order = "catalog" },
+        { "annunci-modulo", "announcements", form = "announcement" },
+        {
+            "raid-riserve-persone",
+            "calendar",
+            event = { {}, "THDDDDD", "CD" },
+            form = "reservesPeople",
+        },
+        { "raid-riserve-mie", "calendar", event = { {}, "THDDDDD", "CD" }, form = "reservesMine" },
+        { "raid-riserve-bottino", "calendar", event = { {}, "THDDDDD", "CD" }, form = "reserves" },
+        { "dove-farmare", "calendar", form = "farm" },
+        { "dove-trovarlo", "calendar", form = "spots" },
+        {
+            "raid-resoconto",
+            "calendar",
+            event = { { title = "The Barrow Deeps", location = "The Barrow Deeps" }, "TTHHHDDDD", "CD" },
+            form = "report",
+        },
+        {
+            "raid-prima",
+            "calendar",
+            event = { { title = "The Barrow Deeps", location = "The Barrow Deeps" }, "TTHHHDDDD", "CD" },
+            form = "before",
+        },
+        {
+            "raid-prima-chi",
+            "calendar",
+            event = { { title = "The Barrow Deeps", location = "The Barrow Deeps" }, "TTHHHDDDD", "CD" },
+            form = "beforeWho",
+        },
+        { "raid-regole-scelte", "calendar", event = { {}, "THDDDDD", "CD" }, form = "rules" },
+        { "torneo", "tournaments", form = "cup" },
+        { "torneo-tappe", "tournaments", form = "cupStages" },
+        { "torneo-tappa", "tournaments", form = "cupStage" },
+        { "torneo-punti", "tournaments", form = "cupPoints" },
+        { "torneo-modulo", "tournaments", form = "cupForm" },
+        { "gare", "competitions", form = "races" },
+        { "gara", "competitions", form = "race" },
+        { "gara-classifica", "competitions", form = "raceResults" },
+        { "gara-registro", "competitions", form = "raceAudit" },
+        { "gara-risultato", "competitions", form = "raceScore" },
+        { "gara-mancano", "competitions", form = "raceWaiting" },
+        { "gara-chiusura", "competitions", form = "raceFinal" },
+        { "gara-modulo", "competitions", form = "raceForm" },
+        { "gara-modulo-punti", "competitions", form = "raceFish" },
+        { "gara-bottino", "competitions", form = "raceLoot" },
+        { "lettere", "search", typed = "Ma" },
+        { "campo", "groups", typed = "gra" },
+        { "note", "groups", typed = "Puntuali.", notes = true },
+    }
+    for _, step in ipairs(pages) do
+        list[#list + 1] = {
+            name = "joystick-" .. step[1],
+            page = step[2],
+            open = function()
+                gamepad(true)
+                addon.GameWindows.ui = ui
+                -- The window there is scaled to the screen; here at its own size.
+                step.screen = { client.screenWidth, client.screenHeight }
+                client.screenWidth, client.screenHeight = step.wide or 1209, 680
+                ui.core.settings.joystickTaught = true
+                if step.waits then
+                    step.restore = select(2, Fixtures.waitingEvent(addon, ui.core))
+                end
+                ui.frame:Hide()
+                ui:openTab(step[2])
+                if step.reputation then
+                    ui.reputations:select(step.reputation)
+                end
+                client.settle()
+                wheel.ui = ui
+                wheel.take()
+                client.settle()
+                if step.order == "catalog" then
+                    ui:openTab("crafting#catalog")
+                    for _ = 1, 40 do
+                        ui.craftingPad.catalog.nextStep = 0
+                        ui.craftingPad.catalog:advance()
+                    end
+                elseif step.order then
+                    ui.craftingPad.filter = step.order
+                end
+                if step.order then
+                    ui.craftingPad:refresh()
+                    addon.GamepadPage.read()
+                    client.settle()
+                end
+                if step[2] == "guildBoard" or step[2] == "treasury" or step.found then
+                    local view, movements = ui[step[2] .. "Pad"], addon.Scaglie.movements
+                    view.listed = step.list or view.listed
+                    if step.found then
+                        addon.Letters.close()
+                        view.field:SetText(step.found)
+                        for _ = 1, 200 do
+                            view.nextStep, view.nextDraw = 0, 0
+                            view:step()
+                        end
+                    elseif step[2] == "guildBoard" then
+                        Fixtures.guildState()
+                    else
+                        local at = ui.core.platform:serverTime()
+                        addon.Scaglie.movements = function()
+                            return {
+                                {
+                                    id = "a",
+                                    at = at - 7200,
+                                    amount = 50,
+                                    direct = true,
+                                    reason = "Aiuto dato in banca",
+                                },
+                                {
+                                    id = "b",
+                                    at = at - 90000,
+                                    amount = 150,
+                                    title = "Caccia nelle Paludi",
+                                    place = 1,
+                                },
+                                {
+                                    id = "c",
+                                    at = at - 900000,
+                                    amount = 75,
+                                    kind = "tournament",
+                                    title = "Torneo delle Vipere",
+                                    place = 3,
+                                },
+                                {
+                                    id = "d",
+                                    at = at - 990000,
+                                    amount = -20,
+                                    direct = true,
+                                    reason = "Date per errore",
+                                },
+                            }
+                        end
+                        view:refresh()
+                    end
+                    addon.GamepadPage.read()
+                    client.settle()
+                    step.restore = function()
+                        addon.Scaglie.movements = movements
+                    end
+                end
+                if step.guide then
+                    local found
+                    for _, stop in ipairs((addon.DungeonRoute.stops(step.guide[1]))) do
+                        if step.guide[2] ~= "" then
+                            found = stop.name:find(step.guide[2], 1, true) and stop or found
+                        end
+                    end
+                    ui:navigate("dungeonGuide", nil, { key = step.guide[1], group = found and found.group })
+                    for _ = 1, 30 do
+                        ui.dungeonGuidePad:refresh()
+                    end
+                    addon.GamepadPage.read()
+                    client.settle()
+                end
+                if step.member then
+                    ui:openMember(ui.core.character)
+                    addon.GamepadPage.read()
+                    client.settle()
+                end
+                if step.mine then
+                    step.restore = Fixtures.ownSearch(ui.groupsPad, step.mine == "dungeon")
+                end
+                if step.event then
+                    Fixtures.gathering(step.event[1], step.event[2], step.event[3], function(key, finish)
+                        step.restore = finish
+                        ui.calendarPad:openEvent(key)
+                    end)()
+                    addon.GamepadPage.read()
+                    client.settle()
+                end
+                if step.form then
+                    Fixtures.padForms[step.form](ui, step, addon, client)
+                    addon.GamepadPage.read()
+                    client.settle()
+                end
+                if step.dungeon then
+                    ui:navigate("activities", nil, step.dungeon)
+                    for _ = 1, 30 do
+                        ui.activitiesPad.upgrades:measure(
+                            addon.DungeonCatalogue.equipment(step.dungeon.dungeonKey)
+                        )
+                        ui.activitiesPad:refresh()
+                    end
+                    addon.GamepadPage.read()
+                    client.settle()
+                end
+                if step.bis then
+                    ui.bisRoadPad.refresh = nil
+                    Fixtures.bearRoad(step.bis)
+                    addon.GamepadPage.read()
+                    client.settle()
+                end
+                if step[2] == "upgrades" then
+                    for _ = 1, 30 do
+                        ui.upgrades:refresh()
+                    end
+                    addon.GamepadPage.read()
+                    client.settle()
+                end
+                for index = 3, #step do
+                    wheel.press(step[index])
+                    addon.GamepadPage.release(step[index])
+                    client.settle()
+                end
+                if step.typed then
+                    local letters = addon.Letters
+                    if not letters.field then
+                        local field = addon.Theme.textField(ui.frame, 200, "Note", 120)
+                        field.notes = step.notes and addon.L.letters.eventNotes or nil
+                        addon.GamepadPage.write(field)
+                    end
+                    letters.write(letters.field, step.typed)
+                    letters.refresh()
+                    wheel.press("PADDRIGHT")
+                end
+                Fixtures.reached(addon, step[1])
+                for _ = 1, step[2] == "upgrades" and 3 or 1 do
+                    addon.GamepadPage.tick(1)
+                    client.settle()
+                end
+            end,
+            root = function()
+                return (Fixtures.context.env or _G).UIParent
+            end,
+            after = function()
+                wheel.release()
+                gamepad(false)
+                -- The next view begins in the window of the mouse.
+                addon.GamepadPage.restore()
+                if step[1] == "scoperta" or step[1] == "reputazione" then
+                    ui[step[2]]:select(nil)
+                elseif step[1] == "professione" then
+                    ui.rewardRecipeMaterials:showCards()
+                end
+                for _, name in ipairs({ "calendarPad", "groupsPad", "craftingPad" }) do
+                    if ui[name] then
+                        ui[name].screen = "board"
+                    end
+                end
+                client.screenWidth, client.screenHeight = unpack(step.screen)
+                if step.restore then
+                    step.restore()
+                end
+            end,
+        }
+    end
+    return list
+end
+
+--- How each form of the joystick is opened.
+Fixtures.padForms = {
+    -- The wheel as it runs in the game, with the window opened by other keys.
+    joystickKeys = function(ui, step, addon)
+        local wheel, settings = addon.GamepadWheel, ui.core.settings
+        settings.joystickGreeted = true
+        wheel.tick(ui)
+        wheel.choose("take", "PADRTRIGGER+PADRSTICK")
+        ui:viewOf("options"):refresh()
+        addon.GamepadPage.said = nil
+        step.restore = function()
+            settings.joystickKeys, settings.joystickGreeted = nil, nil
+            wheel.stop()
+        end
+    end,
+    log = function(ui, step)
+        Fixtures.awardLog.open()
+        step.restore = Fixtures.awardLog.after
+        ui:viewOf("awardLog"):go()
+    end,
+    logPerson = function(_, step)
+        Fixtures.awardLog.open()
+        step.restore = Fixtures.awardLog.after
+    end,
+    logFacts = function(ui, step)
+        Fixtures.awardLog.open()
+        step.restore = Fixtures.awardLog.after
+        local view = ui:viewOf("awardLog")
+        view:go(view.guid, view.list.entries[3].key)
+    end,
+    recipes = function(ui)
+        Fixtures.missingPatterns(ui:viewOf("recipeExchange"))
+    end,
+    recipesAsked = function(ui)
+        local view = ui:viewOf("recipeExchange")
+        view:turn("O")
+        view:refresh()
+    end,
+    accessKey = function(ui)
+        ui:viewOf("rewardAccess"):choose("scholomance")
+    end,
+    accessGuild = function(ui, step)
+        Fixtures.entries(ui.core)
+        step.restore = Fixtures.noEntries
+        ui:viewOf("rewardAccess"):choose("onyxia")
+        ui:viewOf("rewardAccess"):refresh(true)
+        ui:viewOf("rewardAccess").list:point("guild:here")
+        ui:viewOf("rewardAccess"):refresh(true)
+    end,
+    discordChannels = function(ui)
+        local view = ui:viewOf("discord")
+        view.listed = "channels"
+        view:refresh()
+    end,
+    announcement = function(ui)
+        ui.announcementsPad:compose()
+        Fixtures.context.addon.Letters.write(
+            ui.announcementsPad.text,
+            "Stasera alle 21 Onyxia: portate le pozioni."
+        )
+    end,
+    farm = function(ui)
+        local core = ui.core
+        local values = core.profiles:localProfile(core.character).professions.values
+        values[#values + 1] = { slot = 5, id = 182, name = "", rank = 170, maximum = 300 }
+        ui:openGathering({ skill = 182 })
+        values[#values] = nil
+    end,
+    spots = function(_, _, addon)
+        local points = {}
+        for index = 1, 40 do
+            points[index] = { 0.3 + (index * 37 % 50) / 130, 0.25 + (index * 53 % 60) / 110 }
+        end
+        local places = { { map = 1434, points = points }, { map = 1446, points = { { 0.4, 0.6 } } } }
+        addon.PadMap.source("Tunica di seta", {}, places, 1434, function() end)
+    end,
+    reserves = function(ui, _, _, list)
+        local view = ui.calendarPad
+        view:openChapter("rules")
+        view:changeRules({ raid = "onyxiasLair" })
+        view:changeRules({ count = 2 })
+        view:openChapter("reserves")
+        local pieces = view:reserveEntries(view.reserveBoard, "all")
+        view:book(pieces[3].id)
+        view.reserveFilter = list or "all"
+        view:refresh()
+    end,
+    report = function(ui, step)
+        local view, core = ui.calendarPad, ui.core
+        Fixtures.pastEvening(core, view.key, { mine = true })
+        view:openChapter("report")
+        step.restore = function()
+            Fixtures.noEvening(core)
+        end
+    end,
+    before = function(ui, step)
+        Fixtures.hourBefore(ui.core, ui.calendarPad.key, {})
+        ui.calendarPad:refresh()
+        step.restore = function()
+            Fixtures.noHourBefore(ui.core)
+        end
+    end,
+    beforeWho = function(ui, step)
+        Fixtures.hourBefore(ui.core, ui.calendarPad.key, { mine = true })
+        ui.calendarPad:openChapter("lineup")
+        step.restore = function()
+            Fixtures.noHourBefore(ui.core)
+        end
+    end,
+    reservesMine = function(ui)
+        Fixtures.padForms.reserves(ui, nil, nil, "mine")
+    end,
+    reservesPeople = function(ui)
+        Fixtures.padForms.reserves(ui, nil, nil, "people")
+    end,
+    rules = function(ui)
+        ui.calendarPad:openChapter("rules")
+        ui.calendarPad:changeRules({ raid = "onyxiasLair" })
+    end,
+    group = function(ui)
+        ui.groupsPad:begin("dungeon")
+    end,
+    help = function(ui)
+        ui.groupsPad:begin("help")
+        ui.groupsPad.input.planned = true
+        ui.groupsPad:refresh()
+    end,
+    groupDungeon = function(ui)
+        local view = ui.groupsPad
+        view:begin("dungeon")
+        local found = {}
+        for _, entry in ipairs(view:dungeonChoices(0)) do
+            found[#found + 1] = entry.activity
+        end
+        view:begin("dungeon", found[1])
+    end,
+    event = function(ui)
+        ui.calendarPad:openForm()
+    end,
+    raid = function(ui)
+        ui.calendarPad:plan("barrowDeeps")
+    end,
+}
+
+-- A race of three battlegrounds: begun when `live`, otherwise over with two members
+-- who still have to play, as in `seriesViews`.
+function Fixtures.seriesRace(ui, live)
+    local core, Model = ui.core, Fixtures.context.addon.CompetitionModel
+    local at, people = core.platform:serverTime(), {}
+    for guid in pairs(core.roster.members) do
+        if guid ~= core.character then
+            people[#people + 1] = guid
+        end
+    end
+    table.sort(people)
+    table.insert(people, 1, core.character)
+    local event = {
+        id = (live and "c" or "d"):rep(16),
+        owner = core.character,
+        title = live and "Onore della settimana" or "Serata campi di battaglia",
+        description = "Si gioca anche in gruppo.",
+        prize = "",
+        created = at - 9000,
+        start = at - 7300,
+        duration = live and 240 or 120,
+        kind = Model.battleground,
+        zone = Model.anyBattleground,
+        teams = 0,
+        minimum = 0,
+        maximum = 0,
+        hidden = false,
+        matches = 3,
+        scoring = Model.scoring.best,
+        prizes = { 100, 50, 25 },
+        rules = { { id = 1, points = 1 }, { id = 2, points = 25 } },
+    }
+    local record =
+        { event = event, players = {}, ledger = {}, index = {}, pending = {}, duels = {}, head = 0 }
+    for place, results in ipairs({ { 612, 480, 733 }, { 905, 310, 655 }, { 540, 720 }, { 388 } }) do
+        record.players[people[place]] = { at = at - 8000, team = 0, revision = 1 }
+        for match, honor in ipairs(results) do
+            local sequence = #record.ledger + 1
+            local id = ("%016x"):format(sequence)
+            record.ledger[sequence] = {
+                id = id,
+                target = people[place],
+                delta = honor,
+                amount = honor,
+                rule = 1,
+                match = match,
+                source = "N",
+                at = at - 600,
+                reason = "",
+            }
+            record.index[id], record.head = sequence, sequence
+        end
+    end
+    local key = Model.key(event)
+    core.guild.competitions[key] = record
+    return key,
+        function()
+            core.guild.competitions[key] = nil
+            core.competitions.archives = nil
+        end
+end
+
+-- The pages of a race, each from `show(view, key)`.
+for name, show in pairs({
+    races = function(view)
+        view:show("board")
+    end,
+    race = function(view, key)
+        view:open(key)
+    end,
+    raceResults = function(view, key)
+        view:open(key)
+        view:show("results")
+    end,
+    raceAudit = function(view, key)
+        view:open(key)
+        view.audit = true
+        view:show("results")
+    end,
+    raceScore = function(view, key)
+        view:open(key)
+        view:openScore(view.service:get(key))
+    end,
+    raceWaiting = function(view, key)
+        view:open(key)
+        view:beginClosing(view.service:get(key))
+    end,
+    raceFinal = function(view, key)
+        view:open(key)
+        view:beginClosing(view.service:get(key))
+        view:show("final")
+    end,
+    raceForm = function(view)
+        view:openForm()
+    end,
+    raceFish = function(view)
+        view:openForm()
+        for index, id in ipairs({ 6291, 6303, 6289, 6358 }) do
+            view.rules:change(1, id, index * 2)
+        end
+        view.formFields.title:SetText("Pesca del venerdì")
+        view:refresh()
+        view:refresh()
+        view.raceForms.form.sheet.scroll:SetVerticalScroll(420)
+    end,
+    raceLoot = function(view)
+        view:openForm()
+        view.kind = 2
+        for _, id in ipairs({ 2589, 2592, 2770 }) do
+            view.rules:change(2, id, 2)
+        end
+        view:refresh()
+        view:chooseLoot()
+    end,
+}) do
+    Fixtures.padForms[name] = function(ui, step)
+        local live = name ~= "raceWaiting" and name ~= "raceFinal"
+        local key, finish = Fixtures.seriesRace(ui, live)
+        step.restore = finish
+        ui.competitionsPad.audit = nil
+        show(ui.competitionsPad, key)
+    end
+end
+
+-- Missioni, once the advice and the round of the zone are worked out.
+for name, chapter in pairs({
+    tour = "tour",
+    tourStop = "tour",
+    tourZones = "tour",
+    tourGroup = "group",
+    tourAll = "all",
+    tourSpace = "space",
+}) do
+    Fixtures.padForms[name] = function(ui, _, _, client)
+        local view, advice = ui.rewardExperiencePad, ui.core.activities
+        for _ = 1, 200 do
+            advice:snapshot()
+            local done = advice.result and advice.result.tours and not advice.job
+            local zone = done and view.tour:current()
+            if zone and ui.core.tours:read(zone) then
+                break
+            end
+            client.tick(0.5)
+        end
+        view.chapter, view.tour.picking = chapter, name == "tourZones"
+        view.tour.selected = name == "tourStop" and 8 or nil
+        view:refresh(true)
+    end
+end
+
+-- Reclutamento with a campaign on, each list, the form of the texts and the looks.
+for name, listed in pairs({
+    recruit = "campaign",
+    recruitContacts = "contacts",
+    recruitNumbers = "numbers",
+    recruitTexts = "texts",
+    recruitForm = "texts",
+    recruitLook = "campaign",
+}) do
+    Fixtures.padForms[name] = function(ui, step)
+        local stage, view = Fixtures.recruiting(ui.core, true), ui.recruitingPad
+        stage.cases.recruitingPage(stage)
+        step.restore = Fixtures.recruitingOver(ui)
+        view.listed, view.composing = listed, nil
+        if name == "recruitContacts" then
+            for _, contact in pairs(ui.core.recruiting:contacts()) do
+                if contact.lines then
+                    view.list:point("contact:" .. contact.name)
+                end
+            end
+        elseif name == "recruitLook" then
+            ui.core.recruiting.joined = nil
+            ui.recruitHud.choosing = "join"
+        end
+        view:refresh()
+        if name == "recruitForm" then
+            view:compose("1")
+        end
+    end
+end
+
+-- The pages of the tournament of the guild, each from `show(view, record)`.
+for name, show in pairs({
+    cup = function() end,
+    cupStages = function(view)
+        view.listed = "stages"
+        view:redraw()
+    end,
+    cupStage = function(view, record)
+        view.stageID = view.service:stages(record, record.header.first, record.header.finish)[1].id
+        view:open("stage")
+    end,
+    cupPoints = function(view, record)
+        local stage = view.service:stages(record, record.header.first, record.header.finish)[1]
+        view.stageID = stage.id
+        view:openPoints(stage)
+    end,
+    cupForm = function(view)
+        view:addEditor("create")
+    end,
+}) do
+    Fixtures.padForms[name] = function(ui)
+        local view = ui.tournamentsPad
+        local record = view.service:list()[1]
+        view:select(record)
+        show(view, record)
+    end
+end
+
+--- The searches are of the character, and the others of the guild answered, or of
+--- another for a `dungeon`. Returns what puts all back.
+function Fixtures.ownSearch(view, dungeon)
+    local service, guild = view.service, view.core.roster.namedMembers
+    local me, get = view.core.character, service.get
+    service.people = function()
+        local people = {}
+        for index = 1, 5 do
+            local member = guild[index]
+            people[index] = {
+                guid = member.guid,
+                member = member,
+                name = member.target,
+                roles = ({ 1, 2, 4, 4, 6 })[index],
+                own = member.guid == me,
+                online = index < 5,
+            }
+        end
+        return people
+    end
+    service.get = function(...)
+        local row = setmetatable({}, { __index = get(...) })
+        row.owner, row.quests = dungeon and row.owner or me, row.quests
+        row.kind = dungeon and "dungeon" or "help"
+        row.low, row.high = 40, 50
+        return row
+    end
+    return function()
+        service.people, service.get = nil, nil
+    end
+end
+
+--- An event of the calendar that the character has not answered, on Panoramica.
+function Fixtures.waitingEvent(addon, core)
+    local found
+    for key, record in pairs(core.calendar:data()) do
+        found = record.current.kind == "dungeon" and key or found
+    end
+    local Waiting, record = addon.HomeWaiting, core.calendar:get(found)
+    local event, list = Waiting.event, Waiting.list
+    Waiting.event = function()
+        return record, found
+    end
+    Waiting.list = function()
+        return { { page = "calendar", target = found, icon = "calendar", title = record.current.title } }
+    end
+    return record, function()
+        Waiting.event, Waiting.list = event, list
+    end
+end
+
+-- Raid di gilda with a roster and the next raid, on one of its lists.
+function Fixtures.padForms.milestones(ui, step)
+    Fixtures.milestones()
+    ui.dashboardPad:refresh(true)
+    step.restore = function()
+        ui.core.guild.diary = nil
+    end
+end
+
+-- { list, with a date, what opens over it }.
+for name, scene in pairs({
+    goalsNone = { "raids", "none" },
+    goalsRaids = { "raids", "dated" },
+    goalsRosters = { "raids", "plain" },
+    goalsMine = { "mine", "plain" },
+    goalsEvenings = { "evenings", "plain" },
+    goalsProposals = { "proposals", "plain" },
+    goalsRoster = { "roster", "plain" },
+    goalsSquad = { "squad", "dated" },
+    goalsReady = { "squad", "ten" },
+    goalsForm = {
+        "raids",
+        "plain",
+        function(view)
+            view:openForm(nil)
+        end,
+    },
+    goalsChange = {
+        "raids",
+        "plain",
+        function(view)
+            view:openForm(view.shown.roster)
+        end,
+    },
+    goalsHours = {
+        "mine",
+        "plain",
+        function(view)
+            view:openHours(nil)
+        end,
+    },
+}) do
+    Fixtures.padForms[name] = function(ui, step)
+        local view = ui:viewOf("goals")
+        local undo = Fixtures.goals[scene[2]]()
+        view.choose = function()
+            view.listed = scene[1]
+            view:refresh()
+        end
+        if scene[2] == "dated" then
+            Fixtures.goals.squad()
+        elseif scene[2] == "ten" then
+            Fixtures.goals.ready()
+        else
+            view:choose()
+        end
+        if scene[3] then
+            scene[3](view)
+        end
+        step.restore = function()
+            view.refresh, view.choose = nil, nil
+            view:close()
+            undo()
+        end
+    end
+end
+
+-- Every thing to press is on the way of the cross. What stands outside a scrolled part
+-- is not looked at while there is one: it comes near only as that scrolls, and it is in
+-- «Altro» too.
+function Fixtures.reached(addon, name)
+    local Page, Stops = addon.GamepadPage, addon.GamepadStops
+    local found = Page.found
+    local first = found and Stops.first(found)
+    if not first then
+        return
+    end
+    local got, queue = { [first] = true }, { first }
+    while queue[1] do
+        local stop = table.remove(queue)
+        for _, way in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
+            local other = Stops.next(found.stops, stop, way[1], way[2])
+            if other and not got[other] then
+                got[other] = true
+                queue[#queue + 1] = other
+            end
+        end
+    end
+    for _, stop in ipairs(found.stops) do
+        if not got[stop] and (stop.scroll or not found.scrolls[1]) then
+            error(name .. ": the cross does not reach " .. tostring(Page.caption(stop.control) or stop.entry))
+        end
+    end
+end
+
+-- A profession that has just reached its specializations: its card, or its chapter.
+for name, inside in pairs({ pathsUnlocked = false, pathsUnlockedInside = true }) do
+    Fixtures.padForms[name] = function(ui, step, _, client)
+        local core = ui.core
+        local profile = core.profiles:localProfile(core.character)
+        local saved, settings = profile.professions, core.settings.specializations
+        profile.professions = {
+            values = {
+                { slot = 1, id = 165, name = "Conciatura", rank = 232, maximum = 300 },
+                { slot = 2, id = 393, name = "Scuoiatura", rank = 300, maximum = 300 },
+                { slot = 3, id = 129, name = "Primo soccorso", rank = 225, maximum = 300 },
+            },
+        }
+        core.settings.specializations = nil
+        local view = ui.rewardRecipeMaterials
+        step.restore = function()
+            profile.professions, core.settings.specializations = saved, settings
+            view:showCards()
+        end
+        view:refresh(true)
+        if inside then
+            view:showSkill(165)
+        end
+        ui.rewardRecipeMaterialsPad:settle()
+        client.settle()
+    end
+end
+
+-- The guide of a profession, standing at a step with its buttons.
+for name, all in pairs({ professionStep = false, professionSteps = true }) do
+    Fixtures.padForms[name] = function(ui, step, _, client)
+        local profile = ui.core.profiles:localProfile(ui.core.character)
+        local saved = profile.professions
+        profile.professions = {
+            values = {
+                { slot = 1, id = 202, name = "Ingegneria", rank = 75, maximum = 150 },
+                { slot = 2, id = 186, name = "Estrazione", rank = 60, maximum = 75 },
+            },
+        }
+        local view = ui.rewardRecipeMaterials
+        step.restore = function()
+            profile.professions = saved
+            view:showCards()
+        end
+        view:refresh(true)
+        view:showSkill(202)
+        client.settle()
+        if all then
+            local board = view.board
+            for _, control in ipairs({ board.why, board.routeToggle }) do
+                control:GetScript("OnClick")(control)
+            end
+        end
+        ui.rewardRecipeMaterialsPad:settle()
+        client.settle()
+    end
+end
+
+-- The rotation of a Rogue who plays Scaltrezza, standing at its second phase.
+-- The stronger of two rings, and the dungeons with more than one piece.
+function Fixtures.padForms.pair(ui, step, _, client)
+    local board = ui.upgrades.board
+    local rows, pieces = board.model.bySlot, {}
+    local one, two = rows.Finger0Slot, rows.Finger1Slot
+    local kept = { one.choices, one.better, two.choices, board.model.dungeons, board.slot }
+    for _, row in ipairs(board.model.slots) do
+        pieces[#pieces + 1] = #pieces < 3 and row.choices[1] or nil
+        if #two.choices == 0 then
+            two.choices = row.choices
+        end
+    end
+    one.choices, one.better = {}, two.slot
+    board.model.dungeons = {}
+    for index, key in ipairs({ "maraudon", "blackrockDepths", "sunkenTemple" }) do
+        board.model.dungeons[index] = { key = key, items = pieces }
+    end
+    step.restore = function()
+        one.choices, one.better, two.choices, board.model.dungeons, board.slot = unpack(kept, 1, 5)
+    end
+    board:select(one.slot)
+    client.settle()
+end
+
+function Fixtures.padForms.rotation(ui, step, _, client)
+    local member, api = ui.core.roster.members[ui.core.character], ui.core.platform.api
+    local kept = { classID = member.classID, level = member.level, spells = api.C_Spell }
+    member.classID, member.level = 4, 60
+    api.C_Spell = {
+        GetSpellName = function() end,
+        GetSpellTexture = function(id)
+            return "Interface\\Icons\\spell_" .. id
+        end,
+    }
+    for _, name in ipairs({ "classGuide", "classGuidePad" }) do
+        if ui[name] then
+            ui[name].pane:Hide()
+            ui.activeView, ui[name] = nil, nil
+        end
+    end
+    step.restore = function()
+        member.classID, member.level, api.C_Spell = kept.classID, kept.level, kept.spells
+    end
+    ui:navigate("classGuide")
+    client.settle()
+    ui.classGuide:open("rotation", "rogueSubtlety")
+    ui.classGuidePad:settle()
+    client.settle()
+    ui.classGuide.player:setPaused(true)
+    ui.classGuide.player:show(4)
+end
+
+function Fixtures.padForms.feast(ui, step)
+    local platform = ui.core.platform
+    platform.serverTime = function()
+        return 1798286400 -- 26 December 13:00.
+    end
+    step.restore = function()
+        platform.serverTime = nil
+    end
+    ui:navigate("worldEvents", nil, "winterVeil")
+end
+
+function Fixtures.padForms.dungeonQuest(ui)
+    ui:navigate("dungeonQuests", nil, { key = "maraudon", quest = 7067 })
+    for _ = 1, 20 do
+        ui.dungeonQuestsPad:refresh()
+    end
+end
+
+function Fixtures.padForms.artisanProfile(ui)
+    ui:openTab("crafting#registration")
+end
+
+for name, listed in pairs({ pastCampaigns = "list", pastYield = "zone" }) do
+    Fixtures.padForms[name] = function(ui, step)
+        local stage, view = Fixtures.recruiting(ui.core, true), ui.guildBoardPad
+        stage.cases.recruitingPage(stage)
+        stage.cases.recruitingPast(stage)
+        stage.cases.recruitingYields(stage)
+        local over = Fixtures.recruitingOver(ui)
+        step.restore = function()
+            view.screen = "guild"
+            over()
+        end
+        view:show("recruiting")
+        view.recruit.listed = listed
+        view.recruit:refresh()
+    end
 end
 
 return Fixtures

@@ -5,7 +5,7 @@ local L, Names, Pairs, View = addon.L, addon.GameNames, addon.ProfessionPairs, a
 local ui = View.ui
 local destinationName, gatherRequest, itemLabel = ui.destinationName, ui.gatherRequest, ui.itemLabel
 local nextStepLine, professionArt, recipeLabel = ui.nextStepLine, ui.professionArt, ui.recipeLabel
-local skillName = ui.skillName
+local skillName, Stations = ui.skillName, addon.ProfessionStations
 
 --- The facts of the page for a step that has none of its own: a recipe nobody
 --- has read yet (where it is learned, what it takes), what to disenchant.
@@ -35,6 +35,7 @@ local function lessonFacts(self, recipe, npc, zone)
         facts[#facts + 1] =
             { recipe.source == "auction" and labels.auction or labels.cost, prices:money(cost) }
     end
+    facts[#facts + 1] = self:seasonFact(recipe, npc)
     facts[#facts + 1] = self:marketFact(recipe)
     return facts
 end
@@ -89,7 +90,8 @@ local function learnFish(work, stage)
     state.kind = L.guidamiKinds.learn
     state.facts = { stage.vendor and { labels.vendor, Names.npc(stage.vendor) } or nil }
     if state.place then
-        state.facts[#state.facts + 1] = { labels.zone, state.place }
+        local place = seller and L.professionSpot:format(state.place, seller.x, seller.y) or state.place
+        state.facts[#state.facts + 1] = { labels.zone, place }
     end
     state.facts[#state.facts + 1] = work.view:marketFact({ pattern = stage.recipe, source = "vendor" })
     state.item = stage.recipe
@@ -102,8 +104,9 @@ local function fishFirst(work, selected, shared)
     local need = craft and craft.reagents and craft.reagents[1]
     local fish = itemLabel(work.view.core.platform, stage.raw)
     work.skill = selected.fishing or work.skill
-    go(work, "gather", L.homeGatherFish:format(fish), stage.map)
-    state.gather = { skill = 356, item = stage.raw, map = stage.map }
+    local map = (shared.waters or stage).map
+    go(work, "gather", L.homeGatherFish:format(fish), map)
+    state.gather = { skill = 356, item = stage.raw, map = map }
     state.item = stage.raw
     local line
     if need then
@@ -221,6 +224,9 @@ local function firstStop(work, order, groups, titleOf)
     if first.kind == "convert" then
         state.kind, state.facts = L.guidamiKinds.convert, first.facts
         state.lines, state.linesTitle = first.inputs, L.guidamiMaterials
+        if not first.swap then
+            Stations.add(work.view, state, first.recipe, first.skill)
+        end
     elseif rows[2] then
         listStop(work, rows, groups.mail)
     else
@@ -233,7 +239,7 @@ end
 
 -- Everything is here: the craft, its materials and the recipe that follows.
 local function craftNow(work, craft)
-    local state, result, recipe = work.state, work.result, work.recipe
+    local view, state, result, recipe = work.view, work.state, work.result, work.recipe
     go(work, "craft", craft)
     state.item, state.recipe, state.openProfession = recipe.item, recipe.id, true
     state.linesTitle = L.guidamiMaterials
@@ -252,7 +258,7 @@ local function craftNow(work, craft)
                 item = coming.recipe.item,
             }
         or nil
-    state.facts = (result.fire or work.skill.id == 185) and { L.professionNeedsFire } or nil
+    Stations.add(view, state, recipe.id, work.skill.id)
 end
 
 -- A recipe to craft: the stops before it, if any, then the craft.
@@ -358,9 +364,28 @@ local function withoutRecipe(work)
     return true
 end
 
--- The icon of the step and the rank it starts from.
-local function finished(work)
-    local state, skill, recipe, platform = work.state, work.skill, work.recipe, work.view.core.platform
+local practiceMaps = { rewardFishingStarterPractice = 1411, rewardFishingCityPractice = 1454 }
+
+-- The fish of the stage is out of reach: where to raise Fishing meanwhile, or
+-- who teaches its next rank.
+local function raiseFishing(work, selected, shared)
+    local hint, state = shared.fishingHint, work.state
+    work.skill = selected.fishing or work.skill
+    if hint then
+        go(work, "gather", L.homeGatherWaters[hint], practiceMaps[hint])
+        state.gather = { skill = 356, map = practiceMaps[hint] }
+        state.facts = addon.copy(L[hint])
+    elseif not withoutRecipe(work) then
+        return false
+    end
+    state.lines = { L.rewardProfessionCombinedFishingSkill:format(shared.fishingNeeded) }
+    state.steps = { { lines = {} } }
+    return true
+end
+
+--- The icon of the step and the rank it starts from.
+function View:finishState(state, skill, recipe)
+    local platform = self.core.platform
     local api = platform.api
     state.icon = state.item
             and platform:read(api.C_Item and api.C_Item.GetItemIconByID or api.GetItemIcon, state.item)
@@ -370,7 +395,7 @@ local function finished(work)
         )
         or professionArt[skill.id]
     if state.item then
-        work.view:requestRouteItem(state.item)
+        self:requestRouteItem(state.item)
     end
     state.profession, state.skill = skillName(skill), state.opens or skill.id
     state.rank, state.maximum = skill.rank, skill.maximum
@@ -395,6 +420,10 @@ local function stepState(self, selected, character, evidence)
     local cooks = shared and (shared.state == "cook" or shared.state == "bridgeCook")
     if shared and shared.stage and (shared.state == "verifyRecipe" or shared.state == "learn") then
         learnFish(work, shared.stage)
+    elseif shared and shared.state == "fishingSkill" then
+        if not raiseFishing(work, selected, shared) then
+            return nil
+        end
     elseif shared and shared.stage and shared.state ~= "cap" and not cooks then
         fishFirst(work, selected, shared)
     elseif recipe and (result.learn or evidence.progress.state == "trainer") then
@@ -404,7 +433,7 @@ local function stepState(self, selected, character, evidence)
     elseif not withoutRecipe(work) then
         return nil
     end
-    return finished(work)
+    return self:finishState(work.state, work.skill, work.recipe)
 end
 
 -- The step of the gathering half of a pair, when it comes before `state`, the

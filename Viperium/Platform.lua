@@ -50,6 +50,16 @@ function Platform:inCombat()
     return value == true or value == 1
 end
 
+--- Whether the player is in a party or in a raid.
+function Platform:inGroup()
+    return self:read(self.api.IsInGroup) == true or self:read(self.api.IsInRaid) == true
+end
+
+--- Whether the player is in a dungeon, a raid or a battleground.
+function Platform:inInstance()
+    return self:read(self.api.IsInInstance) == true
+end
+
 local function clubKey(id)
     if addon.isInteger(id, 1, 9007199254740991) then
         id = string.format("%.0f", id)
@@ -157,6 +167,13 @@ function Platform:register(prefix)
         )
 end
 
+--- Whether the client keeps addons from talking, as during a boss or a
+--- battleground: what is sent is refused and what others send is not heard.
+function Platform:silenced()
+    local chat = self.api.C_ChatInfo
+    return chat ~= nil and self:read(chat.InChatMessagingLockdown) == true
+end
+
 function Platform:send(message, channel, target, prefix)
     local api = self.api
     local chat = api.C_ChatInfo
@@ -171,7 +188,15 @@ function Platform:send(message, channel, target, prefix)
     if code == result.Success then
         return "sent"
     end
-    if code ~= nil and (code == result.AddonMessageThrottle or code == result.ChannelThrottle) then
+    if
+        code ~= nil
+        and (
+            code == result.AddonMessageThrottle
+            or code == result.ChannelThrottle
+            -- Not lost, only early: see `silenced`.
+            or code == result.AddOnMessageLockdown
+        )
+    then
         return "throttled"
     end
     if addon.DebugLog then
@@ -240,6 +265,7 @@ function Platform:inviteToParty(target, seats)
     if type(invite) ~= "function" then
         return false, "calendarInviteClient"
     end
+    addon.GameWindows.did(self, "invite")
     local called, result = pcall(invite, target)
     return called and result ~= false, "calendarInviteClient"
 end
@@ -270,6 +296,7 @@ function Platform:wear(piece, slot)
             return false
         end
     end
+    addon.GameWindows.did(self, "wear")
     return (pcall(call, piece, place))
 end
 

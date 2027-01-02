@@ -368,3 +368,66 @@ test("Encounters are known by ID or by name, others are ignored", function()
     equal(Walk.encounter(key, 999999, "Ragnaros"), nil)
     equal(Walk.encounter(key, nil, nil), nil)
 end)
+
+test("A road closes at the start of the fight it leads to, and a wrong kill opens nothing", function()
+    local function start(dungeon, route)
+        local state = Walk.run({}, dungeon, 1000)
+        if route then
+            Walk.choose(state, route)
+        end
+        return state
+    end
+    local west = start("direMaulWest")
+    for _, creature in ipairs({ "pylon1", 11489 }) do
+        west.done[creature] = 1000
+    end
+    local plan = Walk.plan(west, "", {})
+    equal(plan.step.id, "portico")
+    equal(plan.to.id, "kalendris")
+    equal(plan.boss[1], 11487, "his strategy can be read on the road")
+    equal(plan.next, "Dentro, poi il corridoio a sinistra")
+    equal(Walk.pull(west, 348, nil, 1010), false)
+    plan = Walk.plan(west, "", {})
+    equal(plan.step.id, "kalendris", "a fight is enough, a wipe too")
+    assert(west.guessed.portico and not west.done[11487])
+    -- Tendris on the way in, with nobody pressing for the first pylon: left behind, still open.
+    west = start("direMaulWest")
+    local step, boss = Walk.encounter("direMaulWest", 350)
+    Walk.pull(west, 350, nil, 1000)
+    equal(Walk.plan(west, "", {}).step.id, "pylon1", "a fight says nothing of it")
+    Walk.slay(west, step, boss[1], 1010)
+    equal(Walk.plan(west, "", {}).step.id, "portico")
+    assert(west.skipped.pylon1 and not west.done.pylon1)
+    Walk.pull(west, 349, nil, 1020)
+    assert(west.done.pylon1 and west.done.pylon4 and west.done.cell, "Immol'thar can be fought")
+    assert(not west.done[11488], "no boss is taken for dead")
+    -- On the other way of the east wing nobody has jumped.
+    local east = start("direMaulEast", "all")
+    Walk.pull(east, 344, nil, 1000)
+    equal(east.done.jump, nil)
+    -- An item in the bags since another day does not say where the group is.
+    local north = start("direMaulNorth", "tribute")
+    Walk.have(north, { "courtyard", item = 18266 }, 1000)
+    equal(Walk.plan(north, "", {}).step.id, "sneak")
+    north = start("direMaulNorth", "tribute")
+    Walk.have(north, { "courtyard", item = 18266 }, 1000, true)
+    equal(Walk.plan(north, "", {}).step.id, "trap")
+    Walk.have(north, { "tannin", item = 18240 }, 1000, true)
+    equal(Walk.plan(north, "", {}).step.id, "suit")
+end)
+
+test("Every road of a dungeon leads to a step, on every way", function()
+    for dungeon, data in pairs(addon.DungeonWalkData) do
+        for _, route in ipairs(data.routes or { {} }) do
+            local state = Walk.run({}, dungeon, 1000)
+            state.route = route.id
+            for _, entry in ipairs(Walk.steps(state, {})) do
+                if entry.step.walk then
+                    state.target = entry.step.id
+                    local plan = Walk.plan(state, "", {})
+                    assert(plan.to and plan.next and plan.boss, dungeon .. " " .. entry.step.id)
+                end
+            end
+        end
+    end
+end)

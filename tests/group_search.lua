@@ -1,5 +1,5 @@
 -- What a search chooses and shows: dungeons and quests, the places of the group, the small
--- window, the card and the sounds.
+-- window and the card.
 local addon, World, equal, test = ...
 local Model = addon.SignalModel
 local groups = assert(loadfile("tests/groups_world.lua"))(addon, equal)
@@ -199,27 +199,6 @@ test("the proposal card names a few reasons and counts the rest", function()
     equal(addon.GroupAlert.handles("noticeSignalDungeon"), true)
     equal(addon.GroupAlert.handles("noticeSignalBattleground"), true)
     equal(addon.GroupAlert.handles("noticeOrder"), false)
-end)
-
-test("the sounds of the group search follow their own switch", function()
-    local played, core = {}, { settings = {} }
-    core.platform = {
-        api = {
-            PlaySound = function(id)
-                played[#played + 1] = id
-            end,
-            SOUNDKIT = setmetatable({}, {
-                __index = function()
-                    return 1
-                end,
-            }),
-        },
-    }
-    equal(addon.GroupParts.soundsOn(core.settings), true)
-    addon.Notifications.preferences(core.settings, true).groupSounds = false
-    equal(addon.GroupParts.soundsOn(core.settings), false)
-    addon.GroupParts.sound(core, "queue")
-    equal(#played, 0)
 end)
 
 local function titles(sections)

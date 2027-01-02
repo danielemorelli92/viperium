@@ -389,7 +389,7 @@ function Release:debugReports()
                 reports[guid] = nil
             else
                 rows[#rows + 1] = {
-                    name = member.target or member.name or guid,
+                    name = member.target or guid,
                     version = row.version,
                     at = row.at,
                 }
@@ -400,7 +400,7 @@ function Release:debugReports()
         local member = core.roster.members[core.character]
         if member then
             rows[#rows + 1] = {
-                name = member.target or member.name or core.character,
+                name = member.target or core.character,
                 version = self.current.text,
                 at = now,
             }
@@ -412,6 +412,7 @@ function Release:debugReports()
     return rows
 end
 
+--- The notes (LocaleReleases) of the versions after `text`, the newest first.
 function Release:notesSince(text)
     if self.mode == "D" then
         return
@@ -427,7 +428,7 @@ function Release:notesSince(text)
             end
         end
     end
-    local lines = {}
+    local notes = {}
     for _, entry in ipairs(addon.L.releaseChanges) do
         local version = parse(entry.version)
         -- Notes of an earlier major version describe pages and protocols the
@@ -438,10 +439,10 @@ function Release:notesSince(text)
             and version.code <= self.current.code
             and version.major == self.current.major
         then
-            for _, line in ipairs(entry.lines) do
-                lines[#lines + 1] = line
+            for _, note in ipairs(entry) do
+                notes[#notes + 1] = note
             end
         end
     end
-    return #lines > 0 and lines or nil
+    return #notes > 0 and notes or nil
 end

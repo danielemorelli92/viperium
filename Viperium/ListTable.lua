@@ -107,9 +107,11 @@ function Table:row(index)
     row = CreateFrame("Button", nil, self.scroll.content)
     row.fill = Theme.rectangle(row, { 0, 0, 0, 0 })
     row.fill:SetAllPoints()
+    Theme.roundFill(row.fill)
     row.rule = Theme.line(row, "BOTTOM", colors.divider)
     row.hover = Theme.rectangle(row, colors.hover, "HIGHLIGHT")
     row.hover:SetAllPoints()
+    Theme.roundFill(row.hover)
     row.heading = Theme.text(row, "bar", colors.goldTitle)
     row.heading:SetPoint("BOTTOMLEFT", 0, 7)
     row.cells, row.metas = {}, {}
@@ -159,6 +161,8 @@ end
 function Table:set(entries, opened)
     self.entries, self.opened = entries, opened
     self:refresh()
+    -- Rows may have come and gone: the joystick reads them at its next look.
+    addon.GamepadPage.settling = true
 end
 
 function Table:refresh()
@@ -279,9 +283,9 @@ function Table:draw(row, entry, index, y)
     self.options.draw(row, entry, index)
 end
 
---- Brings the open row, with what it shows, into sight.
-function Table:reveal()
-    local index = self.openIndex
+--- Brings a row into sight, or the open one with what it shows.
+function Table:reveal(index)
+    index = index or self.openIndex
     if not index then
         return
     end

@@ -44,7 +44,7 @@ function Board.placeHeading(box, width)
     local title, meta = box.title, box.meta
     Theme.font(meta, "body")
     local touching = (meta:GetText() or "") ~= ""
-        and Theme.textWidth(title, 9) + Theme.textWidth(meta, 7) + 36 > width
+        and Theme.textWidth(title, 9) + Theme.textWidth(meta, 7) + 60 > width
     title:ClearAllPoints()
     meta:ClearAllPoints()
     if touching then
@@ -80,63 +80,116 @@ function Board.line(card, index)
     return line
 end
 
-function Board.laterCard(parent)
-    local card = CreateFrame("Frame", nil, parent)
-    card.edges = Theme.outline(card, Theme.colors.dividerStrong)
-    card.number = Theme.text(card, "panel", Theme.colors.muted)
-    -- One line, whatever the size of each text.
-    card.number:SetPoint("LEFT", card, "TOPLEFT", 12, -18)
-    card.tag = Theme.text(card, "label", Theme.colors.gold)
-    card.tag:SetPoint("LEFT", card.number, "RIGHT", 8, 0)
-    card.title = Theme.text(card, "body", Theme.colors.secondary)
-    card.title:SetPoint("LEFT", card.tag, "RIGHT", 8, 0)
+-- The place of a step in the row, in a ring at the left of its title.
+local function numbered(card, y)
+    local ring = Theme.disc(card, 24, Theme.colors.frame, "BORDER", 0)
+    ring:SetPoint("CENTER", card, "TOPLEFT", 24, y)
+    Theme.disc(card, 21, Theme.hex("#0E1713"), "BORDER", 1):SetPoint("CENTER", ring)
+    card.number = Theme.text(card, "meta", Theme.colors.goldTitle)
+    card.number:SetPoint("CENTER", ring)
+end
+
+--- A later step in one line: number, title, place and count. A click opens its
+--- materials; `toggled` places the page again.
+function Board.laterCard(parent, toggled)
+    local card = CreateFrame("Button", nil, parent)
+    card.edges = Theme.roundLine(card, Theme.colors.dividerStrong)
+    numbered(card, -20)
+    card.title = Theme.text(card, "body", Theme.colors.text)
+    card.title:SetPoint("LEFT", card, "TOPLEFT", 46, -20)
     card.title:SetWordWrap(false)
     card.place = Theme.text(card, "meta", Theme.colors.muted)
-    card.place:SetPoint("RIGHT", card, "TOPRIGHT", -12, -18)
-    card.place:SetJustifyH("RIGHT")
-    card.title:SetPoint("RIGHT", card.place, "LEFT", -8, 0)
-    card.lines = {}
+    card.place:SetPoint("LEFT", card.title, "RIGHT", 10, 0)
+    card.place:SetWordWrap(false)
+    card.arrow = Theme.icon(card, "right", 13)
+    card.arrow:SetPoint("RIGHT", card, "TOPRIGHT", -10, -20)
+    card.count = Theme.text(card, "body", Theme.colors.text)
+    card.count:SetPoint("RIGHT", card, "TOPRIGHT", -30, -20)
+    card.lines, card.filled = {}, 0
+    card.open, card.opens = false, false
+    card:SetScript("OnClick", function()
+        if card.opens then
+            card.open = not card.open
+            toggled()
+        end
+    end)
+    card:SetScript("OnEnter", function()
+        Theme.setOutline(card.edges, card.opens and Theme.colors.gold or Theme.colors.dividerStrong)
+    end)
+    card:SetScript("OnLeave", function()
+        Theme.setOutline(card.edges, Theme.colors.dividerStrong)
+    end)
     return card
 end
 
-Board.tagColors = {
-    gather = "success",
-    purchase = "info",
-    craft = "gold",
-    withdraw = "goldTitle",
-    verify_reserve = "goldTitle",
-    convert = "goldTitle",
-}
+--- What a later step says: its number, title and place. A new step is closed.
+function Board.setLater(card, number, title, place)
+    if card.title:GetText() ~= title then
+        card.open = false
+    end
+    Theme.setText(card.number, tostring(number))
+    Theme.setText(card.title, title)
+    Theme.setText(card.place, place or "")
+end
 
--- The card of the current step: number, kind, place, picture, title, a remark
--- when one is needed, then the facts and the material lines.
+--- Shows the lines of a card, or none, and what the closed card counts.
+function Board.showLines(card, shown)
+    for index, line in ipairs(card.lines) do
+        line:SetShown(shown and index <= card.filled)
+    end
+    if not card.arrow then
+        return
+    end
+    local filled = card.filled
+    card.opens = filled > 0 and not card.lines[1].dot:IsShown()
+    card.arrow:SetShown(card.opens)
+    Theme.setIcon(card.arrow, shown and card.opens and "down" or "right")
+    Theme.setText(
+        card.count,
+        filled == 1 and card.lines[1].count:GetText()
+            or filled > 1 and L.professionStepMaterials:format(filled)
+            or ""
+    )
+end
+
+--- Title, place and count of a later step in a card of `width`.
+function Board.placeLater(card, width)
+    local count = math.ceil(Theme.textWidth(card.count, 7))
+    local place = math.ceil(Theme.textWidth(card.place, 6))
+    local room = width - 46 - 30 - count - 12
+    local title = math.min(math.ceil(Theme.textWidth(card.title, 7)) + 2, room)
+    card.title:SetWidth(math.max(1, title))
+    card.place:SetShown(place > 0 and title + 10 + place <= room)
+end
+
+-- The card of the current step: number, picture, title, place, how and where in
+-- a sentence, then a remark. The materials are in their own panel.
 function Board.currentCard(parent)
     local card = Theme.plate(parent)
-    Theme.rectangle(card, Theme.hex("#3A3018", 0.35), "BORDER"):SetAllPoints()
-    Theme.outline(card, Theme.colors.gold, 1, 0, "ARTWORK")
+    Theme.roundGround(card, Theme.hex("#3A3018", 0.35), nil, "BORDER")
+    Theme.setOutline(card.edges, Theme.colors.gold)
     addon.Widgets.itemIcon(card, 26, 12)
     card.itemIcon:ClearAllPoints()
-    card.itemIcon:SetPoint("TOPLEFT", 12, -30)
-    card.number = Theme.text(card, "panel", Theme.colors.goldTitle)
-    card.number:SetPoint("LEFT", card, "TOPLEFT", 12, -18)
+    card.itemIcon:SetPoint("TOPLEFT", 46, -11)
+    numbered(card, -24)
     Theme.setText(card.number, "1")
-    card.heading = Theme.text(card, "label", Theme.colors.success)
-    card.heading:SetPoint("LEFT", card.number, "RIGHT", 8, 0)
-    Theme.setText(card.heading, L.professionStepKinds.next)
     card.place = Theme.text(card, "meta", Theme.colors.muted)
-    card.place:SetPoint("RIGHT", card, "TOPRIGHT", -12, -18)
+    card.place:SetPoint("RIGHT", card, "TOPRIGHT", -12, -24)
     card.place:SetJustifyH("RIGHT")
     card.label = paragraph(card, "body", Theme.colors.text)
     card.remark = paragraph(card, "meta", Theme.colors.secondary)
     card.facts = addon.Facts.new(card)
-    card.lines = {}
+    -- Always open: no arrow.
+    card.lines, card.filled, card.arrow = {}, 0, false
     return card
 end
 
---- Sets the kind of the current step, in the colour of its kind.
-function Board.setKind(card, kind, text)
-    Theme.setText(card.heading, text or L.professionStepKinds[kind] or L.professionStepKinds.next)
-    card.heading:SetTextColor(unpack(Theme.colors[Board.tagColors[kind] or "success"] or {}))
+--- The title of the path, with the rank it leads to.
+function Board.setTarget(board, target)
+    Theme.setText(
+        board.pathBox.title,
+        target and L.professionPathTarget:format(target) or L.professionPathTitle
+    )
 end
 
 --- One material line of a step card: { id, name, count }, or a dot without id.
@@ -150,13 +203,36 @@ function Board.setLine(card, index, entry)
 end
 
 function Board.hideLines(card, from)
+    card.filled = from - 1
     for index = from, #card.lines do
         card.lines[index]:Hide()
     end
 end
 
+-- Where a material comes from, one word: a click takes the other source.
+local function newSource(row, choose)
+    local source = Theme.link(row, "", function()
+        choose(row.materialID, row.source.key == "gather" and "auction" or "gather")
+    end)
+    Theme.buttonFont(source, "meta")
+    source.label:SetPoint("LEFT")
+    source.arrow = Theme.icon(source, "down", 11, Theme.colors.successText)
+    source.arrow:SetPoint("RIGHT", 0, -1)
+    source:SetPoint("RIGHT", -8, 0)
+    Theme.hint(source, function()
+        return L.farmSourceHints[source.key]
+    end)
+    function source.select(key)
+        source.key = key
+        Theme.setLink(source, L.farmSources[key])
+        source.label:SetTextColor(unpack(Theme.colors.successText))
+        source:SetWidth(math.ceil(Theme.textWidth(source.label, 6)) + 18)
+    end
+    return source
+end
+
 -- A row of "Materiali": picture, name above, counts and unit price below, and
--- on the right the Raccogli/Asta switch or the "Venditore" chip.
+-- on the right where it comes from.
 function Board.materialRow(parent, choose)
     local row = Theme.tableRow(parent)
     addon.Widgets.itemIcon(row, 24, 10)
@@ -167,29 +243,23 @@ function Board.materialRow(parent, choose)
     row.count:SetPoint("BOTTOMLEFT", 42, 6)
     row.count:SetJustifyH("LEFT")
     row.count:SetWordWrap(false)
-    row.source = Theme.segmented(
-        row,
-        { { "gather", L.farmSourceGather }, { "auction", L.farmSourceAuction } },
-        function(key)
-            choose(row.materialID, key)
-        end,
-        26
-    )
-    row.source:SetPoint("RIGHT", -8, 0)
-    row.vendor = Theme.chip(row, "sky", L.farmSourceVendor)
-    row.vendor:SetPoint("RIGHT", -8, 0)
+    row.source = newSource(row, choose)
+    row.only = Theme.text(row, "meta", Theme.colors.secondary)
+    row.only:SetPoint("RIGHT", -8, 0)
     return row
 end
 
---- Shows `source` ("gather" or "auction") on the switch, or the chip of a
---- merchant, or nothing, and leaves the rest of the row to the texts.
-function Board.setSource(row, source, vendor)
+--- Shows `source` ("gather" or "auction") as a word to click, or the `only`
+--- place it comes from ("vendor" or "auction") as a text, or nothing, and leaves
+--- the rest of the row to the texts.
+function Board.setSource(row, source, only)
     row.source:SetShown(source ~= nil)
-    row.vendor:SetShown(source == nil and vendor == true)
+    row.only:SetShown(source == nil and only ~= nil)
+    Theme.setText(row.only, only and L.farmSources[only] or "")
     if source then
         row.source.select(source)
     end
-    local right = source and row.source or vendor and row.vendor or nil
+    local right = source and row.source or only and row.only or nil
     for _, text in ipairs({ row.name, row.count }) do
         if right then
             text:SetPoint("RIGHT", right, "LEFT", -8, 0)
@@ -200,10 +270,43 @@ function Board.setSource(row, source, vendor)
     Theme.fitText(row.name, row.name:GetText() or "", "body")
 end
 
+--- The notes under the materials: what is left to spend, always there, and why
+--- this recipe, behind a click.
+function Board.addNotes(board, toggled)
+    board.whyOpen = false
+    board.priceNote = addon.Facts.new(board.materialsBox)
+    board.whyNote = addon.Facts.new(board.materialsBox)
+    board.why = Theme.link(board.frame, L.priceWhy, function()
+        board.whyOpen = not board.whyOpen
+        toggled()
+    end)
+    board.why:Hide()
+end
+
+--- `costs` and `reasons` are lists of Facts.
+function Board.setNotes(board, costs, reasons)
+    board.priceNote:setFacts(costs)
+    board.whyNote:setFacts(reasons or {})
+end
+
+--- "Mostra tutte le tappe", at the bottom of the path.
+function Board.routeToggle(board, toggled)
+    board.routeExpanded = false
+    board.routeToggle = Theme.link(board.frame, L.farmRouteExpand, function()
+        board.routeExpanded = not board.routeExpanded
+        toggled()
+    end)
+end
+
+function Board.presentRouteToggle(board, more)
+    board.routeToggle:SetShown(more)
+    Theme.setLink(board.routeToggle, board.routeExpanded and L.farmRouteCollapse or L.farmRouteExpand)
+end
+
 --- "Compra tutto ciò che manca", with its price when every price is known.
 function Board.buyAll(parent, click)
     local button = Theme.button(parent, L.farmBuyAll, 234, 30, click)
-    Board.button(button, "primary")
+    Board.button(button, "secondary")
     return button
 end
 
@@ -220,7 +323,7 @@ function Board.presentBuyAll(button, prices, rows, chosen)
     button:SetShown(rows[1] ~= nil)
     button:SetEnabled(pending)
     -- SetEnabled gives the caption back the colour of its font.
-    Theme.styleButton(button, pending and "primary" or "secondary", true)
+    Theme.styleButton(button, "secondary", true)
 end
 
 --- The look of every button of the board: token colours, centred caption.

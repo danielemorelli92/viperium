@@ -1,17 +1,20 @@
 local _, addon = ...
 local Profile, Order, Date = addon.Profile, addon.Order, addon.CalendarDate
-local Runs, Squads = addon.GuildRuns, addon.Squads
+local Runs, Squads, Share = addon.GuildRuns, addon.Squads, addon.GearShare
 -- The state of the guild for who leads it: who is active, dungeons finished
--- together, the raids of the week, orders, gear against members of a close
--- level, roles, professions and what deserves a look. It only reads what the
--- members already share; personal orders are never part of it.
+-- together, the raids of the week, orders, the equipment at the last level
+-- against the pre-raid list and below it by its age, where the missing pieces
+-- come from, roles, professions and what deserves a look. It only reads what
+-- the members already share; personal orders are never part of it.
 local Board = {}
 Board.__index = Board
 addon.GuildBoard = Board
 
 local DAY = 86400
--- Members this many levels apart are compared with each other.
-Board.levelRange = 3
+-- Days after which an equipment is too old to say how its owner is now.
+Board.fresh = 14
+-- The places to get the missing pieces from that are listed.
+Board.places = 5
 Board.bands = { { 1, 39 }, { 40, 49 }, { 50, 59 }, { 60, 60 } }
 Board.top = 300
 -- Days before a missing member, a waiting order or a lone player is listed.
@@ -19,13 +22,8 @@ Board.away, Board.waiting, Board.alone = 7, 3, 14
 -- Below this level few dungeons are open.
 Board.dungeonLevel = 15
 
-local wornSlots = {}
-for _, slot in ipairs(addon.EquipmentChoices.slots) do
-    wornSlots[#wornSlots + 1] = slot
-end
-
 function Board.new(core)
-    return setmetatable({ core = core, levels = {}, asked = {} }, Board)
+    return setmetatable({ core = core, levels = {}, asked = {}, origins = {} }, Board)
 end
 
 local ageDays = { recent = 0, hours = 0, days = 1, months = 30, years = 365 }
@@ -90,49 +88,156 @@ function Board:itemLevel(link)
     self.missing = true
 end
 
---- The average item level of what a member wears; an empty slot counts zero.
-function Board:gear(profile)
-    local sum, worn = 0, 0
-    for _, slot in ipairs(wornSlots) do
+-- A member below the last level whose version does not share its equipment yet:
+-- the same count on the worn pieces.
+local function worn(self, member, profile)
+    local levels, any = {}, false
+    for _, slot in ipairs(addon.EquipmentChoices.slots) do
         local row = profile.equipment and profile.equipment[slot]
-        if type(row) == "table" and row.link then
-            local level = self:itemLevel(row.link)
-            if not level then
-                return nil
+        if type(row) == "table" then
+            if row.link then
+                levels[slot], any = self:itemLevel(row.link), true
+            elseif not row.id then
+                levels[slot] = false
             end
-            sum, worn = sum + level, worn + 1
         end
     end
-    -- A two-handed weapon leaves a slot empty: one is always forgiven.
-    return worn > 0 and sum / math.max(worn, #wornSlots - 1) or nil
+    if not any then
+        return nil
+    end
+    -- Whether the weapon takes both hands is not known: the empty hand is forgiven.
+    local empty, old = Share.dated(member.level, member.classID, levels, true)
+    return { state = "under", empty = empty, old = old }
 end
 
---- Each member against the average of the others at a close level.
-function Board.compare(rows)
-    local result = {}
-    for _, row in ipairs(rows) do
-        local sum, count = 0, 0
-        for _, other in ipairs(rows) do
-            if other ~= row and math.abs(other.level - row.level) <= Board.levelRange then
-                sum, count = sum + other.gear, count + 1
-            end
-        end
-        if count >= 2 and sum > 0 then
-            result[#result + 1] = {
-                member = row.member,
-                level = row.level,
-                share = math.floor((row.gear / (sum / count) - 1) * 100 + 0.5),
-                others = count,
-            }
+-- The equipment of a member at the last level: what its addon shares, else the
+-- worn pieces compared here (Squads). Nil and the reason when it is not known.
+local function measured(self, member, profile, at)
+    local combat = profile and type(profile.combat) == "table" and profile.combat or nil
+    if not combat or not combat.observedAt then
+        return nil, "profile"
+    elseif combat.observedAt < at - Board.fresh * DAY then
+        return nil, "old"
+    end
+    local gear = type(combat.gear) == "table" and combat.gear or nil
+    if gear and gear.state == "pvp" then
+        return nil, "pvp"
+    elseif gear and gear.state == "full" then
+        return { percent = gear.percent, build = gear.build, gaps = gear.gaps }
+    end
+    self.compared[#self.compared + 1] = member.guid
+    local known = Squads.of(self.core):fit(member.guid)
+    if known.state == "read" and known.fit then
+        return { percent = known.fit.percent, build = known.fit.build, gaps = Share.gaps(known.fit) }
+    end
+    return nil, known.state == "reading" and "reading" or known.state == "build" and "build" or "profile"
+end
+
+--- Where a piece of the list comes from, for who organizes: a dungeon or a
+--- profession, false for what each one gets alone.
+function Board:origin(id)
+    if self.origins[id] == nil then
+        local place = addon.GearRoad.where(self.core, id)
+        local way = place.way
+        local data = way and type(way.data) == "table" and way.data or {}
+        if place.dungeon and not place.raid then
+            self.origins[id] = { kind = "dungeon", key = place.dungeon }
+        elseif
+            way
+            and (way.kind == "recipe" or way.kind == "craft")
+            and addon.isInteger(data.number, 1, 1e5)
+        then
+            self.origins[id] = { kind = "craft", key = data.number }
+        else
+            self.origins[id] = false
         end
     end
-    table.sort(result, function(a, b)
-        if a.share ~= b.share then
-            return a.share < b.share
+    return self.origins[id]
+end
+
+--- The dungeons and the professions that give most of the missing pieces:
+--- { kind, key, members, pieces = { { id, member } } }.
+function Board:help(rows)
+    local places, byKey = {}, {}
+    for _, row in ipairs(rows) do
+        for _, gap in ipairs(row.gaps) do
+            for _, id in pairs({ gap.id, gap.second }) do
+                local origin = self:origin(id)
+                local key = origin and origin.kind .. ":" .. origin.key
+                if key then
+                    local place = byKey[key]
+                    if not place then
+                        place = { kind = origin.kind, key = origin.key, members = 0, pieces = {} }
+                        byKey[key], places[#places + 1] = place, place
+                    end
+                    if place.last ~= row.member then
+                        place.last, place.members = row.member, place.members + 1
+                    end
+                    place.pieces[#place.pieces + 1] = { id = id, member = row.member }
+                end
+            end
         end
-        return a.member.guid < b.member.guid
+    end
+    table.sort(places, function(a, b)
+        if #a.pieces ~= #b.pieces then
+            return #a.pieces > #b.pieces
+        elseif a.members ~= b.members then
+            return a.members > b.members
+        end
+        return tostring(a.key) < tostring(b.key)
     end)
-    return result
+    for index = #places, Board.places + 1, -1 do
+        places[index] = nil
+    end
+    return places
+end
+
+local function byNeed(a, b)
+    if a.need ~= b.need then
+        return a.need > b.need
+    elseif (a.percent or 0) ~= (b.percent or 0) then
+        return (a.percent or 0) < (b.percent or 0)
+    end
+    return a.member.guid < b.member.guid
+end
+
+-- The equipment of the guild: `gear` at the last level with who could not be
+-- measured, `under` below it, `help` for where to find the missing pieces.
+local function equipment(self, board, at)
+    local core = self.core
+    board.gear, board.under = { rows = {}, unknown = {}, total = 0 }, {}
+    self.compared = {}
+    for _, member in ipairs(core.roster.namedMembers) do
+        local level, profile = member.level, core.profiles:memberProfile(member.guid)
+        if level and level >= Squads.level then
+            board.gear.total = board.gear.total + 1
+            local row, reason = measured(self, member, profile, at)
+            if row then
+                row.member, row.need, row.at = member, #row.gaps, profile.combat.observedAt
+                row.role = Profile.playedRole(profile.combat) or profile.combat.role
+                board.gear.rows[#board.gear.rows + 1] = row
+            else
+                board.gear.unknown[#board.gear.unknown + 1] = { member = member, reason = reason }
+            end
+        elseif level and level >= Board.dungeonLevel and profile then
+            local combat = type(profile.combat) == "table" and profile.combat or {}
+            local gear = type(combat.gear) == "table" and combat.gear.state == "under" and combat.gear
+                or worn(self, member, profile)
+            if gear then
+                board.under[#board.under + 1] = {
+                    member = member,
+                    level = level,
+                    empty = gear.empty,
+                    old = gear.old,
+                    taken = level >= Share.near and gear.taken or nil,
+                    need = gear.empty + gear.old,
+                }
+            end
+        end
+    end
+    table.sort(board.gear.rows, byNeed)
+    table.sort(board.under, byNeed)
+    board.help = self:help(board.gear.rows)
 end
 
 --- When the raids of this week open and close, and whether the client said it.
@@ -198,13 +303,18 @@ local function watch(self, board, at)
     local squads = Squads.of(self.core)
     local entry = squads:upcoming(at)[1]
     -- The members the page has to compare, one at a time (Squads.advance).
-    self.squad = nil
+    self.squad = self.compared[1] and self.compared or nil
     if entry then
         local team = squads:team(entry, at)
         if team.average and team.average < 100 then
             rows[1] = { key = "squad", raid = entry.raid, count = team.average }
         end
-        self.squad = team.guids
+        self.squad = {}
+        for _, guids in ipairs({ team.guids, self.compared }) do
+            for _, guid in ipairs(guids) do
+                self.squad[#self.squad + 1] = guid
+            end
+        end
     end
     if board.orders.waiting > 0 then
         rows[#rows + 1] = { key = "orders", count = board.orders.waiting }
@@ -243,12 +353,22 @@ local function watch(self, board, at)
     return rows
 end
 
+--- Asks who is in the game for the profiles that this client never had or has old,
+--- while the page is open.
+function Board:request()
+    local guids = {}
+    for index, member in ipairs(self.core.roster.namedMembers) do
+        guids[index] = member.guid
+    end
+    self.core.profiles:requestOld(guids)
+end
+
 --- The whole board for the last `days`.
 function Board:read(at, days)
     local core = self.core
     local since = at - days * DAY
     local board = { days = days, active = 0, total = 0, known = 0, members = {} }
-    local reports, gear, best = {}, {}, {}
+    local reports, best = {}, {}
     local bands = {}
     for index, band in ipairs(Board.bands) do
         bands[index] = { low = band[1], high = band[2], TANK = 0, HEALER = 0, DAMAGER = 0 }
@@ -271,10 +391,6 @@ function Board:read(at, days)
                 end
             end
             local level = member.level
-            local worn = level and self:gear(profile)
-            if worn then
-                gear[#gear + 1] = { member = member, level = level, gear = worn }
-            end
             local role = Profile.playedRole(combat) or combat.role
             for _, band in ipairs(bands) do
                 if role and level and level >= band.low and level <= band.high then
@@ -299,7 +415,8 @@ function Board:read(at, days)
     end
     board.raids = raids(self, runs, at, days)
     board.orders = orders(self, at, days)
-    board.gear = Board.compare(gear)
+    equipment(self, board, at)
+    board.moves = addon.GuildDiary.of(core):moves(at, days)
     board.roles = bands
     board.crafts = {}
     for index, id in ipairs(Squads.crafts) do

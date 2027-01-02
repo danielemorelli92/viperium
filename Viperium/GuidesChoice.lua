@@ -5,7 +5,7 @@ local Guides = addon.Guides
 -- different kinds at most, and what else can be followed.
 local automatic = 4
 -- Below this level a dungeon key is not advised yet.
-local accessLevel = 50
+Guides.accessLevel = 50
 
 --- The suggestions for the character (HomeAdvice), all kinds in turn, kept
 --- while nothing they are made from is read again.
@@ -17,12 +17,16 @@ function Guides:advice()
     if not context then
         return {}
     end
+    -- "Non ora" changes the order of the rounds without another reading.
+    local first = core.tours and core.tours:zones()
+    local rounds = first and first[1] and first[1].id
     local kept = self.advised
     if
         kept
         and kept.snapshot == snapshot
         and kept.gains == gains
         and kept.reputations == reputations
+        and kept.rounds == rounds
         -- A reading under way matters only while there is nothing to advise.
         and (kept.loading == loading or not addon.HomeAdvice.bare(kept.rows))
     then
@@ -36,6 +40,7 @@ function Guides:advice()
         classID = member and member.classID,
         raceID = member and member.raceID,
         snapshot = snapshot,
+        zones = addon.HomeAdvice.zones(core, snapshot),
         loading = loading,
         skills = context.skills,
         reputations = reputations,
@@ -45,8 +50,14 @@ function Guides:advice()
             return self:professionStep(id, context)
         end,
     }, 10)
-    self.advised =
-        { snapshot = snapshot, gains = gains, reputations = reputations, loading = loading, rows = rows }
+    self.advised = {
+        snapshot = snapshot,
+        gains = gains,
+        reputations = reputations,
+        rounds = rounds,
+        loading = loading,
+        rows = rows,
+    }
     return rows
 end
 
@@ -143,7 +154,7 @@ function Guides:others()
             add(Guides.id("dungeon", row.dungeonKey), 5)
         end
     end
-    if context and context.level >= accessLevel then
+    if context and context.level >= Guides.accessLevel then
         for _, key in ipairs(Guides.accesses) do
             add(Guides.id("access", key), 5)
         end
@@ -155,6 +166,18 @@ function Guides:others()
     table.sort(ids)
     for _, id in ipairs(ids) do
         add(Guides.id("profession", id), 6)
+    end
+    -- The specialization of each, once the character can take it.
+    for _, id in ipairs(ids) do
+        local key = addon.Specializations.first(self.core, { id })
+        local path = key and addon.SpecializationData.paths[key]
+        if
+            path
+            and context.level >= path.level
+            and addon.Specializations.state(self.core, key) ~= "closed"
+        then
+            add(Guides.id("specialization", key), 3)
+        end
     end
     return rows
 end

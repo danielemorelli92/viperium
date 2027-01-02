@@ -17,7 +17,10 @@ local function rune(x, y)
 end
 
 -- The seven side rooms, and the door in the north-west corner.
-local hall = drawing({ 268, 66, 180, 170 }, "stone", {
+-- South of them the hall of the portal, which the lower part shares.
+local hall = drawing({ 250, 66, 210, 208 }, "stone", {
+    { 12, points("262,256 284,256") },
+    { 44, points("280,256 455,256") },
     { room = dragonspire, 14, points("373,232 373,192") },
     { room = dragonspire, 44, points("372,196 372,130") },
     { room = dragonspire, 50, points("372,180 372,157") },
@@ -38,7 +41,8 @@ local hall = drawing({ 268, 66, 180, 170 }, "stone", {
     { room = dragonspire, 5, points("312,125 320,125") },
     { room = dragonspire, 7, points("333,103 333,87 303,87 303,108") },
 }, {
-    { "door", 373, 222, text = "Entrata" },
+    { "door", 268, 256, text = "Entrata" },
+    { "door", 373, 222, text = "A sinistra", turn = true },
     rune(352, 84),
     rune(392, 99),
     rune(411, 168),
@@ -143,12 +147,12 @@ local spire = drawing({ 286, 176, 382, 204 }, "stone", top, {
 addon.UpperBlackrockSpireMaps = { hall = hall, rookery = rookery, arena = arena, spire = spire }
 
 add("upperBlackrockSpire", {
-    about = "Per dieci giocatori. La porta è a sinistra dell'ingresso della Spire, in cima alle scale: basta che uno di voi abbia il Seal of Ascension.",
+    about = "Per dieci giocatori. La porta è a sinistra, a metà della prima sala: basta che uno di voi abbia il Seal of Ascension.",
     order = { 9816, 10264, 10509, 10899, 10339, 10429, 10430, 16042, 10363 },
     parts = {
         {
             "1 · Dragonspire Hall",
-            "Dall'ingresso della Spire tenete la parete sinistra e salite: chi ha il Seal of Ascension apre la porta.",
+            "A metà della prima sala prendete il passaggio a sinistra: chi ha il Seal of Ascension apre la porta.",
             "Uccidete gli orchi in ognuna delle stanze laterali: ogni stanza vuota spegne la sua runa.",
             "Spente tutte e sette, si apre la porta nell'angolo a nord-ovest.",
             draw = hall,
@@ -177,7 +181,7 @@ add("upperBlackrockSpire", {
     mobs = {
         { "Blackhand Summoner", "kill", "Evoca aiuti e brucia il gruppo: è il primo bersaglio.", 25306 },
         { "Blackhand Dreadweaver", "interrupt", "Lancia ombra: interrompi.", 25307 },
-        { "Blackhand Assassin", "watch", "Arriva invisibile, spesso sul guaritore.", "Ability_Stealth" },
+        { "Blackhand Assassin", "watch", "Arriva invisibile, spesso sull'healer.", "Ability_Stealth" },
         { "Rage Talon Fire Tongue", "interrupt", "Esplosioni di fuoco sul gruppo.", 11313 },
         { "Rage Talon Captain", "tank", "Lancia via il tank: spalle al muro.", 18945 },
     },

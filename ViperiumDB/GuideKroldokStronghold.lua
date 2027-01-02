@@ -165,7 +165,7 @@ add("kroldokStronghold", {
             "Oltre il cancello la strada porta al recinto di War Handler Ashka, con i suoi due lupi.",
             "Poco dopo c'è la forgia di Tunk. Lascia il Krol'dok Moulding, che inizia la missione della Compound Key.",
             "Segui la strada sotto il ponte. Al bivio vai a sinistra, supera Zalfan Moonshadow e gira ancora a sinistra: Nar'gurk è nel cerchio rituale.",
-            "Con la chiave, il Krol'dok Gate è sul sentiero a sinistra di Tunk e porta verso Mugg.",
+            "Con la chiave, o con un {ladro|Rogue} di livello 51 (255 di {Scasso|Lockpicking}), il Krol'dok Gate a sinistra di Tunk porta verso Mugg.",
             draw = village,
         },
         {
@@ -209,7 +209,7 @@ add("kroldokStronghold", {
             "Tiralo da solo. Quando gira, chi è vicino scappa.",
             "range",
             { 1280011, "Rending Whirl", "move", "Danno enorme entro 8 metri." },
-            { 8599, "Enrage", "tank", "Alla fine colpisce più forte." },
+            { 8599, "Enrage", "tank", "Dal 30% colpisce molto più forte." },
         },
         [259281] = {
             "Uccidi o stordisci i suoi due lupi, poi Ashka.",
@@ -238,7 +238,7 @@ add("kroldokStronghold", {
         [258968] = {
             "Elimina i due Centurion prima di abbassargli la vita. Cambia arma due volte.",
             "adds",
-            { 1282397, "Crushing Slam", "tank", "Spinge chi è vicino: spalle al muro." },
+            { 1282397, "Crushing Slam", "spread", "Salta su un giocatore e colpisce attorno: state larghi." },
             { 1282387, "Mugg's Fury", "tank", "Attacca più in fretta." },
             { 1282394, "Set of Mauls", "heal", "Con i magli fa il 50% di danni in più." },
         },

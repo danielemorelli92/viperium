@@ -1,7 +1,7 @@
 local _, addon = ...
 local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
 local colors, Parts = Theme.colors, addon.WishParts
--- Obiettivi › La mia lista: every piece saved with "Lo voglio", by place or by
+-- Percorso BIS › I miei «Lo voglio»: every piece saved with "Lo voglio", by place or by
 -- date. From here a piece begins to be followed, rests or leaves the list.
 local View = {}
 View.__index = View
@@ -24,7 +24,7 @@ function View.new(core, parent, anchor, go)
     end)
     self.sorts:set({ { "place", L.wish.sorts.place }, { "recent", L.wish.sorts.recent } })
     self.sorts:SetPoint("TOPRIGHT", -14, 0)
-    self.count = Parts.line(pane, "body", colors.goldTitle)
+    self.count = Theme.textLine(pane, "body", colors.goldTitle)
     self.scroll = Widgets.scrollFrame(pane)
     self.scroll:ClearAllPoints()
     self.scroll:SetPoint("BOTTOMRIGHT", -14, 0)
@@ -41,9 +41,11 @@ function View:SetShown(shown)
     self.pane:SetShown(shown)
 end
 
---- `facts(id)` says where a piece comes from (WishRoad.facts).
-function View:refresh(facts)
-    self.facts = facts
+--- `bis` says where a piece comes from (BisRoad).
+function View:refresh(_, bis)
+    self.facts = function(id)
+        return bis:facts(id)
+    end
     self:draw()
 end
 
@@ -81,7 +83,7 @@ end
 local function buildHead(self)
     local head = CreateFrame("Frame", nil, self.scroll.content)
     head:SetHeight(heading)
-    head.title = Parts.title(head, "")
+    head.title = Theme.blockTitle(head, "")
     head.title:SetPoint("LEFT", 0, 0)
     head.all = Theme.actionButton(head, "secondary", L.wish.guideAll, 150, function()
         self.go.followAll(head.ids)

@@ -34,14 +34,17 @@ addon.DungeonWalkData.upperBlackrockSpire = {
             rooms = { dragonspire },
             over = { binding, eggs, stadium, furnace, throne },
             way = {
-                "A sinistra e su: porta con il Seal",
+                "A metà sala a sinistra, porta col Seal",
                 [dragonspire] = "Svuotate ogni stanza laterale",
             },
             path = {
-                way("373,222 373,160"),
+                way("268,256 373,256 373,160"),
                 [dragonspire] = way("373,222 373,150 352,118 334,112 333,96"),
             },
-            quests = { { 6569, "20 Black Dragonspawn Eye: dai dragonspawn, da qui in poi" } },
+            quests = {
+                { 6569, "20 Black Dragonspawn Eye: dai dragonspawn, da qui in poi" },
+                { 8994, "40 Blackrock Bracers: dagli orchi, da qui in poi" },
+            },
             tip = "Senza orchi la runa della stanza si spegne. Spente tutte, si apre la porta in fondo.",
         },
         {
@@ -186,6 +189,7 @@ addon.DungeonWalkData.upperBlackrockSpire = {
             bosses = { { 16042, 3070, name = "Lord Valthalak" } },
             way = { "Con il Brazier, nella sala di The Beast" },
             path = { way("548,304 580,312 620,304 632,266") },
+            quests = { { 8995, "usa l'amuleto sul suo corpo, poi parla con lo spirito", true } },
         },
         {
             id = "drakkisath",

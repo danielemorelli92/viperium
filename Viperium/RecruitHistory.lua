@@ -191,6 +191,55 @@ function Service:totals(campaign)
     return result
 end
 
+-- What became of who answered in a campaign ---------------------------------
+
+-- Whether a contact came from this campaign, on now or over.
+local function belongs(campaign, contact)
+    return campaign.people[contact.from] ~= nil
+        and contact.at >= campaign.start
+        and contact.at <= (campaign.stop or math.huge)
+end
+
+local function outcome(self, contact, at)
+    if contact.state == "entered" or contact.state == "refused" then
+        return contact.state
+    end
+    local place = self:groupOf(contact, at)
+    return place == "closed" and "silent" or place
+end
+
+--- A contact leaves the list after its seven days: the campaigns keep its outcome as a
+--- number. Who was still to hear again never came.
+function Service:keepOutcome(contact)
+    if type(contact) ~= "table" or not contact.at or contact.dropped or contact.unkept then
+        return
+    end
+    local key = outcome(self, contact, math.huge)
+    key = key == "again" and "silent" or key
+    for _, row in pairs(self:past()) do
+        if key and belongs(row, contact) then
+            row.outcomes = row.outcomes or {}
+            row.outcomes[key] = (row.outcomes[key] or 0) + 1
+        end
+    end
+end
+
+--- How many of who answered are { entered, again, running, silent, refused, waiting },
+--- as far as this client was told.
+function Service:outcomes(campaign)
+    local at, result = self.core.platform:serverTime() or 0, {}
+    for _, key in ipairs({ "entered", "again", "running", "silent", "refused", "waiting" }) do
+        result[key] = campaign.outcomes and campaign.outcomes[key] or 0
+    end
+    for _, contact in pairs(self:contacts()) do
+        if not contact.dropped and not contact.unkept and belongs(campaign, contact) then
+            local key = outcome(self, contact, at)
+            result[key] = result[key] + 1
+        end
+    end
+    return result
+end
+
 --- The people of a campaign, recruiters first, then by name.
 function Service:pastPeople(campaign)
     local list, members = {}, self.core.roster.members

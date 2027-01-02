@@ -110,15 +110,14 @@ local combatRotation = {
     rate = 11,
     gcd = 1,
     points = { maximum = 5, name = "combo" },
-    track = { "slice", "rupture", "flurry" },
+    track = { "slice", "flurry" },
     spells = {
         flurry = { spells.flurry, cost = 25, instant = true, lasts = 15, cooldown = 120 },
-        rush = { spells.rush, instant = true, cooldown = 300 },
+        cold = { spells.cold, instant = true, cooldown = 180 },
         first = { spells.sinister, cost = 20, points = 1 },
         sinister = { spells.sinister, cost = 40, points = 1 },
         shank = { spells.shank, cost = 5, gain = 40, points = 1, cooldown = 8 },
         slice = { spells.slice, cost = 15, lasts = 26, finish = true },
-        rupture = { spells.rupture, cost = 25, lasts = 16, finish = true },
         evis = { spells.evis, cost = 20, finish = true },
     },
     steps = {
@@ -132,23 +131,24 @@ local combatRotation = {
         { "sinister", "Quattro punti: è ora." },
         { "slice", "Slice and Dice, e non farla mai cadere.", phase = "Accelera" },
         { "flurry", "Blade Flurry: più veloce, e colpisci anche chi è vicino." },
-        { "rush", "Adrenaline Rush: {energia|Energy} doppia per 15 secondi." },
-        {
-            "sinister",
-            "Con l’{energia|Energy} doppia, Sinister Strike uno dopo l’altro.",
-            phase = "Danno nel tempo",
-        },
-        { "shank", "Shank appena torna pronto." },
-        { "sinister", "Arriva a 5: Rupture dura di più." },
-        { "sinister", "Quasi cinque punti." },
-        { "sinister", "Cinque: ora." },
-        { "rupture", "Rupture: il nemico sanguina mentre riparti." },
-        { "sinister", "Di nuovo punti combo.", phase = "Il ciclo" },
+        { "sinister", "Di nuovo punti combo, un Sinister Strike dopo l’altro.", phase = "Il ciclo" },
         { "shank", "Shank quando l’{energia|Energy} è bassa: la riempie." },
-        { "sinister", "Tieni pochi punti per Shank: ne dà uno anche lui." },
-        { "sinister", "Slice and Dice e Rupture reggono ancora?" },
+        { "sinister", "Tre punti." },
+        { "sinister", "Quattro." },
+        { "sinister", "Cinque: ora." },
+        { "evis", "Eviscerate a 5 punti, con Slice and Dice attiva." },
+        { "sinister", "Si ricomincia." },
+        { "shank", "Shank appena torna pronto." },
+        { "sinister", "Tre punti." },
+        { "sinister", "Slice and Dice sta per finire: questi punti sono per lei." },
+        { "slice", "Slice and Dice, prima che cada: 4 punti bastano.", phase = "Rinnova" },
+        { "sinister", "Punti combo per il prossimo finale.", phase = "Cold Blood" },
+        { "shank", "Shank: {energia|Energy} e un punto." },
+        { "sinister", "Tre punti." },
+        { "sinister", "Quattro." },
         { "sinister", "Cinque punti." },
-        { "evis", "Se sì, Eviscerate. Se no, rinnova quella che manca." },
+        { "cold", "Cold Blood: il prossimo colpo è {critico|crit}…" },
+        { "evis", "…Eviscerate.", crit = true },
     },
 }
 local assassinationRotation = {
@@ -158,14 +158,13 @@ local assassinationRotation = {
     rate = 10.5,
     gcd = 1,
     points = { maximum = 5, name = "combo" },
-    track = { "slice", "rupture", "shank" },
+    track = { "slice", "shank" },
     spells = {
         garrote = { spells.garrote, cost = 30, points = 1 },
         mutilate = { spells.mutilate, cost = 60, points = 2 },
         slice = { spells.slice, cost = 15, lasts = 26, finish = true },
         shank = { spells.shank, cost = 5, gain = 25, points = 1, lasts = 6, cooldown = 10 },
         cold = { spells.cold, instant = true, cooldown = 180 },
-        rupture = { spells.rupture, cost = 25, lasts = 22, finish = true },
         evis = { spells.evis, cost = 20, finish = true },
     },
     steps = {
@@ -177,11 +176,11 @@ local assassinationRotation = {
         { "mutilate", "…Mutilate. I {critici|crit} danno un punto in più.", crit = true },
         { "shank", "Shank quando è pronto: riempie l’{energia|Energy}." },
         { "mutilate", "Punti combo con tutte e due le armi." },
-        { "rupture", "Rupture a 5 punti." },
+        { "evis", "Eviscerate a 5 punti." },
         { "mutilate", "Si ricomincia.", phase = "Il ciclo", crit = true },
         { "shank", "Shank, per Venom." },
         { "mutilate", "Mutilate, e arrivi a 5." },
-        { "evis", "Tutto attivo? Eviscerate." },
+        { "evis", "Slice and Dice è attiva? Eviscerate." },
         { "mutilate", "Slice and Dice sta per finire: servono punti.", phase = "Rinnova", crit = true },
         { "slice", "Slice and Dice, prima che cada: qui bastano 3 punti." },
         { "shank", "Shank: {energia|Energy}, e un punto per ripartire." },
@@ -225,8 +224,8 @@ local subtletyRotation = {
         { "hemo", "Quattro punti." },
         { "mark", "Death Mark di nuovo, con Rupture già attiva." },
         { "ghostly", "Ghostly Strike ogni 20 secondi.", phase = "Il ciclo" },
-        { "hemo", "Hemorrhage: ne mancano pochi." },
-        { "shank", "Shank, e si torna a quattro punti." },
+        { "garrote", "Garrote di nuovo, senza nasconderti." },
+        { "shank", "Shank, e sei a cinque punti." },
         { "rupture", "Rupture quando è finita, poi ancora Death Mark.", after = "rupture" },
     },
 }
@@ -309,7 +308,7 @@ local versus = {
 }
 local trinket = { Guide.insignia, "Per lo stordimento che ti farebbe perdere, non per il primo." }
 local tea = { 7676, "100 {energia|Energy} subito: un colpo in più." }
-local healing = { 13446, "Quando non hai un guaritore." }
+local healing = { 13446, "Quando non hai un healer." }
 local slow = { 3776, "Su tutte e due le armi: nessuno ti scappa." }
 
 local leveling = {
@@ -438,8 +437,7 @@ local combat = {
     flow = {
         { spells.sinister, "Punti combo" },
         { spells.slice, "Mai spenta" },
-        { spells.rupture, "A 5 punti" },
-        { spells.evis, "Se tutto è attivo" },
+        { spells.evis, "A 5 punti" },
     },
     rules = {
         { spells.slice, "Slice and Dice mai spenta", "Vale più di qualsiasi altro finale." },
@@ -450,19 +448,31 @@ local combat = {
         { spells.sinister, "Punti combo", "Un punto a colpo." },
         { spells.shank, "{Energia|Energy}", "Non può mancare.", from = 24 },
         { spells.slice, "Primo finale", "30 secondi con 5 punti e i talenti.", from = 10 },
-        { spells.rupture, "Secondo finale", "Solo se il nemico vivrà a lungo.", from = 20 },
+        { spells.evis, "Secondo finale", "A 5 punti, con Slice and Dice attiva." },
         { spells.flurry, "Due nemici", "I colpi arrivano anche a chi è vicino.", from = 30 },
+        {
+            spells.cold,
+            "Momento migliore",
+            "Con spade o asce: il prossimo Eviscerate è {critico|crit}. Ogni 3 minuti.",
+            from = 25,
+        },
+        {
+            spells.rush,
+            "Momento migliore",
+            "Con i pugnali: {energia|Energy} doppia per 15 secondi. Ogni 5 minuti.",
+            from = 40,
+        },
     },
     layouts = {
-        { "Spade o asce", text = "00530320201-3200132202012321551" },
+        { "Spade o asce", text = "00530320241001-320013220201232115" },
         { "Pugnali", text = "005303002-3203030202012321351-005" },
     },
     why = {
         { 1329284, "Shank torna prima e ridà più {energia|Energy}." },
-        { 13960, "Un vantaggio diverso per ogni tipo di arma." },
+        { 16513, "Solo per «Spade o asce»: i veleni fanno più danno." },
         { 14165, "Dura quasi la metà in più." },
         { 30919, "Il boss schiva e para di meno." },
-        { 13750, "{Energia|Energy} doppia per 15 secondi." },
+        { 13877, "Più veloce per 15 secondi, e colpisci anche chi è vicino." },
     },
     statNotes = {
         hit = "Due armi mancano spesso: è la statistica che rende di più.",
@@ -472,8 +482,8 @@ local combat = {
     priority = {
         { spells.slice, "Se è finita o sta finendo.", from = 10 },
         { spells.shank, "Appena è pronto, con poca {energia|Energy}.", from = 24 },
-        { spells.rupture, "A 5 punti, se non è attiva.", from = 20 },
-        { spells.evis, "A 5 punti, con le altre due attive." },
+        { spells.evis, "A 5 punti, con Slice and Dice attiva. Con i pugnali già a 4." },
+        { spells.backstab, "Con i pugnali, quando sei alle spalle.", from = 4 },
         { spells.sinister, "In tutti gli altri casi." },
     },
     play = {
@@ -502,7 +512,11 @@ local combat = {
     mistakes = {
         { spells.evis, "Eviscerate con Slice and Dice spenta.", "Prima Slice and Dice, sempre." },
         { spells.flurry, "Blade Flurry vicino a chi dorme.", "Lo svegli: allontanati prima." },
-        { spells.rupture, "Rupture su chi sta morendo.", "Usa Eviscerate." },
+        {
+            spells.rupture,
+            "Rupture al posto di Eviscerate.",
+            "Con questa build rende meno: a 5 punti Eviscerate.",
+        },
     },
 }
 local assassination = {
@@ -516,7 +530,7 @@ local assassination = {
         { spells.shank, "Veleni più forti" },
         { spells.mutilate, "Due punti" },
         { spells.slice, "Mai spenta" },
-        { spells.rupture, "A 5 punti" },
+        { spells.evis, "A 4 o 5 punti" },
     },
     rules = {
         { spells.mutilate, "Il nemico deve essere avvelenato", "Mutilate fa il 50% di danno in più." },
@@ -527,7 +541,7 @@ local assassination = {
         { spells.mutilate, "Punti combo", "Due punti, tre se è {critico|crit}.", from = 40 },
         { spells.shank, "{Energia|Energy} e Venom", "6 secondi di veleni più forti.", from = 24 },
         { spells.slice, "Primo finale", "30 secondi con 5 punti.", from = 10 },
-        { spells.rupture, "Secondo finale", "22 secondi con i talenti.", from = 20 },
+        { spells.evis, "Secondo finale", "A 4 o 5 punti, con Slice and Dice attiva." },
         { spells.cold, "Momento migliore", "{Critico|Crit} sicuro, ogni 3 minuti.", from = 25 },
     },
     layouts = { { "Al 60", text = "00530311231251031-32030302020103-001" } },
@@ -546,8 +560,7 @@ local assassination = {
     priority = {
         { spells.slice, "Se è finita o sta finendo.", from = 10 },
         { spells.shank, "Appena è pronto.", from = 24 },
-        { spells.rupture, "A 5 punti, se non è attiva.", from = 20 },
-        { spells.evis, "A 5 punti, con le altre due attive." },
+        { spells.evis, "Con 4 o 5 punti e Slice and Dice attiva." },
         { spells.mutilate, "In tutti gli altri casi.", from = 40 },
     },
     play = {
@@ -612,11 +625,12 @@ local subtlety = {
     },
     rotations = { { "Contro un boss", subtletyRotation } },
     priority = {
+        { spells.garrote, "Se manca: da nascosto, o nei 7 secondi dopo Ghostly Strike.", from = 14 },
         { spells.mark, "Con 4 o 5 punti, appena è pronto.", from = 40 },
         { spells.rupture, "Se è finita, con 4 o 5 punti.", from = 20 },
         { spells.slice, "Se sta per finire, con 2 o 3 punti.", from = 10 },
         { spells.shank, "Con 3 punti o meno.", from = 24 },
-        { spells.ghostly, "Appena è pronto.", from = 25 },
+        { spells.ghostly, "Quando Garrote sta per finire, poi Garrote.", from = 25 },
         { spells.hemo, "In tutti gli altri casi.", from = 30 },
     },
     play = {
@@ -708,7 +722,7 @@ local pvpSubtlety = {
             "Chi colpire",
             draw = "healerFirst",
             icons = { { spells.cheap, "Cheap Shot" } },
-            "Il guaritore, da nascosto, mentre i suoi sono impegnati.",
+            "L’healer, da nascosto, mentre i suoi sono impegnati.",
         },
         {
             "Difendere una bandiera",
@@ -923,7 +937,7 @@ local pvpCombat = {
         { "weaponDps", "Sinister Strike e Riposte partono dalla mano principale." },
         { "hit", "Con Precision ne basta il 2% sugli oggetti." },
         { "stamina", "Combatti allo scoperto: serve vita." },
-        { "agility", "{Potenza|Attack Power}, {critico|Crit} e {schivata|Dodge}." },
+        { "agility", "{Potenza d’attacco|Attack Power}, {critico|Crit} e {schivata|Dodge}." },
         { "crit", "Lethality rende i {critici|crit} più forti." },
         { "attackPower", "Vale quanto {la forza|la Strength}." },
     },
@@ -941,10 +955,10 @@ local pvpCombat = {
             "Alla bandiera",
             draw = "healerFirst",
             icons = { { spells.kick, "Ferma le cure" } },
-            "Entra dopo i tuoi, quando il guaritore è impegnato. Blade Flurry se sono vicini.",
+            "Entra dopo i tuoi, quando l’healer è impegnato. Blade Flurry se sono vicini.",
         },
         {
-            "Proteggere il tuo guaritore",
+            "Proteggere il tuo healer",
             flow = {
                 { spells.gouge, "Ferma chi lo attacca" },
                 { spells.riposte, "Disarma" },

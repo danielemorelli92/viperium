@@ -272,7 +272,58 @@ local weaponSpeeds = {
     [7] = { share = 0.6, reference = 3.5 },
 }
 
+-- How much of the damage of a build is of each school of magic: a point of
+-- "Fire Damage" is worth that share of a point of damage of every school. The
+-- shares of Shadow, Balance and Elemental are those of WoWSims Forever; those of
+-- a Mage follow its rotations there, one school each. Demonology, whose two
+-- builds burn or curse, Destruction and Enhancement are estimates, as is a Mage
+-- without a specialization yet
+-- (docs/research/gear/scoring/specialization-weights.md).
+local schoolShares = {
+    builds = {
+        priestShadow = { shadow = 1 },
+        shamanElemental = { nature = 0.69, fire = 0.31 },
+        shamanEnhancement = { nature = 0.5, fire = 0.5 },
+        mageArcane = { arcane = 1 },
+        mageFire = { fire = 1 },
+        mageFrost = { frost = 1 },
+        warlockAffliction = { shadow = 1 },
+        warlockDemonology = { fire = 0.5, shadow = 0.5 },
+        warlockDestruction = { fire = 0.85, shadow = 0.15 },
+        druidBalance = { arcane = 0.62, nature = 0.38 },
+    },
+    classes = {
+        [5] = { shadow = 1 },
+        [7] = { nature = 0.69, fire = 0.31 },
+        [8] = { fire = 0.5, frost = 0.5 },
+        [9] = { shadow = 1 },
+        [11] = { arcane = 0.62, nature = 0.38 },
+    },
+}
+
+-- What a point is worth of two stats that only some builds use
+-- (docs/research/gear/scoring/specialization-weights.md, "Piercing and weapon
+-- damage"). Spell Piercing in points of Spell Damage: below zero resistance the
+-- target takes more damage, so it has no cap. Shadow, Elemental, Enhancement and
+-- Retribution are of WoWSims Forever, the others are estimates between them.
+-- Physical Damage, a flat amount on each blow, in points of Attack Power: the
+-- Rogue is of WoWSims Forever, the others follow the speed of their weapons.
+local stats = {
+    spellPiercing = {
+        per = "spellDamage",
+        builds = { priestShadow = 2.49, shamanElemental = 1.81, shamanEnhancement = 2.24, retribution = 0.1 },
+        classes = { [5] = 2, [7] = 1.8, [8] = 2, [9] = 2, [11] = 2 },
+    },
+    physicalDamage = {
+        per = "attackPower",
+        builds = {},
+        classes = { [1] = 5, [2] = 4, [3] = 5, [4] = 8, [7] = 5, [11] = 8 },
+    },
+}
+
 Upgrade.Weights = {
+    schools = schoolShares,
+    relative = stats,
     roles = roleWeights,
     classes = classWeights,
     talents = talentRules,

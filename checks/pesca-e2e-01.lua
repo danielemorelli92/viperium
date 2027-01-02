@@ -11,7 +11,7 @@ local function frame()
         IsShown = function(self) return self.shown == true end,
         SetEnabled = function(self, value) self.enabled = value end,
         SetText = function(self, value) self.text = value end,
-        GetText = function(self) return self.text end,
+        GetText = function(self) return rawget(self, "text") end,
         GetWidth = function() return 850 end,
         GetHeight = function() return 600 end,
         SetScript = function(self, event, callback) self.scripts[event] = callback end,
@@ -44,6 +44,7 @@ end
 -- The real theme over the frame stub; its clickable surfaces register as
 -- buttons so the fixture can find and click them.
 assert(loadfile(source .. "/Theme.lua"))("Viperium", addon)
+assert(loadfile(source .. "/ThemeCorners.lua"))("Viperium", addon)
 local surface = addon.Theme.surface
 addon.Theme.surface = function(parent, onClick)
     local control = surface(parent, onClick)
@@ -51,8 +52,10 @@ addon.Theme.surface = function(parent, onClick)
     buttons[#buttons + 1] = control
     return control
 end
-addon.Widgets = {button = button, itemIcon = noop, setItem = noop, display = function(value) return value end, span = noop}
+addon.Widgets = {button = button, itemIcon = noop, setItem = noop, display = function(value) return value end, span = noop,
+    memberName = function(member) return member and member.target or addon.L.none end}
 addon.LoadingView = {new = function() return {pane = frame(), set = noop} end}
+addon.ChoiceList = {dropdown = frame}
 addon.NamePicker = {new = function() return {close = noop} end, caption = noop, dropdown = frame, upcoming = function() return {} end}
 addon.DatePicker = {new = function() return {set = noop, close = noop, field = function() return {frame = frame(), set = noop} end, frame = frame()} end}
 addon.CalendarForm = {new = function() return {frame = frame()} end}
@@ -108,6 +111,8 @@ local function boot(saved)
     }
     -- Shared observations are covered by tests/field_data.lua and inert here.
     core.fieldData = {loot = noop, cast = noop, catch = noop, moved = noop, fishing = noop}
+    core.lootNight = {opened = noop, closed = noop, slotCleared = noop}
+    core.raidReport = {looted = noop}
     addon.DataWatch = {window = noop}
     core.competitions = addon.Competitions.new(core)
     core.competitions.transport = transport

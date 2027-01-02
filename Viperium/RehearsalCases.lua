@@ -18,22 +18,40 @@ Rehearsal.order = {
     "dungeonNeeded",
     "questHelp",
     "battleground",
+    "groupBusy",
+    "groupQuick",
     "groupSearch",
     "outsideSearch",
     "gathering",
     "guildLink",
+    "whisperLine",
+    "whisperAnswer",
+    "wheel",
+    "gamepadLesson",
     "announcement",
     "eventReminder",
     "eventStart",
     "eventChanged",
+    "raidReserves",
+    "rosterNew",
+    "rosterIn",
+    "raidCheck",
+    "raidElsewhere",
+    "lootReserved",
+    "lootFree",
+    "lootWatched",
+    "lootMaster",
+    "masterLootOff",
+    "lootRecord",
     "recipeWanted",
+    "craftReady",
+    "specializationNew",
     "order",
     "raceNew",
     "dungeonWalk",
     "entrance",
     "dungeonShare",
-    "wishSaved",
-    "wishFull",
+    "questTour",
     "dungeonWalkLong",
     "pointer",
     "race",
@@ -48,6 +66,7 @@ Rehearsal.order = {
     "recruitInvite",
     "recruitTurn",
     "recruitAnswer",
+    "recruitWelcome",
     "recruitBox",
     "recruitHelper",
     "recruitLast",
@@ -57,10 +76,23 @@ Rehearsal.order = {
     "fullGuild",
     "emptyGuild",
     "homeWaiting",
+    "homeEmpty",
+    "homeFirst",
     "gearAtHand",
+    "questPiece",
     "raidAnswer",
     "raidEvent",
+    "raidReady",
+    "raidReserve",
+    "raidRules",
+    "raidReport",
+    "raidChecks",
+    "eventForm",
+    "raidRoster",
+    "raidRosterNone",
     "raidSquad",
+    "accesses",
+    "milestones",
     "guildBoard",
     "recruitStyle",
     "recruitPage",
@@ -68,17 +100,27 @@ Rehearsal.order = {
     "helpMates",
     "lateRace",
     "awardLog",
-    "wishList",
     "wishRoad",
+    "wishDetail",
     "collection",
     "missingData",
     "worldEvents",
     "firstProfession",
+    "specialization",
     "firstDungeon",
     "dungeonPlan",
     "dungeonQuest",
+    "questSpace",
     "reputationsLoading",
 }
+-- Those of "Lo voglio", with their texts, only while the list is shown.
+for _, id in ipairs({ "wishSaved", "wishFull", "wishList" }) do
+    if addon.Wishes.enabled then
+        Rehearsal.order[#Rehearsal.order + 1] = id
+    else
+        addon.L.rehearsalCases[id] = nil
+    end
+end
 
 local function identifier(index)
     return ("%016x"):format(index)
@@ -311,11 +353,14 @@ local function profiles(stage, make)
     for index, member in ipairs(stage.core.roster.namedMembers) do
         held[member.guid] = make(index, member)
     end
-    local service = { stale = {}, requestMemberProfile = function() end }
+    local service = { stale = {}, requestMemberProfile = function() end, requestOld = function() end }
     function service.memberProfile(_, guid)
         return held[guid]
     end
     service.localProfile = service.memberProfile
+    function service.scoringProfile(_, _, profile)
+        return profile
+    end
     stage.core.profiles = service
 end
 
@@ -368,6 +413,24 @@ add("notices", "suspended", function(stage)
     stage.suspended = stage.suspended or addon.SuspendedView.new(texts.suspended)
     stage.suspended:Show()
     stage.message = L.rehearsalShown.popup
+end)
+
+-- The wheel opens nothing here, and closes by itself for who has no joystick.
+add("notices", "wheel", function(stage)
+    local wheel = addon.GamepadWheel
+    wheel.open({
+        core = stage.core,
+        sample = true,
+        pageCounts = { upgrades = 2, calendar = 1 },
+        unreadNotices = function()
+            return 3
+        end,
+        onScreen = function()
+            return false
+        end,
+        show = function() end,
+    })
+    stage:after(12, wheel.release)
 end)
 
 add("notices", "withoutData", function(stage)

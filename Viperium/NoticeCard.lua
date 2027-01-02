@@ -17,7 +17,7 @@ Card.places = { "left", "top", "bottom" }
 Card.scales = { 0.85, 1, 1.2 }
 local TEXT_LEFT, TEXT_RIGHT, PANEL, TILE, MINIMUM = 76, 34, 66, 42, 70
 Card.textWidth = Card.width - TEXT_LEFT - TEXT_RIGHT
-local SOUND_PAUSE, GAP = 8, 8
+local GAP = 8
 
 --- The saved look of the notices. A rehearsal keeps what the player sets on
 --- its cards, although nothing else of it is saved.
@@ -60,6 +60,43 @@ function Card.setPlacement(core, place)
     style.place, style.x, style.y, style.bottom = place, nil, nil, nil
 end
 
+--- Over a page on the whole screen (GamepadStage.lua) a card would cover what is
+--- read there: until it has the joystick it is a line at the foot (Card.news).
+--- Then it is as large as the page, in its upper corner.
+function Card.onPage(scale)
+    Card.pageScale = scale
+    Card.arrange()
+end
+
+local function quiet(self)
+    return Card.pageScale ~= nil and not self.held
+end
+
+--- Whether another board, not one of these cards, waits behind the page as well.
+function Card.behind(frame)
+    return quiet(frame)
+end
+
+--- What a card says in one line, and how many more there are: `first` if it is
+--- there, else the last that came; nil when none waits behind a page.
+function Card.news(first)
+    local last, many = nil, 0
+    for _, card in ipairs(Card.pageScale and stack or {}) do
+        if card:IsShown() and quiet(card) then
+            last, many = first ~= nil and last == first and last or card, many + 1
+        end
+    end
+    if not last then
+        return nil
+    end
+    local title, kicker = last.title:GetText() or "", last.kicker:GetText() or ""
+    return kicker ~= "" and title ~= "" and kicker .. " · " .. title or title .. kicker, many - 1
+end
+
+local function sizeOf(style)
+    return Card.scale(style) * (Card.pageScale or 1)
+end
+
 -- Offsets are in the units of the card, so a scaled card divides them. A card
 -- in the upper half of the screen grows downwards, in the lower half upwards.
 local function place(self, offset)
@@ -67,10 +104,12 @@ local function place(self, offset)
         return
     end
     local style = Card.style(self.core)
-    local scale, where = Card.scale(style), Card.placement(style)
+    local scale, where = sizeOf(style), Card.pageScale and "page" or Card.placement(style)
     self:SetScale(scale)
     self:ClearAllPoints()
-    if where == "custom" then
+    if where == "page" then
+        self:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", -24, -74 - offset / scale)
+    elseif where == "custom" then
         local x, y = style.x * UIParent:GetWidth(), style.y * UIParent:GetHeight()
         local upper = y >= 0
         y = y + (upper and -offset or offset)
@@ -92,7 +131,7 @@ local function offsetOf(self)
         if card == self then
             break
         end
-        offset = offset + card:GetHeight() * Card.scale(Card.style(card.core)) + GAP
+        offset = offset + card:GetHeight() * sizeOf(Card.style(card.core)) + GAP
     end
     return offset
 end
@@ -196,7 +235,7 @@ local function present(self, content)
         -- The column drops it, if it still has it, before it joins the end.
         Card.arrange()
         stack[#stack + 1] = self
-        self:SetAlpha(0.25)
+        self:SetAlpha(quiet(self) and 0 or 0.25)
     else
         self.age = 1
     end
@@ -207,12 +246,12 @@ end
 local function update(self, elapsed)
     -- A short fade on arrival, so that nothing jumps into view.
     self.age = (self.age or 0) + elapsed
-    self:SetAlpha(math.min(1, 0.25 + self.age * 4))
+    self:SetAlpha(quiet(self) and 0 or math.min(1, 0.25 + self.age * 4))
     if not self.left then
         return
     end
     -- The pointer over the card stops the time.
-    if not (self.dragging or type(self.IsMouseOver) == "function" and self:IsMouseOver()) then
+    if not (self.dragging or self.held or type(self.IsMouseOver) == "function" and self:IsMouseOver()) then
         self.left = self.left - elapsed
     end
     self.timer:SetWidth(math.max(1, (Card.width - 2) * math.max(0, self.left) / self.total))
@@ -226,14 +265,15 @@ end
 function Card.new(core, onClose, onClick)
     local card = CreateFrame("Button", nil, UIParent)
     card.core, card.onClose = core, onClose
-    card:SetFrameStrata("DIALOG")
+    -- Before our window, whose parts would cover it.
+    card:SetFrameStrata("FULLSCREEN")
     Theme.solid(card)
     card:SetClampedToScreen(true)
     card:SetMovable(true)
     card:SetSize(Card.width, MINIMUM)
     card:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     card:RegisterForDrag("LeftButton")
-    Theme.rectangle(card, { 0.055, 0.078, 0.067, 0.95 }, "BACKGROUND"):SetAllPoints()
+    Theme.raise(card, { 0.055, 0.078, 0.067, 0.95 })
     local glow = card:CreateTexture(nil, "BORDER")
     glow:SetPoint("TOPLEFT", 1, -1)
     glow:SetPoint("BOTTOMLEFT", 1, 1)
@@ -245,7 +285,6 @@ function Card.new(core, onClose, onClick)
         { green[1], green[2], green[3], 0 },
         "HORIZONTAL"
     )
-    Theme.outline(card, colors.frame, 1, 0, "ARTWORK")
     card.stripe = Theme.rectangle(card, colors.gold, "ARTWORK")
     card.stripe:SetPoint("TOPLEFT", 1, -1)
     card.stripe:SetPoint("BOTTOMLEFT", 1, 1)
@@ -268,8 +307,9 @@ function Card.new(core, onClose, onClick)
     card.slot:EnableMouse(false)
     card.slot:SetPoint("CENTER", -1, 0)
     card.slotIcon = card.slot:CreateTexture(nil, "ARTWORK")
-    card.slotIcon:SetPoint("TOPLEFT", 1, -1)
-    card.slotIcon:SetPoint("BOTTOMRIGHT", -1, 1)
+    local inset = Theme.pictureInset(TILE)
+    card.slotIcon:SetPoint("TOPLEFT", inset, -inset)
+    card.slotIcon:SetPoint("BOTTOMRIGHT", -inset, inset)
     card.icon = Theme.icon(panel, "notifications", 32, colors.goldTitle)
     card.icon:SetPoint("CENTER", -1, 0)
 
@@ -338,7 +378,7 @@ end
 --- The picture of the dungeon a search is for, or nil.
 function Card.dungeonPicture(core, row)
     local cover = addon.Art.custom[addon.GroupParts.subject(core, row).dungeonKey or ""]
-    return cover and addon.Art.addonFile(cover.file) or nil
+    return cover and addon.Art.painting(cover.file) or nil
 end
 
 -- "Oggi 21:00", or with the date for another day.
@@ -379,6 +419,12 @@ function facts.competitions(core, entity, at)
     return { detail = detail, picture = addon.Art.competitionPicture(event.kind) }
 end
 
+function facts.rewardRecipeMaterials(core, entity)
+    local profession = tonumber(entity)
+    local key = profession and addon.Specializations.first(core, { profession })
+    return { picture = key and addon.Art.specializationPicture(key, profession) or nil }
+end
+
 function facts.crafting(core, entity)
     local owner, id = entity:match("^([^/]+)/([^/]+)$")
     local order = owner and core.crafting:get(owner, id)
@@ -396,28 +442,4 @@ function Card.facts(core, entry)
     local at = core.platform.serverTime and core.platform:serverTime()
     local read = entry and entry.entity and at and facts[entry.page]
     return read and read(core, entry.entity, at) or {}
-end
-
--- The soft pop the client uses when a friend comes online.
-local sounds = { "UI_BNET_TOAST", "MAP_PING", "IG_MAINMENU_OPTION_CHECKBOX_ON" }
-
---- One quiet sound for a notice, unless the player turned it off. Notices in
---- a row make one sound, not one each. Returns the sound played.
-function Card.sound(core)
-    local api = core.platform.api
-    if Card.style(core).sound == false or not (api and api.SOUNDKIT) then
-        return
-    end
-    local now = core.platform:time()
-    if now and core.noticeSoundAt and now - core.noticeSoundAt < SOUND_PAUSE then
-        return
-    end
-    for _, kit in ipairs(sounds) do
-        local id = api.SOUNDKIT[kit]
-        if type(id) == "number" then
-            core.noticeSoundAt = now
-            core.platform:read(api.PlaySound, id)
-            return kit
-        end
-    end
 end

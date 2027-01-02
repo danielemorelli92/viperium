@@ -17,7 +17,7 @@ function Words.sentence(text)
     return (text:gsub("^%l", string.upper))
 end
 
---- "1 Tank, 2 Guaritori e 3 per i danni".
+--- "1 Tank, 2 Healer e 3 DPS".
 function Words.list(parts)
     local last = #parts
     if last < 2 then
@@ -71,6 +71,24 @@ function Words.dayMonth(at, now)
     return text
 end
 
+-- "il 4", "l’8".
+local function theDay(day)
+    return (L.calendarElided[day] and L.calendarThe[2] or L.calendarThe[1]) .. day
+end
+
+--- When something happened that is known only to lie between two moments: "il 4
+--- gen", "tra il 2 e il 4 gen", "tra il 30 dic e il 2 gen".
+function Words.between(from, to, now)
+    local first, last = Words.dayMonth(from, now), Words.dayMonth(to, now)
+    local day, rest = last:match("^(%d+)(.*)$")
+    local finish = theDay(tonumber(day)) .. rest
+    if first == last then
+        return finish
+    end
+    local start, other = first:match("^(%d+)(.*)$")
+    return L.calendarBetween:format(theDay(tonumber(start)) .. (other ~= rest and other or ""), finish)
+end
+
 --- "21:02".
 function Words.hour(at)
     local _, _, _, hour, minute = Date.parts(Date.toRome(at))
@@ -88,6 +106,18 @@ end
 function Words.shortMoment(at, now)
     local away = now and (Date.midnight(Date.toRome(at)) - Date.midnight(Date.toRome(now))) / Date.day
     return (away and L.calendarAway[away] or Words.shortDay(at, now)) .. " " .. Words.hour(at)
+end
+
+--- The shortest way to say a moment of the next days: "oggi 20:45", "sab 20:45",
+--- and from a week on "23 gen 20:45".
+function Words.nearMoment(at, now)
+    local day = Date.midnight(Date.toRome(at))
+    local away = (day - Date.midnight(Date.toRome(now))) / Date.day
+    local _, _, _, _, _, weekday = Date.parts(day)
+    local name = L.calendarAway[away]
+        or away > 0 and away < 7 and L.calendarWeekdays[weekday]:lower()
+        or Words.dayMonth(at, now)
+    return name .. " " .. Words.hour(at)
 end
 
 --- How far the day of `start` is from today: "oggi", "domani", "tra 8 giorni".
@@ -130,7 +160,7 @@ function Words.levels(event)
 end
 
 --- The people that these places wait for (a number for each role): "1 Tank e 2
---- Guaritori", and how many they are.
+--- Healer", and how many they are.
 function Words.people(places)
     local parts, total = {}, 0
     for _, role in ipairs(Event.roles) do
@@ -143,7 +173,7 @@ function Words.people(places)
     return Words.list(parts), total
 end
 
---- "Mancano 1 Tank e 2 Guaritori", given the seats taken (Calendar:seating).
+--- "Mancano 1 Tank e 2 Healer", given the seats taken (Calendar:seating).
 --- Nil when no seat waits for a role.
 function Words.missing(event, seats, at)
     if event.cancelled or not Event.reserving(event, at) then

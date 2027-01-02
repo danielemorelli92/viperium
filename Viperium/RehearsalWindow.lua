@@ -15,8 +15,7 @@ local function buildStrip(self)
     strip:SetSize(STRIP_WIDTH, STRIP_HEIGHT)
     strip:SetPoint("TOP", UIParent, "TOP", 0, -20)
     strip:EnableMouse(true)
-    Theme.rectangle(strip, colors.window):SetAllPoints()
-    Theme.outline(strip, colors.info)
+    Theme.raise(strip, colors.window, colors.info)
     strip.back = Theme.actionButton(strip, "primary", L.rehearsalBack, 130, function()
         self:finish(true)
     end, 30)
@@ -62,9 +61,12 @@ local pages = {
     "dungeonQuests",
     "rewardRecipeMaterials",
     "reputations",
+    "bisRoad",
     "goals",
     "recruiting",
     "guildBoard",
+    "rewardExperience",
+    "rewardAccess",
 }
 
 -- A banner that says it is a rehearsal, a rail with the pages and the content
@@ -86,17 +88,13 @@ end
 
 local function buildWindow(self)
     local window = CreateFrame("Frame", "ViperiumRehearsalFrame", UIParent)
-    local special = _G.UISpecialFrames
-    if type(special) == "table" then
-        special[#special + 1] = "ViperiumRehearsalFrame"
-    end
+    addon.GameWindows.closeOnEscape("ViperiumRehearsalFrame")
     window:SetFrameStrata("DIALOG")
     window:SetClampedToScreen(true)
     window:SetMovable(true)
     window:EnableMouse(true)
     window:SetPoint("CENTER")
-    Theme.rectangle(window, colors.window):SetAllPoints()
-    Theme.outline(window, colors.info, 2)
+    Theme.raise(window, colors.window, colors.info)
     local banner = CreateFrame("Frame", nil, window)
     banner:SetPoint("TOPLEFT", sizes.frame, -sizes.frame)
     banner:SetPoint("TOPRIGHT", -sizes.frame, -sizes.frame)
@@ -172,7 +170,7 @@ local function makeView(self, page)
     if page == "overview" then
         return addon.Dashboard.new(core, window, window.anchor, function(target, _, key)
             self:openPage(target, key)
-        end)
+        end, Rehearsal.unavailable)
     elseif page == "upgrades" then
         return addon.RehearsalCases.equipment(self)
     elseif page == "competitions" then
@@ -182,6 +180,8 @@ local function makeView(self, page)
     elseif page == "groups" then
         return addon.GroupsView.new(core, window, window.anchor, nowhere())
     elseif page == "goals" then
+        return addon.GoalsView.new(core, window, window.anchor, nowhere())
+    elseif page == "bisRoad" then
         -- The invented list answers to its buttons.
         local go, wishes = nowhere(), self.ui:wishes()
         for _, name in ipairs({ "want", "follow", "followAll", "pause", "drop" }) do
@@ -189,9 +189,20 @@ local function makeView(self, page)
                 wishes[name](wishes, ...)
             end
         end
-        return addon.GoalsView.new(core, window, window.anchor, go)
+        return addon.BisView.new(core, window, window.anchor, go)
     elseif page == "guildBoard" then
         return addon.GuildBoardView.new(core, window, window.anchor, nowhere())
+    elseif page == "rewardExperience" then
+        return addon.RewardExperienceView.new(core, window, window.anchor)
+    elseif page == "rewardAccess" then
+        local view = addon.RewardAccessView.new(core, window, window.anchor)
+        view.groupSearch = {
+            can = function()
+                return true
+            end,
+            open = Rehearsal.unavailable,
+        }
+        return view
     elseif page == "recruiting" then
         return addon.RecruitView.new(core, window, window.anchor, function()
             return self.ui.recruitHud
@@ -219,7 +230,13 @@ local function makeView(self, page)
     elseif page == "calendar" then
         return addon.CalendarView.new(core, window, window.anchor, function(key)
             self:openPage("competitions", key)
-        end)
+        end, {
+            access = Rehearsal.unavailable,
+            pieces = function()
+                self:openPage("bisRoad", "todo")
+            end,
+            fights = Rehearsal.unavailable,
+        })
     end
     return addon.InboxView.new(core, window, window.anchor, function(notice)
         self:openPage(addon.Notifications.page(notice.key, notice.page), notice.entity)
@@ -253,7 +270,9 @@ local openers = {
     groups = "select",
     calendar = "openEvent",
     goals = "choose",
+    bisRoad = "choose",
     dungeonQuests = "open",
+    rewardAccess = "choose",
 }
 
 --- Shows a page of the invented guild, optionally on one of its records.
@@ -280,7 +299,7 @@ function Rehearsal:openPage(page, key)
     end
     if page == "activities" then
         -- Each scene brings its own dungeon.
-        view.key, view.target = nil, nil
+        view.key, view.target, view.chapter = nil, nil, key and key.chapter
     end
     for name, other in pairs(window.views) do
         other.pane:SetShown(name == page)
@@ -336,11 +355,15 @@ end
 
 --- Ends the rehearsal; `back` reopens the main window on the list.
 function Rehearsal:finish(back)
+    local joystick = addon.GamepadWheel.mode == "page"
     self:stop()
     self.scene = nil
     self:draw()
     if back and self.main then
         self.main:Show()
+        if joystick then
+            addon.GamepadWheel.take()
+        end
     end
 end
 

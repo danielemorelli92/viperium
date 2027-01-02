@@ -14,11 +14,12 @@ function Calendar:refuses(row, actor)
 end
 
 -- Answers that arrive before their event wait for it: at a login everybody
--- answers at once, and the organizer of many events is the slowest.
-local waitingRows, waitingOwn, waitingSeconds = 600, 40, 600
+-- answers at once, and the organizer of many events is the slowest. The own room
+-- holds what who organizes says of the loot of one raid.
+local waitingRows, waitingOwn, waitingSeconds = 600, 100, 600
 
 function Calendar:defer(key, lead, payload, sender, at)
-    local slot = table.concat({ key, lead, sender, payload.target or "" }, "|")
+    local slot = table.concat({ key, lead, sender, payload.slot or payload.target or "" }, "|")
     local previous = self.pending[slot]
     if previous and previous.expires >= at and payload.revision <= previous.payload.revision then
         return
@@ -58,6 +59,15 @@ function Calendar:applyPending(key, at)
     end
 end
 
+-- What came after the closing that this client knows waits a little: who moved
+-- it may be the next one to answer.
+local function early(self, key, lead, action, actor, at, copied)
+    if not copied and actor ~= self.core.character then
+        self:defer(key, lead, action, actor, at)
+    end
+    return false
+end
+
 -- Puts back what this client knew directly, before a packet from the author
 -- replaces the provisional copy of it. Edits by other people stay.
 function Calendar.settle(record, actor, event)
@@ -91,13 +101,14 @@ function Calendar:forgetCopies(actor)
                 Calendar.settle(record, actor, record.authored or record.origin)
             end
         end
-        for _, rows in ipairs({ record.responses, record.decisions }) do
-            for guid, row in pairs(rows) do
+        for _, name in ipairs({ "responses", "decisions", "loot", "spare" }) do
+            for guid, row in pairs(record[name] or {}) do
                 if row.copied and row.actor == actor then
-                    rows[guid] = row.base
+                    record[name][guid] = row.base
                 end
             end
         end
+        addon.RaidReserves.elect(record)
     end
 end
 
@@ -188,9 +199,11 @@ function Calendar:acceptSnapshot(event, actor, at, channel)
     if actor == event.owner then
         record.authored = event
     end
+    addon.RaidReserves.elect(record)
     if shown.revision ~= event.revision or shown.changed ~= event.changed then
         self:tellChange(key, record, actor)
     end
+    self:applyPending(key, at)
     return true
 end
 
@@ -223,14 +236,15 @@ function Calendar:acceptAction(lead, action, actor, at, channel)
         return false
     end
     action.actor = actor
-    if lead == "R" then
+    if lead == "L" then
+        return self:acceptLoot(record, action, copied)
+    elseif lead == "R" then
         local held = record.responses[actor]
         local previous = direct(held, copied)
-        if
-            (action.status ~= "N" and action.at > event.cutoff)
-            or (previous and (action.revision <= previous.revision or action.at < previous.at))
-        then
+        if previous and (action.revision <= previous.revision or action.at < previous.at) then
             return false
+        elseif action.status ~= "N" and action.at > event.cutoff then
+            return early(self, key, lead, action, actor, at, copied)
         end
         if not held then
             local count = 0

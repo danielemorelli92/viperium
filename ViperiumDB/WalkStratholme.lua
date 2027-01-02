@@ -130,7 +130,7 @@ addon.DungeonWalkData.stratholme = {
         {
             id = "undead",
             name = "I non morti",
-            about = "Dall'ingresso di servizio a Baron Rivendare. Serve la Key to the City o un {ladro|Rogue}.",
+            about = "Dall'ingresso di servizio a Baron Rivendare. Serve la Key to the City o un {ladro|Rogue} di livello 60.",
             item = 12382,
             itemText = "Hai la chiave",
             steps = undead,
@@ -204,6 +204,7 @@ addon.DungeonWalkData.stratholme = {
             },
             quests = {
                 { 5243, "Holy Water nelle Supply Crate lungo le strade" },
+                { 97179, "per Ott: 5 Holy Water dalle Supply Crate" },
                 { 5282, "usa l'Egan's Blaster sui fantasmi, non ucciderli" },
                 { 5212, "campioni di carne dai non morti, non dagli scheletri" },
             },
@@ -285,12 +286,12 @@ addon.DungeonWalkData.stratholme = {
             title = "Jarien e Sothos",
             level = "bastion",
             floors = streets,
-            needs = { 8968 },
+            needs = { 8968, 8991 },
             rooms = { throne },
             bosses = { { 16101, name = "Jarien" } },
             way = captions("Usa qui il Brazier of Beckoning"),
             path = through({ points("250,503 246,508 218,536 206,545") }),
-            quests = { { 8968, "prendi il pezzo dell'amuleto" } },
+            quests = { { 8968, "prendi il pezzo dell'amuleto" }, { 8991, "prendi il pezzo dell'amuleto" } },
         },
         {
             id = "key",
@@ -340,7 +341,10 @@ addon.DungeonWalkData.stratholme = {
                 },
                 [festival] = { points("822,128 822,190 850,214 916,208") },
             },
-            tip = "Se il cancello è chiuso serve la Key to the City o un {ladro|Rogue}.",
+            tip = "Di solito si passa senza chiave. Se è chiuso: Key to the City o {ladro|Rogue} (300 di {Scasso|Lockpicking}).",
+            tips = {
+                [elders] = "Uccidetelo prima di proseguire: la sua chiave apre il cancello a nord, verso gli ziggurat.",
+            },
         },
         {
             id = "aurius",
@@ -379,6 +383,7 @@ addon.DungeonWalkData.stratholme = {
                 { 8945, "da quel cancello avete 45 minuti: non fermatevi" },
                 { 5213, "cerca gli Scourge Data nello ziggurat" },
                 { 5243, "Holy Water nelle Supply Crate lungo le strade" },
+                { 97179, "per Ott: 5 Holy Water dalle Supply Crate" },
                 { 5212, "campioni di carne dai non morti, non dagli scheletri" },
             },
             tip = "Morto lui, entrate nello ziggurat e uccidete tutti gli Acolyte.",
@@ -433,7 +438,7 @@ addon.DungeonWalkData.stratholme = {
             bosses = { { 10435, 482, name = "Magistrate Barthilas" } },
             way = { "A ovest, al cancello della piazza" },
             path = { toSquare },
-            tip = "È scappato qui quando avete aperto l'ingresso di servizio.",
+            tip = "È scappato qui quando avete aperto l'ingresso di servizio. Lascia lo stesso la Key to the City.",
         },
         {
             id = "ramstein",

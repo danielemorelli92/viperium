@@ -42,7 +42,11 @@ function Journey.questState(quest, rank, context)
     local completed = context.completed
     if quest.id and completed and done(quest, completed) then
         return "done"
-    elseif context.level < (quest.level or 1) or rank < (quest.from or 1) then
+    elseif
+        context.level < (quest.level or 1)
+        or rank < (quest.from or 1)
+        or quest.id and context.waits and context.waits(quest.id)
+    then
         return "locked"
     end
     return quest.id and "open" or "unknown"
@@ -136,7 +140,7 @@ end
 --- phase, when that is still ahead) to the end of the phase, and the items
 --- they take. nil without a published gain or when nothing is left.
 function Journey.completions(source, status, phase)
-    if not source.gain then
+    if not source.gain or source.once then
         return nil
     end
     local floors = addon.ReputationGuide.floors

@@ -4,7 +4,9 @@ addon.Store = Store
 
 function Store.open(saved)
     if saved == nil then
-        return { schemaVersion = Store.schema, ["local"] = {}, guilds = {} }
+        -- The first time the menu shows its names; who had the addon before keeps
+        -- the menu as it is.
+        return { schemaVersion = Store.schema, ["local"] = { railWide = true }, guilds = {} }
     end
     if type(saved) ~= "table" then
         return nil, "invalid"
@@ -50,6 +52,9 @@ function Store.open(saved)
             "discord",
             "recruiting",
             "wishes",
+            "raidRoster",
+            "raidReports",
+            "raidChecks",
             "signals",
             "finalizations",
             "privateFinalizations",

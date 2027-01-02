@@ -16,7 +16,7 @@ local catStart = {
 local catEnd = {
     98362,
     "To Thunder Bluff",
-    "Torna da Turak Runetotem: qui impari la {forma di gatto|Cat Form}. "
+    "Torna da Turak Runetotem: qui impari la {Forma Felina|Cat Form}. "
         .. "Per il ritorno c'è Bunthen Plainswind, il volo gratuito dei {druidi|Druid} per Thunder Bluff.",
     pins = { { 1450, 44.3, 45.9, "Bunthen Plainswind, volo per Thunder Bluff" } },
 }
@@ -78,7 +78,7 @@ addon.ClassGuideContent.addQuests(11, {
     chains = {
         {
             id = "bear",
-            name = "{Forma di orso|Bear Form}",
+            name = "{Forma d’Orso|Bear Form}",
             level = 10,
             group = "alone",
             icon = { spell = 5487 },
@@ -87,7 +87,7 @@ addon.ClassGuideContent.addQuests(11, {
             rewards = {
                 {
                     spell = 5487,
-                    "La {forma di orso|Bear Form}: più vita e {armatura|Armor}, attacchi a base di {rabbia|Rage}.",
+                    "La {Forma d’Orso|Bear Form}: più vita e {armatura|Armor}, attacchi a base di {rabbia|Rage}.",
                 },
                 { spell = 6807, "Il colpo dell'orso: più danno e più minaccia al prossimo attacco." },
                 { spell = 6795, "Costringe un nemico ad attaccarti." },
@@ -182,7 +182,7 @@ addon.ClassGuideContent.addQuests(11, {
         },
         {
             id = "moonglade",
-            name = "{Teletrasporto a Moonglade|Teleport: Moonglade}",
+            name = "{Teletrasporto: Radaluna|Teleport: Moonglade}",
             level = 10,
             group = "alone",
             races = skyborne,
@@ -231,7 +231,7 @@ addon.ClassGuideContent.addQuests(11, {
                 {
                     item = 2449,
                     count = 5,
-                    "{Erboristeria|Herbalism} nelle Barrens, o all'asta. A volte la vende Hula'mahi {al Crocevia|a The Crossroads}.",
+                    "{Erbalismo|Herbalism} nelle Barrens, o all'asta. A volte la vende Hula'mahi {al Crocevia|a The Crossroads}.",
                 },
             },
             tips = {
@@ -385,7 +385,7 @@ addon.ClassGuideContent.addQuests(11, {
         },
         {
             id = "cat",
-            name = "{Forma di gatto|Cat Form}",
+            name = "{Forma Felina|Cat Form}",
             level = 20,
             group = "alone",
             icon = { spell = 768 },
@@ -394,7 +394,7 @@ addon.ClassGuideContent.addQuests(11, {
             rewards = {
                 {
                     spell = 768,
-                    "La {forma di gatto|Cat Form}: {energia|Energy}, punti combo e colpi rapidi.",
+                    "La {Forma Felina|Cat Form}: {energia|Energy}, punti combo e colpi rapidi.",
                 },
                 { spell = 5215, "Ti muovi invisibile e scegli chi attaccare." },
                 { spell = 1082, "Il colpo che accumula punti combo." },
@@ -500,7 +500,7 @@ addon.ClassGuideContent.addQuests(11, {
                             sign = "appare il Moonkin Avatar.",
                         },
                         {
-                            "Azshara: tocca lo Shrine of the Beast, poi uccidi un Child of Apa'ro in {forma di gatto o orso|Cat Form o Bear Form}, "
+                            "Azshara: tocca lo Shrine of the Beast, poi uccidi un Child of Apa'ro in {Forma Felina o d’Orso|Cat Form o Bear Form}, "
                                 .. "solo con attacchi fisici, e prendi il Sacred Stag Heart.",
                             first = "Tocca il santuario prima di cacciare.",
                             where = "Vale qualsiasi Child of Apa'ro, dove lo trovi.",
@@ -542,7 +542,7 @@ addon.ClassGuideContent.addQuests(11, {
                 { item = 22272, "Per curare: fino a 44 cure in più e mana ogni 5 secondi." },
                 {
                     item = 22458,
-                    "Per {Equilibrio|Balance} e cure: 60 {potere magico|Spell Power}, 1% {critico|Crit}.",
+                    "Per {Equilibrio|Balance} e cure: 60 {potenza magica|Spell Power}, 1% {critico|Crit}.",
                 },
             },
             tips = {
@@ -581,7 +581,7 @@ addon.ClassGuideContent.addQuests(11, {
                             where = "Su un Devilsaur qualsiasi di Un'Goro, da vicino.",
                             sign = "il diario segna il Devilsaur punto: puoi scappare subito.",
                         },
-                        "Scappa subito in {forma di viaggio|Travel Form}.",
+                        "Scappa subito in {Forma Celere|Travel Form}.",
                     },
                     spells = { 2637, 783 },
                     items = { { 22432, 1 } },
@@ -636,26 +636,25 @@ addon.ClassGuideContent.addQuests(11, {
                     "{Monile|Trinket} per chi cura: cure in più e 15 {resistenza alla Natura|Nature Resistance}.",
                 },
             },
+            bring = { addon.ClassGuideContent.libraryKey() },
             tips = {
-                "Per la biblioteca serve la Crescent Key, che si prende da Pusillin a Dire Maul East. "
-                    .. "In alternativa la apre un {ladro|Rogue} con 295 di {scasso|Lockpicking}.",
+                "Senza la chiave la biblioteca la apre un {ladro|Rogue} con 295 di {scasso|Lockpicking}.",
             },
             steps = {
+                addon.ClassGuideContent.book(18364),
                 {
                     7506,
                     "The Emerald Dream...",
-                    "Porta il libro The Emerald Dream a Lorekeeper Javon, nella biblioteca di Dire Maul.",
+                    "Usa il libro The Emerald Dream per iniziare la missione e portalo a Lorekeeper Javon, nella biblioteca di Dire Maul.",
                     where = "Il libro si apre ovunque, anche fuori da Dire Maul. Si consegna solo nella biblioteca.",
                     sign = "la missione entra nel diario dopo il clic sul libro.",
                     parts = {
-                        "Trova il libro nelle tre ali di Dire Maul, oppure compralo all'asta.",
                         "Cliccalo nelle borse: è il libro che fa partire la missione.",
                         "Entra da Dire Maul North e apri la biblioteca, l'Athenaeum. Javon è lì.",
                     },
                     items = { { 18364, 1 } },
                     group = "dungeon",
                     dungeon = "direMaulNorth",
-                    warn = "Il libro può cadere da molti nemici delle tre ali, ma è raro: non fare Dire Maul solo per quello.",
                 },
             },
         },

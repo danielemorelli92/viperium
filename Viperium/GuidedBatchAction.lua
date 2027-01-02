@@ -4,7 +4,7 @@ local _, addon = ...
 -- GuidedBatchPage; a step is { text, detail, item, texture }.
 local L, Names, View = addon.L, addon.GameNames, addon.RewardRecipeMaterialsView
 local ui = View.ui
-local destinationName, farmingAction, itemLabel = ui.destinationName, ui.farmingAction, ui.itemLabel
+local farmingAction, itemLabel = ui.farmingAction, ui.itemLabel
 local leatherLearningFacts, professionArt, recipeLearned =
     ui.leatherLearningFacts, ui.professionArt, ui.recipeLearned
 local skillName, trainerSource = ui.skillName, ui.trainerSource
@@ -123,7 +123,7 @@ end
 
 -- A stop where several materials are taken: the place, and the list.
 local function listStop(step, platform, stop)
-    step.text = stop.vendor and L.farmBuyStop:format(Names.npc(stop.vendor.name), stop.vendor.city)
+    step.text = stop.vendor and L.farmBuyStop:format(Names.npc(stop.vendor.name), stop.vendor.place or "")
         or L.farmWithdrawBankList
     step.detail = {}
     for index, row in ipairs(stop.rows) do
@@ -131,20 +131,34 @@ local function listStop(step, platform, stop)
     end
 end
 
+-- A stop takes what the next stages need too: how much of it is for this one,
+-- because the materials count this one alone.
+local function sayLater(step, stop)
+    local row, later = stop.rows[1], false
+    for _, other in ipairs(stop.rows) do
+        later = later or other.quantity > other.now
+    end
+    if later then
+        step.detail[#step.detail + 1] = #stop.rows > 1 and L.farmStopLater.list
+            or row.now > 0 and L.farmStopLater.both:format(row.now, row.quantity - row.now)
+            or L.farmStopLater.only
+    end
+end
+
 -- The name, the city and the price of a vendor of the catalogue.
 local function nameVendor(step, view, batch, name)
     local id, prices = batch.material.id, view.core.prices
     local vendor = batch.stop and batch.stop.vendor or batch.observed.vendor(id)
-    if not (vendor and vendor.city) then
+    if not (vendor and vendor.place) then
         return
     end
     step.text = L.farmNamedVendorAction:format(
         batch.choice.quantity,
         name,
         addon.Widgets.display(Names.npc(vendor.name)),
-        addon.Widgets.display(vendor.city)
+        addon.Widgets.display(vendor.place)
     )
-    local cost = vendor.price or prices and prices:vendor(id)
+    local cost = prices and prices:vendor(id)
     if cost then
         local money = prices and prices:money(cost) or L.farmCopper:format(cost)
         step.detail[#step.detail + 1] = { L.farmPrice, L.priceEach:format(money) }
@@ -184,6 +198,9 @@ local function materialStep(view, batch)
     end
     if batch.stop and #batch.stop.rows > 1 then
         listStop(step, platform, batch.stop)
+    end
+    if batch.stop then
+        sayLater(step, batch.stop)
     end
     local inventory = batch.record and batch.record.farmInventory
     if
@@ -259,9 +276,13 @@ local function learnRecipe(view, skill, route, recipeName)
         local trainer = addon.ProfessionAdvice.recipeTrainer(skill.id, minimum, preview.npc, view.capital)
         if trainer then
             view.farmLearnTrainer = trainer
-            local zone, name = destinationName(platform, trainer.map), Names.npc(trainer.npc)
             return text,
-                { { L.rewardLeatherLearnType.trainer, zone and ("%s · %s"):format(name, zone) or name } }
+                {
+                    ui.learningSentence(
+                        L.rewardLeatherLearnType.trainer,
+                        ui.learningPlace(platform, trainer)
+                    ),
+                }
         end
     end
     -- A merchant with a known zone gets the map button too.

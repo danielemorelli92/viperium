@@ -49,7 +49,7 @@ function Looks.describe(state, name)
     elseif kind == "sending" then
         view.line, view.short = texts.sending, texts.sending
     else
-        -- nowhere, channel, recruiter, campaign
+        -- nowhere, channel, arriving, recruiter, campaign
         view.line, view.short, view.note = texts[kind], texts[kind], texts[kind .. "Long"]
         view.quote = nil
     end
@@ -59,8 +59,7 @@ end
 local function ground(parent)
     local frame = CreateFrame("Frame", nil, parent)
     frame:SetWidth(Looks.width)
-    Theme.rectangle(frame, { 0.043, 0.063, 0.055, 0.95 }, "BACKGROUND"):SetAllPoints()
-    frame.edges = Theme.outline(frame, colors.frame)
+    frame.edges = select(2, Theme.raise(frame, { 0.043, 0.063, 0.055, 0.95 }))
     return frame
 end
 
@@ -195,6 +194,62 @@ local SIZE = 62
 -- Seconds of a breath of the ring.
 local PULSE = 1.6
 
+-- Ready: a smooth ring around the button that breathes, with a soft halo.
+local function readyRing(frame)
+    local ready = CreateFrame("Frame", nil, frame)
+    ready:SetAllPoints()
+    ready:SetFrameLevel(frame:GetFrameLevel() or 1)
+    local halo = Theme.disc(ready, SIZE + 12, colors.goldTitle, "BACKGROUND", 0)
+    halo:SetPoint("CENTER")
+    local ring = Theme.disc(ready, SIZE, colors.goldTitle, "BACKGROUND", 1)
+    ring:SetPoint("CENTER")
+    local phase = 0
+    local function breathe(_, elapsed)
+        phase = (phase + elapsed) % PULSE
+        local light = 0.5 + 0.5 * math.cos(phase / PULSE * 2 * math.pi)
+        ring:SetAlpha(0.45 + 0.55 * light)
+        halo:SetAlpha(0.3 * light)
+    end
+    breathe(nil, 0)
+    ready:SetScript("OnUpdate", breathe)
+    ready:Hide()
+    return ready
+end
+
+-- While the zone waits, a whole ring that fills as the time goes by. The client
+-- draws it: the button on top leaves only its edge in sight. Returns the ring and
+-- follow(left, total, now), which starts it or hides it.
+local function waitRing(frame, level)
+    local wait = CreateFrame("Cooldown", nil, frame, "CooldownFrameTemplate")
+    wait:SetAllPoints()
+    wait:SetFrameLevel(level)
+    wait:SetSwipeTexture(Theme.discTexture)
+    wait:SetSwipeColor(unpack(dull))
+    wait:SetDrawEdge(false)
+    wait:SetDrawBling(false)
+    wait:SetHideCountdownNumbers(true)
+    wait:SetReverse(true)
+    -- Addons that write the seconds over every cooldown leave this one alone.
+    wait.noCooldownCount = true
+    wait:EnableMouse(false)
+    wait:Hide()
+    local ends, lasts
+    return wait,
+        function(left, total, now)
+            wait:SetShown(left ~= nil)
+            if not left then
+                ends = nil
+                return
+            end
+            -- The clock of the server goes by whole seconds: only a real change
+            -- starts the ring again, so that it runs smoothly.
+            if not ends or lasts ~= total or math.abs(now + left - ends) > 1.5 then
+                ends, lasts = now + left, total
+                wait:SetCooldown(ends - total, total)
+            end
+        end
+end
+
 --- The smallest: a click sends, the words are in the hint.
 function Looks.round(parent, actions)
     local frame = CreateFrame("Frame", nil, parent)
@@ -218,60 +273,14 @@ function Looks.round(parent, actions)
             actions.send()
         end
     end)
-    -- Ready: a smooth ring around the button that breathes, with a soft halo.
-    local ready = CreateFrame("Frame", nil, frame)
-    ready:SetAllPoints()
-    ready:SetFrameLevel(frame:GetFrameLevel() or 1)
-    local halo = Theme.disc(ready, SIZE + 12, colors.goldTitle, "BACKGROUND", 0)
-    halo:SetPoint("CENTER")
-    local ring = Theme.disc(ready, SIZE, colors.goldTitle, "BACKGROUND", 1)
-    ring:SetPoint("CENTER")
-    local phase = 0
-    local function breathe(_, elapsed)
-        phase = (phase + elapsed) % PULSE
-        local light = 0.5 + 0.5 * math.cos(phase / PULSE * 2 * math.pi)
-        ring:SetAlpha(0.45 + 0.55 * light)
-        halo:SetAlpha(0.3 * light)
-    end
-    breathe(nil, 0)
-    ready:SetScript("OnUpdate", breathe)
-    ready:Hide()
-    frame.ready = ready
-    -- While the zone waits, a whole ring that fills as the time goes by. The
-    -- client draws it: the button on top leaves only its edge in sight.
     local level = frame:GetFrameLevel() or 1
+    frame.ready = readyRing(frame)
+    local wait, follow = waitRing(frame, level + 1)
     local track = Theme.disc(frame, SIZE, dull, "BACKGROUND")
     track:SetPoint("CENTER")
     track:SetAlpha(0.22)
-    local wait = CreateFrame("Cooldown", nil, frame, "CooldownFrameTemplate")
-    wait:SetAllPoints()
-    wait:SetFrameLevel(level + 1)
-    control:SetFrameLevel(level + 2)
-    wait:SetSwipeTexture(Theme.discTexture)
-    wait:SetSwipeColor(unpack(dull))
-    wait:SetDrawEdge(false)
-    wait:SetDrawBling(false)
-    wait:SetHideCountdownNumbers(true)
-    wait:SetReverse(true)
-    -- Addons that write the seconds over every cooldown leave this one alone.
-    wait.noCooldownCount = true
-    wait:EnableMouse(false)
-    wait:Hide()
     frame.wait, frame.track = wait, track
-    local ends, lasts
-    local function follow(left, total, now)
-        wait:SetShown(left ~= nil)
-        if not left then
-            ends = nil
-            return
-        end
-        -- The clock of the server goes by whole seconds: only a real change
-        -- starts the ring again, so that it runs smoothly.
-        if not ends or lasts ~= total or math.abs(now + left - ends) > 1.5 then
-            ends, lasts = now + left, total
-            wait:SetCooldown(ends - total, total)
-        end
-    end
+    control:SetFrameLevel(level + 2)
     local over = CreateFrame("Frame", nil, frame)
     over:SetAllPoints()
     over:SetFrameLevel((control:GetFrameLevel() or 1) + 3)
@@ -303,7 +312,7 @@ function Looks.round(parent, actions)
         frame.icon:SetAlpha(view.on and 1 or 0.4)
         frame.on = view.on
         glow:SetAlpha(view.on and 1 or 0)
-        ready:SetShown(view.on)
+        frame.ready:SetShown(view.on)
         track:SetShown(not view.on)
         follow(not view.on and view.now and view.left or nil, view.total, view.now)
     end

@@ -44,15 +44,16 @@ end
 
 --- Runs `work` in slices, then `finish` with its results. Asked again for a key
 --- still at work, it goes on and starts once more at the end, with the latest
---- functions: a burst of events never keeps a job from ending.
-function Slices:run(key, work, finish)
+--- functions: a burst of events never keeps a job from ending. A job that nobody
+--- looks at is `patient`: the others come first.
+function Slices:run(key, work, finish, patient)
     for _, job in ipairs(self.jobs) do
         if job.key == key then
             job.again = { work, finish }
             return
         end
     end
-    self.jobs[#self.jobs + 1] = { key = key, work = work, finish = finish }
+    self.jobs[#self.jobs + 1] = { key = key, work = work, finish = finish, patient = patient }
     if #self.jobs == 1 then
         self.frame:SetScript("OnUpdate", function()
             self:pump()
@@ -65,9 +66,28 @@ function Slices:clear()
     self.frame:SetScript("OnUpdate", nil)
 end
 
---- One slice of the first job.
+-- The first job that is not patient, else the first.
+local function turn(jobs)
+    for _, job in ipairs(jobs) do
+        if not job.patient then
+            return job
+        end
+    end
+    return jobs[1]
+end
+
+local function drop(jobs, job)
+    for index, other in ipairs(jobs) do
+        if other == job then
+            table.remove(jobs, index)
+            return
+        end
+    end
+end
+
+--- One slice of the job whose turn it is.
 function Slices:pump()
-    local job = self.jobs[1]
+    local job = turn(self.jobs)
     if addon.releaseBlocked or not job then
         self:clear()
         return
@@ -82,9 +102,10 @@ function Slices:pump()
     if results[1] and coroutine.status(job.thread) ~= "dead" then
         return
     end
-    table.remove(self.jobs, 1)
+    drop(self.jobs, job)
     if job.again then
-        self.jobs[#self.jobs + 1] = { key = job.key, work = job.again[1], finish = job.again[2] }
+        self.jobs[#self.jobs + 1] =
+            { key = job.key, work = job.again[1], finish = job.again[2], patient = job.patient }
     end
     local ok, issue = results[1], results[2]
     if ok and job.finish and not job.again then

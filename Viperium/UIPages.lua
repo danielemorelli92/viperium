@@ -13,6 +13,7 @@ local pageViews = {
     calendar = addon.CalendarView,
     groups = addon.GroupsView,
     goals = addon.GoalsView,
+    bisRoad = addon.BisView,
     recruiting = addon.RecruitView,
     guildBoard = addon.GuildBoardView,
     search = addon.SearchView,
@@ -33,6 +34,7 @@ local pageViews = {
     collection = addon.CollectionView,
     notifications = addon.InboxView,
     notificationSettings = addon.InboxView,
+    sounds = addon.SoundView,
     announcements = addon.AnnouncementsView,
     discord = addon.DiscordView,
     publicCopies = addon.PublicRelayView,
@@ -41,9 +43,72 @@ local pageViews = {
     diagnostics = addon.DiagnosticsView,
 }
 
+-- The pages drawn apart for the joystick, under the name of the one they stand
+-- for; the others are the same as with the mouse, on the whole screen.
+local padViews = {
+    dashboard = addon.PadHome,
+    members = addon.PadMembers,
+    groups = addon.PadGroups,
+    calendar = addon.PadCalendar,
+    activities = addon.PadDungeon,
+    dungeonGuide = addon.PadGuide,
+    dungeonLoot = addon.PadDungeons,
+    bisRoad = addon.PadBis,
+    notifications = addon.PadNotices,
+    search = addon.PadSearch,
+    treasury = addon.PadScales,
+    guildBoard = addon.PadBoard,
+    announcements = addon.PadAnnouncements,
+    competitions = addon.PadRaces,
+    tournaments = addon.PadTournaments,
+    options = addon.PadOptions,
+    sounds = addon.PadSounds,
+    notificationSettings = addon.PadNoticeOptions,
+    worldEvents = addon.PadFeast,
+    dungeonQuests = addon.PadDungeonQuest,
+    crafting = addon.PadCrafting,
+    classGuide = addon.PadClass,
+    reputations = addon.PadReputations,
+    collection = addon.PadDiscoveries,
+    rewardRecipeMaterials = addon.PadProfessions,
+    rewardExperience = addon.PadQuests,
+    recruiting = addon.PadRecruit,
+    discord = addon.PadDiscord,
+    rewardAccess = addon.PadAccess,
+    recipeExchange = addon.PadRecipes,
+    awardLog = addon.PadLog,
+    goals = addon.PadGoals,
+    publicCopies = addon.PadCopies,
+    administration = addon.PadAdmin,
+}
+
+-- The form of a request for an expedition, in "Cerca compagni".
+local function beginGroup(ui, activity)
+    local groups = ui:goTo("groups")
+    if groups then
+        groups:begin("dungeon", activity)
+    end
+end
+
+-- The form of a new event with this dungeon or raid already chosen. Who gives
+-- up goes back to the page they come from: `back`, or that page as it was. `day`
+-- is the one to start from, when the page knows a good one.
+local function planEvent(ui, key, back)
+    local page = ui.page
+    local calendar = ui:goTo("calendar")
+    if calendar then
+        calendar:plan(key, back or function()
+            ui:navigate(page)
+        end)
+    end
+end
+
 -- The way between the list of dungeons, a dungeon and its encounters.
 local function dungeonPages(ui)
     return {
+        home = function()
+            ui:navigate("overview")
+        end,
         list = function()
             ui:navigate("dungeonLoot")
         end,
@@ -56,14 +121,18 @@ local function dungeonPages(ui)
         loot = function(key, group, item)
             ui:navigate("dungeonLoot", nil, { key = key, group = group, item = item })
         end,
+        -- The list of the quests is a chapter of the page of the dungeon.
         quests = function(key, quest)
+            if not quest then
+                return ui:navigate("activities", nil, { dungeonKey = key, chapter = "quests" })
+            end
             ui:navigate("dungeonQuests", nil, { key = key, quest = quest })
         end,
         group = function(activity)
-            local groups = ui:goTo("groups")
-            if groups then
-                groups:begin("dungeon", activity)
-            end
+            beginGroup(ui, activity)
+        end,
+        plan = function(key)
+            planEvent(ui, key)
         end,
         upgrade = function(id)
             ui:navigate("upgrades", nil, { id = id })
@@ -73,6 +142,9 @@ local function dungeonPages(ui)
         end,
         enter = function(key, door)
             return ui.entrance:lead(key, door)
+        end,
+        reputation = function(faction)
+            ui:navigate("reputations", nil, faction)
         end,
         walk = function(key)
             ui.frame:Hide()
@@ -102,7 +174,7 @@ local function guidePages(ui)
             if name == "group" then
                 return addon.pageAvailable("groups") and expedition(target) ~= nil
             elseif name == "quest" then
-                return place(target) ~= nil
+                return place(target) ~= nil or addon.Navigation.questStage(core.platform, target) ~= nil
             elseif name == "source" then
                 return target.zone ~= nil or target.letter ~= nil
             elseif name == "reputation" then
@@ -142,12 +214,18 @@ local function guidePages(ui)
         end,
         quest = function(id)
             local start = place(id)
-            if start then
-                addon.Navigation.openQuestPlace(core.platform, id, start, nil, start.npc)
-            end
+            addon.Navigation.openQuestPlace(core.platform, id, start, nil, start and start.npc)
         end,
         map = function(target)
-            addon.WorldMap.open(core.platform, target.map, target.x, target.y, target.label)
+            addon.WorldMap.open(
+                core.platform,
+                target.map,
+                target.x,
+                target.y,
+                target.label,
+                nil,
+                target.detail
+            )
         end,
         -- "Lo voglio" of the guide of a piece.
         wish = function(id)
@@ -161,7 +239,12 @@ local function guidePages(ui)
             local how = addon.ItemSources.describe(core, id, data)
             if how then
                 local places = addon.ItemSources.places(how)
-                addon.ItemSources.open(core, how, not how.place and places[1] and places[1].map or nil)
+                addon.ItemSources.show(
+                    core,
+                    how,
+                    not how.place and places[1] and places[1].map or nil,
+                    addon.NameCatalog.itemName(core.platform, id)
+                )
             end
         end,
     }
@@ -235,6 +318,54 @@ function makers.search(ui, make)
             ui:openRecipe(recipe, member)
         end,
         member = member,
+        -- The places that only the words of SearchWords reach.
+        access = function(key)
+            ui:navigate("rewardAccess", nil, key)
+        end,
+        quests = function(key)
+            ui:navigate("activities", nil, { dungeonKey = key, chapter = "quests" })
+        end,
+        group = function(activity)
+            beginGroup(ui, activity)
+        end,
+        profession = function(id)
+            ui:navigate("rewardRecipeMaterials", nil, { id = id })
+        end,
+        specialization = function(target)
+            ui:navigate("rewardRecipeMaterials", nil, target)
+        end,
+        chapter = function(section)
+            ui:openTab("classGuide")
+            local guide = ui.classGuide
+            if ui.page == "classGuide" and guide and guide.build then
+                guide:open(section)
+            end
+        end,
+        reserves = function(key)
+            local calendar = ui:goTo("calendar")
+            if calendar then
+                calendar:openReserves(key)
+            end
+        end,
+        event = function(key)
+            ui:navigate("calendar", nil, key)
+        end,
+        lootRecord = function()
+            ui.lootDesk:open("record")
+        end,
+        news = function()
+            local notes = addon.ReleaseNews.available(ui)
+            if notes then
+                addon.ReleaseNews.showUpdate(ui, notes)
+            else
+                ui:navigate("options")
+            end
+        end,
+        typed = function()
+            local text = ui.typedSearch
+            ui.typedSearch = nil
+            return text
+        end,
     })
 end
 
@@ -259,43 +390,16 @@ function makers.guildBoard(ui, make)
         goals = function(raid)
             ui:navigate("goals", nil, raid)
         end,
+        dungeon = function(key)
+            planEvent(ui, key)
+        end,
     })
 end
 
 function makers.goals(ui, make)
-    local pages, wishes = guidePages(ui), ui:wishes()
     return make({
-        can = pages.can,
-        group = pages.group,
-        dungeon = pages.dungeon,
-        reputation = pages.reputation,
-        order = pages.order,
-        want = function(id, follow)
-            wishes:want(id, follow)
-        end,
-        follow = function(id)
-            wishes:follow(id)
-        end,
-        followAll = function(ids)
-            wishes:followAll(ids)
-        end,
-        pause = function(id)
-            wishes:pause(id)
-        end,
-        drop = function(id)
-            wishes:drop(id)
-        end,
         guide = function(key)
             ui:navigate("dungeonGuide", nil, { key = key })
-        end,
-        equipment = function()
-            ui:navigate("upgrades")
-        end,
-        piece = function(id)
-            ui:navigate("upgrades", nil, { guide = id })
-        end,
-        enter = function(key)
-            return ui.entrance:lead(key)
         end,
         members = function()
             ui:navigate("members")
@@ -303,13 +407,45 @@ function makers.goals(ui, make)
         event = function(key)
             ui:navigate("calendar", nil, key)
         end,
-        plan = function(key)
-            local calendar = ui:goTo("calendar")
-            if calendar then
-                calendar:planRaid(key)
-            end
+        member = function(guid)
+            ui:openMember(guid)
+        end,
+        plan = function(wanted)
+            local scroll = ui:viewOf("goals").scroll
+            local offset = scroll and scroll:GetVerticalScroll()
+            planEvent(ui, wanted, function()
+                ui:navigate("goals", nil, wanted.roster or wanted.content)
+                if scroll then
+                    scroll:SetVerticalScroll(offset)
+                end
+            end)
         end,
     })
+end
+
+function makers.bisRoad(ui, make)
+    local go, wishes = guidePages(ui), ui:wishes()
+    for _, name in ipairs({ "want", "follow", "followAll", "pause", "drop" }) do
+        go[name] = function(...)
+            wishes[name](wishes, ...)
+        end
+    end
+    function go.guide(key)
+        ui:navigate("dungeonGuide", nil, { key = key })
+    end
+    function go.equipment()
+        ui:navigate("upgrades")
+    end
+    function go.experience()
+        ui:navigate("rewardExperience")
+    end
+    function go.piece(id)
+        ui:navigate("upgrades", nil, { guide = id })
+    end
+    function go.enter(key)
+        return ui.entrance:lead(key)
+    end
+    return make(go)
 end
 
 function makers.groups(ui, make)
@@ -319,6 +455,9 @@ function makers.groups(ui, make)
         end,
         upgrades = function(id)
             ui:navigate("upgrades", nil, id and { guide = id })
+        end,
+        special = function(key)
+            ui:navigate("collection", nil, { special = { key = key } })
         end,
         recipe = function(row)
             local exchange = ui:goTo("recipeExchange")
@@ -341,16 +480,40 @@ function makers.calendar(ui, make)
         if competitions then
             competitions:open(key)
         end
-    end)
+    end, {
+        access = function(key)
+            ui:navigate("rewardAccess", nil, key)
+        end,
+        pieces = function()
+            ui:navigate("bisRoad", nil, "todo")
+        end,
+        fights = function(raid, creature)
+            local group = creature and addon.DungeonCatalogue.group(raid, creature)
+            ui:navigate("dungeonGuide", nil, { key = raid, group = group or "boss" })
+        end,
+        -- What to carry, in the guide of the class.
+        supplies = function()
+            ui:navigate("classGuide", nil, "gear")
+        end,
+        lootRecord = function()
+            ui.lootDesk:open("record")
+        end,
+        upgrade = function(id)
+            ui:navigate("upgrades", nil, { id = id })
+        end,
+    })
 end
 
 function makers.dashboard(ui, make)
     return make(function(page, card, target)
         ui:navigate(page, card, target)
+    end, function(channel)
+        ui:openLink(channel)
     end)
 end
 
-function makers.rewardAccess(ui, make)
+-- The links of the pages of what there is to earn.
+local function rewardPage(ui, make)
     return make(function()
         ui:navigate("overview")
     end, function(row, item)
@@ -358,8 +521,26 @@ function makers.rewardAccess(ui, make)
     end)
 end
 
+function makers.rewardAccess(ui, make)
+    local page = rewardPage(ui, make)
+    if page then
+        page.openMember = function(guid)
+            ui:openMember(guid)
+        end
+        page.groupSearch = {
+            can = function(search)
+                return ui:canSearchGroup(search)
+            end,
+            open = function(search)
+                ui:openGroupSearch(search)
+            end,
+        }
+    end
+    return page
+end
+
 function makers.rewardExperience(ui, make)
-    local page = makers.rewardAccess(ui, make)
+    local page = rewardPage(ui, make)
     if page then
         page.openHelp = function(quest)
             ui:openGroupHelp(quest)
@@ -386,6 +567,9 @@ function makers.rewardRecipeMaterials(ui, make)
             crafting:openShellTab("registration")
         end
     end
+    professions.openDungeon = function(key)
+        ui:navigate("activities", nil, { dungeonKey = key })
+    end
     professions.openProfession = function(state)
         return ui:openGuidamiProfession(state)
     end
@@ -398,8 +582,9 @@ end
 function makers.options(ui, make)
     return make(function()
         ui:navigate("overview")
-        if ui.dashboard and ui.activeView == ui.dashboard then
-            ui.dashboard:openSettings()
+        local view = ui.activeView
+        if view and (view == ui.dashboard or view == ui.dashboardPad) then
+            view:openSettings()
         end
     end, function(enabled)
         local professions = ui.rewardRecipeMaterials
@@ -414,6 +599,12 @@ function makers.options(ui, make)
             ui.preferredWidth, ui.preferredHeight = width, height
             ui:applyWindowBounds()
             ui:saveBounds()
+        end,
+        news = function()
+            addon.ReleaseNews.showUpdate(ui, addon.ReleaseNews.available(ui))
+        end,
+        hasNews = function()
+            return addon.ReleaseNews.available(ui) ~= nil
         end,
         menu = function()
             ui:applyRail()
@@ -454,8 +645,10 @@ function makers.notifications(ui, make)
     )
 end
 
-function makers.notificationSettings(_, make)
-    return make(nil, "settings")
+function makers.notificationSettings(ui, make)
+    return make(nil, "settings", function()
+        ui:navigate("sounds")
+    end)
 end
 
 function makers.discord(ui, make)
@@ -463,16 +656,30 @@ function makers.discord(ui, make)
         ui:openLink(channel)
     end, function()
         return ui.managesLinks
+    end, function(guid)
+        ui:openMember(guid)
     end)
 end
 
-local function makePage(ui, name)
+-- The name that the view of a page has in the window: with the joystick another
+-- one, where there is a page made for it.
+local function viewName(ui, name)
+    return ui.stage and padViews[name] and name .. "Pad" or name
+end
+
+local function makePage(ui, key)
+    local name = key:gsub("Pad$", "")
+    local class = key ~= name and padViews[name] or pageViews[name]
     local function make(...)
-        return pageViews[name].new(ui.core, ui.frame, ui.contentAnchor or ui.heading, ...)
+        return class.new(ui.core, ui.frame, ui.contentAnchor or ui.heading, ...)
     end
     local maker = makers[name]
     local view
-    if maker then
+    if class.overMouse then
+        -- It stands over the view of the mouse, which is the one the addon knows.
+        local mouse = ui:pageView(name)
+        view = mouse and make(mouse)
+    elseif maker then
         view = maker(ui, make)
     else
         view = make()
@@ -538,6 +745,16 @@ function UI:pageView(name)
     return self[name]
 end
 
+--- The view on screen for a page, if it was made: with the joystick its own.
+function UI:viewOf(name)
+    return self[viewName(self, name)] or self[name]
+end
+
+--- The same, made if nobody opened it yet.
+function UI:readyView(name)
+    return self:pageView(viewName(self, name))
+end
+
 function UI:refreshPage(quiet)
     if not addon.pageAvailable(self.page) or self.brokenPages and self.brokenPages[self.page] then
         self.page = "overview"
@@ -551,7 +768,11 @@ function UI:refreshPage(quiet)
     local name = page == "overview" and home and "dashboard" or page
     local view
     if pageViews[name] then
-        view = self:pageView(name)
+        view = self:pageView(viewName(self, name))
+        if not view and viewName(self, name) ~= name then
+            -- The one of the joystick cannot be made: the other is still there.
+            view = self:pageView(name)
+        end
         if not view then
             self.page = "overview"
             return self:refreshPage()
@@ -562,6 +783,14 @@ function UI:refreshPage(quiet)
         self.summaryScroll:SetVerticalScroll(0)
     end
     local changedView = self.activeView ~= view
+    if view and view ~= self[name .. "Pad"] then
+        -- On the whole screen a page of the mouse is larger, until it has its
+        -- own. The ones of the joystick see to it themselves (Stage.suit).
+        local zoom = self.stage and addon.GamepadStage.zoom or 1
+        if view.pane:GetScale() ~= zoom then
+            view.pane:SetScale(zoom)
+        end
+    end
     if changedView then
         if self.activeView then
             self.activeView.pane:Hide()

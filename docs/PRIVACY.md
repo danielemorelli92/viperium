@@ -1,6 +1,6 @@
 # Informativa sulla privacy dell'app Viperium
 
-Ultimo aggiornamento: 30 dicembre 2026 · [English version](#privacy-policy-of-the-viperium-app)
+Ultimo aggiornamento: 1 gennaio 2027 · [English version](#privacy-policy-of-the-viperium-app)
 
 Viperium è un'app gratuita per PC che installa e aggiorna l'addon Viperium per World of Warcraft: Forever. L'autore non ha server propri: non riceve, non conserva e non vende dati di chi usa l'app. Non ci sono pubblicità, statistiche d'uso o account di Viperium.
 
@@ -9,7 +9,7 @@ Viperium è un'app gratuita per PC che installa e aggiorna l'addon Viperium per 
 - **Impostazioni**: la cartella del gioco e le funzioni attive.
 - **Calendario della gilda**: gli eventi che l'addon salva sul PC, con titolo, orario, descrizione, organizzatore e la tua adesione. Servono ai promemoria.
 - **Accesso con Discord**, solo se lo fai: il tuo nome nel server della gilda e il permesso di leggerlo, che Windows custodisce tra le credenziali. La tua password resta a Discord: l'app non la vede.
-- **Programmi aperti**: l'app controlla solo se World of Warcraft è aperto. Non legge la memoria, lo schermo o il traffico del gioco.
+- **Programmi aperti**: l'app controlla solo se World of Warcraft è aperto e, quando ha appena installato una nuova versione, se è la finestra in primo piano, per avvisarti lì. Finché l'avviso è visibile guarda dov'è il mouse e se premi un suo tasto, per chiuderlo con la X: non salva nulla. Non legge la memoria, lo schermo o il traffico del gioco.
 
 ## Dati che escono dal tuo PC
 
@@ -47,7 +47,7 @@ Per domande apri una [segnalazione su GitHub](https://github.com/danielemorelli9
 
 # Privacy policy of the Viperium app
 
-Last updated: 30 December 2026
+Last updated: 1 January 2027
 
 Viperium is a free PC app that installs and updates the Viperium addon for World of Warcraft: Forever. The author runs no servers and does not receive, keep or sell data about the people who use the app. There are no ads, analytics or Viperium accounts.
 
@@ -56,7 +56,7 @@ Viperium is a free PC app that installs and updates the Viperium addon for World
 - **Settings**: the game folder and the features you turned on.
 - **Guild calendar**: the events the addon saves on the PC, with title, time, description, organizer and your own answer. Reminders use them.
 - **Access with Discord**, only if you give it: your name on the guild's server and the permission to read it, which Windows keeps among its credentials. Your password stays with Discord: the app never sees it.
-- **Open programs**: the app only checks whether World of Warcraft is running. It never reads the memory, screen or traffic of the game.
+- **Open programs**: the app only checks whether World of Warcraft is running and, when it has just installed a new version, whether it is the window in front, to tell you there. While the notice is shown it looks at where the mouse is and whether one of its buttons is pressed, to close it with the X: it saves nothing. It never reads the memory, screen or traffic of the game.
 
 ## Data that leaves your PC
 
@@ -80,7 +80,7 @@ If you take part in a recruiting campaign in the game, the addon keeps the name 
 
 ## Pieces you look for
 
-The addon tells the other members of the guild which pieces you saved with **Lo voglio**, so that you find who looks for the same ones. It never tells what you wear, have in the bags or in the bank. **Opzioni › Mostra alla gilda i pezzi che cerco** turns it off: the others lose your list as soon as they are online. The app sends these data to nobody.
+This feature is hidden for now: the addon neither sends nor reads these lists. When it is on, the addon tells the other members of the guild which pieces you saved with **Lo voglio**, so that you find who looks for the same ones. It never tells what you wear, have in the bags or in the bank. **Opzioni › Mostra alla gilda i pezzi che cerco** turns it off: the others lose your list as soon as they are online. The app sends these data to nobody.
 
 ## Your controls
 

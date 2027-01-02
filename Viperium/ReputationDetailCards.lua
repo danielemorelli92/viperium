@@ -1,45 +1,18 @@
 local _, addon = ...
-local L, Theme, Art = addon.L, addon.Theme, addon.Art
+local L, Theme = addon.L, addon.Theme
 local colors, Detail = Theme.colors, addon.ReputationDetailView
 local ui = Detail.ui
 local height, joined, standingName = ui.height, ui.joined, ui.standingName
 local pad, twoColumns = ui.pad, ui.twoColumns
 
--- The chapters of a reputation after the first one: what their cards say, from
--- ReputationJourney, and how the cards are drawn.
-local sectionHeight, cardGap, lineHeight = 26, 8, 26
+-- The quests of a reputation as cards, by what can be done now, from
+-- ReputationJourney.
+local sectionHeight, cardGap, cardTop = 26, 5, 8
 
-local sourceIcons = {
-    kill = "INV_Sword_04",
-    item = "INV_Misc_Bag_08",
-    boss = "INV_Misc_Head_Dragon_01",
-    quest = "INV_Misc_Book_08",
-    pvp = "INV_BannerPVP_01",
-}
-local tipIcons = {
-    warn = "INV_Misc_Bone_HumanSkull_01",
-    bag = "INV_Misc_Bag_08",
-    gold = "INV_Misc_Coin_01",
-    time = "INV_Misc_PocketWatch_01",
-    group = "INV_Misc_GroupLooking",
-    map = "INV_Misc_Map_01",
-    note = "INV_Misc_Note_01",
-}
-
-local function gameIcon(name)
-    return "Interface\\Icons\\" .. name
-end
-
--- One card of a chapter: an icon or a number, a title with a figure on its
--- right, the text, and lines that each may open the map or another chapter.
+-- One quest: its name with the points on the right, what it asks for and, when
+-- it has a place, the button of its map.
 local function createCard(parent, openMap)
     local card = Theme.plate(parent)
-    card.accent = Theme.rectangle(card, colors.gold, "ARTWORK")
-    card.accent:SetPoint("TOPLEFT")
-    card.accent:SetPoint("BOTTOMLEFT")
-    card.accent:SetWidth(3)
-    card.tile = Art.iconTile(card, 34)
-    card.tile:SetPoint("TOPLEFT", pad, -pad)
     card.check = Theme.icon(card, "check", 16, colors.successText)
     card.check:SetPoint("TOPLEFT", pad, -9)
     card.title = Theme.text(card, "body", colors.text)
@@ -47,106 +20,16 @@ local function createCard(parent, openMap)
     card.right = Theme.text(card, "body", colors.goldBright)
     card.right:SetJustifyH("RIGHT")
     card.right:SetWordWrap(false)
-    card.text = Theme.text(card, "meta", colors.secondary)
-    card.text:SetWordWrap(true)
-    card.text:SetSpacing(2)
     card.meta = Theme.text(card, "meta", colors.muted)
     card.meta:SetWordWrap(true)
     card.map = Theme.iconButton(card, "search", L.reputationMap, 24, function()
         openMap(card.source)
     end)
-    card.lines = {}
+    card.map:SetPoint("TOPRIGHT", -8, -cardTop)
     return card
 end
 
-local function createLine(card)
-    local line = Theme.surface(card, function(control)
-        if control.action then
-            control.action()
-        end
-    end)
-    line:SetHeight(lineHeight)
-    line.lip:Hide()
-    line.edge:Hide()
-    line.fill:SetColorTexture(0.039, 0.059, 0.051, 0.45)
-    line.name = Theme.text(line, "meta", colors.text)
-    line.name:SetPoint("LEFT", 10, 0)
-    line.name:SetWordWrap(false)
-    line.right = Theme.text(line, "meta", colors.goldBright)
-    line.right:SetPoint("RIGHT", -10, 0)
-    line.right:SetJustifyH("RIGHT")
-    line.right:SetWordWrap(false)
-    line.name:SetPoint("RIGHT", line.right, "LEFT", -8, 0)
-    return line
-end
-
--- "Ancora 30 volte per arrivare a Honored · 150 × Severed Legashi Horn"
-local function remaining(source, status, phase)
-    local count, items = addon.ReputationJourney.completions(source, status, phase)
-    if not count or count < 1 then
-        return nil
-    end
-    local number = addon.HomeAdvice.number
-    local ends = standingName(math.min(phase.to, source.upTo or phase.to))
-    local left = count == 1 and L.reputationSourceTimesOne:format(ends)
-        or L.reputationSourceTimes:format(number(count), ends)
-    return left,
-        items and source.unit and L.reputationSourceItems:format(
-            number(items),
-            addon.GameNames.item(source.unit)
-        ) or nil,
-        count
-end
-
-function Detail:pathCards(add)
-    local status, context = self.status, self.context
-    local journey = addon.ReputationJourney
-    local data, texts = journey.get(status.faction.id), L.reputationJourney[status.faction.id]
-    local totals = journey.totals(status.faction.id, status.rank, context)
-    for index, row in ipairs(journey.phases(status)) do
-        local phase, now = row.phase, row.state == "now"
-        local card = {
-            title = texts.phases[index][1],
-            right = L.reputationPhaseRange:format(standingName(phase.from), standingName(phase.to)),
-            check = row.state == "done",
-            muted = row.state == "done",
-            accent = now,
-        }
-        if row.state ~= "done" then
-            card.number = index
-            card.text = texts.phases[index][2]
-            card.lines = {}
-            if now and totals.solo > 0 then
-                card.lines[1] = {
-                    text = L.reputationQuestsNow:format(totals.solo),
-                    right = "+" .. addon.HomeAdvice.number(totals.soloPoints),
-                    action = function()
-                        self:show("quests")
-                    end,
-                }
-            end
-            for _, use in ipairs(phase.use) do
-                local source = data.sources[use]
-                local _, items, count = remaining(source, status, phase)
-                if count then
-                    card.lines[#card.lines + 1] = {
-                        text = texts.sources[use][1],
-                        right = joined({
-                            count == 1 and L.reputationTimesShortOne
-                                or L.reputationTimesShort:format(addon.HomeAdvice.number(count)),
-                            items,
-                        }),
-                        action = function()
-                            self:show("sources")
-                        end,
-                    }
-                end
-            end
-        end
-        add(card)
-    end
-end
-
+--- Hands the quests to `add`, and returns the line over them.
 function Detail:questCards(add)
     local status, context = self.status, self.context
     local rows, totals = addon.ReputationJourney.quests(status.faction.id, status.rank, context)
@@ -165,6 +48,10 @@ function Detail:questCards(add)
             if state == "locked" and quest.from and status.rank < quest.from then
                 parts[#parts + 1] = L.reputationSourceFrom:format(standingName(quest.from))
             end
+            if state == "locked" and quest.id and context.level >= (quest.level or 1) then
+                local first = addon.QuestNeeds.waits(self.core.platform, quest.id)
+                parts[#parts + 1] = first and L.dungeonQuestFirst:format(first) or nil
+            end
             if quest.level then
                 parts[#parts + 1] = L.reputationQuestLevel:format(quest.level)
             end
@@ -180,8 +67,7 @@ function Detail:questCards(add)
             title = addon.GameNames.quest(quest.id, quest.name),
             right = quest.gain and "+" .. addon.HomeAdvice.number(quest.gain) or nil,
             meta = joined(parts),
-            check = state == "done",
-            muted = state == "done",
+            done = state == "done",
             source = state ~= "done" and self:mapped(quest) and {
                 questID = addon.ReputationJourney.questId(quest, context.level),
                 npc = quest.npc,
@@ -189,86 +75,15 @@ function Detail:questCards(add)
                 x = quest.x,
                 y = quest.y,
             } or nil,
-            tight = true,
         })
-    end
-    local notes = {}
-    if totals.points > 0 then
-        notes[1] = L.reputationQuestPoints:format(addon.HomeAdvice.number(totals.points))
     end
     if #rows == 0 then
-        notes[1] = L.reputationQuestNone
+        return L.reputationQuestNone
+    elseif totals.count == 0 then
+        return ""
     end
-    return table.concat(notes, "\n")
-end
-
-function Detail:sourceCards(add)
-    local status, context = self.status, self.context
-    local journey = addon.ReputationJourney
-    local data, texts = journey.get(status.faction.id), L.reputationJourney[status.faction.id]
-    local current
-    for _, row in ipairs(journey.phases(status)) do
-        current = current or row.state == "now" and row.phase or nil
-    end
-    for index, source in ipairs(data.sources) do
-        local state = journey.sourceState(source, status.rank, context)
-        local parts = {}
-        if state == "done" then
-            parts[1] = L.reputationSourceDone
-        else
-            if source.from and source.from > 1 then
-                parts[#parts + 1] = L.reputationSourceFrom:format(standingName(source.from))
-            end
-            if source.level then
-                parts[#parts + 1] = L.reputationSourceLevel:format(source.level)
-            end
-            if source.gain then
-                parts[#parts + 1] = L.reputationSourceUpTo:format(standingName(source.upTo or 8))
-            end
-        end
-        local lines = {}
-        if state == "open" and current then
-            local times, items = remaining(source, status, current)
-            if times then
-                lines[1] = { text = times, right = items }
-            end
-        end
-        add({
-            icon = sourceIcons[source.kind],
-            title = texts.sources[index][1],
-            right = source.gain and L.reputationSourceGain:format(addon.HomeAdvice.number(source.gain))
-                or nil,
-            text = texts.sources[index][2],
-            meta = joined(parts),
-            lines = lines,
-            muted = state == "done",
-            source = self:mapped(source),
-        })
-    end
-    return #data.sources == 0 and L.reputationSourceNone or ""
-end
-
-function Detail:tipCards(add)
-    for _, tip in ipairs(L.reputationJourney[self.status.faction.id].tips) do
-        add({ icon = tipIcons[tip[1]], title = tip[2], text = tip[3] })
-    end
-end
-
-function Detail:peopleCards(add)
-    local id = self.status.faction.id
-    local roles = L.reputationJourney[id].people
-    for index, person in ipairs(addon.ReputationJourney.get(id).people) do
-        local parts = { self:zone(person) }
-        if person.x then
-            parts[#parts + 1] = ("%.1f, %.1f"):format(person.x, person.y)
-        end
-        add({
-            title = addon.GameNames.npc(person.npc),
-            text = roles[index],
-            meta = joined(parts),
-            source = self:mapped(person),
-        })
-    end
+    local left = totals.points > 0 and L.reputationQuestPoints:format(addon.HomeAdvice.number(totals.points))
+    return joined({ L.reputationQuestsDone:format(totals.done, totals.count), left or nil })
 end
 
 function Detail:drawSection(item, index, y, width)
@@ -296,78 +111,41 @@ function Detail:drawCard(item, index, y, width, x)
     card:ClearAllPoints()
     card:SetPoint("TOPLEFT", x, -y)
     card:SetWidth(width)
-    Theme.setOutline(card.edges, item.accent and colors.gold or colors.divider)
-    card.accent:SetShown(item.accent == true)
-    Art.setIconTile(card.tile, item.icon and gameIcon(item.icon) or nil)
-    card.check:SetShown(item.check == true)
+    Theme.setOutline(card.edges, colors.divider)
+    card.check:SetShown(item.done)
     card.map:SetShown(item.source ~= nil)
-    local top = item.tight and 8 or pad - 2
-    card.map:ClearAllPoints()
-    card.map:SetPoint("TOPRIGHT", -8, -top)
-    local left = item.icon and pad + 46 or item.check and pad + 24 or pad + 2
+    local left = item.done and pad + 24 or pad + 2
     local mapWidth = item.source and 32 or 0
     -- The figure keeps its own width; the title wraps beside it.
     Theme.setText(card.right, item.right or "")
-    card.right:SetTextColor(unpack(item.muted and colors.muted or colors.goldBright))
+    card.right:SetTextColor(unpack(item.done and colors.muted or colors.goldBright))
     card.right:ClearAllPoints()
-    card.right:SetPoint("TOPRIGHT", -(pad + mapWidth), -top)
+    card.right:SetPoint("TOPRIGHT", -(pad + mapWidth), -cardTop)
     local figure = item.right and math.ceil(Theme.textWidth(card.right, 7)) + 10 or 0
     local inner = width - left - pad - mapWidth
     Theme.setText(card.title, item.title)
-    card.title:SetTextColor(
-        unpack(item.muted and colors.muted or item.accent and colors.goldTitle or colors.text)
-    )
+    card.title:SetTextColor(unpack(item.done and colors.muted or colors.text))
     card.title:ClearAllPoints()
-    card.title:SetPoint("TOPLEFT", left, -top)
+    card.title:SetPoint("TOPLEFT", left, -cardTop)
     card.title:SetWidth(math.max(1, inner - figure))
-    local bottom = top + height(card.title, 14)
-    local function block(region, value, before)
-        region:SetShown(value ~= nil)
-        Theme.setText(region, value or "")
-        if value then
-            region:ClearAllPoints()
-            region:SetPoint("TOPLEFT", left, -(bottom + before))
-            region:SetWidth(math.max(1, inner))
-            bottom = bottom + before + height(region, 12)
-        end
+    local bottom = cardTop + height(card.title, 14)
+    card.meta:SetShown(item.meta ~= nil)
+    if item.meta then
+        Theme.setText(card.meta, item.meta)
+        card.meta:ClearAllPoints()
+        card.meta:SetPoint("TOPLEFT", left, -(bottom + 3))
+        card.meta:SetWidth(math.max(1, inner))
+        bottom = bottom + 3 + height(card.meta, 12)
     end
-    block(card.text, item.text, 5)
-    block(card.meta, item.meta, item.text and 5 or 3)
-    local lines = item.lines or {}
-    if #lines > 0 then
-        bottom = bottom + 4
-    end
-    for position, entry in ipairs(lines) do
-        local line = card.lines[position]
-        if not line then
-            line = createLine(card)
-            card.lines[position] = line
-        end
-        line.action = entry.action
-        line:EnableMouse(entry.action ~= nil)
-        line:ClearAllPoints()
-        line:SetPoint("TOPLEFT", left, -(bottom + 4))
-        line:SetWidth(math.max(1, width - left - pad))
-        Theme.setText(line.right, entry.right or "")
-        local room = width - left - pad - 28 - Theme.textWidth(line.right, 6)
-        Theme.fitText(line.name, entry.text, "meta", math.max(1, room))
-        line:Show()
-        bottom = bottom + 4 + lineHeight
-    end
-    for position = #lines + 1, #card.lines do
-        card.lines[position]:Hide()
-    end
-    local total = math.max(bottom + top + 1, item.icon and 34 + 2 * pad or 0)
-    card:SetHeight(total)
+    card:SetHeight(bottom + cardTop + 1)
     card:Show()
-    return y + total + (item.tight and 5 or cardGap)
+    return y + card:GetHeight() + cardGap
 end
 
 -- Draws the cards and the section strips from `top` on and returns the bottom.
--- Two columns where there is room, each card in the shorter one; the stretches
--- of the path stay in their order.
+-- Two columns where there is room, each card in the shorter one.
 function Detail:drawCards(items, top, width)
-    local columns = width >= twoColumns and self.chapter ~= "path" and 2 or 1
+    local columns = width >= twoColumns and 2 or 1
     local wide = math.floor((width - (columns - 1) * cardGap) / columns)
     local ends = { top, columns == 2 and 0 or math.huge }
     local cards, strips = 0, 0
@@ -391,12 +169,3 @@ function Detail:drawCards(items, top, width)
     end
     return columns == 2 and math.max(ends[1], ends[2]) or ends[1]
 end
-
--- Each chapter hands its cards to `add` and returns the note under them.
-Detail.chapterCards = {
-    path = Detail.pathCards,
-    quests = Detail.questCards,
-    sources = Detail.sourceCards,
-    tips = Detail.tipCards,
-    people = Detail.peopleCards,
-}

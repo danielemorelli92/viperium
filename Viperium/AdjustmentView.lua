@@ -18,7 +18,7 @@ function View.new(core, pane, kind, done)
     frame:SetAllPoints()
     frame:Hide()
     local self = setmetatable({ core = core, frame = frame, kind = kind, action = "give", team = 1 }, View)
-    self.back = Theme.backLink(frame, L.calendarBack, function()
+    self.back = Theme.pageBack(frame, L.calendarBack, function()
         done()
     end)
     self.back:SetPoint("TOPLEFT")
@@ -102,7 +102,7 @@ end
 
 function View:named(guid)
     local member = self.core.roster.members[guid]
-    return member and Widget.display(member.target or member.name) or nil
+    return member and Widget.memberName(member) or nil
 end
 
 -- Everybody in the guild, who is already in the race marked as such.
@@ -113,10 +113,10 @@ function View:chooseMember()
     end
     local players = self.kind == "C" and subject.record and subject.record.players or {}
     for guid, member in pairs(self.core.roster.members) do
-        if member.target or member.name then
+        if member.target then
             rows[#rows + 1] = {
                 id = guid,
-                name = member.target or member.name,
+                name = member.target,
                 detail = players[guid] and L.adjustEnrolled or nil,
             }
         end
@@ -278,7 +278,7 @@ function View:showDirect(list)
         end
     end
     self.aside:set({
-        file = addon.Art.addonFile("BannerTreasury"),
+        file = addon.Art.picture("BannerTreasury"),
         title = L.scaglie,
         meta = L.adjustDirectTitle,
         caption = L.adjustDirectLatest,

@@ -245,7 +245,7 @@ addon.BlackrockDepthsMaps = {
 }
 
 add("blackrockDepths", {
-    about = "Il dungeon più grande del gioco: nessun gruppo lo fa tutto in una volta. Decidete prima l'obiettivo: l'arena, la Shadowforge Key o l'imperatore. Seguimi, dentro il dungeon, ve lo chiede all'inizio.",
+    about = "Il dungeon più grande del gioco: nessun gruppo lo fa tutto in una volta. Decidete prima l'obiettivo: l'arena, la Shadowforge Key o l'imperatore. Guidami, dentro il dungeon, ve lo chiede all'inizio.",
     order = {
         9018,
         9025,
@@ -529,7 +529,7 @@ add("blackrockDepths", {
                 0,
                 "Pausa",
                 "heal",
-                "Il guaritore beve mentre il gruppo finisce i più deboli.",
+                "L'healer beve mentre il gruppo finisce i più deboli.",
                 "INV_Drink_17",
             },
             steps = {

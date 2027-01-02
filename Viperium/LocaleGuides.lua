@@ -9,6 +9,7 @@ L.guideKinds = {
     reputation = "Reputazione",
     access = "Accesso",
     profession = "Professione",
+    specialization = "Specializzazione",
     holiday = "Festa",
     dungeon = "Dungeon",
 }
@@ -32,6 +33,7 @@ L.guideOpenProfession = "Apri la professione"
 L.guideRemove = "Togli"
 L.guideReset = "Torna alla scelta iniziale"
 L.guidePickerTitle = "Guide in Panoramica"
+L.guidePickerNone = "Nessuna guida. Aggiungine una dall’elenco a destra."
 L.guideOthers = "Puoi aggiungere"
 L.guideOthersNone = "Hai già aggiunto tutto quello che è adatto a te ora."
 L.guideCount = "%d su %d"
@@ -50,19 +52,23 @@ L.classGuideClassNames = {
     [11] = "{Druido|Druid}",
 }
 L.classGuideSections = {
-    overview = { "In breve", "Come si gioca, in un minuto" },
+    overview = { "In breve", "Come si gioca e cosa evitare" },
     talents = { "Talenti", "Dove mettere i punti" },
-    stats = { "Statistiche", "Cosa cercare sugli oggetti" },
     rotation = { "Rotazione", "Cosa usare e quando" },
     play = { "Situazioni", "Dove stare e cosa fare" },
-    versus = { "Contro ogni classe", "Cosa temere e come rispondere" },
-    kit = { "Consumabili", "Cosa portare con te" },
-    mistakes = { "Errori", "Gli sbagli più comuni" },
+    versus = { "Avversari", "Cosa temere da ogni classe e come rispondere" },
+    gear = { "Preparazione", "Statistiche da cercare e consumabili" },
 }
+L.classGuideChange = "Cambia build"
+L.classGuideChangeHint = "Ogni build ha la sua guida."
+L.classGuideOwn = "%s · la tua build"
+L.classGuideMistakes = "Gli errori da evitare"
+L.classGuideKit = "Consumabili"
+L.classGuideTree = "I punti da mettere"
+L.classGuideFight = "Lo scontro, passo per passo"
 L.classQuestSummary = "Missioni di classe fatte: %d su %d"
 L.classQuestLevel = "Livello %d"
 L.classQuestLengthOne = "un passo"
-L.classQuestLength = "%d passi"
 L.classQuestAt = "Passo %d di %d"
 L.classQuestStates = {
     done = "Fatta",
@@ -77,25 +83,12 @@ L.classQuestGroups = {
     dungeon = "Serve un gruppo",
     solo = "Da soli, fuori dal gruppo",
 }
-L.classQuestNow = "Adesso · passo %d di %d"
-L.classQuestNowText = {
-    offer = { "Prendi la missione da %s", "Prendi la missione." },
-    active = { "Vai qui: %s", "Segui il passo qui sotto." },
-    ready = { "Consegna a %s", "Consegna la missione." },
-}
-L.classQuestLater = "Più avanti"
-L.classQuestLaterText = "Comincia da %s"
-L.classQuestFinished = "Hai già finito questa missione."
-L.classQuestRewards = "Cosa ottieni"
+L.classQuestStep = "passo %d di %d"
+L.classQuestFinished = "fatta"
+L.classQuestRewards = "Ottieni"
 L.classQuestOther = "Una strada nuova"
-L.classQuestChoice = "Ne scegli uno solo"
+L.classQuestChoice = "Uno a scelta"
 L.classQuestBring = "Cosa portare"
-L.classQuestMapLegend =
-    "Clicca un nome o un numero per aprire la mappa. Rosso: dove si fa. Scuro: con chi parlare."
-L.classQuestMapStep = "La mappa · passo %d di %d"
-L.classQuestMap = "La mappa"
-L.classQuestMapBefore = "Precedente"
-L.classQuestMapAfter = "Successivo"
 L.classQuestMapKinds = {
     start = "prendi la missione",
     finish = "consegna",
@@ -108,7 +101,6 @@ L.classQuestTake = "Dove inizia"
 L.classQuestWork = "Dove si fa"
 L.classQuestGive = "Dove si consegna"
 L.classQuestZone = "Zona %d"
-L.classQuestSteps = "I passi"
 L.classQuestFrom = "Prendi da"
 L.classQuestTo = "Consegna a"
 L.classQuestWho = "Come"
@@ -117,7 +109,6 @@ L.classQuestInside = "Con un gruppo, dentro %s"
 L.classQuestOr = " oppure "
 L.classQuestCount = "%d × %s"
 L.classQuestLost = "Se l’hai perso: %s"
-L.classQuestWays = "Scegli una strada"
 L.classQuestWay = "Strada %d"
 L.classQuestTips = "Da sapere"
 L.classQuestSource = "Da guide online e dai dati di Forever."
@@ -126,18 +117,22 @@ L.classGuideLadder = "Cosa impari salendo"
 L.classGuideVersusIntro = "L’icona è l’abilità da temere di più."
 L.classGuideFear = "Attento a %s"
 L.classGuideRules = "Le tre regole"
-L.classGuideSpells = "Le abilità che contano"
+L.classGuideSpells = "Altre abilità utili"
 L.classGuideFrom = "Dal livello %d"
 L.classGuideTrees = {
     [1] = { "{Armi|Arms}", "{Furia|Fury}", "{Protezione|Protection}" },
     [2] = { "{Sacro|Holy}", "{Protezione|Protection}", "{Castigo|Retribution}" },
-    [3] = { "{Bestie|Beast Mastery}", "{Precisione|Marksmanship}", "{Sopravvivenza|Survival}" },
+    [3] = {
+        "{Affinità Animale|Beast Mastery}",
+        "{Precisione di Tiro|Marksmanship}",
+        "{Sopravvivenza|Survival}",
+    },
     [4] = { "{Assassinio|Assassination}", "{Combattimento|Combat}", "{Scaltrezza|Subtlety}" },
     [5] = { "{Disciplina|Discipline}", "{Sacro|Holy}", "{Ombra|Shadow}" },
     [7] = { "{Elementale|Elemental}", "{Potenziamento|Enhancement}", "{Rigenerazione|Restoration}" },
     [8] = { "{Arcano|Arcane}", "{Fuoco|Fire}", "{Gelo|Frost}" },
     [9] = { "{Afflizione|Affliction}", "{Demonologia|Demonology}", "{Distruzione|Destruction}" },
-    [11] = { "{Equilibrio|Balance}", "{Ferino|Feral Combat}", "{Rigenerazione|Restoration}" },
+    [11] = { "{Equilibrio|Balance}", "{Combattimento Ferino|Feral Combat}", "{Rigenerazione|Restoration}" },
 }
 L.classGuideTalentAdvice = "Nella guida: %d su %d"
 L.classGuideTalentOwn = "Tu: %d"
@@ -154,9 +149,11 @@ L.classGuideWhy = "Perché questi"
 L.classGuideStatsOrder = "In ordine: la prima è quella da cercare di più."
 L.classGuideStatsPvp = "Per vedere gli oggetti adatti, in Equipaggiamento scegli la build “%s”."
 L.classGuideStatsTitle = "Quanto vale un punto, da 0 a 100"
+L.classGuideStatsRare = "Su pochi oggetti"
+L.classGuideStatsRareNote = "Prendile quando capitano: non vale la pena cercarle."
 L.classGuideWeapon = "1 danno al secondo in più sull’arma vale come %s punti di %s."
 L.classGuideStatNames = {
-    hit = "{Precisione|Hit}",
+    hit = "{Impatto|Hit}",
     mana = "{Mana ogni 5 secondi|Mana per 5 sec.}",
     blockRating = "{Blocco|Block}",
 }
@@ -171,6 +168,7 @@ L.classGuideExpertiseCap = "Al %s%% i boss non schivano più i tuoi colpi."
 L.classGuideNow = "Tu: %s%%"
 L.classGuideStatsSource = "Sono gli stessi valori usati in Equipaggiamento."
 L.classGuidePriority = "Cosa usare per primo, dall’alto"
+L.classGuideAboutHint = "Passa il mouse sulle abilità con un’etichetta per leggere cosa fanno."
 L.classGuidePhasesHint = "Clicca una fase o un’icona per tornare a quel momento."
 L.classGuidePrevious = "Indietro"
 L.classGuideNext = "Avanti"
@@ -214,7 +212,6 @@ L.specialKinds = {
     toy = "Giocattolo",
     travel = "Spostamenti",
 }
-L.specialAllKinds = "Tutti i tipi"
 L.specialKindNames = {
     bag = "Borse",
     companion = "Compagni",
@@ -298,7 +295,7 @@ L.specialQuests = {
         "Prendi il buono da Sage Truthseeker e portalo a Bena Winterhoof, a Thunder Bluff.",
     },
     postalBag = {
-        benefit = "Con lei arriva Hyjal Postal Clasp: +5% di velocità a piedi e a nuoto.",
+        benefit = "Con Hyjal Postal Clasp: +5% di velocità a piedi e a nuoto.",
         "Sebelia è la locandiera del campo in cima a Mount Hyjal. Porta la posta a Everlook.",
         "Raccogli 4 Missing Mail dagli Ice Thistle Yeti, a est di Everlook.",
         "Riporta la posta a Sebelia, a Mount Hyjal (70,8 · 51,4).",
@@ -388,39 +385,17 @@ L.specialQuests = {
 
 -- Esperienza: quests worth doing at this level.
 L.rewardExperience = "Esperienza"
-L.experienceLevel = "livello %d"
 L.experiencePercent = "%d%% verso il livello %d"
 L.experienceBar = "%s / %s esperienza"
-L.experienceReady = "+%s esperienza da ritirare"
-L.experienceZones = "Zone al tuo livello"
-L.experienceSteps = "Prossime tappe"
-L.experienceRange = "Liv. %d–%d"
-L.experienceToTurnIn = "%d da consegnare"
--- On the card of a zone, for one quest and for more.
-L.experienceZoneCount = {
-    turnIn = { "1 finita", "%d finite" },
-    active = { "1 in corso", "%d in corso" },
-    offer = { "1 nuova", "%d nuove" },
-}
-L.experienceQuestOne = "1 missione"
-L.experienceQuestCount = "%d missioni"
-L.experienceModes = { zones = "Zone", quests = "Missioni", class = "Di classe" }
+L.experienceQuests = "Missioni"
+L.experienceClass = "Di classe"
 L.experienceOffer = "Da accettare"
 L.experienceZoneMap = "Mostra sulla mappa"
 L.experienceCompare = "Confronta"
-L.rewardZoneNoMap = "Nel diario delle missioni"
-L.rewardZoneChoose = "Scegli una zona per vedere le missioni suggerite."
-L.rewardZoneNoQuests = "Nessuna missione nota per questa zona."
-L.rewardZoneUnavailable = "Nessuna zona da consigliare per questo personaggio."
-L.rewardQuestPickupZone = "Zona in cui cercare l’NPC: %s"
-L.rewardQuestEliteOptional = "Opzionale, bersaglio élite"
 L.rewardQuestEvidence = {
     turnIn = "Da consegnare",
     active = "Nel diario",
-    suggested = "Consigliata",
-    catalogued = "Da accettare",
 }
-L.experienceTrackNext = "Portami alla prossima missione"
 L.experienceTrack = "Portami qui"
 L.experienceTracked = "Già tracciata"
 L.experienceTrackDone = "Ti porto a: %s"
@@ -428,5 +403,8 @@ L.experienceTrackFailed = "Non riesco a portarti a: %s"
 L.experienceTrackCombat = "In combattimento non posso tracciare la missione."
 L.experienceGuildHelp = "Cerca aiuto in gilda"
 L.experienceClose = "Chiudi"
-L.experienceFacts = { state = "Stato", zone = "Zona", npc = "Da" }
+L.experienceFacts = { state = "Stato", zone = "Zona", place = "Da" }
+-- Where the quest leads: who gives it, where it is done, who takes it back.
+L.experiencePlace = { offer = "Da", active = "Dove", ready = "Consegna" }
+L.experienceInsideAlready = "Sei già dentro %s."
 L.experienceXP = "%s esp."

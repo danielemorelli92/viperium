@@ -127,7 +127,7 @@ local instant = {
     ["eventi-calendario-agenda"] = true,
 }
 local limit = 30
-local skip = { caricamento = true }
+local skip = { caricamento = true, ["home-in-lettura"] = true }
 
 local views = game.views()
 ui:show()

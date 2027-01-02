@@ -142,7 +142,7 @@ local marksmanRotation = {
         arcane = { spells.arcane, cooldown = 4.5 },
     },
     steps = {
-        { "mark", "Hunter’s Mark prima di partire.", phase = "Apertura" },
+        { "mark", "Manda via il compagno, poi Hunter’s Mark.", phase = "Apertura" },
         { "sniper", "Sniper Shot da lontano: finisce proprio quando si inizia." },
         { "serpent", "Serpent Sting subito, e poi sempre attivo." },
         { "rapid", "Rapid Fire: più veloce per 15 secondi.", phase = "Tutta forza" },
@@ -238,6 +238,37 @@ local pvpTraps = {
     },
 }
 
+-- In and out of melee: the instant shots outside, the strikes inside.
+local weaveRotation = {
+    gcd = 1.5,
+    track = { "serpent", "trap", "mark" },
+    spells = {
+        mark = { spells.mark, lasts = 120 },
+        serpent = { spells.serpent, lasts = 15 },
+        arcane = { spells.arcane, cooldown = 6 },
+        multi = { spells.multi, cooldown = 8 },
+        raptor = { spells.raptor, instant = true, cooldown = 6 },
+        trap = { spells.immolation, lasts = 15, cooldown = 18 },
+        mongoose = { spells.mongoose, cooldown = 5 },
+        clip = { spells.clip },
+    },
+    steps = {
+        { "mark", "Hunter’s Mark e Aspect of the Hawk, senza compagno.", phase = "Da lontano" },
+        { "serpent", "Serpent Sting." },
+        { "multi", "Multi-Shot, poi corri dentro." },
+        { "raptor", "Raptor Strike: parte con il prossimo colpo.", phase = "Dentro" },
+        { "trap", "Immolation Trap ai tuoi piedi." },
+        { "mongoose", "Mongoose Bite quando si accende." },
+        { "arcane", "Esci oltre 8 metri: uno sparo automatico e Arcane Shot.", phase = "Fuori" },
+        { "raptor", "Rientra: Raptor Strike è di nuovo pronto.", phase = "Ripeti" },
+        { "mongoose", "Mongoose Bite di nuovo acceso." },
+        { "clip", "Niente è pronto? Wing Clip, poi esci." },
+        { "multi", "Fuori: sparo automatico e Multi-Shot." },
+        { "serpent", "Serpent Sting quando è finito.", after = "serpent" },
+        { "raptor", "Di nuovo dentro." },
+    },
+}
+
 local versus = {
     { 1, "Rallentalo prima che carichi. Tieni una trappola per la sua carica." },
     { 2, "Allontanati finché dura la bolla. Viper Sting: senza mana è finito." },
@@ -250,7 +281,7 @@ local versus = {
     { 11, "Scare Beast quando è in forma animale. Hunter’s Mark gli toglie il nascondiglio." },
 }
 local trinket = { Guide.insignia, "Per lo stordimento o la paura che ti farebbe perdere." }
-local healing = { 13446, "Quando non hai un guaritore." }
+local healing = { 13446, "Quando non hai un healer." }
 local free = { 5634, "Niente gelo né radici per 30 secondi." }
 local mana = { 13444, "I colpi costano tanto." }
 
@@ -323,7 +354,7 @@ local leveling = {
     },
     statNotes = {
         agility = "La prima cosa da cercare su ogni pezzo.",
-        hit = "Contro nemici del tuo livello ne basta poca.",
+        hit = "Contro nemici del tuo livello ne basta poco.",
     },
     rotations = { { "Un nemico", soloRotation } },
     priority = {
@@ -367,7 +398,7 @@ local leveling = {
 local beast = {
     id = "hunterBeast",
     mode = "pve",
-    name = "{Bestie|Beast Mastery}",
+    name = "{Affinità Animale|Beast Mastery}",
     icon = spells.wrath,
     model = "hunterBeast",
     about = "Compagno e falchi fanno buona parte del danno: puoi muoverti senza perdere molto.",
@@ -398,7 +429,7 @@ local beast = {
         { 1299346, "Aumenta il danno di tutto il gruppo." },
     },
     statNotes = {
-        agility = "{Critico|Crit} e {potenza|Attack Power} insieme.",
+        agility = "{Critico|Crit} e {potenza d’attacco|Attack Power} insieme.",
         hit = "I primi punti valgono più di tutto.",
     },
     rotations = { { "Contro un boss", beastRotation } },
@@ -443,10 +474,10 @@ local beast = {
 local marksman = {
     id = "hunterMarksman",
     mode = "pve",
-    name = "{Precisione|Marksmanship}",
+    name = "{Precisione di Tiro|Marksmanship}",
     icon = spells.aimed,
     model = "hunterMarksman",
-    about = "Il danno viene tutto dal tuo arco. Più tiri stando fermo, più fai male.",
+    about = "Il danno viene tutto dal tuo arco: combatti senza compagno. Più tiri stando fermo, più fai male.",
     flow = {
         { spells.sniper, "Apri" },
         { spells.serpent, "Sempre attivo" },
@@ -454,9 +485,13 @@ local marksman = {
         { spells.arcane, "Nell’attesa" },
     },
     rules = {
-        { spells.auto, "Mai fermare gli spari automatici", "Lancia Aimed Shot subito dopo uno sparo." },
+        {
+            spells.auto,
+            "Mai fermare gli spari automatici",
+            "Continuano anche mentre lanci: li ferma solo il movimento.",
+        },
         { spells.sniper, "Sniper Shot per aprire", "Poi solo se niente altro è pronto." },
-        { spells.trueshot, "Aura sempre accesa", "Dura 30 minuti e aiuta tutto il gruppo." },
+        { spells.trueshot, "Aura sempre accesa", "Dura 30 minuti e aiuta tutto il Raid." },
     },
     spells = {
         { spells.aimed, "Colpo principale", "2 secondi di lancio, ogni 6.", from = 20 },
@@ -475,8 +510,9 @@ local marksman = {
             from = 40,
         },
     },
-    layouts = { { "Al 60", text = "502-0053552501520051-5" } },
+    layouts = { { "Al 60", text = "5-0053352511523051-5" } },
     why = {
+        { 415370, "15% di danni in più senza compagno." },
         { 1310687, "Il colpo più forte per aprire." },
         { 1223984, "L’{Intelletto|Intellect} diventa {potenza d’attacco|Attack Power}." },
         { 19485, "I {critici|crit} fanno il 30% di danno in più." },
@@ -484,7 +520,7 @@ local marksman = {
         { 1223987, "Con Serpent Sting attivo il mana torna sempre." },
     },
     statNotes = {
-        agility = "{Critico|Crit} e {potenza|Attack Power} insieme.",
+        agility = "{Critico|Crit} e {potenza d’attacco|Attack Power} insieme.",
         intellect = "Con Careful Aim è anche danno.",
     },
     rotations = { { "Contro un boss", marksmanRotation } },
@@ -514,12 +550,13 @@ local marksman = {
     },
     mistakes = {
         {
-            spells.aimed,
-            "Aimed Shot sopra uno sparo automatico.",
-            "Lancia subito dopo lo sparo: non ne perdi nessuno.",
+            spells.auto,
+            "Muoverti mentre parte uno sparo automatico.",
+            "Resta fermo mezzo secondo prima di ogni sparo, poi spostati.",
         },
         { spells.sniper, "Sniper Shot appena è pronto.", "Aimed e Arcane rendono di più." },
         { spells.serpent, "Rilanciare Serpent Sting in anticipo.", "Aspetta che finisca." },
+        { spells.call, "Il compagno fuori con Lone Wolf.", "Mandalo via: perdi il 15% dei danni." },
     },
 }
 local melee = {
@@ -562,25 +599,32 @@ local melee = {
         { spells.immolation, "Un nemico", "Brucia per 15 secondi.", from = 16 },
         { spells.explosive, "Due nemici o più", "Prende il posto di Immolation Trap.", from = 34 },
     },
-    layouts = { { "Al 60", text = "53200005001-005005-5002302300500221" } },
+    layouts = {
+        { "Sempre in mischia", text = "53200005001-005005-5002302300500221" },
+        { "Dentro e fuori", text = "-00530501114-500230230050221051" },
+    },
     why = {
         { 1310627, "{Critici|Crit} più forti e seconda arma migliore." },
-        { 1317257, "Danno, e la corsa per uscire a tirare." },
+        { 1317257, "Solo per «Sempre in mischia»: danno, e la corsa per uscire a tirare." },
         { 1310496, "Trappole pronte il 40% prima." },
         { 1310532, "Accende Mongoose Bite senza {dover schivare|un Dodge}." },
-        { 19290, "3% di {precisione|Hit} gratis." },
+        { 19290, "3% di {impatto|Hit} gratis." },
+        { 415370, "Solo per «Dentro e fuori»: più danno senza compagno." },
     },
     statNotes = {
         weaponDps = "Due armi: la più lenta nella mano principale.",
-        agility = "{Critico|Crit} e {potenza|Attack Power} insieme.",
+        agility = "{Critico|Crit} e {potenza d’attacco|Attack Power} insieme.",
     },
-    rotations = { { "Contro un boss", meleeRotation } },
+    rotations = { { "Sempre in mischia", meleeRotation }, { "Dentro e fuori", weaveRotation } },
     priority = {
         { spells.explosive, "Con due nemici o più.", from = 34 },
         { spells.raptor, "Appena è pronto." },
         { spells.immolation, "Appena è pronta.", from = 16 },
         { spells.mongoose, "Quando si accende.", from = 16 },
-        { spells.kick, "Appena è pronto.", from = 30 },
+        { spells.kick, "Se hai il talento, appena è pronto.", from = 30 },
+        { spells.serpent, "Se è finito, quando sei fuori.", from = 4 },
+        { spells.multi, "Se entri ed esci: ogni volta che sei fuori.", from = 18 },
+        { spells.arcane, "Se entri ed esci: fuori, quando Multi-Shot non è pronto.", from = 6 },
         { spells.hawk, "Se niente altro è pronto.", from = 25 },
         { spells.clip, "Per ultimo.", from = 12 },
     },
@@ -593,6 +637,16 @@ local melee = {
                 { spells.serpent, "Oltre 8 metri" },
                 { spells.raptor, "Torna dentro" },
             },
+            "«Dentro e fuori» non ha Strider Kick: esci a piedi, di poco oltre gli 8 metri.",
+        },
+        {
+            "Quale delle due",
+            flow = {
+                { spells.raptor, "Mischia: più facile" },
+                { spells.auto, "Dentro e fuori: più danno" },
+                { spells.multi, "Fuori, mentre aspetti" },
+            },
+            "«Dentro e fuori» si gioca senza compagno: entri per i colpi in mischia, esci per ogni sparo automatico.",
         },
     },
     kit = {
@@ -606,7 +660,11 @@ local melee = {
             "Freezing Trap in mezzo al gruppo.",
             "Il danno la rompe subito: usa Immolation Trap.",
         },
-        { spells.hawkAspect, "Restare con Aspect of the Hawk.", "In mischia serve Aspect of the Beast." },
+        {
+            spells.hawkAspect,
+            "Restare sempre in mischia con Aspect of the Hawk.",
+            "Serve Aspect of the Beast. Hawk solo se entri ed esci.",
+        },
         { spells.serpent, "Uscire per Serpent Sting senza mana.", "Sotto il 30% resta in mischia." },
     },
 }
@@ -615,7 +673,7 @@ local pvpMarksman = {
     mode = "pvp",
     stands = "ranged",
     suits = "hunterMarksman",
-    name = "{Precisione|Marksmanship}",
+    name = "{Precisione di Tiro|Marksmanship}",
     icon = spells.sniper,
     about = "Fra i migliori nei campi di battaglia: colpisci da 45 metri, dove nessuno ti raggiunge.",
     flow = {
@@ -658,7 +716,7 @@ local pvpMarksman = {
         { 1293241, "Da solo: i falchi inseguono al posto tuo." },
     },
     stats = {
-        { "agility", "{Critico|Crit} e {potenza|Attack Power} insieme." },
+        { "agility", "{Critico|Crit} e {potenza d’attacco|Attack Power} insieme." },
         { "hit", "Un Concussive Shot mancato è un nemico addosso." },
         { "crit", "Mortal Shots rende i {critici|crit} molto più forti." },
         { "stamina", "Sei un bersaglio facile: serve vita." },
@@ -667,7 +725,7 @@ local pvpMarksman = {
     caps = { kind = "melee", hit = 5 },
     rotations = { { "Uno contro uno", pvpSniper } },
     priority = {
-        { spells.viper, "Sul guaritore nemico.", from = 36 },
+        { spells.viper, "Sull’healer nemico.", from = 36 },
         { spells.aimed, "Appena è pronto.", from = 20 },
         { spells.arcane, "In movimento.", from = 6 },
         { spells.concussive, "Su chi viene verso di te.", from = 8 },
@@ -836,7 +894,7 @@ local pvpBeast = {
     mode = "pvp",
     stands = "ranged",
     suits = "hunterBeast",
-    name = "{Bestie|Beast Mastery}",
+    name = "{Affinità Animale|Beast Mastery}",
     icon = spells.wrath,
     about = "Il compagno e i falchi fanno il lavoro mentre tu resti lontano. Forte da solo, meno in mezzo a tanti.",
     flow = {
@@ -874,7 +932,10 @@ local pvpBeast = {
         { 19184, "Per difendere: le trappole bloccano sul posto." },
     },
     stats = {
-        { "agility", "{Critico|Crit} e {potenza|Attack Power}: il {critico|Crit} passa al compagno." },
+        {
+            "agility",
+            "{Critico|Crit} e {potenza d’attacco|Attack Power}: il {critico|Crit} passa al compagno.",
+        },
         { "hit", "Se manchi tu, manca anche il compagno." },
         { "stamina", "Vita per te e un po’ per il compagno." },
         { "crit", "Vale due volte: per te e per lui." },
@@ -886,7 +947,7 @@ local pvpBeast = {
     priority = {
         { spells.wrath, "Appena il compagno è sul bersaglio.", from = 40 },
         { spells.hawk, "Sempre due falchi fuori.", from = 25 },
-        { spells.viper, "Sul guaritore nemico.", from = 36 },
+        { spells.viper, "Sull’healer nemico.", from = 36 },
         { spells.aimed, "Quando nessuno ti guarda.", from = 20 },
         { spells.arcane, "In movimento.", from = 6 },
         { spells.concussive, "Su chi viene verso di te.", from = 8 },

@@ -1,5 +1,5 @@
 local _, addon = ...
-local L, Theme, Widgets, Words = addon.L, addon.Theme, addon.Widgets, addon.CalendarWords
+local L, Theme, Words = addon.L, addon.Theme, addon.CalendarWords
 local colors = Theme.colors
 local Numbers = addon.RecruitNumbers
 -- Quadro › Reclutamento: the campaigns that are over, for who leads the guild.
@@ -43,7 +43,8 @@ function View.new(core, parent)
                 "when",
                 Words.sentence(Words.shortMoment(past.start, core.platform:serverTime())),
                 colors.text,
-                past.solo and self:name(past.starter) or texts.boardStarter:format(self:name(past.starter))
+                past.solo and self.core.recruiting:memberName(past.starter)
+                    or texts.boardStarter:format(self.core.recruiting:memberName(past.starter))
             )
             row:put("length", Numbers.length(past.stop - past.start), colors.secondary)
             row:put("people", tostring(totals.recruiters + totals.helpers))
@@ -62,7 +63,7 @@ function View.new(core, parent)
     self.notice = addon.PageParts.notice(frame, "announcements", 20)
     local detail = CreateFrame("Frame", nil, frame)
     detail:SetAllPoints()
-    detail.back = Theme.link(detail, "‹ " .. texts.boardBack, function()
+    detail.back = Theme.pageBack(detail, texts.boardBack, function()
         self.open = nil
         self:refresh()
     end)
@@ -78,17 +79,52 @@ function View.new(core, parent)
     body:SetPoint("BOTTOMRIGHT")
     self.numbers = Numbers.new(core, body)
     self.detail = detail
+    -- Beside the choice of the page: the list or what the messages give, and since when.
+    self.screen = "list"
+    self.period = Theme.segmentedBar(frame, 32, function(span)
+        self.span = span
+        self:refresh()
+    end)
+    self.period:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", 0, 12)
+    self.span = 90
+    self.screens = Theme.segmentedBar(frame, 32, function(screen)
+        self.screen, self.open = screen, nil
+        self:refresh()
+    end)
+    self.screens:set({ { "list", texts.boardScreens.list }, { "yield", texts.boardScreens.yield } })
     return self
-end
-
-function View:name(guid)
-    local member = self.core.roster and self.core.roster.members[guid]
-    return member and Widgets.display(member.name or member.target or L.none) or L.recruit.gone
 end
 
 function View:refresh()
     local service, texts = self.core.recruiting, L.recruit
-    local open = self.open
+    local open, yields = self.open, self.screen == "yield"
+    self.screens:select(self.screen)
+    local width = self.frame:GetWidth() or 0
+    local spans = width > 0 and width < 660 and texts.yieldSpansShort or texts.yieldSpans
+    self.period.current = self.span
+    self.period:set({ { 30, spans[1] }, { 90, spans[2] }, { 0, spans[3] } })
+    self.period:SetShown(yields)
+    self.screens:ClearAllPoints()
+    if yields then
+        self.screens:SetPoint("RIGHT", self.period, "LEFT", -14, 0)
+    else
+        self.screens:SetPoint("BOTTOMRIGHT", self.frame, "TOPRIGHT", 0, 12)
+    end
+    self.yield = self.yield or yields and addon.RecruitYieldView.new(self.core, self.frame) or nil
+    if self.yield then
+        self.yield.scroll:SetShown(yields)
+    end
+    if yields then
+        self.detail:Hide()
+        self.list.frame:Hide()
+        local any = self.yield:show(self.span > 0 and self.span or nil)
+        local counted = next(service:yields()) ~= nil
+        self.notice:say(
+            not any and (counted and texts.yieldNoneSpan or texts.yieldNone) or nil,
+            not counted and texts.yieldNoneAbout or nil
+        )
+        return
+    end
     self.detail:SetShown(open ~= nil)
     self.list.frame:SetShown(open == nil)
     if open then
@@ -99,8 +135,8 @@ function View:refresh()
         Theme.setText(
             self.detail.about,
             texts.counts:format(
-                open.solo and texts.alone .. " · " .. self:name(open.starter)
-                    or texts.boardStarter:format(self:name(open.starter)),
+                open.solo and texts.alone .. " · " .. self.core.recruiting:memberName(open.starter)
+                    or texts.boardStarter:format(self.core.recruiting:memberName(open.starter)),
                 Numbers.length(open.stop - open.start)
             )
         )

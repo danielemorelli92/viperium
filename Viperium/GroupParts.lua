@@ -3,8 +3,8 @@ local L, Theme, Widgets, Art = addon.L, addon.Theme, addon.Widgets, addon.Art
 local Model, Needs = addon.SignalModel, addon.GroupNeeds
 
 -- What the group board, the search window and the proposal card share: who is
--- looking, the five places of a dungeon group, the picture of a search and
--- its sounds.
+-- looking, the five places of a dungeon group and the picture of a
+-- search.
 local Parts = {}
 addon.GroupParts = Parts
 
@@ -57,7 +57,7 @@ function Parts.author(member, own, brief)
     if not member and not own then
         return L.none
     end
-    local name = own and L.groupsYou or Parts.classed(member.target or member.name, member.classID)
+    local name = own and L.groupsYou or Parts.classed(member.target, member.classID)
     if brief then
         return member and member.level and name .. " · " .. member.level or name
     elseif member and member.className then
@@ -68,7 +68,7 @@ function Parts.author(member, own, brief)
     return name
 end
 
---- "2 Danni, Tank": the places still free.
+--- "2 DPS, Tank": the places still free.
 function Parts.missing(free)
     local names = {}
     for _, role in ipairs(Model.roles) do
@@ -79,6 +79,20 @@ function Parts.missing(free)
         end
     end
     return #names > 0 and L.groupsSeeking:format(table.concat(names, ", ")) or L.groupsComplete
+end
+
+--- "Tank, Healer e 2 DPS": the same inside a sentence.
+function Parts.lacking(free)
+    local names = {}
+    for _, role in ipairs(Model.roles) do
+        local places = free[role.name]
+        if places > 0 then
+            local name = L.calendarRoles[role.name]
+            names[#names + 1] = places > 1 and L.groupsSeekingMany:format(places, name) or name
+        end
+    end
+    local last = table.remove(names)
+    return #names > 0 and L.groupsLackingAnd:format(table.concat(names, ", "), last) or last
 end
 
 function Parts.interested(count)
@@ -104,6 +118,13 @@ end
 -- Zone maps behind the battlegrounds (client uiMapIDs of the classic zones).
 local battlegroundMaps = { [Model.pvp.warsong] = 1460, [Model.pvp.arathi] = 1461, [Model.pvp.alterac] = 1459 }
 
+-- The client may list as one a dungeon that has several wings here.
+local whole = {
+    ["Dire Maul"] = "direMaulWest",
+    ["Scarlet Monastery"] = "scarletCathedral",
+    ["Blackrock Spire"] = "lowerBlackrockSpire",
+}
+
 --- The banner subject of a signal or of a draft with the same fields.
 function Parts.subject(core, row)
     local platform = core.platform
@@ -111,7 +132,7 @@ function Parts.subject(core, row)
     if row.kind == "dungeon" then
         local activity = addon.SignalReader.activity(platform, row.activity)
             or { id = row.activity, name = row.activityName or "" }
-        key = Needs.dungeonKey(core, activity)
+        key = Needs.dungeonKey(core, activity) or whole[activity.name]
     elseif row.kind == "help" then
         local quest = row.quests[1] and addon.DungeonCatalogue.quest(row.quests[1])
         key = quest and quest.dungeons[1]
@@ -133,8 +154,7 @@ end
 function Parts.band(parent, core, dim)
     local band = CreateFrame("Frame", nil, parent)
     band.art = Art.banner(band, core.platform, Theme.hex("#0A0F0D", 0.92), true, dim)
-    band.art:SetPoint("TOPLEFT", 1, -1)
-    band.art:SetPoint("BOTTOMRIGHT", -1, 0)
+    Theme.inside(band.art, band)
     band.top = CreateFrame("Frame", nil, band)
     band.top:SetAllPoints()
     band.top:SetFrameLevel((band:GetFrameLevel() or 1) + 4)
@@ -156,9 +176,7 @@ function Parts.slots(parent, size)
         local place = CreateFrame("Frame", nil, strip)
         place:SetSize(size, size)
         place:SetPoint("LEFT", (index - 1) * (size + 4), 0)
-        place.fill = Theme.rectangle(place, colors.content)
-        place.fill:SetAllPoints()
-        place.edges = Theme.outline(place, colors.dividerStrong)
+        place.fill, place.edges = Theme.roundBox(place, colors.content, colors.dividerStrong, size)
         place.icon = place:CreateTexture(nil, "ARTWORK")
         place.icon:SetPoint("TOPLEFT", 2, -2)
         place.icon:SetPoint("BOTTOMRIGHT", -2, 2)
@@ -373,21 +391,18 @@ function Parts.canInvite(core)
     return party ~= nil and type(party.InviteUnit) == "function"
 end
 
-function Parts.whisper(core, person)
-    local member = person and core.roster and core.roster.members[person.guid]
-    if member and member.target and Parts.canWhisper(core) then
-        core.platform:read(core.platform.api.ChatFrameUtil.SendTell, member.target)
-    end
+--- What a message about a search speaks of: of the player who looks for company,
+--- or to who answered them.
+function Parts.about(core, row)
+    local own = row.owner == core.character
+    local roles = Parts.roleNames(core.groups:myRoles(), " / ")
+    return { kind = own and "host" or "group", place = core.groups:label(row), role = roles }
 end
 
---- Opens a whisper to a member with a text the player reads, changes and
---- sends. Without a readable chat box only the whisper opens.
-function Parts.propose(core, person, text)
-    Parts.whisper(core, person)
-    local util = core.platform.api.ChatFrameUtil
-    local box = util and core.platform:read(util.GetActiveWindow)
-    if type(box) == "table" and type(box.Insert) == "function" then
-        core.platform:read(box.Insert, box, text)
+function Parts.whisper(core, person, text, about)
+    local member = person and core.roster and core.roster.members[person.guid]
+    if member and member.target and Parts.canWhisper(core) then
+        addon.GameWindows.whisper(core.platform, member.target, text, about)
     end
 end
 
@@ -414,8 +429,9 @@ function Parts.needsLine(needs)
 end
 
 --- The role question: three toggles over an even strip. choice:set(mask)
---- shows a mask; a click reports the new one.
-function Parts.roleChoice(parent, height, onChange)
+--- shows a mask; a click reports the new one. `large` draws them as the group
+--- finder of the game: the emblem over the name, with a box to tick.
+function Parts.roleChoice(parent, height, onChange, large)
     local strip = CreateFrame("Frame", nil, parent)
     strip:SetHeight(height)
     strip.roles = {}
@@ -425,9 +441,7 @@ function Parts.roleChoice(parent, height, onChange)
             onChange((strip.mask or 0) + (selected and -role.bit or role.bit))
         end)
         control:SetHeight(height)
-        control.lip:Hide()
-        control.edge:Hide()
-        control.edges = Theme.outline(control, colors.panelEdge)
+        Theme.roundSurface(control, colors.panelEdge)
         control.icon = control:CreateTexture(nil, "ARTWORK")
         Parts.roleIcon(control.icon, role.name)
         control.icon:SetSize(height - 12, height - 12)
@@ -439,9 +453,23 @@ function Parts.roleChoice(parent, height, onChange)
         control:SetFontString(control.label)
         control:SetText(L.calendarRoles[role.name])
         control.mark = Theme.rectangle(control, colors.gold, "ARTWORK")
-        control.mark:SetPoint("TOPLEFT")
-        control.mark:SetPoint("BOTTOMLEFT")
+        Theme.sideMark(control.mark, control)
         control.mark:SetWidth(2)
+        if large then
+            control.icon:ClearAllPoints()
+            control.icon:SetSize(height - 32, height - 32)
+            control.icon:SetPoint("TOP", 0, -5)
+            local width = math.ceil(Theme.textWidth(control.label, 7)) + 1
+            local box = CreateFrame("Frame", nil, control)
+            box:SetSize(16, 16)
+            box:SetPoint("BOTTOM", -(width + 6) / 2, 6)
+            Theme.roundBox(box, colors.well, colors.frame, 16)
+            control.tick = Theme.icon(box, "check", 12, colors.goldTitle)
+            control.tick:SetPoint("CENTER")
+            control.label:ClearAllPoints()
+            control.label:SetPoint("LEFT", box, "RIGHT", 6, 0)
+            control.label:SetWidth(width)
+        end
         strip.roles[index] = control
     end
     local function arrange(_, width)
@@ -467,6 +495,9 @@ function Parts.roleChoice(parent, height, onChange)
             control.label:SetTextColor(unpack(selected and colors.selectedText or colors.muted))
             Parts.roleIcon(control.icon, role.name, selected and 1 or 0.55)
             control.mark:SetShown(selected)
+            if control.tick then
+                control.tick:SetShown(selected)
+            end
         end
     end
     return strip
@@ -591,29 +622,13 @@ function Parts.gain(item, dual)
     return percent or ""
 end
 
--- The first sound of the list this client has. They come from the game: the
--- queue, an application received.
-local sounds = {
-    queue = { "PVP_ENTER_QUEUE", "UI_GROUP_FINDER_RECEIVE_APPLICATION", "IG_PLAYER_INVITE" },
-    interest = { "UI_GROUP_FINDER_RECEIVE_APPLICATION", "READY_CHECK", "IG_PLAYER_INVITE" },
-    leave = { "IG_MAINMENU_OPTION_CHECKBOX_OFF", "IG_MAINMENU_OPTION_CHECKBOX_ON" },
-}
-
---- Group sounds are on unless the player turned them off in the settings.
-function Parts.soundsOn(settings)
-    return (settings and addon.Notifications.preferences(settings) or {}).groupSounds ~= false
-end
-
-function Parts.sound(core, name)
-    local api = core.platform.api
-    if not Parts.soundsOn(core.settings) or not api.SOUNDKIT then
-        return
-    end
-    for _, kit in ipairs(sounds[name]) do
-        local id = api.SOUNDKIT[kit]
-        if type(id) == "number" then
-            core.platform:read(api.PlaySound, id)
-            return kit
-        end
+--- A search of the guild calls the player: the sound of its category, and the icon
+--- of the game that flashes in the bar of Windows while the game is behind
+--- another window.
+function Parts.call(core, notice)
+    addon.Sounds.play(core, addon.Notifications.category(notice))
+    local prefs = core.settings and addon.Notifications.preferences(core.settings) or {}
+    if prefs.groupFlash ~= false then
+        core.platform:read(core.platform.api.FlashClientIcon)
     end
 end

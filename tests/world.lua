@@ -113,7 +113,12 @@ function World:api(player)
                 Busy = 5,
             },
             RegisterAddonMessagePrefixResult = { Success = 0, DuplicatePrefix = 1 },
-            SendAddonMessageResult = { Success = 0, AddonMessageThrottle = 3, ChannelThrottle = 8 },
+            SendAddonMessageResult = {
+                Success = 0,
+                AddonMessageThrottle = 3,
+                ChannelThrottle = 8,
+                AddOnMessageLockdown = 11,
+            },
         },
         GetBuildInfo = function()
             return "1.60.1", "71139", "Nov 25 2026", 16001
@@ -342,7 +347,15 @@ function World:api(player)
             IsAddonMessagePrefixRegistered = function()
                 return player.alreadyRegistered == true
             end,
+            -- A boss or a battleground: `silenced` neither speaks nor hears.
+            InChatMessagingLockdown = function()
+                return player.silenced == true
+            end,
             SendAddonMessage = function(prefix, message, channel, target)
+                if player.silenced then
+                    world.refused = (world.refused or 0) + 1
+                    return 11
+                end
                 local body = addon.Release.unwrap(message)
                 local packet = {
                     from = player,
@@ -383,23 +396,25 @@ function World:connect(player, db, setHash)
     return core
 end
 
+--- Gives a message to one client, when it is for it.
+function World.reach(_, packet, recipient)
+    local from = packet.from
+    if not recipient.core or recipient.silenced or recipient == from or recipient.guild ~= from.guild then
+        return
+    end
+    local name, sender = recipient.name:gsub("-", " "), from.name:gsub(" ", "-")
+    local group = packet.channel == "RAID" or packet.channel == "PARTY"
+    if packet.channel == "GUILD" or group and from.grouped and recipient.grouped or packet.target == name then
+        recipient.core:receive(packet.prefix, packet.wire or packet.message, packet.channel, sender)
+    end
+end
+
 function World:deliver()
     local messages = self.messages
     self.messages = {}
     for _, packet in ipairs(messages) do
         for _, recipient in ipairs(self.players) do
-            if recipient.core and recipient ~= packet.from and recipient.guild == packet.from.guild then
-                local recipientName = recipient.name:gsub("-", " ")
-                if packet.channel == "GUILD" or packet.target == recipientName then
-                    local sender = packet.from.name:gsub(" ", "-")
-                    recipient.core:receive(
-                        packet.prefix,
-                        packet.wire or packet.message,
-                        packet.channel,
-                        sender
-                    )
-                end
-            end
+            self:reach(packet, recipient)
         end
     end
 end

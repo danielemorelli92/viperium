@@ -4,7 +4,9 @@ local colors = Theme.colors
 -- How a piece met in the game enters the list: a key while the pointer is on
 -- it, a button in the dressing room and one under an item opened from the chat.
 -- The tooltip of an item says the key, unless the player hides that row, and who
--- in the guild looks for it.
+-- in the guild looks for it. While the list is hidden (Wishes.enabled) only what the
+-- item is worth (GainTooltip), who makes it (MakersTooltip) and the reserves of a raid
+-- are written on a tooltip, and the key given before is free again.
 local Capture = {}
 Capture.__index = Capture
 addon.WishCapture = Capture
@@ -13,7 +15,13 @@ addon.WishCapture = Capture
 Capture.default = "ALT-V"
 
 function Capture.new(ui)
-    return setmetatable({ ui = ui, core = ui.core }, Capture)
+    return setmetatable({
+        ui = ui,
+        core = ui.core,
+        gains = addon.GainTooltip.new(ui.core),
+        reserves = addon.RaidReservesTooltip.new(ui.core),
+        makers = addon.MakersTooltip.new(ui.core),
+    }, Capture)
 end
 
 local function idOf(link)
@@ -45,6 +53,18 @@ local function shownItem(self, tooltip)
     return addon.isInteger(id, 1, 9999999) and id or idOf(platform:plain(link))
 end
 
+-- The whole link of the item drawn on a tooltip: a suffix has its own statistics.
+local function drawnLink(self, tooltip, data)
+    local platform, utility = self.core.platform, _G.TooltipUtil
+    local read = type(utility) == "table" and utility.GetDisplayedItem or tooltip.GetItem
+    local ok, _, link
+    if type(read) == "function" then
+        ok, _, link = pcall(read, tooltip)
+    end
+    link = ok and platform:plain(link) or platform:plain(data.hyperlink)
+    return type(link) == "string" and link or nil
+end
+
 --- The key: saves the item under the pointer.
 function Capture:press()
     local id = shownItem(self, _G.GameTooltip) or shownItem(self, _G.ItemRefTooltip)
@@ -53,6 +73,27 @@ function Capture:press()
         return
     end
     self.ui:wishes():want(id)
+end
+
+-- Takes back the keys of the list, now that it is hidden: a key that does
+-- nothing would only be missing somewhere else. Shown again, the list gives its
+-- key once more.
+local function unbind(settings, owner)
+    local read, action, set = _G.GetBindingKey, _G.GetBindingAction, _G.SetBinding
+    if type(settings.wishKeys) ~= "table" or not settings.wishKeys[owner] then
+        return
+    end
+    settings.wishKeys[owner] = nil
+    local keys, freed = { read("VIPERIUM_WISH") }, false
+    if not keys[1] and action(Capture.default) == "VIPERIUM_WISH" then
+        keys[1] = Capture.default
+    end
+    for _, key in ipairs(keys) do
+        freed = set(key) and true or freed
+    end
+    if freed then
+        _G.SaveBindings(_G.GetCurrentBindingSet())
+    end
 end
 
 --- Gives the key once to each character, when it is free.
@@ -65,6 +106,10 @@ function Capture:bind()
         or self.core.platform:read(_G.InCombatLockdown) ~= false
     then
         return false
+    end
+    if not addon.Wishes.enabled then
+        unbind(settings, owner)
+        return true
     end
     settings.wishKeys = type(settings.wishKeys) == "table" and settings.wishKeys or {}
     if not settings.wishKeys[owner] then
@@ -121,8 +166,14 @@ function Capture:hookTooltip()
         end
         local id = self.core.platform:plain(type(data) == "table" and data.id or nil)
         if addon.isInteger(id, 1, 9999999) then
-            addon.guard(self.describe, self, tooltip, id)
-            if tooltip == _G.ItemRefTooltip then
+            local listed = addon.Wishes.enabled
+            if listed then
+                addon.guard(self.describe, self, tooltip, id)
+            end
+            addon.guard(self.gains.describe, self.gains, tooltip, drawnLink(self, tooltip, data), id)
+            addon.guard(self.makers.describe, self.makers, tooltip, id)
+            addon.guard(self.reserves.describe, self.reserves, tooltip, id)
+            if listed and tooltip == _G.ItemRefTooltip then
                 addon.guard(self.showLink, self, id)
             end
         end
@@ -157,6 +208,9 @@ end
 --- Under an item opened from a link of the chat.
 function Capture:showLink(id)
     local tip = _G.ItemRefTooltip
+    if addon.GameWindows.gamepad(self.core.platform) then
+        return
+    end
     if not self.link then
         self.link = wantButton(self, tip, 120)
         self.link:SetPoint("TOPLEFT", tip, "BOTTOMLEFT", 4, -2)
@@ -174,6 +228,9 @@ function Capture:tried(id)
     local frame = _G.DressUpFrame
     if type(frame) ~= "table" or not frame.IsShown or not frame:IsShown() then
         return
+    elseif addon.GameWindows.gamepad(self.core.platform) then
+        -- Nothing of ours inside a window of the client (docs/ADDON-RULES.md).
+        return
     end
     if not self.dress then
         local bar = CreateFrame("Frame", nil, frame)
@@ -185,7 +242,7 @@ function Capture:tried(id)
         bar.icon:SetPoint("LEFT", 2, 0)
         bar.button = wantButton(self, bar, 100)
         bar.button:SetPoint("RIGHT", -2, 0)
-        bar.name = addon.WishParts.line(bar, "body", colors.text)
+        bar.name = Theme.textLine(bar, "body", colors.text)
         bar.name:SetPoint("LEFT", 46, 0)
         bar.name:SetPoint("RIGHT", bar.button, "LEFT", -8, 0)
         frame:HookScript("OnHide", function()
@@ -231,14 +288,17 @@ function Capture:attach()
     end
     self.attached = true
     self:hookTooltip()
-    self:hookDressUp()
+    if addon.Wishes.enabled then
+        self:hookDressUp()
+    end
 end
 
---- The key waits for the end of a fight.
+--- The key waits for the end of a fight; who makes what is read a slice at a time.
 function Capture:tick()
     if self.attached and not self.bound and self.core:ready() then
         self.bound = self:bind()
     end
+    addon.guard(self.makers.step, self.makers)
 end
 
 function Capture:hide()

@@ -22,6 +22,8 @@ HORDE_ONLY = True
 # Human, Dwarf, Night Elf, Gnome and Forever's High Order Skyborne (33).
 ALLIANCE_RACES = {1, 3, 4, 7, 33}
 HORDE_RACES = [2, 5, 6, 8, 34]
+# The nine classes, as a quest writes them.
+PLAYABLE = sum(1 << (number - 1) for number in (1, 2, 3, 4, 5, 7, 8, 9, 11))
 
 
 def alliance_only(quest):
@@ -140,6 +142,8 @@ def missing_steps(reference, quests):
             step["races"] = allowed
         if classes and not classes & (classes - 1):
             step["class"] = classes.bit_length()
+        elif classes and classes & PLAYABLE != PLAYABLE:
+            step["classes"] = [number for number in range(1, 12) if classes >> (number - 1) & 1]
         if record.get("18"):
             step["profession"] = at(record["18"], 1)
         for number, field in (("12", "all"), ("13", "any"), ("16", "excluded")):
@@ -296,6 +300,8 @@ def validate(data):
             raise ValueError(f"invalid faction for quest {quest_id}")
         if "class" in quest and (not positive_id(quest["class"]) or quest["class"] > 32):
             raise ValueError(f"invalid class for quest {quest_id}")
+        if "classes" in quest and ("class" in quest or not ids(quest["classes"]) or len(quest["classes"]) < 2):
+            raise ValueError(f"invalid classes for quest {quest_id}")
         if type(quest["objective"]) is not bool:
             raise ValueError(f"invalid objective status for quest {quest_id}")
         for field in ("all", "any", "races", "excluded", "reward", "choice"):
@@ -388,7 +394,7 @@ def render(data):
     lines.append("    quests = {")
     for record in sorted(data["quests"], key=lambda quest: quest["id"]):
         lines.append(f"        [{record['id']}] = {{")
-        for field in ("name", "npc", "map", "minimum", "faction", "class", "objective", "dungeons", "within",
+        for field in ("name", "npc", "map", "minimum", "faction", "class", "classes", "objective", "dungeons", "within",
                       "all", "any", "races", "excluded", "maximum", "reward", "choice"):
             if field in record:
                 lines.append(f"            {field} = {lua(record[field])},")
@@ -398,7 +404,7 @@ def render(data):
     lines.append("    steps = {")
     for record in data.get("steps", []):
         facts = ", ".join(f"{field} = {lua(record[field])}" for field in (
-            "name", "npc", "map", "minimum", "class", "profession", "within", "all", "any", "races", "excluded")
+            "name", "npc", "map", "minimum", "class", "classes", "profession", "within", "all", "any", "races", "excluded")
             if field in record)
         lines.append(f"        [{record['id']}] = {{ {facts} }},")
     lines.extend(("    },", "}", ""))

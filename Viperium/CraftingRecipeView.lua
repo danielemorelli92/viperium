@@ -48,7 +48,7 @@ end
 
 function View:refreshRecipe()
     local row = self.selectedRecipe
-    self.recipePanel.title:SetText(display(row.professionName))
+    self.recipePanel.title:SetText(display(addon.GameNames.profession(row.professionName)))
     local color = Theme.setItemSlot(self.recipeItem, row.item, row.variant)
     Theme.setText(self.recipeName, display(addon.GameNames.recipe(row.name)))
     self.recipeName:SetTextColor(unpack(row.service and Theme.qualityColor(4) or color))

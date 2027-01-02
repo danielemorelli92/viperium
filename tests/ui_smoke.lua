@@ -29,6 +29,7 @@ local function makeWidget()
         "SetFocus",
         "HighlightText",
         "EnableMouse",
+        "EnableKeyboard",
         "EnableMouseWheel",
         "RegisterForClicks",
         "RegisterForDrag",
@@ -39,6 +40,7 @@ local function makeWidget()
         "SetHighlightTexture",
         "SetHitRectInsets",
         "SetTexCoord",
+        "SetRotation",
         "SetDrawLayer",
         "SetThickness",
         "SetStartPoint",
@@ -84,6 +86,9 @@ local function makeWidget()
         return 0
     end
     widget.LockHighlight, widget.UnlockHighlight = function() end, function() end
+    widget.GetScale = function()
+        return 1
+    end
     widget.GetWidth = function(self)
         return self.width
     end
@@ -219,6 +224,9 @@ local function makeWidget()
     widget.Hide = function(self)
         self.visible = false
     end
+    widget.GetStringWidth = function()
+        return 60
+    end
     widget.GetStringHeight = function()
         return 58
     end
@@ -321,6 +329,9 @@ end
 env.GameTooltip.SetHyperlink = function(self, link)
     self.link = link
 end
+env.GameTooltip.AddLine = function(self, line)
+    self.line = line
+end
 env.GameTooltip.Hide = function(self)
     self.visible, self.owner = false, nil
 end
@@ -371,11 +382,11 @@ local function fire(event, ...)
 end
 fire("ADDON_LOADED", "Viperium")
 mainUi = game.ui
-equal(env.SLASH_VIPERIUM1, "/viperium")
-equal(env.SLASH_VIPERIUM2, "/vm")
 env.ViperiumDB["local"].guildHash = string.rep("a", 64)
 player.combat, player.registerCode = true, 2
 fire("PLAYER_ENTERING_WORLD")
+equal(env.SLASH_VIPERIUM1, "/viperium")
+equal(env.SLASH_VIPERIUM2, "/vm")
 -- Deaths and counts are heard only while a hunt is open.
 assert(root.events.PARTY_KILL and not root.events.UNIT_DIED and not root.events.CRITERIA_UPDATE)
 runtime.activeCore.competitions.watchDeaths(true)
@@ -436,7 +447,7 @@ env.SlashCmdList.VIPERIUM("diagnosi")
 assert(table.concat(lines, "\n"):find("71139", 1, true))
 assert(not table.concat(lines, "\n"):find(world.guildName, 1, true))
 assert(table.concat(lines, "\n"):find(runtime.L.status:format(runtime.L.authorized), 1, true))
-env.SlashCmdList.VIPERIUM("autorizza " .. string.rep("b", 64))
+env.SlashCmdList.VIPERIUM("aiuto")
 assert(lines[#lines]:find(runtime.L.help, 1, true))
 equal(env.ViperiumDB["local"].guildHash, string.rep("a", 64))
 local function shown(widget)
@@ -1762,10 +1773,11 @@ do
     -- player brings.
     assert(activeControl("Tela di lino"))
     local material = mainUi.crafting.draftRows[1]
-    equal(material.mine.value.text, "0")
     env.C_Item.GetItemCount = function()
         return 0
     end
+    click(runtime.L.craftSupply.share)
+    equal(material.mine.value.text, "0")
     material.mine.more.scripts.OnClick(material.mine.more)
     equal(material.mine.value.text, "1")
     equal(material.have.text, runtime.L.craftHaveSomeOne:format(0))
@@ -1971,6 +1983,8 @@ do
             },
         },
     })
+    craftingView.supply = "share"
+    craftingView:sharePromises()
     craftingView:show("create")
     local bring = craftingView.draftRows
     bring[1].mine.more.scripts.OnClick(bring[1].mine.more)
@@ -2198,6 +2212,11 @@ for index, widget in ipairs(widgets) do
         durationField = widgets[index + 1]
     end
 end
+for _, widget in ipairs(widgets) do
+    if widget.title and widget.title.text == runtime.L.calendarMore then
+        widget.scripts.OnClick(widget)
+    end
+end
 do
     -- A repeating event previews its dates as chips; "Mai" hides them.
     local function previewChips()
@@ -2233,7 +2252,7 @@ assert(titleField and titleField.kind == "EditBox")
 titleField:SetText("Evento di prova")
 assert(durationField and durationField.kind == "EditBox")
 durationField:SetText("1")
-local saveEvent = assert(findControl(runtime.L.calendarSave))
+local saveEvent = assert(activeControl(runtime.L.calendarSave))
 saveEvent.scripts.OnClick(saveEvent)
 local savedEvent = false
 for _, widget in ipairs(widgets) do
@@ -2288,7 +2307,7 @@ local groupsTab = assert(mainUi.tabs.groups)
 do
     groupsTab.scripts.OnClick(groupsTab)
     equal(runtime.L.signalKinds.questing, "Missioni in gruppo")
-    equal(runtime.L.signalKinds.help, "Aiuto per quest")
+    equal(runtime.L.signalKinds.help, "Aiuto per missioni")
     equal(runtime.L.signalKinds.battleground, "Campi di battaglia")
     equal(runtime.L.signalKinds.world, nil)
     local newGroup = assert(activeControl(runtime.L.signalNew))
@@ -3141,10 +3160,7 @@ do
     local activitiesPane = assert(mainUi.activities).pane
     for _, widget in ipairs(widgets) do
         if widget.parent == activitiesPane and widget.scripts.OnClick and shown(widget) then
-            assert(
-                widget.text ~= runtime.L.experienceModes.quests
-                    and widget.text ~= runtime.L.experienceModes.class
-            )
+            assert(widget.text ~= runtime.L.experienceQuests and widget.text ~= runtime.L.experienceClass)
         end
     end
     assert(not activeControl(runtime.L.activityOpenQuest) and not activeControl(runtime.L.activityOpenMap))
@@ -3154,15 +3170,14 @@ do
     experienceTab.scripts.OnClick(experienceTab)
     local experience = assert(mainUi.rewardExperience)
     assert(shown(experience.pane))
-    -- The next steps open first, on the whole page; a card opens a zone and
-    -- a pressed quest its detail.
-    equal(experience.mode, "quests")
-    assert(shown(experience.steps) and not shown(experience.questPanel))
-    experience:setMode("zones")
-    assert(not shown(experience.questPanel))
-    experience.steps.scripts.OnClick(experience.steps)
-    equal(experience.mode, "quests")
-    assert(experience.steps.selected)
+    -- The round opens first; all the quests are in their own chapter, where a
+    -- pressed one opens its detail.
+    experience:choose("tour")
+    assert(shown(experience.tour.frame) and not shown(experience.list))
+    local all = experience.strip.tabs[3]
+    all.scripts.OnClick(all)
+    equal(experience.chapter, "all")
+    assert(shown(experience.list) and not shown(experience.questPanel))
     local firstRow = experience.rows[1]
     equal(firstRow.quest.id, 101)
     firstRow.scripts.OnClick(firstRow)
@@ -3189,6 +3204,15 @@ do
     tick()
     assert(experience.trackQuest:IsEnabled() and experience.journal:IsEnabled())
     player.combat = combat
+    -- A client without that function (owner report, 2026-12-30): only the
+    -- button of the journal goes, "Portami qui" stays.
+    local openDetails = env.QuestMapFrame_OpenToQuestDetails
+    env.QuestMapFrame_OpenToQuestDetails = nil
+    experience:refresh(true)
+    assert(shown(experience.trackQuest) and not shown(experience.journal))
+    env.QuestMapFrame_OpenToQuestDetails = openDetails
+    experience:refresh(true)
+    assert(shown(experience.journal))
     local offerRow
     for _, row in ipairs(experience.rows) do
         if shown(row) and row.quest and row.quest.id == 102 then
@@ -3271,6 +3295,11 @@ do
                 return { dungeons = { nearby }, hasDungeons = true }
             end,
         },
+        calendar = {
+            canCreate = function()
+                return false
+            end,
+        },
         groups = {
             ready = function()
                 return true
@@ -3281,10 +3310,27 @@ do
     runtime.DungeonCatalogue.chosen = nil
     view:refresh()
     equal(view.key, "razorfenDowns")
-    local pickup, loot = view.details.panels[1], view.details.panels[2]
-    equal(pickup.title:GetText(), runtime.L.planPickup)
-    equal(pickup.rows[1].sub:GetText(), runtime.L.planTake:format("Andrew Brownell"))
-    equal(view.details.strip.title:GetText(), runtime.L.planBefore)
+    -- Three chapters: the bosses first, then the quests and the pieces.
+    local function chapter(key)
+        for _, tab in ipairs(view.strip.tabs) do
+            if tab.key == key then
+                tab.scripts.OnClick(tab)
+            end
+        end
+        equal(view.chapter, key)
+        equal(view.bosses:IsShown(), key == "bosses")
+        equal(view.questHost:IsShown(), key == "quests")
+        equal(view.lower:IsShown(), key == "loot")
+    end
+    assert(view.bosses:IsShown() and not view.questHost:IsShown() and not view.lower:IsShown())
+    chapter("quests")
+    equal(view.quests.ready.strip.title:GetText(), runtime.L.planBefore)
+    local first = view.quests.quests[1]
+    view.quests:choose(first.id)
+    equal(went[1], "quests")
+    equal(went[3], first.id)
+    chapter("loot")
+    local loot = view.details.panels[1]
     equal(loot.rows[1].main:GetText(), "Abomination Chain")
     -- Each item names its boss or other source.
     equal(loot.title:GetText(), runtime.L.activityLootForYou)
@@ -3293,7 +3339,7 @@ do
     equal(env.GameTooltip.link, "item:" .. itemID)
     loot.rows[1].scripts.OnLeave(loot.rows[1])
     -- The hero shows the addon's own picture of the dungeon, one for each...
-    equal(view.heroArt.picture.texture, runtime.Art.addonFile("CoverRazorfenDowns"))
+    equal(view.heroArt.picture.texture, runtime.Art.painting("CoverRazorfenDowns"))
     for key in pairs(runtime.DungeonData.instances) do
         assert(runtime.Art.custom[key], key)
     end
@@ -3312,9 +3358,9 @@ do
     -- Events find the dungeon named in their place, or a zone for their kind.
     local Art = runtime.Art
     equal(Art.eventSubject("dungeon", "Ingresso di Maraudon").dungeonKey, "maraudon")
-    equal(Art.eventSubject("social", "").file, Art.addonFile("GuildFire"))
-    equal(Art.eventSubject("dungeon", "ovunque").file, Art.addonFile("GuildFire"))
-    equal(Art.eventSubject("pvp", "").file, Art.addonFile("RepWarsong"))
+    equal(Art.eventSubject("social", "").file, Art.painting("GuildFire"))
+    equal(Art.eventSubject("dungeon", "ovunque").file, Art.painting("GuildFire"))
+    equal(Art.eventSubject("pvp", "").file, Art.painting("RepWarsong"))
     -- Class emblems replace the initial; an unknown class keeps it.
     local avatar = runtime.Theme.roundAvatar(env.UIParent, 32)
     Art.setPortrait(avatar, 8)
@@ -3322,11 +3368,15 @@ do
     equal(avatar.portrait.texture, "Interface\\Glues\\CharacterCreate\\UI-CharacterCreate-Classes")
     Art.setPortrait(avatar, 99)
     assert(not avatar.portrait:IsShown() and avatar.initial:IsShown())
-    view.lootButton.scripts.OnClick(view.lootButton)
+    -- A piece opens the loot of its boss.
+    loot.rows[1].scripts.OnClick(loot.rows[1])
     equal(went[1], "loot")
     equal(went[2], "razorfenDowns")
-    -- The way through: a token per boss after the route and the enemies, with
-    -- the loot the advice lists; a click opens the guide of that boss.
+    equal(went[3].name, "Glutton")
+    equal(went[4], itemID)
+    -- A token per boss, with the loot the advice lists; a click opens the guide
+    -- of that boss. The way and the enemies have a button each.
+    chapter("bosses")
     local stops, glutton = 0, nil
     for _, cell in ipairs(view.route.cells) do
         if cell:IsShown() then
@@ -3334,14 +3384,16 @@ do
             glutton = cell.stop.name == "Glutton" and cell or glutton
         end
     end
-    equal(stops, #runtime.DungeonRoute.stops("razorfenDowns"))
-    assert(shown(glutton.chip))
-    equal(glutton.chip.label:GetText(), runtime.L.dungeonRouteForYou:format(1))
+    equal(stops, (select(2, runtime.DungeonRoute.stops("razorfenDowns"))))
+    assert(shown(glutton.better))
+    equal(glutton.better.text:GetText(), "1")
     glutton.scripts.OnClick(glutton)
     equal(went[1], "guide")
     equal(went[3], glutton.stop.group)
-    view.route.cells[2].scripts.OnClick(view.route.cells[2])
+    view.mobs.scripts.OnClick(view.mobs)
     equal(went[3], "mobs")
+    view.way.scripts.OnClick(view.way)
+    equal(went[3], "overview")
     -- The path leads back to the list, and across to any other dungeon.
     local path = view:shellPath()
     path[1].open()
@@ -3388,6 +3440,8 @@ do
     journal:arrange(900, 900)
     journal:refresh()
     assert(measured > 0 and measured <= 12)
+    -- What is the character's own is told again once its builds are known.
+    assert(journal.builds and journal.builds == journal.upgrades.builds)
     local groups = runtime.DungeonCatalogue.lootGroups("razorfenDowns").groups
     equal(journal.source, groups[1])
     -- The path lists every source; one opens on its loot.
@@ -3613,7 +3667,7 @@ do
     -- rotation that moves only while it is on screen.
     local Guide, L = runtime.ClassGuide, runtime.L
     local values = {}
-    for spell, rank in pairs(Guide.parse(11, "-50230332123110125511-055")) do
+    for spell, rank in pairs(Guide.parse(11, "050022-5023030212310112501-055")) do
         values[#values + 1] = { spellID = spell, rank = rank }
     end
     local committed = { values = values }
@@ -3650,18 +3704,19 @@ do
         return shownBlocks
     end
     local function open(section)
-        for _, tab in ipairs(view.tabs) do
-            if tab.section == section then
+        for _, tab in ipairs(view.strip.tabs) do
+            if tab.key == section then
                 tab.scripts.OnClick(tab)
             end
         end
-        for _, tab in ipairs(view.tabs) do
-            assert(not tab:IsShown() or tab.marker:IsShown() == (tab.section == section))
+        for _, tab in ipairs(view.strip.tabs) do
+            assert(not tab:IsShown() or tab.marker:IsShown() == (tab.key == section))
         end
     end
-    equal(count("entry"), #view.build.spells)
+    equal(count("entry"), 0)
+    equal(count("mistake"), #view.build.mistakes)
     equal(count("flow"), 1)
-    equal(count("cards"), 1)
+    equal(count("rules"), 1)
     open("talents")
     equal(count("trees"), 1)
     equal(count("entry"), #view.build.why)
@@ -3669,10 +3724,9 @@ do
         view:talentAdvice(view.build.layouts[1], Guide.ranks(11, view.build.layouts[1]), view:ownRanks()),
         L.classGuideSame
     )
-    open("stats")
+    open("gear")
     equal(count("stat"), #Guide.stats(11, view.build.model))
     equal(count("trees"), 0)
-    open("kit")
     assert(view.missing[13455])
     core.platform.api.C_Item.GetItemNameByID = function(id)
         return "Item " .. id
@@ -3680,6 +3734,16 @@ do
     view:itemInfoUpdated(13455)
     assert(not view.missing[13455])
     open("rotation")
+    -- What an ability does is said once: the list has only those out of the order.
+    local ordered, others = {}, 0
+    for _, row in ipairs(view.build.priority) do
+        ordered[row[1]] = true
+    end
+    for _, spell in ipairs(view.build.spells) do
+        others = others + (ordered[spell[1]] and 0 or 1)
+    end
+    equal(count("entry"), #view.build.priority + others)
+    equal(view.blocks.pools.entry[1].about, view.build.spells[2][3])
     local animation = view.player
     local advance = animation.pane.scripts.OnUpdate
     equal(animation.shown, 1)
@@ -3733,12 +3797,8 @@ do
     equal(view.section, "overview")
     for _, build in ipairs(Guide.get(11).builds) do
         view:chooseMode(build.mode)
-        for _, button in ipairs(view.buildButtons) do
-            if button.build == build.id then
-                button.scripts.OnClick(button)
-                break
-            end
-        end
+        view:chooseBuild(build.id)
+        equal(view.name:GetText(), build.name)
         equal(view.build.id, build.id)
         for section in pairs(L.classGuideSections) do
             if section ~= "versus" or build.mode == "pvp" then
@@ -3746,6 +3806,31 @@ do
             end
         end
     end
+    -- The words about the mouse are there only when an ability of the order has
+    -- a description: none has in Fury against players.
+    local function hinted(page)
+        for _, line in ipairs(page.blocks.pools.text) do
+            if line:IsShown() and line:GetText() == L.classGuideAboutHint then
+                return true
+            end
+        end
+        return false
+    end
+    view:open("rotation", "feralBear")
+    assert(hinted(view))
+    core.roster.members.druid.classID = 1
+    local fury = runtime.ClassGuideView.new(core, frame, frame)
+    fury.pane:SetSize(900, 700)
+    fury:refresh()
+    fury:arrange(900, 700)
+    fury:open("rotation", "pvpWarriorFury")
+    equal(fury.build.id, "pvpWarriorFury")
+    assert(not hinted(fury))
+    -- "Avanti" of the two rotations is not to be found by the tests that follow.
+    for _, page in ipairs({ view, fury }) do
+        page:choose("overview")
+    end
+    core.roster.members.druid.classID = 11
     -- Missioni: every class, race and way draws, also in a small window; the
     -- page follows the journal and opens the quest Home asks for.
     local done = {}
@@ -3791,19 +3876,36 @@ do
     done[27], done[28] = true, "active"
     page:openQuest(30)
     equal(page:currentQuest().reading.current, 2)
-    equal(page.questCount:GetText(), L.classQuestSummary:format(0, #page.quests))
-    local card = page.blocks.pools.questNow[1]
-    equal(card.name:GetText(), "Trial of the Lake")
+    equal(page.caption:GetText(), L.classQuestSummary:format(0, #page.quests))
+    -- The step to do now is open, with its map; the others are a line.
+    local steps = page.blocks.pools.questStep
+    local function onlyOpen(index)
+        for number = 1, page.blocks.used.questStep do
+            local step = steps[number]
+            equal(step.open, number == index)
+            equal(step:GetHeight() > 44, step.open)
+            equal(step.map ~= nil and step.map.pane:IsShown(), step.open)
+        end
+    end
+    page:chooseQuest(page.quest)
+    onlyOpen(2)
+    equal(steps[2].name:GetText(), "Trial of the Lake")
     done[28] = true
     page:refresh()
-    equal(card.name:GetText(), "Trial of the Sea Lion")
-    -- A step done opens with a click and closes with another.
-    local first = page.blocks.pools.questStep[1]
-    local closed = first:GetHeight()
-    first.scripts.OnClick(first)
-    assert(first:GetHeight() > closed)
-    first.scripts.OnClick(first)
-    equal(first:GetHeight(), closed)
+    onlyOpen(3)
+    equal(steps[3].name:GetText(), "Trial of the Sea Lion")
+    -- A click opens another step with its map in place of the open one, a
+    -- second click closes it.
+    steps[1].scripts.OnClick(steps[1])
+    onlyOpen(1)
+    equal(page.questMapPane, steps[1].map)
+    assert(not steps[1].go:IsShown())
+    steps[1].scripts.OnClick(steps[1])
+    onlyOpen(0)
+    steps[3].scripts.OnClick(steps[3])
+    onlyOpen(3)
+    equal(page.questOpen, nil)
+    assert(steps[3].go:IsShown())
     -- A name in a sentence, a number of the map and its row open the same place.
     page:openQuest(81924)
     local step, opened = page.blocks.pools.questStep[1], nil
@@ -3832,15 +3934,44 @@ do
         equal(opened[2], 61.3)
     end
     runtime.WorldMap.open = openMap
-    -- The map turns to the other steps.
-    page:openQuest(30)
-    local head = page.blocks.pools.questMapSteps[1]
-    equal(head.title:GetText(), L.classQuestMapStep:format(3, 4))
-    head.before.scripts.OnClick(head.before)
-    equal(head.title:GetText(), L.classQuestMapStep:format(2, 4))
+    -- A quest asked for by another page opens on its step.
+    page:openQuest(27)
+    onlyOpen(1)
+    equal(page.scroll:GetVerticalScroll(), 0)
+    -- With many steps done, a long one opens on the step to do now, under the
+    -- last done one; a new layout leaves the page where the player moved it.
+    local long = page.quests[1]
+    for _, row in ipairs(page.quests) do
+        long = #row.steps > #long.steps and row or long
+    end
+    assert(#long.steps >= 4)
+    page.scroll:SetHeight(200)
+    for index = 1, #long.steps - 1 do
+        done[long.reading.states[index].quest] = true
+    end
+    page:showQuests()
+    page:chooseQuest(long.chain.id)
+    onlyOpen(#long.steps)
+    equal(page.scroll:GetVerticalScroll(), steps[#long.steps].top - 50)
+    page.scroll:SetVerticalScroll(10)
+    page:layoutPanel()
+    equal(page.scroll:GetVerticalScroll(), 10)
+    for index = 1, #long.steps - 1 do
+        done[long.reading.states[index].quest] = nil
+    end
+    page:openQuest(27)
+    -- The rewards are pictures: what the page says of them is in the tooltip.
+    local pictures = 0
+    for _, icon in ipairs(page.questStripUp.icons) do
+        if icon:IsShown() then
+            pictures = pictures + 1
+            assert(icon.itemNote or icon.said and icon.lines[1])
+        end
+    end
+    equal(pictures, #runtime.ClassGuideQuests.rewards(page:currentQuest().chain, 6))
     page:openShellTab()
     assert(page.strip:IsShown() and not page.head:IsShown() and not page.list:IsShown())
-    assert(not page.questCount:IsShown())
+    assert(page.builds:IsShown() and page.name:GetText() == page.build.name)
 end
 do
     -- The guide on screen follows the level and the talents of the player until
@@ -3907,7 +4038,7 @@ do
     view:refresh()
     equal(view.build.id, "feralCat")
     -- Expertise after a piece was put on.
-    view:choose("stats")
+    view:choose("gear")
     local function now()
         for _, entry in ipairs(view.blocks.pools.entry) do
             if entry:IsShown() and entry.name:GetText() == L.upgradeStats.expertise then
@@ -3937,7 +4068,7 @@ do
     assert(named("Pozione") and not named(L.classGuideItemLoading))
 end
 do
-    -- A class quest with work in several zones: the card and the map follow the
+    -- A class quest with work in several zones: the map follows the
     -- objective still to do, where the map button leads.
     local L = runtime.L
     local objectives, marked = {}, nil
@@ -3987,10 +4118,6 @@ do
     page:openQuest(1712)
     local function leads(goal, onMap)
         page:refresh()
-        equal(
-            page.blocks.pools.questNow[1].where:GetText(),
-            L.classQuestNowText.active[1]:format("Zona " .. goal)
-        )
         equal(page.questMapPane.marks[1].place.map, onMap or goal)
         if not marked then
             equal(runtime.Navigation.questPlace(platform, 1712).map, goal)
@@ -4125,33 +4252,74 @@ do
     equal(page.cards[1].title:GetText(), "Timbermaw Hold")
     equal(page.cards[1].count:GetText(), runtime.HomeAdvice.standingName(3))
     equal(page.cards[1].data.fraction, 2 / 3)
-    -- A step that waits says only what is missing: neither a level already
-    -- reached nor "0 punti" when just the quests for a group are left.
-    local Reputation, chapter = runtime.ReputationGuide, page.guide
-    local function stepMetas(id, level, rank, completed)
-        local context = { level = level, skills = {}, completed = completed }
-        local row = { rank = rank, standing = Reputation.floors[rank] }
-        chapter:draw(Reputation.status(Reputation.faction(id), row, context), context)
-        local metas = {}
-        for index = 1, #Reputation.faction(id).steps do
-            metas[index] = chapter.steps.rows[index].meta:GetText()
+    -- One road: the stage of now is open with what gives points and how many
+    -- are left, the stages behind are one line and the later ones a click away.
+    local Reputation, guide = runtime.ReputationGuide, page.guide
+    local L, rankName = runtime.L, runtime.HomeAdvice.standingName
+    local function visible(name, field)
+        local texts = {}
+        local pool = (guide.road.pools[name] or {})
+        for _, block in ipairs(pool) do
+            if block.visible then
+                texts[#texts + 1] = (field and block[field] or block):GetText() or ""
+            end
         end
-        return metas
+        return table.concat(texts, "\n")
     end
-    local alone = {}
-    for _, quest in ipairs(runtime.ReputationJourney.get(59).quests) do
-        alone[quest.id or 0] = not quest.group
+    local function sources(field)
+        local texts = {}
+        for _, row in ipairs(guide.road.pools.stage[1].blocks.pools.source) do
+            texts[#texts + 1] = row.visible and row[field]:GetText() or nil
+        end
+        return table.concat(texts, "\n")
     end
-    local metas = stepMetas(59, 60, 5, function(quest)
-        return alone[quest] == true
-    end)
-    local from = runtime.L.reputationStepFrom:format(runtime.HomeAdvice.standingName(6))
-    equal(metas[1], runtime.L.reputationOnce)
-    assert(metas[4]:find(from, 1, true) and not metas[4]:find("livello", 1, true))
-    metas = stepMetas(59, 50, 6, function() end)
-    assert(
-        metas[4]:find(runtime.L.reputationStepLevel:format(60), 1, true) and not metas[4]:find(from, 1, true)
-    )
+    local function road(id, level, rank, missing, completed)
+        local now = { level = level, skills = {}, completed = completed }
+        local row = { rank = rank, standing = Reputation.floors[rank + 1] - missing }
+        guide:draw(Reputation.status(Reputation.faction(id), row, now), now)
+    end
+    guide:show("climb")
+    road(576, 60, 6, 500)
+    equal(guide.standing.rank:GetText(), rankName(6))
+    equal(guide.standing.missing:GetText(), L.reputationMissing:format("500", rankName(7)))
+    equal(visible("past", "title"), L.reputationPhaseRange:format(rankName(3), rankName(5)))
+    equal(visible("stage", "title"), L.reputationPhaseRange:format(rankName(6), rankName(7)))
+    equal(visible("fold", "title"), L.reputationPhaseRange:format(rankName(7), rankName(8)))
+    assert(sources("left"):find(L.reputationTimesShort:format("100"), 1, true))
+    road(576, 60, 6, 1)
+    assert(sources("left"):find(L.reputationTimesShortOne, 1, true))
+    -- A source opens in its place, and closes at a second click.
+    local function texts()
+        local pool, total = guide.road.pools.stage[1].blocks.pools.text, 0
+        for _, text in ipairs(pool) do
+            total = total + (text.visible and 1 or 0)
+        end
+        return total
+    end
+    local before = texts()
+    local rows = guide.road.pools.stage[1].blocks.pools.source
+    rows[#rows].scripts.OnClick(rows[#rows])
+    assert(texts() > before)
+    rows[#rows].scripts.OnClick(rows[#rows])
+    equal(texts(), before)
+    local later = guide.road.pools.fold[1]
+    later.scripts.OnClick(later)
+    assert(visible("source", "name") ~= "")
+    -- At Exalted everything is behind; a reputation that starts at Neutral does
+    -- not speak of the standings under it.
+    local all = { level = 60, skills = {} }
+    guide:draw(Reputation.status(Reputation.faction(470), { rank = 8, standing = 42000 }, all), all)
+    equal(visible("past", "title"), L.reputationPhaseRange:format(rankName(4), rankName(8)))
+    equal(visible("stage", "title"), "")
+    equal(visible("fold", "title"), "")
+    for _, faction in ipairs(Reputation.factions) do
+        for rank = 1, 7 do
+            for _, chapter in ipairs({ "climb", "quests", "rewards" }) do
+                guide.chapter = chapter
+                road(faction.id, 60, rank, 1)
+            end
+        end
+    end
     -- The card of a reward speaks of the version on show, not of the one the
     -- character can already use.
     local rewards, faction, reward = page.rewardsPage, Reputation.faction(889), nil
@@ -4218,12 +4386,13 @@ do
         table.concat(railItems, ","),
         table.concat({
             runtime.L.overview,
+            -- Level 24: Percorso BIS comes at 56.
             names.equipment,
             names.class,
             names.professions,
-            names.reputations,
             names.quests,
             names.dungeons,
+            names.reputations,
             names.discoveries,
             names.help,
             names.crafting,
@@ -4232,8 +4401,9 @@ do
             names.guild,
         }, ",")
     )
-    -- Narrow until the player asks; the names come with the wide menu, which
-    -- a small window does not have room for.
+    -- Who had the addon before keeps the narrow menu until they ask; the names
+    -- come with the wide one, which a small window does not have room for.
+    mainUi.core.settings.railWide = nil
     window:SetSize(1120, 720)
     tick()
     local toggle, helpItem = mainUi.railToggle, mainUi.railItems.dungeons
@@ -4313,10 +4483,17 @@ do
     events.scripts.OnClick(events)
     equal(mainUi.heading:GetText(), runtime.L.navigationNames.events)
     assert(shown(tournamentsTab) and not shown(admin))
-    -- A rail group reopens on its last tab.
     tournamentsTab.scripts.OnClick(tournamentsTab)
     overview.scripts.OnClick(overview)
     assert(overview.marker:IsShown() and not shown(mainUi.tabStrip))
+    -- With a number, the event of today, it opens the page that counts it.
+    equal(mainUi.pageCounts.calendar, 1)
+    events.scripts.OnClick(events)
+    equal(mainUi.page, "calendar")
+    -- Without one it reopens on its last tab.
+    tournamentsTab.scripts.OnClick(tournamentsTab)
+    overview.scripts.OnClick(overview)
+    mainUi.pageCounts = {}
     events.scripts.OnClick(events)
     equal(mainUi.page, "tournaments")
     -- Scoperte opens on the special items every time; a link to a running
@@ -4335,7 +4512,7 @@ do
     discoveries.scripts.OnClick(discoveries)
     equal(mainUi.page, "collection")
     runtime.WorldEvents.active = runningEvents
-    -- The last bag worth having is in the bags: its filter goes, not the list.
+    -- The last bag worth having is in the bags: its title goes, not the list.
     local collection, activities = mainUi.collection, mainUi.core.activities
     local readActivities = rawget(activities, "snapshot")
     local bags, kept = {}, {}
@@ -4349,13 +4526,18 @@ do
         activities.snapshot = function()
             return { collection = rows }
         end
-        if rows == bags then
-            collection:choose("todo", "bag")
-        else
-            collection:refresh()
-        end
+        collection:choose("todo")
         assert(shown(collection.listRows[1]) and not shown(collection.empty))
-        assert(shown(collection.kinds.buttons[collection.kinds.current]))
+        local titles = {}
+        for _, title in ipairs(collection.kindRows) do
+            titles[#titles + 1] = shown(title) and title.name:GetText() or nil
+        end
+        table.sort(titles)
+        local kindNames = runtime.L.specialKindNames
+        equal(
+            table.concat(titles, " "),
+            rows == bags and kindNames.bag .. " " .. kindNames.toy or kindNames.toy
+        )
     end
     activities.snapshot = readActivities
     collection:refresh(true)
@@ -4377,7 +4559,8 @@ do
         for index = 1, 70 do
             many[index] = { name = "Pagina " .. index, detail = "", page = "overview" }
         end
-        return { items = {}, recipes = {}, members = {}, pages = many, count = #many }
+        local order = runtime.SearchIndex.kinds
+        return { items = {}, recipes = {}, members = {}, pages = many, count = #many, order = order }
     end
     search:draw()
     local searchMore = search.sections.pages.more
@@ -4518,8 +4701,11 @@ do
     assert(not (mainUi.toasts[2] and mainUi.toasts[2]:IsShown()), "one sample at a time")
     sample.close.scripts.OnClick()
     assert(not sample:IsShown())
-    -- The notice sound is on by default; the race sounds keep what they were.
-    assert(inbox.sound.control:GetChecked() and not inbox.raceSounds.control:GetChecked())
+    -- The sounds are chosen on their own page.
+    click(inbox.soundsButton)
+    equal(mainUi.page, "sounds")
+    click(optionsLink)
+    equal(mainUi.page, "notificationSettings")
     settings.noticePreferences.place, settings.noticePreferences.scale = nil, nil
     equal(inbox.duration.control.selected, 5)
     click(inbox.duration.control.buttons[12])
@@ -4766,8 +4952,9 @@ do
             }) do
                 expected[#expected + 1] = "PM " .. slot .. " | not_captured"
             end
-            -- Later lines add PROF-01, POINTS-01, BG-AUTO-01 and the farming and
-            -- local test summaries; compare only the lines this check owns.
+            -- Later lines add PROF-01, POINTS-01, BG-AUTO-01, WHEEL-01 and the
+            -- farming and local test summaries; compare only the lines this
+            -- check owns.
             local personal = reports[index]:sub(boundary + 1)
             local farming = assert(personal:find("\nFARMING | ", 1, true))
             assert(personal:find("\nCOLLAUDO_LOCALE | ", farming, true))
@@ -4778,6 +4965,7 @@ do
                     not line:find("^PROF%-01 |")
                     and not line:find("^POINTS%-01 |")
                     and not line:find("^BG%-AUTO%-01 |")
+                    and not line:find("^WHEEL%-01 |")
                 then
                     owned[#owned + 1] = line
                 end

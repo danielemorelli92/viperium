@@ -11,7 +11,8 @@ run:
 
 The first gives the items and what kind of source they have, the second how to
 get each one: ItemSourceData.lua. Only facts are read: IDs, names, levels,
-stats, places, chances and prices. Nothing is executed.
+stats, places, chances and prices. Nothing is executed. Then run
+extend_world_gear.py, which adds the pieces of the low levels this database lacks.
 """
 
 import collections
@@ -31,14 +32,23 @@ SLOTS = {
 }
 # Letter of each stat, as Viperium/WorldGear.lua reads them.
 STATS = {
-    0: "a", 1: "b", 2: "c", 3: "d", 4: "e", 5: "f", 13: "g", 14: "h", 15: "u", 17: "i", 18: "j", 19: "k",
+    0: "a", 1: "b", 2: "c", 3: "d", 4: "e", 5: "f",
+    # Damage of one school, piercing of the spells, damage of the blows.
+    6: "A", 7: "F", 8: "R", 9: "H", 10: "N", 11: "S", 12: "P", 37: "D", 13: "g", 14: "h", 15: "u", 17: "i", 18: "j", 19: "k",
     21: "l", 22: "m", 23: "n", 24: "o", 25: "p", 26: "q", 27: "r", 28: "r", 31: "s",
 }
 PROFESSIONS = {1: 171, 2: 164, 3: 333, 4: 202, 8: 165, 11: 197}
 # Raids that are not open yet: Blackwing Lair, Zul'Gurub, Ruins and Temple of
 # Ahn'Qiraj, Naxxramas.
 CLOSED = {2677, 1977, 3429, 3428, 3456}
+# Quests before a quest where the database closes a circle: as in
+# catalogues/zone_quests.json, all of them needed.
+BEFORE = {95183: [95424, 95425], 95427: [95601, 95602]}
 OFF_HAND = 3
+# Crafted pieces whose recipe nobody can learn: no list names it, nor did Classic.
+UNLEARNABLE = {7925, 9718, 12764, 12769, 12772, 12795, 12802, 15141}
+# A boss reported by one player at 0% for a piece that only Pix Xizzix sells.
+NOT_DROPPED = {(272403, 250076)}
 
 
 def loot():
@@ -114,6 +124,9 @@ OLD_RANKS = re.compile(
 # to one above: for the seven pieces without a list of creatures.
 BELOW, ABOVE = 3, 1
 SPARSE = 5
+# The first zones of the Alliance: no place to send a Horde character of level 10.
+# Dun Morogh, Elwynn Forest, Loch Modan, Westfall, Teldrassil and Darkshore.
+ALLIANCE_LANDS = {1426, 1429, 1432, 1436, 1438, 1439}
 # Places are packed in characters of this alphabet, as in GatheringSpots.lua:
 # three for one on a grid of 512 by 512; two on a grid of 50 by 50, as fine as
 # ForeverDB is, for the enemies of random drops.
@@ -129,10 +142,15 @@ def cells(points, grid):
 class HowTo:
     """How to get each item, from the tables of ForeverDB."""
 
+    shops = 2
+
     def __init__(self, folder, names):
         self.lua, self.names = lua_reader(), names
         text = (ROOT / "ViperiumDB" / "RecipeSourceData.lua").read_text(encoding="utf-8")
         self.patterns = dict(re.findall(r"^(\d+);(\S+)$", text, re.M))
+        text = (ROOT / "ViperiumDB" / "TrainerRecipes.lua").read_text(encoding="utf-8")
+        # The rank that lets learn a recipe: for some ForeverDB has the one where it turns yellow.
+        self.trained = {int(spell): rank for spell, rank in re.findall(r"\{ (\d+), (\d+), \d+, \d+, \d+, ", text)}
         self.tables = {}
         for file in sorted(folder.glob("ForeverDB*.lua")):
             rows = None
@@ -293,6 +311,8 @@ class HowTo:
 
             anyone = [value for value in self.lua.listed(extra.get(3)) if value > 0 and open_to_horde(value)]
             every = [value for value in self.lua.listed(extra.get(4)) if value > 0 and open_to_horde(value)]
+            if number in BEFORE:
+                anyone, every = [], BEFORE[number]
             before = "|" + ".".join(map(str, anyone)) if anyone else ".".join(map(str, every))
             self.quests[number] = f"{row.get(3) or 0};{before};{row[1]}"
             waiting.extend(anyone + every)
@@ -329,7 +349,8 @@ class HowTo:
                     self.mark("d", int(source))
         for item in row.get("re") or {}:
             self.things[f"m{item}"] = f"{self.get('item', item)[1]};"
-        return f"c{spell}:{row['l']}:{patterns}:{'t' if row.get('t') else ''}:{reagents}"
+        rank = self.trained.get(spell, row["l"])
+        return f"c{spell}:{rank}:{patterns}:{'t' if row.get('t') else ''}:{reagents}"
 
     def add(self, item, codes, slot):
         """The line of an item: `codes` are its sources in WorldGearData."""
@@ -355,7 +376,7 @@ class HowTo:
                     self.crowd.add(npc)
                     for area, points in self.places(f"c{npc}").items():
                         # A few stand on a map of a whole continent.
-                        if area in self.zones:
+                        if area in self.zones and area not in ALLIANCE_LANDS:
                             maps[area] += len(points)
             most = sorted(maps.items(), key=lambda row: (-row[1], row[0]))[:3]
             # Not a zone with a handful of them beside a full one.
@@ -386,7 +407,7 @@ class HowTo:
             if code[0] == "q":
                 self.quest(int(code[1:].split("@")[0]))
         if letters & {"v", "r", "p"}:
-            for npc in self.merchants(number)[:2]:
+            for npc in self.merchants(number)[: self.shops]:
                 self.creature(npc)
                 facts.append(f"v{npc}:{self.price(npc, number)}")
         if letters & {"c", "b"}:
@@ -495,6 +516,8 @@ def main():
             continue
         # The names of the random pieces "of the Champion" and "Warlord's Axe" are
         # not of rank gear.
+        if item["id"] in UNLEARNABLE:
+            continue
         rank_gear = item.get("bindType") == 1
         if rank_gear and (OLD_RANKS.match(item["name"]) and not how.merchants(item["id"])):
             continue
@@ -514,6 +537,8 @@ def main():
             value = row[kind]
             zone = value.get("zoneId") or 0
             if ALLIANCE in (value.get("faction"), value.get("factionId")) or zone in CLOSED:
+                continue
+            if (item["id"], value.get("npcId")) in NOT_DROPPED:
                 continue
             place = f"@{zone}" if zone > 0 else ""
             if kind == "quest":

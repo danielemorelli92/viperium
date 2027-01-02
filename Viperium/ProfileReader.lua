@@ -252,6 +252,14 @@ local function readTalent(platform, configID, nodeID, branches, inactive)
     }
 end
 
+-- Talents begin at level 10, a little earlier with ranks of the Legacy tree.
+-- Until then the build is known, the plain one of the class, whatever the
+-- client says of it: no specialization, one without an ID, no configuration.
+local FIRST_TALENT = 10
+local function untrained(platform)
+    return addon.isInteger(platform:read(platform.api.UnitLevel, "player"), 1, FIRST_TALENT - 1)
+end
+
 local function talentIdentity(platform)
     local specs, traits = platform.api.C_SpecializationInfo, platform.api.C_Traits
     if not specs or not traits then
@@ -261,29 +269,33 @@ local function talentIdentity(platform)
     if not addon.isInteger(group, 1, 2) then
         return nil, "unknown-group"
     end
+    local plain = untrained(platform)
     local configID = traitID(platform:read(specs.GetCombatConfigIDForSpecGroup, group))
-    if not configID then
+    if configID then
+        local staged = platform:read(traits.ConfigHasStagedChanges, configID)
+        if staged ~= false then
+            return nil, staged == true and "staged" or "unknown-staged"
+        end
+    elseif not plain then
         return nil, "unknown-config"
-    end
-    local staged = platform:read(traits.ConfigHasStagedChanges, configID)
-    if staged ~= false then
-        return nil, staged == true and "staged" or "unknown-staged"
     end
     local ok, index = pcall(specs.GetSpecialization)
     if not ok or not readable(platform, index) then
         return nil, "unknown-specialization"
     end
-    local specialization
-    if index ~= nil then
-        if not addon.isInteger(index, 1, 32) then
-            return nil, "unknown-specialization"
-        end
-        specialization = traitID(platform:read(specs.GetSpecializationInfo, index))
-        if not specialization then
-            return nil, "unknown-specialization"
-        end
+    local specialization = addon.isInteger(index, 1, 32)
+            and traitID(platform:read(specs.GetSpecializationInfo, index))
+        or nil
+    if index ~= nil and not specialization and not plain then
+        return nil, "unknown-specialization"
     end
-    return { group = group, configID = configID, index = index, specialization = specialization }
+    return {
+        group = group,
+        configID = configID,
+        index = index,
+        specialization = specialization,
+        plain = plain,
+    }
 end
 
 local function sameIdentity(a, b)
@@ -351,12 +363,17 @@ local function sameTalents(rows, confirmed)
     return true
 end
 
+local function identityTalents(platform, identity)
+    local rows = identity.configID and captureTalents(platform, identity.configID)
+    return rows or identity.plain and {} or nil
+end
+
 function ProfileReader.talents(platform, observedAt)
     local identity, reason = talentIdentity(platform)
     if not identity then
         return nil, reason
     end
-    local rows = captureTalents(platform, identity.configID)
+    local rows = identityTalents(platform, identity)
     if not rows then
         return nil, "incomplete"
     end
@@ -365,14 +382,14 @@ function ProfileReader.talents(platform, observedAt)
     end
     -- The API has no verified generation counter. A second bounded read detects
     -- committed rank/entry changes even when the configuration ID stays the same.
-    local confirmed = captureTalents(platform, identity.configID)
+    local confirmed = identityTalents(platform, identity)
     if not confirmed or #rows ~= #confirmed then
         return nil, "incomplete"
     end
     if not sameIdentity(identity, talentIdentity(platform)) or not sameTalents(rows, confirmed) then
         return nil, "changed"
     end
-    local status = identity.specialization and "committed" or "unknown-specialization"
+    local status = (identity.specialization or identity.plain) and "committed" or "unknown-specialization"
     return {
         group = identity.group,
         configID = identity.configID,
@@ -464,6 +481,10 @@ function ProfileReader.combat(platform, observedAt, previous)
         preferred = previous.preferred,
         preferredRoles = previous.preferredRoles,
         runs = previous.runs,
+        bags = previous.bags,
+        gear = previous.gear,
+        entry = previous.entry,
+        waits = previous.waits,
         primary = primary,
         specialization = specialization,
         professionSpecs = next(professionSpecs) and professionSpecs or nil,
@@ -491,7 +512,7 @@ function ProfileReader.build(platform, observedAt, previous)
     then
         return nil, nil, "changed"
     end
-    if status ~= "committed" or not combat or not combat.role then
+    if status ~= "committed" or not combat or not (combat.role or before.plain) then
         return talents, combat, status == "committed" and "incomplete-combat" or status
     end
     return talents, combat, "committed"

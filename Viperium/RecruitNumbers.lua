@@ -2,7 +2,7 @@ local _, addon = ...
 local L, Theme, Widgets, Date = addon.L, addon.Theme, addon.Widgets, addon.CalendarDate
 local colors = Theme.colors
 -- The numbers of one campaign, on now or over: what was sent, who answered, was
--- invited and came, then text by text, zone by zone and who took part. Who takes
+-- invited and came, then text by text, how it ended, zone by zone and who took part. Who takes
 -- part is in order of name: this is no ranking.
 local Numbers = {}
 Numbers.__index = Numbers
@@ -12,16 +12,7 @@ addon.RecruitNumbers = Numbers
 local ENOUGH = 10
 local TILE, ROW, GAP = 84, 34, 32
 
-local function line(parent, style, color)
-    local text = Theme.text(parent, style, color)
-    text:SetWordWrap(false)
-    return text
-end
-
-local function plural(forms, count)
-    return (count == 1 and forms[1] or forms[2]):format(count)
-end
-Numbers.plural = plural
+local line = Theme.textLine
 
 --- `count` over ten messages, with one decimal: "1,5 ogni 10 messaggi".
 function Numbers.rate(count, sent)
@@ -49,7 +40,8 @@ function Numbers.hour(at)
 end
 
 function Numbers.new(core, parent)
-    local self = setmetatable({ core = core, tiles = {}, texts = {}, zones = {}, people = {} }, Numbers)
+    local self =
+        setmetatable({ core = core, tiles = {}, texts = {}, outcomes = {}, zones = {}, people = {} }, Numbers)
     self.scroll = Widgets.scrollFrame(parent)
     self.scroll:ClearAllPoints()
     self.scroll:SetPoint("TOPLEFT")
@@ -58,7 +50,7 @@ function Numbers.new(core, parent)
     for index, name in ipairs(L.recruit.tiles) do
         local tile = CreateFrame("Frame", nil, content)
         tile:SetHeight(TILE)
-        Theme.rectangle(tile, colors.surface):SetAllPoints()
+        Theme.roundGround(tile, colors.surface)
         tile.value = line(tile, "banner", colors.goldBright)
         tile.value:SetPoint("TOPLEFT", 14, -8)
         tile.name = line(tile, "body", colors.text)
@@ -73,6 +65,7 @@ function Numbers.new(core, parent)
     self.titles = {}
     for key, text in pairs({
         texts = L.recruit.byText,
+        outcomes = L.recruit.byOutcome,
         zones = L.recruit.byZone,
         people = L.recruit.byPerson,
     }) do
@@ -134,6 +127,23 @@ local function setBars(self, list, rows)
     end
 end
 
+--- What became of who answered. What nobody told this client is a row too, or the sum
+--- would not be the answers.
+function Numbers.outcomeRows(counts, totals)
+    local rows, known = {}, 0
+    counts.entered = math.max(counts.entered, totals.entered)
+    for _, key in ipairs({ "entered", "again", "running", "waiting", "silent", "refused" }) do
+        known = known + counts[key]
+        if counts[key] > 0 or key ~= "running" and key ~= "waiting" then
+            rows[#rows + 1] = { name = L.recruit.outcomes[key], count = counts[key] }
+        end
+    end
+    if totals.replies > known then
+        rows[#rows + 1] = { name = L.recruit.outcomes.unknown, count = totals.replies - known }
+    end
+    return rows
+end
+
 local personFields = { "sent", "replies", "invited", "entered" }
 
 local function personRow(self, index)
@@ -163,7 +173,7 @@ function Numbers:show(campaign, live)
     self.data = totals
     local sent = totals.sent
     local figures = {
-        { sent, plural(texts.tileZones, #totals.zones) },
+        { sent, Widgets.counted(texts.tileZones, #totals.zones) },
         { totals.replies, Numbers.rate(totals.replies, sent) or texts.tileFew },
         { totals.invited, "" },
         { totals.entered, totals.stayed and texts.tileStayed:format(totals.stayed) or "" },
@@ -180,6 +190,9 @@ function Numbers:show(campaign, live)
     end
     setBars(self, self.texts, rows)
     self.textCount = #rows
+    rows = Numbers.outcomeRows(service:outcomes(campaign), totals)
+    setBars(self, self.outcomes, rows)
+    self.outcomeCount = #rows
     rows = {}
     for index = 1, math.min(12, #totals.zones) do
         local zone = totals.zones[index]
@@ -191,7 +204,7 @@ function Numbers:show(campaign, live)
     local list = service:pastPeople(campaign)
     for index, entry in ipairs(list) do
         local row, person, member = personRow(self, index), entry.person, entry.member
-        Theme.setText(row.name, member and Widgets.display(member.name or member.target) or texts.gone)
+        Theme.setText(row.name, member and Widgets.memberName(member) or texts.gone)
         row.name:SetTextColor(unpack(member and Theme.classColor(member.classID) or colors.muted))
         Theme.setText(row.role, person.recruiter and texts.isRecruiter or texts.isHelper)
         local left = person.left and Numbers.hour(person.left) or live and texts.now or ""
@@ -214,18 +227,9 @@ function Numbers:show(campaign, live)
 end
 
 function Numbers:arrange()
-    local width = self.scroll:GetWidth() or 0
-    if width <= 0 then
+    local width, put = Widgets.layScroll(self.scroll)
+    if not width then
         return
-    end
-    local content = self.scroll.content
-    content:SetWidth(width)
-    local function put(region, x, y, size)
-        region:ClearAllPoints()
-        region:SetPoint("TOPLEFT", content, "TOPLEFT", x, -y)
-        if size then
-            region:SetWidth(size)
-        end
     end
     local columns = width >= 700 and 4 or 2
     local size = math.floor((width - (columns - 1) * 2) / columns)
@@ -253,7 +257,9 @@ function Numbers:arrange()
         return y
     end
     put(self.titles.texts, 0, top)
-    local below = bars(self.texts, self.textCount, 0, top + 26)
+    local below = bars(self.texts, self.textCount, 0, top + 26) + 18
+    put(self.titles.outcomes, 0, below)
+    below = bars(self.outcomes, self.outcomeCount, 0, below + 26)
     local x, y = 0, below + 18
     if columns == 4 then
         x, y = half + GAP, top

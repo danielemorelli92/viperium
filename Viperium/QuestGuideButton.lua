@@ -5,7 +5,7 @@ local L, Theme = addon.L, addon.Theme
 -- quest or a quest of a dungeon. It stands on the client's quest details and,
 -- when World of Tools shows its own on its map, on those: that addon offers
 -- other addons the open quest and a corner of the page (WorldOfToolsAPI,
--- version 1, seen in 1.3.9). Without it only the client's page has the button.
+-- version 1, seen from 1.3.9 to 1.4.2). Without it only the client's page has the button.
 local Button = {}
 addon.QuestGuideButton = Button
 
@@ -56,7 +56,10 @@ function Button:native(id)
     end
     local shown = Button.target(self.ui.core, id) ~= nil
     if shown and not self.nativeButton then
-        self.nativeButton = create(self, details)
+        -- Made outside and put there after: the client's gamepad code follows
+        -- every CreateFrame inside its own windows.
+        self.nativeButton = create(self, self.api.UIParent)
+        self.nativeButton:SetParent(details)
         self.nativeButton:SetPoint("TOPRIGHT", details, "TOPRIGHT", -8, -8)
         self.nativeButton:SetFrameLevel(details:GetFrameLevel() + 20)
     end
@@ -91,6 +94,10 @@ function Button.attach(ui)
     local platform = ui.core.platform
     local api = platform.api
     local self = setmetatable({ ui = ui, api = api }, { __index = Button })
+    -- The client's gamepad navigation reads every button inside its windows.
+    if addon.GameWindows.gamepad(platform) then
+        return self
+    end
     if type(api.hooksecurefunc) == "function" and type(api.QuestMapFrame_ShowQuestDetails) == "function" then
         platform:read(api.hooksecurefunc, "QuestMapFrame_ShowQuestDetails", function(id)
             if not addon.releaseBlocked then

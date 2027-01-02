@@ -100,7 +100,7 @@ local function presentReagents(view, reagents, crafts)
         local missing = stock.have and math.max(0, total - stock.have)
         Theme.setText(row.name, addon.Widgets.display(name))
         Theme.setText(row.count, view:countText(stock.id, total, stock.have, missing))
-        Board.setSource(row, nil, false)
+        Board.setSource(row, nil, nil)
         Theme.stripeRow(row, index)
         row:Show()
     end
@@ -157,7 +157,7 @@ function View:presentEvidence(progress, result, recipes)
     if not addon.isInteger(target, 1, 300) then
         target = skill and addon.isInteger(skill.maximum, 1, 300) and skill.maximum or nil
     end
-    Theme.setText(board.pathBox.meta, target and L.professionPathTarget:format(target) or "")
+    Board.setTarget(board, target)
     Theme.setText(
         board.materialsBox.meta,
         saved and L.professionMaterialsSaved
@@ -241,7 +241,11 @@ function View:presentStep(state, skill)
         self.recipeRow:SetShown(state.fault == true and self.recipeRow:IsShown())
         addon.Widgets.setItem(step, state.item)
         step.itemIcon:SetTexture(state.icon or professionArt[skill.id])
-        if state.place then
+        if state.kind == L.guidamiKinds.learn then
+            -- Who teaches it is said with its place under the title.
+            Theme.setText(step.place, "")
+            self.gather:Hide()
+        elseif state.place then
             Theme.setText(step.place, state.place)
         end
         if self.placeFacts and state.kind ~= L.guidamiKinds.learn then
@@ -259,12 +263,13 @@ function View:presentStep(state, skill)
         step.itemIcon:SetTexture(professionArt[skill.id] or professionArt[356])
     end
     step.itemIcon:Show()
-    Board.setKind(step, state and state.action, state and state.kind)
     for index = 1, math.max(1, #steps, #board.steps + 1) do
         local entry = steps[index]
         local card = index == 1 and step or board.steps[index - 1]
         if entry and not card then
-            card = Board.laterCard(board.frame)
+            card = Board.laterCard(board.frame, function()
+                self:layout()
+            end)
             board.steps[index - 1] = card
         end
         local lines = entry and entry.lines or {}
@@ -275,11 +280,7 @@ function View:presentStep(state, skill)
         if index > 1 then
             card:SetShown(entry ~= nil)
             if entry then
-                Theme.setText(card.number, tostring(index))
-                Theme.setText(card.tag, entry.tag)
-                card.tag:SetTextColor(unpack(Theme.colors[Board.tagColors[entry.kind]] or {}))
-                Theme.setText(card.title, entry.title)
-                Theme.setText(card.place, entry.place or "")
+                Board.setLater(card, index, entry.title, entry.place)
             end
         end
     end

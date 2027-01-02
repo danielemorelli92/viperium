@@ -35,7 +35,7 @@ Choices.much = 2
 -- A small gain at hand comes before a slightly larger one that takes weeks.
 local weights = { now = 1, short = 0.9, long = 0.6, guild = 0.75 }
 local order = { now = 1, short = 2, long = 3, guild = 4 }
-local BOUND = 1
+local BOUND, EPIC = 1, 4
 
 --- Whether the piece can be bought from other players.
 function Choices.tradable(id)
@@ -50,6 +50,11 @@ function Choices.effort(core, id, kind, data)
     if kind == "bags" or kind == "bank" then
         return "now"
     elseif kind == "vendor" then
+        -- Money is not enough for some: a chain of quests, another currency.
+        local cost = addon.PieceCosts.read(core, id, data)
+        if cost then
+            return cost.ready and "now" or "long"
+        end
         -- Without a price it is not sold for money, or nobody saw it yet.
         return addon.ItemSources.unpriced(core, id, data) and "long" or "now"
     elseif kind == "guild" or kind == "artisan" then
@@ -62,6 +67,10 @@ function Choices.effort(core, id, kind, data)
             local log = core.platform.api.C_QuestLog
             if core.platform:read(log and log.ReadyForTurnIn, data.questID) == true then
                 return "now"
+            end
+            local cost = addon.PieceCosts.quest(core, data.questID)
+            if cost and cost.row.effort and not (cost.ready and cost.open) then
+                return cost.row.effort
             end
             local _, count = addon.ItemSources.nextQuest(core.platform, data.questID)
             return count > 3 and "long" or "short"
@@ -79,7 +88,14 @@ function Choices.effort(core, id, kind, data)
     elseif kind == "reputation" then
         return data.state == "ready" and "now" or "long"
     elseif kind == "world" then
-        return Choices.tradable(id) and "short" or "long"
+        if not Choices.tradable(id) then
+            return "long"
+        end
+        -- A purple piece any enemy may drop is there to buy only when somebody
+        -- sells it: until then it is luck. So is one whose colour the client has
+        -- not loaded yet.
+        local rare = data.letter == "w" and (addon.Theme.itemQuality(id) or EPIC) >= EPIC
+        return rare and not (core.prices and core.prices:auction(id)) and "long" or "short"
     elseif kind == "event" then
         return "short"
     end
@@ -144,6 +160,7 @@ function Choices.ways(core, entry)
             data = data,
             who = who,
             choice = choice,
+            raid = addon.GearRoad.raid(data) ~= nil,
             order = #ways,
         }
     end
@@ -173,6 +190,8 @@ function Choices.ways(core, entry)
     table.sort(ways, function(a, b)
         if order[a.effort] ~= order[b.effort] then
             return order[a.effort] < order[b.effort]
+        elseif a.raid ~= b.raid then
+            return b.raid
         end
         return a.order < b.order
     end)
@@ -200,7 +219,7 @@ local function filterOf(ways)
     for _, way in ipairs(ways) do
         if way.kind == "dungeon" then
             filters.dungeon = true
-        elseif way.kind == "quest" then
+        elseif way.kind == "quest" or way.kind == "vendor" and addon.PieceCosts.byChain(way.data) then
             filters.quest = true
         elseif way.effort == "guild" then
             filters.guild = true
@@ -384,12 +403,18 @@ function Choices.pick(list, limit, lead)
     return picked
 end
 
+-- The state of a slot for which the scan has no answer.
+Choices.nothingCompared = "nothingCompared"
+
 local partners = {
     Finger0Slot = "Finger1Slot",
     Finger1Slot = "Finger0Slot",
     Trinket0Slot = "Trinket1Slot",
     Trinket1Slot = "Trinket0Slot",
 }
+-- A piece goes in the place where it gains most: what is found or refused there
+-- was compared with these too.
+local comparedWith = setmetatable({ SecondaryHandSlot = "MainHandSlot" }, { __index = partners })
 
 -- The bar of a slot: the worn piece against the best of the choices. A choice
 -- compared with an owned piece that is not on counts from the worn one.
@@ -448,7 +473,8 @@ local function judgeStronger(model, worth)
 end
 
 -- The pieces to put on now, by slot, and whether a choice of the scan says
--- nothing new beside them: it is one of them, or it is already on.
+-- nothing new beside them: it is one of them, or it is already on. A row kept
+-- while the scan reads again may be the piece just put on.
 local function readyPieces(wear, worn, pieces)
     local ready = {}
     for _, row in ipairs(wear or {}) do
@@ -464,28 +490,33 @@ local function readyPieces(wear, worn, pieces)
                     return true
                 end
             end
-            return Choices.same(worn[choice.slot], choice)
+            return addon.Upgrade.sameItem(worn[choice.slot], choice)
+                or not choice.owned and addon.Upgrade.isWorn(choice, worn)
         end
 end
 
---- The page: { slots = { { slot, worn, choices, level, wear } }, bySlot, ready,
---- much, little, fine, dungeons }. `rows` are the rows of the scan, `worn` the
---- worn equipment by slot, `states` what the scan says of a slot without gains,
+--- The page: { slots = { { slot, worn, choices, level, wear, silent } }, bySlot,
+--- ready, much, little, fine, dungeons }. `rows` are the rows of the scan, `worn`
+--- the worn equipment by slot, `states` what the scan says of a slot without gains,
 --- `pieces` the best ones of the build, `worth` what each worn ring and
 --- trinket adds by itself, `wear` the pieces of the bags to put on now
 --- (OwnedGear.toWear): each is the first choice of its slot, its `wear`, and
 --- such a slot counts as `ready` alone.
 function Choices.build(core, rows, worn, states, pieces, worth, wear)
-    local pools, seen = {}, {}
+    local pools, seen, gains = {}, {}, {}
     local ready, known = readyPieces(wear, worn, pieces)
     for _, entry in ipairs(rows) do
         local choice = not entry.section and Choices.read(core, entry, pieces)
-        if choice and choice.slot and not known(choice) then
-            local key = choice.slot .. ":" .. tostring(choice.link or choice.id)
+        local slot = choice and choice.slot
+        if slot then
+            gains[slot] = true
+        end
+        if slot and not known(choice) then
+            local key = slot .. ":" .. tostring(choice.link or choice.id)
             if not seen[key] then
                 seen[key] = true
-                pools[choice.slot] = pools[choice.slot] or {}
-                table.insert(pools[choice.slot], choice)
+                pools[slot] = pools[slot] or {}
+                table.insert(pools[slot], choice)
             end
         end
     end
@@ -497,9 +528,15 @@ function Choices.build(core, rows, worn, states, pieces, worth, wear)
     if pools.bags then
         slots[#slots + 1] = "bags"
     end
+    -- Without a piece to compare (a low level, a build the client does not tell yet)
+    -- the worn one is not called good.
+    local function answered(slot)
+        return gains[slot] or ready[slot] or not states or states[slot] ~= Choices.nothingCompared
+    end
     for _, slot in ipairs(slots) do
-        local piece = worn[slot]
+        local piece, other = worn[slot], comparedWith[slot]
         local row = { slot = slot, worn = piece, all = pools[slot] or {}, state = states and states[slot] }
+        row.silent = not answered(slot) and not (other and answered(other))
         row.wear = ready[slot]
         if row.wear then
             table.insert(row.all, 1, row.wear)
@@ -515,7 +552,7 @@ function Choices.build(core, rows, worn, states, pieces, worth, wear)
             row.level = (gain >= Choices.much or not piece) and "much" or "little"
             local count = row.wear and "ready" or row.level
             model[count] = model[count] + 1
-        elseif piece and row.state ~= "rewardComparisonIncomplete" then
+        elseif piece and row.state ~= "rewardComparisonIncomplete" and not row.silent then
             row.level, row.quality = "fine", 1
             model.fine = model.fine + 1
         end

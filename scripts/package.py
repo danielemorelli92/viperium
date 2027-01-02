@@ -6,6 +6,8 @@ the desktop app accepts up to 0.2.9. Viperium-X.Y.Z-split.zip has the folders
 Viperium and ViperiumDB, as in this repository."""
 from pathlib import Path
 import argparse
+import base64
+import json
 import os
 import re
 import tempfile
@@ -16,9 +18,15 @@ TOC = "Viperium.toc"
 DATA = "ViperiumDB"
 CONTENTS = "Contents.lua"
 APP = "App.lua"
+# The guides for the desktop app, from its own copy. No TOC names the file, so the
+# game does not load it.
+GUIDES = "AppGuides.lua"
+APP_GUIDES = Path(__file__).resolve().parents[1] / "desktop/ui/guides.json"
 LUA_FILE = re.compile(r"[A-Za-z][A-Za-z0-9_]*\.lua")
-TEXTURE_PATH = re.compile(r"Interface\\AddOns\\Viperium\\([A-Za-z][A-Za-z0-9_]*\.tga)")
-# Every member downloads the package at each version: 12 MB instead of 41. Every
+# The line with which every file takes the table of its addon.
+TABLE_LINE = re.compile(rb"(?m)^local \w+, addon = \.\.\.$")
+TEXTURE_PATH = re.compile(r"Interface\\AddOns\\Viperium\\([A-Za-z][A-Za-z0-9_]*\.(?:tga|blp))")
+# Every member downloads the package at each version: 18 MB instead of 36. Every
 # version of the desktop app and the PowerShell installer read it.
 COMPRESSION = zipfile.ZIP_DEFLATED
 ADMINISTRATOR = re.compile(r"[^\W\d_]{2,24} [^\W\d_]{2,24}")
@@ -72,6 +80,34 @@ def data_manifest(folder: Path, version: str) -> list[str]:
     if contents.splitlines().count(f'addon.databaseVersion = "{version}"') != 1 or APP not in entries:
         raise ValueError(f"The version or the files of {DATA} are inconsistent")
     return entries
+
+
+def app_guides() -> bytes:
+    """As desktop/core/src/guides.rs reads them: one line, a comment for the game."""
+    text = APP_GUIDES.read_text(encoding="utf-8").strip()
+    guides = json.loads(text)
+    if not isinstance(guides, dict) or len(text.splitlines()) != 1:
+        raise ValueError(f"Invalid guides: {APP_GUIDES}")
+    if pictures := guides.get("pictures"):
+        # An app that is older than a picture has no file for it: they travel inside.
+        folder = APP_GUIDES.parent / "img/pictures"
+        pictures["files"] = [base64.b64encode((folder / name).read_bytes()).decode("ascii") for name in pictures["files"]]
+        text = json.dumps(guides, ensure_ascii=False, separators=(",", ":"))
+    return f"-- The guides for the desktop app; the game does not load this file.\n--{text}\n".encode("utf-8")
+
+
+def counted(files: dict[str, bytes]) -> dict[str, bytes]:
+    """The files of one addon, where the first one that runs says how many others
+    there are and each of them takes itself off: Main.lua starts nothing while one
+    is left (addon.complete, in Base.lua). The desktop app rewrites App.lua."""
+    names = [name for name in files if name.endswith(".lua") and name != APP]
+    result = dict(files)
+    for name in names:
+        left = f"(addon.files or 0) + {len(names) - 1}" if name == names[0] else "addon.files - 1"
+        result[name], found = TABLE_LINE.subn(rb"\g<0>; addon.files = " + left.encode("ascii"), files[name])
+        if found != 1:
+            raise ValueError(f"{name} does not take the table of the addon on one line of its own")
+    return result
 
 
 def write_archive(destination: Path, files: list[tuple[str, bytes]]) -> None:
@@ -211,17 +247,19 @@ def package(
     overrides["Base.lua"] = base
     output.mkdir(parents=True, exist_ok=True)
     destination = output / f"Viperium-{version}.zip"
-    program = {name: overrides.get(name) or (runtime / name).read_bytes() for name in files}
+    program = counted({name: overrides.get(name) or (runtime / name).read_bytes() for name in files})
     folder = runtime.parent / DATA
     data = {name: (folder / name).read_bytes() for name in data_manifest(folder, source_version)}
     data[f"{DATA}.toc"] = data[f"{DATA}.toc"].replace(
         f"## Version: {source_version}".encode("ascii"), f"## Version: {version}".encode("ascii"))
     data[CONTENTS] = data[CONTENTS].replace(
         f'"{source_version}"'.encode("ascii"), f'"{version}"'.encode("ascii"))
+    data = counted(data)
     write_archive(
         output / f"Viperium-{version}-split.zip",
         [(f"Viperium/{name}", content) for name, content in program.items()]
-        + [(f"{DATA}/{name}", content) for name, content in data.items()],
+        + [(f"{DATA}/{name}", content) for name, content in data.items()]
+        + [(f"{DATA}/{GUIDES}", app_guides())],
     )
     # One folder: the same data files, loaded by Viperium itself. What the app
     # writes stays in the addon of its own that such an app knows.

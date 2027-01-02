@@ -10,7 +10,8 @@ local _, addon = ...
 -- 2026-12-29): nobody is invited, and the waits of the zones hold all the same.
 --
 -- RecruitTexts.lua has the texts and who changed them, RecruitContacts.lua who
--- answered, RecruitHistory.lua the campaigns that are over.
+-- answered, RecruitHistory.lua the campaigns that are over, RecruitYield.lua what each
+-- zone and hour gives.
 local Wire = addon.RecruitWire
 local Service = {
     prefix = Wire.prefix,
@@ -28,6 +29,8 @@ local Service = {
     still = 180,
     -- A zone just reached is told once the player stays there.
     settle = 8,
+    -- A General that does not have the name of the zone is trusted after this long.
+    unnamed = 30,
     -- The recruiters may come back this long after they vanished, and are asked
     -- whether they go on after this long.
     grace = 300,
@@ -49,7 +52,8 @@ function Service:reset()
     self.beaconAt, self.nextLook, self.resumed, self.place = nil, nil, nil, nil
     self.outbox, self.fragments, self.registered = nil, nil, nil
     self.missed, self.held, self.idleAt, self.notice = nil, nil, nil, nil
-    self.askAt, self.askUntil = nil, nil
+    self.askAt, self.askUntil, self.yieldAt = nil, nil, nil
+    self.channel, self.arriving, self.homes = nil, nil, {}
     self:resetTexts()
     self:resetContacts()
     self:watch()
@@ -136,6 +140,12 @@ function Service:visible()
     return self:active() or self:recruits() or self.core.policy:displayDirects() == true
 end
 
+--- The name of a member, or the words for who left the guild.
+function Service:memberName(guid)
+    local member = self.core.roster and self.core.roster.members[guid]
+    return member and addon.Widgets.memberName(member) or addon.L.recruit.gone
+end
+
 --- The name of a zone, in the language of the client.
 function Service:zoneName(map)
     local maps = self.core.platform.api.C_Map
@@ -144,16 +154,46 @@ function Service:zoneName(map)
     return type(name) == "string" and name ~= "" and name or addon.L.recruit.elsewhere
 end
 
---- The number of General in the chat of this client; nil outside of it.
+--- The number of General in the chat of this client and its name, such as
+--- "General - Orgrimmar"; nil outside of it.
 function Service.general(platform)
     local api = platform.api
     local info = api.C_ChatInfo and api.C_ChatInfo.GetChannelInfoFromIdentifier
     for index = 1, 10 do
         local channel = platform:read(info, tostring(index))
         if type(channel) == "table" and platform:plain(channel.zoneChannelID) == 1 then
-            return platform:plain(channel.localID) or index
+            return platform:plain(channel.localID) or index, platform:plain(channel.name)
         end
     end
+end
+
+-- Whether General is still the one of the zone just left, or already the next: the
+-- client changes it some seconds after the map. Its name says whose it is. One with
+-- a zone that is never the name of the map belongs to where it was first trusted; one
+-- without any zone says nothing, and is waited for at each border.
+local function arriving(self, place, name, now)
+    local named = type(name) == "string" and name:find(" - ", 1, true) ~= nil
+    local zone = type(place.name) == "string" and place.name ~= "" and " - " .. place.name
+    if named and zone and name:sub(-#zone) == zone then
+        self.arriving, self.homes[name] = nil, place.map
+        return false
+    end
+    local home = named and self.homes[name]
+    if home then
+        self.arriving = nil
+        return home ~= place.map
+    end
+    local key = place.map .. ":" .. (named and name or "")
+    if not self.arriving or self.arriving.key ~= key then
+        self.arriving = { key = key, at = now }
+    end
+    if now - self.arriving.at < Service.unnamed then
+        return true
+    end
+    if named then
+        self.homes[name] = place.map
+    end
+    return false
 end
 
 -- Everything that the others must know at once when it changes.
@@ -162,7 +202,14 @@ local function look(self, now)
     local api = platform.api
     local map, name = Service.zone(platform)
     self.place = map and { map = map, name = name } or nil
-    self.channel = map and Service.general(platform) or nil
+    local channel, title = nil, nil
+    if map then
+        channel, title = Service.general(platform)
+    end
+    self.channel = channel
+    if self.place then
+        self.place.arriving = channel ~= nil and arriving(self, self.place, title, now)
+    end
     if not me then
         return
     end
@@ -291,6 +338,21 @@ local function keep(self)
     end
 end
 
+-- Who writes alone asks the others which zones they hold; who takes part, in the beacon.
+function Service:askZones()
+    self:whisper(Wire.single(nil, true))
+end
+
+--- After a silence of the client (ReplyTurns.lua) the others say again what they did.
+function Service:hearAgain(now)
+    if self.joined and self.campaign then
+        self.asks = true
+        self:announce(now)
+    elseif self.solo then
+        self:askZones()
+    end
+end
+
 function Service:resumeSession(now)
     local sessions = self:table("sessions")
     local saved, at = sessions and sessions[self.core.character], self.core.platform:serverTime()
@@ -306,6 +368,7 @@ function Service:resumeSession(now)
         self.askAt = now + Service.long
         if saved.solo then
             self.solo = campaign
+            self:askZones()
             return
         end
         self.campaign, self.joined, self.asks = campaign, true, true
@@ -370,8 +433,7 @@ function Service:goAlone()
         own(self, self.solo)
         look(self, now)
         keep(self)
-        -- The others say which zones they hold.
-        self:whisper(Wire.single(nil, true))
+        self:askZones()
     end
     return "recruitJoined"
 end
@@ -500,6 +562,7 @@ end
 --- What the button shows. `kind` is one of
 ---   nowhere    in a dungeon, where General is not
 ---   channel    this client is not in General
+---   arriving   General is still the one of another zone
 ---   recruiter  a helper, and no recruiter can take who answers
 ---   sending    waits for the message to appear
 ---   wait       the zone is held, with `left` of `total` seconds and `last`
@@ -525,6 +588,8 @@ function Service:status()
         state.last = zone.guid
     elseif not self.channel or not state.text then
         state.kind = "channel"
+    elseif place.arriving then
+        state.kind = "arriving"
     elseif self.solo then
         state.kind = self.campaign and #self:order(place.map) > 0 and "campaign" or "mine"
     elseif not me.recruiter and recruiters == 0 then
@@ -597,8 +662,13 @@ end
 
 --- Writes in General, from a click.
 function Service:send()
-    local platform, state = self.core.platform, self:status()
+    local platform = self.core.platform
     local now, at = platform:time(), platform:serverTime()
+    -- The zone or its General may have changed since the last look.
+    if self:active() then
+        look(self, now)
+    end
+    local state = self:status()
     if not state or state.kind ~= "mine" or not self.core:verified() then
         return "recruitNotYourTurn"
     end
@@ -634,6 +704,7 @@ local function sent(self)
     me.sent, me.idle, self.missed = me.sent + 1, false, 0
     hold(self, self.core.character, send)
     count(self:session(), self.core.character, send)
+    self:tally("sent", send.map, send.at, 1)
     keep(self)
     -- The others must know at once: it does not wait for the turn of the services.
     if self.solo then
@@ -679,10 +750,40 @@ local function earlier(packet, campaign)
     return packet.starter < campaign.starter
 end
 
+-- Who starts hears of the zones held by the messages of this member, also alone or when
+-- the campaign is over: those of who takes part are in their beacon. For who is out of
+-- the game speaks the first of the campaign.
+local function tellZones(self, guid, at)
+    local core, told, first = self.core, {}, nil
+    for _, send in ipairs(self.joined and self:own().sends or {}) do
+        told[send.map] = send.at
+    end
+    for _, entry in ipairs(self.joined and self:people() or {}) do
+        first = first or entry.guid ~= guid and entry.guid or nil
+    end
+    for map, zone in pairs(self:table("zones") or {}) do
+        local mine, writer = zone.guid == core.character, core.roster.members[zone.guid]
+        local absent = first == core.character
+            and zone.guid ~= guid
+            and writer
+            and addon.RosterReader.away(writer)
+        if at < zone.at + zone.wait and (mine and told[map] ~= zone.at or not mine and absent) then
+            local send = { map = map, version = zone.version, at = zone.at, wait = zone.wait }
+            self:whisper(Wire.single(send, nil, absent and zone.guid), guid)
+        end
+    end
+end
+
 local function heardBeacon(self, packet, sender, now)
     local at = self.core.platform:serverTime()
     if not at or packet.start > at + 300 or packet.joined > at + 300 then
         return
+    end
+    -- A zone is held also when nobody here knows of the campaign, as after a long fight.
+    for _, send in ipairs(packet.sends) do
+        if send.at <= at + 5 then
+            hold(self, sender, send)
+        end
     end
     if not self.campaign then
         if not packet.recruiter then
@@ -695,7 +796,10 @@ local function heardBeacon(self, packet, sender, now)
     end
     local campaign = self.campaign
     local known = campaign.people[sender]
-    local fresh = not known or known.left ~= nil
+    -- Who reloads is never missed by the others, but hears nothing meanwhile.
+    local fresh = not known or known.left ~= nil or packet.asks
+    -- Who was not here yet may have the contacts of the campaigns of the last day.
+    local since = known and (known.left or at) - Service.silence or at - 86400
     local entry = person(self, sender, campaign)
     for _, field in ipairs({ "recruiter", "away", "idle", "map", "joined", "sends", "stamp" }) do
         entry[field] = packet[field]
@@ -709,29 +813,32 @@ local function heardBeacon(self, packet, sender, now)
     entry.seen, entry.left = now, nil
     for _, send in ipairs(packet.sends) do
         if send.at <= at + 5 then
-            hold(self, sender, send)
             count(campaign, sender, send)
         end
     end
-    if self.joined and packet.asks then
-        self:announce(now + 1 + self.core.platform.jitter())
+    if packet.asks then
+        tellZones(self, sender, at)
+        if self.joined then
+            self:announce(now + 1 + self.core.platform.jitter())
+        end
     end
     if self.joined and fresh and packet.recruiter then
-        self:briefRecruiter(sender)
+        self:briefRecruiter(sender, since)
     end
     self:heardStamp(sender, packet.stamp, now)
 end
 
 -- Somebody wrote without a campaign, or is about to: who holds a zone says so.
 local function heardSingle(self, packet, sender, now)
-    local at, me = self.core.platform:serverTime(), self:own()
+    local at = self.core.platform:serverTime()
     if packet.send and packet.send.at <= at + 5 then
-        hold(self, sender, packet.send)
+        hold(self, packet.writer or sender, packet.send)
     end
-    if packet.asks and me and self.joined then
-        self:announce(now + 1 + self.core.platform.jitter())
-    elseif packet.asks and me and me.sends[1] then
-        self:whisper(Wire.single(me.sends[1]), sender)
+    if packet.asks then
+        tellZones(self, sender, at)
+        if self.joined then
+            self:announce(now + 1 + self.core.platform.jitter())
+        end
     end
 end
 
@@ -773,7 +880,7 @@ function Service:receive(message, channel, sender, now)
     elseif packet.kind == "H" then
         self:heardHello(sender, packet.stamp, now)
     elseif packet.kind == "C" then
-        self:heardContact(packet)
+        self:heardContact(packet, sender)
     else
         self:heardLine(packet)
     end
@@ -789,6 +896,10 @@ function Service:record(message, channel, sender, now)
     local body = self.fragments:push(key, sender, digest, index, total, part, now)
     if body and body:sub(1, 2) == "E|" then
         self:acceptEdit(Wire.unpackEdit(body), sender)
+    elseif body and body:sub(1, 2) == "Y|" then
+        self:acceptYield(Wire.unpackYield(body), sender)
+    elseif body and channel == "WHISPER" and body:sub(1, 2) == "T|" then
+        self:heardTalk(Wire.unpackTalk(body))
     elseif body and channel == "WHISPER" then
         self:acceptPast(Wire.unpackPast(body))
     end
@@ -877,6 +988,7 @@ function Service:tick(now, allowed)
         expire(self, now, at)
         self:tickContacts(at)
         self:tickTexts(now)
+        self:tickYields(now)
     end
     local pending = self.pending
     if pending and now - pending.now >= Service.confirm then

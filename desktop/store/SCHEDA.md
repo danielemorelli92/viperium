@@ -8,7 +8,7 @@ Richiede World of Warcraft: Forever, da avere già installato sul PC, e serve ai
 
 Viperium installa l'addon Viperium e lo tiene aggiornato. L'app trova automaticamente la cartella del gioco, installa le nuove versioni appena escono e resta vicino all'orologio senza disturbare.
 
-La finestra mostra le novità, chi è in vocale e il prossimo evento.
+La finestra mostra le novità, chi è in vocale e il prossimo evento. Contiene anche le guide di dungeon, raid e di tutte le classi, da leggere quando vuoi.
 
 Puoi anche attivare:
 • i promemoria di Windows prima degli eventi di gilda, anche a gioco chiuso;
@@ -21,12 +21,13 @@ Viperium è un progetto gratuito di un appassionato. Non è affiliato a Blizzard
 
 ## Descrizione breve
 
-Installa l'addon Viperium per World of Warcraft: Forever e lo tiene aggiornato. Con promemoria degli eventi di gilda ed elenco di chi è su Discord, se li attivi.
+Installa l'addon Viperium per World of Warcraft: Forever, lo tiene aggiornato e contiene le guide di dungeon, raid e classi. Con promemoria degli eventi di gilda ed elenco di chi è su Discord, se li attivi.
 
 ## Funzionalità del prodotto
 
 - Trova la cartella del gioco e installa l'addon
 - Installa automaticamente le nuove versioni dell'addon
+- Guide di dungeon, raid e di tutte le classi
 - Avvisa prima degli eventi di gilda
 - Mostra in gioco chi è nei canali vocali Discord, se lo attivi
 - Ti riconosce nell'elenco, se accedi con Discord
@@ -34,8 +35,7 @@ Installa l'addon Viperium per World of Warcraft: Forever e lo tiene aggiornato. 
 
 ## Novità di questa versione
 
-- Icone e immagini nuove, dipinte
-- Le immagini dell'addon restano al loro posto se si aggiorna mentre giochi
+- L'avviso sopra il gioco, quando l'addon si è aggiornato, ora è una riga sola: si chiude con la X e si spegne dalle Opzioni
 
 ## Termini di ricerca
 
@@ -53,10 +53,16 @@ You do not need the game to test it:
 5. Closing the window leaves the app in the notification area. Right-click its icon and choose "Esci" to quit.
 6. "Disinstalla…" (Uninstall), in the page "Opzioni", removes the addon.
 
+The pages "Dungeon e Raid" (dungeons and raids) and "Classi" (classes) are guides to read; they work without the game. Their pictures are our own drawings, not files of the game.
+
+When the app installs a new version of the addon while the game is open, it shows a one-line notice at the top of the screen for 8 seconds, once for each version. It is a normal window of the app: it never takes the focus, it takes clicks only on its X, which closes it sooner, and nothing is added to the game. The switch "Avviso sopra il gioco", in the page "Opzioni", turns it off. You cannot see it without the game.
+
 The addon is installed only after the user presses "Installa". Automatic updates of the addon can be turned off with the switch "Aggiorna l'addon automaticamente" of the first page.
 
 This app is a fan project, not affiliated with Blizzard Entertainment.
 
 ## Why the app needs runFullTrust
 
-Viperium is a Win32 desktop app (Rust, Tauri and WebView2) packaged as MSIX. It needs full trust to write the addon in the game's folder, which the user chooses and which is outside the package; to read the calendar file that the game saves there; to find the game's folder in the registry; to see whether the game is running; and to stay in the notification area. It does not ask for administrator rights and does not read or change the game's process.
+The field takes 500 characters at most.
+
+Viperium is a Win32 desktop app (Rust, Tauri, WebView2) packaged as MSIX. It needs full trust to write the addon in the game's folder, chosen by the user and outside the package; to read the calendar file the game saves there; to find that folder in the registry; to see whether the game is running and, after an update, in front; and to stay in the notification area. It does not ask for administrator rights and does not read or change the game's process.

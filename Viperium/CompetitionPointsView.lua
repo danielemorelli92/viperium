@@ -36,11 +36,11 @@ function View:buildPoints(body)
             end
             self:refresh()
         end, true)
-        row.switch.lip:Hide()
-        row.switch.edge:Hide()
-        row.switch.edges = Theme.outline(row.switch, colors.success)
+        Theme.roundSurface(row.switch, colors.success)
         row.switch.knob = Theme.rectangle(row.switch, colors.successText, "ARTWORK")
-        row.switch.knob:SetSize(16, 16)
+        local unit = Theme.roundFill(row.switch.knob, 16) and Theme.cornerUnit or 1
+        row.switch.knob:SetSize(16 * unit, 16 * unit)
+        row.switch.knobInset = 3 * unit
         row.switch:SetPoint("LEFT")
         row.name = Theme.text(row, "body", colors.text)
         row.name:SetPoint("LEFT", 50, 0)
@@ -57,7 +57,7 @@ function View:buildPoints(body)
         end
         row.points:SetScript("OnTextChanged", function(input, typed)
             local value = tonumber(input:GetText())
-            if typed and value and self.rules:find(Model.battleground, id) then
+            if Theme.typed(input, typed) and value and self.rules:find(Model.battleground, id) then
                 self.message = self.rules:change(Model.battleground, id, value)
                 self.status:SetText(self.message and L[self.message] or "")
             end
@@ -66,14 +66,7 @@ function View:buildPoints(body)
         self.battlegroundRows[id] = row
     end
     self.lootChooser = Theme.actionButton(body, "secondary", L.lootRules, 200, function()
-        if self.kind == 1 then
-            self:show("fishingLoot")
-            return
-        end
-        self.lootZone = self.formZone
-        self.lootZoneName = Catalog.zoneName(self.core.platform, self.lootZone)
-        self.lootDirty = true
-        self:show("lootRules")
+        self:chooseLoot()
     end, 30)
     self.lootChooser:SetPoint("TOPLEFT")
     self.lootChooser:SetPoint("RIGHT")
@@ -103,6 +96,18 @@ function View:buildPoints(body)
     self.publishControl = Theme.actionButton(body, "primary", L.competitionPublish, 170, function()
         self:publish()
     end, 34)
+end
+
+--- The screen where what gives points is chosen.
+function View:chooseLoot()
+    if self.kind == 1 then
+        self:show("fishingLoot")
+        return
+    end
+    self.lootZone = self.formZone
+    self.lootZoneName = Catalog.zoneName(self.core.platform, self.lootZone)
+    self.lootDirty = true
+    self:show("lootRules")
 end
 
 function View:itemInfoUpdated(id)
@@ -287,7 +292,7 @@ function View:refreshRules(battleground, locked, height)
         Theme.setOutline(row.switch.edges, points and colors.success or colors.wellEdge)
         row.switch.fill:SetColorTexture(unpack(points and Theme.chipStyles.green[1] or colors.well))
         row.switch.knob:ClearAllPoints()
-        row.switch.knob:SetPoint(points and "RIGHT" or "LEFT", points and -3 or 3, 0)
+        row.switch.knob:SetPoint(points and "RIGHT" or "LEFT", (points and -1 or 1) * row.switch.knobInset, 0)
         row.switch.knob:SetColorTexture(unpack(points and colors.successText or colors.placeholder))
         row.name:SetTextColor(unpack(points and colors.text or colors.muted))
         -- A narrow column puts the name over its switch and points.

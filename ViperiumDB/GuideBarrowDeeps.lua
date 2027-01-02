@@ -92,16 +92,14 @@ local maps = {
         { 259904, 783, 521, text = "Tangleclaw" },
         { "door", 680, 321, text = "", task = "gate" },
     }),
-    prison = drawing({ 120, 108, 635, 520 }, "temple", {
-        { 40, 142, 374, 173, 374, room = prison },
-        { 18, 157, 372, 322, 372, room = prison },
+    prison = drawing({ 300, 108, 455, 520 }, "temple", {
+        { 28, 345, 372, 380, 372, room = prison },
         { 28, 322, 307, 322, 434, room = prison },
         { 28, 380, 307, 380, 434, room = prison },
         { 14, 322, 336, 380, 336, room = prison },
         { 14, 322, 412, 380, 412, room = prison },
         { 20, 380, 372, 470, 372, room = prison },
         { 170, 519, 370, room = prison },
-        { 38, 519, 370, tint = "dark", over = true },
         { 15, 517, 300, 517, 181, 430, 181, room = prison },
         { 96, 336, 181, 434, 181, room = enfeeblement },
         { 15, 517, 440, 517, 558, 430, 558, room = prison },
@@ -109,7 +107,7 @@ local maps = {
         { 15, 590, 370, 708, 370, 708, 310, room = prison },
         { 30, 708, 289, 708, 345, room = prison },
     }, {
-        { "door", 150, 374, text = "Porta" },
+        { "door", 345, 372, text = "Porta" },
         { 259911, 383, 179, text = "Del'lynar" },
         { 259905, 396, 556, text = "Ravus e Darlissa" },
         { "arrow", 708, 300, text = "Sonya" },
@@ -158,13 +156,13 @@ add("barrowDeeps", {
         {
             "3 · The Shadow Expanse",
             "Sonya è sulla piattaforma rotonda, il Seat of the Raven.",
-            "Quando è morta un guaritore la riporta in vita, come un giocatore. Poi parlatele e scegliete «Show me the path, Priestess».",
+            "Quando è morta, un healer la riporta in vita, come un giocatore. Poi parlatele e scegliete «Show me the path, Priestess».",
             "Si apre il passaggio a nord: in fondo, nella Vault of Chains, c'è Umbrinoth.",
             draw = maps.expanse,
         },
     },
     tips = {
-        "Due tank, due o tre guaritori, gli altri attaccano. Con Well of Sorrow e Umbrinoth un tank può cambiare ruolo.",
+        "Due tank, due o tre healer, gli altri attaccano. Con Well of Sorrow e Umbrinoth un tank può cambiare ruolo.",
         "Decidete prima chi toglie i veleni (Khalith) e le maledizioni (Umbrinoth).",
         "Quasi ogni boss punisce chi sta vicino agli altri: partite già larghi di almeno 5 metri.",
     },
@@ -176,7 +174,7 @@ add("barrowDeeps", {
                 1302609,
                 "Bitter Cold",
                 "tank",
-                "Ogni Rime Slam aggiunge un segno che aumenta i danni subiti. I due tank si alternano.",
+                "Ogni Rime Slam aggiunge un segno che aumenta i danni subiti. Non sparisce: i tank si alternano ogni 8-10 segni.",
             },
             {
                 1302766,
@@ -188,7 +186,7 @@ add("barrowDeeps", {
                 1302987,
                 "Stalagmite Upheaval",
                 "spread",
-                "Due punte corrono sottoterra verso due giocatori a caso.",
+                "Punte di ghiaccio sotto giocatori a caso, 5 metri attorno: chi attacca da lontano tiene 8 metri dagli altri.",
             },
             {
                 1302882,
@@ -204,6 +202,7 @@ add("barrowDeeps", {
             },
             { 1305338, "Snowdrift", "move", "La pozza gelata: non fermatevi dentro." },
             steps = {
+                "Prima liberate la caverna, anche gli elementali lungo le pareti: si uniscono allo scontro.",
                 "Portatelo sul bordo della sala, non al centro.",
                 "Durante Frigid Squall continuate a colpire e correte in fuori.",
                 "Dopo ogni Furious Smash il tank lo sposta lungo il bordo, verso una zona pulita.",
@@ -234,7 +233,7 @@ add("barrowDeeps", {
             phases = {
                 {
                     "Fino al 30% · Due totem alla volta",
-                    "Ordine: chi è chiuso nella bolla se è un guaritore o un corpo a corpo, poi fuoco, vento, acqua, terra. Il boss per ultimo.",
+                    "Ordine: chi è chiuso nella bolla se è un healer o un corpo a corpo, poi fuoco, vento, acqua, terra. Il boss per ultimo.",
                     {
                         1298801,
                         "Summon Totem",
@@ -245,7 +244,7 @@ add("barrowDeeps", {
                         1301177,
                         "Bolla d'acqua",
                         "kill",
-                        "Il totem d'acqua chiude un giocatore in una bolla: rompetela.",
+                        "Il totem d'acqua chiude un giocatore in una bolla che resta anche senza totem: rompetela.",
                     },
                     {
                         1302131,
@@ -490,12 +489,13 @@ add("barrowDeeps", {
             },
             { 1295651, "Runic Tempest", "spread", "Chi ce l'ha si allontana di 5 metri e usa una difesa." },
             steps = {
-                "Dividetevi in due gruppi uguali: un tank, un guaritore e tre per i danni ciascuno.",
+                "Dividetevi in due gruppi uguali: un tank, un healer e tre DPS ciascuno.",
                 "Sfera 1 al gruppo A, sfera 2 al gruppo B. Il tank del gruppo di turno provoca il boss prima della sfera.",
                 "Dopo la seconda sfera tutti al lato opposto, poi si ricomincia.",
             },
             mistakes = {
                 "Lo stesso gruppo su due sfere di fila.",
+                "Arrivare al 10% vicino a un'immagine o in una pozza: restate bloccati 12 secondi.",
                 "Trovarsi già su un lato quando parte Inexorable Advance: aspettatela al centro.",
             },
             draw = {
@@ -531,13 +531,13 @@ add("barrowDeeps", {
                 1292375,
                 "Primal Attraction",
                 "control",
-                "Il più lontano da ogni boss cammina verso di lui e muore se arriva. Rallentatelo e colpitelo fino al 50% della vita.",
+                "Il più lontano da ogni boss cammina verso di lui e muore a 15 metri. Rallentatelo e colpitelo finché si libera, verso metà vita.",
             },
             {
                 1292397,
                 "Out With a Bang",
                 "move",
-                "Due giocatori hanno 6 secondi per portare la sfera al bordo: lascia una pozza che resta.",
+                "Due giocatori hanno 6 secondi per portare la sfera al bordo, a 15 metri dagli altri: lascia una pozza che resta.",
             },
             {
                 1293180,
@@ -553,7 +553,7 @@ add("barrowDeeps", {
                 "Le pozze vanno ai bordi, una accanto all'altra.",
             },
             tank = "Tieni il tuo boss a un'estremità della sala: se si avvicinano diventano molto più forti.",
-            damage = "Con Primal Attraction colpisci il compagno attirato fino al 50% della vita, poi fermati.",
+            damage = "Con Primal Attraction colpisci il compagno attirato finché si libera, verso metà vita, poi fermati subito.",
             mistakes = { "Lasciare danni nel tempo sul compagno liberato: muore dopo essere stato salvato." },
             draw = {
                 ground = "temple",
@@ -599,7 +599,7 @@ add("barrowDeeps", {
                         1310753,
                         "Mark of the Raven",
                         "kite",
-                        "Il raggio insegue un giocatore: portatelo in giro senza farlo passare sugli altri.",
+                        "Il raggio insegue un giocatore: portatelo in giro senza farlo passare sugli altri. Una colonna lo ferma.",
                     },
                     draw = {
                         ground = "temple",
@@ -661,6 +661,20 @@ add("barrowDeeps", {
                         "Bersaglio unico di tutti. I suoi spiriti non si possono uccidere e fanno sempre più male, ma spariscono con lui.",
                         "Ability_Racial_Avatar",
                     },
+                    {
+                        0,
+                        "Spell Mantle",
+                        "watch",
+                        "Per 3 secondi l'Avatar riflette le magie: chi lancia si ferma.",
+                        "Spell_Shadow_AntiShadow",
+                    },
+                    {
+                        0,
+                        "Assimilate",
+                        "watch",
+                        "Morto l'Avatar, Sonya resta stordita 10 secondi e subisce più danni: usate quello che resta.",
+                        "Spell_Shadow_GatherShadows",
+                    },
                     draw = {
                         ground = "temple",
                         shapes = { { "ring", 0.4, 0.45, 110, 110, "danger" } },
@@ -705,7 +719,7 @@ add("barrowDeeps", {
                         1295767,
                         "Mark of Chaos",
                         "move",
-                        "Sul giocatore a caso evoca un infernale: portatelo in fondo alla sala. Il tank lascia pozze: si sposta di continuo.",
+                        "Chi ce l'ha corre in fondo alla sala e solo lì si dissolve: nasce un infernale che resta. Il tank lascia pozze: si sposta di continuo.",
                     },
                     { 1295719, "Rain of Chaos", "heal", "Danno a tutti per 6 secondi: cure ad area." },
                     draw = {

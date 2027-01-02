@@ -88,7 +88,7 @@ L.debugSetCommand = "set"
 L.debugSetHead = "testa"
 L.debugSetNeck = "collo"
 L.debugSetShoulder = "spalle"
-L.debugSetHelp = "Usa /viperiumlog set [testa|collo|spalle]."
+L.debugSetHelp = "Usa /vm log set [testa|collo|spalle]."
 L.debugSetResult = "Build %s · cache %s · setID #16: %s"
 L.debugSetReady = "pronta"
 L.debugSetNotReady = "non pronta"
@@ -270,21 +270,85 @@ L.reportZone = "zona %d"
 L.reportItem = "Oggetto %d"
 L.reportQuest = "Missione %d"
 L.reportGain = "%d punti con %s"
+L.reportSold = "lo vende %s"
+L.reportNotSold = "non lo vende"
 L.reportSpots = "Manca nei dati: %s."
 L.reportSpotsMore = "Manca nei dati: %s. Altri posti: %d."
+L.reportClient = "Gioco %d"
 L.reportKinds = {
+    blocked = "Azione bloccata",
     start = "Dove si prende",
     finish = "Dove si consegna",
     loot = "Bottino",
     gain = "Reputazione",
     price = "Prezzo",
     seller = "Venditore",
+    stock = "Venditore",
     npc = "Posizione",
     zone = "Zona",
     levels = "Livelli",
     fish = "Frequenza",
     spots = "Raccolta",
 }
+
+-- What the client refused to the addon.
+L.blockedTab = "Blocchi"
+L.blockedRun = "Prova a tappeto"
+L.blockedNote =
+    "Apre una alla volta pagine e finestre e trova quale provoca il blocco. Intanto cambia bersaglio qualche volta."
+L.blockedEmpty = "Il gioco non ha bloccato nulla su questo account."
+L.blockedCombat = "Non si può fare in combattimento."
+L.blockedNoGamepad =
+    "Prima attiva l'interfaccia per il joystick nelle opzioni del gioco: con mouse e tastiera il blocco non esce."
+L.blockedBefore = "Prima della prova"
+L.blockedPage = "Pagina %s"
+L.blockedWhere = "Dove"
+L.blockedFound = "Causa"
+L.blockedRefused = "Bloccata"
+L.blockedHere = "Il gioco ha bloccato un'azione in questo momento: la causa può essere una riga sopra."
+L.blockedAfter = "Dopo la prova"
+L.blockedSkipped = "Saltata"
+L.blockedNothing = "Questo personaggio non ha nulla da aprire qui."
+L.blockedMarks = "Valori toccati: %s"
+L.blockedOnce = "1 volta"
+L.blockedTimes = "%d volte"
+L.blockedGamepad = "joystick"
+L.blockedMouse = "mouse e tastiera"
+L.blockedDetail = {
+    refused = "Dopo: %s · %s · pagina %s · %s",
+    marked = "Dopo: %s · valore toccato: %s · pagina %s · %s",
+}
+L.blockedFrom = "%s · da %s"
+L.blockedEvents = "%s · poco prima: %s"
+L.blockedHappened = { control = "controllo perso", death = "morte", fight = "combattimento", loot = "loot" }
+L.blockedActions = {
+    none = "nessuna azione",
+    map = "Mappa",
+    quest = "Missione nel diario",
+    profession = "Finestra del mestiere",
+    finder = "Cerca gruppo",
+    mail = "Posta",
+    menu = "Menu a tendina",
+    command = "Comando in chat",
+    whisper = "Sussurro",
+    wheel = "Ruota",
+    dressing = "Camerino",
+    wear = "Indossa",
+    invite = "Invito nel gruppo",
+    lists = "Tasto Esc e comandi in chat",
+}
+L.blockedReload =
+    "Ora usi l'interfaccia per il joystick: scrivi /reload una volta, altrimenti il gioco può bloccare Viperium."
+
+-- The line to write to a player, with the joystick.
+L.whisperTo = "Messaggio per %s"
+L.whisperHint = "Messaggio"
+L.whisperSend = "Invia"
+L.whisperRecent = "Usate da poco"
+L.whisperOthers = "Altre frasi"
+L.whisperWrite = "Scrivi altro…"
+L.whisperAnswer = "Ti ha scritto:"
+L.whisperFailed = "Messaggio non inviato: riprova tra poco."
 
 -- Copies of who is offline.
 L.relayCategory = "Che cosa cercare"
@@ -359,14 +423,25 @@ L.rehearsalShown = {
     off = "Non compare: questi avvisi sono spenti nelle tue opzioni.",
 }
 L.rehearsalTexts = {
+    goneMember = "Vashnik Prova",
+    whisper = "Ciao, stasera vieni a Scholomance con noi?",
+    leather = "{Conciatura|Leatherworking}",
     recruiting = {
-        names = { "Korvash", "Zanjara", "Mirelle", "Brakka", "Thunor" },
+        names = { "Korvash", "Zanjara", "Mirelle", "Brakka", "Thunor", "Selmara", "Dravok", "Ulgrin" },
         lines = {
             "ciao, cercate ancora gente? sono al 42",
             "siete attivi anche la sera tardi?",
             "va bene anche se sono appena al 20?",
             "sono in una gilda ma siamo rimasti in tre",
             "ci sono, invitami pure",
+            "ne parlo con un amico e vi dico",
+            "ah ok",
+            "no grazie, cerco altro",
+        },
+        talk = {
+            "ciao! certo, siamo un po' di tutti i livelli. giochi di solito la sera?",
+            "sì, dopo cena quasi sempre. fate anche dungeon?",
+            "quasi ogni sera, e nel weekend ci organizziamo per qualcosa di più lungo. ti invito?",
         },
         edits = {
             "ciao, siamo una gilda italiana tranquilla, facciamo dungeon insieme quasi ogni sera. se ti va scrivimi",
@@ -389,6 +464,7 @@ L.rehearsalTexts = {
     event = "Evento di prova",
     eventNumber = "Evento di prova %d",
     place = "Orgrimmar",
+    farPlace = "Undercity",
     pointer = "È comparsa la freccia verso il posto scelto.",
     race = "Gara di prova",
     raceNumber = "Gara di prova %d",
@@ -408,17 +484,25 @@ L.rehearsalCases = {
         "Pezzi migliori già nelle borse",
         "Premi «Indossa»: ogni pezzo finisce addosso e la pagina passa al prossimo. L'anello il gioco lo rifiuta, e la pagina dice cosa fare. Il pezzo per le spalle è in banca: non ha guida.",
     },
+    questPiece = {
+        "Missioni per ottenere un pezzo",
+        "Ogni missione dice se è fatta, in corso o più avanti. Quella in corso dice cosa manca e dove; il pulsante porta all'ingresso del dungeon.",
+    },
     recruitInvite = {
         "Invito a una campagna di reclutamento",
         "Un reclutatore ha avviato una campagna. «Partecipa» la prima volta chiede lo stile del pulsante.",
     },
     recruitTurn = {
         "Il tuo turno di scrivere",
-        "Sei a Orgrimmar con un altro: l'attesa finisce, poi il turno passa ogni 10 secondi. Prova il clic, l'ingranaggio e il pulsante alla minimappa.",
+        "Sei a Orgrimmar con un altro: l'attesa finisce, poi il turno passa ogni 10 secondi. Dopo mezzo minuto General è per poco quello di un'altra zona. Prova il clic, l'ingranaggio e il pulsante alla minimappa.",
+    },
+    recruitWelcome = {
+        "Un nuovo gildano da accogliere",
+        "La scheda con «Dai il benvenuto» dopo che un contatto è entrato in gilda.",
     },
     recruitAnswer = {
         "Qualcuno risponde, da reclutatore",
-        "Un caso ogni 10 secondi: chi ha scritto a te, chi aspetta ancora un tuo messaggio, chi ti passa un compagno, chi è in un'altra gilda.",
+        "Un caso ogni 10 secondi: chi ha scritto a te, chi aspetta ancora un tuo messaggio, chi ti passa un compagno, chi è in un'altra gilda. Alla fine due con cui già parli, in una riga ciascuno, e sotto due nuovi. «Ci pensa» toglie la riga e tiene la persona in «Da risentire».",
     },
     recruitBox = {
         "Invitare un contatto in gilda",
@@ -438,23 +522,35 @@ L.rehearsalCases = {
     },
     recruitPage = {
         "Reclutamento: pagina e campagne passate",
-        "Persone, contatti, numeri e testi di una campagna inventata. Le campagne finite sono nel Quadro.",
+        "Persone, contatti, numeri e testi di una campagna inventata. In Contatti: chi è da risentire, chi è rimasto senza seguito e chi ha detto no. Le campagne finite sono nel Quadro.",
+    },
+    questSpace = {
+        "Fai spazio nel diario",
+        "Le missioni da lasciare, da quella che conviene meno, e la domanda prima di abbandonarne una.",
     },
     dungeonQuest = {
         "Una missione di dungeon",
         "La pagina di The Pariah's Instructions a metà strada, con due compagni in gruppo: uno ha la missione, l’altro no. Le frecce in alto passano alle altre missioni.",
     },
     dungeonWalk = {
-        "Seguimi in un dungeon",
+        "Guidami in un Dungeon",
         "La finestra ti accompagna in Sunken Temple: ogni pochi secondi il gruppo cambia stanza o uccide un boss. Prova anche i pulsanti, l'angolo in basso a destra per la dimensione e il simbolo in alto per la trasparenza.",
     },
     entrance = {
         "Davanti a un dungeon con la chiave",
         "Il riquadro che appare appena fuori quando hai premuto Portami qui: prima Scholomance, poi The Drowned City.",
     },
+    raidElsewhere = {
+        "Davanti a un Raid con un altro gruppo",
+        "Il riquadro che avvisa prima di entrare in un Raid con chi non è della gilda, se in settimana lo stesso Raid è in calendario. «Ho capito» lo chiude, «Vedi l’evento» apre la pagina.",
+    },
     dungeonShare = {
         "Missioni da condividere nel dungeon",
         "Sei a Maraudon con due compagni a cui mancano missioni che hai tu. «Condividi» qui non invia nulla.",
+    },
+    questTour = {
+        "Giro delle missioni mentre giochi",
+        "La finestra di un giro a Un'Goro Crater: due fermate, poi una missione che rende poco e la zona dopo. «Abbandona» qui non tocca il tuo diario.",
     },
     wishSaved = {
         "«Lo voglio» su un oggetto",
@@ -465,12 +561,12 @@ L.rehearsalCases = {
         "Per seguirne un altro scegli quale mettere in pausa. Resta comunque nella lista.",
     },
     dungeonWalkLong = {
-        "Seguimi in un dungeon lungo",
+        "Guidami in un Dungeon lungo",
         "A Blackrock Depths scegli prima il percorso. Poi prova «Tappe» e le righe facoltative. Alla fine un wipe: rientri e vedi la strada dall'entrata.",
     },
     pointer = {
         "Freccia verso un posto",
-        "Compare il riquadro con la freccia che apri dai pulsanti Mappa. Girati e cammina: la freccia segue il punto, 120 iarde a nord.",
+        "Compare il riquadro con la freccia che apri dai pulsanti Mappa. Girati e cammina: la freccia segue il punto, 120 iarde a nord. Dopo dieci secondi il posto è lontano: la freccia porta allo zeppelin da prendere.",
     },
     dungeon = {
         "Dungeon per il tuo livello",
@@ -478,7 +574,7 @@ L.rehearsalCases = {
     },
     dungeonNeeded = {
         "Dungeon che ti serve",
-        "Lo stesso avviso quando lì hai missioni o oggetti utili: il riquadro mostra i motivi e «Mi interessa».",
+        "Lo stesso avviso quando lì hai missioni o oggetti utili, con i motivi. Resta finché scegli «Mi interessa», «Non ora» o «Silenzia per oggi».",
     },
     questHelp = {
         "Aiuto per una missione che hai anche tu",
@@ -487,6 +583,14 @@ L.rehearsalCases = {
     battleground = {
         "Campo di battaglia per il tuo livello",
         "Un gildano cerca compagni per un campo di battaglia. Serve almeno il livello 10.",
+    },
+    groupBusy = {
+        "Due ricerche mentre sei occupato",
+        "Arrivano mentre combatti: non compare nulla. Qualche secondo dopo la fine esce la prima, «1 di 2», e con la risposta la seconda.",
+    },
+    groupQuick = {
+        "Riquadro rapido",
+        "Quello che si apre dal pulsante accanto alla minimappa: un gildano cerca già, oppure scegli un altro Dungeon e premi «Cerca gruppo».",
     },
     groupSearch = {
         "Cerchi un gruppo e qualcuno si propone",
@@ -503,6 +607,22 @@ L.rehearsalCases = {
     gathering = {
         "Dove farmare",
         "La finestra con le zone migliori per un erborista del tuo livello. Le zone sono vere, il grado è inventato.",
+    },
+    wheel = {
+        "Ruota per il joystick",
+        "Le pagine in cerchio, due facce da otto. Col joystick: la levetta destra o la croce sceglie, i dorsali girano la ruota. Qui non apre le pagine e si chiude dopo pochi secondi.",
+    },
+    gamepadLesson = {
+        "Tasti del joystick",
+        "Ciò che si vede la prima volta che apri la finestra col joystick. Poi si ritrova in Opzioni. «Ho capito» lo chiude.",
+    },
+    whisperLine = {
+        "Scrivi a un gildano col joystick",
+        "La finestra che prende il posto della chat del gioco: frasi pronte, oppure «Scrivi altro…» con le lettere sullo schermo. Nella prova non parte nulla.",
+    },
+    whisperAnswer = {
+        "Rispondi a un sussurro col joystick",
+        "Ciò che si apre col joystick quando qualcuno ti scrive: il suo messaggio e le risposte pronte. Nella prova non parte nulla.",
     },
     guildLink = {
         "Link di Discord",
@@ -527,6 +647,14 @@ L.rehearsalCases = {
     recipeWanted = {
         "Qualcuno cerca una tua ricetta",
         "Un gildano cerca una ricetta di cui hai una copia.",
+    },
+    craftReady = {
+        "Creazione di nuovo pronta",
+        "Finisce l’attesa di giorni di una tua creazione, come una trasmutazione.",
+    },
+    specializationNew = {
+        "Specializzazione sbloccata",
+        "Una tua professione arriva al grado in cui si sceglie la specializzazione.",
     },
     order = {
         "Ordine di artigianato",
@@ -592,6 +720,14 @@ L.rehearsalCases = {
         "Panoramica: ciò che aspetta te",
         "In cima un raid a cui non hai risposto, due pezzi migliori nelle borse e una versione nuova. «Rispondi» apre il raid: dopo la risposta la riga sparisce.",
     },
+    homeFirst = {
+        "Panoramica: addon appena installato",
+        "Un personaggio di livello 24: in cima i primi passi, poi la zona adatta al livello. «Scegli» apre le guide, «Apri il link» qui toglie solo la voce, «Nascondi» chiude i primi passi e ciò che manca va in fondo.",
+    },
+    homeEmpty = {
+        "Panoramica: nessuna guida e gilda ferma",
+        "Al posto delle guide c'è un riquadro con due pulsanti: scegliere le guide o usare quelle consigliate. In basso tre riquadri portano a gruppi, richieste e calendario.",
+    },
     raidAnswer = {
         "Un raid che aspetta la tua risposta",
         "Rispondi con un clic, cambia ruolo e guarda chi manca. Torna poi al calendario: nell'Agenda c'è un evento per ogni risposta.",
@@ -600,17 +736,97 @@ L.rehearsalCases = {
         "Raid nel calendario",
         "Un raid da 10 posti quasi pieno, organizzato da te: posti per ruolo, lista d'attesa e incerti.",
     },
+    raidReserves = {
+        "Soft reserve da scegliere",
+        "Manca un’ora alla chiusura delle prenotazioni e non hai scelto niente. «Apri» porta ai pezzi del raid.",
+    },
+    raidCheck = {
+        "Cosa manca prima di un Raid",
+        "Mezz’ora prima del Raid, una volta sola, a chi ha qualcosa da riparare o non ha pozioni o cibo. «Apri» porta all’evento, con le righe «Nelle borse» e «Riparazioni».",
+    },
+    lootReserved = {
+        "Bottino: tira un pezzo prenotato da te",
+        "Si apre il bottino del boss, poi parte il tiro tra te e un altro. Premi Need: il dado si ferma su 87. Il numero è inventato, /roll non parte.",
+    },
+    lootFree = {
+        "Bottino: tira un pezzo libero",
+        "Need, Greed e Pass in quattro. Prova una volta Need e una Greed: con Greed esce 95 ma vince chi ha scelto Need.",
+    },
+    lootWatched = {
+        "Bottino: tirano altri",
+        "Il pezzo è prenotato da altri due: vedi solo una striscia, poi chi ha vinto.",
+    },
+    lootMaster = {
+        "Bottino: lo assegni tu",
+        "Sei il master looter di un raid inventato: avvia i tiri, consegna, prova «Altro». Gli altri tirano da soli.",
+    },
+    masterLootOff = {
+        "Master Loot non attivo",
+        "Guidi un raid con le reserve e Master Loot è spento. «Attiva» qui non cambia il tuo gruppo.",
+    },
+    lootRecord = {
+        "Registro del bottino",
+        "Il bottino della serata: un pezzo da consegnare con il tempo che resta, gli altri con chi li ha avuti e perché. «Serata prima» mostra quella della settimana scorsa.",
+    },
+    raidReady = {
+        "Prima del raid",
+        "Vieni e non hai ancora scelto: sotto la risposta ci sono le quattro righe, in Panoramica la riga per scegliere. «Scegli» apre le soft reserve.",
+    },
+    raidReserve = {
+        "Soft reserve di un raid",
+        "Prenota e togli un pezzo, prova i tre filtri e guarda chi ha scelto. Passa il mouse su un pezzo prenotato: la descrizione dice da chi.",
+    },
+    raidRules = {
+        "Regole delle soft reserve",
+        "Il raid lo organizzi tu: cambia raid e numero, aggiungi una hard reserve, chiudi e riapri le prenotazioni.",
+    },
+    raidReport = {
+        "Resoconto della serata",
+        "L’evento di un Raid finito, visto da chi l’ha organizzato: boss, tentativi, presenti e bottino. «Strategia» apre la guida del boss da rivedere.",
+    },
+    raidChecks = {
+        "Chi ha tutto prima di un Raid",
+        "L’elenco di chi viene nell’ora prima del Raid, visto da chi organizza: quanti hanno tutto e, accanto al nome, cosa manca.",
+    },
+    eventForm = {
+        "Nuovo evento",
+        "Il modulo con Maraudon già scelto: cambia dungeon, tipo e giorno e guarda cosa si compila. Apri «Altre opzioni» e premi Crea evento: resta nella prova.",
+    },
+    raidRoster = {
+        "Roster dei Raid",
+        "Due roster senza data: scegli le tue sere e gli orari, proponiti e poi ritirati, passa da un roster all’altro. Chi crea i Raid apre le proposte, accetta qualcuno, prova «Più avanti», «Aggiungi o togli» e «Modifica».",
+    },
+    raidRosterNone = {
+        "Nessun roster",
+        "La pagina prima del primo roster. Chi crea i Raid preme «Nuovo roster» e lo crea: resta nella prova. Gli altri possono già dire le loro sere.",
+    },
+    rosterNew = {
+        "Nuovo roster",
+        "Un ufficiale ha creato un roster a cui puoi proporti. «Apri» porta al roster.",
+    },
+    rosterIn = {
+        "Entrato nel roster",
+        "Un ufficiale ha accettato la tua proposta. «Apri» porta al roster, dove ci sei anche tu.",
+    },
     raidSquad = {
         "Squadra raid, vista da un ufficiale",
-        "Obiettivi con una squadra per Onyxia: chi è pronto, chi quasi, chi è indietro e chi non ha risposto. In fondo il dettaglio per nome.",
+        "Raid di gilda con una data per Onyxia: in alto chi può entrare, chi non ha l’amuleto e chi l’ha già uccisa con un altro gruppo. Sotto, per ruolo, quanti vengono e quanti ne mancano.",
+    },
+    accesses = {
+        "Accessi di tutti",
+        "Dungeon › Accessi da sbloccare con una gilda inventata: a destra chi è al tuo stesso passo, gli altri e chi ha già la chiave. «Cerca insieme» qui non apre la ricerca.",
+    },
+    milestones = {
+        "Traguardi della gilda",
+        "Panoramica, più in basso «In gilda»: un gildano al 60 e una professione a 300, con «Complimenti». Premilo: il tasto sparisce e qui non si scrive a nessuno.",
     },
     guildBoard = {
         "Quadro della gilda",
-        "La pagina di capogilda e vice con una gilda inventata: attività, dungeon, raid, ordini, equipaggiamento per livello, ruoli e professioni. Prova «30 giorni».",
+        "La pagina di capogilda e vice con una gilda inventata: attività, dungeon, raid, ordini, equipaggiamento, ruoli e professioni. Clicca un gildano al 60 per vedere cosa gli manca, poi prova «30 giorni». In fondo «Entrate e uscite».",
     },
     helpMates = {
         "Chi puoi aiutare",
-        "Tre compagni a cui serve qualcosa che sai fare e uno che può aiutare te. I pulsanti qui non scrivono a nessuno.",
+        "Quattro compagni a cui serve qualcosa che sai fare e uno che può aiutare te. I pulsanti qui non scrivono a nessuno.",
     },
     lateRace = {
         "Gara con ritardatari, vista da chi organizza",
@@ -621,12 +837,16 @@ L.rehearsalCases = {
         "Risultati inseriti a mano, una correzione, una gara eliminata e una arrivata tardi. Scegli un personaggio e una riga: sotto compare chi ha fatto cosa.",
     },
     wishList = {
-        "La mia lista con 14 pezzi",
+        "«Lo voglio» con 14 pezzi",
         "Raggruppati per luogo: prova «Recenti», «Guidami», «Guidami per tutti», «Lo segui» e la × per togliere.",
     },
     wishRoad = {
-        "Percorso con 9 pezzi seguiti",
-        "Il prossimo passo, quelli dopo e cosa fare intanto. Due gildani cercano gli stessi pezzi. Prova anche Pre-raid BIS e BIS.",
+        "Percorso BIS al livello 56",
+        "Prima i passi che puoi finire subito, dal più semplice, poi «Sali al livello 58» e quelli che lo chiedono. Prova anche BIS e «Cosa mi manca».",
+    },
+    wishDetail = {
+        "Dettaglio di un riquadro del percorso",
+        "I pezzi del primo posto, i passi in ordine e il perché. Clicca un pezzo per la sua guida, poi torna a Cosa fare e apri un altro riquadro.",
     },
     collection = {
         "Oggetti speciali in ogni stato",
@@ -640,13 +860,17 @@ L.rehearsalCases = {
         "Guide agli eventi del gioco",
         "Le guide di tutti gli eventi, anche fuori stagione. Nella finestra vera ognuna compare solo mentre l'evento è in corso.",
     },
+    specialization = {
+        "Specializzazione di una professione",
+        "Un fabbro a metà strada per Weaponsmith: i passi fatti sono verdi, il prossimo dice cosa manca. Prova i due modi sopra i passi e le altre schede.",
+    },
     firstProfession = {
         "Personaggio senza professioni",
         "Le professioni da imparare, con quelle consigliate alla tua classe e gli istruttori più vicini. I pulsanti Mappa aprono davvero la mappa.",
     },
     dungeonPlan = {
         "Prequest di un dungeon",
-        "Maraudon con prequest a metà e missioni già prese. In alto deve dire cosa manca prima di cercare gruppo; ogni «Mappa» porta dove si prende o si consegna.",
+        "Maraudon con prequest a metà e missioni già prese. In alto deve dire cosa manca prima di cercare gruppo; «Portami alla prossima» porta dove si prende o si consegna.",
     },
     firstDungeon = {
         "Personaggio di livello 5: quanto manca al primo dungeon",

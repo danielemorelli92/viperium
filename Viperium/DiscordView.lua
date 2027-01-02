@@ -31,7 +31,7 @@ function View:buildLinks(pane)
     for index, channel in ipairs(addon.GuildLinks.order) do
         local card = CreateFrame("Frame", nil, pane)
         card:SetHeight(cardHeight)
-        Theme.rectangle(card, colors.surface):SetAllPoints()
+        Theme.roundGround(card, colors.surface)
         card.channel = channel
         local title = Theme.text(card, "bar", colors.goldTitle)
         title:SetPoint("TOPLEFT", 16, -14)
@@ -49,8 +49,7 @@ function View:buildLinks(pane)
         field:SetPoint("TOPLEFT", 16, -64)
         field:SetPoint("RIGHT", card.copy, "LEFT", -10, 0)
         field:SetHeight(34)
-        Theme.rectangle(field, colors.content):SetAllPoints()
-        Theme.outline(field, Theme.hex("#6B5A36"))
+        Theme.roundBox(field, colors.content, Theme.hex("#6B5A36"))
         card.address = Theme.text(field, "body", colors.text)
         card.address:SetPoint("LEFT", 10, 0)
         card.address:SetPoint("RIGHT", -8, 0)
@@ -113,7 +112,7 @@ function View:buildPeople(pane)
     own:SetPoint("TOPLEFT")
     own:SetPoint("TOPRIGHT")
     own:SetHeight(nameHeight - 8)
-    Theme.rectangle(own, colors.surface):SetAllPoints()
+    Theme.roundGround(own, colors.surface)
     self.name = Theme.text(own, "body", colors.text)
     self.name:SetPoint("TOPLEFT", 12, -5)
     self.name:SetPoint("RIGHT", -12, 0)
@@ -159,16 +158,17 @@ end
 --- One line for each channel and each person, channels in the server's order.
 function View.lines(presence)
     local lines = {}
-    local function group(caption, names)
+    local function group(caption, names, channel)
         if #names > 0 then
-            lines[#lines + 1] = { heading = L.discordChannel:format(display(caption), #names) }
+            lines[#lines + 1] =
+                { heading = L.discordChannel:format(display(caption), #names), channel = channel }
             for _, name in ipairs(names) do
                 lines[#lines + 1] = { name = name }
             end
         end
     end
     for _, channel in ipairs(presence and presence.voice or {}) do
-        group(channel.name, channel.members)
+        group(channel.name, channel.members, channel.name)
     end
     group(L.discordOthers, presence and presence.others or {})
     return lines

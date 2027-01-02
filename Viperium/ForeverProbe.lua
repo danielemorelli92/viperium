@@ -135,6 +135,7 @@ Probe.guardedFunctions = {
     "C_TradeSkillUI.GetRecipeSchematic",
     "C_TradeSkillUI.GetRecipeRequirements",
     "C_TradeSkillUI.GetAllRecipeIDs",
+    "C_TradeSkillUI.GetRecipeCooldown",
     "C_TradeSkillUI.IsTradeSkillReady",
     "C_TradeSkillUI.GetProfessionInfoByRecipeID",
     "C_TradeSkillUI.GetTradeSkillLineForRecipe",
@@ -184,7 +185,7 @@ Probe.guardedFunctions = {
     "DressUpItemLink",
 }
 
--- Build gates in the code: the same 1.60.1 client with a build at least
+-- Build gates in the code: the 1.60.1 client or a later one, with a build at least
 -- the one the data was verified on.
 Probe.gates = {
     { "talentAttribute", 71346 }, -- Upgrades.applyLocalAttributeTalent
@@ -867,6 +868,10 @@ function sections.prices(platform, core)
         tostring(type(shared) == "table" and platform:plain(shared.version)),
         type(api.TomTom)
     )
+    -- What both addons do, and whether its switches are where Viperium looks for them.
+    for _, row in ipairs(core and core.settings and addon.ToolsOverlap.list(core) or {}) do
+        parts[#parts + 1] = row.key .. "=" .. row.choice
+    end
     local prices = core and core.prices
     local store = prices and prices.worldOfToolsStore and select(2, pcall(prices.worldOfToolsStore, prices))
     parts[#parts + 1] = "wotStore=" .. (type(store) == "table" and "found" or "none")

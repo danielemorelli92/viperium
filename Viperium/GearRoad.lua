@@ -48,6 +48,18 @@ local function byArea(area)
     return instances[area]
 end
 
+--- The dungeon or raid of a source, nil outside.
+function Road.instance(data)
+    local key = type(data) == "table" and type(data.key) == "string" and data.key or ""
+    return type(data) == "table" and data.dungeon or byArea(tonumber(key:match("@(%d+)")))
+end
+
+--- The raid of a source, nil for any other place.
+function Road.raid(data)
+    local key = Road.instance(data)
+    return key and addon.Squads.raids[key] and key or nil
+end
+
 --- Where a piece comes from: { way, dungeon, raid, npc }; an open raid comes
 --- before the other ways only for a piece of the list with the raids.
 function Road.where(core, id, raids)
@@ -55,11 +67,11 @@ function Road.where(core, id, raids)
     for _, way in ipairs(addon.ItemSteps.ways(core, id)) do
         local data = type(way.data) == "table" and way.data or {}
         local key = type(data.key) == "string" and data.key or ""
-        local dungeon = data.dungeon or byArea(tonumber(key:match("@(%d+)")))
+        local dungeon = Road.instance(data)
         local place = {
             way = way,
             dungeon = dungeon,
-            raid = dungeon and addon.Squads.raids[dungeon] and dungeon or nil,
+            raid = Road.raid(data),
             npc = tonumber(key:match("^dungeon:[^:]+:boss:(%d+)$") or key:match("^world:d(%d+)")),
         }
         if raids and place.raid then
@@ -75,11 +87,12 @@ end
 --- worn in each slot, `owned(id)` says where a piece is ("worn", "bags",
 --- "bank"), `fit` is the comparison of PreRaid.fit when there is one. The state
 --- is "raid" or "pre" for the list reached, "missing" for neither; a piece
---- better than the pre-raid one counts as "pre".
-function Road.read(build, worn, owned, fit)
+--- better than the pre-raid one counts as "pre". `lacks(profession)` leaves out
+--- what only who has a profession can wear (PreRaid.lacks).
+function Road.read(build, worn, owned, fit, lacks)
     local stops, list = {}, {}
     for _, slot in ipairs(Data.slots) do
-        local pre, raid = PreRaid.piece(build, slot), PreRaid.raidPiece(build, slot)
+        local pre, raid = PreRaid.piece(build, slot, lacks), PreRaid.raidPiece(build, slot, lacks)
         if pre or raid then
             local stop = { slot = slot, worn = worn[slot], pre = pre, raid = raid }
             stops[slot], list[#list + 1] = stop, stop
@@ -108,44 +121,22 @@ function Road.read(build, worn, owned, fit)
     return list, counts
 end
 
---- The places the road goes through: first what is within reach without a
---- raid, then the raids in their order. { key, stops = { { stop, id, owned } },
---- have }; the first one has no key and only what is missing. `where(id)` is
---- Road.where for a piece.
-function Road.places(list, where)
-    local first = { stops = {}, have = 0 }
-    local places, byKey = { first }, {}
-    for _, key in ipairs(addon.Squads.order) do
-        byKey[key] = { key = key, stops = {}, have = 0 }
-        places[#places + 1] = byKey[key]
+--- How many places of the list have their piece: { pre = { done, total },
+--- raid = { done, total } }.
+function Road.goals(list)
+    local goals = { pre = { done = 0, total = 0 }, raid = { done = 0, total = 0 } }
+    local function add(goal, done)
+        goal.total, goal.done = goal.total + 1, goal.done + (done and 1 or 0)
     end
     for _, stop in ipairs(list) do
-        if stop.state == "missing" and stop.pre then
-            first.stops[#first.stops + 1] = { stop = stop, id = stop.pre }
+        if stop.pre then
+            add(goals.pre, stop.state ~= "missing")
         end
-        if stop.raid and stop.raid ~= stop.pre then
-            local place = byKey[where(stop.raid).raid]
-            if place then
-                place.stops[#place.stops + 1] = { stop = stop, id = stop.raid, owned = stop.raidOwned }
-                place.have = place.have + (stop.raidOwned and 1 or 0)
-            elseif not stop.raidOwned and not (stop.state == "missing" and stop.pre) then
-                first.stops[#first.stops + 1] = { stop = stop, id = stop.raid }
-            end
+        if stop.raid then
+            add(goals.raid, stop.raidOwned)
         end
     end
-    -- What is owned goes last: the eye lands on what is left.
-    for _, place in ipairs(places) do
-        local left, done = {}, {}
-        for _, entry in ipairs(place.stops) do
-            local to = entry.owned and done or left
-            to[#to + 1] = entry
-        end
-        for _, entry in ipairs(done) do
-            left[#left + 1] = entry
-        end
-        place.stops = left
-    end
-    return places
+    return goals
 end
 
 --- The place to open on: the piece that gains most, else the first one left.

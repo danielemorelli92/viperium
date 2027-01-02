@@ -29,11 +29,7 @@ local function caption(control, text)
     end
 end
 
-local function line(parent, style, color)
-    local text = Theme.text(parent, style, color)
-    text:SetWordWrap(false)
-    return text
-end
+local line = Theme.textLine
 
 local function colored(person)
     return Parts.classed(person.name, person.classID or person.member and person.member.classID)
@@ -50,9 +46,7 @@ local function list(parent, height, build, draw)
     local function make()
         local row = CreateFrame("Frame", nil, content)
         row:SetHeight(height - 6)
-        row.fill = Theme.rectangle(row, colors.surface)
-        row.fill:SetAllPoints()
-        row.edges = Theme.outline(row, colors.panelEdge)
+        row.fill, row.edges = Theme.roundBox(row, colors.surface, colors.panelEdge)
         build(row)
         return row
     end
@@ -120,9 +114,9 @@ function View.new(owner)
     local frame = CreateFrame("Frame", nil, owner.pane)
     frame:SetAllPoints()
     self.frame = frame
-    self.back = Theme.backLink(frame, L.calendarBack, function()
+    self.back = Theme.pageBack(frame, L.calendarBack, function()
         owner:open()
-    end)
+    end, 34)
     self.back:SetPoint("TOPLEFT")
     self:buildHero()
     self:buildFilters()
@@ -148,7 +142,7 @@ function View:buildHero()
     local hero = Parts.band(self.frame, self.core, 0.35)
     hero:SetPoint("TOPLEFT", 0, -28)
     hero:SetPoint("TOPRIGHT", 0, -28)
-    Theme.outline(hero.top, colors.frame)
+    Theme.roundLine(hero.top, colors.frame)
     self.hero = hero
     self.title = line(hero.top, "page", colors.goldBright)
     self.title:SetPoint("TOPLEFT", 16, -12)
@@ -156,7 +150,7 @@ function View:buildHero()
     self.stop = action(hero.top, "red", L.signalWithdraw, function()
         local status, listing = self.service:stop(self.key)
         if status == "signalWithdrawn" then
-            Parts.sound(self.core, "leave")
+            addon.Sounds.play(self.core, "leave")
             self.owner:open()
         end
         self.owner.message = listing or status
@@ -237,7 +231,7 @@ function View:buildFilters()
         input:SetNumeric(true)
         input:SetScript("OnTextChanged", function(box, typed)
             local value, filter = tonumber(box:GetText()), self.service.filter
-            if typed and filter and addon.isInteger(value, 1, 60) then
+            if Theme.typed(box, typed) and filter and addon.isInteger(value, 1, 60) then
                 filter[field] = value
                 self.owner:refresh()
             end
@@ -312,8 +306,7 @@ function View:buildPublish()
     sheet:SetPoint("BOTTOMRIGHT")
     sheet:SetFrameLevel((self.frame:GetFrameLevel() or 1) + 30)
     sheet:EnableMouse(true)
-    Theme.rectangle(sheet, colors.content):SetAllPoints()
-    Theme.outline(sheet, colors.frame)
+    Theme.roundBox(sheet, colors.content, colors.frame)
     local title = line(sheet, "bar", colors.goldTitle)
     title:SetPoint("TOPLEFT", 14, -12)
     title:SetText(L.outsidePublishTitle)

@@ -36,6 +36,7 @@ function View:buildToolbar(board)
         self.day, self.page, self.sidePage, self.message = nil, 1, 1, nil
         self:refresh()
     end, true)
+    self.modes.views = true
     self.create = Theme.actionButton(board, "primary", L.calendarNew, 136, function()
         self:openForm()
     end, 32)
@@ -45,10 +46,8 @@ function View:buildLegend(board)
     self.legend = {}
     local function chip(key, caption, color, onClick)
         local control = Theme.button(board, caption, 80, 24, onClick)
-        control.lip:Hide()
-        control.edge:Hide()
+        Theme.roundSurface(control, colors.dividerStrong)
         control.fill:SetColorTexture(0, 0, 0, 0.3)
-        Theme.outline(control, colors.dividerStrong)
         control.swatch = Theme.swatch(control, color, 10, key == "game")
         if key == "game" then
             control.swatch.fill:SetColorTexture(gameColor[1], gameColor[2], gameColor[3], 0.35)
@@ -59,10 +58,7 @@ function View:buildLegend(board)
         control.label:ClearAllPoints()
         control.label:SetPoint("LEFT", 24, 0)
         control:SetWidth(math.ceil(Theme.textWidth(control.label, 6)) + 34)
-        control.key, control.caption = key, caption
-        Theme.hint(control, function(button)
-            return button.compact and button.caption or nil
-        end)
+        control.key = key
         self.legend[#self.legend + 1] = control
         return control
     end
@@ -82,21 +78,6 @@ function View:buildLegend(board)
         self:refresh()
     end)
     Theme.styleButton(self.reminders, "secondary", true)
-end
-
--- Legend chips show their caption when the whole legend fits on one row,
--- otherwise only the swatch, with the caption as tooltip.
-local function setLegendCompact(chip, compact)
-    chip.compact = compact
-    chip.label:SetShown(not compact)
-    chip.swatch:ClearAllPoints()
-    if compact then
-        chip.swatch:SetPoint("CENTER")
-        chip:SetWidth(26)
-    else
-        chip.swatch:SetPoint("LEFT", 8, 0)
-        chip:SetWidth(math.ceil(Theme.textWidth(chip.label, 6)) + 34)
-    end
 end
 
 function View:toggleNative()
@@ -123,7 +104,7 @@ local lineTop, lineStep, tallStep, tallest, narrowDay = 20, 18, 38, 44, 80
 
 local function buildLine(cell, line)
     local row = CreateFrame("Frame", nil, cell)
-    Theme.rectangle(row, { 0, 0, 0, 0.35 }):SetAllPoints()
+    Theme.shape(Theme.roundGround(row, { 0, 0, 0, 0.35 }), "right")
     row.bar = Theme.rectangle(row, colors.gold, "ARTWORK")
     row.bar:SetPoint("TOPLEFT")
     row.bar:SetPoint("BOTTOMLEFT")
@@ -170,17 +151,14 @@ end
 
 function View:buildCell(index)
     local cell = CreateFrame("Button", nil, self.grid)
-    cell.fill = Theme.rectangle(cell, colors.surface)
-    cell.fill:SetAllPoints()
-    cell.edges = Theme.outline(cell, colors.divider)
-    local hover = Theme.rectangle(cell, colors.hover, "HIGHLIGHT")
-    hover:SetAllPoints()
-    cell:SetHighlightTexture(hover, "BLEND")
+    cell.fill, cell.edges = Theme.roundBox(cell, colors.surface, colors.divider)
+    cell:SetHighlightTexture(Theme.roundHover(cell), "BLEND")
     cell.number = bold(Theme.text(cell, "body", colors.text), 13)
     cell.number:SetPoint("TOPLEFT", 6, -4)
     cell.badge = Theme.rectangle(cell, colors.goldTitle, "ARTWORK")
-    cell.badge:SetPoint("TOPLEFT", cell.number, "TOPLEFT", -4, 2)
-    cell.badge:SetPoint("BOTTOMRIGHT", cell.number, "BOTTOMRIGHT", 4, -2)
+    local unit = Theme.roundFill(cell.badge, 20) and Theme.cornerUnit or 1
+    cell.badge:SetPoint("TOPLEFT", cell.number, "TOPLEFT", -4 * unit, 2 * unit)
+    cell.badge:SetPoint("BOTTOMRIGHT", cell.number, "BOTTOMRIGHT", 4 * unit, -2 * unit)
     cell.lines = {}
     cell.more = Theme.text(cell, "label", colors.muted)
     cell.more:SetPoint("BOTTOMRIGHT", -5, 3)
@@ -362,25 +340,20 @@ function View:layoutBoard(width)
     self.reminders:ClearAllPoints()
     self.reminders:SetPoint("RIGHT", self.modes, "LEFT", -8, 0)
     self.boardCaption:SetPoint("RIGHT", self.board, "TOPRIGHT", stacked and 0 or -right - 12, -16)
-    -- The legend is one row: full chips when they fit, swatches otherwise. The
-    -- events of the game are beside the month alone.
-    local chips, total = {}, 0
+    -- The legend goes on with another row when the first is full. The events of
+    -- the game are beside the month alone.
+    local x = 0
     for _, chip in ipairs(self.legend) do
         local shown = chip.key ~= "game" or self.mode == "month"
         chip:SetShown(shown)
         if shown then
-            chips[#chips + 1] = chip
-            setLegendCompact(chip, false)
-            total = total + chip:GetWidth() + 6
+            if x > 0 and x + chip:GetWidth() > width then
+                x, top = 0, top - 28
+            end
+            chip:ClearAllPoints()
+            chip:SetPoint("TOPLEFT", x, top)
+            x = x + chip:GetWidth() + 6
         end
-    end
-    local compact = total - 6 > width
-    local x = 0
-    for _, chip in ipairs(chips) do
-        setLegendCompact(chip, compact)
-        chip:ClearAllPoints()
-        chip:SetPoint("TOPLEFT", x, top)
-        x = x + chip:GetWidth() + 6
     end
     self.boardTop = top - 32
     return self.boardTop

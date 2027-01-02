@@ -123,6 +123,198 @@ function MapArt.read(platform, mapID)
     return art
 end
 
+-- Clients without the files of the dungeon maps, whose names are painted on them:
+-- there they would be bright green (Forever Dungeon Routes, REFERENCES.md).
+local unpainted = { itIT = true, ruRU = true, esMX = true }
+-- By client, then by map.
+local charts = setmetatable({}, { __mode = "k" })
+
+-- The rooms of a floor, one a line (GuideRooms.lua in ViperiumDB).
+local function readRooms(list)
+    local pieces = {}
+    for line in list:gmatch("[^\n]+") do
+        local row = {}
+        for value in line:gmatch("%S+") do
+            row[#row + 1] = tonumber(value)
+        end
+        pieces[#pieces + 1] = {
+            file = row[1],
+            x = row[2],
+            y = row[3],
+            width = row[4],
+            height = row[5],
+            corners = { unpack(row, 6, 13) },
+            layer = row[14],
+        }
+    end
+    return pieces
+end
+
+-- Twelve files of 256 pixels, four in a row.
+local function readFiles(files)
+    local pieces = {}
+    for file in files:gmatch("%d+") do
+        local index = #pieces + 1
+        local column, row = (index - 1) % 4, math.floor((index - 1) / 4)
+        local width, height = math.min(256, 1002 - column * 256), math.min(256, 668 - row * 256)
+        pieces[index] = {
+            file = tonumber(file),
+            x = column * 256,
+            y = row * 256,
+            width = width,
+            height = height,
+            u = width / 256,
+            v = height / 256,
+        }
+    end
+    return pieces
+end
+
+-- The part of some pieces between four sides, in pixels of the whole.
+local function within(pieces, left, top, right, bottom, into)
+    for _, piece in ipairs(pieces) do
+        local x1, x2 = math.max(piece.x, left), math.min(piece.x + piece.width, right)
+        local y1, y2 = math.max(piece.y, top), math.min(piece.y + piece.height, bottom)
+        if x2 > x1 and y2 > y1 then
+            local u, v = piece.u / piece.width, piece.v / piece.height
+            into[#into + 1] = {
+                file = piece.file,
+                x = x1,
+                y = y1,
+                width = x2 - x1,
+                height = y2 - y1,
+                u = (x2 - x1) * u,
+                v = (y2 - y1) * v,
+                fromU = (piece.fromU or 0) + (x1 - piece.x) * u,
+                fromV = (piece.fromV or 0) + (y1 - piece.y) * v,
+            }
+        end
+    end
+    return into
+end
+
+-- A map with some rectangles from others: the pieces lie side by side, never one over the other.
+local function patch(pieces, patches)
+    for _, row in ipairs(patches) do
+        local files, left, top, right, bottom = unpack(row)
+        local all = {}
+        within(pieces, 0, 0, 1002, top, all)
+        within(pieces, 0, bottom, 1002, 668, all)
+        within(pieces, 0, top, left, bottom, all)
+        within(pieces, right, top, 1002, bottom, all)
+        pieces = within(readFiles(files), left, top, right, bottom, all)
+    end
+    return pieces
+end
+
+--- The client's own map of a floor of a dungeon, as MapArt.read: { map = uiMapID or a
+--- name of ours, files = its twelve textures } or, for a place without a map, { map = a
+--- number of ours, rooms = the rooms of the minimap }. `patches` = { files, left, top, right,
+--- bottom } are rectangles of other floors, in pixels; `map` is then a name of ours. False where the client has none.
+--- Never by C_Map: Forever gives no picture for the maps of the dungeons.
+function MapArt.chart(platform, chart)
+    local known = charts[platform] or {}
+    charts[platform] = known
+    local key = chart.rooms or chart.map
+    local art = known[key]
+    if art == nil then
+        if chart.rooms then
+            art = { width = 1002, height = 668, pieces = readRooms(chart.rooms) }
+        elseif unpainted[platform:read(platform.api.GetLocale) or ""] then
+            art = false
+        else
+            art = { width = 1002, height = 668, pieces = patch(readFiles(chart.files), chart.patches or {}) }
+        end
+        known[key] = art
+    end
+    return art
+end
+
+--- A client that turns out not to have the files of a map: not asked again.
+function MapArt.lose(platform, chart)
+    charts[platform][chart.rooms or chart.map] = false
+end
+
+--- Draws the rooms between the same shares: each whole, on a canvas that a frame clips.
+--- False when the client has none of the files.
+function MapArt.drawRooms(canvas, tiles, art, left, right, top, bottom, across, down, alpha)
+    local x, y = left * art.width, top * art.height
+    local scaleX, scaleY = across / ((right - left) * art.width), down / ((bottom - top) * art.height)
+    local used, found = 0, 0
+    for _, room in ipairs(art.pieces) do
+        if
+            room.x < right * art.width
+            and room.x + room.width > x
+            and room.y < bottom * art.height
+            and room.y + room.height > y
+        then
+            used = used + 1
+            local tile = tiles[used]
+            if not tile then
+                tile = canvas:CreateTexture(nil, "BACKGROUND")
+                tiles[used] = tile
+            end
+            -- Beyond its sides a room is clear, not repeated.
+            local edge = "CLAMPTOBLACKADDITIVE"
+            found = found + (tile:SetTexture(room.file, edge, edge, "TRILINEAR") == false and 0 or 1)
+            tile:SetDrawLayer("BACKGROUND", room.layer)
+            tile:SetTexCoord(unpack(room.corners))
+            tile:SetAlpha(alpha)
+            tile:ClearAllPoints()
+            tile:SetPoint("TOPLEFT", canvas, "TOPLEFT", (room.x - x) * scaleX, (y - room.y) * scaleY)
+            tile:SetSize(room.width * scaleX, room.height * scaleY)
+            tile:Show()
+        end
+    end
+    for index = used + 1, #tiles do
+        tiles[index]:Hide()
+    end
+    return found > 0
+end
+
+--- Draws the part of MapArt.chart between the shares `left`, `right`, `top` and
+--- `bottom` of its sides on a canvas `across` by `down`. False when the client has
+--- none of the files.
+function MapArt.drawPart(canvas, tiles, art, left, right, top, bottom, across, down, shade, alpha)
+    local x, y = left * art.width, top * art.height
+    local scaleX, scaleY = across / ((right - left) * art.width), down / ((bottom - top) * art.height)
+    local used, found = 0, 0
+    for _, piece in ipairs(art.pieces) do
+        local x1, x2 = math.max(piece.x, x), math.min(piece.x + piece.width, right * art.width)
+        local y1, y2 = math.max(piece.y, y), math.min(piece.y + piece.height, bottom * art.height)
+        if x2 > x1 and y2 > y1 then
+            used = used + 1
+            local tile = tiles[used]
+            if not tile then
+                tile = canvas:CreateTexture(nil, "BACKGROUND", nil, 1)
+                tiles[used] = tile
+            end
+            local u, v = piece.u / piece.width, piece.v / piece.height
+            found = found + (tile:SetTexture(piece.file, nil, nil, "TRILINEAR") == false and 0 or 1)
+            local fromU, fromV = piece.fromU or 0, piece.fromV or 0
+            tile:SetTexCoord(
+                fromU + (x1 - piece.x) * u,
+                fromU + (x2 - piece.x) * u,
+                fromV + (y1 - piece.y) * v,
+                fromV + (y2 - piece.y) * v
+            )
+            tile:SetVertexColor(shade, shade, shade, alpha)
+            tile:ClearAllPoints()
+            tile:SetPoint("TOPLEFT", canvas, "TOPLEFT", (x1 - x) * scaleX, (y - y1) * scaleY)
+            -- A hair over its neighbors, or a line could show between two of them.
+            tile:SetSize(
+                (x2 - x1) * scaleX + (x2 < right * art.width and 0.5 or 0),
+                (y2 - y1) * scaleY + (y2 < bottom * art.height and 0.5 or 0)
+            )
+            tile:Show()
+        end
+    end
+    for index = used + 1, #tiles do
+        tiles[index]:Hide()
+    end
+    return found > 0
+end
+
 --- Draws MapArt.read on a canvas. `tiles` keeps the textures from one zone to the
 --- next; a pixel of the picture becomes `scaleX` by `scaleY`, and it starts at
 --- `left` and `top`.

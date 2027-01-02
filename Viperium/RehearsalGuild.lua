@@ -18,9 +18,35 @@ add("notices", "guildLink", function(stage)
     ui.linkWindow:open("D", addon.GuildLinks.url("D", "esempio"))
 end)
 
+-- The line to a player, as with the gamepad interface: nothing leaves from here.
+add("notices", "whisperLine", function(stage)
+    addon.WhisperWindow.open(stage.core.platform, guestName(stage, 1))
+end)
+
+-- The answer to a whisper, with the sentences ready to be sent.
+add("notices", "whisperAnswer", function(stage)
+    local about = { kind = "reply", text = texts.whisper }
+    addon.WhisperWindow.open(stage.core.platform, guestName(stage, 2), nil, about)
+end)
+
+-- The buttons of the joystick, as the first time.
+add("notices", "gamepadLesson", function(stage)
+    addon.GamepadLesson.open(stage.core.platform, UIParent)
+end)
+
 add("notices", "recipeWanted", function(stage)
     local subject = L.recipeWantedBy:format(guestName(stage, 1), texts.recipe)
     stage.core:notify("noticeRecipeWanted", false, subject, "prova", "recipeExchange")
+end)
+
+add("notices", "craftReady", function(stage)
+    local subject = L.craftWaits.again:format("Arcanite Bar")
+    stage.core:notify("noticeCraftReady", false, subject, "prova", "crafting")
+end)
+
+add("notices", "specializationNew", function(stage)
+    local subject = L.professionNames[165]
+    stage.core:notify("noticeSpecialization", false, subject, "prova", "rewardRecipeMaterials", "165")
 end)
 
 add("notices", "order", function(stage)
@@ -137,16 +163,86 @@ add("scenes", "emptyGuild", function(stage)
     stage:openPage("competitions")
 end)
 
+-- What the guild reached, in Panoramica: two to congratulate, in a guild that has
+-- something else to show. Nothing is written in the chat from here.
+add("scenes", "milestones", function(stage)
+    local core, at = stage.core, clock(stage)
+    local rows = {}
+    for index, kind in ipairs({ "level", "craft" }) do
+        local guid = stage.guests[index]
+        rows[index] = {
+            kind = kind,
+            guid = guid,
+            name = guestName(stage, index),
+            subject = kind == "craft" and 171 or nil,
+            at = at - index * 7200,
+        }
+    end
+    core.guild.diary = { milestones = rows }
+    stage:openPage("overview")
+end, 4)
+
+-- Who came and who left, for the page of the officers.
+local function movement(stage, at)
+    local function row(index, from, to)
+        return {
+            guid = stage.guests[index] or "Player-1-" .. index,
+            name = guestName(stage, index),
+            class = ({ 1, 3, 5, 7, 8, 9 })[index % 6 + 1],
+            level = 20 + index * 3,
+            from = at - from * 86400,
+            to = at - to * 86400,
+        }
+    end
+    local gone = row(3, 4, 2)
+    gone.guid, gone.name, gone.came =
+        "Player-1-0000BEEF", texts.goneMember, { at - 20 * 86400, at - 19 * 86400 }
+    return {
+        since = at - 60 * 86400,
+        members = {},
+        came = { row(1, 1, 1), row(2, 5, 3), row(4, 40, 40), row(5, 45, 44), row(6, 50, 50) },
+        left = { gone },
+    }
+end
+
+-- What an invented member shares of its equipment: at the last level the first
+-- places of the list of its class, one of them empty and one from the bank.
+local function boardGear(index, member)
+    local Data, PreRaid = addon.PreRaidData, addon.PreRaid
+    if (member.level or 0) < Data.level then
+        return {
+            state = "under",
+            empty = index % 3,
+            old = index * 5 % 7,
+            taken = member.level and member.level >= addon.GearShare.near and index % 5 or nil,
+        }
+    elseif index % 6 == 0 then
+        return { state = "pvp" }
+    end
+    local builds = Data.roles[member.classID] or {}
+    local build = builds.physical or builds.caster or builds.HEALER or "warriorFury"
+    local helds, gaps = { "worn", "bank", "bags" }, {}
+    for place = 1, index % 7 do
+        local slot = Data.slots[(index + place * 3) % #Data.slots + 1]
+        local id = PreRaid.piece(build, slot)
+        if id then
+            gaps[#gaps + 1] = {
+                slot = slot,
+                id = id,
+                own = place ~= 2 and PreRaid.piece("warriorProtection", slot) or nil,
+                held = helds[place % 3 + 1],
+                percent = 9 - place,
+            }
+        end
+    end
+    return { state = "full", percent = 100 - #gaps * 6, build = build, gaps = gaps }
+end
+
 add("scenes", "guildBoard", function(stage)
     local core, at = stage.core, clock(stage)
     local keys = { "sunkenTemple", "maraudon", "blackrockDepths", "onyxiasLair" }
     local crafts = { 171, 164, 165, 197, 202 }
     profiles(stage, function(index, member)
-        local worn = {}
-        for _, slot in ipairs(addon.EquipmentChoices.slots) do
-            -- The link stands for the item level: no item is asked of the client.
-            worn[slot] = { link = tostring(34 + index * 7 % 23) }
-        end
         local runs = { since = at - 40 * 86400 }
         for run = 1, index % 4 do
             -- Even members were there with the one before them.
@@ -161,11 +257,12 @@ add("scenes", "guildBoard", function(stage)
             or nil
         return {
             combat = {
-                observedAt = at,
+                observedAt = at - index * 7200,
                 role = ({ "DAMAGER", "HEALER", "DAMAGER", "TANK" })[index % 4 + 1],
                 runs = runs,
+                gear = boardGear(index, member),
             },
-            equipment = worn,
+            equipment = {},
             professions = {
                 observedAt = at,
                 values = {
@@ -196,13 +293,9 @@ add("scenes", "guildBoard", function(stage)
         }
     end
     stage:setOrders(shared)
+    core.guild.diary = movement(stage, at)
     function core.policy.displayModerates()
         return true
     end
     stage:openPage("guildBoard")
-    local view = stage.window.views.guildBoard
-    stage:replace(view.board, "itemLevel", function(_, link)
-        return tonumber(link)
-    end)
-    view:draw()
 end, 24)

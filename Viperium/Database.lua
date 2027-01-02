@@ -6,6 +6,7 @@ local source = _G.ViperiumData
 _G.ViperiumData = nil
 
 if source and source ~= addon and source.databaseVersion == addon.version then
+    source.files = source.files and source.files + addon.files -- addon.complete, in Base.lua
     for key, value in pairs(source) do
         addon[key] = value
     end

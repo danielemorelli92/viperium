@@ -300,6 +300,44 @@ function Prices:results()
     end
 end
 
+--- The supplies that merchants turned out not to sell, against the data:
+--- { [creature] = { [item] = true } }.
+function Prices:absentSupplies()
+    local store = self:store()
+    return store and store.absent or {}
+end
+
+-- Compares the stock of a merchant, read whole, with the data: whoever lacks a
+-- supply is not advised for it any more, and the administrator is told. Sold
+-- out items stay in the window; a window without any of the supplies of the
+-- merchant (a filter, a stock that opens with a reputation) proves nothing.
+function Prices:compareStock(store, npc, sold)
+    local absent, some = {}, false
+    for _, item in ipairs(addon.RewardRecipeMaterials.merchantStock(npc)) do
+        if sold[item] then
+            some = true
+        else
+            absent[item] = true
+        end
+    end
+    if not some then
+        return false
+    end
+    local before = store.absent[npc] or {}
+    store.absent[npc] = next(absent) and absent or nil
+    local changed = false
+    for item in pairs(before) do
+        changed = changed or not absent[item]
+    end
+    for item in pairs(absent) do
+        if not before[item] then
+            changed = true
+            self.core.dataReports:stock(npc, item)
+        end
+    end
+    return changed
+end
+
 -- The prices of an open merchant for the materials we price. Limited stock
 -- and items paid with other currencies are left out.
 function Prices:merchant()
@@ -320,8 +358,14 @@ function Prices:merchant()
     -- What somebody else of the guild saw is read again here.
     local heard = self:heardPatterns()
     self.unread = {}
+    local sold, whole = {}, true
     for index = 1, count do
         local id = self.platform:read(api.GetMerchantItemID, index)
+        if id then
+            sold[id] = true
+        else
+            whole = false
+        end
         local recipe = id
             and reader
             and (not wanted[id] or heard[id])
@@ -391,6 +435,9 @@ function Prices:merchant()
                 end
             end
         end
+    end
+    if whole and speaker and self:compareStock(store, speaker.npc, sold) then
+        found = true
     end
     if found then
         self:changed()

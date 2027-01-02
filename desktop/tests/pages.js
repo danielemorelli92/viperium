@@ -9,6 +9,18 @@ const path = require("path");
 
 const [folder, size = "960x560"] = process.argv.slice(2);
 const [width, height] = size.split("x").map(Number);
+const guides = fs.readFileSync(path.resolve(__dirname, "../ui/guides.json"), "utf8");
+// The same guides with pictures of their own, all of one color.
+const drawn = JSON.stringify({
+  ...JSON.parse(guides),
+  pictures: {
+    names: Object.fromEntries(["Onyxia", "Flame Breath", "Tail Sweep", "Ravage", "Prowl", "Claw", "Furor", "Shadow Word: Pain", "Hit"].map((name) => [name, 0])),
+    files: [fs.readFileSync(path.resolve(__dirname, "../ui/img/guides/FloorLava.webp"), "base64")],
+  },
+});
+const ui = path.resolve(__dirname, "../ui");
+const { csp } = require("../app/tauri.conf.json").app.security;
+const types = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".png": "image/png", ".webp": "image/webp", ".jpg": "image/jpeg" };
 const now = Math.floor(Date.now() / 1000);
 const on = (text = "") => ({ on: true, failed: false, text });
 const off = { on: false, failed: false, text: "" };
@@ -21,9 +33,9 @@ function state(change = {}, view = {}) {
     view: change.view === null ? null : {
       folder: "C:\\Program Files (x86)\\World of Warcraft\\_forever_", installed: "3.25.2", playing: true,
       features: { updates: on("Viperium 3.25.2 è aggiornato"), reminders: on(), discord: on() },
-      settings: { started: true, trials: true, server: "", lead: 30, only_mine: true, app_updates: false },
+      settings: { started: true, trials: true, server: "", lead: 30, only_mine: true, app_updates: false, over_game: true },
       server_known: true, webhook: false, bot: false, suspended: null,
-      update: { at: now, version: "3.25.2", reload: true, notes: ["Seguimi nei Raid e nei Dungeon rimasti", "Professioni: guida più chiara, un passo alla volta"] },
+      update: { at: now, version: "3.25.2", reload: true, notes: ["Guidami nei Raid e nei Dungeon rimasti", "Professioni: guida più chiara, un passo alla volta"] },
       links: { discord: "https://discord.gg/x", telegram: "https://t.me/x" },
       presence: {
         at: now - 30, server: "Gilda di prova", online: 13,
@@ -68,6 +80,20 @@ const cases = {
   "discord-in": [state({}, me("in", "Selvarin")), "Discord"],
   "events": [state(), "Eventi"],
   "events-off": [state({}, { next: null, features: { ...state().view.features, reminders: off } }), "Eventi"],
+  // A guide: the button of the menu, then what is pressed in the page.
+  "guides": [state(), "Dungeon e Raid"],
+  "guides-route": [state(), "Dungeon e Raid", ["Blackrock Depths"]],
+  "guides-raid": [state(), "Dungeon e Raid", ["Onyxia's Lair"]],
+  "guides-mobs": [state(), "Dungeon e Raid", ["Blackrock Depths", "Nemici"]],
+  "guides-bosses": [state(), "Dungeon e Raid", ["Blackrock Depths", "Boss"]],
+  "guides-boss": [state(), "Dungeon e Raid", ["Onyxia's Lair", "Boss", /Onyxia/]],
+  "guides-pictures": [state(), "Dungeon e Raid", ["Onyxia's Lair", "Boss", /Onyxia/], drawn],
+  "classes-pictures": [state(), "Classi", ["Druid"], drawn],
+  "classes-uneven": [state(), "Classi", ["Warrior", "PvP", "Preparazione"], drawn],
+  "classes": [state(), "Classi"],
+  "classes-build": [state(), "Classi", ["Druid"]],
+  "classes-pvp": [state(), "Classi", ["Mage", "PvP"]],
+  "classes-quests": [state(), "Classi", ["Warrior", "Missioni"]],
   "options": [state(), "Opzioni"],
   "options-store": [state({ store: true, missed: "La versione 0.3.1 dell'app non si è installata: riprova con Aggiorna ora" }, { server_known: false }), "Opzioni"],
   "options-officers": [state({}, { webhook: true, features: { ...state().view.features, publish: on(), answers: { on: true, failed: true, text: "Il bot non risponde" } } }), "Opzioni"],
@@ -78,15 +104,17 @@ const cases = {
   let failures = 0;
   const fail = (name, text) => { failures += 1; console.log(`FAIL ${name}: ${text}`); };
   if (folder) fs.mkdirSync(folder, { recursive: true });
-  for (const [name, [content, button]] of Object.entries(cases)) {
+  const check = async ([name, [content, button, steps = [], texts = guides]]) => {
     const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: folder ? 2 : 1 });
+    page.setDefaultTimeout(5000);
     page.on("pageerror", (error) => fail(name, error.message));
     page.on("requestfailed", (request) => fail(name, `missing ${request.url()}`));
-    await page.addInitScript((given) => {
+    await page.addInitScript(([given, guides]) => {
       window.sent = [];
       const invoke = async (command, data) => {
         // The app may change between the two: it would never be told.
         if (command === "state" && !window.tell) throw new Error("the state is asked before the changes are heard");
+        if (command === "read_guides") return guides;
         if (command === "act") {
           window.sent.push(data.action);
           if (window.refused) {
@@ -101,14 +129,29 @@ const cases = {
         window.tell = heard;
       };
       window.__TAURI__ = { core: { invoke }, event: { listen } };
-    }, content);
-    await page.goto(`file://${path.resolve(__dirname, "../ui/index.html")}`);
+    }, [content, texts]);
+    // As in the app: one origin, with its rules on what may be loaded.
+    await page.route("**/*", (route) => {
+      const file = path.join(ui, decodeURIComponent(new URL(route.request().url()).pathname));
+      if (!fs.existsSync(file)) return route.abort();
+      return route.fulfill({ path: file, contentType: types[path.extname(file)], headers: { "Content-Security-Policy": csp } });
+    });
+    await page.goto("http://tauri.localhost/index.html");
     if (button) await page.locator("#rail [data-page]", { hasText: button }).click();
+    for (const step of steps) await page.locator("main:not([hidden]) button", { hasText: step }).first().click();
     await page.waitForTimeout(50);
     const wide = await page.evaluate(() => [...document.querySelectorAll("body *")]
       .filter((item) => item.offsetParent && item.getBoundingClientRect().right > innerWidth + 1)
       .map((item) => item.outerHTML.slice(0, 80)));
     if (wide.length) fail(name, `wider than the window: ${wide[0]}`);
+    const pictures = await page.locator("main:not([hidden]) .art").count();
+    if (!pictures && name.endsWith("-pictures")) fail(name, "no pictures");
+    // A list of steps has a picture on every row or on none, so its words stay in line.
+    const uneven = await page.evaluate(() => [...document.querySelectorAll("main:not([hidden]) .steps")].filter((list) => {
+      const rows = list.querySelectorAll(":scope > li > .art").length;
+      return rows && rows < list.childElementCount;
+    }).length);
+    if (uneven) fail(name, "a list with a picture on some rows only");
     if (folder) await page.screenshot({ path: path.join(folder, `${name}.png`) });
     if (name === "events") {
       await page.getByText("1 ora").click();
@@ -133,14 +176,23 @@ const cases = {
       if (await discord.isChecked()) fail(name, "a change during an action is lost");
       await page.evaluate((changed) => { window.refused = null; window.tell({ payload: changed }); }, content);
       await discord.click();
+      await page.getByRole("switch", { name: "Avviso sopra il gioco" }).click();
       await page.getByRole("button", { name: "Disinstalla…" }).click();
       await page.getByRole("button", { name: "Disinstalla", exact: true }).click();
       await page.waitForTimeout(50);
       const sent = JSON.stringify(await page.evaluate(() => window.sent));
-      if (!sent.includes('"feature":"discord","on":false') || !sent.includes('"do":"uninstall"')) fail(name, `sent ${sent}`);
+      if (!sent.includes('"feature":"discord","on":false') || !sent.includes('"over_game":false') || !sent.includes('"do":"uninstall"')) fail(name, `sent ${sent}`);
     }
     await page.close();
-  }
+  };
+  // Four pages at a time; one that stops is a failure of its own.
+  const waiting = Object.entries(cases);
+  await Promise.all(Array.from({ length: 4 }, async () => {
+    while (waiting.length) {
+      const next = waiting.shift();
+      await check(next).catch((error) => fail(next[0], error.message));
+    }
+  }));
   await browser.close();
   console.log(`${Object.keys(cases).length} states, ${failures} failures`);
   process.exitCode = failures ? 1 : 0;

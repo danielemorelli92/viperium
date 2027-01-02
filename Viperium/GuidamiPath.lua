@@ -10,13 +10,15 @@ function View:keepGuided(skills)
     if not self.guided then
         return
     end
-    local joined = { [185] = "combined", [356] = "combined", [393] = 165, [186] = 164, [182] = 171 }
+    local joined = { [185] = "combined", [356] = "combined", [393] = 165 }
     local ids = {}
     for _, skill in ipairs(skills) do
-        ids[skill.id] = true
+        ids[skill.id] = skill.id
     end
     if not ids[self.guided] then
-        local other = self.guided == "combined" and (ids[356] and 356 or 185) or joined[self.guided]
+        local other = self.guided == "combined" and (ids[356] and 356 or 185)
+            or joined[self.guided]
+            or Pairs.crafter(ids, self.guided)
         self.guided = other and ids[other] and other or nil
         self.lastGuided = self.guided
         if not self.guided then
@@ -35,9 +37,16 @@ function View:joinedSkill(skills, id)
             return skill.id
         end
     end
+    -- Not while its specialization is still to take.
     local successor = self.guided and Pairs.successor(skills, self.guided)
+    if successor and addon.Specializations.task(self.core, self.guided) then
+        successor = nil
+    end
     if successor then
-        id = id == self.guided and successor or id
+        if id == self.guided then
+            -- From its ranks: the chapter open was of the other profession.
+            id, self.chapter = successor, nil
+        end
         self.guided, self.lastGuided = successor, successor
     end
     return id
@@ -98,7 +107,8 @@ function View:presentGuidami(selected, profile, faction, level)
     end
     self:presentStep(state, selected.cooking or selected)
     self:presentOpener(self.readProfession, state)
-    self.guidamiState, self.guidamiInputsPending = state, nil
+    self:chooseGuided(state, selected.cooking or selected)
+    state, self.guidamiInputsPending = self.guidamiState, nil
     self.farmDiagnostic = state
             and {
                 mode = self.farmingEnabled and "on" or "off",

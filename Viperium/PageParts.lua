@@ -104,12 +104,11 @@ function Parts.band(parent, core, height, dim)
     local band = CreateFrame("Frame", nil, parent)
     band:SetHeight(height)
     band.art = Art.banner(band, core.platform, shade, true, dim)
-    band.art:SetPoint("TOPLEFT", 1, -1)
-    band.art:SetPoint("BOTTOMRIGHT", -1, 1)
+    Theme.inside(band.art, band)
     band.top = CreateFrame("Frame", nil, band)
     band.top:SetAllPoints()
     band.top:SetFrameLevel((band:GetFrameLevel() or 1) + 4)
-    band.edges = Theme.outline(band.top, colors.frame)
+    band.edges = Theme.roundLine(band.top, colors.frame)
     --- Draws a picture that ships with Viperium; the same one is kept.
     function band.show(_, file)
         if band.file ~= file then
@@ -118,6 +117,95 @@ function Parts.band(parent, core, height, dim)
         end
     end
     return band
+end
+
+Parts.chaptersHeight = 38
+local chapterPad = 16
+
+--- The chapters of a guide in one row under its band: names alone, the one on
+--- screen underlined. set({ { key, name, count, about } }) says which, select(key)
+--- the one open; `side` is a control at the right end of the row.
+function Parts.chapters(parent, onChoose)
+    local strip = CreateFrame("Frame", nil, parent)
+    strip:SetHeight(Parts.chaptersHeight)
+    Theme.line(strip, "BOTTOM", colors.dividerStrong)
+    strip.tabs, strip.items = {}, {}
+    Theme.turning(strip, function()
+        return strip.tabs
+    end, function(tab)
+        return tab.key == strip.chosen
+    end, true)
+    strip.chapters = true
+    local function build(index)
+        local tab = Theme.surface(strip, function(control)
+            onChoose(control.key)
+        end)
+        tab:SetHeight(Parts.chaptersHeight)
+        tab.edge:Hide()
+        tab.lip:Hide()
+        tab.fill:SetColorTexture(0, 0, 0, 0)
+        tab.name = Theme.text(tab, "body", colors.text)
+        tab.name:SetWordWrap(false)
+        tab.count = Theme.text(tab, "meta", colors.muted)
+        tab.count:SetPoint("LEFT", tab.name, "RIGHT", 7, 0)
+        tab.marker = Theme.rectangle(tab, colors.gold, "ARTWORK")
+        tab.marker:SetPoint("BOTTOMLEFT")
+        tab.marker:SetPoint("BOTTOMRIGHT")
+        tab.marker:SetHeight(3)
+        Theme.hint(tab, function(control)
+            return control.about and control.name:GetText(), { control.about }
+        end)
+        strip.tabs[index] = tab
+        return tab
+    end
+    local function measure(font)
+        local words = 0
+        for index, item in ipairs(strip.items) do
+            local tab = strip.tabs[index] or build(index)
+            tab.key, tab.about = item[1], item[4]
+            Theme.font(tab.name, font)
+            Theme.setText(tab.name, item[2])
+            Theme.setText(tab.count, item[3] and tostring(item[3]) or "")
+            tab.words = math.ceil(Theme.textWidth(tab.name, 7))
+                + (item[3] and math.ceil(Theme.textWidth(tab.count, 6)) + 7 or 0)
+            words = words + tab.words
+        end
+        return words
+    end
+    --- Places the names, smaller when they must, in the width left by `side`.
+    function strip.arrange(_, width)
+        local side, used = strip.side, #strip.items
+        local room = width - (side and side:IsShown() and side:GetWidth() + 12 or 0)
+        local words = measure("body")
+        if words + used * 12 > room then
+            words = measure("meta")
+        end
+        local pad = math.max(4, math.min(chapterPad, (room - words) / math.max(1, used) / 2))
+        local x = 0
+        for index, tab in ipairs(strip.tabs) do
+            tab:SetShown(index <= used)
+            if index <= used then
+                local chosen = tab.key == strip.chosen
+                tab.name:ClearAllPoints()
+                tab.name:SetPoint("LEFT", pad, 0)
+                tab.name:SetTextColor(unpack(chosen and colors.selectedText or colors.secondary))
+                tab.count:SetTextColor(unpack(chosen and colors.goldTitle or colors.muted))
+                tab.marker:SetShown(chosen)
+                tab:SetWidth(tab.words + 2 * pad)
+                tab:ClearAllPoints()
+                tab:SetPoint("TOPLEFT", x, 0)
+                x = x + tab:GetWidth()
+            end
+        end
+        if side then
+            side:ClearAllPoints()
+            side:SetPoint("RIGHT", 0, 0)
+        end
+    end
+    function strip.set(_, items, chosen)
+        strip.items, strip.chosen = items, chosen
+    end
+    return strip
 end
 
 Parts.rowHeight = 72
@@ -130,8 +218,7 @@ function Parts.pictureRow(parent, core, onClick)
     local control = CreateFrame("Button", nil, row.top)
     control:SetAllPoints()
     control:SetScript("OnClick", onClick)
-    local hover = Theme.rectangle(control, colors.hover, "HIGHLIGHT")
-    hover:SetAllPoints()
+    Theme.roundHover(control)
     control:SetScript("OnEnter", function()
         Theme.setOutline(row.edges, colors.gold)
     end)
@@ -207,9 +294,8 @@ function Parts.tiles(parent, core, items, onSelect)
             onSelect(index)
         end)
         control:SetAllPoints()
+        Theme.roundSurface(control)
         control.fill:SetColorTexture(0, 0, 0, 0)
-        control.lip:Hide()
-        control.edge:Hide()
         control.label = Theme.text(control, "meta", colors.railText)
         control.label:SetPoint("BOTTOMLEFT", 8, 7)
         control.label:SetPoint("BOTTOMRIGHT", -6, 7)
@@ -217,8 +303,8 @@ function Parts.tiles(parent, core, items, onSelect)
         control:SetFontString(control.label)
         control.label:SetText(item[2])
         tile.mark = Theme.rectangle(control, colors.gold, "OVERLAY")
-        tile.mark:SetPoint("BOTTOMLEFT", 1, 1)
-        tile.mark:SetPoint("BOTTOMRIGHT", -1, 1)
+        tile.mark:SetPoint("BOTTOMLEFT", 5, 0)
+        tile.mark:SetPoint("BOTTOMRIGHT", -5, 0)
         tile.mark:SetHeight(3)
         control:SetScript("OnEnter", function()
             tile.hovered = true
@@ -304,6 +390,8 @@ function Parts.confirm(parent)
     box.text:SetWordWrap(true)
     box.text:SetJustifyV("TOP")
     box.card, box.buttons = card, {}
+    -- With the joystick always from the first answer.
+    box.fresh = true
     for index = 1, 3 do
         box.buttons[index] = Theme.actionButton(card.body, "secondary", "", 120, function()
             local action = box.actions[index]
@@ -312,6 +400,7 @@ function Parts.confirm(parent)
                 action[3]()
             end
         end, 34)
+        box.buttons[index].leadsBack = index == 1 and "close" or nil
     end
     function box.ask(_, data)
         box.actions = { { data.back or addon.L.eventKeep, "secondary" } }
@@ -456,7 +545,7 @@ function Parts.standing(parent, onClick)
     end
     row.highlight = Theme.rectangle(row, colors.selected)
     row.highlight:SetPoint("TOPLEFT", 0, 0)
-    row.highlight:SetPoint("BOTTOMRIGHT", 0, 1)
+    row.highlight:SetPoint("BOTTOMRIGHT", 0, Theme.roundFill(row.highlight) and Theme.cornerUnit or 1)
     row.highlight:Hide()
     row.badge = Theme.disc(row, 26, colors.well, "ARTWORK")
     row.badge:SetPoint("LEFT", 12, 0)
@@ -478,8 +567,7 @@ function Parts.standing(parent, onClick)
     row.bar = CreateFrame("Frame", nil, row)
     row.bar:SetHeight(8)
     row.bar:SetPoint("RIGHT", row.points, "LEFT", -12, 0)
-    Theme.rectangle(row.bar, Theme.hex("#26342D")):SetAllPoints()
-    Theme.outline(row.bar, colors.dividerStrong)
+    Theme.roundBox(row.bar, Theme.hex("#26342D"), colors.dividerStrong, 8, "OVERLAY")
     row.barFill = Theme.rectangle(row.bar, colors.gold, "ARTWORK")
     row.barFill:SetPoint("TOPLEFT", 1, -1)
     row.barFill:SetPoint("BOTTOMLEFT", 1, 1)

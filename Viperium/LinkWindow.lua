@@ -25,11 +25,11 @@ function Window.new(parent, save)
     local self = setmetatable({ frame = frame, save = save }, Window)
     frame:Hide()
     frame:SetFrameStrata("FULLSCREEN_DIALOG")
+    Theme.overPages(frame)
     frame:SetSize(WIDTH, 178)
     frame:SetPoint("CENTER")
     Theme.solid(frame)
-    Theme.rectangle(frame, colors.window, "BACKGROUND"):SetAllPoints()
-    Theme.outline(frame, colors.frame)
+    Theme.raise(frame, colors.window)
     local header = CreateFrame("Frame", nil, frame)
     header:SetPoint("TOPLEFT", 1, -1)
     header:SetPoint("TOPRIGHT", -1, -1)
@@ -96,9 +96,76 @@ function Window.new(parent, save)
     return self
 end
 
+local MODULE, QUIET = 6, 4
+
+--- The address as a square to frame with the phone, for who plays with the
+--- joystick and cannot copy it. Each line of dark modules is one rectangle.
+--- Returns the plate, made in `parent` the first time, and its side.
+function Window.drawCode(parent, plate, url, module)
+    local rows, size = addon.QRCode.make(url)
+    if not rows then
+        if plate then
+            plate:Hide()
+        end
+        return plate, nil
+    end
+    if not plate then
+        plate = CreateFrame("Frame", nil, parent)
+        Theme.rectangle(plate, { 1, 1, 1, 1 }):SetAllPoints()
+        plate.words = Theme.text(plate, "body", colors.goldTitle)
+        plate.words:SetPoint("TOP", plate, "BOTTOM", 0, -8)
+        plate.words:SetText(L.guildLinkFrame)
+        plate.bars = {}
+    end
+    local side, used = (size + 2 * QUIET) * module, 0
+    plate:SetSize(side, side)
+    for y = 0, size - 1 do
+        local from
+        for x = 0, size do
+            local dark = x < size and rows[y][x]
+            if dark and not from then
+                from = x
+            elseif from and not dark then
+                used = used + 1
+                local bar = plate.bars[used] or Theme.rectangle(plate, { 0, 0, 0, 1 }, "ARTWORK")
+                plate.bars[used] = bar
+                bar:ClearAllPoints()
+                bar:SetPoint("TOPLEFT", (from + QUIET) * module, -(y + QUIET) * module)
+                bar:SetSize((x - from) * module, module)
+                bar:Show()
+                from = nil
+            end
+        end
+    end
+    for index = used + 1, #plate.bars do
+        plate.bars[index]:Hide()
+    end
+    plate:Show()
+    return plate, side
+end
+
+local function drawCode(self, url)
+    local side
+    self.field.readOnly = false
+    if url and addon.GameWindows.gamepad(addon.GameWindows.core and addon.GameWindows.core.platform) then
+        self.plate, side = Window.drawCode(self.frame, self.plate, url, MODULE)
+    elseif self.plate then
+        self.plate:Hide()
+    end
+    if not side then
+        return 0
+    end
+    -- Nothing to copy with the joystick: what to do is under the code.
+    self.field.readOnly = true
+    Theme.setText(self.hint, "")
+    self.plate:ClearAllPoints()
+    self.plate:SetPoint("TOP", self.field, "BOTTOM", 0, -14)
+    return side + 24
+end
+
 function Window:select()
     self.field:SetText(self.url)
-    self.field:SetFocus()
+    Theme.focus(self.field)
     self.field:HighlightText()
 end
 
@@ -150,11 +217,14 @@ function Window:open(channel, url, manages, editing)
     self.field.placeholder:SetText(L.guildLinkExamples[channel])
     self.primary:SetShown(self.editing)
     self.change:SetShown(manages and not self.editing or false)
-    self.frame:SetHeight((manages or self.editing) and 178 or 132)
+    local code = drawCode(self, not self.editing and url or nil)
+    self.frame:SetHeight(((manages or self.editing) and 178 or 132) + code)
     self.frame:Show()
     self.field:SetText(url or "")
-    self.field:SetFocus()
-    self.field:HighlightText()
+    if not self.field.readOnly then
+        Theme.focus(self.field)
+        self.field:HighlightText()
+    end
 end
 
 --- Shows a line to paste in the chat: { title, text, hint, copied }.
@@ -166,6 +236,7 @@ function Window:openLine(line)
     self.hint:SetTextColor(unpack(colors.text))
     self.primary:Hide()
     self.change:Hide()
+    drawCode(self, nil)
     self.frame:SetHeight(132)
     self.frame:Show()
     self:select()

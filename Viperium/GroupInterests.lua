@@ -120,10 +120,32 @@ function Groups:acceptOutsiders(key, revision, seats, sender)
     return true
 end
 
---- The roles the player offers: the last ones chosen on this character, else
---- those declared in the profile, else the role of the active build. Zero when
---- none is known.
-function Groups:myRoles()
+--- The guild members in the party of each search, as its author tells them:
+--- they hold a place even when they never answered or have no addon.
+function Groups:parties()
+    local guild = self.core.guild
+    if type(guild.signalParties) ~= "table" then
+        guild.signalParties = {}
+    end
+    return guild.signalParties
+end
+
+function Groups:acceptParty(key, revision, members, sender)
+    local row = self:get(key)
+    if not row or row.copy or row.kind ~= "dungeon" or row.owner ~= sender then
+        return false
+    end
+    local data = self:parties()
+    if data[key] and revision <= data[key].revision then
+        return false
+    end
+    data[key] = { revision = revision, members = members }
+    return true
+end
+
+--- The roles the player said they play: the last ones chosen on this character,
+--- else those declared in the profile; nil when they never said.
+function Groups:chosenRoles()
     local me, settings = self.core.character, self.core.settings
     local saved = settings and type(settings.groupRoles) == "table" and settings.groupRoles[me]
     if addon.isInteger(saved, 1, 7) then
@@ -131,8 +153,15 @@ function Groups:myRoles()
     end
     local profile = self.core.profiles and self.core.profiles:localProfile(me)
     local declared = profile and type(profile.combat) == "table" and Profile.declaredRoles(profile.combat)
-    if declared and declared > 0 then
-        return declared
+    return declared and declared > 0 and declared or nil
+end
+
+--- The roles the player offers: those they said, else the role of the active
+--- build. Zero when none is known.
+function Groups:myRoles()
+    local chosen = self:chosenRoles()
+    if chosen then
+        return chosen
     end
     local now = self.platform:time() or 0
     if not self.guessedAt or now >= self.guessedAt then
@@ -149,6 +178,9 @@ function Groups:chooseRoles(roles)
             settings.groupRoles = {}
         end
         settings.groupRoles[self.core.character] = roles > 0 and roles or nil
+        if self.core.outside then
+            self.core.outside:roleChosen()
+        end
     end
 end
 
@@ -186,6 +218,7 @@ function Groups:setInterest(key, active, roles)
     then
         self:interests()[key][me].roles = roles > 0 and roles or nil
         self.transport:enqueue(packets, nil, outboundKey)
+        self:answerOffer(key, active and "joined" or "later")
         return active and "signalInterestAdded" or "signalInterestRemoved"
     end
     return "signalRetry"
@@ -202,7 +235,7 @@ function Groups:interestRoster(key)
     for guid, row in pairs(self:interests()[key] or {}) do
         local member = self.core.roster.members[guid]
         if member and row.active then
-            names[#names + 1] = member.name or member.target or addon.L.none
+            names[#names + 1] = member.target or addon.L.none
             interested = interested or guid == me
         end
     end
@@ -222,7 +255,7 @@ function Groups:people(key)
         return {
             guid = guid,
             member = member,
-            name = member.name or member.target or addon.L.none,
+            name = member.target or addon.L.none,
             roles = roles or 0,
             author = guid == row.owner,
             own = guid == me,
@@ -243,7 +276,7 @@ function Groups:people(key)
     if row.kind == "dungeon" and not row.copy and self.core.outside then
         local listed = {}
         for _, entry in ipairs(people) do
-            listed[entry.guid] = true
+            listed[entry.guid] = entry
         end
         for _, extra in ipairs(self.core.outside:extras(key, row, listed)) do
             people[#people + 1] = extra

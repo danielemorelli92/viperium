@@ -54,7 +54,9 @@ local function client(stage, recruiter)
         return false
     end)
     stage:replace(chat, "GetChannelInfoFromIdentifier", function(index)
-        return index == "1" and { zoneChannelID = 1, localID = 1 } or nil
+        local service = stage.core.recruiting
+        local name = "General - " .. service:zoneName(stage.behind and BARRENS or ORGRIMMAR)
+        return index == "1" and { zoneChannelID = 1, localID = 1, name = name } or nil
     end)
     -- In brackets it is the name of nobody: pasted in the real chat it invites none.
     stage:replace(stage.core.recruiting, "inviteLine", function(service, contact)
@@ -116,7 +118,7 @@ local function contact(stage, index, fields)
     local at = clock(stage)
     local entry = {
         name = texts.names[index],
-        classID = ({ 1, 8, 5, 3, 7 })[index],
+        classID = ({ 1, 8, 5, 3, 7, 11, 4, 8 })[index],
         text = texts.lines[index],
         state = "new",
         from = me(stage),
@@ -134,6 +136,22 @@ local function contact(stage, index, fields)
 end
 
 Cases.recruitingClient = client
+
+--- Two the player already talks with, the second come back after a while, and `new` who
+--- write for the first time. Used by the previews too.
+function Cases.recruitingTalk(stage, new)
+    local service, at = stage.core.recruiting, clock(stage)
+    for key in pairs(service:contacts()) do
+        service:contacts()[key] = nil
+    end
+    contact(stage, 1, { state = "written", by = me(stage), talk = at - 60, spoke = at })
+    if new > 0 then
+        contact(stage, 2, { state = "written", by = me(stage), talk = at, again = at })
+    end
+    for index = 1, new do
+        contact(stage, 2 + index)
+    end
+end
 
 --- The campaign that is on, with all that its pages show. Used by the previews
 --- too.
@@ -153,11 +171,17 @@ function Cases.recruitingPage(stage)
         2,
         { state = "open", from = guests[2], map = BARRENS, shared = true, at = at - 100, changed = at - 60 }
     )
-    contact(
+    local talking = contact(
         stage,
         3,
         { state = "written", by = me(stage), at = at - 600, changed = at - 400, wrote = at - 600 }
     )
+    talking.lines = { { at = at - 600, text = talking.text } }
+    for index, text in ipairs(texts.talk) do
+        talking.lines[index + 1] =
+            { at = at - 500 + index * 40, by = index % 2 == 1 and me(stage) or nil, text = text }
+        talking.text = index % 2 == 0 and text or talking.text
+    end
     contact(stage, 4, {
         state = "otherGuild",
         by = me(stage),
@@ -173,6 +197,33 @@ function Cases.recruitingPage(stage)
         at = at - 1900,
         changed = at - 1500,
         wrote = at - 1900,
+    })
+    -- Kept for later by another recruiter, left without a word, and a no.
+    contact(stage, 6, {
+        state = "thinking",
+        by = guests[1],
+        from = guests[1],
+        at = at - 9000,
+        changed = at - 7400,
+        wrote = at - 9000,
+    })
+    contact(stage, 7, {
+        state = "written",
+        by = guests[1],
+        from = guests[1],
+        map = UNDERCITY,
+        at = at - 26000,
+        changed = at - 25000,
+        wrote = at - 26000,
+    })
+    contact(stage, 8, {
+        state = "refused",
+        by = me(stage),
+        final = true,
+        map = BARRENS,
+        at = at - 30000,
+        changed = at - 29000,
+        wrote = at - 30000,
     })
     local edits = service:table("edits", true)
     edits[1] = { key = "1", at = at - 90000, actor = guests[1], text = texts.edits[1] }
@@ -225,6 +276,27 @@ function Cases.recruitingPast(stage)
     end
 end
 
+--- What each zone and hour gave in the last weeks.
+function Cases.recruitingYields(stage)
+    local yields, today = stage.core.recruiting:yields(true), (addon.Recruiting.slot(clock(stage)))
+    for index = 1, 56 do
+        local day, guest = today - index, stage.guests[index % 3 + 1]
+        local weekend = addon.Recruiting.weekday(day) > 5
+        local band, cells = 5 + index % 3, {}
+        local map = ({ ORGRIMMAR, BARRENS, ORGRIMMAR, UNDERCITY })[index % 4 + 1]
+        cells[map .. "." .. band] = {
+            sent = weekend and 14 or 8,
+            replies = (weekend and 3 or 1) + (band == 7 and 1 or 0) + (map == ORGRIMMAR and 1 or 0),
+            entered = index % 5 == 0 and 1 or 0,
+            levels = index % 5 == 0 and { 12 + index % 33 } or {},
+        }
+        if index % 19 == 0 then
+            cells["1456.4"] = { sent = 6, replies = 1, entered = 0, levels = {} }
+        end
+        yields[day .. ":" .. guest] = { day = day, author = guest, at = day * 86400, cells = cells }
+    end
+end
+
 add("notices", "recruitInvite", function(stage)
     client(stage, false)
     campaign(stage, 2)
@@ -236,6 +308,13 @@ add("notices", "recruitTurn", function(stage)
     service:join()
     -- The wait of the city is almost over; then the turn goes back and forth.
     hold(service, ORGRIMMAR, at - 292, 300, stage.guests[1])
+    -- As after a border: General is of the other zone for a while.
+    stage:after(34, function()
+        stage.behind = true
+    end)
+    stage:after(42, function()
+        stage.behind = nil
+    end)
 end)
 
 add("notices", "recruitAnswer", function(stage)
@@ -259,6 +338,17 @@ add("notices", "recruitAnswer", function(stage)
     stage:after(30, function()
         only(3, { state = "otherGuild", by = me(stage) })
     end)
+    stage:after(40, function()
+        -- The player talks with one, another who had left comes back and a third is new.
+        Cases.recruitingTalk(stage, 2)
+    end)
+end)
+
+add("notices", "recruitWelcome", function(stage)
+    client(stage, true)
+    local service = campaign(stage, 3)
+    service:join()
+    contact(stage, 5, { state = "entered", by = me(stage), member = stage.guests[2] })
 end)
 
 add("notices", "recruitBox", function(stage)
@@ -282,7 +372,7 @@ add("notices", "recruitHelper", function(stage)
     stage:after(14, function()
         answer.state, answer.by, answer.shared = "taken", stage.guests[1], true
         answer.changed = clock(stage)
-        service.hidden = {}
+        answer.shut = nil
     end)
 end)
 
@@ -315,5 +405,6 @@ add("scenes", "recruitPage", function(stage)
     stage.core.policy.displayModerates = stage.core.policy.displayDirects
     Cases.recruitingPage(stage)
     Cases.recruitingPast(stage)
+    Cases.recruitingYields(stage)
     stage:openPage("recruiting")
 end)

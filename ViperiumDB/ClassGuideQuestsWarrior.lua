@@ -18,7 +18,7 @@ addon.ClassGuideContent.addQuests(1, {
     chains = {
         {
             id = "defensive",
-            name = "{Posizione di difesa|Defensive Stance}",
+            name = "{Postura da Difesa|Defensive Stance}",
             level = 10,
             group = "alone",
             icon = { spell = 71 },
@@ -333,7 +333,7 @@ addon.ClassGuideContent.addQuests(1, {
         },
         {
             id = "berserker",
-            name = "{Posizione da berserker|Berserker Stance}",
+            name = "{Postura da Berserker|Berserker Stance}",
             level = 30,
             group = "help",
             icon = { spell = 2458 },
@@ -396,7 +396,7 @@ addon.ClassGuideContent.addQuests(1, {
             level = 30,
             group = "help",
             icon = { item = 6975 },
-            about = "La migliore arma a due mani per salire dal 30 al 45 circa. Serve prima {la posizione da berserker|la Berserker Stance}. "
+            about = "La migliore arma a due mani per salire dal 30 al 45 circa. Serve prima {la Postura da Berserker|la Berserker Stance}. "
                 .. "Con due o tre compagni si fa già al 30; da solo conviene aspettare il 40.",
             rewards = {
                 {
@@ -557,18 +557,19 @@ addon.ClassGuideContent.addQuests(1, {
                     "{Monile|Trinket}: 30 al {valore di blocco dello scudo|Block Value dello scudo} e 15 di {Resistenza alla natura|Nature Resistance}.",
                 },
             },
+            bring = { addon.ClassGuideContent.libraryKey() },
             tips = {
                 "Il libro cade a caso: controlla la casa d'aste e chiedi in gilda, invece di ripetere il dungeon solo per quello.",
             },
             steps = {
+                addon.ClassGuideContent.book(18357),
                 {
                     7499,
                     "Codex of Defense",
-                    "Trova il libro Codex of Defense, usalo per iniziare la missione e portalo a Lorekeeper Kildrath.",
+                    "Usa il libro Codex of Defense per iniziare la missione e portalo a Lorekeeper Kildrath.",
                     where = "Il libro si apre ovunque, anche fuori da Dire Maul. Si consegna solo nella biblioteca.",
                     sign = "la missione entra nel diario dopo il clic sul libro.",
                     parts = {
-                        "Il libro può cadere da quasi tutti i boss del Dire Maul (circa 1 volta su 100) o trovarsi nei tomi polverosi.",
                         "Fai clic destro sul libro per accettare la missione.",
                         "Kildrath è nell'Athenaeum, la biblioteca dentro il Dire Maul: ci arrivi dall'ala ovest o da quella nord.",
                     },
@@ -638,21 +639,21 @@ addon.ClassGuideContent.addQuests(1, {
             rewards = {
                 { item = 18348, "Spada a una mano per il tank: colpendo può aumentare le tue difese." },
             },
-            bring = {
-                {
-                    item = 18401,
-                    count = 1,
-                    "Raro dai boss e dai tomi del Dire Maul: controlla anche la casa d'aste.",
-                },
-            },
+            bring = { addon.ClassGuideContent.libraryKey() },
             tips = {
                 "Parla con chi guida il raid prima di partire: Onyxia va girata verso la lama nel momento giusto.",
             },
             steps = {
+                addon.ClassGuideContent.book(
+                    18401,
+                    "Il libro è Nostro's Compendium of Dragon Slaying: non è quello del sigillo di Eldre'Thalas."
+                ),
                 {
                     7507,
                     "Nostro's Compendium",
                     "Usa il libro per iniziare la missione e portalo a Lorekeeper Lydros, nell'Athenaeum del Dire Maul.",
+                    where = "Il libro si apre ovunque, anche fuori da Dire Maul. Si consegna solo nella biblioteca.",
+                    sign = "la missione entra nel diario dopo il clic sul libro.",
                     items = { { 18401, 1 } },
                     group = "dungeon",
                     dungeon = "direMaulWest",

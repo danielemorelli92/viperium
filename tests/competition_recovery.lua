@@ -449,7 +449,9 @@ test("a login without races costs one packet, and a long race comes with one que
     local before = world.now
     back(world, p[4])
     world:step(20)
-    equal(sent(world, before, p[4], "."), 1)
+    equal(sent(world, before, p[4], "^[^K]"), 1)
+    -- And one for the tournaments: who never had one could miss the first.
+    equal(sent(world, before, p[4], "^K$"), 1)
     local db = away(world, p[4])
     local key = create(world, p[1])
     begin(world, key, { p[1], p[3] })
@@ -458,14 +460,14 @@ test("a login without races costs one packet, and a long race comes with one que
     before = world.now
     back(world, p[4], db)
     world:step(160)
-    equal(sent(world, before, p[4], "."), 1)
+    equal(sent(world, before, p[4], "^[^K]"), 1)
     equal(addon.count(service(p[4]):get(key).ledger), 200)
     -- Who has everything says so and costs the organizer nothing.
     db = away(world, p[4])
     before = world.now
     back(world, p[4], db)
     world:step(20)
-    equal(sent(world, before, p[4], "."), 2)
+    equal(sent(world, before, p[4], "^[^K]"), 2)
     equal(sent(world, before, p[1], "."), 0)
 end)
 
@@ -553,4 +555,265 @@ test("a last result missed on a loading screen is asked for once the organizer s
     world:step(90)
     agree(p, key)
     equal(service(p[4]):get(key).head, 2)
+end)
+
+test("a tournament reaches who was away when it was made and never had one", function()
+    local world, p = guild(3, 2)
+    local time = at(p[1])
+    local status, key = service(p[1]).tournaments:create("Torneo", time - 60, time + 86400)
+    equal(status, "tournamentSaved")
+    world:step(4)
+    back(world, p[3])
+    world:step(30)
+    assert(service(p[3]).tournaments:get(key))
+end)
+
+test("a race closed while who was away is back is asked for, with its Scaglie", function()
+    local world, p = guild(4, 3)
+    local key = create(world, p[1])
+    begin(world, key, { p[3] })
+    catch(p[3], 5)
+    world:step(4)
+    local db = away(world, p[1])
+    jump(world, p[2], service(p[2]):get(key).event.start + 660)
+    -- Comes for the first time while the organizer is away: nobody tells a race that ended.
+    back(world, p[4])
+    world:step(60)
+    equal(service(p[4]):get(key), nil)
+    back(world, p[1], db)
+    world:step(60)
+    equal(service(p[1]):finalize(service(p[1]):get(key), nil, ""), "competitionFinalized")
+    world:step(90)
+    closedBy(p, key)
+end)
+
+-- Two managers close the same race, each while the other is away.
+test("a race closed twice has the first closing for everybody, without the later edit", function()
+    local world, p = guild(4)
+    local key = create(world, p[1])
+    begin(world, key, { p[3], p[4] })
+    catch(p[3], 5)
+    catch(p[4], 5)
+    world:step(4)
+    jump(world, p[1], Model.finish(service(p[1]):get(key).event) + Model.reconciliation)
+    world:step(14)
+    local deputy = away(world, p[2])
+    equal(service(p[1]):finalize(service(p[1]):get(key), p[3].guid, "Spareggio"), "competitionFinalized")
+    world:step(4)
+    local db = away(world, p[1])
+    world:step(30)
+    unheard(world, p[2], function()
+        back(world, p[2], deputy)
+        world:step(4)
+        edit(p[2], key, { title = "Cambiata tardi" })
+        equal(service(p[2]):finalize(service(p[2]):get(key), p[4].guid, "Spareggio"), "competitionFinalized")
+        world:step(4)
+    end)
+    back(world, p[1], db)
+    world:step(120)
+    local result = closedBy(p, key)
+    equal(result.participants[p[3].guid].won, true)
+    equal(result.participants[p[4].guid].won, false)
+    for _, player in ipairs(p) do
+        equal(service(player):get(key).event.title, "Gara di pesca")
+    end
+end)
+
+test("the organizer's edit of a race already closed by another is taken back", function()
+    local world, p = guild(4)
+    local key = create(world, p[1])
+    begin(world, key, { p[3], p[4] })
+    catch(p[3], 5)
+    catch(p[4], 5)
+    world:step(4)
+    jump(world, p[1], Model.finish(service(p[1]):get(key).event) + Model.reconciliation)
+    world:step(14)
+    local db = away(world, p[1])
+    equal(service(p[2]):finalize(service(p[2]):get(key), p[3].guid, "Spareggio"), "competitionFinalized")
+    world:step(30)
+    unheard(world, p[1], function()
+        back(world, p[1], db)
+        world:step(4)
+        edit(p[1], key, { title = "Cambiata tardi" })
+        world:step(4)
+        edit(p[1], key, { title = "Cambiata ancora" })
+        world:step(4)
+    end)
+    world:step(120)
+    ask(world, p[1])
+    world:step(60)
+    closedBy(p, key)
+    for _, player in ipairs(p) do
+        equal(service(player):get(key).event.title, "Gara di pesca")
+    end
+end)
+
+test("the late edit of a manager is taken back to the race as it was at the closing", function()
+    local world, p = guild(5)
+    p[3].order = 2
+    for _, player in ipairs(p) do
+        player.core:rosterChanged(true)
+    end
+    world:step(4)
+    local key = create(world, p[1])
+    begin(world, key, { p[4], p[5] })
+    catch(p[4], 5)
+    catch(p[5], 5)
+    edit(p[1], key, { title = "Cambiata in tempo" })
+    world:step(6)
+    jump(world, p[1], Model.finish(service(p[1]):get(key).event) + Model.reconciliation)
+    world:step(14)
+    p[1].silenced, p[3].silenced = true, true
+    equal(service(p[2]):finalize(service(p[2]):get(key), p[4].guid, "Spareggio"), "competitionFinalized")
+    world:step(30)
+    p[1].silenced, p[3].silenced = nil, nil
+    edit(p[3], key, { title = "Cambiata tardi" })
+    world:step(6)
+    equal(service(p[1]):get(key).event.title, "Cambiata tardi")
+    world:step(120)
+    ask(world, p[1])
+    ask(world, p[3])
+    world:step(60)
+    closedBy(p, key)
+    for _, player in ipairs(p) do
+        equal(service(player):get(key).event.title, "Cambiata in tempo")
+    end
+end)
+
+test("a race stays closed for everybody when who closed it had not heard that it got longer", function()
+    for editor = 1, 2 do
+        local world, p = guild(4)
+        local closer = p[3 - editor]
+        local key = create(world, p[1])
+        begin(world, key, { p[3], p[4] })
+        catch(p[3], 5)
+        world:step(4)
+        local finish = Model.finish(service(closer):get(key).event)
+        jump(world, p[1], finish - 20)
+        closer.silenced = true
+        edit(p[editor], key, { duration = 20 })
+        jump(world, p[1], finish + Model.reconciliation)
+        world:step(14)
+        equal(service(closer):finalize(service(closer):get(key), nil, ""), "competitionFinalized")
+        world:step(4)
+        closer.silenced = nil
+        world:step(60)
+        for _, player in ipairs(p) do
+            ask(world, player)
+        end
+        world:step(120)
+        closedBy(p, key)
+        for _, player in ipairs(p) do
+            equal(service(player):get(key).event.duration, 10)
+        end
+    end
+end)
+
+test("a late edit stays void while its author does not know of the closing", function()
+    local world, p = guild(5)
+    p[3].order = 2
+    for _, player in ipairs(p) do
+        player.core:rosterChanged(true)
+    end
+    world:step(4)
+    local key = create(world, p[1])
+    begin(world, key, { p[4] })
+    catch(p[4], 5)
+    world:step(4)
+    jump(world, p[1], Model.finish(service(p[1]):get(key).event) + Model.reconciliation)
+    world:step(14)
+    p[2].silenced, p[3].silenced = true, true
+    equal(service(p[1]):finalize(service(p[1]):get(key), nil, ""), "competitionFinalized")
+    world:step(4)
+    p[2].silenced, p[3].silenced = nil, nil
+    edit(p[2], key, { title = "Cambiata tardi" })
+    world:step(4)
+    local late, own = service(p[2]), service(p[3])
+    equal(own:get(key).event.title, "Cambiata tardi")
+    equal(own:acceptSeal(own:get(key), tools.copy(service(p[1]):get(key).seal), p[1].guid), true)
+    -- Its author says what it has, before the organizer answers.
+    own:hearVersion(own:get(key), late:holding(key, late:get(key)), p[2].guid)
+    world:step(120)
+    closedBy(p, key)
+    for _, player in ipairs(p) do
+        equal(service(player):get(key).event.title, "Gara di pesca")
+    end
+end)
+
+test("a race cancelled by who had not heard that it got shorter is cancelled for everybody", function()
+    local world, p = guild(4)
+    local key = create(world, p[1], { duration = 20 })
+    begin(world, key, { p[3], p[4] })
+    world:step(4)
+    p[1].silenced = true
+    edit(p[2], key, { duration = 10 })
+    world:step(4)
+    equal(service(p[1]):get(key).event.duration, 20)
+    jump(world, p[1], Model.finish(service(p[2]):get(key).event) + 5)
+    equal(service(p[1]):cancel(service(p[1]):get(key)), "competitionCancelled")
+    world:step(4)
+    p[1].silenced = nil
+    for _ = 1, 2 do
+        for _, player in ipairs(p) do
+            ask(world, player)
+        end
+        world:step(60)
+    end
+    for _, player in ipairs(p) do
+        equal(service(player):get(key).cancelled ~= nil, true)
+    end
+end)
+
+test("a race closed by who had not heard that a member left ends the same for everybody", function()
+    local world, p = guild(4)
+    local key = create(world, p[1])
+    begin(world, key, { p[3], p[4] })
+    catch(p[3], 5)
+    catch(p[4], 2)
+    world:step(4)
+    p[2].silenced = true
+    equal(service(p[4]):leave(service(p[4]):get(key)), "competitionLeft")
+    world:step(4)
+    p[2].silenced = nil
+    jump(world, p[1], Model.finish(service(p[1]):get(key).event) + Model.reconciliation)
+    world:step(14)
+    -- The question of who closes crosses the closing: the organizer, who cannot make its
+    -- outcome, answers.
+    service(p[2]).nextProbe = 0
+    service(p[2]):touch()
+    equal(service(p[2]):finalize(service(p[2]):get(key), nil, ""), "competitionFinalized")
+    world:step(60)
+    for _ = 1, 2 do
+        for _, player in ipairs(p) do
+            ask(world, player)
+        end
+        world:step(60)
+    end
+    closedBy(p, key)
+    for _, player in ipairs(p) do
+        local result = player.core.guild.competitionResults[key]
+        equal(result.participants[p[3].guid].won, true)
+        equal(result.participants[p[4].guid].won, false)
+    end
+end)
+
+test("who enrols without knowing that the race has ended is not in it for anybody", function()
+    local world, p = guild(4)
+    local key = create(world, p[1], { duration = 60 })
+    begin(world, key, { p[3] })
+    unheard(world, p[4], function()
+        equal(service(p[1]):endNow(service(p[1]):get(key)), "competitionEnding")
+        world:step(4)
+    end)
+    jump(world, p[1], Model.finish(service(p[1]):get(key).event) + 5)
+    equal(service(p[4]):join(service(p[4]):get(key), 0), "competitionJoined")
+    catch(p[4], 1)
+    world:step(4)
+    equal(service(p[1]):get(key).players[p[4].guid], nil)
+    ask(world, p[4])
+    equal(service(p[4]):get(key).players[p[4].guid], nil)
+    -- Its results no longer leave again and again for nothing.
+    equal(next(service(p[4]):get(key).pending), nil)
+    close(world, p[1], key)
+    closedBy(p, key)
 end)

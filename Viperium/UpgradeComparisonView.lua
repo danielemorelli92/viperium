@@ -23,7 +23,7 @@ local function itemLine(parent, offset)
     row:SetPoint("TOPLEFT", 11, -offset)
     row:SetPoint("TOPRIGHT", -11, -offset)
     row:SetHeight(34)
-    Widgets.itemIcon(row, 28, 0)
+    Widgets.itemIcon(row, 28, 0, true)
     row.itemIcon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     row.name = Theme.font(Theme.label(row, "GameFontNormal", colors.text), "body")
     row.name:SetPoint("TOPLEFT", 38, 0)
@@ -38,8 +38,7 @@ end
 
 local function card(parent, heading, count)
     local frame = CreateFrame("Frame", nil, parent)
-    Theme.rectangle(frame, colors.surface):SetAllPoints()
-    Theme.outline(frame, colors.panelEdge)
+    Theme.roundBox(frame, colors.surface, colors.panelEdge)
     Theme.font(text(frame, "GameFontHighlightSmall", colors.muted, 11, -9), "label"):SetText(heading)
     local rows = {}
     for index = 1, count do
@@ -78,6 +77,7 @@ function Comparison.new(platform, parent)
         self.howOpen = not self.howOpen
         self:refreshHow()
     end)
+    Theme.roundSurface(self.howButton)
     self.body = Theme.font(Theme.label(content, "GameFontHighlight", colors.text), "body")
     self.body:SetJustifyV("TOP")
     self.body:SetWordWrap(true)
@@ -235,8 +235,7 @@ function Comparison:roleLine(index)
     end
     local frame = CreateFrame("Frame", nil, self.content)
     frame:SetHeight(36)
-    Theme.rectangle(frame, colors.surface):SetAllPoints()
-    Theme.outline(frame, colors.panelEdge)
+    Theme.roundBox(frame, colors.surface, colors.panelEdge)
     line = { frame = frame }
     line.icon = frame:CreateTexture(nil, "ARTWORK")
     line.icon:SetSize(22, 22)
@@ -321,6 +320,7 @@ local function showItem(control, item, detail, slotStatus)
     if not control.itemLink and (item or not slotStatus) then
         control.itemIcon:SetTexture("Interface\\Icons\\INV_Misc_QuestionMark")
         control.itemIcon:Show()
+        control.itemEdge:Show()
     end
     Theme.setText(
         control.name,

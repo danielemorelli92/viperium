@@ -150,6 +150,55 @@ function Upgrade.replacements(item, slot, equipment, context)
     return { slot }, conditional
 end
 
+-- What tells two pieces of the same item apart, from its link: the random
+-- suffix and the bonuses. The enchant, the gems, who made it and where it
+-- dropped do not make it another item. Empty for a plain piece, as the
+-- catalogue reads them all.
+local function variety(item)
+    local _, identity = addon.Order.item(item.identity)
+    if not identity then
+        _, identity = addon.Order.item(item.link)
+    end
+    local fields = {}
+    for field in ((identity or "") .. ":"):gmatch("([^:]*):") do
+        fields[#fields + 1] = field
+    end
+    -- item, ID, enchant, four gems, suffix, unique, level, specialization,
+    -- modifiers, context, number of bonuses and the bonuses.
+    local parts, suffix = {}, fields[8] or ""
+    if suffix ~= "" and suffix ~= "0" then
+        parts[1] = "s" .. suffix
+    end
+    for index = 15, 14 + math.min(tonumber(fields[14]) or 0, #fields) do
+        parts[#parts + 1] = "b" .. (fields[index] or "")
+    end
+    table.sort(parts)
+    return table.concat(parts, ",")
+end
+
+--- Whether two pieces ({ id, identity or link }) are the same item for a
+--- suggestion. The links alone do not say it: the one of a worn piece carries
+--- its enchant and where it comes from, the one of the catalogue does not.
+function Upgrade.sameItem(a, b)
+    if not a or not b or a.id ~= b.id then
+        return false
+    elseif a.id == nil then
+        return a.identity == b.identity
+    end
+    local left, right = variety(a), variety(b)
+    return left == "" or right == "" or left == right
+end
+
+--- Whether an item is one of the pieces of `equipment`, in any slot.
+function Upgrade.isWorn(item, equipment)
+    for _, equipped in pairs(equipment or {}) do
+        if type(equipped) == "table" and equipped.id == item.id and Upgrade.sameItem(equipped, item) then
+            return true
+        end
+    end
+    return false
+end
+
 local function jewelry(item)
     return item.invType == "INVTYPE_FINGER" or item.invType == "INVTYPE_TRINKET"
 end

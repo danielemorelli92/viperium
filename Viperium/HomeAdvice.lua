@@ -45,6 +45,65 @@ local function zoneName(platform, map)
     return map and (addon.NameCatalog.zoneName(platform, map) or L.rewardProfessionZones[map]) or nil
 end
 
+--- The zones to quest in, the best first: in the order of the rounds of Missioni
+--- once they are known, so that the two pages name the same one.
+function Advice.zones(core, snapshot)
+    local rounds = core.tours and core.tours:zones()
+    if not rounds then
+        return snapshot and snapshot.zones or {}
+    end
+    local known, zones = {}, {}
+    for _, zone in ipairs(snapshot and snapshot.zones or {}) do
+        known[zone.id] = zone
+    end
+    for index, round in ipairs(rounds) do
+        local own = known[round.id] or {}
+        local zone = {
+            kind = "zone",
+            id = round.id,
+            map = round.id,
+            name = round.name,
+            low = own.low,
+            high = own.high,
+            readyCount = 0,
+            active = 0,
+            available = 0,
+        }
+        for _, mission in ipairs(round.missions) do
+            local count = mission.offered and "available" or mission.ready and "readyCount" or "active"
+            zone[count] = zone[count] + 1
+        end
+        zones[index] = zone
+    end
+    return zones
+end
+
+--- What a zone to quest in has for the character, as a suggestion.
+function Advice.zone(zone)
+    local ready = zone.readyCount or 0
+    local open = (zone.active or 0) + (zone.available or 0)
+    local parts = {}
+    if zone.low and zone.high then
+        parts[1] = L.homeZoneLevels:format(zone.low, zone.high)
+    end
+    if ready > 0 then
+        parts[#parts + 1] = ready == 1 and L.homeZoneReadyOne or L.homeZoneReady:format(ready)
+    end
+    if open > 0 then
+        parts[#parts + 1] = open == 1 and L.homeZoneOpenOne or L.homeZoneOpen:format(open)
+    elseif (zone.potential or 0) > 0 then
+        parts[#parts + 1] = zone.potential == 1 and L.homeZonePotentialOne
+            or L.homeZonePotential:format(zone.potential)
+    end
+    return {
+        icon = "quest",
+        title = display(zone.name),
+        meta = joined(parts),
+        page = "rewardExperience",
+        target = zone,
+    }
+end
+
 local function leveling(input, add)
     local snapshot = input.snapshot
     if input.level >= capped or not snapshot then
@@ -64,32 +123,11 @@ local function leveling(input, add)
             break
         end
     end
-    for index, zone in ipairs(snapshot.zones or {}) do
+    for index, zone in ipairs(input.zones or snapshot.zones or {}) do
         if index > 2 then
             break
         end
-        local ready = zone.readyCount or 0
-        local open = (zone.active or 0) + (zone.available or 0)
-        local parts = {}
-        if zone.low and zone.high then
-            parts[1] = L.homeZoneLevels:format(zone.low, zone.high)
-        end
-        if ready > 0 then
-            parts[#parts + 1] = ready == 1 and L.homeZoneReadyOne or L.homeZoneReady:format(ready)
-        end
-        if open > 0 then
-            parts[#parts + 1] = open == 1 and L.homeZoneOpenOne or L.homeZoneOpen:format(open)
-        elseif (zone.potential or 0) > 0 then
-            parts[#parts + 1] = zone.potential == 1 and L.homeZonePotentialOne
-                or L.homeZonePotential:format(zone.potential)
-        end
-        add({
-            icon = "quest",
-            title = display(zone.name),
-            meta = joined(parts),
-            page = "rewardExperience",
-            target = zone,
-        })
+        add(Advice.zone(zone))
     end
 end
 
@@ -101,7 +139,7 @@ end
 
 local function professionEntry(platform, row, step)
     local profession = row.profession
-    local name = display(profession.name)
+    local name = display(addon.GameNames.profession(profession.name))
     local entry = {
         icon = "crafting",
         page = "rewardRecipeMaterials",

@@ -28,12 +28,12 @@ end
 function Card.new(parent, platform, click)
     local card = CreateFrame("Button", nil, parent)
     card.cover = addon.Art.banner(card, platform, Theme.hex("#0A0F0D"), true, 0.28)
-    card.cover:SetAllPoints()
+    Theme.inside(card.cover, card)
     local top = CreateFrame("Frame", nil, card)
     top:SetAllPoints()
     top:SetFrameLevel((card:GetFrameLevel() or 1) + 4)
     card.top = top
-    card.edges = Theme.outline(top, colors.divider)
+    card.edges = Theme.roundLine(top, colors.divider)
     card.kind = line(top, "meta", colors.successText)
     card.title = line(top, "bar", colors.goldBright, true)
     card.info = line(top, "meta", colors.text)
@@ -41,6 +41,7 @@ function Card.new(parent, platform, click)
     card.count:SetJustifyH("RIGHT")
     card.bar = Theme.progress(top, barHeight, colors.gold)
     card.text = line(top, "body", colors.text, true)
+    card.foot = line(top, "meta", colors.successText)
     card.buttons = {}
     card:SetScript("OnEnter", function()
         Theme.setOutline(card.edges, colors.goldBright)
@@ -59,7 +60,8 @@ function Card.mark(card, selected)
     if selected ~= nil then
         card.selected = selected
     end
-    Theme.setOutline(card.edges, card.selected and colors.goldBright or colors.divider)
+    local edge = card.data and card.data.edge
+    Theme.setOutline(card.edges, card.selected and colors.goldBright or edge or colors.divider)
 end
 
 local function button(card, index)
@@ -98,9 +100,23 @@ local function place(region, text, width, y, fallback)
     return math.ceil(region:GetStringHeight() or fallback)
 end
 
---- data = { kind, tone, title, info, count, fraction, text, subject, selected,
---- buttons = { { caption, action } } }. `tone` is the color of `kind`. The size
---- is set first.
+-- A detail made of parts gives up the last ones rather than be cut in a word.
+local function whole(region, text, width)
+    while text do
+        Theme.fitText(region, text, region.style, width)
+        local shorter = Theme.textWidth(region) > width and text:match("^(.+) · ")
+        if not shorter then
+            break
+        end
+        text = shorter
+    end
+    return text
+end
+
+--- data = { kind, tone, edge, title, info, count, fraction, text, foot, footTone,
+--- subject, selected, buttons = { { caption, action } } }. `tone` is the color of
+--- `kind`, `edge` the one of the border; `foot` is a small last line. The size is set
+--- first.
 function Card.set(card, data)
     card.data = data
     local width = math.max(40, (card:GetWidth() or 200) - 2 * inset)
@@ -125,7 +141,10 @@ function Card.set(card, data)
     if x > inset then
         y = 11 + buttonHeight + 7
     end
-    local height = place(card.text, data.text, width, y, 16)
+    card.foot:SetTextColor(unpack(data.footTone or colors.successText))
+    local height = place(card.foot, data.foot, width, y, 14)
+    y = y + (height > 0 and height + 6 or 0)
+    height = place(card.text, data.text, width, y, 16)
     y = y + (height > 0 and height + 6 or 0)
     local measured = data.fraction ~= nil
     card.bar:SetShown(measured)
@@ -144,7 +163,7 @@ function Card.set(card, data)
         Theme.setProgress(card.bar, data.fraction, room, data.finished and colors.success or colors.gold)
         y = y + 19
     end
-    height = place(card.info, data.info, width, y, 14)
+    height = place(card.info, whole(card.info, data.info, width), width, y, 14)
     y = y + (height > 0 and height + 3 or 0)
     y = y + place(card.title, data.title, width, y, 20) + 1
     card.kind:SetTextColor(unpack(data.tone or colors.successText))

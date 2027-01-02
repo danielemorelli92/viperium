@@ -373,7 +373,7 @@ test("U17 requires explicit general power before suggesting healing upgrades", f
     equal(suggestion(1008).id, 1008)
 end)
 
-test("U17 keeps school-only equipment out of Mage automatic advice, unlike general spell power", function()
+test("U17 damage of one school counts for its share of the build, unlike general spell power", function()
     local world = World.new()
     local player = world:player("MageFireFrostBoundary", 1)
     player.classID, player.level = 8, 60
@@ -398,28 +398,29 @@ test("U17 keeps school-only equipment out of Mage automatic advice, unlike gener
     local profile, at = core.profiles:localProfile(player.guid), core.platform:serverTime()
     profile.equipment = { ChestSlot = { id = 1201, link = items[1201].link, observedAt = at } }
     local service = core.upgrades
-    for _, id in ipairs({ 1202, 1203 }) do
-        -- Versioned labels, synthetic API return values; those are not native API evidence.
-        local view = assert(service:compare(id))
-        equal(view.deltaPartial, true)
-        equal(view.changes.spellPower, nil)
-        equal(Upgrade.isRecommendation(view), false)
-    end
     local general = assert(service:compare(1204))
     equal(general.changes.spellPower.delta, 20)
     equal(Upgrade.isRecommendation(general), true)
+    -- A Mage without talents casts both Fire and Frost: half of each.
+    for id, stat in pairs({ [1202] = "frostDamage", [1203] = "fireDamage" }) do
+        local view = assert(service:compare(id))
+        equal(view.deltaPartial, false)
+        equal(view.changes.spellPower, nil)
+        equal(view.changes[stat].delta, 20)
+        equal(view.changes[stat].points, general.changes.spellPower.points / 2)
+        equal(Upgrade.isRecommendation(view), true)
+    end
     core.private:record().bags = {
         observedAt = at,
         containers = { { slots = { { id = 1202 }, { id = 1203 }, { id = 1204 } } } },
     }
     local rows = addon.UpgradeSuggestions.inventory(service, nil, core.platform:time()).rows
-    equal(#rows, 1)
-    equal(rows[1].id, 1204)
+    equal(#rows, 3)
     profile.equipment.ChestSlot = { id = 1205, link = items[1205].link, observedAt = at }
     service:dirty(true)
     local replacement = assert(service:compare(1204))
-    equal(replacement.deltaPartial, true)
-    equal(Upgrade.isRecommendation(replacement), false)
+    equal(replacement.deltaPartial, false)
+    equal(replacement.changes.fireDamage.delta, -20)
 end)
 
 test("U17 Arcane Mind changes Intellect advice without converting mana or spell damage", function()
@@ -479,11 +480,14 @@ test("U17 Arcane Mind changes Intellect advice without converting mana or spell 
     build = "71309"
     service:dirty(true)
     verify(nil, 71, 1207)
-    -- A later build of the verified 1.60.1 client keeps the talent; another client does not.
+    -- A later build or version of the verified 1.60.1 client keeps the talent; another client does not.
     build = "71619"
     service:dirty(true)
     verify(0.1, 78.1, 1207)
     version = "1.60.2"
+    service:dirty(true)
+    verify(0.1, 78.1, 1207)
+    version = "1.15.9"
     service:dirty(true)
     verify(nil, 71, 1207)
 end)
@@ -650,6 +654,50 @@ local function seed(core, equipment, recipe)
     end
     return profile
 end
+
+test("a worn ring is advised again only when a second one is in the bags", function()
+    local world = World.new()
+    local player = world:player("RingTwin", 1)
+    player.classID, player.level = 1, 40
+    local core = world:connect(player)
+    world:step(4)
+    local ring = { slot = "INVTYPE_FINGER", unique = false }
+    local enchanted = "item:60:1891:0:0:0:0:0:77"
+    local link = "|H" .. enchanted .. "|h[Ring]|h"
+    local twin = entry(60, 30, { STRENGTH = 12 }, { slot = "INVTYPE_FINGER", unique = false })
+    twin.link = link
+    itemAPI(core, {
+        [60] = entry(60, 30, { STRENGTH = 12 }, ring),
+        [enchanted] = twin,
+        [61] = entry(61, 30, { STRENGTH = 2 }, { slot = "INVTYPE_FINGER", unique = false }),
+    })
+    local service, at = core.upgrades, core.platform:serverTime()
+    local profile = seed(core, 50)
+    profile.equipment = {
+        Finger0Slot = { id = 60, link = link, observedAt = at, linkObservedAt = at },
+        Finger1Slot = { id = 61, link = World.itemLink(61), observedAt = at, linkObservedAt = at },
+    }
+    local member = core.roster.members[core.character]
+    local loadout = service:loadoutBoth(member)
+    assert(loadout.equipment.Finger0Slot, "the enchanted ring is not read")
+    -- A quest, a merchant, a dungeon: any source of another one.
+    local result, reason = service:measure(60, loadout)
+    equal(result, nil)
+    equal(reason, "upgradeNotComparable")
+    -- By hand it still answers, and so does a ring in the bags.
+    equal(assert(service:compare(60)).slot, "Finger1Slot")
+    core.private:record().bags = {
+        observedAt = at,
+        containers = { { slots = { { id = 60, link = World.itemLink(60) } } } },
+    }
+    local rows = addon.UpgradeSuggestions.inventory(service, nil, core.platform:time()).rows
+    equal(#rows, 1)
+    equal(rows[1].id, 60)
+    equal(rows[1].comparison.slot, "Finger1Slot")
+    -- The best owned set wears both: a third one is no advice.
+    loadout = service:loadoutBoth(member)
+    equal(service:measure(60, loadout), nil)
+end)
 
 test("same ID variants keep independent reader data and compare actual links", function()
     local world = World.new()
@@ -2891,7 +2939,9 @@ test("set membership counts an item ID once and leaves unknown slots and conflic
         equal(gain.setPartial, false)
         closeScore(gain.setDelta, 5 * context.weights.stamina)
     end)
-    local same = assert(Upgrade.compare(variant, equipment, context))
+    -- By hand: another copy of a worn piece is never a suggestion.
+    equal(Upgrade.compare(variant, equipment, context), nil)
+    local same = assert(Upgrade.compare(variant, equipment, context, true))
     equal(same.sets[1].before, 1)
     equal(same.sets[1].after, 1)
     equal(same.sets[1].state, "unchanged")
@@ -2911,13 +2961,13 @@ test("set membership counts an item ID once and leaves unknown slots and conflic
         assert(not Upgrade.isRecommendation(unknown))
         -- A genuine same-piece variant can retain its independent delta even if an
         -- unchanged slot was not read. A different set ID for that base item cannot.
-        local independent = assert(Upgrade.compare(variant, equipment, context))
+        local independent = assert(Upgrade.compare(variant, equipment, context, true))
         equal(independent.slot, "Finger0Slot")
         equal(independent.sets[1].state, "unchanged")
         equal(independent.setPartial, false)
         assert(Upgrade.isRecommendation(independent))
         variant.setID = syntheticSet + 1
-        local conflicting = assert(Upgrade.compare(variant, equipment, context))
+        local conflicting = assert(Upgrade.compare(variant, equipment, context, true))
         equal(conflicting.setPartial, true)
         equal(conflicting.setDelta, 0)
         assert(not Upgrade.isRecommendation(conflicting))
@@ -5729,10 +5779,14 @@ test("probe 3.2.1: resistances and attack power against humanoids are known, unw
         equal(reader.statName("RESISTANCE" .. index .. "_NAME"), stat)
     end
     equal(reader.statName("RESISTANCE0_NAME"), "armor")
+    equal(reader.statName("ITEM_MOD_SPELL_PENETRATION_SHORT"), "spellPiercing")
+    equal(reader.statName("ITEM_MOD_PHYSICAL_DAMAGE_DONE_SHORT"), "physicalDamage")
+    equal(reader.statName("ITEM_MOD_HEALTH_REGENERATION_SHORT"), "healthRegen")
     equal(reader.statName("ATTACK_POWER_VS_UNDEAD"), "attackPowerVsUndead")
     equal(reader.statName("ITEM_MOD_ATTACK_POWER_VS_BEAST_SHORT"), "attackPowerVsBeast")
-    -- School spell damage stays deliberately unknown (class-specific value).
-    equal(reader.statName("ITEM_MOD_FIRE_DAMAGE_DONE_SHORT"), nil)
+    for _, school in ipairs({ "HOLY", "FIRE", "NATURE", "FROST", "SHADOW", "ARCANE" }) do
+        equal(reader.statName("ITEM_MOD_" .. school .. "_DAMAGE_DONE_SHORT"), school:lower() .. "Damage")
+    end
     -- The green "Equip:" line of conditional attack power is that stat, not
     -- an unscored effect.
     local undead = entry(960010, 40, { ATTACK_POWER_VS_UNDEAD = 9, STAMINA = 4 }, {

@@ -6957,7 +6957,6 @@
           280206
         ],
         "250076": [
-          272403,
           278216,
           278217,
           278236,
@@ -7117,6 +7116,7 @@
           278547
         ]
       },
+      "map": 2981,
       "equipment": [
         18202,
         18203,
@@ -7345,6 +7345,22 @@
       ],
       "raid": true,
       "zoneDrops": [
+        279295,
+        279297,
+        279298,
+        279299,
+        279300,
+        279301,
+        279302,
+        279305,
+        279306,
+        279307,
+        279308,
+        279315,
+        279317,
+        279318,
+        279320,
+        279322,
         279513,
         279514,
         279515,
@@ -7504,6 +7520,7 @@
           278956,
           278970,
           278973,
+          278974,
           278985,
           278986,
           278988,
@@ -7511,6 +7528,7 @@
           280573
         ]
       },
+      "map": 3052,
       "equipment": [
         18204,
         269027,
@@ -7622,10 +7640,41 @@
       ],
       "raid": true,
       "zoneDrops": [
+        12717,
+        17414,
+        17683,
+        22393,
         278972,
-        278974,
         278987,
         278992,
+        279295,
+        279296,
+        279297,
+        279298,
+        279299,
+        279300,
+        279301,
+        279302,
+        279303,
+        279304,
+        279305,
+        279306,
+        279307,
+        279308,
+        279309,
+        279310,
+        279311,
+        279312,
+        279313,
+        279314,
+        279315,
+        279316,
+        279317,
+        279318,
+        279319,
+        279320,
+        279321,
+        279322,
         279511,
         279512
       ],
@@ -7664,6 +7713,8 @@
           18705,
           18813,
           21108,
+          22890,
+          22891,
           228162,
           228165,
           228166,
@@ -7679,6 +7730,7 @@
           279047
         ]
       },
+      "map": 249,
       "equipment": [
         17064,
         17067,
@@ -8751,7 +8803,7 @@
       "npc": "Parqual Fintallas",
       "name": "Test of Lore",
       "map": 1458,
-      "minimum": 25,
+      "minimum": 28,
       "faction": "Horde",
       "races": [
         2,
@@ -9389,7 +9441,7 @@
       "npc": "Jarkal Mossmeld",
       "name": "Uldaman Reagent Run",
       "map": 1418,
-      "minimum": 36,
+      "minimum": 40,
       "faction": "Horde",
       "races": [
         2,
@@ -10651,6 +10703,29 @@
       "objective": true
     },
     {
+      "id": 4004,
+      "npc": "Princess Moira Bronzebeard",
+      "name": "The Princess Saved?",
+      "map": 1427,
+      "minimum": 48,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "dungeons": [
+        "blackrockDepths"
+      ],
+      "objective": false,
+      "all": [
+        4003
+      ],
+      "within": "blackrockDepths"
+    },
+    {
       "id": 4022,
       "npc": "Cyrus Therepentous",
       "name": "A Taste of Flame",
@@ -11390,7 +11465,7 @@
       "map": 1423,
       "minimum": 57,
       "any": [
-        5531
+        5522
       ],
       "choice": [
         15853,
@@ -11524,7 +11599,10 @@
       "dungeons": [
         "lowerBlackrockSpire"
       ],
-      "objective": true
+      "objective": true,
+      "any": [
+        98325
+      ]
     },
     {
       "id": 4941,
@@ -11669,7 +11747,7 @@
       "npc": "Pip Quickwit",
       "name": "Pip Quickwit, At Your Service!",
       "map": 1427,
-      "minimum": 55,
+      "minimum": 57,
       "dungeons": [
         "upperBlackrockSpire"
       ],
@@ -11855,6 +11933,29 @@
         "stratholme"
       ],
       "objective": true
+    },
+    {
+      "id": 97179,
+      "npc": "Ott",
+      "name": "Collection of Goods",
+      "map": 1424,
+      "minimum": 60,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "class": 2,
+      "dungeons": [
+        "stratholme"
+      ],
+      "objective": true,
+      "all": [
+        97178
+      ]
     },
     {
       "id": 5281,
@@ -12066,6 +12167,17 @@
       "id": 5525,
       "npc": "Knot Thimblejack",
       "name": "Free Knot!",
+      "map": 235,
+      "minimum": 57,
+      "dungeons": [
+        "direMaulNorth"
+      ],
+      "objective": true
+    },
+    {
+      "id": 5528,
+      "npc": "Stomper Kreeg",
+      "name": "The Gordok Taste Test",
       "map": 235,
       "minimum": 57,
       "dungeons": [
@@ -13148,7 +13260,7 @@
       "npc": "Shadowmage Vivian Lagrave",
       "name": "The Last Element",
       "map": 1418,
-      "minimum": 48,
+      "minimum": 50,
       "faction": "Horde",
       "races": [
         2,
@@ -13203,6 +13315,18 @@
       "map": 1444,
       "minimum": 60,
       "class": 8,
+      "dungeons": [
+        "direMaulEast"
+      ],
+      "objective": true
+    },
+    {
+      "id": 7581,
+      "npc": "Daio the Decrepit",
+      "name": "The Prison's Bindings",
+      "map": 1419,
+      "minimum": 60,
+      "class": 9,
       "dungeons": [
         "direMaulEast"
       ],
@@ -13306,6 +13430,27 @@
       "within": "onyxiasLair"
     },
     {
+      "id": 7509,
+      "npc": "Lorekeeper Lydros",
+      "name": "The Forging of Quel'Serrar",
+      "map": 1444,
+      "minimum": 60,
+      "classes": [
+        1,
+        2
+      ],
+      "reward": [
+        18348
+      ],
+      "dungeons": [
+        "onyxiasLair"
+      ],
+      "objective": true,
+      "all": [
+        7507
+      ]
+    },
+    {
       "id": 7492,
       "npc": "Warcaller Gorlach",
       "name": "Camp Mojache",
@@ -13363,6 +13508,21 @@
       "class": 8,
       "reward": [
         18468
+      ],
+      "dungeons": [
+        "direMaulNorth"
+      ],
+      "objective": true
+    },
+    {
+      "id": 7501,
+      "npc": "The Light and How To Swing It",
+      "name": "The Light and How To Swing It",
+      "map": 1444,
+      "minimum": 54,
+      "class": 2,
+      "reward": [
+        18472
       ],
       "dungeons": [
         "direMaulNorth"
@@ -13438,6 +13598,21 @@
       "class": 11,
       "reward": [
         18470
+      ],
+      "dungeons": [
+        "direMaulNorth"
+      ],
+      "objective": true
+    },
+    {
+      "id": 7507,
+      "npc": "Nostro's Compendium of Dragon Slaying",
+      "name": "Nostro's Compendium",
+      "map": 1444,
+      "minimum": 60,
+      "classes": [
+        1,
+        2
       ],
       "dungeons": [
         "direMaulNorth"
@@ -13595,6 +13770,30 @@
       "objective": true
     },
     {
+      "id": 97182,
+      "npc": "Danitha Morr",
+      "name": "An Offering of Vengeance",
+      "map": 1420,
+      "minimum": 60,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "class": 2,
+      "dungeons": [
+        "direMaulWest"
+      ],
+      "objective": true,
+      "all": [
+        97176,
+        97180
+      ]
+    },
+    {
       "id": 7667,
       "npc": "Sagorne Creststrider",
       "name": "Material Assistance",
@@ -13619,7 +13818,7 @@
       "npc": "Captain Kromcrush",
       "name": "Unfinished Gordok Business",
       "map": 1444,
-      "minimum": 56,
+      "minimum": 60,
       "choice": [
         18366,
         18367,
@@ -13864,6 +14063,29 @@
       "objective": true,
       "all": [
         7667
+      ]
+    },
+    {
+      "id": 97185,
+      "npc": "Danitha Morr",
+      "name": "Justice and Retribution",
+      "map": 1420,
+      "minimum": 60,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "class": 2,
+      "dungeons": [
+        "scholomance"
+      ],
+      "objective": true,
+      "all": [
+        97182
       ]
     },
     {
@@ -14374,6 +14596,10 @@
       "name": "Components of Importance",
       "map": 1415,
       "minimum": 58,
+      "classes": [
+        1,
+        8
+      ],
       "any": [
         8961
       ],
@@ -14394,6 +14620,10 @@
       "name": "Components of Importance",
       "map": 1415,
       "minimum": 58,
+      "classes": [
+        9,
+        11
+      ],
       "any": [
         8961
       ],
@@ -14414,6 +14644,10 @@
       "name": "Components of Importance",
       "map": 1415,
       "minimum": 58,
+      "classes": [
+        3,
+        4
+      ],
       "any": [
         8961
       ],
@@ -14434,6 +14668,11 @@
       "name": "Components of Importance",
       "map": 1415,
       "minimum": 58,
+      "classes": [
+        2,
+        5,
+        7
+      ],
       "any": [
         8961
       ],
@@ -14454,6 +14693,10 @@
       "name": "The Left Piece of Lord Valthalak's Amulet",
       "map": 1415,
       "minimum": 58,
+      "classes": [
+        3,
+        4
+      ],
       "any": [
         8962,
         8963,
@@ -14476,6 +14719,11 @@
       "name": "The Left Piece of Lord Valthalak's Amulet",
       "map": 1415,
       "minimum": 58,
+      "classes": [
+        2,
+        5,
+        7
+      ],
       "any": [
         8962,
         8963,
@@ -14489,6 +14737,195 @@
       ],
       "dungeons": [
         "scholomance"
+      ],
+      "objective": true
+    },
+    {
+      "id": 8966,
+      "npc": "Bodley",
+      "name": "The Left Piece of Lord Valthalak's Amulet",
+      "map": 1415,
+      "minimum": 58,
+      "classes": [
+        1,
+        8
+      ],
+      "any": [
+        8962,
+        8963,
+        8964,
+        8965
+      ],
+      "excluded": [
+        8967,
+        8968,
+        8969
+      ],
+      "dungeons": [
+        "lowerBlackrockSpire"
+      ],
+      "objective": true
+    },
+    {
+      "id": 8967,
+      "npc": "Bodley",
+      "name": "The Left Piece of Lord Valthalak's Amulet",
+      "map": 1415,
+      "minimum": 58,
+      "classes": [
+        9,
+        11
+      ],
+      "any": [
+        8962,
+        8963,
+        8964,
+        8965
+      ],
+      "excluded": [
+        8966,
+        8968,
+        8969
+      ],
+      "dungeons": [
+        "direMaulEast"
+      ],
+      "objective": true
+    },
+    {
+      "id": 8989,
+      "npc": "Bodley",
+      "name": "The Right Piece of Lord Valthalak's Amulet",
+      "map": 1415,
+      "minimum": 58,
+      "classes": [
+        2,
+        7,
+        11
+      ],
+      "any": [
+        8985,
+        8986,
+        8987,
+        8988
+      ],
+      "excluded": [
+        8990,
+        8991,
+        8992
+      ],
+      "dungeons": [
+        "lowerBlackrockSpire"
+      ],
+      "objective": true
+    },
+    {
+      "id": 8990,
+      "npc": "Bodley",
+      "name": "The Right Piece of Lord Valthalak's Amulet",
+      "map": 1415,
+      "minimum": 58,
+      "classes": [
+        1,
+        4
+      ],
+      "any": [
+        8985,
+        8986,
+        8987,
+        8988
+      ],
+      "excluded": [
+        8989,
+        8991,
+        8992
+      ],
+      "dungeons": [
+        "direMaulEast"
+      ],
+      "objective": true
+    },
+    {
+      "id": 8991,
+      "npc": "Bodley",
+      "name": "The Right Piece of Lord Valthalak's Amulet",
+      "map": 1415,
+      "minimum": 58,
+      "classes": [
+        5,
+        8
+      ],
+      "any": [
+        8985,
+        8986,
+        8987,
+        8988
+      ],
+      "excluded": [
+        8989,
+        8990,
+        8992
+      ],
+      "dungeons": [
+        "stratholme"
+      ],
+      "objective": true
+    },
+    {
+      "id": 8992,
+      "npc": "Bodley",
+      "name": "The Right Piece of Lord Valthalak's Amulet",
+      "map": 1415,
+      "minimum": 58,
+      "classes": [
+        3,
+        9
+      ],
+      "any": [
+        8985,
+        8986,
+        8987,
+        8988
+      ],
+      "excluded": [
+        8989,
+        8990,
+        8991
+      ],
+      "dungeons": [
+        "scholomance"
+      ],
+      "objective": true
+    },
+    {
+      "id": 8994,
+      "npc": "Bodley",
+      "name": "Final Preparations",
+      "map": 1415,
+      "minimum": 58,
+      "any": [
+        8989,
+        8990,
+        8991,
+        8992
+      ],
+      "dungeons": [
+        "lowerBlackrockSpire",
+        "upperBlackrockSpire"
+      ],
+      "objective": true
+    },
+    {
+      "id": 8995,
+      "npc": "Bodley",
+      "name": "Mea Culpa, Lord Valthalak",
+      "map": 1415,
+      "minimum": 58,
+      "all": [
+        8994
+      ],
+      "dungeons": [
+        "upperBlackrockSpire"
       ],
       "objective": true
     },
@@ -16573,7 +17010,7 @@
       "npc": "Theodore Griffs",
       "name": "The New Plague",
       "map": 1458,
-      "minimum": 15,
+      "minimum": 16,
       "faction": "Horde",
       "races": [
         2,
@@ -17661,7 +18098,7 @@
       "npc": "Abominable Head",
       "name": "Unending Torment",
       "map": 1420,
-      "minimum": 15,
+      "minimum": 16,
       "faction": "Horde",
       "races": [
         2,
@@ -17802,7 +18239,7 @@
       "npc": "Deathguard Linnea",
       "name": "Rear Guard Patrol",
       "map": 1420,
-      "minimum": 6,
+      "minimum": 10,
       "races": [
         2,
         5

@@ -12,6 +12,12 @@ local Lint = {}
 
 local controlKinds = { Button = true, CheckButton = true, DropdownButton = true, EditBox = true }
 
+-- How solid a fill is: a rounded one is a tinted picture.
+local function alphaOf(entry)
+    local color = entry.slice and (entry.vertexColor or { 1, 1, 1, 1 }) or entry.color
+    return color and color[4] or 0
+end
+
 local function short(text)
     text = (text or ""):gsub("\n", " "):gsub("%s+", " ")
     if #text > 40 then
@@ -280,13 +286,12 @@ function Lint.run(client, ui, regions, info)
                 if entry then
                     if
                         (entry.text and entry.text:match("%S"))
-                        or entry.texture
+                        or (entry.texture and not entry.slice)
                         or entry.atlas
                         or (entry.builtin and entry.builtin ~= "dropdown" and entry.builtin ~= "dropdownBorder")
                         -- A drawn mark (a switch knob), not a fill or an edge line.
                         or (
-                            entry.color
-                            and entry.color[4] > 0
+                            alphaOf(entry) > 0
                             and entry.w > 2
                             and entry.h > 2
                             and entry.w < c.full[3] - 2

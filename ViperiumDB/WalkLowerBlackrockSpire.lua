@@ -33,14 +33,17 @@ addon.DungeonWalkData.lowerBlackrockSpire = {
                 { 4867, "prendete la testa di Omokk e la picca" },
                 { 4742, "Gemstone of Spirestone, da Omokk" },
                 { 4903, "Omokk è uno dei tre bersagli" },
+                { 8994, "40 Blackrock Bracers: dagli orchi, da qui in poi" },
             },
             tip = "Volete Urok? Servono la testa di Omokk e la picca nella sala degli ogre.",
             bosses = { { 9196, 267, name = "Highlord Omokk" } },
             rooms = { mokdoom },
-            way = { "Fai il giro della sala, poi il ponte" },
+            way = { "A metà sala a destra, giù, poi ponte" },
+            -- The whole way: it is long, and the group starts at its other end.
+            zoom = 442,
             path = {
                 way(
-                    "369,282 380,282 386,292 386,310 402,304 440,303 474,294 500,274 522,248 536,262 552,284 655,284 662,300 662,345 655,410 590,410 575,386 498,386 440,384 386,392"
+                    "268,256 367,256 369,284 385,290 386,320 398,321 406,314 410,304 440,303 474,294 500,274 522,248 536,262 552,284 655,284 662,300 662,345 655,410 590,410 575,386 498,386 440,384 386,392"
                 ),
             },
         },
@@ -80,10 +83,21 @@ addon.DungeonWalkData.lowerBlackrockSpire = {
             bosses = { { 9237, 269, name = "War Master Voone" } },
             rooms = { tazz },
             way = {
-                "Torna su, poi a est giù per la rampa",
+                "Torna nella sala, poi rampa giù a est",
                 [tazz] = "Indietro, rampa a est, poi a ovest",
             },
             path = { way("578,428 560,411 523,411 523,366") },
+        },
+        {
+            id = "grayhoof",
+            title = "Mor Grayhoof",
+            level = "trollsDown",
+            needs = { 8966, 8989 },
+            bosses = { { 16080, name = "Mor Grayhoof" } },
+            rooms = { tazz },
+            way = { "Da Voone, usa il Brazier" },
+            path = { way("578,428 560,411 523,411 523,366") },
+            quests = { { 8966, "prendi il pezzo dell'amuleto" }, { 8989, "prendi il pezzo dell'amuleto" } },
         },
         {
             id = "smolderweb",
@@ -126,6 +140,7 @@ addon.DungeonWalkData.lowerBlackrockSpire = {
             id = "zigris",
             title = "Quartermaster Zigris",
             level = "worgs",
+            zoom = 344,
             bosses = { { 9736, 272, name = "Quartermaster Zigris" } },
             rooms = { storehouse },
             way = {
@@ -170,7 +185,7 @@ addon.DungeonWalkData.lowerBlackrockSpire = {
             rooms = { chamber },
             way = {
                 "Sempre dritto fino all'arena",
-                [lair] = "Esci, a sinistra, poi sali le rampe",
+                [lair] = "Esci, poi su per le rampe a nord",
                 [storehouse] = "Corridoio a ovest, poi a destra le rampe",
                 [city] = "Oltre i worg, su per le rampe",
             },

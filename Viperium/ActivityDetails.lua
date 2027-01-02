@@ -19,17 +19,6 @@ local function line(rows, title, detail, item)
     rows[#rows + 1] = { title = title, detail = detail, item = item }
 end
 
-local function join(...)
-    local parts = {}
-    for index = 1, select("#", ...) do
-        local part = select(index, ...)
-        if part and part ~= "" then
-            parts[#parts + 1] = part
-        end
-    end
-    return table.concat(parts, " · ")
-end
-
 local function zone(platform, id)
     local name = id and Names.zoneName(platform, id)
     return name and Widgets.display(name)
@@ -44,7 +33,7 @@ local function reward(rows, item, source, service)
     line(
         rows,
         item.name and Widgets.display(addon.GameNames.item(item.name)),
-        join(source, score, slot, p.buildNote(result)),
+        addon.joined(source, score, slot, p.buildNote(result)),
         item.id
     )
     rows[#rows].link = result and result.item.link
@@ -109,6 +98,18 @@ local function questSections(platform, row, sections, service)
     end
 end
 
+--- What a quest gives, as rows { title?, detail, item? }.
+function Details.rewards(platform, row, service)
+    local sections = {}
+    questSections(platform, row, sections, service)
+    for _, part in ipairs(sections) do
+        if part.caption == L.activityDetailRewards then
+            return part.rows
+        end
+    end
+    return {}
+end
+
 -- Steps of a chain shown before "Mostra gli altri N passi".
 local stepsShown = 3
 
@@ -129,8 +130,10 @@ local function planText(platform, entry)
     else
         text = where ~= "" and L.planTake:format(where) or L.planTakeUnknown
     end
-    return join(
+    return addon.joined(
+        entry.needs and L.dungeonQuestFirst:format(entry.needs[1].title),
         text,
+        not entry.stage and entry.npc and addon.QuestLead.hidden(entry.id, entry.npc) or nil,
         entry.dungeon and L.planElsewhere:format(dungeonName(platform, entry.dungeon)),
         entry.minimum and L.specialFromLevel:format(entry.minimum),
         entry.xp and L.activityXP:format(addon.grouped(entry.xp))
@@ -190,7 +193,7 @@ local function questPanels(platform, row, sections, expanded)
             local state = entry.now and (entry.stage or "offer") or "waiting"
             local text = planText(platform, entry)
             if index > #job.steps and not entry.outside and not entry.within then
-                text = join(text, L.planThenInside)
+                text = addon.joined(text, L.planThenInside)
             end
             add(rows, state, entry, text, entry.now == true).number = job.done + index
         end
@@ -210,8 +213,8 @@ local function questPanels(platform, row, sections, expanded)
     if #plan.pickup > 0 then
         local rows = panel(L.planPickup, #plan.pickup, "offer")
         for _, entry in ipairs(plan.pickup) do
-            local text = join(planText(platform, entry), entry.outside and L.planOutside)
-            add(rows, "offer", entry, text, true)
+            local text = addon.joined(planText(platform, entry), entry.outside and L.planOutside)
+            add(rows, entry.needs and "waiting" or "offer", entry, text, not entry.needs)
         end
     end
     if #plan.inside + #plan.found > 0 then
@@ -236,11 +239,11 @@ local function questPanels(platform, row, sections, expanded)
             local after = entry.after and L.planAfter:format(Widgets.display(entry.after))
             local before = entry.before
                 and (entry.before == 1 and L.planPrequestOne or L.planPrequestCount:format(entry.before))
-            add(rows, "waiting", entry, after or join(planText(platform, entry), before))
+            add(rows, "waiting", entry, after or addon.joined(planText(platform, entry), before))
         end
     end
     if #sections == 0 then
-        line(panel(L.experienceModes.quests), L.activityDetailDungeonQuestEmpty)
+        line(panel(L.experienceQuests), L.activityDetailDungeonQuestEmpty)
     end
     return plan
 end
@@ -304,11 +307,12 @@ local function lootPanel(row, sections, service, expanded)
         local result = item.comparisonResult
         rows[#rows + 1] = {
             title = item.name and Widgets.display(addon.GameNames.item(item.name)),
-            detail = join(table.concat(sources, ", "), item.slot and L.equipmentSlots[item.slot]),
+            detail = addon.joined(table.concat(sources, ", "), item.slot and L.equipmentSlots[item.slot]),
             item = item.id,
             link = result and result.item and result.item.link,
             value = lootValue(item, service),
             note = addon.DungeonLoot.note(item, loot.dual),
+            source = Catalogue.sources(row.dungeonKey, item.id)[1],
             soft = addon.DungeonLoot.soft(item),
         }
     end
@@ -333,14 +337,19 @@ local function lootPanel(row, sections, service, expanded)
     end
 end
 
-local function dungeonSections(platform, row, sections, service, expanded)
-    local plan = questPanels(platform, row, sections, expanded)
+-- What the bosses have for the player, and the reward of a quest.
+local function lootRows(row, sections, service, expanded)
     lootPanel(row, sections, service, expanded)
     if row.reward then
         local rewards = section(sections, L.activityDetailQuestReward, "upgrades")
         sections[#sections].column = 2
         reward(rewards, row.reward, row.rewardQuest and Widgets.display(row.rewardQuest), service)
     end
+end
+
+local function dungeonSections(platform, row, sections, service, expanded)
+    local plan = questPanels(platform, row, sections, expanded)
+    lootRows(row, sections, service, expanded)
     return readiness(plan)
 end
 
@@ -380,7 +389,7 @@ local function makeLine(details, panel)
     button.iconEdge = CreateFrame("Frame", nil, button)
     button.iconEdge:SetPoint("TOPLEFT", button.itemIcon, "TOPLEFT", -1, 1)
     button.iconEdge:SetPoint("BOTTOMRIGHT", button.itemIcon, "BOTTOMRIGHT", 1, -1)
-    Theme.outline(button.iconEdge, { 0, 0, 0, 1 })
+    Theme.roundLine(button.iconEdge, { 0, 0, 0, 1 }, 20)
     button.main = makeText(button, "body", colors.text, 8, -6)
     button.sub = makeText(button, "meta", colors.muted, 8, -22)
     -- Left edge, right-aligned value and its note: quests and loot.
@@ -408,6 +417,8 @@ local function makeLine(details, panel)
     Widgets.setItemClick(button, function(self)
         if self.toggle then
             details:expand(self.toggle)
+        elseif self.source then
+            details.openSource(self.source, self.itemID)
         elseif self.page then
             details.openQuest(self.page)
         elseif platform:inCombat() then
@@ -419,6 +430,11 @@ local function makeLine(details, panel)
         end
     end)
     button:HookScript("OnEnter", function(self)
+        if self.source and GameTooltip and self.itemLink then
+            GameTooltip:AddLine(L.dungeonLootSourceHint, unpack(colors.goldTitle))
+            GameTooltip:Show()
+            return
+        end
         local hint = self.page and L.dungeonQuestHint
             or self.quest and L.activityOpenQuest
             or self.place and L.activityOpenMap
@@ -501,6 +517,25 @@ function Details:set(row)
     self.row, self.sections = row, sections
 end
 
+--- The loot of an expedition alone, over the whole width: every piece for the
+--- player. With `openSource` a click opens the boss that has it.
+function Details:setLoot(row)
+    local service = self.personalService and self.personalService()
+    self.row, self.sections, self.readiness, self.single = row, {}, nil, true
+    self.expanded.loot = true
+    lootRows(row, self.sections, service, self.expanded)
+    -- Everything is in sight: nothing to fold.
+    local rows = self.sections[1].rows
+    if rows[#rows].toggle then
+        rows[#rows] = nil
+    end
+end
+
+--- Only the answer to "can I look for a group?", of this plan.
+function Details:setReadiness(plan)
+    self.row, self.sections, self.readiness = nil, {}, readiness(plan)
+end
+
 -- Shows or folds the later steps of a chain.
 function Details:expand(key)
     self.expanded[key] = not self.expanded[key] or nil
@@ -546,8 +581,7 @@ function Details:placeReadiness(width)
         strip = Theme.plate(self.parent)
         strip:SetPoint("TOPLEFT", 0, 0)
         strip.edge = Theme.rectangle(strip, colors.gold, "ARTWORK")
-        strip.edge:SetPoint("TOPLEFT", 0, 0)
-        strip.edge:SetPoint("BOTTOMLEFT", 0, 0)
+        Theme.sideMark(strip.edge, strip)
         strip.edge:SetWidth(4)
         strip.title = Theme.text(strip, "panel", colors.goldTitle)
         strip.title:SetPoint("TOPLEFT", 16, -10)
@@ -587,6 +621,7 @@ function Details:bind(control, entry)
         or nil
     control.place = entry.place and addon.WorldMap.available(platform) and entry.place or nil
     control.toggle = entry.toggle
+    control.source, control.itemID = self.openSource and entry.source or nil, entry.item
     control.page = self.openQuest and self.row.dungeonKey and entry.questID or nil
     control:EnableMouse(
         entry.item ~= nil
@@ -709,9 +744,10 @@ function Details:arrange(width)
     end
     self.width = width
     self.parent:SetWidth(width)
-    local columns = width >= 560 and #self.sections > 1 and 2 or 1
+    local columns = width >= 560 and not self.single and #self.sections > 1 and 2 or 1
     local columnWidth = math.floor((width - columnGap * (columns - 1)) / columns)
     local top = self:placeReadiness(width)
+    self.top = top
     local heights = { top, top }
     for index, content in ipairs(self.sections) do
         local panel = self.panels[index] or makePanel(self.parent, content)

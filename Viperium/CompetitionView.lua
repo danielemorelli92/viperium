@@ -65,7 +65,8 @@ View.ui = {
     enrolled = enrolled,
 }
 
-function View.new(core, parent, heading)
+--- `class` is the page of who plays with the joystick, made on this one.
+function View.new(core, parent, heading, class)
     local pane = CreateFrame("Frame", nil, parent)
     pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -10)
     pane:SetPoint(
@@ -83,7 +84,7 @@ function View.new(core, parent, heading)
         screen = "board",
         page = 1,
         team = 1,
-    }, View)
+    }, class or View)
     self.picker = addon.NamePicker.new(pane)
     self.rules = addon.CompetitionRuleDraft.new(core)
     self.dates = addon.DatePicker.new(pane, core.platform)
@@ -162,7 +163,7 @@ function View:open(key)
 end
 
 function View:back(parent, screen)
-    local link = Theme.backLink(parent, L.calendarBack, function()
+    local link = Theme.pageBack(parent, L.calendarBack, function()
         self:show(screen)
     end)
     link:SetPoint("TOPLEFT")
@@ -222,7 +223,7 @@ end
 
 function View:member(guid)
     local member = self.core.roster.members[guid]
-    return Widget.display(member and member.target or L.none)
+    return Widget.memberName(member)
 end
 
 -- The organizer seals after the end; who manages the races of the guild may

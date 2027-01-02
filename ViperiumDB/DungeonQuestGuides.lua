@@ -10,11 +10,11 @@ local _, addon = ...
 -- game writes them. Sources in REFERENCES.md.
 addon.DungeonQuestGuides = {
     -- Alcaz Prison
-    [95309] = "Raggiungi Commander Folkar dentro la prigione|Sconfiggi *Katerina the Cleaner*",
+    [95309] = "Sconfiggi *Katerina the Cleaner*|=Parla con Commander Folkar~È incatenato dietro di lei",
     [95483] = "Porta la notizia a Orgrimmar~Non c'è altro da fare nel dungeon",
     [96332] = "Uccidi 15 Strashasz Soldier|Uccidi 8 Strashaz Enchantress|Sconfiggi *Tidemistress Ca'zass* e prendi la testa~Ca'zass's Head",
     [96334] = "Raccogli 8 Blood Red Bandana~Le lasciano le guardie umane, boss compresi|!Si consegna a Eitrigg, non a chi l'ha data.",
-    [96337] = "Leggi la nota di Mason Connery|Cerca l'asse allentata~Loose Floorboard|=Apri il baule di Connery~Connery's Trunk",
+    [96337] = "Leggi la nota di Mason Connery|Cerca l'asse allentata~Loose Floorboard: al piano di sopra della locanda di Moonbrook, a Westfall|=Apri il baule di Connery~Connery's Trunk",
     -- Barrow Deeps
     [97267] = "+Trova la Unsullied Owl Statuette~Bottino del raid: cliccala per iniziare|Tieni la statuetta fino alla consegna",
     -- Blackfathom Deeps
@@ -51,36 +51,43 @@ addon.DungeonQuestGuides = {
     [4132] = "Sconfiggi *General Angerforge*~Chiama rinforzi quando ha poca vita",
     [4134] = "Sconfiggi *Hurley Blackbreath*~Compare rompendo i tre barili di birra nella taverna|Prendi la Lost Thunderbrew Recipe",
     [4136] = "Sconfiggi *Ribbly Screwspigot* e prendi la testa~È nella taverna Grim Guzzler, con i suoi compari",
-    [4201] = "Raccogli 4 Gromsblood~{Erboristeria|Herbalism} o asta|Raccogli 10 Giant Silver Vein~Dai giganti di Azshara, o all'asta|Riempi Nagmara's Vial~Al Golakka Crater, in Un'Goro|!Preparate tutto prima: si consegna dentro il dungeon.",
+    [4201] = "Raccogli 4 Gromsblood~{Erbalismo|Herbalism} o asta|Raccogli 10 Giant Silver Vein~Dai giganti di Azshara, o all'asta|Riempi Nagmara's Vial~Al Golakka Crater, in Un'Goro|!Preparate tutto prima: si consegna dentro il dungeon.",
     [7201] = "Raccogli 10 Essence of the Elements~Da golem ed elementali",
     [82062] = "Parla con il Rugged Traveler~È dentro il dungeon",
-    [97197] = "Sconfiggi *Magmus*~Fragment of the Firelands",
+    [97197] = "Sconfiggi *Magmus*~Fragment of the Firelands: non lo lascia ogni volta",
     -- City of Dalaran
     [96984] = "Sconfiggi *Shade of the Archmage*~Arcane Mote",
     [96986] = "Sconfiggi *Atrexis the Grave Knight*",
     [96987] = "Prendi The Founding of Dalaran~È un libro da cliccare, in fondo all'Atrium of Fortune: Dalaran Tome|!Si prende e si consegna da Rexxie Copperclutch, vicino all'ingresso delle fogne.",
     [96988] = "Raccogli 6 Cracked Sentry Core~Dalle sentinelle e dai loro resti a terra",
     -- Dire Maul East
+    [8967] = "Usa il Brazier of Beckoning per evocare *Isalien*~Nella sala di Alzzin the Wildshaper, dopo averlo ucciso|Sconfiggila e prendi il pezzo dell'amuleto~Left Piece of Lord Valthalak's Amulet|!Riporta a Bodley anche il braciere.",
+    [8990] = "Usa il Brazier of Beckoning per evocare *Isalien*~Nella sala di Alzzin the Wildshaper, dopo averlo ucciso|Sconfiggila e prendi il pezzo dell'amuleto~Right Piece of Lord Valthalak's Amulet|!Riporta a Bodley anche il braciere.",
     [5526] = "Sconfiggi *Alzzin the Wildshaper*|Prendi un frammento della Felvine~Compare dopo la sua morte|Chiudilo nella Reliquary of Purity~Diventa Sealed Reliquary of Purity",
     [7441] = "Insegui *Pusillin*~Scappa più volte: seguilo fino in fondo|Sconfiggilo e prendi il Book of Incantations|!Lascia anche la Crescent Key, che apre le porte di Dire Maul.",
     [7463] = "Sconfiggi *Hydrospawn*~Hydrospawn Essence",
+    [7581] = "Raccogli 15 Satyr Blood~Dai satiri Wildspawn, in Dire Maul East",
     [7489] = "Sconfiggi *Lethtendris*~Lethtendris's Web",
     -- Dire Maul North
     [5518] = "Porta 4 Bolt of Runecloth, 8 Rugged Leather e 2 Rune Thread~Procuratele prima di entrare|Prendi l'Ogre Tannin~Nella cesta Ogre Tannin Basket|=Consegna a Knot Thimblejack~È dentro il dungeon, incatenato|#direMaulNorth:2",
     [5525] = "Trova la Gordok Shackle Key~La lasciano gli ogre dell'ala nord|=Libera Knot Thimblejack~È dentro il dungeon, incatenato|#direMaulNorth:2",
-    [7481] = "Trova i resti di Kariel Winthalus~Skeletal Remains, nell'Athenaeum, accanto a Lorekeeper Lydros|#direMaulWest:3",
-    [7498] = "+Trova il libro Garona: A Study on Stealth and Treachery~Bottino raro dei boss di Dire Maul|Porta il libro nella biblioteca~Athenaeum, in Dire Maul",
-    [7499] = "+Trova il libro Codex of Defense~Bottino raro dei boss di Dire Maul|Porta il libro nella biblioteca~Athenaeum, in Dire Maul",
-    [7500] = "+Trova il libro The Arcanist's Cookbook~Bottino raro dei boss di Dire Maul|Porta il libro nella biblioteca~Athenaeum, in Dire Maul",
-    [7502] = "+Trova il libro Harnessing Shadows~Bottino raro dei boss di Dire Maul|Porta il libro nella biblioteca~Athenaeum, in Dire Maul",
-    [7503] = "+Trova il libro The Greatest Race of Hunters~Bottino raro dei boss di Dire Maul|Porta il libro nella biblioteca~Athenaeum, in Dire Maul",
-    [7504] = "+Trova il libro Holy Bologna: What the Light Won't Tell You~Bottino raro dei boss di Dire Maul|Porta il libro nella biblioteca~Athenaeum, in Dire Maul",
-    [7505] = "+Trova il libro Frost Shock and You~Bottino raro dei boss di Dire Maul|Porta il libro nella biblioteca~Athenaeum, in Dire Maul",
-    [7506] = "+Trova il libro The Emerald Dream~Bottino raro dei boss di Dire Maul|Porta il libro nella biblioteca~Athenaeum, in Dire Maul",
+    [5528] = "Sconfiggi *King Gordok* e lascia vivo Stomper Kreeg|=Parla con Stomper Kreeg~È vicino all'ingresso dell'ala nord|!Solo durante il tributo, finché siete i capi dei Gordok.",
+    [7481] = "Trova i resti di Telmius Dreamseeker~Skeletal Remains, nell'Athenaeum, accanto a Lorekeeper Lydros|#direMaulWest:3",
+    [7498] = "+Trova il libro Garona: A Study on Stealth and Treachery~Bottino raro dei boss di Dire Maul|Porta il libro nella biblioteca~A Lorekeeper Kildrath, nell'Athenaeum",
+    [7499] = "+Trova il libro Codex of Defense~Bottino raro dei boss di Dire Maul|Porta il libro nella biblioteca~A Lorekeeper Kildrath, nell'Athenaeum",
+    [7500] = "+Trova il libro The Arcanist's Cookbook~Bottino raro dei boss di Dire Maul|Porta il libro nella biblioteca~A Lorekeeper Kildrath, nell'Athenaeum",
+    [7501] = "+Trova il libro The Light and How To Swing It~Bottino raro dei boss di Dire Maul|Porta il libro nella biblioteca~A Lorekeeper Mykos, nell'Athenaeum",
+    [7502] = "+Trova il libro Harnessing Shadows~Bottino raro dei boss di Dire Maul|Porta il libro nella biblioteca~A Lorekeeper Mykos, nell'Athenaeum",
+    [7503] = "+Trova il libro The Greatest Race of Hunters~Bottino raro dei boss di Dire Maul|Porta il libro nella biblioteca~A Lorekeeper Mykos, nell'Athenaeum",
+    [7504] = "+Trova il libro Holy Bologna: What the Light Won't Tell You~Bottino raro dei boss di Dire Maul|Porta il libro nella biblioteca~A Lorekeeper Javon, nell'Athenaeum",
+    [7505] = "+Trova il libro Frost Shock and You~Bottino raro dei boss di Dire Maul|Porta il libro nella biblioteca~A Lorekeeper Javon, nell'Athenaeum",
+    [7506] = "+Trova il libro The Emerald Dream~Bottino raro dei boss di Dire Maul|Porta il libro nella biblioteca~A Lorekeeper Javon, nell'Athenaeum",
+    [7507] = "+Trova il Nostro's Compendium of Dragon Slaying~Raro: boss e tomi di Dire Maul, oppure asta|Porta il libro a Lorekeeper Lydros~Athenaeum, in Dire Maul|Usa la lama che ricevi e ridagliela subito~Apre la missione di Onyxia",
     [7703] = "Prendi il Gauntlet of Gordok Might~In The Prince's Chest, dopo Prince Tortheldrin, nell'ala ovest|!Captain Kromcrush deve essere vivo: si parla con lui solo dopo aver battuto il re degli ogre.|#direMaulNorth:2",
     -- Dire Maul West
     [7461] = "Spegni i 5 piloni~Sconfiggi i guardiani intorno a ognuno|Sconfiggi *Immol'thar*~La barriera cade con l'ultimo pilone|Sconfiggi *Prince Tortheldrin*~Nell'Athenaeum",
     [7631] = "Leggi Mor'zul's Instructions|Sconfiggi *Immol'thar*~Il rituale si fa nella sua prigione|Evoca e sconfiggi lo Xorothian Dreadsteed|=Parla con il Dreadsteed Spirit~Compare alla fine del rituale|!Serve un gruppo: arrivano ondate di demoni.",
+    [97182] = "Porta con te il mangime~Manna-Enriched Horse Feed: da Nathanos Blightcaller, a Eastern Plaguelands|Sconfiggi *Tendris Warpwood*~Prima tutti gli Ironbark Protector della corte|Dai il mangime all'Ancient Equine Spirit~Compare nella corte, morto Tendris|=Fai benedire la bardatura dallo spirito~Solo dopo che ha mangiato|!Senza il mangime serve un altro giro.",
     -- The Drowned City
     [95775] = "Ricalca la prima tavola~Sul grande teschio di troll, lungo le scale dopo Zul'Alai|Ricalca la seconda tavola~Dietro *Var'Taka*|Ricalca la terza tavola~Nella bocca del serpente di pietra, davanti alla nave dei pirati|Ricalca la quarta tavola~Dietro *Min'loth the Serpent*|!Tieni pelle e carboncino nelle borse.",
     [95776] = "Sconfiggi *Var'Taka*",
@@ -108,9 +115,11 @@ addon.DungeonQuestGuides = {
     -- Krol'dok Stronghold
     [94968] = "Sconfiggi *Overlord Mugg*~Eye of Mugg",
     [94972] = "Sconfiggi *Nar'gurk*~Tome of Twilight",
-    [94974] = "Porta 4 Thick Leather e 12 Iron Bar~Da un artigiano di gilda o all'asta",
+    [94974] = "Porta 4 Thick Leather e 12 Iron Bar~Da un artigiano di gilda o all'asta|!La scorciatoia la apre anche un {ladro|Rogue} di livello 51, con 255 di {Scasso|Lockpicking}.",
     [94975] = "Raccogli 15 Cultist Ear~Dal Twilight's Hammer|#kroldokStronghold:2",
     -- Lower Blackrock Spire
+    [8966] = "Usa il Brazier of Beckoning per evocare *Mor Grayhoof*~Nella sala di War Master Voone, dopo averlo ucciso|Sconfiggilo e prendi il pezzo dell'amuleto~Left Piece of Lord Valthalak's Amulet|!Riporta a Bodley anche il braciere.",
+    [8989] = "Usa il Brazier of Beckoning per evocare *Mor Grayhoof*~Nella sala di War Master Voone, dopo averlo ucciso|Sconfiggilo e prendi il pezzo dell'amuleto~Right Piece of Lord Valthalak's Amulet|!Riporta a Bodley anche il braciere.",
     [4724] = "Sconfiggi *Halycon*~Nella tana dei worg",
     [4729] = "Usa la gabbia su un Bloodaxe Worg Pup~Ti dà il Caged Worg Pup|!I cuccioli sono nella tana dei worg: non uccideteli tutti.|#lowerBlackrockSpire:4",
     [4742] = "Trova la Unadorned Seal of Ascension~Bottino casuale dei nemici del dungeon|Sconfiggi *Highlord Omokk*~Gemstone of Spirestone|Sconfiggi *War Master Voone*~Gemstone of Smolderthorn|Sconfiggi *Overlord Wyrmthalak*~Gemstone of Bloodaxe|!È la strada per aprire Upper Blackrock Spire.",
@@ -140,6 +149,7 @@ addon.DungeonQuestGuides = {
     [96776] = "Prendi An'she's Radiance~Shard of Pure Light: è il cristallo dietro Landslide|#maraudon:4",
     -- Onyxia's Lair
     [7490] = "+Sconfiggi *Onyxia* e prendi la testa~Head of Onyxia: cliccala per iniziare|Porta la testa a Orgrimmar",
+    [7509] = "Verso la fine di *Onyxia* pianta la lama a terra, dove soffia~Unfired Ancient Blade|Raccogli la lama rovente~Heated Ancient Blade|Sconfiggi *Onyxia* e pianta la lama nel suo corpo|!Avvisa prima chi guida il raid: Onyxia va girata verso la lama.",
     -- Ragefire Chasm
     [5722] = "Trova il corpo di Maur Grimtotem~È dentro il dungeon",
     [5723] = "Uccidi 8 Ragefire Trogg|Uccidi 8 Ragefire Shaman",
@@ -177,15 +187,17 @@ addon.DungeonQuestGuides = {
     [78699] = "Leggi il messaggio del Dead Drop e segui le istruzioni~Sono nel diario",
     -- Scholomance
     [4771] = "Piazza Dawn's Gambit nella Viewing Room|Sconfiggi *Vectus*",
-    [5341] = "Prendi The Deed to Southshore|Prendi The Deed to Tarren Mill|Prendi The Deed to Brill|Prendi The Deed to Caer Darrow|!Sono quattro fogli da cliccare, in stanze diverse.",
+    [5341] = "Prendi The Deed to Southshore~Nella prima grande sala, The Reliquary|Prendi The Deed to Tarren Mill~Prima della sala dei cuccioli, la Great Ossuary|Prendi The Deed to Brill~Nel laboratorio di Ras Frostwhisper|Prendi The Deed to Caer Darrow~Nella stanza di Lord Alexei Barov|!Sono quattro fogli da cliccare, in stanze diverse.",
     [5382] = "Sconfiggi *Doctor Theolen Krastinov*|Brucia i resti di Eva e di Lucien Sarkhoff~Sono nella stanza del dottore",
-    [5384] = "Metti il Blood of Innocents nel braciere~Sul balcone|Sconfiggi *Kirtonos the Herald*",
+    [5384] = "Metti il Blood of Innocents nel braciere sul balcone~Te lo dà Eva Sarkhoff|Sconfiggi *Kirtonos the Herald*",
     [5466] = "Trova *Ras Frostwhisper* e usa il Soulbound Keepsake su di lui~Torna umano|Sconfiggilo e prendi la testa umana~Human Head of Ras Frostwhisper|!Senza il Keepsake la testa non compare: usalo prima di ucciderlo.",
-    [5515] = "Sconfiggi *Jandice Barov*~Krastinov's Bag of Horrors",
+    [5515] = "Sconfiggi *Jandice Barov* e prendi la borsa~Krastinov's Bag of Horrors",
     [5529] = "Uccidi 20 Plagued Hatchling~Sono i cuccioli nella sala di Rattlegore|#scholomance:5",
     [7629] = "Porta l'Imp in a Jar nel laboratorio di alchimia|Aspetta che la pergamena sia pronta",
     [8258] = "Usa il Divination Scryer nella Great Ossuary~È la sala sotterranea di Rattlegore|Sconfiggi gli spiriti che compaiono|Sconfiggi *Death Knight Darkreaver* e prendi la testa~Darkreaver's Head|#scholomance:5",
-    [8969] = "Usa il Brazier of Beckoning per evocare *Kormok*|Sconfiggilo e prendi il pezzo dell'amuleto~Left Piece of Lord Valthalak's Amulet|!Riporta a Bodley anche il braciere.",
+    [97185] = "Usa il Divination Scryer nella Great Ossuary~È la sala sotterranea di Rattlegore|Sconfiggi le ondate di spiriti~Ognuna teme un sigillo diverso|Sconfiggi Death Knight Darkreaver e prendi Charger's Lost Soul|Libera il cavallo~Usa Charger's Lost Soul sul suo corpo|#scholomance:5|!I sigilli, uno per ondata, sono nella guida del {Paladino|Paladin}, alla missione del cavallo.",
+    [8969] = "Usa il Brazier of Beckoning per evocare *Kormok*~Nella sala di Ras Frostwhisper, dopo averlo ucciso|Sconfiggilo e prendi il pezzo dell'amuleto~Left Piece of Lord Valthalak's Amulet|!Riporta a Bodley anche il braciere.",
+    [8992] = "Usa il Brazier of Beckoning per evocare *Kormok*~Nella sala di Ras Frostwhisper, dopo averlo ucciso|Sconfiggilo e prendi il pezzo dell'amuleto~Right Piece of Lord Valthalak's Amulet|!Riporta a Bodley anche il braciere.",
     [9020] = "Sconfiggi *Rattlegore*~Shadowcraft Boots, a Scholomance|Sconfiggi *Baron Rivendare*~Shadowcraft Pants, a Stratholme|Sconfiggi *Cannon Master Willey*~Shadowcraft Spaulders, a Stratholme",
     [9021] = "Sconfiggi *Jandice Barov*~Dreadmist Mantle, a Scholomance|Sconfiggi *Baroness Anastari*~Dreadmist Sandals, a Stratholme|Sconfiggi *Baron Rivendare*~Dreadmist Leggings, a Stratholme",
     [9022] = "Sconfiggi *Kirtonos the Herald*~Boots of Valor, a Scholomance|Sconfiggi *Baron Rivendare*~Legplates of Valor, a Stratholme|Sconfiggi *Warchief Rend Blackhand*~Spaulders of Valor, in Upper Blackrock Spire",
@@ -199,27 +211,29 @@ addon.DungeonQuestGuides = {
     [78307] = "Leggi il messaggio del Dead Drop e segui le istruzioni~Sono nel diario",
     -- Shaper's Terrace
     [95926] = "Prendi un Drained Crystal Fragment~Vicino all'Achromatic Crystal, nel catrame|#shapersTerrace:5",
-    [95928] = "Prendi un Moist Crystal|Prendi un Charged Crystal|Prendi un Noxious Crystal|Prendi un Fiery Crystal|!Sono quattro frammenti da cliccare, uno per colore.",
+    [95928] = "Prendi un Moist Crystal~Vicino al pannello blu|Prendi un Charged Crystal~Vicino al pannello giallo|Prendi un Noxious Crystal~Vicino al pannello verde|Prendi un Fiery Crystal~Vicino al pannello rosso|!Sono quattro frammenti da cliccare.",
     [97049] = "Raccogli 8 Seeping Slime Essence~Dai Seeping Slime, attorno al catrame|#shapersTerrace:5",
     -- Stratholme
     [5125] = "Trova il Medallion of Faith~Nella cassa accanto a Malor the Zealous|=Consegnalo ad Aurius~Nella cappella della parte dei non morti|!Consegnatelo prima di affrontare Baron Rivendare: Aurius vi aiuterà.|#stratholme:3",
     [5212] = "Raccogli 10 Plagued Flesh Sample~Da tutti i non morti",
     [5213] = "Prendi gli Scourge Data~Sono fogli da cliccare in una delle tre ziggurat|#stratholme:3",
-    [5214] = "Trova la bottega di Ezra Grimm~Appena dentro, nella parte Scarlet|Prendi il Grimm's Premium Tobacco|#stratholme:1",
-    [5243] = "Raccogli 5 Stratholme Holy Water~Nelle casse Supply Crate sparse in città",
-    [5251] = "Sconfiggi *Archivist Galford*|Brucia lo Scarlet Archive~Nella stessa stanza",
+    [5214] = "Trova la bottega di Ezra Grimm~Appena dentro, nella parte Scarlet: la strada a sinistra|Tocca la scatola del tabacco e sconfiggi Ezra Grimm~Grimm's Premium Tobacco|#stratholme:1",
+    [5243] = "Raccogli 5 Stratholme Holy Water~Nelle casse Supply Crate sparse in città|!Da alcune casse escono nemici: apritele con il gruppo vicino.",
+    [5251] = "Sconfiggi *Archivist Galford*|Brucia lo Scarlet Archive~Nella stessa stanza|!Consegnala prima di uccidere Balnazzar: solo dopo lascia la testa, che inizia la missione seguente.",
     [5263] = "Sconfiggi *Baron Rivendare* e prendi la testa~Head of Baron Rivendare",
-    [5282] = "Usa l'Egan's Blaster sui fantasmi~Diventano Restless Soul|Usalo ancora per liberare 15 Restless Soul",
-    [5848] = "Trova il quadro con le due lune~Nella Scarlet Bastion, vicino alla fine|Prendi Of Love and Family~È dietro l'altro quadro|#stratholme:2",
+    [97179] = "Raccogli 5 Stratholme Holy Water~Nelle casse Supply Crate sparse in città|Porta 40 Runecloth, 6 Arcanite Bar, 10 Arthas' Tears e 150 monete d'oro|!Da alcune casse escono nemici: apritele a stanza libera.",
+    [5282] = "Usa l'Egan's Blaster sui fantasmi~Diventano Restless Soul|Usalo ancora per liberare 15 Restless Soul|!Non uccidete i fantasmi: l'anima non uscirebbe.",
+    [5848] = "Trova il quadro con le due lune~Nella Scarlet Bastion, nella stanza di Archivist Galford|Prendi Of Love and Family~È dietro l'altro quadro|#stratholme:2",
     [6163] = "Sconfiggi *Ramstein the Gorger* e prendi la testa~Head of Ramstein the Gorger",
     [8945] = "Raggiungi e sconfiggi *Baron Rivendare* entro 45 minuti~Il tempo parte entrando nella parte dei non morti|=Libera Ysida Harmon~È nella gabbia vicino a Rivendare|!Conta il tempo: dite al gruppo che è una corsa.",
-    [8968] = "Usa il Brazier of Beckoning per evocare *Jarien and Sothos*|Sconfiggili e prendi il pezzo dell'amuleto~Left Piece of Lord Valthalak's Amulet|!Riporta a Bodley anche il braciere.",
+    [8968] = "Usa il Brazier of Beckoning per evocare *Jarien and Sothos*~Nella sala di Balnazzar, dopo averlo ucciso|Sconfiggili e prendi il pezzo dell'amuleto~Left Piece of Lord Valthalak's Amulet|!Riporta a Bodley anche il braciere.",
+    [8991] = "Usa il Brazier of Beckoning per evocare *Jarien and Sothos*~Nella sala di Balnazzar, dopo averlo ucciso|Sconfiggili e prendi il pezzo dell'amuleto~Right Piece of Lord Valthalak's Amulet|!Riporta a Bodley anche il braciere.",
     [9019] = "Sconfiggi *Maleki the Pallid*~Devout Sandals, a Stratholme|Sconfiggi *Baron Rivendare*~Devout Skirt, a Stratholme|Sconfiggi *Solakar Flamewreath*~Devout Mantle, in Upper Blackrock Spire",
     [84190] = "Sconfiggi *Maleki the Pallid*~Devout Sandals, a Stratholme|Sconfiggi *Baron Rivendare*~Devout Skirt, a Stratholme|Sconfiggi *Solakar Flamewreath*~Devout Mantle, in Upper Blackrock Spire",
     [84330] = "Sconfiggi *Maleki the Pallid*~Necrotic Runestone|=Trova il Rotting Dwarf Corpse~Vicino all'Undercroft, a Eastern Plaguelands",
     [97413] = "Sconfiggi *Balnazzar*~Lightforge Boots, a Stratholme|Sconfiggi *Baron Rivendare*~Lightforge Legplates, a Stratholme|Sconfiggi *The Beast*~Lightforge Spaulders, in Upper Blackrock Spire",
     -- Sunken Temple
-    [1445] = "Raccogli 20 Fetish of Hakkar~Li lasciano quasi tutti i troll",
+    [1445] = "Raccogli 20 Fetish of Hakkar~Li lasciano quasi tutti i troll, già prima dell'ingresso",
     [1446] = "Sconfiggi *Jammal'an the Prophet* e prendi la testa~Head of Jammal'an|!Per arrivarci vanno battuti prima i sei difensori dei balconi.|#sunkenTemple:2",
     [3373] = "+Sconfiggi *Shade of Eranikus* e prendi The Essence of Eranikus~Cliccala per iniziare|=Mettila nella Essence Font~È nella stessa tana",
     [3446] = "=Trova l'Altar of Hakkar~In fondo, nella sala delle statue|!Conviene farla insieme a Secret of the Circle.|#sunkenTemple:1",
@@ -244,14 +258,16 @@ addon.DungeonQuestGuides = {
     [2342] = "Prendi il Garrett Family Treasure~Garrett Family Chest, nella South Common Hall",
     [2418] = "Raccogli 8 Dentrium Power Stone|Raccogli 8 An'Alleum Power Stone|!Le lasciano nani e trogg, anche fuori dal dungeon.",
     -- Upper Blackrock Spire
+    [8994] = "Raccogli 40 Blackrock Bracers~Dagli orchi di Blackrock Spire, sotto e sopra|Procurati una Flask of Supreme Power~Da un alchimista di gilda o all'asta",
+    [8995] = "Usa il Brazier of Beckoning per evocare *Lord Valthalak*~Nella sala di The Beast, dopo averla liberata|Usa Lord Valthalak's Amulet sul suo corpo~Prima di uscire dal dungeon|=Parla con lo Spirit of Lord Valthalak~Compare lì, sul posto",
     [4735] = "Usa il Collectronic Module su 8 Rookery Egg~Nella sala delle uova|!Le uova vicine possono schiudersi: avvisate il gruppo.|#upperBlackrockSpire:2",
     [4743] = "Indebolisci Emberstrife~A Dustwallow Marsh, nel Wyrmbog|Appoggia l'Unforged Seal of Ascension davanti a lui|Usa l'Orb of Draconic Energy e fai soffiare il fuoco sul sigillo~Forged Seal of Ascension|!Si fa fuori dal dungeon, in gruppo.",
     [4768] = "Prendi la Darkstone Tablet~A terra nella Rookery, la sala delle uova|#upperBlackrockSpire:2",
     [4974] = "Sconfiggi *Warchief Rend Blackhand* e prendi la testa~Head of Rend Blackhand|!Fa parte della strada per Onyxia.",
-    [5047] = "Parla con Malyfous Darkhammer~A Everlook",
+    [5047] = "+Sconfiggi *The Beast* e scuoiala~Pip Quickwit compare solo così|Parla con Malyfous Darkhammer~A Everlook",
     [5127] = "Sconfiggi *Goraluk Anvilcrack*|Usa la Blood Stained Pike sul suo corpo~Diventa Soul Stained Pike|Prendi l'Unforged Rune Covered Breastplate~È vicino al boss",
-    [5160] = "Porta la scaglia di Awbee a Haleh~A Winterspring",
-    [6569] = "Raccogli 20 Black Dragonspawn Eye~Dai dragonspawn, anche in Lower Blackrock Spire",
+    [5160] = "+Parla con Awbee~Su una sporgenza nella sala dopo Rend|Porta la scaglia di Awbee a Haleh~A Winterspring",
+    [6569] = "Raccogli 20 Black Dragonspawn Eye~Dai dragonspawn, dalla Rookery in poi|!Può servire più di un giro.",
     [6602] = "Sconfiggi *General Drakkisath* e prendi il sangue~Blood of the Black Dragon Champion|!Fa parte della strada per Onyxia.",
     -- Wailing Caverns
     [914] = "Sconfiggi *Lord Cobrahn*~Gem of Cobrahn|Sconfiggi *Lady Anacondra*~Gem of Anacondra|Sconfiggi *Lord Pythas*~Gem of Pythas|Sconfiggi *Lord Serpentis*~Gem of Serpentis",
@@ -269,7 +285,7 @@ addon.DungeonQuestGuides = {
     [3042] = "Raccogli 20 Troll Temper~Lo lasciano quasi tutti i troll",
     [3527] = "Sconfiggi *Theka the Martyr*~First Mosh'aru Tablet|Sconfiggi *Hydromancer Velratha*~Second Mosh'aru Tablet|#zulfarrak:1",
     [80411] = "Prendi il Talisman of Kazdor~Nello Spellbound War Chest|!Va fatta da soli.",
-    [82084] = "Raccogli la Pristine Owlbeast Quill~Dagli Owlbeast di The Hinterlands|Raccogli la Zukk'ash Resin~Dagli Zukk'ash di Feralas|Raccogli il Farraki Papyrus~A Zul'Farrak: zombie e tombe basse",
+    [82084] = "Raccogli la Pristine Owlbeast Quill~Dagli Owlbeast di The Hinterlands|Raccogli 5 Zukk'ash Resin~Dagli Zukk'ash di Feralas|Raccogli 8 Farraki Papyrus~A Zul'Farrak: zombie e tombe basse",
     [96775] = "Sconfiggi *Witch Doctor Zum'rah* e prendi la testa~Zum'rah's Head|#zulfarrak:1",
 }
 
@@ -295,5 +311,19 @@ addon.DungeonQuestDrawings = {
             { "door", 0.66, 0.68, text = "Lato arancione", color = "fire" },
             { "kill", 0.84, 0.68, number = 6, text = "Veng" },
         },
+    },
+}
+
+-- Who does not show that there is a quest: nobody finds them from a point on
+-- the map alone. By quest or by character, read by QuestLead.lua:
+--   talk      no exclamation mark until the whole story has been heard
+--   dead      seen only by who is dead
+--   spectral  seen only with Spectral Essence worn
+addon.QuestTakenData = {
+    quests = { [5382] = "talk" },
+    people = {
+        ["Franclorn Forgewright"] = "dead",
+        ["Magistrate Marduke"] = "spectral",
+        ["Magnus Frostwake"] = "spectral",
     },
 }

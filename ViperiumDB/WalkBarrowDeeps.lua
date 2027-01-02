@@ -106,11 +106,11 @@ for _, room in ipairs({ forest, silken, lucent, shimmering, den, seer }) do
 end
 
 -- And through the prison to the door of The Shadow Expanse.
-local toHall = { 150, 374, 234, 372, 324, 358, 324, 338, 378, 338, 380, 370, 470, 372, 482, 395, 517, 425 }
-local toNorth = { 517, 425, 478, 395, 474, 345, 514, 305, 517, 270, 517, 181, 383, 181 }
-local toSouth = { 517, 425, 517, 558, 396, 558 }
-local northToSouth = join({ 383, 181, 517, 181, 517, 270, 514, 305, 474, 345, 478, 395 }, toSouth)
-local toEast = { 517, 425, 575, 405, 600, 370, 708, 370, 708, 304 }
+local toHall = { 345, 372, 517, 371 }
+local toNorth = { 517, 371, 517, 181, 383, 181 }
+local toSouth = { 517, 371, 517, 558, 396, 558 }
+local northToSouth = join(back(toNorth), toSouth)
+local toEast = { 517, 371, 708, 371, 708, 304 }
 local prisonFloors, prisonWay, prisonPath =
     with({ [prison] = "prison", [enfeeblement] = "prison", [desire] = "prison" }, caveFloors), with({
         [prison] = "Sala grande, porta a est, poi a nord",
@@ -118,7 +118,7 @@ local prisonFloors, prisonWay, prisonPath =
         [desire] = "Torna alla sala grande, poi a est",
     }, caveWay), with({
         [prison] = join(toHall, toEast),
-        [enfeeblement] = { 383, 181, 517, 181, 517, 300, 560, 330, 600, 370, 708, 370, 708, 304 },
+        [enfeeblement] = join(back(toNorth), toEast),
         [desire] = join(back(toSouth), toEast),
     }, cavePath)
 
@@ -384,7 +384,7 @@ addon.DungeonWalkData.barrowDeeps = {
             }, prisonWay),
             path = with({ { 428, 622, 491, 622, 491, 402 } }, prisonPath),
             signs = { [seat] = { { "ring", 492, 395, 82, 82, "gold" } } },
-            tip = "Un guaritore la rianima. Poi «Show me the path, Priestess»: si apre il passaggio a nord.",
+            tip = "Un healer la rianima. Poi «Show me the path, Priestess»: si apre il passaggio a nord.",
         },
         {
             id = "umbrinoth",

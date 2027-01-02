@@ -5,6 +5,8 @@
 -- scripts/check.sh test against tests/preview_allowlist.txt).
 --
 --   lua tests/preview.lua [--out DIR] [--lint] [--italian] [--part 1/4] [--update-allowlist] [view ...]
+-- `--wide` opens every page with the names of the menu, as at the first
+-- installation; `--cut` prints every text that is cut, to compare two runs.
 -- `--italian` shows the names of the game in Italian, as with QuestIT active.
 -- `--part i/n` visits only the i-th of n blocks of views, so that n runs share
 -- the work; views that go on from the one before stay together.
@@ -24,6 +26,10 @@ do
             args.lint = true
         elseif value == "--update-allowlist" then
             args.update = true
+        elseif value == "--wide" then
+            args.wide = true
+        elseif value == "--cut" then
+            args.cut = true
         elseif value == "--italian" then
             args.italian = true
         elseif value == "--quiet" then
@@ -40,6 +46,7 @@ if args.italian then
 end
 local Game = assert(loadfile("tests/game.lua"))()
 local fixtures = Game.fixtures
+fixtures.wide = args.wide
 local pageViewNames = fixtures.pageViewNames
 local addon, World = Game.library()
 
@@ -56,8 +63,8 @@ local function tagViews(client, runtime)
         if type(view) == "table" and type(view.new) == "function" then
             local construct = view.new
             view.new = function(...)
-                building[#building + 1] = key
-                client.tag = key
+                building[#building + 1] = building[#building] or key
+                client.tag = building[#building]
                 local results = { pcall(construct, ...) }
                 building[#building] = nil
                 client.tag = building[#building] or currentView
@@ -177,6 +184,10 @@ end
 local views = game.views()
 local Lint = assert(loadfile("tests/preview_lint.lua"))()
 local sizes = { { "", 1120, 720 }, { "@min", 724, 542 } }
+if args.wide then
+    -- The smallest window has no room for the names.
+    sizes[2] = nil
+end
 local wanted = {}
 for _, name in ipairs(args.views) do
     wanted[name] = true
@@ -223,6 +234,7 @@ for _, size in ipairs(sizes) do
             currentView = pageViewNames[view.page] or view.page
             client.tag = currentView
             local ok, problem = xpcall(function()
+                fixtures.setMenu(ui)
                 view.open()
             end, debug.traceback)
             if not ok then
@@ -241,6 +253,13 @@ for _, size in ipairs(sizes) do
             local window = view.root and view.root(ui) or ui.frame
             local regions = client.dump(window)
             local width, height = window:GetWidth(), window:GetHeight()
+            for _, region in ipairs(args.cut and regions or {}) do
+                for _, line in ipairs(region.lines or {}) do
+                    if line.truncated then
+                        print(("CUT %s | %s"):format(name, (client.textOf(region.id):gsub("%c", " "))))
+                    end
+                end
+            end
             local result = view.root and {}
                 or Lint.run(client, ui, regions, {
                     view = name,

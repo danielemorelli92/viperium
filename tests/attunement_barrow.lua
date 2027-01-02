@@ -1,7 +1,7 @@
 -- Standalone: lua tests/attunement_barrow.lua (run by scripts/check.sh).
 -- luacheck: globals CreateFrame
 local addon = {}
-for _, file in ipairs({ "Locale", "LocaleDungeons" }) do
+for _, file in ipairs({ "Locale", "LocaleDungeons", "LocaleGear" }) do
     assert(loadfile("Viperium/" .. file .. ".lua"))("Viperium", addon)
 end
 for _, file in ipairs({ "RewardAccessData", "RewardDalaranData", "RewardKeysData" }) do
@@ -64,7 +64,7 @@ local function widget()
 end
 
 CreateFrame = widget
-for _, name in ipairs({ "Theme", "ThemeControls", "ThemeParts", "ThemeSkins", "ThemeTooltip" }) do
+for _, name in ipairs({ "Theme", "ThemeCorners", "ThemeControls", "ThemeParts", "ThemeSkins", "ThemeTooltip" }) do
     assert(loadfile("Viperium/" .. name .. ".lua"))("Viperium", addon)
 end
 addon.isInteger = function(value, minimum, maximum)
@@ -138,7 +138,24 @@ addon.PictureCard = {
 }
 assert(loadfile("Viperium/Guides.lua"))("Viperium", addon)
 assert(loadfile("Viperium/StepList.lua"))("Viperium", addon)
+-- The guild is not tried here (tests/entry_share.lua).
+addon.DungeonCatalogue = { quest = function() end }
+addon.NameCatalog = { quests = function() end }
+addon.EntryShare = {
+    personal = { onyxiasLair = "onyxia" },
+    level = 55,
+    of = function() end,
+    companies = function()
+        return {}, ""
+    end,
+    owned = function()
+        return amulets > 0, amulets > 0
+    end,
+}
+assert(loadfile("Viperium/AccessGuild.lua"))("Viperium", addon)
 addon.Guides.read = function() end
+-- No quest is in the journal here; the map is not tried.
+addon.Navigation = { questStage = function() end, canOpenMap = function() end }
 addon.Guides.follows = function() end
 assert(loadfile("Viperium/RewardAccessView.lua"))("Viperium", addon)
 local L = addon.L
@@ -163,8 +180,9 @@ includes("Thera Duskwhisper")
 includes("Nelanna Keeneye")
 assert(not view:detailText():find(L.accessState.locked, 1, true))
 assert(not view:detailText():find(L.accessState.ready, 1, true))
--- The Brooch, the two quests, the two items and the quest the Gemstone starts.
-assert(reads - before <= 8)
+-- The Brooch in the bags and in the bank, the two quests, the two items and the quest
+-- the Gemstone starts.
+assert(reads - before <= 9)
 verified = false
 view:refresh(true)
 assert(view:detailText() == L.unavailable)
@@ -216,6 +234,26 @@ click(view.onyxia)
 includes(L.accessState.ready)
 print("PASS attunement UBRS and Scholomance")
 
+-- The page opens on the key of the level, until one is chosen.
+local roster = core.roster
+addon.Guides.accessLevel = 50
+for _, case in ipairs({ { 25, "dalaran" }, { 55, "ubrs" } }) do
+    core.roster = { members = { [core.character] = { level = case[1] } } }
+    local fresh = addon.RewardAccessView.new(core, widget(), widget())
+    fresh:refresh(true)
+    assert(fresh.target == case[2], fresh.target)
+    -- A card says from which level its key serves only to who is below it.
+    for target, from in pairs({ dalaran = 28, ubrs = 55, scholomance = 55, onyxia = 60, barrow = 60 }) do
+        local info = case[1] < from and L.accessFromLevel:format(from) or nil
+        assert(fresh.cards[target].data.info == info, target)
+    end
+    fresh:choose("onyxia")
+    fresh:refresh(true)
+    assert(fresh.target == "onyxia")
+end
+core.roster = roster
+print("PASS attunement opens on the key of the level")
+
 -- Every step of a route has its text, and its place when it has a map.
 for target, route in pairs(addon.RewardKeys.routes) do
     local copy = L.accessKeyRoutes[target]
@@ -242,10 +280,19 @@ assert(list == "done done done current todo todo todo" and route.next == 4)
 local places, opened = addon.Navigation, nil
 local maps = addon.WorldMap
 addon.Navigation = {
+    questStage = function() end,
     canOpenMap = function()
         return true
     end,
-    questPlace = function() end,
+    openQuestPlace = function(_, _, zone)
+        opened = zone.map
+    end,
+}
+-- The button says what the place is for.
+addon.QuestLead = {
+    read = function()
+        return { caption = L.questLeadMap.offer }
+    end,
 }
 addon.WorldMap = {
     open = function(_, map)
@@ -255,7 +302,7 @@ addon.WorldMap = {
 click(view.scholomance)
 assert(view.steps.next == 4)
 local onward = view.steps.rows[4].buttons[1]
-assert(onward.label:GetText() == L.accessMapOf:format("Gadgetzan"))
+assert(onward.label:GetText() == L.questLeadMap.offer)
 onward.action()
 assert(opened == 1446)
 addon.Navigation, addon.WorldMap = places, maps

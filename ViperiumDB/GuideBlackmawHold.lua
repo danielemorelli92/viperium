@@ -2,15 +2,15 @@ local _, addon = ...
 local add = addon.DungeonGuideContent.add
 
 -- Complete guide of Blackmaw Hold. Format in GuideSunkenTemple.lua.
--- The maps are painted by scripts/generate_dungeon_maps.py, with the same parts of the
--- floors and places in the texture. Their frames and proportions are those of the drawn maps
--- of the dungeon that players use (REFERENCES.md): the client has none of its own. The north is
--- at the top on every floor, as on the minimap: inside the hold those maps are turned. WalkBlackmawHold.lua uses the same maps.
+-- The maps are painted (GuideMapPictures.lua); a place is in pixels of the floor. Frames and
+-- proportions are those of the drawn maps of the dungeon that players use (REFERENCES.md):
+-- the client has none of its own. The north is at the top on every floor, as on the minimap:
+-- inside the hold those maps are turned. WalkBlackmawHold.lua uses the same maps.
 local painted = addon.DungeonPlans.painted
 
 local maps = {
     -- The dungeon cut open, from the side: what lies over what. In its own pixels.
-    whole = painted({ 0, 0, 530, 480 }, { "blackmaw", 412, 713, 335, 303 }, {
+    whole = painted({ 0, 0, 530, 480 }, {
         { "door", 44, 98, text = "Entrata" },
         { 247206, 131, 44, text = "1" },
         { 247195, 172, 188, text = "2" },
@@ -22,7 +22,7 @@ local maps = {
     }),
     -- The open valley in front of the hold: the peak is the highest ground, the thicket
     -- the lowest, under the bridge.
-    outside = painted({ 132, 60, 740, 560 }, { "blackmaw", 0, 0, 472, 357 }, {
+    outside = painted({ 132, 60, 740, 560 }, {
         { "door", 196, 448, text = "Entrata" },
         { 247206, 418, 462, text = "1 · Impaan" },
         { "door", 488, 206, text = "Grotta" },
@@ -31,33 +31,33 @@ local maps = {
         { 269104, 782, 545, text = "Raro" },
         { "door", 790, 322, text = "Forte" },
     }),
-    grotto = painted({ 150, 84, 740, 508 }, { "blackmaw", 474, 0, 480, 330 }, {
+    grotto = painted({ 150, 84, 740, 508 }, {
         { "door", 580, 518, text = "Entrata" },
         { 247195, 266, 286, text = "2 · Withermaw" },
         { "door", 812, 436, text = "Boschetto" },
     }),
     -- From the bridge to the hut of the bound spirit.
-    hold = painted({ -26, 66, 650, 640 }, { "blackmaw", 0, 359, 341, 336 }, {
+    hold = painted({ -26, 66, 650, 640 }, {
         { "door", 30, 312, text = "Ponte" },
         { "watch", 120, 336, text = "Salto", task = "jump" },
         { 247231, 478, 588, text = "4 · Unbound Spirit" },
         { "stairs", 468, 318, text = "Giù: Bloodmane", task = "north" },
     }),
     -- From the passage under the first floor to Bloodmane and down.
-    elders = painted({ -40, 316, 640, 570 }, { "blackmaw", 343, 359, 339, 302 }, {
+    elders = painted({ -40, 316, 640, 570 }, {
         { "stairs", 412, 746, text = "Arrivo" },
         { 247209, 424, 448, text = "5 · Bloodmane" },
         { "stairs", 72, 566, text = "Giù: Behemoth", task = "descent" },
     }),
     -- Down to the Behemoth and the hole behind him.
-    burrow = painted({ 50, 286, 490, 470 }, { "blackmaw", 684, 359, 338, 324 }, {
+    burrow = painted({ 50, 286, 490, 470 }, {
         { "stairs", 160, 344, text = "Arrivo" },
         { 269111, 368, 508, text = "Raro" },
         { 247207, 438, 566, text = "6 · Behemoth" },
         { "door", 450, 656, text = "Buco", task = "hole" },
     }),
     -- Under the hole: the pool and the last boss.
-    depths = painted({ 205, 95, 480, 450 }, { "blackmaw", 0, 713, 328, 307 }, {
+    depths = painted({ 205, 95, 480, 450 }, {
         { "watch", 557, 415, text = "Caduta" },
         { 247234, 378, 248, text = "7 · Varrox" },
         { "door", 283, 163, text = "Barrow Deeps" },
@@ -207,11 +207,11 @@ add("blackmawHold", {
                 5568,
                 "Trample",
                 "range",
-                "Ferisce chi è vicino e può stordire: guaritore e tiratori lontani.",
+                "Ferisce chi è vicino e può stordire: healer e tiratori lontani.",
             },
             steps = {
                 "Aspettate che la ronda lo allontani e uccidete i quattro Ritualist, uno alla volta.",
-                "Poi il tank prende il boss. Guaritore e tiratori restano lontani.",
+                "Poi il tank prende il boss. Healer e tiratori restano lontani.",
                 "Quando sta per stordire, chi può si allontana.",
             },
             tank = "Non ingaggiarlo finché i quattro Ritualist sono vivi.",
@@ -228,12 +228,12 @@ add("blackmawHold", {
             steps = {
                 "Liberate bene attorno: chi scappa può tirare altri gruppi.",
                 "Il tank raccoglie le larve, gli altri le uccidono ad area appena escono.",
-                "Dopo l'urlo, liberate per primo il guaritore.",
+                "Dopo l'urlo, liberate per primo l'healer.",
             },
             tank = "Raccogli le larve e tieni una difesa per Maul.",
             healer = "Togli le malattie. Fear Ward su di te o sul tank prima dell'urlo.",
             damage = "Larve ad area appena escono, poi il boss.",
-            mistakes = { "Ignorare le larve: finiscono tutte sul guaritore." },
+            mistakes = { "Ignorare le larve: finiscono tutte sull'healer." },
         },
         [247209] = {
             "State larghi e interrompi i fulmini. I lupi restano anche dopo la sua morte.",
@@ -284,7 +284,7 @@ add("blackmawHold", {
             { 1248008, "Fire Nova", "range", "Brucia chi è vicino." },
             steps = {
                 "Bevete, poi parlate con Elder Bramblesnap.",
-                "Il tank raccoglie ragni, lupi e orsi e li tiene lontani dal guaritore.",
+                "Il tank raccoglie ragni, lupi e orsi e li tiene lontani dall'healer.",
                 "Appena un totem si può colpire, tutti su quello. Poi di nuovo le bestie.",
                 "Caduti i tre totem, tutti sullo spirito: è la parte facile.",
             },
@@ -348,7 +348,7 @@ add("blackmawHold", {
             "Raro, vicino alla rampa prima del Behemoth. Uno sciamano: interrompi i fulmini.",
             "interrupt",
             { 9532, "Lightning Bolt", "interrupt", "Il suo danno principale." },
-            { 13281, "Earth Shock", "range", "Interrompe chi lancia: guaritore lontano." },
+            { 13281, "Earth Shock", "range", "Interrompe chi lancia: healer lontano." },
         },
         [250034] = {
             "Rara, nella Festering Grotto. Attacca di sorpresa da invisibile.",

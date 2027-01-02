@@ -23,6 +23,7 @@ local services = {
     { key = "groups", class = "Groups", reset = true, start = "start", turn = 3 },
     { key = "outside", class = "OutsideSearch", reset = true },
     { key = "activities", class = "Activities", reset = true },
+    { key = "tours", class = "QuestTours", reset = true },
     { key = "competitions", class = "Competitions", reset = true, start = "start", turn = 4 },
     { key = "awardLog", class = "AwardLog", reset = true },
     { key = "announcements", class = "Announcements", reset = true, start = "start", turn = 9 },
@@ -35,11 +36,15 @@ local services = {
     { key = "guildCopies", class = "GuildCopies", reset = true, start = "start", turn = 13 },
     { key = "recruiting", class = "Recruiting", reset = true, start = "start", turn = 14 },
     { key = "wishes", class = "Wishes", reset = true, start = "start", turn = 15 },
+    { key = "raidRoster", class = "RaidRoster", reset = true, start = "start", turn = 16 },
+    { key = "raidReport", class = "RaidReport", reset = true, start = "start", turn = 17 },
+    { key = "raidCheck", class = "RaidCheck", reset = true, start = "start", turn = 18 },
+    { key = "lootNight", class = "LootNight", reset = true, start = "start" },
     { key = "upgrades", class = "Upgrades" },
     { key = "reputationGains", class = "ReputationGains" },
     { key = "prices", class = "AuctionPrices" },
-    { key = "liveCheckNetwork", class = "LiveCheckNetwork", turn = 16 },
-    { key = "liveCheckShare", class = "LiveCheckShare", turn = 17 },
+    { key = "liveCheckNetwork", class = "LiveCheckNetwork", turn = 19 },
+    { key = "liveCheckShare", class = "LiveCheckShare", turn = 20 },
     { key = "preload", class = "Preload" },
 }
 local turns = {}
@@ -516,8 +521,8 @@ local function tickNotices(self, now)
 end
 
 -- One service sends at a time: whoever does leaves the first place to the next.
-local function takeTurns(self, now)
-    local canSend = self.sync:canSendBackground(now)
+local function takeTurns(self, now, silent)
+    local canSend = not silent and self.sync:canSendBackground(now)
     local first = self.nextFeature or 1
     for offset = 0, #turns - 1 do
         if not self:ready() then
@@ -563,9 +568,20 @@ function Core:tick()
         guard(self.awardLog.tick, self.awardLog, now)
         guard(self.upgrades.tick, self.upgrades, now)
         guard(runs.tick, runs, now)
-        guard(self.sync.tick, self.sync, now)
-        guard(self.release.tick, self.release, now)
-        takeTurns(self, now)
+        local diary = addon.GuildDiary.of(self)
+        guard(diary.tick, diary, now)
+        local waits = addon.CraftWaits.of(self)
+        guard(waits.tick, waits, now)
+        guard(self.lootNight.tick, self.lootNight, now)
+        guard(addon.BagUpgrade.share, self, now)
+        guard(addon.GearShare.tick, self, now)
+        guard(addon.EntryShare.tick, self, now)
+        local silent = guard(addon.Silence.tick, self, now)
+        if not silent then
+            guard(self.sync.tick, self.sync, now)
+            guard(self.release.tick, self.release, now)
+        end
+        takeTurns(self, now, silent)
     end
 end
 

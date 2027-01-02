@@ -117,6 +117,53 @@ function Places.work(id, objectives)
     end
 end
 
+--- What is still to do of a quest, in the order of the table: { index, place =
+--- { map?, x?, y?, kind? }, objective? (the one the client lists for it) }.
+function Places.left(id, objectives)
+    local record, byKind, result = find(id), {}, {}
+    local open, listed = false, type(objectives) == "table" and objectives or {}
+    for _, objective in ipairs(listed) do
+        if type(objective) == "table" then
+            local finished = objective.finished == true or objective.done == true
+            open = open or not finished
+            local kind = type(objective.type) == "string" and objective.type or ""
+            byKind[kind] = byKind[kind] or {}
+            table.insert(byKind[kind], { objective = objective, finished = finished })
+        end
+    end
+    if not record or #listed > 0 and not open then
+        return result
+    end
+    local seen = {}
+    for index, place in ipairs(record.work) do
+        local kind = place.kind
+        local entry
+        if kind then
+            seen[kind] = (seen[kind] or 0) + 1
+            entry = byKind[kind] and byKind[kind][seen[kind]]
+        end
+        -- One place may stand for more objectives: it lasts until all are done.
+        if not entry or not entry.finished then
+            result[#result + 1] = { index = index, place = place, objective = entry and entry.objective }
+        end
+    end
+    return result
+end
+
+--- Whether every objective with a place passes `test`; false without any.
+function Places.workIs(id, test)
+    local record, found = find(id), false
+    for _, place in ipairs(record and record.work or {}) do
+        if place.map then
+            found = true
+            if not test(place) then
+                return false
+            end
+        end
+    end
+    return found
+end
+
 --- Every place of a quest: { start, finish, work = { ... } }, or nil.
 function Places.all(id)
     return find(id)

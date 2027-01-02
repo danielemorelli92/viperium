@@ -6,7 +6,7 @@ local L, Theme, Parts = addon.L, addon.Theme, addon.PageParts
 local Catalog, Table = addon.CraftCatalog, addon.ListTable
 local colors = Theme.colors
 local display = addon.Widgets.display
-local line = addon.CraftingView.ui.line
+local line = Theme.textLine
 
 local List = {}
 List.__index = List
@@ -65,7 +65,7 @@ function List.new(view, pane)
                 from = 700,
                 color = colors.secondary,
             },
-            { key = "makers", caption = L.craftColumnMakers, share = 26 },
+            { key = "makers", caption = L.craftColumnMakers, share = 26, meta = true },
         },
         build = function(row)
             row.item = Theme.itemSlot(row, 36)
@@ -211,13 +211,13 @@ function List:advance()
     return self:readWorth() or read
 end
 
--- The professions of the recipes in sight, with how many each has.
-local function professionsOf(rows)
+--- The professions of the recipes in sight, with how many each has.
+function List.professionsOf(rows)
     local professions, byID = {}, {}
     for _, row in ipairs(rows) do
         local group = byID[row.profession]
         if not group then
-            group = { id = row.profession, name = row.professionName, count = 0 }
+            group = { id = row.profession, name = addon.GameNames.profession(row.professionName), count = 0 }
             byID[row.profession], professions[#professions + 1] = group, group
         end
         group.count = group.count + 1
@@ -272,7 +272,7 @@ function List:rows()
             rows[#rows + 1] = row
         end
     end
-    local professions, byID = professionsOf(rows)
+    local professions, byID = List.professionsOf(rows)
     if self.profession and not byID[self.profession] then
         self.profession = nil
     end
@@ -302,9 +302,7 @@ function List:drawChips(professions, width)
                 self:toTop()
                 self:refresh()
             end, true)
-            chip.edge:Hide()
-            chip.lip:Hide()
-            chip.edges = Theme.outline(chip, colors.frame)
+            Theme.roundSurface(chip, colors.frame)
             Theme.buttonFont(chip, "body")
             self.chips[index] = chip
         end
@@ -368,8 +366,8 @@ function List:refresh()
     self.table:set(rows)
 end
 
--- "Polsi · Pelle", or the profession of what is not worn.
-local function kindLine(core, row)
+--- "Polsi · Pelle", or the profession of what is not worn.
+function List.kindLine(core, row)
     if row.service then
         return L.craftServiceLabel
     end
@@ -379,24 +377,39 @@ local function kindLine(core, row)
     subtype, place = ok and core.platform:plain(subtype) or nil, ok and core.platform:plain(place) or nil
     local worn = type(place) == "string" and place ~= "" and _G[place]
     if type(worn) ~= "string" then
-        return display(row.professionName)
+        return display(addon.GameNames.profession(row.professionName))
     end
     return type(subtype) == "string" and L.craftKindLine:format(worn, display(subtype)) or worn
 end
 
 function List:makerNames(row)
-    local own, names = self.owner.core.character, {}
-    for _, maker in ipairs(row.makers or {}) do
-        if maker.guid == own then
-            names[#names + 1] = L.craftYou
-        else
-            table.insert(names, 1, display(maker.name))
+    local core, makers, names = self.owner.core, {}, {}
+    local own = core.character
+    for index, maker in ipairs(row.makers or {}) do
+        local place = addon.CraftWaits.place(core, maker.guid, row.recipe)
+        makers[index] = { maker = maker, own = maker.guid == own, place = place, index = index }
+    end
+    table.sort(makers, function(a, b)
+        if a.place ~= b.place then
+            return a.place < b.place
+        elseif a.own ~= b.own then
+            return b.own
         end
+        return a.index > b.index
+    end)
+    for index, each in ipairs(makers) do
+        names[index] = each.own and L.craftYou or display(each.maker.name)
     end
     if #names > 2 then
         return L.craftArtisanCount:format(#names)
     end
     return table.concat(names, L.craftAnd)
+end
+
+--- The same with when they can make it, where there is one line for all.
+function List:makerLine(row)
+    local wait = addon.CraftWaits.line(self.owner.core, row.makers, row.recipe)
+    return self:makerNames(row) .. (wait and " · " .. wait or "")
 end
 
 function List:materialLine(row)
@@ -419,11 +432,16 @@ function List:drawRecipe(row, entry)
         "item",
         display(addon.GameNames.recipe(entry.name)),
         entry.service and Theme.qualityColor(4) or color,
-        kindLine(view.core, entry)
+        List.kindLine(view.core, entry)
     )
     row:put("worth", worth and addon.ComparisonPresentation.brief(worth) or "")
     row:put("materials", self:materialLine(entry))
-    row:put("makers", self:makerNames(entry))
+    row:put(
+        "makers",
+        self:makerNames(entry),
+        nil,
+        addon.CraftWaits.line(view.core, entry.makers, entry.recipe)
+    )
     row.order:SetShown(view.service:hasSupplier(entry))
 end
 

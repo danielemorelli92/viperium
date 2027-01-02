@@ -21,6 +21,9 @@ local function checkStep(classID, steps, index, where)
     for _, id in ipairs(Quests.ids(step)) do
         assert(known(id), where .. " quest without a place " .. id)
     end
+    -- A step without a quest is an item to get, with where.
+    equal(#Quests.ids(step) == 0, step.get ~= nil)
+    assert(not step.get or steps[index + 1] and #step.pins > 0, where .. " nothing to get it for")
     text(step[2], 80, where .. " name")
     text(step[3], 320, where)
     for _, line in ipairs({ step.warn or false, step.lost or false }) do
@@ -109,7 +112,7 @@ local function eachStep(run)
         for _, chain in ipairs(Quests.get(classID).chains) do
             for _, path in ipairs(chain.paths or { chain }) do
                 for _, step in ipairs(path.steps) do
-                    run(step, chain.id .. " " .. Quests.ids(step)[1])
+                    run(step, chain.id .. " " .. (Quests.ids(step)[1] or step[2]))
                 end
             end
         end
@@ -167,7 +170,7 @@ test("The names of a sentence lead to their place", function()
     end
     local found = {}
     eachStep(function(step)
-        found[Quests.ids(step)[1]] = step
+        found[Quests.ids(step)[1] or 0] = step
     end)
     local step = found[81924]
     equal(read(step, Quests.parts(step)[1][1]), "Shrine of the Warden 1444, Gordunni Warlock 1444")
@@ -262,4 +265,165 @@ test("The progress of a class quest follows the journal", function()
     equal(text1, "done done done done")
     equal(finished, 4)
     equal(current, nil)
+end)
+
+test("The book of Dire Maul is a step of its own in every class, done when one has it", function()
+    local held, active, asked = 0, {}, nil
+    local platform = {
+        api = {
+            C_QuestLog = {
+                IsOnQuest = function(id)
+                    return active[id] ~= nil
+                end,
+            },
+            C_Item = {
+                GetItemCount = function(id, bank)
+                    asked = bank and id
+                    return held
+                end,
+            },
+        },
+        read = function(_, call, ...)
+            return call and call(...)
+        end,
+    }
+    local books = { [1] = 7499, [2] = 7501, [3] = 7503, [4] = 7498, [5] = 7504, [7] = 7505, [8] = 7500 }
+    books[9], books[11] = 7502, 7506
+    for classID, quest in pairs(books) do
+        local row, way, index = Quests.find(classID, nil, quest)
+        equal(index, 2)
+        local steps = row.paths[way].steps
+        equal(steps[1].get, steps[2].items[1][1])
+        equal(row.chain.bring[1].item, 18249)
+        local function states()
+            local rows, done, current = Quests.progress(platform, row.chain, steps, 60)
+            return rows[1].state .. " " .. rows[2].state, done, current
+        end
+        equal((states()), "offer waiting")
+        equal(asked, steps[1].get)
+        held = 1
+        local text1, done, current = states()
+        equal(text1, "done offer")
+        equal(done, 1)
+        equal(current, 2)
+        -- The book is gone once the quest has it: the journal proves the step.
+        held, active = 0, { [quest] = true }
+        equal((states()), "done active")
+        active = {}
+    end
+    for _, classID in ipairs({ 1, 2 }) do
+        equal(select(3, Quests.find(classID, nil, 7507)), 2)
+    end
+end)
+
+test("Quel'Serrar is for Warriors and Paladins, in the dungeons and in the walks", function()
+    local Walk = addon.DungeonWalk
+    for id, key in pairs({
+        [7501] = "direMaulWest",
+        [7507] = "direMaulWest",
+        [7509] = "onyxiasLair",
+        [7581] = "direMaulEast",
+    }) do
+        local said = {}
+        for _, quest in ipairs(Walk.questIDs(key)) do
+            said[quest] = true
+        end
+        assert(said[id] and #addon.DungeonQuests.guide(id).work > 0, id)
+    end
+    for class, open in pairs({ [1] = true, [2] = true, [8] = false }) do
+        local who = { class = class, race = 2, level = 60, faction = "Horde" }
+        local platform = { api = {}, read = function() end }
+        local offered = addon.DungeonPlan.takeable(platform, "direMaulNorth", who)
+        equal(addon.contains(offered, 7507), open)
+    end
+end)
+
+test("Each class looks for the amulet of Valthalak where it is sent", function()
+    local platform = { api = {}, read = function() end }
+    local function shows(key, class, id)
+        local plan = addon.DungeonPlan.build(platform, key, { class = class, level = 60, faction = "Horde" })
+        local lists = { plan.pickup, plan.found, plan.later }
+        for _, job in ipairs(plan.groups) do
+            lists[#lists + 1] = job.goals
+        end
+        for _, rows in ipairs(lists) do
+            for _, row in ipairs(rows) do
+                if row.id == id then
+                    return true
+                end
+            end
+        end
+        return false
+    end
+    for class, key in pairs({
+        [1] = "",
+        [2] = "scholomance",
+        [3] = "stratholme",
+        [4] = "stratholme",
+        [7] = "scholomance",
+    }) do
+        equal(shows("stratholme", class, 8968), key == "stratholme")
+        equal(shows("scholomance", class, 8969), key == "scholomance")
+    end
+end)
+
+test("Each piece of Lord Valthalak's Amulet has its dungeon, its classes and its step", function()
+    local Walk, Catalogue = addon.DungeonWalk, addon.DungeonCatalogue
+    local places = {
+        lowerBlackrockSpire = { 8966, 8989 },
+        direMaulEast = { 8967, 8990 },
+        stratholme = { 8968, 8991 },
+        scholomance = { 8969, 8992 },
+    }
+    local left, right = {}, {}
+    for key, pair in pairs(places) do
+        for index, id in ipairs(pair) do
+            local quest, side = Catalogue.quest(id), index == 1 and left or right
+            equal(quest.dungeons[1], key)
+            for _, class in ipairs(quest.classes) do
+                equal(side[class], nil)
+                side[class] = key
+            end
+            local found
+            for _, entry in
+                ipairs(Walk.steps({ key = key, route = "all", done = {}, skipped = {} }, { [id] = "on" }))
+            do
+                if not entry.optional and #Walk.quests(entry.step, { [id] = "on" }) > 0 then
+                    found = entry.step.id
+                end
+            end
+            assert(found, id .. " walk")
+        end
+    end
+    -- Every class has one of each, in two different dungeons.
+    for _, class in ipairs({ 1, 2, 3, 4, 5, 7, 8, 9, 11 }) do
+        assert(left[class] and right[class] and left[class] ~= right[class], class)
+    end
+end)
+
+-- On Forever the Horde has Paladins: their charger goes through three dungeons.
+test("The charger of the Paladin is among the quests of its dungeons and in their walks", function()
+    local Walk = addon.DungeonWalk
+    for id, key in pairs({ [97179] = "stratholme", [97182] = "direMaulWest", [97185] = "scholomance" }) do
+        equal(addon.DungeonCatalogue.quest(id).dungeons[1], key)
+        assert(#addon.DungeonQuests.guide(id).work > 0, id)
+        local said = {}
+        for _, quest in ipairs(Walk.questIDs(key)) do
+            said[quest] = true
+        end
+        assert(said[id], key .. " walk")
+    end
+    -- The rite in the room of Rattlegore is a step only for who has one of its quests.
+    local function rite(active)
+        for _, entry in
+            ipairs(Walk.steps({ key = "scholomance", route = "all", done = {}, skipped = {} }, active))
+        do
+            if entry.step.id == "darkreaver" then
+                return #Walk.quests(entry.step, active)
+            end
+        end
+    end
+    equal(rite({}), nil)
+    equal(rite({ [97185] = "on" }), 1)
+    equal(rite({ [8258] = "on" }), 1)
 end)

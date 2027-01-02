@@ -2,7 +2,7 @@ local _, addon = ...
 -- The searches for companions: how the player's own are published and closed
 -- and what this client keeps of those of the guild. GroupInterests adds who is
 -- in for each of them, GroupModeration who else may close one, GroupNotices
--- what the player is told.
+-- what the player is told and GroupOffers what waits for an answer.
 local Model, Codec, Reader = addon.SignalModel, addon.SignalWire, addon.SignalReader
 local Groups = {}
 Groups.__index = Groups
@@ -24,6 +24,7 @@ function Groups:reset()
     self.context, self.contextAt, self.nextScan, self.listCache = nil, nil, nil, nil
     self.waiting, self.guessedRoles, self.guessedAt = {}, nil, nil
     self.early = {}
+    self.offerCache, self.busyUntil, self.near = nil, nil, nil
     self.needs = addon.GroupNeeds.new(self.core)
     self.copies = addon.SignalCopies.new(self)
     self.labels = setmetatable({}, { __mode = "k" })
@@ -414,6 +415,9 @@ function Groups:publish(input)
         return "signalRetry"
     end
     self:acceptSnapshot(row, me, at)
+    if row.kind == "dungeon" then
+        self:keepDungeon(row.activity)
+    end
     if addon.DebugLog then
         addon.DebugLog.event("group_published")
     end
@@ -515,6 +519,13 @@ function Groups:recover(recipient, now, at)
             self.transport:enqueue({ packet }, recipient)
         end
     end
+    for key, party in pairs(self:parties()) do
+        local row = self:get(key)
+        if row and row.owner == self.core.character then
+            local packet = Codec.party(row.owner, row.id, party.revision, Codec.partyList(party.members))
+            self.transport:enqueue({ packet }, recipient)
+        end
+    end
     for key, entries in pairs(self:interests()) do
         local row, interest = self:get(key), entries[self.core.character]
         if row and interest then
@@ -567,6 +578,11 @@ function Groups:maintain(at)
             self:outsiders()[key] = nil
         end
     end
+    for key in pairs(self:parties()) do
+        if not Model.active(data and data[key], at) then
+            self:parties()[key] = nil
+        end
+    end
     if not data or not next(data) then
         return
     end
@@ -599,6 +615,11 @@ function Groups:receive(message, channel, sender, now)
         local key, revision, seats = Codec.decodeOutsiders(message)
         if key and self:ready() then
             self:acceptOutsiders(key, revision, seats, sender)
+        end
+    elseif type(message) == "string" and message:sub(1, 2) == "P|" then
+        local key, revision, members = Codec.decodeParty(message)
+        if key and self:ready() then
+            self:acceptParty(key, revision, members, sender)
         end
     elseif type(message) == "string" and message:sub(1, 2) == "M|" then
         local key, moderatedAt = Codec.decodeModeration(message)

@@ -1,7 +1,7 @@
 local _, addon = ...
 local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
 local colors, Wire = Theme.colors, addon.RecruitWire
--- Reclutamento › Testi: the five texts, the two phrases and the waits. Nothing is
+-- Reclutamento › Testi: the five texts, the four phrases and the waits. Nothing is
 -- sent to the guild before Salva. Who changed what is in its own tab, Modifiche.
 local View = {}
 View.__index = View
@@ -9,18 +9,14 @@ addon.RecruitTextsView = View
 
 -- The least height of a field, and the room between two of them.
 local FIELD, GAP = 46, 14
+local phraseTitles = { h = "handover", g = "guildNote", b = "welcomeGuild", d = "welcomeWhisper" }
 
-local function line(parent, style, color)
-    local text = Theme.text(parent, style, color)
-    text:SetWordWrap(false)
-    return text
-end
+local line = Theme.textLine
 
 local function field(self, changed)
     local box = CreateFrame("Frame", nil, self.scroll.content)
     box:SetHeight(FIELD)
-    Theme.rectangle(box, colors.well):SetAllPoints()
-    box.edges = Theme.outline(box, colors.wellEdge)
+    box.edges = select(2, Theme.roundBox(box, colors.well, colors.wellEdge))
     local input = CreateFrame("EditBox", nil, box)
     input:SetPoint("TOPLEFT", 9, -6)
     input:SetPoint("BOTTOMRIGHT", -9, 4)
@@ -36,7 +32,7 @@ local function field(self, changed)
     input:SetScript("OnTextChanged", changed)
     box:EnableMouse(true)
     box:SetScript("OnMouseDown", function()
-        input:SetFocus()
+        Theme.focus(input)
     end)
     box.input = input
     return box
@@ -52,12 +48,12 @@ function View.new(core, parent, say)
     self.who = line(content, "meta", colors.muted)
     self.who:SetText(texts.textsWho)
     self.titles = {}
-    for _, key in ipairs({ "waits", "texts", "handover", "guildNote" }) do
+    for _, key in ipairs({ "waits", "texts", "handover", "guildNote", "welcomeGuild", "welcomeWhisper" }) do
         self.titles[key] = Theme.section(content, texts[key])
     end
     -- What the numbers beside the texts are, at the end of each title.
     self.lengths = {}
-    for _, key in ipairs({ "texts", "handover", "guildNote" }) do
+    for _, key in ipairs({ "texts", "handover", "guildNote", "welcomeGuild", "welcomeWhisper" }) do
         self.lengths[key] = line(content, "meta", colors.muted)
         self.lengths[key]:SetJustifyH("RIGHT")
         self.lengths[key]:SetText(texts.lengthTitle)
@@ -97,14 +93,14 @@ function View.new(core, parent, say)
             if self:value(row.key) == "" and not row.adding then
                 row.adding = true
                 self:load()
-                row.box.input:SetFocus()
+                Theme.focus(row.box.input)
                 return
             end
         end
     end, 28)
     self.phrases = {}
-    for index, key in ipairs({ "h", "g" }) do
-        local row = { key = key }
+    for index, key in ipairs({ "h", "g", "b", "d" }) do
+        local row = { key = key, title = phraseTitles[key] }
         row.box = field(self, function()
             self:typed(row)
         end)
@@ -218,18 +214,9 @@ function View:fit(row, width, least)
 end
 
 function View:arrange()
-    local width = self.scroll:GetWidth() or 0
-    if width <= 0 then
+    local width, put = Widgets.layScroll(self.scroll)
+    if not width then
         return
-    end
-    local content = self.scroll.content
-    content:SetWidth(width)
-    local function put(region, x, y, size)
-        region:ClearAllPoints()
-        region:SetPoint("TOPLEFT", content, "TOPLEFT", x, -y)
-        if size then
-            region:SetWidth(size)
-        end
     end
     put(self.who, 0, 2, width)
     local y = 24
@@ -268,11 +255,11 @@ function View:arrange()
         put(self.add, 26, y)
         y = y + 42
     end
-    for index, row in ipairs(self.phrases) do
-        local key = index == 1 and "handover" or "guildNote"
+    for _, row in ipairs(self.phrases) do
+        local key = row.title
         put(self.titles[key], 0, y, width)
         put(self.lengths[key], width - 108, y + 7, 108)
-        self:fit(row, width - 116, index == 1 and 30 or FIELD)
+        self:fit(row, width - 116, (row.key == "h" or row.key == "b") and 30 or FIELD)
         put(row.box, 0, y + 38)
         put(row.size, width - 108, y + 45, 108)
         y = y + 38 + row.box:GetHeight() + GAP

@@ -2,6 +2,8 @@
 -- followed pieces and the ways to save one from the game.
 local addon, World, equal, test = ...
 local Wishes, Road = addon.Wishes, addon.WishRoad
+-- The list is hidden for now; what is kept goes on working underneath.
+Wishes.enabled = true
 
 local function guild(names)
     local world, cores, players = World.new(), {}, {}
@@ -85,7 +87,9 @@ test("wishes: the guild sees who looks for a piece, until the option is off", fu
     -- Never oneself.
     equal(#a.wishes:seekers(11815), 0)
     -- Who comes later asks for what it missed.
-    local late = world:connect(world:player("Tardi", 5))
+    local newcomer = world:player("Tardi", 5)
+    local late = world:connect(newcomer)
+    world:setPresence(newcomer, nil)
     world:step(120)
     equal(#late.wishes:seekers(13164), 1)
     a.wishes:setVisible(false)
@@ -171,34 +175,93 @@ local function order(ids, gates, level)
     return table.concat(keys, " "), road
 end
 
-test("wish road: the place that opens another one goes before it", function()
+test("wish road: the simplest first, and the place that opens another one before it", function()
     local gates = {
         upperBlackrockSpire = { access = "ubrs" },
         hyjalSummit = { raid = true },
     }
     local keys, road = order({ 6, 4, 5, 3, 1, 2, 7, 8, 9 }, gates, 60)
-    equal(keys, "lowerBlackrockSpire blackrockDepths upperBlackrockSpire zone:1434 hyjalSummit")
-    equal(road.steps[1].opens, "upperBlackrockSpire")
+    equal(keys, "zone:1434 lowerBlackrockSpire blackrockDepths upperBlackrockSpire hyjalSummit")
+    equal(road.steps[2].opens, "upperBlackrockSpire")
     equal(#road.meanwhile, 2)
     equal(road.meanwhile[1].id, 8)
-    equal(Road.numbers(road)[4], 3)
-    -- With the access done only the pieces count.
+    -- With the access done only the pieces count, at the same level.
     keys, road = order({ 3, 4, 5, 1, 2, 10 }, {}, 60)
     equal(keys, "blackrockDepths upperBlackrockSpire lowerBlackrockSpire stratholme")
     equal(road.steps[3].opens, nil)
+    -- A lower dungeon is simpler, and what asks for a key waits.
+    keys = order({ 4, 5, 3, 1, 10 }, {
+        blackrockDepths = { level = 52, need = { title = "Key" } },
+        stratholme = { level = 58 },
+        lowerBlackrockSpire = { level = 55 },
+        upperBlackrockSpire = { level = 59 },
+    }, 60)
+    equal(keys, "lowerBlackrockSpire stratholme upperBlackrockSpire blackrockDepths")
 end)
 
 test("wish road: what the level does not allow yet waits", function()
     local gates = { blackrockDepths = { level = 48 }, stratholme = { level = 45 } }
     local keys, road = order({ 1, 2, 10 }, gates, 46)
-    equal(keys, "stratholme blackrockDepths")
-    equal(road.steps[2].later, true)
+    equal(keys, "stratholme level:48 blackrockDepths")
+    equal(road.steps[2].climb .. " " .. road.steps[2].from, "48 46")
+    equal(road.steps[2].unlocks[1].key .. " " .. #road.steps[2].unlocks, "blackrockDepths 1")
+    -- Without a level nothing waits.
+    equal((order({ 1, 2, 10 }, gates)), "stratholme blackrockDepths")
     -- An opener above the level still comes before what it opens.
     keys = order({ 3, 4 }, {
         lowerBlackrockSpire = { level = 55 },
         upperBlackrockSpire = { access = "ubrs" },
     }, 50)
-    equal(keys, "lowerBlackrockSpire upperBlackrockSpire")
+    equal(keys, "level:55 lowerBlackrockSpire upperBlackrockSpire")
+end)
+
+-- What Daniele saw at level 56: the pieces of a dungeon drop, but the chain that
+-- changes them asks for level 58, so another dungeon comes first.
+test("wish road: every build does first what it can finish, with the levels between", function()
+    local Data, chain = addon.PreRaidData, addon.PieceCostData.chain.level
+    local climbs, handIns = 0, 0
+    for index, classID in ipairs({ 1, 2, 3, 4, 5, 7, 8, 9, 11 }) do
+        local world = World.new()
+        local core = world:connect(world:player("Ordine", index))
+        world:step(4)
+        core.roster.members[core.character].classID = classID
+        local cache = {}
+        local function read(id)
+            cache[id] = cache[id] or Road.facts(core, id)
+            return cache[id]
+        end
+        local function gate(key)
+            return Road.gate(core, key)
+        end
+        for _, build in ipairs(addon.BisRoad.builds(core)) do
+            for _, list in ipairs({ Data.lists[build], Data.raid[build] }) do
+                local ids = {}
+                for _, id in ipairs(list) do
+                    ids[#ids + 1] = id ~= 0 and id or nil
+                end
+                for _, level in ipairs({ 30, 52, 56, 58, 60 }) do
+                    local reached, count, seen = level, 0, {}
+                    for _, step in ipairs(Road.order(ids, read, gate, level).steps) do
+                        if step.climb then
+                            assert(step.climb > reached and step.climb <= 60, build)
+                            assert(#step.unlocks > 0 and step.from == level, build)
+                            reached, climbs = step.climb, climbs + 1
+                        else
+                            count, seen[step.key] = count + 1, true
+                            assert((step.gate.level or 0) <= reached, build)
+                            assert(not step.after or seen[step.after.key], build)
+                            for _, fact in ipairs(step.pieces) do
+                                assert(not fact.target or reached >= chain, build)
+                                handIns = handIns + (fact.target and 1 or 0)
+                            end
+                        end
+                    end
+                    assert(count > 0, build)
+                end
+            end
+        end
+    end
+    assert(climbs > 100 and handIns > 100, climbs .. " " .. handIns)
 end)
 
 test("wish road: a long piece is skipped only for an open raid, never a wished one", function()
@@ -247,23 +310,56 @@ test("wish road: the catalogues say where the real pieces are", function()
     equal(Road.read(core, "raid", { state = "reading" }, {}).unread, true)
 end)
 
+test("bis road: a goal without a choice follows the list, and found pieces count", function()
+    local world = World.new()
+    local core = world:connect(world:player("Goal", 1))
+    world:step(4)
+    local bis = addon.BisRoad.of(core)
+    equal(bis:mode(), "pre")
+    core.wishes:add(11815)
+    core.wishes:add(13164)
+    core.wishes:follow(11815, true)
+    core.wishes:follow(13164, true)
+    equal(bis:mode(), "own")
+    local owned, road = addon.ItemSteps.owned, bis:read()
+    equal(road.goals.own.done .. "/" .. road.goals.own.total, "0/2")
+    addon.ItemSteps.owned = function(_, id)
+        return id == 11815 and "bags" or nil
+    end
+    core.wishes:collect()
+    addon.ItemSteps.owned = owned
+    road = bis:read()
+    equal(road.goals.own.done .. "/" .. road.goals.own.total, "1/2")
+    -- Panoramica hears it only after its own reading.
+    bis.character = core.character
+    local card = assert(bis:card())
+    equal(card.page .. " " .. card.count, "bisRoad 1 pezzo su 2")
+    equal(card.fraction, 0.5)
+    -- An empty list begins again.
+    core.wishes:remove(13164)
+    core.wishes:add(13164)
+    equal(core.wishes:got(), 0)
+end)
+
 local Game = assert(loadfile("tests/game.lua"))()
 
-test("wishes: the key, the chat link and the dressing room save a piece", function()
-    local bound, post, dress = {}, nil, nil
-    local game = Game.start(addon, World, {
+-- A game with the tooltips, the dressing room and the keys, `bound`.
+local function capture(shown, bound)
+    local hooks = {}
+    hooks.game = Game.start(addon, World, {
         guild = true,
         before = function(game)
+            game.wishes = shown
             local env = game.env
             env.TooltipDataProcessor = {
                 AddTooltipPostCall = function(_, run)
-                    post = run
+                    hooks.post = run
                 end,
             }
             env.Enum = setmetatable({ TooltipDataType = { Item = 0 } }, { __index = env.Enum })
             function env.hooksecurefunc(name, run)
                 if name == "DressUpItemLink" then
-                    dress = run
+                    hooks.dress = run
                 end
             end
             function env.DressUpItemLink() end
@@ -281,11 +377,11 @@ test("wishes: the key, the chat link and the dressing room save a piece", functi
             function env.GetBindingKey(name)
                 return bound[name]
             end
-            function env.GetBindingAction()
-                return ""
+            function env.GetBindingAction(key)
+                return key == "ALT-V" and bound.VIPERIUM_WISH == key and "VIPERIUM_WISH" or ""
             end
             function env.SetBinding(key, name)
-                bound[name] = key
+                bound.VIPERIUM_WISH = name and key or nil
                 return true
             end
             function env.SaveBindings(set)
@@ -296,7 +392,15 @@ test("wishes: the key, the chat link and the dressing room save a piece", functi
             end
         end,
     })
-    local env, core, ui = game.env, game.core, game.ui
+    -- What an item is worth has its own tests (gain_tooltip).
+    hooks.game.core.settings.gainRows = false
+    return hooks.game, hooks
+end
+
+test("wishes: the key, the chat link and the dressing room save a piece", function()
+    local bound = {}
+    local game, hooks = capture(true, bound)
+    local env, core, ui, post, dress = game.env, game.core, game.ui, hooks.post, hooks.dress
     -- Three real pieces of equipment, as the client describes them.
     local instant = env.C_Item.GetItemInfoInstant
     function env.C_Item.GetItemInfoInstant(id)
@@ -351,13 +455,29 @@ test("wishes: the key, the chat link and the dressing room save a piece", functi
     assert(core.wishes:get(ids[3]))
     -- The pages show them.
     ui:show()
-    ui:navigate("goals", nil, "list")
+    ui:navigate("bisRoad", nil, "wishes")
     game.tick(1)
-    equal(ui.goals.tab, "list")
-    equal(#ui.goals.wishPages.list.cards, 2)
-    ui:navigate("goals", nil, "road")
+    local bis = ui.bisRoad
+    equal(bis.tab, "wishes")
+    equal(#bis.pages.wishes.cards, 2)
+    ui:navigate("bisRoad", nil, "todo")
     game.tick(1)
-    assert(ui.goals.wishPages.road.next:IsShown())
+    equal(bis.bis:read().mode, "own")
+    assert(bis.pages.todo.next:IsShown())
+    -- Another goal is one click away and stays chosen.
+    bis.pages.todo.goals[2]:Click()
+    equal(core.settings.wishMode, "raid")
+    equal(bis.bis:read().mode, "raid")
+    bis.pages.todo.goals[3]:Click()
+    equal(core.settings.wishMode, "own")
+    -- The menu opens it on what to do; the page of the raids holds only those.
+    bis:open("gear")
+    ui:navigate("bisRoad")
+    equal(bis.tab, "todo")
+    ui:navigate("goals")
+    game.tick(1)
+    assert(ui.goals.band:IsShown())
+    ui:navigate("bisRoad")
     -- Twelve are followed: the thirteenth asks for a place.
     for id = 1, 11 do
         core.wishes:add(id)
@@ -376,3 +496,86 @@ test("wishes: the key, the chat link and the dressing room save a piece", functi
     game.tick(2)
     equal(bound.VIPERIUM_WISH, nil)
 end)
+
+test("wishes: while the list is hidden nothing shows it, and what was saved stays", function()
+    local bound = { VIPERIUM_WISH = "ALT-V" }
+    local game, hooks = capture(false, bound)
+    local env, core, ui, runtime = game.env, game.core, game.ui, game.runtime
+    local me = core.character
+    local saved = { items = { [11815] = { at = 5, followed = 1 } }, changed = 5 }
+    core.settings.wishes, core.settings.wishMode = { [me] = saved }, "own"
+    core.settings.wishKeys = { [me] = true }
+    ui.wishCapture.bound = nil
+    function runtime.ItemSteps.owned()
+        return "bags"
+    end
+    core.wishes:dirty()
+    game.tick(3)
+    -- The key is free again, and a found piece does not leave the list.
+    equal(bound.VIPERIUM_WISH, nil)
+    equal(core.settings.wishKeys[me], nil)
+    equal(env.ViperiumWish, nil)
+    equal(saved.items[11815].followed, 1)
+    equal(#core.wishes:list() + #core.wishes:followed(), 0)
+    equal(core.wishes:add(13164), "unavailable")
+    -- The guild neither hears nor is heard.
+    equal(core.wishes.transport, nil)
+    for guid in pairs(core.roster.members) do
+        core.guild.wishes = { [guid] = { at = 1, heard = 1, ids = { 11815 } } }
+    end
+    equal(#core.wishes:seekers(11815), 0)
+    -- An older version still talks about it.
+    local other
+    for guid, member in pairs(core.roster.members) do
+        other = guid ~= me and member.name or other
+    end
+    for _, text in ipairs({ "H", "W|5|11815", "D|broken" }) do
+        core:receive(Wishes.prefix, text, "GUILD", other or "Vecchia-Reame")
+    end
+    equal(core.wishes.transport, nil)
+    -- No line, no button.
+    equal(hooks.dress, nil)
+    for _, tip in ipairs({ env.GameTooltip, env.ItemRefTooltip }) do
+        tip:Show()
+        hooks.post(tip, { id = 11815 })
+        equal(tip.said, nil)
+    end
+    equal(ui.wishCapture.link, nil)
+    ui:show()
+    ui:navigate("bisRoad", nil, "wishes")
+    game.tick(1)
+    local bis = ui.bisRoad
+    equal(bis.tab, "todo")
+    equal(bis.pages.wishes, nil)
+    equal(#bis.pages.todo.goals, 2)
+    equal(bis.bis:read().mode, "pre")
+    -- Nothing drawn says its name, on any page.
+    local function words()
+        for _, object in ipairs(game.client.objects) do
+            local text = object.GetText and object:GetText()
+            local visible = type(text) == "string" and object.IsVisible and object:IsVisible()
+            assert(not visible or not text:find("[Ll]o voglio»") and text ~= "Lo voglio", text)
+        end
+    end
+    for _, page in ipairs({
+        "overview",
+        "bisRoad",
+        "upgrades",
+        "dungeonLoot",
+        "options",
+        "diagnostics",
+        "search",
+    }) do
+        ui:navigate(page)
+        game.tick(1)
+        words()
+    end
+    for _, release in ipairs(runtime.L.releaseChanges) do
+        for _, note in ipairs(release) do
+            assert(not table.concat(note, " "):find("[Ll]o voglio"), release.version)
+        end
+    end
+    assert(not runtime.L.rehearsalCases.wishList)
+end)
+
+Wishes.enabled = false

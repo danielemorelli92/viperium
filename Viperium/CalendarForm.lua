@@ -1,10 +1,12 @@
 local _, addon = ...
--- The form of an event, new or changed: kind, name and place, times, seats of
--- each role, and the dates when it is repeated.
+-- The form of an event, new or changed: kind, dungeon or raid, when, and the
+-- seats of each role; name, place, repetition and the rest under "Altre
+-- opzioni". What the choice of a dungeon writes is in CalendarPlan, where each
+-- part stands in CalendarFormLayout.
 local L = addon.L
 local Date, Event = addon.CalendarDate, addon.CalendarEvent
-local Catalog, Picker = addon.NameCatalog, addon.NamePicker
-local Theme = addon.Theme
+local Catalog, Picker, Plan = addon.NameCatalog, addon.NamePicker, addon.CalendarPlan
+local Theme, Widgets = addon.Theme, addon.Widgets
 local colors, sizes = Theme.colors, Theme.sizes
 local Form = {}
 Form.__index = Form
@@ -12,7 +14,9 @@ addon.CalendarForm = Form
 
 local quotaFields = { T = "tanks", H = "healers", D = "damage" }
 local roleChips = { T = "sky", H = "green", D = "red" }
-local maximumRepeats, partySeats = 8, 5
+local maximumRepeats = 8
+-- The days with a button of their own, from today; the last button opens the month.
+local nearDays = 4
 
 -- A caption and the input right under it; the input is created first after
 -- its caption so the pair stays together.
@@ -23,25 +27,15 @@ local function field(parent, label, limit)
     return input
 end
 
-local function place(control, x, y, width)
-    control.caption:ClearAllPoints()
-    control.caption:SetPoint("TOPLEFT", x, y)
-    control:ClearAllPoints()
-    control:SetPoint("TOPLEFT", x, y - 18)
-    if width then
-        control:SetWidth(width)
-    end
-end
-
 function Form.new(view)
     local frame = CreateFrame("Frame", nil, view.pane)
     frame:SetAllPoints()
     local self = setmetatable({ frame = frame, view = view, counts = {} }, Form)
     self.zonePicker = Picker.new(frame)
     self.dates = addon.DatePicker.new(frame, view.core.platform)
-    self.back = Theme.backLink(frame, L.calendarBack, function()
+    self.back = Theme.pageBack(frame, L.calendarBack, function()
         view:returnFromForm()
-    end)
+    end, 34)
     self.back:SetPoint("TOPLEFT")
     local main, content = Theme.scrollPanel(frame, L.calendarNew)
     self.main, self.content = main, content
@@ -58,14 +52,27 @@ function Form.new(view)
             self:refresh()
         end
     end)
+    self:buildPlaces(content)
+    self.loot = addon.RaidReserves.fields(content, view.core.platform, function(raid)
+        self:choosePlace(raid)
+        self:refresh()
+    end, function(count)
+        self.raidCount = count
+        self:refresh()
+    end)
+    Theme.setText(self.loot.raidCaption, L.calendarWhich.raid)
+    self:buildStart(content)
     self.fields = {
         title = field(content, L.calendarTitle, 70),
+        duration = field(content, L.calendarDurationForm, 3),
+        location = field(content, L.calendarLocation, 70),
+        description = field(content, L.calendarNote, 240),
+        assistant = field(content, L.calendarAssistant, 72),
     }
-    self.startCaption = Theme.caption(content, L.calendarStartForm)
-    self.start = self.dates:field(content, 0, 0, true)
-    self.fields.duration = field(content, L.calendarDurationForm, 3)
     self.fields.duration:SetNumeric(true)
-    self.fields.location = field(content, L.calendarLocation, 70)
+    -- For the joystick (Letters.lua).
+    self.fields.duration.step = 15
+    self.fields.description.notes = L.letters.eventNotes
     self.zoneButton = Theme.actionButton(content, "secondary", L.pickerZone, 110, function()
         local platform = self.view.core.platform
         local maps = platform.api.C_Map
@@ -77,7 +84,83 @@ function Form.new(view)
             self.fields.location:SetText(row.name)
         end)
     end, 30)
-    self.fields.description = field(content, L.calendarDescription, 240)
+    self.fold = Widgets.fold(content)
+    self.fold.title:SetText(L.calendarMore)
+    self.fold.onClick = function()
+        self.more = not self.more
+        self:refresh()
+    end
+    self.moreNote = Theme.text(content, "meta", colors.muted)
+    self.moreNote:SetWordWrap(true)
+    self:buildRepeats(content)
+    self:buildCutoff(content)
+    self:buildSeats(frame)
+    return self
+end
+
+-- The dungeons at hand and the list of all.
+function Form:buildPlaces(content)
+    self.whichCaption = Theme.caption(content, L.calendarWhich.dungeon)
+    local captions = {}
+    for index = 1, Plan.shown do
+        captions[index] = ""
+    end
+    captions[Plan.shown + 1] = L.calendarAllDungeons
+    self.which = Theme.choices(content, captions, function(index)
+        if index > Plan.shown then
+            self:pickPlace()
+        elseif self.offered[index] then
+            self:choosePlace(self.offered[index])
+            self:refresh()
+        end
+    end)
+end
+
+-- Every dungeon, to choose one that is not at hand.
+function Form:pickPlace()
+    local platform, rows = self.view.core.platform, {}
+    for index, entry in ipairs(addon.DungeonCatalogue.journal()) do
+        if not entry.raid then
+            rows[#rows + 1] = {
+                id = index,
+                key = entry.key,
+                name = addon.DungeonCatalogue.name(platform, entry.key),
+                original = entry.name,
+                detail = addon.DungeonPickerView.levels(entry),
+            }
+        end
+    end
+    self.zonePicker:open(L.calendarAllDungeons, function(query)
+        return Catalog.results(rows, query)
+    end, function(row)
+        self:choosePlace(row.key)
+        self:refresh()
+    end)
+end
+
+-- The days at hand, the hour and the month for any other day.
+function Form:buildStart(content)
+    self.dayCaption = Theme.caption(content, L.calendarDay)
+    local captions = {}
+    for index = 1, nearDays do
+        captions[index] = ""
+    end
+    captions[nearDays + 1] = L.calendarOtherDay
+    self.day = Theme.choices(content, captions, function(index)
+        if index > nearDays then
+            self.dates:open(self.start)
+        elseif self.today then
+            self.start:pick(self.today + (index - 1) * Date.day)
+        end
+    end, true, 30)
+    self.hourCaption = Theme.caption(content, L.dateHour)
+    self.start = self.dates:clock(content)
+    self.start.changed = function()
+        self:refresh()
+    end
+end
+
+function Form:buildRepeats(content)
     self.repeatCaption = Theme.caption(content, L.calendarPattern)
     local patterns = { L.calendarPatternNever }
     for index, pattern in ipairs(Event.patterns) do
@@ -98,20 +181,117 @@ function Form.new(view)
         self.previewChips[index] = Theme.chip(content, "grey", "")
     end
     self.preview = Theme.text(content, "meta", colors.danger)
-    self:buildSeats(frame)
-    return self
 end
 
--- A new raid starts from the seats of a raid, any other event from a party,
--- until the organizer changes them.
-function Form:chooseKind(kind)
-    local counts, before = self.counts, self.kindChoice
-    if kind == "raid" and before ~= "raid" and counts.capacity == partySeats then
-        counts.capacity = Event.raidSizes[1]
-    elseif before == "raid" and kind ~= "raid" and counts.capacity == Event.raidSizes[1] then
-        counts.capacity = math.max(partySeats, Event.reserved(counts))
+function Form:buildCutoff(content)
+    self.cutoffCaption = Theme.caption(content, L.calendarCutoffCaption)
+    self.cutoffToggle = Theme.choices(
+        content,
+        { L.calendarCutoffAtStart, L.calendarCutoffCustom },
+        function(index)
+            local start = self.start:value()
+            local custom = index == 2
+            if custom and not self.customCutoff and start then
+                self.cutoff:set(start)
+            end
+            self.customCutoff = custom
+            self:refresh()
+        end,
+        true
+    )
+    self.cutoff = self.dates:field(content, 0, 0, true, true)
+end
+
+-- Writes what a choice brings where there is still what the choice before
+-- brought, or nothing: what the player wrote stays.
+function Form:write(values)
+    local before, counts = self.written, self.counts
+    local function shown(value)
+        return value == 0 and "" or tostring(value)
     end
-    self.kindChoice = kind
+    for key, value in pairs(values) do
+        local input = self.fields[key]
+        if input then
+            local text = addon.trim(input:GetText() or "")
+            if text == shown(before[key]) or text == "" and key ~= "minimum" then
+                input:SetText(shown(value))
+            end
+        elseif counts[key] == before[key] then
+            counts[key] = value
+        end
+    end
+    if counts.capacity < Event.reserved(counts) then
+        counts.capacity = Event.stepCapacity(self.kindChoice, counts.capacity, 1, Event.reserved(counts))
+    end
+    self.written = values
+end
+
+--- Another kind of event: no place is chosen yet, and the seats are its own
+--- also where the player wrote others.
+function Form:chooseKind(kind)
+    if kind ~= self.kindChoice then
+        self.kindChoice, self.place = kind, nil
+        for key in pairs(self.counts) do
+            self.counts[key] = self.written[key]
+        end
+        self:write(Plan.blank(kind))
+    end
+end
+
+--- The dungeon or the raid of the event, with all that it brings.
+function Form:choosePlace(key)
+    self.place = key
+    self:offer(key)
+    self:write(Plan.fill(self.view.core, key, self.record))
+end
+
+--- The evening of a roster: its name, its seats and its hour. `plan.roster` is told to
+--- the guild once the event is there.
+function Form:takeRoster(plan)
+    self.rosterID = plan.roster
+    if not plan.seats then
+        return
+    end
+    local seats = plan.seats
+    local total = seats.T + seats.H + seats.D
+    local values = {
+        title = plan.title,
+        capacity = total,
+        tanks = seats.T,
+        healers = seats.H,
+        damage = seats.D,
+    }
+    self.fields.title:SetText(plan.title)
+    for _, key in ipairs({ "capacity", "tanks", "healers", "damage" }) do
+        self.counts[key] = values[key]
+    end
+    if self.kindChoice == "raid" then
+        -- A raid has few sizes: the smallest one where they all fit.
+        self.counts.capacity = Event.raidSizes[#Event.raidSizes]
+        for index = #Event.raidSizes, 1, -1 do
+            if Event.raidSizes[index] >= total then
+                self.counts.capacity = Event.raidSizes[index]
+            end
+        end
+    end
+    for key in pairs(values) do
+        self.written[key] = self.counts[key] or values[key]
+    end
+    if plan.start then
+        self.start:set(plan.start)
+    end
+end
+
+-- A dungeon chosen from the list takes the place of the last one at hand.
+function Form:offer(key)
+    for _, other in ipairs(self.places) do
+        if other == key then
+            return
+        end
+    end
+    if Plan.kindOf(key) == "dungeon" then
+        self.places[math.min(#self.places + 1, Plan.shown)] = key
+    end
 end
 
 function Form:buildSeats(frame)
@@ -144,51 +324,12 @@ function Form:buildSeats(frame)
     self.fields.maximum = field(content, L.calendarMaximum, 3)
     self.fields.minimum:SetNumeric(true)
     self.fields.maximum:SetNumeric(true)
-    self.cutoffCaption = Theme.caption(content, L.calendarCutoffCaption)
-    self.cutoffToggle = Theme.choices(
-        content,
-        { L.calendarCutoffAtStart, L.calendarCutoffCustom },
-        function(index)
-            local start = self.start:value()
-            local custom = index == 2
-            if custom and not self.customCutoff and start then
-                self.cutoff:set(start)
-            end
-            self.customCutoff = custom
-            self:refresh()
-        end,
-        true,
-        28
-    )
-    self.cutoff = self.dates:field(content, 0, 0, true)
-    self.fields.assistant = field(content, L.calendarAssistant, 72)
     self.discard = Theme.actionButton(seats.body, "secondary", L.calendarDiscard, 100, function()
         self.view:returnFromForm()
     end, 34)
     self.saveButton = Theme.actionButton(seats.body, "primary", L.calendarSave, 150, function()
         self:save()
     end, 34)
-end
-
--- Annulla beside the save button, right-aligned as in the mockup; a narrow
--- column stacks them, the save button at the bottom.
-function Form:placeActions(inner)
-    local discard, save = self.discard, self.saveButton
-    discard:SetWidth(math.max(90, math.ceil(Theme.textWidth(discard.label, 7)) + 28))
-    save:SetWidth(math.max(120, math.ceil(Theme.textWidth(save.label, 7)) + 28))
-    discard:ClearAllPoints()
-    save:ClearAllPoints()
-    if discard:GetWidth() + save:GetWidth() + 8 <= inner then
-        save:SetPoint("BOTTOMRIGHT")
-        discard:SetPoint("RIGHT", save, "LEFT", -8, 0)
-        self.seats.scroll:SetPoint("BOTTOMRIGHT", -20, 44)
-    else
-        save:SetPoint("BOTTOMLEFT")
-        save:SetPoint("BOTTOMRIGHT")
-        discard:SetPoint("BOTTOMLEFT", 0, 42)
-        discard:SetPoint("BOTTOMRIGHT", 0, 42)
-        self.seats.scroll:SetPoint("BOTTOMRIGHT", -20, 86)
-    end
 end
 
 --- The pattern caption; a monthly series names its weekday rule.
@@ -199,6 +340,34 @@ function Form.patternLabel(pattern, start)
         return L.calendarPatternMonthly:format(ordinals[ordinal], L.calendarWeekdayNames[weekday])
     end
     return L.calendarPatterns[pattern]
+end
+
+-- The place of the event being changed, what its choice would have written, and
+-- whether the other options start open: one of them is not the usual one.
+function Form:openPlace(record, raid)
+    local core, kind = self.view.core, self.kindChoice
+    local member = core.roster.members[core.character]
+    self.places = Plan.shortcuts(core, member and member.level or 60)
+    self.place, self.more = nil, false
+    if not record then
+        return
+    end
+    local event = record.current
+    self.more = self.customCutoff or event.assistant ~= nil
+    if not Plan.hasPlace(kind) then
+        return
+    end
+    self.place = raid or kind == "dungeon" and Plan.named(core.platform, kind, event.title) or nil
+    if not self.place then
+        self.more = true
+        return
+    end
+    self:offer(self.place)
+    self.written = Plan.fill(core, self.place, record)
+    local title, location = Plan.usual(core.platform, self.place, event)
+    self.written.title = title and event.title or self.written.title
+    self.written.location = location and event.location or self.written.location
+    self.more = self.more or not (title and location)
 end
 
 --- The occurrences a new series would create, or nil when out of range.
@@ -212,7 +381,7 @@ end
 
 function Form:open(record, at, day)
     self.record = record
-    self.patternIndex, self.repeatCount = nil, 4
+    self.patternIndex, self.repeatCount, self.rosterID = nil, 4, nil
     self.expected = record and record.current
     Theme.setText(self.saveButton, record and L.calendarSaveChanges or L.calendarSave)
     Theme.setText(self.main.title, record and L.calendarEdit or L.calendarNew)
@@ -224,26 +393,11 @@ function Form:open(record, at, day)
             self.kinds[#self.kinds + 1] = kind
         end
     end
-    self.kindChoice = record and record.current.kind or self.kinds[1]
-    local initial = addon.DatePicker.upcoming(at)
-    if day and day > Date.midnight(Date.toRome(at)) then
-        initial = Date.fromRome(day + 19 * 3600)
-    end
-    local defaults = {
-        title = "",
-        description = "",
-        location = "",
-        start = initial,
-        duration = 60,
-        cutoff = "",
-        capacity = partySeats,
-        minimum = 0,
-        maximum = 0,
-        tanks = 0,
-        healers = 0,
-        damage = 0,
-        assistant = "",
-    }
+    local core = self.view.core
+    local kind = record and record.current.kind or self.kinds[1]
+    local defaults = Plan.blank(kind)
+    defaults.start, defaults.cutoff = Plan.start(core, at, day), ""
+    defaults.description, defaults.maximum, defaults.assistant = "", 0, ""
     if record then
         local current = record.current
         for key in pairs(defaults) do
@@ -262,116 +416,14 @@ function Form:open(record, at, day)
         local value = defaults[key]
         input:SetText((value == 0 and (key == "minimum" or key == "maximum")) and "" or tostring(value or ""))
     end
+    local rules = record and addon.RaidReserves.rules(record, at)
+    self.raidCount = rules and rules.set and rules.count or nil
+    self.kindChoice, self.written = kind, Plan.blank(kind)
+    self:openPlace(record, rules and rules.raid)
+    self.raidBefore, self.countBefore = self.place, self.raidCount
     self.main.scroll:SetVerticalScroll(0)
     self.seats.scroll:SetVerticalScroll(0)
     self:refresh()
-end
-
---- Places the form for the current pane width.
-function Form:layout()
-    local width = self.view:size()
-    local seatWidth = math.max(220, math.min(320, math.floor(width * 0.36)))
-    self.seats:SetWidth(seatWidth)
-    local mainWidth = width - seatWidth - sizes.gap - 2 * sizes.panelPadding - 22
-    local seatInner = seatWidth - 2 * sizes.panelPadding - 22
-    self:placeActions(seatWidth - 2 * sizes.panelPadding)
-    local content, y = self.content, 0
-    self.kindCaption:ClearAllPoints()
-    self.kindCaption:SetPoint("TOPLEFT", 0, y)
-    self.kind:ClearAllPoints()
-    self.kind:SetPoint("TOPLEFT", 0, y - 18)
-    y = y - 18 - Theme.layoutChoices(self.kind, mainWidth) - 14
-    place(self.fields.title, 0, y, mainWidth)
-    y = y - 62
-    self.startCaption:ClearAllPoints()
-    self.startCaption:SetPoint("TOPLEFT", 0, y)
-    self.start.frame:ClearAllPoints()
-    self.start.frame:SetPoint("TOPLEFT", 0, y - 18)
-    place(self.fields.duration, 252, y, math.min(100, math.max(50, mainWidth - 252)))
-    y = y - 62
-    place(self.fields.location, 0, y, math.max(120, mainWidth - 118))
-    self.zoneButton:ClearAllPoints()
-    self.zoneButton:SetPoint("TOPLEFT", self.fields.location, "TOPRIGHT", 8, 0)
-    y = y - 62
-    place(self.fields.description, 0, y, mainWidth)
-    y = y - 62
-    local repeating = self.record == nil
-    for _, control in ipairs({ self.repeatCaption, self.pattern }) do
-        control:SetShown(repeating)
-    end
-    if repeating then
-        self.repeatCaption:ClearAllPoints()
-        self.repeatCaption:SetPoint("TOPLEFT", 0, y)
-        self.pattern:ClearAllPoints()
-        self.pattern:SetPoint("TOPLEFT", 0, y - 18)
-        Theme.layoutChoices(self.pattern, mainWidth)
-        y = y - 64
-    end
-    local series = repeating and self.patternIndex ~= nil
-    for _, control in ipairs({ self.countCaption, self.repeatStepper, self.previewCaption }) do
-        control:SetShown(series)
-    end
-    if series then
-        self.countCaption:ClearAllPoints()
-        self.countCaption:SetPoint("TOPLEFT", 0, y)
-        self.repeatStepper:ClearAllPoints()
-        self.repeatStepper:SetPoint("TOPLEFT", 0, y - 18)
-        self.previewCaption:ClearAllPoints()
-        self.previewCaption:SetPoint("TOPLEFT", 112, y)
-        self.preview:ClearAllPoints()
-        self.preview:SetPoint("TOPLEFT", 112, y - 24)
-        self.preview:SetPoint("RIGHT", content, "LEFT", mainWidth, 0)
-        local x, rowY = 112, y - 22
-        for _, chip in ipairs(self.previewChips) do
-            if chip:IsShown() then
-                local size = chip:GetWidth()
-                if x > 112 and x + size > mainWidth then
-                    x, rowY = 112, rowY - 26
-                end
-                chip:ClearAllPoints()
-                chip:SetPoint("TOPLEFT", x, rowY)
-                x = x + size + 6
-            end
-        end
-        y = math.min(y - 62, rowY - 30)
-    end
-    content:SetSize(mainWidth, -y)
-    -- Seats column.
-    local seat, sy = self.seatContent, 0
-    for _, role in ipairs(Event.roles) do
-        local row = self.roleRows[role]
-        row.chip:ClearAllPoints()
-        row.chip:SetPoint("LEFT", seat, "TOPLEFT", 0, sy - 23)
-        row.stepper:ClearAllPoints()
-        row.stepper:SetPoint("TOPRIGHT", seat, "TOPLEFT", seatInner, sy - 8)
-        row.rule:ClearAllPoints()
-        row.rule:SetPoint("TOPLEFT", 0, sy - 46)
-        row.rule:SetWidth(seatInner)
-        sy = sy - 46
-    end
-    self.capacityCaption:ClearAllPoints()
-    self.capacityCaption:SetPoint("LEFT", seat, "TOPLEFT", 0, sy - 23)
-    self.capacity:ClearAllPoints()
-    self.capacity:SetPoint("TOPRIGHT", seat, "TOPLEFT", seatInner, sy - 8)
-    sy = sy - 58
-    local half = math.floor((seatInner - 10) / 2)
-    place(self.fields.minimum, 0, sy, half)
-    place(self.fields.maximum, half + 10, sy, half)
-    sy = sy - 62
-    self.cutoffCaption:ClearAllPoints()
-    self.cutoffCaption:SetPoint("TOPLEFT", 0, sy)
-    self.cutoffToggle:ClearAllPoints()
-    self.cutoffToggle:SetPoint("TOPLEFT", 0, sy - 18)
-    Theme.layoutChoices(self.cutoffToggle, seatInner)
-    sy = sy - 54
-    self.cutoff.frame:ClearAllPoints()
-    self.cutoff.frame:SetPoint("TOPLEFT", 0, sy)
-    if self.customCutoff then
-        sy = sy - 40
-    end
-    place(self.fields.assistant, 0, sy, seatInner)
-    sy = sy - 62
-    seat:SetSize(seatInner, -sy)
 end
 
 function Form:refresh()
@@ -393,6 +445,12 @@ function Form:refresh()
     if not kind then
         Theme.selectChoice(self.kind, nil)
     end
+    self.loot:show(kind == "raid")
+    local raid = kind == "raid" and self.place or nil
+    self.loot:set(raid, raid and (self.raidCount or addon.RaidReserves.advised(raid)) or 0)
+    self.whichCaption:SetShown(kind == "dungeon")
+    self.which:SetShown(kind == "dungeon")
+    self:refreshDays()
     Theme.allow(self.saveButton, kind ~= nil, L.why.eventKind)
     self.cutoff.frame:SetShown(self.customCutoff == true)
     Theme.selectChoice(self.cutoffToggle, self.customCutoff and 2 or 1)
@@ -419,6 +477,52 @@ function Form:refresh()
     Theme.setStepper(self.repeatStepper, self.repeatCount, 2, maximumRepeats)
     self:refreshPreview()
     self:layout()
+end
+
+--- Shows at most `count` dungeons; the chosen one is always among them, in place
+--- of the last.
+function Form:showPlaces(count)
+    local platform, chosen, last = self.view.core.platform, nil, math.min(count, #self.places)
+    self.offered = {}
+    for index = 1, last do
+        self.offered[index] = self.places[index]
+        chosen = self.place == self.places[index] and index or chosen
+    end
+    if self.place and not chosen and last > 0 then
+        self.offered[last], chosen = self.place, last
+    end
+    for index = 1, Plan.shown do
+        local key, control = self.offered[index], self.which.buttons[index]
+        control:SetShown(key ~= nil)
+        if key then
+            local entry = Plan.entry(key)
+            local name = Widgets.display(addon.DungeonCatalogue.name(platform, key))
+            Theme.setText(control, L.calendarPlace:format(name, entry.low, entry.high))
+        end
+    end
+    Theme.selectChoice(self.which, chosen)
+end
+
+-- Today, tomorrow, the two days after by name and, on the last button, the day
+-- chosen when it is another one.
+function Form:refreshDays()
+    local at = self.view.core.platform:serverTime()
+    if not at or not self.start.civilDay then
+        return
+    end
+    self.today = Date.midnight(Date.toRome(at))
+    local away, buttons = (self.start.civilDay - self.today) / Date.day, self.day.buttons
+    local near = away >= 0 and away < nearDays
+    for index = 1, nearDays do
+        local civil = self.today + (index - 1) * Date.day
+        local _, _, day, _, _, weekday = Date.parts(civil)
+        local words = L.calendarAway[index - 1]
+        words = words and addon.CalendarWords.sentence(words) or L.calendarWeekdays[weekday] .. " " .. day
+        Theme.setText(buttons[index], words)
+    end
+    local other = addon.CalendarWords.sentence(addon.CalendarWords.shortDate(self.start.civilDay, at))
+    Theme.setText(buttons[nearDays + 1], near and L.calendarOtherDay or other)
+    Theme.selectChoice(self.day, near and away + 1 or nearDays + 1)
 end
 
 function Form:cutoffValue(start)
@@ -461,6 +565,44 @@ function Form:refreshPreview()
     Theme.setText(self.preview, L.calendarPreviewInvalid)
 end
 
+-- The raid and the count leave after the event, for every date of a series.
+-- Returns why they did not, nil when all is well.
+function Form:saveLoot(occurrences)
+    if self.kindChoice ~= "raid" or not self.place then
+        return nil
+    elseif self.place == self.raidBefore and self.raidCount == self.countBefore then
+        return nil
+    end
+    local service, problem = self.view.service, nil
+    local rules = { raid = self.place, count = self.raidCount or "none" }
+    for _, occurrence in ipairs(self.record and { self.record.current } or occurrences or {}) do
+        local record = service:get(Event.key(occurrence.owner, occurrence.id))
+        local status = service:setReserveRules(record, rules)
+        problem = status ~= "reservesSaved" and status or problem
+    end
+    return problem
+end
+
+-- A new raid belongs to a roster: the one it was made for, or the one chosen now when
+-- more than one does that raid.
+function Form:tellRoster(occurrences)
+    if self.record then
+        return
+    end
+    local view, keys = self.view, {}
+    for index, occurrence in ipairs(occurrences) do
+        keys[index] = Event.key(occurrence.owner, occurrence.id)
+    end
+    view.rosterPicker = view.rosterPicker or Picker.new(view.pane)
+    addon.RosterPage.assign(
+        view.core,
+        view.rosterPicker,
+        keys,
+        self.kindChoice == "raid" and self.place or nil,
+        self.rosterID
+    )
+end
+
 function Form:save()
     local service = self.view.service
     if not service:ready() then
@@ -470,6 +612,10 @@ function Form:save()
     local fields = {}
     for key, input in pairs(self.fields) do
         fields[key] = addon.trim(input:GetText() or "")
+    end
+    if fields.title == "" and Plan.hasPlace(self.kindChoice) then
+        self.view:result(self.kindChoice == "raid" and "calendarPickRaid" or "calendarPickDungeon")
+        return
     end
     local start = self.start:value()
     local cutoff = start and self:cutoffValue(start)
@@ -487,7 +633,7 @@ function Form:save()
         assistant = member.guid
     end
     local repeats = (self.record == nil and self.patternIndex) and self.repeatCount or 1
-    local status, key = service:save({
+    local status, key, occurrences = service:save({
         kind = self.record and self.record.current.kind or self.kindChoice,
         title = fields.title,
         description = fields.description,
@@ -504,6 +650,8 @@ function Form:save()
         assistant = assistant,
     }, self.record, repeats, self.expected, Event.patterns[self.patternIndex or 2])
     if key then
+        status = self:saveLoot(occurrences) or status
+        self:tellRoster(occurrences or { { owner = service.core.character, id = key:match("[^:]+$") } })
         self.view:openEvent(key)
     end
     self.view:result(status)

@@ -41,6 +41,19 @@ function Upgrades:currentBuilds(service, member)
     return self.builds
 end
 
+--- The contexts of the builds the loot is compared for, once they are known.
+function Upgrades:contexts()
+    local builds, list = self.builds or {}, {}
+    for _, loadout in pairs({
+        builds.loadout or builds.active or false,
+        builds.second and builds.second.loadout or false,
+        builds.other and builds.other.loadout or false,
+    }) do
+        list[#list + 1] = loadout and loadout.context or nil
+    end
+    return list
+end
+
 --- The upgrades known so far among some items.
 function Upgrades:count(items)
     local count = 0

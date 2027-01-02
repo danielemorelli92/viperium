@@ -18,16 +18,17 @@ Dal nuovo aspetto (dopo la 3.23.1) il menu a sinistra è di soli simboli: il mou
 | Voce del menu | Schede | Nome vecchio |
 |---|---|---|
 | Panoramica | | Home |
+| Percorso BIS (dal livello 56) | Cosa fare, Cosa mi manca | Obiettivi › Percorso, Equipaggiamento, La mia lista |
 | Equipaggiamento | | Progressione › Equipaggiamento, Per me |
 | Classe | Guida PvE, Guida PvP, Missioni di classe | Guida di classe |
 | Professioni | Le mie professioni, Ricette | Progressione › Professioni, Artigianato › Ricette |
-| Reputazioni | | Progressione › Reputazioni |
 | Missioni | | Progressione › Esperienza |
 | Dungeon | Dungeon e Raid (in ogni dungeon: Guida, Bottino, Missioni), Accessi da sbloccare | Dungeon & Raid › Consigliate, Guida, Bottini; Progressione › Sblocca accesso |
+| Reputazioni | | Progressione › Reputazioni |
 | Scoperte | Oggetti speciali, Feste del gioco | Curiosità & Mondo › Collezione, Eventi mondiali |
 | Compagni | Chi puoi aiutare, Cerca compagni | Dungeon & Raid › Gruppi |
 | Artigianato | Ordini, Cosa si può ordinare, Profilo artigiano | Artigianato › Ordini |
-| Obiettivi | | (nuova) |
+| Raid di gilda | | Obiettivi › Raid e gilda |
 | Eventi | Calendario, Gare, Tornei | Eventi › Calendario, Competizioni, Tornei |
 | Gilda | Membri, Annunci, Scaglie, Discord e Telegram, Quadro | Gilda; Tesoro › Bottega |
 
@@ -80,9 +81,9 @@ Un pacchetto senza l'hash della gilda resta chiuso e lo dice nella finestra: chi
 | 7. Gara nascosta | Crea una gara «Nascosta» con 100 Scaglie al primo. Assegna punti a entrambi e sigilla. | Durante la gara ognuno vede solo i propri punti e «Classifica nascosta fino alla fine della gara.». Dopo il sigillo la classifica diventa pubblica per tutti, il vincitore riceve «+100 Scaglie» senza un secondo avviso di punti. |
 | 8. Torneo e duello | Crea un torneo con «Premi in Scaglie», collega la gara pubblica e chiudi il torneo. Registra un duello assistito. | Il torneo somma le tappe. Alla chiusura il podio riceve le Scaglie. |
 | 9. Segnali | In **Compagni › Cerca compagni** pubblica una ricerca per un dungeon, poi fermala. Pubblicane un altro: l'amministratore lo ritira con **Ritira (moderazione)**. | In entrambi i casi il segnale sparisce per tutti. |
-| 10. Ricerca compagni | A cerca compagni per un dungeon dove B ha una missione nel diario. B è del livello giusto. | A sente un suono e vede il tasto sulla minimappa e il riquadro «Cerchi compagni». A B arriva la scheda «Questo dungeon ti serve» con il nome della missione. Un terzo gildano senza niente da fare lì riceve l'avviso normale. |
+| 10. Ricerca compagni | A cerca compagni per un dungeon dove B ha una missione nel diario. B è del livello giusto. | A sente un suono e vede il riquadro «Cerchi compagni». A B arriva la scheda «Questo dungeon ti serve» con ciò che gli serve e il tasto sulla minimappa pulsa con il numero. Un terzo gildano senza niente da fare lì riceve la scheda «Cercano compagni». Le schede restano finché si risponde. |
 | 11. Risposta | B sceglie il ruolo e preme **Mi interessa**. A preme **Invita** nel riquadro. | A riceve un solo avviso con il ruolo di B, il posto si riempie e il numero sul tasto sale. L'invito di gioco arriva a B. |
-| 12. Fine | A nasconde il riquadro, lo riapre dal tasto, poi preme **Ferma la ricerca**. | Nascondere non ferma la ricerca. Dopo lo stop il tasto sparisce e la ricerca sparisce anche per B. |
+| 12. Fine | A nasconde il riquadro, lo riapre dal tasto, poi preme **Ferma la ricerca**. | Nascondere non ferma la ricerca. Dopo lo stop il tasto resta e riapre il riquadro rapido; la ricerca sparisce anche per B. |
 | 13. Fuori gilda | A avvia una ricerca per un dungeon, apre **Dettagli** e preme **Cerca fuori gilda**, poi **Pubblica il gruppo**. | Compaiono i giocatori e i gruppi che il Cerca gruppo del gioco mostra per lo stesso dungeon, senza gildani. L’annuncio compare nel gioco; se il gioco lo rifiuta, il tasto apre la sua finestra: scrivi quale delle due è successa. B vede «Esterno» al posto di chi non è in gilda. Alla fine **Togli l’annuncio**. |
 
 **Riporta:** un rapporto per client per tutta la sessione.

@@ -47,7 +47,8 @@ local function buildToast(self)
     end
     self.now = now
     local frame = CreateFrame("Button", nil, UIParent)
-    frame:SetFrameStrata("DIALOG")
+    -- Before our window, from which it opens.
+    frame:SetFrameStrata("FULLSCREEN")
     Theme.solid(frame)
     frame:SetSize(toastWidth, toastHeight)
     Window.ground(frame, 0.97)
@@ -61,8 +62,8 @@ local function buildToast(self)
         frame:Hide()
     end)
     frame.close:SetPoint("TOPRIGHT", -5, -5)
-    frame.name = Parts.line(frame, "body", colors.text)
-    frame.text = Parts.line(frame, "meta", colors.secondary)
+    frame.name = Theme.textLine(frame, "body", colors.text)
+    frame.text = Theme.textLine(frame, "meta", colors.secondary)
     frame.place = Window.movable(frame, frame, {
         saved = function(create)
             return self:saved("wishToast", create)
@@ -112,9 +113,9 @@ end
 
 -- The open page, if any, shows the change at once.
 local function redraw(self)
-    local goals = self.ui.goals
-    if goals and goals.wishesChanged then
-        goals:wishesChanged()
+    local page = self.ui.bisRoad
+    if page then
+        page:wishesChanged()
     end
     if self.ui.refresh and self.ui.onScreen and self.ui:onScreen() then
         self.ui:refresh()
@@ -127,7 +128,7 @@ function Card:toRoad()
         function()
             self:hide()
             self.ui:show()
-            self.ui:navigate("goals", nil, "road")
+            self.ui:navigate("bisRoad", nil, "todo")
         end,
     }
 end
@@ -228,7 +229,8 @@ end
 
 local function buildChooser(self)
     local frame = CreateFrame("Frame", nil, UIParent)
-    frame:SetFrameStrata("DIALOG")
+    -- Before our window, from which it opens.
+    frame:SetFrameStrata("FULLSCREEN")
     Theme.solid(frame)
     frame:SetWidth(chooserWidth)
     Window.ground(frame, 0.98)
@@ -251,7 +253,10 @@ local function buildChooser(self)
             frame.chosen = id
             self:drawChooser()
         end)
-        icon.glow = Theme.outline(icon, colors.goldBright, 2, -3, "OVERLAY")
+        local around = CreateFrame("Frame", nil, icon)
+        around:SetPoint("TOPLEFT", -3, 3)
+        around:SetPoint("BOTTOMRIGHT", 3, -3)
+        icon.glow = Theme.roundGlow(around, colors.goldBright)
         icon:SetPoint(
             "TOPLEFT",
             36 + (index - 1) % columns * cell,
@@ -261,7 +266,7 @@ local function buildChooser(self)
     end
     frame.main = button(frame, "primary")
     frame.main:SetPoint("BOTTOM", 0, 14)
-    frame.name = Parts.line(frame, "body", colors.text)
+    frame.name = Theme.textLine(frame, "body", colors.text)
     frame.name:SetPoint("BOTTOMLEFT", 16, 52)
     frame.name:SetPoint("BOTTOMRIGHT", -16, 52)
     frame.name:SetJustifyH("CENTER")

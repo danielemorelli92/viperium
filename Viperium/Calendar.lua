@@ -170,7 +170,8 @@ function Calendar:list(first, last)
 end
 
 -- What this character wrote about the events, in the order in which it is
--- told: the events first, then its answers and its choices of the lineup.
+-- told: the events first, then its answers, its choices of the lineup and what
+-- it reserved.
 function Calendar:statement(at)
     local me, rows = self.core.character, {}
     local events = self:list(math.max(0, at - Event.retention), at + Event.horizon)
@@ -195,6 +196,9 @@ function Calendar:statement(at)
                 if decision.actor == me then
                     rows[#rows + 1] = { event = event, lead = "P", action = decision }
                 end
+            end
+            for _, said in ipairs(addon.RaidReserves.written(record, me)) do
+                rows[#rows + 1] = { event = event, lead = "L", action = said }
             end
         end
     end
@@ -249,6 +253,8 @@ function Calendar:recover(recipient, now, at, since)
             end
         end
         self.answer, self.reply[recipient] = answer, at + 25
+        -- Also what was deleted: who opens the calendar may still have it.
+        self.core.competitions.removals:recover(answer.recipient, now)
         if addon.DebugLog and #answer.rows > 0 then
             addon.DebugLog.event("calendar_recovered")
         end
@@ -278,6 +284,7 @@ function Calendar:tick(now, canSend)
             self:prune(at)
             self:remind(at)
             self:watchSeats(at)
+            self:remindReserves(at)
         end
     end
     if self.requestAt <= now and self.startProbe then

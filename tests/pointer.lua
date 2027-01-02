@@ -213,6 +213,79 @@ test("a place asked for twice is still removed from TomTom", function()
     end)
 end)
 
+test("the arrow's tooltip keeps what the mouse does, with or without a detail", function()
+    local actions = #addon.L.pointerActions
+    local title, rows = Pointer.hint({})
+    equal(title, addon.L.pointerTitle)
+    equal(#rows, actions)
+    title, rows = Pointer.hint({ label = "Una", detail = "Prendila" })
+    equal(title, "Una")
+    equal(rows[1], "Prendila")
+    equal(#rows, actions + 1)
+end)
+
+test("to a far place the arrow leads to what to take first, and says it", function()
+    local state = { zone = 1411 }
+    local core, pointer = client(state, {
+        C_Map = nil,
+        GetTime = function()
+            return state.now or 0
+        end,
+    })
+    local tower, asked = { place = "Orgrimmar", map = 1411, x = 51, y = 14 }, 0
+    local ride = { kind = "zeppelin", from = tower, to = { place = "Undercity", map = 1420, x = 60, y = 58 } }
+    local way = { id = 1, legs = { ride, { kind = "walk" } } }
+    core.tours = {
+        journey = {
+            way = function()
+                asked = asked + 1
+                return way
+            end,
+            world = function(_, node)
+                return { node = node }
+            end,
+        },
+    }
+    local zone = addon.SignalReader.zone
+    addon.SignalReader.zone = function()
+        return state.zone
+    end
+    local ok, message = pcall(function()
+        local place = { map = 1458, x = 48, y = 69, label = "Faranell" }
+        equal(pointer:trip(place), way)
+        equal(place.station.node, tower)
+        -- Looked at again after a second, not at every turn of the arrow.
+        pointer:trip(place)
+        equal(asked, 1)
+        state.now = 1
+        pointer:trip(place)
+        equal(asked, 2)
+        -- In flight there is nothing to reach.
+        state.now, way = 2, { flying = true }
+        equal(pointer:trip(place).flying, true)
+        equal(place.station, nil)
+        -- On foot, in the zone of the place or where the client hides it: the place itself.
+        state.now, way = 3, { id = 2, legs = { { kind = "walk" } } }
+        equal(pointer:trip(place), nil)
+        state.now, way, state.zone = 4, { id = 3, legs = { ride } }, 1458
+        equal(pointer:trip(place), nil)
+        state.now, state.zone = 5, 0
+        equal(pointer:trip(place), nil)
+        equal(asked, 4)
+    end)
+    addon.SignalReader.zone = zone
+    assert(ok, message)
+    local title, rows = Pointer.hint({
+        label = "Faranell",
+        way = way,
+        lines = { "Zeppelin per Undercity" },
+        detail = "Parlaci",
+    })
+    equal(title, "Faranell")
+    equal(rows[1], "Zeppelin per Undercity")
+    equal(rows[2], "Parlaci")
+end)
+
 test("the arrow turns from where the player looks", function()
     local function turn(north, west, facing)
         local angle, distance = Pointer.direction(

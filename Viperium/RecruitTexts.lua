@@ -12,6 +12,8 @@ local Wire, Service = addon.RecruitWire, addon.Recruiting
 local LIMIT = 60
 -- Seconds before the same member is answered again.
 local PAUSE = 120
+-- Room for the first name of a newcomer: twelve letters, also with accents.
+local LONGEST = ("x"):rep(24)
 
 local function allowed(self, key, guid)
     local roster = self.core.roster
@@ -73,7 +75,7 @@ end
 
 -- The guild's name and its size are never written in a text of the addon: the
 -- client gives them.
-local function render(self, text)
+local function render(self, text, newcomer)
     local core = self.core
     local size = core.roster and core.roster.size or 0
     local name = core.identity and core.identity.name and addon.trim(core.identity.name) or ""
@@ -83,6 +85,8 @@ local function render(self, text)
                 return (name:gsub("|", ""))
             elseif word == "membri" then
                 return tostring(size >= 20 and size - size % 10 or size)
+            elseif word == "nome" then
+                return newcomer
             end
         end)
     )
@@ -107,9 +111,10 @@ function Service:texts()
     return result
 end
 
---- The phrase for who is handed over ("h") or is in another guild ("g").
-function Service:phrase(key)
-    return render(self, self:entry(key).text)
+--- The phrase for who is handed over ("h") or is in another guild ("g"), the welcome
+--- in the chat of the guild ("b") and by whisper ("d"). `name` is who it is for.
+function Service:phrase(key, name)
+    return render(self, self:entry(key).text, name and name:match("^%S+"):gsub("|", "") or nil)
 end
 
 function Service:waits()
@@ -118,7 +123,7 @@ end
 
 --- How many bytes a text takes in the chat.
 function Service:length(text)
-    return #render(self, text)
+    return #render(self, text, LONGEST)
 end
 
 local function insert(self, edit)

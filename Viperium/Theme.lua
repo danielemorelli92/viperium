@@ -126,6 +126,13 @@ Theme.textStyles = {
     chip = { "body", 11 },
     tag = { "body", 10 },
     badge = { "body", 11, "OUTLINE" },
+    -- On the whole screen, for who sits further away (GamepadStage.lua).
+    padHero = { "body", 38 },
+    padLarge = { "body", 30 },
+    padTitle = { "body", 23 },
+    padHead = { "body", 19 },
+    padBody = { "body", 17 },
+    padNote = { "body", 15 },
 }
 
 function Theme.font(region, style)
@@ -173,6 +180,23 @@ function Theme.text(parent, style, color, layer)
     return text
 end
 
+--- A text that stays on one line, with its end at the edge when `right`.
+function Theme.textLine(parent, style, color, right)
+    local text = Theme.text(parent, style, color)
+    text:SetWordWrap(false)
+    if right then
+        text:SetJustifyH("RIGHT")
+    end
+    return text
+end
+
+--- The title of a block of a page.
+function Theme.blockTitle(parent, text)
+    local title = Theme.textLine(parent, "bar", colors.goldTitle)
+    title:SetText(text)
+    return title
+end
+
 function Theme.label(parent, font, color)
     local text = parent:CreateFontString(nil, "OVERLAY", font)
     text:SetJustifyH("LEFT")
@@ -182,9 +206,8 @@ end
 
 -- A caption above a control: muted body text, as the mockup's form labels.
 function Theme.caption(parent, text)
-    local caption = Theme.text(parent, "meta", colors.muted)
+    local caption = Theme.textLine(parent, "meta", colors.muted)
     caption:SetText(text or "")
-    caption:SetWordWrap(false)
     return caption
 end
 
@@ -213,6 +236,10 @@ local smaller = {
     body = "meta",
     button = "meta",
     meta = "label",
+    padHero = "padLarge",
+    padLarge = "padTitle",
+    padHead = "padBody",
+    padBody = "padNote",
 }
 
 local function cut(region, width)
@@ -248,6 +275,7 @@ end
 function Theme.rectangle(parent, color, layer)
     local region = parent:CreateTexture(nil, layer or "BACKGROUND")
     region:SetColorTexture(unpack(color))
+    region.tone = color
     return region
 end
 
@@ -309,16 +337,16 @@ function Theme.refreshLines()
 end
 
 -- A one-unit line along one side of a frame.
-function Theme.line(parent, side, color, thickness, layer, inset)
+function Theme.line(parent, side, color, thickness, layer, inset, around)
     local line = Theme.rectangle(parent, color, layer or "BORDER")
-    inset = inset or 0
+    inset, around = inset or 0, around or parent
     if side == "TOP" or side == "BOTTOM" then
-        line:SetPoint(side .. "LEFT", inset, side == "TOP" and -inset or inset)
-        line:SetPoint(side .. "RIGHT", -inset, side == "TOP" and -inset or inset)
+        line:SetPoint(side .. "LEFT", around, side .. "LEFT", inset, side == "TOP" and -inset or inset)
+        line:SetPoint(side .. "RIGHT", around, side .. "RIGHT", -inset, side == "TOP" and -inset or inset)
         Theme.pixelSize(line, "SetHeight", thickness or 1)
     else
-        line:SetPoint("TOP" .. side, side == "LEFT" and inset or -inset, -inset)
-        line:SetPoint("BOTTOM" .. side, side == "LEFT" and inset or -inset, inset)
+        line:SetPoint("TOP" .. side, around, "TOP" .. side, side == "LEFT" and inset or -inset, -inset)
+        line:SetPoint("BOTTOM" .. side, around, "BOTTOM" .. side, side == "LEFT" and inset or -inset, inset)
         Theme.pixelSize(line, "SetWidth", thickness or 1)
     end
     return line
@@ -328,10 +356,10 @@ function Theme.divider(parent, strong)
     return Theme.line(parent, "BOTTOM", strong and colors.dividerStrong or colors.divider)
 end
 
-function Theme.outline(parent, color, thickness, inset, layer)
+function Theme.outline(parent, color, thickness, inset, layer, around)
     local lines = {}
     for _, side in ipairs({ "TOP", "BOTTOM", "LEFT", "RIGHT" }) do
-        lines[side] = Theme.line(parent, side, color, thickness, layer, inset)
+        lines[side] = Theme.line(parent, side, color, thickness, layer, inset, around)
     end
     return lines
 end
@@ -387,7 +415,7 @@ local icons = {
     classGuide = 32,
 }
 -- The cells of SectionIcons.tga: the same subjects painted in gold and emerald.
--- Both files come from scripts/generate_interface_icons.py.
+-- Paintings, cut by scripts/cut_icons.py; the signs come from scripts/generate_interface_icons.py.
 local painted = {
     overview = 0,
     members = 1,
@@ -441,7 +469,7 @@ function Theme.setIcon(texture, name, color, flipped)
     local light = texture.paintable and painted[name] and paintedLight[color]
     local index = light and painted[name] or icons[name]
     local column, row = index % 8, math.floor(index / 8)
-    -- Cells of 64 in 512x256 or of 32 in 256x256, less one pixel a side.
+    -- Cells of 128 in 1024x512 or of 64 in 512x512, less two pixels a side.
     local rows, inset = light and 4 or 8, light and 1 / 64 or 1 / 32
     local top, bottom = (row + inset) / rows, (row + 1 - inset) / rows
     if flipped then
@@ -488,8 +516,7 @@ end
 
 function Theme.plate(parent)
     local panel = CreateFrame("Frame", nil, parent)
-    Theme.rectangle(panel, colors.surface):SetAllPoints()
-    panel.edges = Theme.outline(panel, { 0, 0, 0, 0 })
+    panel.edges = select(2, Theme.roundBox(panel, colors.surface, { 0, 0, 0, 0 }))
     return panel
 end
 
@@ -497,8 +524,7 @@ end
 --- body is inset by the dialog padding below the header.
 function Theme.dialog(parent, title)
     local panel = CreateFrame("Frame", nil, parent)
-    Theme.rectangle(panel, colors.surface):SetAllPoints()
-    panel.edges = Theme.outline(panel, colors.panelEdge)
+    panel.edges = select(2, Theme.raise(panel, colors.surface))
     local header = CreateFrame("Frame", nil, panel)
     header:SetPoint("TOPLEFT", 1, -1)
     header:SetPoint("TOPRIGHT", -1, -1)

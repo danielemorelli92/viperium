@@ -73,17 +73,20 @@ local function completed(platform, id)
     return addon.Profile.id(id) and platform:read(platform.api.C_QuestLog.IsQuestFlaggedCompleted, id) == true
 end
 
-local function prerequisites(platform, all, any)
+local function prerequisites(platform, all, any, expected)
+    local function done(id)
+        return expected ~= nil and expected[id] == true or completed(platform, id)
+    end
     if type(all) == "table" then
         for index = 1, #all do
-            if index > 32 or not completed(platform, platform:plain(all[index])) then
+            if index > 32 or not done(platform:plain(all[index])) then
                 return false
             end
         end
     end
     if type(any) == "table" and #any > 0 then
         for index = 1, math.min(64, #any) do
-            if completed(platform, platform:plain(any[index])) then
+            if done(platform:plain(any[index])) then
                 return true
             end
         end
@@ -97,10 +100,11 @@ local function catalogueEligible(quest, member, level, faction)
         and (not quest.maximum or level <= quest.maximum)
         and (not quest.faction or quest.faction == faction)
         and (not quest.class or quest.class == member.classID)
+        and (not quest.classes or addon.contains(quest.classes, member.classID))
         and (not quest.races or addon.contains(quest.races, member.raceID))
 end
 
-local function catalogueRequirements(platform, quest, log)
+local function catalogueRequirements(platform, quest, log, expected)
     for _, id in ipairs(quest.active or {}) do
         if platform:read(log.IsOnQuest, id) ~= true then
             return false
@@ -114,7 +118,7 @@ local function catalogueRequirements(platform, quest, log)
             return false
         end
     end
-    return prerequisites(platform, quest.all, quest.any)
+    return prerequisites(platform, quest.all, quest.any, expected)
 end
 
 --- The objectives of a quest in the log as the game words them, with the
@@ -141,7 +145,9 @@ function Reader.objectives(platform, id)
     return #objectives > 0 and objectives or nil
 end
 
-function Reader.canSuggest(platform, offer, member, level, faction)
+--- Whether the character can take a quest. The quests of `expected`, by ID, count
+--- as handed in: those to do before, in a plan.
+function Reader.canSuggest(platform, offer, member, level, faction, expected)
     local log = platform.api.C_QuestLog
     if
         not log
@@ -156,7 +162,7 @@ function Reader.canSuggest(platform, offer, member, level, faction)
     local configured = offer.zoneFact or Reader.configured(offer.id)
     if configured then
         return catalogueEligible(configured, member, level, faction)
-            and catalogueRequirements(platform, configured, log)
+            and catalogueRequirements(platform, configured, log, expected)
     end
     local database = questDatabase(platform.api)
     return type(database) ~= "table"

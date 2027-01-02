@@ -22,11 +22,9 @@ function Rewards.missing(row, context)
 end
 
 local function listRow(parent, onClick)
-    local row = Theme.surface(parent, onClick)
+    local row = Theme.tableRow(parent, onClick)
     row:SetHeight(rowHeight)
-    row.lip:Hide()
-    Theme.divider(row)
-    Widgets.itemIcon(row, 28, 6)
+    Widgets.itemIcon(row, 28, 6, true)
     row.name = Theme.text(row, "body", colors.text)
     row.name:SetPoint("TOPLEFT", 42, -5)
     row.name:SetPoint("RIGHT", -6, 0)
@@ -93,7 +91,7 @@ function Rewards.new(core, parent, top, openMap)
     self.title = CreateFrame("Button", nil, body)
     self.title:SetHeight(40)
     self.title:SetPoint("TOPLEFT")
-    Widgets.itemIcon(self.title, 36, 0)
+    Widgets.itemIcon(self.title, 36, 0, true)
     self.name = Theme.text(self.title, "body", colors.text)
     self.name:SetPoint("LEFT", 46, 0)
     self.name:SetPoint("RIGHT")
@@ -204,8 +202,7 @@ function Rewards:drawList(sections, width)
             local parts = { rank and self:kind(entry) or addon.HomeAdvice.standingName(entry.reward.rank) }
             parts[#parts + 1] = Rewards.missing(entry, context)
             Theme.setText(row.meta, table.concat(parts, " · "))
-            local chosen = self.wide and entry.reward == self.chosen
-            row.fill:SetColorTexture(unpack(chosen and colors.selected or { 0, 0, 0, 0 }))
+            Theme.selectRow(row, self.wide and entry.reward == self.chosen)
         end
     end
     for index = #sections + 1, #self.strips do

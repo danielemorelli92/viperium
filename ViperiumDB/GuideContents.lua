@@ -73,11 +73,10 @@ function Plans.drawing(area, ground, strokes, tokens)
     return drawing
 end
 
---- A drawing over a painted map: `picture` as in DungeonGuideDiagram, which shows the
---- part `area` of the floor.
-function Plans.painted(area, picture, tokens)
+--- A drawing over a painted map only (GuideMapPictures.lua), with no plan of its own.
+function Plans.painted(area, tokens)
     local drawing = Plans.drawing(area, "cave", {}, tokens)
-    drawing.plan, drawing.picture = nil, picture
+    drawing.plan = nil
     return drawing
 end
 
@@ -133,6 +132,14 @@ function Plans.place(data)
     end
     for _, step in ipairs(data.steps) do
         place(step, step.level)
+        for _, token in ipairs(step.close or {}) do
+            at(token, 2, step.level)
+        end
+        for _, ramp in ipairs(step.ramps or {}) do
+            at(ramp, 1, step.level)
+            at(ramp, 3, step.level)
+            ramp[5] = ramp[5] / levels[step.level].area[3]
+        end
         if step.shut then
             place(step.shut, step.level)
         end
@@ -192,4 +199,36 @@ end
 --- Registers the quests of a class (format in Viperium/ClassGuideQuests.lua).
 function Classes.addQuests(classID, data)
     Classes.quests[classID] = data
+end
+
+--- The step before a quest that begins from a book of Dire Maul: the same places
+--- for every book, then `warn` or the one of the books of the seal.
+function Classes.book(item, warn)
+    return {
+        {},
+        "Procurati il libro",
+        "Si trova dentro Dire Maul, nelle ali est, nord e ovest, ma è raro. Si vende anche: guarda prima all'asta.",
+        get = item,
+        parts = {
+            "Dai boss: per esempio Alzzin the Wildshaper nell'ala est e Captain Kromcrush nell'ala nord.",
+            "Dai Dusty Tome, i libri rossi a terra: clicca ogni libro che vedi.",
+        },
+        items = { { item, 1 } },
+        group = "dungeon",
+        pins = {
+            { 1444, 64.9, 30.1, "Ingresso est" },
+            { 1444, 62.6, 24.9, "Ingresso nord" },
+            { 1444, 60.3, 31.4, "Ingresso ovest" },
+        },
+        warn = warn or "Ogni classe ha il suo libro: controlla il titolo prima di comprarlo.",
+    }
+end
+
+--- What opens the library where those books go.
+function Classes.libraryKey()
+    return {
+        item = 18249,
+        count = 1,
+        "Apre la biblioteca di Dire Maul. La lascia Pusillin, in Dire Maul East: basta che l'abbia uno del gruppo.",
+    }
 end

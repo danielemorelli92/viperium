@@ -14,6 +14,10 @@ local pageMinimums = { rewardRecipeMaterials = { 884, 622 } }
 
 function UI:applyWindowBounds(useCurrentSize)
     local frame = self.frame
+    self.windowPage = self.page
+    if self.stage then
+        return addon.GamepadStage.fit(self)
+    end
     local sizes = Theme.sizes
     local minimum = pageMinimums[self.page] or sizes.minimumWindow
     local scale = frame.GetEffectiveScale and frame:GetEffectiveScale() or 1
@@ -34,12 +38,12 @@ function UI:applyWindowBounds(useCurrentSize)
     if frame:GetWidth() ~= width or frame:GetHeight() ~= height then
         frame:SetSize(width, height)
     end
-    self.windowPage = self.page
 end
 
 function UI:saveBounds()
     local settings = self.core.settings
-    if settings then
+    -- On the whole screen it is where the joystick wants it, not the player.
+    if settings and not self.stage then
         local x, y = self.frame:GetCenter()
         local cx, cy = UIParent:GetCenter()
         if x and y and cx and cy then
@@ -57,6 +61,9 @@ end
 --- The player moves the window, or changes its size by the corner.
 function UI:startDrag(sizing)
     local frame = self.frame
+    if self.stage then
+        return
+    end
     if sizing then
         self.dragged = { width = frame:GetWidth(), height = frame:GetHeight() }
         frame:StartSizing("BOTTOMRIGHT")
@@ -92,19 +99,9 @@ end
 -- The frame itself: its size, its place and what it does when it opens, closes
 -- or finds another screen.
 local function buildFrame(self)
-    local frame = CreateFrame("Frame", "ViperiumMainFrame", UIParent, "BackdropTemplate")
+    local frame = CreateFrame("Frame", "ViperiumMainFrame", UIParent)
     self.frame = frame
-    -- The native Escape handler closes frames listed here.
-    local special = _G.UISpecialFrames
-    if type(special) == "table" then
-        local listed = false
-        for _, entry in ipairs(special) do
-            listed = listed or entry == "ViperiumMainFrame"
-        end
-        if not listed then
-            special[#special + 1] = "ViperiumMainFrame"
-        end
-    end
+    addon.GameWindows.closeOnEscape("ViperiumMainFrame")
     frame:HookScript("OnHide", function()
         if self.linkWindow then
             self.linkWindow.frame:Hide()
@@ -159,45 +156,19 @@ local function buildFrame(self)
     return frame
 end
 
--- The stone with its scales, the gold frame and the four gems.
-local function buildStone(frame)
+-- The stone with its scales and the gold frame, rounded as the other windows.
+local function buildStone(self, frame)
     local sizes = Theme.sizes
-    frame:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8" })
-    frame:SetBackdropColor(unpack(colors.window))
+    Theme.frameWindow(frame, colors.window)
     -- A faint viper-scale pattern over the stone, tiled at its own size.
     local scales = frame:CreateTexture(nil, "BACKGROUND", nil, 1)
     scales:SetPoint("TOPLEFT", sizes.frame, -sizes.frame)
     scales:SetPoint("BOTTOMRIGHT", -sizes.frame, sizes.frame)
     scales:SetTexture(addon.Art.addonFile("Scales"), "REPEAT", "REPEAT")
+    self.scales = scales
     frame:HookScript("OnSizeChanged", function(_, width, height)
         scales:SetTexCoord(0, (width or 256) / 256, 0, (height or 256) / 256)
     end)
-    -- Gold frame: an outer light line, a dark seam and the 2px frame.
-    Theme.outline(frame, colors.frameOuter, 1, 0, "BORDER")
-    Theme.outline(frame, colors.frameShadow, 1, 1, "BORDER")
-    Theme.outline(frame, colors.frame, 2, 2, "BORDER")
-
-    -- Diamond ornaments on the four corners of the gold frame.
-    local ornaments = CreateFrame("Frame", nil, frame)
-    ornaments:SetAllPoints()
-    if ornaments.SetFrameLevel and frame.GetFrameLevel then
-        ornaments:SetFrameLevel((frame:GetFrameLevel() or 0) + 40)
-    end
-    for _, corner in ipairs({ "TOPLEFT", "TOPRIGHT", "BOTTOMLEFT", "BOTTOMRIGHT" }) do
-        local x = corner:find("LEFT") and 1 or -1
-        local y = corner:find("TOP") and -1 or 1
-        local shadow = Theme.icon(ornaments, "diamond", 24, colors.frameShadow)
-        shadow:SetPoint("CENTER", frame, corner, x, y)
-        local gem = Theme.icon(ornaments, "diamond", 20, colors.frameOuter)
-        gem:SetPoint("CENTER", shadow, "CENTER")
-        local core = Theme.icon(ornaments, "diamond", 10, colors.emerald)
-        core:SetPoint("CENTER", shadow, "CENTER")
-        if gem.SetDrawLayer then
-            gem:SetDrawLayer("OVERLAY", 1)
-            core:SetDrawLayer("OVERLAY", 2)
-            shadow:SetDrawLayer("OVERLAY", 0)
-        end
-    end
 end
 
 -- Home footer: last sync on the left, the version on the right.
@@ -311,7 +282,7 @@ local function buildCorner(self, frame)
     local resize = CreateFrame("Button", nil, frame)
     self.resizeHandle = resize
     resize:SetSize(16, 16)
-    resize:SetPoint("BOTTOMRIGHT", -5, 5)
+    resize:SetPoint("BOTTOMRIGHT", -6, 6)
     resize:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
     resize:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
     resize:RegisterForDrag("LeftButton")
@@ -326,7 +297,7 @@ end
 
 function UI:build()
     local frame = buildFrame(self)
-    buildStone(frame)
+    buildStone(self, frame)
     buildFooter(self, frame)
     local anchor = CreateFrame("Frame", nil, frame)
     anchor:SetHeight(1)
@@ -429,10 +400,10 @@ function UI:refreshChrome(view)
             or L.shellSyncedHours:format(math.floor(minutes / 60))
     end
     Theme.setText(self.footerSync, synced)
-    self.footerSync:SetShown(home)
+    self.footerSync:SetShown(home and not self.stage)
     local version = type(addon.version) == "string" and addon.version or nil
     Theme.setText(self.footerVersion, home and version and L.shellVersion:format(version) or "")
-    self.footerVersion:SetShown(home)
+    self.footerVersion:SetShown(home and not self.stage)
     local now = at or 0
     if self.skinnedPage ~= self.page or now >= (self.skinnedAt or 0) then
         self.skinnedPage, self.skinnedAt = self.page, now + 1

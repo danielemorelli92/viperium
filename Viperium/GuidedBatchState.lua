@@ -218,8 +218,9 @@ local function placeOf(farm, diagnostic)
             map = source.map,
             x = source.x,
             y = source.y,
-            label = Names.npc(source.npc),
+            label = Names.npc(source.npc, source.area ~= nil),
             quest = source.quest,
+            area = source.area,
         }
     elseif zone and addon.isInteger(zone.map, 1, 100000) then
         return { map = zone.map, label = Names.npc(zone.npcName, true) }
@@ -263,7 +264,7 @@ function View:guidamiStateFor(batch)
         rank = skill.rank,
         maximum = skill.maximum,
         target = current and addon.isInteger(current.target, 1, 300) and current.target or nil,
-        kind = state.kind or farm.action.heading:GetText(),
+        kind = state.kind or farm.action.kind,
         action = guide and guide.choice.kind or diagnostic.action,
         -- The kind of step already says "bank" or "mail".
         place = not (guide and guide.choice.source and guide.choice.kind ~= "purchase")

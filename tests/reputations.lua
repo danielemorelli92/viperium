@@ -278,10 +278,18 @@ test("the class filter reads item types and the classes a trinket names", functi
         [272105] = { "INVTYPE_SHOULDER", 4, 2 },
         [272107] = { "INVTYPE_SHOULDER", 4, 4 },
     }, { [272060] = "Classi: Mago, Druido", [272061] = "Classi: Mago, Prete" })
-    local use = {}
+    -- What the client says of an item is kept for the session, and another suite
+    -- may have asked a client of its own about these.
+    local Catalogue, use = addon.DungeonCatalogue, {}
+    local original = Catalogue.itemFacts
+    Catalogue.itemFacts = function(platform, id)
+        local item, _, _, slot, _, class, subclass = platform.api.C_Item.GetItemInfoInstant(id)
+        return item and { invType = slot, class = class, subclass = subclass }
+    end
     for _, reward in ipairs(Guide.faction(2798).rewards) do
         use[reward.item] = Guide.usable(reward, context)
     end
+    Catalogue.itemFacts = original
     equal(use[272060], "yes")
     equal(use[272061], "no")
     equal(use[272103], "no")
@@ -355,8 +363,8 @@ test("every picture of a profession, a competition or an event ships with the ad
         end
     end
     for _, name in ipairs(names) do
-        assert(listed:find("\\" .. name .. ".tga", 1, true), name)
-        assert(io.open("Viperium/" .. name .. ".tga", "rb"), name):close()
+        assert(listed:find("\\" .. name .. ".blp", 1, true), name)
+        assert(io.open("Viperium/" .. name .. ".blp", "rb"), name):close()
     end
     equal(#Art.competitionPictures, #L.competitionKinds)
     -- An unknown profession or competition still has a picture.
@@ -373,23 +381,29 @@ test("every reputation has a complete guide whose data and Italian texts match",
     for _, faction in ipairs(Guide.factions) do
         local data = assert(Journey.get(faction.id), faction.name)
         local text = assert(L.reputationJourney[faction.id], faction.name)
-        assert(listed:find(data.cover .. ".tga", 1, true), data.cover)
-        local file = assert(io.open("Viperium/" .. data.cover .. ".tga", "rb"), data.cover)
+        assert(listed:find(data.cover .. ".blp", 1, true), data.cover)
+        local file = assert(io.open("Viperium/" .. data.cover .. ".blp", "rb"), data.cover)
         file:close()
         equal(#text.people, #data.people)
         equal(#text.phases, #data.phases)
         equal(#text.sources, #data.sources)
         assert(#text.tips >= 3, faction.name)
         local ends
+        local used = {}
         for _, phase in ipairs(data.phases) do
             assert(phase.from < phase.to and phase.to <= 8, faction.name)
             -- The way up has no holes.
             assert(ends == nil or phase.from == ends, faction.name)
             ends = phase.to
             for _, use in ipairs(phase.use) do
+                used[use] = true
                 local source = assert(data.sources[use], faction.name)
                 assert(not source.upTo or source.upTo > phase.from, faction.name)
             end
+        end
+        -- The page shows a source only in its stages.
+        for index in ipairs(data.sources) do
+            assert(used[index], faction.name .. ": " .. text.sources[index][1])
         end
         local seen = {}
         for _, quest in ipairs(data.quests) do

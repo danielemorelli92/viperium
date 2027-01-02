@@ -86,7 +86,9 @@ The filter of the useful rewards follows the class with the same rule as the loo
 | Clear the Forest! (Warsong Outriders) | one guide only, 1,000 points a day | listed as reported by one guide |
 | Vanndar Stormpike (Frostwolf Clan) | 350 points in one guide, recently lowered in another | listed with the doubt |
 | Bosses of Barrow Deeps (The Watchers) | 700 points in one guide, no figure in the others | listed as reported by one guide |
-| Unsullied Owl Statuette (The Watchers) | repeatable in one guide, once in another | listed with the doubt |
+| Unsullied Owl Statuette (The Watchers) | once per character: [Conquest Capped](https://conquestcapped.com/guides/wow-forever/the-watchers-reputation/) (29 December 2026), and the quest 97267 is not repeatable in the client data | once, without a count |
+| Kills for the Argent Dawn | outdoors to the end of Friendly, trash of the two dungeons to the end of Honored ([Conquest Capped](https://conquestcapped.com/guides/wow-forever/wow-forever-argent-dawn-reputation/), 30 December; Icy Veins, 7 December; ForeverDB) | outdoors until Honored, dungeons until Revered |
+| Legashi Horns (Timbermaw Hold) | open before Neutral ([Conquest Capped](https://conquestcapped.com/guides/wow-forever/wow-forever-timbermaw-hold-reputation/), 29 December); no standing asked in ForeverDB | no standing asked |
 
 | Kills of the rival centaur clan | they count to the end of Friendly in most guides; Icy Veins gives no limit | counts them to Honored |
 | Shen'dralas quests of the centaur clans | the quest log asks to keep Honored; the database says Friendly | locked until Honored |

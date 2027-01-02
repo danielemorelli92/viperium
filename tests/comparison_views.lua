@@ -308,12 +308,13 @@ local activityCore = {
         end,
     },
 }
+activityCore.tours = addon.QuestTours.new(activityCore)
 -- Quest recommendations live in Progressione › Esperienza.
 local activity = addon.RewardExperienceView.new(activityCore, parent, parent, nil, function(row, selectedItem)
     activityTarget = { row = row, item = selectedItem }
 end)
 activity.scroll:SetWidth(600)
-activity:setMode("quests")
+activity:choose("all")
 activity.selectedQuest = quest
 activity.questScroll:SetWidth(220)
 local function renderPublished(expected)
@@ -619,12 +620,12 @@ local inbox = addon.InboxView.new(core, parent, makeWidget(), function(notice)
 end)
 -- The options that are on by default turn off and on again.
 local optionSettings = core.settings
-for _, name in ipairs({ "groupSounds", "eventPersistent" }) do
-    local control = inbox[name].control
+do
+    local control = inbox.eventPersistent.control
     for _, expected in ipairs({ false, true }) do
         control:SetChecked(expected)
         control.scripts.OnClick(control)
-        equal(addon.Notifications.preferences(optionSettings)[name] ~= false, expected)
+        equal(addon.Notifications.preferences(optionSettings).eventPersistent ~= false, expected)
     end
 end
 local sent = 0

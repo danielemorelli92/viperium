@@ -5,7 +5,15 @@ local L = addon.L
 
 -- The page of a profession.
 -- Names of the rows about learning a recipe.
-L.learningFacts = { how = "Come", place = "Dove", needs = "Serve", pattern = "Schema", cost = "Costo" }
+-- How a recipe is learned, in a sentence: "Istruttore: Nome · Zona. Costa 1a."
+L.learningWords = {
+    where = "%s: %s.",
+    pattern = "Schema: %s.",
+    cost = "Costa %s.",
+    needs = "Serve %s.",
+    -- The event and when it ends: "oggi 06:00", "11 gen 04:00".
+    season = "Il venditore c’è solo durante l’evento %s, fino a %s.",
+}
 L.professionAdvised = "Consigliata"
 L.professionTrainerMap = "Mappa"
 L.professionLearn = {
@@ -86,16 +94,17 @@ L.professionChips = {
     shared = "Percorso condiviso",
     rank = "Grado pronto",
     complete = "Completa",
+    specialization = "Specializzazione da scegliere",
 }
-L.professionPath = "Percorso"
-L.professionSharedPath = "Percorso condiviso"
 L.professionPairs = {
     [164] = "{Forgiatura|Blacksmithing} {ed Estrazione|e Mining}",
     [171] = "{Alchimia|Alchemy} {ed Erbalismo|e Herbalism}",
+    [202] = "{Ingegneria|Engineering} {ed Estrazione|e Mining}",
 }
 L.professionBannerRank = "%d » %d"
-L.professionPathTitle = "Il tuo percorso"
-L.professionPathTarget = "fino a %d"
+L.professionPathTitle = "Le tappe"
+L.professionPathTarget = "Le tappe fino a %d"
+L.professionStepMaterials = "%d materiali"
 L.professionMaterialsFor = "per %d creazioni"
 L.professionMaterialsForOne = "per una creazione"
 L.professionMaterialsSaved = "letti l’ultima volta"
@@ -179,12 +188,11 @@ L.professionRouteLearnType = {
 }
 L.professionRoutePlaces = { hyjal = "{Monte Hyjal|Mount Hyjal} (è un raro e si sposta)" }
 L.professionRouteNotes = {
-    timbermaw = "Vende solo a chi è almeno {Amichevole|Friendly} con Timbermaw Hold.",
+    timbermaw = "Vende solo a chi è almeno {Alleato|Friendly} con Timbermaw Hold.",
     uldaman = "È dentro Uldaman: serve un gruppo.",
 }
 L.professionRouteDisenchantStep = "Disincanta oggetti"
 L.professionRouteRank = "A %d impara il grado successivo per continuare la tappa."
-L.professionNeedsFire = "Serve un fuoco da cucina."
 
 -- The recipes to craft and where to learn them.
 L.rewardOpenProfession = "Apri %s per aggiornare le ricette note."
@@ -192,7 +200,6 @@ L.rewardProfessionNotLearned = "Questo personaggio non ha appreso la professione
 L.rewardRecipeMaterials = "Professioni"
 L.rewardLeatherRouteCap = "Impara il grado successivo per superare %d."
 L.rewardLeatherRouteUnobserved = "Apri la professione: così vedo se conosci già questa ricetta."
-L.rewardLeatherLearnWhere = "Dove impararla"
 L.rewardLeatherLearnType = {
     trainer = "Istruttore",
     vendor = "Schema da mercante",
@@ -218,9 +225,10 @@ L.rewardProfessionCombinedThunderBluff = "le acque aperte di Thunder Bluff"
 L.rewardProfessionCombinedSunRock = "lo stagno di {Rifugio Roccia del Sole|Sun Rock Retreat}"
 L.rewardProfessionCombinedDustwallow = "le acque di Dustwallow Marsh"
 L.rewardProfessionCombinedTanaris = "la costa di Tanaris"
+L.rewardProfessionCombinedStranglethorn = "la costa di Stranglethorn Vale"
 L.rewardProfessionCombinedSteamwheedle = "Porto di Acqualunga"
 L.rewardProfessionCombinedFishingSkill =
-    "A Tanaris serve {Pesca|Fishing} %d. Intanto puoi comprare il pesce e cucinarlo."
+    "Per il pesce di questa tappa serve {Pesca|Fishing} %d: prima va alzata."
 L.rewardProfessionCombinedFishingUnknown =
     "Apri {Pesca|Fishing} per leggere il grado prima di andare a Tanaris."
 L.rewardProfessionCombinedArtisan = {
@@ -336,6 +344,7 @@ L.makeTitle = "Da creare tu"
 L.makeYourself = "creane %d"
 L.makeYourselfWhy = "ti costa meno che comprarli"
 L.makeSmeltWhy = "li fondi dal minerale che estrai"
+L.makeDugWhy = "li crei con ciò che estrai"
 L.makeSwap = "ricavane %d"
 L.makeSwapWhy = "dalle essenze che hai"
 
@@ -344,9 +353,12 @@ L.farmLeatherworkingCombined = "{Conciatura|Leatherworking} e {Scuoiatura|Skinni
 L.farmToggleOff = "Guidami"
 L.farmToggleOn = "Smetti di guidarmi"
 L.farmMaterials = "Materiali"
-L.farmSourceGather = "Raccogli"
-L.farmSourceAuction = "Asta"
-L.farmSourceVendor = "Venditore"
+-- Where a material comes from, one word beside its name.
+L.farmSources = { gather = "raccogli", auction = "dall’asta", vendor = "dal mercante" }
+L.farmSourceHints = {
+    gather = "Clic: lo compri all’asta",
+    auction = "Clic: lo raccogli tu",
+}
 L.farmBuyAll = "Compra tutto ciò che manca"
 L.farmBuyAllPrice = "Compra tutto ciò che manca · %s"
 L.farmZoneMapOpen = "Apri mappa: %s"
@@ -373,13 +385,18 @@ L.farmConvertAction = "Crea %d × %s con %s"
 L.farmGatherAction = "Raccogli %d × %s · %s"
 L.farmWithdrawAction = "Ritira %d × %s · %s"
 L.farmWithdrawBankList = "Ritira dalla banca"
+L.professionSpot = "%s %.1f, %.1f"
 L.farmBuyStop = "Compra da %s · %s"
 L.farmVendorAction = "Compra %d × %s dal mercante di materiali"
 L.farmNamedVendorAction = "Compra %d × %s da %s · %s"
 L.farmAuctionAction = "Cerca %d × %s all’asta"
 L.farmVerifyReserveAction = "Controlla %s · %s"
+L.farmStopLater = {
+    both = "%d per questa tappa, %d per quelle dopo.",
+    only = "Serve alle tappe dopo questa.",
+    list = "C’è anche ciò che serve alle tappe dopo questa.",
+}
 L.farmUnreadReserves = "Apri banca e posta per contare anche quelle."
-L.farmOfTotal = "%d su %d"
 L.farmPrice = "Prezzo"
 L.farmCopper = "%d rame"
 L.farmLearnRecipe = "Impara %s"
@@ -407,12 +424,11 @@ L.gatherHow = {
     herb = "raccogli",
     fish = "pesca",
 }
-L.gatherTitle = "Dove trovarli"
 -- "Dove farmare", the window of the richest areas.
 L.gatherMapOpen = "Dove farmare"
 L.gatherMapTitle = "Dove farmare · %s"
 L.gatherMapSkills = {
-    [182] = "{Erboristeria|Herbalism}",
+    [182] = "{Erbalismo|Herbalism}",
     [186] = "{Estrazione|Mining}",
     [393] = "{Scuoiatura|Skinning}",
     [356] = "{Pesca|Fishing}",
@@ -441,9 +457,9 @@ L.gatherMapGrow = "Mostra anche le zone"
 L.gatherMapClose = "Chiudi"
 
 -- Guidami, the follow-along window.
-L.guidamiPreference = "Guidami"
+L.guidamiPreference = "Guidami nelle professioni"
 L.guidamiHint = "Percorsi e passi per far salire le professioni"
-L.guidamiMinimap = "Guidami"
+L.guidamiMinimap = "Guidami nelle professioni"
 L.guidamiMinimapActions = {
     pause = { { "Clic", "metti in pausa" }, { "Clic destro", "smetti di guidarmi" } },
     resume = { { "Clic", "riprendi" }, { "Clic destro", "smetti di guidarmi" } },
@@ -455,11 +471,16 @@ L.guidamiNext = "Poi"
 L.guidamiFacts = {
     -- Names of the rows of the window; the others are sentences.
     zone = "Zona",
+    -- Who gives a quest and who it is handed in to.
+    giver = "Da",
+    taker = "A",
     trainer = "Istruttore",
     known = "Istruttore",
     vendor = "Venditore",
     drop = "Creatura",
     cost = "Costo",
+    -- When the merchant of a feast leaves.
+    leaves = "Resta fino a",
     gather = "Raccogli",
     alternative = "In alternativa",
     auction = "All’asta",
@@ -470,7 +491,6 @@ L.guidamiFacts = {
     level = "Livello",
     profession = "Professione",
     unmet = "Ti manca",
-    inBags = "In borsa",
     inBank = "In banca",
     inMailbox = "Nella posta",
     offer = "Già che ci sei",
@@ -482,6 +502,17 @@ L.guidamiFacts = {
     auctionUnread = "apri la casa d’aste per vedere il prezzo",
     cheaper = "Crearlo ti costa meno che comprarlo.",
 }
+-- What a recipe asks to stand near, by SpellFocusObject.
+L.craftStations = {
+    [1] = "{Incudine|Anvil}",
+    [3] = "{Forgia|Forge}",
+    [4] = "Fuoco da cucina",
+}
+L.craftStationNeeded = "Serve"
+L.craftStationInside = { [543] = "Blackrock Depths", [623] = "Blackrock Depths" }
+L.craftStationCamp = "Si monta accanto a un fuoco da campo."
+L.craftFireKit = "Puoi accenderlo dove sei, all’aperto: usa %s."
+L.craftFireWood = "Puoi accenderlo dove sei, all’aperto: crea %s con 1 × %s e %s."
 L.guidamiKinds = {
     craft = "PRODUZIONE",
     convert = "PRODUZIONE",
@@ -529,7 +560,7 @@ L.priceCopper = "%dr"
 L.priceEach = "%s l’uno"
 L.priceListed = "in vendita: %d"
 -- Names of the rows; the others are sentences.
-L.priceTitle = "Materiali da comprare"
+L.priceWhy = "Perché questa ricetta?"
 L.priceFacts = {
     total = "Da spendere",
     read = "Prezzi d’asta",
@@ -551,6 +582,8 @@ L.pricePerPoint = "%s a punto"
 L.priceCheapestTitle = "Conviene questa"
 L.priceCheapestThis = "tra le ricette che conosci"
 L.priceCheapestAll = "tra quelle che conosci o puoi imparare"
+L.priceReadyTitle = "Prima questa"
+L.priceReady = "Hai già il cibo: si cucina prima di andare a pescare."
 L.priceHeldTitle = "Passo iniziato"
 L.priceHeld = "Finiscilo, poi si sceglie di nuovo la ricetta."
 L.priceCountedBoth = "vendita e ricetta già contate"

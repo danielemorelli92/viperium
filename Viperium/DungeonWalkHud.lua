@@ -7,8 +7,8 @@ local Walk = addon.DungeonWalk
 -- and, at a boss, where everyone stands with the abilities to answer. The full
 -- words are in the guide. It presents DungeonWalk and never acts.
 -- Here what it knows, what happens while the group plays and what its buttons do:
--- DungeonWalkHudCard makes the window, DungeonWalkHudPage says what it shows now and
--- DungeonWalkHudMap draws the maps.
+-- DungeonWalkHudCard makes the window, DungeonWalkHudPage writes its parts,
+-- DungeonWalkHudMap draws the maps and DungeonWalkHudLayout says what it shows now.
 local Hud = {}
 Hud.__index = Hud
 addon.DungeonWalkHud = Hud
@@ -68,7 +68,7 @@ function Hud:readOwn()
             if boss.item then
                 read(boss.item)
                 if held[boss.item] and self.run then
-                    Walk.have(self.run, boss, self:now())
+                    Walk.have(self.run, boss, self:now(), self.held ~= nil and self.held[boss.item] == false)
                 end
             end
         end
@@ -89,11 +89,7 @@ function Hud:owned()
 end
 
 function Hud:group(creature)
-    for _, group in ipairs(addon.DungeonCatalogue.lootGroups(self.key).groups) do
-        if group.id == creature then
-            return group
-        end
-    end
+    return addon.DungeonCatalogue.group(self.key, creature)
 end
 
 -- What happens ---------------------------------------------------------------
@@ -220,6 +216,9 @@ function Hud:look()
         -- The roster is only being read again: the group is still in here.
         return
     end
+    if not self.pending then
+        addon.QuestNeeds.remember(self:record(), self.inside)
+    end
     local key = not self.pending and self.inside
     if not Walk.data(key) then
         if self.key then
@@ -320,10 +319,8 @@ function Hud:looted()
     if not self.run then
         return
     end
-    local slots, found = platform:read(platform.api.GetNumLootItems), false
-    for slot = 1, addon.isInteger(slots, 1, 24) and slots or 0 do
-        local source = addon.GatheringSource.read(platform, slot)
-        local creature = source and source.kind == "Creature" and source.entry
+    local found = false
+    for creature in pairs(addon.GatheringSource.creatures(platform)) do
         local step, boss = Walk.of(self.key, creature, self.run)
         if step and not self.run.done[boss[1]] then
             Walk.slay(self.run, step, boss[1], self:now(), self.active)
@@ -331,6 +328,21 @@ function Hud:looted()
         end
     end
     if found then
+        self:update()
+    end
+end
+
+--- CHAT_MSG_MONSTER_SAY, _YELL and _EMOTE: what a creature says, when the client lets
+--- it be read.
+function Hud:heard(line)
+    if self.run and type(line) == "string" and Walk.hear(self.run, line, self:now()) then
+        self:update()
+    end
+end
+
+--- QUEST_TURNED_IN.
+function Hud:handed(quest)
+    if self.run and quest and Walk.handed(self.run, quest, self:now()) then
         self:update()
     end
 end

@@ -17,6 +17,7 @@ L.craftTransferUnknown =
     "Questo oggetto potrebbe non essere cedibile, o il gioco non l’ha ancora caricato. Riprova tra poco."
 L.craftLimit = "Hai raggiunto il numero massimo di ordini."
 L.craftDraftMail = "Prepara la posta"
+L.craftMailTab = "Passa alla scheda per inviare la posta e riprova."
 L.craftMailOpen = "Apri la cassetta della posta fuori dal combattimento."
 L.craftMailOccupied = "La posta contiene già una bozza. Finiscila o svuotala prima di procedere."
 L.craftMailDrafted = "Bozza pronta. Controlla il destinatario, allega gli oggetti e inviala."
@@ -24,6 +25,15 @@ L.craftMailDraftAttachments =
     "Bozza e quantità richieste pronte. Controlla destinatario e allegati prima di inviare."
 L.craftMailDraftReview = "Bozza pronta. Controlla gli allegati e l’oggetto sul cursore prima di inviare."
 L.craftMailBody = "Ordine Viperium %s\nQuantità ancora da spedire: %d\nOggetto: %d"
+-- Le creazioni che si possono rifare solo dopo ore o giorni (CraftWaits.lua).
+L.craftWaits = {
+    again = "Puoi rifare %s",
+    ready = "pronto",
+    some = { "%d pronto", "%d pronti" },
+    days = "tra %d giorni",
+    hours = "tra %d ore",
+    hour = "tra un’ora",
+}
 L.craftCreateCooldown = "Aspetta almeno dieci secondi prima di creare un altro ordine."
 L.craftRetry = "Riprova tra un momento."
 L.craftEmpty = "Non ci sono ordini in questa vista."
@@ -274,12 +284,12 @@ L.craftOneArtisanChoice = "Uno solo"
 L.craftNotesHint = "Facoltativa"
 L.craftAddShort = "+ Aggiungi"
 L.craftCraftCount = "%d creazioni"
+L.craftSupply = { mine = "Li do io", maker = "Li mette l’artigiano", share = "Un po’ a testa" }
 L.craftIProvide = "Li fornisco io"
 L.craftArtisanCovers = "a carico dell’artigiano"
 L.craftHaveAll = "ne hai %d in borsa"
 L.craftHaveSome = "ne hai %d, ne mancano %d"
 L.craftHaveSomeOne = "ne hai %d, ne manca 1"
-L.craftCancelForm = "Annulla"
 L.craftProfileWho = "%s · Livello %d"
 L.craftKindLine = "%s · %s"
 L.craftRegistered = "Registrata"
@@ -327,7 +337,6 @@ L.recipeNoExpiry = "Senza scadenza"
 L.recipeCreateWish = "Cerca in gilda"
 L.recipeCreateOffer = "Offri per 7 giorni"
 L.recipeCancel = "Ritira"
-L.recipeBackShort = "‹ Ricette"
 L.recipeColumnRecipe = "Ricetta"
 L.recipeColumnSkill = "Abilità"
 L.recipeColumnWhere = "Dove trovarla"
@@ -369,6 +378,8 @@ L.recipeTierCount = "%d ricette"
 L.recipeTierCountOne = "1 ricetta"
 -- "Name: value": a page shows them as rows (RecipeSources.fact).
 L.recipeSourceVendor = "Venditore: %s"
+-- After the merchant or the quest of a feast.
+L.recipeSourceSeason = "solo durante l’evento %s"
 L.recipeSourcesTitle = "Dove si trova"
 L.recipeStatusTitle = "Situazione"
 L.recipeSourceQuest = "Missione: %s"

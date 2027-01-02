@@ -155,9 +155,13 @@ function Suggestions.measure(service, input, loadout)
         .. (selection and "|" .. selection.key or "")
         .. (loadout and loadout.ratingRevision and "|r" .. loadout.ratingRevision or "")
         .. (loadout and loadout.heldKey and "|h" .. loadout.heldKey or "")
+    local id = tonumber((addon.Order.item(input)))
+    -- Only for a piece already worn is a copy at hand another question.
+    if loadout and loadout.copies and addon.Upgrade.isWorn({ id = id or input }, loadout.equipment) then
+        key = key .. "|c"
+    end
     local entry = memo and memo[key]
     if entry then
-        local id = tonumber((addon.Order.item(input)))
         local reread = id and service.rereadAt and service.rereadAt[id]
         -- Bag capacity comparisons also depend on the bags worn.
         local bags = entry.bagRevision == (service.bagRevision or 0)
@@ -212,7 +216,22 @@ function Suggestions.wearable(facts, context, classID, level)
     return addon.DungeonLootModel.forClass(facts, classID, level)
 end
 
--- The builds of the character the pieces are chosen for: a double
+-- Whether a piece belongs among those of a character: what the class wears, and the
+--- lighter armor that may be suggested to one of its builds. `contexts` answers the
+--- contexts of the builds, and is asked only when the class alone says no.
+function Suggestions.suits(facts, classID, level, contexts)
+    if addon.DungeonLootModel.forClass(facts, classID, level) then
+        return true
+    end
+    for _, context in ipairs(contexts()) do
+        if Suggestions.wearable(facts, context, classID, level) then
+            return true
+        end
+    end
+    return false
+end
+
+--- The builds of the character the pieces are chosen for: a double
 -- specialization has two.
 function Suggestions.buildsOf(loadout)
     local second = loadout.second and loadout.second.loadout
@@ -239,7 +258,8 @@ local function reviewedCandidates(slot, core, contexts)
     end
 end
 
--- The dungeon catalogue and the best of the other sources (WorldGear).
+-- The dungeon catalogue and the best of the other sources (WorldGear). The last
+-- answer: whether these have a piece for the slot that is no better.
 function Suggestions.catalogueCandidates(slot, core, loadout, step)
     local builds, contexts = Suggestions.buildsOf(loadout), {}
     for index, build in ipairs(builds) do
@@ -255,8 +275,11 @@ function Suggestions.catalogueCandidates(slot, core, loadout, step)
         end
         rows[#rows + 1], byID[row.id] = row, row
     end
+    local beaten = false
     for _, build in ipairs(builds) do
-        for _, found in ipairs(addon.WorldGear.candidates(core, slot, build, step)) do
+        local others, weaker = addon.WorldGear.candidates(core, slot, build, step)
+        beaten = beaten or weaker
+        for _, found in ipairs(others) do
             local known = byID[found.id]
             if not known then
                 rows[#rows + 1], byID[found.id] = found, found
@@ -273,7 +296,7 @@ function Suggestions.catalogueCandidates(slot, core, loadout, step)
             end
         end
     end
-    return #rows > 0 and rows or candidates, invType, quests
+    return #rows > 0 and rows or candidates, invType, quests, beaten
 end
 
 local pairedSlots = { "Finger0Slot", "Finger1Slot", "Trinket0Slot", "Trinket1Slot" }

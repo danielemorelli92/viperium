@@ -29,11 +29,16 @@ local BOUND = 1
 -- Lua drops the first line break of a long string.
 local texts = {}
 local function line(store, key)
-    texts[store] = texts[store] or "\n" .. data[store]
+    texts[store] = texts[store] or "\n" .. (data[store] or addon.DropAreasData)
     local text = texts[store]
     local start = "\n" .. key .. ";"
     local _, last = text:find(start, 1, true)
     return last and text:match("[^\n]*", last + 1) or nil
+end
+
+-- Every known place of a creature or a chest, packed: "d7107", "o2843".
+local function spotsOf(key)
+    return line("spots", key) or line("areas", key)
 end
 
 local parsed = {}
@@ -95,37 +100,86 @@ function Sources.quest(id)
     return quest or nil
 end
 
---- The quest to take now to reach `id`, and how many come before `id` from
---- there on, that one included.
-function Sources.nextQuest(platform, id)
+--- The quests before `id`, in the order to do them: those still to do, as
+--- { id, open = whether it is in the journal or can be taken now }, and the IDs
+--- of those already done. Where one of several is enough, the one that is done
+--- counts, then the one in the journal, then the first.
+function Sources.chain(platform, id)
     local log = platform.api.C_QuestLog or {}
     local function done(quest)
         return platform:read(log.IsQuestFlaggedCompleted, quest) == true
     end
-    local count, seen = 0, {}
-    while not seen[id] do
-        seen[id] = true
-        local quest = Sources.quest(id)
-        if not quest or platform:read(log.IsOnQuest, id) == true then
-            break
-        end
-        local missing
-        for _, before in ipairs(quest.before) do
-            if done(before) then
-                if quest.any then
-                    missing = nil
-                    break
-                end
-            else
-                missing = missing or before
-            end
-        end
-        if not missing then
-            break
-        end
-        id, count = missing, count + 1
+    local function taken(quest)
+        return platform:read(log.IsOnQuest, quest) == true
     end
-    return id, count
+    local waiting, passed, seen = {}, {}, { [id] = true }
+    local visit
+    -- Walks what comes before a quest; whether nothing of it is left to do.
+    -- Of a quest already done only what is done matters (`behind`).
+    local function before(quest, behind)
+        local entry, free = Sources.quest(quest), true
+        local list = entry and entry.before or {}
+        if entry and entry.any and #list > 1 then
+            local best
+            for _, test in ipairs({ done, taken }) do
+                for _, other in ipairs(list) do
+                    best = best or test(other) and other or nil
+                end
+            end
+            list = { best or list[1] }
+        end
+        for _, other in ipairs(list) do
+            if not seen[other] and (not behind or done(other)) then
+                seen[other] = true
+                visit(other)
+            end
+            free = free and done(other)
+        end
+        return free
+    end
+    function visit(quest)
+        if done(quest) then
+            before(quest, true)
+            passed[#passed + 1] = quest
+        elseif taken(quest) then
+            -- What the client let take needs nothing else.
+            before(quest, true)
+            waiting[#waiting + 1] = { id = quest, open = true }
+        else
+            local free = before(quest)
+            waiting[#waiting + 1] = { id = quest, open = free }
+        end
+    end
+    before(id, taken(id) or done(id))
+    -- Quests that wait for each other in the data would leave none to take.
+    if waiting[1] then
+        waiting[1].open = true
+    end
+    return waiting, passed
+end
+
+--- Whether nothing that comes before `id` is left to do: `nextQuest` counts none.
+--- Only the quests right before it are asked about, without following the chain.
+function Sources.free(platform, id)
+    local log = platform.api.C_QuestLog or {}
+    local entry = Sources.quest(id)
+    local list = entry and entry.before or {}
+    local missing = 0
+    for _, other in ipairs(list) do
+        if platform:read(log.IsQuestFlaggedCompleted, other) ~= true then
+            missing = missing + 1
+        elseif entry.any then
+            return true
+        end
+    end
+    return missing == 0
+end
+
+--- The quest to do now to reach `id`, and how many come before `id` from there
+--- on, that one included.
+function Sources.nextQuest(platform, id)
+    local waiting = Sources.chain(platform, id)
+    return waiting[1] and waiting[1].id or id, #waiting
 end
 
 -- Adds the places of a line to `found`, a list of { map, points } in order.
@@ -172,7 +226,7 @@ function Sources.places(result)
     if not result.places then
         local found, wanted = {}, result.spots or {}
         for _, key in ipairs(wanted) do
-            for map, text in (line("spots", key) or ""):gmatch("(%d+):([^,]+)") do
+            for map, text in (spotsOf(key) or ""):gmatch("(%d+):([^,]+)") do
                 local points = {}
                 addon.GatheringAdvisor.unpack(text, function(x, y)
                     points[#points + 1] = { x, y }
@@ -205,6 +259,8 @@ local function crowded(points)
     end
     return best
 end
+
+Sources.crowded = crowded
 
 local function zoneName(core, map)
     return map and addon.NameCatalog.zoneName(core.platform, map) or nil
@@ -308,7 +364,7 @@ end
 -- Whose places the map shows. `rare` while all of them are single creatures
 -- that may appear in any of their places.
 local function mark(result, key, creature)
-    if key and line("spots", key) then
+    if key and spotsOf(key) then
         result.spots = result.spots or {}
         local rare = creature.rank == 2 or creature.rank == 4
         result.rare = rare and (result.rare or #result.spots == 0) or false
@@ -388,6 +444,15 @@ local function offered(entry, source)
     return found and found[1], found and tonumber(found[2]) or 0
 end
 
+--- The IDs of the merchants of a piece.
+function Sources.merchants(id)
+    local entry, found = Sources.read(id), {}
+    for _, row in ipairs(entry and entry.facts or {}) do
+        found[#found + 1] = row.letter == "v" and tonumber(row[1]) or nil
+    end
+    return found
+end
+
 local function merchant(entry, source)
     local npc, price = offered(entry, source)
     return npc and Sources.creature(npc), price
@@ -400,6 +465,16 @@ function Sources.unpriced(core, id, source)
     return npc ~= nil and price == 0 and not (core.prices and core.prices:reward(id))
 end
 
+--- "Missione 5 di 29: A Portable Power Source".
+function Sources.chainAt(state)
+    local L = addon.L
+    if state.over then
+        return L.pieceChainOver
+    end
+    local name = addon.Widgets.display(addon.GameNames.quest(state.id, state.quest.name))
+    return L.pieceChainAt:format(state.index, state.total, name)
+end
+
 local function sold(core, id, source, entry, result)
     local npc, price = merchant(entry, source)
     if not npc then
@@ -408,9 +483,19 @@ local function sold(core, id, source, entry, result)
     local name = creatureName(npc)
     add(result.facts, "sells", name)
     add(result.facts, "where", zoneName(core, npc.place and npc.place.map) or source.zone)
+    local cost = addon.PieceCosts.read(core, id, source)
     local seen = core.prices and core.prices:reward(id)
     price = seen or price
-    if core.prices then
+    if cost and cost.kind == "reals" then
+        add(
+            result.facts,
+            "price",
+            addon.L.pieceReals:format(cost.price),
+            addon.L.pieceRealsHave:format(cost.have or 0)
+        )
+    elseif cost and not cost.state.over then
+        add(result.facts, "needs", addon.L.pieceChain:format(cost.part, 4), Sources.chainAt(cost.state))
+    elseif core.prices then
         add(result.facts, "price", price > 0 and core.prices:money(price) or addon.L.howToPriceUnseen)
     end
     result.place = withName(npc.place, name)
@@ -421,7 +506,13 @@ function describe.vendor(core, id, source, entry, result)
     auction(core, result.facts, id, entry)
 end
 
-function brief.vendor(core, _, source, entry)
+function brief.vendor(core, id, source, entry)
+    local cost = addon.PieceCosts.read(core, id, source)
+    if cost and cost.kind == "chain" and not cost.state.over then
+        return addon.L.pieceChain:format(cost.part, 4)
+    elseif cost and cost.kind == "reals" then
+        return addon.L.pieceReals:format(cost.price)
+    end
     local npc = merchant(entry, source)
     if not npc then
         return source.name and addon.Widgets.display(addon.GameNames.npc(source.name))
@@ -465,16 +556,14 @@ function describe.quest(core, _, source, _, result)
         add(facts, "questFirst", count == 1 and L.howToQuestBeforeOne or L.howToQuestBefore:format(count))
         add(facts, "questStart", questName(first))
     end
-    local log = platform.api.C_QuestLog
-    if log and platform:read(log.IsOnQuest, first) == true then
-        add(facts, "questState", L.howToQuestActive, nil, "success")
-    end
-    local place = addon.QuestPlaces.start(first)
-    add(facts, "questGiver", place and place.npc and addon.Widgets.display(addon.GameNames.npc(place.npc)))
-    add(facts, "where", zoneName(core, place and place.map) or source.zone)
+    -- Who gives it, what is left to do or who takes it back.
+    local lead = addon.QuestLead.read(platform, first, first == id and source.name or nil)
+    add(facts, "questState", lead.state, lead.meta or source.zone, lead.stage ~= "offer" and "success" or nil)
     -- The map button of every quest: where it is taken, done or handed in.
+    local place = lead.place or addon.QuestPlaces.start(first)
     result.quest = first
-    result.place = place and place.map and withName(place, questName(first)) or nil
+    result.place = lead.caption and place and place.map and withName(place, lead.name) or nil
+    result.mapCaption = lead.caption
 end
 
 function brief.quest(_, _, source)
@@ -610,7 +699,8 @@ end
 local function patternSources(core, craft, result)
     local L, facts = addon.L, result.facts
     facts[#facts + 1] = { title = L.howToGetRecipe }
-    for _, pattern in ipairs(craft.patterns) do
+    -- Some are learned without a recipe item.
+    for _, pattern in ipairs(craft.patterns[1] and craft.patterns or { false }) do
         for _, category in ipairs({ "bags", "bank", "mailbox" }) do
             local kept = core.recipes and core.recipes:inventory(category)
             if kept and kept.recipes and kept.recipes[craft.spell] then
@@ -619,7 +709,7 @@ local function patternSources(core, craft, result)
                 return
             end
         end
-        for _, source in ipairs(addon.RecipeSources.all({ item = pattern, spell = craft.spell }, core)) do
+        for _, source in ipairs(addon.RecipeSources.all({ item = pattern or nil, spell = craft.spell }, core)) do
             facts[#facts + 1] = addon.RecipeSources.fact(source)
             local enemy = source.kind == "drop" and source.npc and Sources.creature(source.npc)
             if enemy then
@@ -713,9 +803,24 @@ function brief.recipe(core, id, source)
     return craft.name .. (craft.rank > 0 and " " .. craft.rank or "") .. (state and " · " .. state or "")
 end
 
+function brief.dungeon(core, _, source)
+    return addon.joined(
+        addon.Widgets.display(addon.GameNames.source(source)),
+        addon.DungeonCatalogue.name(core.platform, source.dungeon)
+    )
+end
+
 -- A source of the dungeon catalogue: its key ends with the encounter's ID.
-function describe.dungeon(_, id, source, _, result)
+function describe.dungeon(core, id, source, _, result)
     local L, facts = addon.L, result.facts
+    local set = addon.PieceCosts.raidPiece(id)
+    if set then
+        local wants = addon.PieceCosts.raidWants(core, set)
+        add(facts, "from", addon.Widgets.display(addon.DungeonCatalogue.bossName(set.part.boss)))
+        add(facts, "needs", wants.token, wants.items)
+        add(facts, "quest", wants.quest, L.pieceRaidGiver)
+        return
+    end
     add(facts, "from", source.name and addon.Widgets.display(addon.GameNames.source(source)))
     local npc = source.key:match(":(%d+)$")
     local chances = "," .. (line("dungeons", id) or "")
@@ -769,15 +874,66 @@ end
 
 --- The same in a few words, for the row of a list.
 function Sources.brief(core, id, source)
-    local run = type(source) == "table" and source.letter and brief[source.kind]
+    local run = type(source) == "table" and (source.letter or source.dungeon) and brief[source.kind]
     return run and run(core, id, source, Sources.read(id)) or nil
+end
+
+local areas = {}
+--- The known places of a creature ("d7107") on a map, as shares of it.
+function Sources.points(key, map)
+    areas[key] = areas[key] or Sources.places({ spots = { key } })
+    for _, zone in ipairs(areas[key]) do
+        if zone.map == map then
+            return zone.points
+        end
+    end
+    return {}
+end
+
+local named
+--- Where a creature stands on `map`, by its English name: { key, x, y }, the
+--- point (0-100) where most of them are. Nil without several known places.
+function Sources.area(name, map)
+    if not named then
+        named = {}
+        for id, creature in pairs(addon.RecipeSourceData.creatures) do
+            named[creature] = "d" .. id
+        end
+    end
+    local key = name and named[name]
+    local points = key and Sources.points(key, map) or {}
+    if #points > 1 then
+        local point = crowded(points)
+        return { key = key, x = point[1] * 100, y = point[2] * 100 }
+    end
+end
+
+--- What a map button calls: the window with every known place when they are
+--- several, and the arrow to where most of them are; else the map of the world.
+--- `place` is where the arrow leads when it is not the one of `result`.
+function Sources.show(core, result, map, title, owner)
+    local places, chosen = result and Sources.places(result) or {}, nil
+    map = map or result and result.place and result.place.map
+    for _, zone in ipairs(places) do
+        chosen = chosen or zone.map == map and zone or nil
+    end
+    chosen = chosen or not map and places[1] or nil
+    if not chosen or #chosen.points < 2 or result.quest then
+        return Sources.open(core, result, map)
+    end
+    local platform, point = core.platform, crowded(chosen.points)
+    local label = result.place and result.place.label
+    addon.WorldMap.lead(platform, chosen.map, point[1] * 100, point[2] * 100, label, owner)
+    addon.SourceMapView.shared(core).open(title or label or "", result, places, chosen.map)
+    return true
 end
 
 --- Opens the map on the place of a description, or where most of its enemies
 --- stand in the zone `map`.
 function Sources.open(core, result, map)
     local place = result and result.place
-    if map and not (place and place.map == map) then
+    map = map or place and place.map
+    if map and not (result and result.quest) then
         for _, zone in ipairs(Sources.places(result)) do
             if zone.map == map then
                 local point = crowded(zone.points)

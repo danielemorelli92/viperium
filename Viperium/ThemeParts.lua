@@ -30,9 +30,7 @@ end
 function Theme.chip(parent, style, text)
     local chip = CreateFrame("Frame", nil, parent)
     chip:SetHeight(sizes.chip)
-    chip.fill = Theme.rectangle(chip, colors.content)
-    chip.fill:SetAllPoints()
-    chip.edges = Theme.outline(chip, colors.gold)
+    chip.fill, chip.edges = Theme.roundBox(chip, colors.content, colors.gold, sizes.chip)
     chip.label = Theme.text(chip, "chip")
     chip.label:SetPoint("CENTER")
     chip.label:SetWordWrap(false)
@@ -46,7 +44,8 @@ function Theme.badge(parent, color)
     badge:SetSize(20, 20)
     badge.fill = Theme.rectangle(badge, color or colors.badge, "ARTWORK")
     badge.fill:SetAllPoints()
-    badge.edges = Theme.outline(badge, colors.goldTitle, 1, 0, "OVERLAY")
+    Theme.roundFill(badge.fill)
+    badge.edges = Theme.roundLine(badge, colors.goldTitle, nil, "OVERLAY")
     badge.label = Theme.text(badge, "badge", { 1, 1, 1, 1 })
     badge.label:SetPoint("CENTER", 0, 0)
     badge:Hide()
@@ -149,12 +148,15 @@ function Theme.tableRow(parent, onClick)
     row:SetHeight(sizes.row)
     row.lip:Hide()
     row.edge:SetColorTexture(unpack(colors.divider))
+    -- The shape first: a color given before it would be lost.
+    Theme.shape(row.fill, "straight")
     row.fill:SetColorTexture(0, 0, 0, 0)
     row.mark = Theme.rectangle(row, colors.selectedEdge, "ARTWORK")
     row.mark:SetPoint("TOPLEFT")
     row.mark:SetPoint("BOTTOMLEFT")
     row.mark:SetWidth(2)
     row.mark:Hide()
+    Theme.shape(row.hover, "right")
     return row
 end
 
@@ -170,6 +172,10 @@ function Theme.selectRow(row, selected)
     row.fill:SetColorTexture(
         unpack(selected and colors.selected or row.striped and colors.stripe or { 0, 0, 0, 0 })
     )
+    -- Straight where the mark is, rounded on the right, without the line that
+    -- would stick out under the corner.
+    Theme.shape(row.fill, selected and "right" or "straight")
+    row.edge:SetShown(not selected)
     row.mark:SetShown(selected)
 end
 
@@ -216,14 +222,15 @@ end
 function Theme.slot(parent, size)
     local slot = CreateFrame("Button", nil, parent)
     slot:SetSize(size, size)
-    Theme.rectangle(slot, hex("#0E1411")):SetAllPoints()
-    slot.edges = Theme.outline(slot, hex("#9FAD9C", 0.55))
+    -- The line goes over the picture and hides its straight corners.
+    slot.edges = select(2, Theme.roundBox(slot, hex("#0E1411"), hex("#9FAD9C", 0.55), size, "OVERLAY"))
     return slot
 end
 
 function Theme.itemSlot(parent, size)
     local slot = Theme.slot(parent, size)
-    addon.Widgets.itemIcon(slot, size - 2, 1)
+    local inset = Theme.pictureInset(size)
+    addon.Widgets.itemIcon(slot, size - 2 * inset, inset)
     return slot
 end
 
@@ -298,9 +305,16 @@ end
 -- A thin progress bar: dark track, colored fill sized by the caller's width.
 function Theme.progress(parent, height, color)
     local bar = CreateFrame("Frame", nil, parent)
-    bar:SetHeight(height or 6)
-    Theme.rectangle(bar, hex("#0E1411")):SetAllPoints()
-    Theme.outline(bar, colors.dividerStrong)
+    height = height or 6
+    bar:SetHeight(height)
+    if height < 6 then
+        -- Too low for two corners.
+        Theme.rectangle(bar, hex("#0E1411")):SetAllPoints()
+        Theme.outline(bar, colors.dividerStrong)
+    else
+        -- The line goes over the fill and hides its straight corners.
+        Theme.roundBox(bar, hex("#0E1411"), colors.dividerStrong, height, "OVERLAY")
+    end
     bar.fill = Theme.rectangle(bar, color or colors.gold, "ARTWORK")
     bar.fill:SetPoint("TOPLEFT", 1, -1)
     bar.fill:SetPoint("BOTTOMLEFT", 1, 1)

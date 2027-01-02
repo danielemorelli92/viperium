@@ -9,12 +9,12 @@ L.equipmentSlots = {
     NeckSlot = "{Collo|Neck}",
     ShoulderSlot = "{Spalle|Shoulders}",
     BackSlot = "{Schiena|Back}",
-    ChestSlot = "{Torace|Chest}",
+    ChestSlot = "{Torso|Chest}",
     ShirtSlot = "{Camicia|Shirt}",
     TabardSlot = "{Insegna|Tabard}",
     WristSlot = "{Polsi|Wrist}",
     HandsSlot = "{Mani|Hands}",
-    WaistSlot = "{Vita|Waist}",
+    WaistSlot = "{Fianchi|Waist}",
     LegsSlot = "{Gambe|Legs}",
     FeetSlot = "{Piedi|Feet}",
     Finger0Slot = "{Anello 1|Ring 1}",
@@ -30,7 +30,7 @@ L.equipmentReady = { "1 da indossare subito", "%d da indossare subito" }
 L.equipmentMuch = { "1 migliorabile di molto", "%d migliorabili di molto" }
 L.equipmentLittle = { "1 migliorabile di poco", "%d migliorabili di poco" }
 L.equipmentFine = { "1 già ottimo", "%d già ottimi" }
-L.equipmentLists = "Altri elenchi"
+L.equipmentLists = "Tutte le migliorie"
 L.equipmentListsHint =
     "Tutte le migliorie in un elenco, gli oggetti offerti in gilda e quelli degli artigiani."
 L.equipmentShort = {
@@ -89,6 +89,23 @@ L.equipmentOffers = "Lo offre %s"
 -- By the list the piece is in: before the raids, with them or in both.
 L.bisChip = { pre = "Bis pre-raid", raid = "Bis dei raid", both = "Bis" }
 L.bisShort = { pre = "Bis pre-raid", raid = "Bis raid", both = "Bis" }
+-- The rows on an item of the game.
+L.gainRows = {
+    you = "Per te",
+    less = "il tuo è meglio",
+    lists = { pre = "pre-raid", raid = "raid", both = "pre-raid e raid" },
+    preference = "Migliorie nel riquadro degli oggetti",
+    preferenceHint = "Dice se un pezzo è meglio del tuo e, dal livello 56, se è nel tuo Percorso BIS",
+}
+-- Who in the guild makes an item of the game.
+L.makersRow = {
+    one = "Lo fa",
+    many = "Lo fanno",
+    you = "tu",
+    more = { "%s e un altro", "%s e altri %d" },
+    preference = "Chi può farlo nel riquadro degli oggetti",
+    preferenceHint = "Dice chi in gilda sa fare un oggetto, in verde chi è online",
+}
 L.bisHint = {
     pre = "Il pezzo migliore di questo posto prima dei raid, per la tua build e secondo le guide pubblicate.",
     raid = "Il pezzo migliore di questo posto con i raid aperti (Onyxia's Lair, Hyjal Summit e The Barrow Deeps), per la tua build e secondo le guide pubblicate.",
@@ -108,6 +125,7 @@ L.equipmentStrongerKeeps =
 L.equipmentTwoHands = "La tua arma è a due mani: questo posto resta vuoto."
 L.equipmentReading = "Sto ancora leggendo gli oggetti per questo posto."
 L.equipmentEmptyText = "Non ho trovato oggetti adatti a questo posto."
+L.equipmentLaterText = "Al tuo livello quasi nulla va in questo posto: i primi pezzi arrivano con i Dungeon."
 L.equipmentDungeons = "Dungeon con più pezzi per te"
 L.equipmentDungeonsHint = "un solo dungeon, più miglioramenti"
 L.equipmentPieces = "%d pezzi per te"
@@ -129,16 +147,16 @@ L.upgradeChoosePvp = "Contro altri giocatori"
 L.upgradePvpBuild = "%s · PvP"
 L.upgradeChooseRole = "Oppure un ruolo generico"
 L.upgradeManualModelNames = {
-    feralBear = "{Orso|Bear} · difesa",
-    feralCat = "{Gatto|Cat} · danni",
+    feralBear = "{Orso|Bear} · Tank",
+    feralCat = "{Gatto|Cat} · DPS",
     retribution = "{Castigo|Retribution}",
     warriorArms = "{Armi|Arms}",
     warriorFury = "{Furia|Fury}",
     warriorProtection = "{Protezione|Protection}",
     paladinHoly = "{Sacro|Holy}",
     paladinProtection = "{Protezione|Protection}",
-    hunterBeast = "{Bestie|Beast Mastery}",
-    hunterMarksman = "{Precisione|Marksmanship}",
+    hunterBeast = "{Affinità Animale|Beast Mastery}",
+    hunterMarksman = "{Precisione di Tiro|Marksmanship}",
     hunterMelee = "Mischia",
     hunterSurvival = "{Sopravvivenza|Survival}",
     rogueAssassination = "{Assassinio|Assassination}",
@@ -157,7 +175,7 @@ L.upgradeManualModelNames = {
     warlockDemonology = "{Demonologia|Demonology}",
     warlockDestruction = "{Distruzione|Destruction}",
     druidBalance = "{Equilibrio|Balance}",
-    druidRestoration = "Guaritore",
+    druidRestoration = "Healer",
     pvpCat = "{Gatto|Cat} · PvP",
     pvpCarrier = "Portabandiera · PvP",
 }
@@ -167,7 +185,6 @@ L.upgradeDetailForChosen = "per la build scelta"
 L.upgradeDetailOfGear = "su tutto l’equipaggiamento"
 L.upgradeDetailEquivalent = "come %s %s"
 L.upgradeDetailHow = "Come ottenerlo"
-L.upgradeDetailBack = "Torna alle migliorie"
 L.upgradeDetailOpenRoute = "Apri fonte"
 L.upgradeDetailUnknown = "Altra fonte"
 L.upgradePilotSources = "Fonte: %s"
@@ -221,19 +238,19 @@ L.upgradeOffhandCovered = "Occupata dall’arma a due mani"
 L.upgradeModes = {
     auto = "Ruolo automatico",
     TANK = "Tank",
-    HEALER = "Guaritore",
-    physical = "Danni fisici",
-    caster = "Danni magici",
+    HEALER = "Healer",
+    physical = "DPS fisico",
+    caster = "DPS magico",
     feralBear = "{Ferale|Feral} · {Orso|Bear} (Tank)",
-    feralCat = "{Ferale|Feral} · {Felino|Cat} (danni)",
+    feralCat = "{Ferale|Feral} · {Felino|Cat} (DPS)",
     retribution = "{Paladino|Paladin} · {Castigo|Retribution}",
     warriorArms = "{Guerriero|Warrior} · {Armi|Arms}",
     warriorFury = "{Guerriero|Warrior} · {Furia|Fury}",
     warriorProtection = "{Guerriero|Warrior} · {Protezione|Protection}",
     paladinHoly = "{Paladino|Paladin} · {Sacro|Holy}",
     paladinProtection = "{Paladino|Paladin} · {Protezione|Protection}",
-    hunterBeast = "{Cacciatore|Hunter} · {Bestie|Beast Mastery}",
-    hunterMarksman = "{Cacciatore|Hunter} · {Precisione|Marksmanship}",
+    hunterBeast = "{Cacciatore|Hunter} · {Affinità Animale|Beast Mastery}",
+    hunterMarksman = "{Cacciatore|Hunter} · {Precisione di Tiro|Marksmanship}",
     hunterMelee = "{Cacciatore|Hunter} · {Sopravvivenza|Survival} · mischia",
     hunterSurvival = "{Cacciatore|Hunter} · {Sopravvivenza|Survival}",
     rogueAssassination = "{Ladro|Rogue} · {Assassinio|Assassination}",
@@ -322,12 +339,12 @@ L.upgradeEqual = "Punteggio equivalente"
 L.upgradeSpeed = "Velocità arma: %s s · attuale %s"
 L.upgradeStat = "%s: %s (%s punti)"
 L.upgradeCapLine = "%s: %s%% ora, %s%% con l’oggetto (contro i boss basta %s%%)"
-L.upgradeCapStats = { hit = "{Probabilità di colpire|Hit Chance}", expertise = "{Perizia|Expertise}" }
+L.upgradeCapStats = { hit = "{Impatto|Hit Chance}", expertise = "{Perizia|Expertise}" }
 L.upgradeRatingStats = {
     dodge = "{Schivata|Dodge}",
-    hit = "{Probabilità di colpire|Hit Chance}",
+    hit = "{Impatto|Hit Chance}",
     crit = "{Probabilità di critico|Crit Chance}",
-    haste = "{Rapidità|Haste}",
+    haste = "{Celerità|Haste}",
 }
 L.upgradeRecipientLevel = "livello medio degli slot sostituiti %.2f"
 L.upgradeRecipientRelative = "beneficio confrontabile"
@@ -344,11 +361,18 @@ L.upgradeStats = {
     spellPower = "{Potenza magica|Spell Power}",
     spellDamage = "{Danni magici|Spell Damage}",
     holyDamage = "{Danni sacri|Holy Damage}",
+    fireDamage = "{Danni da fuoco|Fire Damage}",
+    natureDamage = "{Danni da natura|Nature Damage}",
+    frostDamage = "{Danni da gelo|Frost Damage}",
+    shadowDamage = "{Danni da ombra|Shadow Damage}",
+    arcaneDamage = "{Danni arcani|Arcane Damage}",
+    spellPiercing = "{Penetrazione magica|Spell Piercing}",
+    physicalDamage = "{Danni fisici|Physical Damage}",
     healing = "{Cure|Healing}",
     crit = "{Critico|Crit}",
-    hit = "{Indice di precisione|Hit Rating}",
+    hit = "{Indice d’impatto|Hit Rating}",
     expertise = "{Perizia|Expertise}",
-    haste = "{Rapidità|Haste}",
+    haste = "{Celerità|Haste}",
     defense = "{Difesa|Defense}",
     dodge = "{Schivata|Dodge}",
     parry = "{Parata|Parry}",
@@ -358,11 +382,11 @@ L.upgradeStats = {
     armor = "{Armatura|Armor}",
     weaponDps = "{Danni al secondo dell’arma|Weapon DPS}",
     weaponHit = "Danno medio per colpo dell’arma",
-    weaponTalent = "Talento per questo tipo di arma",
+    weaponTalent = "Talento per quest’arma",
     attackSpeed = "{Velocità d’attacco|Attack Speed}",
-    spellHit = "{Precisione degli incantesimi|Spell Hit}",
+    spellHit = "{Impatto degli incantesimi|Spell Hit}",
     spellCrit = "{Critico degli incantesimi|Spell Crit}",
-    rangedHit = "{Precisione a distanza|Ranged Hit}",
+    rangedHit = "{Impatto a distanza|Ranged Hit}",
     rangedCrit = "{Critico a distanza|Ranged Crit}",
     physicalCrit = "{Critico in mischia e a distanza|Melee e Ranged Crit}",
     meleePower = "Danni aggiunti in mischia",
@@ -371,8 +395,8 @@ L.upgradeStats = {
     survival = "Danni evitati e cure su di te",
     healerMana = "Mana per le cure",
     tankPower = "Colpi da Tank",
-    feralHit = "{Precisione in forma ferina|Feral Hit}",
-    offhandHit = "{Precisione della mano secondaria|Off Hand Hit}",
+    feralHit = "{Impatto in forma ferina|Feral Hit}",
+    offhandHit = "{Impatto della mano secondaria|Off Hand Hit}",
     petAttack = "Danni del tuo famiglio",
     petSpell = "Danni del tuo famiglio",
     strike = "Danni diretti dell’oggetto",
@@ -412,10 +436,10 @@ L.upgradeGroupMany = "%d migliorie"
 L.upgradeDetailTitle = "Dettaglio"
 L.upgradeDetailPick = "Seleziona un oggetto della lista."
 L.upgradeDetailClose = "Chiudi"
-L.upgradeRoleShort = { TANK = "Tank", HEALER = "Guaritore", physical = "Fisico", caster = "Magico" }
+L.upgradeRoleShort = { TANK = "Tank", HEALER = "Healer", physical = "Fisico", caster = "Magico" }
 L.upgradeRoleDruid = {
     TANK = "{Orso|Bear}",
-    HEALER = "Guaritore",
+    HEALER = "Healer",
     physical = "{Gatto|Cat}",
     caster = "{Equilibrio|Balance}",
 }
@@ -444,7 +468,7 @@ L.upgradeProbeStats = {
     attackPowerVsDragonkin = "{Potenza d’attacco contro dragoidi|Attack Power vs Dragonkin}",
     attackPowerVsElemental = "{Potenza d’attacco contro elementali|Attack Power vs Elemental}",
     attackPowerVsGiant = "{Potenza d’attacco contro giganti|Attack Power vs Giant}",
-    attackPowerVsMechanical = "{Potenza d’attacco contro meccanici|Attack Power vs Mechanical}",
+    attackPowerVsMechanical = "{Potenza d’attacco contro le unità meccaniche|Attack Power vs Mechanical}",
     attackPowerVsUndead = "{Potenza d’attacco contro non morti|Attack Power vs Undead}",
 }
 L.upgradeProbeRatingStats = {
@@ -520,10 +544,12 @@ L.itemGuideBrief = "In breve"
 L.itemGuideOwned = "Ce l'hai: ti resta da indossarlo."
 L.itemGuideWorn = "Lo indossi già."
 L.itemGuideKinds = {
-    dungeon = "Un dungeon si fa in cinque: un Tank, un Guaritore e tre per i danni. Di solito porta via una serata. Se il pezzo non esce, il dungeon si può rifare.",
+    dungeon = "Un dungeon si fa in cinque: un Tank, un Healer e tre DPS. Di solito porta via una serata. Se il pezzo non esce, il dungeon si può rifare.",
     quest = "La ricompensa di una missione è sicura: alla consegna scegli questo pezzo tra quelli proposti.",
     reputation = "Il mercante della fazione lo vende solo a chi ha il grado richiesto. La reputazione sale con le missioni, contro i nemici della fazione o nei suoi campi di battaglia: la guida della fazione dice dove conviene.",
     vendor = "Questo pezzo si compra da un mercante: servono solo le monete e il viaggio.",
+    chain = "È la ricompensa di una lunga catena di missioni. Ogni parte prende un pezzo del primo set e in cambio ti fa scegliere la versione per la tua build. Mokvar vende le altre versioni solo a catena finita.",
+    reals = "Pix Xizzix non accetta monete, solo Tarnished Undermine Real. Ne puoi tenere al massimo 165: spendili prima di riempire la scorta.",
     unpriced = "Questo pezzo lo ha un mercante: parlaci per vedere il prezzo. Può chiedere monete, altri oggetti o una missione già finita.",
     world = "Il bottino dei nemici del mondo dipende dalla fortuna. Se il pezzo è in vendita all'asta, spesso si fa prima a comprarlo.",
     recipe = "Lo crea chi ha la professione giusta. Di solito chi ordina porta i materiali e l'artigiano mette la ricetta.",
@@ -532,6 +558,7 @@ L.itemGuideKinds = {
     guild = "Un gildano ce l'ha e lo offre. Scrivigli per accordarvi sulla consegna.",
 }
 L.itemStepLevel = "Raggiungi il livello %d"
+L.itemStepLevelWear = "Raggiungi il livello %d per indossarlo"
 L.itemStepLevelNow = "Sei al livello %d"
 L.itemStepLevels = "Livelli %d-%d"
 L.itemStepAccess = "Sblocca l'accesso a %s"
@@ -541,6 +568,7 @@ L.itemStepRaid = "Partecipa a un raid a %s"
 L.itemStepDungeonOpen = "Prepara il dungeon"
 L.itemStepDefeat = "Sconfiggi %s"
 L.itemStepOpen = "Cerca %s"
+L.itemStepTrash = "Sconfiggi i nemici comuni"
 L.itemStepChance = "Lo lascia circa 1 volta su %d. Se non esce, si può riprovare."
 L.itemStepAlways = "Lo lascia quasi sempre."
 L.itemStepRetry = "Se non esce, si può riprovare."
@@ -548,11 +576,24 @@ L.itemStepPercent = "probabilità: %s"
 L.itemStepBuy = "Compralo da %s"
 L.itemStepStanding = "Arriva a %s con %s"
 L.itemStepReputation = "Guida della reputazione"
-L.itemStepBefore = "Completa le %d missioni che vengono prima"
-L.itemStepBeforeOne = "Completa la missione che viene prima"
-L.itemStepFirst = "La prossima è %s"
+L.questUnnamed = "una missione"
+L.itemStepPassed = "%d missioni già fatte"
+L.itemStepPassedNote = "Fatte"
+L.itemStepTaken = "Presa"
+L.itemStepMore = "Poi altre %d missioni"
+L.itemStepNames = "%s e altre %d"
+-- The map button of a quest says what the place is for (QuestLead).
+L.questLeadMap = {
+    offer = "Mostra dove si prende",
+    active = "Mostra dove si fa",
+    ready = "Mostra dove si consegna",
+}
+L.itemStepSeller = "Mostra il mercante"
+L.itemStepSells = "Vende %s"
 L.itemStepTake = "Prendi la missione %s"
 L.itemStepFinish = "Completa %s"
+L.itemStepWhere = "Dove: %s"
+L.itemStepWhole = "La dà e la riprende %s"
 L.itemStepReward = "Alla consegna scegli questo pezzo come ricompensa."
 L.itemStepRank = "Raggiungi il grado JcJ %d"
 L.itemStepHonor = "Raccogli %s Onore"
@@ -579,6 +620,73 @@ L.itemStepWriteAction = "Contatta"
 L.itemStepHave = "Procurati l'oggetto"
 L.itemStepInBank = "È nella tua banca"
 L.itemStepWear = "Indossalo"
+-- What a merchant or a quest asks for besides money (PieceCosts).
+L.itemStepPoints = "ti mancano %s punti"
+L.itemStepRaise = "Per salire adesso: %s"
+L.itemStepFirstSet = "Procurati %s"
+L.itemStepFirstSetPiece = "il pezzo del primo set"
+L.itemStepChain = "Vai avanti con la catena: %s"
+L.itemStepChainAt = "Missione %d di %d"
+L.itemStepHandIn = "Consegna %s"
+L.itemStepChainChoose = "Dai il pezzo del primo set e scegli questo"
+L.itemStepChainDone = "La catena di Mokvar è finita"
+L.itemStepChainEnd = "Finisci la catena di Mokvar"
+L.itemStepChainOther = "Alla consegna hai già scelto un’altra versione: questa si compra alla fine"
+L.itemStepReals = "Raccogli %d Tarnished Undermine Real"
+L.itemStepRealsQuest = "Prima di questa missione i Real raccolti potrebbero non contare"
+L.itemStepRealsLeft = "Ne hai %d, te ne mancano %d"
+L.itemStepRealsWhere = "Uno al giorno da quasi ogni boss. Un giro intero: %s"
+L.itemStepGet = "Procurati %s"
+L.itemStepRaidToken = "Lo lascia %s. Se non esce, si può riprovare."
+L.itemStepFair = "Aspetta la {Fiera di Lunacupa|Darkmoon Faire}"
+L.itemStepFairOpen = "È aperta adesso"
+L.itemStepFairClosed = "Si consegna solo mentre è aperta: guarda in Eventi quando torna"
+L.pieceReals = "%d Real"
+L.pieceRealsHave = "Ne hai %d"
+L.pieceChain = "Catena di Mokvar, parte %d di %d"
+L.pieceChainAt = "Missione %d di %d: %s"
+L.pieceChainOver = "Catena finita"
+L.pieceRaidGiver = "di Loren Ravenlock, a Mount Hyjal"
+L.pieceNotes = {
+    tribute = "Nella cassa del tributo dopo King Gordok, lasciando vive tutte le guardie",
+    book = "Lo lasciano i boss e i libri impolverati di Dire Maul, e si vende all'asta",
+    deck = "Si compone con l'asso e le carte dal 2 all'8, da boss e nemici o all'asta",
+    tickets = "Si ricevono con le consegne alla fiera: servono 60 consegne da 20 biglietti",
+    dreams = "Una missione della catena si fa dentro Stratholme",
+    korrak = "Si fa dentro Alterac Valley",
+}
+-- What each quest of the chain wants, in the order of PieceCostData.chain.
+L.pieceChainNeeds = {
+    "15 Silithus Venom Sample, 20 monete d'oro e i polsi del primo set",
+    "Porta il contenitore a Mux Manascrambler, a Gadgetzan",
+    "1 Delicate Arcanite Converter, 4 Greater Eternal Essence, 10 Stonescale Oil, 25 Volcanic Ash e 40 monete d'oro",
+    "12 ectoplasmi a Silithus, 12 a Winterspring e 12 nelle Eastern Plaguelands",
+    "Sconfiggi Magma Lord Bokk nelle Burning Steppes",
+    "Compra la Fel Elemental Rod da Vi'el, a Winterspring: 40 monete d'oro",
+    "Torna a Orgrimmar",
+    "Cintura e guanti del primo set",
+    "Trova Anthion Harmon davanti a Stratholme con l'Extra-Dimensional Ghost Revealer",
+    "Salva Ysida a Stratholme: Baron Rivendare va sconfitto entro 45 minuti",
+    "Porta il medaglione di Ysida ad Anthion",
+    "3 Dark Iron Bar, 20 Enchanted Leather, 3 Mooncloth e 4 Cured Rugged Hide",
+    "Parla con Falrin Treeshaper nella biblioteca di Dire Maul",
+    "25 Ogre Warbeads dagli ogre di Dire Maul o Blackrock Spire",
+    "1 Jeering Spectre's Essence da Dire Maul West, 4 Dark Rune e 8 Large Brilliant Shard",
+    "Sfida Theldren nell'arena di Blackrock Depths",
+    "Stivali, gambali e spalle del primo set",
+    "Trova Bodley davanti a Blackrock Spire",
+    "Tre braci da Lord Incendius, Pyroguard Emberseer ed Executor Asharell, più l'Hallowed Brazier: 120 monete d'oro, con Argent Dawn Honored",
+    "I componenti che chiede Bodley",
+    "Evoca il boss che ti indica Bodley e prendi la metà sinistra dell'amuleto",
+    "20 Bloodkelp dai naga di Alcaz Island",
+    "I nuovi componenti che chiede Bodley",
+    "Evoca il secondo boss e prendi la metà destra dell'amuleto",
+    "40 Blackrock Bracer e 1 Flask of Supreme Power",
+    "Sconfiggi Lord Valthalak a Upper Blackrock Spire",
+    "Torna da Bodley",
+    "Torna da Mokvar, a Orgrimmar",
+    "Elmo e corazza del primo set",
+}
 
 -- "Come ottenerlo" of a piece (ItemSources).
 L.worldGearProfessions = {
@@ -606,7 +714,6 @@ L.howTo = {
     questLevel = "Livello minimo",
     questFirst = "Prima",
     questStart = "Parti da",
-    questGiver = "Chi la dà",
     questState = "Situazione",
     reputation = "Reputazione",
     needs = "Serve",
@@ -628,7 +735,6 @@ L.howToCreatureLevel = "livello %s"
 L.howToPriceUnseen = "Lo vedi quando parli con il mercante"
 L.howToAuctionPrice = "circa %s"
 L.howToAuctionSearch = "Si vende: cercalo all'asta"
-L.howToQuestActive = "Ce l'hai già nel diario"
 L.howToQuestBefore = "%d missioni da completare"
 L.howToQuestBeforeOne = "1 missione da completare"
 L.howToStandingNow = "Ora sei %s"
@@ -701,35 +807,34 @@ L.rewardDarkmoonCountUnknown = "Apri le borse per contare i biglietti premio."
 L.rewardDarkmoonCount = "Biglietti premio nelle borse: %d / %d."
 L.rewardDarkmoonShort = "Mancanti: %d."
 L.rewardDarkspearUnknown =
-    "Darkspear Raiders: serve {Esaltato|Exalted}. Apri la scheda Reputazione del personaggio per leggere il grado."
-L.rewardDarkspearRankMissing = "Darkspear Raiders: manca il grado {Esaltato|Exalted}."
-L.rewardDarkspearRankMet = "Darkspear Raiders: grado {Esaltato|Exalted} raggiunto."
+    "Darkspear Raiders: serve {Osannato|Exalted}. Apri la scheda Reputazione del personaggio per leggere il grado."
+L.rewardDarkspearRankMissing = "Darkspear Raiders: manca il grado {Osannato|Exalted}."
+L.rewardDarkspearRankMet = "Darkspear Raiders: grado {Osannato|Exalted} raggiunto."
 L.rewardDarkspearObservedVendor = "Lo vende un mercante dell’{Orda|Horde} in The Barrens."
 L.rewardEverlookUnknown =
-    "Everlook: serve {Amichevole|Friendly}. Apri la scheda Reputazione del personaggio per leggere il grado."
-L.rewardEverlookRankMissing = "Everlook: manca il grado {Amichevole|Friendly}."
+    "Everlook: serve {Alleato|Friendly}. Apri la scheda Reputazione del personaggio per leggere il grado."
+L.rewardEverlookRankMissing = "Everlook: manca il grado {Alleato|Friendly}."
 L.rewardEverlookRankMet = "Everlook: grado raggiunto."
 L.rewardEverlookObservedOffer = "Winterspring · costa 5 oro 84 argento 16 rame (scorte limitate)."
 L.rewardBlacksmithing = "{Forgiatura|Blacksmithing}"
 L.rewardCraftMissing =
-    "Nelle borse mancano: {Barra d’acciaio|Steel Bar} ×%d, {Pietra di molatura solida|Solid Grinding Stone} ×%d."
+    "Nelle borse mancano: {Lingotto d’Acciaio|Steel Bar} ×%d, {Pietra da Molatura Solida|Solid Grinding Stone} ×%d."
 L.rewardCraftRequirementsUnknown = "Materiali in borsa; controlla gli altri requisiti nella professione."
 L.rewardDungeonBossDrop = "Lo lascia un boss del dungeon, non sempre."
 L.rewardMissingExternalEvidence = "Su questa ricompensa non abbiamo ancora dati certi."
 
--- Obiettivi: readiness for the raids.
-L.goalsKicker = "Obiettivo della gilda"
-L.goalsKickerNone = "Raid"
+-- Raid di gilda: readiness for the raids.
+L.goalsKicker = "Prossimo raid"
+L.goalsKickerNone = "Raid di gilda"
 L.goalsNoDate = "Nessuna uscita in calendario"
-L.goalsWhen = "%s · squadra di %d, la guida %s"
+L.goalsWhen = "%s · raid da %d, lo guida %s"
 L.goalsGuide = "Guida del raid"
 L.goalsEvent = "Vedi l’evento"
-L.goalsPlan = "Crea la squadra"
+L.goalsPlan = "Metti in calendario"
 L.goalsSquad = "Squadra"
 L.goalsAverage = "In media %d%% del bis pre-raid"
 L.goalsRead = "Profili letti: %d su %d"
 L.goalsPercent = "%d%% del bis pre-raid"
-L.goalsBuild = "%s · %d%% pre-raid"
 L.goalsShare = "%d%%"
 L.goalsSlots = {
     Finger0Slot = "{Anelli|Rings}",
@@ -738,51 +843,93 @@ L.goalsSlots = {
     Trinket1Slot = "{Monili|Trinkets}",
     MainHandSlot = "{Arma|Weapon}",
 }
-L.goalsAll = "Vai a Equipaggiamento"
-L.goalsCounts = { raid = "Bis raid", pre = "Bis pre-raid", missing = "da trovare" }
-L.goalsNoRaid = "Senza raid"
-L.goalsNoRaidDone = "Hai già tutto"
 L.goalsNow = "Ora"
-L.goalsNextStep = "Prossimo passo"
 L.goalsEmpty = "Posto vuoto"
-L.goalsGo = "Portami qui"
-L.goalsHeld = { worn = "Lo indossi già", bags = "Ce l’hai in borsa", bank = "Ce l’hai in banca" }
-L.goalsAtLevel = "%s · livello 60"
-L.goalsPlaces = { frostwolf = "Frostwolf Clan, grado {Esaltato|Exalted}" }
+L.goalsPlaces = { frostwolf = "Frostwolf Clan, grado {Osannato|Exalted}" }
 L.goalsOwnState = {
-    reading = "Sto confrontando i tuoi pezzi con il bis pre-raid.",
-    level = "Il confronto con il bis pre-raid parte dal livello 60. Fino ad allora segui Equipaggiamento.",
+    reading = "Sto confrontando i tuoi pezzi con il pre-raid BIS.",
+    level = "Assegna i talenti: il percorso dipende dalla build. Fino al livello 60 i consigli migliori sono in Equipaggiamento.",
     profile = "Sto leggendo cosa indossi.",
-    build = "Assegna i talenti: il bis pre-raid dipende dalla build.",
+    build = "Assegna i talenti: il percorso dipende dalla build.",
 }
 L.goalsTotal = "Dove si può migliorare di più"
 L.goalsOf = "%d su %d"
 L.goalsLack = "manca a %d su %d"
-L.goalsMissing = "Chi manca"
 L.goalsSeatsOne = "ne manca 1"
 L.goalsSeatsMissing = "ne mancano %d"
 L.goalsSeatsFull = "al completo"
 L.goalsShared =
-    "Il confronto usa i pezzi già visibili nei profili della gilda. Il dettaglio per nome lo vedono gli ufficiali."
-L.goalsNoSquad = "La squadra nasce quando un ufficiale mette il raid in calendario. Intanto puoi prepararti."
-L.goalsNoSquadOfficer =
-    "Crea la squadra: metti il raid in calendario e chi si iscrive ne fa parte. Qui vedrai quanto manca al bis pre-raid."
+    "Contano i pezzi addosso, in borsa e in banca; di chi ha una versione precedente, solo quelli addosso. Il dettaglio per nome lo vedono gli ufficiali."
 L.goalsNext = "%s: %s"
 L.goalsDetails = "Dettaglio della squadra"
 L.goalsDetailsHint = "visibile solo agli ufficiali"
 L.goalsImproves = "Da migliorare: %s"
 L.goalsMemberDone = "Ha già il bis pre-raid"
+L.goalsMemberNear = "Mancano solo piccoli miglioramenti"
 L.goalsMemberState = {
     reading = "Confronto in corso",
     level = "Non è ancora al livello 60",
     profile = "Profilo non ancora ricevuto: arriva quando entra con Viperium",
     build = "Talenti non ancora ricevuti: arrivano quando entra con Viperium",
 }
+-- Who is ready for a raid of ten (RaidReady).
+L.raidPrepared = {
+    count = "Pronti: %d su %d",
+    unknown = "non noti: %d",
+    ready = "Pronto",
+    lacks = "Manca: %s",
+    untold = "Non noto: %s",
+    parts = { level = "livello 60", access = "accesso", gear = "equipaggiamento" },
+    about = "È pronto chi è al livello 60, ha l’accesso al raid e un equipaggiamento sufficiente per la sua build.",
+}
+L.goalsNone = "Nessun raid in calendario"
 L.goalsOthers = "Altri obiettivi"
 L.goalsLevel = "%d membri al livello %d"
 L.goalsLevelCount = "Adesso %d su %d"
 L.goalsCraft = "%s a 300"
 L.goalsCraftCount = "%s è a %d"
+
+-- Who can enter the next raid: GoalsEntry.lua.
+L.raidEntry = {
+    title = "Chi può entrare %s",
+    ready = "%d nel roster al 60",
+    guests = "%d nel roster al 60 e %d da fuori",
+    no = { "uno non viene", "%d non vengono" },
+    silent = { "di uno non si sa ancora", "di %d non si sa ancora" },
+    free = { "può entrare", "possono entrare" },
+    freeBoth = "con l’accesso e la settimana libera",
+    freeItem = "con l’accesso",
+    freeWeek = "con la settimana libera",
+    lacks = "senza l’amuleto",
+    lacksInfo = "Drakefire Amulet ancora da prendere",
+    items = "con il Brooch",
+    itemsInfo = "ne basta uno, per i boss finali",
+    busy = { "già impegnato", "già impegnati" },
+    busyInfo = {
+        onyxiasLair = "Onyxia già uccisa con un altro gruppo",
+        other = "Raid già iniziato con un altro gruppo",
+    },
+    begun = { onyxiasLair = "già uccisa", other = "già iniziato" },
+    untilDay = "%s, fino a %s",
+    steps = { "amuleto: %d passo su %d", "amuleto: %d passi su %d" },
+    unknown = "accesso non noto",
+    shared = "L’accesso e la settimana si conoscono solo di chi usa Viperium.",
+}
+
+-- At the door of a raid with a group of others, in the week of the one of the guild.
+L.raidElsewhere = {
+    title = "%s c’è con la gilda",
+    text = "Se uccidi un boss con questo gruppo, %s non potrai entrare con noi.",
+    days = { "Manca 1 giorno", "Mancano %d giorni" },
+    answers = {
+        C = "sei tra chi viene",
+        R = "sei di riserva",
+        U = "hai risposto «Forse»",
+        none = "non hai ancora risposto",
+    },
+    done = "Ho capito",
+    see = "Vedi l’evento",
+}
 
 -- The probe labels join the stat tables the comparison views read.
 for key, label in pairs(L.upgradeProbeStats) do

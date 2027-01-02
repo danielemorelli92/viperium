@@ -173,7 +173,8 @@ function Adapter.supplyStop(current, projection, observed, choice, material, pre
             if inBags == nil then
                 return nil
             end
-            local row = { id = id, inBags = inBags, quantity = 0, total = 0 }
+            -- `now` is the part of the quantity for the current stage.
+            local row = { id = id, inBags = inBags, quantity = 0, now = 0, total = 0 }
             byItem[id], rows[#rows + 1] = row, row
         end
         return byItem[id]
@@ -184,7 +185,7 @@ function Adapter.supplyStop(current, projection, observed, choice, material, pre
             item.total = row.total
             for _, action in ipairs(row.actions) do
                 if action.kind == stop.kind and action.source == stop.source then
-                    item.quantity = action.quantity
+                    item.quantity, item.now = action.quantity, action.quantity
                 end
             end
         end

@@ -33,19 +33,24 @@ add("excavationWetlands", {
                 1316382,
                 "Dust Storm",
                 "range",
-                "Fa mancare i colpi a chi è vicino: guaritore e distanza lontani.",
+                "Fa mancare i colpi a chi è vicino: healer e distanza lontani.",
             },
             { 3604, "Tendon Rip", "watch", "Rallenta il tank." },
         },
         [260325] = {
-            "Il più difficile. Uccidi i due Thicket Hunter e conserva gli stordimenti per il finale.",
+            "Il più difficile. Uccidi prima tutti i raptor e conserva gli stordimenti per il finale.",
             "adds",
-            { 17230, "Infected Wound", "dispel", "Il tank riceve meno cure: togli la malattia." },
+            {
+                17230,
+                "Infected Wound",
+                "dispel",
+                "Il tank subisce più danni per 5 minuti: togli la malattia.",
+            },
             { 14100, "Terrifying Roar", "watch", "Combatti al margine del bosco, a zona libera." },
             { 1284435, "Enrage", "interrupt", "Stordiscilo più volte mentre è infuriato." },
         },
         [260326] = {
-            "Boss finale. Spinge e stordisce il tank di continuo.",
+            "Boss finale. Spinge e stordisce il tank, che può perdere la minaccia: DPS pronti a fermarsi.",
             "wall",
             {
                 8078,
@@ -67,7 +72,7 @@ add("excavationWetlands", {
 add("cityOfDalaran", {
     route = {
         "Parti dalle fogne, lato sud, e raggiungi il centro: Atrexis.",
-        "Nella stanza più a nord puoi evocare Lyn con il Tome of Dalaran.",
+        "Nella stanza più a est puoi evocare Lyn con il Tome of Dalaran.",
         "In fondo al canale a est sali in città: Arcane Anomaly a destra, Mana Devourer a ovest.",
         "In piazza Magus Fansy Goodbringer abbassa la barriera di Fel Ancient.",
         "Segui la strada a nord: Unstable Sentinel, poi Arcanic Enigma a est del pozzo.",
@@ -116,13 +121,18 @@ add("cityOfDalaran", {
         [246017] = {
             "Quando si carica, chi è vicino scappa.",
             "range",
-            { 1241329, "Malfunction", "move", "Esplode entro 25 metri: allontanati mentre lancia." },
+            {
+                1241329,
+                "Malfunction",
+                "move",
+                "Danni entro 25 metri per 6 secondi: allontanati mentre lancia, o stordiscilo.",
+            },
         },
         [246008] = {
             "Prosciuga il mana di tutti: è una corsa contro il tempo.",
             "simple",
             { 1240750, "Debilitate", "heal", "Danno e 200 mana in meno a tutti." },
-            { 1240738, "Drain Vitality", "heal", "Danno nel tempo sul tank." },
+            { 1240738, "Drain Vitality", "dispel", "Magia sul tank, danno per 10 secondi: toglila." },
             {
                 0,
                 "Nemici vicini",
@@ -135,7 +145,7 @@ add("cityOfDalaran", {
             "Uccidi i due Mana Phantom, poi il boss.",
             "adds",
             { 1240869, "Manamorph", "dispel", "Trasforma un compagno per 8 secondi: liberalo." },
-            { 1224125, "Silence", "range", "Zittisce vicino al boss: guaritore lontano." },
+            { 1224125, "Silence", "range", "Zittisce vicino al boss: healer lontano." },
             { 1304455, "Manaling", "kill", "Piccoli nemici: colpiscili insieme al boss." },
         },
         [247032] = {
@@ -149,7 +159,12 @@ add("cityOfDalaran", {
             "Boss finale. State larghi e lontani, poi colpite forte quando finisce il mana.",
             "spread",
             { 28450, "Arcane Explosion", "range", "Colpisce entro 20 metri: distanza massima." },
-            { 1241515, "Bounding Mana", "spread", "Rimbalza su un giocatore e chi ha vicino." },
+            {
+                1241515,
+                "Bounding Mana",
+                "spread",
+                "Zittisce per 6 secondi chi tocca: non state fra lui e il bersaglio.",
+            },
             { 1303598, "Mass Polymorph", "watch", "Trasforma il gruppo quando finisce il mana." },
             { 1303599, "Evocation", "watch", "Recupera il mana: è il momento di usare tutto." },
         },
@@ -268,7 +283,7 @@ add("razorfenKraul", {
                 0,
                 "Boar Spirit",
                 "kill",
-                "Uccidili subito, prima che arrivino al guaritore.",
+                "Uccidili subito, prima che arrivino all'healer.",
                 "Ability_Hunter_Pet_Boar",
             },
         },
@@ -283,7 +298,7 @@ add("razorfenKraul", {
             "Uccidi o blocca i due Spearhide, poi Ramtusk.",
             "adds",
             { 8259, "Whirling Barrage", "move", "Gli Spearhide girano: allontanati." },
-            { 15548, "Thunderclap", "heal", "Colpisce forte il tank: aiutate il guaritore." },
+            { 15548, "Thunderclap", "heal", "Colpisce forte il tank: aiutate l'healer." },
         },
         [4422] = {
             "Fa molti danni. Restate tutti vicini per evitare la carica.",
@@ -422,8 +437,8 @@ add("drownedCity", {
         [260243] = {
             "Due fasi: a vita zero torna intero e diventa un serpente.",
             "interrupt",
-            { 1283250, "Drench", "interrupt", "Prima fase: danno ad area da interrompere." },
-            { 1283233, "Deluge", "tank", "Prima fase: colpo pesante sul tank." },
+            { 1283250, "Drench", "tank", "Prima fase: colpo pesante sul tank." },
+            { 1283233, "Deluge", "interrupt", "Prima fase: danno a tutto il gruppo, da interrompere." },
             {
                 1283313,
                 "Poison Bolt Volley",
@@ -482,7 +497,7 @@ add("razorfenDowns", {
             { 12795, "Enrage", "tank", "A vita bassa colpisce più in fretta." },
         },
         [7354] = {
-            "Raro. Può controllare il tank o il guaritore.",
+            "Raro. Può controllare il tank o l'healer.",
             "interrupt",
             { 12039, "Heal", "interrupt", "Interrompi la cura per prima." },
             { 11659, "Shadow Bolt", "interrupt", "Poi i dardi d'ombra." },

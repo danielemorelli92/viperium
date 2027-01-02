@@ -11,11 +11,19 @@ local map, place = addon.DungeonPlans.map, addon.DungeonPlans.place
 
 -- The ways are in pixels of the floors, as the maps; `place` at the end turns them.
 
--- What is handed in to Lorekeeper Lydros, in the library between West and North.
+-- What is handed in to the scholars of the library between West and North, each with the books of three classes.
+local books = {
+    Kildrath = { 7498, 7499, 7500 },
+    Mykos = { 7501, 7502, 7503 },
+    Javon = { 7504, 7505, 7506 },
+    Lydros = { 7507 },
+}
 local function library(quests)
     quests[#quests + 1] = { 7481, "Skeletal Remains, accanto a Lydros nell'Athenaeum" }
-    for _, book in ipairs({ 7498, 7499, 7500, 7502, 7503, 7504, 7505, 7506 }) do
-        quests[#quests + 1] = { book, "porta il libro a Lydros, nell'Athenaeum", true }
+    for _, scholar in ipairs({ "Kildrath", "Mykos", "Javon", "Lydros" }) do
+        for _, book in ipairs(books[scholar]) do
+            quests[#quests + 1] = { book, "porta il libro a " .. scholar .. ", nell'Athenaeum", true }
+        end
     end
     return quests
 end
@@ -35,8 +43,8 @@ addon.DungeonWalkData.direMaulEast = {
         },
         {
             id = "jump",
-            name = "Salto",
-            about = "Giù dall'entrata: solo Hydrospawn, Zevrim e Alzzin. Senza chiave.",
+            name = "Dritti ad Alzzin",
+            about = "Salto giù dall'entrata: solo Hydrospawn, Zevrim e Alzzin. Senza la Crescent Key.",
             item = 18249,
             itemText = "Hai già la chiave",
             steps = { "jump", "below", "zevrim", "ironbark", "alzzin", "isalien" },
@@ -49,7 +57,10 @@ addon.DungeonWalkData.direMaulEast = {
             title = "Pusillin",
             level = "quarter",
             bosses = { { 14354, 2792, name = "Pusillin" } },
-            quests = { { 7441, "prendi il Book of Incantations da Pusillin" } },
+            quests = {
+                { 7441, "prendi il Book of Incantations da Pusillin" },
+                { 7581, "15 Satyr Blood dai satiri lungo la strada" },
+            },
             way = { "Parla con Pusillin e inseguilo" },
             path = {
                 {
@@ -88,6 +99,8 @@ addon.DungeonWalkData.direMaulEast = {
             bosses = { { 14327, 345, name = "Lethtendris" } },
             quests = { { 7489, "prendi Lethtendris's Web" } },
             way = { "Indietro, stanza laterale, poi la rampa" },
+            ramps = { { 438, 444, 438, 380, 20 } },
+            close = { { "stairs", 411, 412, text = "Rampa" } },
             path = {
                 {
                     738,
@@ -106,12 +119,12 @@ addon.DungeonWalkData.direMaulEast = {
                     176,
                     440,
                     212,
-                    452,
-                    290,
-                    452,
-                    450,
+                    388,
+                    250,
+                    388,
+                    456,
                     438,
-                    450,
+                    456,
                     438,
                     340,
                 },
@@ -133,6 +146,7 @@ addon.DungeonWalkData.direMaulEast = {
             id = "jump",
             title = "Il salto nella Conservatory",
             level = "quarter",
+            walk = true,
             bosses = { { "jump" } },
             way = { "Saltate giù dal bordo, a vita piena" },
             path = { { 68, 262, 72, 246, 120, 248, 150, 280, 200, 310 } },
@@ -186,6 +200,7 @@ addon.DungeonWalkData.direMaulEast = {
             title = "Old Ironbark",
             level = "pool",
             bosses = { { "ironbark" } },
+            says = { "As you wish...", "bashes the door in", "My strength wanes, mortal" },
             way = { "Salta nella vasca, porta a sud-ovest" },
             path = { { 572, 496, 546, 522, 530, 583, 530, 605, 490, 607, 440, 560, 426, 543 } },
             tip = "Parlate con Old Ironbark nella Conservatory: abbatte la porta verso Alzzin.",
@@ -243,6 +258,7 @@ addon.DungeonWalkData.direMaulEast = {
             during = { "alzzin" },
             bosses = { { 16097, name = "Isalien" } },
             way = { "Morto Alzzin, usa il Brazier lì" },
+            quests = { { 8967, "prendi il pezzo dell'amuleto" }, { 8990, "prendi il pezzo dell'amuleto" } },
         },
     },
     floors = { { "quarter", "Quartiere" }, { "pool", "Vasca" }, { "conservatory", "Alzzin" } },
@@ -265,7 +281,7 @@ addon.DungeonWalkData.direMaulWest = {
             level = "court",
             bosses = { { "pylon1" } },
             way = { "Nel giardino, davanti all'entrata" },
-            path = { { 934, 480, 934, 520, 880, 520, 850, 480, 820, 425, 732, 370 } },
+            path = { { 934, 480, 924, 500, 884, 480, 862, 416, 820, 392, 732, 364 } },
             tip = pylon,
         },
         {
@@ -273,6 +289,8 @@ addon.DungeonWalkData.direMaulWest = {
             title = "Tendris Warpwood",
             level = "court",
             bosses = { { 11489, 350, name = "Tendris Warpwood" } },
+            leaves = { "pylon1" },
+            quests = { { 97182, "poi mangime e bardatura allo spirito del cavallo", true } },
             way = { "A ovest, giù nella corte" },
             path = { { 690, 357, 560, 352, 356, 362 } },
             tip = "Prima uccidete tutti gli Ancient della corte: li chiama in aiuto.",
@@ -281,9 +299,10 @@ addon.DungeonWalkData.direMaulWest = {
             id = "portico",
             title = "La porta a nord",
             level = "court",
+            walk = true,
             bosses = { { "portico" } },
             way = { "Risali la scala, poi il portico a nord" },
-            path = { { 350, 354, 512, 348, 526, 325, 512, 304, 452, 243, 398, 238 } },
+            path = { { 350, 354, 470, 354, 486, 334, 480, 304, 460, 290, 460, 241, 398, 240 } },
             tip = "È dietro il pilastro in cima alla scala, sotto i balconi.",
         },
         {
@@ -309,28 +328,20 @@ addon.DungeonWalkData.direMaulWest = {
         },
         {
             id = "pylon2",
-            title = "Secondo pilone",
+            title = "I due piloni dei balconi",
             level = "balconies",
-            bosses = { { "pylon2" } },
-            way = { "Su per le rampe, poi il balcone nord" },
-            path = { { 238, 128, 212, 128, 208, 156, 405, 156 } },
-            tip = pylon,
-        },
-        {
-            id = "pylon3",
-            title = "Terzo pilone",
-            level = "balconies",
-            bosses = { { "pylon3" } },
-            way = { "Avanti in senso orario, balcone sud" },
-            path = { { 440, 156, 485, 162, 486, 540, 414, 552 } },
+            bosses = { { "pylon2" }, { "pylon3" } },
+            way = { "Su per le rampe, poi in senso orario" },
+            path = { { 238, 128, 212, 128, 208, 156, 405, 156, 440, 156, 485, 162, 486, 540, 414, 552 } },
             signs = { { { "ring", 486, 352, 62, 62, "safe" } } },
-            tip = "Sul lato est lo Shen'dralar Ancient dà The Madness Within: prendetela adesso.",
+            tip = "Uccidete gli elementali di ognuno. In mezzo, lo Shen'dralar Ancient dà The Madness Within.",
         },
         {
             id = "illyanna",
             title = "Illyanna Ravenoak",
             level = "balconies",
             bosses = { { 11488, 347, name = "Illyanna Ravenoak" } },
+            leaves = { "pylon2" },
             way = { "In fondo al balcone sud" },
             path = { { 378, 552, 224, 542 } },
         },
@@ -338,6 +349,7 @@ addon.DungeonWalkData.direMaulWest = {
             id = "cell",
             title = "La porta della prigione",
             level = "court",
+            walk = true,
             bosses = { { "cell" } },
             way = { "Giù dal ponte a est, poi nord-ovest" },
             path = { { 484, 354, 372, 350, 330, 312, 304, 294 } },
@@ -365,12 +377,14 @@ addon.DungeonWalkData.direMaulWest = {
                     392,
                     474,
                     528,
-                    468,
-                    480,
-                    484,
-                    350,
-                    456,
-                    246,
+                    494,
+                    470,
+                    502,
+                    380,
+                    490,
+                    300,
+                    460,
+                    248,
                 },
             },
             tip = pylon,
@@ -380,7 +394,7 @@ addon.DungeonWalkData.direMaulWest = {
             id = "immolthar",
             title = "Immol'thar",
             level = "prison",
-            proves = { "pylon1", "pylon2", "pylon3", "cell", "pylons" },
+            proves = { "pylon1", "pylon2", "cell", "pylons" },
             bosses = { { 11496, 349, name = "Immol'thar" } },
             quests = {
                 { 7461, "servono Immol'thar e poi il principe" },
@@ -478,6 +492,7 @@ addon.DungeonWalkData.direMaulNorth = {
                 "kromcrush",
                 "chorush",
                 "gordok",
+                "chest",
             },
             detours = { "library", "knot" },
         },
@@ -487,9 +502,10 @@ addon.DungeonWalkData.direMaulNorth = {
             id = "sneak",
             title = "Mol'dar e Kreeg, senza farsi vedere",
             level = "commons",
+            walk = true,
             bosses = { { "sneak" } },
             way = { "Rasente al muro nord, poi in cortile" },
-            path = { { 718, 606, 782, 596, 784, 452, 612, 452, 574, 472, 562, 519, 540, 520 } },
+            path = { { 718, 606, 782, 596, 784, 452, 612, 458, 598, 488, 574, 492, 562, 519, 540, 520 } },
             tip = "Aspettate che Mol'dar si allontani e che Kreeg dorma. Uccidete subito gli occhi volanti.",
         },
         {
@@ -527,7 +543,7 @@ addon.DungeonWalkData.direMaulNorth = {
             level = "commons",
             bosses = { { 14321, 364, name = "Guard Fengus" } },
             way = { "Scendi nel cortile, a ovest" },
-            path = { { 612, 455, 574, 472, 562, 519, 520, 518, 490, 502 } },
+            path = { { 612, 458, 598, 488, 574, 492, 562, 519, 520, 518, 490, 502 } },
         },
         {
             id = "key",
@@ -569,7 +585,10 @@ addon.DungeonWalkData.direMaulNorth = {
             id = "tannin",
             title = "Ogre Tannin",
             level = "halls",
+            zoom = 150,
+            ramps = { { 237, 440, 237, 402, 18 } },
             bosses = { { "tannin", item = 18240 } },
+            proves = { "trap" },
             way = { "Su per la rampa: la cesta nell'angolo" },
             path = { { 262, 384, 240, 386, 232, 400, 232, 446, 242, 446, 242, 390, 230, 372 } },
             quests = { { 5518, "prendi l'Ogre Tannin dalla cesta" } },
@@ -579,6 +598,8 @@ addon.DungeonWalkData.direMaulNorth = {
             id = "suit",
             title = "La Gordok Ogre Suit",
             level = "halls",
+            zoom = 150,
+            ramps = { { 237, 440, 237, 402, 18 } },
             bosses = { { "knot", item = 18258 } },
             way = { "Torna giù da Knot Thimblejack" },
             path = { { 224, 366, 242, 390, 242, 446, 232, 446, 232, 400, 244, 384, 280, 376 } },
@@ -600,6 +621,7 @@ addon.DungeonWalkData.direMaulNorth = {
             id = "disguise",
             title = "Captain Kromcrush, travestiti",
             level = "halls",
+            walk = true,
             bosses = { { "disguise" } },
             way = { "Su per la rampa, oltre la porta interna" },
             path = {
@@ -631,7 +653,7 @@ addon.DungeonWalkData.direMaulNorth = {
                 },
             },
             signs = { { { "ring", 318, 332, 82, 82, "gold" } } },
-            tip = "La porta vuole un {ladro|Rogue} o una carica. Uno solo mette la Suit e gli parla: se ne va.",
+            tip = "La porta vuole un {ladro|Rogue} o una carica. Uno solo, con la Suit, parla a Kromcrush: se ne va.",
         },
         {
             id = "kromcrush",
@@ -709,6 +731,16 @@ addon.DungeonWalkData.direMaulNorth = {
             quests = { { 7703, "poi consegna il Gauntlet a Kromcrush", true } },
             tip = "Ascoltatelo fino in fondo: siete il nuovo re, e compare il baule.",
         },
+        -- The same with every boss dead: Kromcrush takes no quest any more.
+        {
+            id = "chest",
+            title = "Il baule del tributo",
+            level = "throne",
+            bosses = { { "tribute" } },
+            way = { "Parla con Mizzle, nella sala del trono" },
+            path = { { 318, 214, 334, 196, 344, 180 } },
+            tip = "Ascoltatelo fino in fondo: siete il nuovo re, e compare il baule.",
+        },
     },
     floors = { { "commons", "Cortile" }, { "halls", "Halls" }, { "throne", "Trono" } },
     levels = { commons = map(maps.commons), halls = map(maps.halls), throne = map(maps.throne) },
@@ -718,7 +750,7 @@ addon.DungeonWalkData.direMaulNorth = {
 -- opens in the court of Tendris. North: the door
 -- west of the courtyard.
 addon.DungeonWalkData.direMaulEast.back = {
-    roads = { { "quarter", { 452, 450, 470, 422, 494, 420 } } },
+    roads = { { "quarter", { 438, 456, 470, 422, 494, 420 } } },
     links = {
         { "quarter", 494, 420, "pool", 625, 554 },
         {

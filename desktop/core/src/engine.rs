@@ -58,6 +58,11 @@ pub trait System {
     /// Names of the running programs, or an error when they cannot be read.
     fn programs(&self) -> Result<Vec<String>>;
     fn notify(&self, title: &str, text: &str);
+    /// Name of the program whose window is in front.
+    fn front(&self) -> Option<String>;
+    /// Tells of an installed version over the window of the game, for a few
+    /// seconds: Windows holds back its own notices while a game fills the screen.
+    fn tell_over_game(&self, version: &str, restart: bool);
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -80,6 +85,8 @@ pub struct Settings {
     pub autostart: bool,
     /// Whether a new version of the app installs itself, without a click.
     pub app_updates: bool,
+    /// Whether a new version is told over the game too.
+    pub over_game: bool,
 }
 
 impl Default for Settings {
@@ -94,6 +101,7 @@ impl Default for Settings {
             only_mine: true,
             autostart: true,
             app_updates: false,
+            over_game: true,
         }
     }
 }
@@ -121,6 +129,14 @@ pub struct Update {
     /// It also added files or pictures: the game sees them only when it starts.
     #[serde(default)]
     pub restart: bool,
+    /// Told over the game, or no longer to be told. One noted by an app before
+    /// 0.3.16 may have been loaded long ago.
+    #[serde(default = "yes")]
+    pub told: bool,
+}
+
+fn yes() -> bool {
+    true
 }
 
 /// What a feature reports: a line for the window and when to run again.
@@ -227,7 +243,7 @@ pub enum Command {
     Install,
     Uninstall { data: bool },
     Toggle { feature: String, on: bool },
-    Options { server: String, lead: u64, only_mine: bool, trials: bool, app_updates: bool },
+    Options { server: String, lead: u64, only_mine: bool, trials: bool, app_updates: bool, over_game: bool },
     SetSecret { name: Secret, value: String },
     /// The browser opened on the page of Discord, or the user gave up.
     Waiting(bool),
@@ -432,6 +448,9 @@ impl Engine {
         if self.installed().is_none() {
             return;
         }
+        // Before the features: an app that renews itself right after this update
+        // tells it at its next start.
+        self.tell_in_game();
         self.read_calendar();
         for index in 0..self.slots.len() {
             if now < self.slots[index].due {
@@ -444,6 +463,17 @@ impl Engine {
                 self.slots[index].due = now + features::updates::CHECK;
                 let _ = self.with(index, |_, context| features::updates::look_for_app(context));
             }
+        }
+    }
+
+    /// Once for each version, as soon as the window of the game is in front.
+    fn tell_in_game(&mut self) {
+        let Some(client) = self.client.as_ref().filter(|_| self.playing && self.settings.over_game) else { return };
+        let Some(update) = self.memory.update.as_mut().filter(|update| update.reload && !update.told) else { return };
+        if self.system.front().is_some_and(|name| client.runs_in(&[name])) {
+            update.told = true;
+            self.system.tell_over_game(&update.version, update.restart);
+            self.unsaved |= store(&self.store.join("memoria.json"), &self.memory).is_err();
         }
     }
 
@@ -590,7 +620,7 @@ impl Engine {
                 }
                 Ok(())
             }
-            Command::Options { server, lead, only_mine, trials, app_updates } => {
+            Command::Options { server, lead, only_mine, trials, app_updates, over_game } => {
                 let server = server.trim().to_string();
                 if !server.is_empty() && !valid_id(&server) {
                     return Err("L'ID del server Discord è un numero di 17-20 cifre".into());
@@ -600,6 +630,7 @@ impl Engine {
                 self.settings.only_mine = only_mine;
                 self.settings.trials = trials;
                 self.settings.app_updates = app_updates;
+                self.settings.over_game = over_game;
                 self.wake();
                 self.save_settings()
             }

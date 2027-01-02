@@ -55,6 +55,10 @@ end
 -- The finished dungeons a member shares (GuildRuns), as `combat.runs`: a list
 -- of { key, at, mates }, the newest first, and `since`.
 Profile.runLimit = 16
+-- And the places of the bags (BagUpgrade.share), as `combat.bags`: { size, quest }.
+-- And what the owned equipment is worth (GearShare), as `combat.gear`.
+-- And the accesses and the raids already begun (EntryShare), as `combat.entry`.
+-- And when the crafts with a wait are ready again (CraftWaits), as `combat.waits`.
 
 --- The roles a member declared, as a mask; 0 when the choice is automatic.
 --- `preferredRoles` exists only next to a `preferred` role it contains: an

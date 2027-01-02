@@ -286,7 +286,7 @@ end
 local madeBy = setmetatable({}, { __mode = "k" })
 
 --- The items the learned recipes of a profession make, for its other recipes:
---- { [item] = { quantity, materials } }. `values` are the saved recipes.
+--- { [item] = { quantity, materials, recipe } }. `values` are the saved recipes.
 function Prices.makes(skillID, values)
     if skillID == ALCHEMY or not values then
         return {}
@@ -305,7 +305,8 @@ function Prices.makes(skillID, values)
         local item = output and output.item
         if item and not makes[item] and not cooldowns[item] and addon.isInteger(output.minimum, 1, 65535) then
             local materials = Prices.materials(output.materials)
-            makes[item] = materials and { quantity = output.minimum, materials = materials } or nil
+            makes[item] = materials and { quantity = output.minimum, materials = materials, recipe = id }
+                or nil
         end
     end
     return makes

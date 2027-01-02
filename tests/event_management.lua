@@ -621,3 +621,68 @@ test("deletion records are bounded, survive the wire and malformed ones are refu
     equal(total, Removals.limit)
     equal(removals:has("C", ("%s:%016x"):format(p.owner.guid, 1)), false)
 end)
+
+-- Who deleted the event is never in the game together with who was away at the
+-- deletion, until it logs in again.
+test("a deletion reaches who came back while its author was away", function()
+    local world, p, c = setup()
+    local at = c.owner.platform:serverTime()
+    local input = {
+        kind = "dungeon",
+        title = "Da cancellare",
+        description = "",
+        location = "",
+        start = at + 90000,
+        cutoff = at + 90000,
+        duration = 60,
+        capacity = 5,
+        minimum = 0,
+        maximum = 0,
+        tanks = 0,
+        healers = 0,
+        damage = 0,
+    }
+    local status, key = c.owner.calendar:save(input, nil, 1)
+    equal(status, "calendarSaved")
+    world:step(4)
+    local saved = { member = c.member.db, officer = nil }
+    world:logout(p.member)
+    world:logout(p.leader)
+    world:logout(p.owner)
+    equal(c.officer.calendar:remove(c.officer.calendar:get(key)), "calendarRemoved")
+    world:step(10)
+    saved.officer = c.officer.db
+    world:logout(p.officer)
+    c.member = reconnect(world, {}, p.member, saved.member)
+    world:step(60)
+    assert(c.member.calendar:get(key))
+    c.officer = reconnect(world, { c.member }, p.officer, saved.officer)
+    local before = world.now
+    world:step(60)
+    equal(c.member.calendar:get(key), nil)
+    -- One packet, and only to the guild.
+    equal(
+        world:count(before, function(packet)
+            return packet.from == p.officer and packet.message:find("|W|", 1, true) ~= nil
+        end),
+        1
+    )
+end)
+
+test("a deletion reaches all who log in together, not only the first", function()
+    local world, p, c = setup()
+    local at = c.owner.platform:serverTime()
+    c.owner.competitions.removals:store("E", p.owner.guid .. ":0123456789abcdef", p.owner.guid, at)
+    world:step(60)
+    local heard = world.now
+    c.owner.calendar.transport.turns:ask(p.member.guid, world.now, at)
+    c.owner.calendar.transport.turns:ask(p.officer.guid, world.now, at)
+    c.owner.calendar.transport.turns:ask(p.leader.guid, world.now, at)
+    world:step(60)
+    assert(world:count(heard, function(packet)
+        return packet.channel == "GUILD" and packet.message:find("|W|E:", 1, true) ~= nil
+    end) > 0)
+    for _, name in ipairs({ "member", "officer", "leader" }) do
+        equal(c[name].competitions.removals:has("E", p.owner.guid .. ":0123456789abcdef"), true)
+    end
+end)

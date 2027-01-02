@@ -411,6 +411,38 @@ test("equipment pages: a better piece of the bags is put on from the page", func
     kept.owned, kept.place = nil, place
     board:render()
     assert(visible(board.guide) and visible(board.effort))
+    -- Its chips never reach "Cosa cambia", whatever they say and at any width.
+    local mark, effort = kept.bis, kept.effort
+    local function box(region)
+        local _, _, _, x, y = region:GetPoint(1)
+        return x, y, x + region:GetWidth()
+    end
+    local beside, under
+    for _, words in ipairs({ "now", "short", "long", "guild" }) do
+        for _, list in ipairs({ false, "pre", "raid", "both" }) do
+            kept.effort, kept.bis = words, list or nil
+            board:render()
+            for width = 300, 900, 20 do
+                board:arrangeChosen(width)
+                local _, titleTop = box(board.getTitle)
+                local split = width - 18 >= 460 and #board.changed > 0
+                local limit = split and box(board.changes) or width
+                local right = 0
+                for _, chip in ipairs({ board.effort, board.bis }) do
+                    if visible(chip) then
+                        local x, y, finish = box(chip)
+                        assert(finish <= limit, ("%s %s %d"):format(words, tostring(list), width))
+                        assert(x >= right or y < titleTop - 15)
+                        right = finish
+                        beside, under = beside or y > titleTop - 15, under or y < titleTop - 15
+                    end
+                end
+            end
+        end
+    end
+    assert(beside and under)
+    kept.bis, kept.effort = mark, effort
+    board:render()
     -- And so has everything where an addon may not put pieces on.
     local go = board.go.wear
     board.go.wear = nil
@@ -671,6 +703,36 @@ test("equipment pages: the report says which source the list on screen shows", f
     noErrors()
 end)
 
+test("equipment pages: a slot with nothing to compare is not called good, nor at the next login", function()
+    open()
+    local suggestions, record = runtime.UpgradeSuggestions, core.private:record()
+    local candidates = suggestions.catalogueCandidates
+    local old = wear("RangedSlot", view.boardModel.bySlot.RangedSlot.choices[1])
+    suggestions.catalogueCandidates = function(slot, ...)
+        local list, invType, quests = candidates(slot, ...)
+        return slot == "RangedSlot" and {} or list, invType, quests
+    end
+    record.upgradeSnapshot = nil
+    settle()
+    suggestions.catalogueCandidates = candidates
+    local function level()
+        local row = view.boardModel.bySlot.RangedSlot
+        assert(row.worn and #row.choices == 0)
+        return row.level
+    end
+    equal(level(), nil)
+    view.snapshotPages = assert(view:savedSnapshot())
+    view:refreshBoard()
+    equal(level(), nil)
+    view.snapshotPages = nil
+    core.upgrades:dirty(true)
+    settle()
+    -- With the worn piece itself in the catalogue, it was compared.
+    equal(level(), "fine")
+    wear("RangedSlot", old)
+    noErrors()
+end)
+
 test("equipment pages: a look at the lists keeps the list saved for the next login", function()
     open()
     local record = core.private:record()
@@ -815,33 +877,182 @@ test("equipment pages: one slice of the reading for each frame, the list in the 
     noErrors()
 end)
 
-test("goals: the own road is read again when something changed, else every three seconds", function()
+test("bis road: the pieces are read again when something changed, else every three seconds", function()
     open()
-    ui:navigate("goals")
+    ui:navigate("bisRoad")
     tick(1)
-    local goals = ui.goals
-    local reads, refresh = 0, goals.road.refresh
-    goals.road.refresh = function(...)
+    local page, gear = ui.bisRoad, ui.bisRoad.pages.gear
+    local reads, refresh = 0, gear.refresh
+    gear.refresh = function(...)
         reads = reads + 1
         return refresh(...)
     end
-    goals:open("gear")
+    page.bis:dirty()
+    page:open("gear")
     equal(reads, 1)
     for _ = 1, 5 do
         world.now = world.now + 0.5
-        goals:refresh()
+        page:refresh()
     end
     equal(reads, 1)
     world.now = world.now + 0.5
-    goals:refresh()
+    page:refresh()
     equal(reads, 2)
     -- A new comparison of the player is on screen at once.
-    local fit = goals.squads.fit
-    goals.squads.fit = function()
+    local fit = page.squads.fit
+    page.squads.fit = function()
         return { state = "level", build = "warriorFury" }
     end
-    goals:refresh()
+    page:refresh()
     equal(reads, 3)
-    goals.squads.fit = fit
+    -- Every place of the build can be chosen, with its steps.
+    for _, stop in ipairs(page.bis.road.stops) do
+        gear.cells[stop.slot]:Click()
+        equal(gear.slot, stop.slot)
+        assert(gear.stepCount > 0, stop.slot)
+        for index = 2, gear.faceCount do
+            gear.faces[index]:Click()
+            assert(gear.stepCount > 0, stop.slot)
+        end
+    end
+    -- Without a build the page says what to do.
+    page.squads.fit = function()
+        return { state = "build" }
+    end
+    page:refresh()
+    assert(gear.note:IsShown() and gear.lead:IsShown() and not gear.panel:IsShown())
+    page:open("todo")
+    assert(page.pages.todo.note:IsShown() and not page.pages.todo.next:IsShown())
+    page.squads.fit = fit
+    noErrors()
+end)
+
+test("bis road: the menu shows the road of another build and nothing else follows it", function()
+    open()
+    ui:navigate("bisRoad")
+    tick(1)
+    local page, active = ui.bisRoad, runtime.BisRoad.of(core)
+    local fit = page.squads.fit
+    page.squads.fit = function()
+        return { state = "level", build = "warriorFury" }
+    end
+    page.bis:dirty()
+    page:refresh()
+    local own = active.road
+    equal(own.build, "warriorFury")
+    local entries = {}
+    page.builds._menuGenerator(page.builds, {
+        CreateRadio = function(_, _, chosen, pick, value)
+            entries[#entries + 1] = { chosen = chosen, pick = pick, value = value }
+        end,
+        CreateTitle = function() end,
+    })
+    -- The one in play, then the three of the class.
+    equal(#entries, 4)
+    assert(entries[1].chosen(entries[1].value))
+    for index = 2, 4 do
+        local entry = entries[index]
+        entry.pick(entry.value)
+        assert(entry.chosen(entry.value) and not entries[1].chosen(entries[1].value))
+        for _, tab in ipairs({ "todo", "gear" }) do
+            page:open(tab)
+            equal(page.drawn.build, entry.value)
+            assert(page.drawn.other and #page.drawn.stops > 0)
+        end
+        assert(page.builds:GetText():find(runtime.PreRaid.buildName(entry.value), 1, true))
+        equal(active.road.build, "warriorFury")
+    end
+    -- The goal is one for all of them.
+    page:open("todo")
+    page.pages.todo.goals[2]:Click()
+    equal(page.drawn.mode, "raid")
+    equal(active:mode(), "raid")
+    entries[1].pick(entries[1].value)
+    equal(page.drawn.build, "warriorFury")
+    assert(not page.drawn.other)
+    core.settings.wishMode = nil
+    page.squads.fit = fit
+    page.bis:dirty()
+    noErrors()
+end)
+
+test("bis road: every card of every build has its detail, whole and closed again", function()
+    open()
+    ui:navigate("bisRoad")
+    tick(1)
+    local page, todo = ui.bisRoad, ui.bisRoad.pages.todo
+    local member, owned = core.roster.members[core.character], runtime.ItemSteps.owned
+    local class, mode = member.classID, core.settings.wishMode
+    runtime.ItemSteps.owned = function() end
+    local opened, kinds = 0, {}
+    for _, classID in ipairs({ 1, 2, 3, 4, 5, 7, 8, 9, 11 }) do
+        member.classID = classID
+        for _, build in ipairs(runtime.BisRoad.builds(core)) do
+            for _, goal in ipairs({ "pre", "raid" }) do
+                core.settings.wishMode = goal
+                page:chooseBuild(nil)
+                page:chooseBuild(build)
+                page:open("todo")
+                local road = page.drawn
+                equal(road.build, build)
+                local keys = {}
+                for _, step in ipairs(road.steps) do
+                    keys[#keys + 1] = runtime.BisDetail.key(step)
+                end
+                for _, row in ipairs(road.meanwhile) do
+                    if row.group then
+                        keys[#keys + 1], kinds[row.group] = runtime.BisDetail.key(row), true
+                    end
+                end
+                for _, key in ipairs(keys) do
+                    todo:showDetail(key)
+                    local detail = todo.detail
+                    assert(detail.frame:IsShown() and not todo.scroll:IsShown(), key)
+                    assert(detail.data.title ~= "" and detail.data.meta ~= "", key)
+                    assert(#detail.data.steps > 0, key)
+                    for _, piece in ipairs(detail.data.pieces) do
+                        assert(#piece.lines > 0, key)
+                        for _, text in ipairs(piece.lines) do
+                            assert(text ~= "" and not text:find("Bottino generico", 1, true), key)
+                        end
+                    end
+                    for _, note in ipairs(detail.data.notes) do
+                        assert(note[1] ~= "" and note[2] and note[2] ~= "", key)
+                    end
+                    opened = opened + 1
+                end
+                todo:closeDetail()
+                assert(todo.scroll:IsShown() and not todo.detail.frame:IsShown())
+            end
+        end
+    end
+    assert(opened > 300, opened)
+    for _, kind in ipairs({ "chain", "reals", "standing", "craft" }) do
+        assert(kinds[kind], kind)
+    end
+    -- A click on the first card opens it, another tab closes it. The client
+    -- says the size of what appears before Show returns, the first time too.
+    local make = runtime.BisDetailView.new
+    todo.detail = nil
+    runtime.BisDetailView.new = function(...)
+        local detail = make(...)
+        local show = detail.frame.Show
+        detail.frame.Show = function(frame)
+            show(frame)
+            detail.scroll:GetScript("OnSizeChanged")(detail.scroll, 900, 500)
+        end
+        return detail
+    end
+    for _, step in ipairs(page.drawn.steps) do
+        todo.next.step = step.dungeon and step or todo.next.step
+    end
+    todo.next:Click()
+    runtime.BisDetailView.new = make
+    assert(todo.detail.frame:IsShown() and #todo.detail.pieces > 0)
+    page:open("gear")
+    page:open("todo")
+    assert(not todo.detail.frame:IsShown())
+    member.classID, core.settings.wishMode, runtime.ItemSteps.owned = class, mode, owned
+    page:chooseBuild(nil)
     noErrors()
 end)

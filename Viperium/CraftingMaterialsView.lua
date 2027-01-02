@@ -32,6 +32,9 @@ function View:editMaterial(index, item)
     self.materialEditIndex, self.materialEditItem = index, row and row.item or item
     self.materialNeeded:SetText(tostring(row and row.needed or 1))
     self.materialPromised:SetText(tostring(row and row.promised or 0))
+    -- Who brings a material is asked here only when each brings a part.
+    self.promisedCaption:SetShown(self.supply == "share")
+    self.materialPromised:SetShown(self.supply == "share")
     self:show("materials")
 end
 
@@ -39,6 +42,9 @@ function View:saveMaterial()
     local item, index = self.materialEditItem, self.materialEditIndex
     local needed, promised =
         tonumber(self.materialNeeded:GetText()), tonumber(self.materialPromised:GetText())
+    if self.supply ~= "share" then
+        promised = 0
+    end
     if
         not item
         or not addon.isInteger(needed, 1, Order.maxQuantity)
@@ -53,6 +59,10 @@ function View:saveMaterial()
     end
     self.formMaterials[index or (#self.formMaterials + 1)] =
         { item = item, needed = needed, promised = promised }
+    if self.supply == "share" then
+        self.formPromises[item] = promised == needed and math.huge or promised
+    end
+    self:sharePromises()
     self.materialsModified, self.materialEditItem = true, nil
     self:setStatus(nil)
     self:show("create")
@@ -102,6 +112,7 @@ function View:buildMaterials(parent)
     self.materialNeeded:SetPoint("LEFT", neededCaption, "RIGHT", 8, 0)
     local promisedCaption = ui.caption(editPane, L.craftMaterialPromised)
     promisedCaption:SetPoint("LEFT", self.materialNeeded, "RIGHT", 14, 0)
+    self.promisedCaption = promisedCaption
     self.materialPromised = Theme.textField(editPane, 60, "", 5)
     self.materialPromised:SetHeight(28)
     self.materialPromised:SetPoint("LEFT", promisedCaption, "RIGHT", 8, 0)

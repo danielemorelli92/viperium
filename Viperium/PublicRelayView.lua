@@ -36,7 +36,7 @@ function View.new(core, frame, heading)
     local caption = Theme.text(pane, "body", colors.muted)
     caption:SetPoint("TOPLEFT", 0, -9)
     caption:SetText(L.relayCategory)
-    local menu = CreateFrame("DropdownButton", nil, pane, "WowStyle1DropdownTemplate")
+    local menu = addon.ChoiceList.dropdown(pane)
     menu:SetSize(188, 30)
     menu:SetPoint("LEFT", caption, "RIGHT", 10, 0)
     menu:SetDefaultText(L.relayCategory)
@@ -94,7 +94,7 @@ function View.new(core, frame, heading)
         local top = -27 - (index - 1) * rowHeight
         row:SetPoint("TOPLEFT", 1, top)
         row:SetPoint("TOPRIGHT", -1, top)
-        Widgets.itemIcon(row, 28, 12)
+        Widgets.itemIcon(row, 28, 12, true)
         row.title = Theme.text(row, "body", colors.text)
         row.title:SetPoint("TOPLEFT", 50, -8)
         row.title:SetPoint("TOPRIGHT", -12, -8)
@@ -143,8 +143,10 @@ end
 
 local function memberName(core, guid)
     local member = core.roster.members[guid]
-    return Widgets.display(member and member.target or L.none)
+    return Widgets.memberName(member)
 end
+
+View.label, View.memberName = label, memberName
 
 function View:layout()
     local width = self.pane:GetWidth() or 0

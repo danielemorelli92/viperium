@@ -10,11 +10,13 @@ ROOT = Path(__file__).resolve().parent.parent
 # Names that are never an ordinary Italian word in our texts. The others
 # ("forza", "difesa", "orso") need a reader.
 NAMES = re.compile(
-    r"\b(tempra|intelletto|agilità|perizia|precisione|schivata|parata|monil[ei]"
+    r"\b(tempra|intelletto|agilità|perizia|precisione|celerità|rapidità|schivata|parata|monil[ei]"
     r"|forgiatura|conciatura|scuoiatura|erboristeria|sartoria|ingegneria"
     r"|guerrier[oi]|paladin[oi]|orda|alleanza)\b",
     re.IGNORECASE,
 )
+# What a player may type in Cerca, in either language: never shown.
+TYPED = "SearchWords.lua"
 TOKEN = re.compile(r"\{[^{}|]*\|[^{}|]*\}")
 
 
@@ -38,7 +40,8 @@ class TermsTest(unittest.TestCase):
         found = [
             f"{path.relative_to(ROOT)}:{number}: {line.strip()}"
             for path, number, line in lines()
-            if not line.lstrip().startswith("--")
+            if path.name != TYPED
+            and not line.lstrip().startswith("--")
             and any(NAMES.search(text) for text in re.findall(r'"((?:[^"\\]|\\.)*)"', TOKEN.sub("", line)))
         ]
         self.assertEqual(found, [], "write {Italian|English}")

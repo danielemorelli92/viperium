@@ -66,7 +66,7 @@ function View.new(core, parent, go)
     self.otherTitle = line(content, "bar", colors.goldTitle)
     self.otherTitle:SetText(L.itemGuideOther)
     self.brief = CreateFrame("Frame", nil, content)
-    Theme.rectangle(self.brief, colors.surface):SetAllPoints()
+    Theme.roundGround(self.brief, colors.surface)
     self.briefTitle = line(self.brief, "panel", colors.goldTitle)
     self.briefTitle:SetPoint("TOPLEFT", 14, -12)
     self.briefTitle:SetText(L.itemGuideBrief)
@@ -128,6 +128,7 @@ function View:buttons(step)
         if run and target ~= nil and (not self.go.can or self.go.can(name, target, self.id)) then
             local caption = name == "choice"
                     and (target.action.gearListing and L.itemStepWriteAction or L.itemStepOrderAction)
+                or action[3]
                 or L[captions[name]]
             list[#list + 1] = {
                 caption,
@@ -186,7 +187,9 @@ function View:refresh()
     addon.FollowButton.set(self.follow, addon.Guides.id("item", id))
     -- What the character has already is not something to look for.
     local listed = core.wishes and core.wishes:get(id) ~= nil
-    self.wish:SetShown(self.go.wish ~= nil and core.wishes ~= nil and (listed or not guide.owned))
+    self.wish:SetShown(
+        addon.Wishes.enabled and self.go.wish ~= nil and core.wishes ~= nil and (listed or not guide.owned)
+    )
     Theme.setText(self.wish, listed and L.wish.drop or L.wish.want)
     Theme.styleButton(self.wish, listed and "secondary" or "primary")
     Theme.setText(
@@ -264,10 +267,11 @@ function View:renderSide(guide)
     end
     local way = guide.way
     local kind = way and (way.kind == "artisan" and "recipe" or way.kind)
-    if kind == "vendor" and way.effort ~= "now" then
-        kind = "unpriced"
+    if kind == "vendor" then
+        local cost = addon.PieceCosts.read(self.core, self.id, way.data)
+        kind = cost and cost.kind or way.effort ~= "now" and "unpriced" or kind
     end
-    local text = kind and L.itemGuideKinds[kind]
+    local text = kind and (way.raid and L.bis.detail.raidEffort or L.itemGuideKinds[kind])
     self.brief:SetShown(text ~= nil)
     Theme.setText(self.briefText, text or "")
 end

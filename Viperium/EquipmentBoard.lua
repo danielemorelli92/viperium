@@ -29,9 +29,7 @@ local function line(parent, style, color, wrap)
     return region
 end
 
-local function counted(texts, count)
-    return count == 1 and texts[1] or texts[2]:format(count)
-end
+local counted = addon.Widgets.counted
 
 local function slotName(core, slot)
     if slot == "RangedSlot" then
@@ -45,6 +43,22 @@ local function slotName(core, slot)
     return L.equipmentShort[slot] or L.equipmentSlots[slot] or L.upgradeUnknownSlot
 end
 Board.slotName = slotName
+
+-- The places for which the game has almost nothing before the first dungeons.
+local firstPieces = 15
+local lateSlots = {
+    HeadSlot = true,
+    NeckSlot = true,
+    ShoulderSlot = true,
+    Finger0Slot = true,
+    Finger1Slot = true,
+    Trinket0Slot = true,
+    Trinket1Slot = true,
+}
+local function later(core, slot)
+    local member = core.roster and core.roster.members[core.character]
+    return lateSlots[slot] and member and type(member.level) == "number" and member.level < firstPieces
+end
 
 -- The outline of an empty slot, as on the character sheet.
 local function slotTexture(core, slot)
@@ -83,7 +97,7 @@ function Board.new(core, parent, go)
     for index, color in ipairs({ colors.mint, colors.goldTitle, colors.gold, colors.secondary }) do
         self.counts[index] = line(frame, "body", color)
     end
-    self.lists = Theme.actionButton(frame, "secondary", L.equipmentLists, 110, function()
+    self.lists = Theme.actionButton(frame, "secondary", L.equipmentLists, 136, function()
         go.lists()
     end, 28)
     Theme.hint(self.lists, L.equipmentLists, { L.equipmentListsHint })
@@ -94,7 +108,14 @@ function Board.new(core, parent, go)
     self.scroll:SetPoint("BOTTOMRIGHT", -14, 0)
     local content = self.scroll.content
     self.strip = CreateFrame("Frame", nil, content)
-    Theme.rectangle(self.strip, colors.well):SetAllPoints()
+    -- With the joystick LT and RT go through the slots from anywhere.
+    Theme.turning(self.strip, function()
+        return self.cells
+    end, function(cell)
+        return cell.slot == self.slot
+    end, true)
+    self.strip.far = true
+    Theme.shape(Theme.roundGround(self.strip, colors.well), "top")
     self:buildPanel(content)
     self.dungeonTitle = line(content, "bar", colors.goldTitle)
     self.dungeonTitle:SetText(L.equipmentDungeons)
@@ -111,7 +132,7 @@ end
 function Board:buildPanel(content)
     local go = self.go
     local panel = CreateFrame("Frame", nil, content)
-    Theme.rectangle(panel, colors.surface):SetAllPoints()
+    Theme.roundGround(panel, colors.surface)
     self.panel = panel
     self.icon = Theme.itemSlot(panel, 64)
     self.icon:SetPoint("TOPLEFT", pad, -pad)
@@ -171,17 +192,28 @@ function Board:cell(index)
     if cell then
         return cell
     end
+    local go = self.go
     cell = CreateFrame("Button", nil, self.strip)
     cell.fill = Theme.rectangle(cell, colors.surface)
     cell.fill:SetAllPoints()
     cell.mark = Theme.rectangle(cell, colors.goldTitle, "ARTWORK")
-    cell.mark:SetPoint("TOPLEFT")
-    cell.mark:SetPoint("TOPRIGHT")
+    cell.mark:SetPoint("TOPLEFT", 5, 0)
+    cell.mark:SetPoint("TOPRIGHT", -5, 0)
     cell.mark:SetHeight(3)
     cell.icon = Theme.itemSlot(cell, cellIcon)
     cell.icon:SetPoint("TOP", 0, -11)
     cell:SetScript("OnClick", function()
+        if self.staged and cell.slot == self.slot and self.chosen then
+            return go.guide(self.chosen)
+        end
         self:select(cell.slot)
+    end)
+    cell.swift = true
+    cell:SetScript("OnEnter", function()
+        -- With the joystick the piece shows where the choice stops.
+        if self.staged and cell.slot ~= self.slot then
+            self:select(cell.slot)
+        end
     end)
     cell.name = line(cell, "meta", colors.text)
     cell.name:SetPoint("TOPLEFT", 1, -(cellIcon + 17))
@@ -189,8 +221,9 @@ function Board:cell(index)
     cell.name:SetJustifyH("CENTER")
     -- A better piece for this slot is in the bags.
     cell.tag = CreateFrame("Frame", nil, cell)
-    cell.tag:SetSize(cellIcon, 15)
-    cell.tag:SetPoint("BOTTOM", cell.icon)
+    local inset = Theme.pictureInset(cellIcon)
+    cell.tag:SetSize(cellIcon - 2 * inset, 14)
+    cell.tag:SetPoint("BOTTOM", cell.icon, 0, inset)
     cell.tag:SetFrameLevel(cell.icon:GetFrameLevel() + 2)
     Theme.rectangle(cell.tag, colors.success):SetAllPoints()
     cell.tag.text = line(cell.tag, "tag", tagText)
@@ -217,7 +250,7 @@ function Board:option(index)
         self:render()
     end)
     row:SetHeight(choiceHeight)
-    Widgets.itemIcon(row, 38, 8)
+    Widgets.itemIcon(row, 38, 8, true)
     row.compareTooltip = true
     row.name = line(row, "body", colors.text)
     row.name:SetPoint("TOPLEFT", 56, -9)
@@ -270,8 +303,10 @@ end
 --- drawn again only now and then, for prices, names and bags that changed.
 function Board:draw(model, reading, now)
     self.frame:Show()
+    local turned = addon.PadEquipment.dress(self)
     if
-        self.model == model
+        not turned
+        and self.model == model
         and self.reading == reading
         and self.current == self:isCurrent(self.chosen)
         and self.wearing == self:wearState(self.chosen)
@@ -333,6 +368,7 @@ function Board:afterWearing()
         self.asked = nil
         if self.slot == asked.slot and self.model.ready > 0 and not row.wear then
             self.slot, self.filter, self.picked, self.pickedID = nil, "all", nil, nil
+            addon.PadEquipment.begin(self)
         end
     end
 end
@@ -357,6 +393,12 @@ end
 --- The choices of the open slot under the filter, and the chosen one.
 function Board:listed()
     local row = self.model.bySlot[self.slot]
+    self.beside = self.staged and #row.choices == 0 and (row.better or row.keeps) or nil
+    if self.beside then
+        -- The stronger of two rings: with the joystick the choices of the other are
+        -- shown here, instead of a panel that only names the other place.
+        row = self.model.bySlot[self.beside]
+    end
     if self.filter ~= "all" then
         local rows = {}
         for _, choice in ipairs(row.all) do
@@ -541,6 +583,7 @@ function Board:renderChosen()
                 or row.covered and L.equipmentTwoHands
                 or row.level == "fine" and L.equipmentFineText
                 or reading and L.equipmentReading
+                or later(self.core, row.slot) and L.equipmentLaterText
                 or L.equipmentEmptyText
         )
         self.changed = {}
@@ -557,6 +600,7 @@ function Board:renderChosen()
     Theme.setText(
         self.kicker,
         not current and L.equipmentUpdating
+            or self.beside and L.padEquipment.beside:format(slotName(self.core, self.beside))
             or choice == row.choices[1] and L.equipmentBest
             or L.equipmentChoice
     )
@@ -722,10 +766,10 @@ local function qualityColor(quality)
     return mixed
 end
 
-function Board:arrangeStrip(width)
+function Board:arrangeStrip(width, columns)
     local count = #self.model.slots
     -- A narrow window takes two rows rather than unreadable names.
-    local columns = width / count >= cellMinimum and count or math.ceil(count / 2)
+    columns = columns or width / count >= cellMinimum and count or math.ceil(count / 2)
     local wide = math.floor(width / columns)
     for index = 1, count do
         local cell = self.cells[index]
@@ -733,6 +777,10 @@ function Board:arrangeStrip(width)
         cell:SetSize(wide, cellHeight)
         cell:ClearAllPoints()
         cell:SetPoint("TOPLEFT", column * wide, -line_ * cellHeight)
+        -- The row that touches the board is joined to it, over its corners too.
+        local joined = line_ == math.ceil(count / columns) - 1
+        local unit = Theme.shape(cell.fill, joined and "top" or "fill") and Theme.cornerUnit or 1
+        cell.fill:SetPoint("BOTTOMRIGHT", 0, joined and -5 * unit or 0)
         Theme.fitText(cell.name, slotName(self.core, cell.slot), "meta", wide - 2)
         local quality = cell.quality
         cell.bar:SetWidth(wide - 12)
@@ -749,6 +797,21 @@ function Board:arrangeStrip(width)
     self.strip:SetPoint("TOPLEFT")
     self.strip:SetSize(width, height)
     return height
+end
+
+-- The chips of the chosen piece: beside the title, whose line ends at `y`, when
+-- its column has room for all of them, else under it. Returns the height they add.
+function Board:arrangeChips(top, y, width)
+    local chips, title = { self.effort, self.bis }, math.ceil(Theme.textWidth(self.getTitle, 9)) + 12
+    local taken = title - 6
+    for _, chip in ipairs(chips) do
+        taken = taken + (chip:IsShown() and chip:GetWidth() + 6 or 0)
+    end
+    if taken <= width then
+        addon.PageParts.flowChips(chips, pad + title, -top + 1, width - title)
+        return 0
+    end
+    return addon.PageParts.flowChips(chips, pad, -(y + 6), width) + 6
 end
 
 -- The chosen piece in a column `width` wide; the height it takes.
@@ -773,15 +836,7 @@ function Board:arrangeChosen(width)
     local split = width - pad >= 460 and #self.changed > 0
     local how = split and math.floor((width - pad - 28) * 0.56) or width - pad
     local y = top + math.max(20, put(self.getTitle, pad, top))
-    self.effort:ClearAllPoints()
-    self.effort:SetPoint("LEFT", self.getTitle, "RIGHT", 12, 0)
-    self.bis:ClearAllPoints()
-    if self.effort:IsShown() then
-        self.bis:SetPoint("LEFT", self.effort, "RIGHT", 8, 0)
-    else
-        self.bis:SetPoint("LEFT", self.getTitle, "RIGHT", 12, 0)
-    end
-    y = y + 6
+    y = y + self:arrangeChips(top, y, how) + 6
     y = y + put(self.place, pad, y, how) + 8
     if self.facts:IsShown() then
         self.facts:ClearAllPoints()
@@ -837,6 +892,9 @@ function Board:arrangeOptions(left, top, width)
     return y
 end
 
+-- What the page of the joystick has to keep whole on the screen.
+Board.cardHeight = cardHeight
+
 function Board:arrange()
     local width = self.scroll:GetWidth()
     if not self.model or type(width) ~= "number" or width < 100 then
@@ -845,6 +903,9 @@ function Board:arrange()
     local content = self.scroll.content
     content:SetWidth(width)
     self:arrangeHead(self.frame:GetWidth() or width)
+    if self.staged then
+        return addon.PadEquipment.arrange(self, width)
+    end
     local y = self:arrangeStrip(width)
     self.panel:ClearAllPoints()
     self.panel:SetPoint("TOPLEFT", 0, -y)
@@ -860,7 +921,11 @@ function Board:arrange()
         height = math.max(height, self:arrangeOptions(width - side - pad, pad, side) + pad - 4)
     end
     self.panel:SetSize(width, height)
-    y = y + height + 20
+    self:arrangeDungeons(y + height + 20, width)
+end
+
+-- The dungeons with more than one piece, under the rest; the page ends there.
+function Board:arrangeDungeons(y, width)
     local count = 0
     for _, card in ipairs(self.cards) do
         count = count + (card.group and 1 or 0)

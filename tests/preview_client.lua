@@ -336,10 +336,39 @@ function Client.new(options)
         end
         return left, bottom, width, height
     end
-    client.resolve = resolve
+
+    -- How large the units of a region are on the screen: frames can be scaled, and
+    -- each lays out what it holds in its own units, as in the client.
+    local function scaleOf(region)
+        local scale = 1
+        while region do
+            scale = scale * (region._frameScale or 1)
+            region = region._parent
+        end
+        return scale
+    end
+
+    -- The place of a region on the screen.
+    local function onScreen(region)
+        local left, bottom, width, height = resolve(region)
+        if left then
+            local scale = scaleOf(region)
+            return left * scale, bottom * scale, width * scale, height * scale
+        end
+    end
+    client.resolve = onScreen
+
+    -- The same, in the units of another region.
+    local function seenFrom(region, other)
+        local left, bottom, width, height = resolve(other)
+        if left then
+            local scale = scaleOf(other) / scaleOf(region)
+            return left * scale, bottom * scale, width * scale, height * scale
+        end
+    end
 
     local function explicitWidth(region)
-        local w = region._width
+        local w = region._width and region._width * (region._scale or 1)
         if region._kind == "FontString" and w == 0 then
             return nil
         end
@@ -349,13 +378,14 @@ function Client.new(options)
     function Region.computeRect(region)
         local scroll = region._scrollParent
         if scroll then
-            local sl, sb, _, sh = resolve(scroll)
+            local sl, sb, _, sh = seenFrom(region, scroll)
             if not sl then
                 return nil
             end
             local w, h = region._width or 0, region._height or 0
-            local top = sb + sh + (scroll._verticalScroll or 0)
-            return sl - (scroll._horizontalScroll or 0), top - h, w, h
+            local unit = scaleOf(scroll) / scaleOf(region)
+            local top = sb + sh + (scroll._verticalScroll or 0) * unit
+            return sl - (scroll._horizontalScroll or 0) * unit, top - h, w, h
         end
         if #region._pointOrder == 0 then
             return nil
@@ -364,7 +394,7 @@ function Client.new(options)
         for _, name in ipairs(region._pointOrder) do
             local anchor = region._points[name]
             local relative = anchor.relative
-            local rl, rb, rw, rh = resolve(relative)
+            local rl, rb, rw, rh = seenFrom(region, relative)
             if not rl then
                 return nil
             end
@@ -372,8 +402,8 @@ function Client.new(options)
             local h, v = horizontal(rp), vertical(rp)
             local x = h == "L" and rl or h == "R" and rl + rw or rl + rw / 2
             local y = v == "B" and rb or v == "T" and rb + rh or rb + rh / 2
-            hx[horizontal(name)] = x + anchor.x
-            vy[vertical(name)] = y + anchor.y
+            hx[horizontal(name)] = x + anchor.x * (region._scale or 1)
+            vy[vertical(name)] = y + anchor.y * (region._scale or 1)
         end
         local left, width
         if hx.L and hx.R then
@@ -404,7 +434,7 @@ function Client.new(options)
         if vy.T and vy.B then
             bottom, height = vy.B, vy.T - vy.B
         else
-            height = region._height
+            height = region._height and region._height * (region._scale or 1)
             if not height then
                 if region._kind == "FontString" then
                     local constrained = (hx.L and hx.R) or explicitWidth(region)
@@ -494,10 +524,14 @@ function Client.new(options)
         if count == 0 then
             return setAnchor(self, point, nil, point, 0, 0)
         elseif type(a) == "number" then
+            -- The client takes two offsets or none: with one alone it moves nothing.
+            assert(type(b) == "number", "SetPoint with one offset")
             return setAnchor(self, point, nil, point, a, b)
         elseif type(b) == "string" then
+            assert(c == nil or type(d) == "number", "SetPoint with one offset")
             return setAnchor(self, point, a, b, c, d)
         elseif type(b) == "number" then
+            assert(type(c) == "number", "SetPoint with one offset")
             return setAnchor(self, point, a, point, b, c)
         end
         return setAnchor(self, point, a, point, 0, 0)
@@ -633,12 +667,12 @@ function Client.new(options)
         end
     end
 
-    function Region.GetEffectiveScale()
-        return 1
+    function Region:GetEffectiveScale()
+        return scaleOf(self)
     end
 
-    function Region.GetScale()
-        return 1
+    function Region:GetScale()
+        return self._isRegion and (self._scale or 1) or self._frameScale or 1
     end
 
     -- Visibility and hierarchy ----------------------------------------------
@@ -789,9 +823,23 @@ function Client.new(options)
         return "MEDIUM"
     end
 
+    -- What is inside keeps its distance, as in the client.
+    local function lift(region, by)
+        for _, child in ipairs(region._children) do
+            if child._level then
+                child._level = child._level + by
+            end
+            lift(child, by)
+        end
+    end
+
     function Region:SetFrameLevel(level)
         assert(type(level) == "number")
+        local by = level - self:GetFrameLevel()
         self._level = level
+        if by ~= 0 then
+            lift(self, by)
+        end
     end
 
     function Region:GetFrameLevel()
@@ -938,6 +986,14 @@ function Client.new(options)
 
     function Region:EnableMouse(value)
         self._mouse = value ~= false
+    end
+
+    -- A button hears the mouse unless told not to.
+    function Region:IsMouseEnabled()
+        if self._mouse == nil then
+            return self._kind ~= "Frame"
+        end
+        return self._mouse
     end
 
     function Region:Click(...)
@@ -1297,6 +1353,14 @@ function Client.new(options)
         end
     end
 
+    function Region:SetNumeric(numeric)
+        self._numeric = numeric
+    end
+
+    function Region:IsNumeric()
+        return self._numeric == true
+    end
+
     function Region:HasFocus()
         return client.focus == self
     end
@@ -1390,6 +1454,18 @@ function Client.new(options)
         return true
     end
 
+    -- The only masks of the addon are round.
+    function Region:CreateMaskTexture()
+        local mask = self:CreateTexture()
+        mask:Hide()
+        mask.Show = function() end
+        return mask
+    end
+
+    function Region:AddMaskTexture()
+        self._round = true
+    end
+
     function Region:SetTexCoord(...)
         local count = select("#", ...)
         if count == 4 then
@@ -1400,8 +1476,40 @@ function Client.new(options)
         end
     end
 
+    function Region.SetDesaturated(region, on)
+        region._desaturated = on and true or nil
+    end
+
     function Region:SetVertexColor(r, g, b, a)
         self._vertexColor = { r or 1, g or 1, b or 1, a or 1 }
+        self._gradient = nil
+    end
+
+    function Region:GetVertexColor()
+        return unpack(self._vertexColor or { 1, 1, 1, 1 })
+    end
+
+    -- The corners of a texture that the client keeps while it stretches the rest.
+    function Region:SetTextureSliceMargins(left, top, right, bottom)
+        self._slice = { left, top, right, bottom }
+    end
+
+    function Region:ClearTextureSlice()
+        self._slice = nil
+    end
+
+    -- A texture has a scale of its own; that of a frame is for all it holds.
+    function Region:SetScale(scale)
+        if self._isRegion then
+            self._scale = scale
+        else
+            self._frameScale = scale
+        end
+        touch()
+    end
+
+    function Region:SetRotation(radians)
+        self._rotation = radians
     end
 
     local function colorValues(color)
@@ -2059,10 +2167,20 @@ function Client.new(options)
     end
     client.isDescendant = isDescendant
 
+    --- The whole text of a region, also where a dump shows it cut.
+    function client.textOf(id)
+        for _, object in ipairs(client.objects) do
+            if object._id == id then
+                return object._text or ""
+            end
+        end
+        return ""
+    end
+
     -- Every visible, drawable region under `root`, in paint order, with
     -- window-relative rectangles (origin at the root's top left, y down).
     function client.dump(root)
-        local rl, rb, _, rh = resolve(root)
+        local rl, rb, _, rh = onScreen(root)
         assert(rl, "the root frame has no resolved rectangle")
         local top = rb + rh
         local function toWindow(left, bottom, width, height)
@@ -2080,7 +2198,7 @@ function Client.new(options)
                 then
                     local cached = clips[frame]
                     if cached == nil then
-                        local fl, fb, fw, fh = resolve(frame)
+                        local fl, fb, fw, fh = onScreen(frame)
                         cached = fl and toWindow(fl, fb, fw, fh) or false
                         clips[frame] = cached
                     end
@@ -2102,7 +2220,7 @@ function Client.new(options)
                 drawable = scroll:GetVerticalScrollRange() > 0.5
             end
             if drawable and isDescendant(region, root) and region:IsVisible() then
-                local left, bottom, width, height = resolve(region)
+                local left, bottom, width, height = onScreen(region)
                 local alpha = effectiveAlpha(region)
                 if left and width > 0 and height > 0 and alpha > 0.001 then
                     local frame = frameOf(region)
@@ -2174,15 +2292,16 @@ function Client.new(options)
                 entry.clip = { x = clip[1], y = clip[2], w = clip[3], h = clip[4] }
             end
             if item.layout then
-                local layout = item.layout
+                local layout, scale = item.layout, scaleOf(region)
+                local size = layout.size * scale
                 local base = copyColor(region._textColor) or { 1, 1, 1, 1 }
-                entry.size = layout.size
+                entry.size = round(size)
                 entry.font = layout.family
                 entry.flags = region._fontFlags
                 entry.color = base
                 entry.shadow = region._shadowColor and copyColor(region._shadowColor) or nil
-                local spacing = region._spacing or 0
-                local blockHeight = layout.height
+                local spacing = (region._spacing or 0) * scale
+                local blockHeight = layout.height * scale
                 local y0
                 local justifyV = region._justifyV or "MIDDLE"
                 if justifyV == "TOP" then
@@ -2199,13 +2318,13 @@ function Client.new(options)
                     if justifyH == "LEFT" then
                         x = rect[1]
                     elseif justifyH == "RIGHT" then
-                        x = rect[1] + rect[3] - line.width
+                        x = rect[1] + rect[3] - line.width * scale
                     else
-                        x = rect[1] + (rect[3] - line.width) / 2
+                        x = rect[1] + (rect[3] - line.width * scale) / 2
                     end
-                    local y = y0 + (index - 1) * (layout.size + spacing)
+                    local y = y0 + (index - 1) * (size + spacing)
                     -- Lines that do not fit a fixed height are not drawn.
-                    if y + layout.size <= rect[2] + rect[4] + 0.5 + layout.size * 0.25 or index == 1 then
+                    if y + size <= rect[2] + rect[4] + 0.5 + size * 0.25 or index == 1 then
                         local segments, current, buffer = {}, nil, {}
                         local function flush()
                             if #buffer > 0 then
@@ -2229,7 +2348,7 @@ function Client.new(options)
                         lines[#lines + 1] = {
                             x = round(x),
                             y = round(y),
-                            w = round(line.width),
+                            w = round(line.width * scale),
                             segments = segments,
                             truncated = line.truncated or nil,
                         }
@@ -2255,6 +2374,10 @@ function Client.new(options)
                 if swipe then
                     entry.swipe = swipe()
                 end
+                entry.round = region._round
+                if region._slice then
+                    entry.slice = { kept = region._slice[1], scale = region._scale or 1 }
+                end
                 if region._texCoord then
                     entry.texCoord = {
                         round(region._texCoord[1]),
@@ -2264,6 +2387,8 @@ function Client.new(options)
                     }
                 end
                 entry.vertexColor = copyColor(region._vertexColor)
+                entry.rotation = region._rotation
+                entry.desaturated = region._desaturated
                 if region._builtin == "checkbox" then
                     entry.checked = region._parent._checked or false
                 end
@@ -2295,7 +2420,6 @@ function Client.new(options)
         "SetResizeBounds",
         "SetMaxLetters",
         "SetMaxBytes",
-        "SetNumeric",
         "SetAutoFocus",
         "HighlightText",
         "EnableMouseWheel",
@@ -2304,9 +2428,9 @@ function Client.new(options)
         "RegisterForClicks",
         "RegisterForDrag",
         "SetHitRectInsets",
-        "SetDesaturated",
         "SetBlendMode",
-        "SetRotation",
+        "EnableGamePadButton",
+        "EnableGamePadStick",
         "SetHorizTile",
         "SetVertTile",
         "SetSnapToPixelGrid",
@@ -2331,7 +2455,6 @@ function Client.new(options)
         "UnlockHighlight",
         "SetButtonState",
         "SetID",
-        "SetScale",
         "SetIgnoreParentAlpha",
         "SetIgnoreParentScale",
         "CloseMenu",

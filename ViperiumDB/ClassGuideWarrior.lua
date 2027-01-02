@@ -173,20 +173,20 @@ local furyRotation = {
     steps = {
         { "rage", "Bloodrage poco prima: arrivi con la {rabbia|Rage}.", phase = "Apertura" },
         { "wish", "Death Wish: 20% di danni in più per 30 secondi." },
-        { "whirl", "Whirlwind appena è pronto: viene prima di Bloodthirst.", phase = "Colpi forti" },
-        { "blood", "Bloodthirst: il secondo colpo più forte." },
+        { "blood", "Bloodthirst appena è pronto: viene prima di Whirlwind.", phase = "Colpi forti" },
+        { "whirl", "Whirlwind: subito dopo." },
         { "heroic", "{Rabbia|Rage} sopra 40: Heroic Strike.", pool = 40, phase = "{Rabbia|Rage} in più" },
         {
             "spear",
             "Poca {rabbia|Rage}? Battle Stance, Spearing Strike, e torna in Berserker Stance.",
         },
         { "blood", "Di nuovo Bloodthirst.", phase = "Ripeti" },
-        { "whirl", "E Whirlwind: se sono pronti insieme, prima lui." },
+        { "whirl", "E Whirlwind: se sono pronti insieme, prima Bloodthirst." },
         { "heroic", "Heroic Strike solo con la {rabbia|Rage} che avanza.", pool = 40 },
-        { "blood", "Whirlwind e Bloodthirst non devono mai aspettare la {rabbia|Rage}." },
-        { "execute", "Execute passa davanti a Bloodthirst.", phase = "Sotto il 20%", pool = 15 },
-        { "whirl", "Whirlwind resta il primo anche adesso." },
-        { "execute", "E ancora Execute.", pool = 15 },
+        { "blood", "Bloodthirst e Whirlwind non devono mai aspettare la {rabbia|Rage}." },
+        { "execute", "Execute passa davanti a tutto.", phase = "Sotto il 20%", pool = 15 },
+        { "execute", "Ancora Execute.", pool = 15 },
+        { "execute", "E ancora, fino alla fine.", pool = 15 },
     },
 }
 local tankRotation = {
@@ -248,7 +248,7 @@ local packRotation = {
         { "block", "Shield Block: più nemici, più {rabbia|Rage}.", phase = "Tieni tutti" },
         { "revenge", "Revenge sul secondo nemico: cambia spesso bersaglio." },
         { "slam", "Shield Slam su quello che attacca il gruppo." },
-        { "taunt", "Uno scappa verso il guaritore? Taunt.", phase = "Chi scappa" },
+        { "taunt", "Uno scappa verso l’healer? Taunt.", phase = "Chi scappa" },
         { "clap", "Thunder Clap ogni volta che è pronto.", phase = "Ripeti" },
         { "cleave", "{Rabbia|Rage} sopra 40: Cleave ne colpisce due.", pool = 40 },
         { "revenge", "E ancora Revenge." },
@@ -328,7 +328,7 @@ local pvpLock = {
         execute = { spells.execute, cost = 12 },
     },
     steps = {
-        { "charge", "Charge sul guaritore, con Vanguard da Defensive Stance.", phase = "Entra" },
+        { "charge", "Charge sull’healer, con Vanguard da Defensive Stance.", phase = "Entra" },
         { "rage", "Bloodrage: ti serve {rabbia|Rage} per tutto il resto." },
         { "howl", "Piercing Howl: rallenta lui e chi lo aiuta." },
         { "concussion", "Concussion Blow: stordito 5 secondi.", phase = "Bloccalo" },
@@ -426,7 +426,7 @@ local leveling = {
     },
     statNotes = {
         weaponDps = "È quasi tutto il tuo danno mentre sali. Fai il dungeon che dà l’arma migliore.",
-        hit = "Contro nemici del tuo livello ne basta poca.",
+        hit = "Contro nemici del tuo livello ne basta poco.",
     },
     rotations = { { "Un nemico", soloRotation } },
     priority = {
@@ -529,6 +529,11 @@ local arms = {
         { spells.rend, "Se è finito." },
         { spells.spear, "Se il resto non è pronto.", from = 25 },
         { spells.heroic, "Solo sopra 80 di {rabbia|Rage}." },
+        {
+            spells.hamstring,
+            "Se niente altro è pronto, sopra il 20% di vita: con Windfury Totem può dare colpi in più.",
+            from = 8,
+        },
     },
     play = {
         {
@@ -566,13 +571,13 @@ local fury = {
     model = "warriorFury",
     about = "Due armi, molta velocità e molta {rabbia|Rage}. Resti in Berserker Stance e non ti fermi mai.",
     flow = {
-        { spells.whirl, "Prima" },
-        { spells.blood, "Poi" },
+        { spells.blood, "Prima" },
+        { spells.whirl, "Poi" },
         { spells.heroic, "{Rabbia|Rage} in più" },
         { spells.execute, "Sotto il 20%" },
     },
     rules = {
-        { spells.whirl, "Whirlwind per primo", "Con i talenti torna pronto ogni 8 secondi." },
+        { spells.blood, "Bloodthirst per primo", "Con più nemici, prima Whirlwind." },
         { spells.heroic, "{Rabbia|Rage}: né piena né vuota", "Sopra 40 usa Heroic Strike, sotto aspetta." },
         { spells.wish, "I potenziamenti insieme", "Death Wish con le pozioni e i {monili|Trinket}." },
     },
@@ -606,15 +611,20 @@ local fury = {
     },
     statNotes = {
         weaponDps = "L’arma nella mano principale conta quasi cinque volte la seconda.",
-        expertise = "Il boss schiva meno. È fra i valori migliori, ma è rara.",
+        expertise = "Il boss schiva meno i tuoi colpi.",
         hit = "All’8% le abilità non mancano più. Oltre serve ancora un po’ ai colpi normali.",
     },
     rotations = { { "Contro un boss", furyRotation } },
     priority = {
         { spells.wish, "Appena puoi, e di nuovo per la fine.", from = 30 },
-        { spells.whirl, "Appena è pronto.", from = 36 },
         { spells.execute, "Sotto il 20% di vita.", from = 24 },
+        {
+            spells.overpower,
+            "Se si accende e hai al massimo 40 di {rabbia|Rage}: Battle Stance, poi torna.",
+            from = 12,
+        },
         { spells.blood, "Appena è pronto.", from = 40 },
+        { spells.whirl, "Appena è pronto. Con più nemici, per primo.", from = 36 },
         { spells.heroic, "Sopra 40 di {rabbia|Rage}." },
         { spells.hamstring, "Se non hai altro: può dare colpi in più." },
     },
@@ -679,11 +689,16 @@ local protection = {
         },
         { spells.clap, "Difesa", "Il nemico attacca più piano. Su gruppi, sempre." },
         { spells.stand, "Emergenza", "30% di vita in più per 20 secondi.", from = 20 },
-        { spells.wall, "Emergenza", "60% di danni in meno per 12 secondi, ogni 4 minuti.", from = 28 },
+        {
+            spells.wall,
+            "Emergenza",
+            "60% di danni in meno per 12 secondi, ogni 4 minuti con i talenti.",
+            from = 28,
+        },
     },
     layouts = {
-        { "Raid", text = "103-0505000500-050032120331021351" },
-        { "Dungeon", text = "04-05050005-050530120301021351" },
+        { "Raid e Dungeon", text = "04-05050005-050530120301021351" },
+        { "Più minaccia", text = "3-0505000501-050032120331021351" },
     },
     why = {
         { 23922, "Il colpo che fa più minaccia." },
@@ -696,7 +711,7 @@ local protection = {
         { 16538, "10% di danni fisici in più con lo scudo: più minaccia." },
     },
     statNotes = {
-        stamina = "La base di tutto: dà tempo al guaritore.",
+        stamina = "La base di tutto: dà tempo all’healer.",
         defense = "Meno {critici|crit} e meno colpi pieni dai boss.",
         blockValue = "Meno danni a ogni {blocco|Block}, e Shield Slam più forte.",
     },
@@ -754,7 +769,7 @@ local pvpArmsBuild = {
     suits = "warriorArms",
     name = "{Armi|Arms}",
     icon = spells.mortal,
-    about = "Il più forte in mezzo alla mischia, con un guaritore dietro. Mortal Strike dimezza le cure sul bersaglio.",
+    about = "Il più forte in mezzo alla mischia, con un healer dietro. Mortal Strike dimezza le cure sul bersaglio.",
     flow = {
         { spells.charge, "Entra" },
         { spells.hamstring, "Rallenta" },
@@ -763,7 +778,7 @@ local pvpArmsBuild = {
         { spells.execute, "Finisci" },
     },
     rules = {
-        { spells.mortal, "Mortal Strike mai spento", "Sul guaritore o su chi state uccidendo insieme." },
+        { spells.mortal, "Mortal Strike mai spento", "Sull’healer o su chi state uccidendo insieme." },
         { spells.hamstring, "Hamstring sempre", "Chi è rallentato non ti scappa." },
         {
             spells.berserk,
@@ -784,13 +799,13 @@ local pvpArmsBuild = {
         { spells.retaliation, "Difesa", "Rimanda i colpi di chi hai davanti per 15 secondi.", from = 20 },
     },
     layouts = {
-        { "Con un guaritore", text = "03303213132215231-55000105" },
+        { "Con un healer", text = "03303213132215231-55000105" },
         { "Da solo", text = "03303213132215231-05-2032301" },
     },
     why = {
         { 12294, "50% di cure in meno per 10 secondi." },
         { 12289, "Hamstring può bloccare sul posto per 5 secondi." },
-        { 12323, "Con un guaritore: rallenta un gruppo intero." },
+        { 12323, "Con un healer: rallenta un gruppo intero." },
         { 12962, "Da solo: stordimenti e paure più corti." },
         { 12975, "Da solo: 30% di vita in più quando serve." },
     },
@@ -799,7 +814,7 @@ local pvpArmsBuild = {
         { "hit", "Un Hamstring mancato è un nemico che scappa." },
         { "crit", "Impale e Deep Wounds rendono i {critici|crit} molto più forti." },
         { "strength", "{Potenza d’attacco|Attack Power} per ogni colpo." },
-        { "stamina", "Senza guaritore mettila al terzo posto." },
+        { "stamina", "Senza healer mettila al terzo posto." },
         { "agility", "Un po’ di {critico|Crit} e di {schivata|Dodge}." },
     },
     caps = { kind = "melee", hit = 5 },
@@ -818,7 +833,7 @@ local pvpArmsBuild = {
             "Chi colpire",
             draw = "healerFirst",
             icons = { { spells.mortal, "Metà cure" } },
-            "Il guaritore, o chi porta la bandiera. Resta dove il tuo guaritore ti vede.",
+            "L’healer, o chi porta la bandiera. Resta dove il tuo healer ti vede.",
         },
         {
             "Fermare un lancio",
@@ -909,7 +924,7 @@ local pvpProt = {
         { "armor", "Ottima contro chi picchia, inutile contro gli incantesimi." },
     },
     caps = { kind = "melee", hit = 5 },
-    rotations = { { "Bloccare un guaritore", pvpLock }, { "Se ti attaccano", pvpDefend } },
+    rotations = { { "Bloccare un healer", pvpLock }, { "Se ti attaccano", pvpDefend } },
     priority = {
         { spells.bash, "Sul lancio che conta.", from = 12 },
         { spells.concussion, "Se Shield Bash non è pronto.", from = 30 },
@@ -925,7 +940,7 @@ local pvpProt = {
             "Vicino alla bandiera: basta colpire chi la prende per fermarlo.",
         },
         {
-            "Zittire il guaritore",
+            "Zittire l’healer",
             draw = "interrupt",
             icons = { { spells.bash, "Zittiscilo" } },
             "Prima lo stordimento, poi Shield Bash quando prova a curare.",
@@ -1007,7 +1022,7 @@ local pvpFuryBuild = {
     },
     rules = {
         { spells.calm, "Tieni Berserker Rage", "Aspetta il primo rallentamento o la prima paura." },
-        { spells.pummel, "Pummel sulle cure", "Senza Mortal Strike un guaritore ti annulla: fermalo." },
+        { spells.pummel, "Pummel sulle cure", "Senza Mortal Strike un healer ti annulla: fermalo." },
         { spells.wish, "Death Wish per uccidere", "Fai più danno, ma ne prendi anche di più." },
     },
     spells = {

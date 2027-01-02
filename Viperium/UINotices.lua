@@ -50,6 +50,13 @@ function UI:notify(key, subject, points, entry, importance)
     if presentation ~= "popup" and presentation ~= "toast" then
         return
     end
+    if addon.GroupAlert and addon.GroupAlert.offers(key) then
+        -- It waits with the searches of the guild until it is answered.
+        if self.groupAlert then
+            self.groupAlert:tick()
+        end
+        return
+    end
     local notice = {
         key = key,
         subject = subject,
@@ -80,6 +87,12 @@ function UI:notify(key, subject, points, entry, importance)
     end
 end
 
+-- The sound of a notice is the one of its category.
+local function sound(core, key)
+    local kind = key == "noticeGroupInterest" and "interest" or addon.Notifications.category(key)
+    addon.Sounds.play(core, kind)
+end
+
 --- Shows a notice now. Returns false when it has to wait for room.
 function UI:showNotice(notice)
     local core, Notice, Card = self.core, addon.Notifications, addon.NoticeCard
@@ -90,17 +103,15 @@ function UI:showNotice(notice)
         return false
     end
     if addon.GroupAlert and addon.GroupAlert.handles(key) then
-        if alert and alert:shown() then
+        -- Who wants to join comes before the searches, which wait for longer.
+        if alert and alert:shown() and not alert:offering() then
             return false
         end
         alert = alert or addon.GroupAlert.new(self)
         self.groupAlert = alert
         if alert:show(key, entry) then
-            if key == "noticeGroupInterest" then
-                addon.GroupParts.sound(core, "interest")
-            elseif addon.GroupParts.soundsOn(core.settings) then
-                Card.sound(core)
-            end
+            addon.GamepadKeys.shake(core)
+            sound(core, key)
             return true
         end
     end
@@ -136,13 +147,22 @@ function UI:showNotice(notice)
         seconds = not pinned and Notice.duration(core.settings) or nil,
     })
     if not updates then
-        Card.sound(core)
+        sound(core, key)
     end
     return true
 end
 
 -- Notices on screen together, the group search included.
 local MAX_NOTICES = 3
+
+--- Whether one more notice finds its place on the screen.
+function UI:noticeRoom()
+    local shown = self.groupAlert and self.groupAlert:shown() and 1 or 0
+    for _, card in ipairs(self.toasts) do
+        shown = shown + (card:IsShown() and 1 or 0)
+    end
+    return shown < MAX_NOTICES
+end
 
 --- The card for a notice: the one that already tells the same thing, which is
 --- then brought up to date (second result), or a free one; nil without room.
@@ -266,7 +286,7 @@ function UI:previewNotice()
         seconds = 15,
     })
     sample.sample = true
-    addon.NoticeCard.sound(self.core)
+    addon.Sounds.play(self.core, "announcements")
 end
 
 --- Shows the notices that waited for room, for the end of a fight or for the

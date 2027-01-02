@@ -172,6 +172,67 @@ test("Home asks only for useful readings and drops each one once made", function
     equal(unread(), "")
 end)
 
+test("the first steps are for who is new, and each goes away once done", function()
+    local leather = { id = 393, name = "Skinning" }
+    local core, _, record = dataCore({ leather })
+    local name, invite = "", "link"
+    core.settings = {}
+    core.discord = {
+        link = function(_, channel)
+            return channel == "D" and invite or nil
+        end,
+        ownName = function()
+            return name
+        end,
+    }
+    local function steps(unfollowed, reading)
+        local ids = {}
+        for index, row in ipairs(Data.steps(core, Data.missing(core), unfollowed, reading)) do
+            assert(row.title ~= "" and row.meta ~= "")
+            equal(row.button ~= nil, row.id == "guides" or row.id == "discord")
+            ids[index] = row.id
+        end
+        return table.concat(ids, " ")
+    end
+    equal(steps(true, true), "bank discord")
+    equal(steps(true, false), "bank guides discord")
+    equal(steps(false, false), "bank discord")
+    -- The name read by the app, no invite or the link opened: one way is enough.
+    name = "me"
+    equal(steps(false, false), "bank")
+    name, invite = "", nil
+    equal(steps(false, false), "bank")
+    invite = "link"
+    Data.linked(core)
+    equal(steps(true, false), "bank guides")
+    -- Nothing left while the guides are still read is not the end.
+    record.bank = {}
+    equal(steps(false, true), "")
+    equal(steps(true, false), "guides")
+    equal(steps(false, false), "")
+    -- Over for good, whatever is missing later.
+    record.bank = nil
+    equal(steps(true, false), "")
+    equal(#Data.missing(core), 1)
+    -- Another character of the same PC has its own, until "Nascondi".
+    core.character = "B"
+    equal(steps(true, false), "bank guides discord")
+    Data.endSteps(core)
+    equal(steps(true, false), "")
+    Data.linked(core)
+    equal(core.settings.firstSteps.B, "over")
+    -- Who already has the bank read never sees them.
+    core.character, record.farmInventory = "C", { bank = {} }
+    equal(steps(true, false), "")
+    record.farmInventory = nil
+    equal(steps(true, false), "")
+    -- Nothing is decided before the character is read.
+    local unread = dataCore(nil)
+    unread.settings = {}
+    equal(#Data.steps(unread, {}, true, false), 0)
+    equal(unread.settings.firstSteps.A, nil)
+end)
+
 test("Home keeps the step of a profession until something changes", function()
     local reads, at, step = 0, 1000, { kind = "next" }
     local original = addon.ProfessionStep.read
@@ -230,4 +291,53 @@ test("the class quest of Home opens its guide", function()
     row = shown(1498, 2)
     equal(row.page, "rewardExperience")
     equal(row.target.id, 1498)
+end)
+
+test("Panoramica names the zones in the order of the rounds of Missioni", function()
+    local snapshot = { zones = { { id = 1, low = 40, high = 50 }, { id = 2, low = 44, high = 51 } } }
+    local rounds = {
+        { id = 2, name = "Two", missions = { { offered = true }, { ready = true }, {} } },
+        { id = 3, name = "Three", missions = {} },
+    }
+    local core = { tours = {} }
+    function core.tours.zones()
+        return rounds
+    end
+    local zones = Advice.zones(core, snapshot)
+    equal(#zones, 2)
+    equal(zones[1].id, 2)
+    equal(zones[1].low, 44)
+    equal(zones[1].readyCount, 1)
+    equal(zones[1].active, 1)
+    equal(zones[1].available, 1)
+    equal(Advice.zone(zones[1]).target.kind, "zone")
+    -- Until they are worked out, those of the advice.
+    rounds = nil
+    equal(Advice.zones(core, snapshot)[1].id, 1)
+end)
+
+test("a zone without a round opens the list of the others and says so", function()
+    local rounds
+    local page = setmetatable({
+        core = {
+            tours = {
+                under = function() end,
+                zones = function()
+                    return rounds
+                end,
+                row = function(_, id)
+                    return rounds and rounds[1].id == id and rounds[1] or nil
+                end,
+            },
+        },
+    }, addon.QuestTourPage)
+    page:open(5)
+    equal(page:current(), nil)
+    rounds = { { id = 2 } }
+    equal(page:current(), 2)
+    equal(page.picking, true)
+    equal(page.without, 5)
+    page:open(2)
+    equal(page:current(), 2)
+    equal(page.picking, false)
 end)

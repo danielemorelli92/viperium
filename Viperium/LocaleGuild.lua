@@ -29,7 +29,7 @@ L.membersOnlineCount = "Online · %d"
 L.membersNeed = "Mi serve"
 L.membersNeeds = {
     tank = "Tank",
-    healer = "Guaritore",
+    healer = "Healer",
     artisan = "Artigiano",
     near = "Vicino a me",
     quests = "Missioni in comune",
@@ -117,6 +117,39 @@ L.profileWaiting = "Si riempie quando il personaggio entra in gioco con Viperium
 L.profileObserved = "Aggiornato %s"
 L.profileReceivedEquipment = "Equipaggiamento ricevuto"
 
+-- Traguardi della gilda, in Panoramica (GuildDiary.lua).
+L.diary = {
+    titles = {
+        level = "{nome} è al 60",
+        craft = "{nome}: {cosa} a 300",
+        raid = "{cosa}: la prima volta della gilda",
+    },
+    greet = "Complimenti",
+    -- Una a caso, in chat di gilda.
+    greetings = {
+        level = {
+            "Complimenti per il 60, {nome}!",
+            "{nome} al 60! Complimenti!",
+            "60 raggiunto: gran lavoro, {nome}!",
+            "Grande {nome}, ora si fa sul serio: complimenti per il 60!",
+        },
+        craft = {
+            "Complimenti {nome}, {cosa} a 300!",
+            "{cosa} a 300: gran lavoro, {nome}!",
+            "Grande {nome}, {cosa} al massimo!",
+            "{nome} ha portato {cosa} a 300. Complimenti!",
+        },
+        raid = {
+            "Complimenti a tutti per {cosa}!",
+            "{cosa} concluso per la prima volta: grande gilda!",
+            "Gran lavoro a chi ha concluso {cosa}!",
+            "Il primo {cosa} della gilda. Complimenti a tutti!",
+        },
+    },
+    sent = "Complimenti mandati in chat di gilda.",
+    notSent = "Complimenti non mandati: la chat di gilda non risponde.",
+}
+
 -- Quadro della gilda.
 L.guildBoard = "Quadro della gilda"
 L.boardTitle = "Quadro della gilda"
@@ -130,18 +163,42 @@ L.boardTogether = "%d con almeno due gildani"
 L.boardRaids = "raid della settimana"
 L.boardRaidsDone = "raid conclusi"
 L.boardRaidsReset = "il reset è %s"
-L.boardRaidsPlanned = "concluse su quelle in calendario"
+L.boardRaidsPlanned = "conclusi su quelli in calendario"
 L.boardRaidsMonth = "negli ultimi 30 giorni"
 L.boardOrders = { "ordine consegnato", "ordini consegnati" }
 L.boardOrdersOpen = "%d senza artigiano"
 L.boardOrdersNone = "nessuno in attesa di un artigiano"
-L.boardGear = "Equipaggiamento per livello"
-L.boardGearHint = "Rispetto alla media di chi ha fino a %d livelli di differenza"
-L.boardGearNone = "Servono almeno tre membri di livello vicino che usano Viperium."
+L.boardGear = "Equipaggiamento al 60"
+L.boardGearHint = "Pezzi addosso, in borsa e in banca · misurati %d su %d"
+L.boardGearNone = "Nessun gildano è ancora al 60."
+L.boardGearHeads = { "Gildano", "Ruolo", "Da migliorare molto", "% bis", "Aggiornato" }
+L.boardGearMuchShort = "Da migliorare"
 L.boardGearAll = "Tutti (%d)"
-L.boardGearFew = "Solo gli estremi"
+L.boardGearFew = "Solo i primi"
+L.boardGapOwn = "Il suo pezzo migliore"
+L.boardGapBest = "Bis pre-raid"
+L.boardHeld = { worn = "addosso", bags = "in borsa", bank = "in banca" }
+L.boardProfile = "Apri il profilo"
+L.boardUnknownTitle = "Non misurati: %s"
+L.boardUnknown = {
+    profile = "%s (profilo non ancora ricevuto)",
+    old = "%s (profilo di oltre 14 giorni fa)",
+    pvp = "%s (build PvP)",
+    build = "%s (talenti non ancora ricevuti)",
+}
+L.boardMore = "e altri %d"
+L.boardUnder = "Sotto il 60"
+L.boardUnderHint = "Posti vuoti e pezzi di circa 10 livelli fa"
+L.boardUnderNone = "Nessun profilo ricevuto per ora."
+L.boardUnderHeads = { "Gildano", "Livello", "Vuoti", "Vecchi", "Pre-raid presi" }
+L.boardHelp = "Come aiutare chi è al 60"
+L.boardHelpHint = "Dove si prendono i pezzi che mancano a più gildani"
+L.boardPieces = { "%d pezzo", "%d pezzi" }
+L.boardFor = { "per %d gildano", "per %d gildani" }
+L.boardPlan = "Crea evento"
+L.boardArtisans = "Artigiani"
 L.boardRoles = "Ruoli per fascia"
-L.boardRoleHeads = { "Livelli", "Tank", "Guaritori", "Danni" }
+L.boardRoleHeads = { "Livelli", "Tank", "Healer", "DPS" }
 L.boardUpTo = "fino a %d"
 L.boardBand = "%d–%d"
 L.boardCrafts = "Professioni"
@@ -149,6 +206,21 @@ L.boardCraftOne = "uno solo a %d"
 L.boardCraftMany = "%d a %d"
 L.boardCraftBest = "%s, a %d"
 L.boardCraftNone = "nessuno"
+L.boardMoves = {
+    title = "Entrate e uscite",
+    came = "Entrati: %d",
+    left = "Usciti: %d",
+    joined = "ingresso %s",
+    gone = "uscita %s",
+    since = { "in gilda da un giorno", "in gilda da %d giorni" },
+    today = "in gilda da oggi",
+    stay = { "un giorno in gilda", "%d giorni in gilda" },
+    brief = "meno di un giorno in gilda",
+    away = "non c’è più",
+    none = "Nessuno è entrato e nessuno è uscito.",
+    from = "Il conto parte %s: di prima non si sa.",
+    stayed = "Dei nuovi, quanti sono rimasti: %d su %d (entrati da almeno 30 giorni).",
+}
 L.boardWatch = "Da tenere d’occhio"
 L.boardQuiet = "Niente da segnalare."
 L.boardSquad = "Squadra per %s"

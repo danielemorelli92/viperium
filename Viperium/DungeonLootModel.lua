@@ -78,6 +78,7 @@ end
 -- to 46 drop no wearable plate for some slots (1.60.1.71346 item export).
 local armor = { [1] = 4, [2] = 4, [3] = 3, [4] = 2, [5] = 1, [7] = 3, [8] = 1, [9] = 1, [11] = 2 }
 local lighterUntil = { [1] = 46, [2] = 46, [3] = 39, [7] = 39 }
+Model.armor = armor
 -- Shields and relics: armor subclass to the classes that use it.
 local armorUsers = { [6] = set(1, 2, 7), [7] = set(2), [8] = set(11), [9] = set(7) }
 -- Weapon subclasses each class can train on Forever: Rogues also one-hand
@@ -114,7 +115,11 @@ function Model.forClass(facts, classID, level)
     return true
 end
 
+-- The pieces that improve the player first, the largest gain on top.
 local function better(a, b)
+    if a.gain ~= b.gain then
+        return a.gain > b.gain
+    end
     if a.order ~= b.order then
         return a.order < b.order
     end
@@ -124,20 +129,22 @@ end
 local function rowFor(id, group, options)
     local facts = options.facts(id)
     local slot = Model.slot(facts)
-    return { id = id, slot = slot, facts = facts, order = slotOrder[slot], group = group }
+    local gain = options.gain and options.gain(id) or 0
+    return { id = id, slot = slot, facts = facts, order = slotOrder[slot], group = group, gain = gain }
 end
 
 -- The loot of one source in the order it is listed: equipment for the class,
 -- quest items and reagents, equipment of the other classes (only with
--- options.everyone) and recipes. options: classID, level, everyone and
--- facts(id). A member without a known class sees every piece as its own.
+-- options.everyone) and recipes. options: classID, level, everyone, facts(id),
+-- contexts(), those of the builds of the character, and gain(id), how much a
+-- piece improves it. A member without a known class sees every piece as its own.
 function Model.sections(group, options)
     local lists = { mine = {}, other = {}, classes = {}, recipes = {} }
     for _, id in ipairs(group.items) do
         local row = rowFor(id, group, options)
         local kind = row.slot == "recipes" and "recipes"
             or row.slot == "other" and "other"
-            or Model.forClass(row.facts, options.classID, options.level) and "mine"
+            or addon.UpgradeSuggestions.suits(row.facts, options.classID, options.level, options.contexts) and "mine"
             or "classes"
         table.insert(lists[kind], row)
     end
@@ -397,18 +404,37 @@ function Model.recall(platform, key)
     end
 end
 
+-- A raid whose instance number is not the published one: by its floor on the
+-- client's map, or by its name.
+local raidFloors = { [248] = "onyxiasLair" }
+
+local function raidInside(platform, name, kind)
+    if platform:plain(kind) ~= "raid" then
+        return nil
+    end
+    local maps = platform.api.C_Map
+    local floor = raidFloors[maps and platform:read(maps.GetBestMapForUnit, "player") or 0]
+    name = platform:plain(name)
+    for _, entry in ipairs(not floor and type(name) == "string" and Catalogue.journal() or {}) do
+        if entry.raid and entry.name:lower():gsub("^the ", "") == name:lower():gsub("^the ", "") then
+            return entry.key
+        end
+    end
+    return floor
+end
+
 -- The dungeon the character is in, or nil.
 function Model.current(platform)
     local native = platform.api.GetInstanceInfo
     if type(native) == "function" then
-        local ok, _, _, _, _, _, _, _, map = pcall(native)
+        local ok, name, kind, _, _, _, _, _, map = pcall(native)
         map = ok and platform:plain(map)
         for _, entry in ipairs(Catalogue.journal()) do
             if map and entry.map == map then
                 return entry.key
             end
         end
-        return wing(platform, map)
+        return wing(platform, map) or ok and raidInside(platform, name, kind) or nil
     end
 end
 

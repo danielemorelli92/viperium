@@ -251,7 +251,7 @@ addon.ClassGuideContent.addQuests(2, {
                             sign = "Lumina esce e si incammina.",
                         },
                         {
-                            "Seguila oltre il cortile e l'ingresso della fortezza, fino al molo, e tieni gli gnoll su di te.",
+                            "Seguila oltre il cortile e l'ingresso della fortezza, fino al molo, e tieni gli gnoll su di te: due volte ne spuntano due insieme.",
                             where = "Restale vicino per tutta la strada: se ti allontani troppo la scorta può fallire.",
                             sign = "Lumina dice che siete fuori dalla fortezza e corre verso il molo.",
                         },
@@ -506,18 +506,13 @@ addon.ClassGuideContent.addQuests(2, {
             rewards = {
                 { item = 18472, "{Monile|Trinket} con più cure, danni magici e mana." },
             },
-            bring = {
-                {
-                    item = 18249,
-                    "Apre la porta di Dire Maul West: la lascia Pusillin, in Dire Maul East. Basta che l'abbia uno del gruppo.",
-                },
-            },
+            bring = { addon.ClassGuideContent.libraryKey() },
             steps = {
+                addon.ClassGuideContent.book(18359),
                 {
                     7501,
                     "The Light and How To Swing It",
-                    "Il libro cade dai boss delle tre ali di Dire Maul o si trova tra i Dusty Tome. "
-                        .. "Usalo per avere la missione e consegnalo a Lorekeeper Mykos, nella biblioteca di Dire Maul West.",
+                    "Usa il libro per iniziare la missione e portalo a Lorekeeper Mykos, nella biblioteca di Dire Maul West.",
                     where = "Il libro si apre ovunque, anche fuori da Dire Maul. Si consegna solo nella biblioteca.",
                     sign = "la missione entra nel diario dopo il clic sul libro.",
                     dungeon = "direMaulWest",
@@ -555,7 +550,7 @@ addon.ClassGuideContent.addQuests(2, {
                     count = 5,
                     "Nelle casse di Stratholme. Non si compra: devi raccoglierla tu.",
                 },
-                { item = 13724, count = 20, "Dai furieri dell'Argent Dawn, da {Amichevole|Friendly} in su." },
+                { item = 13724, count = 20, "Dai furieri dell'Argent Dawn, da {Alleato|Friendly} in su." },
                 { item = 12800, count = 1, "All'asta, o dai filoni di torio." },
                 { item = 18335, count = 1, "All'asta: cade di rado dai nemici di livello 55-60." },
                 {
@@ -726,21 +721,21 @@ addon.ClassGuideContent.addQuests(2, {
             rewards = {
                 { item = 18348, "Spada a una mano per il tank: colpendo può aumentare le tue difese." },
             },
-            bring = {
-                {
-                    item = 18401,
-                    count = 1,
-                    "Raro dai boss e dai tomi del Dire Maul: controlla anche la casa d'aste.",
-                },
-            },
+            bring = { addon.ClassGuideContent.libraryKey() },
             tips = {
                 "Parla con chi guida il raid prima di partire: Onyxia va girata verso la lama nel momento giusto.",
             },
             steps = {
+                addon.ClassGuideContent.book(
+                    18401,
+                    "Il libro è Nostro's Compendium of Dragon Slaying: non è quello del sigillo di Eldre'Thalas."
+                ),
                 {
                     7507,
                     "Nostro's Compendium",
                     "Usa il libro per iniziare la missione e portalo a Lorekeeper Lydros, nell'Athenaeum del Dire Maul.",
+                    where = "Il libro si apre ovunque, anche fuori da Dire Maul. Si consegna solo nella biblioteca.",
+                    sign = "la missione entra nel diario dopo il clic sul libro.",
                     items = { { 18401, 1 } },
                     group = "dungeon",
                     dungeon = "direMaulWest",

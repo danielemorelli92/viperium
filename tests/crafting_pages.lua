@@ -14,6 +14,8 @@ local function page(name, run)
         local kept = core.guild.crafting
         core.guild.crafting = { shared = {}, personal = {}, artisans = kept.artisans, intents = {} }
         core.crafting.listCache = nil
+        -- The widths below are those of the page beside the narrow menu.
+        core.settings.railWide = nil
         stage.resize(1120, 720)
         ui:navigate("overview")
         local ok, problem = xpcall(function()
@@ -179,6 +181,46 @@ page("the pages of the orders and of the recipes write the time of Rome", functi
     env.date, core.platform.api.date = computer, computer
 end)
 
+page("an old cancelled order is only in the register, with the own direct ones", function(core, ui)
+    local L = addon.L
+    local at, others = core.platform:serverTime(), {}
+    for guid in pairs(core.roster.members) do
+        others[#others + 1] = guid ~= core.character and guid or nil
+    end
+    local function direct(owner, target, days)
+        return order(core, {
+            owner = owner,
+            target = target,
+            status = "cancelled",
+            created = at - 9 * Date.day,
+            changed = at - days * Date.day,
+        })
+    end
+    local old, recent = direct(core.character, others[1], 4), direct(core.character, others[1], 1)
+    local asked, private = direct(others[1], core.character, 4), direct(others[1], others[2], 4)
+    ui:navigate("crafting")
+    local view = ui.crafting
+    local lists, held = view.board:orders(), {}
+    equal(#lists.mine, 1)
+    equal(lists.mine[1], recent)
+    equal(#lists.forMe, 0)
+    equal(#lists.all, 1)
+    for _, row in ipairs(lists.audit) do
+        held[row] = true
+    end
+    assert(held[old] and held[recent] and held[asked] and not held[private])
+    view.filter = "audit"
+    view:show("board")
+    equal(view.board.register.rows[1].cells.artisan:GetText() ~= L.craftNobody, true)
+    -- Who may not open the register has no list of it.
+    local allowed = view.canViewAudit
+    view.canViewAudit = function()
+        return false
+    end
+    equal(#view.board:orders().audit, 0)
+    view.canViewAudit = allowed
+end)
+
 page("the catalogue answers every key at once, without reading the guild again", function(_, ui)
     ui:navigate("crafting")
     local view = ui.crafting
@@ -243,7 +285,7 @@ page("every order begins in 'Cosa si può ordinare', with the same button", func
     stage.press(view.recipePublic)
     equal(view.screen, "create")
     equal(view:shellPath()[1].text, L.navigationTabs["crafting#catalog"])
-    stage.press(view.draftBack)
+    view:shellPath()[1].open()
     equal(view.screen, "catalog")
     equal(#list.table.entries, found)
     -- "Cambia" keeps what was written.
@@ -269,4 +311,121 @@ page("every order begins in 'Cosa si può ordinare', with the same button", func
     view:openForm(list.table.entries[1])
     equal(view.inputs.notes:GetText(), "")
     view:show("board")
+end)
+
+-- The form of an order for a recipe with two materials, of which the bags hold
+-- `bags[item]`.
+local function draft(core, ui, bags, fields)
+    local view = ui.crafting
+    ui:navigate("crafting")
+    core.platform.api.C_Item.GetItemCount = function(id)
+        return bags[id] or 0
+    end
+    local row = {
+        item = 4305,
+        recipe = 8489,
+        profession = 197,
+        professionName = "Sartoria",
+        name = "Tunica di seta",
+        output = {
+            item = 4305,
+            minimum = 1,
+            maximum = 1,
+            materials = {
+                { quantity = 6, options = { { id = 2592 } } },
+                { quantity = 3, options = { { id = 4291 } } },
+            },
+        },
+    }
+    for key, value in pairs(fields or {}) do
+        row[key] = value
+    end
+    view:openForm(row)
+    return view
+end
+
+-- The materials that the order would be published with.
+local function published(core, view)
+    local create, asked = core.crafting.create, nil
+    core.crafting.create = function(_, fields)
+        asked = fields
+    end
+    view:submit()
+    core.crafting.create = create
+    return asked.materials
+end
+
+page("one choice says who brings the materials of an order", function(core, ui)
+    local words, native = addon.L.craftSupply, core.platform.api.C_Item.GetItemCount
+    local view = draft(core, ui, { [2592] = 4, [4291] = 3 })
+    local function choose(key)
+        stage.press(view.supplyChoice.buttons[key])
+    end
+    local first, second = view.draftRows[1], view.draftRows[2]
+    equal(view.supplyChoice.buttons.mine:GetText(), words.mine)
+    equal(view.supplyChoice.current, "mine")
+    equal(published(core, view), "2592:6:6,4291:3:3")
+    equal(first.have:GetText(), addon.L.craftHaveSome:format(4, 2))
+    equal(second.have:GetText(), addon.L.craftHaveAll:format(3))
+    equal(first.mine:IsVisible(), false)
+    choose("maker")
+    equal(published(core, view), "2592:6:0,4291:3:0")
+    equal(first.have:GetText(), addon.L.craftHaveSome:format(4, 2))
+    equal(first.mine:IsVisible(), false)
+    -- A part each begins from the bags, and goes on by hand.
+    choose("share")
+    equal(published(core, view), "2592:6:4,4291:3:3")
+    equal(first.mine:IsVisible(), true)
+    stage.press(first.mine.less)
+    equal(published(core, view), "2592:6:3,4291:3:3")
+    -- Another quantity keeps the choice, and what was set by hand.
+    view.inputs.quantity:SetText("2")
+    equal(view.supplyChoice.current, "share")
+    equal(published(core, view), "2592:12:3,4291:6:3")
+    choose("maker")
+    view.inputs.quantity:SetText("3")
+    equal(published(core, view), "2592:18:0,4291:9:0")
+    choose("mine")
+    view.inputs.quantity:SetText("1")
+    equal(published(core, view), "2592:6:6,4291:3:3")
+    -- A material added by hand follows the choice too.
+    view:editMaterial(nil, 2319)
+    equal(view.materialPromised:IsVisible(), false)
+    view.materialNeeded:SetText("5")
+    view:saveMaterial()
+    equal(published(core, view), "2592:6:6,4291:3:3,2319:5:5")
+    -- The next order begins again from the first choice.
+    choose("maker")
+    view = draft(core, ui, {})
+    equal(view.supplyChoice.current, "mine")
+    view:show("board")
+    core.platform.api.C_Item.GetItemCount = native
+end)
+
+page("the choice of the materials fits every window and every order", function(core, ui)
+    local native = core.platform.api.C_Item.GetItemCount
+    for _, width in ipairs({ 1120, 900, 880, 724 }) do
+        stage.resize(width, 542)
+        local view = draft(core, ui, {})
+        stage.client.settle()
+        local bar, options = view.supplyChoice, view.draftOptions
+        assert(bar:GetRight() <= options:GetRight() + 0.5, width)
+        assert(view.methodChoice:GetRight() <= view.draftDetails:GetRight() + 0.5, width)
+    end
+    stage.resize(1120, 720)
+    -- Without known materials there is nothing to choose.
+    local view = draft(core, ui, {}, { output = { item = 4305, minimum = 1, maximum = 1 } })
+    equal(view.supplyChoice:IsVisible(), false)
+    equal(view.materialChoice:IsVisible(), true)
+    equal(published(core, view), "")
+    -- An enchant, and an order for one artisan.
+    view = draft(core, ui, { [2592] = 1 }, { service = true })
+    stage.press(view.supplyChoice.buttons.share)
+    equal(published(core, view), "2592:6:1,4291:3:0")
+    view.target = "Player-1-00000002"
+    view:refresh()
+    stage.press(view.supplyChoice.buttons.maker)
+    equal(published(core, view), "2592:6:0,4291:3:0")
+    view:show("board")
+    core.platform.api.C_Item.GetItemCount = native
 end)

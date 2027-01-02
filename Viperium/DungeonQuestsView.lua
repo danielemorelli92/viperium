@@ -37,24 +37,37 @@ end
 local function rewardIcon(parent, size)
     local icon = CreateFrame("Button", nil, parent)
     icon:SetSize(size, size)
-    Widgets.itemIcon(icon, size - 2, 1)
-    icon.edges = Theme.outline(icon, colors.divider)
+    local inset = Theme.pictureInset(size)
+    Widgets.itemIcon(icon, size - 2 * inset, inset)
+    icon.edges = Theme.roundLine(icon, colors.divider, size, "OVERLAY")
     return icon
 end
 
---- go: the navigation between the pages of a dungeon (UI.dungeonPages).
+--- go: the navigation between the pages of a dungeon (UI.dungeonPages). With
+--- `heading` nil it is the list alone, over the whole `frame`: the chapter
+--- Missioni of the page of a dungeon, where a quest opens its page.
 function View.new(core, frame, heading, go)
     local pane = CreateFrame("Frame", nil, frame)
-    pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -Theme.sizes.gap)
-    pane:SetPoint("BOTTOMRIGHT", -22, 18)
-    local self = setmetatable(
-        { core = core, pane = pane, go = go, upgrades = addon.DungeonUpgrades.of(core), requested = {} },
-        View
-    )
+    if heading then
+        pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -Theme.sizes.gap)
+        pane:SetPoint("BOTTOMRIGHT", -22, 18)
+    else
+        pane:SetAllPoints()
+    end
+    local self = setmetatable({
+        core = core,
+        pane = pane,
+        go = go,
+        upgrades = addon.DungeonUpgrades.of(core),
+        requested = {},
+        chapter = heading == nil,
+    }, View)
     self:buildList()
-    self:buildDetail()
+    if not self.chapter then
+        self:buildDetail()
+    end
     pane:HookScript("OnSizeChanged", function(_, width)
-        if width ~= self.width then
+        if not self.chapter and width ~= self.width then
             self.width = width
             self:draw()
         end
@@ -118,6 +131,15 @@ function View:buildList()
     self.empty:SetPoint("TOPLEFT", 0, -headHeight - 8)
     self.empty:SetPoint("RIGHT")
     self.empty:SetText(L.dungeonQuestEmpty)
+    if self.chapter then
+        -- Name and count are on the page around it: here only whether it is time
+        -- to look for a group. The gold is of the band.
+        self.title:Hide()
+        self.count:Hide()
+        self.bar:Hide()
+        Theme.styleButton(self.lead, "secondary")
+        self.ready = addon.ActivityDetails.new(list, self.core.platform)
+    end
 end
 
 function View:buildDetail()
@@ -166,7 +188,7 @@ function View:shellPath()
     local path = Head.path(self.core.platform, self.go, self.key, {
         text = L.dungeonQuestTitle,
         open = quest and function()
-            self:choose(nil)
+            self.go.quests(self.key)
         end or nil,
     })
     if quest then
@@ -211,10 +233,15 @@ end
 
 -- A quest that is not in the list, finished or a prequest, has its page too.
 function View:choose(id)
+    if id and self.chapter then
+        return self.go.quests(self.key, id)
+    end
     local row = id and (self:row(id) or self:lone(id))
     self.quest = row and id or nil
     self:readParty()
-    self.scroll:SetVerticalScroll(0)
+    if self.scroll then
+        self.scroll:SetVerticalScroll(0)
+    end
     if not row then
         self.table.scroll:SetVerticalScroll(0)
     end
@@ -252,6 +279,7 @@ end
 function View:read()
     local plan
     plan, self.who = Quests.plan(self.core, self.key)
+    plan = self.given and self.given() or plan
     self.plan = plan
     self.rows, self.quests = Quests.rows(self.core.platform, plan)
     self.items, self.nextTake = {}, nil
@@ -265,7 +293,13 @@ function View:read()
             self.items[#self.items + 1] = reward.id
         end
         local first = row.entry.first or row.entry
-        if not self.nextTake and not row.entry.stage and not row.entry.within and not row.entry.minimum then
+        if
+            not self.nextTake
+            and not first.needs
+            and not row.entry.stage
+            and not row.entry.within
+            and not row.entry.minimum
+        then
             local place = first.start and first.start.map
             self.nextTake = place and row.tone ~= "waiting" and first
                 or place and row.entry.first and first
@@ -300,7 +334,7 @@ function View:refresh()
     if #self.items > 0 and self.upgrades:measure(self.items) then
         changed = true
     end
-    if self.width ~= self.pane:GetWidth() then
+    if not self.chapter and self.width ~= self.pane:GetWidth() then
         self.width, changed = self.pane:GetWidth(), true
     end
     if changed then
@@ -384,7 +418,9 @@ function View:draw()
     end
     local row = self:row(self.quest)
     self.list:SetShown(row == nil)
-    self.detail:SetShown(row ~= nil)
+    if self.detail then
+        self.detail:SetShown(row ~= nil)
+    end
     if row then
         self:drawDetail(row)
     else
@@ -392,14 +428,53 @@ function View:draw()
     end
 end
 
+--- The room of the chapter, told by the page around it.
+function View:arrange(width)
+    if self.width ~= width then
+        self.width = width
+        self:draw()
+    end
+end
+
+--- Without its name and the buttons beside it, which the page of the joystick has
+--- on top of it (PadOver.lua).
+function View:bare(on)
+    if self.bared ~= on then
+        self.bared = on
+        for _, region in ipairs({ self.title, self.count, self.name, self.meta }) do
+            region:SetShown(not on)
+        end
+        self.scroll:SetPoint("TOPLEFT", 0, on and 0 or -headHeight)
+        self:draw()
+    end
+end
+
+-- The list as a chapter: the strip on top, the button beside it, the rows.
+function View:drawChapter()
+    local lead = self.nextTake ~= nil and addon.Navigation.canOpenMap(self.core.platform) == true
+    local width = self.width - (lead and self.lead:GetWidth() + 12 or 0)
+    self.lead:SetShown(lead)
+    self.ready:setReadiness(self.plan)
+    self.ready:arrange(width)
+    local top = math.max(self.ready.top, lead and 46 or 0)
+    self.lead:SetPoint("TOPRIGHT", 0, -math.max(0, (top - 12 - 34) / 2))
+    self.table.frame:SetPoint("TOPLEFT", 0, -top)
+    self.empty:SetPoint("TOPLEFT", 0, -top - 8)
+    self.empty:SetShown(#self.rows == 0)
+    self.table:set(self.rows)
+end
+
 function View:drawList()
+    if self.chapter then
+        return self:drawChapter()
+    end
     local plan = self.plan
     Theme.setText(
         self.title,
         L.dungeonQuestOf:format(Widgets.display(Catalogue.name(self.core.platform, self.key)))
     )
     Theme.setText(self.count, plan.total > 0 and L.planProgress:format(plan.taken, plan.total) or "")
-    self.bar:SetShown(plan.total > 0)
+    self.bar:SetShown(plan.total > 0 and not self.bared)
     local lead = self.nextTake ~= nil and addon.Navigation.canOpenMap(self.core.platform)
     self.lead:SetShown(lead and true or false)
     local room = self.width - (lead and self.lead:GetWidth() + 20 or 0)
@@ -429,6 +504,21 @@ function View:actions(step, entry)
         add(L.dungeonQuestOpen, function()
             self:choose(step.quest.id)
         end)
+    elseif step.kind == "need" then
+        local need = step.need
+        if need.dungeon then
+            add(L.dungeonQuestGate, function()
+                self.go.enter(need.dungeon)
+            end)
+        elseif need.faction then
+            add(L.dungeonQuestOpen, function()
+                self.go.reputation(need.faction)
+            end)
+        elseif need.quest and mapped then
+            add(L.dungeonQuestGo, function()
+                addon.Navigation.openQuestPlace(platform, need.quest)
+            end)
+        end
     elseif step.kind == "take" then
         if mapped and entry.start and entry.start.map then
             local later = entry.before and #entry.before > 0
@@ -669,12 +759,13 @@ function View:drawDetail(row)
     local platform = self.core.platform
     local onQuest = (entry.stage == "active" or entry.stage == "ready")
         and type(platform.api.QuestMapFrame_OpenToQuestDetails) == "function"
-    self.journal:SetShown(onQuest)
+    self.onQuest = onQuest
+    self.journal:SetShown(onQuest and not self.bared)
     if onQuest then
         taken = taken + 12 + self.journal:GetWidth()
     end
-    self.next:SetShown(#self.quests > 1)
-    self.previous:SetShown(#self.quests > 1)
+    self.next:SetShown(#self.quests > 1 and not self.bared)
+    self.previous:SetShown(#self.quests > 1 and not self.bared)
     local room = math.max(80, self.width - taken - 16)
     Theme.setText(self.name, row.title)
     Theme.font(self.name, "banner")

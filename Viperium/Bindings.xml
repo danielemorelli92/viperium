@@ -2,7 +2,10 @@
 	<Binding name="VIPERIUM_TOGGLE" header="VIPERIUM" category="ADDONS">
 		ViperiumToggle()
 	</Binding>
-	<Binding name="VIPERIUM_WISH" category="ADDONS">
-		ViperiumWish()
+	<Binding name="VIPERIUM_WHEEL" category="ADDONS">
+		ViperiumWheel()
+	</Binding>
+	<Binding name="VIPERIUM_TAKE" category="ADDONS">
+		ViperiumTake()
 	</Binding>
 </Bindings>

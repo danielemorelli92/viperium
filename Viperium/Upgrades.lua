@@ -134,7 +134,7 @@ function Service:checkVersion()
 end
 
 --- Whether the client is one the talents and forms were verified on: build
---- 1.60.1.71346; later builds of the same client keep them.
+--- 1.60.1.71346; later ones keep them.
 function Service:knownClient()
     return addon.buildAtLeast(self.core.platform:build(), "1.60.1", 71346)
 end
@@ -288,6 +288,14 @@ function Service:measure(input, loadout, manual)
     end
     if not manual and not preferred then
         return nil, "upgradeArmorMismatch", candidate
+    end
+    -- A second ring or weapon like the one worn is no advice, unless the player
+    -- has it already (`copies`) or asks for it.
+    local again = loadout.own and not manual and not loadout.copies
+    if
+        again and (Upgrade.isWorn(candidate, loadout.equipment) or Upgrade.isWorn(candidate, loadout.worn))
+    then
+        return nil, "upgradeNotComparable", candidate
     end
     local slot = (Upgrade.slotOptions(candidate.invType) or {})[1]
     if slot == "MainHandSlot" or slot == "SecondaryHandSlot" then

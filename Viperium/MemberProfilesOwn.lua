@@ -341,6 +341,7 @@ function readings.professions(self, profile, at)
         core.upgrades:dirty(false)
         core.activities:invalidate()
     end
+    addon.SpecializationNotice.check(core)
 end
 
 function readings.recipes(self, _, at)

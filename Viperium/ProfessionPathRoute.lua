@@ -68,9 +68,7 @@ function View:presentRoute(skill, step, recipes, stock)
     self:addPlaceFacts(result, skill.id)
     self:addGathererFacts(facts, skill, result)
     self:presentGather(skill, result)
-    local costs = {}
-    self:addPriceFacts(costs, step.remaining and result, choice, true)
-    self.board.priceNote:setFacts(costs)
+    self:presentPrices(self.board, step.remaining and result, choice)
     self:presentEvidence(evidence, result, recipes)
     self.evidence.recipe, self.evidence.steps = step.recipe, choice and choice.steps
     Theme.setText(self.body, table.concat(lines, "\n"))
@@ -80,8 +78,7 @@ function View:presentRoute(skill, step, recipes, stock)
 end
 
 -- The stages after the current one: ranks, what to make, its materials and,
--- for a recipe still to learn, who teaches it. One of them until the player
--- asks for all, as for Leatherworking.
+-- for a recipe still to learn, who teaches it. Behind a link, as for Leatherworking.
 function View:presentStages(skill, step, choice, recipes)
     local platform, board, routes = self.core.platform, self.board, addon.ProfessionRoutes
     local stages = {}
@@ -114,7 +111,7 @@ function View:presentStages(skill, step, choice, recipes)
             }
         end
     end
-    local shown = board.routeExpanded and #stages or math.min(1, #stages)
+    local shown = board.routeExpanded and #stages or 0
     for index = 1, shown do
         local stage = stages[index]
         local recipe = stage.recipe
@@ -139,7 +136,7 @@ function View:presentStages(skill, step, choice, recipes)
             local place = stage.place
             if place and recipeLearned(platform, recipes, skill.id, recipe.id) == false then
                 title = L.farmLearnRecipe:format(title)
-                lines[1] = learningPlace(platform, place.npc, place.map, L.professionRoutePlaces[place.place])
+                lines[1] = learningPlace(platform, place, L.professionRoutePlaces[place.place])
             end
             local materials = {}
             for _, material in ipairs(stage.materials or {}) do
@@ -161,8 +158,7 @@ function View:presentStages(skill, step, choice, recipes)
         row:Show()
     end
     self:hideStages(shown + 1)
-    board.routeToggle:SetShown(#stages > 1)
-    Theme.setText(board.routeToggle, board.routeExpanded and L.farmRouteCollapse or L.farmRouteExpand)
+    addon.ProfessionBoard.presentRouteToggle(board, #stages > 0)
 end
 
 function View:hideStages(from)

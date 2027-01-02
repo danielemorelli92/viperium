@@ -18,22 +18,23 @@ function View:buildSide(pane)
     side:SetPoint("BOTTOMRIGHT", 0, 22)
     self.side = side
     local body = side.body
-    self.back = Theme.link(body, L.recipeBackShort, function()
+    self.back = Theme.backLink(side.header, L.calendarBack, function()
         self.selection, self.status = nil, nil
         self:refresh()
     end)
-    self.back:SetPoint("TOPLEFT")
+    self.back:SetPoint("LEFT")
     self.detailItem = Theme.itemSlot(body, 36)
-    self.detailItem:SetPoint("TOPLEFT", 0, -28)
+    self.detailItem:SetPoint("TOPLEFT")
     self.detailName = Theme.text(body, "body", colors.text)
-    self.detailName:SetPoint("TOPLEFT", 46, -30)
-    self.detailName:SetPoint("TOPRIGHT", 0, -30)
+    self.detailName:SetPoint("TOPLEFT", 46, -2)
+    self.detailName:SetPoint("TOPRIGHT", 0, -2)
     self.detailName:SetWordWrap(false)
     self.detailMeta = Theme.text(body, "meta", colors.muted)
-    self.detailMeta:SetPoint("TOPLEFT", 46, -48)
-    self.detailMeta:SetPoint("TOPRIGHT", 0, -48)
+    self.detailMeta:SetPoint("TOPLEFT", 46, -20)
+    self.detailMeta:SetPoint("TOPRIGHT", 0, -20)
     self.detailMeta:SetWordWrap(false)
     self.detailFacts = addon.Facts.new(body)
+    self.detailFacts:SetPoint("TOPLEFT", 0, -50)
     local function action(kind, caption, onClick)
         local control = Theme.actionButton(body, kind, caption, 200, onClick, 32)
         control:SetPoint("LEFT")
@@ -41,7 +42,7 @@ function View:buildSide(pane)
         return control
     end
     self.contact = action("primary", L.recipeContact, function()
-        self:whisper(self.contactOwner)
+        self:whisper(self.contactOwner, self.selection and self.selection.item)
     end)
     self.request = action("secondary", L.recipeCreateWish, function()
         self:statusOf(self.recipes:publish("W", self.selection.item, durations[self.duration]))
@@ -68,8 +69,11 @@ local function metaOf(recipe)
     local meta = {}
     if recipe.professionName then
         meta[#meta + 1] = recipe.rank
-                and L.recipeRequires:format(Widgets.display(recipe.professionName), recipe.rank)
-            or Widgets.display(recipe.professionName)
+                and L.recipeRequires:format(
+                    Widgets.display(addon.GameNames.profession(recipe.professionName)),
+                    recipe.rank
+                )
+            or Widgets.display(addon.GameNames.profession(recipe.professionName))
     elseif recipe.rank then
         meta[#meta + 1] = L.recipeSkill:format(recipe.rank)
     end
@@ -103,6 +107,8 @@ local function addOwned(self, recipe, lines)
     return owned
 end
 
+ui.metaOf, ui.addOwned = metaOf, addOwned
+
 -- The listing that was opened: its state, who made it and until when.
 local function addListing(self, row, at, lines)
     local owner, active = self.selection.owner, Model.active(row, at)
@@ -110,7 +116,7 @@ local function addListing(self, row, at, lines)
     local status = active and states.open or row.state == "open" and "recipeExpired" or states[row.state]
     lines[#lines + 1] = {
         L[status],
-        Widgets.display(member and member.target or L.none),
+        Widgets.memberName(member),
         detail = row.expires == 0 and L.recipeNoExpiry or L.recipeUntil:format(moment(row.expires, at)),
     }
     if active and owner == self.core.character then
@@ -276,19 +282,13 @@ local function stackButtons(self)
 end
 
 -- Beside the list the card begins with it; over the whole page it also takes the
--- room of the filters. Returns the width that the list gives up.
+-- room of the filters, with the way back in place of its title. Returns the width that the list gives up.
 function View:placeCard(shown, beside)
     self.side:SetWidth(beside and sideWidth or (self.pane:GetWidth() or 600))
     self.side:SetShown(shown)
     self.side:SetPoint("TOPRIGHT", 0, beside and -self.listTop or 0)
     self.back:SetShown(shown and not beside)
-    self.detailItem:SetPoint("TOPLEFT", 0, beside and 0 or -28)
-    self.detailName:SetPoint("TOPLEFT", 46, beside and -2 or -30)
-    self.detailName:SetPoint("TOPRIGHT", 0, beside and -2 or -30)
-    self.detailMeta:SetPoint("TOPLEFT", 46, beside and -20 or -48)
-    self.detailMeta:SetPoint("TOPRIGHT", 0, beside and -20 or -48)
-    self.detailFacts:ClearAllPoints()
-    self.detailFacts:SetPoint("TOPLEFT", 0, beside and -50 or -78)
+    self.side.title:SetShown(beside)
     for _, control in ipairs(self.sideButtons) do
         control:Hide()
     end

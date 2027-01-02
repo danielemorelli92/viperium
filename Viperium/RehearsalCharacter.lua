@@ -105,6 +105,14 @@ function Cases.equipment(stage)
     })
     local view, shown = { pane = pane, board = board }, nil
     function view.refresh()
+        local piece = stage.invented.piece
+        board.frame:SetShown(piece == nil)
+        if piece then
+            view.guide = view.guide or addon.ItemGuideView.new(core, pane, { quest = Rehearsal.unavailable })
+            return view.guide:open(piece, nil, core.platform:time() or 0)
+        elseif view.guide then
+            view.guide:close()
+        end
         local gear = stage.invented.gear or inventGear(stage)
         if shown ~= gear then
             shown, board.slot, board.asked = gear, nil, nil
@@ -135,6 +143,33 @@ add("scenes", "gearAtHand", function(stage)
     stage:openPage("upgrades")
 end)
 
+-- The guide of Thrall's Resolve: two quests behind, one in progress inside a
+-- dungeon, one that comes later.
+add("scenes", "questPiece", function(stage)
+    local api = stage.core.platform.api
+    local function behind(id)
+        return id >= 3900 and id <= 4002
+    end
+    stage:replace(
+        api,
+        "C_QuestLog",
+        setmetatable({
+            IsQuestFlaggedCompleted = behind,
+            IsOnQuest = function(id)
+                return id == 4003
+            end,
+            ReadyForTurnIn = function() end,
+            IsComplete = function() end,
+            GetQuestObjectives = function()
+                return { { type = "event", text = "Princess Moira Bronzebeard: 0/1", finished = false } }
+            end,
+        }, { __index = api.C_QuestLog })
+    )
+    stage:replace(addon.ItemSteps, "owned", function() end)
+    stage.invented.piece = 12544
+    stage:openPage("upgrades")
+end)
+
 -- All that Panoramica may have on top: a raid to answer, better pieces in the
 -- bags and a new version.
 add("scenes", "homeWaiting", function(stage)
@@ -151,6 +186,8 @@ add("scenes", "homeWaiting", function(stage)
             personalRevision = 0,
             ownedSets = { active = { owner = me(stage), personalRevision = 0, swaps = swaps } },
             loadoutOwned = function() end,
+            -- The reputations ask for the builds, which would write the real set.
+            loadoutBoth = function() end,
         }, { __index = stage.real.upgrades })
     )
     local release = stage.real.release
@@ -161,6 +198,55 @@ add("scenes", "homeWaiting", function(stage)
             latest = { code = release.current.code + 1, text = "99.0.0" },
         }, { __index = release })
     )
+    stage:openPage("overview")
+end)
+
+-- Panoramica of who took every guide away, in a guild where nothing goes on.
+add("scenes", "homeEmpty", function(stage)
+    local core = stage.core
+    core.settings.followed = { [core.character] = {} }
+    core.settings.firstSteps = { [core.character] = "over" }
+    stage:openPage("overview")
+end)
+
+-- Panoramica of who has just installed the addon, at level 24.
+add("scenes", "homeFirst", function(stage)
+    local core, level = stage.core, 24
+    core.settings.followed = { [core.character] = {} }
+    core.settings.firstSteps = {}
+    stage:replace(core.groups, "level", function()
+        return level
+    end)
+    local skills = { { id = 165, name = addon.L.rehearsalTexts.leather, rank = 90, maximum = 150 } }
+    core.profiles = setmetatable({
+        localProfile = function()
+            return { professions = { values = skills } }
+        end,
+    }, { __index = stage.real.profiles })
+    stage:replace(
+        core,
+        "discord",
+        setmetatable({
+            link = function()
+                return addon.GuildLinks.url("D", "esempio")
+            end,
+            ownName = function()
+                return ""
+            end,
+        }, { __index = core.discord })
+    )
+    local map = 1442
+    local name = addon.NameCatalog.zoneName(core.platform, map) or "Stonetalon Mountains"
+    stage:setActivities({
+        quests = {},
+        dungeons = {},
+        zones = { { kind = "zone", id = map, map = map, name = name, low = 15, high = 27, potential = 15 } },
+    })
+    -- The zone of the sample character, not the rounds of who plays.
+    stage:replace(core.tours, "zones", function() end)
+    function core.activities.professionCaptures()
+        return {}
+    end
     stage:openPage("overview")
 end)
 
@@ -258,6 +344,43 @@ add("scenes", "firstProfession", function(stage)
     stage:openPage("rewardRecipeMaterials")
 end)
 
+-- A blacksmith on the way to Weaponsmith: the quest is taken, half of what it
+-- asks for is in the bags. The page asks which one to follow first.
+add("scenes", "specialization", function(stage)
+    local core, api = stage.core, stage.core.platform.api
+    stage:replace(core.roster.members[me(stage)], "level", 46)
+    profiles(stage, function()
+        return {
+            professions = {
+                values = {
+                    { slot = 1, id = 164, name = addon.L.professionNames[164], rank = 232, maximum = 300 },
+                    { slot = 2, id = 186, name = addon.L.professionNames[186], rank = 240, maximum = 300 },
+                },
+                observedAt = clock(stage),
+            },
+        }
+    end)
+    stage:replace(api, "C_QuestLog", {
+        IsQuestFlaggedCompleted = function()
+            return false
+        end,
+        IsOnQuest = function(id)
+            return id == 5302
+        end,
+    })
+    stage:replace(api, "C_SpellBook", {
+        IsSpellKnown = function()
+            return false
+        end,
+    })
+    stage:replace(addon.PieceCosts, "held", function(_, id)
+        return ({ [3853] = 4, [3855] = 1 })[id] or 0
+    end)
+    core.settings.specializations = nil
+    stage:openPage("rewardRecipeMaterials")
+    stage.window.views.rewardRecipeMaterials:showSkill(164, true)
+end)
+
 add("scenes", "firstDungeon", function(stage)
     newcomer(stage)
     stage:openPage("activities")
@@ -286,26 +409,47 @@ local function wishes(stage, count, followed)
     return core.wishes
 end
 
-add("notices", "wishSaved", function(stage)
-    local list = wishes(stage, 3, 0)
-    local id = 13098
-    -- The character may have the real one: what is saved here is invented.
+if addon.Wishes.enabled then
+    add("notices", "wishSaved", function(stage)
+        local list = wishes(stage, 3, 0)
+        local id = 13098
+        -- The character may have the real one: what is saved here is invented.
+        stage:replace(addon.ItemSteps, "owned", function() end)
+        list:remove(id)
+        stage.ui:wishes():want(id)
+    end)
+
+    add("notices", "wishFull", function(stage)
+        wishes(stage, 13, 12)
+        stage.ui:wishes():follow(wished[13])
+    end)
+
+    add("scenes", "wishList", function(stage)
+        wishes(stage, #wished, 9)
+        stage:openPage("bisRoad", "wishes")
+    end)
+end
+
+-- A warrior of level 56 with nothing of the list: some dungeons can be finished
+-- now, the others wait for a level.
+local function climbing(stage)
+    local core = stage.core
+    local squads = addon.Squads.of(core)
+    core.settings.wishMode = "pre"
+    stage:replace(core.roster.members[me(stage)], "level", 56)
     stage:replace(addon.ItemSteps, "owned", function() end)
-    list:remove(id)
-    stage.ui:wishes():want(id)
-end)
-
-add("notices", "wishFull", function(stage)
-    wishes(stage, 13, 12)
-    stage.ui:wishes():follow(wished[13])
-end)
-
-add("scenes", "wishList", function(stage)
-    wishes(stage, #wished, 9)
-    stage:openPage("goals", "list")
-end)
+    stage:replace(squads, "advance", function()
+        return false
+    end)
+    squads.fits[me(stage)] = { state = "level", at = math.huge, build = "warriorFury" }
+end
 
 add("scenes", "wishRoad", function(stage)
-    wishes(stage, #wished, 9)
-    stage:openPage("goals", "road")
+    climbing(stage)
+    stage:openPage("bisRoad", "todo")
+end)
+
+add("scenes", "wishDetail", function(stage)
+    climbing(stage)
+    stage:openPage("bisRoad", "detail")
 end)

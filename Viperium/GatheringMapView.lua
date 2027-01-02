@@ -36,6 +36,8 @@ local function named(names, creature)
     return table.concat(shown, ", ")
 end
 
+Map.zoneName, Map.named = zoneName, named
+
 local function saved(core)
     local private = core.private
     local record = private and private:record()
@@ -46,12 +48,7 @@ local function saved(core)
     return record.gatherMap
 end
 
-local function line(parent, style, color)
-    local text = Theme.text(parent, style, color)
-    text:SetJustifyH("LEFT")
-    text:SetWordWrap(false)
-    return text
-end
+local line = Theme.textLine
 
 local function buildRow(self, index)
     local row = Theme.button(self.list, "", LIST, ROW - 4, function()
@@ -61,7 +58,7 @@ local function buildRow(self, index)
             self:present()
         end
     end)
-    row.edges = Theme.outline(row, colors.divider)
+    Theme.roundSurface(row, colors.divider)
     row.name = line(row, "body", colors.text)
     row.name:SetPoint("TOPLEFT", 10, -7)
     row.meta = line(row, "meta", colors.muted)
@@ -80,9 +77,8 @@ function Map.new(core)
     local frame = CreateFrame("Frame", title, UIParent)
     local self = setmetatable({ core = core, frame = frame, zones = {}, dots = {}, steps = {} }, Map)
     self.areas, self.tiles, self.rows = {}, {}, {}
-    local special = _G.UISpecialFrames
-    if title and type(special) == "table" then
-        special[#special + 1] = title
+    if title then
+        addon.GameWindows.closeOnEscape(title)
     end
     frame:Hide()
     frame:SetFrameStrata("DIALOG")
@@ -90,8 +86,7 @@ function Map.new(core)
     frame:SetClampedToScreen(true)
     frame:SetMovable(true)
     frame:EnableMouse(true)
-    Theme.rectangle(frame, colors.window, "BACKGROUND"):SetAllPoints()
-    Theme.outline(frame, colors.frame)
+    Theme.raise(frame, colors.window)
 
     local header = CreateFrame("Button", nil, frame)
     header:SetPoint("TOPLEFT", 1, -1)
@@ -141,13 +136,12 @@ function Map.new(core)
 
     local canvas = CreateFrame("Frame", nil, frame)
     self.canvas = canvas
-    Theme.rectangle(canvas, colors.well, "BACKGROUND"):SetAllPoints()
     -- Above the tiles, so that their order never hides a mark.
     local marks = CreateFrame("Frame", nil, canvas)
     marks:SetAllPoints()
     marks:SetFrameLevel((canvas:GetFrameLevel() or 1) + 2)
     self.marks = marks
-    Theme.outline(marks, colors.frame)
+    Theme.roundMap(canvas, marks)
     self.player = Theme.disc(marks, 11, colors.shaman, "OVERLAY", 6)
     self.zoneTitle = line(frame, "panel", colors.goldBright)
     self.zoneMeta = line(frame, "meta", colors.secondary)

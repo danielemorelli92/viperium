@@ -437,14 +437,14 @@ local leveling = {
     },
     why = {
         { 17056, "Cambi forma e hai già {rabbia|Rage} o {energia|Energy}: niente attese." },
-        { 17002, "Più veloce in {forma di Gatto|Cat Form}: meno strada a vuoto." },
+        { 17002, "Più veloce in {Forma Felina|Cat Form}: meno strada a vuoto." },
         { 1328613, "Ferocious Bite usa l’{energia|Energy} in più per fare male, ma te la lascia." },
         { 1223246, "15% di danni in più su chi sanguina." },
         { 1322605, "Al livello 40: 40 di {energia|Energy} ogni 8 secondi." },
     },
     statNotes = {
         weaponDps = "Cambia arma appena ne trovi una con più danni al secondo. La velocità non conta.",
-        hit = "Contro nemici del tuo livello ne basta poca: non cercarla mentre sali.",
+        hit = "Contro nemici del tuo livello ne basta poco: non cercarlo mentre sali.",
         agility = "Danni, {critico|Crit} e {schivata|Dodge} insieme.",
     },
     rotations = { { "Un nemico", soloRotation } },
@@ -534,12 +534,12 @@ local cat = {
         { 16958, "Ogni {critico|Crit} che dà punti combo ne dà uno in più." },
         { 1328613, "Ferocious Bite usa l’{energia|Energy} in più per fare male, ma te la lascia." },
         { 1322605, "40 di {energia|Energy} in più ogni 8 secondi, finché hai mana." },
-        { 16819, "4% di {precisione|Hit}. Se il tuo equipaggiamento arriva già all’8%, sposta i punti." },
+        { 16819, "4% di {impatto|Hit}. Se il tuo equipaggiamento arriva già all’8%, sposta i punti." },
     },
     statNotes = {
         hit = "Nei dungeon del tuo livello ne basta meno: l’8% serve contro i boss dei raid.",
         expertise = "Toglie {le schivate|i Dodge} del nemico. Da dietro {le parate|i Parry} non esistono.",
-        weaponDps = "In Forever il danno dell’arma conta anche in {forma di Gatto|Cat Form}: guardalo per primo.",
+        weaponDps = "In Forever il danno dell’arma conta anche in {Forma Felina|Cat Form}: guardalo per primo.",
     },
     rotations = { { "Contro un boss", catRotation } },
     priority = {
@@ -570,7 +570,7 @@ local cat = {
         { 13452, "{Agilità|Agility} e {critico|Crit}, i valori migliori per il {Gatto|Cat}. In raid." },
         { 12643, "Per mazze e bastoni: il danno dell’arma conta anche in forma." },
         { 13444, "Il mana diventa {energia|Energy} con Shifting Power. Nei boss lunghi." },
-        { 12662, "Altro mana, in cambio di vita. Avvisa il guaritore." },
+        { 12662, "Altro mana, in cambio di vita. Avvisa l’healer." },
         { 8345, "Dà 5 di {energia|Energy} in più a ogni Shifting Power." },
     },
     mistakes = {
@@ -637,21 +637,28 @@ local bear = {
             from = 44,
         },
     },
-    layouts = { { "Al 60", text = "-50230332123110125511-055" } },
+    layouts = {
+        { "Raid", text = "050022-5023030212310112501-055" },
+        { "Più difesa", text = "-50230332123110125511-055" },
+    },
     why = {
         { 407995, "Il colpo che fa più minaccia, ogni 6 secondi." },
         { 1328617, "Minaccia continua, e tiene attivo il 15% di Rend and Tear." },
-        { 417051, "10% di {schivata|Dodge} in più, e ogni {schivata|Dodge} dà {rabbia|Rage}." },
+        { 16819, "Solo per «Raid»: 4% di {impatto|Hit}, meno colpi mancati." },
+        {
+            417051,
+            "Solo per «Più difesa»: 10% di {schivata|Dodge} in più, e ogni {schivata|Dodge} dà {rabbia|Rage}.",
+        },
         { 16929, "Molta {armatura|Armor} in più, anche dalla {Difesa|Defense}." },
-        { 17003, "20% di {Tempra|Stamina} in più in {forma di Orso|Bear Form}." },
+        { 17003, "20% di {Tempra|Stamina} in più in {Forma d’Orso|Bear Form}." },
         { 16947, "Swipe fa il 30% in più: serve soprattutto nei dungeon." },
     },
     statNotes = {
         hit = "Un Primal Bite mancato è minaccia persa.",
         expertise = "Toglie {schivate e parate|Dodge e Parry}. Un nemico che para attacca prima.",
-        stamina = "Ogni punto dà 15 di vita. In {forma di Orso|Bear Form} hai anche il 20% di {Tempra|Stamina} in più.",
-        armor = "Un punto vale poco, ma gli oggetti ne danno centinaia e la {forma di Orso|Bear Form} la moltiplica.",
-        weaponDps = "In Forever il danno dell’arma conta anche in {forma di Orso|Bear Form}.",
+        stamina = "Ogni punto dà 15 di vita. In {Forma d’Orso|Bear Form} hai anche il 20% di {Tempra|Stamina} in più.",
+        armor = "Un punto vale poco, ma gli oggetti ne danno centinaia e la {Forma d’Orso|Bear Form} la moltiplica.",
+        weaponDps = "In Forever il danno dell’arma conta anche in {Forma d’Orso|Bear Form}.",
     },
     rotations = { { "Contro un boss", bearRotation }, { "Tre nemici o più", packRotation } },
     priority = {
@@ -671,7 +678,7 @@ local bear = {
         {
             "Contro più nemici",
             draw = "swipe",
-            "Swipe ne colpisce 3: cambia bersaglio fra uno e l’altro. Growl solo per chi corre dal guaritore.",
+            "Swipe ne colpisce 3: cambia bersaglio fra uno e l’altro. Growl solo per chi corre dall’healer.",
         },
         {
             "Restare vivo",
@@ -757,7 +764,7 @@ local hybrid = {
         {
             "Da {Orso|Bear}",
             draw = "swipe",
-            "Raccogli i nemici che scappano dal tank: proteggi il guaritore.",
+            "Raccogli i nemici che scappano dal tank: proteggi l’healer.",
         },
         {
             "Se il tank cade",
@@ -821,7 +828,7 @@ local balance = {
         { 24858, "10% di danni in più, e Omen of Clarity scatta il doppio." },
         { 16909, "I {critici|crit} fanno il doppio del danno in più." },
         { 16814, "Wrath e Starfire più rapidi di mezzo secondo, Wrath a metà mana." },
-        { 16819, "4% di {precisione|Hit} e più distanza." },
+        { 16819, "4% di {impatto|Hit} e più distanza." },
         { 17106, "Metà del mana continua a tornare mentre lanci." },
     },
     statNotes = {
@@ -837,7 +844,7 @@ local balance = {
         { spells.wrath, "Altrimenti. Non a cariche piene: quelle nuove andrebbero perse." },
     },
     play = {
-        { "Dove stare", draw = "caster", "Lontano dal nemico e vicino al guaritore: così ti può curare." },
+        { "Dove stare", draw = "caster", "Lontano dal nemico e vicino all’healer: così ti può curare." },
         {
             "Cinque nemici o più",
             draw = "hurricane",
@@ -849,13 +856,14 @@ local balance = {
                 { spells.wrath, "Costa la metà" },
                 { spells.starfire, "Solo quando è gratis" },
                 { 13444, "Appena puoi", item = true },
-                { spells.innervate, "Se il guaritore non lo usa" },
+                { spells.innervate, "Se l’healer non lo usa" },
             },
         },
     },
     kit = {
         { 13512, "Molta {potenza magica|Spell Power} per 2 ore. In raid." },
         { 13454, "{Potenza magica|Spell Power}, meno cara della fiasca." },
+        { 20750, "Sull’arma: altra {potenza magica|Spell Power}." },
         { 13444, "Appena puoi recuperarla tutta, nei boss lunghi." },
         { 12662, "Altro mana, in cambio di vita." },
     },
@@ -910,7 +918,10 @@ local restoration = {
             from = 30,
         },
     },
-    layouts = { { "Al 60", text = "05102201--5553005123113051" } },
+    layouts = {
+        { "Al 60", text = "05102201--5553005123113051" },
+        { "Con Insect Swarm", text = "552022011--0553005103113051" },
+    },
     why = {
         { 17106, "Metà del mana continua a tornare mentre curi." },
         {
@@ -921,6 +932,8 @@ local restoration = {
         { 1223083, "Le cure nel tempo durano di più." },
         { 17104, "10% di cure in più su tutto." },
         { 408120, "La cura per tutto il gruppo." },
+        { 5570, "Solo per «Con Insect Swarm»: il boss manca più spesso." },
+        { 16814, "Solo per «Con Insect Swarm»: Wrath più rapido e a metà mana." },
     },
     statNotes = {
         spirit = "Fa tornare il mana e rende più forte Bloom.",
@@ -934,7 +947,7 @@ local restoration = {
         { spells.regrowth, "Sul tank sempre, sugli altri se hanno perso molta vita." },
         { spells.rejuvenation, "Sul tank sempre, e su chi sta per prendere danni continui." },
         { spells.wild, "Se tutto il gruppo è ferito, meglio con Omen of Clarity.", from = 40 },
-        { spells.swarm, "Sul boss: lo fa mancare più spesso.", from = 25 },
+        { spells.swarm, "Se hai il talento, sul boss: lo fa mancare più spesso.", from = 25 },
         { spells.wrath, "Nei momenti tranquilli, per cercare Omen of Clarity." },
     },
     play = {
@@ -966,6 +979,7 @@ local restoration = {
         { 13444, "Appena puoi recuperarla tutta." },
         { 12662, "Altro mana, in cambio di vita: non quando il gruppo prende danni." },
         { 13511, "Molto più mana. Per gli scontri lunghi in raid." },
+        { 20747, "Sull’arma: mana e cure." },
     },
     mistakes = {
         { spells.rejuvenation, "Rinnovare le cure prima che finiscano.", "Aspetta: Bloom cura alla fine." },

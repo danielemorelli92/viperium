@@ -153,7 +153,7 @@ Open questions / risks:
 
 ## 0.8.0-alpha.4 order and live-check behavior
 
-- Use the default 21-day order deadline and a ten-second per-character creation interval. Remind the issuer at weeks one and two, three days before expiry and when the order expires. Closed orders leave the general board. Completed orders remain visible to participants for one day, with the local issuer's evidence preserved when the archived summary replaces the active record.
+- Use the default 21-day order deadline and a ten-second per-character creation interval. Remind the issuer at weeks one and two, three days before expiry and when the order expires. Closed orders leave the general board. Completed orders remain visible to participants for one day, with the local issuer's evidence preserved when the archived summary replaces the active record. Cancelled ones remain for three days from their last change (owner, 2027-01-02: two or three), longer while materials or goods are to be given back; `Order.faded` hides them from the lists only, so the notice to who was offline still comes. The register, for officers, has every public order and the direct ones of who looks at it (`Order.recorded`), until the archive takes them after 30 days.
 - A public claim contains the order identity, revision and server timestamp. The authenticated sender identifies the claimant. Use timestamp and then GUID to rank candidates. Other clients can display a provisional claim even while the issuer is offline. The issuer verifies eligibility and acknowledges automatically after a short reconciliation window. Private claims remain whispers.
 - A confirmed reservation lasts 24 hours when no material custody, recorded shipment or receipt remains. A last-day reservation can finish its full 24 hours. Capture the effective deadline in the snapshot. Pre-deadline shipments can arrive late and remain eligible for reconciliation. The original issuer still authors shared order revisions.
 - Allow Signore and Vicario to moderate public orders while retaining the existing delegated moderation capability. Preserve the separate guild-policy delegation contract and private order visibility.
@@ -641,7 +641,7 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - Owner: make the rewards easier to reach, perhaps on a page of their own, with a filter for what the character can use by class; some lists looked incomplete.
 - The chosen reputation has two tabs, "Guida" and "Ricompense". The tab stays while browsing the list on the left, so comparing the rewards of several reputations takes one click each. The guide keeps up to six next rewards and a link to all of them.
 - "Ricompense" lists by reaction, consumables last, and opens on "Per me". The chosen reward shows the points left, the requirement, its level versions, the vendor, the map button and the client's own tooltip text. In a narrow window the reward replaces the list, with a link back.
-- One rule decides what a class uses: `DungeonLootModel.forClass`, shared with Avventure › Bottini. "Per me" does not hide what only needs a level, a skill rank or a standing.
+- One rule decides what a class uses: `DungeonLootModel.forClass`, shared with Avventure › Bottini. Since 2027-01-01 both pages ask `UpgradeSuggestions.suits`, which adds the lighter armor that may be suggested to one of the builds: a piece counted as an improvement was listed under the other classes. "Per me" does not hide what only needs a level, a skill rank or a standing.
 - A reward sold at several levels is one row (`versions`), shown at the best level the character can use. Consumables (`minor`) are listed but never become the next goal.
 - Next goals and Home suggestions now also skip rewards of other classes.
 - Rewards without a Forever source or item ID are left out and listed in docs/FOREVER-REPUTATIONS.md, not guessed.
@@ -702,6 +702,8 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - Italian needs QuestIT loaded, its language on Italian and its interface area on. QuestIT is an optional dependency, so that it and its settings load first. A change of its settings shows after `/reload`.
 - **Monile.** The word of 2026-12-27 is the Italian name of a trinket, so it follows the same rule: "monile" with QuestIT, "Trinket" without.
 - Names: statistics, resources, classes, specializations and druid forms, professions, slots, reputation ranks, factions, battlegrounds, places, events of the game. Not names, always Italian: ordinary prose, what an ability is for ("Difesa", "Cura"), damage described in words ("danni di gelo"), kinds of enemies ("lo sciamano che lo accompagna"), activities of ours (Raccolta, Caccia). "Dungeon" and "Raid" do not change.
+- **Words of QuestIT** (owner, 2026-12-31: the translation comes from QuestIT). Our Italian words are those of its dictionary (1.0.5): Impatto, Celerità, Forma Felina, Postura da Difesa, Affinità Animale. They stay in the text because of the articles around them.
+- **Abilities, items, places, characters and quests in the sentences of the class guides** are asked of QuestIT by their English name (`GameNames.prose`), whole names only, longest first. The guides are translated at load; the steps of the class quests on their way to the page, because `ClassGuideQuestPlaces` finds the places by the English name. QuestIT's own setting for the level of the names applies: with its default ability names stay in English. The article before a name is adapted to the Italian one by its ending ("lo Stealth", "la Furtività"); ordinals and participles are not.
 - The tests run without QuestIT; `tests/preview.lua --italian` lints the pages with it. `tests/test_terms.py` refuses the commonest names written in Italian alone.
 - Simulated tests and offline previews only: **NOT RUN** on Forever.
 
@@ -731,6 +733,7 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - Owner: he keeps a tank set and a healing set, and asked whether bags and bank count. They were listed as candidates, but every gain was measured against the worn pieces. Of the choices offered (share the sets with the guild, only for oneself, leave it) he chose **only for oneself**: the profile and the wire are unchanged.
 - **`OwnedGear`** puts the best owned pieces on a copy of the loadout, for each build: worn, bags, and bank as last seen. Rings and trinkets count as pairs, weapons as one choice. The candidates of a slot are ordered by their own score and only the first few are compared (`Upgrade.trial`, without evidence). Set bonuses count only as far as single swaps show them.
 - **What is compared with what.** A piece still to get: with the owned set (`Service:loadoutOwned`, `loadoutBoth`, `compare` with `recommended`). A piece in the bags: with the worn one of the active build only, because it just has to be put on; pieces of the other set are not improvements. The ones to put on now are those of the owned set (`OwnedGear.toWear`). Asked by hand: with the worn piece.
+- **One percentage for a piece of the bags** (2027-01-01): its share is of what is worn now, also among the ones to put on, which are tried one after the other. Before, the same piece had two numbers on one page. The shares of the pieces to put on now add up to the gain of wearing them all.
 - An owned piece counts whatever the age of the bank visit. The hit and expertise the client reads are those of the worn pieces, so the difference is added or taken.
 - Comparisons are retired only when the best owned set of a build changes (`OwnedGear.refresh`, at most every two seconds, never in combat): ordinary loot costs a look at the list.
 - **Obiettivi** takes the role of the sign-up for the next raid: the build in play, else the second specialization, else the role alone.
@@ -1019,7 +1022,7 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - **Class filter**: supersedes "below level 40" for Warriors and Paladins, who keep mail until 46. With the real catalogue and the 71346 item export, levels 40 to 46 had no item for the waist, and at times none for hands, shoulders and legs.
 - **Real-item check** (offline, same export): from level 30 every specialization has a dungeon item with a scored stat for each armor slot and weapon at levels 30, 40, 50 and 60, except the shoulders of Holy Paladins (30) and the wrist of Restoration Druids (40 and 50). 113 catalogue items are missing from that export and were not counted. Trinkets with stats for physical roles start after 30. Relics have no stats and are not ranked. At level 20 heads and some shoulders are missing. These are gaps of the game's loot, not of the addon.
 - **Training estimate**: later ranks of a talent count only when the character has the talent.
-- Still open: single-school damage has no verified stat key; Rogue poisons are read only at the trainer; other members' talents are not verified by the client, so they are compared with the class table.
+- Still open: single-school damage has no verified stat key (scored since 2027-01-01, "Damage of one school of magic"); Rogue poisons are read only at the trainer; other members' talents are not verified by the client, so they are compared with the class table.
 - Simulated tests only: **NOT RUN** on Forever.
 
 ## The addon works out the step, the guides check it (owner, 2026-12-24)
@@ -1424,7 +1427,7 @@ The owner saw Viperium jump from 0.2% to 30–70% of the CPU for an instant whil
 
 Owner: redo the icons of the menu and the similar ones elsewhere, nicer and closer to the style of the addon.
 
-- One script, `scripts/generate_interface_icons.py`, draws both textures from the same shapes: `SectionIcons.tga` (64-pixel cells, gold and emerald) and `InterfaceIcons.tga` (32-pixel cells, white, tinted in game).
+- The same shapes make both textures: `InterfaceIcons.tga` (white, tinted in game) is drawn by `scripts/generate_interface_icons.py`; `SectionIcons.tga` (gold and emerald) is painted over them since 2026-12-30 ("Painted icons and scenes of the app").
 - `Theme.setIcon` chooses: a gold icon of 18 units or more is the painted picture; a smaller one, or one whose color has a meaning (green, muted, the text of a button), is the plain sign. Pages keep asking for an icon by name.
 - New names: `guild`, `discoveries` and `classGuide` for the menu. `quest` is now a quest mark, no longer the book it shared with the class guides.
 - The owner approved the preview. Offline preview only: **NOT RUN** on Forever.
@@ -1440,7 +1443,7 @@ Owner: he is both tank and healer, and wants to choose more than one role.
 
 - **Saved** as `combat.preferredRoles`, a mask with the bits of `SignalModel.roles`, next to `combat.preferred`, one valid role. The mask exists only with two or more roles.
 - **On the wire** the mask is a skill line with a reserved ID (4294967295). The decoder of every version since 3.0.0 refuses a profile with an unknown record, but skips an unknown skill line, so earlier versions still read the profile, with one role.
-- **Equipment** needs one role: the one of the active build when it was chosen, else the first chosen in the order Tank, Guaritore, Danni (`Profile.playedRole`).
+- **Equipment** needs one role: the one of the active build when it was chosen, else the first chosen in the order Tank, Healer, DPS (`Profile.playedRole`).
 - **Gruppi**: choosing roles in the profile replaces the last ones offered there. **Calendario** keeps one role for each answer, since a member takes one seat.
 - **Members list** (owner): when only one profession is shown it is a main one. If only a secondary one is registered as artisan, the highest main one is shown. With too little room the tags of several roles become their initials.
 
@@ -1548,9 +1551,9 @@ Replaced on 2026-12-28 by "Only the access with Discord gives the name".
 - **Cause of the missing button**: the step that smelts named Mining through the rank catalogue, which has no label for it. The error stopped the page before the button was shown, only once the Mining recipes had been read. The sweep of the offline preview now covers the pairs with those recipes read.
 - **Joined list** (`ProfessionPairs.lua`): the crafting row carries `gathering`, the other row leaves the list. Only for the Horde, below 300 in the crafting profession and with both ranks readable. At 300 the gathering one is a row of its own again and Seguimi passes to it.
 - **Order**: what is owned, then the gathering trainer when its rank is full or must rise, raising the rank a missing material asks for, digging, buying, smelting, crafting. The auction price stays beside a rank to raise.
-- **Ore instead of bars**: for a miner a bar whose ore can be dug is always smelted, also when the finished one costs less. The common smelts are written in the addon, so the Mining window need not be read first; a reading replaces them.
+- **Ore instead of bars**: for a miner a bar whose ore can be dug is always smelted, also when the finished one costs less. The common smelts are written in the addon, so the Mining window need not be read first; a reading replaces them. Since 2027-01-01 the same holds for the parts that the crafting profession makes of what is dug (powders, bolts, casings, grinding stones), when the character has both professions; without the gathering one the cheaper way stays.
 - **Gather or buy, always both** (owner, same day): "Poni sempre la scelta tra farmare e comprare, indicando dove farmare come scelta principale ma fornendo anche i costi stimati dall'asta", as with Skinning. Every gathering step has the auction cost of what is missing, and that of the finished bars when known; a rank to raise has it too. `farmSource` holds the choice for each material until the interface reloads, as in Leatherworking; `Choice.plan` receives it as `bought`. Fish raised with Cooking has the price without the switch: catching it is what raises Fishing.
-- Engineering and Mining stay two cards: not asked.
+- Engineering and Mining go together too (owner, 2027-01-01), in the same way: stones and ores to dig, bars to smelt, one card. Nobody has both Blacksmithing and Engineering with Mining: the professions are two.
 - Simulated tests only: **NOT RUN** on Forever.
 
 ## One look for the windows that follow step by step (owner approval, 2026-12-28)
@@ -1577,8 +1580,8 @@ A guide may differ only in these points. Anything else is a defect.
 | No "Mostra tutte le tappe" | Cooking, Fishing, First Aid, gathering | They have no fixed route: the next recipe or zone depends on the rank and on what the character knows. A list would promise steps that change. |
 | Map of the zone and counts of bank and mail in the step | Leatherworking | Its batch is planned on bank, mail and bags together, and its leather comes from one zone chosen for it. |
 | Strip "Precedente / Attuale / Successiva" | Leatherworking without the guided batch | Only there can another stage be opened to read how its recipe is learned. |
-| "Venditore" instead of Raccogli/Asta | What a merchant sells | There is no choice to make. |
-| No Raccogli/Asta for the fish | Fishing with Cooking | Catching it is what raises Fishing. |
+| "dal mercante" in place of the word that changes the source | What a merchant sells | There is no choice to make. |
+| No word that changes the source for the fish | Fishing with Cooking | Catching it is what raises Fishing. |
 | Icon and picture in the heading | Each profession | It tells at a glance which guide is open. |
 
 - Simulated tests only: **NOT RUN** on Forever.
@@ -1655,6 +1658,7 @@ It replaces the shell of "Restyling phase 1", the Home and its settings, "Per me
 
 - Owner: the content was squeezed by a header of fixed height and by side bars, sometimes two. Prototype first, approved the same day; approval to develop is not approval to publish a version.
 - **Menu of symbols, narrow by default.** The owner refused a navigation that lives only in the home page, and also six generic verbs ("fa confondere"): twelve entries with concrete names. `settings.railWide` widens it; under 880 units it stays narrow.
+- **Reputazioni is under Esplora** (owner, 2026-12-31), no longer under Migliora: the page lists the reputations, what they give and their guides, and measures no improvement of the character. Its contents stay as they are until the page is redone.
 - **One bar.** `Shell.lua` draws the menu, the flyout and the bar. A view gives its path with `shellPath`; the sub-pages of Eventi keep their own "Indietro" line, because the way back there depends on where the player came from.
 - **No boxes around sections, tables and lists.** `Theme.panel` is a section without box, `Theme.area` an invisible frame, `Theme.dialog` the box of a true dialog, `Theme.plate` the fill of a true card.
 - **Shared parts**: `ListTable` (one table: columns that drop when narrow, rows built only in sight, a row that opens in place), `PictureCard` (dungeons, zones, competitions), `StepList` (numbered steps), `Theme.part`. A new page uses these before drawing its own.
@@ -1662,16 +1666,21 @@ It replaces the shell of "Restyling phase 1", the Home and its settings, "Per me
 - **Few choices per piece** (`EquipmentChoices`): at most five. The effort weighs on the gain (now 1, short 0.9, long 0.6, guild 0.75), so a small gain at hand comes before a slightly larger one that takes weeks. The best piece of the guild is second and never left out; what one gets alone has priority over being helped.
 - **Confronta is inactive**, not deleted: the owner finds it useless as a page of its own. "Prova un oggetto" was refused.
 - **Who can be helped** (`HelpMatches`): computed on the client of the helper from what is already shared; nothing new travels and nobody is written to. Limits against expensive gifts at low level: green for anybody, blue from level 50, never epic, within 8 levels of the member, only for an empty slot or a gain of 2% or more for the member's build (`EquipmentChoices.much`). At first it was a piece 12 levels behind: the owner refused item level alone as a basis. A profile older than 14 days says nothing.
+- **Bags** (2026-12-30, the example of the owner of 2026-12-28: "gli manca ancora uno slot per la borsa o ha ancora borse piccole"). Two numbers travel with the profile (`combat.bags`, an extra `W` line): the size of the smallest ordinary bag worn and of the largest one a quest gives now. What is in the bags is never shared. A proposal is larger than both, so the quest has priority, and never over `BagUpgrade.fair` (6 places, 2 more every ten levels), so that no costly bag goes to a low level; blue ones from level 50, never an epic, as for the pieces. At most six rows, after the pieces, the smallest worn first: with many members short of a bag they filled the page. In "Può aiutare te" the bag is the last row, because places are no score. The first reading after the update waits for the next change of the profile.
 - **Page of who can be helped** (owner, 2026-12-28: "meno testo e più schematico"): icons and one or two words in each cell, no sentences. The rule of the list moved to the tooltip of its title. An empty list is a sign with two words, and the two stand side by side.
 - **Squad of a raid** (`Squads`): the calendar event is the squad, so there is no second list to keep. Only the equipment counts, against the pre-raid best in slot of the build (owner, 2026-12-28): not the item level alone, not the guide read; potions perhaps later, with a number the guild chooses, and raids will ask for different things. The first version shared four yes/no answers; it was never released and is gone from the wire: worn pieces and talents are already in the profile.
-- **Best lists** (`PreRaidData`, `PreRaid`): two for each build, before the raids (`lists`) and with the open ones (`raid`), from published guides and not computed by us, so that members find the same names there. A pre-raid piece changes only when two sources agree against it. Obiettivi measures the pre-raid list only: it says who is ready for a raid. The gain is measured by our comparison, so a piece the list prefers but our weights do not is no gap. The pieces are put on one after the other; rings and trinkets count as pairs and weapons as one choice. The hit cap is left out, because it is known only for the player. There is no "ready" threshold: the owner has not asked for one.
+- **Best lists** (`PreRaidData`, `PreRaid`): two for each build, before the raids (`lists`) and with the open ones (`raid`), from published guides and not computed by us, so that members find the same names there. A pre-raid piece changes only when two sources agree against it. Obiettivi measures the pre-raid list only: it says who is ready for a raid. The gain is measured by our comparison, so a piece the list prefers but our weights do not is no gap. The pieces are put on one after the other; rings and trinkets count as pairs and weapons as one choice. The hit cap is left out, because it is known only for the player. The "ready" threshold came on 2027-01-02 ("Who is ready for a Raid of ten").
 - **Obiettivi, road to the raids** (2026-12-28; the owner left the choice to us after seeing the picture): the page is icons first. `GearRoad` puts for each place the worn piece, the pre-raid one and the one with the raids side by side; bags and bank count as owned, only for the player. A worn piece our comparison finds better than the pre-raid one counts as reached (`fit.beaten`). What can be had without a raid comes first. The percentage and the squad still measure the pre-raid list.
 - **Bar under a piece** (owner, 2026-12-28, first try of 3.24.0): full and green when there is practically nothing better, almost empty and red when far behind, one bar for each piece. It was full and gold for "much to gain" and read the other way round. Its length is the score of the worn piece over the score of the best choice shown for that place, both for the build; the color goes from red to gold to green with it. The counts on top keep saying how much of the whole equipment a change is worth.
 - **Tank or healer** (`ClassSpecs.playedRole`): the committed talents come before the declared role and the one of the client when these say tank and the tree heals, or the reverse. A Balance Druid never tanks. The owner has a set for each and was measured as a Bear with healing talents; whether the declaration or the client said tank was not read. Fury, Feral and a declared damage role keep the old rule.
 - **Mark in Equipaggiamento**: a piece says "Bis pre-raid", "Bis raid" or "Bis" (in both lists) and is never cut from the five choices.
 - **Finished dungeons** (`GuildRuns`): key, time and number of guildmates of the newest 16 runs of 30 days. Never names, loot or failed attempts. Two members who report the same dungeon within two minutes were together. The owner tells the guild in person, so the addon shows no notice about it.
-- **Board of the guild** (`GuildBoard`): only for who may moderate. Gear is set against members within three levels. Personal orders are left out. It lists, it does not act.
+- **Board of the guild** (`GuildBoard`): only for who may moderate. At first gear was set against members within three levels (replaced on 2026-12-31, below). Personal orders are left out. It lists, it does not act.
 - **Wire**: runs travel as extra `W` lines of the profile, with numbers versions without them ignore. No new message kind.
+- **Equipment on the board** (owner, 2026-12-31; `GearShare`, `GuildGearView`). The pre-raid list only says something at 60; below it the board counts empty places and pieces 5 item levels under the character. The average of the neighbours was dropped: when all are behind nobody looks behind. The number shown first is how many places gain 2% or more, the percentage second, because builds are not comparable with each other. No "ready" mark here.
+- **Best owned piece, not best of the last days** (owner, 2026-12-31): worn, bags and bank as last seen; what was sold is gone. This narrows the rule of 2026-12-28 that nothing of the sets is shared: for each place with a large gain the one piece that counts travels with the profile, with where it is. Every client of the guild receives it, only the Quadro (leader, deputies, administrator) shows it. At most one message every 5 minutes for this alone, none below 60 and none the first time.
+- **Raid di gilda counts the same pieces as the Quadro** (owner, 2026-12-31): `Squads` takes the result a member shares, so that the two pages never disagree. The percentage and the names of the places are shown there, not the pieces.
+- **Where the pieces come from**: of the 480 places of the 29 pre-raid lists 22% come from dungeons and 20% from professions, so both are listed; merchants, quests and reputations are each one's own work and show in the detail only.
 - **One switch for artisans.** The profile of an artisan says once whether orders are welcome, instead of once for each profession.
 - **Banner pictures** of Home, Gilda, Avventure and Eventi are gone with the banner; the others are still used by the cards.
 - Rehearsals in Diagnostica › Prove cover the squad, the board and who can be helped.
@@ -1685,6 +1694,7 @@ The owner asked for a page for each dungeon quest, as DungeonJournal has or bett
 - **A list and a page.** The list keeps the order of `DungeonPlan`, so it never disagrees with the page of the dungeon.
 - **Steps, not prose.** Our texts are short lines written for the addon, not the text of the game or of another addon. Names stay as the game writes them.
 - **An objective belongs to the step that names it.** The order of the client's objectives is not trusted. What matches no step is listed apart under "Nel diario", so a count is never put on the wrong step.
+- **A boss no guide draws is on the map of Seguimi** (2026-12-30), the others faded. Kormok, and Jarien and Sothos, are called by the player and have no place there: their two quests show no map.
 - **The maps are those of the dungeon guides.** One drawing to correct, not two. A quest has a drawing of its own only where the guide has none (`DungeonQuestDrawings`).
 - **Experience only where it is known**: nothing is written for the others. What the client says wins.
 - **Party**: who has the quest is shown only if the client answers `C_QuestLog.IsUnitOnQuest`; the addon says that a quest can be shared but does not share it.
@@ -1757,7 +1767,7 @@ The owner asked for a page for each dungeon quest, as DungeonJournal has or bett
 
 - Owner: the pictures of every dungeon must be precise against the map, otherwise it is hard to find one's way. Zul'Farrak, the three wings of Dire Maul, Blackmaw Hold, Shaper's Terrace, Uldaman, Krol'dok, Sunken Temple and Alcaz Prison now use `DungeonPlans`.
 - **One floor, one map, unless levels overlap.** Dire Maul West has the corridor of the ghosts on its own, North its throne; Blackmaw Hold has six maps. Shaper's Terrace is one wide map cut in three, otherwise it would be too small.
-- **Sunken Temple**: only the floor of the dragons changed, because its rooms were in the wrong places. Entrance, statues and ring stay as the owner tried and approved them, and so does that floor without names.
+- **Sunken Temple**: only the floor of the dragons changed, because its rooms were in the wrong places. Entrance (turned on 2026-12-31, see "North at the top"), statues and ring stay as the owner tried and approved them, and so does that floor without names.
 - **Captions follow the drawing**: with north up, "left" and "right" became compass points where a turn could be misread.
 - **Steps ticked by hand** were added where one way crosses two maps and nothing dies in between: `portico` and `cell` in Dire Maul West, `north` and `descent` in Blackmaw Hold.
 - Uncertain places, drawn as the sources say: the Krol'dok Gate, the cell of Mason, Katerina and Folkar in Alcaz Prison.
@@ -1781,7 +1791,7 @@ The owner asked for a page for each dungeon quest, as DungeonJournal has or bett
 
 - Owner: wider than tall, in the current style of the addon, with the automatic updates in the first page and a line that says what they do: with both off, one switch turns on the addon and the app together; then each has its own, as always in Opzioni. Pictures shown first, approved the same day.
 - **960 x 560**, at least 760 x 480: it fits a laptop with the screen enlarged by Windows. Four pages in a menu with names, because there is room for them.
-- Colors from `Theme.lua`, icons from the same shapes and materials as the addon, drawn by `scripts/generate_desktop_images.py`. The pictures cut from its textures were small and blurred: the owner asked for better ones, now three scenes of ours modelled and rendered with Blender (`scripts/generate_desktop_scenes.py`).
+- Colors from `Theme.lua`, icons from the same shapes and materials as the addon. The pictures cut from its textures were small and blurred: the owner asked for better ones. Icons and scenes are paintings since 2026-12-30 ("Painted icons and scenes of the app").
 - The page Discord shows the boxes of the sign in only when `View` carries `discord_me`.
 
 ## Access with Discord and a live list (owner request, 2026-12-28)
@@ -1868,13 +1878,16 @@ What the review of 3.43.0 and 3.44.0 decided, where a later change could undo it
 ## Recruiting campaigns (owner, 2026-12-29)
 
 - Owner: only the General channel, one message for each zone and a wait valid for all the clients; the waits are set by hand and never depend on how many texts there are. Only whispers count as answers. A campaign starts with at least one recruiter, is seen only by who accepted it and is left at any time with a visible button. The three looks are all kept. Deputies write the texts too, and every change is recorded. A recruiter can also recruit alone while they travel.
+- **The zone and its General must agree** (owner, 2026-12-30): the client changes the channel some seconds after the map. The name of the channel ends with the zone it belongs to; until it does the button is off, however long it takes. A channel with the name of a zone that is never the one of the map is trusted after thirty seconds, and from then on only there; one without any zone in its name is waited for thirty seconds at each border. Zone and channel are read again at the click.
 - **A click for each message.** The client asks for a key or a click to write in a channel, and no automatic message is wanted.
 - **The turn is computed, not handed over.** Every client sorts the members of the zone by their last message and reads the turn from the clock of the server: ten seconds each, two of pause. Two turns let go skip a member for two minutes; who is away, idle or in a dungeon has none.
 - **The copies of a zone are not told apart**: since November 20 addons cannot read the layer. One wait counts for the whole zone.
 - **A recruiter** is whoever the client lets invite (`CanGuildInvite`), not a rank of ours. The campaign ends with the last one; five minutes of grace cover a reload, and after three hours it asks whether to go on.
-- **Contacts are the exception to "outsiders are never stored"** (Search outside the guild). Kept: name, class, zone, state and who takes care of them, for seven days, on the clients of the recruiters. What they wrote leaves the client that received it only with "Passa a un reclutatore", and only for recruiters. The past campaigns hold numbers and members, never the name of who did not join.
+- **Contacts are the exception to "outsiders are never stored"** (Search outside the guild). Kept: name, class, zone, state and who takes care of them, for seven days, on the clients of the recruiters. What they wrote leaves the client that received it with "Passa a un reclutatore", or once a recruiter talks with them, and only for recruiters (see the conversations below). The past campaigns hold numbers and members, never the name of who did not join.
 - **A contact taken without a word** goes back to everybody after five minutes, on every client by itself. When two take one together, the first wins.
 - **Written means that a message has left** (`CHAT_MSG_WHISPER_INFORM`). "Scrivi" only opens the chat, so until then the contact is taken and the five minutes run. The ready phrases and an invitation are words too.
+- **One conversation, one card** (owner, 2026-12-31: a card for each whisper was a nuisance). From the first word of the recruiter the card is a line: name, "Invita", X. It never moves because somebody else writes, so nobody presses "Invita" on the wrong name; who is new has the card under it. The line leaves after five minutes without a word of either, and "Invita" stays in the page. The X holds for the conversation, which ends after a quarter of an hour of silence. After an invitation only one that went wrong brings them back.
+- **A no of the recruiter is final** (owner, 2026-12-31): "Non interessato" and "Non riguarda noi" are never undone by what the person writes; who changes their mind is invited by hand. Of the second only the name stays, for the seven days of the others and out of the page, or the next whisper would be an answer again.
 - **"Invita" gives the line to paste in the chat** (owner, 2026-12-30): Forever forbids addons to invite to the guild, also from a click. The window of the Discord invites opens with `/ginvite` and the name selected; Ctrl+C leaves the keyboard to the game and shows the next keys, the answer of the game closes it. Who opens it takes care of the contact. Left out because other addons found them blocked too: a macro on a protected button and the line put in the chat by the addon.
 - **Who cannot invite keeps no contacts**: the ones they received go away when they leave, when the campaign ends and when they come back too late to resume it. The list is one for the characters of an account, so nothing else is touched.
 - **An invitation counts once, when the game says so**: "Invito mandato" is written only by the sentence of the client, never by a click. If the client says nothing, who took care of the contact until they came into the guild counts as the one who invited; for a contact still new, the recruiter who received it. Of one that nobody took, nobody. Who declined can be invited again: the sentences are heard for a quarter of an hour more.
@@ -1884,6 +1897,13 @@ What the review of 3.43.0 and 3.44.0 decided, where a later change could undo it
 - **No ranking of who sends**: people are in order of name, and there are no points or Scaglie.
 - **Texts** are records with their author, the last one of each key in force. The name of the guild is `{gilda}` in the defaults, given by the client: it is never in the source. The defaults follow the message the guild used before the addon (owner, 2026-12-29), with an invitation to whisper at the end, since only whispers count.
 - **The register has its own tab, Modifiche** (owner, 2026-12-30): under the texts it was long and out of place. One line for each change, the whole texts before and after it under the pointer.
+- **The conversation of a contact** (owner, 2026-12-31) is kept until "Invita" or "Non interessato", at most sixty lines, and goes away with the contact after seven days. The recruiters who already hear of the contact receive it when it is handed over, when it pauses and when it closes. "Non riguarda noi" deletes it and tells nobody. What is said after the invitation is private and is not kept.
+- **Who may come is marked, the others close by themselves** (owner, 2027-01-01): a contact written to stayed "In corso" for seven days, because nobody presses "Non interessato" for who just stops answering. After thirty minutes without a word it is "Senza seguito", which is not a no: a word of either side opens it again, for the recruiter who hears it. Each client comes to it from the lines it was told, so nothing travels. "Ci pensa" (state `thinking`) puts who may come in "Da risentire", together with who did not answer the invitation in half an hour and who is in another guild; who was to be invited and was not in the game goes there too. That group is of every recruiter: the first who writes or invites takes them over. It ends seven days after the last word. Who nobody answered stays in "Da contattare": the silence is ours.
+- **The conversations travel when they pause** (owner, 2027-01-01: the last message is always readable): after five minutes of silence, or every fifteen minutes when they never pause, not line by line. Only for the recruiters, and without a campaign only for who already knew of the contact. After "Invita" nothing is kept, as before.
+- **The outcomes are counted from the contacts**, on each client, and nothing is sent: what this client was not told is "Esito non noto". A contact that goes away after its seven days leaves one more in the numbers of its campaign, never the name.
+- **The welcome is a button, never automatic** (owner, 2026-12-31): one click for a line in the chat of the guild and a whisper about Discord and help. Only who took care of the contact has it, once; the card and the page offer it for five minutes from when they came in (owner, 2027-01-01: later it makes no sense), and then the row says only "Entrato in gilda". Who came in while the recruiter was out of the game counts from the last word, so after a long absence there is no button. One text each, without rotation, written by who writes the others.
+- **What each zone and hour gives** (owner, 2026-12-31): zone, three hours of the day in Italy and weekday, by who sent the message, not by who invited. Each client counts only what happened on it: its messages, the whispers it received, the newcomers its recruiter took care of, for the last message of who received the whisper. A record is one day of one member and only its author can tell it, so a repeated or late one changes nothing. The hour of an answer is the one of the whisper, at most a quarter of an hour after the message. Counts and levels only, never a name of who answered. Who is still in the guild later is left out: it says how the guild is, not how the recruiting went. The counting came before its page, because what is not counted is lost.
+- **Rendimento compares the answers, not who came in**: newcomers are so few that one more would change the first place. No rate under thirty messages. Three tables and not a grid of days and hours, whose fifty-six cells would be empty for months. The average level is of who came in (owner: the average, not a band).
 - In a window where the tabs do not fit, "Reclutamento" and "Discord e Telegram" are "Recluta" and "Discord".
 
 ## Wished pieces and their road (owner, 2026-12-29)
@@ -1932,7 +1952,7 @@ Second group of the proposals above, from 6 to 16 without 5 and 12, which have a
 - **A competition is always "gara"** on screen and in the message of the app on Discord. Code, records and older release notes keep "competition".
 - **The role of the player first** on the page of a boss: what the character can do (`Groups:myRoles`) on a panel with the color of the role, the others below in a quieter text. With a character that can do all, or none known, the three are alike.
 - **One number for a gain**: the percentage, with the points beside it where there is room and alone only when there is no percentage (`ComparisonPresentation.brief` and `worth`). Gold is an estimate, green is sure.
-- **Dates, roles and big numbers have one form**: "sabato 23 gennaio, 21:02"; Tank, Guaritore and Danni, also in the prose of the guides; the dot of the thousands (`addon.grouped`).
+- **Dates, roles and big numbers have one form**: "sabato 23 gennaio, 21:02"; Tank, Healer and DPS, also in the prose of the guides, with or without QuestIT (owner, 2027-01-01: they are the standard names in the game, for Italians too; the plural does not change; "danni" stays where it is damage); the dot of the thousands (`addon.grouped`).
 - **A name gets smaller before it is cut** (`Theme.fitText`), one style at a time and only when it does not fit. What is cut all the same is whole under the pointer. Diagnostics and the announcement rows were left as they are.
 - **No empty scroll bar**: the bar is there only when the page is longer than its window (`Theme.styleScrollBar`, for every page).
 - The experience written on top of Missioni is the one of every finished quest, in any zone: before, it was of the zone shown and read as if it were all.
@@ -1966,11 +1986,911 @@ Proposals 5 and 12. The owner first wanted them after a try in the game, then to
 ## Painted maps for Blackmaw Hold (owner report, 2026-12-30)
 
 - Owner: the maps of Blackmaw Hold are hard to understand. As roads of one grey (`DungeonPlans.drawing`) they did not say what is high, what is water, where a bridge passes over a wood, nor how the six floors lie over one another.
-- `MapBlackmaw.tga` (1024 by 1024, 24 bits, 3 MB, loaded only when shown) holds seven maps drawn by `scripts/generate_dungeon_maps.py` from outlines of ours. `DungeonPlans.painted` puts tokens and ways on them in the same pixels of the floor as before. The older decision that a dungeon needs no picture of its own stays for the others, until the owner judges this one.
+- `DungeonPlans.painted` puts tokens and ways on a painting in the pixels of the floor. The seven maps, first modelled by us, are paintings since the same day: see "Painted maps".
 - The seventh map, "Insieme", is a cut from the side: a scheme, not a measure. `overview` in the data shows it over the ways to choose from.
 - A painted map has no lit room: a green ring marks where the way starts. The dots lie on a dark road and names on a dark plate, since the ground under them has any color.
-- **North at the top** (owner, 2026-12-30: "orientare le mappe come si vedono sulla minimappa"). The drawn maps have it on the left for three floors of the hold and at the bottom for the last one; `TURNS` in the script turns them, by the `frame` that Forever Dungeon Routes gives for each picture. The turned maps agree with the written guides: Unbound Spirit to the south-east, the hole south of the Behemoth. The cut from the side stays.
-- All the other maps were compared with the places of the bosses in the coordinates of the game. Turned: both of Alcaz Prison by a quarter, the last of Hyjal Summit (Dreambound Pinnacle) by half. The flooded halls of The Drowned City, with one boss and so nothing to compare, by 52 degrees, from the `frame` of the picture. The hall of Sunken Temple stays as one sees it coming in, from the north: the owner has tried that guide in the game.
+- **North at the top** (owner, 2026-12-30: "orientare le mappe come si vedono sulla minimappa"). The drawn maps have it on the left for three floors of the hold and at the bottom for the last one; ours are turned, by the `frame` that Forever Dungeon Routes gives for each picture. The turned maps agree with the written guides: Unbound Spirit to the south-east, the hole south of the Behemoth. The cut from the side stays.
+- All the other maps were compared with the places of the bosses in the coordinates of the game. Turned: both of Alcaz Prison by a quarter, the last of Hyjal Summit (Dreambound Pinnacle) by half. The flooded halls of The Drowned City, with one boss and so nothing to compare, by 52 degrees, from the `frame` of the picture. The hall of Sunken Temple was drawn as one sees it coming in, from the north: turned by half on 2026-12-31, when the owner asked again for north at the top in every map. The numbers of the corridors and the texts of the steps stay: they speak of what one sees while walking.
 - The upper log of the first floor is drawn broken and off the way: the drawn maps show it so, while the plan before joined it to the corridor.
 - Landing of the jump: in the water of the Behemoth's floor, from one source that says "subterranean water" and one that says "at the Behemoth". Which pool is our reading.
 - Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## Forever 1.60.2 (2026-12-30)
+
+- 1.60.2 is on the test realm with Interface 16002 ([API changes](https://warcraft.wiki.gg/wiki/Patch_1.60.2/API_changes)). Both TOC files declare `16001, 16002`: the client takes a list with commas since 10.2.7 ([TOC format](https://warcraft.wiki.gg/wiki/TOC_format)), and one that does not find its number turns the addon off as out of date.
+- **What was verified on a build is good for the later versions of the game** (`addon.buildAtLeast`), not only for the later builds of the same version: each patch would have switched off the talents and forms in the scores without a word. The changes of a patch are looked at in the regular review of the game.
+- **NOT RUN** on the test realm.
+
+## Silence of bosses and battlegrounds (2026-12-30)
+
+- While `C_ChatInfo.InChatMessagingLockdown()` is true the client refuses addon messages (code 11, `AddOnMessageLockdown`) and delivers none. `Core:tick` then sends nothing at all (`Silence`, in `ReplyTurns.lua`), so no queue spends its attempts; a code 11 that comes anyway counts as a throttle.
+- **Who logged in meanwhile** asked in vain, and asks only once: when the silence ends, the client answers them as if it had just heard the question, up to five seconds later so that a whole raid does not speak at once. Someone who logged in a few seconds before the pull may still have to open the page.
+- **Who was in the fight** asks the guild again as at login, once for each visit and only out of the instance, 5 to 60 seconds later. Never after each boss: twenty clients would ask together.
+- **NOT RUN** on Forever.
+
+## Files that the client does not see (2026-12-30 and 2026-12-31)
+
+- A client that lists the files only when it opens runs, at a `/reload` after an update, the new text of the old files without the files that are new: from 3.23.1 to 3.65.0 those are 253 of `Viperium/`, and what remained was a Lua error and no window. The wiki says that since patch 9.0.1 `/reload` reads new files too ("Updates while playing"); nobody has verified it on Forever.
+- **The files count themselves.** In a package the first file of each addon says how many others there are and each of them takes itself off `addon.files` (`counted`, in `scripts/package.py`). `Main.lua` starts nothing while one is left (`addon.complete`, in `Base.lua`): one line in the chat and no saved data are touched. It holds for every file, those of ViperiumDB included, whatever the reason. The files of the repository are not counted.
+- Before, a list of names written by hand said what the start needed. It did not know the files that came after it: from the trials 3.87-3.115 to 3.116 the addon would have opened, never been ready and said nothing.
+- A start that fails for another reason still reports its error, says so in the chat and stays off.
+- **NOT RUN** on Forever.
+
+## Panoramica never bare (owner, 2026-12-30)
+
+- Owner: the old Panoramica was too full, but it was right that it proposed something; the new one looked empty. With no event of the guild it should show items of interest, such as a piece rather easy to get or a new bag from a quest.
+- **"Alla tua portata"** (`HomeFinds`) compares nothing. It takes the pieces that Equipaggiamento kept (`UpgradeView.savedChoices`) and, also before that page was ever opened, the rewards and the loot that the advice has measured. Bags and useful items are those of Scoperte for this level.
+- **What is left out**: what is owned, a quest already handed in, what takes days (`long`: Raids, reputations, honor) and a gain under 1% of the worn score.
+- **In turn**: what one gets alone, a bag or a useful item, a dungeon, what somebody of the guild makes. One piece for each slot, one bag at a time, another place before the same one. The guild comes last because the addon is not for being carried.
+- **Three cards, six while the guild has neither events nor groups** (two and four in the narrow window). Useful items are no longer in "Da scoprire".
+- The choice is kept until something it comes from changes (`HomeFinds.current`): an open page that stands still costs nothing.
+- **"Sto leggendo…" only while a reading can still bring a guide** (`Guides:waiting`). A list the player emptied is an answer, not a wait: before, each new reading of the quests wrote it again.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## Panoramica for who begins (owner, 2027-01-01)
+
+- Owner: approved from pictures, with the other three proposals to make the addon simpler. What the page of a new character said first was "Sali al livello 52" to a level 24, and "Non stai seguendo nessuna guida".
+- **"Primi passi" on top** (`HomeData.steps`): the readings still to make with the words they already had at the bottom, the guides to follow and the invite to Discord. They are shown only to a character that opens the page without its bank ever read; nobody who uses the addon sees them come back. One word for each character in `settings.firstSteps` ("shown", "linked", "over"), never sent.
+- **When they end** they end for good: with the last entry or with "Nascondi". What is missing later stays at the bottom. They do not end while the guides or the professions are still read, because one more entry may come.
+- **Opening the invite is enough**: whether somebody joined is known only with the app, and who has no app would keep the line forever.
+- **The level of the keys is the same for the first card** (`Guides.accessLevel`, 50; since later the same day 56, `BisRoad.level`): below it the best pieces before the raids are not what to do now. The zone is the first of the advice, which is already there: nothing more is worked out. No zone, or no level, no card.
+- **Different from the pictures**: the two steps done in the addon have a button, and every step is 34 high instead of 28 to hold it; the card has the levels of the zone before the quests ("Livelli 15–27 · circa 15 missioni adatte"), the words of "Da scoprire"; its picture is the map of the zone. Without a card and without guides there is no title, because the invitation has its own.
+- **"12 pezzi su 17"** only where pieces are counted: the Tarnished Undermine Reals keep "3 su 10".
+- Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## New pictures (owner, 2026-12-30)
+
+- Owner: the pictures are "still a bit ugly" and all of them should be put right for the next version; on whether to leave out maps and icons, "improve them all".
+- *(Superseded on the same day, "Painted pictures"; the scripts of the scenes were removed on 2026-12-31, and stay in the history until 3.117.0.)* **Modelled, no longer drawn.** The 74 wide pictures were scenes modelled and lit in Blender, as the owner had liked in the app. Same subjects, same file names, the subject still at two thirds of the width and the left side quiet, for the titles.
+- **1024 x 256** in place of 1024 x 128, still shown 6 to 1: the texture was drawn at half its height, and looked soft on a card.
+- **Icons**: the same shapes, gold, emerald and meanings. `scripts/pictures/relief.py` gives each a bevel lit from the upper left; the cells are twice as large. The sign of the guidance has the same relief.
+- **Maps of Blackmaw Hold**: the same outlines, places and ways, north at the top, now modelled with heights, water, trees and light. The texture holds 2048 pixels a side and is still counted on 1024, so the data did not change.
+- **Maps of the other dungeons, drawings of the encounters, Seguimi**: still drawn from the data, until each has its painting ("Painted maps"). `GuideFloor.tga` is now only the relief of flagstones and rock, black with its darkness as opacity. It lies over the ground and the roads, and `Diagram:under` draws the colors as much lighter as it darkens them. Roads have a shadow outside and a lighter middle.
+- **Text over a picture**: where a card is darkened as a whole (`dim` in `Art.banner`), the shade from the bottom now covers 72% of its height in place of 45%, because the new pictures are brighter (lava of Blackrock Depths). Headers with text only at the left keep the lower one.
+- **No new file**, so `/reload` is enough after the update, and still uncompressed TGA: the apps installed until now refuse any other kind of picture. The package to download goes from 14 to 26 MB, the folder of the addon from 45 to 89 MB; the textures keep fewer shades, with a grain only where a picture is smooth (`finish.settle`).
+- Offline previews only: **NOT RUN** on Forever.
+
+## Painted pictures (owner, 2026-12-30)
+
+- Owner, on the modelled scenes: "a bit fake and not very professional", and "I have ChatGPT". The owner has them painted there; we write the descriptions, cut the paintings and check them one by one. The 74 wide pictures came in ten groups on the same day: all are painted now. `scripts/pictures/painted.py` lists the painted ones, `scripts/crop_paintings.py` makes their textures.
+- **Close to the game** (owner): the descriptions name the real places, people and creatures, so that a player knows the place at a glance. They stay new illustrations: the painter is given no picture of the game and is told not to make one again, with no logo and no writing.
+- **Of a painting only half the height stays** (3 to 1 painted, 6 to 1 shown): what matters stands in the band of the middle, at two thirds of the width, with the left third quiet for the titles. `painted.py` moves the band up or down where a head or a point would be lost.
+- **The sign of the Horde only where the Horde is.** The painter puts it on any red banner; the orcs of Blackrock Spire fight the Horde ([Warcraft Wiki](https://warcraft.wiki.gg/wiki/Blackrock_Clan)), and there it was painted over. The same for the Gordok ogres of Dire Maul North, the Dragonmaw orcs of the Wetlands and the cult hidden under Orgrimmar in Ragefire Chasm. And for the ships of the goblin ports, which take no side: Booty Bay and Ratchet.
+- **A small figure that came out wrong is taken away** when the subject is good, instead of asking for the whole painting again: over the altar of Wailing Caverns the sleeping elf was a shapeless animal, and only the green light is left.
+- *(Superseded on 2026-12-31, "Tidier guides, all of them": the upper buttons are gone.)* **Buttons over a picture stand on its quiet side**: in the page of a dungeon the upper ones are at the left, over the name (`View:placeUpper`), and go to the right only where the name rises under them.
+- The paintings themselves (2 MB each) are kept by the owner, outside the repository.
+- **They are `.blp`, the format of the client itself** (`scripts/blp.py`): less than a quarter of the weight of a `.tga` (13 MB instead of 58 for all 74) and the same look, with smaller copies inside that keep them clean in the thumbnails (`TRILINEAR`). Signs and patterns stay `.tga`: they need an exact opacity, which this format has not. `Art.painting` names the first, `Art.addonFile` the second.
+- **The app comes first.** Every desktop app up to 0.3.8 refuses a package with a `.blp` in it. The app that accepts them (0.3.9) is in the Store since 2026-12-30, 18:10; a stable version with them waits some days more, until the members have it.
+- Offline previews only: **NOT RUN** on Forever.
+
+## Painted maps (owner, 2026-12-30)
+
+*Superseded on 2026-12-31 for every place with a map in the client: see "The client's own maps behind the guides".*
+
+- Owner: improve all the pictures, icons and maps too. The maps of the guides are painted like the wide pictures: we give the painter the plan in flat colors, and it keeps walls, doors and roads where they are.
+- **The painting is only the ground.** Tokens, names, roads and the way to walk are still drawn by the addon over it, in the coordinates of the plan: a boss is moved, or a way corrected, without a new painting. On a painting the way has a dark road under its dots, or it would be lost among the details, and a ring marks where it starts.
+- **The plan stays in the data**: it is what the painting was made from, what the tests check, and what a drawing shows when it has no painting.
+- `scripts/pictures/painted_maps.py` says which painting is for which drawing and where the drawing lies on it; `scripts/cut_maps.py` makes the textures and writes `ViperiumDB/GuideMapPictures.lua`. The guide and Seguimi show the same texture, each its own part.
+- What a guide says of a painting but only we know (the jump and the waterfall in the cut of Blackmaw Hold) is in `SIGNS`: the script draws it on the texture.
+- The drawings of the encounters stand on five painted floors (stone, temple, water, cave, lava): dark and quiet, because the signs lie over them. A plan that has no painting keeps the drawn ground and its relief.
+- North is up and the shapes are those of the plans. What the painter adds outside the walls (rocks, roots, water) is decoration.
+- Offline previews only: **NOT RUN** on Forever.
+
+## The client's own maps behind the guides (owner, 2026-12-31)
+
+- Owner: the paintings "seem too different from the real maps". Of two ways tried on Blackrock Depths and Zul'Farrak, the client's map behind our signs or a painting made from it, the owner chose the first. It takes the place of the paintings, and of our flat plan where the client has the map.
+- **No picture in the addon.** `drawing.chart` holds the numbers of the client's twelve files and the part to show, `MapArt.drawPart` draws them. *(Until 2027-01-01 the files were asked to `C_Map` by uiMapID: two screenshots of the owner in Dire Maul show our plan, so Forever has no answer there. Forever Dungeon Routes says the same, that the game has no dungeon maps of its own, and uses the files.)* `scripts/generate_guide_charts.py` writes `ViperiumDB/GuideCharts.lua`.
+- **Signs and ways stay ours**, where they were: the plans were measured in the pixels of these maps (1002 by 668). Every drawing was compared with every floor of its dungeon, and the roads fall on the light ground of one floor alone.
+- The upper floor of Blackrock Spire has files but no map of its own: its twelve numbers are in the table.
+- A little darker than in the client (`chartShade`), because names and signs lie over it.
+- **Clients in Italian, Russian and Spanish (Mexico) lack those files** and would draw them bright green, by the notes of Forever Dungeon Routes: there `MapArt.chart` never asks for them. The plans stay in the data.
+- **The eleven new places have no map, but the client has the rooms of its minimap**, each a picture by its number. `drawing.chart.rooms` lists them (`ViperiumDB/GuideRooms.lua`, written by `scripts/generate_guide_rooms.py`): file, place in the pixels of our drawing, corners and layer. `MapArt.drawRooms` lays them whole on a dark ground and the frame clips them. The table is text, read when a guide opens.
+- Floors that we draw with the north at the top while the reference has them turned use its rows laid north up (Alcaz, Dalaran, the pool of The Drowned City) or its rows turned by quarters (Blackmaw Hold). On every floor each place that we name stands on a room: a test holds it.
+- **Without rooms**, by the reference: Hyjal Summit 2, 4 and 5 and the sewers of Dalaran. Left out by us: the bridge and the hut in Blackmaw Hold, because the hut has no picture and the boss would stand on nothing.
+- **The three languages without the files of the maps** get the rooms of the classic places (`GuideRoomsClassic.lua`, which the other clients leave at its first lines), and the plan where a named place would stand on no room.
+- `SetTexture` answers false for a file that is not there: with none of the files the drawing goes back to ours for the session.
+- **Shadowfang Keep** was drawn in yards, with two floors of the client on one drawing. Now every page is one floor: courtyard and hall of Springvale (310), kitchens and dining hall (311), walls (316), Fenrus (313), top (315). `yards` in `GuideCharts.lua` says where each map starts and its pixels for a yard, found by laying the ways on the light ground: the same shift of 8 and 4 yards on the first three. The way to Razorclaw stays whole on the courtyard and ends on the roof of the kitchens, because a step has one map and the client names no room there; the next page starts from the kitchens.
+- Still with a plan: the upper floors of Sunken Temple, for which the client has one map only.
+- **NOT RUN** on Forever: seen only offline, with the client's tiles that another addon carries, never copied here.
+
+## Green pictures after 3.88.0 (owner, 2026-12-30)
+
+- Owner: many green screens after the update to 3.88.0, with the game not yet opened again. Green is what the client shows for a picture it does not find.
+- **Why, by our reading**: the app replaces the folder also while the game runs. The 74 pictures changed name there (from `.tga` to `.blp`), so the old version, still running, asked for files that were gone. It ends when the game is opened again.
+- The published package was read again: 78 pictures, all whole, with the header, the sizes and the smaller copies that the BLP files of three addons for Forever have (Dungeon Maps Forever 1.2.2, OneForAll 6.21.0, World of Tools 1.3.9).
+- The one difference left was the path: those addons write it without the ending, and now `Art.painting` does too.
+- **NOT RUN** on Forever: whether the pictures are right after opening the game again is still to be seen.
+
+## Painted icons and scenes of the app (owner, 2026-12-30)
+
+- The 25 icons in gold and emerald of the addon and the 13 of the app are paintings of the same shapes, with the same meaning: the painter was given our drawings on white sheets, four or six at a time. `scripts/pictures/painted_icons.py` says which icon is where, `scripts/cut_icons.py` cuts them off the white and makes both sets, so the addon and the app always have the same.
+- They are a little lighter than the paint (`LIGHTER`), which was too deep for a button of 26 pixels on a dark window.
+- Below 18 pixels the plain white sign stays: a painting blurs there. The emblem, the signs and the tokens of the maps are tinted in game and stay drawn.
+- A new icon is drawn first in `scripts/generate_interface_icons.py`, for the white sign and as the model for the painter.
+- The four scenes of the app (camp, portal, trophy and the wide portal of the first start) are paintings too: `scripts/cut_scenes.py` cuts them. The banners in them are plain cloth: a painter does not write the emblem right.
+
+## Portami qui on every quest (owner, 2026-12-30)
+
+- Owner, on Blackmaw Magic to hand in: "Portami qui" should be there too, with a sign when the position is inside the dungeon.
+- **Why it was missing**: the page showed it for a quest of the journal only when the client had `QuestMapFrame_OpenToQuestDetails`. The screenshot shows neither that button nor "Apri nel diario", so we deduce that the client of the owner lacks it. Now that function decides only "Apri nel diario".
+- **The rule of "Where a quest leads" stays**: a finished quest leads to who takes it back, also when that is far from its dungeon. Blackmaw Magic leads to Mulgore, not to Blackmaw Hold.
+- **Inside**: `Navigation.questPlace` says it (`inside`), so every map button of a quest leads to the entrance the same way, with its stops. The data give the entrance as the point of what is inside. Where the dungeon is not known the point of the entrance stays and the sign too.
+- The client's own mark still wins, except when all the places of that stage are inside: there it could only be the entrance again.
+- The button is never "Già tracciata" on this page: the client follows a quest by itself, and who closed the arrow must be able to have it back.
+- **Cerca aiuto in gilda** is not offered for a quest that is only to be handed in.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## Quests handed in leave at once (owner, 2026-12-30)
+
+- The owner saw a quest already handed in still "Da consegnare". A scan of the advice runs 2.5 ms at a time and is published at its end, after the loot of the dungeons; if the equipment changes meanwhile it is thrown away. Until then the old list stayed.
+- `QUEST_TURNED_IN` and `QUEST_LOG_UPDATE` now take the quests that left the journal out of the advice on screen, without a scan. A scan that had already read one drops it when it publishes. The scan itself is not faster, and nothing more runs per frame.
+
+## What a piece asks for (owner, 2026-12-30)
+
+- Owner: check in depth the road to the pre-raid and the BIS; a piece that is sold may ask for a reputation too, and then its farming belongs in the guide.
+- **A price is not only money.** `PieceCostData` says what a piece asks for besides it: the chain of Mokvar, the Tarnished Undermine Real, the things a quest wants. `PieceCosts` reads how far the character is. The same answer feeds the guide of the piece, the road and the effort of Equipaggiamento, so the three cannot disagree.
+- **One row for one errand**: the pieces of the chain share a row of "Intanto", those paid in Real another one. The pieces of the first set to hand in are steps of the road in their dungeon.
+- **Profession-only pieces**: who lacks the profession gets the second choice of `PreRaidData.makers`. While the professions of a member are not known, the first choice stays.
+- **Random world drops** are "Lungo": no road leads to them.
+- The layout of the page is unchanged: the owner chooses the new one from pictures.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## Percorso BIS (owner, 2026-12-31)
+
+- **From level 56 only** (owner, 2027-01-01): at level 10 the page spoke of dungeons of level 55. `BisRoad.open` is the one rule, and `addon.pageAvailable` asks it, so menu, search, links and Novità follow; an unknown level counts as too low. Our reading of the same words: also the first card of Panoramica, "Hai i pezzi" before a raid, the guide of a raid of the guild (it opens that page) and the line of the tooltip. In the wheel the places never move: its own is dimmed and says «dal livello 56» (empty, the owner took it for a fault, 2027-01-02); nothing lights up there, and letting the stick go opens nothing. The signs "BIS" on the choices of Equipaggiamento and the rehearsals of Diagnostica stay.
+- Owner: the road was "very hidden and not clear". The layout was approved from pictures ("Sì, sviluppala"): an entry of the menu, the first card of Panoramica, the tabs Cosa fare, Cosa mi manca, I miei «Lo voglio». Obiettivi becomes Raid di gilda.
+- **The goal**: a saved choice stays. Who never chose sees the own pieces when some are followed, else the pre-raid list.
+- **Personalizzato counts** the followed pieces found since the list was last empty, because a piece found leaves the list.
+- **The twelve places** on top of the old page are gone: the list says what is followed, and its limit stays.
+- **Panoramica**: with four guides they take two rows beside the road, so no place stays empty; in a narrow window they go under it. The card comes from a reading in slices and never slows the opening.
+- **Adesso** below the level of the first dungeon is called "Il primo posto" and says from which level it begins.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## Soft reserve and hard reserve (owner, 2026-12-31)
+
+- Owner: the number of soft reserves is configurable and starts from the raid; the hard reserves are chosen by who organizes, if any. The guild does not raid yet: the clearest designs found online are the model. The rest was agreed with the review thread.
+- **Words**: "Riserva" is already the answer of the bench. Here one says "Prenota", "Prenotato da", "Soft reserve", "Hard reserve".
+- **The raid is chosen, never guessed** from the title: a wrong list of loot would be worse than none.
+- **The count follows the raid** until it is touched, and going back to the advised number follows it again. Where the count drops, the first pieces chosen stay valid; the others are kept and marked.
+- **A piece the guild takes later** stays written but does not count: the player reads it and chooses another. After the closing nobody loses a piece.
+- **Closing**: a clock on every client (15 minutes before) needs nobody online. By hand, who organizes sends the final list with the closing, so a choice that crossed it on its way does not split the guild. A raid moved closer never makes void what was chosen before.
+- **After the closing** who organizes changes the choices of others, never his own.
+- **Hidden until the closing** hides names and pieces from the pages and the items. The data are on every client all the same: it is courtesy, not a secret. Who organizes sees the pieces of a member while choosing for them.
+- **Left for later**: rolls, the register of the evening, who is outside the guild (`!sr`, softres.it).
+- Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+### What can be reserved (owner, 2026-12-31)
+
+- Owner: equipment, recipes and single quest items can be reserved; mounts, toys and collections cannot. Class books and the Onyxia Hide Backpack can. It must be easy for him to go back to how it was.
+- `Reserves.bookable` lets in the equipment of the catalogue, the recipes of `RecipeItems` and a short list by ID (set pieces to hand in, class books, quest items, the backpack). The game gives tokens, mounts and shards the same type, so what is unknown stays out. A test names what is out in the three raids.
+- The rule is only for soft reserves: a mount can still be a hard reserve.
+- The switch travels as the invites of the guild do (record `K`, channel `R`): only the administrator sends it, and it reaches a member when both are online. Until then a client uses the rule above. Versions before this one ignore it and show every piece.
+- A piece chosen before and no longer allowed stays written, does not count and says so; the next choice drops it. With the switch on it counts again. This holds for closed lists too, and the page of the switch says so.
+- Who was offline when the switch changed reads the old rule until they meet the administrator: when the addon hands out the loot, the client of the master looter must decide.
+
+### Pieces handed in, and other builds (owner, 2026-12-31)
+
+- Owner: three healer-looking pieces were shown to a Bear as "3 pezzi per te". They were the pieces of the first set to hand in. A piece that is only handed in is named after the one it becomes, for every class and build.
+- Owner: a selector at the top to see the road of another build. Our reading: it is a way to look at this page, so it is not saved and the build in play stays the one of the rest of the addon.
+- Owner: a click on a card opens a detail "not so short, but well explained". Every card of a place and every errand has one; a single piece outside the dungeons opens its own guide, which already explains it. The rows of Poi therefore no longer open the dungeon at once: its preparation is a button of the steps.
+
+### Order of the steps (owner, 2026-12-31)
+
+- Owner: the first step could not be finished at his level (56) and the second could. First the steps he can do at once, from the simplest, then a step to reach the level the next one asks for, then that one. For every class and build.
+- Our reading: a step is ready when all its pieces can be had, so what is handed in waits for the level of the chain (58) and a quest for its own. The level to wear a piece does not count: it can be taken before.
+- Simplest: no raid, then the effort the addon already shows (Breve, Lungo), then nothing to unlock or to carry, then the lowest level, then more pieces. This replaces the earlier order by number of pieces. A place still comes before the one it opens.
+
+### "Lo voglio" is hidden (owner, 2026-12-31)
+
+- Owner: it is not as useful as he thought. First "remove it completely", then "do not delete it, just hide it for now", with no reference left in the addon.
+- `Wishes.enabled = false` hides it all: tab, goal **Personalizzato**, buttons, tooltip lines, dressing room, key, options, rehearsals, and the sharing with the guild, sent and heard. The saved lists stay in the settings untouched: a piece found meanwhile does not leave them.
+- The words of the old releases in Novità no longer name it.
+- To bring it back: `Wishes.enabled = true` in `Wishes.lua`, and in `Bindings.xml` the binding `VIPERIUM_WISH` (category `ADDONS`) that calls `ViperiumWish()`.
+- The reserves of a Raid share the hook of the tooltips and go on as before. An older version still sends its list: the prefix is not registered, so nothing arrives.
+
+### Before the raid (owner, 2027-01-01)
+
+- Owner: chose all eight proposals to make the addon simpler, this one among the first two. Four rows under the answer to a raid still to come, for who may come and has not said no.
+- **Two differences from the picture he chose.** "Pezzi pre-raid" and "Strategie" have a sign of their own and not a circle to tick: they are not tasks, and the owner wants no thresholds and no "ready" on raids. The line on Panoramica is there only while no soft reserve is chosen: who took one of two did it on purpose.
+- **One gold button**: "Ci sono" until the answer, then "Scegli". Who sits on the bench may reserve, so for them too the gold goes to "Scegli".
+- **A raid without its raid chosen** has only the pre-raid pieces: the raid is never guessed from the title.
+- The count of the pieces is the one of Percorso BIS, read in slices; Panoramica never asks for it on behalf of this line.
+- "Ne hai scelte" leaves the notes on the left while the rows are there, and comes back when the raid has begun.
+
+### Handing out the loot (owner, 2026-12-31)
+
+- Owner: with reserves Master Loot is required; the window opens for everybody with the body of the boss; a roll with time, based only on `/roll`; Need, Greed and Pass with the names of the client; a die with a hundred faces that stops on the number; a record. The pictures he approved are the model of the windows.
+- **One client decides.** The one of the master looter, as the game says it: it lists the pieces, counts the rolls and writes the record. Messages that decide something are accepted only from that member; everybody else can only ask, say to be there and say what a roll is for.
+- **Who opens the body** may be any member (owner): the client of who opened it sends the item numbers (`L`), and the master looter's client lists them only within minutes of a boss, only when they belong to a boss of the raid it is in. The piece still leaves the body from the master looter alone.
+- **Seconds of a roll**: 10, or 15, 20, 30 as the master looter chooses; the message of the start carries them, so no rule of the event changes. With somebody without the addon never less than 15.
+- **The evenings gone by** (`LootLog.lua`): the owner wants the hand-over registered "for the log", and a new evening erased the one before. Our choice: the last twelve, on the clients that were there, never sent again; only what went to somebody or to the bank. They go away with the data of the guild.
+- **Who has a hard reserve** is written before, as proposed to the owner with the rest: a row of its own (`N`), which older versions ignore, so they go on showing the reason. A reason chosen later takes the place of the name. It can be written also after the closing. With a second copy of the piece, or when that person is not there, the master looter chooses.
+- **Words in the chat at a click.** In a raid the client may drop lines written without a press: who may roll and for how long is in the line of **Avvia tiro**, the winner in that of **Consegna**. The lines of the clock are only a help.
+- **Which raid it is**: `DungeonLootModel.current` goes by the instance number, published but not checked in the game; if it were wrong, by the floor of Onyxia on the client's map or the English name of the instance.
+- **The number is never ours.** The button sends `/roll`; the value comes from the line of the chat, on every client. The die starts only when the line has arrived and has no number of its own until then.
+- **When numbers cannot be read** (the client may mark chat lines as secret), the presses still arrive and the master looter chooses by hand. The addon finds it out by itself at the first roll.
+- **Patience needs a proof.** Somebody is waited for after the end only when they had pressed in time, their signals had stopped or the game says they are disconnected. Without one a late roll does not count, but the master looter can accept it.
+- **No button to press by mistake.** One large button; what undoes a result is under **Altro** and asks again, with the safe answer as the large one (owner's comment).
+- **Who has no addon** plays with a plain `/roll`, which counts as Need. The chat is written only when somebody in the group has not shown the addon.
+- **A roll stops when a boss begins**: during a fight the client stops the messages of addons, so the piece waits.
+- **Outsiders** have a row by name (`O`), written by who organizes, because their GUID is unknown before the raid. Versions before this one do not read it.
+- The die is a film of 64 frames for the turns, moved along its way by the code; two films with different numbers in sight, so that a result is never on the die twice.
+
+## Who sells it, and where the creature stands (owner, 2026-12-31)
+
+- Owner: a guide that sends the player to a merchant gives the name and the coordinates. The addon only knew three merchants, all for Silken Thread; `SupplyMerchantsData` now has those of every supply and of the recipes on sale. The nearest of the zone the player is in, else the one with most supplies in the city of the hearthstone, else in Orgrimmar.
+- Owner: he went to the point of a pattern dropped by Jadefire Trickster and found nobody, and asked for the area, as Wowhead shows it. A creature with more than one known place opens the window of `SourceMapView` with all of them (`ItemSources.show`), whose button leads to the game's map. The arrow goes to the most crowded point, which was the edge of the area before.
+- Creatures inside a dungeon have no points: the guide of the dungeon is the way there.
+- Times and places come from the published data: **NOT RUN** on Forever.
+
+## Tidier class guides (owner request, 2026-12-31)
+
+- Owner: the selectors of the class guides are too much on top of each other; a cleaner page, less information side by side. The order was reviewed with the thread that checks the design. Read as valid for every class, PvE, PvP and Missioni di classe.
+- **One level of choice in sight.** Of the four rows (tabs of the shell, builds, chapters, choice inside a chapter) only the tabs of the shell and the chapters are rows. The build changes rarely and starts on the player's, so it is a menu; the choice inside a chapter changes one block, so it is at the right of the title of that block (`View:choiceTitle`), smaller than a chapter.
+- **Chapters**: names of one word, no icons. Statistics and consumables are one, `gear`, the mistakes are in `overview`. This replaces the icons decided in "The rest of the design proposals"; one row, never two, still holds.
+- **An ability is explained once.** Most of "Le abilità che contano" repeated the priorities: its label is now on the first row of the ability in the order, its text in the hint of the row, and the list keeps only the others. The rules have no icons, because they are those of the row over them.
+- Simulated tests only: **NOT RUN** on Forever.
+
+## Tidier guides, all of them (owner request, 2026-12-31)
+
+- Owner: have the other guides checked too and put them in order like those of the classes. The points come from the thread that checks the design, one guide at a time.
+- **The same rules on every guide**: one row of chapters under the picture, with names only (`PageParts.chapters`); a choice that changes the page is a menu in the picture, a choice that changes one block is at the right of its title; one gold button; each fact once; what is not needed now in one line that opens (`GuideBlocks:fold`); no text under a button, also in the smallest window. "In Panoramica" has its words and its sign but no box, at the end of the row of the chapters.
+- **Page of a dungeon**: Missioni and Bottino were both a button and a section at the bottom; now they are chapters, with their numbers there and not under the name. The gold button is what the player does next: Cerca compagni from outside, Apri Seguimi inside. The picture is 108 high in place of 150, so the 27 bosses of Blackrock Depths fit in one screen.
+- The list of the quests is the same widget as its page (`DungeonQuestsView` without a heading): a quest still opens on the page of its own, and the path leads back to the chapter.
+- **Page of a boss**: the player's role is first, because most of what the others do is the same in every fight of that kind (907 sentences of 966). With phases, with more than four abilities or in a narrow window the abilities go under the page, over its whole width.
+- **Professions**, all together through `ProfessionBoard.lua` and `View:layoutBoard`: only the current step is open, and the kind of step has no heading of its own because its title begins with it (Impara, Raccogli, Compra, Crea). A later step is one line that opens its materials. How a recipe is learned is a sentence, not a list of names and values: it is read once, in order.
+- The bags are counted only in the materials (100/280); the step says what is in the bank and in the mail, which the count does not include. The two buttons Raccogli/Asta of each material are one word that a click changes: with four materials they were eight buttons.
+- The merchant with zone and coordinates stays under the materials, not behind "Perché questa ricetta?": the owner asked to see it on the same day.
+- **Class quests**: the step to do now was said three times (a card on top, the map, the list), so a player looked at one step and read another. Now a step and its map open together, one at a time, and the line that was clicked stays where it is on the screen. A quest asked for by another page opens on its own step.
+- What it gives is a row of pictures: the words about each are in the tooltip, for items under those of the game (`itemNote`). The zones of a map are over it, not on it, where they would cover the marks. A quest opens with its open step on screen, one done line over it, when the lines before it would fill more than half of the page. This supersedes the buttons for the other steps in "Names and map" and the order of the page in "Guides of the class quests"; links, numbers and the three rows stay.
+- **What to bring is a list, with where each thing is found under its name** (owner, 2027-01-02: it was not clear where the book of the Priest is taken). In the tooltip nobody found it. A quest that begins from a book of Dire Maul has the book as its first step, `ClassGuideContent.book`: a step without a quest, done when the item is owned or the next step has begun. The places are the same for the nine books of the seal and for Nostro's Compendium.
+- **Game events**: the event is a choice of the whole page, so it is a menu in the picture, there only with two at once. The kind of a reward (pet, toy) is in its tooltip; "Da fare" is said by the page itself.
+- **Special items**: 18 rewards do not need two rows of filters. The kinds are titles, in the order of their first reward, so what to get first stays on top.
+- **Reputations** wait for a page of their own later (owner, the same day; done on 2027-01-01, "One road for a reputation"): only two defects were fixed. The next rewards can belong to two standings, and each row names its own.
+- Simulated tests only: **NOT RUN** on Forever.
+
+## Guides in the app for PC (owner request, 2026-12-30)
+
+- Owner, from the members who test the app: the guides of dungeons, raids and classes inside the app too, for every class and not only the player's. Started after the guides of the addon had their new order, and it follows the same rules: one row of chapters, the choice of the page is a menu in the picture, the choice of a block is beside its title.
+- **One source.** The texts stay in the addon; `scripts/generate_app_guides.lua` loads it outside the game and writes pages made of generic blocks. The app draws blocks, so a changed guide needs no change to the app, and `check.sh` says when the file is old.
+- **They travel with the addon**, in a file of `ViperiumDB` that no TOC names: the app of the Store changes only when the owner submits it, the addon at every version. The guides of the installed addon win over those inside the app, so app and game say the same. The game does not load the file, so it costs only its size (about 300 KB compressed). The package with one folder does not have it: only apps before these pages use it.
+- **No picture of the game**: icons, portraits and maps of the client cannot be distributed. The app has our signs, paintings and drawn maps. In a drawing a spell is a letter with its name underneath, because names over the tokens covered them.
+- What depends on the player stays in the addon: loot for the character, state of the quests, Seguimi.
+- Item names, which only the client gives to the addon, are in `catalogues/guide_item_names.tsv`.
+- The pages were opened in Chromium with invented states; the program on Windows is built and started by the CI. Not tried by the owner yet.
+- Owner, 2026-12-31: the pages are fine; he asked for our own versions of the pictures of the game. Original drawings of the same subject, never copies or tracings of the icons. So that they need no new submission, 0.3.12 already shows pictures that come with the guides, by the name of the ability, item or boss; there are none yet.
+- Owner, 2026-12-31: one submission to the Store, when our pictures are ready too. The app names a picture by its file and the package of the addon carries its content (`scripts/cut_guide_pictures.py`), so the copy inside the app and the one of the addon show the same.
+- Our pictures point the way the icon of the game does (owner, 2026-12-31); some thirty were mirrored or turned for it. One drawing may stand for several boss abilities or talents, and those follow no single icon. The icons of the game were only looked at beside ours and are not in the repository.
+
+## Statistics that exist but that few items have (owner's question, 2026-12-31)
+
+- Owner: he read "Expertise" and did not remember it in the game. **It is in Forever**: Blizzard announced it at BlizzCon in place of weapon skill ([method.gg](https://www.method.gg/wow-forever/itemization-updates-in-world-of-warcraft-forever-expertise-spell-damage-more)), the client converts 10 rating to 1% and 72 items have it (WoWSims Forever, read on 2026-12-31). The weights and the caps of Equipaggiamento stay.
+- The guides showed it first for several builds, because the list says what a point is worth. Of 7,901 items, expertise is on 72, block rating on 28, parry on 23 and haste on 12: these now come last, under "Su pochi oggetti", and the scale of the list and of the weapon damage is that of the best statistic that can be looked for (`ClassGuide.stats`).
+- Parry cap of a raid boss: kept at 14% (WoWSims Forever, Icy Veins of 2026-12-20). [MaxDPS](https://maxdps.com/forever/stat-caps) says 16.5%: **not verified** in game.
+
+## Check of what came after 3.65.0 (owner request, 2026-12-31)
+
+- Read: 219 commits, 3.65.0 to 3.117.0. Tried outside the game: the saved data of 3.86.0 opened by 3.117.0, a guild with both versions, 886 pages and 20 events of the game for their speed, every control of 1,044 pages. The thirteen defects are in the changelog; "Files that the client does not see" says how the first cannot come back.
+- **What several clients agree on is played at random.** Reading the code found two of the thirteen; the other eleven came from thousands of evenings in which simulated members join, leave, reload and press in any order, with late messages. The players stay in the tests (TESTING.md, `tests/random_*.lua`), and each defect has its own short test.
+- **The evening of the loot is as who gives the loot now has it** (`hear.I`): the revisions of a piece count only among the words of one member. When the loot passes, who takes it over tells the evening again.
+- **What comes after a closing that this client knows waits**, in place of being refused (`early` in `CalendarArrivals.lua`): the word that moved the event may still be on its way. A copy of the calendar is believed at once, as before.
+- **Who starts to recruit hears of every held zone** (`tellZones`): from who wrote, also when they write alone, and for who has left the game from the first of the campaign, with the name of who wrote. Who comes back hears also of the people let go while they were away (`briefRecruiter`).
+- Known and left as they are, because they heal alone: a piece known to the others but not to who has just taken over the loot; a member and who gives the loot who come back in the same few seconds (the next roll brings the evening); a recruiter who presses in the first seconds after the login, before the others have answered. Nor does anybody speak for a zone when who wrote there has left the game and nobody else takes part any more: a choice among who is only online would cost whispers from all of them, for one message a few minutes early.
+- **One helper for what the pages repeated.** A line of text is `Theme.textLine`, the title of a block `Theme.blockTitle`; the width and the rows of a scroll come from `Widgets.layScroll`, a row that opens something from `Widgets.openingRow`, a count in words from `Widgets.counted`, facts on one line from `addon.joined`. About forty copies of these are gone.
+- **A member of the roster has `target`, never `name`.** `Widgets.memberName` shows it, `Service:memberName` for who is known only by its GUID (recruiting). Who is not in the guild takes the same shape (`RaidReserves`), so a page never asks which one it has.
+- The pages were compared before and after, all 2,080 drawings: the same.
+- The scripts of the modelled scenes are gone (7,000 lines): every wide picture is painted. `scripts/pictures/ground.py` keeps what the relief of the grounds needs.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## A new event in few clicks (owner, 2027-01-01)
+
+The owner approved the eight proposals to make the addon simpler, the event first. The picture he saw and what was made differ in two things:
+
+- **The maximum level stays empty.** The picture wrote it. An event refuses the signup of who is above it, and a member of a higher level who comes to help is what the guild wants. The recommended levels are on the button of the dungeon. Who wants a limit writes it.
+- **The event has no new field for the dungeon.** The title is the name of the dungeon and is recognized again when the event is opened, in every language of the catalogue, the longest name first. Nothing new travels and earlier versions read the event as before. A raid goes on saying its own with the soft reserves, never guessed from the title (see "Soft reserve and hard reserve"): an older raid event without them opens with no raid chosen, and saving it changes nothing.
+
+How it fills (`CalendarPlan.lua`):
+
+- The five dungeons at hand are those of the last events of the guild, then those of `Catalogue.byLevel`, the same rule as the first dungeon to aim at. One chosen from the list takes the fifth place.
+- Place: the zone of the entrance, not the name of the dungeon as before. Who reads it knows where to go.
+- Seats of a raid: those of the last event for it, if it reserved seats by role; else 10 (2, 2, 6), 20 (2, 5, 13) and 40 (4, 8, 28) from our guides. A raid without reserved seats says nothing of who is needed.
+- Hour: that of the last event created by this character, else 21:00. Today if an hour is left, else tomorrow; the day open in the calendar wins.
+- Another choice rewrites only what is still as the choice before wrote it. A minimum level taken away stays away. Another kind of event starts again from its own seats, also where others were written: two DPS for a dungeon mean nothing for a raid of twenty.
+- In a narrow window the dungeons at hand are those that stand on two lines with **Tutti i dungeon**; the chosen one is always among them.
+- **Indietro** and **Annulla** of a form opened from a dungeon, the Quadro or Raid di gilda go back to that page as it was.
+- **Altre opzioni** starts open when the event being changed uses one of them. An event with the name of the dungeon as place, as earlier versions wrote it, counts as usual.
+- Minutes go by quarters, plus those the event already had. Races and groups keep every minute.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## What a piece is worth, on the tooltip of the game (owner, 2027-01-01)
+
+- Owner chose it among eight proposals; the rows and their cases are in the sheet of the design thread. `GainTooltip.lua` writes them, before those of the reserves.
+- **One number for a piece.** A piece of the bags or of the bank is compared with what is worn (`OwnedGear.toWear`, then the copies of the scan), any other with the best owned pieces, by `DungeonLoot.value`. Nothing is counted in another way, and a test reads every piece of the dungeons and every choice of Equipaggiamento in both places.
+- **With two builds the one in play gives the number**, the second only when it alone improves or the first is an estimate. Equipaggiamento did so, the loot took the higher: in the test data 20 pieces out of 184 had two percentages. The tooltip names the builds ("Fury e Tank +10,9%"). With one build the loot of every dungeon was compared before and after, 707 rows: the same.
+- **"Il tuo è meglio" only when it is sure**: a complete comparison, a lower score, and a piece that is in none of the best sets of the player. The healing set of a tank is not worse, it is for something else. Where a worth is missing (an effect without a value, an enchant that may be counted twice) there is no row.
+- A gain that would be written "0%" is not written.
+- A piece of the lists with an effect that has no value keeps its **Percorso BIS** row: the list is known also when the comparison is not complete.
+- **A piece is compared once** and its words are kept by link, until equipment, level, build or owned pieces change; in a fight only what is known is shown. Outside the game: about 2 ms for the first piece after a change, 0.1 ms for another one, 0.01 ms for the same one again.
+- Different from the picture: no empty line above the rows, which would make every tooltip of the game taller.
+- Simulated tests only: **NOT RUN** on Forever.
+
+## Who brings the materials of an order (2027-01-01)
+
+- Proposal 6 of the thread that checks the design, approved by the owner on 2027-01-01: one choice over the materials in place of a + and − on every row.
+- **Li do io** is the first choice: an order with its materials is easier to take. Before, every material began on the artisan.
+- **Un po’ a testa** begins from what is in the bags when the choice is made or the quantity changes; what the player sets by hand stays. The numbers do not follow the bags while the form is open, or they would change under the player.
+- With **Li mette l’artigiano** a missing material is grey and not gold: nothing is asked of the player.
+- Without known materials the choice is not there. The window for a material added by hand asks for the promised amount only with **Un po’ a testa**.
+- The two columns are side by side only where each has the room of its choices: in the compact window (900) the materials go under the order.
+- Only the form changed: the published order has the same fields.
+- Simulated tests only: **NOT RUN** on Forever.
+
+## Eleven refinements of the pages (2027-01-01)
+
+- Proposal 8 of the thread that checks the design, approved by the owner on 2027-01-01.
+- **One way back.** Where the path in the top bar leads back, the path is the way and the page adds nothing: **Annulla** of a new order and the back button of the lists of Equipaggiamento are gone. Everywhere else `Theme.backLink`, at the top left. The detail of a piece that covers the list of the small window has the link, because the path does not know that step.
+- **Loot of a source.** The order by gain waits until the whole source is compared and the pointer is out of the list: a row never moves while it is read. The open source is compared before the rest of its dungeon. In a search the order stays the one of the dungeons.
+- **Signs of the quests.** Two files of the client, `AvailableQuestIcon` and `ActiveQuestIcon`; the grey one is the second without its colour. A quest only known from the catalogue has the sign of one to accept.
+- **Soft reserve.** "The first free" is the first row of **Migliori per me** that can be reserved now: a piece the guild keeps, one already chosen and one nobody reserves do not count. In the other lists no button is gold.
+- **Publish button.** In the dungeon search the list takes the height of its dungeons, so the button follows it; it reaches the bottom only when the list fills the page.
+- **Picture of a dungeon.** It ends before the gain, and is not there when less than 90 points are left.
+- **Chi puoi aiutare.** The words take two lines, with a wider column: shortened they would say less than the numbers did.
+- **Filters of the events.** The second row costs 28 points of the month in the small window.
+- **Key of the window.** The new key takes the place of the old one. A taken key is asked about and never taken in silence. Not in combat, when the game refuses it. The game's own page of the keys shows the same one.
+
+## What the client refuses to the addon (owner, 2027-01-01)
+
+The owner asked for the cause of the popup that only the member with the gamepad sees, for a sweep in Diagnostica that finds it, and for a local list of the forbidden functions with the rules for addons.
+
+- **The cause**: first an inference, from the interface code of build 71619 and from what authors of other addons traced in the game (REFERENCES.md). The owner reproduced the popup with the sweep of 3.124.0 or later (2027-01-01): every refusal came after the step of the whisper.
+- **The whisper**: `ChatFrameUtil.SendTell` writes `LAST_ACTIVE_CHAT_EDIT_BOX` from our code. As the chat takes the focus, `FocusGamepad` reads it and then puts the buttons of the chat in the list of the active ones, which `SetPreferredGamepadInteractTarget` depends on. The mark on the chat line stays until `/reload`. With the gamepad interface the player now writes in a window of ours (`WhisperWindow.lua`) and the message leaves with `SendChatMessage`. With mouse and keyboard the chat opens as before.
+- **Why the sweep said OK**: an entry taken out of a list leaves its mark on the empty place after the last one, which a loop reads and the sweep did not. It now reads that place and the two chat values, counts the refusals during each step, and waits eight seconds at the end.
+- **One place for the client's own windows**: `GameWindows.lua` says whether the gamepad interface is on and notes what the addon opened. It is asked at each use, because the player can change it while the game runs.
+- **Mouse and keyboard change in one thing only**: the map opens with `C_Map.OpenWorldMap` instead of the older global.
+- **The dropdowns stay the client's control**; only what a press opens changes with the gamepad interface (`ChoiceList.lua`). Pages describe a menu once.
+- **The refusals travel with Differenze**, as a report of kind `blocked`: one for each different refusal and version, however often it repeats. An administrator with an older version rejects it, and the member asks again more and more rarely.
+- **Nothing of ours in the lists the client reads, with the gamepad interface** (2027-01-02): the popup came back on 3.155.0 for the member with the gamepad. What was left and the sweep did not look at were `UISpecialFrames` (five windows of ours) and the commands of the chat; other addons had traced the same popup to both. With that interface neither is filled, and `/vm` is heard after the client says that it does not know it. With mouse and keyboard both stay, because Escape and the help line of the chat matter there. It is the most probable cause, not one seen in the game.
+- **The record looks by itself**: every five seconds with the gamepad interface the watched values are read, and a refusal keeps up to four files of the client that were running. Without this the reports said only "no action", which is true of every cause that is not a button of ours.
+- **The chat command stays**, with a hint: taking it away could leave a member without a way to open the window.
+- **The command of the chat leaves the same mark** by the same way: the client closes its chat line after our code has run.
+- **The list fails the checks**: a new use of a listed function needs its reason in `catalogues/restricted_uses.json` (docs/ADDON-RULES.md).
+- Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## Novità by entry of the menu (owner, 2027-01-01)
+
+- Owner: more schematic than a plain list, perhaps by category, the details left to us. And no advice to reload or to open the game again: who sees the list has already done it, or the new notes would not be there. A start without some of its files still says it in the chat, in place of the addon (`Main.lua`).
+- **By entry of the menu, then by kind.** A member looks for what they use; the versions in which it came say nothing to them. In an entry what is new comes first, then better, then fixed, the latest version before.
+- **Only what this member can open.** A note about a page they do not have (Quadro, Reclutamento for who does not recruit) is left out and not counted; the app and what is everywhere stay. With nothing left the window does not open and the notes count as read.
+- **Opzioni › Novità** opens the whole update again for the session, because a click on a note closes the window; afterwards the notes of the running version.
+- **A note is data**: `{ page, kind, title, detail }` in `LocaleReleases.lua`, whose comment has the rules. A test holds the page, the kind, the lengths and the missing advice. Instructions for the update belong to the notes on GitHub.
+- The notes before 3.65.0 left the addon: that entry already sums up what came before it, and CHANGELOG.md has them all. What a later trial corrected or replaced is not told.
+
+## Names in the menu at the first installation (owner, 2027-01-01)
+
+- Owner: all eight proposals for an easier addon (Max, 2027-01-01), this is the seventh. It changes "Menu of symbols, narrow by default" only for who has no saved data: `Store.open` creates the settings with `railWide`. An update changes nothing, because the settings are there already.
+- **A number is a promise**: a click on the entry opens what was counted (`UI:openGroup`), not the first page nor the last one seen. Inside the entry the click does nothing while there is a number, so that it never takes away what one is reading.
+- The wide menu takes 146 pixels from every page. In the normal window seventeen places cut a text that the narrow menu showed whole. They now give it room, a second line or smaller letters; only two change words: "Da migliorare molto" loses "molto" where the column of the Quadro is short, and a group for a dungeon leaves out the word "Dungeon" where the line is short.
+- Not solved: at about 880 pixels, the narrowest window with the wide menu, the tabs of Opzioni of the administrator and one sentence are still cut. The menu can be narrowed there.
+- `check.sh` draws every page also with the wide menu (`--wide`).
+- Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## Cerca understands everyday words (owner, 2027-01-01)
+
+- Fifth of the eight proposals of Max. Of 108 everyday words 64 found nothing, and some found the wrong thing ("quest" gave The Questioner). `SearchWords.lua` holds only data: to teach a word is to add it there. `tests/search_words.lua` holds the first answer of each.
+- **Order**: a word of the table, a name that begins so, a word that begins so, the rest; pages before bosses. With two letters only whole words and the beginning of a word count, also for items and members.
+- **Pages go above the items** only when the first one is a word of the table or a name that begins so. The rule does not look at the items, whose names arrive later: nothing moves under the mouse, and Enter does not change.
+- **The rows around a dungeon** come only when one dungeon alone is at the top. "sm" and "dm" are four dungeons: sixteen rows would hide them. "Cerca compagni per …" is there when the game lists the dungeon for that character.
+- **At the last level** Esperienza is closed: quest words open Missioni di classe and the words of leveling open Percorso BIS. Soft reserve words open Raid di gilda while no raid of the player has its reserves.
+- The name of another class finds nothing, because the guide shows only the player's own.
+- Different from the image: the signs of the rows are those of the menu, and the path of the access says Dungeon, where the page is now. The page of the general options is called "Opzioni" in the results, because "Generali" alone says nothing.
+- A dungeon has other names that the page does not show ("Maglio Infausto"): they count as words and not as names, or "ma" would give Dire Maul before Maraudon.
+- "/vm" with a word that is no command searches it, so the old list of the commands moved to "/vm aiuto". "/vm cerca" looked for the other addons: nobody but who tests needs it, and it is now "/vm sincronizza". Closed commands (`diagnosi`, `collaudo`) still give the help.
+- No history of the searches is kept.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## What to do for a quest, said in words (owner report, 2027-01-01)
+
+- Owner, on the guide of Thrall's Resolve: he could not tell whether the three quests before it were done, taken or still to take, and the map showed a point without saying what for. "Improve it for similar goals too."
+- **One reading for every page**: `QuestLead.read` gives the state, the title, who or what, where, and the caption of the map button; the place is still the one of `Navigation.questPlace` ("Where a quest leads").
+- **A step says what to do, not only the name of the quest** (owner, 2027-01-02, from the page of Penelope's Rose: the giver showed nothing at the place on the map). `QuestLead.work` takes it from the guide of the dungeon quests, else from the notes written by hand, else from what the data ask for; `QuestLead.people` says who gives it and who takes it back. The quest to take now has its «Completa» as the next step.
+- **Who shows no exclamation mark** is in `QuestTakenData`, by quest or by character, and `QuestLead.from` adds it to the sentence. Only what a source says is there: a wrong line would send people to read stories for nothing.
+- **The level to wear a piece** comes after the quests only for who lacks it, as «per indossarlo»: a step already done after one still to do read as a mistake.
+- **One line for each quest** (`Sources.chain`): up to four ahead, else three and "Poi altre N missioni"; up to three behind, else one line with their names. Only the next step has buttons, as before.
+- All the quests a quest asks for count, not only the first missing one. Where one of several is enough, the one done counts, then the one in the journal.
+- **The point has words**: a strip on top of the client's map, outside its canvas like the one of Guidami, until the map closes; the same words go to the arrow, TomTom and World of Tools. Nothing is drawn on the map itself.
+- Both strips stand at `WorldMap.noteLevel` (9500): the client draws the explored areas as a pin as large as the map (level 2002) and other pins up to 9000, in the same strata. The strip is 360 wide, clear of the floor menu on the small map.
+- No quest may wait for itself: 95183 and 95427 closed a circle in the item database, so `generate_world_gear.py` takes theirs from `catalogues/zone_quests.json` (`BEFORE`). Should another appear, the first quest of a chain always counts as one that can be taken.
+- Simulated tests and offline previews only: **NOT RUN** on Forever. To look at first: the strip on the real map, and with World of Tools.
+
+## Specializations of the professions (owner request, 2027-01-01)
+
+- Owner: crafting should guide not only through the ranks but also to the specializations with their quests, for every profession: which one suits him, where to go, what to do step by step, besides what he has already done.
+- **A chapter of the page of a profession**, beside the ranks. Same parts as Accessi: cards, steps, a side column ("One look for every guide").
+- **Facts as they are in Forever** (`SpecializationData`): only Blacksmithing, Leatherworking and Engineering have a choice. Mining and Tailoring have one special quest each, shown in the same place.
+- **The advice** is a short table, class and way of playing, and always says why. Who would wear nothing of what the profession makes is advised the path the guild has the least. A mastery follows the weapon in the hand. Our choice, to be corrected by use.
+- **Made or bought**: by default the character makes what the quests ask for, so Armorsmith includes the quests that teach the Ornate Mithril plans; the other choice leads to the orders of the guild and the auction house.
+- **The next quest is open, the later ones take a line each** with what they want, so that materials can be put aside.
+- **Learned** means the spell of the specialization, or its last quest done with the rank it asks for: a wrong answer of the client must not send somebody to begin again. Changing is shown as what it costs, never advised.
+- **Leatherworking has no steps to change** (`Data.fixed`): who began the profession again on Forever had the same specialization, and the book had nothing to choose. Sending somebody to lose the profession for nothing is worse than saying that it cannot be done. A path closed by another one leaves Panoramica.
+- **Nothing of it for the character**: a rule without a path (a Shaman who heals or casts, for Blacksmithing) is advised what the guild has the least, and the reason says so.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## First the choice of a specialization, then its guide (owner request, 2027-01-02)
+
+- Owner: first describe the specializations and ask which one he wants, then show how to get it with the guide, with the way to change during it or after. Guidami puts what the chosen one asks for before the ranks. They are shown only when the points are those the game asks for. Approved on pictures.
+- **Two moments.** The paths stand side by side, each with whom it is for, what only it makes, what is left to do and its button. Chosen one, the page is its guide, with **Cambia scelta** (or **Confronta le altre** once it is learned).
+- **The choice here is only about the guide** and says so: in the game it counts with the last quest. Nothing done is lost by changing it. In Panoramica the new one takes the place of the old one.
+- **What the game says wins**: another path learned since the choice is the one shown. Who has one and chooses another sees what changing takes, and Guidami never sends anybody to give up a profession.
+- **The chapter appears with the rank** of the first path, 225 for Leatherworking and 200 for Blacksmithing and Engineering, and a mastery at 250 with Weaponsmith. Below it, and in the professions that have none, there is no second chapter, nothing in Cerca and nothing suggested in Panoramica. A rank lost afterwards (profession begun anew) hides it again. With a special quest alone the chapter is called **Missione speciale**.
+- **Guidami**: the steps are those of the page, with the same number. What can be done before what cannot: a piece whose recipe asks for a higher rank waits. When nothing else is left, or the level is too low, the ranks go on and the specialization comes back by itself. Blacksmithing at 300 does not hand over to Mining while its specialization is open.
+- **Recipes never read are not "not known"**: the step asks to open the profession, instead of sending to a merchant somebody who has the recipe. A pattern in the bags is used before anything is bought. What the character can gather itself opens the zones where to farm, the auction house after it.
+- **Special quests** (Smelt Dark Iron, Shadoweave Mask) keep a card of their own beside the followed path. They are not chosen, so Guidami does not put them first: our choice.
+- The joystick has the same two moments in its page of Professioni.
+- **A painting for each specialization** (owner), ten in all, painted and cut as the others ("Painted pictures"); the special quests keep the picture of their profession. Two subjects came out small: `painted.py` can now cut a share of the width also at the right.
+- **The specialization unlocked** (owner, 2027-01-02): a notice when the requirements are met, and the new section blinks on the page of the profession until it is opened the first time. Our reading: the requirement is the rank, which is what makes the section appear; the level is the first step of its guide. Told once for each character and profession, not to who has or follows a path; who had the rank before this version is told once too. The special quests of Mining and Tailoring and the masteries send no notice. Only an edge blinks, slowly, so that the texts stay still. With the joystick the card has the word «Specializzazione» too: an edge alone would look like the frame of the choice.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## Merchants that lack a supply (owner, 2027-01-01)
+
+- Owner, in the game: Shadi Mistrunner does not sell Rune Thread, which the guide sent him to buy from her. The stocks of QuestieDB are those of Classic; `generate_supply_merchants.py` now corrects them with one rule for all the merchants of trade goods (REFERENCES.md).
+- The addon corrects the rest from the merchant windows the player opens: a supply of the data that is not there is remembered for that merchant, and the next one is named. A sold out item stays in the window, so limited stock is not mistaken for a missing item. A window not read whole, or with none of the supplies of that merchant, proves nothing: a filter or a reputation may hide them.
+- If nobody is left for a supply, all of its merchants are named again: a doubtful place is better than none.
+- The guild is not told: each finding goes once to the administrator with the slow traffic of `DataReports` (kind `stock`), and the next version corrects it for everybody. A new row of `FieldData` would be sent by every member to every other.
+- A merchant that sells a supply the data does not give it is not reported: there are many, and they send nobody to the wrong place.
+
+## Rounded corners (owner, 2027-01-01)
+
+The owner saw that nearly every box had sharp corners, unlike the rest of the game. He chose the proposal with pictures on 2027-01-01.
+
+- **What stands over the game has a raised frame, what stands inside a page a thin line.** Over the world the relief detaches the window and resembles the frames around it; on a page with forty boxes it would draw the eye away from the content. The main window kept its own frame and gems for one version; then the owner asked to take the gems away and round it too (2027-01-01): the same raised frame, with larger corners (10 units) and a dark seam inside, four units wide as before, over everything, so that the straight corners of the menu and of the pages end under it.
+- **Corners**: 8 units on the windows, 5 on boxes, buttons and fields, 3 under 24 units of height (labels, low buttons, small slots).
+- **Straight on purpose**: the inner sides of adjacent buttons, the side of a chosen row with the gold mark, the side of a tab joined to the board under it, lines of tables.
+- **One white picture, tinted**, whose corners the client keeps (`SetTextureSliceMargins`, in Blizzard's documentation of the `forever` branch): one texture where there were four lines. Pictures are twice as large as shown, with a scale of one half, to stay sharp. Without that function the boxes keep their straight corners.
+- **The color of a rounded texture is a tint**: `Theme.shape` replaces its `SetColorTexture`, which would take the picture away, so that no page has to know.
+- **No masks**: a picture stands 1.5 units inside and the line over it hides its corners. The frame of a window goes two units out and one in, so nothing inside had to move.
+- **The mark of a chosen box** with a line around it stands on the left side between the two corners; a box without a line is straight on that side (`right`). The chosen slot of Equipaggiamento is round only on top, because the board below continues it.
+- **The border of a picture is one line over it** (`Theme.pictureEdge`), no longer a larger square behind it. Under 28 units it has the small corners.
+- Bars under 6 units and the plain tracks of the professions stay straight: too low for two corners. So do the scroll bars, the rail and bar of the main window and the plans of the dungeons.
+- **The windows of the loot** had cut corners with four gems. They follow the main window: the same frame, the thin line inside it, rounded buttons and labels (our reading of the owner's request, 2027-01-01). The small gems beside their headings stay.
+- The windows and the shared controls came first (3.129.0), the boxes of the pages after (3.130.0).
+
+## Viperium with the joystick (owner, 2027-01-01)
+
+- Owner: whoever plays everything with the joystick, without other addons, must move in Viperium easily, with a wholly different approach to menus. The owner chose the wheel over the side menu with the cross. The rest of the proposal waits for what this trial shows.
+- **A frame of ours hears the buttons**, and only while the wheel is open or a page has the joystick. The navigation of the client is not entered: code of an addon there leaves the mark that ends in "has been blocked" (docs/ADDON-RULES.md).
+- **Two keys, not a frame that always listens** (how they are heard changed, see below): LT + Menu and LT + View, because the client can make Shift, Ctrl or Alt of LT. Only free keys are taken, and free means also in the separate set of keys of the gamepad interface. They are laid over the keys of the player (`SetOverrideBinding`, as other joystick addons do) and never saved, so nothing of the player is changed. Both sticks held for a second take their place.
+- **The game comes first**: the left stick and the clicks of the sticks always go on to it, Menu on the wheel opens its own, and the start of a fight gives everything back.
+- **As like the wheel of the client as it can be** (owner, after the first try, 2027-01-01): its art (`SetAtlas`, nothing copied), its place, sounds and distances (half way out lights, a fifth opens), and its light, which jumps from a segment to the next: the client has no other movement there. The signs, the names and Panoramica in the middle are ours.
+- **Only the stick named "Camera" counts**, as in `InputAxisBinding.lua`. The raw stick and the one without the dead zone report the same move with different lengths: together they closed the wheel at once. This was read in the code, not seen: so the report of Diagnostica says what the wheel heard the last time it was open and what closed it (`WHEEL-01`). It stays in memory and goes nowhere by itself.
+- **The buttons are written as the client writes them** (`GetBindingText`), with their picture on the joystick in use: on a PlayStation one there is no A.
+- **No trial any more**: the wheel and the pages answer whenever the client shows its gamepad interface, since who has no mouse cannot press a button to start them. A switch in Opzioni turns them off. The interface is asked for at each beat of the addon: the client has no event for it, and its own list of listeners is not ours to join.
+- **The pages say nothing of the joystick.** At each press the frames on screen are read from the window down, and what a click would press is a stop, where it stands (`GamepadStops.lua`). A new page works without a line of its own, and nothing can be forgotten. Only what a frame cannot tell is marked where it is built: a group of options is one thing (`Theme.turning`), a row of names turns with LB RB or LT RT, a control leads back.
+- **A row is one stop**: its buttons are in «Altro» with Y, its golden one under X. A golden button alone on the page is no stop: X presses it from anywhere.
+- **Every board over a page is found by its strata** (`FULLSCREEN_DIALOG`), so the joystick enters a list, a question or «Altro» by itself and B closes it. A new board over the window keeps that strata.
+- **LT and RT act when let go** and only if nothing else was pressed, and are read from the state of the keys: the client may keep them for its Shift and its Ctrl.
+- **A sentence leaves with one press** (owner: ready answers to whispers, 2027-01-01). The player always presses; the addon never writes by itself. A sentence whose name, role or item is not known is left out. The ones used last are kept in the settings as templates, without the names; nothing of a received whisper is saved, and it can be answered for five minutes.
+- **The text lives in the field of the page** (`Letters.lua`): the letters write in it, so every page works as with the keyboard. `OnTextChanged` says "not typed" for them: who only follows what is typed asks `Theme.typed`. The chat of the client is never touched.
+- **Notes** (`field.notes`): each line is put in or taken out of the text of the field, so what was written by hand stays.
+- **The invite is a QR code** (`QRCode.lua`, our own encoder from ISO/IEC 18004, 29 or 33 modules): an addon can neither open an address nor copy it, and the joystick has no Ctrl+C. Only with the joystick interface. Four codes, both invites included, were read back by OpenCV; `tests/gamepad_writing.lua` keeps the sum of one.
+- **The card beside the wheel** stands to its left: to its right the client's wheel leaves no room. The wheel itself stays as that of the client. Its lines come from `HomeWaiting.list`, read once at the opening.
+- **Vibration** (`Keys.shake`) only for what runs out, a quarter of a second, through `C_GamePad.SetVibration`, which the documentation of the client does not restrict.
+- **LT + View goes to what waits for an answer**: loot, whisper, notices by age, campaign. With none of them it is the window where it is open, else what stands on the screen (Seguimi, Guidami, group, race), else the window where it was (`GamepadBoards.lua`).
+- **In a fight the window hides**, also one left open with View: it stands in the middle of the screen, where who has no mouse cannot close it. LT + View brings it back afterwards.
+- **The window stays as large until it closes**: shrinking at each look at the game would make it jump.
+- **On a board there is no «Altro»**: what stands on one of its rows, as the X of a title, is a stop beside the row.
+- **A whisper put aside with B waits no more**, so that the next LT + View goes to what is under it. One that came in a fight, or behind another, has its notice later; one that belongs to a conversation of the campaign has only the card of the campaign.
+- **The answers of a board have buttons of their own** and no choice to move: A Need, X Greed, B Pass as in the roll of the client (`GroupLootFrame.lua`). For a third of a second after it is taken nothing answers, because the thumb may already be down. On what is there to stay B only gives the joystick back.
+- **What the client saw go down it sees come up**: a release is kept only when its press was. By a note in the code of 1.60.1 (`ClassActionFlyout.lua`) the client tells of a release only the frame that kept its press, so in the game nothing may ever have stayed down.
+- Searched for other roads to "has been blocked" (2027-01-01): in the simulator, with every function of the client's Lua watched, the joystick alone reaches only its tooltip, its comparison of items, the size of our own parts and the position on the map. In the code of 1.60.1 the refused call (`UpdateInteractIcons`) reads none of these. **The comparison stays with the joystick too**: `GameTooltip_ShowCompareItem` only asks the client (`C_TooltipComparison.CompareItem`), which draws it from an event of its own, made for calls from addons (`TooltipComparisonManager.lua`), and a tooltip filled by an addon is filled by the client's own code (`CreateSecureDelegate` in `TooltipDataHandler.lua`). A search in the code, not a proof from the game.
+- **The chord is heard, not bound** (owner's first real try, 3.137.0, 2027-01-01). In the gamepad interface Menu always arrives alone: `GamePadEmulateShift` still says `PADLTRIGGER`, so the addon believed in a key that never came and had also put the sticks to sleep. A frame now hears Menu and View, **only while LT is held** and outside of a fight, so that a mistake in it cannot take the joystick from the game. The override stays for who plays without that interface.
+- **Keys the client uses** (`GamepadPersistentInputLegend.lua`, its `Bindings.xml`): L3 auto-run, R3 ping, LB and RB targets, both together the shortcuts, LT and RT with cross and letters the action bars, the letters alone fixed actions, Menu the radial, View the focus of the windows. **Share is free**: on a PlayStation joystick (`PADSOCIAL`; View is the left of the touchpad there) it opens the wheel alone, and its state is only read, as Blizzard does in `ClassActionFlyout.lua`. On an Xbox one Windows takes it for its pictures.
+- **The two keys can be chosen** (owner, 2027-01-02, "va bene"; `Wheel.offers`, `Wheel.choose`). Only LT or RT with Menu, View, L3 or R3: with a trigger held the cross and the letters are the action bars, and a free "press the key you want" would let somebody lose an ability. A chord with an action of its own is left out. Taking the keys of the other one makes them change places, so neither is ever without; the sticks for a second always work, and the two rows say so. Share is the keys of the wheel on a PlayStation joystick only while nothing else is chosen. Inside a page Menu and View alone stay what they are. Saved in `settings.joystickKeys`, empty without a choice; a value that is not understood counts as none. With the joystick the rows change only from their list, not by left and right.
+- **A way in without keys**: the button of the minimap gives the joystick to the window it opens.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## Pages made for the joystick (owner, 2027-01-01)
+
+- Owner, with the wheel working: the pages are still thought for the mouse; **the whole addon** needs a version for the joystick. Four pictures were approved the same day ("mi piace tutto"); the size of the window is ours to choose, then it is looked at again. It replaces "the left stick always goes on to the game", "the window stays as large until it closes" and "View leaves the window open" of the section above.
+- **The whole screen, always 790 units high** (`GamepadStage.lua`, the one place where the size stands; 680 until 3.156.0): a page has the same room on every screen and its main words are as large as 26 pixels at 1080. On very wide screens it stays in the middle. The stage is the same window dressed otherwise, so every page works in it before it has a version of its own.
+- **Under the questions of the client** (strata HIGH, not DIALOG), and away when one comes, in a fight and at a death: who has no mouse could not move the page from over them. After a question that leaves the player where they were (an invite, the roles, a loot roll, a trade, a shared quest: `asked` in `GamepadStage.lua`) the page comes back with the joystick once its window is gone (`questions`, looked at twice a second for two minutes at most), unless the player went on to something else or that window was never seen. After a ready check, a summon, a resurrection, a duel, a fight or a death the player is playing: LT + View opens the page where it was.
+- **View closes the page**: left open without the joystick it would hide the whole game.
+- **The left stick is the cross while a page is open**: the character would walk unseen. One already pushed when the page opens goes on walking until it is let go.
+- **A page of its own only where it is needed** (`padViews` in `UIPages.lua`): the view of the joystick takes the same data as that of the mouse and only draws it. Panoramica (`PadHome.lua`) asks `Dashboard` for everything, so no rule stands in two places.
+- **What is still of the mouse is a third larger** (`Stage.zoom`, 1.35): on the whole screen its words would be too small for who sits away from it. `UI:refreshPage` scales the pane of a page without a version of its own; a page that has one only for its board scales the rest itself (`Stage.suit`). With the mouse the pane is at 1 again. A page that measures the window, not its pane, divides by the scale.
+- **Five forms for all pages** (shelves, list with its sheet, sheet, form, map). The first is `PadShelves.lua`: large above, what the chosen card is and what A and X do; the page moves by whole shelves. Only what can be stopped on has a border.
+- **A list and its sheet** (`PadList.lua`): the page gives names of lists, rows and sheets, and the sheet of a row is made only when the choice stops there. What was a filter for the mouse is a list of its own, turned by LT and RT between its neighbours; a list with nobody is not named. Without a bar the last row fades and a line says «3 di 15».
+- **Compagni and Eventi go on from the views of the mouse** (`PadGroups.lua` and `PadCalendar.lua` inherit from them): only the board is another, so rules, answers and texts stay in one place. The page of one search or event and the forms are still those of the mouse. Eventi has only the agenda: month and week are for who points at a day. What can be begun (a group, an event) is the last row of the list and in «Altro». X is never what takes something back: withdrawing a search or an interest is in «Altro», where what concerns the chosen row stands first, under its name.
+- **A sheet** (`PadSheet.lua`): who it is about on top, its chapters in the bar, and only the chapter scrolls. What it shares with the mouse (the blocks of the guides, the drawings, the row of bosses, the quests) is the same widget in a frame scaled by 1.35, so nothing of it is written twice. The picture behind is darkened, because its figures are not the boss on the page.
+- **The page of an event and of a search** (`PadCard.lua`, used by `PadEvent.lua` and `PadCompany.lua`; supersedes "the page of one search or event is still that of the mouse"): a sheet with the answers in a column at its side, since answering is what the page is for. They are all in sight, so they are stops of the cross, the golden one too, and «Altro» does not repeat them (`inSight`); it has only what takes back or changes the thing. After a press the answers are written again on other buttons, so the choice is put at the place that was pressed. At any other redraw it stays on the same answer, known by its `key` or by its caption: «Scrivi» stands beside each person, so there the key has the person in it, or the choice would jump to the first one. What a page says of a thing is written by `PadFacts.lua`, the same as in the sheet of a list. The own search of a dungeon is still that of the mouse. The reserves of a raid (`PadReserves.lua`) are lists as those of `PadList.lua`, and the four chapters of the raid stand over each of its pages.
+- **Notifiche, Cerca, Scaglie and Quadro** (`PadNotices.lua`, `PadSearch.lua`, `PadScales.lua`, `PadBoard.lua`) are lists with their sheet; what they count and say comes from the views of the mouse, which give it out as functions. What was a wall of columns on the Quadro is a list for each, one column at a time. Giving Scaglie by hand and the campaigns are still those of the mouse, a third larger. Cerca opens on the letters (`view.asking`), and on its list when it comes back from a result.
+- **Professioni, Reputazioni and Scoperte** (`PadGallery.lua`) stand over the view of the mouse instead of making a second one: Guidami, the minimap and the preparation in the background know that view, and a second would work out everything twice. The page of the joystick asks it what to show, and shows or hides its pane when something is opened.
+- **The head of the joystick over a page of the mouse** (`PadCover.lua`; a profile, a reputation, Classe in `PadClass.lua`): what these pages say is long and already drawn by chapters, so the page of the mouse keeps drawing it a third larger and only loses its own head (`bare`, `covered`). Their bars at the side stay there unseen, and the last lines fade instead. With the mouse the page has its head and its place again, because it is the same view. In Classe the chapters stand under the head: the bar has the three guides, and LT and RT turn them also in the quests, which have no chapters (`farTabs`), or the button that led there would not lead back.
+- **The forms** (`PadForm.lua`; `PadEventForm.lua`, `PadGroupForm.lua`, `PadOrderForm.lua`, `PadAnnouncements.lua`, `PadRules.lua`, `PadOptions.lua`; supersedes "the forms are still those of the mouse"): a page with fields, lists and steppers side by side needs the pointer, so each choice is one row and all are alike. What changes with left and right is said by the two arrows; A opens the list, over the panel at the side so that the other rows stay in sight, or the letters. A list begins on what is chosen now (`ChoiceList.lua`): from its first entry, A pressed twice in Amministrazione took a rank away from the whole guild. What changes everybody with one press is asked with the red button, to hold down. What a choice means is written only for the chosen row, beside the golden button, where the reason that stops it is too: a refusal stays until a choice changes, then the row speaks again. After X, B leads to what was made, chosen in its list (`List:point`). X never takes anything back, as a second press would: giving up a reserve is in «Altro». The rules, the checks and what is sent stay those of the mouse: each form is that view, or presses its controls (Opzioni), and only draws them otherwise. The fields of the letters are never shown, and the client may not say that the text of a field never shown has changed: `Letters.lua` tells it itself (`wrote`). The switch of the joystick in Opzioni is changed only by A, because a slip of the cross would take the page away from who is using it.
+- **The maps** (`PadRoute.lua` for a dungeon, `PadMap.lua` for the world): a map is as large as the page and one place at a time is told beside it, because words written on a map are too small from far away and a cross does not point well at scattered signs. So LT and RT go through the places in the order they are walked, and the signs are no stops. In a dungeon the stops are the steps of Seguimi, so the page says the same as the guide that walks along; where there is none, what the guide says of the map and then its bosses. A stop is there once, on the first map that draws it. The boss opened from a stop keeps the maps in the path of the bar, so B comes back to the stop. A map over the whole page closes when another page opens, from the wheel or from a notice. «Dove farmare» is chosen on the whole screen and X leaves only its small window, which goes on by itself while the player gathers. Both keep what they know in the views of the mouse (`GatheringMapView.lua`, `SourceMapView.lua`).
+- **Missioni** (`PadQuests.lua`, the round in `PadTour.lua`): the round is the same of `QuestTourPage.lua`, drawn on the map of that page; only the panel beside it is new. The numbers on the map are no stops, as on the other maps. X starts the guide and leaves the screen to the game; on a round already followed it only goes back to the game, because X never undoes, and «Ferma la guida» is in «Altro». In the list of the zones X starts at once and A shows the round first.
+- **Discord e Telegram** (`PadDiscord.lua`) draws the code of the invite in the sheet, with the same function of the window of the link (`LinkWindow.drawCode`), because an address cannot be copied without a keyboard. **Accessi** (`PadAccess.lua`) has the steps as rows, since each has a text of its own; how the door opens and who else can open it is the first row. The amulet of Onyxia is what the steps lead to, so it is said there and is not a step. **Ricette** (`PadRecipes.lua`) has a list for each profession in place of the menu, without the groups by rank: it opens on the first recipe at the skill of the character. A request made with X lasts 14 days, as with the mouse, and «Altro» has 30 days and no end.
+- **Reclutamento** (`PadRecruit.lua`): what each player may see is still decided in `RecruitView.lua`. X writes to a contact and A invites, in this order, because the line that invites is copied with the keyboard. To leave or stop the campaign is never on X: it is in «Altro». The looks in the choice of the button are the real ones of `RecruitLooks.lua`, filled as an example, and answer to nothing. The card of the contacts (`RecruitCard.lua`) follows the rule of the notices: unseen over a page on the whole screen until the joystick is given to it, with its words at the foot.
+- **Gare and Tornei** (`PadRaces.lua`, `PadRaceForm.lua`, `PadTournaments.lua`) are the views of the mouse with their screens drawn again: the fields of the mouse stay there unseen and keep the values, so what is checked and saved is the same with both. The choice of the loot that counts for fishing and «Assegna o togli» are still the pages of the mouse, larger. In a tournament the filter by date is not offered: the stages are already in order. The points of a stage have a row for each member, since a table of fields needs the pointer. What closes or removes is asked with the confirmation of the game first, also the closing of a race: its button is the golden one, and X pressed twice would close it for good. In the loot that counts X only adds a piece, «Altro» takes it away. The page of the standings opened from the race has its own place in the path of the bar, so B leads back to the race.
+- **What is said in chat is also at the foot** (`GamepadPage.say`, called by `Widgets.printLine`), for five seconds in the place of the notices, because the chat is behind a page on the whole screen. Recruiting alone, X does nothing on the state of the campaign: the other step would begin one for the whole guild.
+- **X is looked for when it is pressed**: the golden button of a list is that of the chosen entry and may come after the page was read, so a page without one is read again at X. «Altro» and the questions never remember the last answer: on another page the same row is another action.
+- **Artigianato** (`PadCrafting.lua`) is the view of the mouse with its two lists replaced: what an order allows comes from `Board:actions`, whose first is X when it is a next step; what is left goes to «Altro», since it takes something back or is seldom wanted. The form of an order, its page and the profile are still those of the mouse. The recipes can be a thousand and the page is drawn twice a second, so their entries are kept until the rows change. Who opens a page from elsewhere uses `UI:viewOf`, never `ui.crafting`, which with the joystick may not exist.
+- **LT and RT always turn the names of the lists**, also on a page without tabs, where LB and RB have nothing to do: the picture beside a name must be the button that turns it (`bar.far`).
+- **The chapter stays from a boss to the next**: who reads the loot of one wants that of the next. Up to three abilities stand beside the best piece of the boss, more of them on two columns. The quests are a chapter of the dungeon, not of each boss.
+- **B follows the pages walked, not the path in the bar** (`GamepadTrail.lua`): with the path, B from the comparison of a piece of a dungeon went to the start of Equipaggiamento, and from a card of Panoramica to the list its page belongs to. Each press that leads to another page leaves a step, with what was chosen there and how deep in its path the new page was met: what is opened inside that page goes back first. A page chosen from the wheel, a name in the bar or a notice begins anew, and then B follows the path as before. Inside one page the choice goes back on what was opened, also when chapters, members or dungeons were turned meanwhile.
+- **The loot is a chapter, not a page**: a link to a piece (`UI:navigate`) goes to the boss that has it, or to the dungeon for what a chest holds.
+- **Equipaggiamento is one board with two dresses** (`PadEquipment.lua`): the page scans the bags and the guild while it is open, so a second view would do it twice. On the whole screen the same board is scaled by 1.35 and placed otherwise. What the mouse clicks, the slot and its choices, the joystick sees by stopping there. The dungeons with more pieces stay below; the filters are of the mouse.
+- **Percorso BIS has lists, not tabs** (`PadBis.lua`): what one does travelling, what goes on meanwhile and the places of the character. Words, reasons and ways come from `WishRoadView` and `BisGearView`, which here have no frames; only the detail of a card is that of the mouse, in a scaled frame. «Mancano» counts only what is missing, and what is there comes last. The names are shorter than those of the mouse, because the one shown has its neighbours beside it.
+- **X answers an event at once only when one role is possible**: with more the player chooses, on the page of the event.
+- **Notices over a page** are a line at the foot, beside the button of the wheel: in the upper corner they covered the name and the facts of a sheet. The card itself stays there unseen, and shows in that corner, as large as the page, once LT + View gives it the joystick. Its time runs as always.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.
+- **Registro delle Scaglie** is one list that goes deeper, from the characters to the movements to the facts of one, with the way in the bar: B follows it back to the row left.
+- **Raid di gilda** turns its lists with LT and RT. An evening is said with X and taken back only from «Altro», because X never undoes.
+- **The page of an order** (`PadOrder.lua`) never asks for a number to be written: how many are sent or received is turned with two buttons from all that is left. After a step X waits a second, because the step that follows comes on the same button.
+- **Amministrazione** is a form where the cross changes nothing: each choice goes to the whole guild at once, so it is made only from its list.
+- **Diagnostica** keeps the page of the mouse, larger: it is a tool for who develops the addon, with texts to be copied with a keyboard.
+- **Suoni and Avvisi** (`PadSounds.lua`, `PadNoticeOptions.lua`) are forms of their own, because their pages of the mouse are tables of small buttons. X belongs to the chosen sound and only plays it; on the switch of all the sounds there is none. **Feste del gioco and a quest of a dungeon** (`PadOver.lua`) keep what is drawn for the mouse under the head of the joystick. A test goes through the pages of the menu: a new one without its own for the joystick makes it fail.
+- **The guide of a profession and the page of a discovery** keep the steps drawn for the mouse under the head of the joystick (`PadCover.lua`), since what they say is already one thing after the other.
+- **The wheel closes the window** (owner, 2027-01-02, after a guild member played with it): opened again with the window on the screen, the wheel takes its place, and B goes to the game. It replaces "B goes back to the page"; over a board (an answer, a guide) B still goes back to it.
+- **The text goes down, the rows do not** (owner, 2027-01-02, on a picture before and after: "Sì, su tutte le pagine"): 790 units instead of 680 make the words 14% smaller, and rows of lists, forms and facts are made taller so that on the screen they are as high as before. 790 is the limit: under it the main words would be smaller than the 26 pixels at 1080 that Microsoft asks for who sits away. `padNote` is only for what is secondary. In Classe the sentence of the build stands only in «In breve».
+- **`SetPoint` always with both offsets.** With one alone the client took it as zero (seen in the lists of 3.155.0: icons at the edge, cut), while the simulator used it. `tests/preview_client.lua` refuses it now.
+- **A button drawn over a card is a stop of its own, also when it is a sibling of the card**: what counts is where it stands (`laid` in `GamepadStops.lua`). `Fixtures.reached` fails every preview with a control that the cross cannot reach.
+- **The picture of a head stands a level over the window**: on the same level as the window's ground it was not seen in the game. The cause is our reading of a screenshot, to be confirmed there.
+
+## Cooking goes on with the fish (owner, 2027-01-01)
+
+- Owner, at Cooking 235: the joined path of Fishing and Cooking sent him to gather 116 Zesty Clam Meat for Undermine Clam Chowder. It must say where to fish, and cook the catch. Supersedes, for the joined path, "other food can win" and "at the cap of Fishing the fish has its auction price": a recipe counts only when what it asks for is fished within reach, or already gathered, and the rest is sold by merchants.
+- What is already gathered is cooked before going to fish, as long as it lasts: `ready` comes before the cost, and the page says so instead of "Conviene questa". A recipe still to learn is never `ready`.
+- A batch of gathered food starts with enough of it for the points compared. Once begun it goes on to the last craft the food is enough for (`most`), and never asks for more of it, also when an older version had promised more crafts: with 40 clams of 116 the page asked for the other 76.
+- The fish to catch costs nothing and counts as owned, but its step is begun only once some is in the bags: until then gathered food takes its place.
+- The fish of the last stage is caught in Stranglethorn Vale from Fishing 130 and at Tanaris from 205 (`lowerWaters`, `stageWaters`). Lower than that the step is where to raise Fishing, or who teaches its next rank; no longer to buy the fish.
+- Waters compared for a fish: a share read from fewer than 300 catches counts three points less, so that Stranglethorn Vale (14% of 8,246) comes before Swamp of Sorrows (16% of 122).
+- Cooking without Fishing is chosen by cost as before.
+- Owner, same day: "Compra 58 × Ice Cold Milk" did not say where. The supplies now include the 21 other materials of a recipe that merchants sell without a limit, and an item of no list has the merchants the guild saw selling it. Limited stock has no merchant named: it would be a promise.
+
+## One road for a reputation (2027-01-01)
+
+- The owner had put this page off to later (2026-12-31) and on 2027-01-01 asked to carry on what was left. It follows the picture and the rules of the thread that checks the design ("Tidier guides, all of them"); the owner has not seen it yet.
+- **Three chapters**: Come salire, Missioni, Ricompense. In breve, Percorso, Dove fare punti and Consigli answered the same question, and Personaggi was a list to look for; now they are one page (`ReputationRoad.lua`).
+- **The line of the standings is gone**: the stages say it. Those behind are one line, and a standing the character never had to climb (a town of the goblins under Neutral) is not named. The stage of now starts from the standing of the character.
+- **The thing to do comes from the steps, the rest from the stages**: the gold button is that of the step, the only one of the page. The sources are rows with the points and the times left; how and where open under the row. One that gives nothing more is not shown.
+- Every source must be in a stage, or the page would never show it (`tests/reputations.lua`).
+- What the next standing opens: three rewards of that standing only, the one in the title. The merchant is among the people, no longer repeated.
+- The icons of the advice went away with their cards.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## Damage of one school of magic (2027-01-01)
+
+- Found while going through what had stayed open: "+88 Shadow Damage" was an unknown stat, so the comparison was partial and the item was never recommended. 287 entries of the item database have one, among them the weapons a Shadow Priest or a Warlock looks for.
+- It had been left out until the key of the client was verified. The strings of the Forever client name all six (`ITEM_MOD_SHADOW_DAMAGE_DONE_SHORT`); holy was already read that way. Waiting for a proof in the game helped nobody: the owner's rule is to start from what is found online and correct it with the game.
+- **A point counts for the share of the damage that the build deals with that school**, published where a source has it and an estimate elsewhere (`specialization-weights.md`). It never counts for a healer.
+- The same held for Spell Piercing, Physical Damage and Health every 5 seconds (about 180 more entries): the first two have a weight, the third is known and weighs nothing. An unknown stat leaves the whole item out, so a stat of little worth is still better known than not.
+- The data of the world equipment hold it too, in capital letters, generated again from the same two sources; five books and rings that had no other stat came in.
+- Simulated tests only: **NOT RUN** on Forever.
+
+## Evenings played at random: what every client must agree on (2027-01-01)
+
+Races, tournaments, events, group searches, announcements, orders, recipes, pieces given away, reserves, loot and recruiting, played at random on three to nine simulated clients with lag, reloads, closed games and bosses (`tests/random_*.lua`). What they found was corrected in these ways. Nothing of it was seen in the game: **NOT RUN** on Forever.
+
+- **The first closing of a race is the one**: when two people close it, or one closes it while another edits it, every client keeps the earlier seal (then the lower GUID), also in place of one it had. An edit later than that seal is undone and asked for again.
+- **A race closed while one was away** was known only once its organizer came back or the page was opened, so the Scaglie were missing. A seal for a race that a client does not have makes it ask, once in a session.
+- **Who has no tournaments asks for them too** at login: one short packet more. Everybody asks for them also after a silence, as for the rest.
+- **Who enrols after an end it had not heard of** is out of the race once the edit arrives, and its results stop leaving: for the others the enrolment never counted.
+- **Deletions are repeated**: at login a client tells the guild its own of the last three days (eight at most), and who opens the calendar or logs in gets those known to who may delete, on the guild channel when several wait. Before, an event stayed for who came back while the author of the deletion was away.
+- **Silence of a boss, again**. Who comes out of an instance asks what it missed, but who is still fighting does not hear it. So who comes out also says when it heard nothing (`Z|from|to|...`, one packet on the prefix of the calendar: ten spans, and the last one goes on over what follows), and only who asked in one of those spans and had no answer whispers `Z` to have one. Older versions ignore both. Who logged in during the silence is answered by what it asked, no longer by whether it was heard in some way since. The time of each service's question is kept (`state.asked`), with ten seconds before it for the wait in the queue: with the last question alone, one of the calendar lost during a fight was hidden by one of the searches a few seconds later.
+- **The organizer's own race before a late edit**: the organizer's client keeps how the race was, up to three edits back and whoever made them, until a closing arrives. A closing from before the edit brings that back: nobody else may tell the organizer what their race was.
+- **A closing wins over an edit its author had not heard of** (`Model.unheard`): one made later, or one that moved the end past the closing. Every client takes the closing and nobody who knows of it takes the edit, so what was already told and given is never withdrawn. The edit stays void also while its own author, who has not heard of the closing, goes on telling it. A cancellation is final in the same way: on an edited race it counts also after the end, because who cancelled may not have heard that the race got shorter. Who left without the closer having heard of it stays in the standings, as the closing names them.
+- **A closing is told only by who can make its outcome** (`answersFor`): a seal is of who tells it. An organizer with another roster, who told a manager's closing as its own, took away from that manager the right to tell who took part, and nobody else ever had the outcome.
+- **Missing stages of a tournament**: who changed it last may lack a stage too, because results and doubles can be changed without having the others. So whoever misses one asks the last editor, the organizer and then every other manager online, one each half minute, with a pause that doubles after each round that brought nothing (ten minutes at most). A change of a stage takes a revision above the announced one, not above the held one: two different stages with one number were never exchanged. The organizer's client goes on asking also after it has changed the tournament itself, and a stage whose last change is not here yet does not follow its race meanwhile: it would be written over.
+- **The same stage changed by two people who had not heard of each other** has one number and two contents, and nobody misses anything to ask for. A manager's client that sees the other content gives one of the two a new number (`acceptStage`). Every client chooses with the same rule (`precedes`), so two managers who do it together say the same: results that closed by themselves give way to what a person chose, because they come again; then the fixed order of the contents. Not with what a third member hands over, which its author may still replace.
+- **Profiles for who counts the whole guild**: nothing asked for the profile of a member who is not an artisan unless their page was opened, and a change told while one was away or in a fight was never known. The Quadro and Raid di gilda now ask in the background, one member at a time and only while open, for the profiles that are missing, changed or read more than twelve hours before: what was read the evening before is read again, what was read in the afternoon is not. First the missing ones, then the oldest (`MemberProfiles:requestOld`). An answer that cannot be read counts as none, with a pause that grows up to ten minutes: it came again, whole, every half minute, and before all the others. Measured with 50 simulated members online, 25 of them with 200 recipes, all unknown: 21 minutes, 1723 whispers, at most two a second; after that nothing for twelve hours.
+- **Two rows for one member in the reserves**: what the member chose and what who organizes wrote for them are both kept (`loot` has the one that counts, `spare` the other) and compared again whenever the rules, the date or the closing change. Before, the one that had lost was thrown away, and a closing heard later brought nothing back. It replaces, for these rows, the wait of what came after a closing.
+- **Recruiting**: a message holds its zone also when who wrote it cannot invite and the listener does not know of the campaign, and after a silence one asks the others again.
+- **A contact that came from the others stays theirs too**: what a recruiter does with it outside the campaign is told as in it. And a client that hears of a contact in an older state than its own answers with what it knows: the last word may have been lost with a closed game, and the briefing of who joins again went only one way.
+- **A list of wanted pieces is told at login** ("Lo voglio", hidden for now): who asked before its author came had no other way to know it.
+- **A contact that ran out on its own** ("taken" for five minutes without a word) is only a guess of that client: it compares what it hears with the take, never with the guess, or two clients would correct each other for ever. What happened after the take still wins, also when it is heard later. Who joins a campaign for the first time hears first of all who wait, then of the last twenty people let go in the last day, because the list may hold them from an earlier one: the queue takes sixty packets, and the news of who takes a contact wait in it. Who came into the guild is not told: each client sees them in the list of its members.
+
+## Pages as a member sees them (2027-01-01)
+
+Our choices, from a tour of every page with simulated members wearing real items of the game, not tried in the game.
+
+- **Nothing compared is not «good»**: a slot counts as «già ottimo» only when the scan compared at least one piece for it, or for the slot paired with it (rings, trinkets, main hand for the off hand). The catalogue has few pieces below level 15, and nothing is compared until the client tells the specialization. A gain is an answer as much as a refusal: with two weak rings every ring is a gain for the weaker one, and the stronger one still reads that it can be improved. Pieces that the character cannot wear are no answer. The list kept for the next login remembers the slots without one.
+- **Accessi da sbloccare** opens on the key that suits the level: Dalaran below `Guides.accessLevel`, the first of the list from there on. What is chosen stays. The card of a key says from which level it serves, only to who is below it.
+- **Professions** keep the client's name in what is stored and sent; `GameNames.profession` changes it only on screen and only with QuestIT. The steps of a guide that waits for the profession window keep the client's name, which is the one to look for.
+
+## The round of Missioni (owner, 2027-01-01)
+
+The owner asked for a page that says quest by quest what to take, to leave and to abandon, as RestedXP does, and approved the pictures with the window in the rounded corners of the addon. It replaces the zone cards and "Prossime tappe"; `RewardExperience` is gone. Not tried in the game.
+
+- **One zone at a time**, chosen by experience, then by what is followed (dungeons, gathering) and by useful rewards. A reward counts when it fills an empty slot or is a fifth better than what is worn; below level 40 only a weapon weighs on the zone.
+- **Which zones**: those with quests for the level, the starting ones only for the race of the character or for who is there, Zephras Isle (a paid pack) only for who is there. A zone is worth what can be handed in, half of what is only done there and a quarter of what is still to be taken. The one where the character stands counts half more and one on another continent less (0.7, 0.5 below level 20): a round that gives a little more does not pay a journey. Before, who was level 3 was sent to the starting zone of another race, and the proposed zone changed at every quest. A zone whose quests lead nowhere in it is left out: its round would be over before it begins.
+- **With nothing left near the level it looks again** (`scan.wide`): quests up to five levels above, escorts, those that end in another zone, and every other zone that has a quest for the level, as the few of level 29 in Mulgore. Before, who had done the quests of their level found an empty page between 14 and 29. Simulated characters of the four races, who do all they are proposed, now get to 59 without one when they also kill what they meet, and to 46 when they fight almost only for the quests: there the quests are really finished, and the window says so and names the dungeons.
+- **What is in a round**: all that can be handed in, up to twelve quests to do, and up to six of those still to be taken. What was in it stays after a /reload, a level and another scan, its zone is always among the proposed ones, and it is never among what to abandon. A quest leaves when it is abandoned or skipped twice, and what follows it leaves with it. One is taken after those it follows, all of `all` and one of `any`; of those that exclude each other one is proposed; `QuestNeeds` says what else it asks.
+- **Consegna only when nothing is missing**: an objective whose place nobody knows is among what is done meanwhile, and its quest has no stop to hand it in until the client says it is ready.
+- **Salta is about now**: the stop goes after all that does not wait for it, and when its turn has come it stays. Who takes a skipped quest all the same has it in the round as the others.
+- **In a group** the elite quests are in the round too; alone again they leave it.
+- **Stops, not quests, are numbered**: the same number in the list, on the map and in the window. Words: Prendi, Non prendere (with the reason), Abbandona.
+- **Nothing changes by time.** Only a fact changes the round, and the stop of now stays until it is done, skipped or impossible. So the arrow never jumps.
+- **No time is shown**, because it would be our guess: the page says which part of a level the round is worth.
+- **Abandoning** is proposed at the end of a round, or before only when the journal has no room. One quest at a time, after a click and a confirmation with what is lost; never class quests, keys, accesses, dungeons or what is followed.
+- **The rounds wait for the rest of the login**: they are worked out last and ask the client for the rewards it does not know only from the first time the page is looked at, or for the round under way. Asking before made Equipaggiamento late by two seconds in the simulator.
+- **When they are worked out**: for other quests in the journal, another level or a group (`Plan.sign`), not at each creature killed. They are a job of `Slices` after the advice, which waits for whatever the player is looking at (`patient`); who waits for them has the scan go on at every frame (`Activities:hurry`). After the last stop the window waits for them too, and does not say that the round is over just before it proposes the next one.
+- **The question of the client comes first**: `SetAbandonQuest` also chooses what the client's own "Abbandona" asks about. After the items of a quest are named, or a quest is abandoned here, the one it was asking about is put back, or its "Yes" would take away ours.
+- **How to get there is part of the round** (owner, 2027-01-01, after the first try in the game: at Thunder Bluff the round of Un'Goro began straight from a stop there). Out of the zone of the stop, page and window say «Raggiungi …»: the flight to take and from whom, the ship or zeppelin, or only the arrow when it is as quick on foot. It closes itself on arrival. This replaces the window that hid itself out of the zone: who leaves mid-round reads how to go back, and ✕ still closes it. On the way the arrow stays with who took it meanwhile (`Tours:point`): a guide to a dungeon ends when another one takes the arrow.
+- **Only known flights**: the towns are read when the map of a flight master is opened; until then all those of the side are taken as known. `Journey` picks the way with the least time over flights, crossings and roads; the time is a guess used to compare and is never shown.
+- **A quest done in the round and handed in in another zone** is the last stop, when it is less than twenty minutes away; «Salta» leaves it in the journal.
+- **The round begins where the player comes in**, and is put in order again on arrival if nothing is done yet. What still goes back and forth are quests that open one after the other: measured against the best order, no more than a few hundredths are left.
+- At level 60 the page stays closed, as before, and a round under way ends.
+
+## Road and quests on the maps of the guides (owner request, 2027-01-01)
+
+- Owner: on the maps of the dungeons the road to follow, where quests are taken and handed in, and optional ways for the quests one is doing. He saw the pictures and chose to try **Dire Maul and Blackrock Depths first**, then the others. A dungeon gets it with an entry in `DungeonMapMarks` (ViperiumDB), also an empty one.
+- **The roads are those of Seguimi**: one drawing to correct. A stretch walked there and back has its dots once. They stand still: the order is told by the numbers, and a page with six maps moves nothing.
+- **Numbers belong to the map** there: the lines beside it have a point instead, or the same number would mean two things. The pylons of Dire Maul West keep theirs in the name.
+- **Blue is the player's quests**, gold the road. A sign is there only for a quest in the journal or one that can be accepted now inside; a complete one only where it is handed in inside. So a map without quests stays as plain as before.
+- **A detour** is a step that the way chosen does not need, shown to who has a quest that still asks for it.
+- Our additions: the choice of the way, the closed doors. The choice lasts until the addon is loaded again.
+- The library of Dire Maul North has no drawn door: its quests are in the list only.
+- Owner, after seeing them in the game (2027-01-01): make clear what taking one way rather than another means, and show the direction. So each way is a card: what it gives, what it leaves out, how long, when it suits, which of the player's quests stay out. All of them are on the page together, because they are there to be compared; the name alone («Salto») said nothing and is now «Dritti ad Alzzin».
+- **Small arrows instead of dots**, still: an animation on up to eight maps of one page would cost time at every frame for what an arrow already says. A stretch walked both ways points as the first time; the numbers say the rest.
+- The other dungeons and raids were shown on 2027-01-01, when the owner asked to go on with all those left. The twelve short guides take the maps of Seguimi, with the way in words beside the first.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## The nearest anvil, forge or fire (owner, 2027-01-01)
+
+- Owner: when a craft needs an anvil, a forge or a campfire, the guide should show one near him.
+- **Nearest** is by distance in yards on the continent (`UnitPosition`), across the zones. Where the client hides the position, in an instance or on an isle without a station, it is the one of the city of the hearthstone, else of Orgrimmar.
+- **Only among friends** (`generate_craft_stations.py`): an anvil in an enemy camp or in an Alliance town is no help. Braziers and lamps, which the client counts as fires, are left out: many hang on walls.
+- **A fire is lit on the spot** by who has a campfire kit, or a Simple Wood and a Flint and Tinder, outdoors: the step says so, names the plainest kit, and sends to a fire only within 300 yards (our choice). Without wood it shows the nearest one and says what lights one.
+- Within 30 yards of the station there is no arrow: the button of the profession comes first.
+- A camp feature (Tanning Rack, Loom, Master Forge) has no place on the map: it is named, with where a player puts it.
+- The station is part of the craft, not a step of its own: it is looked for again each time the step is worked out.
+- Simulated tests only: **NOT RUN** on Forever.
+
+## The roster of the raids (owner, 2027-01-01)
+
+> Replaced on 2027-01-02 by the rosters of the officers, below. Never judged in the game.
+
+- Owner: approved from pictures, with "Sì, entra chi vuole": everybody enters with a click, an officer can add or take away and chooses who comes only when the seats are not enough.
+- **Who is up for it, not who was chosen**: at 60 there are few, and the trouble is filling the seats. So no "Titolari" and "Panchina", only «Al 60» and «In arrivo» with the level. Candidatures, seats kept, people from outside and attendance are left out.
+- **One roster, without a raid in its name**, in Raid di gilda: the event says which raid. `Event.lineup` does not change; who comes when the seats are short is still decided in the event.
+- **Evenings** are Friday, Saturday and Sunday only, to choose a date. They are counted for members at 60, for the seats of the raid that needs the fewest people while none is in the calendar. The best evening fills most seats, then has most people. A member with more roles counts for the one with the largest part of its seats free.
+- **Its own small message** (`VIPERIUMRR1`) and not a line of the profile: profiles are heavy and only travel when asked for. Each client tells its own word and the decisions it took, nothing of the others. One exception: a decision whose author may not create raids any more is told again, with its own time, by who may; otherwise who joins later would see another roster.
+- **The later one holds** between the word of a member and the decision of an officer, so who was taken away can come back with a click. A decision the member answered later is not told any more.
+- **Who has not entered the game for 14 days** is neither shown nor counted (our choice); the page says so.
+- Who answered the raid without being in the roster is listed under «Fuori dal roster»: otherwise the page would hide somebody who comes.
+- Simulated tests only: **NOT RUN** on Forever.
+
+## The party and the roles of a dungeon search (owner, 2027-01-01)
+
+- Owner: who is invited straight into the party counts too, also without the addon, and the roles of the party should be those of the addon.
+- **Who counts.** A client in the same party as the author reads the party itself. The others get a `P` packet from the author: the guild members in the party, by GUID with their role mask. Outsiders stay numbers in the `X` packet, never named to the guild. Older versions ignore `P`: they keep missing who never answered.
+- **The party comes first** (`SignalModel.seat`): who is in it always holds a place, even with a role already taken, before who only pressed «Mi interessa».
+- **Roles.** Someone listed in the search has the role of the addon; someone who only came along has the one of the party. A single role is used as it is, more than one become the role of the place held.
+- **Setting them** (`PartyRoles`): `UnitSetRole`, for oneself at once; the leader for a guild member with one role, after six seconds. Never for outsiders, never in combat. One request for each role, so a change by hand stays until the player chooses again in the addon, also after a loading screen and when another member leads (not after `/reload`). Nothing is asked where the game itself hides the choice of a role (`CanShowSetRoleButton`, groups of the dungeon finder).
+- **The last place.** The search closes twelve seconds after the party is full, not at once: who took the last place reads the own role there, and who leads waits six seconds before setting it.
+- **Refusal.** The documentation of the client marks the function as restricted without saying how; a report of July 2026 on another version says only in combat. If the role has not changed after four seconds it is not asked again by itself, only after a choice of the role in Compagni.
+- Simulated tests only: **NOT RUN** on Forever.
+
+## The map of Seguimi from close up (owner, 2027-01-01)
+
+- Owner, at Lethtendris: show the ramp and the place in the room, "instead of this map too wide and with little detail".
+- **The view holds the boss and as much of the way to him as fits**, from its end back: 260 pixels of the client's map wide (`near` in `DungeonWalkHudMap.lua`), up to 450 when that is enough for the whole way. A floor hardly larger than that stays whole; so do the way back after a wipe and the other floors. The way comes in from the edge, where the group does.
+- **Tutta / Vicino** in a free corner of the map; the choice stays. The text of the step says the turns before the view.
+- The ramp is a ladder in gold (`ramp` of the step) with its name (`close`), because the dark road under the dots covered the one of the client's map. The way now goes round the platform of Lethtendris, as on that map, and not through it.
+- **Not the player's own place**: inside an instance the client does not give it. The estimate that some addons make from other signs was not looked into.
+- Approved by the owner on 2027-01-01 ("va bene ma orientala verso nord"): on in every dungeon.
+- **North**: the maps already had it at the top. Compared with the owner's two screenshots, whose minimap does not turn: platform, ramp, corridors and the round hall of Alzzin lie the same way. What was missing is the sign, an N in a free corner (`Diagram.corner`), only on maps drawn from the client's ones.
+- Offline previews only: **NOT RUN** on Forever.
+
+## How a step of Seguimi without a boss ends (owner, 2027-01-01)
+
+- Owner, in the hall of Alzzin with the window still on Old Ironbark: "Perché qui non mi aggiorna?". The step waited for Fatto and did not say so.
+- **The words of the creature close it** (`says` in the data of the walk, `Walk.hear`): `CHAT_MSG_MONSTER_SAY`, `_YELL` and `_EMOTE` reach everybody near, so also who did not speak to him. Ironbark has three: what he answers to who speaks to him, the emote at the door and the line after it. They count before his step is in front, before a way is chosen and with the window closed, and stay after a reload; who was not near is left with Fatto. Only phrases found in a source are used, never guessed ones; Mizzle has none that surely comes with the chest.
+- These events are `SecretInChatMessagingLockdown`: outside that lockdown the text can be read, in it nothing happens. Whether it is on between one boss and the next of a dungeon is not known (TESTING.md asks it already): so Fatto stays, and the card says to press it if the step does not go on.
+- Not used: `GOSSIP_SHOW`, which only who speaks receives; what lives beyond the door, because its Warpwood Crushers are elsewhere in the wing too.
+- **Handing in a quest** closes the thing to do where it is handed in (third field of `quests`): Knot.
+- **The card says how a step ends** when the client does not tell (`Walk.ending`): by hand, by voice, or by opening the body of a boss that is no encounter. Not where the tip already speaks of Fatto.
+- Names on a map that fall on one another: the one to reach keeps its place, the other goes above its token, or away (`Diagram:partLabels`).
+- **NOT RUN** on Forever.
+
+## The sounds are chosen (owner, 2027-01-01)
+
+- Owner: "customizzare pure i suoni che si sentono (o silenziarlo del tutto) attraverso le opzioni", from a default that can be changed.
+- **One place for every sound** (`Sounds.lua`): a new one is a row of `groups` with the choice it starts with and a name in `LocaleSounds.lua`, and is played with `Sounds.play(core, kind)`. Nothing else calls `PlaySound`, but for the wheel of the joystick, which has the sounds of the one of the game.
+- **A page of its own**, beside Avvisi: twenty-five rows did not fit in the panel of the look of the notices, which now has a button to it.
+- **Only sounds of the game** (`SOUNDKIT`), no files of ours: nothing to download, and they follow the volume of its effects.
+- The client's `SOUNDKIT` has no `LEVEL_UP`, which would be silent: a level gained is played by its number, 888 (`Spells/LevelUp.ogg`, warcraft.wiki.gg, API PlaySound), then by the ready check. A test holds the names that the client has: a new one is looked up there first (`Blizzard_SharedXML/Mainline/SoundKitConstants.lua`).
+- The page is brought up to date twice a second, as every page: a list is made again only when its choice changes, or the open one would flicker and lose clicks.
+- **It starts as it sounded before**, the race silent included. The three switches `sound`, `groupSounds` and `raceSounds` are turned into choices once (`Sounds.migrate`). Only what differs from the start is saved.
+- The pause of eight seconds between notices counts for each sound: a notice with a sound of its own is not lost behind the one before.
+- **NOT RUN** on Forever.
+
+## Every step of Seguimi over the real map (owner, 2027-01-01)
+
+The owner asked to check the other wings of Dire Maul, then every other dungeon and raid.
+
+- Every way was laid over the client's map of its floor, outside the repository, and moved where it crossed a wall. Dungeons without a client map could not be checked this way: theirs follow our drawings.
+- A floor that the client's map lacks (`partial` in `scripts/generate_guide_rooms.py`) is drawn with the rooms of the minimap for everyone.
+- `Walk.absent` decides what the map of a run leaves out: the things to do of another way and the steps whose quest the player has not. A boss left alive on purpose stays on the map, because the group meets him.
+- A step may give the width of its close view (`zoom`) where the floor is small, and its `ramps` are drawn in both views.
+
+## The group search in two clicks and the searches that wait (owner, 2027-01-01)
+
+- Owner, after using it in the game: the way to a search "va bene ma non deve essere l'unico modo di arrivarci perché alla lunga stanca", and guildmates with the addon "spesso non si sono nemmeno accorti che cercavamo gruppo"; something to close on purpose, put off when one is already in a battleground, a Dungeon, a Raid or a fight. Approved on images, with "una pulse o simile oltre al numero", off in fights and in Dungeons.
+- **Measured before**: five clicks from any page, seven buttons with the joystick; the card went away after 25 seconds, and in an instance it came and was lost.
+- **The button is always beside the minimap.** With a search of one's own it is as before; otherwise it opens the quick panel (`GroupQuick`). The first row is what a click is most likely for: a search of the guild with a place for you, then the last Dungeon searched, then the closest to the level. A Dungeon that somebody already searches for is joined, so the guild does not split in two groups of two. The choice stays under the pointer while the list changes.
+- **What waits is kept, not queued** (`Groups:offers`): each search with its state (open, joined, later), whether it was heard, looked at and came while busy. It is read again each second, so a group that fills up or closes simply is not there any more, and a `/reload` loses nothing. Older versions of the addon need nothing: all of it is on the client of who reads.
+- **Busy is a fight, an instance or any group.** Who is in a group that is not full still gets only the number: a card would ask them to leave it. After that, four seconds of calm before the first card. A fight leaves an open card where it is; an instance or a group takes it away.
+- **No timer and no cross** on a search: a cross would leave open whether it was refused. Who wants to join one's own group still goes after its time, because the list in Compagni keeps them.
+- **One sound and one flash for the searches that arrive together**, also while another card waits on the screen: who does not look would miss the second. Those that follow an answer were heard already. The sound is the one of its category in Opzioni › Suoni.
+- **Who left the game without closing a search** neither asks nor holds its dungeon, though the search stays open for two hours: the card and the number go with the author's presence, and the quick panel starts a new search. One planned for later waits for its author.
+- **A place for the player** (`fittingRoles`): with the roles they chose, otherwise with those of the class. When only another role of the class is free, the answer carries that one.
+- The same person, the same kind and the same activity within thirty minutes: the answer to the first holds, without a second sound. Who had joined the first is asked again, because their answer went with it.
+- "Per oggi" ends at six in the morning of Rome: who plays after midnight is still in the same evening.
+- `FlashClientIcon` only asks Windows for attention and does nothing when the game is in front.
+- **NOT RUN** on Forever.
+
+## The quick group search as a Looking for Group (owner, 2027-01-02)
+
+- Owner, on a screenshot: "«Tutti i dungeon» e «Altre ricerche» non sembrano cliccabili", larger if needed, and "dev'essere una sorta di looking for group". Approved on a before and after image. It supersedes the look and the three rows of the entry above, not its rules.
+- **The shape is the one of the game's own window** (458 by 535 on Forever): the roles large on top with a box to tick, a list with name and levels, the large button at the foot on the right. Ours is 420 wide and about 500 high.
+- **Every Dungeon is in the list**, so there is no link to a longer one: "Del tuo livello" and "Tutti" choose what it holds. The order is as before: the last one searched, those with something for the player, the closest to the level.
+- **The searches of the guild stand apart**, two at most: among the dungeons a request for a quest looked like a dungeon, and there the gold button does something else. What is left of the list gets shorter, so the window hardly grows.
+- **Nothing moves under the pointer**: while it is on the window a new search shows on the row of its Dungeon, and finds its place in "Cercano adesso" once the pointer is away.
+- **A word that does something has a box.** Two gold words side by side read as titles. The link that ends the silence is a button too.
+- A Dungeon that the client lists as one while we have its wings takes the picture of one of them.
+- **NOT RUN** on Forever.
+
+## One name for the guide: Guidami (owner, 2027-01-01)
+
+- Owner: "ogni ricorrenza di Seguimi chiamiamola Guidami". The player never reads "Seguimi" again, in the older notes of Novità too.
+- Where the two stood together the name says what for: "Guidami nelle professioni" and "Guidami nei Dungeon" in Opzioni and beside the minimap. Each keeps its own switch and its own button.
+- The code, its comments and the older entries here and in CHANGELOG.md still say Seguimi for the guide of a dungeon (`DungeonWalk`). A test (`tests/search_words.lua`) keeps the word out of the texts; only the search knows it.
+
+## The size of the window of Guidami in a dungeon (owner, 2027-01-01)
+
+The owner found its least height too large, and asked for a window wider than tall, for content that adapts to a smaller one, and perhaps for a map to hide and open again.
+
+- The height chosen with the corner is a ceiling, never a minimum. Without one the window is as tall as its content, as before.
+- `Window.choose` takes the parts one by one in order of importance (`DungeonWalkHudLayout.lua`). The quests and the advice come before the map: almost half of the advices say what to do first or what not to do. Words never shrink and nothing goes in silence (the «!»).
+- What appears by itself stays within the ceiling; what a button opens (Mappa, Strategia, Tappe) may pass it, for that step only, and never changes the size chosen.
+- The map has one button, always among the others. A cross on it was tried and left out: it looked like the one of the window, and B of the joystick pressed it.
+- The map of the road and the drawing of a fight are remembered apart (`unmapped`, `unplaced`). Closing one that was there only because its button was pressed remembers nothing (`peeked`): in a larger window it is there again. A ready shape brings both back, since its words say where the map is.
+- The corner gives the height of the step alone: not that of the lines under the wheel, of the folded window or of a list. LB and RB of the joystick do nothing where the step is not shown.
+- The ready shapes are the only way to a size with a joystick, which cannot drag the corner.
+- The parts for any guide window are in `GuideWindow.lua` and speak of a figure, not of a map.
+
+## The window of Guidami for the quests (owner, 2027-01-01)
+
+The owner asked for what is needed to do the quest, short and clear, prettier, and resizable. Approved on pictures (two rounds: in the first one the name of a quest read as an order).
+
+- The first line is always an action with its number, then who or what, then «Missione: name» with the yellow sign. A name of a quest never stands alone.
+- The preparation looks at every quest of the round, not at the next one, and only before the first journey: once in the zone, skipped or answered, it does not come back. The choice between buying and farming is the player's, so there is no advice, only the price and its age.
+- What lies in the bank is another matter (owner, 2027-01-02: several Morrowgrain in the bank, "non me lo segna, né mi ha detto di prenderli quando ero in città prima a Tanaris"). The preparation was over once in the zone, and the window never looked at the bank. Now `Pack:passing` proposes it at any moment of the round within 400 yards of a banker, or anywhere in a capital; nobody is sent to a bank from afar. **Salta** leaves those items there until the round is over. The count of the quest stays the one of the game, and the window adds «In banca ne hai N». When the client does not count the bank from afar, the last time it was open holds.
+- What can be traded is what the data marks as goods or what has a price, unless the client says that it binds when picked up; until the client has loaded an item, it is not named. An item to be used that is missing is not named: only the quest gives it.
+- The arrow goes to the bank or, after **Lo compro**, to the auction house: until the player has chosen it stays on the way to the zone. Only the auction houses of the Horde: the neutral ones are another market, with other prices.
+- Two quests may ask for the same item, and the client counts those in the bags for both: what is missing is the sum.
+- The window never grows past 600 or 72% of the screen: the preparation shows as many things as fit (the pages of Stranglethorn are 15) and the others come as these are answered.
+- Cloth, metals and gems are in many chests and veins: no single one is named as the place to have them (`generate_quest_details.py`).
+- In a low window the parts go in this order: reward and what comes after, what is done meanwhile, the map, the steps, the other things to do here (a line with how many), the large figure, the quest and what follows. What not to take becomes a line with the count, never nothing.
+- The figure is `PlayerModel:SetCreature` on the bare ground of its square, never over a picture (owner, 2027-01-02: "carina l'animazione però non con sotto quelle spade"). The icon comes back when the client refuses the figure or has not loaded it after two seconds (`Sheet.patience`).
+- What is wanted of the enemies has its own sign under the name (owner, same message): swords and «Basta ucciderli», or the item and «Devono lasciarti gli oggetti». Nothing for what lies on the ground or is sold. In a low window only the picture is left, before the action.
+- The look of this window is left to us as long as it stays easy to use (owner, same day: "puoi personalizzarla come meglio credi mantenendo un buon UX"). A warning for enemies with similar names was offered and refused.
+- Instructions are written by hand, at most three steps and one warning, and only where creature, item and count do not say enough.
+
+## Floors one over the other in one map (owner, 2027-01-02)
+
+The owner did not find the way to Highlord Omokk clear, with a screenshot where the minimap could be compared.
+
+- A way that crosses floors within one step, without a name of a room to tell them apart, is drawn on one map made of rectangles of each floor (`PATCHES` in `scripts/generate_guide_charts.py`): all of it is seen at once and nobody has to press a button halfway. The other choice, one step for each floor, would have waited for a click.
+- The way is drawn with arrows that move, as the owner had asked for the maps of the guides.
+- Where the player stands cannot be shown: the client gives no position inside an instance. The green ring is where the way of the step starts.
+
+## Room in the journal (owner, 2027-01-02)
+
+The owner asked whether Missioni says what to abandon, and said yes to having it at any time. It is a chapter of the page, not a window, so mouse and joystick find it in the same place.
+
+- **Order**: the experience the quest still gives, more when part of it is done, plus that of the quests it opens (three on, those the addon knows), half when it takes a group. By its own experience alone the first places went to the first step of long chains: 247 of the 1,255 quests of the Horde under 60 open others that give three times as much or more. No single quest is called useless: the player sees zone, progress and worth, and chooses.
+- **Never listed**: what `Plan` already protects at the end of a round (class, dungeons, chains, useful rewards), the quests the addon itself sends the player to whatever they give (`Facts.serves`: keys, accesses, special rewards up to their last level, specializations, ranks of a profession and every quest that asks for one), those of a standing that is followed, those whose reward the client has still to load, what is ready to hand in, the round under way, what was answered with **Tienila**, and quests whose experience is not known.
+- **One at a time**, after a question with what is lost. `Tours:drop` is the only way to abandon, for this page and for the window of the round: it checks again that the quest is in the journal and unfinished, that the client allows it and that there is no fight. Half a second must pass before the answer, or a double click would give it.
+- Without the limit from the client, 40.
+
+## Fewer steps of Guidami that wait for «Fatto» (owner, 2027-01-02)
+
+- Owner, at the door north of Dire Maul West: "non va avanti in automatico?", and then, to the proposal of using rooms and enemies or joining the road to the boss that follows: "certo, cerca di farlo funzionare così".
+- **What can tell**: in an instance the client hides the names and the IDs of creatures, and gives no position. Left are the room, the start and the end of an encounter, an item, a quest handed in and some of what creatures say. Dire Maul, Blackmaw Hold inside, Krol'dok and Onyxia's Lair have no useful room, so their roads are joined to the boss.
+- **A road (`walk`)** is not counted nor listed. `Walk.plan` gives with it the step it leads to and its caption, both shown because nothing tells when the road is over. «Avanti» turns the map, and forgetting it costs nothing.
+- **The start of the fight** closes the roads to that boss and the things to do in his `proves`, never another boss. They are noted as guessed, and «Indietro» opens them again. An item closes them only when it is found during the run.
+- **A pylon left behind** is passed over, not done: the steps show it, and the advice at Immol'thar says to look there when he cannot be hit.
+- **Still by hand**: what is really to be done where no boss follows or a quest asks for it (Annora, the prisoners of Blackrock Depths, the eggs of the Rookery, the chest of the tribute).
+
+## One «Indietro» for every inner page (owner, 2027-01-02)
+
+Owner, from the page of a map: "Comunque da qui come vado indietro?". The picture before and after was approved the same day. It replaces "One way back" of the eleven refinements.
+
+- **One place**: the start of the bar, with words and a border. The links of the single pages (`Theme.pageBack`) are hidden in the window while the bar stands for them, and come back with the joystick and in the window of the rehearsals, which have no such button. Where the page repeats the title of the link, it moves up into that row. A card that covers a list only in a small window keeps its link, and the button does the same.
+- **Where it leads**: first to the page one came from, when nothing else was opened inside the new one since; then out of what is open, by the link of the page; then a step up the path. It is the rule B of the joystick already had, with the same memory (`GamepadTrail`).
+- **What is no step**: the menu and the tabs are a new beginning. Going up the path or to a page already walked goes back to it and forgets what came after, so Guida and Bottino never make the way longer. A page holds one thing at a time: what it had before is not there to go back to.
+- **The path**: gold is what leads to a page. The name and its list are two buttons, so the entry "Vai a" of the list is gone.
+- **The tab of the open page** works while something is open inside: who came from Panoramica straight to an event would otherwise have no way to the calendar.
+
+## Words of a form left with B (joystick, 2027-01-02)
+
+- B goes one step back and must not ask, so a form left with B forgets nothing: `Form.unsent` keeps the words of a **new** form until `Form.sent`, for the session only and never saved.
+- Only what was typed comes back (title, description, prize, notes). Days and numbers start from now, because an old hour would be wrong. An order gets its notes back only for the same item.
+- A form opened from a button that already says what it is for (a dungeon, a guild raid) keeps its own title. What is being changed has the words of its record.
+
+## Raids of the guild: who can enter, what each one has, how the evening went (owner, 2027-01-02)
+
+Owner, on the pictures: "Sì, tutte e tre", and then "intanto sviluppa, poi facciamo i test". These are 1, 2, 7 and 3 of the same list. Nothing here has been seen in the real game: where the client does not answer, nothing is shown.
+
+- **Each character speaks only for itself** (`EntryShare`, in its profile as `combat.entry`): how far it is on the way to each key and amulet, whether it has the item, the Raids begun this week. Yes or no, never where the item is. Nobody deduces it of another: who has an earlier version is «accesso non noto», in no number of those who can or cannot.
+- **«Già impegnato»** is only who began that Raid with others, in a week that ends after the event begins. Who killed a boss with at least half a group of the guild goes on with the same evening. `GetSavedInstanceInfo` lists also Raids that are over or extended: a line that does not hold counts for nothing.
+- The number of the Raid begun (its second value) travels too, and no page uses it yet: two groups of the guild in the same Raid have two numbers, and who began with one cannot enter with the other. It is there for the day of the parallel rosters, because a released version would drop a longer row.
+- The amulet is personal only for Onyxia. For The Barrow Deeps one Brooch in the Raid is enough, and only for the last bosses, so nobody is «senza». Hyjal Summit asks for nothing.
+- **The window at the door** comes once for each event and does nothing to the group. Who the client hides counts as of the guild: better no window than a wrong one.
+- **The report** (`RaidReport`) belongs to an event, or it is not written. Two stories become one with the same rule for all: the most tries, the earliest fall, everybody seen. Accepted only from who says to have been there. Of who is not of the guild only the number; who had said «Ci sono» and was not there is named to who organizes, without a word on it. The loot is not sent again: who was not there has no such block. No damage or healing, ever.
+- Who logs in when nobody of that Raid is in the game asks in vain, and asks again when one of them logs in. What was to be told before going back in waits again at the exit: everybody comes out together, and one speaks for all.
+- **Bags and repairs** (`RaidCheck`): nobody can read what others carry, so each client reads its own character, never inside an instance, and tells three outcomes: the worst piece in hundredths, a potion or elixir yes or no, a food yes or no. What is in the bags and how many stays on the client. This is as far as the rule "never transmit bank or inventory" goes here, and it was written so in the project the owner approved. What was not read is neither shown nor sent: never «manca» for something unknown.
+- It is told only by who answered «Ci sono» or «Riserva», from an hour before to a quarter of an hour after the beginning, again only if it changes and at most every five minutes, and forgotten after. Who organizes and was away, or in a boss fight, says from when it has heard nothing, and only who spoke since then repeats it.
+- **What counts as a potion, an elixir or a food** is chosen by class and role together: a healer does not need attack power, a Warrior no mana. A Druid, a Shaman, a Hunter or a Paladin who does damage may be of two kinds: one thing of either is enough. Scrolls, bandages, oils, stones and runes are left out.
+- No Raid asks for its own protection potions here: our guides do not name any. When they do, the row is the place.
+- The words are facts («un pezzo al 34%, nessuna pozione»), never «non pronto»: a piece at 34% can enter a Raid. The word «pronto» belongs to the rule of who is ready for a Raid of ten.
+- The active bonuses are not checked: the client may hide them, and before the door they are not there yet.
+
+## Four small functions from the list of what was missing (owner, 2027-01-02)
+
+Owner, on a list of nine functions: "Mi piacciono tutti tranne il 9 che poi lo gestiremo a parte". These are 5, 6, 8 and 4; no new page for any of them.
+
+- **Who can make an item** (`MakersTooltip`): everybody whose shared recipes make it, not only the registered artisans, as Cerca does: the line says who knows, and how to ask is between them. Read a slice at a time and at most every twenty seconds, because at the login the profiles come one after the other. It never asks anybody for a profile.
+- **Milestones** (`GuildDiary`): only 60, a profession at 300 and the first time the guild finishes a Raid, found by comparing what this client saved with what it reads. The first reading of a member, or of one profession of theirs, is only the starting point: who joins at 60 has reached nothing here. A Raid counts with at least two guildmates; a client that later hears of an older one takes the milestone away. Limit accepted: profiles carry 30 days of runs, so a Raid finished before then by somebody whose profile never arrived could be told as the first.
+- **Complimenti** is always a click: one line, once for each milestone and client, one of four sentences at random. Nobody is asked to congratulate themselves: one's own milestone, or that of an own alt, has no button.
+- **Who came and who left**: kept on every client, as the guild roster is there for all, but shown only in the Quadro to who already sees it. 180 days, nothing travels, and it goes with the guild's data when the last character of the player leaves the guild. A member has left when missing from two complete lists at least a minute apart. A list does not count when a member of it cannot be read, when the game says the guild is larger, or when more than half are missing. The day is often known only as an interval, «tra il 2 e il 4 gen», and for who was there at the first reading there are no days in the guild.
+- **Crafts with a wait** (`CraftWaits`): `C_TradeSkillUI.GetRecipeCooldown`, in the player's own open window and after a craft. No list is needed for Forever's own recipes (Transmute: Legionite): when the window opens every learned recipe is asked, and one with a wait of an hour or more is kept. «No wait» never ends a wait already read, because the client can answer before it is ready. Each recipe keeps its own time: waits that transmutes share are not worked out. Shared as `combat.waits`, one `W` line for each recipe from `rolesLine - 500` down, twenty at most; only for the professions in which the player is a registered artisan. The lines from `- 400` to `- 499` belong to `EntryShare`.
+
+## Who is ready for a Raid of ten (owner, 2027-01-02)
+
+- Asked when a member is "pronto" for a Raid of ten, with our advice of level 60, access and enough equipment, the owner answered "per adesso solo 1", the first of three questions. The other two, `!sr` for outsiders and a cap on the Scaglie of artisans, wait.
+- **One rule** (`RaidReady.of`), for every page that says «pronto». The week already taken is another question (`EntryShare.state`), and so are bags and repairs.
+- **Enough is a different share for each build** (`PreRaidData.enough`), our choice: ordinary pieces of level 50 to 60 are worth from 30% to 90% of the pre-raid list depending on the build, so one number for all would call every healer druid unready. Estimated offline (REFERENCES.md, "Enough for a raid"); to be corrected with the real numbers of the guild.
+- **What is not known is never missing**: a third state, counted apart.
+- Shown only for events of at most ten places: the owner decided nothing for the larger Raids.
+
+## Rosters made by the officers (owner, 2027-01-02)
+
+- Owner: "si crea un roster, le persone si propongono, gli ufficiali accettano. Magari nel roster possiamo fare in modo che le persone possano dichiarare quando potrebbero essere liberi in questa settimana", and "in futuro ci saranno più roster paralleli che fanno certi tipi di content". Approved from pictures ("Sì, sviluppali"), several from the start. It replaces the roster where everybody entered by themselves. What follows beyond those words is our choice.
+- **One roster does one thing**: a Raid or the Dungeons at 60. Each has other seats, another access and another lock. Another content is another roster, which can start from the members of this one.
+- **Who may create raids decides**: makes, changes, closes, accepts, adds who has no addon and takes away. «Lo guida» only tells whom to ask.
+- **An evening and a hour, not a yes to a roster**: each one says on which of the next seven days it is free and from when until when, once for every roster. What was never said reads «non l’ha detto», not «non può». The evenings of always count until said otherwise («di solito») and ask for one word a week, only of who is in a roster or asks to be. Before the first confirmation a click is the usual evening.
+- **The three evenings are computed, not chosen by us** (the owner asked): those of the next seven days when most of who is accepted is free, and the page says so. Any other day is one click away.
+- **An evening has an hour**: the one that fills most seats, the earliest when they are equal. Only who can stay for the whole time counts: three hours for a Raid, two for a Dungeon. Today is not proposed any more once its hour is gone.
+- **A proposal never lets anybody in**, and only who leaves cancels what an officer accepted: who asks before hearing that it was let in stays in. Who leaves and asks again is accepted again.
+- **The officers repeat who left**, for thirty days, with who is in and who asks. An officer who was away then would still have the name among those let in, and a player who goes on from another computer, where nothing of it is saved, would lose what was asked there or be in again at the first click on an evening. What was said from any computer of the player holds, the later moment of each thing.
+- **«Più avanti», never a refusal**: who still lacks level, access or equipment goes there by itself and comes back by itself; an officer can also put somebody there. The person reads what is missing, never that it was set aside.
+- **«Accetta i pronti» only for ten seats at most**, because the owner decided what "pronto" is only for a Raid of ten. For larger Raids level and access are shown, the equipment is not judged.
+- **Busy is who has a seat** in another event at those hours. Who is in its queue, or answered «Forse», stays free. Two answers «Ci sono» at the same hours are not prevented: the player chooses which to keep.
+- **Two events of the same Raid**: the one made from a roster belongs to it; one made elsewhere goes to the only roster of that Raid or, when they are more, to the one the officer picks. Without a pick it belongs to none, and has a row of its own under the rosters that opens it.
+- **Two rosters of one Raid in the same week**: who began it with one of them cannot enter with the other, and the page does not say so yet: a lock begun with the guild counts as free for both. The number of the lock travels already (`lock`, EntryShare.lua). When it is used: a member is free only for the roster whose group has that number, the one that had a date in this week of the Raid, and busy for a roster that has not begun yet.
+- **The characters of a player** share the evenings only on the computer of the player. Nothing that is sent tells that two characters are of one person, so the time when the week was said stays there.
+- **Carried over**: the members of the roster of 3.148.0 can be taken into the first new roster, with their evenings. An earlier version does not see the new rosters.
+- Simulated tests only: **NOT RUN** on Forever.
+
+## Merchants of a feast (owner, 2027-01-02)
+
+Owner, at 290 in Leatherworking, an hour after Winter Veil: the merchant the guide sent to was nowhere to be found. Our reading, not a request in words: the guide must not advise what nobody sells today.
+
+- What exists only during a feast is in `season` of each guide of `WorldEventGuides.lua`: merchants by name, items, quests and containers. A merchant's name is enough, because patterns unknown to our data come from the windows members open and keep only who sold them.
+- While the feast runs the recipe competes like the others, and the page and the window say until when. Once it is over the price seen stays saved but counts for nothing: another recipe is advised, unless somebody auctions the pattern. A step already begun gives way too, as long as its recipe is not learned.
+- Supplies sold only there (Holiday Spices, Holiday Spirits) have no merchant out of the feast, so their dishes need the auction house.
+- Without the time of the realm a feast counts as over: a trip for nothing is worse than a recipe less.
+
+## World of Tools 1.4.2: who does what (owner, 2027-01-02)
+
+- Owner: go over all its functions again; for each one we use, have our own that takes its place where it is missing, and a better one; advise turning on or off what gets in the way of ours, as Gear+.
+- **Read for compatibility only**: saved settings, the public interface, the place list and the prices. What its tools do comes from its public release notes. No code, text or layout is taken: its license forbids it.
+- **From 1.3.9.1 to 1.4.2 nothing we use changed**: `auctionData` with its server keys, the hand-over of a map place, `arrowWorldPin` and `wayList`, `WorldOfToolsAPI` version 1 and the corner of the quest details.
+- **Each one has ours**: prices (own reading, guild, merchants, bait removed), arrow, map with a strip of words, the button on the client's quest details. The arrow was the weak one: on another continent it named the zone and nothing else. It now leads to what to take first (`Journey`, already used by the quest rounds). In the zone of the place, or where the client hides the position, it is as before.
+- **Its settings can be changed by us**: an addon may write the saved variables of another, and World of Tools reads most of its own each time. There is no function for it, so `ToolsOverlap` writes only names that exist with a true or false value, in the settings in use (account, or character with its `useChar`), only after a press, and keeps what was there to put it back. Turning a whole tool on or off, and the names on its arrow (`arrowTomTom`), count from a `/reload`.
+- **Two numbers for one piece, two windows in a dungeon, two next steps in a profession, two guides that move one arrow**: those are the overlaps. Left alone: what opens only when asked (its journal and lists), what we use when it is there (arrow, map, prices) and the arrows of its bags, where we cannot draw.
+- Never taken away without one of ours: the hints on the loot roll and the panel beside the character stay until Viperium has its own.
+- Simulated tests only: **NOT RUN** on Forever.

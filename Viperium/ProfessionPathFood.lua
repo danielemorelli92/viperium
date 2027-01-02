@@ -21,13 +21,28 @@ local function combinedArtisan(unlock)
     end
 end
 
+-- Fishing at the cap of its rank: the fish of the stage is caught all the same,
+-- or waits for the next rank.
+local function fishingCap(result)
+    local unlock = result.fishingUnlock
+    return combinedArtisan(unlock)
+        or result.state == "fishingSkill" and unlock.trainer and {
+            L.professionGuide.nextRank,
+            Names.npc(unlock.trainer),
+        }
+        or L.rewardProfessionCombinedFishingCap
+end
+
 function View:presentCombined(result, choice, limit)
     local state, stage = result.state, result.stage
     local words = L.professionGuide
-    local message, facts, costs = nil, {}, {}
+    local message, facts, craft = nil, {}, nil
     if stage then
         if state == "verifyRecipe" then
-            local place = stage.vendorLocation and L[stage.vendorLocation]
+            local place, spot =
+                stage.vendorLocation and L[stage.vendorLocation],
+                addon.ProfessionAdvice.merchant(stage.vendor)
+            place = place and spot and L.professionSpot:format(place, spot.x, spot.y) or place
             facts[1] = {
                 words.missing,
                 stage.vendor and Names.npc(stage.vendor) or words.findSeller,
@@ -36,26 +51,28 @@ function View:presentCombined(result, choice, limit)
         elseif state == "learn" then
             message = L.rewardProfessionCombinedLearn
         elseif state == "fish" then
-            facts[1] = { words.waters, L[stage.location] }
-            if stage.fishingMinimum then
+            local waters = result.waters or stage
+            facts[1] = { words.waters, L[waters.location] }
+            if waters.fishingMinimum then
                 facts[2] = {
                     L.rewardProfessionCombinedFishingRank,
-                    words.fishFrom:format(stage.fishingMinimum),
-                    detail = words.fishSafe:format(stage.fishingNoEscape),
+                    words.fishFrom:format(waters.fishingMinimum),
+                    detail = words.fishSafe:format(waters.fishingNoEscape),
                 }
             end
         elseif state == "fishingSkill" then
-            message = L.rewardProfessionCombinedFishingSkill:format(stage.fishingMinimum)
+            message = L.rewardProfessionCombinedFishingSkill:format(result.fishingNeeded)
+            addGroup(facts, nil, result.fishingHint and L[result.fishingHint] or {})
         elseif state == "fishingUnknown" then
             message = L.rewardProfessionCombinedFishingUnknown
         elseif state == "bridgeCook" then
             message = L.rewardProfessionCombinedBridge
         end
         if result.fishingUnlock then
-            facts[#facts + 1] = combinedArtisan(result.fishingUnlock) or L.rewardProfessionCombinedFishingCap
+            facts[#facts + 1] = fishingCap(result)
         end
         facts[#facts + 1] = { words.needs, words.fire }
-        self:addPriceFacts(costs, result.craft, choice, true)
+        craft = result.craft
     elseif state == "cap" then
         message = L.rewardProfessionCombinedCap
         if result.fishingHint then
@@ -85,7 +102,7 @@ function View:presentCombined(result, choice, limit)
     end
     message = message or ""
     self.stepFacts:setFacts(facts)
-    self.board.priceNote:setFacts(costs)
+    self:presentPrices(self.board, craft, choice)
     Theme.setText(self.body, message)
     local unlock = state == "cap" and result.unlock
     if unlock and (unlock.state == "trainer" or unlock.state == "book" or unlock.state == "quest") then

@@ -7,7 +7,9 @@ local L, Theme = addon.L, addon.Theme
 --   through TomTom's public functions, with its name;
 -- * World of Tools' own arrow follows the pin WorldMap placed on the client's
 --   map: a second later its list of places tells whether it took it;
--- * otherwise this small window points there, with the distance.
+-- * otherwise this small window points there, with the distance. When the place is
+--   in another zone and there is a quicker way than walking (Journey), it leads to
+--   the flight, the ship or the zeppelin to take first and says which one.
 -- Nothing here is needed by the map buttons: without coordinates, or with the
 -- option off, they work as before.
 local Pointer = {}
@@ -15,9 +17,12 @@ Pointer.__index = Pointer
 addon.Pointer = Pointer
 
 local WIDTH, HEIGHT, ARROW = 226, 48, 34
+-- With a line for what to take, and room for where.
+local FAR_WIDTH, FAR_HEIGHT = 286, 64
 Pointer.arrival = 12 -- yards
 Pointer.wait = 1 -- seconds World of Tools gets to take the pin
 Pointer.period = 0.05
+Pointer.look = 1 -- seconds between two looks at the way to a far place
 -- Within this angle the player is going the right way.
 local AHEAD = math.rad(20)
 local colors = Theme.colors
@@ -49,15 +54,16 @@ end
 -- Gives the place to TomTom's interface. A place somebody else saved there
 -- with the same name is used but never removed.
 local function giveTomTom(self, place)
+    local title = addon.joined(place.label, place.detail)
     local platform = self.core.platform
     local tomtom = platform.api.TomTom
     if type(tomtom) ~= "table" or type(tomtom.AddWaypoint) ~= "function" then
         return false
     end
     local x, y = place.x / 100, place.y / 100
-    local known = platform:read(tomtom.WaypointExists, tomtom, place.map, x, y, place.label)
+    local known = platform:read(tomtom.WaypointExists, tomtom, place.map, x, y, title)
     local waypoint = platform:read(tomtom.AddWaypoint, tomtom, place.map, x, y, {
-        title = place.label,
+        title = title,
         from = "Viperium",
         persistent = false,
         crazy = true,
@@ -66,7 +72,7 @@ local function giveTomTom(self, place)
         return false
     end
     if known then
-        platform:read(tomtom.SetCrazyArrow, tomtom, waypoint, Pointer.arrival, place.label)
+        platform:read(tomtom.SetCrazyArrow, tomtom, waypoint, Pointer.arrival, title)
     end
     local previous = self.waypoint
     -- Asked for again, the same place comes back: still Viperium's own.
@@ -79,7 +85,7 @@ local function giveTomTom(self, place)
 end
 
 --- Whether World of Tools' arrow has taken the place from the client's pin
---- (its list of places, seen in 1.3.9; another layout means it has not).
+--- (its list of places, seen from 1.3.9 to 1.4.2; another layout means it has not).
 local function takenByWorldOfTools(platform, place)
     local saved = platform.api.WorldOfToolsCharDB
     local list = type(saved) == "table" and saved.wayList
@@ -181,6 +187,43 @@ function Pointer.direction(target, player)
     return turn > math.pi and turn - 2 * math.pi or turn, distance
 end
 
+-- The trip ------------------------------------------------------------------
+
+--- What to take to get to a far place, as Journey works it out: nil when one walks
+--- there, is in its zone already or the client does not say where the player is.
+function Pointer:trip(place)
+    local platform, tours = self.core.platform, self.core.tours
+    local journey, now = tours and tours.journey, platform:time() or 0
+    if not journey or not place.map then
+        return place.way
+    end
+    if not place.looked or now < place.looked or now - place.looked >= Pointer.look then
+        place.looked = now
+        local here = addon.SignalReader.zone(platform)
+        local way = here ~= 0 and here ~= place.map and journey:way(place) or nil
+        local leg = way and way.legs and way.legs[1]
+        if way and not way.flying and (not leg or leg.kind == "walk") then
+            way = nil
+        end
+        place.way, place.station = way, way and leg and journey:world(leg.from) or nil
+    end
+    return place.way
+end
+
+-- The lines of a trip, made again only when it is another one: what to take, where,
+-- and what comes after it.
+local function told(platform, place, way)
+    if place.told ~= way or place.toldFlying ~= way.flying then
+        place.told, place.toldFlying = way, way.flying
+        local lines = {}
+        for _, row in ipairs(addon.QuestTourWords.way(platform, way)) do
+            lines[#lines + 1] = (row.lead and row.lead .. " " or "") .. row.text
+        end
+        place.lines = lines
+    end
+    return place.lines
+end
+
 -- The window ----------------------------------------------------------------
 
 local function fraction(value)
@@ -199,6 +242,22 @@ function Pointer:place()
     card:SetPoint("CENTER", UIParent, "CENTER", x * UIParent:GetWidth(), y * UIParent:GetHeight())
 end
 
+--- The words of its tooltip: the place, how to get there, what to do there, what the
+--- mouse does.
+function Pointer.hint(place)
+    local rows = {}
+    if place.way then
+        for _, text in ipairs(place.lines or {}) do
+            rows[#rows + 1] = text
+        end
+    end
+    rows[#rows + 1] = place.detail
+    for _, action in ipairs(L.pointerActions) do
+        rows[#rows + 1] = action
+    end
+    return place.label or L.pointerTitle, rows
+end
+
 local function build(self)
     local card = CreateFrame("Button", nil, UIParent)
     card:SetFrameStrata("MEDIUM")
@@ -208,7 +267,6 @@ local function build(self)
     card:RegisterForDrag("LeftButton")
     addon.GuideWindow.ground(card, 0.9)
     addon.GuideWindow.addStep(card)
-    addon.GuideWindow.placeStep(card, 1, HEIGHT - 1, colors.success)
     card.arrow = card:CreateTexture(nil, "ARTWORK")
     card.arrow:SetTexture("Interface\\AddOns\\Viperium\\Pointer.tga")
     card.arrow:SetSize(ARROW, ARROW)
@@ -222,16 +280,19 @@ local function build(self)
     card.name:SetPoint("RIGHT", card.close, "LEFT", -4, 0)
     card.name:SetJustifyH("LEFT")
     card.name:SetWordWrap(false)
-    card.distance = Theme.text(card, "meta", colors.text)
-    card.distance:SetPoint("TOPLEFT", ARROW + 18, -27)
-    card.distance:SetPoint("RIGHT", -8, 0)
-    card.distance:SetJustifyH("LEFT")
-    card.distance:SetWordWrap(false)
-    Theme.hint(card, L.pointerTitle, L.pointerActions)
+    for key, color in pairs({ take = colors.successText, distance = colors.text }) do
+        local text = Theme.text(card, "meta", color)
+        text:SetJustifyH("LEFT")
+        text:SetWordWrap(false)
+        card[key] = text
+    end
+    Theme.hint(card, function()
+        return Pointer.hint(self.target or {})
+    end)
     card:SetScript("OnClick", function()
         local place = self.target
         if place and place.map then
-            addon.WorldMap.show(self.core.platform, place.map, place.x, place.y, place.label)
+            addon.WorldMap.show(self.core.platform, place.map, place.x, place.y, place.label, place.detail)
         end
     end)
     card:SetScript("OnDragStart", function()
@@ -269,6 +330,23 @@ local function build(self)
     return card
 end
 
+-- The place of the lines: one more when there is something to take.
+local function arrange(card, far)
+    if card.far == far then
+        return
+    end
+    card.far = far
+    local height = far and FAR_HEIGHT or HEIGHT
+    card:SetSize(far and FAR_WIDTH or WIDTH, height)
+    addon.GuideWindow.placeStep(card, 1, height - 1, colors.success)
+    card.take:SetShown(far)
+    for key, top in pairs({ take = -27, distance = far and -43 or -27 }) do
+        card[key]:ClearAllPoints()
+        card[key]:SetPoint("TOPLEFT", ARROW + 18, top)
+        card[key]:SetPoint("RIGHT", card, "RIGHT", -8, 0)
+    end
+end
+
 --- Turns the arrow and writes the distance; closes it on arrival.
 function Pointer:turn()
     local card, place = self.card, self.target
@@ -276,8 +354,15 @@ function Pointer:turn()
         return
     end
     local platform = self.core.platform
-    local turn, distance = Pointer.direction(place.world, Pointer.playerPoint(platform))
-    if distance and distance <= Pointer.arrival then
+    local way = self:trip(place)
+    local flying = way and way.flying
+    local goal = place.world
+    if way then
+        goal = not flying and place.station or nil
+    end
+    local turn, distance = Pointer.direction(goal, Pointer.playerPoint(platform))
+    arrange(card, way ~= nil)
+    if not way and distance and distance <= Pointer.arrival then
         addon.WorldMap.dropPin(platform)
         self:clear(true)
         return
@@ -291,8 +376,16 @@ function Pointer:turn()
             card.arrow:SetVertexColor(unpack(ahead and colors.success or colors.goldTitle))
         end
     end
+    local far = distance and L.pointerDistance:format(distance)
+    if way then
+        local lines = told(platform, place, way)
+        Theme.setText(card.take, lines[1])
+        Theme.setText(card.distance, flying and place.zone or addon.joined(far, lines[2]))
+        return
+    end
     -- On another continent, or where the client hides the position: the zone.
-    Theme.setText(card.distance, distance and L.pointerDistance:format(distance) or place.zone or "")
+    -- The distance first: what does not fit is in the tooltip.
+    Theme.setText(card.distance, addon.joined(far or place.zone, place.detail))
 end
 
 function Pointer:show(place)
@@ -306,19 +399,19 @@ function Pointer:show(place)
     self:turn()
 end
 
---- Shows the window with a place 120 yards to the north (Diagnostica › Prove).
-function Pointer:rehearse(label)
+--- Shows the window with a place 120 yards to the north (Diagnostica › Prove). With
+--- `way` the place is far, and to the north there is what to take.
+function Pointer:rehearse(label, way)
     local player = Pointer.playerPoint(self.core.platform)
     local north = player and player.north and player.north + 120
-    self:show({
-        label = label,
-        world = north and { north = north, west = player.west, continent = player.continent } or {},
-    })
+    local point = north and { north = north, west = player.west, continent = player.continent } or {}
+    self:show({ label = label, world = point, way = way, station = point })
 end
 
 --- Leads to a place (coordinates 0-100). `owner` marks who may move the
 --- arrow on by itself: the steps of Seguimi do, until another place is chosen.
-function Pointer:follow(map, x, y, label, owner)
+--- `detail` says what to do there.
+function Pointer:follow(map, x, y, label, owner, detail)
     local platform = self.core.platform
     self.request = (self.request or 0) + 1
     self.target, self.owner = nil, nil
@@ -330,7 +423,7 @@ function Pointer:follow(map, x, y, label, owner)
     end
     self.owner = owner
     local zone = addon.NameCatalog.zoneName(platform, map)
-    local place = { map = map, x = x, y = y, label = label or zone or L.title, zone = zone }
+    local place = { map = map, x = x, y = y, label = label or zone or L.title, zone = zone, detail = detail }
     if giveTomTom(self, place) then
         return "tomtom"
     end

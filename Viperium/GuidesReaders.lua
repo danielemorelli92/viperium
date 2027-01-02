@@ -90,7 +90,7 @@ function readers.profession(self, id)
                 and step.crafted
                 and addon.NameCatalog.itemName(core.platform, step.crafted)
             return {
-                title = display(skill.name),
+                title = display(addon.GameNames.profession(skill.name)),
                 subject = { file = Art.professionPicture(id) },
                 page = "rewardRecipeMaterials",
                 target = { id = id },
@@ -146,16 +146,19 @@ end
 
 -- What a dungeon asks for before going: quests to hand in, prequests, quests
 -- to take, then the run itself.
+-- The second value is the chapter of the page of the dungeon that has it.
 local function dungeonNext(plan)
     local function named(text, entry)
-        return text:format(display(entry.name))
+        return text:format(display(entry.name)), "quests"
     end
     if plan.deliver[1] then
         return named(L.guideDeliver, plan.deliver[1])
     end
     for _, group in ipairs(plan.groups) do
         for _, step in ipairs(group.steps) do
-            if step.now then
+            if step.now and step.needs then
+                return step.needs[1].title, "quests"
+            elseif step.now then
                 local text = step.stage == "ready" and L.guideDeliver
                     or step.stage and L.guideComplete
                     or L.guideTake
@@ -163,10 +166,15 @@ local function dungeonNext(plan)
             end
         end
     end
-    if plan.pickup[1] then
-        return named(L.guideTake, plan.pickup[1])
+    for _, entry in ipairs(plan.pickup) do
+        if not entry.needs then
+            return named(L.guideTake, entry)
+        end
     end
-    return #plan.inside > 0 and L.guideRunQuests or L.guideRun
+    if plan.pickup[1] then
+        return plan.pickup[1].needs[1].title, "quests"
+    end
+    return #plan.inside > 0 and L.guideRunQuests or L.guideRun, nil
 end
 
 function readers.dungeon(self, key)
@@ -182,22 +190,27 @@ function readers.dungeon(self, key)
     local faction = platform:read(platform.api.UnitFactionGroup, "player")
     local who = Plan.character(platform, members and members[core.character], context.level, faction)
     local plan = Plan.build(platform, key, who)
+    local step, chapter = dungeonNext(plan)
     return {
         title = display(Catalogue.name(platform, key)),
         subject = subject,
         page = "activities",
-        target = { dungeonKey = key },
+        target = { dungeonKey = key, chapter = chapter },
         done = plan.taken,
         total = plan.total,
         count = plan.total > 0 and L.guideQuests:format(plan.taken, plan.total) or nil,
-        next = dungeonNext(plan),
+        next = step,
         quests = plan.total,
     }
 end
 
--- The preparation for a raid of the guild, while it is in the calendar.
+-- The preparation for a raid of the guild, while it is in the calendar: a part
+-- of Percorso BIS, so only for who has it.
 function readers.raid(self, key)
     local core = self.core
+    if not addon.BisRoad.open(core) then
+        return nil
+    end
     local squads, at = addon.Squads.of(core), core.platform:serverTime()
     local planned
     for _, entry in ipairs(at and squads:upcoming(at) or {}) do
@@ -215,7 +228,7 @@ function readers.raid(self, key)
     return {
         title = display(addon.DungeonCatalogue.name(core.platform, key) or ""),
         subject = Art.dungeonSubject(key),
-        page = "goals",
+        page = "bisRoad",
         target = "gear",
         done = fit and fit.percent or 0,
         total = fit and 100 or 0,
@@ -239,6 +252,30 @@ function readers.item(self, id)
         subject = Steps.subject(self.core, id, guide.way),
         page = "upgrades",
         target = { guide = id },
+        done = guide.done,
+        total = guide.total,
+        finished = guide.finished,
+        next = guide.next and guide.next.title,
+    }
+end
+
+-- A specialization of a profession, or the special quest of one without.
+function readers.specialization(self, key)
+    local Specializations = addon.Specializations
+    local path = addon.SpecializationData.paths[key]
+    if not path or not addon.WorldGear.profession(self.core, path.profession) then
+        return nil
+    end
+    local guide = Specializations.read(self.core, key)
+    -- Another way was taken: nothing of this one is to do.
+    if guide.state == "closed" then
+        return nil
+    end
+    return {
+        title = guide.name,
+        subject = { file = Art.specializationPicture(key, path.profession) },
+        page = "rewardRecipeMaterials",
+        target = { id = path.profession, specialization = key },
         done = guide.done,
         total = guide.total,
         finished = guide.finished,

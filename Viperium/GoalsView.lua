@@ -1,33 +1,22 @@
 local _, addon = ...
 local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
 local colors, display = Theme.colors, addon.Widgets.display
-local Squads, Words = addon.Squads, addon.CalendarWords
+local Squads, Words, Page = addon.Squads, addon.CalendarWords, addon.RosterPage
+local says, Ready = L.roster, addon.RaidReady
 
--- Gilda › Obiettivi. La mia lista holds the pieces saved with "Lo voglio"
--- (WishListView) and Percorso the way to get the followed ones (WishRoadView).
--- Equipaggiamento is the own road to the best pieces with the raids, place by
--- place (GearRoadView). Raid e gilda is the next raid, who is missing from it
--- (GoalsSeats) and how far the equipment of its squad is from the best one
--- available before the raids: everybody sees the totals, member by member is
--- for the officers.
+-- Gilda › Raid di gilda: the rosters of the guild (RosterPage). Of the one open: its raid,
+-- the line of the player (GoalsWeek), who asks to come in (GoalsProposals), the evenings
+-- when most are there (GoalsEvenings) or, with a date, who can enter it (GoalsEntry), the
+-- names (GoalsRoster) and how far the equipment of its squad is from the best one before
+-- the raids. Everybody sees the totals, member by member is for the officers.
 local View = {}
 View.__index = View
 addon.GoalsView = View
 
 local heroHeight, rowHeight, lineHeight, memberHeight = 116, 54, 34, 30
-local gap, tabsHeight = 36, 32
+local gap = 36
 
-local function line(parent, style, color)
-    local text = Theme.text(parent, style, color)
-    text:SetWordWrap(false)
-    return text
-end
-
-local function title(parent, text)
-    local label = line(parent, "bar", colors.goldTitle)
-    label:SetText(text)
-    return label
-end
+local line, title = Theme.textLine, Theme.blockTitle
 
 -- A bar with one or two coloured shares.
 local function meter(parent, height)
@@ -56,8 +45,8 @@ local function meter(parent, height)
     return bar
 end
 
---- go = { guide(raid), equipment(), piece(id), enter(dungeon), event(key),
---- plan(raid), members() }.
+--- go = { guide(raid), event(key), plan(wanted), members(), member(guid) }; `wanted` is
+--- what CalendarView:plan takes.
 function View.new(core, frame, heading, go)
     local pane = CreateFrame("Frame", nil, frame)
     pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -Theme.sizes.gap)
@@ -71,33 +60,23 @@ function View.new(core, frame, heading, go)
         members = {},
     }, View)
     self.squads = Squads.of(core)
-    self.tabs = Theme.segmentedBar(pane, tabsHeight, function(tab)
-        self:open(tab)
-    end)
-    self.tabs:SetPoint("TOPLEFT")
-    local tabs = {}
-    for index, key in ipairs({ "list", "road", "gear", "guild" }) do
-        tabs[index] = { key, L.goalsTabs[key] }
-    end
-    self.tabs:set(tabs)
-    self.road = addon.GearRoadView.new(core, pane, self.tabs, go)
-    self:buildWishes()
     self:buildHero()
     self.scroll = Widgets.scrollFrame(pane)
-    self.scroll:ClearAllPoints()
-    self.scroll:SetPoint("TOPLEFT", 0, -tabsHeight - 14 - heroHeight - 14)
     self.scroll:SetPoint("BOTTOMRIGHT", -14, 0)
     local content = self.scroll.content
-    self.seats = addon.GoalsSeats.new(content)
+    self.tabs = addon.GoalsTabs.new(content, core, function(id)
+        self:choose(id)
+    end)
+    self:buildBar(content)
+    self:buildBlocks(content)
     self.squadTitle = title(content, L.goalsSquad)
     self.squadCounts = {}
-    for index, color in ipairs({ colors.goldTitle, colors.secondary }) do
+    for index, color in ipairs({ colors.successText, colors.goldTitle, colors.secondary }) do
         self.squadCounts[index] = line(content, "body", color)
     end
     self.squadBar = meter(content, 12)
     self.totalTitle = title(content, L.goalsTotal)
-    self.noSquad = Theme.text(content, "body", colors.secondary)
-    self.noSquad:SetWordWrap(true)
+    self.picker = addon.NamePicker.new(pane)
     self.shared = Theme.text(content, "meta", colors.muted)
     self.shared:SetWordWrap(true)
     self.shared:SetText(L.goalsShared)
@@ -115,73 +94,102 @@ function View.new(core, frame, heading, go)
         local now = core.platform:time() or 0
         if now >= (self.nextRead or 0) then
             self.nextRead = now + 0.1
-            if
-                self.squads:advance(self.tab == "guild" and self.team and self.team.guids or self.alone, now)
-            then
+            if self.squads:advance(self.guids, now) then
                 self:refresh()
             end
         end
     end)
-    self.alone = { core.character }
-    self:open(#core.wishes:followed() > 0 and "road" or "gear")
+    self.guids = { core.character }
     return self
 end
 
--- The two pages of the wished pieces, which know each other.
-function View:buildWishes()
-    local go = setmetatable({
-        list = function()
-            self:open("list")
+-- The blocks of the roster, each with what its clicks do.
+function View:buildBlocks(content)
+    local service = self.core.raidRoster
+    local function say(name)
+        return function(...)
+            self:told(service[name](service, ...))
+        end
+    end
+    local function onRoster(name)
+        return function()
+            self:told(self.shown.roster ~= nil and service[name](service, self.shown.roster.id))
+        end
+    end
+    self.week = addon.GoalsWeek.new(content, {
+        toggle = say("toggle"),
+        confirm = say("confirm"),
+        always = say("always"),
+        hours = say("hours"),
+        propose = onRoster("propose"),
+        leave = onRoster("leave"),
+    })
+    self.proposals = addon.GoalsProposals.new(content, {
+        decide = function(rows, inside)
+            self:told(Page.decide(self.core, self.shown.roster, rows, inside))
         end,
-        reread = function()
-            self:wishesChanged()
+        member = self.go.member,
+    })
+    self.evenings = addon.GoalsEvenings.new(content, {
+        choose = function(day)
+            self.day = day
+            self:refresh()
         end,
-    }, { __index = self.go })
-    self.wishPages = {
-        list = addon.WishListView.new(self.core, self.pane, self.tabs, go),
-        road = addon.WishRoadView.new(self.core, self.pane, self.tabs, go),
-    }
+        plan = function(evening)
+            self:plan(evening)
+        end,
+        back = function()
+            self.again = nil
+            self:refresh()
+        end,
+    })
+    for _, block in ipairs({ self.week, self.proposals }) do
+        function block.changed()
+            self:refresh()
+        end
+    end
+    self.entering = addon.GoalsEntry.new(content)
+    local change, new, guide = self:links()
+    self.roster = addon.GoalsRoster.new(content, {
+        edit = function()
+            Page.pick(self.core, self.picker, self.shown.roster, function(done)
+                self:told(done)
+            end)
+        end,
+        member = self.go.member,
+    }, { { says.change, change }, { says.new, new }, { L.goalsGuide, guide } })
 end
 
---- The list changed, here or from the game: read again at the next refresh.
-function View:wishesChanged()
-    self.wishesAt = nil
-    if self.pane:IsVisible() then
-        self:refresh()
+-- What the links of a roster do: change it, a new one, the guide of its raid.
+function View:links()
+    return function()
+        self:openForm(self.shown.roster)
+    end, function()
+        self:openForm(nil)
+    end, function()
+        self.go.guide(self.shown.raid)
     end
 end
 
--- Seconds before the road is read again, and before what is known of each piece
--- (artisans, standings, quests) is.
-local reread, renew = 3, 30
-
-function View:refreshWishes()
-    local core = self.core
-    local known, now = self.squads:fit(core.character), core.platform:time() or 0
-    local revision = core.wishes.revision
-    if known == self.wishKnown and revision == self.wishRevision and now < (self.wishesAt or 0) then
-        return
-    end
-    self.wishKnown, self.wishRevision, self.wishesAt = known, revision, now + reread
-    if now >= (self.wishFactsTil or 0) then
-        self.wishFacts, self.wishFactsTil = {}, now + renew
-    end
-    local cache = self.wishFacts
-    local function facts(id)
-        cache[id] = cache[id] or addon.WishRoad.facts(core, id)
-        return cache[id]
-    end
-    if self.tab == "list" then
-        self.wishPages.list:refresh(facts)
-    else
-        self.wishPages.road:refresh(known, cache, facts)
-    end
+-- The two buttons of a roster, over its picture or in the bar under the cards.
+function View:headButtons(parent)
+    return Theme.actionButton(parent, "primary", "", 130, function()
+        self:lead()
+    end, 30),
+        Theme.actionButton(parent, "secondary", "", 130, function()
+            if self.shown.date then
+                self.again, self.day = true, nil
+                self:refresh()
+            else
+                self:openForm(self.shown.roster)
+            end
+        end, 30)
 end
 
 function View:buildHero()
     local band = addon.PageParts.band(self.pane, self.core, heroHeight, 0.62)
-    band:SetPoint("TOPLEFT", 0, -tabsHeight - 14)
-    band:SetPoint("TOPRIGHT", 0, -tabsHeight - 14)
+    band:SetPoint("TOPLEFT", 0, 0)
+    band:SetPoint("TOPRIGHT", 0, 0)
     self.band = band
     local top = band.top
     self.kicker = line(top, "body", colors.mint)
@@ -190,44 +198,72 @@ function View:buildHero()
     self.name:SetPoint("TOPLEFT", 18, -36)
     self.when = line(top, "body", colors.railText)
     self.when:SetPoint("BOTTOMLEFT", 18, 15)
-    self.guide = Theme.actionButton(top, "secondary", L.goalsGuide, 170, function()
-        self.go.guide(self.raid)
-    end, 30)
-    self.main = Theme.actionButton(top, "primary", "", 130, function()
-        if self.entry then
-            self.go.event(self.entry.key)
-        else
-            self.go.plan(self.raid)
-        end
-    end, 30)
-    self.main:SetPoint("RIGHT", self.guide, "LEFT", -10, 0)
+    self.main, self.second = self:headButtons(top)
+    local change, new, guide = self:links()
+    self.change = Theme.link(top, says.change, change)
+    self.new = Theme.link(top, says.new, new)
+    self.guide = Theme.link(top, L.goalsGuide, guide)
+end
+
+-- With many rosters there is no large picture: the date and its buttons in a low bar.
+function View:buildBar(content)
+    local bar = CreateFrame("Frame", nil, content)
+    bar:SetHeight(48)
+    Theme.roundBox(bar, colors.surface, colors.divider)
+    bar.when = line(bar, "body", colors.text)
+    bar.when:SetPoint("LEFT", 14, 0)
+    bar.main, bar.second = self:headButtons(bar)
+    self.bar = bar
+end
+
+--- The gold button: the answer to the date, a date for a raid without a roster, or the
+--- first roster.
+function View:lead()
+    local shown = self.shown
+    if shown.date then
+        self.go.event(shown.date.key)
+    elseif shown.raid then
+        self.go.plan({ content = shown.raid })
+    else
+        self:openForm(nil)
+    end
+end
+
+function View:plan(evening)
+    local at = self.core.platform:serverTime()
+    if evening and at then
+        self.go.plan(Page.plan(self.shown.roster, evening, at))
+    end
+end
+
+function View:openForm(roster)
+    if not self.form then
+        self.form = addon.RosterForm.new(self.core, self.pane, {
+            close = function(id)
+                self.form.frame:Hide()
+                self.wanted = id
+                self:refresh()
+            end,
+            refused = Widgets.printLine,
+        })
+    end
+    self.form:show(roster, not roster and not self.shown.roster and self.shown.raid or nil)
+    self:refresh()
 end
 
 local function raidName(self, key)
     return display(addon.DungeonCatalogue.name(self.core.platform, key) or "")
 end
 
---- Shows one of the tabs: "list", "road", "gear" or "guild".
-function View:open(tab)
-    self.tab, self.roadAt, self.wishesAt = tab, nil, nil
-    for key, page in pairs(self.wishPages) do
-        page:SetShown(tab == key)
+--- Opens the page on a roster, by its id, or on a raid ("onyxiasLair"); without one it
+--- goes back to the first roster of the player.
+function View:choose(wanted)
+    self.wanted, self.day, self.again = wanted, nil, nil
+    if self.form then
+        self.form.frame:Hide()
     end
-    self.tabs:select(tab)
-    self.road:SetShown(tab == "gear")
-    self.band:SetShown(tab == "guild")
-    self.scroll:SetShown(tab == "guild")
-    self:refresh()
-end
-
---- Opens the page on a raid of the squad ("onyxiasLair"), or on the own road
---- ("gear", "road" or "list"). Without a target the tab stays, back on the next
---- raid.
-function View:choose(target)
-    local tab = L.goalsTabs[target] and target
-    self.wanted = not tab and target or nil
     self.scroll:SetVerticalScroll(0)
-    self:open(tab or target and "guild" or self.tab)
+    self:refresh()
 end
 
 local function slotName(slot)
@@ -251,14 +287,20 @@ function View:total(index)
 end
 
 function View:drawTeam(at)
-    local entry = self.entry
-    local team = entry and self.squads:team(entry, at)
+    local date = self.shown.date
+    local team = date and date.raid and self.squads:team(date, at) or nil
     self.team = team
     if team then
         self.squads:request(team)
     end
+    self.prepared = team and Ready.team(self.core, date, team)
+    Theme.setText(
+        self.shared,
+        self.prepared and L.raidPrepared.about .. " " .. L.goalsShared or L.goalsShared
+    )
     local texts = team
             and {
+                self.prepared and team.rows[1] and Ready.count(self.prepared) or "",
                 team.average and L.goalsAverage:format(team.average) or "",
                 L.goalsRead:format(team.read, #team.rows),
             }
@@ -277,8 +319,14 @@ function View:drawTeam(at)
     for index, row in ipairs(self.totals) do
         row:SetShown(index <= self.slotCount)
     end
-    self.seats:draw(team)
-    Theme.setText(self.noSquad, team and "" or self.officer and L.goalsNoSquadOfficer or L.goalsNoSquad)
+end
+
+-- After a click: the page again, or why nothing happened.
+function View:told(done)
+    if not done then
+        Widgets.printLine(L.roster.refused)
+    end
+    self:refresh()
 end
 
 function View:goal(index)
@@ -289,8 +337,7 @@ function View:goal(index)
     row = CreateFrame("Button", nil, self.scroll.content)
     row:SetHeight(rowHeight - 14)
     Theme.line(row, "BOTTOM", colors.divider)
-    local hover = Theme.rectangle(row, colors.hover, "HIGHLIGHT")
-    hover:SetAllPoints()
+    Theme.roundHover(row)
     row:SetScript("OnClick", function()
         if row.entry.open then
             row.entry.open()
@@ -306,24 +353,38 @@ function View:goal(index)
     return row
 end
 
-function View:drawOthers(upcoming, at)
-    local rows, dated = {}, {}
-    for _, entry in ipairs(upcoming) do
-        dated[entry.raid] = dated[entry.raid] or entry
+function View:drawOthers(at)
+    local shown, rows, dated, loose, listed = self.shown, {}, {}, {}, {}
+    for _, date in ipairs(shown.dates) do
+        if date.raid then
+            dated[date.raid] = dated[date.raid] or date
+            loose[date.raid] = loose[date.raid] or not date.roster and date or nil
+        end
+    end
+    for _, entry in ipairs(#shown.list > 1 and shown.list or {}) do
+        listed[entry.roster.content] = true
     end
     for _, key in ipairs(Squads.order) do
-        if key ~= self.raid then
+        local alone = key == shown.raid and not shown.roster
+        -- The raid of a roster that is here already has a row for the date that nobody
+        -- gave to a roster: it opens the event.
+        local here = key == shown.raid or listed[key]
+        local date = here and loose[key] or not here and dated[key] or nil
+        if not alone and (date or not here) then
             rows[#rows + 1] = {
                 name = raidName(self, key),
-                count = dated[key] and Words.sentence(Words.shortMoment(dated[key].event.start, at))
-                    or L.goalsNoDate,
+                count = date and Words.sentence(Words.shortMoment(date.event.start, at)) or L.goalsNoDate,
                 open = function()
-                    self:choose(key)
+                    if here then
+                        self.go.event(date.key)
+                    else
+                        self:choose(key)
+                    end
                 end,
             }
         end
     end
-    for _, goal in ipairs(self.squads:others(self.entry and self.entry.event.capacity)) do
+    for _, goal in ipairs(self.squads:others(shown.date and shown.date.event.capacity)) do
         if goal.key == "level" then
             rows[#rows + 1] = {
                 name = L.goalsLevel:format(goal.total, Squads.level),
@@ -333,12 +394,9 @@ function View:drawOthers(upcoming, at)
             }
         else
             rows[#rows + 1] = {
-                name = L.goalsCraft:format(display(goal.name)),
+                name = L.goalsCraft:format(display(addon.GameNames.profession(goal.name))),
                 share = goal.count / goal.total,
-                count = L.goalsCraftCount:format(
-                    display(goal.member.name or goal.member.target or L.none),
-                    goal.count
-                ),
+                count = L.goalsCraftCount:format(Widgets.memberName(goal.member), goal.count),
                 open = self.go.members,
             }
         end
@@ -388,9 +446,16 @@ function View:drawMembers()
                     names[#names + 1] = name
                 end
             end
-            text = #names > 0 and L.goalsImproves:format(table.concat(names, ", ")) or L.goalsMemberDone
+            text = #names > 0 and L.goalsImproves:format(table.concat(names, ", "))
+                or fit.percent < 100 and L.goalsMemberNear
+                or L.goalsMemberDone
         end
-        Theme.setText(row.name, display(entry.member.name or entry.member.target or L.none))
+        if self.prepared then
+            local found = self.prepared.byGuid[entry.guid]
+            -- Of who has told nothing the sentence says why.
+            text = (fit or found.lacks[1]) and addon.joined(Ready.line(found), fit and text) or text
+        end
+        Theme.setText(row.name, Widgets.memberName(entry.member))
         row.name:SetTextColor(unpack(Theme.classColor(entry.member.classID)))
         Theme.setText(row.role, L.calendarRoles[entry.role] or "")
         Theme.setText(row.percent, fit and L.goalsShare:format(fit.percent) or "–")
@@ -401,123 +466,262 @@ function View:drawMembers()
     end
 end
 
-function View:arrange()
-    local width = self.scroll:GetWidth() or 0
-    if width <= 0 or not self.raid then
-        return
+-- The squad: how many come and how ready they are on the average.
+local function arrangeSquad(self, put, y, width)
+    put(self.squadTitle, 0, y)
+    local sizes, room = {}, width - math.ceil(Theme.textWidth(self.squadTitle, 8)) - 12
+    for index, text in ipairs(self.squadCounts) do
+        local size = (text:GetText() or "") ~= "" and math.ceil(Theme.textWidth(text, 7)) + 2 or 0
+        -- In a narrow window the last ones give way.
+        size = size <= room and size or 0
+        sizes[index], room = size, room - size - 18
+        text:SetShown(size > 0)
     end
-    self.scroll.content:SetWidth(width)
-    local content, y = self.scroll.content, 0
-    local function put(region, x, at, size)
-        region:ClearAllPoints()
-        region:SetPoint("TOPLEFT", content, "TOPLEFT", x, -at)
-        if size then
-            region:SetWidth(size)
-        end
-        region:Show()
+    local x = 0
+    for index = #self.squadCounts, 1, -1 do
+        local text, size = self.squadCounts[index], sizes[index]
+        text:ClearAllPoints()
+        text:SetPoint("TOPRIGHT", self.scroll.content, "TOPLEFT", width - x, -y - 3)
+        x = x + size + (size > 0 and 18 or 0)
     end
-    -- In a narrow window the buttons leave the line of the date.
-    self.guide:ClearAllPoints()
-    self.guide:SetPoint(width >= 760 and "BOTTOMRIGHT" or "TOPRIGHT", -16, width >= 760 and 14 or -14)
-    self.when:SetPoint(
-        "RIGHT",
-        width >= 760 and self.main or self.band.top,
-        width >= 760 and "LEFT" or "RIGHT",
-        -14,
-        0
-    )
-    local team = self.team
-    for _, region in ipairs({ self.squadTitle, self.squadBar, self.shared }) do
-        region:SetShown(team ~= nil)
-    end
-    if team then
-        put(self.seats.frame, 0, y)
-        y = y + self.seats:arrange(width) + 22
-        put(self.squadTitle, 0, y)
-        local x = 0
-        for index = #self.squadCounts, 1, -1 do
-            local text = self.squadCounts[index]
-            local size = (text:GetText() or "") ~= "" and math.ceil(Theme.textWidth(text, 7)) + 2 or 0
-            text:ClearAllPoints()
-            text:SetPoint("TOPRIGHT", content, "TOPLEFT", width - x, -y - 3)
-            x = x + size + (size > 0 and 18 or 0)
-        end
-        put(self.squadBar, 0, y + 30)
-        self.squadBar:set(width, { 0, (team.average or 0) / 100 })
-        y = y + 60
-    end
-    -- Two columns side by side, or one under the other in a narrow window.
-    if team then
-        local wide = width >= 760 and self.slotCount > 0
-        local left = wide and math.floor((width - gap) * 0.6) or width
-        local bottom = y
-        self.totalTitle:SetShown(self.slotCount > 0)
-        if self.slotCount > 0 then
-            put(self.totalTitle, 0, y)
-            bottom = y + 30
-        end
-        for index = 1, self.slotCount do
-            local row = self.totals[index]
-            put(row, 0, bottom, left)
-            local name = math.min(210, math.floor(left * 0.46))
-            row.name:SetWidth(name)
-            row.count:SetWidth(110)
-            row.bar:ClearAllPoints()
-            row.bar:SetPoint("LEFT", name + 8, 0)
-            row.bar:set(math.max(20, left - name - 134), { 0, row.entry.count / row.entry.total })
-            bottom = bottom + lineHeight
-        end
-        local x, right = wide and left + gap or 0, wide and width - gap - left or width
-        local side = wide and y + 4 or bottom + 8
-        put(self.shared, x, side, right)
-        side = side + math.ceil(self.shared:GetStringHeight() or 28) + 6
-        self.noSquad:Hide()
-        y = math.max(bottom, side) + 20
+    put(self.squadBar, 0, y + 30)
+    self.squadBar:set(width, { 0, (self.team.average or 0) / 100 })
+    return y + 60
+end
+
+-- What the squad misses for each slot and what it shares: two columns side by
+-- side, or one under the other in a narrow window.
+local function arrangeSlots(self, put, y, width)
+    local wide = width >= 760 and self.slotCount > 0
+    local left = wide and math.floor((width - gap) * 0.6) or width
+    local bottom = y
+    if self.slotCount > 0 then
+        put(self.totalTitle, 0, y)
+        bottom = y + 30
     else
         self.totalTitle:Hide()
-        put(self.noSquad, 0, y + 2, width)
-        y = y + math.ceil(self.noSquad:GetStringHeight() or 40) + 26
     end
-    if self.memberCount > 0 then
-        put(self.detailTitle, 0, y)
-        self.detailHint:ClearAllPoints()
-        self.detailHint:SetPoint("LEFT", self.detailTitle, "RIGHT", 12, -1)
-        self.detailHint:Show()
-        y = y + 28
-        for index = 1, self.memberCount do
-            local row = self.members[index]
-            put(row, 0, y, width)
-            row.name:SetWidth(170)
-            row.role:SetPoint("LEFT", 184, 0)
-            row.role:SetWidth(90)
-            row.percent:SetPoint("LEFT", 278, 0)
-            row.percent:SetWidth(48)
-            row.missing:SetPoint("LEFT", 344, 0)
-            row.missing:SetWidth(math.max(40, width - 348))
-            y = y + memberHeight
-        end
-        y = y + 20
-    else
+    local name = math.min(210, math.floor(left * 0.46))
+    for index = 1, self.slotCount do
+        local row = self.totals[index]
+        put(row, 0, bottom, left)
+        row.name:SetWidth(name)
+        row.count:SetWidth(110)
+        row.bar:ClearAllPoints()
+        row.bar:SetPoint("LEFT", name + 8, 0)
+        row.bar:set(math.max(20, left - name - 134), { 0, row.entry.count / row.entry.total })
+        bottom = bottom + lineHeight
+    end
+    local side = wide and y + 4 or bottom + 8
+    put(self.shared, wide and left + gap or 0, side, wide and width - gap - left or width)
+    side = side + math.ceil(self.shared:GetStringHeight() or 28) + 6
+    return math.max(bottom, side) + 20
+end
+
+-- Who misses what, for who leads.
+local function arrangeMembers(self, put, y, width)
+    if self.memberCount == 0 then
         self.detailTitle:Hide()
         self.detailHint:Hide()
+        return y
     end
+    put(self.detailTitle, 0, y)
+    self.detailHint:ClearAllPoints()
+    self.detailHint:SetPoint("LEFT", self.detailTitle, "RIGHT", 12, -1)
+    self.detailHint:Show()
+    y = y + 28
+    for index = 1, self.memberCount do
+        local row = self.members[index]
+        put(row, 0, y, width)
+        row.name:SetWidth(170)
+        row.role:SetPoint("LEFT", 184, 0)
+        row.role:SetWidth(90)
+        row.percent:SetPoint("LEFT", 278, 0)
+        row.percent:SetWidth(48)
+        row.missing:SetPoint("LEFT", 344, 0)
+        row.missing:SetWidth(math.max(40, width - 348))
+        y = y + memberHeight
+    end
+    return y + 20
+end
+
+-- The other goals of the guild.
+local function arrangeGoals(self, put, y, width)
     put(self.otherTitle, 0, y)
     y = y + 28
+    local name, count = math.floor(width * 0.42), math.floor(width * 0.25)
     for index = 1, self.goalCount do
         local row = self.goals[index]
+        local share = row.entry.share
         put(row, 0, y, width)
-        local name, count = math.floor(width * 0.42), math.floor(width * 0.25)
         row.name:SetWidth(name)
-        row.count:SetWidth(row.entry.share and count or width - name - 16)
-        row.bar:SetShown(row.entry.share ~= nil)
-        if row.entry.share then
+        row.count:SetWidth(share and count or width - name - 16)
+        row.bar:SetShown(share ~= nil)
+        if share then
             row.bar:ClearAllPoints()
             row.bar:SetPoint("LEFT", name + 16, 0)
-            row.bar:set(math.max(20, width - name - count - 40), { 0, row.entry.share })
+            row.bar:set(math.max(20, width - name - count - 40), { 0, share })
         end
         y = y + rowHeight - 14
     end
+    return y
+end
+
+-- The buttons at the right end of the picture or of the bar; where they begin.
+local function arrangeHead(head, room, words, brief, lift)
+    local edge = -14
+    for _, button in ipairs({ head.second, head.main }) do
+        if button:IsShown() then
+            button:ClearAllPoints()
+            button:SetPoint(lift and "BOTTOMRIGHT" or "RIGHT", edge, lift or 0)
+            edge = edge - button:GetWidth() - 10
+        end
+    end
+    head.when:SetPoint("RIGHT", edge - 4, 0)
+    Theme.setText(head.when, words)
+    if brief and Theme.textWidth(head.when, 7) > room + edge - 24 then
+        -- Who leads gives way to the date.
+        Theme.setText(head.when, brief)
+    end
+end
+
+-- The links over the picture, from the right.
+function View:arrangeLinks()
+    local edge = -16
+    for _, link in ipairs({ self.new, self.change, self.guide }) do
+        if link:IsShown() then
+            link:ClearAllPoints()
+            link:SetPoint("TOPRIGHT", edge, -9)
+            edge = edge - link:GetWidth() - 18
+        end
+    end
+    self.name:SetPoint("RIGHT", -18, 0)
+end
+
+function View:arrange()
+    local shown = self.shown
+    if not shown then
+        return
+    end
+    self.scroll:SetPoint("TOPLEFT", 0, self.band:IsShown() and -heroHeight - 14 or 0)
+    local width, place = Widgets.layScroll(self.scroll)
+    if not width then
+        return
+    end
+    local function put(region, ...)
+        place(region, ...)
+        region:Show()
+    end
+    arrangeHead(self, width, self.words, self.brief, 14)
+    self:arrangeLinks()
+    local y = self.tabs:arrange(width)
+    if y > 0 then
+        place(self.tabs.frame, 0, 0)
+        y = y + 14
+    end
+    if self.bar:IsShown() then
+        place(self.bar, 0, y, width)
+        arrangeHead(self.bar, width, self.words, self.brief)
+        y = y + 48 + 10
+    end
+    place(self.week.frame, 0, y)
+    y = y + self.week:arrange(width) + 10
+    place(self.proposals.frame, 0, y)
+    local proposals = self.proposals:arrange(width)
+    y = y + proposals + (proposals > 0 and 10 or 0) + 10
+    place(self.evenings.frame, 0, y)
+    local evenings = self.evenings:arrange(width)
+    y = y + evenings + (evenings > 0 and 22 or 0)
+    if self.entering.found then
+        place(self.entering.frame, 0, y)
+        y = y + self.entering:arrange(width) + 22
+    end
+    place(self.roster.frame, 0, y)
+    local names = self.roster:arrange(width)
+    y = y + names + (names > 0 and 26 or 0)
+    if self.team then
+        y = arrangeSlots(self, put, arrangeSquad(self, put, y, width), width)
+    else
+        for _, region in ipairs({ self.squadTitle, self.squadBar, self.shared, self.totalTitle }) do
+            region:Hide()
+        end
+    end
+    y = arrangeGoals(self, put, arrangeMembers(self, put, y, width), width)
     Widgets.fitScroll(self.scroll, y + 8)
+end
+
+-- Under the name: the date and who leads, or what there is to do without a roster.
+local function headWords(self, shown)
+    local core, date, roster = self.core, shown.date, shown.roster
+    local about = roster and Page.about(core, roster) or nil
+    if date and not roster then
+        local owner = core.roster.members[date.event.owner]
+        return L.goalsWhen:format(
+            Words.sentence(Words.moment(date.event.start)),
+            date.event.capacity,
+            Widgets.memberName(owner)
+        )
+    elseif date then
+        local when = Words.sentence(Words.moment(date.event.start))
+        return addon.joined(when, about), when
+    elseif roster then
+        return about
+    elseif shown.raid then
+        return L.goalsNoDate
+    elseif not shown.edits then
+        return says.noneMember
+    end
+    local former = 0
+    for _ in pairs(core.raidRoster:formerMembers()) do
+        former = former + 1
+    end
+    return former > 0 and says.noneFormer:format(former) or says.noneOfficer
+end
+
+function View:drawHead()
+    local shown, core = self.shown, self.core
+    local date, roster, edits = shown.date, shown.roster, shown.edits
+    local many = #shown.list > 1 and roster ~= nil
+    self.band:SetShown(not many)
+    self.bar:SetShown(many)
+    self.words, self.brief = headWords(self, shown)
+    local lead, second
+    if date then
+        local answer = date.record.responses[core.character]
+        lead = answer and answer.status ~= "N" and L.goalsEvent or L.calendarReply
+        second = edits and roster and not self.again and says.again or nil
+    elseif not roster and edits then
+        lead = shown.raid and L.goalsPlan or says.new
+    elseif edits and not many then
+        second = says.change
+    end
+    for _, head in ipairs({ self, self.bar }) do
+        for _, button in ipairs({ { head.main, lead }, { head.second, second } }) do
+            button[1]:SetShown(button[2] ~= nil)
+            Theme.setText(button[1], button[2] or "")
+            button[1]:SetWidth(math.ceil(Theme.textWidth(button[1].label, 7)) + 30)
+        end
+    end
+    self.guide:SetShown(shown.raid ~= nil)
+    self.new:SetShown(edits and (roster ~= nil or shown.raid ~= nil))
+    self.change:SetShown(edits and roster ~= nil and date ~= nil)
+    for index, link in ipairs(self.roster.links) do
+        link:SetShown(many and (index == 3 and shown.raid ~= nil or index < 3 and edits))
+    end
+    if many then
+        return
+    end
+    local picture = roster and roster.id or shown.raid or "none"
+    if self.pictured ~= picture then
+        self.pictured = picture
+        local content = roster and roster.content or shown.raid or "barrowDeeps"
+        self.band.art:set(addon.GoalsTabs.subject({ content = content }))
+    end
+    Theme.setText(self.kicker, date and L.goalsKicker or roster and says.kicker or L.goalsKickerNone)
+    Theme.setText(
+        self.name,
+        roster and display(roster.name) or shown.raid and raidName(self, shown.raid) or says.none
+    )
 end
 
 function View:refresh()
@@ -526,54 +730,27 @@ function View:refresh()
     if not at then
         return
     end
-    if self.tab == "list" or self.tab == "road" then
-        self:refreshWishes()
+    local editing = self.form ~= nil and self.form.frame:IsShown()
+    self.scroll:SetShown(not editing)
+    if editing then
+        self.band:Hide()
         return
     end
-    if self.tab == "gear" then
-        local known, now = self.squads:fit(core.character), core.platform:time() or 0
-        if known ~= self.roadKnown or now >= (self.roadAt or 0) then
-            self.roadKnown, self.roadAt = known, now + 3
-            self.road:refresh(known)
-        end
-        return
-    end
-    local upcoming = self.squads:upcoming(at)
     self.officer = core.policy:displayModerates() and true or false
-    self.raid = self.wanted or upcoming[1] and upcoming[1].raid or Squads.order[1]
-    self.entry = nil
-    for _, entry in ipairs(upcoming) do
-        if entry.raid == self.raid then
-            self.entry = entry
-            break
-        end
-    end
-    local entry = self.entry
-    if self.shown ~= self.raid then
-        self.shown = self.raid
-        self.band.art:set(addon.Art.dungeonSubject(self.raid))
-    end
-    Theme.setText(self.kicker, entry and L.goalsKicker or L.goalsKickerNone)
-    Theme.setText(self.name, raidName(self, self.raid))
-    if entry then
-        local owner = core.roster.members[entry.event.owner]
-        Theme.setText(
-            self.when,
-            L.goalsWhen:format(
-                Words.sentence(Words.moment(entry.event.start)),
-                entry.event.capacity,
-                display(owner and (owner.name or owner.target) or L.none)
-            )
-        )
-        local answer = entry.record.responses[core.character]
-        Theme.setText(self.main, answer and answer.status ~= "N" and L.goalsEvent or L.calendarReply)
-    else
-        Theme.setText(self.when, L.goalsNoDate)
-        Theme.setText(self.main, L.goalsPlan)
-    end
-    self.main:SetShown(entry ~= nil or core.calendar:canCreate("raid", core.character, true))
+    local shown = Page.read(core, at, { wanted = self.wanted, day = self.day, again = self.again })
+    self.shown = shown
+    shown.missing = shown.standing ~= "out" and Page.lacks(core, shown.roster, shown.own) or nil
     self:drawTeam(at)
+    self.guids = Page.guids(core, shown, self.team)
+    Page.request(core, shown)
+    self:drawHead()
+    self.tabs:draw(shown, at)
+    self.week:draw(shown, not self.main:IsShown() and not (shown.edits and shown.evening))
+    self.proposals:draw(core, shown)
+    self.evenings:draw(shown)
+    self.entering:draw(shown.found)
+    self.roster:draw(shown)
     self:drawMembers()
-    self:drawOthers(upcoming, at)
+    self:drawOthers(at)
     self:arrange()
 end

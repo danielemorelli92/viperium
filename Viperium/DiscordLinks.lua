@@ -3,7 +3,8 @@ local Wire, Links, Service = addon.RecordWire, addon.GuildLinks, addon.Discord
 local Codec = Service.codec
 
 -- The invites to the guild's Discord ("D") and Telegram ("T"): the default ones
--- of GuildLinks until the administrator saves another.
+-- of GuildLinks until the administrator saves another. And what can be reserved
+-- in a raid ("R"), which travels the same way.
 
 local function savedLink(data, channel)
     local row = data and type(data.links) == "table" and data.links[channel]
@@ -33,32 +34,57 @@ function Service:savedLinks()
     return result
 end
 
---- Saves an invite for the whole guild; an empty text removes it.
-function Service:setLink(channel, text)
-    local core = self.core
-    local at = core.platform:serverTime()
-    if not self.transport or not at or not core:transportReady() then
-        return "unavailable"
-    elseif not core.policy:manage() then
-        return "guildLinkDenied"
-    end
-    local empty = addon.trim(text or "") == ""
-    local code = empty and "" or Links.parse(channel, text)
-    if not code then
-        return "guildLinkInvalid"
-    end
+-- Saves what the administrator says about `channel` and tells the guild.
+local function save(self, channel, code)
     local previous = savedLink(self:data(), channel)
     local row = {
         kind = "K",
         channel = channel,
         code = code,
-        at = math.max(at, previous and previous.at + 1 or 0),
+        at = math.max(self.core.platform:serverTime(), previous and previous.at + 1 or 0),
     }
-    if not self:acceptSnapshot(row, core.character) then
-        return "unavailable"
+    if not self:acceptSnapshot(row, self.core.character) then
+        return false
     end
     self.transport:enqueue(self:linkPackets(channel), nil, "link" .. channel)
+    return true
+end
+
+-- Why the player cannot save it, nil when it is possible.
+local function problem(self)
+    local core = self.core
+    if not self.transport or not core.platform:serverTime() or not core:transportReady() then
+        return "unavailable"
+    elseif not core.policy:manage() then
+        return "guildLinkDenied"
+    end
+end
+
+--- Saves an invite for the whole guild; an empty text removes it.
+function Service:setLink(channel, text)
+    local denied = problem(self)
+    if denied then
+        return denied
+    end
+    local empty = addon.trim(text or "") == ""
+    local code = empty and "" or Links.parse(channel, text)
+    if not code then
+        return "guildLinkInvalid"
+    elseif not save(self, channel, code) then
+        return "unavailable"
+    end
     return empty and "guildLinkRemoved" or "guildLinkSaved"
+end
+
+--- Whether every piece of a raid can be reserved, also mounts and collections.
+function Service:allLoot()
+    local row = savedLink(self:data(), "R")
+    return row ~= nil and row.code == "all"
+end
+
+--- Chooses it for the whole guild.
+function Service:setAllLoot(all)
+    return problem(self) or (save(self, "R", all and "all" or "own") and "adminAllLootSaved" or "unavailable")
 end
 
 function Service:linkPackets(channel)
@@ -72,7 +98,7 @@ function Service:shareLinks(recipient)
     if not self.core.policy:manage() then
         return
     end
-    for _, channel in ipairs(Links.order) do
+    for _, channel in ipairs(Links.shared) do
         local packets = self:linkPackets(channel)
         if packets then
             self.transport:enqueue(packets, recipient, not recipient and "link" .. channel or nil)

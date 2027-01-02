@@ -9,8 +9,19 @@ local Service, copy = addon.Tournaments, addon.copy
 Service.settleDelay = 25
 
 function Service:start(now)
-    if next(self:data() or {}) then
-        self.probe, self.settleAt = now + self.core.platform.jitter(), now + Service.settleDelay
+    -- Also without tournaments: who was away at the first one has all to receive.
+    self.probe, self.settleAt = now + self.core.platform.jitter(), now + Service.settleDelay
+end
+
+-- When another manager changes the tournament in the same moment and that change wins, it
+-- names a stage that this client has already written over, and nobody else may have it: the
+-- stage goes out again in its place.
+function Service:rewrite(record)
+    for id, revision in pairs(copy(record.header.stages)) do
+        local stage = record.stages[id]
+        if stage and stage.revision > revision then
+            self:change(record, copy(stage))
+        end
     end
 end
 
@@ -26,9 +37,14 @@ function Service:maintain(at, now)
     for _, record in pairs(self:data() or {}) do
         local header = record.header
         if header.owner == me and not header.closed and self:canEdit(record) then
-            if record.editor and not select(2, Model.stages(record, header.first, header.finish)) then
+            self:rewrite(record)
+            local complete = select(2, Model.stages(record, header.first, header.finish))
+            -- Also when this client has changed the tournament since: what somebody else
+            -- changed in the same moment may not be here yet.
+            if not complete then
                 self:request(record, now)
-            else
+            end
+            if complete or not record.editor then
                 self:settle(record, at)
             end
         end
@@ -55,11 +71,13 @@ end
 -- asks for the results that are missing.
 function Service:settle(record, at)
     local linked, orphans = {}, {}
-    for id in pairs(record.header.stages) do
+    for id, revision in pairs(record.header.stages) do
         local stage = record.stages[id]
-        if stage and self:orphan(stage) then
+        -- One whose last change is not here yet would be written over.
+        local held = stage and stage.revision >= revision
+        if held and self:orphan(stage) then
             orphans[#orphans + 1] = id
-        elseif stage and stage.source and not stage.confirmed then
+        elseif held and stage.source and not stage.confirmed then
             linked[#linked + 1] = stage
         end
     end
@@ -194,23 +212,49 @@ function Service:discover(now)
     end
 end
 
+-- Who may have what is missing of a tournament: the last to change it, the organizer, then
+-- the other managers online. With every stage here, only the first has something to confirm.
+function Service:holders(record, now)
+    local core, header = self.core, record.header
+    local rows, seen, others = {}, { [core.character] = true }, {}
+    local function add(guid)
+        local member = core.roster.members[guid]
+        if not seen[guid] and member and member.presence ~= "memberStatusOffline" then
+            seen[guid], rows[#rows + 1] = true, guid
+        end
+    end
+    add(record.editor or header.owner)
+    if rows[1] and select(2, Model.stages(record, header.first, header.finish)) then
+        return rows
+    end
+    add(header.owner)
+    for guid, expires in pairs(core.sync.peers) do
+        if expires > now and self:manages(guid) then
+            others[#others + 1] = guid
+        end
+    end
+    table.sort(others)
+    for _, guid in ipairs(others) do
+        add(guid)
+    end
+    return rows
+end
+
+-- Who is asked may miss the same stage, also after having changed another one: they are
+-- asked in turn, with a longer pause after every round that brought nothing (`accept`).
 function Service:request(record, now)
-    local header = record.header
-    local key, me = Model.key(header), self.core.character
+    local key = Model.key(record.header)
     self.requests = self.requests or {}
-    if not now or now < (self.requests[key] or 0) then
+    local asked = self.requests[key] or { at = 0, turn = 0 }
+    if not now or now < asked.at then
         return
     end
-    -- The last to change it, then the organizer.
-    for _, guid in ipairs({ record.editor or header.owner, header.owner }) do
-        local member = self.core.roster.members[guid]
-        if guid ~= me and member and member.presence ~= "memberStatusOffline" then
-            if self.competitions.transport:enqueue({ "K|" .. key }, guid) then
-                self.requests[key] = now + 30
-                return true
-            end
-            return
-        end
+    local holders = self:holders(record, now)
+    local guid = holders[asked.turn % math.max(#holders, 1) + 1]
+    if guid and self.competitions.transport:enqueue({ "K|" .. key }, guid) then
+        local round = math.floor(asked.turn / #holders)
+        self.requests[key] = { at = now + math.min(30 * 2 ^ round, 600), turn = asked.turn + 1 }
+        return true
     end
 end
 

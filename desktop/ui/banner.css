@@ -1,0 +1,18 @@
+/* The notice over the game, in the colors of style.css: one line that hangs from
+   the upper edge, so low that it covers little of the game. */
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; }
+/* Not on the body: its background would fill the corners too. */
+main {
+  display: flex; align-items: center; gap: 7px; box-sizing: border-box; height: 100%; padding-left: 9px; overflow: hidden;
+  border: 1px solid rgb(156 127 72 / .6); border-top: 0; border-radius: 0 0 6px 6px; background: rgb(20 27 24 / .88);
+  color: #f4eedc; font: 12.5px/1 "Segoe UI", system-ui, sans-serif; animation: come .4s ease-out;
+}
+img { width: 15px; height: 15px; }
+p { margin: 0; white-space: nowrap; }
+strong { font-weight: 600; color: #e6c98a; }
+code { font: 12.5px Consolas, monospace; color: #f7e3b5; }
+/* The square that `banner.rs` watches: 30 wide, as high as the notice. */
+b { align-self: stretch; display: grid; place-items: center; width: 30px; margin-left: auto; font-size: 16px; font-weight: 400; color: #b3bfb0; }
+.close b { background: #2b5642; color: #fff8e6; }
+@keyframes come { from { opacity: 0; } }

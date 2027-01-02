@@ -12,7 +12,9 @@ from __future__ import annotations
 
 import argparse
 import base64
+import functools
 import html
+import io
 import json
 import math
 import os
@@ -23,10 +25,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS = (
-    "InterfaceIcons", "SectionIcons", "Emblem", "MinimapIcon", "Disc", "Scales", "GuideTokens", "GuideFloor", "MapBlackmaw",
-    "BannerProgression", "BannerCrafting", "BannerTreasury",
-) + tuple(sorted(path.stem for pattern in ("Cover*.tga", "Rep*.tga", "Prof*.tga", "Event*.tga", "GuildFire.tga", "Pointer.tga")
-                for path in (ROOT / "Viperium").glob(pattern)))
+    "InterfaceIcons", "SectionIcons", "Emblem", "MinimapIcon", "Disc", "Scales", "GuideTokens", "GuideFloor",
+    "Pointer", "LootSigns", "LootRing",
+    "CornerFill", "CornerLine", "CornerFillLeft", "CornerFillRight", "CornerFillSmall", "CornerFillTop", "CornerGlow", "CornerLineSmall",
+    "CornerFrame", "CornerWindow",
+) + tuple(sorted(path.stem for path in (ROOT / "Viperium").glob("*.blp")))
 # Friz Quadrata (body) and Morpheus (titles) are client fonts; DejaVu Serif
 # keeps the width of the first, small capitals suggest the second. Every
 # line is then stretched to the width the preview client measured.
@@ -35,6 +38,9 @@ FONTS = {
     "serif": "'DejaVu Serif', 'Liberation Serif', serif",
 }
 
+
+# The signs of the quests are in the client only.
+QUEST_SIGNS = {"availablequesticon": "!", "activequesticon": "?"}
 
 def css_color(color, alpha=1.0, vertex=None):
     if not color:
@@ -54,8 +60,8 @@ def convert_assets(out: Path) -> dict[str, str]:
     except ImportError:  # Placeholders are drawn instead.
         return found
     for name in ASSETS:
-        source = ROOT / "Viperium" / (name + ".tga")
-        if not source.exists():
+        source = next((path for path in (ROOT / "Viperium" / f"{name}.{kind}" for kind in ("tga", "blp")) if path.exists()), None)
+        if not source:
             continue
         png = target / (name + ".png")
         if not png.exists() or png.stat().st_mtime < source.stat().st_mtime:
@@ -63,6 +69,22 @@ def convert_assets(out: Path) -> dict[str, str]:
         # Inline: Chromium refuses CSS masks from file:// URLs.
         found[name.lower()] = "data:image/png;base64," + base64.b64encode(png.read_bytes()).decode("ascii")
     return found
+
+
+@functools.lru_cache(maxsize=None)
+def tint(asset, color):
+    """The picture multiplied by a color, as the client draws it."""
+    from PIL import Image, ImageChops
+
+    image = Image.open(io.BytesIO(base64.b64decode(asset.split(",", 1)[1]))).convert("RGBA")
+    layer = Image.new("RGBA", image.size, tuple(round(part * 255) for part in color) + (255,))
+    buffer = io.BytesIO()
+    ImageChops.multiply(image, layer).save(buffer, "PNG")
+    return "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
+
+
+def tinted(asset, vertex):
+    return tint(asset, tuple(vertex[:3])) if vertex and vertex[:3] != [1, 1, 1] else asset
 
 
 def clip_style(region):
@@ -102,6 +124,11 @@ def texture_html(region, assets):
     alpha = region.get("alpha", 1)
     vertex = region.get("vertexColor")
     style = box + clip_style(region)
+    if region.get("round"):
+        style += "clip-path:circle(50%);"
+    if region.get("rotation"):
+        # Counterclockwise in the client.
+        style += "rotate:%.4frad;" % -region["rotation"]
     builtin = region.get("builtin")
     inner = ""
     if region.get("line"):
@@ -151,7 +178,30 @@ def texture_html(region, assets):
         texture = region["texture"]
         key = texture.replace("\\", "/").rsplit("/", 1)[-1].split(".")[0].lower()
         asset = assets.get(key) if "viperium" in texture.lower() else None
-        if asset:
+        if key == "white8x8":
+            style += "background:%s;" % css_color([1, 1, 1, 1], alpha, vertex)
+        elif key in QUEST_SIGNS:
+            style += "color:%s;font:bold %dpx serif;text-align:center;line-height:%dpx;text-shadow:1px 1px 1px #000;" % (
+                "#9a9a9a" if region.get("desaturated") else "#ffd100",
+                region["h"],
+                region["h"],
+            )
+            inner = QUEST_SIGNS[key]
+        elif asset and region.get("slice"):
+            kept, shown = region["slice"]["kept"], region["slice"]["kept"] * region["slice"]["scale"]
+            gradient = region.get("gradient")
+            if gradient:
+                direction = "to right" if gradient["orientation"] == "HORIZONTAL" else "to top"
+                ground = "linear-gradient(%s,%s,%s)" % (
+                    direction, css_color(gradient["from"], alpha), css_color(gradient["to"], alpha)
+                )
+                # A mask in nine parts would show its joints: these are four round corners.
+                style += "background:%s;border-radius:%.1fpx;" % (ground, shown)
+            else:
+                style += "opacity:%.3f;border-style:solid;border-width:%.1fpx;border-image:url(%s) %d fill stretch;" % (
+                    alpha * (vertex[3] if vertex else 1), shown, tinted(asset, vertex), kept
+                )
+        elif asset:
             l, r, t, b = region.get("texCoord") or [0, 1, 0, 1]
             # The client mirrors a texture whose coordinates run backwards.
             flip = []

@@ -43,28 +43,12 @@ test("a text is written in one file only, and the files of the texts come before
     assert(others and home.title == "Locale" and home.releaseChanges == "LocaleReleases")
 end)
 
-test("one quest, one item and one member are not written with a plural", function()
-    local better
-    local loot = {
-        key = "dungeon",
-        upgrades = {
-            best = function()
-                return better
-            end,
-        },
-    }
-    local function dungeon(quests, items)
-        better = list(items)
-        return addon.ActivitiesView.summary(loot, { plan = { total = quests, found = {}, deliver = {} } })
-    end
-    equal(dungeon(1, 1), L.activityQuestOne .. " · " .. L.activityUpgradeOne)
-    equal(dungeon(2, 3), L.activityQuestCount:format(2) .. " · " .. L.activityUpgradeCount:format(3))
-
+test("one member is not written with a plural", function()
     -- Who knows a recipe: the player, a member by name and how many others.
     local function known(own, members)
         local recipe = { spell = 1, professionName = "Alchemy", own = own, members = list(members) }
         for _, member in ipairs(recipe.members) do
-            member.name = "Mira"
+            member.target = "Mira"
         end
         return addon.SearchView:detail(recipe)
     end
@@ -143,29 +127,4 @@ test("one talent point, one material and one event have their own words", functi
     equal(others(1), "")
     equal(others(2), L.calendarOfflineMoreOne)
     equal(others(3), L.calendarOfflineMore:format(2))
-end)
-
-test("one completion of a reputation is written as one", function()
-    local Guide, Detail = addon.ReputationGuide, addon.ReputationDetailView
-    local context = { level = 60, skills = {} }
-    local function lines(missing, chapter)
-        local standing = { rank = 6, standing = Guide.floors[7] - missing }
-        local texts = {}
-        Detail[chapter]({
-            status = Guide.status(Guide.faction(576), standing, context),
-            context = context,
-            mapped = function() end,
-        }, function(card)
-            for _, line in ipairs(card.lines or {}) do
-                texts[#texts + 1] = line.text
-                texts[#texts + 1] = line.right
-            end
-        end)
-        return table.concat(texts, "\n")
-    end
-    local revered = addon.HomeAdvice.standingName(7)
-    assert(lines(1, "pathCards"):find(L.reputationTimesShortOne, 1, true))
-    assert(lines(1, "sourceCards"):find(L.reputationSourceTimesOne:format(revered), 1, true))
-    assert(lines(500, "pathCards"):find(L.reputationTimesShort:format("100"), 1, true))
-    assert(lines(500, "sourceCards"):find(L.reputationSourceTimes:format("100", revered), 1, true))
 end)

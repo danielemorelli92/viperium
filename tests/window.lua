@@ -308,13 +308,17 @@ test("a button that is enabled again keeps its color", function()
     assert(not stepper.less:IsEnabled() and color(stepper.less.label) ~= wanted)
     Theme.setStepper(stepper, 1, 0, 5)
     equal(color(stepper.less.label), wanted)
-    -- The last step of a path has nothing to open, then it has a list.
+    -- The last step of a path has nothing to open, then it has a list: gold is
+    -- only what leads to a page.
     ui:show()
     game.tick(60)
-    ui:layoutPath({ { text = "Dungeon" }, { text = "Maraudon" } })
-    equal(color(ui.crumbs[2].label), wanted)
-    ui:layoutPath({ { text = "Dungeon" }, { text = "Maraudon", menu = function() end } })
-    equal(color(ui.crumbs[2].label), wanted)
+    local function open() end
+    ui:layoutPath({ { text = "Dungeon", open = open }, { text = "Maraudon" } })
+    equal(color(ui.crumbs[1].label), wanted)
+    local plain = color(ui.crumbs[2].label)
+    assert(plain ~= wanted)
+    ui:layoutPath({ { text = "Dungeon", open = open }, { text = "Maraudon", menu = open } })
+    equal(color(ui.crumbs[2].label), plain)
 end)
 
 test("a name that does not fit goes down to the largest type that shows it whole", function()
@@ -446,10 +450,15 @@ test("the page of a boss begins with the player's own role", function()
         end
         return table.concat(names, " ")
     end
-    equal(roles(2), "Guaritore* Tank Danni")
-    equal(roles(5), "Tank* Danni* Guaritore")
+    -- The others wait in one line, and a click opens them.
+    equal(roles(2), "Healer*")
+    local fold = view.blocks.pools.fold[1]
+    equal(fold.note:GetText(), "Tank · DPS")
+    fold:Click()
+    equal(roles(2), "Healer* Tank DPS")
+    equal(roles(5), "Tank* DPS* Healer")
     -- Nothing stands out when the role can be any.
-    equal(roles(7), "Tank Guaritore Danni")
+    equal(roles(7), "Tank Healer DPS")
 end)
 
 test("a drop says on its card how much it improves the player", function()
@@ -556,6 +565,7 @@ end)
 test("the menu is laid out again only when something in it changes", function()
     local game = boot()
     local ui = game.ui
+    ui.core.settings.railWide = nil
     ui:show()
     game.tick(60)
     local home = ui.railItems.overview or ui.railItems.home
@@ -587,6 +597,52 @@ test("the menu is laid out again only when something in it changes", function()
     ui.core.settings.railWide = true
     ui:refresh()
     assert(moved > 0 and item.label:IsShown())
+end)
+
+test("the menu starts with its names at the first installation, and an update leaves it alone", function()
+    local game = boot()
+    local ui = game.ui
+    ui:show()
+    game.tick(60)
+    ui.frame:SetSize(1120, 720)
+    game.tick(1)
+    assert(not ui.railCollapsed and ui.railItems.events.label:IsShown())
+    ui.frame:SetSize(879, 720)
+    game.tick(1)
+    assert(ui.railCollapsed and not ui.railToggle:IsShown())
+    local Store = game.runtime.Store
+    equal(Store.open(nil)["local"].railWide, true)
+    equal(Store.open({ schemaVersion = Store.schema, ["local"] = {}, guilds = {} })["local"].railWide, nil)
+end)
+
+test("an entry with a number opens the page that counts, and stays there", function()
+    local game = boot()
+    local ui = game.ui
+    ui:show()
+    game.tick(60)
+    local item = ui.railItems.help
+    local function count(values)
+        ui.railCountCache = { expires = math.huge, character = ui.core.character, values = values }
+        ui:refresh()
+    end
+    -- Without a number the entry opens its first page.
+    count({})
+    item:Click()
+    equal(ui:currentTab(), "groups#help")
+    -- With one, the page it belongs to; who is in the entry does not move.
+    ui:navigate("overview")
+    count({ groups = 2 })
+    item:Click()
+    equal(ui:currentTab(), "groups")
+    ui:openTab("groups#help")
+    item:Click()
+    equal(ui:currentTab(), "groups#help")
+    -- Not the page open there the last time.
+    ui:navigate("tournaments")
+    ui:navigate("overview")
+    count({ calendar = 1 })
+    ui.railItems.events:Click()
+    equal(ui.page, "calendar")
 end)
 
 test("the one-pixel lines are sized again only when their scale or the screen changes", function()
@@ -746,4 +802,197 @@ test("the talents of one's own profile are asked for again only when they are no
         ui.members.profileView:selectTab("talents")
         equal(asked, index - 1, status)
     end
+end)
+
+test("a rounded box keeps its picture when its color changes", function()
+    local game = boot()
+    local Theme = game.runtime.Theme
+    local fill, edges = Theme.roundBox(game.env.UIParent, { 0.1, 0.2, 0.3, 1 }, { 1, 1, 1, 1 })
+    local picture = fill:GetTexture()
+    assert(picture:find("CornerFill.tga", 1, true))
+    fill:SetColorTexture(0.5, 0.6, 0.7)
+    equal(fill:GetTexture(), picture)
+    equal(table.concat({ fill:GetVertexColor() }, " "), "0.5 0.6 0.7 1")
+    Theme.setOutline(edges, { 0.2, 0.4, 0.6, 0.5 })
+    assert(edges.TOP:GetTexture():find("CornerLine.tga", 1, true))
+    equal(table.concat({ edges.TOP:GetVertexColor() }, " "), "0.2 0.4 0.6 0.5")
+    Theme.showOutline(edges, false)
+    equal(edges.TOP:IsShown(), false)
+end)
+
+test("only the ends of adjacent buttons are rounded, also when one is hidden", function()
+    local game = boot()
+    local Theme = game.runtime.Theme
+    local control = Theme.segmented(
+        game.env.UIParent,
+        { { "a", "A" }, { "b", "B" }, { "c", "C" } },
+        function() end
+    )
+    local function shapes()
+        local list = {}
+        for index, option in ipairs(control.order) do
+            list[index] = option:IsShown() and option.fill.corners or "-"
+        end
+        return table.concat(list, " ")
+    end
+    equal(shapes(), "left straight right")
+    control.order[3]:Hide()
+    control.layout()
+    equal(shapes(), "left right -")
+    control.select("b")
+    equal(control.order[2].fill.corners, "right")
+end)
+
+test("without the parts of the client the boxes keep their straight corners", function()
+    local game = boot()
+    local Theme, Region = game.runtime.Theme, getmetatable(game.env.UIParent).__index
+    local saved = Region.SetTextureSliceMargins
+    Region.SetTextureSliceMargins = nil
+    local ok, problem = pcall(function()
+        local control = Theme.actionButton(game.env.UIParent, "primary", "Iscriviti", 120)
+        assert(control.edges.TOP and control.edges.LEFT)
+        equal(control.fill.corners, nil)
+        local _, edges = Theme.raise(game.env.UIParent, { 0, 0, 0, 1 })
+        assert(edges.BOTTOM)
+    end)
+    Region.SetTextureSliceMargins = saved
+    assert(ok, problem)
+end)
+
+test("a chosen row is straight where its mark is and hides its line", function()
+    local game = boot()
+    local Theme = game.runtime.Theme
+    local row = Theme.tableRow(game.env.UIParent, function() end)
+    Theme.selectRow(row, true)
+    equal(row.fill.corners, "right")
+    equal(row.edge:IsShown(), false)
+    Theme.selectRow(row, false)
+    equal(row.fill.corners, "straight")
+    equal(row.edge:IsShown(), true)
+end)
+
+test("the border of an item leaves with its picture", function()
+    local game = boot()
+    local Widgets = game.runtime.Widgets
+    local row = game.env.CreateFrame("Button", nil, game.env.UIParent)
+    Widgets.itemIcon(row, 28, 6, true)
+    Widgets.setItem(row, 2589)
+    equal(row.itemEdge:IsShown(), true)
+    equal(row.itemEdge.corners, "line")
+    Widgets.setItem(row, nil)
+    equal(row.itemEdge:IsShown(), false)
+end)
+
+test("a bar too low for two corners keeps its straight line", function()
+    local game = boot()
+    local Theme = game.runtime.Theme
+    local function rounded(height)
+        local count = 0
+        for _, region in ipairs({ Theme.progress(game.env.UIParent, height):GetRegions() }) do
+            count = count + (region.corners and 1 or 0)
+        end
+        return count
+    end
+    equal(rounded(5), 0)
+    equal(rounded(6), 2)
+end)
+
+test("a row has its color from the first time it is drawn", function()
+    local game = boot()
+    local Theme = game.runtime.Theme
+    local function drawn(selected)
+        local row = Theme.tableRow(game.env.UIParent, function() end)
+        Theme.selectRow(row, selected)
+        return table.concat({ row.fill:GetVertexColor() }, " ")
+    end
+    local red, green, blue = unpack(Theme.colors.selected)
+    equal(drawn(true), table.concat({ red, green, blue, 1 }, " "))
+    equal(drawn(false), "0 0 0 0")
+end)
+
+test("the frame of the main window is rounded and stands over its pages", function()
+    local game = boot()
+    game.ui:build()
+    local frame = game.ui.frame
+    local line = frame.raised:GetRegions()
+    equal(line.corners, "window")
+    assert(line:GetTexture():find("CornerWindow.tga", 1, true))
+    for _, child in ipairs({ frame:GetChildren() }) do
+        if child ~= frame.raised and child:GetFrameStrata() == frame:GetFrameStrata() then
+            assert(child:GetFrameLevel() < frame.raised:GetFrameLevel())
+        end
+    end
+end)
+
+-- The way back of the mouse ---------------------------------------------------
+
+local function press(control)
+    assert(control:IsVisible() and control:IsEnabled(), "the button can be pressed")
+    control:GetScript("OnClick")(control, "LeftButton")
+end
+
+test("Indietro leads to the page one came from, then up the path, and leaves on a first page", function()
+    local game = boot()
+    local ui = game.ui
+    ui:show()
+    game.tick(60)
+    assert(not ui.backButton:IsShown(), "Panoramica has nothing before it")
+    -- From a link: the dungeon, then its guide.
+    ui:navigate("activities", nil, { dungeonKey = "maraudon" })
+    game.tick(1)
+    ui:navigate("dungeonGuide", nil, { key = "maraudon" })
+    game.tick(1)
+    -- The loot and back to the guide is not a way longer.
+    ui:navigate("dungeonLoot", nil, { key = "maraudon" })
+    game.tick(1)
+    ui:navigate("dungeonGuide", nil, { key = "maraudon" })
+    game.tick(1)
+    press(ui.backButton)
+    equal(ui.page, "activities")
+    press(ui.backButton)
+    equal(ui.page, "overview")
+    assert(not ui.backButton:IsShown())
+    -- A name of the path goes up: what was below is no way back.
+    ui:navigate("dungeonGuide", nil, { key = "maraudon" })
+    game.tick(1)
+    press(ui.crumbs[2])
+    equal(ui.page, "activities")
+    press(ui.backButton)
+    equal(ui.page, "dungeonLoot")
+    assert(not ui.backButton:IsShown(), "the list is the first page")
+    -- The arrow beside a name opens the list alone.
+    ui:navigate("dungeonGuide", nil, { key = "maraudon" })
+    game.tick(1)
+    press(ui.crumbs[2].more)
+    assert(ui.pathMenu.screen:IsVisible() and ui.page == "dungeonGuide")
+    ui.pathMenu.screen:Hide()
+    -- The menu is a new beginning.
+    press(ui.railItems.class)
+    assert(ui.page ~= "dungeonGuide" and not ui.backButton:IsShown())
+end)
+
+test("Indietro takes the place of the link of a page, and its tab leads out of it too", function()
+    local game = boot()
+    local ui = game.ui
+    ui:show()
+    game.tick(60)
+    ui:navigate("groups")
+    game.tick(1)
+    local view = ui:viewOf("groups")
+    view:begin("quests")
+    game.tick(1)
+    assert(view.form:IsVisible() and not view.formBack:IsShown(), "only the title is left of its link")
+    press(ui.backButton)
+    assert(not view.form:IsVisible() and ui.page == "groups", "first out of the form")
+    press(ui.backButton)
+    equal(ui.page, "overview")
+    -- A link straight to something inside goes back to where it was pressed.
+    ui:navigate("groups")
+    view:begin("quests")
+    ui:refresh()
+    game.tick(1)
+    local tab = ui.tabs.groups
+    press(tab)
+    assert(not view.form:IsVisible() and ui.page == "groups")
+    assert(not tab:IsEnabled(), "nothing more to leave")
 end)

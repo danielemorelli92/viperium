@@ -23,13 +23,17 @@ local _, addon = ...
 --            and `near` a room without a caption shows the strategy
 --   path     the way on the map of the level from each room: x, y, x, y...
 --   signs    more shapes on that map for a room; [1] for everywhere else
+--   ramps    ramps drawn on the map: { foot x, y, top x, y, width }; close: their tokens there
+--   zoom     the width of the close view in pixels of the client's map, on a small floor; that
+--            of the whole floor for a step that needs all of its way
 --   stay     the room of its floor: after the kill the group is still there, also
 --            where the client gives another name
 --   floors   the level to show instead, for the rooms that are on another floor
 --   optional never in front unless the group goes there; `aside` offers it
 --            while the steps in `during` are in front
 --   first    optional, but proposed until a boss is dead
---   proves   steps that must be over when a boss of this one dies, on the way chosen
+--   proves   steps that must be over when a boss of this one dies, on the way chosen; the things
+--            to do already when his fight starts
 --   door     the way to take from the entrance hall, with its caption. The
 --            hall has no name: a place without one is taken for it, unless
 --            the last named room is in `beyond`
@@ -39,15 +43,19 @@ local _, addon = ...
 --            shows to who has the quest, and a detour becomes a step
 --   needs    a step only for who has one of these quests
 --   leaves   steps passed over when this one is over: the group is beyond them
+--   walk     only road: no step of its own in the list and in the count. The window gives it the
+--            title of the step it leads to and the captions of both, and it closes when the
+--            fight of that step starts
 --   over     rooms beyond it: being there proves that it is done
+--   says     what a creature says or does when it is done, in English: hearing it closes it
 --   tip      one advice under the map; `tips` another one for a room
 --   after    steps to do before, because this one shuts the way to them: until
 --            then being in its room does not put it in front
 --   shut     what changes when the step `by` is over before this one and has
 --            shut its way: { by, way, path, tip, floors }
 -- A thing to do without a boss is a name in place of the creature: { "lock" }. It
--- is ticked by hand, by `over` or by having the item `item`; a token of the map
--- with `task` is its place.
+-- is ticked by hand, by `says`, by `over`, by handing in a quest marked true in `quests`
+-- or by having the item `item`; a token of the map with `task` is its place.
 -- routes: the ways to choose from, { id, name, about, steps, detours, ending }.
 -- `steps` are in the order to do them, which may differ from way to way.
 -- `detours` are the steps not needed on that way. `item` or `quest`, with
@@ -97,23 +105,24 @@ local fall = way(552, 344)
 
 addon.DungeonWalkData = {
     sunkenTemple = {
+        -- North at the top, like the minimap: one comes in from there.
         entrance = {
             ground = "temple",
             height = 250,
             shapes = {
-                { "wall", 0.34, 0.27, 44, 90, "path" },
-                { "wall", 0.66, 0.27, 44, 90, "path" },
-                { "wall", 0.14, 0.55, 110, 44, "path" },
-                { "wall", 0.86, 0.55, 110, 44, "path" },
-                { "wall", 0.5, 0.63, 290, 130, "path" },
+                { "wall", 0.66, 0.69, 44, 90, "path" },
+                { "wall", 0.34, 0.69, 44, 90, "path" },
+                { "wall", 0.86, 0.41, 110, 44, "path" },
+                { "wall", 0.14, 0.41, 110, 44, "path" },
+                { "wall", 0.5, 0.33, 290, 130, "path" },
             },
             doors = {
-                { "stairs", 0.1, 0.52, number = 3, text = "Draghi", path = { 0.4, 0.55, 0.2, 0.55 } },
-                { "stairs", 0.34, 0.16, number = 2, text = "Difensori", path = { 0.36, 0.5, 0.34, 0.36 } },
-                { "stairs", 0.66, 0.16, number = 1, text = "Atal'alarion", path = { 0.64, 0.5, 0.66, 0.36 } },
-                { "stairs", 0.9, 0.52, text = "Ritorno", path = { 0.6, 0.55, 0.8, 0.55 } },
+                { "stairs", 0.9, 0.38, number = 3, text = "Draghi", path = { 0.6, 0.41, 0.8, 0.41 } },
+                { "stairs", 0.66, 0.76, number = 2, text = "Difensori", path = { 0.64, 0.46, 0.66, 0.6 } },
+                { "stairs", 0.34, 0.76, number = 1, text = "Atal'alarion", path = { 0.36, 0.46, 0.34, 0.6 } },
+                { "stairs", 0.1, 0.38, text = "Ritorno", path = { 0.4, 0.41, 0.2, 0.41 } },
             },
-            portal = { "door", 0.5, 0.76, text = "Entrata", path = { 0.5, 0.6 } },
+            portal = { "door", 0.5, 0.17, text = "Entrata", path = { 0.5, 0.36 } },
         },
         landings = {
             { ring = serpents, below = refuse, step = "basement", passage = 45 },

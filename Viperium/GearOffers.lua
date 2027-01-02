@@ -195,7 +195,7 @@ local function readOffers(service, raw, roster)
                 listing = row,
                 item = item,
                 comparison = comparison,
-                member = member.target or member.name or addon.L.none,
+                member = member.target or addon.L.none,
                 own = own,
             }
             pending = pending or item == nil

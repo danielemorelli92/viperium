@@ -15,8 +15,7 @@ local cardHeight, bandHeight, previewWidth = 178, 54, 310
 local function card(parent, core, onClick)
     local control = Theme.surface(parent, onClick)
     control:SetHeight(cardHeight)
-    control.lip:Hide()
-    control.edge:Hide()
+    Theme.roundSurface(control)
     control.band = Parts.band(control, core, 0.3)
     control.band:SetPoint("TOPLEFT")
     control.band:SetPoint("TOPRIGHT")
@@ -30,9 +29,11 @@ local function card(parent, core, onClick)
     control.timing:SetJustifyH("RIGHT")
     control.timing:SetWordWrap(false)
     -- A dark plate keeps the state readable over a bright picture.
-    local plate = Theme.rectangle(top, Theme.hex("#0A0F0D", 0.72), "BORDER")
+    local plate = CreateFrame("Frame", nil, control.band)
+    plate:SetFrameLevel((top:GetFrameLevel() or 1) - 1)
     plate:SetPoint("TOPLEFT", control.timing, "TOPLEFT", -7, 4)
     plate:SetPoint("BOTTOMRIGHT", control.timing, "BOTTOMRIGHT", 7, -4)
+    Theme.roundGround(plate, Theme.hex("#0A0F0D", 0.72), 20)
     control.title = label(top, 12, -28, colors.goldBright, "panel")
     control.title:SetPoint("RIGHT", -12, 0)
     control.title:SetWordWrap(false)
@@ -52,7 +53,7 @@ local function card(parent, core, onClick)
     local frame = CreateFrame("Frame", nil, control)
     frame:SetAllPoints()
     frame:SetFrameLevel((control:GetFrameLevel() or 1) + 6)
-    control.edges = Theme.outline(frame, colors.panelEdge)
+    control.edges = Theme.roundLine(frame, colors.panelEdge)
     return control
 end
 
@@ -68,9 +69,7 @@ local function kindTiles(parent, onSelect)
         end)
         tile.kindKey = kind
         tile:SetHeight(tileHeight)
-        tile.lip:Hide()
-        tile.edge:Hide()
-        tile.edges = Theme.outline(tile, colors.panelEdge)
+        Theme.roundSurface(tile, colors.panelEdge)
         tile.icon = Theme.icon(tile, kindIcons[kind], 20, colors.gold)
         tile.icon:SetPoint("LEFT", 10, 0)
         tile.label = Theme.text(tile, "meta")
@@ -153,41 +152,50 @@ function View:buildFields(body)
     self.selectHelp:SetPoint("RIGHT", 0, 0)
 end
 
---- Gives the fields the room between the tiles and the lines at the bottom.
+-- The height the fields of the draft ask for, and the least they can do with.
+local function fieldsHeight(self)
+    if self.draftCategory == "dungeon" then
+        return self.dungeonDraft:fullHeight(), addon.DungeonDraftView.height
+    end
+    local height = self.draftCategory == "battleground" and addon.PvpDraftView.height or 60
+    return height, height
+end
+
+--- Gives the fields their room under the tiles. The departure, the message and
+--- the button follow the last field; when the fields scroll they stay at the
+--- bottom.
 function View:arrangeForm()
-    local scroll, fields = self.fieldsScroll, self.fields
-    local width = scroll:GetParent():GetWidth() or 0
+    local scroll, fields, foot = self.fieldsScroll, self.fields, self.formFoot
+    local body = scroll:GetParent()
+    local width = body:GetWidth() or 0
     if width <= 0 then
         return
     end
-    local height = self.formTabs:arrange(width)
-    scroll:SetPoint("TOPLEFT", 0, -height - 10)
+    local top = self.formTabs:arrange(width) + 10
     -- The departure and the message take their own line only when used.
-    local bottom = Theme.sizes.button + 10
+    local bottom = Theme.sizes.button
     if self.input and self.input.planned and self.draftCategory ~= "questing" then
         bottom = bottom + compact + 6
     end
-    self.formStatus:SetPoint("BOTTOMLEFT", 0, bottom)
-    self.formStatus:SetPoint("BOTTOMRIGHT", 0, bottom)
+    self.formStatus:SetPoint("BOTTOMLEFT", 0, bottom + 10)
+    self.formStatus:SetPoint("BOTTOMRIGHT", 0, bottom + 10)
     if self.message then
         bottom = bottom + 20
     end
-    scroll:SetPoint("BOTTOMRIGHT", self.scrolling and -20 or 0, bottom)
-    local inner = math.max(1, (scroll:GetWidth() or width))
-    fields:SetWidth(inner)
-    local natural = self.draftCategory == "dungeon" and addon.DungeonDraftView.height
-        or self.draftCategory == "battleground" and addon.PvpDraftView.height
-        or 60
-    local room = scroll:GetHeight() or 0
-    fields:SetHeight(math.max(natural, room))
+    local full, least = fieldsHeight(self)
+    local room = math.max(1, (body:GetHeight() or 0) - top - bottom - 10)
+    self.scrolling = least > room
+    local height = math.min(full, room)
+    local inner = math.max(1, width - (self.scrolling and 20 or 0))
+    scroll:SetPoint("TOPLEFT", 0, -top)
+    scroll:SetSize(inner, height)
+    fields:SetSize(inner, math.max(least, height))
+    foot:SetHeight(bottom)
+    foot:SetPoint("TOPLEFT", 0, -(top + height + 10))
+    foot:SetPoint("TOPRIGHT", 0, -(top + height + 10))
     local bar = scroll.ScrollBar
     if type(bar) == "table" and type(bar.SetShown) == "function" then
-        bar:SetShown(natural > room)
-    end
-    if self.scrolling ~= (natural > room) then
-        self.scrolling = natural > room
-        scroll:SetPoint("BOTTOMRIGHT", self.scrolling and -20 or 0, bottom)
-        fields:SetWidth(math.max(1, width - (self.scrolling and 20 or 0)))
+        bar:SetShown(self.scrolling)
     end
 end
 
@@ -195,7 +203,7 @@ function View:buildForm()
     local form = CreateFrame("Frame", nil, self.pane)
     form:SetAllPoints()
     self.form = form
-    self.formBack = Theme.backLink(form, L.calendarBack, function()
+    self.formBack = Theme.pageBack(form, L.calendarBack, function()
         self:open()
     end)
     self.formBack:SetPoint("TOPLEFT", 0, 0)
@@ -214,17 +222,19 @@ function View:buildForm()
     self:buildFields(body)
     panel:SetPoint("BOTTOMRIGHT", -(previewWidth + Theme.sizes.gap), 0)
 
-    self.scheduleToggle = Widgets.checkbox(body, L.signalSchedule, 139, function(checked)
+    local foot = CreateFrame("Frame", nil, body)
+    self.formFoot = foot
+    self.scheduleToggle = Widgets.checkbox(foot, L.signalSchedule, 139, function(checked)
         self.input.planned = checked
         self:refreshForm()
     end)
     self.scheduleToggle:SetPoint("BOTTOMLEFT", 0, 9)
-    self.departure = self.dates:field(body, 150, 0, true)
+    self.departure = self.dates:field(foot, 150, 0, true)
     self.departure.frame:ClearAllPoints()
     self.departure.frame:SetPoint("BOTTOMLEFT", 0, Theme.sizes.button + 8)
-    self.formStatus = Theme.text(body, "meta", colors.gold)
+    self.formStatus = Theme.text(foot, "meta", colors.gold)
     self.formStatus:SetWordWrap(false)
-    self.publishButton = Theme.actionButton(body, "primary", "", 170, function()
+    self.publishButton = Theme.actionButton(foot, "primary", "", 170, function()
         self:publish()
     end)
     self.publishButton:SetPoint("BOTTOMRIGHT", 0, 0)
@@ -234,7 +244,6 @@ function View:buildForm()
         self:arrangeForm()
     end
     body:HookScript("OnSizeChanged", arrange)
-    self.fieldsScroll:HookScript("OnSizeChanged", arrange)
     local function split(_, width)
         local wide = (width or 0) >= 640
         self.preview:SetShown(wide)
@@ -444,15 +453,19 @@ function View:refreshForm()
     self.scheduleToggle:SetShown(not questing)
     self.scheduleToggle:SetChecked(input.planned == true)
     self.departure.frame:SetShown(input.planned == true)
-    local layout = ("%s:%s:%s"):format(
+    local layout = ("%s:%d:%s:%s"):format(
         category,
+        (fieldsHeight(self)),
         tostring(input.planned == true),
         tostring(self.message ~= nil)
     )
     if self.arrangedLayout ~= layout then
         self.arrangedLayout = layout
         self:arrangeForm()
-        self.fieldsScroll:SetVerticalScroll(0)
+        if self.arrangedCategory ~= category then
+            self.arrangedCategory = category
+            self.fieldsScroll:SetVerticalScroll(0)
+        end
     end
     self:refreshPreview()
 end

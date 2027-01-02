@@ -111,6 +111,18 @@ local rolesLine = 4294967295
 -- The same for the finished dungeons: `since`, then one line for each run with the
 -- guildmates in the group, the time and the key of the dungeon.
 local runsLine = rolesLine - 100
+-- And for the bags (BagUpgrade.share): the smallest one worn, and the largest one
+-- a quest gives now.
+local bagsLine = rolesLine - 200
+-- And for the equipment (GearShare): the whole, then one line for each place.
+local gearLine = rolesLine - 300
+-- And for the accesses and the raids already begun (EntryShare): one line that says
+-- this version tells them, then one for each, down to `rolesLine - 499`.
+local entryLine = rolesLine - 400
+local entryLast = entryLine - 99
+-- And for the crafts with a wait (CraftWaits), one line for each, down to
+-- `rolesLine - 599`.
+local waitsLine = rolesLine - 500
 
 -- `write` puts one row together from its fields.
 local function writeCombat(write, combat)
@@ -126,6 +138,23 @@ local function writeCombat(write, combat)
             local run = runs[index]
             write("W", runsLine - index, run.mates, 40, run.at, field(run.key))
         end
+    end
+    local bags = combat.bags
+    if
+        type(bags) == "table"
+        and addon.isInteger(bags.size, 0, 128)
+        and addon.isInteger(bags.quest, 0, 128)
+    then
+        write("W", bagsLine, bags.size, bags.quest, combat.observedAt, "bags")
+    end
+    for index, row in ipairs(addon.GearShare.pack(combat.gear)) do
+        write("W", gearLine - index + 1, row[1], row[2], combat.observedAt, field(row[3]))
+    end
+    for _, row in ipairs(addon.EntryShare.pack(combat.entry)) do
+        write("W", entryLine - row[1], row[2], row[3], combat.observedAt, field(row[4]))
+    end
+    for index, row in ipairs(addon.CraftWaits.pack(combat.waits)) do
+        write("W", waitsLine - index + 1, 0, 0, combat.observedAt, field(row[1] .. ":" .. row[2]))
     end
     if combat.primary then
         write("S", combat.primary)
@@ -289,7 +318,7 @@ local function readCombat(result, fields, state)
     return true
 end
 
-local function readWeapon(result, fields)
+local function readWeapon(result, fields, state)
     local combat = result.combat
     local id, rank, maximum =
         number(fields[2], 1, 4294967295), number(fields[3], 0, 65535), number(fields[4], 0, 65535)
@@ -306,6 +335,32 @@ local function readWeapon(result, fields)
         if combat.runs and at and name and addon.isInteger(rank, 1, 40) then
             table.insert(combat.runs, { key = name, at = at, mates = rank })
         end
+        return true
+    end
+    if combat and id == bagsLine then
+        if addon.isInteger(rank, 0, 128) and addon.isInteger(maximum, 0, 128) then
+            combat.bags = { size = rank, quest = maximum }
+        end
+        return true
+    end
+    if combat and id == gearLine then
+        combat.gear = combat.gear or addon.GearShare.head(rank, maximum, name)
+        return true
+    end
+    if combat and id and id < gearLine and id >= gearLine - #Profile.slots then
+        addon.GearShare.add(combat.gear, rank, maximum, name)
+        return true
+    end
+    if combat and id == entryLine then
+        combat.entry = combat.entry or addon.EntryShare.head(rank)
+        return true
+    end
+    if combat and id and id < entryLine and id >= entryLast then
+        addon.EntryShare.add(combat.entry, rank, maximum, name, combat.observedAt)
+        return true
+    end
+    if combat and id and id <= waitsLine and id > waitsLine - addon.CraftWaits.limit then
+        addon.CraftWaits.add(combat, name, state.now)
         return true
     end
     if combat and id and not Profile.weaponSkills[id] then

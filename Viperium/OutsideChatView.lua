@@ -68,7 +68,7 @@ function View:openChat(chat, greet)
         self.side = "guild"
     end
     self.input:SetText(greet and #chat.lines == 0 and self.service:greeting() or "")
-    self.input:SetFocus()
+    Theme.focus(self.input)
     self.owner:refresh()
 end
 
@@ -126,6 +126,7 @@ function View:drawTalk()
         bubble:SetSize(size, height)
         bubble:ClearAllPoints()
         bubble:SetPoint(entry.own and "BOTTOMRIGHT" or "BOTTOMLEFT", 0, y)
+        Theme.shape(bubble.fill, entry.own and "left" or "right")
         bubble.fill:SetColorTexture(unpack(entry.own and Theme.chipStyles.gold[1] or colors.surface))
         bubble.mark:ClearAllPoints()
         bubble.mark:SetPoint(entry.own and "TOPRIGHT" or "TOPLEFT")

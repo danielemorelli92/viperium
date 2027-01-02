@@ -14,14 +14,17 @@ function WorldMap.makeRoom()
     end
 end
 
+-- C_Map.OpenWorldMap first: with it the client opens the map from its own code.
+-- The older global runs the window's Lua inside the addon's, which leaves the
+-- addon's mark on it (GameWindows.lua).
 local function nativeOpener(api)
-    local open = api.OpenWorldMap or (api.C_Map and api.C_Map.OpenWorldMap)
+    local open = api.C_Map and api.C_Map.OpenWorldMap or api.OpenWorldMap
     return type(open) == "function" and open or nil
 end
 
 -- World of Tools moves to its map a place that another addon marks on the
 -- client's map as it opens: it reads `_fdjKey` and `target` from a shown child
--- of the map canvas (seen from 1.3.6 to 1.3.9, used with its author's permission), closes
+-- of the map canvas (seen from 1.3.6 to 1.4.2, used with its author's permission), closes
 -- the client's map and centers its own there, open already or not. When it
 -- does not (option off, map key left to the game, controller), the client's
 -- map simply stays open on the zone.
@@ -30,6 +33,9 @@ local function announce(platform, map, x, y, label)
     local frame = api.WorldMapFrame
     if type(api.WorldOfToolsAPI) ~= "table" or type(frame) ~= "table" then
         return
+    elseif addon.GameWindows.gamepad(platform) then
+        -- Nothing of ours inside a window of the client (docs/ADDON-RULES.md).
+        return
     end
     local canvas = type(frame.GetCanvas) == "function" and platform:read(frame.GetCanvas, frame)
     if type(canvas) ~= "table" then
@@ -37,7 +43,10 @@ local function announce(platform, map, x, y, label)
     end
     local marker = WorldMap.marker
     if not marker then
-        marker = CreateFrame("Frame", nil, canvas)
+        -- Put there after it is made: the client's gamepad code follows every
+        -- CreateFrame inside its own windows.
+        marker = CreateFrame("Frame")
+        marker:SetParent(canvas)
         marker:SetSize(1, 1)
         marker:SetPoint("CENTER")
         marker._fdjKey = "Viperium"
@@ -79,7 +88,7 @@ local function samePoint(waypoint, pin)
 end
 
 -- World of Tools keeps the client's pin on the target of its own arrow, also
--- for a tracked quest, and notes it per character (seen in 1.3.6 and 1.3.9).
+-- for a tracked quest, and notes it per character (seen from 1.3.6 to 1.4.2).
 -- Such a pin is nobody's choice: it gives way to the place just asked for. One
 -- it only took over (`claimed`) was put there by the player.
 local function placedByWorldOfTools(platform, waypoint)
@@ -159,12 +168,13 @@ function WorldMap.dropPin(platform)
 end
 
 --- Leads to a place: the pin on the map and the arrow (Pointer.lua). `owner`
---- is for a guide that moves the arrow on by itself. Returns what placePin does.
-function WorldMap.lead(platform, map, x, y, label, owner)
+--- is for a guide that moves the arrow on by itself, `detail` says what to do
+--- there. Returns what placePin does.
+function WorldMap.lead(platform, map, x, y, label, owner, detail)
     local pin = WorldMap.placePin(platform, map, x, y)
     x, y = coordinate(x), coordinate(y)
     if WorldMap.pointer and x and y and addon.isInteger(map, 1, 100000) and not platform:inCombat() then
-        WorldMap.pointer:follow(map, x, y, label, owner)
+        WorldMap.pointer:follow(map, x, y, label, owner, detail)
     end
     return pin
 end
@@ -174,11 +184,76 @@ function WorldMap.available(platform)
     return nativeOpener(platform.api) ~= nil
 end
 
+-- The point on the client's map has no words: a strip at the top of the map
+-- says what it is for, until the map closes.
+local noteWidth = 360
+--- Above every pin of the map: the explored areas are one as large as the map,
+--- and the highest pins reach 9000.
+WorldMap.noteLevel = 9500
+
+local function createNote()
+    local Theme = addon.Theme
+    local note = Theme.raisedPlate(UIParent)
+    note:EnableMouse(false)
+    note.title = Theme.text(note, "body", Theme.colors.goldTitle)
+    note.title:SetPoint("TOPLEFT", 12, -8)
+    note.detail = Theme.text(note, "meta", Theme.colors.text)
+    for _, text in ipairs({ note.title, note.detail }) do
+        text:SetJustifyH("LEFT")
+        text:SetWordWrap(true)
+        text:SetWidth(noteWidth - 24)
+    end
+    note.detail:SetPoint("TOPLEFT", note.title, "BOTTOMLEFT", 0, -3)
+    return note
+end
+
+local function explain(platform, map, label, detail)
+    local api = platform.api
+    local frame, registry = api.WorldMapFrame, api.EventRegistry
+    if WorldMap.note then
+        WorldMap.note:Hide()
+    end
+    if
+        not label
+        or type(frame) ~= "table"
+        or type(frame.IsShown) ~= "function"
+        or not frame:IsShown()
+        or type(registry) ~= "table"
+        or type(registry.RegisterCallback) ~= "function"
+    then
+        return
+    end
+    local note = WorldMap.note
+    if not note then
+        note = createNote()
+        WorldMap.note = note
+        registry:RegisterCallback("WorldMapOnHide", function()
+            note:Hide()
+        end, WorldMap)
+    end
+    local zone = addon.NameCatalog.zoneName(platform, map)
+    zone = zone and addon.Widgets.display(zone)
+    addon.Theme.setText(note.title, label)
+    addon.Theme.setText(note.detail, addon.joined(detail, zone ~= label and zone))
+    local container = type(frame.GetCanvasContainer) == "function"
+        and platform:read(frame.GetCanvasContainer, frame)
+    note:ClearAllPoints()
+    note:SetPoint("TOP", container or frame, "TOP", 0, -12)
+    note:SetFrameStrata(frame:GetFrameStrata())
+    note:SetFrameLevel(WorldMap.noteLevel)
+    note:SetSize(
+        noteWidth,
+        20 + math.ceil(note.title:GetStringHeight() or 16) + math.ceil(note.detail:GetStringHeight() or 14)
+    )
+    note:Show()
+end
+
 --- Opens the map on a zone (uiMapID), centered on the coordinates (0-100)
 --- where the map can. `label` names the place on World of Tools' map (the
---- zone's name by default). Returns true when a map was asked to open;
---- nothing happens in combat.
-function WorldMap.show(platform, map, x, y, label)
+--- zone's name by default), `detail` what to do there: both are written on the
+--- client's map too. Returns true when a map was asked to open; nothing happens
+--- in combat.
+function WorldMap.show(platform, map, x, y, label, detail)
     local open = nativeOpener(platform.api)
     if not open or not addon.isInteger(map, 1, 100000) or platform:inCombat() then
         return false
@@ -188,16 +263,19 @@ function WorldMap.show(platform, map, x, y, label)
         x, y = nil, nil
     end
     WorldMap.makeRoom()
-    announce(platform, map, x, y, label)
+    local both = addon.joined(label, detail)
+    announce(platform, map, x, y, both ~= "" and both or nil)
     platform:read(open, map)
+    addon.GameWindows.did(platform, "map")
+    explain(platform, map, label, detail)
     return true
 end
 
 --- What a map button calls: show() and, with coordinates, the pin and the arrow.
-function WorldMap.open(platform, map, x, y, label, owner)
-    if not WorldMap.show(platform, map, x, y, label) then
+function WorldMap.open(platform, map, x, y, label, owner, detail)
+    if not WorldMap.show(platform, map, x, y, label, detail) then
         return false
     end
-    WorldMap.lead(platform, map, x, y, label, owner)
+    WorldMap.lead(platform, map, x, y, label, owner, detail)
     return true
 end

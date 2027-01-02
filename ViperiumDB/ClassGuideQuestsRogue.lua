@@ -188,7 +188,7 @@ addon.ClassGuideContent.addQuests(4, {
             level = 16,
             group = "alone",
             icon = { spell = spells.lock },
-            about = "Porta lo scasso a 80, che serve per la missione dei veleni del livello 20. "
+            about = "Porta {lo Scasso|Lockpicking} a 80, che serve per la missione dei veleni del livello 20. "
                 .. "Falla tra il 18 e il 20, così le fai una dopo l'altra.",
             rewards = {
                 { item = 7676, "Dieci tazze: ognuna ridà subito 100 {energia|Energy}." },
@@ -429,7 +429,7 @@ addon.ClassGuideContent.addQuests(4, {
             rewards = {
                 {
                     item = 277210,
-                    "Anello con {agilità|Agility}, {resistenza|Stamina} e {colpo|Hit}: resta buono per molti livelli.",
+                    "Anello con {agilità|Agility}, {tempra|Stamina} e {impatto|Hit}: resta buono per molti livelli.",
                 },
             },
             bring = { powder },
@@ -919,19 +919,20 @@ addon.ClassGuideContent.addQuests(4, {
             rewards = {
                 {
                     item = 18465,
-                    "{Monile|Trinket} con {colpo|Hit}, e {potenza d'attacco|Attack Power} contro gli umanoidi.",
+                    "{Monile|Trinket} con {impatto|Hit}, e {potenza d'attacco|Attack Power} contro gli umanoidi.",
                 },
             },
+            bring = { addon.ClassGuideContent.libraryKey() },
             steps = {
+                addon.ClassGuideContent.book(18356),
                 {
                     7498,
                     "Garona: A Study on Stealth and Treachery",
-                    "Procurati il libro, usalo per avere la missione e portalo a Lorekeeper Kildrath, "
+                    "Usa il libro per iniziare la missione e portalo a Lorekeeper Kildrath, "
                         .. "nella biblioteca di Dire Maul.",
                     where = "Il libro si apre ovunque, anche fuori da Dire Maul. Si consegna solo nella biblioteca.",
                     sign = "la missione entra nel diario dopo il clic sul libro.",
                     parts = {
-                        "Il libro esce dai boss e dai libri polverosi di Dire Maul. Si può anche comprare all'asta.",
                         "Entra in Dire Maul con il gruppo e raggiungi la biblioteca, l'Athenaeum.",
                     },
                     items = { { 18356, 1 } },

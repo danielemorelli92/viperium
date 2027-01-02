@@ -40,7 +40,7 @@ function View:buildStages(frame)
         row.badge = CreateFrame("Frame", nil, row)
         row.badge:SetSize(28, 28)
         row.badge:SetPoint("LEFT", 12, 0)
-        Theme.outline(row.badge, colors.frame)
+        Theme.roundLine(row.badge, colors.frame)
         row.number = Theme.text(row.badge, "body", colors.goldTitle)
         row.number:SetPoint("CENTER")
         row.name = Theme.text(row, "body", colors.text)
@@ -353,7 +353,7 @@ function View:refreshBoard(record, at, canEdit, room)
     local all, complete = self.service:stages(record, header.first, header.finish)
     self:drawBoardChips(header, at, all, complete)
     local narrow = room.width < 560
-    local stagesWidth = narrow and 184 or math.max(240, math.min(340, math.floor(room.width * 0.36)))
+    local stagesWidth = narrow and 184 or math.max(240, math.min(340, math.floor(room.width * 0.42)))
     local standingsWidth = room.width - stagesWidth - sizes.gap
     local panelHeight = room.height + top - 22
     self.stagesPanel:ClearAllPoints()

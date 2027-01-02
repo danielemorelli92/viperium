@@ -6,7 +6,7 @@ local Suggestions = addon.UpgradeSuggestions
 local fits, positive, recordCandidate = Suggestions.fits, Suggestions.positive, Suggestions.recordCandidate
 
 -- A pass is one table: what it is for (service, selection, pilotEnabled, level,
--- bags, bank, profile, sources), the loadouts it compares with (worn, loadout),
+-- bags, bank, profile, sources), the loadouts it compares with (worn, copies, loadout),
 -- what it has found (rows, pilots) and `observed`, how far it is: the page and
 -- Diagnostica read it while the pass runs. A "pilot" is a piece of the catalogue
 -- with the group of its slot, where its ways are listed.
@@ -51,6 +51,11 @@ local function readLoadouts(pass, member)
         pass.loadout = service:withOwned(pass.worn, nil, selection)
     else
         pass.loadout, pass.worn = service:loadoutBoth(member, observed.items)
+    end
+    -- The copies in the bags and in the bank may go beside a worn one.
+    pass.copies = pass.worn and addon.copy(pass.worn)
+    if pass.copies then
+        pass.copies.copies = true
     end
     observed.ratings = pass.loadout and pass.loadout.ratingRevision
 end
@@ -121,16 +126,16 @@ local function handsCovered(loadout)
     return true
 end
 
--- Whether a ring, a trinket or a one-hand weapon is worn already.
-local function alreadyWorn(item, equipment)
+-- Whether a ring, a trinket or a one-hand weapon is no advice, because the
+-- character wears it. One that only waits in the bags or in the bank stays when
+-- a second copy could go beside it.
+local function alreadyWorn(pass, item)
     local options = addon.Upgrade.slotOptions(item.invType) or {}
-    for _, slot in ipairs(#options > 1 and options or {}) do
-        local equipped = equipment[slot]
-        if type(equipped) == "table" and equipped.id == item.id then
-            return true
-        end
+    if #options < 2 then
+        return false
     end
-    return false
+    return addon.Upgrade.isWorn(item, pass.worn.equipment)
+        or item.unique ~= false and addon.Upgrade.isWorn(item, pass.loadout.equipment)
 end
 
 -- One piece of the catalogue, read and put among the pilots of the pass.
@@ -154,10 +159,9 @@ local function readCandidate(pass, slot, invType, candidate)
     if type(required) == "number" and required > pass.level then
         -- Not wearable yet: neither listed nor counted as missing data.
         rows.aboveLevel = (rows.aboveLevel or 0) + 1
-    elseif item and item.unique ~= false and alreadyWorn(item, pass.loadout.equipment) then
-        -- The same ring, trinket or weapon is already worn: a second copy is
-        -- unique-equipped or unverified.
+    elseif item and alreadyWorn(pass, item) then
         rows.alreadyWorn = (rows.alreadyWorn or 0) + 1
+        note(groupFor(pass, slot), "upgradePilotNoGain")
     elseif item and item.link and item.identity and (item.invType == invType or fits(slot, item.invType)) then
         local pilot = {
             slot = slot,
@@ -186,9 +190,10 @@ local function readCatalogue(pass)
     pass.skills, pass.listed = trainedSkills(pass), {}
     local covered = handsCovered(loadout)
     for _, slot in ipairs(Suggestions.pilotSlots) do
-        local candidates, invType, quests
+        local candidates, invType, quests, beaten
         if not (covered and slot == "SecondaryHandSlot") then
-            candidates, invType, quests = Suggestions.catalogueCandidates(slot, core, loadout, pass.step)
+            candidates, invType, quests, beaten =
+                Suggestions.catalogueCandidates(slot, core, loadout, pass.step)
         end
         for id, available in pairs(quests or {}) do
             observed.rewardQuests[id] = available
@@ -196,6 +201,9 @@ local function readCatalogue(pass)
         local diagnostic = pass.diagnostic and pass.diagnostic.slots[slot]
         if diagnostic then
             diagnostic.catalogue = candidates and "present" or "absent"
+        end
+        if beaten and pass.worn.equipment[slot] then
+            note(groupFor(pass, slot), "upgradePilotNoGain")
         end
         if candidates then
             groupFor(pass, slot)
@@ -215,7 +223,7 @@ local function compareCopy(pass, copy, pilot, destination)
     if first then
         pass.step()
         pass.observed.items[copy.id] = true
-        local result, reason = Suggestions.measure(pass.service, copy.input, pass.worn)
+        local result, reason = Suggestions.measure(pass.service, copy.input, pass.copies)
         sample = { comparison = result }
         pass.compared[copy.input] = sample
         if reason == "upgradeLoading" and not addon.Upgrade.isRecommendation(result) then
@@ -541,7 +549,7 @@ local function scorePilots(pass)
     pass.observed.phase = "score"
     for _, pilot in ipairs(pass.pilots) do
         pass.step()
-        local pending = score(pass, pilot, next(pilot.owned) and pass.worn or pass.loadout)
+        local pending = score(pass, pilot, next(pilot.owned) and pass.copies or pass.loadout)
         rows.pending = rows.pending or pending
     end
 end
@@ -637,7 +645,7 @@ local function guildListings(pass, destination)
                     id = listing.id,
                     input = listing.variant,
                     kind = "guild",
-                    member = owner.target or owner.name or addon.L.none,
+                    member = owner.target or addon.L.none,
                     gearListing = listing,
                     comparison = result,
                 }

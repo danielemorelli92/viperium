@@ -17,6 +17,8 @@ Removals.ownLimit = 128
 Removals.legacyDelay = 6
 -- Seconds before the same member is sent the whole list, or one record, again.
 Removals.replyEvery, Removals.correctEvery = 600, 120
+-- At login: the deletions of the last three days, this many (two packets).
+Removals.repeatFor, Removals.repeated = 3 * 86400, 8
 
 function Removals.new(competitions)
     return setmetatable({ competitions = competitions, core = competitions.core, replies = {} }, Removals)
@@ -281,10 +283,16 @@ function Removals:remove(kind, keys, legacy)
     return true
 end
 
---- Hands the deletions to a member who just came back.
+--- Hands the deletions to a member who just came back, or to the whole guild when
+--- several wait together and there is no `recipient`.
 function Removals:recover(recipient, now)
     local rows, me = {}, self.core.character
-    if now < (self.replies[recipient] or 0) or #self.competitions.transport.queue >= 60 then
+    local asker = recipient or "guild"
+    if
+        not self.competitions.transport
+        or now < (self.replies[asker] or 0)
+        or #self.competitions.transport.queue >= 60
+    then
         return
     end
     for id, row in pairs(self:data() or {}) do
@@ -302,8 +310,29 @@ function Removals:recover(recipient, now)
     while #rows > Removals.batch do
         rows[#rows] = nil
     end
-    if self.competitions.transport:enqueue(Removals.encode(rows), recipient) then
-        self.replies[recipient] = now + Removals.replyEvery
+    if self.competitions.transport:enqueue(Removals.encode(rows), recipient, false) then
+        self.replies[asker] = now + Removals.replyEvery
+    end
+end
+
+--- Repeats to the guild, at login, the last deletions of this character: who was
+--- away when they were made came back while it was away, and still has the event.
+function Removals:repeatOwn(at)
+    local rows, me = {}, self.core.character
+    for id, row in pairs(self:data() or {}) do
+        local kind, key = id:sub(1, 1), id:sub(3)
+        if row.actor == me and row.at >= at - Removals.repeatFor and self:allowed(kind, key, me) then
+            rows[#rows + 1] = { kind = kind, key = key, at = row.at }
+        end
+    end
+    table.sort(rows, function(a, b)
+        return a.at > b.at or (a.at == b.at and a.key < b.key)
+    end)
+    while #rows > Removals.repeated do
+        rows[#rows] = nil
+    end
+    if #rows > 0 then
+        self.competitions.transport:enqueue(Removals.encode(rows), nil, false)
     end
 end
 

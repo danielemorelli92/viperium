@@ -71,7 +71,8 @@ View.ui = {
     showAction = showAction,
 }
 
-function View.new(core, parent, heading)
+--- `class` is the page of who plays with the joystick, made on this one.
+function View.new(core, parent, heading, class)
     local pane = CreateFrame("Frame", nil, parent)
     pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -10)
     pane:SetPoint(
@@ -87,7 +88,7 @@ function View.new(core, parent, heading)
         parent = parent,
         stagePage = 1,
         standingPage = 1,
-    }, View)
+    }, class or View)
     self.dates = DatePicker.new(pane, core.platform)
     self.content = panel(pane)
     self.status = Theme.text(pane, "meta", colors.goldTitle)
@@ -194,13 +195,13 @@ end
 
 function View:member(guid)
     local member = self.core.roster.members[guid]
-    return Widget.display(member and member.target or L.none)
+    return Widget.memberName(member)
 end
 
 -- The tournament banner: kicker, title, then chips and prizes over the
 -- picture of the cup; the actions on the right.
 function View:buildHeader(frame)
-    self.backButton = Theme.backLink(frame, L.calendarBack, function()
+    self.backButton = Theme.pageBack(frame, L.calendarBack, function()
         self:back()
     end)
     self.backButton:SetPoint("TOPLEFT")
@@ -432,7 +433,7 @@ function View:placeBand()
     self.header:SetPoint("TOPLEFT", 0, bannerTop)
     self.header:SetPoint("TOPRIGHT", 0, bannerTop)
     self.header:SetShown(not listed)
-    self.backButton:SetShown(not listed)
+    Theme.showBack(self.backButton, not listed)
     self.backButton.trail:SetShown(not listed and not beside)
     self.filters:SetShown(board)
     self.filters:ClearAllPoints()

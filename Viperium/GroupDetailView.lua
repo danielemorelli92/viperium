@@ -13,16 +13,16 @@ function View:buildDetails()
     local pane = CreateFrame("Frame", nil, self.pane)
     pane:SetAllPoints()
     self.details = pane
-    self.detailBack = Theme.backLink(pane, L.calendarBack, function()
+    self.detailBack = Theme.pageBack(pane, L.calendarBack, function()
         self:open()
-    end)
+    end, 34)
     self.detailBack:SetPoint("TOPLEFT", 0, 0)
     local band = Parts.band(pane, self.core)
     band:SetPoint("TOPLEFT", 0, -34)
     band:SetPoint("TOPRIGHT", 0, -34)
     band:SetHeight(detailBanner)
     self.detailBand = band
-    Theme.outline(band.top, colors.frame)
+    Theme.roundLine(band.top, colors.frame)
     self.detailKindIcon = Theme.icon(band.top, "groups", 16, colors.goldTitle)
     self.detailKindIcon:SetPoint("TOPLEFT", 16, -14)
     self.detailKind = label(band.top, 38, -15, colors.goldTitle, "meta")
@@ -75,7 +75,7 @@ function View:buildDetails()
     self.wants = {}
 
     self.contact = Theme.actionButton(band.top, "secondary", "", 220, function()
-        Parts.whisper(self.core, self.author)
+        Parts.whisper(self.core, self.author, nil, self.about)
     end, compact)
     self.withdraw = Theme.actionButton(band.top, "red", L.signalWithdraw, 170, function()
         local status, listing
@@ -265,7 +265,7 @@ end
 function View:drawActions(row, own, joinable, reason)
     local member = self.core.roster.members[row.owner]
     local interested = self.interested
-    self.author = { guid = row.owner }
+    self.author, self.about = { guid = row.owner }, Parts.about(self.core, row)
     self.moderating = not own and not row.copy and self.service:canModerate(self.core.character)
     local canJoin = joinable and not row.copy and not own
     local refusal = not own and self:refusal(row, reason) or nil

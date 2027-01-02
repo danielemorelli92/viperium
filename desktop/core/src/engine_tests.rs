@@ -11,6 +11,8 @@ struct World {
     secrets: BTreeMap<Secret, String>,
     programs: Vec<String>,
     notices: Vec<String>,
+    front: Option<&'static str>,
+    told: Vec<String>,
 }
 
 struct Fake(Rc<RefCell<World>>);
@@ -54,6 +56,12 @@ impl System for Fake {
     }
     fn notify(&self, title: &str, text: &str) {
         self.0.borrow_mut().notices.push(format!("{title}|{text}"));
+    }
+    fn front(&self) -> Option<String> {
+        self.0.borrow().front.map(String::from)
+    }
+    fn tell_over_game(&self, version: &str, restart: bool) {
+        self.0.borrow_mut().told.push(format!("{version}{}", if restart { " restart" } else { "" }));
     }
 }
 
@@ -170,6 +178,43 @@ fn updates_while_playing_and_tells_how_to_load_the_new_version() {
         bench.world.borrow().notices,
         ["Viperium 3.6.0 installato|Novità\nPer usarla subito scrivi /reload in gioco."]
     );
+}
+
+#[test]
+fn a_new_version_is_told_once_over_the_game_when_it_is_in_front() {
+    let mut bench = Bench::new();
+    bench.publish(&[("3.5.0", "")]);
+    bench.engine.command(Command::Install).unwrap();
+    bench.world.borrow_mut().programs = vec!["WowForever.exe".into()];
+    bench.world.borrow_mut().front = Some("firefox.exe");
+    bench.publish(&[("3.6.0", "")]);
+    bench.later(6 * 3600);
+    bench.later(10);
+    assert!(bench.world.borrow().told.is_empty(), "the game is behind another window");
+    // The app starts again before the player is back in the game.
+    bench.engine = Bench::engine(&bench.root, &bench.world, "");
+    bench.world.borrow_mut().front = Some("WowForever.exe");
+    let over = |over_game| Command::Options { server: String::new(), lead: 30, only_mine: true, trials: false, app_updates: false, over_game };
+    bench.engine.command(over(false)).unwrap();
+    bench.later(10);
+    assert!(bench.world.borrow().told.is_empty(), "the player turned it off");
+    bench.engine.command(over(true)).unwrap();
+    bench.later(10);
+    bench.later(10);
+    assert_eq!(bench.world.borrow().told, ["3.6.0"]);
+    bench.engine = Bench::engine(&bench.root, &bench.world, "");
+    bench.later(10);
+    assert_eq!(bench.world.borrow().told.len(), 1);
+    // Another one, never seen in front before the game is closed.
+    bench.world.borrow_mut().front = None;
+    bench.publish(&[("3.7.0", "")]);
+    bench.later(6 * 3600);
+    bench.world.borrow_mut().programs.clear();
+    bench.later(60);
+    bench.world.borrow_mut().programs = vec!["WowForever.exe".into()];
+    bench.world.borrow_mut().front = Some("WowForever.exe");
+    bench.later(60);
+    assert_eq!(bench.world.borrow().told.len(), 1, "the new start of the game read it");
 }
 
 #[test]
@@ -307,9 +352,9 @@ fn discord_starts_off_and_leaves_nothing_behind() {
     bench.toggle("discord", true);
     bench.later(1);
     assert!(bench.engine.view().features["discord"].failed);
-    assert!(bench.engine.command(Command::Options { server: "abc".into(), lead: 30, only_mine: true, trials: false, app_updates: false }).is_err());
+    assert!(bench.engine.command(Command::Options { server: "abc".into(), lead: 30, only_mine: true, trials: false, app_updates: false, over_game: true }).is_err());
     let server = "123456789012345678".to_string();
-    bench.engine.command(Command::Options { server, lead: 30, only_mine: true, trials: false, app_updates: false }).unwrap();
+    bench.engine.command(Command::Options { server, lead: 30, only_mine: true, trials: false, app_updates: false, over_game: true }).unwrap();
     bench.later(1);
     assert!(bench.data().contains("Alba"));
     assert_eq!(bench.engine.view().presence.unwrap().others, ["Alba"]);
@@ -377,7 +422,7 @@ fn a_file_that_cannot_be_written_is_told_and_written_later() {
     let mut bench = started();
     bench.reply("widget.json", 200, r#"{"id":"1","name":"Gilda","members":[]}"#);
     let (server, lead) = ("123456789012345678".into(), 30);
-    bench.engine.command(Command::Options { server, lead, only_mine: true, trials: false, app_updates: false }).unwrap();
+    bench.engine.command(Command::Options { server, lead, only_mine: true, trials: false, app_updates: false, over_game: true }).unwrap();
     // A folder in the place of the file: every write fails.
     let blocked = bench.file("Interface/AddOns/Viperium_Dati/Dati.lua");
     fs::create_dir_all(&blocked).unwrap();
@@ -461,7 +506,7 @@ fn starting_with_the_pc_is_on_until_the_user_turns_it_off() {
 fn goes_on_with_the_settings_of_another_copy() {
     let mut old = started();
     old.toggle("reminders", true);
-    old.engine.command(Command::Options { server: String::new(), lead: 60, only_mine: false, trials: true, app_updates: true }).unwrap();
+    old.engine.command(Command::Options { server: String::new(), lead: 60, only_mine: false, trials: true, app_updates: true, over_game: true }).unwrap();
     old.engine.command(Command::Autostart(false)).unwrap();
 
     let place = tempfile::tempdir().unwrap();

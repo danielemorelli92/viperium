@@ -228,7 +228,7 @@ add("hyjalSummit", {
             "Si entra da ovest. Bandalar è il primo e chiude le altre strade. Morto lui, Jereman dà la missione The Gods of the Summit: prendetela tutti.",
             "A nord, The Undergrove: Old Gloomlurker è nel lago. Lì accanto, a sud-est, una voragine scende nella grotta.",
             "A est, Verdant Labyrinth: Ancient of Decay nella piazza fra le rovine, poi a nuoto oltre il fiume, dentro l'anello spezzato. Sulla riva, a sinistra, si sale da Time-Lost Battalion.",
-            "Sylvestris è in fondo a est: uscite dal cortile verso nord e giratevi attorno. Dritto, dal portone, non è confermato che si passi.",
+            "Sylvestris è in fondo a est: uscite dal cortile verso nord e giratevi attorno.",
             draw = summit,
         },
         {
@@ -259,8 +259,8 @@ add("hyjalSummit", {
         },
     },
     tips = {
-        "Due tank per quasi tutti gli scontri, quattro per Council of Thorns. Quattro o cinque guaritori.",
-        "Servono molti che tolgano maledizioni e veleni: {maghi|Mage}, {druidi|Druid}, {sciamani|Shaman} e {paladini|Paladin}, non solo i guaritori.",
+        "Due tank per quasi tutti gli scontri, quattro per Council of Thorns. Quattro o cinque healer.",
+        "Servono molti che tolgano maledizioni e veleni: {maghi|Mage}, {druidi|Druid}, {sciamani|Shaman} e {paladini|Paladin}, non solo gli healer.",
         "Il tank di riserva provoca il boss durante il colpo che azzera la minaccia, non dopo.",
     },
     bosses = {
@@ -287,11 +287,11 @@ add("hyjalSummit", {
                 "Colpisce tre giocatori e chi hanno entro 10 metri. La mischia scelta esce dal gruppo.",
             },
             steps = {
-                "Il tank lo gira subito lontano dal gruppo. Distanza e guaritori già a 10 metri uno dall'altro.",
+                "Il tank lo gira subito lontano dal gruppo. Distanza e healer già a 10 metri uno dall'altro.",
                 "Aspettate che il secondo tank abbia gli alberi, poi colpiteli insieme al boss.",
                 "Quando arrivano le radici preparatevi: tre secondi dopo cade Heaven's Wrath.",
             },
-            mistakes = { "Curare forte appena arrivano gli alberi: vanno sul guaritore." },
+            mistakes = { "Curare forte appena arrivano gli alberi: vanno sull'healer." },
             draw = {
                 ground = "temple",
                 height = 210,
@@ -335,7 +335,7 @@ add("hyjalSummit", {
             steps = {
                 "Mettete i segnali attorno alla sala prima di iniziare: servono a dire dove si trova l'orrore.",
                 "Restate nell'acqua: uscirne azzera lo scontro.",
-                "Due guaritori e chi attacca vanno sull'orrore, due guaritori restano con i tank.",
+                "Due healer e chi attacca vanno sull'orrore, due healer restano con i tank.",
                 "Chi lo vede per primo chiama il segnale più vicino.",
             },
             tank = "Porta il boss lontano dall'orrore, che vicino a lui si cura. Dopo Mournful Blow l'altro provoca subito.",
@@ -434,7 +434,7 @@ add("hyjalSummit", {
                         1287664,
                         "Unstable Possession",
                         "watch",
-                        "Se non basta il tempo rientra in Gharalis, che torna a vita piena e colpisce più forte. Si ripete.",
+                        "Se non basta il tempo rientra in Gharalis, che torna a vita piena. Colpisce un poco più forte ma subisce il 20% di danni in più.",
                     },
                     draw = {
                         ground = "stone",
@@ -666,7 +666,7 @@ add("hyjalSummit", {
                 },
                 {
                     "Astraea · Gli arcani",
-                    "La fase dei guaritori. Tenete le abilità forti per rompere lo scudo.",
+                    "La fase degli healer. Tenete le abilità forti per rompere lo scudo.",
                     {
                         1291148,
                         "Prismatic Aegis",
@@ -872,7 +872,7 @@ add("hyjalSummit", {
                         1271352,
                         "Umbral Mark",
                         "dispel",
-                        "Chi ce l’ha esce dal gruppo, verso il bordo, poi si dissolve.",
+                        "Tre giocatori escono dal gruppo, verso il bordo, e solo lì si dissolvono.",
                     },
                     { 1270651, "Umbral Fire", "tank", "Come Lunar Fire: scambio e corsa al lato opposto." },
                     {
@@ -1002,7 +1002,7 @@ add("hyjalSummit", {
                 },
             },
             healer = "Prima fase: Ala'ro va riportato a vita piena, è lui l'obiettivo.",
-            mistakes = { "Lasciare i dissolvimenti ai soli guaritori: i danni nel tempo uccidono." },
+            mistakes = { "Lasciare i dissolvimenti ai soli healer: i danni nel tempo uccidono." },
         },
         [250074] = {
             "Ogni 45 secondi passa dal fuoco al gelo. Nel gelo il vento butta giù dalla montagna: restate al centro.",
@@ -1010,7 +1010,7 @@ add("hyjalSummit", {
             phases = {
                 {
                     "Fuoco",
-                    "Boss al centro, distanza e guaritori in cerchio stretto attorno. Nessuno davanti.",
+                    "Boss al centro, distanza e healer in cerchio stretto attorno. Nessuno davanti.",
                     { 1294269, "Burning Blade", "face", "Colpi di fuoco sul tank e su chi gli sta davanti." },
                     {
                         1288961,
@@ -1120,7 +1120,7 @@ add("hyjalSummit", {
                 1281765,
                 "Force of Nature · Sendariel",
                 "kill",
-                "Alberi a ondate: attacchi ad area, il suo tank li raccoglie.",
+                "Circa sei alberi ogni 40 secondi: attacchi ad area, il suo tank li raccoglie.",
             },
             {
                 1289128,
@@ -1131,9 +1131,9 @@ add("hyjalSummit", {
             { 1289129, "Hurricane · Sendariel", "move", "Uscite dalla tempesta: ferisce e rallenta." },
             steps = {
                 "Ogni tank porta il suo boss nel proprio angolo. Baelin dietro un pilastro.",
-                "Guaritori e distanza al centro: devono arrivare a tutti.",
+                "Healer e distanza al centro: devono arrivare a tutti.",
                 "La mischia sta su Sendariel, con gli alberi. Un {guerriero|Warrior} resta sempre su Mave.",
-                "Baelin e Lady Starsong hanno un guaritore fisso ciascuno.",
+                "Baelin e Lady Starsong hanno un healer fisso ciascuno.",
             },
             tank = "Tieni il tuo boss nel suo angolo, lontano dagli altri. Chi ha Sendariel raccoglie gli alberi.",
             mistakes = {
@@ -1236,7 +1236,7 @@ add("hyjalSummit", {
             phases = {
                 {
                     "Corvo e ragno · Uniti",
-                    "Distanza e guaritori vicini al boss, pronti a dissolvere e a rompere le tele.",
+                    "Distanza e healer vicini al boss, pronti a dissolvere e a rompere le tele.",
                     {
                         1269603,
                         "Dire Laceration",
@@ -1284,7 +1284,7 @@ add("hyjalSummit", {
                         1269868,
                         "Savage Slam",
                         "move",
-                        "Carica un giocatore e stordisce chi gli sta attorno: via dal punto d'arrivo.",
+                        "Carica un giocatore e stordisce chi ha entro 15 metri: via dal punto d'arrivo.",
                     },
                     draw = {
                         ground = "temple",
@@ -1361,7 +1361,7 @@ add("hyjalSummit", {
             mistakes = {
                 "Provocare mentre parte Chain Lightning: salta sulla mischia.",
                 "Inseguire gli spiriti spostando il boss.",
-                "Arrivare al 45% con i guaritori senza mana.",
+                "Arrivare al 45% con gli healer senza mana.",
             },
         },
     },

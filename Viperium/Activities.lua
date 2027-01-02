@@ -6,6 +6,95 @@ local Service = {}
 Service.__index = Service
 addon.Activities = Service
 
+-- The quests of the advice that were in the journal and no longer are, by ID;
+-- nil when there are none.
+local function leftJournal(platform, result)
+    local log, gone = platform.api.C_QuestLog, nil
+    for _, rows in ipairs({ result.quests, result.rewardQuests or {} }) do
+        for _, row in ipairs(rows) do
+            if not row.source and log and platform:read(log.IsOnQuest, row.id) == false then
+                gone = gone or {}
+                gone[row.id] = true
+            end
+        end
+    end
+    return gone
+end
+
+local function without(rows, gone)
+    local kept = {}
+    for _, row in ipairs(rows or {}) do
+        -- What is on offer was not in the journal.
+        if
+            not gone[row.id]
+            or row.kind and row.kind ~= "quest"
+            or row.source
+            or row.offered
+            or row.catalogued
+        then
+            kept[#kept + 1] = row
+        end
+    end
+    return kept
+end
+
+-- Takes quests that left the journal out of a zone and of its counts.
+local function leaveZone(zone, gone, xp)
+    local examples = without(zone.examples, gone)
+    zone.active = math.max(0, (zone.active or 0) - (#(zone.examples or {}) - #examples))
+    zone.examples = examples
+    for id in pairs(gone) do
+        if zone.turnIns and zone.turnIns[id] then
+            zone.turnIns[id] = nil
+            zone.readyCount = math.max(0, zone.readyCount - 1)
+            local left = (zone.xp or 0) - (xp[id] or 0)
+            zone.xp = left > 0 and left or nil
+        end
+    end
+end
+
+-- The same for a dungeon and its plan. What a finished prequest opens is for
+-- the next scan to say.
+local function leaveDungeon(dungeon, gone)
+    dungeon.quests, dungeon.turnIn = without(dungeon.quests, gone), without(dungeon.turnIn, gone)
+    dungeon.preparation = without(dungeon.preparation, gone)
+    local plan = dungeon.plan
+    if plan then
+        plan = addon.copy(plan)
+        plan.inside, plan.deliver = without(plan.inside, gone), without(plan.deliver, gone)
+        local taken = #plan.inside + #plan.deliver
+        plan.total, plan.taken = plan.total - plan.taken + taken, taken
+        dungeon.plan = plan
+    end
+end
+
+-- Takes the quests of `gone` (nil: none) out of the advice.
+local function dropQuests(result, gone)
+    if not gone then
+        return
+    end
+    local xp = {}
+    for _, row in ipairs(result.quests) do
+        if gone[row.id] and not row.source then
+            xp[row.id] = row.ready and row.xp or nil
+        end
+    end
+    for _, amount in pairs(xp) do
+        result.readyXP = math.max(0, (result.readyXP or 0) - amount)
+    end
+    for _, field in ipairs({ "quests", "class", "rewardQuests", "all", "overview" }) do
+        if result[field] then
+            result[field] = without(result[field], gone)
+        end
+    end
+    for _, zone in ipairs(result.zones or {}) do
+        leaveZone(zone, gone, xp)
+    end
+    for _, dungeon in ipairs(result.dungeons or {}) do
+        leaveDungeon(dungeon, gone)
+    end
+end
+
 function Service.new(core)
     return setmetatable({ core = core }, Service)
 end
@@ -19,6 +108,7 @@ function Service:reset()
     self.questRequests, self.items, self.npc, self.mapRequests = {}, nil, nil, {}
     self.reagentRequests = {}
     self.followUp = nil
+    self.journalMoved = nil
 end
 
 -- The profession reads of the current character: this session's, or the
@@ -140,6 +230,22 @@ function Service:invalidate()
     end
 end
 
+-- Takes quests out of the advice on screen. The pages draw again when the advice
+-- is another table.
+function Service:leave(gone)
+    if self.result and gone then
+        self.result = addon.copy(self.result)
+        dropQuests(self.result, gone)
+    end
+end
+
+--- The journal changed. A scan takes a while: the next look at the advice drops
+--- at once the quests that left the journal (handed in or abandoned).
+function Service:journalChanged()
+    self.journalMoved = true
+    self:invalidate()
+end
+
 function Service:questChanged(id)
     if self.questRequests and self.questRequests[id] then
         self:invalidate()
@@ -178,7 +284,9 @@ function Service:turnedIn(id)
             self.followUp = { quest = nextQuest, owner = core.character, expires = now + 300 }
         end
     end
-    self:invalidate()
+    -- The client may still list it for a moment.
+    self:leave(addon.Profile.id(id) and { [id] = true } or nil)
+    self:journalChanged()
 end
 
 function Service:mapOffers(zone, now)
@@ -229,6 +337,8 @@ function Service.recommendedItem(row)
 end
 
 function Service:publish(result)
+    -- The quests that left the journal while the scan was running.
+    dropQuests(result, leftJournal(self.core.platform, result))
     result.all = {}
     for _, rows in ipairs({ result.quests, result.dungeons, result.zones, result.professions }) do
         table.sort(rows, better)
@@ -275,6 +385,17 @@ function Service:currentRecommendation(snapshot, target)
     return false
 end
 
+--- Adds the rounds of Missioni to the advice: the pages draw again when it is
+--- another table.
+function Service:keepTours(tours)
+    if self.result then
+        self.result = addon.copy(self.result)
+        self.result.tours = tours
+    end
+end
+
+--- The advice and whether it is being read. The rounds of Missioni are made after
+--- the rest and do not count: only their page waits for them.
 function Service:snapshot()
     local core, now = self.core, self.core.platform:time()
     if not now or not core:ready() then
@@ -311,6 +432,10 @@ function Service:snapshot()
         self.followUp = nil
         self:invalidate()
     end
+    if self.journalMoved then
+        self.journalMoved = nil
+        self:leave(self.result and leftJournal(core.platform, self.result))
+    end
     if not self.job and not self.nextRead and self.publishedRevision ~= nil then
         local upgrades = core.upgrades
         if
@@ -337,16 +462,40 @@ function Service:snapshot()
     return self.result, self.job ~= nil
 end
 
+-- One slice of the scan under way. What it reads may ask for the advice in turn:
+-- by then it is no longer due (continueScan).
+function Service:advance(now)
+    self.lastStep = now
+    local ok, issue = coroutine.resume(self.job)
+    if not ok or coroutine.status(self.job) == "dead" then
+        self.job = nil
+        if not ok then
+            self.nextRead = now + 15
+            addon.fault(issue)
+        end
+    end
+end
+
 function Service:continueScan(now)
     if self.job and (not self.lastStep or now >= self.lastStep + 0.1) then
-        self.lastStep = now
-        local ok, issue = coroutine.resume(self.job)
-        if not ok or coroutine.status(self.job) == "dead" then
-            self.job = nil
-            if not ok then
-                self.nextRead = now + 15
-                addon.fault(issue)
-            end
+        self:advance(now)
+    end
+end
+
+--- Somebody is waiting for the rounds: a scan is asked for when none is due, and the
+--- one under way goes on at every frame instead of at every look at the advice.
+function Service:hurry()
+    local slices, job = self.core.slices, self.job
+    if not job then
+        if not self.nextRead and not (slices and slices:busy("tours")) then
+            self:invalidate()
         end
+    elseif slices and not slices:busy("advice") then
+        slices:run("advice", function()
+            while self.job == job do
+                self:advance(self.core.platform:time() or 0)
+                coroutine.yield()
+            end
+        end)
     end
 end

@@ -129,7 +129,7 @@ end
 -- zone of a gathering step opens on the map while Guidami is off.
 local function fillCurrentStep(view, batch, kind, entries)
     local farm, platform = batch.farm, view.core.platform
-    Board.setKind(farm.action, kind)
+    farm.action.kind = L.professionStepKinds[kind] or L.professionStepKinds.next
     Theme.setText(farm.action.place, stepPlace(platform, kind, entries, batch.observed) or "")
     local first = entries and entries[1]
     local map = kind == "gather" and first and first.action and first.action.map
@@ -152,17 +152,18 @@ local function fillLaterSteps(view, batch, activeKind, groups, recipeName)
             after = true
         elseif after and entries and not (kind == "verify_reserve" and groups.withdraw) then
             count = count + 1
-            local card = farm.steps[count] or Board.laterCard(farm.frame)
+            local card = farm.steps[count]
+                or Board.laterCard(farm.frame, function()
+                    view:layout()
+                end)
             farm.steps[count] = card
-            Theme.setText(card.number, tostring(count + 1))
-            Theme.setText(card.tag, kinds[kind])
-            card.tag:SetTextColor(unpack(Theme.colors[Board.tagColors[kind]] or {}))
-            Theme.setText(
-                card.title,
+            Board.setLater(
+                card,
+                count + 1,
                 kind == "craft" and titles.craft:format(current.craftCount, recipeName)
-                    or stepTitle(platform, kind, entries)
+                    or stepTitle(platform, kind, entries),
+                stepPlace(platform, kind, entries, batch.observed)
             )
-            Theme.setText(card.place, stepPlace(platform, kind, entries, batch.observed) or "")
             fillStepLines(view, card, entries)
             card:Show()
             view.guidamiNext = view.guidamiNext
@@ -191,11 +192,7 @@ local function presentSteps(view, batch, recipeName)
     local groups = groupSteps(view, batch, recipeName)
     fillCurrentStep(view, batch, kind, groups[kind])
     fillLaterSteps(view, batch, kind, groups, recipeName)
-    Theme.setText(
-        farm.pathBox.meta,
-        current and addon.isInteger(current.target, 1, 300) and L.professionPathTarget:format(current.target)
-            or ""
-    )
+    Board.setTarget(farm, current and addon.isInteger(current.target, 1, 300) and current.target or nil)
     local creations = current and addon.isInteger(current.craftCount, 1, 65535) and current.craftCount
     Theme.setText(
         farm.materialsBox.meta,
@@ -252,8 +249,7 @@ local function planBatch(view, skill, faction, level, record, withdrawal)
         level = level,
         vendor = function(item)
             if vendors[item] == nil then
-                vendors[item] = addon.RewardRecipeMaterials.guidamiMerchantSource(core.platform, item)
-                    or false
+                vendors[item] = addon.RewardRecipeMaterials.guidamiMerchantSource(core, item) or false
             end
             return vendors[item] or nil
         end,
@@ -466,8 +462,9 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
     end
     presentMapButtons(self, batch)
     diagnose(self, batch)
-    self.guidamiState = not batch.complete and self:guidamiStateFor(batch) or nil
-    self:presentOpener(farm.readProfession, self.guidamiState)
+    local state = not batch.complete and self:guidamiStateFor(batch) or nil
+    self:presentOpener(farm.readProfession, state)
+    self:chooseGuided(state, skill)
     self.guidamiInputsPending = nil
     self:layout()
     if self.farmingEnabled and self.guidamiChanged then

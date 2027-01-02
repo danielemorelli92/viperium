@@ -59,8 +59,17 @@ local function rewardAccessChanged()
     if ui.dashboard then
         ui.dashboard.goalsDirty = true
     end
-    if ui.rewardAccess then
-        ui.rewardAccess.fresh = nil
+    if ui.dashboardPad then
+        ui.dashboardPad.model.goalsDirty = true
+    end
+    local access = ui:viewOf("rewardAccess")
+    if access then
+        access.fresh = nil
+    end
+    -- The steps of a specialization follow the same quests.
+    if ui.rewardRecipeMaterials then
+        ui.rewardRecipeMaterials.questsChanged = true
+        ui.rewardRecipeMaterials.specializationDue = true
     end
 end
 
@@ -88,6 +97,10 @@ local function dungeonWalk(method, ...)
     end
 end
 
+local function monsterSpoke(_, text)
+    dungeonWalk("heard", platform:plain(text))
+end
+
 local function zoneContextChanged()
     if addon.FarmLeatherworkingSlice then
         core.farmLocalMap = addon.FarmLeatherworkingSlice.readStarterMap(platform)
@@ -98,6 +111,7 @@ end
 
 local function tradeSkillsChanged()
     core.profiles:recipeDataChanged()
+    addon.CraftWaits.of(core):changed()
     core.recipes:itemChanged()
 end
 
@@ -121,7 +135,18 @@ local function clubChanged(event, clubId, memberId)
 end
 
 local handlers = {
+    ADDON_ACTION_FORBIDDEN = function(event, owner, method)
+        addon.GameWindows.refused(event, platform:plain(owner), platform:plain(method))
+    end,
+    ADDON_ACTION_BLOCKED = function(event, owner, method)
+        addon.GameWindows.refused(event, platform:plain(owner), platform:plain(method))
+    end,
+    -- From mouse and keyboard to the gamepad interface, or back.
+    INPUT_DEVICE_INTERFACE_TRANSITION = function(_, style)
+        addon.GameWindows.sync(platform, platform:plain(style))
+    end,
     PLAYER_ENTERING_WORLD = function(_, login, reload)
+        addon.GameWindows.sync(platform)
         rewardAccessChanged()
         if addon.DebugLog then
             addon.DebugLog.event("entering_world")
@@ -140,6 +165,7 @@ local handlers = {
             ui:attachMinimap()
             ui.wishCapture:attach()
             ui.questGuide = ui.questGuide or addon.QuestGuideButton.attach(ui)
+            addon.ToolsOverlap.attach(core)
         end
     end,
     PLAYER_LOGOUT = function()
@@ -188,6 +214,9 @@ local handlers = {
     end,
     MERCHANT_SHOW = function()
         core.prices:merchant()
+    end,
+    TAXIMAP_OPENED = function()
+        core.tours.journey:learn()
     end,
     BANKFRAME_OPENED = function()
         private:bank(true)
@@ -239,8 +268,9 @@ local handlers = {
         if item and ui.activities then
             ui.activities:itemInfoUpdated(item, available)
         end
-        if item and ui.rewardExperience and ui.rewardExperience.itemInfoUpdated then
-            ui.rewardExperience:itemInfoUpdated(item, available)
+        local quests = ui:viewOf("rewardExperience")
+        if item and quests and quests.itemInfoUpdated then
+            quests:itemInfoUpdated(item, available)
         end
         if available and item and ui.collection then
             ui.collection:itemInfoUpdated(item)
@@ -254,8 +284,9 @@ local handlers = {
             core.activities:itemChanged(item)
             core.recipes:itemChanged(item)
             core.prices:itemChanged(item)
-            if item and ui.competitions then
-                ui.competitions:itemInfoUpdated(item)
+            local races = ui:viewOf("competitions")
+            if item and races then
+                races:itemInfoUpdated(item)
             end
             if ui.upgrades then
                 ui.upgrades:retirePersonalRows()
@@ -264,19 +295,38 @@ local handlers = {
     end,
     LOOT_READY = function()
         addon.LootEvidence.ready(core.competitions)
+        -- With the automatic collection the body may be empty when it opens.
+        core.lootNight:opened()
+    end,
+    PLAYER_CONTROL_LOST = function()
+        addon.GameWindows.happened("control")
+    end,
+    PLAYER_DEAD = function()
+        addon.GameWindows.happened("death")
+    end,
+    PLAYER_REGEN_DISABLED = function()
+        addon.GameWindows.happened("fight")
     end,
     LOOT_OPENED = function(_, _, fromItem)
+        addon.GameWindows.happened("loot")
         core.fieldData:loot(platform:plain(fromItem))
         addon.DataWatch.window(core.dataReports, platform:plain(fromItem))
         dungeonWalk("looted")
         addon.LootEvidence.open(core.competitions, platform:plain(fromItem))
+        core.lootNight:opened()
+        core.raidReport:looted(addon.GatheringSource.creatures(platform))
     end,
     LOOT_SLOT_CLEARED = function(_, slot)
         addon.LootEvidence.clear(core.competitions, slot)
+        core.lootNight:slotCleared(platform:plain(slot))
     end,
     LOOT_CLOSED = function()
         addon.LootEvidence.close(core.competitions)
+        core.lootNight:closed()
     end,
+    CHAT_MSG_MONSTER_SAY = monsterSpoke,
+    CHAT_MSG_MONSTER_YELL = monsterSpoke,
+    CHAT_MSG_MONSTER_EMOTE = monsterSpoke,
     CHAT_MSG_LOOT = function(_, text, ...)
         local line, guid = select(10, ...)
         addon.LootEvidence.chat(core.competitions, text, line, guid)
@@ -302,16 +352,24 @@ local handlers = {
         addon.DataWatch.finishing(core.dataReports)
     end,
     ENCOUNTER_START = function(_, encounter, title)
+        core.lootNight:fight()
+        core.raidReport:pulled(platform:plain(encounter), platform:plain(title))
         dungeonWalk("pulled", platform:plain(encounter), platform:plain(title))
     end,
     ENCOUNTER_END = function(_, encounter, title, _, _, success)
         local won = platform:plain(success) == 1
+        core.raidReport:ended(platform:plain(encounter), platform:plain(title), won)
         dungeonWalk("ended", platform:plain(encounter), platform:plain(title), won)
         if won then
+            core.lootNight:won(platform:plain(title))
             fightWon(platform:plain(encounter))
         end
     end,
+    UPDATE_INSTANCE_INFO = function()
+        addon.RaidWeek.arrived(core)
+    end,
     BOSS_KILL = function(_, encounter, title)
+        core.raidReport:ended(platform:plain(encounter), platform:plain(title), true)
         dungeonWalk("ended", platform:plain(encounter), platform:plain(title), true)
         fightWon(platform:plain(encounter))
     end,
@@ -330,12 +388,15 @@ local handlers = {
             equipmentPilotSourcesChanged()
         end
         core.groups:questTurnedIn(id)
+        dungeonWalk("handed", id)
         core.activities:turnedIn(id)
+        core.tours:journalChanged()
     end,
     QUEST_LOG_UPDATE = function()
         rewardAccessChanged()
         equipmentQuestLogChanged()
-        core.activities:invalidate()
+        core.activities:journalChanged()
+        core.tours:journalChanged()
         dungeonWalk("owned")
     end,
     QUESTLINE_UPDATE = function()
@@ -404,9 +465,11 @@ local handlers = {
     end,
     TRADE_SKILL_SHOW = function()
         core.profiles:setRecipePane(true)
+        addon.CraftWaits.of(core):changed(true)
     end,
     TRADE_SKILL_CLOSE = function()
         core.profiles:setRecipePane(false)
+        addon.CraftWaits.of(core):closed()
         core.recipes:settleOpening(nil, true)
     end,
     SKILL_LINES_CHANGED = function()
@@ -425,6 +488,7 @@ local handlers = {
     TRADE_SKILL_ITEM_CRAFTED_RESULT = function(_, data)
         data = platform:plain(data)
         core.upgrades:recordCraft(data)
+        addon.CraftWaits.of(core):changed()
         if
             type(data) == "table"
             and platform:plain(data.isEnchant) == false
@@ -437,7 +501,11 @@ local handlers = {
             end
         end
     end,
-    TRADE_SKILL_DATA_SOURCE_CHANGED = tradeSkillsChanged,
+    TRADE_SKILL_DATA_SOURCE_CHANGED = function()
+        tradeSkillsChanged()
+        -- Another profession in the same window.
+        addon.CraftWaits.of(core):changed(true)
+    end,
     NEW_RECIPE_LEARNED = function(_, recipeID, _, baseRecipeID)
         local learned = addon.Profile.id(platform:plain(recipeID))
         core.recipes:recordLearning(learned)
@@ -451,6 +519,8 @@ local handlers = {
             platform:plain(recipeID),
             platform:plain(baseRecipeID)
         )
+        -- The step of a specialization that sent to learn it is over.
+        rewardAccessChanged()
         -- The guild hears of it from the reading that finds the recipe.
         tradeSkillsChanged()
     end,
@@ -523,6 +593,7 @@ local deliveryEvents = {
 for _, event in ipairs(deliveryEvents) do
     handlers[event] = function(kind, first, second)
         core.crafting:observe(kind, platform:plain(first), platform:plain(second))
+        core.lootNight:tradeEvent(kind, platform:plain(first), platform:plain(second))
         if kind == "MAIL_SHOW" or kind == "MAIL_INBOX_UPDATE" or kind == "MAIL_CLOSED" then
             private:mailbox(kind)
         end
@@ -551,19 +622,19 @@ end
 function handlers.CHAT_MSG_WHISPER(event, text, name, ...)
     local claimed = ui:outsideEvent(event, text, name, ...)
     local flag, guid = select(4, ...), select(10, ...)
-    ui:recruitEvent(
-        "whispered",
-        platform:plain(text),
-        platform:plain(name),
-        platform:plain(flag),
-        platform:plain(guid),
-        claimed
-    )
+    text, name = platform:plain(text), platform:plain(name)
+    local contact =
+        ui:recruitEvent("whispered", text, name, platform:plain(flag), platform:plain(guid), claimed)
+    -- Who answers the campaign is on its card, with its own sentences.
+    if not contact and addon.WhisperWindow.heard(platform, name, text) and not claimed then
+        addon.GamepadBoards.whispered(ui)
+    end
 end
 
 function handlers.CHAT_MSG_WHISPER_INFORM(event, text, name, ...)
+    addon.WhisperWindow.answered(platform:plain(name))
     ui:outsideEvent(event, text, name, ...)
-    ui:recruitEvent("wroteTo", platform:plain(name))
+    ui:recruitEvent("wroteTo", platform:plain(name), platform:plain(text))
 end
 
 function handlers.CHAT_MSG_CHANNEL(_, text, name, ...)
@@ -577,6 +648,7 @@ end
 
 function handlers.CHAT_MSG_SYSTEM(_, text)
     ui:recruitEvent("systemLine", platform:plain(text))
+    core.lootNight:systemLine(text)
 end
 
 --- Heard only while a message of the campaign is awaited or a contact is open.

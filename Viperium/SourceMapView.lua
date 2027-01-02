@@ -30,7 +30,6 @@ function View.new(parent, platform, onPress)
     end
     local canvas = CreateFrame("Button", nil, frame)
     self.canvas = canvas
-    Theme.rectangle(canvas, colors.well, "BACKGROUND"):SetAllPoints()
     canvas:EnableMouse(onPress ~= nil)
     if onPress then
         canvas:SetScript("OnClick", onPress)
@@ -43,7 +42,7 @@ function View.new(parent, platform, onPress)
     marks:SetAllPoints()
     marks:SetFrameLevel((canvas:GetFrameLevel() or 1) + 2)
     self.marks = marks
-    Theme.outline(marks, colors.frame)
+    Theme.roundMap(canvas, marks)
     self.caption = Theme.text(frame, "meta", colors.muted)
     self.caption:SetJustifyH("LEFT")
     self.caption:SetWordWrap(true)
@@ -160,20 +159,20 @@ end
 --- The large map in a window of its own, over the main one or without it.
 --- `onOpen(how, map)` opens the game's map.
 function View.window(platform, onOpen)
-    local special, name = _G.UISpecialFrames, "ViperiumSourceMapFrame"
+    local name = "ViperiumSourceMapFrame"
     local frame = CreateFrame("Frame", not _G[name] and name or nil, UIParent)
-    if type(special) == "table" and _G[name] == frame then
-        special[#special + 1] = name
+    if _G[name] == frame then
+        addon.GameWindows.closeOnEscape(name)
     end
     frame:Hide()
     frame:SetFrameStrata("DIALOG")
+    Theme.overPages(frame)
     frame:SetToplevel(true)
     frame:SetClampedToScreen(true)
     frame:SetMovable(true)
     frame:EnableMouse(true)
     frame:SetPoint("CENTER")
-    Theme.rectangle(frame, colors.window, "BACKGROUND"):SetAllPoints()
-    Theme.outline(frame, colors.frame)
+    Theme.raise(frame, colors.window)
     local header = CreateFrame("Button", nil, frame)
     header:SetPoint("TOPLEFT", 1, -1)
     header:SetPoint("TOPRIGHT", -1, -1)
@@ -219,6 +218,9 @@ function View.window(platform, onOpen)
 
     --- Shows a description of ItemSources from the zone `map` on.
     function window.open(title, how, places, map)
+        if addon.PadMap.wanted() then
+            return addon.PadMap.source(title, how, places, map, onOpen)
+        end
         window.how, view.map = how, map
         Theme.setText(heading, title)
         view:set(places, how.rare)
@@ -228,6 +230,16 @@ function View.window(platform, onOpen)
         frame:Raise()
     end
     return window
+end
+
+local windows = setmetatable({}, { __mode = "k" })
+--- The window that every page of `core` opens.
+function View.shared(core)
+    windows[core] = windows[core]
+        or View.window(core.platform, function(how, map)
+            addon.ItemSources.open(core, how, map)
+        end)
+    return windows[core]
 end
 
 --- Places everything within `width`; returns the height used.

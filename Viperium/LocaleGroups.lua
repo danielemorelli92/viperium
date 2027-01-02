@@ -5,7 +5,7 @@ local L = addon.L
 -- A search and who answers.
 L.signalKinds = {
     questing = "Missioni in gruppo",
-    help = "Aiuto per quest",
+    help = "Aiuto per missioni",
     dungeon = "Dungeon",
     battleground = "Campi di battaglia",
 }
@@ -118,6 +118,8 @@ L.groupsNobodyYet = "Ancora nessuno"
 L.groupsSeeking = "Manca: %s"
 L.groupsSeekingMany = "%d %s"
 L.groupsComplete = "Gruppo al completo"
+L.groupsLooking = "%s cerca %s"
+L.groupsLackingAnd = "%s e %s"
 L.groupsPlace = "Posto libero"
 L.groupsComposition = "Il gruppo"
 L.groupsWhoWants = "Vogliono unirsi"
@@ -169,6 +171,7 @@ L.groupNeedsQuestOne = "1 missione da fare"
 L.groupNeedsQuests = "%d missioni da fare"
 L.groupNeedsPickupOne = "1 missione da prendere"
 L.groupNeedsPickup = "%d missioni da prendere"
+L.groupNeedsPickupToo = ", %d da prendere"
 L.groupNeedsItemOne = "1 oggetto migliore per te"
 L.groupNeedsItems = "%d oggetti migliori per te"
 L.groupNeedsItemOneShort = "1 oggetto per te"
@@ -205,7 +208,7 @@ L.groupHudTitle = "Cerchi compagni"
 L.groupHudMinimap = "Ricerca compagni attiva"
 L.groupHudMinimapActions = {
     { "Clic", "mostra o nascondi il riquadro" },
-    { "Clic destro", "apri la pagina Gruppi" },
+    { "Clic destro", "apri la pagina Compagni" },
 }
 L.groupHudMove = "Trascina per spostare · clic per aprire la pagina"
 L.groupHudHide = "Nascondi (la ricerca continua)"
@@ -224,6 +227,44 @@ L.groupAlertNoPlaces = "Gruppo aperto"
 L.groupAlertPage = "Apri pagina"
 L.groupAlertMore = "Clic per i dettagli"
 L.groupAlertLess = "Clic per ridurre"
+L.groupAlertBusy = "Mentre eri occupato"
+L.groupAlertOf = "%d di %d"
+L.groupAlertLater = "Non ora"
+L.groupAlertMute = "Silenzia per oggi"
+L.groupAlertMuteHint = "Fino alle 6:00 solo il numero accanto alla minimappa"
+L.groupAlertMuted = "Cerca gruppo silenziato fino alle 6:00. Si riattiva dal pulsante accanto alla minimappa."
+-- The quick panel, from the button beside the minimap.
+L.groupQuick = {
+    title = "Cerca gruppo",
+    move = "Trascina per spostare",
+    close = "Chiudi",
+    levels = "%d–%d",
+    kinds = { help = "Missione", questing = "Missioni", pvp = "Campo di battaglia" },
+    helping = "%s chiede aiuto",
+    company = "%s cerca compagni",
+    answered = "Hai risposto a %s",
+    own = "La tua ricerca è attiva",
+    ownHint = "Nella pagina vedi chi vuole unirsi",
+    open = "Apri la tua ricerca",
+    search = "Cerca gruppo",
+    role = "I tuoi ruoli, anche più di uno",
+    now = "Cercano adesso",
+    which = "Dungeon",
+    near = "Del tuo livello",
+    all = "Tutti",
+    others = "Missioni, bg, altro",
+    othersHint = "Apre Compagni: tutte le ricerche della gilda e quelle che non sono Dungeon",
+    empty = "Nessun Dungeon del tuo livello per ora.",
+    muted = "Avvisi silenziati fino alle 6:00",
+    wake = "Riattiva",
+    minimap = "Cerca gruppo",
+    minimapActions = {
+        { "Clic", "cerca o rispondi" },
+        { "Clic destro", "apri la pagina Compagni" },
+    },
+    option = "Cerca gruppo accanto alla minimappa",
+    optionHint = "Un pulsante sempre pronto, con il numero di chi cerca compagni",
+}
 
 -- The search outside the guild for the places still free.
 L.outsideSearch = "Cerca fuori gilda"
@@ -315,6 +356,7 @@ L.outsideUnlisted = "Annuncio tolto."
 L.outsideUnlistFailed = "Il gioco non ha tolto l’annuncio: toglilo dal suo Cerca gruppo."
 L.outsideLeader = "Può farlo solo chi guida il gruppo."
 L.outsideNoFinder = "Il Cerca gruppo del gioco non risponde."
+L.outsideOpenFinder = "Apri tu il Cerca gruppo dal menu del gioco: con il joystick un addon non può farlo."
 L.outsideLocked = "Adesso il gioco nasconde i messaggi: riprova a fine combattimento."
 L.outsideCombat = "Non puoi farlo durante un combattimento."
 L.outsideWait = "Aspetta un paio di secondi."
@@ -335,7 +377,7 @@ L.outsideWhispers = {
         ask = "Ciao, avete posto per un %s di livello %d per %s?",
         askAny = "Ciao, avete posto per un livello %d per %s?",
         askMany = "Ciao, siamo in %d: avete posto per %s?",
-        roles = { T = "tank", H = "guaritore", D = "danni" },
+        roles = { T = "tank", H = "healer", D = "DPS" },
     },
     enUS = {
         hello = "Hi, we are running %s. Want to join?",
@@ -355,6 +397,8 @@ L.helpWhat = "Gli serve"
 L.helpNeeds = "Ti manca"
 L.helpEmpty = "%s · vuoto"
 L.helpOld = "%s · migliorabile"
+L.helpBagEmpty = "{Borsa|Bag} · posto vuoto"
+L.helpBagSmall = "{Borsa|Bag} · ora da %d posti"
 L.helpWants = "Ricetta cercata"
 L.helpKit = "Rinforzo"
 L.helpEnchant = "{Incantamento|Enchant}"
@@ -363,8 +407,8 @@ L.helpTimes = "%s ×%d"
 L.helpReady = "Pronto"
 L.helpBank = "In banca"
 L.helpAgree = "Da concordare"
-L.helpCount = "×%d"
-L.helpOthers = "+%d"
+L.helpMissing = { "ne manca 1", "ne mancano %d" }
+L.helpOthers = { "più un altro materiale", "più altri %d materiali" }
 L.helpPropose = "Proponi"
 L.helpOffer = "Offri"
 L.helpAnswer = "Rispondi"
@@ -381,7 +425,7 @@ L.helpSlot = "Pezzo"
 L.helpAlone = "Da solo"
 L.helpGuild = "In gilda"
 L.helpSearch = "Cerca"
-L.helpGuide = "Apri la guida"
 L.helpOpen = "Guida"
 L.helpOrder = "Ordina"
-L.helpNormal = "/viperium e /vm aprono la finestra. Comandi: cerca, hash."
+L.helpNormal =
+    "/vm apre la finestra, /vm seguito da una parola la cerca: /vm ubrs. Comandi: bottino, sincronizza, hash, aiuto."

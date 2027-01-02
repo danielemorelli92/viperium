@@ -131,7 +131,7 @@ local disciplineRotation = {
         penance = { spells.penance, cast = 2, cooldown = 12 },
         renew = { spells.renew, lasts = 15 },
         flash = { spells.flash, cast = 1.5 },
-        greater = { spells.greater, cast = 2.8 },
+        greater = { spells.greater, cast = 2.5 },
         infusion = { spells.infusion, instant = true, lasts = 15, cooldown = 180 },
         focus = { spells.focus, instant = true, cooldown = 180 },
         prayer = { spells.prayer, cast = 3 },
@@ -251,7 +251,7 @@ local versusDiscipline = {
     { 5, "Togli il suo scudo e Power Infusion. Mana Burn se è solo." },
     { 7, "Toglie i tuoi scudi: rimettili e usa Penance." },
     { 8, "Libera subito chi è in Polymorph. Togli Ice Barrier." },
-    { 9, "Fear Ward sul guaritore. Dispel sulle paure appena partono." },
+    { 9, "Fear Ward sull’healer. Dispel sulle paure appena partono." },
     { 11, "Togli Rejuvenation e Regrowth prima che le usi." },
 }
 local trinket = { Guide.insignia, "Per lo stordimento che ti farebbe perdere, non per il primo." }
@@ -395,7 +395,7 @@ local shadow = {
         { spells.plague, "Danno e cura", "Il danno che fa ti cura.", from = 20 },
         { spells.blast, "Colpo forte", "Fa molta minaccia: aspetta il tank.", from = 10 },
         { spells.flay, "Riempitivo", "3 secondi fermo.", from = 20 },
-        { spells.embrace, "Cura al gruppo", "Quando il guaritore è in difficoltà.", from = 25 },
+        { spells.embrace, "Cura al gruppo", "Quando l’healer è in difficoltà.", from = 25 },
     },
     layouts = {
         {
@@ -408,11 +408,11 @@ local shadow = {
         { 15257, "I tuoi danni d’Ombra crescono fino al 15%." },
         { 1225139, "Ogni colpo è più forte del precedente." },
         { 15259, "Un altro 10%." },
-        { 15260, "5% di {precisione|Hit} senza cercarla sugli oggetti." },
+        { 15260, "5% di {impatto|Hit} senza cercarlo sugli oggetti." },
     },
     statNotes = {
         hit = "Con Shadow Focus ne serve il 5% in meno.",
-        spellPower = "Dopo {la precisione|l’Hit}, viene prima di tutto.",
+        spellPower = "Dopo {l’impatto|l’Hit}, viene prima di tutto.",
     },
     rotations = { { "Contro un boss", shadowRotation } },
     priority = {
@@ -465,7 +465,11 @@ local discipline = {
         { spells.flash, "Emergenza" },
     },
     rules = {
-        { spells.shield, "Lo scudo si dà prima", "Dopo un colpo è già tardi. Poi 15 secondi di attesa." },
+        {
+            spells.shield,
+            "Lo scudo si dà prima",
+            "Dopo un colpo è già tardi. Poi 15 secondi di attesa, meno se lo curi.",
+        },
         { spells.penance, "Penance ogni 12 secondi", "La più veloce, la più forte, e costa poco." },
         {
             spells.infusion,
@@ -485,11 +489,12 @@ local discipline = {
             from = 40,
         },
     },
-    layouts = { { "Al 60", text = "005005031330011531-335020030301" } },
+    layouts = { { "Al 60", text = "005005031330011531-035050030301" } },
     why = {
         { 402174, "La cura che definisce questa build." },
         { 402000, "Scudi senza attesa, e costano il 60% in meno." },
         { 431622, "Le cure {critiche|crit} lasciano uno scudo." },
+        { 18530, "Greater Heal mezzo secondo più veloce." },
         { 14521, "Metà del mana torna anche mentre lanci." },
         { 10060, "Per te e per un compagno, insieme. Vale anche per gli scudi." },
     },
@@ -499,7 +504,11 @@ local discipline = {
     },
     rotations = { { "Un esempio", disciplineRotation } },
     priority = {
-        { spells.shield, "Su chi sta per prendere danni.", from = 6 },
+        {
+            spells.shield,
+            "Su chi sta per prendere danni. {Guerrieri|Warrior} e {orsi|Bear} ricevono la {rabbia|Rage} lo stesso.",
+            from = 6,
+        },
         { spells.penance, "Appena serve.", from = 30 },
         { spells.flash, "Se qualcuno sta morendo.", from = 20 },
         { spells.greater, "Sul tank, quando hai tempo.", from = 40 },
@@ -531,8 +540,8 @@ local discipline = {
     mistakes = {
         {
             spells.shield,
-            "Scudo su un {Guerriero|Warrior} che non ne ha bisogno.",
-            "I colpi assorbiti non gli danno {rabbia|Rage}.",
+            "Scudo a tutti prima di ogni scontro.",
+            "Basta al tank e a chi è in pericolo: il resto è mana perso.",
         },
         { spells.flash, "Flash Heal su tutti.", "Il mana finisce: Renew su chi può aspettare." },
         { spells.fade, "Aspettare che il tank se ne accorga.", "Usa Fade appena un nemico ti guarda." },
@@ -544,7 +553,7 @@ local holy = {
     name = "{Sacro|Holy}",
     icon = spells.prayer,
     model = "priestHoly",
-    about = "Il guaritore per tutto: ha una cura per il tank, per il gruppo e per l’emergenza.",
+    about = "L’healer per tutto: ha una cura per il tank, per il gruppo e per l’emergenza.",
     flow = {
         { spells.mending, "Sempre in giro" },
         { spells.renew, "Danni leggeri" },
@@ -567,7 +576,7 @@ local holy = {
         { spells.flash, "Cura veloce", "Costa tanto: solo quando serve.", from = 20 },
         { spells.prayer, "Tutto il gruppo", "Il gruppo del compagno che scegli.", from = 30 },
     },
-    layouts = { { "Al 60", text = "00500502103-33505003030121531" } },
+    layouts = { { "Al 60", text = "00500503103-23505003030121531" } },
     why = {
         { 401859, "Dal livello 40, la cura migliore per il mana." },
         { 18530, "Greater Heal mezzo secondo più veloce." },
@@ -627,7 +636,7 @@ local pvpShadowBuild = {
     suits = "priestShadow",
     name = "{Ombra|Shadow}",
     icon = spells.silence,
-    about = "Fra i migliori nei campi di battaglia: consumi molti nemici insieme e zittisci i guaritori.",
+    about = "Fra i migliori nei campi di battaglia: consumi molti nemici insieme e zittisci gli healer.",
     flow = {
         { spells.shield, "Prima" },
         { { spells.pain, spells.plague }, "Subito" },
@@ -659,7 +668,7 @@ local pvpShadowBuild = {
     },
     why = {
         { 15326, "Ogni incantesimo può stordire per 3 secondi." },
-        { 15487, "Ferma il guaritore quando conta." },
+        { 15487, "Ferma l’healer quando conta." },
         { 15392, "Scream torna 4 secondi prima." },
         { 15473, "Più danno, e prendi meno colpi." },
         { 14747, "Contro la mischia: molta più {armatura|Armor}." },
@@ -674,7 +683,7 @@ local pvpShadowBuild = {
     caps = { kind = "spell", hit = 4 },
     rotations = { { "Uno contro uno", pvpShadow } },
     priority = {
-        { spells.silence, "Sul guaritore, quando la squadra attacca.", from = 30 },
+        { spells.silence, "Sull’healer, quando la squadra attacca.", from = 30 },
         { spells.death, "Sotto il 20%, se tu hai più di metà vita.", from = 32 },
         { spells.pain, "Su ogni nemico a tiro.", from = 4 },
         { spells.plague, "Sul bersaglio della squadra.", from = 20 },
@@ -683,7 +692,7 @@ local pvpShadowBuild = {
     },
     play = {
         {
-            "Zittire il guaritore",
+            "Zittire l’healer",
             draw = "interrupt",
             icons = { { spells.silence, "Silence" } },
             "Avvicinati a 20 metri quando i tuoi scelgono un bersaglio.",
@@ -735,8 +744,8 @@ local pvpDisciplineBuild = {
         { spells.dispel, "Libera", "Due magie alla volta.", from = 18 },
         { spells.shield, "Protezione", "Con Soul Warding senza attesa.", from = 6 },
         { spells.penance, "Cura", "Ogni 12 secondi.", from = 30 },
-        { spells.ward, "Contro la paura", "Su di te o sull’altro guaritore.", from = 20 },
-        { spells.burn, "Attacco", "Svuota il mana del guaritore nemico.", from = 24 },
+        { spells.ward, "Contro la paura", "Su di te o sull’altro healer.", from = 20 },
+        { spells.burn, "Attacco", "Svuota il mana dell’healer nemico.", from = 24 },
     },
     layouts = {
         {
@@ -825,7 +834,7 @@ local pvpMending = {
         { "renew", "Renew su chi perde vita piano." },
         { "flash", "Flash Heal su un altro: con Holy Binding cura anche te." },
         { "focus", "Uno sta morendo e nessuno ti guarda: Inner Focus…", phase = "Emergenza" },
-        { "greater", "…e Greater Heal, gratis e più spesso critica." },
+        { "greater", "…e Greater Heal, gratis e più spesso {critica|crit}." },
         { "mending", "Prayer of Mending ogni volta che è pronta." },
         { "scream", "Ti raggiungono: Psychic Scream.", phase = "Se attaccano te" },
         { "shield", "Scudo su di te e allontanati." },
@@ -850,7 +859,7 @@ local pvpHolyBuild = {
     suits = "priestHoly",
     name = "{Sacro|Holy}",
     icon = spells.mending,
-    about = "Il miglior guaritore per gli scontri grandi: cura tutto il gruppo e libera chi è bloccato.",
+    about = "Il miglior healer per gli scontri grandi: cura tutto il gruppo e libera chi è bloccato.",
     flow = {
         { spells.shield, "Prima dei colpi" },
         { spells.mending, "Salta automaticamente" },
@@ -875,7 +884,7 @@ local pvpHolyBuild = {
         { spells.mending, "Gruppo", "Fino a 5 salti, uno per ogni colpo ricevuto.", from = 40 },
         { spells.dispel, "Libera", "Due magie alla volta.", from = 18 },
         { spells.nova, "Vicini", "Cura intorno a te e scopre chi si nasconde.", from = 20 },
-        { spells.ward, "Contro la paura", "Su di te o sull’altro guaritore.", from = 20 },
+        { spells.ward, "Contro la paura", "Su di te o sull’altro healer.", from = 20 },
         { spells.scream, "Uscita", "Fa scappare chi hai vicino. Ogni 30 secondi.", from = 14 },
     },
     layouts = {

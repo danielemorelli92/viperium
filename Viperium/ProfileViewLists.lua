@@ -5,7 +5,7 @@ local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
 local Profile = addon.Profile
 local colors, display, setText = Theme.colors, Widgets.display, Theme.setText
 local ProfileView = addon.ProfileView
-local segmentTop, line = ProfileView.ui.segmentTop, ProfileView.ui.line
+local line = Theme.textLine
 local observedLine = ProfileView.ui.observedLine
 
 local function provenance(saved, current, localLabel, cachedLabel, receivedLabel)
@@ -14,7 +14,7 @@ end
 
 function ProfileView:buildList()
     local list = CreateFrame("Frame", nil, self.pane)
-    list:SetPoint("TOPLEFT", 0, -segmentTop - 42)
+    list:SetPoint("TOPLEFT", 0, -self.top)
     list:SetPoint("BOTTOMRIGHT")
     self.list = list
     self.listNote = line(list, "body", colors.text)
@@ -39,7 +39,7 @@ function ProfileView:buildList()
         rowHeight = 40,
         lead = 44,
         build = function(row)
-            Widgets.itemIcon(row, 28, 4)
+            Widgets.itemIcon(row, 28, 4, true)
         end,
         draw = function(row, entry)
             self:drawEntry(row, entry)
@@ -233,6 +233,7 @@ function ProfileView:drawEntry(row, entry)
     if icon and not entry.item then
         row.itemIcon:SetTexture(icon)
         row.itemIcon:Show()
+        row.itemEdge:Show()
     end
     local quality = row.itemLink and self.section == "equipment" and Theme.itemQuality(entry.item)
     row:put("title", name, quality and Theme.qualityColor(quality) or colors.text)

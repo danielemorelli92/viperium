@@ -66,6 +66,8 @@ local function matchesText(record, guid)
     return played > 0 and text .. " · " .. table.concat(scores, " / ") or text
 end
 
+View.ui.matchesText = matchesText
+
 --- The outcome of a closed race, once the guild has it.
 function View:outcome(record)
     local results = self.core.guild.competitionResults

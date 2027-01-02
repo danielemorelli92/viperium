@@ -1,7 +1,7 @@
 local _, addon = ...
 local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
 local colors, display = Theme.colors, addon.Widgets.display
-local Board, Date = addon.GuildBoard, addon.CalendarDate
+local Board, Date, Words = addon.GuildBoard, addon.CalendarDate, addon.CalendarWords
 
 -- Gilda › Quadro: the state of the guild on one page, for who leads it
 -- (GuildBoard). Every row leads to the page where something can be done.
@@ -9,33 +9,14 @@ local View = {}
 View.__index = View
 addon.GuildBoardView = View
 
-local tileHeight, gearHeight, lineHeight, watchHeight = 84, 32, 30, 50
-local gap, fewGear = 32, 6
+local tileHeight, lineHeight, watchHeight = 84, 30, 50
+local gap = 32
+-- Names listed of who came and of who left.
+local movesShown = 5
 
-local function line(parent, style, color)
-    local text = Theme.text(parent, style, color)
-    text:SetWordWrap(false)
-    return text
-end
+local line, title = Theme.textLine, Theme.blockTitle
 
-local function title(parent, text)
-    local label = line(parent, "bar", colors.goldTitle)
-    label:SetText(text)
-    return label
-end
-
-local function hoverRow(parent, height, onClick)
-    local row = CreateFrame("Button", nil, parent)
-    row:SetHeight(height)
-    Theme.line(row, "BOTTOM", colors.divider)
-    Theme.rectangle(row, colors.hover, "HIGHLIGHT"):SetAllPoints()
-    row:SetScript("OnClick", function()
-        onClick(row.entry)
-    end)
-    return row
-end
-
---- go = { member(guid), members(), crafting(), goals(raid) }.
+--- go = { member(guid), members(), crafting(), goals(raid), dungeon(key) }.
 function View.new(core, frame, heading, go)
     local pane = CreateFrame("Frame", nil, frame)
     pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -Theme.sizes.gap)
@@ -46,7 +27,6 @@ function View.new(core, frame, heading, go)
         go = go,
         days = 7,
         tiles = {},
-        gears = {},
         bands = {},
         crafts = {},
         watches = {},
@@ -85,7 +65,7 @@ function View.new(core, frame, heading, go)
     for index = 1, 4 do
         local tile = CreateFrame("Frame", nil, content)
         tile:SetHeight(tileHeight)
-        Theme.rectangle(tile, colors.surface):SetAllPoints()
+        Theme.roundGround(tile, colors.surface)
         tile.value = line(tile, "banner", colors.goldBright)
         tile.value:SetPoint("TOPLEFT", 14, -8)
         tile.name = line(tile, "body", colors.text)
@@ -96,14 +76,10 @@ function View.new(core, frame, heading, go)
         tile.note:SetPoint("RIGHT", -8, 0)
         self.tiles[index] = tile
     end
-    self.gearTitle = title(content, L.boardGear)
-    self.gearHint = Theme.text(content, "meta", colors.muted)
-    self.gearHint:SetWordWrap(true)
-    self.gearHint:SetText(L.boardGearHint:format(Board.levelRange))
-    self.gearAll = Theme.actionButton(content, "secondary", "", 150, function()
-        self.allGear = not self.allGear
-        self:draw()
-    end, 28)
+    self.gear = addon.GuildGearView.new(core, content, go, function()
+        self.gear:draw(self.data)
+        self:arrange()
+    end)
     self.roleTitle = title(content, L.boardRoles)
     self.roleHeads = {}
     for index, text in ipairs(L.boardRoleHeads) do
@@ -115,6 +91,13 @@ function View.new(core, frame, heading, go)
     self.quiet = Theme.text(content, "body", colors.secondary)
     self.quiet:SetWordWrap(true)
     self.quiet:SetText(L.boardQuiet)
+    self.movesTitle = title(content, L.boardMoves.title)
+    self.movesNote = Theme.text(content, "body", colors.secondary)
+    self.movesNote:SetWordWrap(true)
+    self.moveHeads, self.moveRows = {}, {}
+    for index = 1, 2 do
+        self.moveHeads[index] = line(content, "meta", colors.muted)
+    end
     self.scroll:HookScript("OnSizeChanged", function()
         if pane:IsVisible() then
             self:arrange()
@@ -138,11 +121,10 @@ function View.new(core, frame, heading, go)
     return self
 end
 
-local function memberName(member)
-    return display(member.name or member.target or L.none)
-end
+local memberName = Widgets.memberName
 
-function View:drawTiles(data)
+--- The four numbers on top: each with what it counts and a word more.
+function View.numbers(data)
     local raids, orders = data.raids, data.orders
     local reset = L.boardRaidsPlanned
     if raids.reset then
@@ -151,7 +133,7 @@ function View:drawTiles(data)
     elseif data.days > 7 then
         reset = L.boardRaidsMonth
     end
-    local rows = {
+    return {
         {
             L.goalsOf:format(data.active, data.total),
             data.days > 7 and L.boardActiveMonth or L.boardActiveWeek,
@@ -173,7 +155,10 @@ function View:drawTiles(data)
             orders.unassigned == 0 and L.boardOrdersNone or L.boardOrdersOpen:format(orders.unassigned),
         },
     }
-    for index, row in ipairs(rows) do
+end
+
+function View:drawTiles(data)
+    for index, row in ipairs(View.numbers(data)) do
         local tile = self.tiles[index]
         Theme.setText(tile.value, row[1])
         Theme.setText(tile.name, row[2])
@@ -181,65 +166,11 @@ function View:drawTiles(data)
     end
 end
 
-function View:gearRow(index)
-    local row = self.gears[index]
-    if row then
-        return row
-    end
-    row = hoverRow(self.scroll.content, gearHeight, function(entry)
-        self.go.member(entry.member.guid)
-    end)
-    row.name = line(row, "body", colors.text)
-    row.name:SetPoint("LEFT", 4, 0)
-    row.level = line(row, "meta", colors.muted)
-    row.share = line(row, "body", colors.text)
-    row.share:SetPoint("RIGHT", -4, 0)
-    row.share:SetWidth(52)
-    row.share:SetJustifyH("RIGHT")
-    row.track = Theme.rectangle(row, colors.divider, "BORDER")
-    row.track:SetHeight(8)
-    row.bar = Theme.rectangle(row, colors.success, "ARTWORK")
-    row.bar:SetHeight(8)
-    row.zero = Theme.rectangle(row, colors.muted, "OVERLAY")
-    row.zero:SetSize(1, 14)
-    self.gears[index] = row
-    return row
-end
-
-function View:drawGear(data)
-    local list = data.gear
-    if not self.allGear and #list > fewGear then
-        -- The ends say the most: who is furthest behind, then furthest ahead.
-        local short = {}
-        for index = 1, 4 do
-            short[index] = list[index]
-        end
-        for index = #list - 1, #list do
-            short[#short + 1] = list[index]
-        end
-        list = short
-    end
-    self.gearCount, self.widest = #list, 20
-    for index, entry in ipairs(list) do
-        local row = self:gearRow(index)
-        row.entry = entry
-        self.widest = math.max(self.widest, math.min(100, math.abs(entry.share)))
-        Theme.setText(row.name, memberName(entry.member))
-        row.name:SetTextColor(unpack(Theme.classColor(entry.member.classID)))
-        Theme.setText(row.level, tostring(entry.level))
-        Theme.setText(row.share, (entry.share > 0 and "+%d%%" or "%d%%"):format(entry.share))
-        row.share:SetTextColor(unpack(entry.share <= -5 and colors.text or colors.secondary))
-        row.bar:SetColorTexture(unpack(entry.share < 0 and colors.danger or colors.success))
-    end
-    for index, row in ipairs(self.gears) do
-        row:SetShown(index <= #list)
-    end
-    self.gearAll:SetShown(#data.gear > fewGear)
-    Theme.setText(self.gearAll, self.allGear and L.boardGearFew or L.boardGearAll:format(#data.gear))
-    Theme.setText(
-        self.gearHint,
-        #data.gear == 0 and L.boardGearNone or L.boardGearHint:format(Board.levelRange)
-    )
+--- The levels of a band, in words.
+function View.levels(band)
+    return band.low == band.high and tostring(band.low)
+        or band.low == 1 and L.boardUpTo:format(band.high)
+        or L.boardBand:format(band.low, band.high)
 end
 
 function View:drawRoles(data)
@@ -255,12 +186,7 @@ function View:drawRoles(data)
             end
             self.bands[index] = row
         end
-        Theme.setText(
-            row.cells[1],
-            band.low == band.high and tostring(band.low)
-                or band.low == 1 and L.boardUpTo:format(band.high)
-                or L.boardBand:format(band.low, band.high)
-        )
+        Theme.setText(row.cells[1], View.levels(band))
         for cell, role in ipairs({ "TANK", "HEALER", "DAMAGER" }) do
             Theme.setText(row.cells[cell + 1], tostring(band[role]))
             row.cells[cell + 1]:SetTextColor(unpack(band[role] == 0 and colors.dangerText or colors.text))
@@ -268,16 +194,28 @@ function View:drawRoles(data)
     end
 end
 
+--- Who in the guild has a profession, in a few words.
+function View.crafters(craft)
+    return craft.count == 1 and L.boardCraftOne:format(Board.top)
+        or craft.count > 1 and L.boardCraftMany:format(craft.count, Board.top)
+        or craft.member and L.boardCraftBest:format(memberName(craft.member), craft.rank)
+        or L.boardCraftNone
+end
+
+function View:openCraft(craft)
+    if craft.member then
+        self.go.member(craft.member.guid)
+    else
+        self.go.members()
+    end
+end
+
 function View:drawCrafts(data)
     for index, craft in ipairs(data.crafts) do
         local row = self.crafts[index]
         if not row then
-            row = hoverRow(self.scroll.content, lineHeight, function(entry)
-                if entry.member then
-                    self.go.member(entry.member.guid)
-                else
-                    self.go.members()
-                end
+            row = Widgets.openingRow(self.scroll.content, lineHeight, function(entry)
+                self:openCraft(entry)
             end)
             row.name = line(row, "body", colors.text)
             row.name:SetPoint("LEFT", 4, 0)
@@ -289,13 +227,7 @@ function View:drawCrafts(data)
         end
         row.entry = craft
         Theme.setText(row.name, L.professionNames[craft.id])
-        Theme.setText(
-            row.count,
-            craft.count == 1 and L.boardCraftOne:format(Board.top)
-                or craft.count > 1 and L.boardCraftMany:format(craft.count, Board.top)
-                or craft.member and L.boardCraftBest:format(memberName(craft.member), craft.rank)
-                or L.boardCraftNone
-        )
+        Theme.setText(row.count, View.crafters(craft))
         row.count:SetTextColor(unpack(craft.count == 0 and colors.dangerText or colors.secondary))
     end
 end
@@ -310,12 +242,26 @@ function View:openWatch(entry)
     end
 end
 
+--- What deserves a look: its name and why.
+function View:watched(entry)
+    if entry.key == "squad" then
+        local raid = display(addon.DungeonCatalogue.name(self.core.platform, entry.raid) or "")
+        return L.boardSquad:format(raid), L.boardSquadCount:format(entry.count)
+    elseif entry.key == "orders" then
+        return entry.count == 1 and L.boardWaitingOne or L.boardWaiting:format(entry.count),
+            L.boardWaitingNote:format(Board.waiting)
+    elseif entry.key == "away" then
+        return memberName(entry.member), L.boardAway:format(entry.days)
+    end
+    return memberName(entry.member), L.boardAlone:format(Board.alone)
+end
+
 function View:drawWatch(data)
     self.watchCount = #data.watch
     for index, entry in ipairs(data.watch) do
         local row = self.watches[index]
         if not row then
-            row = hoverRow(self.scroll.content, watchHeight, function(chosen)
+            row = Widgets.openingRow(self.scroll.content, watchHeight, function(chosen)
                 self:openWatch(chosen)
             end)
             row.name = line(row, "body", colors.text)
@@ -327,19 +273,7 @@ function View:drawWatch(data)
             self.watches[index] = row
         end
         row.entry = entry
-        local name, note
-        if entry.key == "squad" then
-            local raid = display(addon.DungeonCatalogue.name(self.core.platform, entry.raid) or "")
-            name = L.boardSquad:format(raid)
-            note = L.boardSquadCount:format(entry.count)
-        elseif entry.key == "orders" then
-            name = entry.count == 1 and L.boardWaitingOne or L.boardWaiting:format(entry.count)
-            note = L.boardWaitingNote:format(Board.waiting)
-        elseif entry.key == "away" then
-            name, note = memberName(entry.member), L.boardAway:format(entry.days)
-        else
-            name, note = memberName(entry.member), L.boardAlone:format(Board.alone)
-        end
+        local name, note = self:watched(entry)
         Theme.setText(row.name, name)
         row.name:SetTextColor(unpack(entry.member and Theme.classColor(entry.member.classID) or colors.text))
         Theme.setText(row.note, note)
@@ -350,19 +284,123 @@ function View:drawWatch(data)
     self.quiet:SetShown(#data.watch == 0)
 end
 
-function View:arrange()
-    local width = self.scroll:GetWidth() or 0
-    if width <= 0 or not self.data then
-        return
+local function days(forms, seconds, brief)
+    local count = math.floor(seconds / 86400)
+    return count < 1 and brief or Widgets.counted(forms, count)
+end
+
+--- What is known of who came, or of who left.
+function View:moveText(row, left, at)
+    local words, parts = L.boardMoves, {}
+    parts[1] = row.level and L.letters.level:format(row.level) or nil
+    parts[#parts + 1] = (left and words.gone or words.joined):format(Words.between(row.from, row.to, at))
+    if left then
+        parts[#parts + 1] = row.came and days(words.stay, row.to - row.came[2], words.brief) or nil
+    elseif self.core.roster.members[row.guid] then
+        parts[#parts + 1] = days(words.since, at - row.to, words.today)
+    else
+        parts[#parts + 1] = words.away
     end
-    local content = self.scroll.content
-    content:SetWidth(width)
-    local function put(region, x, y, size)
-        region:ClearAllPoints()
-        region:SetPoint("TOPLEFT", content, "TOPLEFT", x, -y)
-        if size then
-            region:SetWidth(size)
+    return table.concat(parts, " · ")
+end
+
+--- What the two lists do not say: from when it counts, how many newcomers stayed.
+function View.movesText(moves, at)
+    local words, parts = L.boardMoves, {}
+    if #moves.came + #moves.left == 0 then
+        parts[1] = words.none
+    end
+    if moves.since > at - moves.days * 86400 then
+        parts[#parts + 1] = words.from:format(Words.between(moves.since, moves.since, at))
+    end
+    if moves.new then
+        parts[#parts + 1] = words.stayed:format(moves.stayed, moves.new)
+    end
+    return table.concat(parts, " ")
+end
+
+local function moveRow(self, index)
+    local row = self.moveRows[index]
+    if not row then
+        row = Widgets.openingRow(self.scroll.content, watchHeight, function(entry)
+            if entry and self.core.roster.members[entry.guid] then
+                self.go.member(entry.guid)
+            end
+        end)
+        row.name = line(row, "body", colors.text)
+        row.name:SetPoint("TOPLEFT", 4, -7)
+        row.name:SetPoint("RIGHT", -4, 0)
+        row.note = line(row, "meta", colors.muted)
+        row.note:SetPoint("TOPLEFT", 4, -27)
+        row.note:SetPoint("RIGHT", -4, 0)
+        self.moveRows[index] = row
+    end
+    return row
+end
+
+function View:drawMoves(data)
+    local moves, at = data.moves, self.core.platform:serverTime()
+    self.moveLists = {}
+    self.movesTitle:SetShown(moves ~= nil)
+    self.movesNote:SetShown(moves ~= nil)
+    local count = 0
+    for index, key in ipairs({ "came", "left" }) do
+        local list = moves and moves[key] or {}
+        self.moveHeads[index]:SetShown(#list > 0)
+        self.moveHeads[index]:SetText(L.boardMoves[key]:format(#list))
+        self.moveLists[index] = math.min(#list, movesShown)
+        for place = 1, self.moveLists[index] do
+            count = count + 1
+            local row, entry = moveRow(self, count), list[place]
+            row.entry = entry
+            row:Show()
+            row:EnableMouse(self.core.roster.members[entry.guid] ~= nil)
+            Theme.setText(row.name, memberName({ target = entry.name }))
+            row.name:SetTextColor(unpack(Theme.classColor(entry.class)))
+            Theme.setText(row.note, self:moveText(entry, key == "left", at))
         end
+        if #list > movesShown then
+            local more = " · " .. L.boardMore:format(#list - movesShown)
+            self.moveHeads[index]:SetText(L.boardMoves[key]:format(#list) .. more)
+        end
+    end
+    for index = count + 1, #self.moveRows do
+        self.moveRows[index]:Hide()
+    end
+    if moves then
+        Theme.setText(self.movesNote, View.movesText(moves, at))
+    end
+end
+
+-- Where the block of who came and who left ends.
+local function arrangeMoves(self, put, x, y, width)
+    if not self.data.moves then
+        return y
+    end
+    y = y + 20
+    put(self.movesTitle, x, y)
+    y = y + 28
+    local row = 0
+    for index, count in ipairs(self.moveLists) do
+        if count > 0 then
+            put(self.moveHeads[index], x + 4, y, width - 4)
+            y = y + 20
+            for _ = 1, count do
+                row = row + 1
+                put(self.moveRows[row], x, y, width)
+                y = y + watchHeight
+            end
+            y = y + 10
+        end
+    end
+    put(self.movesNote, x, y, width)
+    return y + math.ceil(self.movesNote:GetStringHeight() or 0)
+end
+
+function View:arrange()
+    local width, put = Widgets.layScroll(self.scroll)
+    if not width or not self.data then
+        return
     end
     self.hint:SetShown(width >= 700)
     local columns = width >= 860 and 4 or 2
@@ -382,39 +420,9 @@ function View:arrange()
         or math.floor((width - (count - 1) * gap) * (count == 3 and 0.375 or 0.5))
     local other = count == 1 and width or math.floor((width - first - (count - 1) * gap) / (count - 1))
 
-    local y = top
-    put(self.gearTitle, 0, y)
-    put(self.gearHint, 0, y + 24, first)
-    y = y + 24 + math.ceil(self.gearHint:GetStringHeight() or 14) + 6
-    for index = 1, self.gearCount do
-        local row = self.gears[index]
-        put(row, 0, y, first)
-        local name = math.min(170, math.floor(first * 0.36))
-        row.name:SetWidth(name)
-        row.level:ClearAllPoints()
-        row.level:SetPoint("LEFT", name + 10, 0)
-        local x, track = name + 40, math.max(20, first - name - 40 - 62)
-        for _, region in ipairs({ row.track, row.bar, row.zero }) do
-            region:ClearAllPoints()
-        end
-        row.track:SetPoint("LEFT", x, 0)
-        row.track:SetWidth(track)
-        local half = track / 2
-        row.zero:SetPoint("LEFT", x + half, 0)
-        local share = math.min(self.widest, math.abs(row.entry.share)) / self.widest
-        local bar = math.max(1, share * half)
-        row.bar:SetWidth(bar)
-        row.bar:SetPoint("LEFT", row.entry.share < 0 and x + half - bar or x + half, 0)
-        y = y + gearHeight
-    end
-    if self.gearAll:IsShown() then
-        put(self.gearAll, 0, y + 10)
-        y = y + 44
-    end
-    local lowest = y
-
+    local lowest = self.gear:arrange(0, top, first)
     local x = count == 1 and 0 or first + gap
-    y = count == 1 and lowest + 24 or top
+    local y = self.gear:arrangeHelp(x, count == 1 and lowest + 24 or top, other)
     put(self.roleTitle, x, y)
     y = y + 28
     local cells = { 0, 0.34, 0.56, 0.8 }
@@ -441,7 +449,7 @@ function View:arrange()
     if count == 3 then
         lowest, x, y = math.max(lowest, y), first + other + 2 * gap, top
     elseif count == 2 then
-        lowest, x, y = y, 0, lowest + 24
+        lowest, x, y, other = y, 0, lowest + 24, first
     else
         lowest, y = y, y + 24
     end
@@ -455,6 +463,7 @@ function View:arrange()
         put(self.watches[index], x, y, other)
         y = y + watchHeight
     end
+    y = arrangeMoves(self, put, x, y, other)
     Widgets.fitScroll(self.scroll, math.max(lowest, y) + 8)
 end
 
@@ -486,6 +495,7 @@ function View:draw(again)
     self.title:SetPoint("TOPLEFT", 0, -6)
     self.hint:SetPoint("LEFT", directs and self.screens or self.title, "RIGHT", 12, -1)
     self.period:SetShown(not recruiting)
+    self.hint:SetShown(not recruiting)
     self.scroll:SetShown(not recruiting)
     self.recruitPlace:SetShown(recruiting)
     if recruiting then
@@ -494,19 +504,24 @@ function View:draw(again)
         self.readAt, self.retries = core.platform:time(), nil
         return
     end
+    self.board:request()
     local data = self.board:read(at, self.days)
     self.data = data
+    local loading = self.gear:draw(data)
     local now = core.platform:time()
-    self.retries = data.pending and now and (again and (self.retries or 0) or 6) - (again and 1 or 0) or nil
+    self.retries = (data.pending or loading)
+            and now
+            and (again and (self.retries or 0) or 6) - (again and 1 or 0)
+        or nil
     if self.retries and self.retries <= 0 then
         self.retries = nil
     end
     self.retryAt, self.readAt = now and now + 1, now
     self.period:select(self.days)
     self:drawTiles(data)
-    self:drawGear(data)
     self:drawRoles(data)
     self:drawCrafts(data)
     self:drawWatch(data)
+    self:drawMoves(data)
     self:arrange()
 end

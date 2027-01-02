@@ -30,6 +30,21 @@ function Reader.dungeonSources(key, id, state, ordinaryEntrance)
     return sources
 end
 
+--- A boss as the source of a piece his loot does not name: what he leaves is for
+--- the quest that gives it (the sets of the raids).
+function Reader.bossSource(key, npc)
+    return {
+        key = ("dungeon:%s:boss:%d"):format(key, npc),
+        kind = "dungeon",
+        dungeon = key,
+        name = catalogue.bossName(npc),
+        drop = "possible",
+        state = "unknown",
+        effort = "high",
+        effortReason = addon.L.rewardDungeonBossDrop,
+    }
+end
+
 -- Dungeons whose loot can still matter at a level: those the character can
 -- enter (a few levels of margin) and that are not far below it; raids at 60.
 local dungeonAbove, dungeonBelow = 3, 12
@@ -176,6 +191,9 @@ function Reader.darkmoonSource(platform)
         false,
         false
     )
+    -- On Forever the tickets are a currency, in Classic an item.
+    local purse = addon.PieceCosts.purse(platform, 515)
+    count = addon.isInteger(count, 0, 10000000) and math.max(count, purse or 0) or purse
     if addon.isInteger(count, 0, 10000000) then
         source.detail = addon.L.rewardDarkmoonCount:format(count, needed)
         if count < needed then

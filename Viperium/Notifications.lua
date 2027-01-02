@@ -31,6 +31,10 @@ local registry = {
     noticeRecipeAvailable = { "recipes", "high" },
     noticeRecipeWanted = { "recipes", "medium" },
     noticeRecipeFound = { "recipes", "low" },
+    -- A craft with a wait of days can be made again.
+    noticeCraftReady = { "recipes", "medium" },
+    -- A profession has reached its specializations.
+    noticeSpecialization = { "recipes", "medium" },
     -- Event reminders and changes for enrolled players.
     noticeCalendarDay = { "calendar", "high" },
     noticeCalendar60 = { "calendar", "high" },
@@ -41,6 +45,11 @@ local registry = {
     noticeCalendarEnd = { "calendar", "high" },
     noticeCalendarSeated = { "calendar", "high" },
     noticeCalendarUnseated = { "calendar", "high" },
+    noticeReserves = { "calendar", "high" },
+    -- The player was let into a roster.
+    noticeRosterIn = { "calendar", "high" },
+    -- What the player lacks, half an hour before a raid.
+    noticeRaidCheck = { "raidCheck", "high" },
     noticeAnnouncement = { "announcements", "high" },
     noticeRecipeUpgrade = { "upgrades", "medium" },
     noticeCraftOpportunity = { "upgrades", "low" },
@@ -68,6 +77,7 @@ local registry = {
     noticeScaglieWon = { "scaglie", "medium" },
     noticeScaglieGiven = { "scaglie", "medium" },
     noticeEvent = { "events", "low" },
+    noticeRosterNew = { "events", "medium" },
 }
 
 -- Opportunities are offers the player may ignore. Once recorded, the same
@@ -89,6 +99,8 @@ local opportunities = {
     noticeSignalQuesting = true,
     noticeCompetition = true,
     noticeEvent = true,
+    noticeRosterNew = true,
+    noticeRaidCheck = true,
 }
 
 -- Technical faults moved to TechnicalLog (owner, 2026-12-21): the center
@@ -97,6 +109,7 @@ Notifications.categories = {
     "orders",
     "recipes",
     "calendar",
+    "raidCheck",
     "upgrades",
     "announcements",
     "groups",
@@ -138,6 +151,7 @@ local noticePages = {
     orders = "crafting",
     recipes = "recipeExchange",
     calendar = "calendar",
+    raidCheck = "calendar",
     upgrades = "upgrades",
     announcements = "announcements",
     scaglie = "treasury",
@@ -147,6 +161,7 @@ local categoryIcons = {
     orders = "crafting",
     recipes = "recipeExchange",
     calendar = "calendar",
+    raidCheck = "calendar",
     upgrades = "upgrades",
     announcements = "announcements",
     groups = "groups",
@@ -263,6 +278,7 @@ function Notifications.migrate(settings, at)
         prefs.version = VERSION
     end
     prefs.technical = nil
+    addon.Sounds.migrate(prefs)
     if at and type(settings.notices) == "table" then
         for guid, entries in pairs(settings.notices) do
             if type(entries) == "table" then
@@ -348,7 +364,11 @@ function Notifications.visible(core, entry)
             and (entry.key == "noticeCalendarChanged" or not record.current.cancelled)
             and (entry.key ~= "noticeCalendarStart" or record.current.start == entry.occurredAt)
     end
-    if entry.page == "groups" then
+    if entry.page == "goals" then
+        local roster = core.raidRoster:get(entry.entity)
+        return roster ~= nil
+            and (entry.key ~= "noticeRosterIn" or core.raidRoster:standing(roster, core.character) == "in")
+    elseif entry.page == "groups" then
         local signal = core.groups:get(entry.entity)
         -- "Vuole unirsi" is over also when the member withdraws.
         local guid = entry.key == "noticeGroupInterest" and tostring(entry.scope):match("/([^/]+)$")

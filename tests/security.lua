@@ -106,10 +106,10 @@ test("one member cannot fill the waiting records of races and calendar", functio
     end
     flood(p.novice, 1, 120)
     equal(addon.count(c.victim.competitions.early), 64)
-    equal(addon.count(c.victim.calendar.pending), 40)
+    equal(addon.count(c.victim.calendar.pending), 100)
     flood(p.organizer, 201, 201)
     equal(addon.count(c.victim.competitions.early), 65)
-    equal(addon.count(c.victim.calendar.pending), 41)
+    equal(addon.count(c.victim.calendar.pending), 101)
     world:step(1)
 end)
 

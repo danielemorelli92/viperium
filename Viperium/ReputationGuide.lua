@@ -375,22 +375,13 @@ end
 local function fitsClass(core)
     local platform = core.platform
     local contexts, revision
-    -- What the class wears, and the lighter armor that Equipaggiamento may
-    -- suggest to one of the builds: Home and this page give the same answer.
-    local function suits(facts, member, level)
-        if addon.DungeonLootModel.forClass(facts, member.classID, level) then
-            return true
-        end
-        local service = core.upgrades
+    -- Those of the builds, read once: Home and this page give the same answer.
+    local function known()
+        local service, member = core.upgrades, core.roster.members[core.character]
         if not contexts or revision ~= (service and service.personalRevision) then
             contexts, revision = builds(service, member), service and service.personalRevision
         end
-        for _, context in ipairs(contexts) do
-            if addon.UpgradeSuggestions.wearable(facts, context, member.classID, level) then
-                return true
-            end
-        end
-        return false
+        return contexts
     end
     return function(reward)
         local roster = core.roster
@@ -401,7 +392,7 @@ local function fitsClass(core)
         local level = addon.isInteger(member.level, 1, 65535) and member.level or 1
         local item = Guide.version(reward, level)
         local facts = addon.DungeonCatalogue.itemFacts(platform, item)
-        if not suits(facts, member, level) then
+        if not addon.UpgradeSuggestions.suits(facts, member.classID, level, known) then
             return false
         elseif not facts or facts.invType ~= "INVTYPE_TRINKET" then
             return true
@@ -467,6 +458,9 @@ function Guide.readNow(core)
         fits = fitsClass(core),
         completed = function(id)
             return log ~= nil and platform:read(log.IsQuestFlaggedCompleted, id) == true
+        end,
+        waits = function(id)
+            return addon.QuestNeeds.blocked(platform, id)
         end,
     }
     return Guide.plan(standings, context), context

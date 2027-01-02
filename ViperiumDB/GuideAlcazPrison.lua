@@ -120,7 +120,7 @@ add("alcazPrison", {
             "Nella stessa sala, in una cella, parla con Mason Connery e prendi The Man in the Iron Chains.",
             "Risalendo passa da Folkar. In cima alle scale vai sempre dritto: è la sala di The Questioner.",
             "Prendi da lui la Ornate Shackle Key e riportala a Mason. È già sparito? Lo trovi all'ingresso del dungeon.",
-            draw = marked({ "arrow", 472, 247, 40, 40, "safe" }),
+            draw = upper,
         },
     },
     tips = {

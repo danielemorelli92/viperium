@@ -5,7 +5,7 @@ local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
 local Profile, Directory = addon.Profile, addon.MemberDirectory
 local colors, display, setText = Theme.colors, Widgets.display, Theme.setText
 local ProfileView = addon.ProfileView
-local segmentTop, line = ProfileView.ui.segmentTop, ProfileView.ui.line
+local line = Theme.textLine
 local observedLine = ProfileView.ui.observedLine
 
 local lineHeight, columnGap, splitWidth = 32, 32, 600
@@ -43,7 +43,7 @@ end
 function ProfileView:buildSummary()
     self.scroll = Widgets.scrollFrame(self.pane)
     self.scroll:ClearAllPoints()
-    self.scroll:SetPoint("TOPLEFT", 0, -segmentTop - 46)
+    self.scroll:SetPoint("TOPLEFT", 0, -self.top - 4)
     self.scroll:SetPoint("BOTTOMRIGHT", -14, 0)
     self.summary = self.scroll
     local content = self.scroll.content
@@ -76,7 +76,7 @@ end
 
 function ProfileView:buildCharacterSettings()
     local core, parent = self.core, self.settings.body
-    local chooser = CreateFrame("DropdownButton", nil, parent, "WowStyle1DropdownTemplate")
+    local chooser = addon.ChoiceList.dropdown(parent)
     chooser:SetPoint("TOPLEFT")
     chooser:SetHeight(22)
     chooser:SetupMenu(function(_, menu)
@@ -118,7 +118,7 @@ function ProfileView:buildCharacterSettings()
             end
         end
     end)
-    local role = CreateFrame("DropdownButton", nil, parent, "WowStyle1DropdownTemplate")
+    local role = addon.ChoiceList.dropdown(parent)
     role:SetPoint("TOPRIGHT")
     role:SetHeight(22)
     role:SetupMenu(function(_, menu)
@@ -175,7 +175,8 @@ function ProfileView:renderWorn(saved, width)
         local item = equipment[slot.key]
         local id = type(item) == "table" and Profile.id(item.id) or nil
         slot:SetSize(size, size)
-        slot.itemIcon:SetSize(size - 2, size - 2)
+        local inside = size - 2 * Theme.pictureInset(size)
+        slot.itemIcon:SetSize(inside, inside)
         slot:SetPoint(
             "TOPLEFT",
             (index - 1) % perRow * (size + gap),
@@ -207,10 +208,10 @@ function ProfileView:renderProfessions(member, saved, current, width)
                 row:SetPoint("RIGHT")
                 self.professionRows[count] = row
             end
-            local name = display(skill.name)
+            local name = display(addon.GameNames.profession(skill.name))
             local previous = skill.observedAt ~= profession.observedAt
             setText(row.name, previous and L.profilePreviousReading:format(name) or name)
-            row.name:SetWidth(math.floor(width * 0.36))
+            row.name:SetWidth(math.floor(width * 0.3))
             setText(row.rank, L.profileSkillProgress:format(skill.rank, skill.maximum))
             local group = type(saved.recipes) == "table" and saved.recipes[skill.id]
             local known = 0
@@ -224,7 +225,7 @@ function ProfileView:renderProfessions(member, saved, current, width)
             if addon.pageAvailable("crafting") and self.core.crafting:registered(member.guid, skill.id) then
                 notes[#notes + 1] = L.profileArtisan
             end
-            setText(row.note, table.concat(notes, " · "))
+            addon.Theme.fitText(row.note, table.concat(notes, " · "), "meta")
             row:Show()
         end
     end

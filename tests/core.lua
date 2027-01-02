@@ -684,6 +684,49 @@ test("local talent reader rejects staged, changing and incomplete captures", fun
     snapshot, status = addon.ProfileReader.talents(platform, 42)
     equal(status, "unknown-specialization")
     equal(#snapshot.values, 0)
+    -- Before level 10 the plain build is known, whatever the client says of it.
+    local function silent() end
+    for answer, later in pairs({
+        nothing = "unknown-specialization",
+        zero = "unknown-specialization",
+        nameless = "unknown-specialization",
+        config = "unknown-config",
+        tree = "incomplete",
+    }) do
+        platform, player, node = fixture()
+        player.combatRole, node.activeRank = nil, 0
+        local specs = platform.api.C_SpecializationInfo
+        if answer == "zero" or answer == "nameless" then
+            specs.GetSpecialization = function()
+                return answer == "zero" and 0 or 4
+            end
+            specs.GetSpecializationInfo = function()
+                return 0
+            end
+        elseif answer == "config" then
+            specs.GetCombatConfigIDForSpecGroup = silent
+        elseif answer == "tree" then
+            platform.api.C_Traits.GetConfigInfo = silent
+        end
+        for level, expected in pairs({ [9] = "committed", [10] = later }) do
+            platform.api.UnitLevel = function()
+                return level
+            end
+            snapshot, status = addon.ProfileReader.talents(platform, 42)
+            equal(status, expected, answer .. " " .. level)
+            equal(level == 10 or #snapshot.values == 0 and snapshot.specialization == nil, true)
+        end
+    end
+    -- The Legacy tree gives the first talent a little earlier: it counts.
+    platform, player = fixture()
+    player.combatRole = nil
+    platform.api.UnitLevel = function()
+        return 8
+    end
+    snapshot, status = addon.ProfileReader.talents(platform, 42)
+    equal(status, "committed")
+    equal(#snapshot.values, 1)
+    platform, player, node = fixture()
     platform.api.C_SpecializationInfo.GetSpecialization = nil
     rejected(platform, "unknown-specialization")
     platform.api.C_Traits = nil
@@ -1981,8 +2024,9 @@ test("100 simulated guild members stay within queue limits during simultaneous l
         )
     )
     equal(idle, 0)
-    -- One question for each service that was away, "Lo voglio" included.
-    assert(login <= 112)
+    -- One question for each service that was away, "Lo voglio" and the evenings of the raids
+    -- included.
+    assert(login <= 113)
 end)
 
 test("sparse bank changes invalidate negative observations without discarding known items", function()

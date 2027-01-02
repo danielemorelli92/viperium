@@ -40,8 +40,10 @@ local divided = {
         "LocaleReleases",
         "LocaleNotices",
         "LocaleGear",
+        "LocaleRoster",
         "LocaleWishes",
         "LocaleProfessions",
+        "LocaleSpecializations",
         "LocaleCrafting",
         "LocaleDungeons",
         "LocaleGroups",
@@ -52,7 +54,7 @@ local divided = {
         "LocaleDiagnostics",
         "Terms",
     },
-    Main = { "MainEvents", "Main" },
+    Main = { "Wishes", "MainEvents", "Main" },
     Private = { "Private", "PrivateInventory", "PrivateProfessions" },
     MemberProfiles = { "MemberProfiles", "MemberProfilesOwn" },
     Store = { "Store", "StoreDeparture" },
@@ -84,9 +86,12 @@ local divided = {
         "ProfessionPathFood",
         "ProfessionPathRoute",
         "ProfessionPath",
+        "Pointer",
+        "ProfessionStations",
         "GuidamiPathStops",
         "GuidamiPathState",
         "GuidamiPath",
+        "GuidamiSpecialization",
         "ProfessionPages",
     },
     Calendar = { "Calendar", "CalendarEdits", "CalendarArrivals", "CalendarSignups", "CalendarNotices" },
@@ -96,6 +101,7 @@ local divided = {
         "CalendarAgendaView",
         "CalendarDayView",
         "CalendarDetailView",
+        "CalendarReadyView",
         "CalendarComingView",
         "CalendarLineupView",
     },
@@ -142,7 +148,7 @@ local divided = {
     AuctionPrices = { "AuctionPrices", "AuctionPricesPlan", "AuctionPricesChoice", "AuctionPricesHouse" },
     GuidamiFrame = { "GuidamiFrame", "GuidamiFrameContent" },
     Activities = { "Activities", "ActivitiesScan" },
-    ReleaseView = { "ReleaseNews", "ReleaseView" },
+    ReleaseView = { "Wishes", "ReleaseNews", "ShortcutControl", "ReleaseView" },
     Upgrade = {
         "Upgrade",
         "UpgradeWeights",
@@ -159,7 +165,7 @@ local divided = {
 -- The facts are in ViperiumDB: a file of Viperium finds those the fixture did
 -- not write itself.
 local database
-local function withDatabase(chunk)
+local function withDatabase(chunk, path)
     return function(name, addon)
         if not database then
             loadfile51("tests/database.lua")()()
@@ -174,6 +180,28 @@ local function withDatabase(chunk)
         if not rawget(addon, "MapArt") then
             assert(loadfile51("Viperium/MapArt.lua"))(name, addon)
         end
+        -- What every file that opens a window of the client asks.
+        if not rawget(addon, "GameWindows") then
+            assert(loadfile51("Viperium/GameWindows.lua"))(name, addon)
+        end
+        -- Who sells only during a feast, for the prices and the professions.
+        if
+            not rawget(addon, "WorldEvents")
+            and (path:find("AuctionPrices.lua", 1, true) or path:find("ProfessionFacts.lua", 1, true))
+        then
+            if not rawget(addon, "CalendarDate") then
+                assert(loadfile51("Viperium/CalendarDate.lua"))(name, addon)
+            end
+            assert(loadfile51("Viperium/WorldEvents.lua"))(name, addon)
+        end
+        -- Opzioni asks it about its row and Main tells it the time; the
+        -- fixtures have no joystick.
+        if
+            not rawget(addon, "GamepadWheel")
+            and (path:find("ReleaseView.lua", 1, true) or path:find("Main.lua", 1, true))
+        then
+            addon.GamepadWheel = { about = function() end, tick = function() end }
+        end
         chunk(name, addon)
     end
 end
@@ -183,7 +211,7 @@ local function loadSingle(path, ...)
         chunk = loadfile51((path:gsub("^Viperium/", "ViperiumDB/")))
     end
     if chunk and path:find("Viperium/", 1, true) == 1 then
-        chunk = withDatabase(chunk)
+        chunk = withDatabase(chunk, path)
     end
     -- The fixtures expect the Italian names, as with QuestIT active.
     if chunk and path:find("Viperium/Terms.lua", 1, true) then
@@ -207,6 +235,9 @@ local function loadSingle(path, ...)
         return function(name, addon)
             chunk(name, addon)
             addon.UI.toasts = {}
+            -- "Indietro" of the bar (ShellBack.lua) is not part of these fixtures.
+            addon.UI.leaving = addon.UI.leaving or function() end
+            addon.UI.walked = addon.UI.walked or function() end
         end
     end
     if not chunk or not path:find("RewardRecipeMaterialsView.lua", 1, true) then
@@ -269,9 +300,22 @@ local function loadSingle(path, ...)
                 return type(text) == "string" and #text * 7 or 0
             end
         end
+        -- The choice between the two chapters has no height here.
+        if type(rawget(addon.Theme, "layoutChoices")) ~= "function" then
+            addon.Theme.layoutChoices = function()
+                return 0
+            end
+        end
         if not addon.Facts then
             assert(loadfile51((path:gsub("RewardRecipeMaterialsView", "Facts"))))(name, addon)
         end
+        -- Where the creature of a pattern stands: the fixtures do not ask.
+        addon.ItemSources = addon.ItemSources or { area = function() end }
+        -- No specialization to show nor to follow.
+        addon.Specializations = addon.Specializations
+            or { any = function() end, task = function() end, professions = function() end }
+        addon.SpecializationNotice = addon.SpecializationNotice
+            or { fresh = function() end, opened = function() end }
         chunk(name, addon)
         -- The addon always has its prices, and plans what is missing with them. A
         -- fixture that looks at that plan asks for them; none was ever read.
@@ -327,13 +371,13 @@ function stepText(view)
     return table.concat({ step.label.text or "", step.remark.text or "", factsText(step.facts) }, "\n")
 end
 
--- The whole path on show: the current step, the later cards with their lines
--- and what each panel says it is for.
+-- The whole path: the current step, the later cards with the lines that a click
+-- opens, and what each panel says it is for.
 function pathText(view)
     local board, texts = view.board, { stepText(view) }
     local function lines(card)
-        for _, line in ipairs(card.lines) do
-            if line.shown ~= false then
+        for index, line in ipairs(card.lines) do
+            if index <= card.filled then
                 texts[#texts + 1] = (line.name.text or "") .. " " .. (line.count.text or "")
             end
         end
@@ -341,11 +385,11 @@ function pathText(view)
     lines(view.step)
     for _, card in ipairs(board.steps) do
         if card.shown then
-            texts[#texts + 1] = (card.tag.text or "") .. " " .. (card.title.text or "")
+            texts[#texts + 1] = card.title.text or ""
             lines(card)
         end
     end
-    texts[#texts + 1] = board.pathBox.meta.text or ""
+    texts[#texts + 1] = board.pathBox.title.text or ""
     if view.reagentRows[1] and view.reagentRows[1].shown then
         texts[#texts + 1] = board.materialsBox.meta.text or ""
     end

@@ -58,9 +58,15 @@ local function sandboxPlatform(core, sandbox)
     local overrides = {
         ChatFrameUtil = { SendTell = nothingSent },
         C_PartyInfo = { InviteUnit = nothingSent },
+        RandomRoll = nothingSent,
+        GiveMasterLoot = nothingSent,
+        InitiateTrade = nothingSent,
+        SetLootMethod = nothingSent,
         SendChatMessage = nothingSent,
         LFGVanilla_ToggleFrame = nothingSent,
         QuestLogPushQuest = nothingSent,
+        -- The roles of the real party are not those of the invented one.
+        UnitSetRole = false,
     }
     -- The invented party and the invented group finder.
     for name, read in pairs(sandbox.finder:party(real.api)) do
@@ -109,6 +115,13 @@ local function sandboxPlatform(core, sandbox)
     end
     function platform.inCombat()
         return sandbox.combat == true or real:inCombat()
+    end
+    -- Where the player really is does not keep the cards away.
+    function platform.inInstance()
+        return false
+    end
+    function platform.inGroup()
+        return false
     end
     return platform
 end
@@ -203,6 +216,11 @@ function Rehearsal.new(core)
         record = function()
             return self.privateRecord
         end,
+        -- The page of a profession asks for prices: here only the published ones.
+        learningCost = function(_, spell)
+            return addon.ProfessionCosts.recipe(spell), false
+        end,
+        rankCost = addon.Private.rankCost,
     }
     -- Answers from the desktop app stay readable, requests stay here.
     sandbox.discord = setmetatable({ touch = function() end }, { __index = core.discord })
@@ -217,6 +235,12 @@ function Rehearsal.new(core)
     sandbox.recruiting = addon.Recruiting.new(sandbox)
     sandbox.announcements = addon.Announcements.new(sandbox)
     sandbox.wishes = addon.Wishes.new(sandbox)
+    sandbox.raidRoster = addon.RaidRoster.new(sandbox)
+    sandbox.raidReport = addon.RaidReport.new(sandbox)
+    sandbox.raidCheck = addon.RaidCheck.new(sandbox)
+    function sandbox.lootWatch() end
+    sandbox.lootNight = addon.LootNight.new(sandbox)
+    sandbox.tours = addon.QuestTours.new(sandbox)
     self.ui = addon.UI.new(sandbox)
     self:adaptUi()
     return self
@@ -241,7 +265,18 @@ function Rehearsal:adaptUi()
     end
 end
 
-local services = { "groups", "calendar", "competitions", "announcements", "recruiting", "wishes" }
+local services = {
+    "groups",
+    "calendar",
+    "competitions",
+    "announcements",
+    "recruiting",
+    "wishes",
+    "raidRoster",
+    "raidReport",
+    "raidCheck",
+    "lootNight",
+}
 
 -- Seconds between the main window closing and the notice, so that the player
 -- sees it arrive; and with nothing on screen before the strip offers the way
@@ -251,7 +286,7 @@ local LEAD, PAUSE = 2, 4
 --- What the invented group finder and party show from now on, and what the
 --- invented character owns.
 function Rehearsal:invent(scene)
-    for _, field in ipairs({ "listings", "party", "reply", "gear" }) do
+    for _, field in ipairs({ "listings", "party", "reply", "gear", "piece" }) do
         self.invented[field] = scene[field]
     end
     self.finder.entry = scene.entry
@@ -302,6 +337,8 @@ function Rehearsal:reset(count)
     core.settings = self.isolate(real.settings, {
         notices = {},
         signalNotices = {},
+        groupOffers = {},
+        groupMute = {},
         eventBoundaries = {},
         calendarReminders = {},
     })
@@ -309,6 +346,7 @@ function Rehearsal:reset(count)
     self.privateRecord = {
         raceHud = record and deepCopy(record.raceHud),
         groupHud = record and deepCopy(record.groupHud),
+        groupQuick = record and deepCopy(record.groupQuick),
         pointer = record and deepCopy(record.pointer),
     }
     core.character, core.identity = real.character, real.identity
@@ -326,9 +364,11 @@ function Rehearsal:reset(count)
     end
     core.awardLog:reset()
     core.outside:reset()
+    core.tours:reset()
     self:invent({})
     -- A case may show what only the officers see.
     core.policy.displayModerates, core.policy.displayDirects = nil, nil
+    core.calendar.canCreate = nil
     local needs = core.groups.needs
     needs.of = function(service, row, at)
         return self.needs or addon.GroupNeeds.of(service, row, at)
@@ -381,6 +421,8 @@ end
 --- Hides what the last rehearsal left on screen.
 function Rehearsal:hide()
     local ui = self.ui
+    -- Before its cards: a card that goes gives the joystick to what is left.
+    addon.GamepadWheel.release()
     ui.pendingNotices = nil
     ui:hideNotices()
     if self.suspended then
@@ -391,11 +433,16 @@ function Rehearsal:hide()
     end
     ui.pointer:clear()
     ui.entrance:finish()
+    ui.raidElsewhere:close()
+    ui.tourCard:close()
     ui.dungeonShare:rest()
     ui.dungeonWalk:leave()
+    ui.lootDesk:hide()
     if ui.groupHud then
         ui.groupHud:hide()
         ui.groupHud.character = nil
+        ui.groupQuick:close()
+        ui.groupAlert.answered = 0
     end
     if ui.raceHud then
         ui.raceHud:hide()
@@ -412,6 +459,10 @@ function Rehearsal:hide()
     end
     if ui.linkWindow then
         ui.linkWindow.frame:Hide()
+    end
+    addon.GamepadLesson.close()
+    if addon.WhisperWindow.frame then
+        addon.WhisperWindow.frame:Hide()
     end
 end
 
@@ -460,6 +511,11 @@ function Rehearsal:after(seconds, action)
     self.steps[#self.steps + 1] = { at = self.startedAt + seconds, action = action }
 end
 
+--- The same, `seconds` from now.
+function Rehearsal:soon(seconds, action)
+    self.steps[#self.steps + 1] = { at = self.core.platform:time() + seconds, action = action }
+end
+
 function Rehearsal:tick()
     local core = self.core
     -- The real guild may go away meanwhile (leaving it, a suspended version).
@@ -490,7 +546,9 @@ function Rehearsal:tick()
         core.groups:tick(now, false)
         core.competitions:prune(at, true)
         core.calendar:remind(at)
+        core.calendar:remindReserves(at)
         core.recruiting:tick(now, false)
+        core.lootNight:tick(now)
     end
     self.ui:combatEnded()
     self.ui:refreshFloating()
@@ -508,15 +566,18 @@ end
 --- Whether a notice or a floating window is on screen.
 function Rehearsal:visible()
     local ui = self.ui
-    if ui:noticesShown() then
+    if ui:noticesShown() or ui.lootDesk:shown() then
         return true
     end
     for _, frame in pairs({
         ui.pointer and ui.pointer.card,
         ui.dungeonWalk.card,
         ui.entrance.card and ui.entrance.card.frame,
+        ui.raidElsewhere.card,
+        ui.tourCard.frame,
         ui.dungeonShare.card and ui.dungeonShare.card.frame,
         ui.groupHud and ui.groupHud.card,
+        ui.groupQuick and ui.groupQuick.card,
         ui.raceHud and ui.raceHud.card,
         ui.raceHud and ui.raceHud.overtaking,
         ui.recruitHud and ui.recruitHud.shown,
@@ -524,6 +585,9 @@ function Rehearsal:visible()
         ui.recruitHud and ui.recruitHud.lineWindow and ui.recruitHud.lineWindow.frame,
         ui.gatheringMap and ui.gatheringMap.frame,
         ui.linkWindow and ui.linkWindow.frame,
+        addon.WhisperWindow.frame,
+        addon.GamepadLesson.shown and addon.GamepadLesson.shown.shade,
+        addon.GamepadWheel.frame,
         ui.wishCard and ui.wishCard.toast,
         ui.wishCard and ui.wishCard.chooser,
         self.suspended,

@@ -113,3 +113,151 @@ test("zone maps: every listed place lies on its map", function()
     end
     equal(maps, 45)
 end)
+
+test("dungeon maps: the part of a floor behind a drawing, from the client's own tiles", function()
+    local client = platform(nil)
+    local files = {}
+    for index = 1, 12 do
+        files[index] = 100 + index
+    end
+    local chart = { map = 242, files = table.concat(files, " ") }
+    -- Forever knows no map of a dungeon: C_Map is never asked.
+    local before = reads
+    local art = assert(MapArt.chart(client, chart))
+    equal(MapArt.chart(client, chart), art, "read once")
+    equal(reads, before)
+    local tiles, ground = {}, canvas()
+    -- From 200 to 600 and from 100 to 300: four tiles, on a canvas half as large.
+    MapArt.drawPart(ground, tiles, art, 200 / 1002, 600 / 1002, 100 / 668, 300 / 668, 200, 100, 0.8, 1)
+    local shown = 0
+    for _, tile in ipairs(tiles) do
+        shown = shown + (tile._Show and 1 or 0)
+    end
+    equal(shown, 6)
+    equal(tiles[1]._SetTexture[1], 101)
+    equal(("%.4f"):format(tiles[1]._SetTexCoord[1]), ("%.4f"):format(200 / 256))
+    equal(tiles[1]._SetTexCoord[2], 1)
+    equal(("%.2f"):format(tiles[2]._SetPoint[4]), "28.00")
+    equal(("%.2f"):format(tiles[4]._SetPoint[5]), "-78.00")
+    MapArt.drawPart(ground, tiles, art, 0, 0.2, 0, 0.2, 200, 100, 0.8, 1)
+    assert(tiles[2]._Hide and tiles[6]._Hide)
+end)
+
+test("dungeon maps: a client that lacks them keeps the plans", function()
+    local Diagram = addon.DungeonGuideDiagram
+    local prison = addon.DungeonWalkData.blackrockDepths.levels.prison
+    local client = platform(nil)
+    equal(Diagram.picture(client, prison), prison.chart)
+    local italian = platform(nil)
+    italian.api.GetLocale = function()
+        return "itIT"
+    end
+    equal(Diagram.picture(italian, prison), nil)
+    assert(prison.plan)
+    -- The upper floor of Blackrock Spire is only a list of files.
+    local arena = addon.DungeonWalkData.upperBlackrockSpire.levels.arena
+    equal(#MapArt.chart(client, arena.chart).pieces, 12)
+end)
+
+test("dungeon maps: every drawing lies on its floor", function()
+    local floors = 0
+    for key, data in pairs(addon.DungeonWalkData) do
+        for _, level in pairs(data.levels) do
+            local chart = level.chart
+            if chart and not chart.rooms then
+                floors = floors + 1
+                local pieces, covered = MapArt.chart(platform(nil), chart).pieces, 0
+                equal(#pieces == 12, chart.patches == nil)
+                -- With rectangles of other floors too, all of the map is there and only once.
+                for _, piece in ipairs(pieces) do
+                    covered = covered + piece.width * piece.height
+                    assert((piece.fromU or 0) >= 0 and (piece.fromU or 0) + piece.u <= 1.0001, key)
+                    assert((piece.fromV or 0) >= 0 and (piece.fromV or 0) + piece.v <= 1.0001, key)
+                end
+                equal(covered, 1002 * 668)
+                assert(chart[1] >= 0 and chart[2] <= 1 and chart[3] >= 0 and chart[4] <= 1.02)
+                assert(level.plan)
+            end
+        end
+    end
+    equal(floors, 76)
+end)
+
+-- The drawings of `database` with rooms: the rooms are whole, and the places named on the
+-- drawing stand on them.
+local function rooms(database)
+    local client, floors, named, inside = platform(nil), 0, 0, 0
+    for key, data in pairs(database.DungeonWalkData) do
+        for _, level in pairs(data.levels) do
+            local chart = level.chart
+            if chart and chart.rooms then
+                floors = floors + 1
+                assert(level.plan or level.picture, key .. " keeps a drawing of ours")
+                local art = MapArt.chart(client, chart)
+                assert(#art.pieces > 0)
+                for _, room in ipairs(art.pieces) do
+                    assert(room.file > 0 and room.width > 0 and room.height > 0)
+                    equal(#room.corners, 8)
+                    assert(room.layer >= -8 and room.layer <= 7)
+                end
+                local left, top = chart[1] * 1002, chart[3] * 668
+                local width, height = (chart[2] - chart[1]) * 1002, (chart[4] - chart[3]) * 668
+                for _, token in ipairs(level.tokens) do
+                    local x, y = left + token[2] * width, top + token[3] * height
+                    named = named + 1
+                    local found
+                    for _, room in ipairs(art.pieces) do
+                        found = found
+                            or x > room.x - 3
+                                and x < room.x + room.width + 3
+                                and y > room.y - 3
+                                and y < room.y + room.height + 3
+                    end
+                    inside = inside + (found and 1 or 0)
+                end
+            end
+        end
+    end
+    return floors, named, inside
+end
+
+test("rooms of the minimap: every place without a map has them behind its ways", function()
+    local floors, named, inside = rooms(addon)
+    equal(floors, 25)
+    equal(inside, named)
+end)
+
+test("rooms of the minimap: the classic places too for a client without their maps", function()
+    local env = setmetatable({
+        GetLocale = function()
+            return "itIT"
+        end,
+    }, { __index = _G })
+    env._G = env
+    assert(loadfile("tests/database.lua"))()(env)
+    local floors, named, inside = rooms(env.ViperiumData)
+    equal(floors, 84)
+    equal(inside, named)
+end)
+
+test("rooms of the minimap: whole on the canvas, also in Italian", function()
+    local client = platform(nil)
+    client.api.GetLocale = function()
+        return "itIT"
+    end
+    local hall = addon.DungeonWalkData.hallOfThanes.levels.hall.chart
+    local art, tiles, ground = assert(MapArt.chart(client, hall)), {}, canvas()
+    assert(MapArt.drawRooms(ground, tiles, art, 0, 1, 0, 1, 501, 334, 1))
+    equal(#tiles, #art.pieces)
+    local room, tile = art.pieces[1], tiles[1]
+    equal(tile._SetTexture[1], room.file)
+    equal(#tile._SetTexCoord, 8)
+    equal(tile._SetPoint[4], room.x / 2)
+    equal(tile._SetPoint[5], -room.y / 2)
+    equal(tile._SetSize[1], room.width / 2)
+    MapArt.drawRooms(ground, tiles, art, 0, 0.001, 0, 0.001, 10, 10, 1)
+    assert(tiles[1]._Hide)
+    -- A client without the files goes back to our drawing.
+    MapArt.lose(client, hall)
+    equal(addon.DungeonGuideDiagram.picture(client, addon.DungeonWalkData.hallOfThanes.levels.hall), nil)
+end)

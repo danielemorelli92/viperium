@@ -14,7 +14,7 @@ View.windowPresets = {
 }
 
 -- The rows scroll inside the panel when the window is short.
-local function addScroll(self)
+function View:addScroll()
     local plate = CreateFrame("Frame", nil, self.pane)
     plate:SetAllPoints()
     local scroll = CreateFrame("ScrollFrame", nil, plate, "UIPanelScrollFrameTemplate")
@@ -44,6 +44,7 @@ function View:addSection(caption)
     local title = Theme.text(strip, "bar", colors.goldTitle)
     title:SetPoint("BOTTOMLEFT", 0, 6)
     title:SetText(caption)
+    strip.section, strip.caption = true, title
     self.rows[#self.rows + 1] = strip
     return strip
 end
@@ -105,6 +106,37 @@ local function addSizes(self, line)
     return self.windowSize
 end
 
+-- The keys of the joystick for the wheel and for the window, when others suit better.
+local function addKeys(self, name)
+    local wheel, words = addon.GamepadWheel, L.gamepadWheel
+    local row = self:addRow(words.keys[name], function(line)
+        local menu = addon.ChoiceList.dropdown(line)
+        menu:SetSize(200, 30)
+        menu:SetSelectionText(function()
+            return wheel.active and wheel.caption(name) or ""
+        end)
+        line.menu = menu
+        return menu
+    end, words.keysHint[name])
+    row.choices = function(_, root)
+        for _, offer in ipairs(wheel.active and wheel.offers(name) or {}) do
+            root:CreateRadio(offer[2], function(value)
+                return wheel.choice(name) == value
+            end, function(value)
+                wheel.choose(name, value)
+                row.menu.drawn = value
+                self:refresh()
+                if self.changed then
+                    self.changed()
+                end
+            end, offer[1])
+        end
+    end
+    row.menu:SetupMenu(row.choices)
+    row.key = name
+    return row
+end
+
 local function addWindowRows(self)
     local core = self.core
     self:addSection(L.optionsWindow)
@@ -120,10 +152,26 @@ local function addWindowRows(self)
     self.windowRow = self:addRow(L.optionsWindowSize, function(line)
         return addSizes(self, line)
     end, L.optionsWindowHint)
-    self:addRow(L.optionsShortcut, function(line)
-        self.binding = Theme.text(line, "body", colors.goldTitle)
-        self.binding:SetJustifyH("RIGHT")
-        return self.binding
+    self.shortcutRow = self:addRow(L.optionsShortcut, function(line)
+        self.shortcut = addon.ShortcutControl.new(core, line, self.pane)
+        return self.shortcut.frame
+    end)
+    self.wheelRow = self:addRow(L.gamepadWheel.option, function(line)
+        self.wheel = Theme.toggle(line, function(checked)
+            core.settings.joystickOff = not checked or nil
+            addon.GamepadWheel.tick(addon.GameWindows.ui)
+            self:refresh()
+        end)
+        return self.wheel
+    end, L.gamepadWheel.hint)
+    self.keyRows = {}
+    for index, name in ipairs({ "wheel", "take" }) do
+        self.keyRows[index] = addKeys(self, name)
+    end
+    self.lessonRow = self:addRow(L.gamepadWheel.lesson, function(line)
+        return Theme.actionButton(line, "secondary", L.gamepadWheel.lessonShow, 120, function()
+            addon.GamepadLesson.open(core.platform, addon.GameWindows.ui.frame)
+        end, 30)
     end)
     self.minimapRow = self:addRow(L.optionsMinimap, function(line)
         self.minimapToggle = Theme.toggle(line, function(checked)
@@ -141,6 +189,7 @@ end
 -- What helps while playing: windows and arrows outside the addon.
 local function addPlayRows(self, onGuidamiPreference)
     self:addSection(L.optionsPlay)
+    addPreference(self, "groupButton", L.groupQuick.option, L.groupQuick.optionHint)
     addPreference(self, "raceHud", L.raceHudPreference, L.raceHudHint)
     addPreference(self, "pointer", L.pointerPreference, L.pointerHint, function(shown)
         local pointer = addon.WorldMap.pointer
@@ -158,10 +207,14 @@ local function addPlayRows(self, onGuidamiPreference)
         addPreference(self, "guidamiEnabled", L.guidamiPreference, L.guidamiHint, onGuidamiPreference)
     addPreference(self, "dungeonWalk", L.dungeonWalk.preference, L.dungeonWalk.preferenceHint)
     addPreference(self, "dungeonShare", L.dungeonShare.preference, L.dungeonShare.preferenceHint)
-    addPreference(self, "wishRow", L.wish.row, L.wish.rowHint)
-    addPreference(self, "wishesShared", L.wish.share, L.wish.shareHint, function(shown)
-        self.core.wishes:setVisible(shown)
-    end)
+    addPreference(self, "gainRows", L.gainRows.preference, L.gainRows.preferenceHint)
+    addPreference(self, "makersRow", L.makersRow.preference, L.makersRow.preferenceHint)
+    if addon.Wishes.enabled then
+        addPreference(self, "wishRow", L.wish.row, L.wish.rowHint)
+        addPreference(self, "wishesShared", L.wish.share, L.wish.shareHint, function(shown)
+            self.core.wishes:setVisible(shown)
+        end)
+    end
 end
 
 local function addVersionRows(self)
@@ -169,10 +222,7 @@ local function addVersionRows(self)
     self:addSection(L.optionsVersion)
     local version = self:addRow("", function(line)
         self.news = Theme.actionButton(line, "secondary", L.releaseNews, 96, function()
-            local lines, running = addon.ReleaseNews.current(core.release)
-            if lines then
-                addon.ReleaseNews.show(self.frame, lines, running)
-            end
+            self.window.news()
         end, 30)
         return self.news
     end)
@@ -193,7 +243,7 @@ function View.new(core, frame, heading, openHomeSettings, onGuidamiPreference, w
         { core = core, pane = pane, frame = frame, window = window, rows = {}, preferences = {} },
         View
     )
-    addScroll(self)
+    self:addScroll()
     addWindowRows(self)
     self.homeSection = self:addSection(L.optionsHome)
     self.layoutRow = self:addRow(L.optionsHomeCards, function(line)
@@ -241,16 +291,6 @@ local function currentPreset(window)
     return nil
 end
 
--- The key that opens the window, as the client writes it.
-local function shortcut()
-    local getKey, getText = _G.GetBindingKey, _G.GetBindingText
-    local key = type(getKey) == "function" and getKey("VIPERIUM_TOGGLE")
-    if type(key) ~= "string" then
-        return nil
-    end
-    return type(getText) == "function" and getText(key, "KEY_") or key
-end
-
 function View:refresh()
     local core, release = self.core, self.core.release
     Theme.setText(
@@ -260,7 +300,7 @@ function View:refresh()
             release.mode == "D" and L.releaseDebug or L.releaseOperational
         )
     )
-    self.news:SetShown(addon.ReleaseNews.current(release) ~= nil)
+    self.news:SetShown(self.window ~= nil and self.window.hasNews())
     local settings = core.settings
     self.preferenceRow:SetShown(settings ~= nil)
     self.preference:SetChecked(settings and settings.hideReleaseNotes ~= true)
@@ -280,9 +320,19 @@ function View:refresh()
     if self.window then
         self.windowSize.select(currentPreset(self.window))
     end
-    local key = shortcut()
-    Theme.setText(self.binding, key or L.optionsShortcutNone)
-    self.binding:SetTextColor(unpack(key and colors.goldTitle or colors.muted))
+    self.shortcut:refresh()
+    local wheel = addon.GamepadWheel
+    self.wheelRow:SetShown(settings ~= nil and addon.GameWindows.gamepad(core.platform))
+    self.lessonRow:SetShown(self.wheelRow:IsShown() and not settings.joystickOff)
+    for _, row in ipairs(self.keyRows) do
+        row:SetShown(self.lessonRow:IsShown() and wheel.active == true)
+        if row:IsShown() and row.drawnKeys ~= wheel.caption(row.key) then
+            row.drawnKeys = wheel.caption(row.key)
+            row.menu:GenerateMenu()
+        end
+    end
+    Theme.setText(self.wheelRow.hint, wheel.about())
+    self.wheel:SetChecked(not (settings and settings.joystickOff))
     self.minimapRow:SetShown(self.window ~= nil and self.window.hasMinimap())
     self.minimapToggle:SetChecked(not (settings and settings.minimapHidden))
     self:arrange()

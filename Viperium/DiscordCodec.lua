@@ -10,7 +10,8 @@ local Codec = Service.codec
 --   A  the Discord answers to an event, from an officer
 -- L was a name chosen by hand in the versions before 3.32: nobody reads it.
 -- The addon administrator alone sends, and the others accept only from there:
---   K  the invite to the guild's Discord (D) or Telegram (T), empty when removed
+--   K  the invite to the guild's Discord (D) or Telegram (T), empty when removed,
+--     and whether all the loot of a raid can be reserved (R)
 local bodyLimit = Codec.maxParts * Wire.partSize
 
 local function escape(text)
@@ -105,7 +106,7 @@ function Codec.unpack(body, at)
         end
         return #alts <= Service.altLimit and { kind = kind, at = moment, alts = alts } or nil
     elseif kind == "K" then
-        local channel, code = rest:match("^([DT])|(.*)$")
+        local channel, code = rest:match("^([DTR])|(.*)$")
         if channel and (code == "" or Links.valid(channel, code)) then
             return { kind = kind, at = moment, channel = channel, code = code }
         end

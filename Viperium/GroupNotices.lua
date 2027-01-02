@@ -1,6 +1,7 @@
 local _, addon = ...
 -- What the player is told of the searches of the others: once for each, with the
--- reason when there is something to do there for this character.
+-- reason when there is something to do there for this character. The answer that
+-- a search waits for is in GroupOffers.
 local Model, Groups = addon.SignalModel, addon.Groups
 
 local notices = {
@@ -66,7 +67,8 @@ function Groups:tell(key, row, level, notified, at)
         local now = self.platform:time()
         self.nextScan = now and math.min(self.nextScan or now + needsRetry, now + needsRetry)
         return
-    elseif not notice then
+    elseif not notice or not self:hasPlace(key, row) then
+        -- A place may come free later: it is looked at again.
         return
     end
     self.waiting[key] = nil
@@ -79,5 +81,7 @@ function Groups:tell(key, row, level, notified, at)
     if reason then
         subject = subject .. " · " .. reason
     end
-    self.core:notify(notice, false, subject, key, "groups", key, at)
+    -- The same search started again is written in the center and no more.
+    local again = Model.joinable(row) and not self:remember(key, row, notice, at)
+    self.core:notify(notice, again, subject, key, "groups", key, at)
 end

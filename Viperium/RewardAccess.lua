@@ -50,6 +50,22 @@ function Access.onyxia(level, amulets, faction, quests)
     return result
 end
 
+--- The quest to do now on the way to `id`: itself, or the first of those before it
+--- that is not behind, as the data of the dungeon quests tie them.
+function Access.toward(platform, id)
+    local log = platform.api.C_QuestLog or {}
+    local function before(quest, depth)
+        local known = depth < 20 and addon.DungeonCatalogue.quest(quest)
+        for _, first in ipairs(known and known.all or {}) do
+            if platform:read(log.IsQuestFlaggedCompleted, first) == false then
+                return before(first, depth + 1)
+            end
+        end
+        return quest
+    end
+    return before(id, 0)
+end
+
 function Access.readOnyxia(platform, includeTurnIn)
     local api = platform.api
     local playerLevel = platform:read(api.UnitLevel, "player")

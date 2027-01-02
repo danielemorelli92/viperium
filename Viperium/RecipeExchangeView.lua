@@ -66,18 +66,18 @@ function View.new(core, parent, heading)
     self.modes:set(items)
     self.search = Theme.textField(pane, 180, L.recipeSearch, 80)
     self.search:SetPoint("TOPRIGHT")
-    self.search:HookScript("OnTextChanged", function(_, userInput)
-        if userInput then
+    self.search:HookScript("OnTextChanged", function(field, typed)
+        if Theme.typed(field, typed) then
             self.page, self.status = 1, nil
             self:refresh()
         end
     end)
-    self.skills = CreateFrame("DropdownButton", nil, pane, "WowStyle1DropdownTemplate")
+    self.skills = addon.ChoiceList.dropdown(pane)
     self.skills:SetPoint("RIGHT", self.search, "LEFT", -10, 0)
     self.skills:SetSize(170, 30)
     self.skills:SetupMenu(function(_, menu)
         for _, skill in ipairs(self.professions or {}) do
-            menu:CreateRadio(Widgets.display(skill.name), function(id)
+            menu:CreateRadio(Widgets.display(addon.GameNames.profession(skill.name)), function(id)
                 return id == self.profession
             end, function(id)
                 self.profession, self.page, self.status = id, 1, nil
@@ -138,12 +138,13 @@ function View:statusOf(status)
     self:refresh()
 end
 
-function View:whisper(owner)
+function View:whisper(owner, item)
     local core = self.core
     local member = core:verified() and owner and core.roster.members[owner]
     local chat = core.platform.api.ChatFrameUtil
     if member and chat then
-        core.platform:read(chat.SendTell, member.target)
+        item = item and addon.DeliveryReader.itemInfo(core.platform, item)
+        addon.GameWindows.whisper(core.platform, member.target, nil, { kind = "offer", item = item })
     end
 end
 
@@ -152,7 +153,7 @@ function View:act(entry)
         return
     end
     if not entry.location and entry.offer then
-        self:whisper(entry.offer.owner)
+        self:whisper(entry.offer.owner, entry.recipe and entry.recipe.item)
     elseif entry.wish then
         self:statusOf(self.recipes:cancel(entry.wish))
     elseif not entry.location and entry.recipe.transferable ~= false then
@@ -209,7 +210,8 @@ function View:refresh()
         end
         if listShown then
             self:refreshList(at)
-            local caption = self.skill and Widgets.display(self.skill.name) or L.recipeChooseProfession
+            local caption = self.skill and Widgets.display(addon.GameNames.profession(self.skill.name))
+                or L.recipeChooseProfession
             if self.skillCaption ~= caption then
                 self.skillCaption = caption
                 self.skills:SetDefaultText(caption)
@@ -231,7 +233,7 @@ function View:refreshOpenSkill(shown)
     control:SetShown(skill and true or false)
     self.statusText:ClearAllPoints()
     if skill then
-        local caption = L.recipeOpenProfession:format(Widgets.display(skill.name))
+        local caption = L.recipeOpenProfession:format(Widgets.display(addon.GameNames.profession(skill.name)))
         Theme.setText(control.label, caption)
         control:SetWidth(math.ceil(Theme.textWidth(control.label, 7)) + 28)
         self.statusText:SetPoint("LEFT", control, "RIGHT", 10, 0)

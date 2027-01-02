@@ -22,6 +22,8 @@ local function remaining(seconds)
         or L.announcementSoon
 end
 
+View.remaining = remaining
+
 local function key(row)
     return row.owner .. ":" .. row.id
 end
@@ -56,7 +58,7 @@ end
 function View:whisper(record)
     local member = self.core.roster.members[record.owner]
     if member and member.target and record.owner ~= self.core.character then
-        self.core.platform:read(self.core.platform.api.ChatFrameUtil.SendTell, member.target)
+        addon.GameWindows.whisper(self.core.platform, member.target, nil, { kind = "notice" })
     end
 end
 
@@ -80,6 +82,7 @@ function View:row(index)
     row = CreateFrame("Frame", nil, self.scroll.content)
     row.fill = Theme.rectangle(row, colors.surface)
     row.fill:SetAllPoints()
+    Theme.shape(row.fill, "right")
     row.edge = Theme.rectangle(row, colors.gold, "ARTWORK")
     row.edge:SetPoint("TOPLEFT")
     row.edge:SetPoint("BOTTOMLEFT")
@@ -130,8 +133,7 @@ function View:buildForm(pane)
     box:SetPoint("TOPLEFT")
     box:SetPoint("TOPRIGHT")
     box:SetHeight(76)
-    Theme.rectangle(box, colors.content):SetAllPoints()
-    Theme.outline(box, Theme.hex("#6B5A36"))
+    Theme.roundBox(box, colors.content, Theme.hex("#6B5A36"))
     local message = CreateFrame("EditBox", nil, box)
     message:SetPoint("TOPLEFT", 8, -6)
     message:SetPoint("BOTTOMRIGHT", -8, 6)

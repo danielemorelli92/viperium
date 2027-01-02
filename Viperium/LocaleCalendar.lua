@@ -15,7 +15,7 @@ L.calendarActivity = "Tipo"
 L.calendarGameEvents = "Eventi di gioco"
 L.calendarUpcomingShort = "Prossimi"
 L.calendarUpcomingRow = "%s · %s"
-L.calendarRoleShort = { T = "T", H = "G", D = "D" }
+L.calendarRoleShort = { T = "T", H = "H", D = "D" }
 L.calendarDetails = "Dettagli"
 L.calendarTodayKicker = "OGGI"
 L.calendarStateCancelled = "Annullato"
@@ -61,9 +61,11 @@ L.calendarKinds = {
     raid = "Raid",
     competition = "Gara",
 }
-L.calendarRoles = { T = "Tank", H = "Guaritore", D = "Danni" }
+L.calendarRoles = { T = "Tank", H = "Healer", D = "DPS" }
 
 -- An event in words, on every page (CalendarWords).
+L.calendarThe, L.calendarElided = { "il ", "l’" }, { [1] = true, [8] = true, [11] = true }
+L.calendarBetween = "tra %s e %s"
 L.calendarAnd = " e "
 L.calendarDate = "%s %d %s"
 L.calendarMoment = "%s, %s"
@@ -77,8 +79,8 @@ L.calendarLevelOnly = "solo %d"
 L.calendarLevelFrom = "dal %d in su"
 L.calendarLevelTo = "fino al %d"
 L.calendarLevelBetween = "dal %d al %d"
-L.calendarPerson = { T = "1 Tank", H = "1 Guaritore", D = "1 per i danni" }
-L.calendarPeople = { T = "%d Tank", H = "%d Guaritori", D = "%d per i danni" }
+L.calendarPerson = { T = "1 Tank", H = "1 Healer", D = "1 DPS" }
+L.calendarPeople = { T = "%d Tank", H = "%d Healer", D = "%d DPS" }
 L.calendarMissingOne = "Manca %s"
 L.calendarMissing = "Mancano %s"
 
@@ -124,7 +126,7 @@ L.calendarComing = "Chi viene"
 L.calendarComingCount = "%d su %d"
 L.calendarComingOpenOne = "%s · 1 posto per qualsiasi ruolo"
 L.calendarComingOpen = "%s · %d posti per qualsiasi ruolo"
-L.calendarComingRoles = { T = "Tank", H = "Guaritori", D = "Danni" }
+L.calendarComingRoles = { T = "Tank", H = "Healer", D = "DPS" }
 L.calendarComingNone = "Ancora nessuno."
 L.calendarComingAll = "Tutte le risposte ›"
 L.calendarComingAllCount = "Tutte le risposte (%d) ›"
@@ -157,9 +159,19 @@ L.calendarCancelAll = "Annulla %d"
 L.calendarParticipants = "Tutte le risposte"
 L.calendarSeats = "Posti"
 L.calendarTitle = "Titolo"
-L.calendarDescription = "Descrizione"
 L.calendarLocation = "Ritrovo"
 L.calendarStartForm = "Inizio"
+L.calendarDay = "Giorno"
+L.calendarOtherDay = "Altro"
+L.calendarNote = "Nota per chi viene (facoltativa)"
+L.calendarWhich = { dungeon = "Quale dungeon", raid = "Quale raid" }
+L.calendarPlace = "%s  %d-%d"
+L.calendarAllDungeons = "Tutti i dungeon"
+L.calendarPickDungeon = "Scegli il dungeon, oppure scrivi un titolo in «Altre opzioni»."
+L.calendarPickRaid = "Scegli il raid, oppure scrivi un titolo in «Altre opzioni»."
+L.calendarMore = "Altre opzioni"
+L.calendarMorePlace = "Titolo, ritrovo, si ripete, chiusura delle iscrizioni, corresponsabile"
+L.calendarMoreOther = "Si ripete, chiusura delle iscrizioni, corresponsabile"
 L.calendarDurationForm = "Durata (min)"
 L.calendarCapacity = "Totale"
 L.calendarMinimum = "Livello min."
@@ -227,7 +239,9 @@ L.worldEventOverview = "In breve"
 L.worldEventRewards = "Che cosa puoi ottenere"
 L.worldEventLater = "Con i prossimi livelli"
 L.worldEventLaterItem = "%s (livello %d)"
-L.worldEventOwned = "Già tuo"
+L.worldEventOwned = "Già tuoi · %d"
+L.worldEventAllOwned = "Hai già tutti i premi di questa festa."
+L.worldEventChange = "Cambia festa"
 L.worldEventKinds = {
     pet = "Compagno",
     toy = "Gioco",
@@ -240,15 +254,15 @@ L.worldEventKinds = {
 L.worldEventShort = {
     winterVeil = "{Grande Inverno|Winter Veil}",
     darkmoonFaire = "{Fiera di Lunacupa|Darkmoon Faire}",
-    fishingContest = "Gara di pesca",
-    lunarFestival = "{Festa della Luna|Lunar Festival}",
-    loveInTheAir = "Amore nell'Aria",
+    fishingContest = "{Gara di pesca|Fishing Extravaganza}",
+    lunarFestival = "{Celebrazione della Luna|Lunar Festival}",
+    loveInTheAir = "{Amore nell'Aria|Love is in the Air}",
 }
 L.worldEventNext = "Prossime feste"
 L.worldEventStarts = "%d %s"
-L.worldEventUntil = "fino a %s"
+L.worldEventUntil = "Fino a %s. %s."
 L.worldEventFrom = "Dal livello %d"
 L.worldEventLevel = "livello %d"
 L.worldEventOpens = "Dal %s"
 L.worldEventPlace = "%s %.1f, %.1f"
-L.worldEventStates = { done = "Fatta", active = "Nel diario", ready = "Da consegnare", todo = "Da fare" }
+L.worldEventStates = { done = "Fatta", active = "In corso", ready = "Da consegnare" }

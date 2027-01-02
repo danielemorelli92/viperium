@@ -74,18 +74,13 @@ L.activityChainOffer = "È il seguito di una missione che hai fatto"
 L.activityCatalogueOffer = "Si prende da %s"
 L.activityNpcOfferUnknown = "Un PNG te l’ha offerta di recente"
 L.activityOpenGroup = "Cerca compagni"
-L.activityQuestOne = "1 missione"
-L.activityQuestCount = "%d missioni"
-L.activityReadyCount = "%d da consegnare"
-L.activityUpgradeOne = "1 oggetto ti migliora"
-L.activityUpgradeCount = "%d oggetti ti migliorano"
 
 -- Missions, loot, guides and Seguimi.
 -- Missioni: the list and the page of one quest.
 L.dungeonQuestTitle = "Missioni"
 L.dungeonQuestOf = "Missioni di %s"
 L.dungeonQuestHint = "Apri la missione"
-L.dungeonQuestEmpty = "Hai già finito tutte le missioni di questo dungeon adatte al tuo personaggio."
+L.dungeonQuestEmpty = "Qui non ci sono missioni da fare per il tuo personaggio."
 L.dungeonQuestLead = "Portami alla prossima"
 L.dungeonQuestInside = "dentro il dungeon"
 L.dungeonQuestInsideOf = "dentro %s"
@@ -96,6 +91,11 @@ L.dungeonQuestGain = "%s per te"
 L.dungeonQuestCount = "%d di %d"
 L.dungeonQuestPrequestOne = "1 prequest"
 L.dungeonQuestPrequests = "%d prequest"
+L.dungeonQuestNeeds = "Manca un requisito"
+-- What a giver wants before offering a quest (QuestNeeds).
+L.questNeedVisit = "Entra una volta in %s"
+L.questNeedVisitHow = "Basta varcare l’ingresso, poi torna da chi dà la missione"
+L.questNeedProfession = "Impara %s"
 L.dungeonQuestSections = {
     deliver = "Da consegnare",
     take = "Da prendere prima di entrare",
@@ -115,6 +115,12 @@ L.dungeonQuestBefore = "Prima fai «%s»"
 L.dungeonQuestBeforeReady = "Consegna «%s»"
 L.dungeonQuestMore = "Poi altre %d prequest"
 L.dungeonQuestTake = "Prendila da %s"
+-- After the name of who gives it, when nothing shows over their head (QuestLead).
+L.questTaken = {
+    talk = "niente punto esclamativo, parlaci fino in fondo",
+    dead = "si vede solo da morto",
+    spectral = "si vede solo con Spectral Essence addosso",
+}
 L.dungeonQuestTakeAny = "Prendi la missione"
 L.dungeonQuestReturn = "Torna da %s"
 L.dungeonQuestHand = "Consegnala a %s"
@@ -150,10 +156,10 @@ L.dungeonShare = {
     preferenceHint = "Avvisa se un gildano del gruppo, con Viperium, può ricevere da te una missione di quel dungeon",
 }
 L.dungeonWalk = {
-    open = "Apri Seguimi",
-    preference = "Seguimi nei dungeon",
+    open = "Apri Guidami",
+    preference = "Guidami nei Dungeon",
     preferenceHint = "Si apre automaticamente entrando. Spento, resta il pulsante alla minimappa",
-    minimap = "Seguimi nel dungeon",
+    minimap = "Guidami nel Dungeon",
     minimapShow = { { "Clic", "riapri la finestra" } },
     minimapHide = { { "Clic", "chiudi la finestra" } },
     openTip = "Apre la finestra che ti accompagna nel dungeon, un passo alla volta.",
@@ -164,7 +170,23 @@ L.dungeonWalk = {
     tune = "Trasparenza",
     clear = "Trasparenza",
     resize = "Trascina per ridimensionare",
-    resizeTip = { { "Doppio clic", "misura di partenza" } },
+    resizeTip = {
+        { "Più larga", "mappa e testo affiancati" },
+        { "Più bassa", "solo ciò che conta" },
+        { "Doppio clic", "misura di partenza" },
+    },
+    shape = "Forma",
+    shapes = {
+        { "tall", "Alta", "Mappa sopra, testo sotto. Misura di partenza." },
+        { "wide", "Larga", "Mappa accanto al testo." },
+        { "low", "Bassa", "Solo il testo. La mappa si apre dal suo tasto." },
+    },
+    positions = "Posizioni",
+    figureTip = "Mostra o nasconde il disegno.",
+    missing = "Consiglio",
+    endingShort = "Quando è finita premi «Fatto».",
+    endingLater = "Quando è finita premi «Fatto». Se andate avanti si chiude automaticamente, con uno dei prossimi boss.",
+    shut = "Torna",
     go = "DOVE ANDARE",
     here = "SEI ARRIVATO",
     kill = "DA UCCIDERE",
@@ -190,6 +212,7 @@ L.dungeonWalk = {
     returning = "DALL'ENTRATA",
     onward = "Fino al passaggio per: %s",
     upTo = "Fino a: %s",
+    afterwards = "Dopo: %s",
     stretch = "Tratto",
     pageTip = "Mostra questo tratto di strada.",
     forward = "Avanti",
@@ -203,6 +226,11 @@ L.dungeonWalk = {
     skip = "Salta",
     skipTip = "Passa al prossimo passo senza fare questo.",
     done = "Fatto",
+    endings = {
+        hand = "Questa tappa non avanza automaticamente: quando è finita, premi «Fatto».",
+        voice = "Di solito avanza automaticamente. Se resta qui, premi «Fatto».",
+        loot = "Avanza automaticamente se apri il suo corpo. Altrimenti premi «Fatto».",
+    },
     doneTip = "Segna questo passo come finito e passa al prossimo.",
     back = "Indietro",
     backTip = "Riapre l'ultimo passo finito.",
@@ -211,10 +239,13 @@ L.dungeonWalk = {
     peekTip = "Mostra dove stare e le abilità del prossimo boss, al posto della mappa.",
     map = "Mappa",
     mapTip = "Chiude l'elenco delle tappe.",
-    toMap = "Mappa",
+    toMap = "Strada",
     bossTip = "Clicca per vedere come si affronta",
     hall = "Ingresso",
     floorTip = "Mostra questo piano sulla mappa.",
+    wholeView = "Tutta",
+    nearView = "Vicino",
+    viewTip = "Passa dalla mappa da vicino a quella intera, e viceversa.",
     phase = "Fase %d",
     phaseTip = "Mostra dove stare e le abilità di questa fase.",
     again = "Ricomincia",
@@ -222,7 +253,7 @@ L.dungeonWalk = {
     guide = "Guida",
     guideTip = "Apre la guida completa di questo boss.",
 }
-L.dungeonGuideOverview = "Percorso"
+L.dungeonGuideOverview = "Mappa e strada"
 L.dungeonGuideOverviewInfo = "Strada e consigli"
 L.dungeonGuideMobs = "Nemici"
 L.dungeonGuideMobsInfo = "A cosa stare attenti"
@@ -231,18 +262,18 @@ L.dungeonGuideTips = "Prima di partire"
 L.dungeonGuidePositions = "Dove stare"
 L.dungeonGuideSteps = "Come si affronta"
 L.dungeonGuideAlways = "Per tutto lo scontro"
-L.dungeonGuideMistakes = "Errori da evitare"
+L.dungeonGuideMistakes = "Da evitare"
 L.dungeonGuideAbilities = "Abilità da conoscere"
 L.dungeonGuideRoleTitle = "Il tuo ruolo"
 L.dungeonGuideOtherRoles = "Gli altri ruoli"
 L.dungeonGuideRoles = "Cosa fa ogni ruolo"
-L.dungeonGuideRoleNames = { tank = "Tank", healer = "Guaritore", damage = "Danni" }
+L.dungeonGuideRoleNames = { tank = "Tank", healer = "Healer", damage = "DPS" }
 L.dungeonGuideMissing = "Affrontalo con prudenza"
 L.dungeonGuideMissingText = "Tiralo da solo, con la zona libera e il gruppo a vita piena."
 L.dungeonGuideSource = "Da guide online per Forever, non ancora provata dalla gilda."
 L.dungeonGuideTokens = {
     tank = "Tank",
-    healer = "Guaritore",
+    healer = "Healer",
     melee = "Mischia",
     ranged = "Distanza",
     add = "Aiutanti",
@@ -309,7 +340,7 @@ L.dungeonGuidePlans = {
     },
     adds = {
         "Prima gli aiutanti",
-        "Raccogli gli aiutanti prima che vadano sul guaritore.",
+        "Raccogli gli aiutanti prima che vadano sull'healer.",
         "Attento ai nuovi arrivi: possono venire da te.",
         "Cambia bersaglio sugli aiutanti, poi torna sul boss.",
     },
@@ -347,7 +378,10 @@ L.dungeonGuidePlans = {
 L.dungeonFilters = { suited = "Al tuo livello", all = "Tutti", raid = "Raid" }
 L.dungeonNoneSuited = "Nessun dungeon è adatto al tuo livello. Il primo da fare è %s, dal livello %d."
 L.dungeonRouteForYou = "%d per te"
-L.dungeonRouteHint = "Clicca un boss per guida e bottino"
+L.dungeonChapters = { bosses = "Boss", quests = "Missioni", loot = "Bottino" }
+L.dungeonBossesTitle = "I boss, in ordine"
+L.dungeonBossesLegend = "oggetti che ti migliorano"
+L.dungeonLootSourceHint = "Clicca per il bottino del suo boss"
 L.dungeonOneQuest = "1 missione"
 L.dungeonQuestTotal = "%d missioni"
 L.dungeonOneUpgrade = "1 oggetto per te"
@@ -369,10 +403,10 @@ L.dungeonLootSlots = {
     neck = "{Collo|Neck}",
     shoulder = "{Spalle|Shoulders}",
     back = "{Schiena|Back}",
-    chest = "{Torace|Chest}",
+    chest = "{Torso|Chest}",
     wrist = "{Polsi|Wrist}",
     hands = "{Mani|Hands}",
-    waist = "{Vita|Waist}",
+    waist = "{Fianchi|Waist}",
     legs = "{Gambe|Legs}",
     feet = "{Piedi|Feet}",
     finger = "{Anelli|Rings}",
@@ -410,6 +444,8 @@ L.dungeonLootEmpty = "Qui non c’è niente per la tua classe. Scegli Tutti per 
 -- "Portami qui" at the entrance.
 L.entrance = {
     go = "Portami qui",
+    main = "Entrata principale",
+    doorNeeds = "%s · serve %s",
     goTip = "Apre la mappa e segue la strada fino all'entrata",
     flight = "Volo più vicino",
     needs = "Serve",
@@ -444,7 +480,7 @@ L.accessCardMeta = {
     dalaran = "Dalaran Sewer Key · facoltativa",
     scholomance = "Skeleton Key · basta un membro",
     ubrs = "Seal of Ascension · basta un membro",
-    onyxia = "Drakefire Amulet · catena lunga",
+    onyxia = "Drakefire Amulet · serve a ognuno",
     barrow = "Brooch of the Wardens per i boss finali",
 }
 L.accessUBRSGate =
@@ -453,7 +489,7 @@ L.accessUBRSAlternative = "Dopo l’apertura può anche lasciare il gruppo."
 L.accessScholomanceGate =
     "Basta un membro del gruppo con la Skeleton Key: apre a tutti il cancello di Caer’Darrow."
 L.accessScholomanceAlternatives =
-    "In alternativa: Powerful Seaforium Charge ({Ingegneria|Engineering} 275), un {ladro|Rogue} con {Scassinamento|Lockpicking} 280 o chi è già dentro, con la torcia."
+    "In alternativa: Powerful Seaforium Charge ({Ingegneria|Engineering} 275), un {ladro|Rogue} con {Scasso|Lockpicking} 280 o chi è già dentro, con la torcia."
 L.accessDalaranKeyFound = "Chiave in borsa"
 L.accessDalaranKeyMissing = "Chiave non in borsa"
 L.accessDalaranKeyUnknown = "Apri le borse per controllare se hai la chiave"
@@ -469,6 +505,7 @@ L.accessState = {
     active = "Missione in corso",
     verify = "Segui i passi",
 }
+L.accessFromLevel = "Dal livello %d"
 L.accessLevel = "Livello %d · requisito %d"
 L.accessLevelUnknown = "Livello in lettura"
 L.accessAmuletFound = "Amuleto di Fuocodrago in borsa"
@@ -488,14 +525,10 @@ L.accessMapOf = "Mappa: %s"
 L.accessStateStart = "Da iniziare"
 L.accessEntrance = "Ingresso: %s"
 L.accessStepMeta = {
-    found = "In borsa",
-    missing = "Non in borsa",
-    unknown = "Borse non lette",
     active = "In corso",
     turnIn = "Da consegnare",
     last = "Ultima missione vista",
 }
-L.accessAmuletTitle = "Amuleto di Fuocodrago"
 L.accessGuideSteps = {
     accessDalaranAllianceStart = { "Parla con Emissary Jacques", "Southshore · An Alarming Request" },
     accessOnyxiaHordeStart = { "Parla con Warlord Goretooth", "Kargath · Blood and Thunder" },
@@ -504,6 +537,39 @@ L.accessGuideSteps = {
     accessOnyxiaFindAmulet = {
         "Controlla la banca",
         "Missione finale completata · porta l’amuleto con te",
+    },
+}
+-- By position, as addon.RewardAccessData.routes: where each quest is done.
+L.accessOnyxiaSteps = {
+    Horde = {
+        "Da Warlord Goretooth a Kargath",
+        "Lower Blackrock Spire · da Warlord Goretooth",
+        "Upper Blackrock Spire · da Myranda the Hag",
+        "Upper Blackrock Spire · da Rexxar, ricevi l’amuleto",
+    },
+    Alliance = { "Da Helendis Riverhorn nelle Burning Steppes" },
+}
+L.accessBefore = "Prima: %s, da %s"
+L.accessInBank = "In banca: ricordati di portarlo con te."
+-- Who else in the guild is on the way to a key, and who has it.
+L.accessGuild = {
+    title = "In gilda",
+    same = "Al tuo stesso passo",
+    others = "Agli altri passi",
+    owners = { key = "Hanno la chiave", amulet = "Hanno l’amuleto" },
+    count = { key = "%d con la chiave", amulet = "%d con l’amuleto" },
+    nobody = { key = "nessuno con la chiave", amulet = "nessuno con l’amuleto" },
+    here = { "%d gildano qui", "%d gildani qui" },
+    more = { "e un altro", "e altri %d" },
+    find = "Cerca insieme",
+    note = "Si vede solo di chi usa Viperium.",
+    online = "online",
+    seen = {
+        recent = "poco fa",
+        hours = { "un’ora fa", "%d ore fa" },
+        days = { "ieri", "%d giorni fa" },
+        months = { "un mese fa", "%d mesi fa" },
+        years = { "un anno fa", "%d anni fa" },
     },
 }
 -- One key for the whole group first, then how to get your own.
@@ -652,10 +718,35 @@ L.questHow = {
     [93830] = "Riempi la borraccia allo stagno fuori dalla tana dei furbolg Deadwood, in Hyjal.",
     [95982] = "Briny Seafood Stew: lo prepara chi conosce {Cucina|Cooking}, oppure cercalo all'asta.",
     [96026] = "Heavy Weightstone: lo prepara chi conosce {Forgiatura|Blacksmithing}, oppure cercalo all'asta.",
-    [96666] = "Porta la reputazione con Barkskin Burrow {ad Amichevole|a Friendly}: le altre missioni della tana la fanno salire.",
+    [96666] = "Porta la reputazione con Barkskin Burrow {ad Alleato|a Friendly}: le altre missioni della tana la fanno salire.",
     [97119] = "Savory Stag Sliders: lo prepara chi conosce {Cucina|Cooking}, oppure cercalo all'asta.",
     [97235] = "Enchanted Thorium Bar: lo prepara chi conosce {Incantamento|Enchanting}, oppure cercalo all'asta.",
     [98476] = "I Mote of Unstable Magic cadono dai nemici che usano la magia dal livello 55 circa: Lower Blackrock Spire, Scholomance, Stratholme e i Blackmaw.",
     [98477] = "I Mote of Unstable Magic cadono dai nemici che usano la magia dal livello 55 circa: Lower Blackrock Spire, Scholomance, Stratholme e i Blackmaw.",
     [99199] = "La Runecloth cade dagli umanoidi e dai non morti dal livello 50 circa, oppure cercala all'asta.",
+}
+
+-- The road and the quests on the maps of a guide.
+L.dungeonMap = {
+    route = "Percorso",
+    north = "N",
+    quests = "Le tue missioni qui",
+    locked = "serve la chiave",
+    ways = {
+        gives = "Ottieni",
+        skips = "Salti",
+        suits = "Conviene",
+        quests = "Le missioni",
+        nothing = "Niente",
+        all = "Le fai tutte",
+        some = "Ne fai %d su %d. Resta fuori: %s",
+        you = "Per te",
+    },
+    legend = {
+        road = "Strada",
+        detour = "Deviazione per una missione",
+        take = "Si prende",
+        hand = "Si consegna",
+        work = "Da fare",
+    },
 }

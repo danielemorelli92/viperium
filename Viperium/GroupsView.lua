@@ -85,7 +85,8 @@ local function setActions(row, specs)
     end
 end
 
-function View.new(core, frame, heading, go)
+--- `class` is the view that goes on from this one (PadGroups.lua).
+function View.new(core, frame, heading, go, class)
     local pane = CreateFrame("Frame", nil, frame)
     pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -Theme.sizes.gap)
     pane:SetPoint("BOTTOMRIGHT", -22, 18)
@@ -97,7 +98,7 @@ function View.new(core, frame, heading, go)
         screen = "board",
         go = go,
     }
-    local self = setmetatable(fields, View)
+    local self = setmetatable(fields, class or View)
     self.status = label(pane, 0, 0, colors.gold)
     self.status:ClearAllPoints()
     self.status:SetPoint("BOTTOMRIGHT", 0, 6)
@@ -123,7 +124,7 @@ local function kindChoices(parent, onSelect)
     local group = Theme.choices(parent, captions, function(index)
         onSelect(keys[index])
     end, true, compact)
-    group.keys = keys
+    group.keys, group.views = keys, true
     return group
 end
 
@@ -181,8 +182,8 @@ function View:buildBoard()
     arrange(pane, pane:GetWidth())
     self.table = addon.ListTable.new(self.grid, {
         columns = {
-            { key = "where", caption = L.groupsColumns.where, share = 32, meta = true },
-            { key = "leader", caption = L.groupsColumns.leader, share = 17, from = 640, meta = true },
+            { key = "where", caption = L.groupsColumns.where, share = 36, meta = true },
+            { key = "leader", caption = L.groupsColumns.leader, share = 16, from = 640, meta = true },
             { key = "state", caption = L.groupsColumns.state, share = 40, meta = true },
         },
         rowHeight = rowHeight,
@@ -364,7 +365,7 @@ function View:cardActions(entry)
             #specs == 0 and "secondary" or "plain",
             L.groupsWhisper,
             function()
-                self.core.platform:read(util.SendTell, member.target)
+                addon.GameWindows.whisper(self.core.platform, member.target, nil, Parts.about(self.core, row))
             end,
             refusal,
         }
@@ -406,10 +407,20 @@ function View:drawRow(control, entry)
         warning and colors.muted or colors.text,
         meta ~= "" and kind .. " · " .. meta or kind
     )
+    -- Where the line is short the name says already that it is a dungeon.
+    local second = control.metas.where
+    if
+        row.kind == "dungeon"
+        and not entry.own
+        and meta ~= ""
+        and Theme.textWidth(second) > second:GetWidth()
+    then
+        Theme.fitText(second, meta, second.style)
+    end
     control.metas.where:SetTextColor(unpack(entry.own and colors.goldTitle or colors.muted))
     control:put(
         "leader",
-        entry.own and L.groupsYou or Widgets.display(member and (member.target or member.name) or L.none),
+        entry.own and L.groupsYou or Widgets.memberName(member),
         member and Theme.classColor(member.classID) or colors.text,
         row.copy and L.signalCopy
             or member and member.className and member.level and L.membersClassLevel:format(
@@ -475,7 +486,9 @@ function View:bestOf(entries, at)
     return best
 end
 
-function View:refreshBoard(at)
+--- What the board shows of the kind chosen, the best for the player in self.best;
+--- how many are searches, before the dungeons nobody is looking for yet.
+function View:boardEntries(at)
     local weights = {}
     local entries = ordered(self.service:board(at), self.kind, function(entry)
         if not weights[entry] then
@@ -486,9 +499,7 @@ function View:refreshBoard(at)
         end
         return weights[entry]
     end)
-    selectKind(self.filters, self.kind or "all")
     self.drawnAt, self.best = at, self:bestOf(entries, at)
-    Theme.styleButton(self.create, self.best and "secondary" or "primary")
     local searches = #entries
     if not self.kind or self.kind == "dungeon" then
         for index, row in ipairs(self:suggested(at)) do
@@ -498,6 +509,13 @@ function View:refreshBoard(at)
             entries[#entries + 1] = row
         end
     end
+    return entries, searches
+end
+
+function View:refreshBoard(at)
+    local entries, searches = self:boardEntries(at)
+    selectKind(self.filters, self.kind or "all")
+    Theme.styleButton(self.create, self.best and "secondary" or "primary")
     self.notice:say(#entries == 0 and L.signalEmpty or nil, L.groupsEmptyHint)
     -- With suggestions alone their title says that nobody is looking.
     if searches == 0 and entries[1] then

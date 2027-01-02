@@ -692,7 +692,7 @@ test("recipe sources name the dungeon boss or the route vendor of a pattern", fu
     equal(Sources.text(drop), L.recipeSourceDrop:format("Baelog, Uldaman"))
     local vendor = Sources.of({ item = 9303 })
     equal(vendor.kind, "vendor")
-    equal(Sources.text(vendor), L.recipeSourceVendor:format("Alchemist Pestlezugg, Tanaris"))
+    equal(Sources.text(vendor), L.recipeSourceVendor:format("Alchemist Pestlezugg, Tanaris 50.9, 27.0"))
     equal(Sources.of({ item = 1 }), nil)
     equal(#Sources.all({ item = 1 }), 0)
     equal(Sources.text(nil), nil)
@@ -706,15 +706,15 @@ test("recipe sources cover merchants, reputations, quests, random and raid drops
     local function first(item)
         return Sources.text(Sources.of({ item = item }))
     end
-    equal(first(15734), L.recipeSourceVendor:format("Jangdor Swiftstrider, Feralas"))
-    equal(first(276971), L.recipeSourceVendor:format("Vayn Moongaze, Zephras Isle, Friendly"))
+    equal(first(15734), L.recipeSourceVendor:format("Jangdor Swiftstrider, Feralas 74.4, 42.9"))
+    equal(first(276971), L.recipeSourceVendor:format("Vayn Moongaze, Zephras Isle 63.8, 36.0, Friendly"))
     equal(first(7985), L.recipeSourceQuest:format("The Art of the Imbue, Stranglethorn Vale"))
     equal(first(14489), L.recipeSourceWorld:format(52, 61))
     equal(first(279303), L.recipeSourceTrash:format("The Barrow Deeps"))
     equal(first(251332), L.recipeSourceTrainer)
     equal(first(10713), L.recipeSourceMaker:format("Engineering"))
     equal(first(5482), L.recipeSourceAllianceQuest:format("Recipe of the Kaldorei, Teldrassil"))
-    equal(first(16084), L.recipeSourceVendor:format("Balai Lok'Wein, Dustwallow Marsh"))
+    equal(first(16084), L.recipeSourceVendor:format("Balai Lok'Wein, Dustwallow Marsh 36.5, 30.5"))
     equal(first(251738), L.recipeSourceUnfound)
     equal(first(2697), L.recipeSourceAlliance:format("Kendor Kabonka, Stormwind City"))
     equal(Sources.of({ item = 22703 }).kind, "reputation")
@@ -729,6 +729,29 @@ test("recipe sources cover merchants, reputations, quests, random and raid drops
     equal(brief(1), nil)
     equal(Sources.dropsIn({ item = 7453 }, "Uldaman"), true)
     equal(Sources.dropsIn({ item = 7453 }, "Maraudon"), false)
+end)
+
+test("a dungeon without a boss is told once, and a raid after the other places", function()
+    local Sources = addon.RecipeSources
+    local function places(item)
+        local list = {}
+        for index, row in ipairs(Sources.all({ item = item })) do
+            list[index] = row.place or "-"
+        end
+        return table.concat(list, ", ")
+    end
+    -- The table only says that the common enemies of the world drop it.
+    equal(places(11615), "Blackrock Depths, -")
+    equal(Sources.of({ item = 251340 }).place, "Ragefire Chasm")
+    -- The table names the common enemies of the same dungeon.
+    equal(places(251452), "Dire Maul (North)")
+    equal(places(279295), "Hyjal Summit, The Barrow Deeps")
+    equal(places(12717), "Blackrock Spire, Blackrock Spire, Blackrock Spire, The Barrow Deeps")
+    equal(places(279314), "The Barrow Deeps")
+    -- The group that goes there is told of it all the same.
+    for item, dungeon in pairs({ [251452] = "Dire Maul (North)", [279295] = "The Barrow Deeps" }) do
+        equal(Sources.dropsIn({ item = item }, dungeon), true)
+    end
 end)
 
 test("every recipe of the catalogue has a source and a text", function()
@@ -951,4 +974,17 @@ test("the owned recipe list joins bags, bank and inbox with the place of each co
     -- A new inbox read replaces the list without a stale cache.
     record.farmInventory.mailbox = { slots = {}, observedAt = seen + 60 }
     equal(#core.recipes:find("bags"), 2)
+end)
+
+test("a recipe that only a feast gives says so", function()
+    local Sources, L = addon.RecipeSources, addon.L
+    local function first(item)
+        return Sources.text(Sources.of({ item = item }))
+    end
+    local veil = L.recipeSourceSeason:format(L.worldEventShort.winterVeil)
+    equal(first(34262), L.recipeSourceVendor:format("Penney Copperpinch, Orgrimmar 53.2, 65.9, " .. veil))
+    assert(first(17720):find(veil, 1, true))
+    assert(first(21724):find(L.worldEventShort.lunarFestival, 1, true))
+    assert(first(22729):find(L.worldEventShort.darkmoonFaire, 1, true))
+    assert(not first(15734):find("evento", 1, true))
 end)

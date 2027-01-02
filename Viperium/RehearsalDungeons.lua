@@ -128,6 +128,150 @@ add("notices", "dungeonShare", function(stage)
     end)
 end)
 
+-- A round of Un'Goro Crater, without the journal of the player: its stops, a
+-- quest that gives too little and the next zone. No button reaches the client.
+add("notices", "questTour", function(stage)
+    local tours, card = stage.core.tours, stage.ui.tourCard
+    local platform, zone = stage.core.platform, 1449
+    local missions, stages = {}, {}
+    for _, row in ipairs({
+        { 4291, "The Scent of Lar'korwi", "active" },
+        { 4292, "The Bait for Lar'korwi", before = { any = { 4291 }, all = {} } },
+        { 4289, "The Apes of Un'Goro", "active" },
+        { 4501, "Beware of Pterrordax" },
+    }) do
+        local id = row[1]
+        missions[#missions + 1] = { id = id, name = row[2], before = row.before, offered = row[3] == nil }
+        stages[id] = row[3]
+    end
+    local name = addon.NameCatalog.zoneName(platform, zone) or "Un'Goro Crater"
+    local row = { id = zone, name = name, missions = missions, refused = {} }
+    local tasks, meanwhile = addon.QuestTourStops.tasks(platform, zone, missions, stages, {})
+    local round = addon.QuestTourStops.read(platform, row, tasks, meanwhile, {})
+    local state
+    local function stop(index)
+        round.done = index - 1
+        state =
+            { kind = "stop", round = round, stop = round.stops[index], following = round.stops[index + 1] }
+        tours.version = tours.version + 1
+        card:tick()
+    end
+    stage:replace(tours, "tick", function()
+        return state
+    end)
+    stage:replace(tours, "stop", function()
+        state = nil
+    end)
+    stage:replace(tours, "lost", function()
+        return {}
+    end)
+    for _, method in ipairs({ "canAbandon", "abandon" }) do
+        stage:replace(tours, method, function()
+            return true
+        end)
+    end
+    stage:replace(tours, "choose", function() end)
+    -- From Thunder Bluff: what to have first, how to get there, then the stops.
+    local flights = addon.JourneyData.flights
+    local mission = { id = 3786, name = "Morrowgrain Research", xp = 6600 }
+    state = {
+        kind = "prepare",
+        round = round,
+        stop = round.stops[1],
+        pack = {
+            sign = "",
+            kind = "bank",
+            place = addon.JourneyData.banks[3],
+            rows = {
+                {
+                    item = 11022,
+                    name = "Packet of Tharlendris Seeds",
+                    state = "bank",
+                    have = 0,
+                    bank = 20,
+                    mission = mission,
+                },
+                {
+                    item = 8483,
+                    name = "Wastewander Water Pouch",
+                    state = "missing",
+                    have = 0,
+                    bank = 0,
+                    need = 5,
+                    left = 5,
+                    price = 1250,
+                    age = 0,
+                    mission = { id = 1707, name = "Water Pouch Bounty", xp = 3300 },
+                },
+            },
+        },
+    }
+    card:tick()
+    local travel = {
+        kind = "travel",
+        round = round,
+        stop = round.stops[1],
+        zone = zone,
+        way = {
+            id = 0,
+            legs = { { kind = "flight", from = flights[2], to = flights[14] }, { kind = "walk" } },
+        },
+    }
+    stage:after(5, function()
+        if state then
+            state = travel
+            card:tick()
+        end
+    end)
+    stage:after(9, function()
+        if state then
+            stop(1)
+        end
+    end)
+    -- Passing by Gadgetzan with something of the round in the bank.
+    stage:after(13, function()
+        if state then
+            local pack =
+                { sign = "passing", kind = "bank", passing = true, place = addon.JourneyData.banks[6] }
+            pack.rows = {
+                {
+                    item = 11040,
+                    name = "Morrowgrain",
+                    state = "bank",
+                    have = 0,
+                    bank = 12,
+                    take = 10,
+                    mission = mission,
+                },
+            }
+            state = { kind = "prepare", round = round, stop = round.stops[2], pack = pack, way = travel.way }
+            card:tick()
+        end
+    end)
+    stage:after(16, function()
+        if state then
+            stop(2)
+        end
+    end)
+    stage:after(19, function()
+        if state then
+            local poor = { id = 8365, name = "Pirate Hats Ahoy!", xp = 390, full = 3900, share = 0.1 }
+            state = { kind = "leave", round = round, mission = poor, count = 1 }
+            card:tick()
+        end
+    end)
+    stage:after(22, function()
+        if state then
+            state = { kind = "next", round = round, row = row }
+            card:tick()
+        end
+    end)
+    stage:after(30, function()
+        state = nil
+        card:close()
+    end)
+end)
+
 -- Blackrock Depths: the choice of the way, the list of the steps, a detour.
 add("notices", "dungeonWalkLong", function(stage)
     local walk, key = stage.ui.dungeonWalk, "blackrockDepths"
@@ -180,7 +324,13 @@ end)
 add("notices", "pointer", function(stage)
     stage.message = texts.pointer
     stage.ui.pointer:rehearse(texts.place)
-    stage:after(20, function()
+    -- Then a far one: the zeppelin to take is what the arrow leads to.
+    stage:after(10, function()
+        local tower = addon.JourneyData.crossings[1]
+        local ride = { kind = tower.kind, from = tower[1], to = tower[2] }
+        stage.ui.pointer:rehearse(texts.farPlace, { legs = { ride, { kind = "walk" } } })
+    end)
+    stage:after(25, function()
         stage.ui.pointer:clear()
     end)
 end)
@@ -234,10 +384,51 @@ add("scenes", "dungeonPlan", function(stage)
     }
     local snapshot = { dungeons = { row }, hasDungeons = true }
     stage:setActivities(snapshot)
-    stage:openPage("activities")
+    stage:openPage("activities", { dungeonKey = "maraudon", chapter = "quests" })
 end)
 
 -- One quest of that journal, in a party where one member has it.
+-- A journal almost full, with three quests to leave. The one that is abandoned only
+-- leaves the list: no button reaches the client.
+add("scenes", "questSpace", function(stage)
+    local tours, missions = stage.core.tours, {}
+    for index, row in ipairs({
+        { 8365, "Pirate Hats Ahoy!", 1446, 390, 0.1, 0 },
+        { 1707, "Water Pouch Bounty", 1446, 3300, 1, 0.4 },
+        { 4501, "Beware of Pterrordax", 1449, 5450, 1, 0, true },
+    }) do
+        missions[index] = {
+            id = row[1],
+            name = row[2],
+            zone = row[3],
+            xp = row[4],
+            share = row[5],
+            part = row[6],
+            elite = row[7],
+        }
+    end
+    stage:replace(tours, "places", function()
+        return 35 + #missions, 40
+    end)
+    stage:replace(tours, "space", function()
+        return { unpack(missions) }, 2
+    end)
+    stage:replace(tours, "lost", function()
+        return {}
+    end)
+    stage:replace(tours, "drop", function(_, mission)
+        for index, row in ipairs(missions) do
+            if row.id == mission.id then
+                table.remove(missions, index)
+                break
+            end
+        end
+        return true, addon.L.tours.abandoned:format(addon.Widgets.display(mission.name))
+    end)
+    stage:openPage("rewardExperience")
+    stage.window.views.rewardExperience:choose("space")
+end)
+
 add("scenes", "dungeonQuest", function(stage)
     local core = stage.core
     local api = core.platform.api

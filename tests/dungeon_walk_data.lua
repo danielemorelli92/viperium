@@ -333,6 +333,9 @@ test("The dots of a way flow to its end without a leap", function()
             SetAlpha = function(self, alpha)
                 self.alpha = alpha
             end,
+            SetRotation = function(self, turn)
+                self.turn = turn
+            end,
         }
     end
     -- 30 to the right, then 20 down.
@@ -345,8 +348,8 @@ test("The dots of a way flow to its end without a leap", function()
             length = 50,
             count = 3,
             legs = {
-                { x = 0, y = 0, dx = 30, dy = 0, length = 30, till = 30 },
-                { x = 30, y = 0, dx = 0, dy = 20, length = 20, till = 50 },
+                { x = 0, y = 0, dx = 30, dy = 0, length = 30, till = 30, turn = -1 },
+                { x = 30, y = 0, dx = 0, dy = 20, length = 20, till = 50, turn = 2 },
             },
         },
     }
@@ -354,6 +357,7 @@ test("The dots of a way flow to its end without a leap", function()
     equal(drawn.dots[1].alpha, 0, "born at the start")
     equal(drawn.dots[2].x, 25)
     equal(drawn.dots[3].x .. " " .. drawn.dots[3].y, "35 -10")
+    equal(drawn.dots[2].turn .. " " .. drawn.dots[3].turn, "-1 2", "each points along its stretch")
     drawn.phase = 5
     Diagram.layTrail(drawn)
     equal(drawn.dots[1].x, 10)
@@ -364,4 +368,152 @@ test("The dots of a way flow to its end without a leap", function()
     Diagram.layTrail(drawn)
     equal(drawn.dots[3].alpha, 0, "gone at the end")
     equal(drawn.dots[3].y, -20)
+end)
+
+test("A map painted in the guide is painted in the steps, and the other way round", function()
+    for key, data in pairs(addon.DungeonWalkData) do
+        local pictures = {}
+        local function look(drawing, place)
+            local name = drawing.picture and drawing.picture[1]
+                or drawing.chart and drawing.chart.map
+                or "none"
+            local floor = drawing.tokens
+            assert(pictures[floor] == nil or pictures[floor] == name, key .. " " .. place)
+            pictures[floor] = name
+        end
+        for place, part in ipairs(Guide.get(key).parts or {}) do
+            if part.draw and part.draw.tokens then
+                look(part.draw, place)
+            end
+        end
+        for place, level in pairs(data.levels) do
+            look(level, place)
+        end
+    end
+end)
+
+test("The close view holds the boss, the end of the way and the stretch that is drawn", function()
+    local Hud, views = addon.DungeonWalkHud, 0
+    for key, data in pairs(addon.DungeonWalkData) do
+        for _, step in ipairs(data.steps) do
+            local way, level = (step.path or {})[1], data.levels[step.level]
+            local goals = {}
+            for _, token in ipairs(level and level.tokens or {}) do
+                for _, boss in ipairs(step.bosses or {}) do
+                    if boss[1] == (token.task or token[1]) then
+                        goals[#goals + 1] = token
+                    end
+                end
+            end
+            local view = level and Hud.closeUp(level, way, goals, step.zoom)
+            if view then
+                views = views + 1
+                local part = Hud.within(way, view)
+                local seen = { part[#part - 1], part[#part] }
+                equal(seen[1] .. " " .. seen[2], way[#way - 1] .. " " .. way[#way])
+                for _, goal in ipairs(goals) do
+                    part[#part + 1], part[#part + 2] = goal[2], goal[3]
+                end
+                for index = 1, #part, 2 do
+                    local x, y = part[index], part[index + 1]
+                    local held = x >= view[1] - 1e-6 and x <= view[2] + 1e-6
+                    held = held and y >= view[3] - 1e-6 and y <= view[4] + 1e-6
+                    assert(held, key .. " " .. step.id)
+                end
+            end
+        end
+    end
+    assert(views > 60, views)
+    -- Lethtendris: the ramp and its foot, not the corridor of Pusillin.
+    local data = addon.DungeonWalkData.direMaulEast
+    local step = data.steps[2]
+    local view = Hud.closeUp(data.levels.quarter, step.path[1], { data.levels.quarter.tokens[3] })
+    assert(view[2] - view[1] < 0.35)
+    assert(step.ramps[1][2] < view[4] and step.ramps[1][4] > view[3])
+end)
+
+test("What a creature says and a quest handed in close the steps without a boss", function()
+    local function run(key, route)
+        local state = Walk.run({}, key, 1000)
+        Walk.choose(state, route)
+        return state
+    end
+    local function step(key, id)
+        for _, one in ipairs(addon.DungeonWalkData[key].steps) do
+            if one.id == id then
+                return one
+            end
+        end
+    end
+    local state = run("direMaulEast", "all")
+    local ironbark = step("direMaulEast", "ironbark")
+    equal(Walk.hear(state, "At last... Freed from his cursed grasp!", 1000), false)
+    -- Spoken to before the way is chosen, or before his step is in front, and after /reload.
+    for _, route in ipairs({ "all", false }) do
+        local record = {}
+        local early = Walk.run(record, "direMaulEast", 1000)
+        early.route = route or nil
+        equal(Walk.hear(early, "As you wish...", 1000), true)
+        early = Walk.run(record, "direMaulEast", 1010)
+        Walk.choose(early, "all")
+        equal(Walk.finished(early, ironbark), true, "kept")
+    end
+    equal(Walk.hear(state, "Ironbark the Redeemed bashes the door in.", 1000), true)
+    equal(Walk.finished(state, ironbark), true)
+    equal(Walk.hear(state, "My strength wanes, mortal. I have done as promised.", 1001), false, "once")
+    for _, case in ipairs({
+        { "zulfarrak", "cages", "Oh no! Here they come!" },
+        { "zulfarrak", "weegli", "Ok, here I go!" },
+        { "shadowfangKeep", "adamant", "Good luck with Arugal. I must hurry back to Hadrec now." },
+    }) do
+        local other = run(case[1], (addon.DungeonWalkData[case[1]].routes or { {} })[1].id)
+        equal(Walk.hear(other, case[3], 1000), true, case[2])
+        equal(Walk.finished(other, step(case[1], case[2])), true, case[2])
+    end
+    state = run("direMaulNorth", "tribute")
+    equal(Walk.handed(state, 5525, 1000), false, "not on this way")
+    state = run("direMaulNorth", "all")
+    equal(Walk.handed(state, 5518, 1000), false, "a quest only to take")
+    equal(Walk.handed(state, 5525, 1000), true)
+    equal(Walk.finished(state, step("direMaulNorth", "knot")), true)
+    equal(Walk.closesLater("direMaulWest", step("direMaulWest", "pylon2")), true)
+    equal(Walk.closesLater("direMaulNorth", step("direMaulNorth", "chest")), false)
+    -- What the window says of how a step ends.
+    for _, case in ipairs({
+        { "direMaulEast", "ironbark", "voice" },
+        { "direMaulEast", "jump", "hand" },
+        { "direMaulEast", "isalien", "loot" },
+        { "direMaulEast", "alzzin" },
+        { "direMaulNorth", "tannin" },
+        { "scarletGraveyard", "rares" },
+    }) do
+        equal(Walk.ending(step(case[1], case[2])), case[3], case[2])
+    end
+end)
+
+test("The sign of the north keeps away from the way, the tokens and the other sign", function()
+    equal(Diagram.corner({}, {})[1], "TOPRIGHT")
+    equal(Diagram.corner({}, {}, Diagram.corner({}, {}))[1], "TOPLEFT")
+    equal(Diagram.corner({ 0, 0.05, 1, 0.05 }, { { 1, 0.9, 0.9 } })[1], "BOTTOMLEFT")
+end)
+
+test("A run leaves out of the map the things of another way and those without their quest", function()
+    local run = Walk.run({}, "direMaulNorth", 1000)
+    run.route = "all"
+    local away = Walk.absent(run, {})
+    assert(away.trap and away.disguise and not away.tribute)
+    run.route = "tribute"
+    away = Walk.absent(run, {})
+    assert(not away.trap and not away.tribute)
+    for creature in pairs(away) do
+        assert(type(creature) == "string", "a boss left alive is still there")
+    end
+    local west = Walk.run({}, "direMaulWest", 1000)
+    for _, step in ipairs(Walk.data("direMaulWest").steps) do
+        if step.needs then
+            local boss = step.bosses[1][1]
+            assert(Walk.absent(west, {})[boss])
+            equal(Walk.absent(west, { [step.needs[1]] = true })[boss], nil)
+        end
+    end
 end)

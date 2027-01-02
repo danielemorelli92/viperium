@@ -170,8 +170,8 @@ test("equipment choices: the reward of a quest is at hand only to hand it in", f
         return Choices.effort(core, 1, "quest", { questID = id })
     end
     -- Nothing comes before the first, three quests before the second (the
-    -- aquatic form), eight before the third.
-    for id, before in pairs({ [3379] = 0, [31] = 3, [5944] = 8 }) do
+    -- aquatic form), ten before the third (three of them open Redemption).
+    for id, before in pairs({ [3379] = 0, [31] = 3, [5944] = 10 }) do
         equal(select(2, addon.ItemSources.nextQuest(core.platform, id)), before)
         equal(effort(id), before > 3 and "long" or "short")
         ready[id] = true
@@ -181,8 +181,8 @@ end)
 
 test("equipment choices: a merchant whose price nobody saw is not an errand", function()
     local core = connected(11)
-    local id = 226773
-    local code = assert(addon.WorldGearData.items.Head:match("\n%s*" .. id .. ";[^\n]*;(v[%d@]+)"))
+    local id = 276274
+    local code = assert(addon.WorldGearData.items.Feet:match("\n%s*" .. id .. ";[^\n]*;(v[%d@]+)"))
     local source = addon.WorldGear.source(core, id, code)
     local function price()
         for _, fact in ipairs(addon.ItemSources.describe(core, id, source).facts) do
@@ -223,6 +223,16 @@ test("equipment choices: the worn pieces are counted by how much they gain", fun
     equal(model.fine, 1)
     equal(model.bySlot.FeetSlot.level, nil)
     equal(#model.slots, #Choices.slots)
+    -- A slot the scan had nothing to compare for is not called good.
+    model = Choices.build(
+        core,
+        {},
+        worn,
+        { FeetSlot = Choices.nothingCompared, HeadSlot = "upgradePilotNoGain" }
+    )
+    equal(model.bySlot.FeetSlot.level, nil)
+    equal(model.bySlot.HeadSlot.level, "fine")
+    equal(model.fine, 3)
 end)
 
 test("equipment choices: what is already in the bags comes first and is counted apart", function()
@@ -388,6 +398,17 @@ test("equipment choices: the stronger ring is judged by the second best choice",
     equal(model.bySlot.Finger0Slot.level, "fine")
     equal(model.bySlot.Finger0Slot.better, nil)
     equal(model.bySlot.Finger0Slot.keeps, "Finger1Slot")
+    -- The rings compared were all better, so neither place has a refusal: they answer
+    -- for both all the same. Without any ring, neither is called good.
+    local silent = { Finger0Slot = Choices.nothingCompared, Finger1Slot = Choices.nothingCompared }
+    model = Choices.build(core, { first, second }, worn, silent, nil, worth)
+    equal(model.bySlot.Finger0Slot.better, "Finger1Slot")
+    model = Choices.build(core, {}, worn, silent, nil, worth)
+    equal(model.fine, 0)
+    equal(model.bySlot.Finger0Slot.silent, true)
+    -- What was refused for the weaker one was compared with the stronger one too.
+    silent.Finger1Slot = "upgradePilotNoGain"
+    equal(Choices.build(core, {}, worn, silent, nil, worth).fine, 2)
 end)
 
 test("equipment choices: the owner's two healing trinkets, one with a value and one without", function()
@@ -462,7 +483,8 @@ test("item steps: every known piece has a way, with steps that end in wearing it
                     assert(not step.title:find("%%"), step.title)
                     assert(step.state == "done" or step.state == "todo", row.id)
                     -- The client knows no material yet: the data names them.
-                    assert(not (step.meta or ""):find("?", 1, true), step.meta)
+                    -- A quest may have a question mark in its name.
+                    assert(not (step.meta or ""):find("%f[%S]%?"), step.meta)
                     assert(not (step.meta or ""):find(" 0%%"), step.meta)
                 end
                 equal(guide.steps[#guide.steps].title, L.itemStepWear)
@@ -548,7 +570,11 @@ test("item steps: the reward of a quest says the level of the piece too", functi
     end
     -- Fordring's Seal: the quest from 52, the ring from 58. Shadowy Bracers:
     -- the quest comes after the level of the piece.
+    -- Who has both reads one step; the others the second before wearing it.
+    equal(levels(16058), "58")
+    core.roster.members[core.character].level = 55
     equal(levels(16058), "52 58")
+    core.roster.members[core.character].level = 58
     equal(levels(10461), "46")
 end)
 
@@ -566,7 +592,8 @@ test("item steps: the crafts reviewed by hand have a guide like the others", fun
         })
         equal(ways[1].effort, "short")
         local steps = Steps.read(core, id, ways).steps
-        equal(steps[#steps - 1].title, L.itemStepAsk:format(L.worldGearProfessions[source.number]))
+        equal(steps[#steps - 2].title, L.itemStepAsk:format(L.worldGearProfessions[source.number]))
+        equal(steps[#steps - 1].title, L.itemStepOrAuction)
     end
 end)
 
@@ -604,4 +631,37 @@ test("item steps: a followed piece is a guide of Panoramica", function()
     equal(guide.target.guide, id)
     assert(guide.total >= 3 and guide.done >= 1 and guide.next)
     equal(guides:read("item:x"), nil)
+end)
+
+test("equipment choices: a row kept while the scan reads again is not the piece just put on", function()
+    local core = connected(1)
+    local function enchanted(id)
+        return "|cffffffff|Hitem:" .. id .. ":1891:0:0:0:0:0:0|h[Piece]|h|r"
+    end
+    local rows = { entry("HeadSlot", 20, vendor), entry("Finger1Slot", 15, vendor) }
+    local head, ring = rows[1].comparisonResult.item.id, rows[2].comparisonResult.item.id
+    local worn = {
+        HeadSlot = { id = head, link = enchanted(head) },
+        Finger0Slot = { id = ring, link = enchanted(ring) },
+    }
+    local model = Choices.build(core, rows, worn, {})
+    equal(#model.bySlot.HeadSlot.all, 0)
+    equal(#model.bySlot.Finger1Slot.all, 0)
+    equal(#Choices.build(core, rows, {}, {}).bySlot.HeadSlot.all, 1)
+end)
+
+test("the same item: an enchant and a place do not change it, a suffix and a bonus do", function()
+    local Upgrade = addon.Upgrade
+    local function same(a, b)
+        return Upgrade.sameItem({ id = 50, identity = a }, { id = 50, link = b })
+    end
+    equal(same("item:50:1891:0:0:0:0:0:77::::11", "item:50"), true)
+    equal(same("item:50:0:0:0:0:0:584:77", "item:50:911:0:0:0:0:584:78"), true)
+    equal(same("item:50:0:0:0:0:0:584:77", "item:50:0:0:0:0:0:585:77"), false)
+    equal(same("item:50:::::::::::11:1:3524", "item:50:::::::::::12:1:3525"), false)
+    equal(same("item:50:::::::::::11:2:1:2", "item:50:::::::::::12:2:2:1:9"), true)
+    -- The catalogue reads the item without its suffix.
+    equal(same("item:50:0:0:0:0:0:584:77", "item:50:0:0:0:0:0:0:0"), true)
+    equal(Upgrade.sameItem({ id = 50 }, { id = 51 }), false)
+    equal(Upgrade.isWorn({ id = 50 }, { HeadSlot = false, NeckSlot = { id = 50 } }), true)
 end)

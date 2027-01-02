@@ -303,9 +303,7 @@ local function present(path, view, faction)
     if faction == "Horde" then
         view:presentGather(selected, crafts, progress.state == "gather")
     end
-    local costs = {}
-    view:addPriceFacts(costs, result, path.choice, true)
-    view.board.priceNote:setFacts(costs)
+    view:presentPrices(view.board, result, path.choice)
     view.stepFacts:setFacts(facts)
     Theme.setText(view.body, table.concat(path.lines, "\n"))
     view:layout()
@@ -319,7 +317,7 @@ function View:presentPath(selected, profile, faction, level, captured)
     self.gather:Hide()
     self:hideStages(1)
     self.placeFacts = nil
-    self.board.priceNote:setFacts({})
+    addon.ProfessionBoard.setNotes(self.board, {})
     local result, choice
     if self.combined then
         local step

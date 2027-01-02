@@ -7,6 +7,10 @@ local Wire = addon.RecordWire
 local Wishes = {}
 Wishes.__index = Wishes
 addon.Wishes = Wishes
+-- Hidden for now (owner, 2026-12-31): nothing of the list is shown, changed,
+-- sent or heard, and what was saved stays where it is. `true` brings it all
+-- back, with the key to put again in Bindings.xml (see DECISIONS.md).
+Wishes.enabled = false
 
 local Codec = { prefix = "VIPERIUMWI1", maxParts = 3 }
 Wishes.prefix, Wishes.codec = Codec.prefix, Codec
@@ -38,6 +42,9 @@ end
 --- { items = { [id] = { at, followed } }, changed } of this character.
 function Wishes:own(create)
     local settings, owner = self.core.settings, self.core.character
+    if not Wishes.enabled then
+        return nil
+    end
     if type(settings) ~= "table" or not owner then
         return nil
     end
@@ -95,6 +102,12 @@ function Wishes:followed()
     return ids
 end
 
+--- How many followed pieces were found since the list was last empty.
+function Wishes:got()
+    local own = self:own()
+    return own and addon.isInteger(own.got, 0, 10001) and own.got or 0
+end
+
 --- The saved row of a piece, nil when it is not in the list.
 function Wishes:get(id)
     local own = self:own()
@@ -129,6 +142,9 @@ function Wishes:add(id)
         return "owned"
     elseif count(own) >= Wishes.capacity then
         return "full"
+    end
+    if next(own.items) == nil then
+        own.got = nil
     end
     own.items[id] = { at = at }
     changed(self, own, at)
@@ -169,7 +185,10 @@ end
 function Wishes:collect()
     for _, row in ipairs(self:list()) do
         if addon.ItemSteps.owned(self.core, row.id) then
-            self:remove(row.id)
+            local own = self:own()
+            if self:remove(row.id) and row.followed then
+                own.got = (addon.isInteger(own.got, 0, 10000) and own.got or 0) + 1
+            end
             if self.core.wishFound then
                 self.core.wishFound(row.id)
             end
@@ -185,7 +204,7 @@ end
 -- The guild ----------------------------------------------------------------------
 
 function Wishes:start()
-    if not self.transport and self.core.platform:register(Codec.prefix) then
+    if Wishes.enabled and not self.transport and self.core.platform:register(Codec.prefix) then
         self.transport = addon.RecordTransport.new(self.core, self, Codec)
         self:dirty()
     end
@@ -301,6 +320,9 @@ function Wishes:tick(now, allowed)
         self.probeAt = self.probeAt or now + 20 + core.platform.jitter() * 20
         if at and now >= self.probeAt and core:transportReady() and self.transport:enqueue({ "H" }) then
             self.probed, self.probeAt = true, nil
+            -- Who asked before this one came, or was away at the last change, has no other
+            -- way to know it.
+            self.shareAt = self.shareAt or now
             self:prune(at)
         end
     elseif self.shareAt and now >= self.shareAt and core:transportReady() then
@@ -322,7 +344,7 @@ end
 local function entry(guid, member, items)
     return {
         guid = guid,
-        name = member.name or member.target or "?",
+        name = member.target or "?",
         classID = member.classID,
         online = not addon.RosterReader.away(member),
         items = items,
@@ -332,7 +354,7 @@ end
 -- The other members with something `wanted` in their list, who is online first.
 function Wishes:seeking(wanted)
     local rows, members = {}, self.core.roster and self.core.roster.members or {}
-    for guid, row in pairs(self:data() or {}) do
+    for guid, row in pairs(Wishes.enabled and self:data() or {}) do
         local member, items = members[guid], {}
         for _, id in ipairs(member and type(row) == "table" and row.ids or {}) do
             if wanted(id) then

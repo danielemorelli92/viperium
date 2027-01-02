@@ -1,9 +1,9 @@
 local addon = {}
-for _, name in ipairs({ "Base", "Locale" }) do
+for _, name in ipairs({ "Base", "Locale", "LocaleTours" }) do
     assert(loadfile("Viperium/" .. name .. ".lua"))("Viperium", addon)
 end
 addon.debugBuild = false
-for _, name in ipairs({ "Profile", "SignalModel", "NameCatalog", "RewardExperience" }) do
+for _, name in ipairs({ "Profile", "SignalModel", "NameCatalog" }) do
     assert(loadfile("Viperium/" .. name .. ".lua"))("Viperium", addon)
 end
 unpack = table.unpack or unpack
@@ -62,16 +62,22 @@ addon.Widgets = {
 
 assert(loadfile("Viperium/GameNames.lua"))("Viperium", addon)
 assert(loadfile("Viperium/WorldMap.lua"))("Viperium", addon)
--- The page draws its zones as picture cards.
 addon.Theme.textWidth = function() return 40 end
 addon.Widgets.fitScroll = function() end
+-- The chapters of the page have their own tests (tests/quest_tours.lua).
+local opened
+local function chapter()
+    return { frame = frame(), missions = function() return {} end, draw = function() end, badge = function() end,
+        open = function(_, zone) opened = zone end }
+end
+addon.QuestTourPage, addon.QuestTourGroup = { new = chapter }, { new = chapter }
+addon.QuestTourSpace = { new = chapter }
+addon.PageParts = { chapters = frame }
 assert(loadfile("Viperium/Art.lua"))("Viperium", addon)
-addon.PictureCard = {
-    new = function() return frame() end,
-    set = function(card, data) card.text = data.title end,
-}
 assert(loadfile("Viperium/ComparisonPresentation.lua"))("Viperium", addon)
 assert(loadfile("Viperium/RewardExperienceView.lua"))("Viperium", addon)
+assert(loadfile("Viperium/RewardExperienceRows.lua"))("Viperium", addon)
+assert(loadfile("Viperium/RewardExperienceQuest.lua"))("Viperium", addon)
 assert(loadfile("Viperium/Art.lua"))("Viperium", addon)
 assert(loadfile("Viperium/Dashboard.lua"))("Viperium", addon)
 addon.RewardRecipeMaterialsView = {}
@@ -131,6 +137,7 @@ core.activities = {
         }, false
     end,
 }
+core.tours = { version = 1, leaves = function() return {} end }
 ui.rewardRecipeMaterials = {pane = frame(), refresh = function() end}
 
 local noop = function() end
@@ -174,10 +181,9 @@ assert(addon.pageAvailable(leveling) and addon.pageAvailable(professions))
 open(leveling)
 assert(ui.page == "rewardExperience")
 local detail = assert(ui.activeView)
-assert(detail.zones[1].zoneID == 1452)
-detail:chooseZone(detail.zones[1].zoneID)
-assert(detail.selected == 1452 and detail.pane:IsShown())
-assert(detail:detailText():find("Are We There, Yeti?", 1, true))
+assert(detail.chapter == "tour" and detail.pane:IsShown())
+detail:showRecommendation({ kind = "zone", id = 1452 })
+assert(opened == 1452 and detail.chapter == "tour")
 level = 60
 dispatch(nil, "PLAYER_LEVEL_UP", 60)
 assert(invalidations == 1 and dashboard.goalsDirty)
@@ -199,7 +205,7 @@ core.activities.snapshot = function()
     return { quests = { capQuest }, class = {} }, false
 end
 ui:navigate("rewardExperience", "activities", capQuest)
-assert(ui.page == "rewardExperience" and ui.activeView == detail and detail.mode == "quests")
+assert(ui.page == "rewardExperience" and ui.activeView == detail and detail.chapter == "all")
 assert(detail.selectedQuest == capQuest and detail.details.row == capQuest)
 assert(detail:detailText():find("Fixture level 60 quest", 1, true))
 open(leveling) -- The goal card itself stays closed at the cap.

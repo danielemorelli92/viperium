@@ -68,7 +68,8 @@ local function build()
                 end
             end
             journal[item] = journal[item] or {}
-            table.insert(journal[item], { kind = "drop", name = boss, place = dungeon.name })
+            local last = not boss and dungeon.raid or nil
+            table.insert(journal[item], { kind = "drop", name = boss, place = dungeon.name, last = last })
         end
     end
 end
@@ -104,9 +105,12 @@ local function documented(recipe)
     if known[key] then
         return known[key]
     end
-    local rows, byKind = {}, {}
+    local rows, byKind, told = {}, {}, {}
     for code in (packed[item] or ""):gmatch("[^,]+") do
         local entry = unpackSource(code)
+        if entry.place then
+            told[entry.place] = told[entry.place] or entry.kind == "trash"
+        end
         local group = byKind[entry.kind] or {}
         byKind[entry.kind] = group
         group[#group + 1] = entry
@@ -145,13 +149,35 @@ local function documented(recipe)
         add(reputations[item])
     end
     addKind("quest")
-    for index, entry in ipairs(journal[item] or {}) do
-        if index <= Sources.dungeonLimit then
-            add(entry)
+    -- A dungeon without a boss is left out when the table names its common
+    -- enemies; a raid comes last, and only when the table does not name it.
+    local function addJournal(last)
+        for index, entry in ipairs(journal[item] or {}) do
+            local named = told[entry.place]
+            if last then
+                named = named ~= nil
+            end
+            if index <= Sources.dungeonLimit and entry.last == last and (entry.name or not named) then
+                add(entry)
+            end
         end
     end
+    addJournal()
     for _, kind in ipairs({ "trash", "world", "drop", "object", "container", "maker", "fishing" }) do
         addKind(kind)
+    end
+    addJournal(true)
+    local extra = #rows == 0 and addon.PieceCostData.recipes[recipe.spell]
+    if extra then
+        add({
+            kind = extra.quest and "quest" or "vendor",
+            quest = extra.quest,
+            npc = extra.npc,
+            name = extra.name,
+            place = extra.place,
+            rank = extra.rank,
+            faction = extra.faction,
+        })
     end
     if #rows == 0 then
         for _, kind in ipairs({ "trainer", "alliance", "allianceQuest", "unfound" }) do
@@ -321,10 +347,18 @@ function Sources.text(source)
         parts[#parts + 1] = display(name)
     end
     if source.place then
-        parts[#parts + 1] = display(source.place)
+        local spot = source.kind == "vendor" and addon.ProfessionAdvice.merchant(source.name)
+        parts[#parts + 1] =
+            display(spot and L.professionSpot:format(source.place, spot.x, spot.y) or source.place)
     end
     if source.rank then
-        parts[#parts + 1] = addon.HomeAdvice.standingName(source.rank)
+        local standing = addon.HomeAdvice.standingName(source.rank)
+        parts[#parts + 1] = source.faction and L.wish.standing:format(display(source.faction), standing)
+            or standing
+    end
+    local season = #parts > 0 and addon.WorldEvents.ofSource(source)
+    if season then
+        parts[#parts + 1] = L.recipeSourceSeason:format(L.worldEventShort[season])
     end
     if source.kind == "unfound" then
         return L.recipeSourceUnfound

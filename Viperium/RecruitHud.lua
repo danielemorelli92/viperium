@@ -36,11 +36,6 @@ function Hud:setStyle(style)
     self:tick()
 end
 
-function Hud:name(guid)
-    local member = self.core.roster and self.core.roster.members[guid]
-    return member and Widgets.display(member.name or member.target or L.none) or L.recruit.gone
-end
-
 --- Shows what a step answered, for a few seconds where the player looks.
 function Hud:say(status)
     if not status or status == "recruitJoined" or status == "recruitLeft" then
@@ -55,6 +50,25 @@ function Hud:say(status)
     self:tick()
 end
 
+-- What closes a zone: the next time that the button comes on is news again. A turn that
+-- goes to the others and back is not.
+local closing = { wait = true, nowhere = true, arriving = true }
+
+-- Tells who can write that the button is on, once for each time that the zone opens. In a
+-- fight it waits for the end; who hid the button or has just pressed "Avvia" knows.
+local function ring(self, state)
+    if closing[state.kind] or self.rung and self.rung ~= state.map then
+        self.rung = nil
+    end
+    if state.kind ~= "mine" or self.rung or self.core.platform:inCombat() then
+        return
+    end
+    self.rung = state.map
+    if not self.joining and not self.hidden then
+        addon.Sounds.play(self.core, "recruitTurn")
+    end
+end
+
 --- Takes part, or recruits alone. The first time the page asks for the look.
 function Hud:join(alone)
     if not self:style() then
@@ -64,7 +78,14 @@ function Hud:join(alone)
     end
     self.choosing, self.hidden = nil, nil
     local service = self.core.recruiting
+    -- Who joins a campaign already on starts nothing.
+    local on = service:active() or not alone and service.campaign ~= nil
+    self.joining = true
     self:say(alone and service:goAlone() or service:join())
+    self.joining = nil
+    if not on and service:active() then
+        addon.Sounds.play(self.core, "recruitStart")
+    end
     self.ui:refresh()
 end
 
@@ -145,8 +166,7 @@ function Hud:openMenu(anchor)
         menu:SetSize(168, 3 * 30 + 8)
         menu:SetClampedToScreen(true)
         Theme.solid(menu)
-        Theme.rectangle(menu, colors.railSolid):SetAllPoints()
-        Theme.outline(menu, colors.frame)
+        Theme.raise(menu, colors.railSolid)
         menu.rows = {}
         for index, style in ipairs(addon.Recruiting.styles) do
             local row = Theme.button(menu, L.recruit.styles[style], 166, 30, function()
@@ -181,7 +201,11 @@ function Hud:frame(style)
     end
     frame = Looks[style](UIParent, {
         send = function()
-            self:say(self.core.recruiting:send())
+            local status = self.core.recruiting:send()
+            if not status then
+                addon.Sounds.play(self.core, "recruitSend")
+            end
+            self:say(status)
         end,
         leave = function()
             self:leave()
@@ -239,7 +263,7 @@ local function present(self, state)
     end
     local frame = self:frame(style)
     local view = Looks.describe(state, function(guid)
-        return self:name(guid)
+        return self.core.recruiting:memberName(guid)
     end)
     view.now = self.core.platform:time()
     if self.message then
@@ -262,7 +286,7 @@ local function minimapLines(self)
     local state = service:status()
     if state then
         local view = Looks.describe(state, function(guid)
-            return self:name(guid)
+            return self.core.recruiting:memberName(guid)
         end)
         lines[1] = { view.zone, view.held and view.button or view.short }
     end
@@ -367,11 +391,12 @@ function Hud:tick()
     end
     local state = service:status()
     if not state then
-        self.message, self.hidden = nil, nil
+        self.message, self.hidden, self.rung = nil, nil, nil
         self:hide()
     else
         self.mine = state.kind == "mine"
         present(self, state)
+        ring(self, state)
     end
     self.waiting = self.card:refresh()
     if state and self:button() then

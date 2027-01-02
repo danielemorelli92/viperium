@@ -17,9 +17,17 @@ function UI.new(core)
         setmetatable({ core = core, page = "overview", toasts = {}, admin = addon.AdminView.new(core) }, UI)
     self.pointer = addon.Pointer and addon.Pointer.new(self)
     self.entrance = addon.DungeonEntrance and addon.DungeonEntrance.new(self)
+    self.raidElsewhere = addon.RaidElsewhere and addon.RaidElsewhere.new(self)
+    self.tourCard = addon.QuestTourCard and addon.QuestTourCard.new(self)
     self.dungeonShare = addon.DungeonShare and addon.DungeonShare.new(self)
+    self.lootDesk = addon.LootDesk and core.lootNight and addon.LootDesk.new(self) or nil
     self.dungeonWalk = addon.DungeonWalkHud and addon.DungeonWalkHud.new(self)
     self.wishCapture = addon.WishCapture and addon.WishCapture.new(self)
+    if core.tours then
+        core.tours.changed = function()
+            self:refreshTours()
+        end
+    end
     core.wishFound = function(id)
         self:wishes():found(id)
     end
@@ -82,19 +90,29 @@ function UI:refreshFloating()
         if at and self.core.groups:ready() and self.core.outside:tick(at) then
             self:refreshSearch()
         end
+        self.groupQuick = self.groupQuick or addon.GroupQuick.new(self)
+        self.groupAlert = self.groupAlert or addon.GroupAlert.new(self)
+        self.groupQuick:tick()
         self.groupHud:tick()
-        if self.groupAlert then
-            self.groupAlert:tick()
-        end
+        self.groupAlert:tick()
     end
     if self.entrance then
         self.entrance:tick()
+    end
+    if self.raidElsewhere then
+        self.raidElsewhere:tick()
+    end
+    if self.tourCard then
+        self.tourCard:tick()
     end
     if self.dungeonShare then
         self.dungeonShare:tick()
     end
     if self.wishCapture then
         self.wishCapture:tick()
+    end
+    if self.lootDesk then
+        self.lootDesk:tick()
     end
     if self.dungeonWalk then
         self.dungeonWalk:pass()
@@ -103,10 +121,19 @@ function UI:refreshFloating()
     self:refreshRace()
 end
 
+--- Redraws the page Missioni when the round changes under it.
+function UI:refreshTours()
+    local view = self.page == "rewardExperience" and self:viewOf("rewardExperience")
+    if view and self:onScreen() then
+        view:refresh()
+    end
+end
+
 --- Redraws the page of the player's own search, when it is the one open.
 function UI:refreshSearch()
-    if self.page == "groups" and self.groups and self.groups.screen == "outside" and self:onScreen() then
-        self.groups:refresh()
+    local view = self.page == "groups" and self:viewOf("groups")
+    if view and view.screen == "outside" and self:onScreen() then
+        view:refresh()
     end
 end
 
@@ -114,7 +141,7 @@ end
 function UI:outsideEvent(event, ...)
     local changed, wrote = self.core.outside:observe(event, ...)
     if wrote then
-        addon.GroupParts.sound(self.core, "interest")
+        addon.Sounds.play(self.core, "interest")
     end
     if changed then
         self:refreshSearch()
@@ -126,16 +153,19 @@ function UI:outsideEvent(event, ...)
 end
 
 --- A client event of the recruiting campaign, for the method of its service.
+--- Returns whether it was a whisper to the campaign, which has its own card.
 function UI:recruitEvent(method, ...)
+    local answered
     if self.core:ready() then
-        local answered = self.core.recruiting[method](self.core.recruiting, ...)
+        answered = self.core.recruiting[method](self.core.recruiting, ...)
         if self.recruitHud then
             if answered and not self.core.recruiting:busy() then
-                addon.GroupParts.sound(self.core, "interest")
+                addon.Sounds.play(self.core, "recruitLine")
             end
             self.recruitHud:tick()
         end
     end
+    return answered == true
 end
 
 -- The race window and the balance on the minimap button live outside the
@@ -184,7 +214,8 @@ local function settlePage(self)
         -- "Livella" ends at the last level, unless a quest of it was opened.
         local platform = core.platform
         local level = platform:read(platform.api.UnitLevel, "player")
-        local questLink = self.rewardExperience and self.rewardExperience.questLink
+        local view = self:viewOf("rewardExperience")
+        local questLink = view and view.questLink
         if addon.isInteger(level, 60, 65535) and not questLink then
             self.page = "overview"
         end
@@ -266,6 +297,9 @@ function UI:refresh(inputsChanged, quiet)
     if inputsChanged and self.dashboard then
         self.dashboard.stepsDirty = true
     end
+    if inputsChanged and self.dashboardPad then
+        self.dashboardPad.model.stepsDirty = true
+    end
     self:refreshNotices()
     self:refreshFloating()
     if not self:onScreen() then
@@ -276,6 +310,9 @@ function UI:refresh(inputsChanged, quiet)
     local member = core.state == "authorized"
     if not member and self.members then
         self.members:clearSelection()
+    end
+    if not member and self.membersPad then
+        self.membersPad:clearSelection()
     end
     self:refreshNavigation(member, adminVisible, authority)
     local previous = self.activeView
@@ -455,9 +492,12 @@ function UI:suspendRelease(required)
         self.pointer and self.pointer.card,
         self.dungeonWalk and self.dungeonWalk.card,
         self.entrance and self.entrance.card and self.entrance.card.frame,
+        self.raidElsewhere and self.raidElsewhere.card,
+        self.tourCard and self.tourCard.frame,
         self.dungeonShare and self.dungeonShare.card and self.dungeonShare.card.frame,
         self.groupHud and self.groupHud.card,
         self.groupHud and self.groupHud.minimap,
+        self.groupQuick and self.groupQuick.card,
         self.raceHud and self.raceHud.card,
         self.raceHud and self.raceHud.flight,
         self.raceHud and self.raceHud.overtaking,
@@ -485,7 +525,7 @@ function UI:toggle()
         end
         self:show()
         if news and self.frame and self.frame:IsShown() then
-            addon.ReleaseNews.showUpdate(self.frame, self.core.release, self.releaseNotes)
+            addon.ReleaseNews.showUpdate(self, self.releaseNotes)
             self:releaseNotesSeen()
         end
     end

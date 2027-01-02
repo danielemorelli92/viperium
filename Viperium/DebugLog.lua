@@ -412,7 +412,7 @@ function Log.showReport(report, instruction)
     Log.hint:SetText(instruction)
     Log.edit:SetText(report)
     Log.window:Show()
-    Log.edit:SetFocus()
+    addon.Theme.focus(Log.edit)
     Log.edit:HighlightText()
 end
 
@@ -507,8 +507,4 @@ if type(api.CreateFrame) == "function" then
             append({ code = "restricted", site = "native_api", at = timestamp(), count = 1 })
         end
     end)
-end
-if api.SlashCmdList then
-    api.SLASH_VIPERIUMLOG1 = "/viperiumlog"
-    api.SlashCmdList.VIPERIUMLOG = Log.command
 end

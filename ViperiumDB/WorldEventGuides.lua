@@ -4,7 +4,7 @@ local add = addon.WorldEventContent.add
 -- Guides of the game's events, for the Horde. Written for Viperium from the
 -- facts of published guides (REFERENCES.md); names stay as the client shows
 -- them.
--- Guide: { name, native, cover, summary, intro, rewards, sections = { { name,
+-- Guide: { name, cover, summary, intro, rewards, sections = { { name,
 -- blocks } } }.
 -- Rewards, for the first page: { item ID, name, kind = key of
 -- L.worldEventKinds, note = how to get it, section = the one that explains
@@ -16,6 +16,9 @@ local add = addon.WorldEventContent.add
 --   start = { map, x, y } }. `place` is where the quest is done; `start` who
 --   gives it and QuestPlaceData who takes it back, when they are elsewhere.
 -- `away` and `home` keep a block for one place of the Darkmoon Faire.
+-- `season` is what exists only while the event runs, for the professions:
+-- { sellers = names, goods = recipe and supply items sold by them alone,
+-- quests = IDs, containers = names of RecipeSourceData }.
 
 local orgrimmar, thunderBluff, alterac = 1454, 1456, 1416
 local searingGorge, tanaris, stranglethorn = 1427, 1446, 1434
@@ -30,9 +33,25 @@ local casters = { [2] = true, [5] = true, [7] = true, [8] = true, [9] = true, [1
 
 add("winterVeil", {
     name = "{Vigilia di Grande Inverno|Feast of Winter Veil}",
-    native = "Feast of Winter Veil",
     cover = "RepFrostwolf",
     summary = "Un regalo per ogni livello, ricette e 375 punti reputazione con i goblin",
+    season = {
+        sellers = {
+            "Penney Copperpinch",
+            "Kaymard Copperpinch",
+            "Nardstrum Copperpinch",
+            "Jaycrue Copperpinch",
+            "Seersa Copperpinch",
+            "Whulwert Copperpinch",
+            "Wulmort Jinglepocket",
+            "Khole Jinglepocket",
+        },
+        -- Gingerbread Cookie, Egg Nog, Green and Red Winter Clothes, Winter
+        -- Boots; Holiday Spices and Holiday Spirits.
+        goods = { 17200, 17201, 34261, 34262, 34319, 17194, 17196 },
+        quests = { 8769 },
+        containers = { "Smokywood Pastures Special Gift" },
+    },
     intro = "La festa d'inverno di Azeroth: a Orgrimmar compare l'albero, con Great-father Winter e i suoi venditori. Fai le missioni dei biscotti, salva i dolci rubati dal Greench e apri i regali.",
     rewards = {
         {
@@ -470,9 +489,9 @@ add("winterVeil", {
 
 add("darkmoonFaire", {
     name = "{Fiera di Lunacupa|Darkmoon Faire}",
-    native = "Darkmoon Faire",
     cover = "EventTrophy",
     summary = "Un potenziamento di due ore, biglietti per una borsa da 14 e i mazzi di carte",
+    season = { sellers = { "Gelvas Grimegate" }, goods = { 22729 }, quests = { 9249 } },
     intro = "Una fiera itinerante che torna ogni mese per una settimana. Fatti predire il futuro da Sayge per un potenziamento, consegna materiali in cambio di biglietti e spendili in premi.",
     rewards = {
         {
@@ -631,7 +650,7 @@ add("darkmoonFaire", {
             name = "Biglietti",
             blocks = {
                 {
-                    text = "Ogni consegna dà anche reputazione con la fiera. Le consegne di livello basso spariscono quando la reputazione sale; quelle dal livello 40 restano sempre.",
+                    text = "Ogni consegna dà anche reputazione con la fiera. Le consegne dal livello 1, 10, 20 e 30 spariscono a 500, 1.100, 1.700 e 2.500 punti. Quelle dal livello 40 restano sempre: dopo 5.999 punti danno solo biglietti.",
                 },
                 {
                     card = "20 biglietti a consegna",
@@ -730,8 +749,7 @@ add("darkmoonFaire", {
 })
 
 add("fishingContest", {
-    name = "Gara di pesca di Stranglethorn",
-    native = "Stranglethorn Fishing Extravaganza",
+    name = "{Gara di Pesca a Rovotorto|Stranglethorn Fishing Extravaganza}",
     cover = "ProfFishing",
     summary = "40 Speckled Tastyfish a Riggle Bassbait: 250 vincitori e premi anche per gli altri",
     intro = "Ogni domenica dalle 14 si gareggia lungo la costa di Stranglethorn Vale: vince chi porta 40 Speckled Tastyfish a Booty Bay. Ci sono premi anche per i pesci rari e per chi non arriva a 40.",
@@ -794,8 +812,8 @@ add("fishingContest", {
             "High Test Eternium Fishing Line",
             kind = "use",
             section = 2,
-            note = "+5 a {Pesca|Fishing} sulla canna: pesca un Dezian Queenfish",
-            skill = { 356, 1 },
+            note = "+5 a {Pesca|Fishing} sulla canna: pesca un Dezian Queenfish. Vuole {Pesca|Fishing} 150",
+            skill = { 356, 150 },
         },
     },
     sections = {
@@ -866,10 +884,20 @@ add("fishingContest", {
 })
 
 add("lunarFestival", {
-    name = "{Festa della Luna|Lunar Festival}",
-    native = "Lunar Festival",
+    name = "{Celebrazione della Luna|Lunar Festival}",
     cover = "RepNightclaw",
     summary = "Gli anziani danno monete e reputazione, Omen una benedizione",
+    season = {
+        sellers = { "Fariel Starsong", "Valadar Starsong" },
+        goods = { 21722, 21723, 21738 },
+        quests = { 8876, 8877, 8878, 8879, 8880, 8881, 8882 },
+        containers = {
+            "Small Rocket Recipes",
+            "Large Rocket Recipes",
+            "Cluster Rocket Recipes",
+            "Large Cluster Rocket Recipes",
+        },
+    },
     intro = "Si onorano gli anziani sparsi per Azeroth: ognuno dona una moneta, da spendere a Moonglade in abiti, razzi e ricette. Con la gilda si può affrontare Omen.",
     rewards = {
         {
@@ -929,18 +957,18 @@ add("lunarFestival", {
             "Pattern: Festival Dress",
             kind = "recipe",
             section = 1,
-            note = "Da Fariel Starsong, 5 monete. {Sartoria|Tailoring} 250",
+            note = "Da Fariel Starsong, 5 monete. {Sartoria|Tailoring} 205",
             level = 50,
-            skill = { 197, 250 },
+            skill = { 197, 205 },
         },
         {
             21723,
             "Pattern: Festival Suit",
             kind = "recipe",
             section = 1,
-            note = "Da Fariel Starsong, 5 monete. {Sartoria|Tailoring} 250",
+            note = "Da Fariel Starsong, 5 monete. {Sartoria|Tailoring} 205",
             level = 50,
-            skill = { 197, 250 },
+            skill = { 197, 205 },
         },
         {
             21738,
@@ -1077,8 +1105,7 @@ add("lunarFestival", {
 })
 
 add("loveInTheAir", {
-    name = "Amore nell'Aria",
-    native = "Love is in the Air",
+    name = "{Amore nell'Aria|Love is in the Air}",
     cover = "GuildFire",
     summary = "Doni e promesse nelle tre città dell'{Orda|Horde}, e un abito a chi scopre il colpevole",
     intro = "Nelle città tutti sono innamorati: regala pegni d'amore a guardie e cittadini, raccogli i loro doni e scopri chi ha avvelenato il profumo.",

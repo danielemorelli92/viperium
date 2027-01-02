@@ -1,7 +1,7 @@
 local _, addon = ...
--- The menu on the left, one entry for each thing a member looks for. It shows
--- only signs until the player widens it; pointing at an entry opens the flyout
--- with its name and its pages.
+-- The menu on the left, one entry for each thing a member looks for: with the
+-- names at the first installation, only signs once the player narrows it.
+-- Pointing at an entry opens the flyout with its name and its pages.
 local L = addon.L
 local UI = addon.UI
 local Theme = addon.Theme
@@ -25,6 +25,7 @@ function Shell.menuRow(parent, onClick)
     local hover = Theme.rectangle(row, colors.railHover, "HIGHLIGHT")
     hover:SetAllPoints()
     row:SetHighlightTexture(hover, "BLEND")
+    row.hover = hover
     row.label = Theme.text(row, "rail", colors.railText)
     row.label:SetWordWrap(false)
     row:SetFontString(row.label)
@@ -35,7 +36,9 @@ end
 function UI:menuItem(rail, group)
     local item = Shell.menuRow(rail, function()
         self:hideFlyout()
-        self:openGroup(group)
+        self:beginAt(function()
+            self:openGroup(group)
+        end)
     end)
     item.marker = Theme.rectangle(item, colors.goldTitle, "ARTWORK")
     item.marker:SetPoint("TOPLEFT")
@@ -123,8 +126,7 @@ function UI:buildFlyout(frame)
     flyout:SetWidth(flyoutWidth)
     flyout:SetFrameStrata("FULLSCREEN_DIALOG")
     flyout:EnableMouse(true)
-    Theme.rectangle(flyout, colors.flyout):SetAllPoints()
-    Theme.outline(flyout, colors.frame)
+    Theme.roundBox(flyout, colors.flyout, colors.frame)
     flyout.title = Theme.text(flyout, "bar", colors.goldTitle)
     flyout.title:SetPoint("TOPLEFT", 16, -12)
     -- What is read and what is clicked look different: the description is small
@@ -164,10 +166,11 @@ end
 local function flyoutButton(flyout, onClick)
     local row = Shell.menuRow(flyout, onClick)
     row:SetHeight(flyoutRow)
-    row.edges = Theme.outline(row, colors.panelEdge)
+    Theme.roundFill(row.fill)
+    Theme.roundFill(row.hover)
+    row.edges = Theme.roundLine(row, colors.panelEdge)
     row.marker = Theme.rectangle(row, colors.goldTitle, "ARTWORK")
-    row.marker:SetPoint("TOPLEFT")
-    row.marker:SetPoint("BOTTOMLEFT")
+    Theme.sideMark(row.marker, row)
     row.marker:SetWidth(3)
     row.label:SetPoint("LEFT", 12, 0)
     row.label:SetPoint("RIGHT", -58, 0)
@@ -218,7 +221,9 @@ function UI:showFlyout(owner, title, about, group)
             row = flyoutButton(flyout, function(control)
                 local target = control.page
                 self:hideFlyout()
-                self:openTab(target)
+                self:beginAt(function()
+                    self:openTab(target)
+                end)
             end)
             flyout.rows[index] = row
         end
@@ -267,7 +272,7 @@ local function fitNames(items)
 end
 
 -- Whether the window has room for the names, and whether they are shown: the
--- choice is saved, narrow until the player asks.
+-- choice is saved, wide at the first installation (Store.open).
 local function railState(self)
     local settings = self.core.settings
     local room = (self.frame:GetWidth() or 0) >= wideMinimum
@@ -290,7 +295,7 @@ function UI:applyRail()
     self.railCollapsed, self.railRoom, self.menuState = not wide, room, nil
     local width = wide and sizes.rail or sizes.railCollapsed
     self.rail:SetWidth(width)
-    sizes.contentLeft = sizes.frame + width + sizes.padX
+    sizes.contentLeft = self.stage and addon.GamepadStage.margin or sizes.frame + width + sizes.padX
     self:placeBar(self.rail:IsShown())
     self.contentAnchor:ClearAllPoints()
     -- Views hang one gap below this line.

@@ -155,3 +155,33 @@ test("squads: the own equipment is read for the role signed up with", function()
     squads:advance({ me }, 104)
     equal(table.concat(asked, ","), "active")
 end)
+
+test("squads: the equipment a member shares counts before the worn pieces", function()
+    local core, cores = guild()
+    local squads, other = Squads.of(core), cores[2].character
+    local profile = addon.Store.remoteProfile(core.guild, other, true)
+    local asked = 0
+    core.upgrades.loadout = function()
+        asked = asked + 1
+        return { equipment = {} }
+    end
+    local gaps = { { slot = "HeadSlot", id = 7, held = "bank", percent = 5 } }
+    profile.combat = {
+        observedAt = core.platform:serverTime(),
+        gear = { state = "full", percent = 88, build = "feralBear", gaps = gaps },
+    }
+    equal(squads:advance({ other }, 100), true)
+    equal(squads:fit(other).fit.percent, 88)
+    equal(#squads:fit(other).fit.gaps, 1)
+    profile.combat.gear = { state = "pvp" }
+    core.upgrades.revision = core.upgrades.revision + 1
+    squads:advance({ other }, 200)
+    equal(squads:fit(other).state, "build")
+    equal(asked, 0)
+    -- An earlier version shares nothing: the worn pieces are compared here.
+    profile.combat.gear = nil
+    core.upgrades.revision = core.upgrades.revision + 1
+    squads:advance({ other }, 300)
+    equal(squads:fit(other).state, "profile")
+    equal(asked, 1)
+end)

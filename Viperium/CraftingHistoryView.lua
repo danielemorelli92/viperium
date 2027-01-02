@@ -46,7 +46,7 @@ end
 
 -- The deadline and the way of delivery are chosen from a menu.
 local function buildMenus(self, actions)
-    self.extendMenu = CreateFrame("DropdownButton", nil, actions, "WowStyle1DropdownTemplate")
+    self.extendMenu = addon.ChoiceList.dropdown(actions)
     self.extendMenu:SetSize(110, 26)
     self.extendMenu:SetDefaultText(L.craftActionNames.extend)
     self.extendMenu:SetupMenu(function(_, menu)
@@ -56,7 +56,7 @@ local function buildMenus(self, actions)
             end)
         end
     end)
-    self.methodMenu = CreateFrame("DropdownButton", nil, actions, "WowStyle1DropdownTemplate")
+    self.methodMenu = addon.ChoiceList.dropdown(actions)
     self.methodMenu:SetSize(110, 26)
     self.methodMenu:SetDefaultText(L.craftCreateMethod)
     self.methodMenu:SetupMenu(function(_, menu)
@@ -81,7 +81,7 @@ local function buildReference(self, actions)
             self.copyReference:Hide()
             self.reference:SetText("VM-" .. order.id)
             self.reference:Show()
-            self.reference:SetFocus()
+            Theme.focus(self.reference)
             self.reference:HighlightText()
         end
     end, 30)
@@ -193,6 +193,8 @@ local function factsOf(self, order)
     end
     return facts
 end
+
+View.eventsOf, View.factsOf, View.countedActions = eventsOf, factsOf, countedActions
 
 local function addActionButtons(self, order, actions, controls)
     for index, action in ipairs(actions) do

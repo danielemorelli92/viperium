@@ -3,7 +3,9 @@ local _, addon = ...
 -- board is in CalendarBoardView with the panel of the day in CalendarDayView and
 -- the rows of the agenda in CalendarAgendaView,
 -- one event in CalendarDetailView with who comes in CalendarComingView, every
--- answer to it in CalendarLineupView and the form in CalendarForm.
+-- answer to it in CalendarLineupView and the form in CalendarForm. For a raid
+-- the loot that is spoken for is in ReservesView, its rules in ReserveRulesView
+-- and what the evening was in CalendarReportView.
 local L, Widgets, Theme = addon.L, addon.Widgets, addon.Theme
 local colors, sizes, hex = Theme.colors, Theme.sizes, Theme.hex
 local display = Widgets.display
@@ -133,7 +135,10 @@ View.ui = {
     statusChips = statusChips,
 }
 
-function View.new(core, parent, heading, openCompetition)
+--- `go` leads elsewhere: { access(key), pieces(), fights(raid, creature) }; without it the
+--- rows that need it have no button. `class` is the view that goes on from this
+--- one (PadCalendar.lua).
+function View.new(core, parent, heading, openCompetition, go, class)
     local pane = CreateFrame("Frame", nil, parent)
     pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -10)
     pane:SetPoint(
@@ -148,6 +153,7 @@ function View.new(core, parent, heading, openCompetition)
         service = core.calendar,
         parent = parent,
         openCompetition = openCompetition,
+        go = go or {},
         pane = pane,
         screen = "board",
         mode = L.calendarModes[core.settings.calendarMode] and core.settings.calendarMode or "list",
@@ -156,7 +162,7 @@ function View.new(core, parent, heading, openCompetition)
         memberPage = 1,
         roleIndex = 3,
         hiddenKinds = {},
-    }, View)
+    }, class or View)
     self:buildBoard()
     self.confirm = addon.PageParts.confirm(pane)
     self.status = Theme.text(pane, "meta", colors.goldTitle)
@@ -172,7 +178,14 @@ function View.new(core, parent, heading, openCompetition)
     return self
 end
 
-addon.PageParts.lazy(View, { detail = "buildDetail", lineup = "buildLineup", form = "buildForm" })
+addon.PageParts.lazy(View, {
+    detail = "buildDetail",
+    lineup = "buildLineup",
+    form = "buildForm",
+    reserves = "buildReserves",
+    rules = "buildRules",
+    report = "buildReport",
+})
 
 function View:buildForm()
     self.form = addon.CalendarForm.new(self)
@@ -200,6 +213,43 @@ end
 function View:result(key)
     self.message = key
     self:refresh()
+end
+
+--- The answer of the player to `record`. Who already comes to another event at the same
+--- hours chooses which one to keep: the other one becomes «Non posso».
+function View:respond(record, status, role)
+    local service, me = self.service, self.core.character
+    local own, at = record and record.responses[me], self.core.platform:serverTime()
+    local key, other
+    if record and at and status == "C" and not (own and own.status == "C") then
+        key, other = self.core.raidRoster:clash(record, at)
+    end
+    if not key then
+        self:result(service:respond(record, status, role))
+        return
+    end
+    local words, answered = L.roster.clash, addon.CalendarEvent.key(record.current.owner, record.current.id)
+    self.confirm:ask({
+        title = words.title,
+        text = words.text:format(
+            addon.Widgets.display(other.title),
+            addon.CalendarWords.shortMoment(other.start, at)
+        ),
+        back = words.there,
+        actions = {
+            {
+                words.here,
+                "primary",
+                function()
+                    local result = service:respond(service:get(answered), status, role)
+                    if result == "calendarResponseSaved" then
+                        service:respond(service:get(key), "N", role)
+                    end
+                    self:result(result)
+                end,
+            },
+        },
+    })
 end
 
 function View:openBoard()
@@ -239,38 +289,48 @@ function View:openRow(row)
     end
 end
 
-function View:openForm(record)
+function View:openForm(record, day)
     local at = self.core.platform:serverTime()
     if at and self.service:ready() then
-        self.screen, self.message = "form", nil
+        self.screen, self.message, self.formBack = "form", nil, nil
         self.confirm:Hide()
         self:need("form")
-        self.form:open(record, at, self.day)
+        self.form:open(record, at, day or self.day)
         self:refresh()
     end
 end
 
---- A new raid event with its name and place already written, for the squad
---- of Obiettivi.
-function View:planRaid(key)
-    if not self.service:canCreate("raid", self.core.character, true) then
+--- A new event for a dungeon or a raid, already chosen in the form; `back` is
+--- where who gives up returns, the calendar without it. `wanted` is its key, or the
+--- evening of a roster (RosterPage.plan).
+function View:plan(wanted, back)
+    local plan = type(wanted) == "table" and wanted or { content = wanted }
+    local key = plan.content ~= "dungeon" and plan.content or nil
+    if key and not addon.CalendarPlan.allowed(self.core, key) then
         return
     end
-    self:openForm()
+    self:openForm(nil, plan.day)
     if self.screen == "form" then
-        local name = addon.DungeonCatalogue.name(self.core.platform, key) or ""
-        self.form:chooseKind("raid")
-        self.form.fields.title:SetText(name)
-        self.form.fields.location:SetText(name)
-        self:refresh()
+        self.form:chooseKind(key and addon.CalendarPlan.kindOf(key) or "dungeon")
+        if key then
+            self.form:choosePlace(key)
+        end
+        self.form:takeRoster(plan)
+        self.form:refresh()
+        self.formBack = back
     end
 end
 
 function View:returnFromForm()
+    local back = self.formBack
+    self.formBack = nil
     if self.form.record and self.key then
         self:openEvent(self.key)
     else
         self:openBoard()
+        if back then
+            back()
+        end
     end
 end
 
@@ -296,15 +356,20 @@ function View:refresh(quiet)
         self.screen, self.key, self.message, self.character = "board", nil, nil, self.core.character
     end
     local record
-    if ready and (self.screen == "detail" or self.screen == "lineup") then
+    if ready and self.screen ~= "board" and self.screen ~= "form" then
         record = self.service:get(self.key)
         if not record then
             self.screen = "board"
             self.confirm:Hide()
+        elseif self.screen == "report" and not self:reportOf(record) then
+            self.screen = "detail"
         end
     end
     self.board:SetShown(ready and self.screen == "board" or false)
     self:showBuilt(ready and self.screen or nil)
+    if record or self.raidTabs then
+        self:drawRaidTabs(record)
+    end
     if not ready then
         self.status:SetText(L.unavailable)
         return
@@ -321,6 +386,12 @@ function View:refresh(quiet)
         self:refreshDetail(record, at)
     elseif self.screen == "lineup" then
         self:refreshLineup(record, at)
+    elseif self.screen == "reserves" then
+        self:refreshReserves(record, at)
+    elseif self.screen == "rules" then
+        self:refreshRules(record, at)
+    elseif self.screen == "report" then
+        self:refreshReport(record, at)
     else
         self.form:refresh()
     end

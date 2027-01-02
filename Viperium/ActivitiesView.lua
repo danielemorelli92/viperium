@@ -2,17 +2,19 @@ local _, addon = ...
 local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
 local colors = Theme.colors
 local Catalogue, Plan = addon.DungeonCatalogue, addon.DungeonPlan
-local Head, Picker = addon.DungeonHead, addon.DungeonPickerView
--- Dungeon › a dungeon: its picture with what it holds for the character, the
--- way through with a guide per boss, the quests to take and the best loot.
--- An expedition the client lists but the catalogue does not know shows only
--- its quests.
+local Head, Picker, Parts = addon.DungeonHead, addon.DungeonPickerView, addon.PageParts
+-- Dungeon › a dungeon: its picture with where it is, then three chapters: the
+-- bosses in order, each with its guide, the quests and the pieces for the
+-- character. An expedition the client lists but the catalogue does not know has
+-- no chapters and shows only its quests.
 local View = {}
 View.__index = View
 addon.ActivitiesView = View
 
-local heroHeight, gap = 150, 16
+local heroHeight, gap = 108, 10
 local artWidth = 320
+-- Over the first row of bosses: the title, the legend and the two buttons.
+local routeTop = 40
 
 --- go: the navigation between the pages of a dungeon (UI.dungeonPages).
 function View.new(core, frame, heading, go)
@@ -24,28 +26,27 @@ function View.new(core, frame, heading, go)
     local card = CreateFrame("Frame", nil, pane)
     card:SetAllPoints()
     self.card = card
-    self.scroll = Widgets.scrollFrame(card)
-    local content = self.scroll.content
-    local hero = CreateFrame("Frame", nil, content)
+    local hero = CreateFrame("Frame", nil, card)
     hero:SetPoint("TOPLEFT")
+    hero:SetPoint("TOPRIGHT")
     hero:SetHeight(heroHeight)
     self.hero = hero
     self.heroArt = addon.ActivityDetails.artwork(hero, core.platform, artWidth, heroHeight)
     self.heroArt:ClearAllPoints()
-    self.heroArt:SetAllPoints()
+    Theme.inside(self.heroArt, hero)
     local text = CreateFrame("Frame", nil, hero)
     text:SetAllPoints()
     text:SetFrameLevel(hero:GetFrameLevel() + 3)
-    Theme.outline(text, colors.divider)
+    Theme.roundLine(text, colors.divider)
     self.title = Theme.text(text, "banner", colors.goldBright)
-    self.title:SetPoint("BOTTOMLEFT", 20, 40)
+    self.title:SetPoint("BOTTOMLEFT", 20, 34)
     self.title:SetWordWrap(false)
     if self.title.SetShadowOffset then
         self.title:SetShadowColor(0, 0, 0, 1)
         self.title:SetShadowOffset(0, -2)
     end
     self.subtitle = Theme.text(text, "body", colors.railText)
-    self.subtitle:SetPoint("BOTTOMLEFT", 20, 18)
+    self.subtitle:SetPoint("BOTTOMLEFT", 20, 14)
     self.subtitle:SetWordWrap(false)
     self.group = Theme.actionButton(text, "primary", L.activityOpenGroup, 150, function()
         if self.selected and self.selected.activity then
@@ -54,53 +55,60 @@ function View.new(core, frame, heading, go)
     end)
     self.map = Theme.actionButton(text, "secondary", L.entrance.go, 90, function()
         go.enter(self.key)
-    end, 30)
-    -- Stratholme has a second way in.
-    self.otherDoor = Theme.actionButton(text, "secondary", "", 90, function()
-        go.enter(self.key, 2)
-    end, 30)
-    for door, control in ipairs({ self.map, self.otherDoor }) do
-        Theme.hint(control, function()
-            return L.entrance.goTip, addon.DungeonEntrance.lines(self.key, door)
-        end)
-    end
-    self.lootButton = Theme.actionButton(text, "secondary", L.activityOpenLoot, 100, function()
-        go.loot(self.key)
     end)
-    self.questsButton = Theme.actionButton(text, "secondary", L.dungeonQuestTitle, 100, function()
-        go.quests(self.key)
+    Theme.hint(self.map, function()
+        return L.entrance.goTip, addon.DungeonEntrance.lines(self.key, 1)
     end)
-    self.walk = Theme.actionButton(text, "secondary", L.dungeonWalk.open, 100, function()
+    -- Stratholme has a second way in: the same button asks which.
+    self.doors = addon.NamePicker.dropdown(text, L.entrance.go, 130, 0, 0, function(_, menu)
+        local other = addon.DungeonEntrance.other(self.key)
+        for door, name in ipairs({ L.entrance.main, other or L.entrance.main }) do
+            local need = addon.DungeonEntrance.need(self.key, door)
+            name = need and L.entrance.doorNeeds:format(name, need.title) or name
+            menu:CreateButton(name, function()
+                go.enter(self.key, door > 1 and door or nil)
+            end)
+        end
+    end)
+    Theme.hint(self.doors, function()
+        return L.entrance.goTip, addon.DungeonEntrance.lines(self.key, 1)
+    end)
+    self.walk = Theme.actionButton(text, "primary", L.dungeonWalk.open, 100, function()
         go.walk(self.key)
     end)
     Theme.hint(self.walk, L.dungeonWalk.openTip)
-    self.follow = addon.FollowButton.new(text, core, 30)
-    self.follow:SetPoint("TOPRIGHT", -16, -16)
-    self.map:SetPoint("RIGHT", self.follow, "LEFT", -10, 0)
-    self.otherDoor:SetPoint("RIGHT", self.map, "LEFT", -10, 0)
-    for _, control in ipairs({ self.group, self.walk, self.map, self.lootButton, self.questsButton }) do
+    -- Only for who can create one.
+    self.event = Theme.actionButton(text, "secondary", L.calendarSave, 100, function()
+        go.plan(self.key)
+    end)
+    for _, control in ipairs({ self.group, self.walk, self.map, self.event }) do
         control:SetWidth(math.max(90, math.ceil(Theme.textWidth(control.label, 7)) + 30))
     end
-    self.route = addon.DungeonRoute.new(content, core.platform, function(stop)
-        go.guide(self.key, stop.group or stop.kind)
+    self.strip = Parts.chapters(card, function(chapter)
+        self:chooseChapter(chapter)
     end)
-    self.routeTitle = Theme.text(content, "bar", colors.goldTitle)
-    self.routeTitle:SetText(L.dungeonGuideRoute)
-    self.routeHint = Theme.text(content, "body", colors.muted)
-    self.routeHint:SetPoint("LEFT", self.routeTitle, "RIGHT", 12, -1)
-    self.routeHint:SetText(L.dungeonRouteHint)
+    self.strip:SetPoint("TOPLEFT", 0, -heroHeight - gap)
+    self.strip:SetPoint("TOPRIGHT", 0, -heroHeight - gap)
+    self.follow = addon.FollowButton.new(self.strip, core, 30, true)
+    self.strip.side = self.follow
+    self.body = CreateFrame("Frame", nil, card)
+    self.body:SetPoint("BOTTOMRIGHT")
+    self.scroll = Widgets.scrollFrame(self.body)
+    local content = self.scroll.content
+    self:buildBosses(content)
     self.lower = CreateFrame("Frame", nil, content)
     self.details = addon.ActivityDetails.new(self.lower, core.platform, function()
         return core.upgrades
     end)
-    -- The rows of the quests open their page.
-    self.details.openQuest = function(id)
-        if self.key then
-            go.quests(self.key, id)
-        end
+    self.details.openSource = function(source, item)
+        go.loot(self.key, source, item)
     end
-    self.details.changed = function()
-        self:placeLower()
+    self.questHost = CreateFrame("Frame", nil, self.body)
+    self.questHost:SetAllPoints()
+    self.quests = addon.DungeonQuestsView.new(core, self.questHost, nil, go)
+    -- The invented scenes bring the plan with them.
+    self.quests.given = function()
+        return self.rehearsal and self.selected and self.selected.plan
     end
     self.empty = Theme.text(pane, "body", colors.muted)
     self.empty:SetWordWrap(true)
@@ -116,6 +124,37 @@ function View.new(core, frame, heading, go)
     return self
 end
 
+-- The chapter of the bosses: the title with what the green number says, the map
+-- with the way and the enemies, then every boss.
+function View:buildBosses(content)
+    local go = self.go
+    local bosses = CreateFrame("Frame", nil, content)
+    bosses:SetPoint("TOPLEFT")
+    self.bosses = bosses
+    self.routeTitle = Theme.text(bosses, "bar", colors.goldTitle)
+    self.routeTitle:SetPoint("TOPLEFT", 0, -6)
+    self.routeTitle:SetText(L.dungeonBossesTitle)
+    self.legend = addon.DungeonRoute.count(bosses)
+    self.legend:SetPoint("LEFT", self.routeTitle, "RIGHT", 24, 0)
+    self.legend.text:SetText("1")
+    self.legend.name = Theme.text(self.legend, "meta", colors.secondary)
+    self.legend.name:SetPoint("LEFT", self.legend, "RIGHT", 7, 0)
+    self.legend.name:SetText(L.dungeonBossesLegend)
+    self.mobs = Theme.actionButton(bosses, "secondary", L.dungeonGuideMobs, 80, function()
+        go.guide(self.key, "mobs")
+    end, 28)
+    self.way = Theme.actionButton(bosses, "secondary", L.dungeonGuideOverview, 80, function()
+        go.guide(self.key, "overview")
+    end, 28)
+    for _, control in ipairs({ self.mobs, self.way }) do
+        control:SetWidth(math.ceil(Theme.textWidth(control.label, 7)) + 26)
+    end
+    self.route = addon.DungeonRoute.new(bosses, self.core.platform, function(stop)
+        go.guide(self.key, stop.group)
+    end)
+    self.route.frame:SetPoint("TOPLEFT", 0, -routeTop)
+end
+
 --- The path shown in the bar: the list of dungeons and this one.
 function View:shellPath()
     if not self.key then
@@ -124,12 +163,7 @@ function View:shellPath()
     return Head.path(self.core.platform, self.go, self.key)
 end
 
-local function questCount(row)
-    local plan = row.plan or Plan.with(nil, row)
-    return plan.total + #plan.found, #plan.deliver
-end
-
---- The line under the name: level, place, bosses, quests and upgrades.
+--- The line under the name: level and place.
 function View:summary(row)
     local parts, entry = {}, self.entry
     local activity = row.activity
@@ -140,7 +174,6 @@ function View:summary(row)
         parts[#parts + 1] = Picker.levels(entry)
         local zone = entry.zone and addon.NameCatalog.zoneName(self.core.platform, entry.zone)
         parts[#parts + 1] = zone and Widgets.display(zone) or nil
-        parts[#parts + 1] = Picker.bosses(self.key)
     elseif activity and activity.low > 0 and activity.high < 100 then
         parts[1] = L.signalLevelRange:format(activity.low, activity.high)
     elseif activity then
@@ -150,24 +183,17 @@ function View:summary(row)
     if left > 0 then
         parts[#parts + 1] = left == 1 and L.activityGoalOneLevel or L.activityGoalLevels:format(left)
     end
-    local quests, ready = questCount(row)
-    if ready > 0 then
-        parts[#parts + 1] = L.activityReadyCount:format(ready)
-    elseif quests > 0 then
-        parts[#parts + 1] = quests == 1 and L.activityQuestOne or L.activityQuestCount:format(quests)
-    end
-    local better = self.key and #self.upgrades:best(self.key, row) or 0
-    if better > 0 then
-        parts[#parts + 1] = better == 1 and L.activityUpgradeOne or L.activityUpgradeCount:format(better)
-    end
     return table.concat(parts, " · ")
 end
 
---- Opens a dungeon of the catalogue.
-function View:open(key)
+--- Opens a dungeon of the catalogue, on its bosses or on another chapter.
+function View:open(key, chapter)
+    self.chapter = chapter or "bosses"
     self.exactRecommendation, self.target = nil, nil
     self.key, Catalogue.chosen = key, key
     self.scroll:SetVerticalScroll(0)
+    -- Drawn again also when only the chapter is another one.
+    self.selected = nil
     self:refresh()
     self:changed()
 end
@@ -191,14 +217,23 @@ end
 --- Opens an expedition the addon advises, also one without a catalogue key.
 function View:showRecommendation(target)
     if target.dungeonKey then
-        return self:open(target.dungeonKey)
+        return self:open(target.dungeonKey, target.chapter)
     end
     self.exactRecommendation, self.key, self.target = nil, nil, target
     self:refresh()
     self:changed()
 end
 
+function View:chooseChapter(chapter)
+    if self.chapter ~= chapter then
+        self.chapter = chapter
+        self.scroll:SetVerticalScroll(0)
+        self:place()
+    end
+end
+
 function View:itemInfoUpdated(id, available)
+    self.quests:itemInfoUpdated(id, available)
     if available and self.selected and self.details.requested[id] then
         self.details.requested[id] = false
         self:placeLower()
@@ -330,6 +365,12 @@ function View:refresh()
     addon.BossPortrait.settle(self.core.platform)
     if changed then
         self:show(row, snapshot, loading)
+    elseif row and self.key then
+        local plan = self.quests.plan
+        self.quests:refresh()
+        if self.quests.plan ~= plan then
+            self:placeChapters()
+        end
     end
 end
 
@@ -344,21 +385,18 @@ function View:show(row, snapshot, loading)
         return
     end
     self.group:SetShown(row.activity ~= nil)
-    self.lootButton:SetShown(self.key ~= nil)
-    self.questsButton:SetShown(self.key ~= nil)
     self.walk:SetShown(self.inside)
+    self.event:SetShown(self.key ~= nil and addon.CalendarPlan.allowed(self.core, self.key))
+    -- One gold button: the group from outside, the guide of the way inside.
+    Theme.styleButton(self.group, self.inside and "secondary" or "primary")
     addon.FollowButton.set(self.follow, self.key and addon.Guides.id("dungeon", self.key) or nil)
     local entrance = self.key ~= nil
         and addon.DungeonEntrance.data(self.key) ~= nil
         and addon.DungeonLootModel.current(self.core.platform) ~= self.key
         and addon.Navigation.canOpenMap(self.core.platform) == true
-    local other = entrance and addon.DungeonEntrance.other(self.key)
-    self.map:SetShown(entrance)
-    self.otherDoor:SetShown(other and true or false)
-    if other then
-        Theme.setText(self.otherDoor.label, other)
-        self.otherDoor:SetWidth(math.ceil(Theme.textWidth(self.otherDoor.label, 7)) + 30)
-    end
+    local two = entrance and addon.DungeonEntrance.other(self.key) ~= nil
+    self.map:SetShown(entrance and not two)
+    self.doors:SetShown(two and true or false)
     Theme.setText(self.title, Widgets.display(row.name))
     Theme.setText(self.subtitle, self:summary(row))
     self.heroArt:set(row)
@@ -366,8 +404,19 @@ function View:show(row, snapshot, loading)
         self.routeKey = self.key
         addon.BossPortrait.stock(self.core, self.key)
         self.route:set(self.key)
+        self.mobs:SetShown(#addon.DungeonGuide.get(self.key).mobs > 0)
     end
-    self.details:set(row)
+    if self.key then
+        self.details:setLoot(row)
+        if self.quests.key ~= self.key then
+            self.quests:open(self.key)
+        else
+            self.quests:read()
+            self.quests:draw()
+        end
+    else
+        self.details:set(row)
+    end
     self.width = nil
     self:arrange(self.pane:GetWidth())
 end
@@ -377,52 +426,96 @@ function View:arrange(width)
         return
     end
     self.width = width
-    local inner = width - 22
-    self.hero:SetWidth(inner)
     local right = 16
-    local shown = { self.group, self.walk, self.questsButton, self.lootButton }
-    for _, control in ipairs(shown) do
+    for _, control in ipairs({ self.walk, self.group, self.event, self.map, self.doors }) do
         if control:IsShown() then
             control:ClearAllPoints()
-            control:SetPoint("BOTTOMRIGHT", -right, 16)
+            control:SetPoint("BOTTOMRIGHT", -right, 16 + (self.map:GetHeight() - control:GetHeight()) / 2)
             right = right + control:GetWidth() + 10
         end
     end
-    -- In a small window, or beside many buttons, the line of facts goes over them.
-    local narrow = inner < 760 or Theme.textWidth(self.subtitle, 7) > inner - right - 40
-    self.title:SetPoint("BOTTOMLEFT", 20, narrow and 80 or 40)
-    self.subtitle:SetPoint("BOTTOMLEFT", 20, narrow and 60 or 18)
-    self.title:SetWidth(narrow and inner - 40 or inner - right - 40)
-    self.subtitle:SetWidth(narrow and inner - 40 or inner - right - 40)
-    local y = heroHeight + gap
-    local routed = self.key ~= nil
-    self.routeTitle:SetShown(routed)
-    self.routeHint:SetShown(routed)
-    self.route.frame:SetShown(routed)
-    if routed then
-        self.routeTitle:SetPoint("TOPLEFT", 0, -y)
-        self.route.frame:SetPoint("TOPLEFT", 0, -y - 32)
-        local best = {}
-        for _, item in ipairs(self.upgrades:best(self.key, self.selected)) do
-            best[item.id] = true
-        end
-        local height = self.route:arrange(inner, function(items)
-            local count = 0
-            for _, id in ipairs(items) do
-                count = count + (best[id] and 1 or 0)
-            end
-            return count
-        end)
-        y = y + 32 + height + 8
+    local room = width - right - 34
+    Theme.font(self.title, Theme.textWidth(self.title, 14) > room and "page" or "banner")
+    self.title:SetWidth(room)
+    -- A long line of facts goes on two rows, and the name rises with it.
+    local lines = Theme.textWidth(self.subtitle, 7) > room and 2 or 1
+    self.subtitle:SetWordWrap(lines > 1)
+    self.subtitle:SetWidth(room)
+    self.title:SetPoint("BOTTOMLEFT", 20, lines > 1 and 48 or 34)
+    self:place()
+end
+
+-- The names of the chapters with how much each one holds.
+function View:placeChapters()
+    local better = #self.upgrades:best(self.key, self.selected)
+    local quests = #(self.quests.quests or {})
+    local names = L.dungeonChapters
+    self.strip:set({
+        { "bosses", names.bosses, #self.route.stops },
+        { "quests", names.quests, quests > 0 and quests or nil },
+        { "loot", names.loot, better > 0 and better or nil },
+    }, self.chapter)
+    self.strip:arrange(self.width)
+end
+
+-- What is under the picture: the chapter on screen, or the quests of an
+-- expedition without chapters.
+function View:place()
+    if not self.width then
+        return
     end
-    self.lower:SetPoint("TOPLEFT", 0, -y)
-    self.lowerTop = y
-    self:placeLower()
+    local chapter = self.key and (self.chapter or "bosses") or nil
+    self.chapter = chapter or self.chapter
+    self.strip:SetShown(chapter ~= nil)
+    local top = heroHeight + gap + (chapter and Parts.chaptersHeight + gap or 0)
+    self.body:SetPoint("TOPLEFT", 0, -top)
+    if chapter then
+        self:placeChapters()
+    end
+    self.questHost:SetShown(chapter == "quests")
+    self.scroll:SetShown(chapter ~= "quests")
+    self.bosses:SetShown(chapter == "bosses")
+    self.lower:SetShown(chapter ~= "bosses" and chapter ~= "quests")
+    if chapter == "quests" then
+        self.quests:arrange(self.width)
+        self.quests:refresh()
+    elseif chapter == "bosses" then
+        self:placeBosses(self.width - 22)
+    else
+        self:placeLower()
+    end
+end
+
+function View:placeBosses(width)
+    local best, total = {}, 0
+    for _, item in ipairs(self.upgrades:best(self.key, self.selected)) do
+        best[item.id], total = true, total + 1
+    end
+    local height = self.route:arrange(width, function(items)
+        local count = 0
+        for _, id in ipairs(items) do
+            count = count + (best[id] and 1 or 0)
+        end
+        return count
+    end)
+    self.way:ClearAllPoints()
+    self.mobs:SetPoint("TOPRIGHT", 0, -2)
+    if self.mobs:IsShown() then
+        self.way:SetPoint("RIGHT", self.mobs, "LEFT", -8, 0)
+    else
+        self.way:SetPoint("TOPRIGHT", 0, -2)
+    end
+    local taken = self.mobs:GetWidth() + self.way:GetWidth() + 24
+    local legend = 24 + 29 + Theme.textWidth(self.legend.name, 6)
+    self.legend:SetShown(total > 0 and Theme.textWidth(self.routeTitle, 10) + legend + taken <= width)
+    self.bosses:SetSize(width, routeTop + height)
+    self.scroll.content:SetSize(width, routeTop + height + 8)
 end
 
 function View:placeLower()
-    if self.width then
+    if self.width and self.lower:IsShown() then
+        self.lower:SetPoint("TOPLEFT")
         self.details:arrange(self.width - 22)
-        self.scroll.content:SetSize(self.width - 22, self.lowerTop + (self.lower:GetHeight() or 0) + 8)
+        self.scroll.content:SetSize(self.width - 22, (self.lower:GetHeight() or 0) + 8)
     end
 end

@@ -515,7 +515,7 @@ local enhancement = {
             "Il fulmine o l’Earth Shock dopo fa il 20% in più.",
         },
         { spells.bolt, "Solo con Maelstrom a 5", "Prima di allora Lightning Bolt ti ferma in mischia." },
-        { spells.windTotem, "Windfury Totem", "Vale più del tuo danno: mettilo vicino alla mischia." },
+        { spells.windTotem, "Windfury Totem", "Aiuta la mischia di tutto il Raid, entro 30 metri." },
     },
     spells = {
         { spells.storm, "Colpo principale", "E ti fa tornare mana.", from = 25 },
@@ -534,13 +534,14 @@ local enhancement = {
     },
     statNotes = {
         weaponDps = "L’arma a due mani più lenta che trovi.",
-        strength = "Ogni punto dà il doppio in {potenza|Attack Power}.",
+        strength = "Ogni punto dà il doppio in {potenza d’attacco|Attack Power}.",
     },
     rotations = { { "Contro un boss", enhancementRotation } },
     priority = {
         { spells.flameShock, "Se è finito.", from = 10 },
         { spells.storm, "Appena è pronto.", from = 25 },
         { spells.bolt, "Con Maelstrom Weapon a 5.", from = 40 },
+        { spells.magma, "Se non hai un totem di fuoco a terra: serve anche a Fire Nova.", from = 26 },
         { spells.earthShock, "Se Flame Shock è attivo.", from = 4 },
         { spells.nova, "In tutti gli altri casi. Prima di tutto con più nemici.", from = 12 },
     },
@@ -599,7 +600,7 @@ local restoration = {
         { spells.lesser, "Cura veloce", "Un secondo e mezzo. Costa di più.", from = 20 },
         { spells.swiftness, "Emergenza", "La prossima cura è istantanea.", from = 30 },
     },
-    layouts = { { "Al 60", text = "--5533523315513151" } },
+    layouts = { { "Al 60", text = "-055-5530003315513151" } },
     why = {
         { 408521, "Prepara Chain Heal e cura in movimento." },
         { 16178, "Cure più forti e mezzo secondo più veloci." },
@@ -787,7 +788,7 @@ local pvpEnhancementBuild = {
     stats = {
         { "weaponDps", "Lenta e a due mani: tutto parte da qui." },
         { "stamina", "Devi arrivare vivo in mischia." },
-        { "strength", "Ogni punto dà il doppio in {potenza|Attack Power}." },
+        { "strength", "Ogni punto dà il doppio in {potenza d’attacco|Attack Power}." },
         { "crit", "Attiva Flurry." },
         { "intellect", "Dà anche {potenza d’attacco e magica|Attack Power e Spell Power}." },
         { "hit", "Un Stormstrike mancato è un giro perso." },
@@ -807,7 +808,7 @@ local pvpEnhancementBuild = {
             "Chi colpire",
             draw = "healerFirst",
             icons = { { spells.purge, "Purge" } },
-            "Il guaritore: Purge, Frost Shock e addosso. Earth Shock sulla prima cura.",
+            "L’healer: Purge, Frost Shock e addosso. Earth Shock sulla prima cura.",
         },
         {
             "Se sono in due",
@@ -841,7 +842,7 @@ local pvpRestorationBuild = {
     suits = "shamanRestoration",
     name = "{Rigenerazione|Restoration}",
     icon = spells.riptide,
-    about = "Il guaritore con più strumenti: cure, totem, Purge e un’interruzione ogni 6 secondi.",
+    about = "L’healer con più strumenti: cure, totem, Purge e un’interruzione ogni 6 secondi.",
     flow = {
         { spells.riptide, "Chi è colpito" },
         { spells.lesser, "Sotto pressione" },

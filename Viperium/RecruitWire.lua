@@ -87,12 +87,13 @@ function Wire.beacon(campaign, person, stamp, asks)
 end
 
 --- A message sent without a campaign, for the waits of the zones; nil only asks
---- the others for theirs.
-function Wire.single(send, asks)
-    return ("S|%s|%s"):format(
+--- the others for theirs. `writer`: who sent it, when who tells it is another.
+function Wire.single(send, asks, writer)
+    local text = ("S|%s|%s"):format(
         send and ("%d.%d.%d.%d"):format(send.map, send.version, send.at, send.wait) or none,
         asks and "Q" or none
     )
+    return writer and text .. "|" .. writer or text
 end
 
 local function unpackSends(text)
@@ -144,8 +145,10 @@ function readers.B(parts)
 end
 
 function readers.S(parts)
-    local sends = #parts == 3 and unpackSends(parts[2])
-    return sends and #sends <= 1 and { kind = "S", send = sends[1], asks = parts[3] == "Q" } or nil
+    local writer = guid(parts[4])
+    local sends = #parts == (writer and 4 or 3) and unpackSends(parts[2])
+    return sends and #sends <= 1 and { kind = "S", send = sends[1], asks = parts[3] == "Q", writer = writer }
+        or nil
 end
 
 function Wire.leave(campaign)
@@ -165,10 +168,25 @@ function readers.H(parts)
     return #parts == 2 and addon.isHex(parts[2], 6) and { kind = "H", stamp = parts[2] } or nil
 end
 
--- What became of who answered, in the order in which it goes on.
-Wire.states = { "open", "taken", "written", "invited", "otherGuild", "refused", "entered" }
+-- What became of who answered. The place in the list is what travels: a new state goes
+-- at the end.
+Wire.states = { "open", "taken", "written", "invited", "otherGuild", "refused", "entered", "thinking" }
+local codes = {}
+for code, state in ipairs(Wire.states) do
+    codes[state] = code
+end
+-- The order in which it goes on: of two words of the same second the higher holds.
 local ranks = {}
-for rank, state in ipairs(Wire.states) do
+for rank, state in ipairs({
+    "open",
+    "taken",
+    "written",
+    "thinking",
+    "invited",
+    "otherGuild",
+    "refused",
+    "entered",
+}) do
     ranks[state] = rank
 end
 Wire.ranks = ranks
@@ -182,7 +200,7 @@ function Wire.contact(contact)
     return table.concat({
         "C",
         contact.changed,
-        ranks[contact.state],
+        codes[contact.state],
         contact.by or none,
         contact.from,
         contact.version,
@@ -253,8 +271,8 @@ function Wire.unpack(message)
 end
 
 -- What may change of the campaign: the five texts, the two phrases for who
--- answers and the waits.
-Wire.keys = { "1", "2", "3", "4", "5", "h", "g", "w" }
+-- answers, the welcome in the chat of the guild ("b") and by whisper ("d"), and the waits.
+Wire.keys = { "1", "2", "3", "4", "5", "h", "g", "w", "b", "d" }
 local keys = {}
 for _, key in ipairs(Wire.keys) do
     keys[key] = true
@@ -401,4 +419,56 @@ function Wire.unpackPast(body)
         row.people[who] = person
     end
     return next(row.people) and row.stop >= row.start and row or nil
+end
+
+-- What was said with a contact, the oldest first. `by` is the member who wrote, nil
+-- for the contact.
+Wire.talkLines = 60
+
+--- lines = { { at, by, text }, ... }. The oldest are left out past the room.
+function Wire.packTalk(name, lines)
+    local authors, order, items = {}, {}, {}
+    for index, line in ipairs(lines) do
+        local author = 0
+        if line.by then
+            if not authors[line.by] and #order < 9 then
+                order[#order + 1] = line.by
+                authors[line.by] = #order
+            end
+            author = authors[line.by] or 1
+        end
+        items[index] = ("%d.%d.%s"):format(author, line.at, Records.escape(line.text))
+    end
+    local lead = ("T|%s|%s"):format(Records.escape(name), #order > 0 and table.concat(order, ",") or none)
+    local first, room = #items + 1, Records.partSize * Wire.maxParts - #lead
+    while first > 1 and room >= #items[first - 1] + 1 do
+        first = first - 1
+        room = room - #items[first] - 1
+    end
+    return first <= #items and lead .. "|" .. table.concat(items, "|", first) or nil
+end
+
+function Wire.unpackTalk(body)
+    local parts = split(body)
+    local name = parts[1] == "T" and #parts >= 4 and Wire.contactName(parts[2])
+    if not name or #parts > Wire.talkLines + 3 then
+        return nil
+    end
+    local authors = parts[3] ~= none and split(parts[3], nil, ",") or {}
+    for _, author in ipairs(authors) do
+        if not guid(author) then
+            return nil
+        end
+    end
+    local lines = {}
+    for index = 4, #parts do
+        local author, at, text = parts[index]:match("^(%d)%.(%d+)%.(.+)$")
+        author, at, text = tonumber(author), whole(at, 1), text and Records.unescape(text)
+        text = text and addon.OutsideModel.plainText(text)
+        if not at or not text or text == "" or author > #authors then
+            return nil
+        end
+        lines[#lines + 1] = { at = at, by = authors[author], text = text }
+    end
+    return { name = name, lines = lines }
 end

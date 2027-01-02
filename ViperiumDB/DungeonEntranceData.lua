@@ -23,7 +23,7 @@ local needs = {
         item = 7146,
         title = "The Scarlet Key",
         open = "Basta uno nel gruppo.",
-        without = "{Ladro|Rogue} con {Scassinare|Lockpicking}.",
+        without = "{Ladro|Rogue} con {Scasso|Lockpicking}.",
         get = "Nel forziere dietro Arcanist Doan, in fondo a Scarlet Library.",
     },
     dalaran = {
@@ -38,7 +38,7 @@ local needs = {
         item = 13704,
         title = "Skeleton Key",
         open = "Basta uno nel gruppo.",
-        without = "{Ladro|Rogue} ({Scassinare|Lockpicking} 280) o Powerful Seaforium Charge.",
+        without = "{Ladro|Rogue} ({Scasso|Lockpicking} 280) o Powerful Seaforium Charge.",
         get = "Missioni dal Bulwark, livello 55.",
         access = "scholomance",
     },
@@ -53,14 +53,14 @@ local needs = {
         item = 18249,
         title = "Crescent Key",
         open = "Basta uno nel gruppo.",
-        without = "{Ladro|Rogue} ({Scassinare|Lockpicking} 300).",
+        without = "{Ladro|Rogue} ({Scasso|Lockpicking} 300).",
         get = "La lascia Pusillin, in Dire Maul East: parlagli e inseguilo.",
     },
     city = {
         item = 12382,
         title = "Key to the City",
         open = "Basta uno nel gruppo.",
-        without = "{Ladro|Rogue} ({Scassinare|Lockpicking} 275) o entrata principale.",
+        without = "{Ladro|Rogue} ({Scasso|Lockpicking} 300) o entrata principale.",
         get = "La lascia Magistrate Barthilas, dentro Stratholme.",
     },
     amulet = {
@@ -229,7 +229,11 @@ addon.DungeonEntranceData = {
         flight = "Light's Hope Chapel",
         doors = {
             { { map = 1423, x = 26.4, y = 10.4 } },
-            { label = "Entrata di servizio", { map = 1423, x = 41.5, y = 17.7, need = needs.city } },
+            {
+                label = "Entrata di servizio",
+                { map = 1423, x = 43, y = 18.5, name = "Eastwall Gate" },
+                { map = 1423, x = 41.5, y = 17.7, need = needs.city },
+            },
         },
     },
     onyxiasLair = simple("Brackenwall Village", 1445, 52.4, 76.4, needs.amulet),

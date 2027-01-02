@@ -13,11 +13,7 @@ addon.HelpView = View
 local rowHeight, headHeight, boxHeight = 48, 20, 132
 local slot, needSlot, gap = 32, 24, 14
 
-local function line(parent, style, color)
-    local text = Theme.text(parent, style, color)
-    text:SetWordWrap(false)
-    return text
-end
+local line = Theme.textLine
 
 -- A title; pointing at it says what the list goes by.
 local function heading(parent, title, hint)
@@ -36,7 +32,7 @@ end
 local function box(parent, icon, onClick)
     local frame = CreateFrame("Frame", nil, parent)
     frame:SetHeight(boxHeight)
-    Theme.rectangle(frame, colors.surface):SetAllPoints()
+    Theme.roundGround(frame, colors.surface)
     frame.icon = Theme.icon(frame, icon, 36)
     frame.text = line(frame, "body", colors.secondary)
     frame.text:SetPoint("TOP", frame.icon, "BOTTOM", 0, -8)
@@ -66,7 +62,7 @@ local function base(parent, height)
     return row
 end
 
---- go = { upgrades(id), recipe(row), request(key), order(row), professions() }.
+--- go = { upgrades(id), special(key), recipe(row), request(key), order(row), professions() }.
 function View.new(core, parent, go)
     local self = setmetatable({ core = core, go = go, rows = {}, receives = {}, heads = {} }, View)
     self.service = Matches.new(core)
@@ -139,6 +135,7 @@ function View:giveRow(index)
     row.check = Theme.icon(row, "check", 14, colors.successText)
     row.need = Theme.itemSlot(row, needSlot)
     row.needs = line(row, "body", colors.secondary)
+    row.needs:SetWordWrap(true)
     row.action = Theme.actionButton(row, "secondary", "", 96, function()
         self:act(row.entry)
     end, 28)
@@ -169,7 +166,12 @@ function View:receiveRow(index)
         return part
     end
     row.alone = side(L.helpOpen, function()
-        self.go.upgrades(row.entry.alone and row.entry.alone.id)
+        local alone = row.entry.alone
+        if alone and alone.special then
+            self.go.special(alone.special)
+        else
+            self.go.upgrades(alone and alone.id)
+        end
     end)
     -- No list of Equipaggiamento yet, or nothing for this place: a way to look.
     row.none = Theme.actionButton(row, "secondary", L.helpSearch, 76, function()
@@ -189,7 +191,7 @@ end
 
 function View:memberName(row)
     local member = self.core.roster and self.core.roster.members[row.guid]
-    return display(member and (member.name or member.target) or row.member or L.none)
+    return display(member and member.target or row.member or L.none)
 end
 
 local function slotNames(slots)
@@ -214,6 +216,8 @@ function View:describe(entry)
     local name, under = self:itemName(entry.item), L.helpKit
     if entry.kind == "kit" then
         name = L.helpTimes:format(name, entry.count)
+    elseif entry.kind == "bag" then
+        under = entry.worn == 0 and L.helpBagEmpty or L.helpBagSmall:format(entry.worn)
     else
         under = (entry.kind == "gear" and L.helpEmpty or L.helpOld):format(L.equipmentSlots[entry.slot])
     end
@@ -223,9 +227,9 @@ function View:describe(entry)
     elseif materials.state == "all" then
         return name, under, { text = L.helpReady, ready = true }
     end
-    local text = L.helpCount:format(materials.count)
+    local text = Widgets.counted(L.helpMissing, materials.count)
     if materials.others > 0 then
-        text = text .. "  " .. L.helpOthers:format(materials.others)
+        text = text .. ", " .. Widgets.counted(L.helpOthers, materials.others)
     end
     return name, under, { text = text, item = materials.id }
 end
@@ -247,14 +251,14 @@ function View:act(entry)
     elseif entry.kind == "recipe" then
         self.go.recipe(entry)
     else
-        addon.GroupParts.propose(self.core, entry, self:message(entry))
+        addon.GroupParts.whisper(self.core, entry, self:message(entry), { kind = "help" })
     end
 end
 
 function View:drawGive(row, entry)
     row.entry = entry
     local member = entry.member
-    Theme.setText(row.name, display(member.name or member.target or L.none))
+    Theme.setText(row.name, Widgets.memberName(member))
     row.name:SetTextColor(unpack(Theme.classColor(member.classID)))
     Theme.setText(
         row.class,
@@ -266,7 +270,7 @@ function View:drawGive(row, entry)
             or ""
     )
     local what, under, needs = self:describe(entry)
-    Theme.setText(row.what.name, what)
+    row.title = what
     Theme.setText(row.what.under, under)
     row.what.item:SetShown(entry.item ~= nil)
     row.what.sign:SetShown(entry.item == nil)
@@ -291,10 +295,19 @@ end
 
 function View:drawReceive(row, entry)
     row.entry = entry
+    local capacity = entry.slot == "bags" and "capacity" or nil
     local function draw(part, id, link, under, delta, percent)
         Theme.setItemSlot(part.item, id, link)
         part.title, part.source = self:itemName(id), under or ""
-        Theme.setText(part.gain, addon.ComparisonPresentation.brief({ delta = delta, percent = percent }))
+        Theme.setText(
+            part.gain,
+            addon.ComparisonPresentation.brief({
+                delta = delta,
+                deltaRaw = delta,
+                percent = percent,
+                comparisonMetric = capacity,
+            })
+        )
     end
     Theme.setText(row.place, addon.EquipmentBoard.slotName(self.core, entry.slot))
     local alone, offer = entry.alone, entry.offer
@@ -367,7 +380,7 @@ function View:arrange()
     end
     put(self.giveTitle)
     top = top + 32
-    local who, needs, action = 150, 116, 96 + gap
+    local who, needs, action = 150, 166, 96 + gap
     local what = width - who - needs - action
     headings(self.heads, gives > 0, { 0, who, who + what }, top)
     top = top + (gives > 0 and headHeight or 0)
@@ -381,6 +394,7 @@ function View:arrange()
         row.class:SetWidth(who - gap)
         row.what:SetPoint("LEFT", who, 0)
         row.what:SetWidth(what - gap)
+        Theme.fitText(row.what.name, row.title, "body", what - gap - slot - 10)
         row.check:SetPoint("LEFT", who + what, 0)
         row.need:SetPoint("LEFT", who + what, 0)
         row.needs:SetPoint("LEFT", who + what + row.needsLeft, 0)
@@ -427,6 +441,16 @@ function View:alone()
             end
         end
     end
+    -- The bag of a quest to do now is not in that list.
+    local quest = addon.SpecialQuests.bag(self.core)
+    if quest and quest.special.slots - quest.worn >= (best.bags and best.bags.value or 0) then
+        best.bags = {
+            id = quest.special.item,
+            special = quest.special.key,
+            value = quest.special.slots - quest.worn,
+            place = L.upgradePilotSourceKinds.quest,
+        }
+    end
     return best
 end
 
@@ -451,7 +475,8 @@ function View:refresh()
         working and L.helpReading or learned and L.helpNobody or L.helpNoSkill,
         not learned and self.go.professions ~= nil
     )
-    local offers = Matches.receive(self.service.offers, self:alone())
+    local own = core.roster.members[core.character]
+    local offers = Matches.receive(self.service.offers, self:alone(), own and own.level)
     self.getCount = #offers
     for index, entry in ipairs(offers) do
         self:drawReceive(self:receiveRow(index), entry)

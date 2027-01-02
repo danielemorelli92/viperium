@@ -52,7 +52,10 @@ function View:contactParty(order)
     local member = other and self.core.roster.members[other]
     local chat = self.core.platform.api.ChatFrameUtil
     if member and chat then
-        self.core.platform:read(chat.SendTell, member.target)
+        local name = order.service and self.core.crafting:recipeName(order)
+            or addon.DeliveryReader.itemInfo(self.core.platform, order.item)
+        local kind = other == order.owner and "make" or "order"
+        addon.GameWindows.whisper(self.core.platform, member.target, nil, { kind = kind, item = name })
     end
 end
 
@@ -133,8 +136,7 @@ local function buildNextBox(self, body)
     nextBox:SetPoint("TOPLEFT", 0, -68)
     nextBox:SetPoint("TOPRIGHT", 0, -68)
     nextBox:SetHeight(54)
-    Theme.rectangle(nextBox, Theme.hex("#3A3018", 0.5)):SetAllPoints()
-    Theme.outline(nextBox, colors.gold)
+    Theme.roundBox(nextBox, Theme.hex("#3A3018", 0.5), colors.gold)
     self.nextBox = nextBox
     local nextCaption = ui.caption(nextBox, L.craftNextStep)
     nextCaption:SetTextColor(unpack(colors.goldTitle))
@@ -318,6 +320,8 @@ local function noteOf(self, order, now)
         return L.craftServiceHint
     end
 end
+
+View.noteOf = noteOf
 
 -- The next step, or the action chosen among the others.
 local function drawStep(self, order)

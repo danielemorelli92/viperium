@@ -6,6 +6,7 @@ files["Viperium"] = {
     globals = { "SlashCmdList", "ViperiumDB", "ViperiumExport", "ViperiumData", "SLASH_VIPERIUM1", "SLASH_VIPERIUM2", "ViperiumToggle" },
 }
 files["ViperiumDB"] = {
+    read_globals = { "GetLocale" },
     globals = { "ViperiumData" },
 }
 files["tests"] = {

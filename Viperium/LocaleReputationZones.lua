@@ -26,22 +26,18 @@ journey[2787] = {
     people = { "Ricette", "Consegna delle Mote", "Missioni dei dungeon", "Missioni di Blackfathom Deeps" },
     tips = {
         {
-            "warn",
             "Senza Attractor niente Mote",
             "Usa l'Elemental Attractor prima di entrare: l'effetto dura 2 ore e senza non cade nulla.",
         },
         {
-            "bag",
             "Quando fermarsi",
             "Se vuoi solo le ricette, fermati a Friendly. Oltre Honored nessuna fonte dà punti.",
         },
         {
-            "group",
             "Raccogliete insieme l'occhio",
             "In Razorfen Downs il Coldbringer's Eye resta a terra circa 30 secondi dopo che il primo lo prende.",
         },
         {
-            "note",
             "Altre missioni di classe",
             "{Paladini|Paladin} e Skyborne hanno missioni in più, che qui non sono elencate.",
         },
@@ -57,7 +53,7 @@ journey[576] = {
         },
         {
             "Verso Neutral",
-            "Fai le missioni di Nafien e Salfa e continua con i nemici. Metti da parte piume e perline: ti servono dopo.",
+            "Fai le missioni di Nafien e Salfa e continua con i nemici. Ad Azshara puoi già fare The Legashi Threat e consegnare le corna. Metti da parte piume e perline: ti servono dopo.",
         },
         {
             "Blackmaw Hold subito",
@@ -65,7 +61,7 @@ journey[576] = {
         },
         {
             "Azshara e furbolg",
-            "Completa la catena di Rageroar e consegna i Legashi Horn. I furbolg ostili contano fino a Revered.",
+            "Completa la catena di Rageroar e continua con le Legashi Horn. I furbolg ostili contano fino a Revered.",
         },
         {
             "Solo consegne",
@@ -103,17 +99,14 @@ journey[576] = {
     },
     tips = {
         {
-            "warn",
             "Mai colpire un Timbermaw",
             "Costa almeno 25 punti a uccisione, anche se ti difendi. Prima di Unfriendly attraversa il tunnel di corsa.",
         },
         {
-            "bag",
             "Tieni piume e perline",
             "Valgono lo stesso anche a Revered, quando i nemici non danno più nulla.",
         },
         {
-            "time",
             "Scegli le corna",
             "Da Revered a Exalted bastano 1.050 corna, contro 2.100 piume o perline.",
         },
@@ -162,18 +155,15 @@ journey[59] = {
     },
     tips = {
         {
-            "warn",
             "Le scaglie vogliono la missione",
             "Le Incendosaur Scale cadono solo con una consegna di Burninate nel diario. Ne bastano circa 230.",
         },
         {
-            "bag",
             "Porta un conciatore",
             "Gli Incendosaur si scuoiano: l'Heavy Leather serve per la stessa consegna.",
         },
-        { "note", "Nessun nemico dà punti", "Contano solo missioni e consegne." },
+        { "Nessun nemico dà punti", "Contano solo missioni e consegne." },
         {
-            "gold",
             "Consegna minerale, non lingotti",
             "La fusione dei Dark Iron non serve per la reputazione.",
         },
@@ -185,19 +175,19 @@ journey[529] = {
     phases = {
         {
             "Commission e Plaguelands",
-            "Prendi il {monile|Trinket} al Bulwark e tienilo addosso. I non morti all'aperto contano solo fino a Friendly.",
+            "Prendi il {monile|Trinket} al Bulwark e tienilo addosso. I non morti all'aperto contano fino a Honored.",
         },
         {
             "Scholomance e Stratholme",
-            "I nemici comuni dei due dungeon contano fino a Honored. Metti da parte le Scourgestone.",
+            "Qui nemici comuni e boss danno punti insieme: rendono più delle Plaguelands. Metti da parte le Scourgestone.",
         },
         {
-            "Consegna le Scourgestone",
-            "Ora usa quelle messe da parte. Tieni 10 Valor Token per il mantello di Revered.",
+            "Ancora nei dungeon",
+            "I nemici comuni contano fino a Revered: tieni ancora le Scourgestone. Per il mantello di Revered servono 10 Valor Token, uno a consegna.",
         },
         {
             "Boss e pietre",
-            "Continua con i boss dei due dungeon. A Exalted servono 25 token per il Chromatic Mantle.",
+            "Ora consegna le pietre messe da parte e continua con i boss dei due dungeon. A Exalted servono 25 token per il Chromatic Mantle.",
         },
     },
     sources = {
@@ -205,7 +195,7 @@ journey[529] = {
             "Non morti delle Plaguelands",
             "Nell'est delle Eastern Plaguelands cade circa una Minion's Scourgestone ogni 3 nemici.",
         },
-        { "Nemici di Scholomance e Stratholme", "5 punti l'uno, fino a Honored." },
+        { "Nemici di Scholomance e Stratholme", "5 punti l'uno, fino a Revered." },
         {
             "Un giro di Scholomance o Stratholme",
             "Solo i boss: 25 punti l'uno, 50 per Ras Frostwhisper e Baron Rivendare.",
@@ -227,22 +217,18 @@ journey[529] = {
     },
     tips = {
         {
-            "warn",
             "Senza {monile|Trinket} niente pietre",
             "Tieni la Commission, oppure il Seal o la Rune of the Dawn, che hanno anche statistiche.",
         },
         {
-            "bag",
             "Non consegnare subito le pietre",
-            "Prima di Honored bastano i nemici: le pietre valgono lo stesso anche dopo.",
+            "Prima di Revered bastano i nemici: le pietre valgono lo stesso anche dopo.",
         },
         {
-            "note",
             "Da piccolo a Tirisfal",
             "Al livello 10 The Argent Emissary apre sei missioni per l'{Orda|Horde}, 850 punti in tutto.",
         },
         {
-            "gold",
             "Tieni i token per i mantelli",
             "10 per la resistenza a Revered, 25 per il Chromatic Mantle a Exalted.",
         },
@@ -284,22 +270,18 @@ journey[2747] = {
     },
     tips = {
         {
-            "bag",
             "Le perline sono anche la moneta",
             "Ogni ricompensa si paga in perline. Non si comprano: si legano a te quando le raccogli.",
         },
         {
-            "map",
             "Il muschio è sugli alberi",
             "Il Moonveil Moss di Barkbound Blessings cresce sui tronchi, non a terra.",
         },
         {
-            "group",
             "Open Season paga bene",
             "Scortare la Barkskin Matriarch fuori dalla Deadwood Den vale 500 punti.",
         },
         {
-            "note",
             "Torna a ogni traguardo",
             "A Neutral e a Friendly gli anziani danno una missione nuova da 200 punti.",
         },
@@ -341,16 +323,14 @@ journey[609] = {
     },
     tips = {
         {
-            "warn",
             "Lascia perdere i Twilight Text",
             "La consegna ripetibile che si usava in Classic qui non è disponibile. Sulla prima, Secret Communication, le guide non concordano.",
         },
         {
-            "bag",
             "Due reputazioni insieme",
             "Ve'han's Fall e The Gods of the Summit danno gli stessi punti anche ai Guardians of Hyjal.",
         },
-        { "note", "I {druidi|Druid} partono avanti", "I {druidi|Druid} Tauren iniziano a 2.000 punti." },
+        { "I {druidi|Druid} partono avanti", "I {druidi|Druid} Tauren iniziano a 2.000 punti." },
     },
 }
 
@@ -380,22 +360,18 @@ journey[2765] = {
     },
     tips = {
         {
-            "bag",
             "Prima del raid",
             "Work Well Done dà un pezzo di livello 61 a scelta: conviene farla prima di entrare.",
         },
         {
-            "group",
             "Due missioni vogliono un gruppo",
             "Paying Back the Pact e Ve'han's Fall sono contro nemici élite.",
         },
         {
-            "map",
             "Jereman non c'è?",
             "Chiamalo con la statua del corvo sul ponte. Se la statua manca, cambia layer.",
         },
         {
-            "gold",
             "Le essenze per le ricette",
             "Vengono dal disincantare gli oggetti di Hyjal Summit e Barrow Deeps.",
         },
@@ -426,19 +402,17 @@ journey[2819] = {
         },
         {
             "Unsullied Owl Statuette",
-            "Cade dai nemici comuni e si porta a Thera Duskwhisper. Una guida la dà ripetibile, un'altra una volta sola.",
+            "Cade dai nemici comuni e si porta a Thera Duskwhisper: 1500 punti, una volta per personaggio.",
         },
     },
     people = { "Ricompense e primo anello", "Statuette e chiave" },
     tips = {
-        { "bag", "Tieni la statuetta", "Consegnala dopo Friendly: prima bastano i nemici comuni." },
+        { "Tieni la statuetta", "Consegnala dopo Friendly: prima bastano i nemici comuni." },
         {
-            "gold",
             "Metti da parte 200 monete d'oro",
             "È il costo dell'Intricate Filigree. Servono anche 2 Arcanite Bar e 1 Greater Eternal Essence.",
         },
         {
-            "note",
             "Un anello solo",
             "I sedici Initiate's Signet non si possono portare insieme: scegli la linea del tuo ruolo.",
         },
@@ -464,16 +438,14 @@ journey[2758] = {
     people = { "Prima missione, a Valanaar", "Il resto della catena", "Ricompense e orecchie" },
     tips = {
         {
-            "warn",
             "Fruga il corpo di Haalien",
             "La Ripped Missive apre due missioni da 500 punti: non lasciarla lì.",
         },
         {
-            "note",
             "Una delle due",
             "Unnerving Silence e A Sacrifice in Vain si escludono: basta prenderne una.",
         },
-        { "bag", "Il venditore si sblocca", "Vayn Moongaze vende solo dopo Mercy Falls on Deaf Ears." },
+        { "Il venditore si sblocca", "Vayn Moongaze vende solo dopo Mercy Falls on Deaf Ears." },
     },
 }
 
@@ -511,17 +483,14 @@ journey[92] = {
     },
     tips = {
         {
-            "warn",
             "Uno esclude l'altro",
             "Ogni punto con i Gelkis ne costa 5 con i Magram. Scegli in base alla tua professione prima di cominciare.",
         },
         {
-            "gold",
             "Gelkis o Magram?",
             "A Honored i Gelkis hanno le ricette per incantatori, conciatori e sarti. Le altre ricette arrivano a Exalted e costano 60 totem.",
         },
         {
-            "bag",
             "Conta i totem",
             "Una ricetta costa 15 totem a Honored e 60 a Exalted, oltre a quelli consegnati.",
         },
@@ -562,17 +531,14 @@ journey[93] = {
     },
     tips = {
         {
-            "warn",
             "Uno esclude l'altro",
             "Ogni punto con i Magram ne costa 5 con i Gelkis. Scegli in base alla tua professione prima di cominciare.",
         },
         {
-            "gold",
             "Magram o Gelkis?",
             "A Honored i Magram hanno le ricette per alchimisti, fabbri e ingegneri. Le altre ricette arrivano a Exalted e costano 60 totem.",
         },
         {
-            "bag",
             "Conta i totem",
             "Una ricetta costa 15 totem a Honored e 60 a Exalted, oltre a quelli consegnati.",
         },
@@ -606,17 +572,14 @@ journey[630] = {
     people = { "Tutte le missioni, a est di Un'Goro" },
     tips = {
         {
-            "time",
             "Tutto si ripete",
             "Le tre missioni si rifanno subito, senza attendere il giorno dopo.",
         },
         {
-            "group",
             "Vai in gruppo",
             "Uccisioni e nemici da colpire si dividono: a Terror Run un gruppo fa molto prima.",
         },
         {
-            "note",
             "Raptor Riding non serve",
             "Dal 17 dicembre 2026 tutta l'{Orda|Horde} può usare il Whistle of the Venomhide Ravasaur, dal livello 60.",
         },

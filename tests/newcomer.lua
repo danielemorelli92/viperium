@@ -146,9 +146,10 @@ test("a dungeon plan tells what is taken inside and what waits", function()
     for _, row in ipairs(plan.pickup) do
         assert(not addon.DungeonData.quests[row.id].within, row.id)
     end
-    -- A prequest done in another dungeon says which one.
-    plan = planOf("onyxiasLair", {}, { level = 60, class = 1, race = 2 })
-    equal(plan.groups[1].steps[1].dungeon, "lowerBlackrockSpire")
+    -- A prequest done in another dungeon says which one. A Hunter: Warriors have Quel'Serrar too.
+    plan = planOf("onyxiasLair", {}, { level = 60, class = 3, race = 2 })
+    equal(plan.groups[1].steps[1].id, 98325)
+    equal(plan.groups[1].steps[2].dungeon, "lowerBlackrockSpire")
     -- Below the level everything waits, and says for what.
     plan = planOf("ragefireChasm", {}, { level = 5, class = 11, race = 6 })
     equal(plan.total, 0)
@@ -165,6 +166,7 @@ test("a dungeon plan leaves out what the character can never take", function()
                 for _, step in ipairs(job.steps) do
                     local quest = addon.DungeonData.quests[step.id] or addon.DungeonData.steps[step.id]
                     assert(not quest.class or quest.class == class, step.id)
+                    assert(not quest.classes or addon.contains(quest.classes, class), step.id)
                     assert(not quest.profession, step.id)
                     first = first or step.now
                 end
@@ -189,28 +191,4 @@ test("a dungeon plan keeps the quests that only the client knows", function()
     equal(ids(plan.pickup), "3")
     equal(ids(plan.groups[1].steps), "4")
     equal(plan.total, 3)
-end)
-
-test("offered quests keep their number without counting as under way", function()
-    local details = addon.RewardExperience.details({
-        zones = {
-            {
-                kind = "zone",
-                goal = "level",
-                id = 1411,
-                name = "Durotar",
-                level = { 1, 12 },
-                examples = {
-                    { id = 837, name = "Encroachment", catalogued = true },
-                    { id = 788, name = "Cutting Teeth", offered = true },
-                    { id = 789, name = "Sting of the Scorpid" },
-                },
-            },
-        },
-    }, 1411)
-    local evidence = {}
-    for index, quest in ipairs(details) do
-        evidence[index] = quest.id .. quest.evidence
-    end
-    equal(table.concat(evidence, " "), "837catalogued 788suggested 789active")
 end)

@@ -59,7 +59,7 @@ function Prices:store()
         store = {}
         settings.auctionPrices[key] = store
     end
-    for _, field in ipairs({ "items", "vendors", "patterns", "recipes", "rewards" }) do
+    for _, field in ipairs({ "items", "vendors", "patterns", "recipes", "rewards", "absent" }) do
         if type(store[field]) ~= "table" then
             store[field] = {}
         end
@@ -159,7 +159,7 @@ end
 
 -- Sources -------------------------------------------------------------------
 
--- World of Tools (1.3.6 to 1.3.9) keeps its readings in its SavedVariables, by server,
+-- World of Tools (1.3.6 to 1.4.2) keeps its readings in its SavedVariables, by server,
 -- faction and game mode: p lowest unit price, a average of the cheapest
 -- units, n units on sale, t and at their times. There is no public function,
 -- so every value is checked and an unknown layout simply gives no price.
@@ -256,6 +256,11 @@ function Prices:heard(kind, id)
 end
 
 function Prices:vendor(id)
+    -- A merchant of a feast is gone with it, whatever price was seen.
+    local sale = addon.WorldEvents.sale(self.platform, id)
+    if sale and not sale.finish then
+        return nil
+    end
     local store = self:store()
     local price = store and store.vendors[id]
     if isPrice(price) then
@@ -396,6 +401,15 @@ function Prices:money(copper)
     return parts[1] and table.concat(parts, " ") or L.priceCopper:format(0)
 end
 
+--- How long ago a price was read, in words.
+function Prices.when(age)
+    local L, days = addon.L, math.floor(age / DAY)
+    return days == 0 and L.priceToday
+        or days == 1 and L.priceYesterday
+        or days > 21 and L.priceOld
+        or L.priceDays:format(days)
+end
+
 -- What the missing materials cost, with where and when the prices were read
 -- (list of Facts). Empty when nothing is missing.
 function Prices:costFacts(cost)
@@ -411,12 +425,7 @@ function Prices:costFacts(cost)
                 names[#names + 1] = L.priceSources[source]
             end
         end
-        local days = math.floor(cost.age / DAY)
-        local when = days == 0 and L.priceToday
-            or days == 1 and L.priceYesterday
-            or days > 21 and L.priceOld
-            or L.priceDays:format(days)
-        facts[2] = { L.priceFacts.read, when, detail = table.concat(names, ", ") }
+        facts[2] = { L.priceFacts.read, Prices.when(cost.age), detail = table.concat(names, ", ") }
     end
     if not cost.known then
         facts[#facts + 1] = L.pricePartial:format(cost.unpriced)

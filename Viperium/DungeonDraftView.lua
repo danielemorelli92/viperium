@@ -1,6 +1,6 @@
 local _, addon = ...
 local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
-local Model, Reader, Parts = addon.SignalModel, addon.SignalReader, addon.GroupParts
+local Reader, Parts = addon.SignalReader, addon.GroupParts
 local Draft = {}
 Draft.__index = Draft
 addon.DungeonDraftView = Draft
@@ -42,6 +42,13 @@ local function rowRange(activity)
     return L.signalDungeonNoRangeShort
 end
 
+--- The height that shows every dungeon of the list, at least the two rows of a
+--- short window.
+function Draft:fullHeight()
+    local rows = math.max(listRows, #(self.activities or {}))
+    return Draft.height + (rows - listRows) * rowHeight + 2
+end
+
 function Draft.new(view, form)
     local pane = CreateFrame("Frame", nil, form)
     pane:SetAllPoints()
@@ -62,8 +69,7 @@ function Draft:buildCatalogue()
     local shell = CreateFrame("Frame", nil, self.pane)
     shell:SetPoint("TOPLEFT", 0, -28)
     shell:SetPoint("BOTTOMRIGHT", 0, optionsHeight)
-    Theme.rectangle(shell, colors.content):SetAllPoints()
-    Theme.outline(shell, colors.panelEdge)
+    Theme.roundBox(shell, colors.content, colors.panelEdge)
     self.empty = label(shell, "", 10, -14, colors.muted)
     self.empty:SetPoint("TOPRIGHT", -10, -14)
 
@@ -92,15 +98,10 @@ end
 --- Chooses a dungeon for the draft: the journal quests of that dungeon and
 --- the goals that make sense for this character come already selected.
 function Draft.select(view, activity)
-    local input, level = view.input, view.service:level()
-    input.activity = activity.id
-    input.quests, input.questNames = Reader.dungeonQuests(view.core.platform, activity)
-    local at = view.core.platform:serverTime()
-    local needs = at and view.service.needs:dungeon(activity, at)
-    input.xp = Model.level(level) and level < 60 and level >= activity.low and level <= activity.high
-    input.loot = needs ~= nil and #needs.items > 0
-    if not input.xp and not input.loot and #input.quests == 0 then
-        input.loot = true
+    local input = view.input
+    local chosen = view.service:dungeonInput(activity, view.core.platform:serverTime())
+    for _, field in ipairs({ "activity", "quests", "questNames", "xp", "loot" }) do
+        input[field] = chosen[field]
     end
     view.message = nil
 end
@@ -119,8 +120,7 @@ function Draft:row()
     control.band:SetPoint("TOPLEFT", 0, 0)
     control.band:SetPoint("BOTTOMRIGHT", 0, 1)
     local top = control.band.top
-    control.shade = Theme.rectangle(top, colors.selected, "BACKGROUND")
-    control.shade:SetAllPoints()
+    control.shade = Theme.roundGround(top, colors.selected, nil, "BACKGROUND")
     control.shade:SetAlpha(0.55)
     control.label = label(top, "", 14, -7, colors.text)
     control.label:SetPoint("TOPRIGHT", -124, -7)
@@ -131,8 +131,7 @@ function Draft:row()
     control.range = Theme.text(top, "meta", colors.railText)
     control.range:SetPoint("TOPRIGHT", -10, -9)
     control.range:SetWordWrap(false)
-    control.hover = Theme.rectangle(top, colors.hover, "ARTWORK")
-    control.hover:SetAllPoints()
+    control.hover = Theme.roundGround(top, colors.hover, nil, "ARTWORK")
     control.hover:Hide()
     control:SetScript("OnEnter", function()
         control.hover:Show()
@@ -146,10 +145,9 @@ function Draft:row()
             return L.wish.seekers, addon.WishParts.seekerLines(self.view.core, control.seekers)
         end
     end)
-    control.edges = Theme.outline(top, colors.goldTitle)
+    control.edges = Theme.roundLine(top, colors.goldTitle)
     local mark = Theme.rectangle(top, colors.goldTitle, "ARTWORK")
-    mark:SetPoint("TOPLEFT")
-    mark:SetPoint("BOTTOMLEFT")
+    Theme.sideMark(mark, top)
     mark:SetWidth(4)
     control.mark = mark
     return control
@@ -236,7 +234,7 @@ function Draft:drawRows()
             local needs = at and view.service.needs:dungeon(activity, at)
             local wishes = view.core.wishes
             control.seekers = key and wishes and wishes:seekersIn(key) or {}
-            local seeking = #control.seekers > 0 and addon.WishParts.seeking(control.seekers) or nil
+            local seeking = #control.seekers > 0 and addon.WishParts.seeking(#control.seekers) or nil
             local line = needs and Parts.needsLine(needs) or ""
             Theme.setText(
                 control.needs,

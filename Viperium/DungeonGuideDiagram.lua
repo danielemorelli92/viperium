@@ -3,17 +3,16 @@ local L, Theme = addon.L, addon.Theme
 local colors = Theme.colors
 -- Drawings of the guides, seen from above: where to stand in an encounter
 -- (the scenes below, one per plan, or one of its own) and the maps of a way
--- through. Shapes and glyphs are white in GuideTokens.tga, the grounds grey
--- in GuideFloor.tga; both take their color here.
-local Diagram = {}
+-- through. Shapes and glyphs are white in GuideTokens.tga and take their color
+-- here. An encounter stands on a painted floor, a map on its painting. Under a plan
+-- without one GuideFloor.tga gives the relief, black and more or less see-through:
+-- it lies over the ground and the roads, which bring the color.
+local Diagram = { questColor = Theme.hex("#6CC4F0") }
 Diagram.__index = Diagram
 addon.DungeonGuideDiagram = Diagram
 
 local texture = "Interface\\AddOns\\Viperium\\GuideTokens.tga"
 local floorTexture = "Interface\\AddOns\\Viperium\\GuideFloor.tga"
--- Painted maps, 1024 pixels wide (scripts/generate_dungeon_maps.py).
-local pictures = { blackmaw = "Interface\\AddOns\\Viperium\\MapBlackmaw.tga" }
-local pictureSize = 1024
 local glyphs = {
     tank = 0,
     heal = 1,
@@ -72,16 +71,28 @@ local tints = {
     lake = Theme.hex("#235062"),
     slime = Theme.hex("#46622A"),
 }
--- A floor plan: the border of its roads, their ground, the room of the group.
-local border, road, lit = Theme.hex("#A9B8A6"), Theme.hex("#3D4C44"), Theme.hex("#2C6148")
--- Grounds: half of the texture (0 flagstones, 1 rock) and tint.
+-- A floor plan: the edge of its roads, then their floor along the walls and in the
+-- middle, also for the room of the group.
+local border = Theme.hex("#A9B8A6")
+local road = { side = Theme.hex("#33413A"), middle = Theme.hex("#46574E") }
+local lit = { side = Theme.hex("#23503B"), middle = Theme.hex("#2F6B4F") }
+-- Water over the stones of a floor, darker than the water of the signs.
+local floors = setmetatable({ water = Theme.hex("#2E6E84") }, { __index = tints })
+-- The light that the relief takes away on average (LIGHT in generate_guide_floor.py).
+local relief = 0.33
+-- The client's maps are light paper: a little darker, for the signs and the names.
+local chartShade = 0.8
+-- Grounds: half of the relief (0 flagstones, 1 rock) and tint under a plan, and the
+-- painted floor of an encounter.
 local grounds = {
-    stone = { 0, 0.33, 0.40, 0.36 },
-    temple = { 0, 0.32, 0.40, 0.30 },
-    water = { 0, 0.20, 0.36, 0.40 },
-    cave = { 1, 0.36, 0.33, 0.29 },
-    lava = { 1, 0.48, 0.27, 0.21 },
+    stone = { 0, 0.33, 0.40, 0.36, "FloorStone" },
+    temple = { 0, 0.32, 0.40, 0.30, "FloorTemple" },
+    water = { 0, 0.20, 0.36, 0.40, "FloorWater" },
+    cave = { 1, 0.36, 0.33, 0.29, "FloorCave" },
+    lava = { 1, 0.48, 0.27, 0.21, "FloorLava" },
 }
+-- The width of a painted floor for its height.
+local floorAspect = 1.5
 local tokens = {
     tank = { "tank", Theme.roleColors.TANK },
     healer = { "heal", Theme.roleColors.HEALER },
@@ -128,8 +139,12 @@ end
 -- `plan` is a floor plan below the shapes (DungeonPlans in GuideContents.lua),
 -- with the room to light in `room`. `number` replaces the glyph, `color` its ring. The kind "spell" shows the
 -- icon of the spell in `spell`.
--- `picture` = { name, left, top, width, height } is a painted map in place of the
--- ground, in pixels of its texture.
+-- `picture` = { name, left, right, top, bottom } is a painted map in place of the
+-- ground and of the plan: its texture and the part to show, as shares of its sides
+-- (GuideMapPictures.lua in ViperiumDB). `chart` = { left, right, top, bottom, map = uiMapID }
+-- is the part of the client's own map in the same place (GuideCharts.lua), or of the
+-- rooms of its minimap (GuideRooms.lua), and comes first. Under the dots of a way both have the `road`.
+-- `ways` is the road with the quests of the player (DungeonMapWays.of).
 local front = { "cone", 0.295, 0.5, 200, 130, danger, true }
 local party = { { "healer", 0.8, 0.28 }, { "ranged", 0.8, 0.72 } }
 local function scene(shapeList, tokenList, boss)
@@ -232,7 +247,6 @@ local vocabulary = {
     token = tokens,
     tint = tints,
     ground = grounds,
-    picture = pictures,
 }
 
 --- Whether a drawing may use a name; for the checks of the guide data.
@@ -241,9 +255,11 @@ function Diagram.known(kind, name)
 end
 
 local canvasWidth, canvasHeight = 530, 190
+Diagram.canvas = { canvasWidth, canvasHeight }
 -- The dots of a way: the space between them, how far they go in a second, and the
 -- seconds between two moves.
 local trailGap, trailSpeed, trailStep = 24, 26, 1 / 30
+local arrowSize, pointer = 17, "Interface\\AddOns\\Viperium\\Pointer.tga"
 
 local function newToken(parent, size)
     local token = CreateFrame("Frame", nil, parent)
@@ -295,13 +311,20 @@ function Diagram.new(parent)
     if window.SetClipsChildren then
         window:SetClipsChildren(true)
     end
+    local ground = sheet(window, 1)
+    local stones = ground:CreateTexture(nil, "OVERLAY")
+    stones:SetTexture(floorTexture)
+    stones:SetAllPoints(pane)
     return setmetatable({
         pane = pane,
         window = window,
-        ground = sheet(window, 1),
+        ground = ground,
         middle = sheet(pane, 2),
         top = sheet(pane, 3),
         floor = floor,
+        relief = stones,
+        charts = {},
+        rooms = {},
         shapes = {},
         pools = {},
         lines = {},
@@ -332,12 +355,72 @@ function Diagram:layTrail()
             self.left + leg.x + leg.dx * part,
             -(leg.y + leg.dy * part)
         )
+        if dot.leg ~= leg then
+            dot.leg = leg
+            dot:SetRotation(leg.turn)
+        end
         dot:SetAlpha(math.max(0, math.min(1, at / trail.gap * 2, (trail.length - at) / trail.gap * 2)))
         at = at + trail.gap
     end
 end
 
--- The way to go: a line of dots that flow towards its end. It moves only while the
+local corners = { { "TOPRIGHT", 1, 0 }, { "TOPLEFT", 0, 0 }, { "BOTTOMRIGHT", 1, 1 }, { "BOTTOMLEFT", 0, 1 } }
+
+--- The corner of a map with nothing in it, the top right one first and never `other`:
+--- { point, x, y }. `way` is x, y, x, y...
+function Diagram.corner(way, tokenList, other)
+    local function taken(corner, x, y)
+        return math.abs(x - corner[2]) < 0.27 and math.abs(y - corner[3]) < 0.2
+    end
+    local spare
+    for _, corner in ipairs(corners) do
+        local free = corner ~= other
+        spare = spare or free and corner
+        for _, token in ipairs(tokenList) do
+            free = free and not taken(corner, token[2], token[3])
+        end
+        for index = 1, #way - 3, 2 do
+            local x1, y1, x2, y2 = unpack(way, index, index + 3)
+            for step = 0, 10 do
+                free = free and not taken(corner, x1 + (x2 - x1) * step / 10, y1 + (y2 - y1) * step / 10)
+            end
+        end
+        if free then
+            return corner
+        end
+    end
+    return spare
+end
+
+-- "N" under an arrow: every map has the north at the top, as the minimap.
+function Diagram:drawNorth(corner)
+    local sign = self.north
+    if not sign then
+        if not corner then
+            return
+        end
+        sign = CreateFrame("Frame", nil, self.top)
+        sign:SetSize(20, 30)
+        sign.plate = sign:CreateTexture(nil, "BACKGROUND")
+        sign.plate:SetColorTexture(0.03, 0.05, 0.04, 0.72)
+        sign.plate:SetAllPoints()
+        sign.arrow = Diagram.arrow(sign, 12)
+        for _, part in ipairs(sign.arrow) do
+            part:SetPoint("CENTER", sign, "TOP", 0, -8)
+        end
+        sign.text = Theme.text(sign, "label", colors.goldBright)
+        sign.text:SetPoint("BOTTOM", 0, 2)
+        Theme.setText(sign.text, L.dungeonMap.north)
+        self.north = sign
+    end
+    sign:SetShown(corner ~= nil)
+    if corner then
+        sign:ClearAllPoints()
+        sign:SetPoint(corner[1], self.pane, corner[1], corner[2] == 1 and -4 or 4, corner[3] == 1 and 4 or -4)
+    end
+end
+
+-- The way to go: a line of arrows that flow towards its end. It moves only while the
 -- drawing is on screen, a few times a second, and moves the same textures.
 function Diagram:drawTrail(row)
     local path, color = row and row.path or {}, row and row.color
@@ -347,7 +430,8 @@ function Diagram:drawTrail(row)
         local dx, dy = path[index + 2] * self.width - x, path[index + 3] * self.height - y
         local own = math.sqrt(dx * dx + dy * dy)
         length = length + own
-        legs[#legs + 1] = { x = x, y = y, dx = dx, dy = dy, length = own, till = length }
+        legs[#legs + 1] =
+            { x = x, y = y, dx = dx, dy = dy, length = own, till = length, turn = math.atan2(-dx, -dy) }
     end
     local count = length > 0 and math.ceil(length / gap) or 0
     for index = 1, count do
@@ -356,8 +440,10 @@ function Diagram:drawTrail(row)
             dot = self.middle:CreateTexture(nil, "OVERLAY")
             self.dots[index] = dot
         end
-        dot:SetColorTexture(color[1], color[2], color[3], 1)
-        dot:SetSize(11 * self.scale, 11 * self.scale)
+        dot:SetTexture(pointer)
+        dot:SetVertexColor(color[1], color[2], color[3], 1)
+        dot:SetSize(arrowSize * self.scale, arrowSize * self.scale)
+        dot.leg = nil
         dot:ClearAllPoints()
         dot:Show()
     end
@@ -383,8 +469,136 @@ function Diagram:drawTrail(row)
     end)
 end
 
--- A piece of road between two points of the drawing.
-function Diagram:line(x1, y1, x2, y2, width, color, sublevel)
+--- A small arrow over a darker one that makes it readable on any floor.
+function Diagram.arrow(parent, size)
+    local arrow = {}
+    for index, color in ipairs({ tints.dark, colors.goldBright }) do
+        local part = parent:CreateTexture(nil, "OVERLAY", nil, index - 1)
+        part:SetTexture(pointer)
+        part:SetVertexColor(unpack(color))
+        arrow[index] = part
+    end
+    function arrow.resize(_, wanted)
+        arrow[1]:SetSize(wanted + 5, wanted + 5)
+        arrow[2]:SetSize(wanted, wanted)
+    end
+    function arrow.show(_, shown)
+        arrow[1]:SetShown(shown)
+        arrow[2]:SetShown(shown)
+    end
+    arrow:resize(size)
+    return arrow
+end
+
+-- The road of a guide (DungeonMapWays): arrows that stand still, gold for the way and
+-- blue for the detours of a quest.
+function Diagram:drawRoad(ways)
+    local dots = ways and ways.dots or {}
+    self.road = self.road or {}
+    for index, place in ipairs(dots) do
+        local arrow = self.road[index] or Diagram.arrow(self.middle, 14)
+        self.road[index] = arrow
+        arrow:resize(14 * self.scale)
+        arrow[2]:SetVertexColor(unpack(place.detour and Diagram.questColor or colors.goldBright))
+        for _, part in ipairs(arrow) do
+            self:place(part, place.x, place.y)
+            part:SetRotation(place.turn)
+        end
+        arrow:show(true)
+    end
+    for index = #dots + 1, #self.road do
+        self.road[index]:show(false)
+    end
+end
+
+--- The sign of a quest in a ring of its color: what to take, to hand in or to do.
+function Diagram.questSign(parent, size)
+    local sign = CreateFrame("Frame", nil, parent)
+    sign:SetSize(size, size)
+    sign.ring = Theme.disc(sign, size, Diagram.questColor, "BORDER", 0)
+    sign.ring:SetPoint("CENTER")
+    Theme.disc(sign, size - 4, Theme.hex("#0E1713"), "BORDER", 1):SetPoint("CENTER")
+    sign.target = Theme.disc(sign, size * 0.4, Diagram.questColor, "ARTWORK")
+    sign.target:SetPoint("CENTER")
+    sign.text = Theme.text(sign, "body", Diagram.questColor)
+    sign.text:SetPoint("CENTER")
+    return sign
+end
+
+local letters = { take = "!", hand = "?" }
+
+function Diagram.setQuestSign(sign, kind)
+    Theme.setText(sign.text, letters[kind] or "")
+    sign.target:SetShown(letters[kind] == nil)
+end
+
+local function newNumber(parent, size)
+    local badge = CreateFrame("Frame", nil, parent)
+    badge:SetSize(size, size)
+    Theme.disc(badge, size, colors.goldTitle, "BORDER", 0):SetPoint("CENTER")
+    Theme.disc(badge, size - 4, Theme.hex("#0E1713"), "BORDER", 1):SetPoint("CENTER")
+    badge.text = Theme.text(badge, "body", colors.goldTitle)
+    badge.text:SetPoint("CENTER")
+    return badge
+end
+
+local function newQuest(parent, size)
+    local sign = Diagram.questSign(parent, size)
+    sign:EnableMouse(true)
+    Theme.hint(sign, function(control)
+        return control.title, control.lines
+    end)
+    return sign
+end
+
+-- The order of the stops on the left of their tokens, the quests on the right.
+function Diagram:drawSigns(ways, tokenList)
+    local function corner(badge, x, y, side, up)
+        badge:SetFrameLevel((self.top:GetFrameLevel() or 1) + 6)
+        side = side * self.scale / self.width
+        -- On the other side of a token at the edge.
+        side = (x + side > 0.99 or x + side < 0.01) and -side or side
+        self:place(badge, x + side, y - up * self.scale / self.height)
+    end
+    for _, token in ipairs(tokenList) do
+        local number = ways.numbers[token.task or token[1]]
+        if number then
+            local badge = self:take("number", 22, newNumber)
+            Theme.setText(badge.text, tostring(number))
+            Theme.setText(badge.label, "")
+            corner(badge, token[2], token[3], -25, 3)
+        end
+    end
+    for _, place in ipairs(ways.signs) do
+        local badge = self:take("quest", 22, newQuest)
+        Diagram.setQuestSign(badge, place.kind)
+        Theme.setText(badge.label, place.name or "")
+        badge.title, badge.lines = L.dungeonMap.quests, {}
+        for index, quest in ipairs(place.quests) do
+            badge.lines[index] = quest.title .. ": " .. quest.about
+        end
+        if place.name then
+            badge:SetFrameLevel((self.top:GetFrameLevel() or 1) + 6)
+            self:place(badge, place.x, place.y)
+        else
+            corner(badge, place.x, place.y, 21, 16)
+        end
+    end
+end
+
+-- A color under the relief, as much lighter as the relief darkens it.
+function Diagram:under(color)
+    local light = 1 / (1 - relief * self.opacity)
+    return {
+        math.min(1, color[1] * light),
+        math.min(1, color[2] * light),
+        math.min(1, color[3] * light),
+        1,
+    }
+end
+
+-- A piece of road between two points of the drawing, `drop` lower for its shadow.
+function Diagram:line(x1, y1, x2, y2, width, color, sublevel, drop)
     self.lineCount = self.lineCount + 1
     local line = self.lines[self.lineCount]
     if not line then
@@ -394,12 +608,12 @@ function Diagram:line(x1, y1, x2, y2, width, color, sublevel)
     line:SetDrawLayer("ARTWORK", sublevel)
     line:SetColorTexture(unpack(color))
     line:SetThickness(width)
-    line:SetStartPoint("TOPLEFT", self.ground, self.left + x1 * self.width, -y1 * self.height)
-    line:SetEndPoint("TOPLEFT", self.ground, self.left + x2 * self.width, -y2 * self.height)
+    line:SetStartPoint("TOPLEFT", self.ground, self.left + x1 * self.width, -y1 * self.height - drop)
+    line:SetEndPoint("TOPLEFT", self.ground, self.left + x2 * self.width, -y2 * self.height - drop)
     line:Show()
 end
 
-function Diagram:round(x, y, width, color, sublevel)
+function Diagram:round(x, y, width, color, sublevel, drop)
     self.discCount = self.discCount + 1
     local disc = self.discs[self.discCount]
     if not disc then
@@ -410,17 +624,18 @@ function Diagram:round(x, y, width, color, sublevel)
     disc:SetVertexColor(unpack(color))
     disc:SetSize(width, width)
     disc:ClearAllPoints()
-    disc:SetPoint("CENTER", self.ground, "TOPLEFT", self.left + x * self.width, -y * self.height)
+    disc:SetPoint("CENTER", self.ground, "TOPLEFT", self.left + x * self.width, -y * self.height - drop)
     disc:Show()
 end
 
-function Diagram:stroke(points, width, color, sublevel, wider)
+function Diagram:stroke(points, width, color, sublevel, wider, drop)
+    drop = drop or 0
     if #points == 2 then
-        return self:round(points[1], points[2], width + wider, color, sublevel)
+        return self:round(points[1], points[2], width + wider, color, sublevel, drop)
     end
     for index = 1, #points - 3, 2 do
         local x1, y1, x2, y2 = unpack(points, index, index + 3)
-        -- The border also closes the two ends.
+        -- The border also closes the two ends; the middle of a floor stays off them.
         local dx, dy = (x2 - x1) * self.width, (y2 - y1) * self.height
         local length = math.max(1, math.sqrt(dx * dx + dy * dy))
         local first = index == 1 and wider / 2 / length or 0
@@ -432,48 +647,135 @@ function Diagram:stroke(points, width, color, sublevel, wider)
             y2 + (y2 - y1) * last,
             width + wider,
             color,
-            sublevel
+            sublevel,
+            drop
         )
         if index > 1 then
-            self:round(x1, y1, width + wider, color, sublevel)
+            self:round(x1, y1, width + wider, color, sublevel, drop)
         end
     end
 end
 
-function Diagram:drawGround(drawing)
-    local floor, picture = self.floor, drawing.picture
-    if picture then
-        local _, left, top, width, height = unpack(picture)
-        floor:SetTexture(pictures[picture[1]])
-        -- Half a pixel in: the next map does not bleed over the edge.
-        floor:SetTexCoord(
-            (left + 0.5) / pictureSize,
-            (left + width - 0.5) / pictureSize,
-            (top + 0.5) / pictureSize,
-            (top + height - 0.5) / pictureSize
-        )
-        floor:SetVertexColor(1, 1, 1, self.opacity)
-        return
-    end
-    local ground = grounds[drawing.ground or "stone"]
-    -- Darker around the roads of a plan.
-    local shade = drawing.plan and 0.45 or 1
-    floor:SetTexture(floorTexture)
-    floor:SetTexCoord(0, 1, ground[1] / 2 + 0.002, ground[1] / 2 + 0.498)
-    floor:SetVertexColor(ground[2] * shade, ground[3] * shade, ground[4] * shade, self.opacity)
+function Diagram:paintGround(name, left, right, top, bottom)
+    self.floor:SetTexture(addon.Art.painting(name), nil, nil, "TRILINEAR")
+    self.floor:SetTexCoord(left, right, top, bottom)
+    self.floor:SetVertexColor(1, 1, 1, self.opacity)
+    self.relief:Hide()
 end
 
--- All the borders first, then the grounds: a junction stays open.
-function Diagram:drawPlan(plan, room)
+--- What a drawing shows in place of its ground and of its plan: the client's own map
+--- of the floor, where the client has it, or a painted map.
+function Diagram.picture(platform, drawing)
+    local chart = drawing.chart
+    return chart and addon.MapArt.chart(platform, chart) and chart or drawing.picture
+end
+
+-- The client's own map of the floor, or the rooms of its minimap; false without them.
+function Diagram:drawChart(platform, chart)
+    local MapArt, floor = addon.MapArt, self.floor
+    local left, right, top, bottom = unpack(chart)
+    local beyond = self.left / self.width * (right - left)
+    local width = self.width + 2 * self.left
+    left, right = left - beyond, right + beyond
+    self.relief:Hide()
+    floor:SetTexture(nil)
+    floor:SetColorTexture(0.03, 0.045, 0.04, self.opacity)
+    local art = MapArt.chart(platform, chart)
+    local drawn
+    if chart.rooms then
+        MapArt.clear(self.charts)
+        drawn = MapArt.drawRooms(
+            self.ground,
+            self.rooms,
+            art,
+            left,
+            right,
+            top,
+            bottom,
+            width,
+            self.height,
+            self.opacity
+        )
+    else
+        MapArt.clear(self.rooms)
+        drawn = MapArt.drawPart(
+            self.pane,
+            self.charts,
+            art,
+            left,
+            right,
+            top,
+            bottom,
+            width,
+            self.height,
+            chartShade,
+            self.opacity
+        )
+    end
+    if not drawn then
+        MapArt.lose(platform, chart)
+    end
+    return drawn
+end
+
+function Diagram:drawGround(drawing, picture)
+    local floor = self.floor
+    addon.MapArt.clear(self.charts)
+    addon.MapArt.clear(self.rooms)
+    if picture then
+        local name, left, right, top, bottom = unpack(picture)
+        -- At the sides of a drawing narrower than its pane the painting goes on.
+        local beyond = self.left / self.width * (right - left)
+        return self:paintGround(name, left - beyond, right + beyond, top, bottom)
+    end
+    local ground = grounds[drawing.ground or "stone"]
+    if not drawing.plan then
+        -- As much of the floor as keeps its stones in shape and of one size.
+        local aspect, part = (self.width + 2 * self.left) / self.height, math.min(1, self.scale)
+        return self:paintGround(
+            ground[5],
+            0,
+            part * math.min(1, aspect / floorAspect),
+            0,
+            part * math.min(1, floorAspect / aspect)
+        )
+    end
+    -- Dark around the roads of a plan.
+    local shade = 0.42
+    floor:SetTexture(nil)
+    floor:SetTexCoord(0, 1, 0, 1)
+    floor:SetVertexColor(1, 1, 1, 1)
+    floor:SetColorTexture(ground[2] * shade, ground[3] * shade, ground[4] * shade, self.opacity)
+    -- A half of the texture is twice as wide as tall: as much of it as keeps the stones
+    -- in shape and of one size, on a small map too.
+    local aspect, part = self.width / self.height, math.min(1, self.scale)
+    local wide, tall = part * math.min(1, aspect / 2), part * math.min(1, 2 / aspect)
+    local top = ground[1] / 2 + 0.002
+    self.relief:SetTexCoord(0, wide, top, top + 0.496 * tall)
+    self.relief:SetAlpha(self.opacity)
+    self.relief:Show()
+end
+
+-- All the shadows first, then the edges, the floors and their middles: a junction stays
+-- open. On a ground that lets the game through there is nothing to cast a shadow on.
+function Diagram:drawPlan(plan, room, ground)
     self.lineCount, self.discCount = 0, 0
+    local scale, edge = self.scale, self:under(border)
+    local plain = { side = self:under(road.side), middle = self:under(road.middle) }
+    local here = { side = self:under(lit.side), middle = self:under(lit.middle) }
+    local shadow = self.opacity > 0.5 and { ground[2] * 0.13, ground[3] * 0.13, ground[4] * 0.13, 1 }
     for _, stroke in ipairs(plan or {}) do
-        local width = stroke.width * self.scale
+        local points, width = stroke.points, stroke.width * scale
         if stroke.tint then
-            self:stroke(stroke.points, width, tints[stroke.tint], stroke.over and 3 or 0, 0)
+            self:stroke(points, width, self:under(floors[stroke.tint]), stroke.over and 4 or -2, 0)
         else
-            self:stroke(stroke.points, width, border, 1, 3)
-            local here = room ~= nil and stroke.room == room
-            self:stroke(stroke.points, width, here and lit or road, 2, 0)
+            local floor = room ~= nil and stroke.room == room and here or plain
+            if shadow then
+                self:stroke(points, width, shadow, -1, 13 * scale, 4 * scale)
+            end
+            self:stroke(points, width, edge, 1, 3)
+            self:stroke(points, width, floor.side, 2, 0)
+            self:stroke(points, width, floor.middle, 3, -math.min(width * 0.45, 9 * scale))
         end
     end
     for index = self.lineCount + 1, #self.lines do
@@ -496,6 +798,7 @@ function Diagram:take(kind, size, create)
         token = create(self.top, size)
         token.label = Theme.text(token, "label", colors.text)
         token.label:SetPoint("TOP", token, "BOTTOM", 0, -1)
+        token.label:SetJustifyH("CENTER")
         -- Behind the name on a painted map, to read it over any color.
         token.plate = token:CreateTexture(nil, "BACKGROUND")
         token.plate:SetColorTexture(0.03, 0.05, 0.04, 0.72)
@@ -510,6 +813,73 @@ end
 function Diagram:place(region, x, y)
     region:ClearAllPoints()
     region:SetPoint("CENTER", self.pane, "TOPLEFT", self.left + x * self.width, -y * self.height)
+    region.spot, region.goal = { x * self.width, y * self.height }, nil
+end
+
+local function cross(a, b)
+    return a[1] < b[2] and b[1] < a[2] and a[3] < b[4] and b[3] < a[4]
+end
+
+-- Two names over one another, over the token of another or beyond the edge cannot be read:
+-- a name goes below its token or above it, within the map, where it covers least. Where only
+-- another name is, it goes away; the token to reach always keeps its own. Only on a map: where
+-- to stand in a fight is drawn with its names in place.
+function Diagram:partLabels(map)
+    local list, discs, taken = {}, {}, {}
+    for key, pool in pairs(self.pools) do
+        for index = 1, self.used[key] or 0 do
+            local token = pool[index]
+            token.label:ClearAllPoints()
+            token.label:SetPoint("TOP", token, "BOTTOM", 0, -1)
+            if map and token.spot then
+                local x, y, half = token.spot[1], token.spot[2], (token:GetHeight() or 0) / 2
+                discs[token] = { x - half, x + half, y - half, y + half }
+                if (token.label:GetText() or "") ~= "" then
+                    list[#list + 1] = token
+                end
+            end
+        end
+    end
+    table.sort(list, function(a, b)
+        if a.goal ~= b.goal then
+            return a.goal == true
+        end
+        return a.spot[2] == b.spot[2] and a.spot[1] < b.spot[1] or a.spot[2] < b.spot[2]
+    end)
+    for _, token in ipairs(list) do
+        local x, disc = token.spot[1], discs[token]
+        -- The dark plate behind the words is wider than them by 4 on each side.
+        local half, high = (token.label:GetStringWidth() or 0) / 2 + 4, token.label:GetStringHeight() or 0
+        local shift = math.max(0, half - x) - math.max(0, x + half - self.width)
+        local function covers(box, others)
+            for other, row in pairs(others) do
+                if other ~= token and cross(box, row) then
+                    return true
+                end
+            end
+            return false
+        end
+        local best, box, above
+        for side, top in ipairs({ disc[4] + 1, disc[3] - 1 - high }) do
+            local place = { x + shift - half, x + shift + half, top, top + high }
+            local cost = (covers(place, taken) and 4 or 0) + (covers(place, discs) and 1 or 0)
+            cost = cost + ((top < 0 or top + high > self.height) and 2 or 0)
+            if not best or cost < best then
+                best, box, above = cost, place, side == 2
+            end
+        end
+        if best >= 4 and not token.goal then
+            Theme.setText(token.label, "")
+        else
+            taken[token] = box
+            token.label:ClearAllPoints()
+            if above then
+                token.label:SetPoint("BOTTOM", token, "TOP", shift, 1)
+            else
+                token.label:SetPoint("TOP", token, "BOTTOM", shift, -1)
+            end
+        end
+    end
 end
 
 function Diagram:drawShape(index, row)
@@ -547,7 +917,8 @@ function Diagram:drawBoss(platform, group, x, y, size, title, choose)
 end
 
 --- Draws a scene on a width; returns its height. `group` is the encounter in
---- the middle, `resolve(id)` finds the others, `choose(group)` opens one.
+--- the middle (or, with `walk`, a map of Seguimi: its bosses get their name and its
+--- numbers, which speak of the window, are left out), `resolve(id)` finds the others, `choose(group)` opens one.
 function Diagram:set(platform, drawing, width, group, resolve, choose)
     self.scale = math.min(1.35, width / canvasWidth)
     self.width = canvasWidth * self.scale
@@ -555,8 +926,18 @@ function Diagram:set(platform, drawing, width, group, resolve, choose)
     self.left = (width - self.width) / 2
     self.used = {}
     self.pane:SetSize(width, self.height)
-    self:drawGround(drawing)
-    self:drawPlan(drawing.plan, drawing.room)
+    local picture = Diagram.picture(platform, drawing)
+    if picture and picture.map and not self:drawChart(platform, picture) then
+        picture = nil
+    end
+    if not (picture and picture.map) then
+        self:drawGround(drawing, picture)
+    end
+    local plan = drawing.plan
+    if picture then
+        plan = drawing.road
+    end
+    self:drawPlan(plan, drawing.room, grounds[drawing.ground or "stone"])
     for index, row in ipairs(drawing.shapes) do
         self:drawShape(index, row)
     end
@@ -564,26 +945,29 @@ function Diagram:set(platform, drawing, width, group, resolve, choose)
         self.shapes[index]:Hide()
     end
     self:drawTrail(drawing.trail)
+    local ways = drawing.ways
+    self:drawRoad(ways)
     -- A small window has smaller tokens and only the labels of its own.
     local small, tiny = self.scale < 0.8, self.scale < 0.5
     local named = {}
     for _, row in ipairs(drawing.tokens) do
         local kind = row[1]
         if type(kind) == "number" then
-            self:drawBoss(
-                platform,
-                resolve(kind),
-                row[2],
-                row[3],
-                tiny and 28 or small and 32 or 44,
-                row.text,
-                choose
-            ):SetAlpha(drawing.focus and not drawing.focus[kind] and 0.4 or 1)
+            local text = row.text
+                or drawing.walk
+                    and addon.Widgets.display(addon.DungeonCatalogue.sourceName(resolve(kind)))
+            local size = tiny and 28 or small and 32 or 44
+            local boss = self:drawBoss(platform, resolve(kind), row[2], row[3], size, text, choose)
+            boss:SetAlpha(drawing.focus and not drawing.focus[kind] and 0.4 or 1)
+            boss.goal = drawing.goals and drawing.goals[kind] or nil
         else
             local look = tokens[kind] or { kind, tints[row.color] or colors.gold }
             local token = self:take("token", tiny and 23 or small and 26 or 36, newToken)
             token.ring:SetVertexColor(unpack(tints[row.color] or look[2]))
-            token.glyph:SetShown(row.number == nil)
+            -- With the order of the stops on the map, its own number goes in the name.
+            local number = not drawing.walk and row.number or nil
+            local own = ways and next(ways.numbers) and number
+            token.glyph:SetShown(own or number == nil)
             if kind == "spell" then
                 token.glyph:SetTexture((select(2, addon.ClassGuide.spell(platform, row.spell))))
                 token.glyph:SetTexCoord(0.08, 0.92, 0.08, 0.92)
@@ -591,24 +975,43 @@ function Diagram:set(platform, drawing, width, group, resolve, choose)
             else
                 Diagram.glyph(token.glyph, look[1], colors.text)
             end
-            Theme.setText(token.number, row.number and tostring(row.number) or "")
+            Theme.setText(token.number, not own and number and tostring(number) or "")
             token.mark:SetShown(row[4] ~= nil)
             if row[4] then
                 Diagram.glyph(token.mark, row[4], colors.goldTitle)
             end
             local text = row.text or not named[kind] and L.dungeonGuideTokens[kind] or ""
+            if own then
+                text = text .. " " .. own
+            elseif ways and ways.doors[text] then
+                text = text .. "\n" .. L.dungeonMap.locked
+            end
             Theme.setText(token.label, text)
             named[kind] = true
             self:place(token, row[2], row[3])
+            token.goal = drawing.goals and drawing.goals[row.task or kind] or nil
         end
     end
+    local north = drawing.north
+    if drawing.area then
+        local way = {}
+        for _, dot in ipairs(ways and ways.dots or {}) do
+            way[#way + 1], way[#way + 2] = dot.x, dot.y
+        end
+        north = Diagram.corner(way, drawing.tokens)
+    end
+    self:drawNorth(north)
     if drawing.boss then
         self:drawBoss(platform, group, drawing.boss, drawing.bossY or 0.5, tiny and 40 or small and 44 or 62)
             :SetAlpha(1)
     end
+    if ways then
+        self:drawSigns(ways, drawing.tokens)
+    end
+    self:partLabels(drawing.area ~= nil or drawing.goals ~= nil)
     for key, pool in pairs(self.pools) do
         for _, token in ipairs(pool) do
-            token.plate:SetShown(drawing.picture ~= nil and (token.label:GetText() or "") ~= "")
+            token.plate:SetShown(picture ~= nil and (token.label:GetText() or "") ~= "")
         end
         for index = (self.used[key] or 0) + 1, #pool do
             pool[index]:Hide()

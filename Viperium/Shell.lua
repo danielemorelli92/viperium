@@ -18,6 +18,7 @@ addon.Shell = Shell
 -- { text, open, menu } where menu() lists the places on the same step.
 Shell.groups = {
     { key = "home", label = "overview", emblem = true, pages = { "overview" } },
+    { key = "bis", section = "improve", icon = "tournaments", guild = true, pages = { "bisRoad" } },
     { key = "equipment", section = "improve", icon = "members", guild = true, pages = { "upgrades" } },
     {
         key = "class",
@@ -33,13 +34,6 @@ Shell.groups = {
         guild = true,
         pages = { "rewardRecipeMaterials", "recipeExchange" },
     },
-    {
-        key = "reputations",
-        section = "improve",
-        icon = "administration",
-        guild = true,
-        pages = { "reputations" },
-    },
     { key = "quests", section = "explore", icon = "quest", guild = true, pages = { "rewardExperience" } },
     {
         key = "dungeons",
@@ -54,6 +48,13 @@ Shell.groups = {
             local key = addon.DungeonLootModel.current(ui.core.platform)
             return key and "activities", key and { dungeonKey = key }
         end,
+    },
+    {
+        key = "reputations",
+        section = "explore",
+        icon = "administration",
+        guild = true,
+        pages = { "reputations" },
     },
     {
         key = "discoveries",
@@ -100,6 +101,7 @@ Shell.groups = {
         pages = {
             "options",
             "notificationSettings",
+            "sounds",
             "diagnostics",
             "publicCopies",
             "administration",
@@ -131,6 +133,11 @@ function UI:hasPage(page) -- luacheck: ignore 212
     return pageGroups[page] ~= nil
 end
 
+--- The entry of the menu that holds a page ("page" or "page#screen").
+function Shell.groupOf(key)
+    return pageGroups[(split(key))]
+end
+
 function Shell.caption(group)
     return group.label and L[group.label] or L.navigationNames[group.key]
 end
@@ -143,7 +150,7 @@ end
 function UI:openTab(key)
     local page, screen = split(key)
     self:navigate(page)
-    local view = self.page == page and self[page]
+    local view = self.page == page and self:viewOf(page)
     if view and view.openShellTab and self.activeView == view then
         view:openShellTab(screen)
     end
@@ -170,14 +177,23 @@ end
 
 --- The key of the tab on screen.
 function UI:currentTab()
-    local view = self[self.page]
+    local view = self:viewOf(self.page)
     local screen = view and view.shellTab and view:shellTab()
     return screen and self.page .. "#" .. screen or self.page
 end
 
---- Opens an entry of the menu: the place where the player is, the page open
---- there the last time, or its first one.
+--- Opens an entry of the menu: the page its number belongs to, the place where
+--- the player is, the page open there the last time, or its first one. With a
+--- number, who is already in the entry stays where they are.
 function UI:openGroup(group)
+    for _, page in ipairs(group.pages) do
+        if self.tabs[page].available and ((self.pageCounts or {})[page] or 0) > 0 then
+            if pageGroups[self.page] ~= group then
+                self:openTab(page)
+            end
+            return
+        end
+    end
     if group.start and self.core:ready() then
         local page, target = group.start(self)
         if page then
@@ -203,6 +219,7 @@ end
 
 --- While the loading board covers the page the menu has nothing to open.
 function UI:showMenu(shown)
+    shown = shown and not self.stage
     if self.rail:IsShown() ~= shown then
         self.rail:SetShown(shown)
         self:hideFlyout()
@@ -224,7 +241,8 @@ local function pageVisible(ui, page, group, memberAccess, adminVisible)
         -- Nothing to earn at the last level; a link to a quest still opens it.
         local platform = ui.core.platform
         local level = platform:read(platform.api.UnitLevel, "player")
-        local linked = ui.rewardExperience and ui.rewardExperience.questLink
+        local view = ui:viewOf("rewardExperience")
+        local linked = view and view.questLink
         if addon.isInteger(level, 60, 65535) and not linked then
             return false
         end
@@ -252,6 +270,13 @@ function UI:menuCounts(memberAccess)
     local values = {}
     if core.crafting and addon.pageAvailable("crafting") then
         values.crafting = core.crafting:availableCount()
+    end
+    if core.raidRoster:decides(nil, true) then
+        local asking = 0
+        for _, entry in ipairs(core.raidRoster:list()) do
+            asking = asking + #(core.raidRoster:proposals(entry.roster))
+        end
+        values.goals = asking
     end
     local events = 0
     for _, row in ipairs(core.calendar and core.calendar:list(at, at + 86400) or {}) do

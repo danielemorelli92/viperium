@@ -176,6 +176,29 @@ local supplies = {
     [4470] = 38, -- Simple Wood
     [11291] = 4500, -- Star Wood
     [6217] = 124, -- Copper Rod
+    -- From the merchants of food, reagents and the trades, seen on Forever by
+    -- ForeverDB 0.97.1 (REFERENCES.md, "Merchants").
+    [1179] = 25, -- Ice Cold Milk
+    [1205] = 100, -- Melon Juice
+    [1645] = 400, -- Moonberry Juice
+    [1708] = 200, -- Sweet Nectar
+    [8766] = 800, -- Morning Glory Dew
+    [2594] = 1500, -- Flagon of Dwarven Honeymead
+    [2596] = 120, -- Skin of Dwarven Stout
+    [2723] = 50, -- Bottle of Dalaran Noir
+    [4536] = 5, -- Shiny Red Apple
+    [4605] = 25, -- Red-speckled Mushroom
+    [3030] = 2, -- Razor Arrow
+    [6530] = 100, -- Nightcrawlers
+    [10284] = 200, -- Simple Flour
+    [10647] = 2000, -- Engineer's Ink
+    [10648] = 500, -- Blank Parchment
+    [16583] = 10000, -- Demonic Figurine
+    [17034] = 200, -- Maple Seed
+    [17035] = 400, -- Stranglethorn Seed
+    [18567] = 150000, -- Elemental Flux
+    [247786] = 10, -- Mote of Magic
+    [272941] = 200000, -- Thick Logs
 }
 
 -- Rank training of a crafting profession, by the cap it unlocks.

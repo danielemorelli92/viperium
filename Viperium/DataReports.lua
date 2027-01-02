@@ -2,8 +2,8 @@ local _, addon = ...
 local Records = addon.RecordWire
 
 -- Differences between the published data and the game that only the client of
--- the member who meets them can see: the place of a quest, the loot of a boss
--- and the reputation a quest gives (DataWatch). The addon
+-- the member who meets them can see: the place of a quest, the loot of a boss,
+-- the reputation a quest gives (DataWatch) and what a merchant lacks. The addon
 -- finds them by itself and nobody writes anything. They wait on that client
 -- until the administrator is online, go to that character alone and are kept
 -- there until it takes them out. What FieldData shares with the whole guild
@@ -49,11 +49,17 @@ Reports.pace, Reports.settle, Reports.spread, Reports.wanted = 5, 30, 300, 4
 --   start, finish  who gives a quest and who takes it back
 --   loot           an item of a boss that the data gives to another or to none
 --   gain           the reputation a quest gave
+--   stock          a supply that a merchant of the data does not sell
+--   blocked        something of the addon that the client refused
+--                  (GameWindows.lua): `subject` is the build of the client,
+--                  `amount` how often and `npc` the state, see `blocked` below
 local kinds = {
     start = { subject = "quest", place = true },
     finish = { subject = "quest", place = true },
     loot = { subject = "item" },
     gain = { subject = "quest", amount = 100000 },
+    stock = { subject = "item" },
+    blocked = { subject = "build", amount = 100000, text = 160 },
 }
 
 --- { id, at, mark, version, kind, subject, map, x, y, npc, amount, text }: the
@@ -81,7 +87,7 @@ local function valid(row, at)
         and addon.isInteger(row.y, 0, limit)
         and addon.isInteger(row.amount, 0, spec.amount or 0)
         and addon.isInteger(row.npc, 1, 100000000)
-        and addon.Profile.validText(row.text, Reports.maximumText)
+        and addon.Profile.validText(row.text, spec.text or Reports.maximumText)
         and not row.text:find("|", 1, true)
 end
 
@@ -260,6 +266,30 @@ function Reports:file(row)
     return true
 end
 
+--- One refusal of the client, from GameWindows.lua. The text has no name of a
+--- player: event, function, page, what was done before and the marked values.
+--- `npc` is 1, 2 more with the gamepad interface and 4 more in combat.
+function Reports:blocked(row)
+    local build = tonumber(self.core.build and self.core.build.build)
+    local text = table.concat({ row.event, row.method, row.page, row.after }, " ")
+    if row.marks ~= "" then
+        text = text .. " " .. row.marks
+    end
+    if row.events and row.events ~= "" then
+        text = text .. " " .. row.events
+    end
+    if row.from and row.from ~= "" then
+        text = text .. " " .. row.from
+    end
+    return self:file({
+        kind = "blocked",
+        subject = "build:" .. (build or 1),
+        npc = 1 + (row.gamepad and 2 or 0) + (row.combat and 4 or 0),
+        amount = row.count,
+        text = text:sub(1, kinds.blocked.text),
+    })
+end
+
 --- QUEST_DETAIL ("start") and QUEST_COMPLETE ("finish"): whoever gives or
 --- takes back a quest stands somewhere else than published.
 function Reports:quest(role)
@@ -291,6 +321,15 @@ function Reports:quest(role)
     })
 end
 
+--- A merchant (creature ID) whose window lacks a supply that the data gives it.
+function Reports:stock(npc, item)
+    local platform = self.core.platform
+    local name = platform:read(platform.api.UnitName, "npc")
+    if addon.Profile.validText(name, Reports.maximumText) then
+        self:file({ kind = "stock", subject = "item:" .. item, npc = npc, text = Records.clean(name) })
+    end
+end
+
 --- The published places of a quest, by "start" or "finish": one for each
 --- character who gives it or takes it back.
 function Reports.published(id, role)
@@ -318,12 +357,19 @@ end
 
 --- The published value a report disagrees with, as text; "none" without one.
 function Reports.mark(row)
+    -- Each refusal is one report for each version: a later one that still has
+    -- it is news.
+    if row.kind == "blocked" then
+        return row.version .. " " .. row.text
+    end
     local id = tonumber(row.subject:match("%d+"))
     if row.kind == "loot" then
         local creatures = addon.DataWatch.droppedBy(id)
         return creatures[1] and table.concat(creatures, ",") or "none"
     elseif row.kind == "gain" then
         return tostring(addon.DataWatch.gains(id)[row.npc].gain)
+    elseif row.kind == "stock" then
+        return "sold"
     end
     local places = {}
     for index, place in ipairs(Reports.published(id, row.kind)) do
@@ -334,12 +380,17 @@ end
 
 --- Whether the data of this version agrees with a report.
 function Reports.corrected(platform, row)
+    if row.kind == "blocked" then
+        return false
+    end
     local id = tonumber(row.subject:match("%d+"))
     if row.kind == "loot" then
         return addon.DataWatch.drops({ row.npc }, id) ~= false
     elseif row.kind == "gain" then
         local quest = (addon.DataWatch.gains(id) or {})[row.npc]
         return not quest or addon.DataWatch.agrees(quest.gain, row.amount)
+    elseif row.kind == "stock" then
+        return not addon.contains(addon.RewardRecipeMaterials.merchantStock(row.npc), id)
     end
     return Reports.matches(platform, id, row.kind, row)
 end

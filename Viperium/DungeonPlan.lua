@@ -91,6 +91,7 @@ function Reading:possible(id)
     if
         (quest.faction and who.faction and quest.faction ~= who.faction)
         or (quest.class and who.class and quest.class ~= who.class)
+        or (quest.classes and who.class and not contains(quest.classes, who.class))
         or (quest.races and who.race and not contains(quest.races, who.race))
         or (quest.maximum and who.level > quest.maximum)
         or (quest.profession and who.professions and not who.professions[quest.profession])
@@ -191,6 +192,8 @@ function Reading:entry(id)
         start = { map = quest.map, npc = quest.npc },
         minimum = quest.minimum > self.who.level and quest.minimum or nil,
     }
+    local needs = not stage and addon.QuestNeeds.read(self.platform, id) or {}
+    entry.needs = needs[1] and needs or nil
     if stage == "ready" then
         local finish = places.finish(id)
         entry.map, entry.npc = finish and finish.map, finish and finish.npc
@@ -494,6 +497,7 @@ function Plan.takeable(platform, key, who)
                 and quest.minimum <= who.level
                 and not reading:stage(id)
                 and reading:open(id)
+                and addon.QuestNeeds.met(platform, id)
             then
                 list[#list + 1] = id
             end

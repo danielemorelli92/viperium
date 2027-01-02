@@ -1,6 +1,6 @@
 local _, addon = ...
 -- The page (mockup board Amministrazione): the administrator banner, then
--- Permessi per grado, Versioni and Scaglie. Edits go through the same
+-- Permessi per grado, Versioni, Raid and Scaglie. Edits go through the same
 -- policy calls as the commands. The panels sit side by side when there is
 -- room and stack in a scrolling column otherwise.
 local L, Theme = addon.L, addon.Theme
@@ -59,7 +59,8 @@ function AdminView:content(authority)
             and table.concat(effective.ranks, ",") ~= table.concat(automatic, ",")
         self.label = changed and L.defaultRanks or nil
     end
-    return {}, self.label
+    -- With the joystick it is a row of the page (PadAdmin.lua).
+    return {}, not self.covered and self.label or nil
 end
 
 local function editable()
@@ -108,8 +109,7 @@ function AdminView:buildBanner(pane)
     banner:SetPoint("TOPLEFT")
     banner:SetPoint("TOPRIGHT")
     banner:SetHeight(48)
-    Theme.rectangle(banner, Theme.hex("#1C2E38", 0.6)):SetAllPoints()
-    Theme.outline(banner, colors.info)
+    Theme.roundBox(banner, Theme.hex("#1C2E38", 0.6), colors.info)
     local chip = Theme.chip(banner, "sky", L.adminRole)
     chip:SetPoint("LEFT", 14, 0)
     self.bannerText = Theme.text(banner, "body", colors.text)
@@ -122,7 +122,7 @@ end
 -- The menu with the guild ranks that `role` can have.
 function AdminView:buildRankMenu(row, role)
     local core = self.core
-    local menu = CreateFrame("DropdownButton", nil, row, "WowStyle1DropdownTemplate")
+    local menu = addon.ChoiceList.dropdown(row)
     menu:SetSize(140, 26)
     menu:SetDefaultText(L.none)
     menu:SetSelectionText(function()
@@ -248,6 +248,23 @@ function AdminView:buildVersions(content)
     self.debugList:SetSpacing(4)
 end
 
+-- Raid: what the members can reserve.
+function AdminView:buildRaids(content)
+    local raids = Theme.panel(content, L.adminRaid)
+    self.raids = raids
+    local line = field(raids.body, L.adminAllLoot)
+    line.value:Hide()
+    self.allLoot = Theme.toggle(line, function(on)
+        self:report(self.core.discord:setAllLoot(on))
+    end)
+    self.allLoot:SetPoint("RIGHT")
+    self.raidHelp = Theme.text(raids.body, "meta", colors.muted)
+    self.raidHelp:SetPoint("TOPLEFT", line, "BOTTOMLEFT", 0, -6)
+    self.raidHelp:SetPoint("RIGHT")
+    self.raidHelp:SetWordWrap(true)
+    self.raidHelp:SetSpacing(3)
+end
+
 -- Scaglie: how they are won and the latest prizes.
 function AdminView:buildScaglie(content)
     local scaglie = Theme.panel(content, L.adminScaglie)
@@ -295,6 +312,7 @@ function AdminView:attach(frame, heading, redraw)
     self.scroll, self.canvas = scroll, content
     self:buildPermissions(content)
     self:buildVersions(content)
+    self:buildRaids(content)
     self:buildScaglie(content)
     return self
 end
@@ -345,26 +363,31 @@ end
 
 function AdminView:layout(width, visible)
     local gap = sizes.gap
+    local raids = self.raidsHeight or 120
     local tableHeight = sizes.panelHeader + sizes.tableHeader + 6 * sizes.row + 6
-    local sideHeight = math.max(self.versionsHeight or 200, self.scaglieHeight or 200)
+    local sideHeight = math.max((self.versionsHeight or 200) + gap + raids, self.scaglieHeight or 200)
     local wide = width >= 820
     local medium = not wide and width >= 520
     local height
     self.permissions:ClearAllPoints()
     self.versions:ClearAllPoints()
+    self.raids:ClearAllPoints()
     self.scaglie:ClearAllPoints()
     if wide then
-        -- The table, and the two short panels one above the other.
+        -- The table, and the short panels one above the other.
         local side = math.floor((width - gap) * 0.36)
         local main = width - side - gap
         local versions = self.versionsHeight or 200
-        height = math.max(tableHeight, versions + gap + (self.scaglieHeight or 200), visible)
+        local above = versions + raids + 2 * gap
+        height = math.max(tableHeight, above + (self.scaglieHeight or 200), visible)
         self.permissions:SetPoint("TOPLEFT")
         self.permissions:SetSize(main, height)
         self.versions:SetPoint("TOPLEFT", main + gap, 0)
         self.versions:SetSize(side, versions)
-        self.scaglie:SetPoint("TOPLEFT", main + gap, -versions - gap)
-        self.scaglie:SetSize(side, height - versions - gap)
+        self.raids:SetPoint("TOPLEFT", main + gap, -versions - gap)
+        self.raids:SetSize(side, raids)
+        self.scaglie:SetPoint("TOPLEFT", main + gap, -above)
+        self.scaglie:SetSize(side, height - above)
         self:layoutTable(main)
     else
         self.permissions:SetPoint("TOPLEFT")
@@ -375,7 +398,9 @@ function AdminView:layout(width, visible)
             local side = math.floor((width - gap) / 2)
             local below = math.max(sideHeight, visible - top)
             self.versions:SetPoint("TOPLEFT", 0, -top)
-            self.versions:SetSize(side, below)
+            self.versions:SetSize(side, below - raids - gap)
+            self.raids:SetPoint("TOPLEFT", 0, -top - below + raids)
+            self.raids:SetSize(side, raids)
             self.scaglie:SetPoint("TOPLEFT", side + gap, -top)
             self.scaglie:SetSize(width - side - gap, below)
             height = top + below
@@ -383,6 +408,9 @@ function AdminView:layout(width, visible)
             self.versions:SetPoint("TOPLEFT", 0, -top)
             self.versions:SetSize(width, self.versionsHeight or 200)
             top = top + (self.versionsHeight or 200) + gap
+            self.raids:SetPoint("TOPLEFT", 0, -top)
+            self.raids:SetSize(width, raids)
+            top = top + raids + gap
             self.scaglie:SetPoint("TOPLEFT", 0, -top)
             self.scaglie:SetSize(width, self.scaglieHeight or 200)
             height = top + (self.scaglieHeight or 200)
@@ -496,12 +524,20 @@ function AdminView:refreshVersions()
     self.versionsHeight = panelFrame + height + 8
 end
 
+function AdminView:refreshRaids()
+    local all = self.core.discord:allLoot()
+    self.allLoot:SetChecked(all)
+    self.allLoot:SetEnabled(self.authority ~= nil)
+    Theme.setText(self.raidHelp, L.adminAllLootHelp[all])
+    self.raidsHeight = panelFrame + 22 + 6 + (self.raidHelp:GetStringHeight() or 28) + 8
+end
+
 function AdminView:refreshScaglie()
     local roster, awards = self.core.roster, {}
     for index, award in ipairs(self:latestAwards()) do
         local member = roster and roster.members[award.guid]
         awards[index] = L.adminScaglieAward:format(
-            display(member and (member.target or member.name) or L.none),
+            addon.Widgets.memberName(member),
             display(award.title or ""),
             (award.amount > 0 and "+" or "") .. addon.ScaglieUI.signed(award.amount)
         )
@@ -517,6 +553,7 @@ function AdminView:refresh()
     self.authority = self.core.policy:manage()
     self:refreshPermissions()
     self:refreshVersions()
+    self:refreshRaids()
     self:refreshScaglie()
     local width = math.floor(self.scroll:GetWidth() or 0)
     local visible = math.floor(self.scroll:GetHeight() or 0)

@@ -94,6 +94,8 @@ local expected = {
     battleground = "toast",
     dungeon = "toast",
     recipeWanted = "toast",
+    craftReady = "toast",
+    specializationNew = "toast",
     raceNew = "toast",
     scaglie = "toast",
     order = "popup",
@@ -120,6 +122,16 @@ local function run(id)
             end
             stage.ui.gatheringTaken = true
         end
+        local whisper = runtime.WhisperWindow.frame
+        if whisper and whisper:IsShown() then
+            seen.whisper = true
+            whisper:Hide()
+        end
+        local lesson = runtime.GamepadLesson.shown
+        if lesson and lesson.shade:IsShown() then
+            seen.lesson = true
+            lesson.shade:Hide()
+        end
         local link = stage.ui.linkWindow
         if link and link.frame:IsShown() then
             seen.link = true
@@ -135,8 +147,18 @@ local function run(id)
         if stage.ui.groupAlert and stage.ui.groupAlert:shown() then
             seen.alert = true
             -- Every answer of the card stays on this client.
-            stage.ui.groupAlert.card.second:Click()
-            stage.ui.groupAlert.card.primary:Click()
+            local alert = stage.ui.groupAlert
+            seen.busy = seen.busy or alert.card.kicker:GetText() == runtime.L.groupAlertBusy
+            alert.card.second:Click()
+            if alert:offering() then
+                alert.card.join:Click()
+            else
+                alert.card.primary:Click()
+            end
+        end
+        if stage.ui.groupQuick and stage.ui.groupQuick:shown() then
+            seen.quick = true
+            stage.ui.groupQuick.card.go:Click()
         end
         for name, frame in pairs({
             race = stage.ui.raceHud and stage.ui.raceHud.card,
@@ -152,12 +174,39 @@ local function run(id)
                 and stage.ui.recruitHud.lineWindow
                 and stage.ui.recruitHud.lineWindow.frame,
             entrance = stage.ui.entrance.card and stage.ui.entrance.card.frame,
+            elsewhere = stage.ui.raidElsewhere.card,
+            tour = stage.ui.tourCard.frame,
             share = stage.ui.dungeonShare.card and stage.ui.dungeonShare.card.frame,
             wish = stage.ui.wishCard and stage.ui.wishCard.toast,
             wishFull = stage.ui.wishCard and stage.ui.wishCard.chooser,
             window = stage.window,
+            lootList = stage.ui.lootDesk.list.frame,
+            lootRoll = stage.ui.lootDesk.roll.frame,
+            lootStrip = stage.ui.lootDesk.roll.strip,
+            masterLoot = stage.ui.lootDesk.strip,
+            wheel = runtime.GamepadWheel.frame,
         }) do
             seen[name] = seen[name] or frame:IsShown()
+        end
+        if id:find("^loot") then
+            -- Everything a member can press while the loot is given.
+            local desk = stage.ui.lootDesk
+            for _, key in ipairs({ "N", "main" }) do
+                local button = desk.roll.parts and desk.roll.parts[key]
+                if button and button:IsVisible() then
+                    button:Click()
+                end
+            end
+            for _, row in ipairs(desk.list.rows or {}) do
+                if row.button:IsVisible() then
+                    row.button:Click()
+                    break
+                end
+            end
+            local names = desk.picker.frame and desk.picker.frame:IsShown() and desk.picker.names
+            if names then
+                names[1]:Click()
+            end
         end
         for _, message in ipairs(client.errors) do
             error(id .. ": " .. message)
@@ -193,25 +242,40 @@ end
 local wanted = {
     pointer = { "pointer" },
     entrance = { "entrance" },
+    raidElsewhere = { "elsewhere" },
     dungeonShare = { "share" },
+    questTour = { "tour" },
     dungeonWalk = { "walk" },
     dungeonWalkLong = { "walk" },
     dungeonNeeded = { "alert" },
     dungeon = { "alert" },
     battleground = { "alert" },
     questHelp = { "alert" },
+    groupBusy = { "alert", "busy" },
+    groupQuick = { "quick" },
     groupSearch = { "alert", "search" },
     outsideSearch = { "search" },
     gathering = { "gathering" },
     wishSaved = { "wish" },
     wishFull = { "wishFull" },
     guildLink = { "link" },
+    whisperLine = { "whisper" },
+    whisperAnswer = { "whisper" },
+    wheel = { "wheel" },
+    gamepadLesson = { "lesson" },
     recruitInvite = { "recruitCard" },
     recruitBox = { "recruitLine" },
     recruitTurn = { "recruit" },
     recruitAnswer = { "recruit", "recruitCard" },
+    recruitWelcome = { "recruit", "recruitCard" },
     recruitHelper = { "recruit", "recruitCard" },
     recruitLast = { "recruit", "recruitCard" },
+    lootReserved = { "lootList", "lootRoll" },
+    lootFree = { "lootList", "lootRoll" },
+    lootWatched = { "lootList", "lootStrip" },
+    lootMaster = { "lootList", "lootRoll" },
+    lootRecord = { "lootList" },
+    masterLootOff = { "masterLoot" },
     race = { "race", "overtaking", "toast" },
     raceLate = { "race" },
     suspended = { "suspended" },
@@ -270,13 +334,13 @@ assert(collection.actions[1][1] == runtime.L.experienceTrack)
 openReward("compass")
 assert(not collection.actions and #collection:shellPath() == 2)
 openReward("sleepingBag")
-assert(collection.actions[2][1] == runtime.L.activityOpenMap)
+assert(collection.actions[2][1] == runtime.L.questLeadMap.ready)
 assert(
     collection.facts:GetText():find("37,4 · 50,7", 1, true)
         or collection.facts:GetText():find("37.4", 1, true)
 )
 openReward("stopwatch")
-assert(collection.current.map ~= nil and collection.actions[2][1] == runtime.L.activityOpenMap)
+assert(collection.current.map ~= nil and collection.actions[2][1] == runtime.L.questLeadMap.active)
 openReward("disguise")
 assert(collection.status:GetText() == runtime.L.specialPiecesHeld:format(1, 6))
 local parts = collection.steps.rows
@@ -312,6 +376,74 @@ do
     stage:openPage("overview")
     home:refresh(true)
     assert(lines() == 2, "the raid has its answer")
+    assert(saved() == kept)
+    stage:finish(true)
+end
+
+-- A new character: the first steps on top, then the zone of its level, whatever
+-- it follows; from level 56 the road to the best pieces.
+do
+    list:start("homeFirst")
+    local stage, L, kept = list.rehearsal, runtime.L, saved()
+    local home, sandbox = stage.window.views.overview, stage.core
+    local function rows(of)
+        local titles = {}
+        for _, row in ipairs(of) do
+            titles[#titles + 1] = row:IsShown() and row.entry.id or nil
+        end
+        return table.concat(titles, " ")
+    end
+    assert(rows(home.stepRows) == "bank professions mailbox auction guides discord", rows(home.stepRows))
+    assert(rows(home.dataRows) == "" and home.stepHead:IsShown() and not home.dataHead:IsShown())
+    assert(not (home.followNone and home.followNone:IsShown()), "the guides are asked for once")
+    assert(home.followHead.title:GetText() == L.homeNow and home.lead:IsShown())
+    assert(home.lead.data.page == "rewardExperience" and home.lead.data.target.id == 1442)
+    assert(home.lead.data.text == "Livelli 15–27 · circa 15 missioni adatte", home.lead.data.text)
+    for _, card in ipairs(home.discovered) do
+        assert(not card:IsShown() or card.data.target ~= home.lead.data.target, "the zone is there once")
+    end
+    home.stepRows[6].go:Click()
+    assert(rows(home.stepRows) == "bank professions mailbox auction guides")
+    home.stepRows[5].go:Click()
+    assert(home.settings ~= nil, "the choice of the guides")
+    local dungeon = runtime.Guides.id("dungeon", "maraudon")
+    home.guides:follow(dungeon, true)
+    home:refresh(true)
+    assert(rows(home.stepRows) == "bank professions mailbox auction")
+    assert(home.followHead.title:GetText() == L.homeFollowing)
+    local card = {
+        kind = "bis",
+        title = "x",
+        page = "bisRoad",
+        count = runtime.WishParts.progress({ done = 12, total = 17 }),
+    }
+    assert(card.count == "12 pezzi su 17")
+    assert(runtime.WishParts.progress({ done = 1, total = 17 }) == "1 pezzo su 17")
+    runtime.BisRoad.of(sandbox).card = function()
+        return card
+    end
+    for _, followed in ipairs({ true, false }) do
+        home.guides:follow(dungeon, followed)
+        for _, level in ipairs({ 10, 24, 50, 55, 56, 60 }) do
+            sandbox.groups.level = function()
+                return level
+            end
+            home:refresh(true)
+            assert(home.lead.data.page == (level < 56 and "rewardExperience" or "bisRoad"), level)
+            assert(home.followHead.title:GetText() == (followed and L.homeFollowing or L.homeNow))
+        end
+    end
+    -- No zone known: no card, and never the road of level 60.
+    sandbox.groups.level = function()
+        return 24
+    end
+    stage:setActivities({ quests = {}, dungeons = {}, zones = {} })
+    home:refresh(true)
+    assert(not home.lead:IsShown() and not home.followHead:IsShown())
+    home.stepHead.link:Click()
+    assert(rows(home.stepRows) == "" and not home.stepHead:IsShown())
+    assert(rows(home.dataRows) == "bank mailbox auction" and home.dataHead:IsShown())
+    assert(home.followNone:IsShown(), "the invitation is back")
     assert(saved() == kept)
     stage:finish(true)
 end
@@ -366,6 +498,38 @@ do
 end
 
 -- A new character finds what to learn and the dungeon to aim at.
+list:start("specialization")
+do
+    local view = list.rehearsal.window.views.rewardRecipeMaterials
+    local Spec, stage = runtime.Specializations, list.rehearsal.core
+    local page = view.specialization
+    local guide = Spec.read(stage, "weaponsmith")
+    -- First the choice, then the guide of what was chosen, which Guidami follows.
+    assert(view.chapter == 2 and not page.key and page.choice.frame:IsShown())
+    assert(page.choice.columns[1].box:IsShown() and not view.guidamiState.special)
+    page.choice.columns[2].press()
+    assert(Spec.followed(stage, 164) == "weaponsmith" and page.key == "weaponsmith")
+    assert(not page.choice.frame:IsShown() and view.guidamiState.special == "weaponsmith")
+    assert(view.guideToggle:IsShown())
+    assert(guide.state == "started" and guide.next.note == runtime.L.guideRank:format(1, 4))
+    -- Blacksmithing and Mining share the page: each path opens as it is asked for.
+    view:showSkill(186, "darkIron")
+    assert(view.chapter == 2 and page.key == "darkIron")
+    -- The card of the followed one goes back to it; "Cambia scelta" compares.
+    page.cards[1]:Click()
+    assert(page.key == "weaponsmith")
+    page.change:Click()
+    assert(page.choice.frame:IsShown())
+    page.choice.back:Click()
+    assert(page.key == "weaponsmith")
+    -- Another path opens the choice it is in.
+    view:showSkill(164, "armorsmith")
+    assert(page.choice.frame:IsShown())
+    page.choice.columns[1].press()
+    assert(page.key == "armorsmith" and view.guidamiState.special == "armorsmith")
+end
+list.rehearsal:finish(true)
+
 list:start("firstProfession")
 local professions = list.rehearsal.window.views.rewardRecipeMaterials
 assert(professions.learning.frame:IsShown() and not professions.choiceMessage:IsShown())
@@ -383,8 +547,36 @@ list:start("dungeonPlan")
 adventures = list.rehearsal.window.views.activities
 local plan = adventures.selected.plan
 assert(plan.steps == 5 and plan.groups[1].done == 2 and #plan.deliver == 1)
-assert(adventures.details.strip.title:GetText() == runtime.L.planBefore)
-assert(adventures.details.panels[1].title:GetText() == runtime.L.planPrequests)
+assert(adventures.chapter == "quests")
+assert(adventures.quests.ready.strip.title:GetText() == runtime.L.planBefore)
+assert(adventures.quests.plan == plan and adventures.quests.rows[1].heading)
+list.rehearsal:finish(true)
+
+list:start("questPiece")
+do
+    local guide = list.rehearsal.window.views.upgrades.guide
+    local states = runtime.L.dungeonQuestStates
+    local now = guide.data.next
+    assert(now.note == states.active and now.buttons[1][1] == runtime.L.dungeonQuestGate)
+    assert(now.meta:find("Moira Bronzebeard: 0/1", 1, true) and now.meta:find("Blackrock Depths", 1, true))
+end
+list.rehearsal:finish(true)
+
+list:start("questSpace")
+do
+    local page = list.rehearsal.window.views.rewardExperience.space
+    assert(page.title:GetText() == runtime.L.tours.space.places:format(38, 40))
+    assert(page.rows[3]:IsShown() and page.rows[1].mission.id == 8365)
+    page.pause = 0
+    page.rows[1].drop:Click()
+    assert(page.confirm:IsShown())
+    page.confirm.buttons[1]:Click()
+    assert(page.rows[3]:IsShown() and not page.confirm:IsShown())
+    page.rows[1].drop:Click()
+    page.confirm.buttons[2]:Click()
+    assert(not page.rows[3]:IsShown() and page.rows[1].mission.id == 1707)
+    page.pause = nil
+end
 list.rehearsal:finish(true)
 
 list:start("dungeonQuest")
@@ -394,6 +586,100 @@ assert(quests.steps.next == 2 and #quests.with == 1 and #quests.without == 1)
 quests:choose(nil)
 assert(quests.list:IsShown() and #quests.rows > 6)
 list.rehearsal:finish(true)
+
+-- The wait of the zone ends by itself: the button that comes on is heard once.
+do
+    list:start("recruitTurn")
+    local stage, played = list.rehearsal, 0
+    local api = stage.core.platform.api
+    stage:replace(api, "SOUNDKIT", { ALARM_CLOCK_WARNING_3 = 1 })
+    stage:replace(api, "PlaySound", function()
+        played = played + 1
+        return true
+    end)
+    tick(4, stage.ticker)
+    assert(played == 0 and stage.core.recruiting:status().kind == "wait")
+    tick(26, stage.ticker)
+    assert(played == 1, played)
+    list.rehearsal:finish(true)
+end
+
+-- The start of a campaign is heard once, by who starts it, and so is each message, unless
+-- the sounds are off.
+do
+    list:start("recruitTurn")
+    local stage = list.rehearsal
+    tick(3, stage.ticker)
+    local hud, service, api = stage.ui.recruitHud, stage.core.recruiting, stage.core.platform.api
+    local played, has = {}, true
+    stage:replace(api, "SOUNDKIT", { QUEST_SESSION_ACTIVATE = 1, PVP_ENTER_QUEUE = 2 })
+    stage:replace(api, "PlaySound", function(id)
+        played[#played + 1] = id
+        -- Of a sound that it has not the client says nothing.
+        return (id ~= 1 or has) or nil
+    end)
+    hud:setStyle("bar")
+    local function start(alone)
+        service:leave()
+        service.campaign, played = nil, {}
+        hud:join(alone)
+        assert(service:active())
+        return table.concat(played, ",")
+    end
+    assert(start() == "1")
+    hud:join()
+    assert(#played == 1, "already in")
+    has = false
+    assert(start() == "1,2", "the next one where the first is missing")
+    assert(start(true) == "1,2", "alone too")
+    local style = runtime.NoticeCard.style(stage.core, true)
+    style.mute = true
+    assert(start() == "", "sounds off")
+    style.mute = nil
+    -- Another for each message, only when it leaves.
+    stage.core.platform.api.SOUNDKIT.UI_MAP_WAYPOINT_CHAT_SHARE = 3
+    local answer
+    service.send = function()
+        return answer
+    end
+    local status = service.status
+    service.status = function(...)
+        local state = status(...)
+        state.kind, state.left, state.total = "mine", 5, 10
+        return state
+    end
+    hud:tick()
+    hud.shown.send:Click()
+    assert(table.concat(played, ",") == "3")
+    answer = "recruitNotYourTurn"
+    hud.shown.send:Click()
+    assert(#played == 1, "nothing left")
+    -- The button that comes on is heard once for each time that the zone opens.
+    api.SOUNDKIT.ALARM_CLOCK_WARNING_3 = 4
+    local kind, map = "wait", 1454
+    service.status = function(...)
+        local state = status(...)
+        state.kind, state.map, state.left, state.total = kind, map, 5, 10
+        state.last = stage.guests[1]
+        state.member = { guid = stage.guests[1] }
+        return state
+    end
+    local function heard(now, where)
+        kind, map, played = now, where or map, {}
+        hud:tick()
+        hud:tick()
+        return table.concat(played, ",")
+    end
+    assert(heard("wait") == "" and heard("mine") == "4", "the wait is over")
+    assert(heard("other") == "" and heard("mine") == "", "the turn comes back")
+    assert(heard("arriving", 1413) == "" and heard("mine") == "4", "another zone")
+    stage.combat = true
+    assert(heard("wait") == "" and heard("mine") == "", "a fight")
+    stage.combat = false
+    assert(heard("mine") == "4", "after the fight")
+    service.send, service.status = nil, nil
+    list.rehearsal:finish(true)
+end
 
 -- The round button moves also while the zone waits, and moving it sends nothing.
 do
@@ -484,6 +770,7 @@ do
     local hud, api = stage.ui.recruitHud, stage.core.platform.api
     local card = hud.card.frame
     assert(card:IsShown() and hud.waiting == 1)
+    assert(card:GetFrameStrata() == "FULLSCREEN", "before our window")
     local function during(what, set)
         set(true)
         hud:tick()
@@ -495,6 +782,27 @@ do
     during("a fight", function(on)
         stage.combat = on
     end)
+    -- Lines that arrive in a fight are one card after it, with the last and one sound.
+    local service, rings = stage.core.recruiting, 0
+    local entry = service:cards()[1].contact
+    entry.rung = nil
+    stage:replace(api, "SOUNDKIT", { UI_BNET_TOAST = 1 })
+    stage:replace(api, "PlaySound", function()
+        rings = rings + 1
+        return true
+    end)
+    stage.core.noticeSoundAt = nil
+    stage.combat = true
+    for _, text in ipairs({ "ciao", "ci siete?", "ultima riga" }) do
+        service:whispered(text, entry.name, "", nil, false)
+        hud:tick()
+    end
+    assert(rings == 0 and not card:IsShown())
+    stage.combat = false
+    hud:tick()
+    hud:tick()
+    assert(rings == 1 and hud.waiting == 1)
+    assert(card.lines[1]:GetText():find("ultima riga", 1, true))
     during("a dungeon", function(on)
         stage:replace(api, "IsInInstance", function()
             return on
@@ -502,6 +810,30 @@ do
     end)
     tick(10, stage.ticker)
     assert(card.lines[2]:GetText() == runtime.L.recruit.unwritten and card.lines[2]:IsShown())
+    -- Who the player talks with is a line above, and who is new the card under them.
+    tick(30, stage.ticker)
+    local first, second = card.talks[1], card.talks[2]
+    assert(first:IsShown() and second:IsShown() and card.box:IsShown() and hud.waiting == 4)
+    assert(card.count:GetText() == runtime.L.recruit.more:format(1))
+    assert(first.text:GetText() == "" and second.text:GetText() ~= "", "only who came back is quoted")
+    -- A fourth conversation has no line: it is in the count, and silent until it has one.
+    local at, extra = service.core.platform:serverTime(), nil
+    for index, called in ipairs({ "Oren Dusk", "Mira Fen" }) do
+        extra = { name = called, state = "written", by = service.core.character, at = at, changed = at }
+        extra.from, extra.wrote, extra.talk, extra.again = extra.by, at, at + index, at
+        service:contacts()[called:lower()] = extra
+    end
+    hud:tick()
+    assert(card.talks[3]:IsShown() and not extra.rung and hud.waiting == 6)
+    assert(card.count:GetText() == runtime.L.recruit.more:format(2))
+    service:hide(card.talks[3].contact)
+    hud:tick()
+    assert(card.talks[3].contact == extra and extra.rung)
+    service:hide(extra)
+    hud:tick()
+    local name = second.contact.name
+    first.close:Click()
+    assert(first.contact.name == name and not second:IsShown() and card.box:IsShown())
     list.rehearsal:finish(true)
 end
 
@@ -563,7 +895,6 @@ do
     assert(not api.C_QuestLog.IsOnQuest(7067) and api.UnitName == env.UnitName)
     assert(views.groups.help.service.done == nil and #views.groups.help.service.found == 0)
     assert(rawget(views.groups.help.service, "advance") == nil)
-    assert(rawget(views.guildBoard.board, "itemLevel") == nil)
     local squads = runtime.Squads.of(stage.core)
     assert(rawget(squads, "advance") == nil and next(squads.fits) == nil)
     -- The two from outside take the last places of the invented party.
@@ -675,6 +1006,28 @@ do
         walk:finish()
     end
     assert(walk.plan.step == nil and card.way:IsShown() and not card.peek:IsShown())
+    walk:leave()
+    walk:record().dungeonWalk = nil
+end
+
+-- Old Ironbark: two names side by side are parted, the card says how the step ends, and
+-- his words close it. A line the client keeps secret changes nothing.
+do
+    local walk, card = ui.dungeonWalk, ui.dungeonWalk.card
+    walk:record().dungeonWalk = nil
+    walk:arrive("direMaulEast", "")
+    walk:choose("all")
+    for _ = 1, 4 do
+        walk:finish()
+    end
+    walk:refresh()
+    assert(walk.plan.step.id == "ironbark" and card.ending:IsShown())
+    walk:heard(nil)
+    walk:heard("At last... Freed from his cursed grasp!")
+    assert(walk.plan.step.id == "ironbark")
+    walk:heard("Ironbark the Redeemed bashes the door in.")
+    assert(walk.plan.step.id ~= "ironbark" and walk.plan.step.id == "alzzin")
+    walk:handed(5525)
     walk:leave()
     walk:record().dungeonWalk = nil
 end
@@ -1063,6 +1416,123 @@ do
     shown(false)
     walk:record().dungeonWalk = nil
     api.GetInstanceInfo, api.GetSubZoneText = instance, zone
+end
+
+-- Who gives the loot presses every answer of a roll that is over.
+do
+    list:start("lootMaster")
+    local stage, texts = list.rehearsal, runtime.L.lootNight
+    tick(2, stage.ticker)
+    local night, desk, guests = stage.core.lootNight, stage.ui.lootDesk, stage.guests
+    local read, view = night.systemLine, desk.roll
+    -- The numbers are the ones written here: the invented ones are not heard.
+    stage:replace(night, "systemLine", function() end)
+    local function roll(guid, value)
+        read(night, ("%s rolls %d (1-100)"):format(stage.core.roster.members[guid].target, value))
+    end
+    local function name(guid)
+        return (night:nameOf(guid))
+    end
+    -- What the others choose: nil to pass, false to press nothing.
+    local function choose(choices)
+        local signal = night.roll.signal
+        function night.roll.signal(own, guid, at, choice, after)
+            if guid ~= stage.core.character then
+                choice = choices[guid] == nil and "P" or choices[guid] or nil
+            end
+            return signal(own, guid, at, choice, after)
+        end
+        tick(6, stage.ticker)
+    end
+    local function press(key, text)
+        local control = view.parts[key]
+        assert(control:IsShown(), key .. " is not there")
+        local caption = (control.label or control.text or control):GetText()
+        assert(caption == text, tostring(caption) .. " in place of " .. text)
+        control:Click()
+    end
+    local function more(text)
+        press("more", texts.more .. " +")
+        for _, entry in ipairs(view.menu.entries) do
+            if entry:IsShown() and entry.label:GetText() == text then
+                entry:Click()
+                return
+            end
+        end
+        error(text .. " is not under " .. texts.more)
+    end
+    local function wins(guid, how, value)
+        local piece = night:data().pieces[night.outcome.given[1]]
+        assert(piece.state == "W" and piece.target == guid, name(piece.target) .. " wins")
+        assert(piece.how == how and piece.value == value, tostring(piece.value))
+        assert(view.frame.about:GetText():find(name(guid), 1, true), view.frame.about:GetText())
+    end
+
+    -- Nobody wants a reserved piece: it is free. Nobody wants it at all: the bank.
+    desk.list.rows[1].button:Click()
+    assert(night.roll.mode == "S")
+    local first = night.roll.piece
+    choose({})
+    tick(14, stage.ticker)
+    assert(night.outcome.code == "N" and view.frame.about:GetText() == texts.nobody)
+    press("main", texts.start)
+    assert(night.roll.mode == "F" and night.roll.piece == first)
+    choose({})
+    view.parts.P:Click()
+    tick(14, stage.ticker)
+    press("main", texts.bank)
+    assert(night:data().pieces[first].state == "B" and not night.roll)
+
+    -- A number that came late counts when it is accepted; Need and Greed can be
+    -- put right, and the winner can be somebody else or nobody.
+    assert(night:startRoll(5) == nil and night.roll.mode == "F")
+    choose({ [guests[1]] = "N", [guests[2]] = "G", [guests[3]] = false })
+    view.parts.P:Click()
+    roll(guests[1], 40)
+    roll(guests[2], 95)
+    tick(12, stage.ticker)
+    wins(guests[1], "N", 40)
+    roll(guests[3], 88)
+    tick(1, stage.ticker)
+    wins(guests[1], "N", 40)
+    press("quiet", texts.accept:format(runtime.LootKit.name(night, guests[3])))
+    wins(guests[3], "N", 88)
+    more(texts.turn.N:format(name(guests[3])))
+    wins(guests[1], "N", 40)
+    more(texts.turn.G:format(name(guests[2])))
+    wins(guests[2], "N", 95)
+    more(texts.other)
+    for _, button in ipairs(desk.picker.names) do
+        if button.guid == guests[4] then
+            button:Click()
+        end
+    end
+    tick(1, stage.ticker)
+    wins(guests[4], "M")
+
+    -- Rolling again and calling a roll off are asked twice.
+    local done = night.roll
+    more(texts.again)
+    press("main", texts.againNo)
+    assert(night.roll == done)
+    more(texts.again)
+    press("quiet", texts.againYes)
+    assert(night.roll ~= done and night.roll.piece == 5 and night:data().pieces[5].state == "N")
+    choose({ [guests[1]] = "N" })
+    view.parts.P:Click()
+    press("quiet", texts.cancel)
+    press("quiet", texts.cancelYes)
+    assert(not night.roll and night:data().pieces[5].state == "N")
+    night:startRoll(5)
+    choose({ [guests[1]] = "N" })
+    view.parts.P:Click()
+    roll(guests[1], 7)
+    tick(12, stage.ticker)
+    wins(guests[1], "N", 7)
+    press("main", texts.giveTo:format(name(guests[1])))
+    tick(2, stage.ticker)
+    assert(night:data().pieces[5].state == "D", "handed over")
+    list.rehearsal:finish(true)
 end
 
 -- Without a guild there is nothing to stand on.

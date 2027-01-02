@@ -6,12 +6,12 @@ View.__index = View
 addon.CollectionView = View
 
 -- Scoperte › Oggetti speciali: the rewards worth having besides experience and
--- equipment (SpecialQuestData), in two columns, those to get first. A click
+-- equipment (SpecialQuestData), in two columns under the name of their kind,
+-- those to get first. A click
 -- opens the page of one, with how to get it, one quest after the other.
 local rowHeight, columnGap, iconSize = 66, 36, 40
-local headHeight, kindsHeight, twoColumns = 44, 42, 700
+local headHeight, kindHeight, twoColumns = 44, 32, 700
 local sideWidth, slotSize = 280, 52
-local kinds = { "companion", "toy", "travel", "tool", "bag" }
 
 local function inCombat(platform)
     return platform:read(platform.api.InCombatLockdown) == true
@@ -20,7 +20,7 @@ end
 local function listRow(parent, onClick)
     local row = Theme.tableRow(parent, onClick)
     row:SetHeight(rowHeight)
-    addon.Widgets.itemIcon(row, iconSize, 6)
+    addon.Widgets.itemIcon(row, iconSize, 6, true)
     row.name = Theme.text(row, "body", colors.text)
     row.name:SetPoint("TOPLEFT", 58, -9)
     row.name:SetWordWrap(false)
@@ -51,6 +51,7 @@ function View.new(core, frame, heading)
         pane = pane,
         filter = "todo",
         listRows = {},
+        kindRows = {},
         requested = {},
         tracked = {},
     }, View)
@@ -63,7 +64,7 @@ function View.new(core, frame, heading)
     self.count = Theme.text(list, "body", colors.muted)
     self.count:SetPoint("LEFT", self.title, "RIGHT", 12, -1)
     self.filters = Theme.segmentedBar(list, 32, function(key)
-        self:choose(key, self.kind)
+        self:choose(key)
     end)
     self.filters:SetPoint("TOPRIGHT")
     self.filters:set({
@@ -71,12 +72,8 @@ function View.new(core, frame, heading)
         { "done", L.specialFilters.done },
         { "all", L.specialFilters.all },
     })
-    self.kinds = Theme.segmentedBar(list, 30, function(key)
-        self:choose(self.filter, key ~= "all" and key or nil)
-    end)
-    self.kinds:SetPoint("TOPLEFT", 0, -headHeight)
     self.scroll = addon.Widgets.scrollFrame(list)
-    self.scroll:SetPoint("TOPLEFT", 0, -headHeight - kindsHeight)
+    self.scroll:SetPoint("TOPLEFT", 0, -headHeight)
     self.empty = Theme.text(self.scroll.content, "body", colors.secondary)
     self.empty:SetPoint("TOPLEFT", 0, -8)
     self.empty:SetText(L.specialNone)
@@ -135,17 +132,33 @@ local function piecesHeld(row)
 end
 
 local function shows(self, row)
-    return (self.filter == "all" or (row.state == "done") == (self.filter == "done"))
-        and (not self.kind or row.special.kind == self.kind)
+    return self.filter == "all" or (row.state == "done") == (self.filter == "done")
 end
 
-local function zoneOf(platform, row)
+--- The rewards of the filter by kind: the kinds in order, and the rows of each.
+--- The one with the first to get is on top.
+function View:listed(rows)
+    local kinds, byKind = {}, {}
+    for _, row in ipairs(rows) do
+        if shows(self, row) then
+            local kind = row.special.kind
+            if not byKind[kind] then
+                byKind[kind] = {}
+                kinds[#kinds + 1] = kind
+            end
+            table.insert(byKind[kind], row)
+        end
+    end
+    return kinds, byKind
+end
+
+function View.zoneOf(platform, row)
     local zone = row.map and addon.NameCatalog.zoneName(platform, row.map)
     return zone and addon.Widgets.display(zone)
 end
 
--- Where the character stands with it, when it has begun or has it.
-local function statusText(row)
+--- Where the character stands with it, when it has begun or has it.
+function View.statusText(row)
     if row.state == "done" then
         return L.specialDone
     elseif row.state == "later" then
@@ -157,71 +170,95 @@ local function statusText(row)
         or ""
 end
 
+-- The title of a kind over its rewards.
+function View:drawKind(index, kind, y, width)
+    local title = self.kindRows[index]
+    if not title then
+        title = CreateFrame("Frame", nil, self.scroll.content)
+        title:SetHeight(kindHeight)
+        title.name = Theme.text(title, "panel", colors.goldTitle)
+        title.name:SetPoint("BOTTOMLEFT", 0, 7)
+        Theme.line(title, "BOTTOM", colors.divider)
+        self.kindRows[index] = title
+    end
+    title:ClearAllPoints()
+    title:SetPoint("TOPLEFT", 0, -y)
+    title:SetWidth(width)
+    Theme.setText(title.name, L.specialKindNames[kind])
+    title:Show()
+end
+
+function View:drawEntry(index, entry, x, y, wide)
+    local platform = self.core.platform
+    local row = self.listRows[index]
+    if not row then
+        row = listRow(self.scroll.content, function(control)
+            self:select(control.key)
+        end)
+        self.listRows[index] = row
+    end
+    row.key, row.entry = entry.special.key, entry
+    row:ClearAllPoints()
+    row:SetPoint("TOPLEFT", x, -y)
+    row:SetWidth(wide)
+    row:Show()
+    addon.Widgets.setItem(row, entry.special.item)
+    local later = entry.state == "later"
+    row.itemIcon:SetAlpha(later and 0.6 or 1)
+    row.name:SetTextColor(unpack(later and colors.secondary or colors.text))
+    Theme.setText(row.name, self:itemName(entry))
+    local status = View.statusText(entry)
+    local begun = entry.state == "now" and status ~= ""
+    Theme.setText(row.place, begun and status or View.zoneOf(platform, entry) or "")
+    row.place:SetTextColor(unpack(begun and colors.goldBright or colors.secondary))
+    Theme.setText(
+        row.level,
+        entry.state == "done" and status
+            or L.specialFromLevel:format(entry.special.minimum or entry.special.level)
+    )
+    row.level:SetTextColor(unpack(entry.state == "done" and colors.successText or colors.muted))
+    local taken = math.min(
+        math.floor(wide * 0.45),
+        math.ceil(math.max(Theme.textWidth(row.place, 6), Theme.textWidth(row.level, 6))) + 2
+    )
+    row.place:SetWidth(math.max(1, taken))
+    row.level:SetWidth(math.max(1, taken))
+    row.name:SetWidth(math.max(1, wide - 58 - taken - 20))
+    row.meta:SetWidth(math.max(1, wide - 58 - taken - 20))
+    local benefit = addon.HomeAdvice.specialBenefit(entry) or ""
+    local function write(lines)
+        if row.meta.SetMaxLines then
+            row.meta:SetMaxLines(lines)
+        end
+        row.meta.fit = nil
+        return Theme.fitText(row.meta, benefit, "meta")
+    end
+    -- The smallest letters have room for a third line.
+    if write(2) == "label" and row.meta.IsTruncated and row.meta:IsTruncated() then
+        write(3)
+        Theme.font(row.meta, "label")
+    end
+end
+
 function View:drawList(rows)
     local width = math.max(1, math.floor(self.scroll:GetWidth() or 0))
-    local present, items = {}, { { "all", L.specialAllKinds } }
-    for _, row in ipairs(rows) do
-        present[row.special.kind] = true
-    end
-    -- Bags come and go: without one left their button is gone too.
-    if not present[self.kind or "all"] then
-        self.kind = nil
-    end
-    for _, kind in ipairs(kinds) do
-        if present[kind] then
-            items[#items + 1] = { kind, L.specialKindNames[kind] }
-        end
-    end
+    local kinds, byKind = self:listed(rows)
     self.filters:select(self.filter)
-    self.kinds:set(items)
-    self.kinds:select(self.kind or "all")
     local columns = width >= twoColumns and 2 or 1
     local wide = math.floor((width - (columns - 1) * columnGap) / columns)
-    local used, platform = 0, self.core.platform
-    for _, entry in ipairs(rows) do
-        if shows(self, entry) then
+    local used, y = 0, 0
+    for index, kind in ipairs(kinds) do
+        self:drawKind(index, kind, y, width)
+        y = y + kindHeight
+        for place, entry in ipairs(byKind[kind]) do
             used = used + 1
-            local row = self.listRows[used]
-            if not row then
-                row = listRow(self.scroll.content, function(control)
-                    self:select(control.key)
-                end)
-                self.listRows[used] = row
-            end
-            row.key, row.entry = entry.special.key, entry
-            local column, line = (used - 1) % columns, math.floor((used - 1) / columns)
-            row:ClearAllPoints()
-            row:SetPoint("TOPLEFT", column * (wide + columnGap), -line * rowHeight)
-            row:SetWidth(wide)
-            row:Show()
-            addon.Widgets.setItem(row, entry.special.item)
-            local later = entry.state == "later"
-            row.itemIcon:SetAlpha(later and 0.6 or 1)
-            row.name:SetTextColor(unpack(later and colors.secondary or colors.text))
-            Theme.setText(row.name, self:itemName(entry))
-            Theme.setText(
-                row.meta,
-                addon.HomeAdvice.specialBenefit(entry) or L.specialKinds[entry.special.kind]
-            )
-            local status = statusText(entry)
-            local begun = entry.state == "now" and status ~= ""
-            Theme.setText(row.place, begun and status or zoneOf(platform, entry) or "")
-            row.place:SetTextColor(unpack(begun and colors.goldBright or colors.secondary))
-            Theme.setText(
-                row.level,
-                entry.state == "done" and status
-                    or L.specialFromLevel:format(entry.special.minimum or entry.special.level)
-            )
-            row.level:SetTextColor(unpack(entry.state == "done" and colors.successText or colors.muted))
-            local taken = math.min(
-                math.floor(wide * 0.45),
-                math.ceil(math.max(Theme.textWidth(row.place, 6), Theme.textWidth(row.level, 6))) + 2
-            )
-            row.place:SetWidth(math.max(1, taken))
-            row.level:SetWidth(math.max(1, taken))
-            row.name:SetWidth(math.max(1, wide - 58 - taken - 20))
-            row.meta:SetWidth(math.max(1, wide - 58 - taken - 20))
+            local column, line = (place - 1) % columns, math.floor((place - 1) / columns)
+            self:drawEntry(used, entry, column * (wide + columnGap), y + line * rowHeight, wide)
         end
+        y = y + math.ceil(#byKind[kind] / columns) * rowHeight + 8
+    end
+    for index = #kinds + 1, #self.kindRows do
+        self.kindRows[index]:Hide()
     end
     for index = used + 1, #self.listRows do
         self.listRows[index].entry = nil
@@ -229,7 +266,7 @@ function View:drawList(rows)
     end
     self.empty:SetShown(used == 0)
     self.scroll.content:SetWidth(width)
-    addon.Widgets.fitScroll(self.scroll, math.max(30, math.ceil(used / columns) * rowHeight))
+    addon.Widgets.fitScroll(self.scroll, math.max(30, y))
 end
 
 -- What to know before leaving: level, group, place and starter.
@@ -241,7 +278,7 @@ local function facts(platform, row)
     if row.special.group and not row.held then
         parts[#parts + 1] = L.specialGroup
     end
-    local zone = zoneOf(platform, row)
+    local zone = View.zoneOf(platform, row)
     if zone then
         parts[#parts + 1] = L.specialFacts.zone
             .. ": "
@@ -253,6 +290,15 @@ local function facts(platform, row)
             .. addon.Widgets.display(addon.GameNames.npc(row.npc))
     end
     return table.concat(parts, "\n")
+end
+
+local function stageOf(row)
+    return row.ready and "ready" or row.active and "active" or "offer"
+end
+
+-- What the map and the arrow say of the quest to do now.
+local function questWords(platform, row)
+    return addon.QuestLead.words(platform, row.id, stageOf(row), row, row.name)
 end
 
 -- The quests in order and, after them, the pieces to put together.
@@ -275,6 +321,12 @@ function View:stepsOf(row, buttons)
             ) or L.specialPieces:format(pieces.count, piecesName(self.core.platform, pieces)),
             meta = hint,
             state = done and "done" or current and "current" or "todo",
+            note = current
+                    and not done
+                    and step
+                    and row.state == "now"
+                    and L.dungeonQuestStates[stageOf(row)]
+                or nil,
             buttons = current and not done and buttons or nil,
         }
     end
@@ -293,18 +345,28 @@ function View:actionsOf(row)
         {
             tracked and L.experienceTracked or L.experienceTrack,
             function()
-                self:track()
+                self:track(row)
             end,
             disabled = fighting or tracked,
         },
         {
-            row.active and not map and L.activityOpenQuest or L.activityOpenMap,
+            row.active and not map and L.activityOpenQuest or L.questLeadMap[stageOf(row)],
             function()
-                self:openPlace()
+                self:openPlace(row)
             end,
             disabled = fighting,
         },
     }
+end
+
+--- Without its head, which is then of the page of the joystick (PadGallery.lua).
+function View:bare(on)
+    if self.bared ~= on then
+        self.bared = on
+        if self.current then
+            self:drawDetail(self.current)
+        end
+    end
 end
 
 function View:drawDetail(row)
@@ -315,14 +377,24 @@ function View:drawDetail(row)
     self.name:SetTextColor(unpack(color))
     self.name:SetWidth(math.max(1, width - left))
     Theme.setChip(self.chip, "gold", L.specialKinds[row.special.kind])
-    Theme.setText(self.status, statusText(row))
+    Theme.setText(self.status, View.statusText(row))
     self.status:SetTextColor(unpack(todo and colors.goldBright or colors.successText))
+    for _, region in ipairs({ self.name, self.chip, self.status }) do
+        region:SetShown(not self.bared)
+    end
     local y = slotSize + 14
     self.benefit:ClearAllPoints()
-    self.benefit:SetPoint("TOPLEFT", 0, -y)
-    self.benefit:SetWidth(width)
+    if self.bared then
+        self.benefit:SetPoint("LEFT", self.slot, "RIGHT", 14, 0)
+    else
+        self.benefit:SetPoint("TOPLEFT", 0, -y)
+    end
+    self.benefit:SetWidth(self.bared and math.max(1, width - left) or width)
     Theme.setText(self.benefit, addon.HomeAdvice.specialBenefit(row) or "")
-    local height = self.benefit:GetText() ~= "" and math.ceil(self.benefit:GetStringHeight() or 16) + 18 or 0
+    local height = not self.bared
+            and self.benefit:GetText() ~= ""
+            and math.ceil(self.benefit:GetStringHeight() or 16) + 18
+        or 0
     y = y + height
     local info = todo and facts(self.core.platform, row) or ""
     local across = info ~= "" and width >= twoColumns
@@ -330,7 +402,13 @@ function View:drawDetail(row)
     self.path:ClearAllPoints()
     self.path:SetPoint("TOPLEFT", 0, -y)
     self.actions = self:actionsOf(row)
-    local steps = self:stepsOf(row, self.actions)
+    local buttons = self.actions
+    if self.bared and buttons then
+        -- With the joystick the first one is the golden button of the page.
+        buttons = { buttons[2] }
+        buttons[1].quiet = true
+    end
+    local steps = self:stepsOf(row, buttons)
     local bottom = self.steps:draw(steps, main, 0, y + 30, todo and row.step or #steps + 1)
     self.factsTitle:SetShown(info ~= "")
     self.facts:SetShown(info ~= "")
@@ -362,8 +440,8 @@ function View:isTracked(row)
     return row.id ~= nil and self.tracked[stop(row)] == true
 end
 
-function View:track()
-    local row = self.current
+function View:track(row)
+    row = row or self.current
     if not row or not row.id then
         return
     end
@@ -372,11 +450,14 @@ function View:track()
         return
     end
     addon.SpecialQuests.update(self.core.platform, row)
+    local label, detail = questWords(self.core.platform, row)
     local done = addon.Navigation.track(self.core, {
         quest = row.active and row.id or nil,
         map = row.map,
         x = row.x,
         y = row.y,
+        label = label,
+        detail = detail,
     })
     if done.waypoint == "placed" then
         self.tracked[stop(row)] = true
@@ -396,23 +477,25 @@ function View:track()
 end
 
 -- The map where the quest leads now, else its page in the journal.
-function View:openPlace()
-    local row, platform = self.current, self.core.platform
+function View:openPlace(row)
+    local platform = self.core.platform
+    row = row or self.current
     if not row or not row.id then
         return
     end
     addon.SpecialQuests.update(platform, row)
     if row.map then
-        addon.WorldMap.open(platform, row.map, row.x, row.y, row.npc)
+        local label, detail = questWords(platform, row)
+        addon.WorldMap.open(platform, row.map, row.x, row.y, label or row.npc, nil, detail)
     elseif row.active then
         addon.Navigation.explainQuest(platform, row.id)
         addon.Navigation.openQuest(platform, row.id)
     end
 end
 
---- Filters the list: to get, obtained or all, and one kind.
-function View:choose(filter, kind)
-    self.filter, self.kind = filter, kind
+--- Filters the list: to get, obtained or all.
+function View:choose(filter)
+    self.filter = filter
     self.scroll:SetVerticalScroll(0)
     self:refresh(true)
 end

@@ -10,18 +10,6 @@ local dark = Theme.hex("#10150F")
 Parts.ground = Theme.hex("#0E1411")
 Parts.cardHeight = 62
 
-function Parts.line(parent, style, color)
-    local text = Theme.text(parent, style, color)
-    text:SetWordWrap(false)
-    return text
-end
-
-function Parts.title(parent, text)
-    local label = Parts.line(parent, "bar", colors.goldTitle)
-    Theme.setText(label, text)
-    return label
-end
-
 --- The key that saves the item under the pointer, as the game writes it; nil
 --- when the player took it away.
 function Parts.key()
@@ -41,9 +29,11 @@ function Parts.quality(id)
     return Theme.qualityColor(Theme.itemQuality(id))
 end
 
---- The name of the place of a step: a dungeon or a zone.
+--- The name of a step: its dungeon, its zone or the level to reach.
 function Parts.place(core, step)
-    if step.dungeon then
+    if step.climb then
+        return L.bis.climb:format(step.climb)
+    elseif step.dungeon then
         return display(addon.DungeonCatalogue.name(core.platform, step.dungeon) or "")
     end
     return display(addon.ItemSources.zoneName(core, step.zone) or "")
@@ -59,6 +49,20 @@ function Parts.source(core, fact)
             or ""
     end
     local data = type(way.data) == "table" and way.data or {}
+    local others = fact.pieces and #fact.pieces > 1 and " · " .. L.wish.pieces:format(#fact.pieces) or ""
+    if fact.group == "chain" then
+        local state = fact.cost.state
+        return L.wish.chain:format(state.index, state.total) .. others
+    elseif fact.group == "reals" then
+        return L.wish.reals:format(fact.have or fact.cost.have or 0, fact.need or fact.cost.price) .. others
+    elseif fact.standing and not fact.standing.ready then
+        local missing = addon.HomeAdvice.number(fact.standing.missing)
+        return L.wish.points:format(
+            display(data.name or ""),
+            missing,
+            addon.HomeAdvice.standingName(data.rank)
+        )
+    end
     if fact.dungeon and data.dungeon and data.name then
         return display(addon.GameNames.source(data))
     elseif way.kind == "recipe" or way.kind == "craft" then
@@ -121,7 +125,8 @@ function Parts.icon(parent, size, onClick)
     end
     function slot.resize(_, value)
         slot:SetSize(value, value)
-        slot.itemIcon:SetSize(value - 2, value - 2)
+        local side = value - 2 * Theme.pictureInset(value)
+        slot.itemIcon:SetSize(side, side)
     end
     return slot
 end
@@ -135,12 +140,11 @@ end
 function Parts.card(parent, core, open)
     local card = CreateFrame("Frame", nil, parent)
     card:SetHeight(Parts.cardHeight)
-    Theme.rectangle(card, Parts.ground):SetAllPoints()
-    Theme.outline(card, colors.panelEdge)
+    Theme.roundBox(card, Parts.ground, colors.panelEdge)
     card.icon = Parts.icon(card, 42, open)
     card.icon:SetPoint("LEFT", 10, 0)
-    card.name = Parts.line(card, "body", colors.text)
-    card.text = Parts.line(card, "meta", colors.secondary)
+    card.name = Theme.textLine(card, "body", colors.text)
+    card.text = Theme.textLine(card, "meta", colors.secondary)
     card.button = Theme.actionButton(card, "secondary", "", 90, function()
         card.run()
     end, 28)
@@ -221,8 +225,96 @@ function Parts.seekerLines(core, seekers)
 end
 
 --- "2 gildani cercano pezzi qui".
-function Parts.seeking(seekers)
-    return #seekers == 1 and L.wish.seekingOne or L.wish.seekingMany:format(#seekers)
+function Parts.seeking(count)
+    return count == 1 and L.wish.seekingOne or L.wish.seekingMany:format(count)
+end
+
+--- "A, B e C", or "A, B e altri 3" past `most` names (three).
+function Parts.listed(names, most)
+    local W, count = L.bis, #names
+    if count > (most or 3) then
+        return W.andLast:format(table.concat(names, ", ", 1, 2), W.others:format(count - 2))
+    elseif count > 1 then
+        return W.andLast:format(table.concat(names, ", ", 1, count - 1), names[count])
+    end
+    return names[1] or ""
+end
+
+--- The picture of a step, for Art.banner.
+function Parts.subject(step)
+    return step.climb and { file = addon.Art.picture("BannerProgression") }
+        or step.dungeon and addon.Art.dungeonSubject(step.dungeon)
+        or { zone = step.zone }
+end
+
+--- "Serve per Scholomance e Stratholme", of a level to reach.
+function Parts.climbFor(core, step)
+    local names = {}
+    for index, place in ipairs(step.unlocks) do
+        names[index] = Parts.place(core, place)
+    end
+    return L.bis.climbFor:format(Parts.listed(names))
+end
+
+--- "3 pezzi per te".
+function Parts.forYou(count)
+    return count == 1 and L.bis.forYouOne or L.bis.forYou:format(count)
+end
+
+--- How far a goal is, "12 pezzi su 17".
+function Parts.progress(goal)
+    return goal.done == 1 and L.bis.pieceOf:format(goal.total) or L.bis.piecesOf:format(goal.done, goal.total)
+end
+
+--- What a step gives: pieces to wear, pieces only to hand in for the ones to
+--- wear, or both. `full` says what they are handed in for.
+function Parts.gives(step, full)
+    local W, handIn = L.bis, 0
+    for _, fact in ipairs(step.pieces) do
+        handIn = handIn + (fact.target and 1 or 0)
+    end
+    local wear = #step.pieces - handIn
+    if handIn == 0 then
+        return Parts.forYou(wear)
+    elseif wear > 0 then
+        return Parts.forYou(wear) .. " · " .. W.handInToo:format(handIn)
+    end
+    local text = handIn == 1 and W.handInOne or W.handIn:format(handIn)
+    return full and W.handInFor:format(text) or text
+end
+
+--- The piece the player wears in the end: of one that is only handed in, the
+--- one it becomes.
+function Parts.final(fact)
+    return fact.target or fact.id
+end
+
+--- The name of a piece in the color of its quality, for the middle of a text.
+function Parts.colored(core, id)
+    return Theme.colored(Parts.name(core, id), Parts.quality(id))
+end
+
+--- What stands between the character and a piece, in the few words of a cell.
+function Parts.short(core, fact)
+    local way, W = fact.way, L.bis
+    local data = way and type(way.data) == "table" and way.data or {}
+    if fact.group == "chain" then
+        return W.shortChain:format(fact.cost.part)
+    elseif fact.group == "reals" then
+        return W.shortReals:format(fact.cost.price)
+    elseif fact.group == "craft" then
+        return W.craft
+    elseif fact.group == "market" then
+        return W.market
+    elseif way and way.kind == "reputation" and data.rank then
+        return L.wish.standing:format(
+            display(data.name or ""),
+            addon.HomeAdvice.standingName(data.rank) or ""
+        )
+    elseif fact.dungeon then
+        return Parts.place(core, fact)
+    end
+    return Parts.source(core, fact)
 end
 
 --- "Tharok, Gromka e altri 2"; who is online comes first.

@@ -7,7 +7,9 @@ name: Viperium app update
 # app that is not published yet.
 # With `store` it tries a package of the Store built by another run instead, or
 # with `published` the one that the Store gives today. With `update` this source,
-# built as an old version, must find that one and move to it.
+# built as an old version, must find that one and move to it; `from` takes the
+# older package of another run instead. With `day` it uses the published app as a
+# member does: guides, no network, trials and back, the data for the addon.
 on:
   workflow_dispatch:
     inputs:
@@ -16,6 +18,9 @@ on:
         required: true
       store:
         description: ID of a run with a package for the Microsoft Store, to replace that version with it
+        default: ""
+      from:
+        description: With store = update, ID of a run with an older package
         default: ""
       alone:
         description: Try the update without a click, from this source
@@ -82,7 +87,20 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE: ${{ inputs.release }}
-      - if: inputs.store == 'update'
+      - if: inputs.store == 'day'
+        shell: pwsh
+        run: ./desktop/tests/day.ps1 -Pictures pictures
+      - if: inputs.store == 'update' && inputs.from != ''
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          gh run download $env:FROM --repo $env:GITHUB_REPOSITORY --pattern 'Viperium-store*' --dir built
+          $package = Get-ChildItem built -Recurse -Filter Viperium-Store.msix | Select-Object -First 1
+          ./desktop/tests/store-update.ps1 $package.FullName -Pictures pictures
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FROM: ${{ inputs.from }}
+      - if: inputs.store == 'update' && inputs.from == ''
         shell: pwsh
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
@@ -95,7 +113,7 @@ jobs:
           ./desktop/tests/store-update.ps1 dist/Viperium-Store.msix -Pictures pictures
         env:
           VIPERIUM_UPDATE_PUBKEY: ${{ vars.VIPERIUM_UPDATE_PUBKEY }}
-      - if: inputs.store != '' && inputs.store != 'published' && inputs.store != 'update'
+      - if: inputs.store != '' && inputs.store != 'published' && inputs.store != 'update' && inputs.store != 'day'
         shell: pwsh
         run: |
           $PSNativeCommandUseErrorActionPreference = $true

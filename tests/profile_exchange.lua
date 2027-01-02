@@ -279,6 +279,25 @@ test("a member who does not answer does not keep the background from the others"
     assert(attempts >= 8 and attempts <= 12, attempts)
 end)
 
+test("a profile that cannot be read does not come again and again", function()
+    local world, players = gathering({ "Reader", "Strange", "Artisan" })
+    local core, decode = players.Reader.core, addon.ProfileCodec.decode
+    players.Strange.core.profiles:localProfile(players.Strange.guid).lastLogoutAt = 1
+    addon.ProfileCodec.decode = function(body, at)
+        return not body:find("^L|1~") and decode(body, at) or nil
+    end
+    local from = world.now
+    for _ = 0, 1200, 2 do
+        core.profiles:requestOld({ players.Strange.guid, players.Artisan.guid })
+        world:step(2)
+    end
+    addon.ProfileCodec.decode = decode
+    equal(core.profiles:memberProfile(players.Strange.guid), nil)
+    assert(core.profiles:memberProfile(players.Artisan.guid))
+    local attempts = sent(world, players.Reader, from, question(players.Strange))
+    assert(attempts >= 4 and attempts <= 6, attempts)
+end)
+
 test("the queue of a busy member keeps nobody else waiting", function()
     local world, players = gathering({ "Reader", "Busy", "Second", "Artisan", "Page", "Absent" })
     world:logout(players.Absent)

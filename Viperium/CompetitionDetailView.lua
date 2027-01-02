@@ -11,7 +11,8 @@ local panel, enrolled, boardHeight = ui.panel, ui.enrolled, ui.boardHeight
 -- The line with the title of the race, its state and its timer.
 local detailHead = 46
 
-local function clock(seconds)
+--- Hours, minutes and seconds.
+function ui.clock(seconds)
     seconds = math.max(0, math.floor(seconds))
     return ("%d:%02d:%02d"):format(math.floor(seconds / 3600), math.floor(seconds % 3600 / 60), seconds % 60)
 end
@@ -158,7 +159,7 @@ end
 
 -- The game's own menu, so that it closes with a click elsewhere.
 function View:buildManagement(body)
-    local menu = CreateFrame("DropdownButton", nil, body, "WowStyle1DropdownTemplate")
+    local menu = addon.ChoiceList.dropdown(body)
     menu:SetSize(130, 30)
     menu:SetDefaultText(L.competitionManage)
     menu:SetupMenu(function(_, root)
@@ -195,11 +196,7 @@ function View:buildActions(body)
         self:openScore(record)
     end)
     self.seal = action("primary", L.competitionSeal, function(record)
-        self:need("final")
-        self.finalFields.winner:SetText("")
-        self.finalFields.reason:SetText("")
-        -- Who still has battlegrounds to play is shown before closing.
-        self:show(#Model.unfinished(record) > 0 and "unfinished" or "final")
+        self:beginClosing(record)
     end)
     self.leave = action("secondary", L.competitionLeave, function(record)
         local at = self.core.platform:serverTime()
@@ -215,6 +212,14 @@ function View:buildActions(body)
     -- The team and its button share a line.
     self.detailActions =
         { { self.joinTeam, self.join }, { self.manual }, { self.seal }, { self.leave }, { self.manage } }
+end
+
+function View:beginClosing(record)
+    self:need("final")
+    self.finalFields.winner:SetText("")
+    self.finalFields.reason:SetText("")
+    -- Who still has battlegrounds to play is shown before closing.
+    self:show(#Model.unfinished(record) > 0 and "unfinished" or "final")
 end
 
 function View:askEnd(record)
@@ -343,7 +348,7 @@ function View:drawTimer(race)
     elseif live then
         local starting = at < row.start
         Theme.setText(self.timerCaption, starting and L.competitionStartsIn or L.competitionTimeLeft)
-        Theme.setText(self.timer, clock((starting and row.start or Model.finish(row)) - at))
+        Theme.setText(self.timer, ui.clock((starting and row.start or Model.finish(row)) - at))
     end
     return live and Theme.textWidth(self.timer, 9) + Theme.textWidth(self.timerCaption, 7) + 34 or 0
 end
@@ -366,10 +371,11 @@ function View:drawTitle(race, width)
     Theme.setChip(chips[4], "grey", L.competitionKinds[row.kind])
     chips[4]:Show()
     local timer = self:drawTimer(race)
-    -- The state, and that the scores are hidden, always show; the other
-    -- chips leave when they do not fit.
+    -- The state, and that the scores are hidden, always show, and a long title
+    -- is cut for them; the other chips leave when they do not fit.
+    local kept = chips[1]:GetWidth() + (concealed and chips[2]:GetWidth() + 6 or 0) + 14
     self.heroTitle:SetWidth(0)
-    local titleWidth = math.min(math.ceil(Theme.textWidth(self.heroTitle, 10)) + 2, width - timer - 90)
+    local titleWidth = math.min(math.ceil(Theme.textWidth(self.heroTitle, 10)) + 2, width - timer - kept)
     self.heroTitle:SetWidth(math.max(60, titleWidth))
     local x, room = titleWidth + 14, width - timer
     for index, chip in ipairs(chips) do
@@ -499,39 +505,53 @@ function View:drawFacts(race, inner)
     return -y + (#notes > 0 and (self.detailText:GetStringHeight() or 14 * #notes) or 0) + 8
 end
 
---- The actions that the member can take on the race now.
-function View:drawActions(race)
+--- What the member can do on the race now, and why not.
+function View:answersOf(race)
     local record, row, at, joined, departed = race.record, race.event, race.at, race.joined, race.departed
     local lateLeaver = departed and (departed.forced or departed.at >= row.start)
-    local canJoin = race.active
-        and at < Model.finish(row)
-        and not lateLeaver
-        and (not joined or (row.teams > 0 and at < row.start))
-    self.joinTeam:SetShown(canJoin and row.teams > 0)
-    self.joinTeam:SetText(L.competitionTeam:format(self.team))
-    self.join:SetShown(canJoin)
     local member = self.core.roster.members[self.core.character]
     local levels = addon.CalendarWords.levels(row)
-    Theme.allow(
-        self.join,
-        Model.eligible(row, member) == true,
-        levels and member and member.level and L.why.level:format(levels, member.level) or L.why.levelUnknown
-    )
-    self.leave:SetShown(joined ~= nil and race.active and at < Model.limit(row))
+    local refused
+    if Model.eligible(row, member) ~= true then
+        refused = levels and member and member.level and L.why.level:format(levels, member.level)
+            or L.why.levelUnknown
+    end
+    local ended = race.active and at >= Model.finish(row) and self:sealable(record, at)
+    local waiting = ended and not Model.settled(record, at)
+    return {
+        join = race.active
+            and at < Model.finish(row)
+            and not lateLeaver
+            and (not joined or (row.teams > 0 and at < row.start)),
+        refused = refused,
+        leave = joined ~= nil and race.active and at < Model.limit(row),
+        -- Before the start every result is refused.
+        record = race.active and at >= row.start and self.service:canRecord(record, true),
+        close = ended,
+        waiting = waiting,
+        closing = waiting and L.competitionReconciling
+            or row.matches and L.competitionTerminate
+            or L.competitionSeal,
+    }
+end
+
+--- The actions that the member can take on the race now.
+function View:drawActions(race)
+    local answers = self:answersOf(race)
+    self.joinTeam:SetShown(answers.join and race.event.teams > 0)
+    self.joinTeam:SetText(L.competitionTeam:format(self.team))
+    self.join:SetShown(answers.join)
+    Theme.allow(self.join, answers.refused == nil, answers.refused)
+    self.leave:SetShown(answers.leave)
     -- Red only for the step that cannot be undone.
     local final = self.confirmLeave == self.key
     self.leave:SetText(final and L.competitionLeaveConfirm or L.competitionLeave)
     Theme.styleButton(self.leave, final and "red" or "secondary")
-    self.manage:SetShown(#self:managed(record, at) > 0)
-    -- Before the start every result is refused.
-    self.manual:SetShown(race.active and at >= row.start and self.service:canRecord(record, true))
-    local ended = race.active and at >= Model.finish(row) and self:sealable(record, at)
-    self.seal:SetShown(ended)
-    local waiting = ended and not Model.settled(record, at)
-    Theme.allow(self.seal, not waiting, L.why.results)
-    self.seal:SetText(
-        waiting and L.competitionReconciling or row.matches and L.competitionTerminate or L.competitionSeal
-    )
+    self.manage:SetShown(#self:managed(race.record, race.at) > 0)
+    self.manual:SetShown(answers.record)
+    self.seal:SetShown(answers.close)
+    Theme.allow(self.seal, not answers.waiting, L.why.results)
+    self.seal:SetText(answers.closing)
 end
 
 function View:refreshDetail(record, at)
@@ -573,6 +593,8 @@ function View:refreshStandings(record)
     local rest = height - boardHeight(height) - detailHead - 4 - 22 - 34 - 12 - 44
     local size = math.max(1, math.min(#self.standingRows, math.floor(rest / 44)))
     self:drawStandings(self.standingRows, record, board, 0, size, width - sideWidth(width) - 28)
+    -- In a low panel the notice stays above the button.
+    self.standingsEmpty:SetPoint("BOTTOMRIGHT", -16, rest < 180 and 36 or 0)
     self.standingsEmpty:say(
         not visible and self:concealedText(record) or (#board == 0 and L.competitionNoScores or nil)
     )

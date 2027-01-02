@@ -17,10 +17,7 @@ local GAP = 6
 
 --- The ground and the edge of a window.
 function Window.ground(card, alpha)
-    local base = Theme.rectangle(card, { 0.043, 0.063, 0.055, alpha or 0.95 }, "BACKGROUND")
-    base:SetAllPoints()
-    card.base = base
-    card.edges = Theme.outline(card, colors.frame)
+    card.base, card.edges = Theme.raise(card, { 0.043, 0.063, 0.055, alpha or 0.95 })
     card.pieces = {}
 end
 
@@ -29,6 +26,7 @@ end
 --- reduced to one line { collapse, collapseTip } and, for one whose look the
 --- player chooses, { tune, tuneTip }.
 function Window.addHeader(card, options)
+    card.headerHeight, card.progressHeight = Window.header, Window.progress
     local header = CreateFrame("Button", nil, card)
     header:SetPoint("TOPLEFT", 1, -1)
     header:SetPoint("TOPRIGHT", -1, -1)
@@ -98,10 +96,11 @@ function Window.setOpacity(card, opacity)
     end
 end
 
---- The corner to drag for the width; the height follows from what is shown.
---- `options` = { tip, start, change(width), reset }: `start` returns the width
---- and the height now, `change` gets the width asked for, `reset` answers a
---- double click.
+--- The corner to drag for the width and the height.
+--- `options` = { tip, start, change(width, height), reset }: `start` returns the width
+--- and the height now, `change` gets those asked for, `reset` answers a double click.
+--- The height is nil until the hand goes up or down: who only wants a wider window
+--- does not fix its height.
 function Window.addGrip(card, options)
     local grip = CreateFrame("Button", nil, card)
     grip:SetSize(14, 14)
@@ -128,15 +127,14 @@ function Window.addGrip(card, options)
         Theme.hideTooltip()
         local x, y = cursor()
         local width, height = options.start()
-        local before = width
+        local before, tall = width, nil
         grip:SetScript("OnUpdate", function()
             local nowX, nowY = cursor()
-            -- Along the side or down: the larger of the two moves counts.
-            local across, down = nowX - x, (y - nowY) * width / math.max(1, height)
-            local wanted = math.floor(width + (math.abs(across) >= math.abs(down) and across or down) + 0.5)
-            if math.abs(wanted - before) >= 3 then
-                before = wanted
-                options.change(wanted)
+            local wide, high = math.floor(width + nowX - x + 0.5), math.floor(height + y - nowY + 0.5)
+            high = (tall or math.abs(high - height) >= 10) and high or nil
+            if math.abs(wide - before) >= 3 or high and math.abs(high - (tall or 0)) >= 3 then
+                before, tall = wide, high
+                options.change(wide, high)
             end
         end)
     end)
@@ -146,6 +144,45 @@ function Window.addGrip(card, options)
     Theme.hint(grip, options.tip, options.lines)
     card.grip = grip
     return grip
+end
+
+--- Whether the figure (a map, a drawing, a face) goes beside the words instead of above them: a
+--- window wide enough for two columns, sooner when the player made it low. The words keep at
+--- least `Window.words`.
+function Window.beside(width, height)
+    return width >= 460 or height ~= nil and width >= 380 and height < width
+end
+Window.words = 200
+
+--- What a window with a height chosen by the player shows. `parts` are { key, height, must?,
+--- needs? } in order of importance and `room` is what the header leaves. What must be there
+--- is, then each part that still fits; one that `needs` another only with it. Returns
+--- { [key] = true } and what is left, for the figure.
+function Window.choose(room, parts)
+    local shown = {}
+    for _, part in ipairs(parts) do
+        if part.must then
+            room, shown[part[1]] = room - part[2], true
+        end
+    end
+    for _, part in ipairs(parts) do
+        local key, height = part[1], part[2]
+        if not shown[key] and height > 0 and height <= room and (not part.needs or shown[part.needs]) then
+            room, shown[key] = room - height, true
+        end
+    end
+    return shown, room
+end
+
+--- The header of a low window is lower, with the name in smaller letters. It follows the size
+--- that the player chose and never the step, or it would jump from one to the next. Returns
+--- where the content starts.
+function Window.setHeader(card, low)
+    card.low = low
+    card.headerHeight = low and 28 or Window.header
+    card.progressHeight = low and 3 or Window.progress
+    card.header:SetHeight(card.headerHeight)
+    return card.headerHeight + 1 + card.progressHeight
 end
 
 --- A line to choose a measure of the window: its name, less, the value, more.
@@ -177,19 +214,19 @@ end
 --- Puts a wide picture behind the header; the first the client holds.
 function Window.setPicture(card, files, width)
     local key = files and files[1]
-    if card.pictured == key and card.picturedWidth == width then
+    if card.pictured == key and card.picturedWidth == width and card.picturedLow == card.low then
         return
     end
-    card.pictured, card.picturedWidth = key, width
+    card.pictured, card.picturedWidth, card.picturedLow = key, width, card.low
     local file = files and addon.Art.setFirst(card.picture, files)
     if file then
-        addon.Art.coverFile(card.picture, file, width - 2, Window.header)
+        addon.Art.coverFile(card.picture, file, width - 2, card.headerHeight)
     end
     card.picture:SetShown(file ~= nil)
 end
 
 --- The progress under the header: one piece for each step, or one bar.
-function Window.setProgress(card, done, total, width, whole)
+function Window.setProgress(card, done, total, width, whole, lit)
     local count = whole and 1 or math.max(1, total)
     local each = (width - 2 - (count - 1) * 2) / count
     for index = 1, math.max(count, #card.pieces) do
@@ -202,10 +239,19 @@ function Window.setProgress(card, done, total, width, whole)
         local fraction = whole and total > 0 and done / total or index <= done and 1 or 0
         for _, region in pairs(piece) do
             region:ClearAllPoints()
-            region:SetPoint("TOPLEFT", card, "TOPLEFT", 1 + (index - 1) * (each + 2), -(Window.header + 1))
-            region:SetHeight(Window.progress)
+            region:SetPoint(
+                "TOPLEFT",
+                card,
+                "TOPLEFT",
+                1 + (index - 1) * (each + 2),
+                -(card.headerHeight + 1)
+            )
+            region:SetHeight(card.progressHeight)
             region:SetShown(index <= count)
         end
+        piece.ground:SetColorTexture(
+            unpack(lit and not whole and index == done + 1 and colors.gold or colors.dividerStrong)
+        )
         piece.ground:SetWidth(math.max(1, each))
         piece.fill:SetWidth(math.max(1, each * math.min(1, fraction)))
         piece.fill:SetShown(index <= count and fraction > 0)
@@ -220,11 +266,12 @@ function Window.addStep(card)
     card.strip = Theme.rectangle(card, colors.gold, "BORDER")
 end
 
-function Window.placeStep(card, top, bottom, color)
+--- From `left` where a map stands beside it.
+function Window.placeStep(card, top, bottom, color, left)
     local height = math.max(1, bottom - top)
     for _, region in ipairs({ card.step, card.strip }) do
         region:ClearAllPoints()
-        region:SetPoint("TOPLEFT", card, "TOPLEFT", 1, -top)
+        region:SetPoint("TOPLEFT", card, "TOPLEFT", left or 1, -top)
         region:SetHeight(height)
     end
     card.step:SetPoint("TOPRIGHT", card, "TOPRIGHT", -1, -top)
@@ -236,12 +283,18 @@ end
 --- window, cut around the point, with the name of the zone in the corner.
 function Window.addMap(card)
     local band = CreateFrame("Frame", nil, card)
-    band:SetClipsChildren(true)
-    band.canvas = CreateFrame("Frame", nil, band)
+    -- Cut a little inside the line, whose corners are round.
+    local cut = CreateFrame("Frame", nil, band)
+    Theme.inside(cut, band)
+    cut:SetClipsChildren(true)
+    band.canvas = CreateFrame("Frame", nil, cut)
     band.tiles = {}
-    band.marks = CreateFrame("Frame", nil, band)
-    band.marks:SetAllPoints()
-    Theme.outline(band.marks, colors.dividerStrong)
+    band.marks = CreateFrame("Frame", nil, cut)
+    band.marks:SetAllPoints(band)
+    local over = CreateFrame("Frame", nil, band)
+    over:SetAllPoints()
+    over:SetFrameLevel((band.marks:GetFrameLevel() or 1) + 1)
+    Theme.roundLine(over, colors.dividerStrong)
     band.halo = Theme.disc(band.marks, 18, colors.backdrop, "ARTWORK", 1)
     band.dot = Theme.disc(band.marks, 12, colors.goldBright, "ARTWORK", 2)
     local shade = band.marks:CreateTexture(nil, "ARTWORK")
@@ -257,7 +310,28 @@ function Window.addMap(card)
     return band
 end
 
---- Draws it for `place` { map, x, y }; false when the client has no picture.
+-- A creature stands in many places: a small point for each instead of one.
+local function drawArea(band, place, width, down, top, height)
+    local points = place.area and addon.ItemSources.points(place.area, place.map) or {}
+    band.halo:SetShown(#points == 0)
+    band.dot:SetShown(#points == 0)
+    band.spots = band.spots or {}
+    for index = 1, math.max(#points, #band.spots) do
+        local point, spot = points[index], band.spots[index]
+        if point and not spot then
+            spot = Theme.disc(band.marks, 6, colors.goldBright, "ARTWORK", 2)
+            band.spots[index] = spot
+        end
+        local y = point and point[2] * down - top
+        spot:SetShown(point ~= nil and y > 0 and y < height)
+        if point then
+            spot:ClearAllPoints()
+            spot:SetPoint("CENTER", band.marks, "TOPLEFT", point[1] * width, -y)
+        end
+    end
+end
+
+--- Draws it for `place` { map, x, y, area? }; false when the client has no picture.
 function Window.drawMap(card, platform, place, zone, width, height)
     local band = card.band
     local down = width * 2 / 3
@@ -274,8 +348,30 @@ function Window.drawMap(card, platform, place, zone, width, height)
         mark:ClearAllPoints()
         mark:SetPoint("CENTER", band.marks, "TOPLEFT", x, top - y)
     end
+    drawArea(band, place, width, down, top, height)
     Theme.setText(band.zone, zone or "")
     return true
+end
+
+--- A line with the ready shapes of the window: `shapes` = { { id, name, tip } }, and `choose(id)`.
+function Window.shapeRow(card, name, shapes, choose)
+    local row = CreateFrame("Frame", nil, card)
+    row:SetHeight(24)
+    row.name = Theme.text(row, "meta", colors.text)
+    row.name:SetPoint("LEFT")
+    Theme.setText(row.name, name)
+    row.shapes = {}
+    for index = #shapes, 1, -1 do
+        local id, caption, tip = unpack(shapes[index])
+        local control = Theme.button(row, caption, 50, 20, function()
+            choose(id)
+        end, true)
+        Theme.buttonFont(control, "meta")
+        Theme.hint(control, caption, { tip })
+        control:SetPoint("RIGHT", -(#shapes - index) * 54, 0)
+        row.shapes[id] = control
+    end
+    return row
 end
 
 --- One row of tabs, for floors and phases: the chosen one is green with a gold
@@ -306,20 +402,34 @@ function Window.placeActions(card, controls, left, top, width, primary)
     local wide = #controls - squares
     local rest = width - squares * 26 - (#controls - 1) * GAP
     local each = wide > 0 and math.floor(rest / wide) or 0
+    -- The same for all or, where a long word would be cut, what each word needs and a part of
+    -- what is left.
+    local words, longest = 0, 0
+    for _, control in ipairs(controls) do
+        if not control.square then
+            Theme.buttonFont(control, "meta")
+            control.need = Theme.textWidth(control.label, 10) + 12
+            words, longest = words + control.need, math.max(longest, control.need)
+        end
+    end
+    -- Where not even that is there, each gives up the same part of its own.
+    local own = longest > each
     local x = left
     for _, control in ipairs(controls) do
         control:ClearAllPoints()
         control:SetPoint("TOPLEFT", card, "TOPLEFT", x, -top)
-        control:SetSize(control.square and 26 or each, 26)
+        local size = control.square and 26
+            or own and math.floor(
+                words <= rest and control.need + (rest - words) / wide or control.need * rest / words
+            )
+            or each
+        control:SetSize(size, 26)
         if not control.square then
             Theme.styleButton(control, control == primary and "primary" or "secondary", true)
-            Theme.buttonFont(
-                control,
-                Theme.fitText(control.label, control.label:GetText(), "meta", each - 10)
-            )
+            Theme.buttonFont(control, Theme.fitText(control.label, control.label:GetText(), "meta", size - 6))
         end
         control:Show()
-        x = x + (control.square and 26 or each) + GAP
+        x = x + size + GAP
     end
     return top + 26
 end
@@ -354,21 +464,29 @@ function Window.movable(card, handle, options)
         card:ClearAllPoints()
         card:SetPoint("TOP", UIParent, "CENTER", x, top * height)
     end
-    local function stop()
-        if not card.dragging then
-            return
-        end
-        card:StopMovingOrSizing()
-        card.dragging = false
+    -- Keeps the place where it stands, moved by some units when asked.
+    local function keep(right, up)
         local x, y = card:GetCenter()
         local cx, cy = UIParent:GetCenter()
         local width, height = UIParent:GetWidth(), UIParent:GetHeight()
         local saved = x and y and cx and cy and width > 0 and height > 0 and options.saved(true)
         if saved then
-            saved.x = math.max(-0.5, math.min(0.5, (x - cx) / width))
-            saved.y = math.max(-0.5, math.min(0.5, (y + card:GetHeight() / 2 - cy) / height))
+            saved.x = math.max(-0.5, math.min(0.5, (x + (right or 0) - cx) / width))
+            saved.y = math.max(-0.5, math.min(0.5, (y + (up or 0) + card:GetHeight() / 2 - cy) / height))
         end
         place()
+    end
+    local function stop()
+        if card.dragging then
+            card:StopMovingOrSizing()
+            card.dragging = false
+            keep()
+        end
+    end
+    -- For who has no mouse (GamepadBoards.lua).
+    function card.nudge(right, up)
+        card.moved = true
+        keep(right, up)
     end
     card:SetClampedToScreen(true)
     card:SetMovable(true)

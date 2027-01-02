@@ -1,5 +1,7 @@
 local _, addon = ...
--- How an event, an answer and a choice of the lineup travel (VIPERIUMC1).
+-- How an event, an answer, a choice of the lineup and what is reserved of the
+-- loot of a raid travel (VIPERIUMC1). A version that does not know one of the
+-- last three ignores it.
 local Event, Records = addon.CalendarEvent, addon.RecordWire
 local Codec = { prefix = "VIPERIUMC1" }
 Codec.appliedEvent = "calendar_sync_applied"
@@ -89,12 +91,14 @@ function Codec.action(lead, event, action)
     local head = ("%s|%s|%s|%d|%d|"):format(lead, event.owner, event.id, action.revision, action.at)
     if lead == "R" then
         return head .. action.status .. "|" .. action.role
+    elseif lead == "L" then
+        return head .. addon.RaidReserves.pack(action)
     end
     return head .. action.target .. "|" .. action.choice .. "|" .. action.response
 end
 
 function Codec.decodeAction(message, now)
-    local lead, owner, id, revision, at, detail = message:match("^([RP])|([^|]+)|([^|]+)|(%d+)|(%d+)|(.+)$")
+    local lead, owner, id, revision, at, detail = message:match("^([RPL])|([^|]+)|([^|]+)|(%d+)|(%d+)|(.+)$")
     revision, at = number(revision), number(at)
     if
         not addon.isGUID(owner)
@@ -108,6 +112,8 @@ function Codec.decodeAction(message, now)
     if lead == "R" then
         action.status, action.role = detail:match("^([CURN])|([THD])$")
         return action.status and lead or nil, action
+    elseif lead == "L" then
+        return addon.RaidReserves.unpack(action, detail) and lead or nil, action
     end
     local target, choice, response = detail:match("^([^|]+)|([PWA])|(%d+)$")
     response = number(response)

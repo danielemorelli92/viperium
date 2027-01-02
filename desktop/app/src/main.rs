@@ -1,6 +1,7 @@
 //! The window, the icon near the clock and the thread that runs the features.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod banner;
 mod signin;
 mod store;
 mod system;
@@ -20,7 +21,9 @@ use tauri_plugin_autostart::ManagerExt;
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_updater::{Update, UpdaterExt};
 use viperium_desktop_core::engine::{Command, Engine, Secret, View};
+use viperium_desktop_core::guides;
 use viperium_desktop_core::links::{self, Channel};
+use viperium_desktop_core::wow::Client;
 use viperium_desktop_core::Result;
 
 /// The public key of the packages, given by the release workflow.
@@ -137,7 +140,7 @@ enum Action {
     Install { autostart: Option<bool> },
     Uninstall { data: bool, app: bool },
     Toggle { feature: String, on: bool },
-    Options { server: String, lead: u64, only_mine: bool, trials: bool, app_updates: bool },
+    Options { server: String, lead: u64, only_mine: bool, trials: bool, app_updates: bool, over_game: bool },
     Webhook { value: String },
     Bot { value: String },
     Autostart { on: bool },
@@ -221,8 +224,8 @@ fn act(app: AppHandle, shared: State<Shared>, action: Action) -> Result<Page> {
             }
         }
         Action::Toggle { feature, on } => ask(&shared, Command::Toggle { feature, on })?,
-        Action::Options { server, lead, only_mine, trials, app_updates } => {
-            ask(&shared, Command::Options { server, lead, only_mine, trials, app_updates })?;
+        Action::Options { server, lead, only_mine, trials, app_updates, over_game } => {
+            ask(&shared, Command::Options { server, lead, only_mine, trials, app_updates, over_game })?;
         }
         Action::Webhook { value } => ask(&shared, Command::SetSecret { name: Secret::Webhook, value })?,
         Action::Bot { value } => ask(&shared, Command::SetSecret { name: Secret::Bot, value })?,
@@ -254,6 +257,15 @@ fn act(app: AppHandle, shared: State<Shared>, action: Action) -> Result<Page> {
         }
     }
     Ok(page(&app))
+}
+
+/// The guides of the installed addon, or those that came with the app.
+#[tauri::command(async)]
+fn read_guides(app: AppHandle, shared: State<Shared>) -> Result<String> {
+    let folder = shared.view.lock().unwrap().as_ref().and_then(|view| view.folder.clone());
+    let installed = folder.and_then(|folder| Client::open(&folder)).and_then(|client| guides::installed(&client.addons()));
+    let own = || String::from_utf8(app.asset_resolver().get("guides.json".into())?.bytes).ok();
+    installed.or_else(own).ok_or_else(|| "Le guide non si aprono".into())
 }
 
 /// Removes the app downloaded from GitHub. What it knew passes here, unless this
@@ -397,7 +409,7 @@ fn work(app: AppHandle, requests: std::sync::mpsc::Receiver<Request>, failed: Op
                     let _ = app.emit("page", page(&app));
                 }
                 // Once for each check, and never under the eyes of who is using the window.
-                if try_app && app.get_webview_window("main").is_none() && updates_itself(&shared) {
+                if try_app && !banner::showing() && app.get_webview_window("main").is_none() && updates_itself(&shared) {
                     try_app = false;
                     let found = shared.update.lock().unwrap().as_ref().map(|update| update.version().to_string());
                     // One that failed waits for a click, or it would start again forever.
@@ -496,7 +508,7 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
-        .invoke_handler(tauri::generate_handler![state, act])
+        .invoke_handler(tauri::generate_handler![state, act, read_guides])
         .setup(move |app| {
             let folder = app.path().app_local_data_dir()?;
             fs::create_dir_all(&folder)?;
@@ -561,7 +573,7 @@ fn main() {
             Ok(())
         })
         .on_window_event(|window, event| {
-            if let WindowEvent::Destroyed = event {
+            if let (WindowEvent::Destroyed, "main") = (event, window.label()) {
                 closed(window.app_handle());
             }
         })

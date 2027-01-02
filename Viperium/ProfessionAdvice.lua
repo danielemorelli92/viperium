@@ -29,15 +29,30 @@ function Advice.merchant(npc)
         end
     end
     local row = npc and merchants[npc]
-    return row and trainerPoint(row) or nil
+    if row then
+        return trainerPoint(row)
+    end
+    local known = npc and addon.RewardRecipeMaterials.merchantNamed(npc)
+    return known and { npc = npc, map = known.map, x = known.x * 100, y = known.y * 100 } or nil
 end
 
 --- `source` { map, npc, x?, y? } with the exact spot of its merchant, when it
---- has none of its own and the merchant is known to stand on that map.
+--- has none of its own and the merchant is known to stand on that map. For a
+--- creature that stands in many places `area` is its key in ItemSources.
 function Advice.located(source)
     local spot = type(source) == "table" and not source.x and not source.quest and Advice.merchant(source.npc)
     if not spot or source.map and source.map ~= spot.map then
-        return source
+        -- A creature stands in many places: the one with most of them.
+        local area = type(source) == "table"
+            and not source.x
+            and not source.quest
+            and addon.ItemSources.area(source.npc, source.map)
+        if not area then
+            return source
+        end
+        local placed = addon.copy(source)
+        placed.area, placed.x, placed.y = area.key, area.x, area.y
+        return placed
     end
     local placed = addon.copy(source)
     placed.map, placed.x, placed.y = spot.map, spot.x, spot.y

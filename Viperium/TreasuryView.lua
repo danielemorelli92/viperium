@@ -21,11 +21,7 @@ View.preview = {
     { icon = "Interface\\Icons\\INV_Misc_Note_01", category = "events", price = 50 },
 }
 
-local function line(parent, style, color)
-    local text = Theme.text(parent, style, color)
-    text:SetWordWrap(false)
-    return text
-end
+local line = Theme.textLine
 
 function View.new(core, parent, heading)
     local pane = CreateFrame("Frame", nil, parent)
@@ -63,6 +59,11 @@ function View:buildAdjustment()
     end)
 end
 
+-- What the page of what is given by hand takes the place of.
+function View:parts()
+    return { self.hero, self.sources, self.shop, self.movements }
+end
+
 -- Shows the page of what is given by hand instead of the treasury. False when
 -- it is not open, or this character may no longer decide.
 function View:showAdjustment(width, height)
@@ -74,7 +75,7 @@ function View:showAdjustment(width, height)
     if open or self.adjustment then
         self:showBuilt(open and "adjustment" or nil)
     end
-    for _, part in ipairs({ self.hero, self.sources, self.shop, self.movements }) do
+    for _, part in ipairs(self:parts()) do
         part:SetShown(not open)
     end
     return open
@@ -84,7 +85,7 @@ function View:buildHero(pane)
     local hero = CreateFrame("Frame", nil, pane)
     hero:SetPoint("TOPLEFT")
     hero:SetHeight(heroHeight)
-    Theme.rectangle(hero, colors.surface):SetAllPoints()
+    Theme.roundGround(hero, colors.surface)
     self.hero = hero
     local mark = Look.mark(hero, 48)
     mark:SetPoint("LEFT", 20, 0)
@@ -123,6 +124,7 @@ function View:buildSources(pane)
     self.nextRace:SetPoint("TOPLEFT", 0, -ways - 30)
     self.nextRace:SetPoint("RIGHT")
     self.nextRace:SetWordWrap(true)
+    self.nextRace:SetSpacing(3)
     part:SetHeight(sizes.partHeader + sizes.partGap + ways + 70)
 end
 
@@ -139,21 +141,20 @@ function View:buildShop(pane)
         local card = CreateFrame("Frame", nil, shop.body)
         card:SetHeight(tileHeight)
         card:SetAlpha(0.6)
-        Theme.rectangle(card, colors.surface):SetAllPoints()
+        Theme.roundGround(card, colors.surface)
         if entry.item then
             card.slot = Theme.itemSlot(card, 36)
             Theme.setItemSlot(card.slot, entry.item)
         else
             card.slot = Theme.slot(card, 36)
             local icon = card.slot:CreateTexture(nil, "ARTWORK")
-            icon:SetPoint("TOPLEFT", 1, -1)
-            icon:SetPoint("BOTTOMRIGHT", -1, 1)
+            Theme.inside(icon, card.slot)
             icon:SetTexture(entry.icon)
         end
         card.slot:SetPoint("TOP", 0, -8)
         card.name = line(card, "meta", colors.text)
-        card.name:SetPoint("TOPLEFT", 6, -50)
-        card.name:SetPoint("RIGHT", -6, 0)
+        card.name:SetPoint("TOPLEFT", 3, -50)
+        card.name:SetPoint("RIGHT", -3, 0)
         card.name:SetJustifyH("CENTER")
         card.price = line(card, "body", colors.goldBright)
         card.price:SetPoint("TOP", 9, -70)
@@ -223,7 +224,7 @@ function View:nextPrize(at)
 end
 
 function View:layout(width, gives)
-    local left = math.max(250, math.floor((width - columnGap) * 0.42))
+    local left = math.max(250, math.floor((width - columnGap) * 0.38))
     local right = width - left - columnGap
     self.hero:SetWidth(left)
     self.sources:SetWidth(left)
@@ -238,8 +239,8 @@ function View:layout(width, gives)
     end
 end
 
--- A movement as it reads in the list: why, then when and from what.
-local function describe(row, at)
+--- A movement as it reads in the list: why, then when and from what.
+function View.describe(row, at)
     local reason = row.place and L.scagliePlace:format(row.place) or Widget.display(row.reason or "")
     local kind = row.direct and L.treasuryDirect
         or row.kind == "tournament" and L.treasuryTournament
@@ -280,7 +281,7 @@ function View:refresh(quiet)
         if row.at >= at - 7 * 86400 then
             week = week + row.amount
         end
-        entries[index] = describe(row, at)
+        entries[index] = View.describe(row, at)
     end
     Theme.setText(self.balance, Look.signed(balance))
     Theme.setText(
@@ -294,10 +295,12 @@ function View:refresh(quiet)
     self.nextCaption:SetShown(shown)
     self.nextRace:SetShown(shown)
     if shown then
-        Theme.setText(
-            self.nextRace,
-            ("%s · %s"):format(Widget.display(upcoming.title), Look.prizeLine(upcoming.prizes))
-        )
+        local title, prizes = Widget.display(upcoming.title), Look.prizeLine(upcoming.prizes)
+        Theme.setText(self.nextRace, ("%s · %s"):format(title, prizes))
+        -- The prizes stay together: under the title when they do not fit beside it.
+        if Theme.textWidth(self.nextRace) > (self.sources:GetWidth() or 0) then
+            Theme.setText(self.nextRace, title .. "\n" .. prizes)
+        end
     end
     -- Shop preview: item names from the client.
     for _, card in ipairs(self.cards) do

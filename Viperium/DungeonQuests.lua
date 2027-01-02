@@ -11,17 +11,6 @@ addon.DungeonQuests = Quests
 local before = 3
 local maximumDrawings = 3
 
-local function join(...)
-    local parts = {}
-    for index = 1, select("#", ...) do
-        local part = select(index, ...)
-        if part and part ~= "" then
-            parts[#parts + 1] = part
-        end
-    end
-    return table.concat(parts, " · ")
-end
-
 local function zone(platform, map)
     local name = map and addon.NameCatalog.zoneName(platform, map)
     return name and Widgets.display(name)
@@ -52,6 +41,21 @@ local function dungeonAt(quest, map)
     end
 end
 
+local function atEntrance(place)
+    local key = ("%d %s %s"):format(place.map, tostring(place.x), tostring(place.y))
+    return addon.DungeonEntrances[key] == true
+end
+
+--- Whether a point of the data stands for something inside a dungeon: the key
+--- of the dungeon, true when the quest does not tell which, or nil.
+function Quests.inside(id, place)
+    if not (place and place.map and atEntrance(place)) then
+        return nil
+    end
+    local quest = Catalogue.quest(id) or addon.DungeonData.steps[id]
+    return quest and dungeonAt(quest, place.map) or true
+end
+
 -- A point of the data with the dungeon it stands for: who is inside has the
 -- entrance as place.
 local function spot(id, place)
@@ -59,8 +63,7 @@ local function spot(id, place)
         return nil
     end
     local quest = Catalogue.quest(id) or addon.DungeonData.steps[id]
-    local key = ("%d %s %s"):format(place.map, tostring(place.x), tostring(place.y))
-    local inside = addon.DungeonEntrances[key] and quest and dungeonAt(quest, place.map)
+    local inside = atEntrance(place) and quest and dungeonAt(quest, place.map)
     return { map = place.map, x = place.x, y = place.y, npc = place.npc, inside = inside or nil }
 end
 
@@ -94,7 +97,7 @@ end
 
 --- Who and where, for an entry of DungeonPlan: "Thrall · Orgrimmar".
 function Quests.where(platform, entry)
-    return join(npcName(entry.npc), placeText(platform, entry, Quests.place(entry), entry.map))
+    return addon.joined(npcName(entry.npc), placeText(platform, entry, Quests.place(entry), entry.map))
 end
 local placeOf = Quests.where
 
@@ -153,7 +156,8 @@ function Quests.guide(id)
 end
 
 --- The drawings that help with a quest: its own, the parts of the dungeon
---- guide it names and those with the encounters of its steps. Each is
+--- guide it names and those with the encounters of its steps; an encounter that
+--- the guide does not draw is on the map of Seguimi. Each is
 --- { drawing, title?, key }.
 function Quests.drawings(id)
     local own = addon.DungeonQuestDrawings[id]
@@ -197,16 +201,37 @@ function Quests.drawings(id)
             }
         end
     end
+    local function addLevel(boss)
+        local walk = addon.DungeonWalkData[boss.key]
+        for _, stop in ipairs(walk and walk.steps or {}) do
+            local level = walk.levels[stop.level]
+            local wanted = level and focus(level)
+            local name = boss.key .. ":" .. stop.level
+            if wanted and wanted[boss.group.id] and not seen[name] and #found < maximumDrawings then
+                seen[name] = true
+                found[#found + 1] = {
+                    drawing = setmetatable({ focus = wanted }, { __index = level }),
+                    title = level.name,
+                    key = boss.key,
+                }
+            end
+        end
+    end
     for _, part in ipairs(guide.parts) do
         local source = addon.DungeonGuide.get(part.key).parts[part.index]
         add(part.key, part.index, source and focus(source.draw))
     end
     for _, boss in ipairs(bosses) do
+        local drawn = false
         for index, part in ipairs(addon.DungeonGuide.get(boss.key).parts or {}) do
             local wanted = part.draw and focus(part.draw)
             if wanted and wanted[boss.group.id] then
+                drawn = true
                 add(boss.key, index, wanted)
             end
+        end
+        if not drawn then
+            addLevel(boss)
         end
     end
     return found
@@ -287,6 +312,12 @@ local function copy(entry, kind)
     return { title = entry.title, meta = entry.meta, boss = entry.boss, kind = kind, state = "todo" }
 end
 
+-- How to find who does not show that there is a quest (QuestLead).
+local function hiddenText(id, npc)
+    local hidden = npc and addon.QuestLead.hidden(id, npc)
+    return hidden and hidden:gsub("^%l", string.upper) or nil
+end
+
 local function takeStep(platform, entry, guide)
     local take = guide and guide.take and copy(guide.take, "take")
     if not take then
@@ -294,11 +325,14 @@ local function takeStep(platform, entry, guide)
         take = {
             kind = "take",
             title = npc and L.dungeonQuestTake:format(npc) or L.dungeonQuestTakeAny,
-            meta = placeText(
-                platform,
-                entry,
-                spot(entry.id, Places.start(entry.id)),
-                entry.start and entry.start.map
+            meta = addon.joined(
+                placeText(
+                    platform,
+                    entry,
+                    spot(entry.id, Places.start(entry.id)),
+                    entry.start and entry.start.map
+                ),
+                hiddenText(entry.id, entry.start and entry.start.npc)
             ),
         }
         take.place = not entry.stage and Quests.place(entry) or nil
@@ -317,7 +351,10 @@ local function handStep(platform, entry, guide)
             kind = "hand",
             title = npc and (same and L.dungeonQuestReturn or L.dungeonQuestHand):format(npc)
                 or L.dungeonQuestHandAny,
-            meta = placeText(platform, entry, place, place and place.map),
+            meta = addon.joined(
+                placeText(platform, entry, place, place and place.map),
+                hiddenText(nil, place and place.npc)
+            ),
             place = place,
         }
     end
@@ -329,21 +366,44 @@ local function questName(entry)
     return Widgets.display(entry.name)
 end
 
+-- What the giver wants before offering a quest, each once: a chain can ask the
+-- same twice. A dungeon to enter has its entrance as place.
+local function addNeeds(steps, entry, seen)
+    for _, need in ipairs(entry.needs or {}) do
+        if not seen[need.title] then
+            seen[need.title] = true
+            local doors = need.dungeon and addon.DungeonEntrance.data(need.dungeon)
+            local door = doors and doors.doors[1]
+            local point = door and door[#door]
+            steps[#steps + 1] = {
+                kind = "need",
+                need = need,
+                title = need.title,
+                meta = need.meta,
+                place = point and { map = point[1], x = point[2], y = point[3], inside = need.dungeon }
+                    or nil,
+                state = "todo",
+            }
+        end
+    end
+end
+
 --- The steps of a quest, the prequests first: { kind, title, meta?, state,
---- note?, boss?, quest?, place? }. `entry` comes from DungeonPlan.
+--- note?, boss?, quest?, need?, place? }. `entry` comes from DungeonPlan.
 function Quests.steps(platform, entry)
     local guide, steps = Quests.guide(entry.id), {}
     local waiting = entry.before or {}
-    local shown = #waiting > before + 1 and before or #waiting
+    local shown, asked = #waiting > before + 1 and before or #waiting, {}
     for index = 1, shown do
         local previous = waiting[index]
         local text = previous.stage == "ready" and L.dungeonQuestBeforeReady or L.dungeonQuestBefore
-        steps[index] = {
+        addNeeds(steps, previous, asked)
+        steps[#steps + 1] = {
             kind = "before",
             quest = previous,
             place = Quests.place(previous),
             title = text:format(questName(previous)),
-            meta = join(
+            meta = addon.joined(
                 placeOf(platform, previous),
                 previous.minimum and L.specialFromLevel:format(previous.minimum)
             ),
@@ -362,6 +422,7 @@ function Quests.steps(platform, entry)
             state = "todo",
         }
     end
+    addNeeds(steps, entry, asked)
     steps[#steps + 1] = takeStep(platform, entry, guide)
     local work = {}
     for _, row in ipairs(guide and guide.work or {}) do
@@ -393,7 +454,7 @@ function Quests.steps(platform, entry)
 end
 
 local stagePlaces = { ready = "finish", active = "work" }
-local kindPlaces = { take = "start", hand = "finish", work = "work" }
+local kindPlaces = { take = "start", need = "work", hand = "finish", work = "work" }
 
 --- The places to show on a map: where the next step is done and, before it is
 --- taken, who gives the quest. The number is the one of the step, and two
@@ -440,6 +501,8 @@ function Quests.state(entry)
         return L.specialFromLevel:format(entry.minimum), "waiting"
     elseif entry.after then
         return L.dungeonQuestStates.later, "waiting"
+    elseif entry.needs then
+        return L.dungeonQuestNeeds, "waiting"
     end
     return L.dungeonQuestStates.offer, "offer"
 end
@@ -456,8 +519,10 @@ local function about(platform, entry)
         return guide and guide.work[1] and guide.work[1].title or L.activityDetailInJournal
     elseif entry.after then
         return L.planAfter:format(Widgets.display(entry.after))
+    elseif entry.needs then
+        return entry.needs[1].title
     elseif entry.within then
-        return join(npcName(entry.npc), L.dungeonQuestInside)
+        return addon.joined(npcName(entry.npc), L.dungeonQuestInside)
     end
     local guide = not entry.stage and Quests.guide(entry.id)
     return guide and guide.take and guide.take.title or placeOf(platform, entry)
@@ -470,7 +535,9 @@ function Quests.single(platform, entry)
     if first then
         -- A chain often keeps one name: then who gives it says more.
         first = L.dungeonQuestFirst:format(
-            first.name ~= entry.name and questName(first) or placeOf(platform, first)
+            first.needs and first.needs[1].title
+                or first.name ~= entry.name and questName(first)
+                or placeOf(platform, first)
         )
     end
     return {
@@ -523,18 +590,23 @@ function Quests.rows(platform, plan)
     return rows, quests
 end
 
---- The plan of a dungeon now: the catalogue, the journal and what only the
---- client knows of this expedition.
-function Quests.plan(core, key)
+--- The character as the plans read it, or nil while the client does not tell.
+function Quests.character(core)
     local platform, upgrades = core.platform, addon.DungeonUpgrades.of(core)
     local level = upgrades:level()
-    local who = level
+    return level
         and Plan.character(
             platform,
             upgrades:member(),
             level,
             platform:read(platform.api.UnitFactionGroup, "player")
         )
+end
+
+--- The plan of a dungeon now: the catalogue, the journal and what only the
+--- client knows of this expedition.
+function Quests.plan(core, key)
+    local platform, who = core.platform, Quests.character(core)
     local snapshot, known = core.activities:snapshot(), {}
     for _, row in ipairs(snapshot and snapshot.dungeons or {}) do
         known = row.dungeonKey == key and row or known

@@ -37,6 +37,10 @@ function Catalog.results(rows, query)
         if (left == key) ~= (right == key) then
             return left == key
         end
+        -- Who has a place of their own, such as an artisan who is ready.
+        if (a.place or 0) ~= (b.place or 0) then
+            return (a.place or 0) < (b.place or 0)
+        end
         if left ~= right then
             return left < right
         end

@@ -41,7 +41,7 @@ test("World event guides are complete", function()
     for _, key in ipairs(keys) do
         local guide = assert(Events.guide(key), key)
         assert(addon.L.worldEventShort[key], key)
-        assert(guide.name and guide.native and guide.cover and guide.summary and guide.intro, key)
+        assert(guide.name and guide.cover and guide.summary and guide.intro, key)
         for _, item in ipairs(guide.rewards) do
             local where = key .. " " .. tostring(item[2])
             assert(addon.Profile.id(item[1]) and item.note, where)

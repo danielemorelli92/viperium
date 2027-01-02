@@ -1,4 +1,5 @@
 import importlib.util
+import json
 from pathlib import Path
 import re
 import shutil
@@ -37,7 +38,7 @@ class PackagingTests(unittest.TestCase):
                 data = PACKAGE.data_manifest(root / PACKAGE.DATA, PACKAGE.manifest(runtime)[0])
                 facts = [name for name in data if name.endswith(".lua") and name != "App.lua"]
                 self.assertEqual([f"Viperium/{name}" for name in entries + facts], archive.namelist())
-                self.assertIn(b"## Interface: 16001", archive.read("Viperium/Viperium.toc"))
+                self.assertIn(b"## Interface: 16001, 16002\n", archive.read("Viperium/Viperium.toc"))
                 self.assertEqual(archive.read("Viperium/Emblem.tga"), (runtime / "Emblem.tga").read_bytes())
                 self.assertEqual(archive.read("Viperium/MinimapIcon.tga"), (runtime / "MinimapIcon.tga").read_bytes())
                 for texture in ("InterfaceIcons.tga", "SectionIcons.tga", "Disc.tga"):
@@ -51,11 +52,14 @@ class PackagingTests(unittest.TestCase):
             for path in (single, single.with_name(f"{single.stem}-split.zip")):
                 with self.subTest(archive=path.name), zipfile.ZipFile(path) as archive:
                     self.assertIsNone(archive.testzip())
-                    self.assertLess(path.stat().st_size, sum(entry.file_size for entry in archive.infolist()) / 3)
+                    self.assertEqual({entry.compress_type for entry in archive.infolist()}, {zipfile.ZIP_DEFLATED})
+                    # The paintings are compressed on their own (scripts/blp.py): the rest shrinks.
+                    code = [entry for entry in archive.infolist() if entry.filename.endswith(".lua")]
+                    self.assertLess(sum(entry.compress_size for entry in code), sum(entry.file_size for entry in code) / 2)
 
     def test_the_installed_apps_accept_every_entry(self):
         # As in desktop/core/src/release.rs: they refuse the whole package otherwise.
-        known = re.compile(r"(Viperium|ViperiumDB)/[A-Za-z0-9_][A-Za-z0-9_.]*\.(lua|tga|toc|xml)")
+        known = re.compile(r"(Viperium|ViperiumDB)/[A-Za-z0-9_][A-Za-z0-9_.]*\.(lua|tga|blp|toc|xml)")
         with tempfile.TemporaryDirectory() as directory:
             for mode in ("debug", "production"):
                 single = PACKAGE.package(PACKAGE.ROOT, Path(directory) / mode, "a" * 64, mode)
@@ -91,6 +95,53 @@ class PackagingTests(unittest.TestCase):
                 self.assertIn(version, two.read("ViperiumDB/Contents.lua"))
                 self.assertIn(b"## Version: 3.77.1\n", two.read("ViperiumDB/ViperiumDB.toc"))
                 self.assertIn("ViperiumDB/Database.tga", two.namelist())
+
+    def test_the_files_of_a_package_count_themselves(self):
+        # Viperium/Base.lua, addon.complete: none is left when all of them have run.
+        line = re.compile(r"(?m)^local \w+, addon = \.\.\.; addon\.files = (.+)$")
+
+        def left(archive, folder):
+            count = 0
+            toc = archive.read(f"{folder}/{folder}.toc").decode("utf-8")
+            for name in toc.splitlines():
+                if name.endswith(".lua") and name != "App.lua":
+                    counts = line.findall(archive.read(f"{folder}/{name}").decode("utf-8"))
+                    self.assertEqual(len(counts), 1, name)
+                    first = counts[0].removeprefix("(addon.files or 0) + ")
+                    count += int(first) if first != counts[0] else -1
+                    self.assertTrue(first != counts[0] or counts[0] == "addon.files - 1", name)
+                    self.assertGreaterEqual(count, 0)
+            return count
+
+        with tempfile.TemporaryDirectory() as directory:
+            for mode in ("debug", "production"):
+                single = PACKAGE.package(PACKAGE.ROOT, Path(directory) / mode, "a" * 64, mode)
+                with zipfile.ZipFile(single) as one, zipfile.ZipFile(single.with_name(f"{single.stem}-split.zip")) as two:
+                    self.assertEqual([left(one, "Viperium"), left(two, "Viperium"), left(two, "ViperiumDB")], [0, 0, 0])
+        with self.assertRaises(ValueError):
+            PACKAGE.counted({"Base.lua": b"local _, addon = ...\n", "Other.lua": b"return 1\n"})
+
+    def test_the_guides_of_the_app_travel_without_loading_in_the_game(self):
+        with tempfile.TemporaryDirectory() as directory:
+            single = PACKAGE.package(PACKAGE.ROOT, Path(directory))
+            with zipfile.ZipFile(single) as one, zipfile.ZipFile(single.with_name(f"{single.stem}-split.zip")) as two:
+                note, guides = two.read("ViperiumDB/AppGuides.lua").decode("utf-8").splitlines()
+                self.assertTrue(note.startswith("-- "))
+                carried, source = json.loads(guides.removeprefix("--")), json.loads(PACKAGE.APP_GUIDES.read_text(encoding="utf-8"))
+                self.assertEqual(carried.pop("pictures", {}).get("names"), source.pop("pictures", {}).get("names"))
+                self.assertEqual(carried, source)
+                self.assertNotIn(b"AppGuides", two.read("ViperiumDB/ViperiumDB.toc"))
+                self.assertNotIn("Viperium/AppGuides.lua", one.namelist())
+
+    def test_the_pictures_travel_inside_the_guides(self):
+        with tempfile.TemporaryDirectory() as directory:
+            guides = Path(directory) / "guides.json"
+            guides.write_text('{"pictures":{"files":["onyxia.webp"],"names":{"Onyxia":0}},"format":1}\n', encoding="utf-8")
+            (guides.parent / "img/pictures").mkdir(parents=True)
+            (guides.parent / "img/pictures/onyxia.webp").write_bytes(b"RIFF")
+            with mock.patch.object(PACKAGE, "APP_GUIDES", guides):
+                text = PACKAGE.app_guides().decode("utf-8")
+        self.assertIn('--{"pictures":{"files":["UklGRg=="],"names":{"Onyxia":0}},"format":1}\n', text)
 
     def test_the_data_need_the_version_of_the_addon(self):
         with tempfile.TemporaryDirectory() as directory:

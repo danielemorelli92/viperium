@@ -27,12 +27,61 @@ function Widgets.span(control, parent, left, top, right)
     control:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -right, top)
 end
 
+--- A row of a page that opens something: onClick(row.entry).
+function Widgets.openingRow(parent, height, onClick)
+    local Theme = addon.Theme
+    local row = CreateFrame("Button", nil, parent)
+    row:SetHeight(height)
+    Theme.line(row, "BOTTOM", Theme.colors.divider)
+    Theme.roundHover(row)
+    row:SetScript("OnClick", function()
+        onClick(row.entry)
+    end)
+    return row
+end
+
+--- The line that opens and closes a part of a page: an arrow, `title`, `note`
+--- and, as `onClick`, what a click does.
+function Widgets.fold(parent)
+    local Theme = addon.Theme
+    local colors = Theme.colors
+    local fold = CreateFrame("Button", nil, parent)
+    fold:SetHeight(34)
+    local line = Theme.rectangle(fold, colors.divider)
+    line:SetPoint("TOPLEFT")
+    line:SetPoint("TOPRIGHT")
+    line:SetHeight(1)
+    fold.arrow = Theme.icon(fold, "right", 14)
+    fold.arrow:SetPoint("LEFT", 6, -1)
+    fold.title = Theme.text(fold, "body", colors.goldTitle)
+    fold.title:SetPoint("LEFT", 28, -1)
+    fold.title:SetWordWrap(false)
+    fold.note = Theme.text(fold, "meta", colors.secondary)
+    fold.note:SetPoint("RIGHT", -4, -1)
+    fold.note:SetWordWrap(false)
+    fold:SetScript("OnEnter", function(control)
+        control.title:SetTextColor(unpack(colors.goldBright))
+    end)
+    fold:SetScript("OnLeave", function(control)
+        control.title:SetTextColor(unpack(colors.goldTitle))
+    end)
+    fold:SetScript("OnClick", function(control)
+        control.onClick()
+    end)
+    return fold
+end
+
 -- Items ---------------------------------------------------------------------
 
 local function showItemTooltip(control)
     if GameTooltip and control.itemLink then
         GameTooltip:SetOwner(control, "ANCHOR_RIGHT")
         GameTooltip:SetHyperlink(control.itemLink)
+        -- What the page adds to the words of the game.
+        if control.itemNote then
+            local text = addon.Theme.colors.text
+            GameTooltip:AddLine(control.itemNote, text[1], text[2], text[3], true)
+        end
         GameTooltip:Show()
         -- Upgrade rows also show the worn item beside it, as Shift does in game.
         if control.compareTooltip and type(_G.GameTooltip_ShowCompareItem) == "function" then
@@ -80,6 +129,9 @@ local function tryOn(link)
         return Widgets.printLine(addon.L.why.combat)
     end
     _G.HandleModifiedItemClick(wholeLink(link) or link)
+    if addon.GameWindows.core then
+        addon.GameWindows.did(addon.GameWindows.core.platform, "dressing")
+    end
     local room = dressingRoom()
     if room and not layers[room] then
         room:HookScript("OnHide", function()
@@ -124,6 +176,10 @@ end
 --- The other clicks on the picture of an item: `onClick` of the page or, without
 --- one, the click of the button it stands on.
 function Widgets.setItemClick(control, onClick)
+    -- Whether a plain click does nothing, which the joystick says.
+    function control.idle()
+        return not onClick and not buttonUnder(control)
+    end
     control:SetScript("OnClick", function(_, mouse)
         if Widgets.itemClick(control) then
             return
@@ -140,11 +196,15 @@ end
 
 --- The picture of an item, with its tooltip and its clicks, on a button or on a
 --- plain frame. A button that gets its own click later sets it with setItemClick.
-function Widgets.itemIcon(control, size, inset)
+--- `edged` rounds it with a thin line, where it stands in no box of its own.
+function Widgets.itemIcon(control, size, inset, edged)
     local icon = control:CreateTexture(nil, "ARTWORK")
     icon:SetSize(size, size)
     icon:SetPoint("LEFT", inset, 0)
     control.itemIcon = icon
+    if edged then
+        control.itemEdge = addon.Theme.pictureEdge(control, icon, addon.Theme.colors.dividerStrong, size)
+    end
     control:HookScript("OnEnter", showItemTooltip)
     control:HookScript("OnLeave", hideItemTooltip)
     control:HookScript("OnHide", hideItemTooltip)
@@ -180,6 +240,9 @@ function Widgets.setItem(control, id, link)
         control.itemLink = nil
         control.itemIcon:Hide()
     end
+    if control.itemEdge then
+        control.itemEdge:SetShown(control.itemLink ~= nil)
+    end
     if previous and previous ~= control.itemLink and GameTooltip and GameTooltip:IsOwned(control) then
         if control.itemLink then
             showItemTooltip(control)
@@ -209,6 +272,24 @@ function Widgets.fitScroll(scroll, height)
     end
 end
 
+--- For a page that places its parts in a scrolled content: its width, the one of the
+--- scroll frame, and put(region, x, y, width). Nothing while the frame has no width.
+function Widgets.layScroll(scroll)
+    local width, content = scroll:GetWidth() or 0, scroll.content
+    if width <= 0 then
+        return nil
+    end
+    content:SetWidth(width)
+    return width,
+        function(region, x, y, size)
+            region:ClearAllPoints()
+            region:SetPoint("TOPLEFT", content, "TOPLEFT", x, -y)
+            if size then
+                region:SetWidth(size)
+            end
+        end
+end
+
 --- Draws the content of a scroll frame that hangs from its left side:
 --- `draw(width)` places it and returns its height. The content has the whole
 --- `width` when it fits, else it leaves the room of the bar.
@@ -224,10 +305,22 @@ function Widgets.fillScroll(scroll, width, draw)
     Widgets.fitScroll(scroll, height)
 end
 
+--- Says something in chat and, when a page of the joystick covers it, also at its foot.
 function Widgets.printLine(message)
+    addon.GamepadPage.say(message)
     print(addon.L.title .. " — " .. message)
 end
 
 function Widgets.display(text)
     return (text:gsub("%c", " "):gsub("|", "||"))
+end
+
+--- A count in words: `forms` = { the one for 1, the one for the others }.
+function Widgets.counted(forms, count)
+    return (count == 1 and forms[1] or forms[2]):format(count)
+end
+
+--- The name of a member of the guild (RosterReader), or the word for nobody.
+function Widgets.memberName(member)
+    return Widgets.display(member and member.target or addon.L.none)
 end

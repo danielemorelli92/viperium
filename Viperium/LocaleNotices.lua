@@ -5,6 +5,9 @@ local L = addon.L
 L.noticeCalendarDay = "Evento entro 24 ore"
 L.noticeCalendar60 = "Evento entro 1 ora"
 L.noticeCalendar15 = "Evento entro 15 minuti"
+L.noticeRosterNew = "Nuovo roster: puoi proporti"
+L.noticeRosterIn = "Sei entrato nel roster"
+L.noticeRaidCheck = "Prima del Raid ti manca qualcosa"
 L.noticeCalendarChanged = "Evento modificato o annullato"
 L.noticeCalendarRemoved = "Evento cancellato"
 L.noticeImportant = "Importante"
@@ -17,6 +20,8 @@ L.noticeRecipeWanted = "Un gildano cerca una ricetta di cui hai una copia."
 L.noticeRecipeFound =
     "Hai trovato una ricetta. Apri Scambio ricette per vedere se qualcuno può essere interessato."
 L.noticeRecipeAvailable = "Un membro ha reso disponibile una ricetta che cerchi."
+L.noticeCraftReady = "Attesa finita"
+L.noticeSpecialization = "Specializzazione sbloccata: ora puoi scegliere la tua."
 L.noticeCraftOpportunity =
     "Hai creato un oggetto. Apri Equipaggiamento › Dagli artigiani per vedere a chi può servire."
 L.noticeRecipeUpgrade =
@@ -72,8 +77,10 @@ L.noticeGroups = {
     races = "Gare e Scaglie",
 }
 L.noticeDurationLabel = "Quanto restano a schermo"
-L.noticeSound = "Suono degli avvisi"
 L.noticeEventKeep = "Tieni aperti gli avvisi degli eventi"
+L.noticeGroupFlash = "Icona che lampeggia per i gruppi"
+L.noticeGroupFlashHint =
+    "Nella barra di Windows, quando un gildano cerca compagni e il gioco è dietro altre finestre"
 L.noticeUnread = "Da leggere"
 L.noticeUnreadCount = "Da leggere · %d"
 L.noticeMarkRead = "Segna tutte come lette"
@@ -83,8 +90,9 @@ L.noticeDeleteRead = "Cancella lette (%d)"
 L.noticeNoUnread = "Hai letto tutte le notifiche."
 L.noticeCategories = {
     orders = "Ordini",
-    recipes = "Ricette",
+    recipes = "Professioni e ricette",
     calendar = "Calendario",
+    raidCheck = "Cosa manca prima di un Raid",
     upgrades = "Oggetti migliori per te",
     announcements = "Annunci",
     groups = "Ricerca compagni",
@@ -117,12 +125,22 @@ L.noticeSample = "Mostra un avviso di prova"
 L.noticeSampleKicker = "Avviso di prova"
 L.noticeSampleTitle = "Gli avvisi compaiono qui"
 L.noticeSampleDetail = "Trascinami dove preferisci: ricorderò il posto."
-L.noticeRaceSounds = "Suoni della gara"
-L.noticeStyleTitle = "Aspetto e suoni"
+-- Avvisi with the joystick: what each choice means.
+L.padNoticeOptions = {
+    modes = {
+        auto = "Consigliato: a schermo se ti riguarda, altrimenti nell’elenco della campanella.",
+        popup = "Ogni avviso compare a schermo.",
+        center = "Gli avvisi vanno solo nell’elenco della campanella.",
+        off = "Questi avvisi non arrivano.",
+    },
+    look = "Vale mentre giochi, quando questa finestra è chiusa.",
+    sounds = "Scegli quale suono accompagna ogni avviso.",
+}
+L.noticeVibration = "Vibrazione per bottino e inviti"
+L.noticeStyleTitle = "Aspetto"
 L.noticeNow = "ora"
 L.noticeMinutesAgo = "%d min fa"
 L.noticeYesterday = "Ieri"
-L.noticeGroupSounds = "Suoni della ricerca compagni"
 L.noticeOptionsOpen = "Scegli quali ricevere"
 L.noticeRecipeFoundNamed =
     "Hai trovato %s. Apri Scambio ricette per vedere se qualcuno può essere interessato."

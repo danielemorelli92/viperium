@@ -48,7 +48,7 @@ end
 function MembersView:buildMemberFilters(pane)
     local function dropdown(key, field, labelField, allLabel, optionLabel)
         self[key] = false
-        local control = CreateFrame("DropdownButton", nil, pane, "WowStyle1DropdownTemplate")
+        local control = addon.ChoiceList.dropdown(pane)
         control:SetHeight(22)
         control:SetupMenu(function(_, menu)
             local function selected(value)
@@ -79,7 +79,7 @@ function MembersView:buildMemberFilters(pane)
                             and addon.isInteger(skill.id, 1, 4294967295)
                             and type(skill.name) == "string"
                         then
-                            add(skill.id, skill.name)
+                            add(skill.id, addon.GameNames.profession(skill.name))
                         end
                     end
                 elseif field == "combat" then
@@ -199,6 +199,9 @@ function MembersView:build(frame, heading, openCrafting, openComparison)
         self.memberQuery = addon.asciiLower(addon.trim(((box:GetText() or ""):gsub("%-", " "))))
         self:refresh()
     end)
+    self.membersSearch.letters = function(text)
+        return self:letters(text)
+    end
     self.needLabel = Theme.text(directory, "meta", colors.muted)
     self.needLabel:SetText(L.membersNeed)
     self.needChips = {}
@@ -214,7 +217,7 @@ function MembersView:build(frame, heading, openCrafting, openComparison)
     end)
     self.filtersToggle:SetPoint("TOPRIGHT", 0, -titleHeight - 8)
     local filters = CreateFrame("Frame", nil, directory)
-    Theme.rectangle(filters, colors.surface):SetAllPoints()
+    Theme.roundGround(filters, colors.surface)
     filters:SetHeight(92)
     self.filtersPanel = filters
     self:buildMemberFilters(filters)
@@ -248,6 +251,28 @@ function MembersView:build(frame, heading, openCrafting, openComparison)
     self.table.frame:SetPoint("BOTTOMRIGHT")
     self.empty = addon.PageParts.notice(self.table.frame, "members", 24)
     self.profileView = ProfileView.new(self.core, pane, openCrafting, openComparison)
+end
+
+-- For who searches with the joystick (Letters.lua): the letters that go on from
+-- the names, and the first members in the list, which has its filters.
+function MembersView:letters(text)
+    local names, rows = {}, {}
+    for index, member in ipairs(self.table.entries or {}) do
+        names[index] = member.target or ""
+        rows[index] = index <= addon.Letters.results
+                and {
+                    key = member.guid,
+                    name = display(member.target),
+                    icon = "members",
+                    detail = member.level and L.letters.level:format(member.level) or nil,
+                    color = Theme.classColor(member.classID),
+                    open = function()
+                        self:openMember(member.guid)
+                    end,
+                }
+            or nil
+    end
+    return addon.SearchIndex.following(text, names), rows, rows[1] and L.letters.found or L.searchNothing
 end
 
 -- The bar of the window shows the path of the open profile.
@@ -503,6 +528,7 @@ function MembersView:renderDirectory(members, full, width)
     local needed = false
     for _, key in ipairs(needs) do
         Theme.setChip(self.needChips[key], self.needs[key] and "sky" or "grey")
+        self.needChips[key].selected = self.needs[key] == true
         needed = needed or self.needs[key] == true
     end
     local filtered, problem, active = self:directory(members)
@@ -555,7 +581,10 @@ function MembersView:craftLine(member)
     for index = 1, math.min(2, #skills) do
         -- A secondary profession only for who has no main one.
         if index == 1 or not Directory.isSecondary(skills[index]) then
-            names[#names + 1] = L.craftSkillShort:format(display(skills[index].name), skills[index].rank)
+            names[#names + 1] = L.craftSkillShort:format(
+                display(addon.GameNames.profession(skills[index].name)),
+                skills[index].rank
+            )
         end
     end
     return table.concat(names, ", ")

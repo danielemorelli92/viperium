@@ -5,7 +5,7 @@ local L, Theme = addon.L, addon.Theme
 local colors = Theme.colors
 local display = addon.Widgets.display
 local View = addon.CraftingView
-local line = View.ui.line
+local line, title = Theme.textLine, Theme.blockTitle
 
 -- The professions with recipes, the ones an order can be made with.
 local ordered = {
@@ -21,12 +21,6 @@ local ordered = {
 }
 local rowHeight, askedHeight, columnGap = 46, 42, 40
 local mostAsked = 3
-
-local function title(parent, text)
-    local label = line(parent, "bar", colors.goldTitle)
-    label:SetText(text)
-    return label
-end
 
 local function buildSkill(self, index)
     local row = CreateFrame("Frame", nil, self.profileScroll.content)
@@ -69,7 +63,7 @@ function View:buildRegistration(pane)
     local strip = CreateFrame("Frame", nil, content)
     strip:SetHeight(60)
     strip:SetPoint("TOPLEFT")
-    Theme.rectangle(strip, colors.surface):SetAllPoints()
+    Theme.roundGround(strip, colors.surface)
     strip.title = line(strip, "body", colors.text)
     strip.title:SetPoint("TOPLEFT", 16, -12)
     strip.title:SetText(L.craftAccept)
@@ -147,6 +141,8 @@ local function count(values)
     return total
 end
 
+View.skillsOf, View.recipesOf, View.orderedSkills, View.countOf = skillsOf, recipesOf, ordered, count
+
 -- The recipes the player knows that the public orders ask most.
 function View:mostAsked(profile)
     local byRecipe, rows = {}, {}
@@ -192,7 +188,7 @@ function View:drawSkill(row, skill, profile)
     local active = self.service:registered(self.core.character, skill.id)
     local takes, known = ordered[skill.id], recipesOf(profile, skill.id)
     row.skill = skill.id
-    Theme.setText(row.name, display(skill.name))
+    Theme.setText(row.name, display(addon.GameNames.profession(skill.name)))
     local maximum = addon.isInteger(skill.maximum, 1, 65535) and skill.maximum
     local rank = addon.isInteger(skill.rank, 0, maximum or 65535) and skill.rank
     Theme.setText(row.rank, rank and maximum and L.goalsOf:format(rank, maximum) or "")
@@ -237,7 +233,7 @@ function View:refreshRegistration()
     end
     self.profileScroll.content:SetWidth(width)
     local member = core.roster.members[core.character]
-    local name = display(member and member.target or L.none)
+    local name = addon.Widgets.memberName(member)
     Theme.setText(
         self.profileWho,
         member and member.level and L.craftProfileWho:format(name, member.level) or name

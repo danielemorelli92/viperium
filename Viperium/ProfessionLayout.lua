@@ -1,7 +1,7 @@
 local _, addon = ...
 -- Where everything stands on the page Professioni, for the width of the window:
 -- the cards to choose from, or the banner and the two panels of a guide.
-local Art, Theme, View = addon.Art, addon.Theme, addon.RewardRecipeMaterialsView
+local L, Art, Theme, View = addon.L, addon.Art, addon.Theme, addon.RewardRecipeMaterialsView
 
 function View:updateScroll()
     local scroll = self.scroll
@@ -21,10 +21,11 @@ function View:finishLayout(height)
     self:updateScroll()
 end
 
--- The one layout of a guide (board Professioni): "Il tuo percorso" with the
--- current step card, the later ones and the following stages on the left,
--- "Materiali" with the Raccogli/Asta sources on the right. Below 620 points the
--- materials follow the path; without materials the path takes the whole width.
+-- The one layout of a guide (board Professioni): the path on the left, with the
+-- current step open, the later ones in a line each and a link to the stages that
+-- follow; "Materiali" on the right, each with its source, then what is left to
+-- spend and why this recipe. Below 620 points the materials follow the path;
+-- without materials the path takes the whole width.
 function View:layoutBoard(board, width, top)
     local gap, pad, header = 14, 12, 34
     local rows = {}
@@ -52,16 +53,20 @@ function View:layoutBoard(board, width, top)
     end
     local action = board.action
     if action:IsShown() then
+        addon.ProfessionBoard.showLines(action, rows[1] == nil)
         local inside = self:layoutAction(action, inner)
         -- The buttons of the step sit in its card, wrapping as needed.
-        local x, rowTop, any = 12, inside + 6, false
+        local first = 80
+        local x, rowTop, any = first, inside + 6, false
         for _, button in ipairs(board.buttons) do
             if button:IsShown() then
                 local caption = Theme.textWidth(button.label or button, 7)
-                local buttonWidth =
-                    math.min(inner - 24, math.max(150, type(caption) == "number" and caption + 32 or 150))
-                if x > 12 and x + buttonWidth > inner - 12 then
-                    x, rowTop = 12, rowTop + 36
+                local buttonWidth = math.min(
+                    inner - first - 12,
+                    math.max(150, type(caption) == "number" and caption + 32 or 150)
+                )
+                if x > first and x + buttonWidth > inner - 12 then
+                    x, rowTop = first, rowTop + 36
                 end
                 put(button, pad + x, y + rowTop, buttonWidth, 30)
                 -- Above the card, which takes the mouse for its item tooltip.
@@ -73,7 +78,9 @@ function View:layoutBoard(board, width, top)
     end
     for _, card in ipairs(board.steps) do
         if card:IsShown() then
-            add(card, self:layoutStepLines(card, 34, inner) + 8)
+            addon.ProfessionBoard.showLines(card, card.open == true)
+            addon.ProfessionBoard.placeLater(card, inner)
+            add(card, self:layoutStepLines(card, 40, inner))
         end
     end
     if board.zone and board.zone.frame:IsShown() then
@@ -85,7 +92,7 @@ function View:layoutBoard(board, width, top)
         end
     end
     if board.routeToggle:IsShown() then
-        add(board.routeToggle, 28, math.min(inner, 234))
+        add(board.routeToggle, 24, board.routeToggle:GetWidth())
     end
     for _, row in ipairs(board.routeRows) do
         if row:IsShown() then
@@ -106,53 +113,69 @@ function View:layoutBoard(board, width, top)
         put(board.priceNote, rightX + pad, ry + 12, rightWidth - 2 * pad, height)
         ry = ry + height + 16
     end
+    if board.buyAll:IsShown() then
+        put(board.buyAll, rightX + pad, ry + 8, rightWidth - 2 * pad, 30)
+        ry = ry + 42
+    end
+    local reasons = materials and #(board.whyNote.list or {}) > 0
+    board.why:SetShown(reasons)
+    board.whyNote:SetShown(reasons and board.whyOpen == true)
+    if reasons then
+        put(board.why, rightX + pad, ry + 6, board.why:GetWidth(), 24)
+        ry = ry + 34
+    end
+    if board.whyNote:IsShown() then
+        local height = board.whyNote:arrange(rightWidth - 2 * pad)
+        put(board.whyNote, rightX + pad, ry, rightWidth - 2 * pad, height)
+        ry = ry + height + 8
+    end
     board.materialsBox:SetShown(materials)
     local viewport = math.max(1, (self.scroll:GetHeight() or 0) - 2)
-    local rightHeight = ry - rightTop + (board.buyAll:IsShown() and 30 + 2 * pad or pad)
+    local rightHeight = ry - rightTop + pad
     if two then
         local height = math.max(leftHeight, rightHeight, viewport - top)
         leftHeight, rightHeight = height, height
     elseif not materials then
         leftHeight = math.max(leftHeight, viewport - top)
     end
-    if board.buyAll:IsShown() then
-        -- At the foot of the panel, or of the visible part of a long page.
-        local foot = rightTop + rightHeight
-        if two then
-            foot = math.max(ry + 30 + 2 * pad, math.min(foot, viewport))
-        end
-        put(board.buyAll, rightX + pad, foot - pad - 30, rightWidth - 2 * pad, 30)
-    end
     put(board.pathBox, 0, top, leftWidth, leftHeight)
     put(board.materialsBox, rightX, rightTop, rightWidth, rightHeight)
     addon.ProfessionBoard.placeHeading(board.pathBox, leftWidth)
     addon.ProfessionBoard.placeHeading(board.materialsBox, rightWidth)
     board.pathBox:Show()
+    self.follow:ClearAllPoints()
+    self.follow:SetPoint("TOPRIGHT", guide, "TOPLEFT", leftWidth - 10, -top - 2)
     self:finishLayout(math.max(top + leftHeight, materials and rightTop + rightHeight or 0))
 end
 
--- Title, remark, facts and material lines of the current step card; returns the
+-- Title, facts, remark and material lines of the current step card; returns the
 -- height they take.
 function View:layoutAction(card, width)
-    local offset = 32
-    for _, text in ipairs({ card.label, card.remark }) do
-        local filled = (text:GetText() or "") ~= ""
-        text:SetShown(filled)
-        if filled then
-            text:SetPoint("TOPLEFT", 46, -offset)
-            text:SetPoint("TOPRIGHT", -12, -offset)
-            offset = offset + text:GetStringHeight() + 6
-        end
+    local offset, left = 16, 80
+    local place = card.place:GetText() or ""
+    -- A place that the title names is not said again in the corner.
+    local cornered = place ~= "" and not (card.label:GetText() or ""):find(place, 1, true)
+    card.place:SetShown(cornered)
+    local corner = cornered and math.ceil(Theme.textWidth(card.place, 6)) + 12 or 0
+    card.label:SetPoint("TOPLEFT", left, -offset)
+    card.label:SetWidth(width - left - 12 - corner)
+    offset = offset + card.label:GetStringHeight() + 6
+    if #(card.facts.list or {}) > 0 then
+        -- A titled group stands a little apart from what is above it.
+        local first = card.facts.list[1]
+        offset = offset + (type(first) == "table" and first.title and 6 or 0)
+        card.facts:SetPoint("TOPLEFT", left, -offset)
+        offset = offset + card.facts:arrange(width - left - 12) + 6
     end
-    -- A titled group stands a little apart from what is above it.
-    local first = card.facts.list and card.facts.list[1]
-    if (card.remark:GetText() or "") ~= "" or type(first) == "table" and first.title then
-        offset = offset + 6
+    local remarked = (card.remark:GetText() or "") ~= ""
+    card.remark:SetShown(remarked)
+    if remarked then
+        card.remark:SetPoint("TOPLEFT", left, -offset)
+        card.remark:SetWidth(width - left - 12)
+        offset = offset + card.remark:GetStringHeight() + 6
     end
-    card.facts:SetPoint("TOPLEFT", 46, -offset)
-    offset = offset + card.facts:arrange(width - 58)
     -- The picture is taller than a title on one line.
-    return self:layoutStepLines(card, math.max(offset + 8, 62), width)
+    return self:layoutStepLines(card, math.max(offset, 42), width)
 end
 
 -- Material lines of a step card from `offset`; returns the height used.
@@ -169,13 +192,58 @@ function View.layoutStepLines(_, card, offset, width)
     return offset
 end
 
+--- The row of the profession on the page.
+function View:shownSkill()
+    for _, skill in ipairs(self.skills or {}) do
+        if skill.id == self.selectedSkill then
+            return skill
+        end
+    end
+end
+
+--- The name of the second chapter, nil while the profession has none to show:
+--- it comes with the rank that the game asks for.
+function View:specialChapter()
+    local skill = self:shownSkill()
+    if not skill then
+        return nil
+    end
+    local Spec = addon.Specializations
+    local any, special = Spec.any(self.core, Spec.professions(skill))
+    return any and (special and L.specialization.special or L.specialization.chapters[2]) or nil
+end
+
+-- The chapter "Specializzazione" under the banner, in the place of the path.
+local function layoutSpecialization(self, width, top)
+    local selected = self:shownSkill()
+    self.legacyGuide:Hide()
+    if self.farmingPanel then
+        self.farmingPanel.frame:Hide()
+    end
+    self.follow:Hide()
+    self.specialization = self.specialization or addon.ProfessionSpecializationView.new(self, self.guide)
+    self.specialization.frame:Show()
+    local wanted = self.wantedPath
+    self.wantedPath = nil
+    self:finishLayout(self.specialization:draw(selected, width, top, wanted) + 12)
+end
+
+--- Without its banner and its chapters, or with them again.
+function View:bare(on)
+    if self.bared ~= on then
+        self.bared = on
+        self.guideHeader:SetShown(not on)
+        self:layout()
+    end
+end
+
 function View:layout(width)
     -- Behind a closed window nobody sees it: laid out once, when it opens.
     if self.quiet == false then
         self.layoutDue = true
         return
     end
-    self.layoutDue = nil
+    self.layoutDue, self.questsChanged = nil, nil
     width = math.max(1, width or self.scroll:GetWidth() or 460)
     self.content:SetWidth(width)
     local y = 0
@@ -237,14 +305,52 @@ function View:layout(width)
         self:finishLayout(height)
         return
     end
-    local bannerHeight = self:layoutBanner(width)
-    if self.guideFile then
+    local chapter = self:specialChapter()
+    local special = self.chapter == 2 and chapter ~= nil
+    if special and not (self.guidamiState and self.guidamiState.special) then
+        -- It leads through the ranks: not a thing of this chapter.
+        self.guideToggle:Hide()
+    end
+    -- With the joystick the head and the chapters are of the page (PadGallery.lua).
+    local bannerHeight = self.bared and 0 or self:layoutBanner(width)
+    if self.guideFile and not self.bared then
         Art.coverFile(self.guidePicture, self.guideFile, width - 2, bannerHeight - 2)
     end
     self.guideHeader:ClearAllPoints()
     self.guideHeader:SetPoint("TOPLEFT", self.guide, "TOPLEFT")
     self.guideHeader:SetPoint("TOPRIGHT", self.guide, "TOPRIGHT")
     self.guideHeader:SetHeight(bannerHeight)
+    self.chapters:ClearAllPoints()
+    self.chapters:SetPoint("TOPLEFT", self.guide, "TOPLEFT", 0, -bannerHeight - 8)
+    Theme.selectChoice(self.chapters, special and 2 or 1)
+    self.chapters:SetShown(chapter ~= nil and not self.bared)
+    local strip = 0
+    if chapter then
+        Theme.setText(self.chapters.buttons[2].label, chapter)
+        strip = 8 + Theme.layoutChoices(self.chapters, width)
+        local ids = addon.Specializations.professions(self:shownSkill())
+        if special then
+            addon.SpecializationNotice.opened(self.core, ids)
+        end
+        Theme.blink(self.chapters.buttons[2], addon.SpecializationNotice.fresh(self.core, ids))
+    end
+    local top = self.bared and 0 or bannerHeight + strip + 10
+    local ahead = not special and chapter and self:guidedSpecial()
+    self.specialLead:SetShown(ahead ~= nil and ahead ~= false)
+    if ahead then
+        Theme.setLink(self.specialLead, L.specialization.first:format(ahead))
+        self.specialLead:ClearAllPoints()
+        self.specialLead:SetPoint("TOPLEFT", self.guide, "TOPLEFT", 0, -top)
+        top = top + 32
+    end
+    if special then
+        layoutSpecialization(self, width, top)
+        return
+    end
+    if self.specialization then
+        self.specialization.frame:Hide()
+    end
+    self.follow:SetShown(not self.bared)
     local farm = self.farmingPanel
-    self:layoutBoard(farm and farm.frame:IsShown() and farm or self.board, width, bannerHeight + 8)
+    self:layoutBoard(farm and farm.frame:IsShown() and farm or self.board, width, top)
 end

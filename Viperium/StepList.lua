@@ -19,6 +19,7 @@ local function newRow(parent)
     local row = CreateFrame("Frame", nil, parent)
     row.fill = Theme.rectangle(row, colors.surface)
     row.fill:SetAllPoints()
+    Theme.shape(row.fill, "right")
     row.bar = Theme.rectangle(row, colors.gold, "ARTWORK")
     row.bar:SetPoint("TOPLEFT")
     row.bar:SetPoint("BOTTOMLEFT")
@@ -32,6 +33,7 @@ local function newRow(parent)
     row.state = Theme.text(row, "meta", colors.successText)
     row.state:SetJustifyH("RIGHT")
     row.state:SetWordWrap(false)
+    row.people = Theme.textLine(row, "meta", colors.successText, true)
     row.title = Theme.text(row, "body", colors.text)
     row.title:SetWordWrap(true)
     row.meta = Theme.text(row, "meta", colors.secondary)
@@ -77,9 +79,11 @@ local function rowButton(row, index)
 end
 
 --- Draws the steps from `top` in a column `width` wide; the height reached.
---- step = { title, meta, state = "done" | "current" | "todo", note, buttons =
+--- step = { title, meta, state = "done" | "current" | "todo", note, waiting = the
+--- note is of something that comes later, buttons =
 --- { { caption, action, disabled = } }, side = { caption, action } for a small
---- button on the right }. The next step is `chosen`, or the first one not
+--- button on the right, people = who else is at this step, under the note }. The
+--- next step is `chosen`, or the first one not
 --- done.
 function List:draw(steps, width, left, top, chosen)
     local y, next = top, chosen
@@ -104,7 +108,9 @@ function List:draw(steps, width, left, top, chosen)
             Theme.setText(row.number, tostring(index))
             local note = step.note or done and L.stepDone or ahead and L.stepNext or ""
             Theme.setText(row.state, note)
-            row.state:SetTextColor(unpack(done and colors.successText or colors.goldTitle))
+            row.state:SetTextColor(
+                unpack(done and colors.successText or step.waiting and colors.muted or colors.goldTitle)
+            )
             row.state:ClearAllPoints()
             local edge = ahead and 14 or 2
             local taken = placeSide(row, step.side, edge)
@@ -117,12 +123,20 @@ function List:draw(steps, width, left, top, chosen)
             row.title:SetTextColor(unpack(done and colors.muted or colors.text))
             Theme.setText(row.title, step.title or "")
             local height = gap + math.ceil(row.title:GetStringHeight() or 16)
+            row.people:SetShown(step.people ~= nil)
+            Theme.setText(row.people, step.people or "")
+            local beside = 0
+            if step.people then
+                row.people:ClearAllPoints()
+                row.people:SetPoint("TOPRIGHT", -edge, -height - 3)
+                beside = math.ceil(Theme.textWidth(row.people, 6)) + 12
+            end
             row.meta:SetShown(step.meta ~= nil)
             Theme.setText(row.meta, step.meta or "")
             if step.meta then
                 row.meta:ClearAllPoints()
                 row.meta:SetPoint("TOPLEFT", inset + textLeft, -height - 3)
-                row.meta:SetWidth(step.side and room or math.max(60, width - inset * 2 - textLeft))
+                row.meta:SetWidth(step.side and room or math.max(60, width - inset * 2 - textLeft - beside))
                 height = height + 3 + math.ceil(row.meta:GetStringHeight() or 14)
             end
             local buttons, x = step.buttons or {}, inset + textLeft
@@ -133,6 +147,9 @@ function List:draw(steps, width, left, top, chosen)
                 if entry then
                     Theme.setText(button.label, entry[1])
                     button.action = entry[2]
+                    if at == 1 then
+                        Theme.styleButton(button, entry.quiet and "secondary" or "primary")
+                    end
                     button:SetEnabled(not entry.disabled)
                     local wide = math.ceil(Theme.textWidth(button.label, 7)) + 30
                     button:SetWidth(wide)
@@ -164,19 +181,20 @@ end
 local Follow = {}
 addon.FollowButton = Follow
 
-function Follow.new(parent, core, height)
+--- `bare` has the words and the sign alone, for the row of the chapters.
+function Follow.new(parent, core, height, bare)
     local button
-    button = Theme.actionButton(parent, "secondary", L.guideFollow, 134, function()
+    button = Theme.actionButton(parent, bare and "plain" or "secondary", L.guideFollow, 134, function()
         local guides = addon.Guides.of(core)
         if button.id and guides:follow(button.id, not guides:follows(button.id)) then
             Follow.set(button, button.id)
         end
     end, height or 34)
     button.sign = Theme.icon(button, "ring", 14, colors.muted)
-    button.sign:SetPoint("LEFT", 12, 0)
+    button.sign:SetPoint("LEFT", bare and 2 or 12, 0)
     button.label:ClearAllPoints()
     button.label:SetPoint("LEFT", button.sign, "RIGHT", 6, 0)
-    button:SetWidth(math.ceil(Theme.textWidth(button.label, 7)) + 46)
+    button:SetWidth(math.ceil(Theme.textWidth(button.label, 7)) + (bare and 24 or 46))
     Theme.hint(button, function()
         local followed = button.id and addon.Guides.of(core):follows(button.id)
         return button.id and L.guideFollow, { followed and L.guideFollowedHint or L.guideFollowHint }

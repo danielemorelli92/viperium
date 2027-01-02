@@ -282,6 +282,12 @@ function Model.finish(row)
     return row.start + row.duration * 60
 end
 
+--- Whether who closed the race at `at` had not heard of this version of it: it was made
+--- later, or it ends later.
+function Model.unheard(event, at)
+    return (event.edited or 0) >= at or Model.finish(event) > at
+end
+
 --- Until when results count and members may leave: the end of the time, or
 --- the overtime of a race that waits for everybody to play its battlegrounds.
 function Model.limit(row)

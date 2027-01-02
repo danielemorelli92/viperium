@@ -67,7 +67,11 @@ function Needs.phrases(needs, short)
         return parts
     end
     add(#needs.quests, L.groupNeedsQuestOne, L.groupNeedsQuests)
-    add(#needs.pickup, L.groupNeedsPickupOne, L.groupNeedsPickup)
+    if short and #needs.quests > 0 and #needs.pickup > 0 then
+        parts[1] = parts[1] .. L.groupNeedsPickupToo:format(#needs.pickup)
+    else
+        add(#needs.pickup, L.groupNeedsPickupOne, L.groupNeedsPickup)
+    end
     if short then
         add(#needs.items, L.groupNeedsItemOneShort, L.groupNeedsItemsShort)
     else
@@ -129,7 +133,7 @@ local function readDungeon(core, activity)
             needs.quests[#needs.quests + 1] = { id = quest.id, name = quest.name }
         end
         for _, quest in ipairs(row.preparation) do
-            if not quest.chain then
+            if not quest.chain and addon.QuestNeeds.met(core.platform, quest.id) then
                 needs.pickup[#needs.pickup + 1] =
                     { id = quest.id, name = quest.name, npc = quest.npc, map = quest.map }
             end

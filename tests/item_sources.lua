@@ -103,9 +103,9 @@ test("item sources: chests and named creatures come with their chance", function
     equal(facts[L.howToRandom], nil)
     facts = read(core, 899)
     equal(facts[L.howTo.from], "Venom Web Spider")
-    equal(facts[L.howTo.chance], "1%")
+    equal(facts[L.howTo.chance], "0,8%")
     -- Two hundredths of a percent are not "0%".
-    equal(read(core, 7752)[L.howTo.chance], L.howToHardlyEver)
+    equal(read(core, 14660)[L.howTo.chance], L.howToHardlyEver)
 end)
 
 test("item sources: nothing the Alliance alone gets, nor rank gear nobody sells", function()
@@ -285,4 +285,98 @@ test("item sources: the map button leads into the zone chosen on the small map",
     end)
     addon.WorldMap.open = open
     assert(ok, problem)
+end)
+
+-- 31 December 2026: the owner went to one point of Felwood and found nobody.
+test("item sources: a drop shows the whole area of its creature", function()
+    local area = Sources.area("Jadefire Trickster", 1448)
+    equal(area.key, "d7107")
+    assert(#Sources.points(area.key, 1448) > 10)
+    -- The arrow leads among them, not to the lone one near Jaedenar.
+    assert(area.x > 41 and area.x < 46 and area.y > 13 and area.y < 20, area.x .. " " .. area.y)
+    equal(Sources.area("Jadefire Trickster", 1449), nil)
+    equal(Sources.area("Nobody", 1448), nil)
+    local source = addon.ProfessionAdvice.located({ npc = "Jadefire Trickster", map = 1448 })
+    equal(source.area, "d7107")
+    local core, led = connected(1), nil
+    local lead, shared = addon.WorldMap.lead, addon.SourceMapView.shared
+    local opened
+    addon.WorldMap.lead = function(_, map, x, y)
+        led = { map, x, y }
+    end
+    addon.SourceMapView.shared = function()
+        return {
+            open = function(title, _, places, map)
+                opened = { title, #places[1].points, map }
+            end,
+        }
+    end
+    local ok, problem = pcall(function()
+        assert(Sources.show(core, { spots = { "d7107" }, place = { map = 1448, x = 41, y = 21 } }, nil, "A"))
+        equal(opened[1], "A")
+        assert(opened[2] > 10)
+        equal(opened[3], 1448)
+        equal(led[2], area.x)
+    end)
+    addon.WorldMap.lead, addon.SourceMapView.shared = lead, shared
+    assert(ok, problem)
+end)
+
+test("every supply has a merchant with its place, in each city of the Horde", function()
+    local model = addon.RewardRecipeMaterials
+    local core = connected(1)
+    for item in pairs(addon.ProfessionCostsData.supplies) do
+        local vendor = assert(model.guidamiMerchantSource(core, item), item)
+        equal(vendor.map, 1454, item)
+        assert(vendor.x > 0 and vendor.x < 1 and vendor.y > 0 and vendor.y < 1)
+        assert(vendor.place:find("%d+%.%d, %d+%.%d"), vendor.place)
+    end
+    equal(model.guidamiMerchantSource(core, 1), nil)
+    equal(addon.ProfessionAdvice.merchant("Werg Thickblade").map, 1420)
+    -- Of no list: who the guild saw selling it.
+    core.fieldData.prices = function(_, kind, item)
+        return kind == "P" and item == 1 and { { price = 5, reaction = 4, npc = 77 } } or {}
+    end
+    core.fieldData.npc = function(_, id)
+        return id == 77 and { name = "Zul", map = 1454, x = 50, y = 25 } or nil
+    end
+    local seen = model.guidamiMerchantSource(core, 1)
+    equal(seen.name, "Zul")
+    equal(seen.x, 0.5)
+end)
+
+test("a craft asks for the rank its trainer asks for", function()
+    local ranks, compared = {}, 0
+    for _, rows in pairs(addon.TrainerRecipes) do
+        for _, row in ipairs(rows) do
+            ranks[row[1]] = row[2]
+        end
+    end
+    for _, slot in ipairs(slots) do
+        for _, row in ipairs(Gear.list(slot)) do
+            for _, fact in ipairs((Sources.read(row.id) or {}).facts or {}) do
+                local asked = fact.letter == "c" and ranks[tonumber(fact[1])]
+                if asked then
+                    compared = compared + 1
+                    equal(tonumber(fact[2]), asked, fact[1])
+                end
+            end
+        end
+    end
+    assert(compared > 20)
+end)
+
+-- Dun Morogh, Elwynn Forest, Loch Modan, Westfall, Teldrassil and Darkshore.
+test("nobody is sent to the first zones of the Alliance for a random drop", function()
+    for _, slot in ipairs(slots) do
+        for _, row in ipairs(Gear.list(slot)) do
+            for _, fact in ipairs((Sources.read(row.id) or {}).facts or {}) do
+                for map in (fact.letter == "w" and fact[2] or ""):gmatch("%d+") do
+                    for _, land in ipairs({ 1426, 1429, 1432, 1436, 1438, 1439 }) do
+                        assert(tonumber(map) ~= land, row.id .. " in " .. map)
+                    end
+                end
+            end
+        end
+    end
 end)

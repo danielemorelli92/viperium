@@ -10,10 +10,8 @@ local ui = View.ui
 local function drawerItem(drawer, caption)
     local side = CreateFrame("Button", nil, drawer)
     side:SetHeight(54)
-    side.back = Theme.rectangle(side, colors.frame, "BORDER")
-    side.back:SetSize(46, 46)
-    side.back:SetPoint("LEFT", 0, 0)
     Widgets.itemIcon(side, 42, 2)
+    side.back = Theme.pictureEdge(side, side.itemIcon, colors.frame, 42)
     side.caption = Theme.text(side, "meta", colors.muted)
     side.name = Theme.text(side, "body", colors.text)
     side.slot = Theme.text(side, "meta", colors.muted)
@@ -33,8 +31,7 @@ function View:buildDrawer()
     drawer:SetHeight(ui.drawerHeight)
     drawer:SetFrameLevel((self.loot:GetFrameLevel() or 1) + 6)
     drawer:EnableMouse(true)
-    Theme.rectangle(drawer, Theme.hex("#101815")):SetAllPoints()
-    Theme.outline(drawer, colors.frame)
+    Theme.roundBox(drawer, Theme.hex("#101815"), colors.frame)
     drawer.item = drawerItem(drawer)
     drawer.worn = drawerItem(drawer, L.dungeonLootWorn)
     drawer.divider = Theme.line(drawer.worn, "LEFT", colors.divider, 1, "ARTWORK", -12)
@@ -112,6 +109,7 @@ function View:layoutDrawer()
     local wearable = item.facts and item.facts.invType ~= nil
     local core, wishes = self.core, self.core.wishes
     local wanted = wearable
+        and addon.Wishes.enabled
         and self.go.wish ~= nil
         and wishes ~= nil
         and not wishes:get(item.id)

@@ -25,6 +25,15 @@ function Transport:enqueue(packets, recipient, key)
     if not packets or #self.queue >= 120 then
         return false
     end
+    if packets[1] == "H" then
+        addon.Silence.asks(self.core, self.codec.prefix)
+        -- One question is enough, however long it waits to leave.
+        for _, batch in ipairs(self.queue) do
+            if batch.packets[1] == "H" then
+                return true
+            end
+        end
+    end
     self.queue[#self.queue + 1] = { packets = packets, recipient = recipient, position = 1 }
     return true
 end
@@ -60,6 +69,8 @@ function Transport:receive(message, channel, sender, now)
     end
     if message == "H" and channel == "GUILD" then
         self.turns:ask(sender, now, at)
+    elseif addon.Silence.receive(self.core, self.codec.prefix, message, channel, sender, now) then
+        return
     elseif message:sub(1, 2) == "D|" then
         self:snapshot(message, sender, now, at, channel)
     elseif self.codec.decodeAction then

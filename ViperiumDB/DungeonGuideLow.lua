@@ -17,7 +17,7 @@ add("ragefireChasm", {
         "Taragaman sta sulla piattaforma al centro dell'incrocio, sopra la lava.",
         "Prendi la rampa di destra per Bazzalan, poi chiudi con Jergosh nell'ultima sala.",
     },
-    tips = { "I nemici stanno in gruppi da 2 a 4: tirane uno alla volta e aspetta il mana del guaritore." },
+    tips = { "I nemici stanno in gruppi da 2 a 4: tirane uno alla volta e aspetta il mana dell'healer." },
     mobs = {
         {
             "Ragefire Shaman",
@@ -117,7 +117,7 @@ add("hallOfThanes", {
         [261306] = {
             "Libera parte della sala e tiralo quando la ronda lo porta vicino a voi.",
             "simple",
-            { 26048, "Mind Blast", "heal", "Danno d'ombra improvviso su un giocatore." },
+            { 26048, "Mind Blast", "interrupt", "Danno d'ombra sul bersaglio: interrompilo se potete." },
             { 1292602, "Anvilmar's Curse", "dispel", "Resta 10 minuti sul tank: toglila se potete." },
         },
         [261316] = {
@@ -127,15 +127,20 @@ add("hallOfThanes", {
                 0,
                 "Onda di fuoco",
                 "heal",
-                "Fuoco su tutti i vicini. Il guaritore tiene pronte le cure.",
+                "Fuoco su tutti i vicini. L'healer tiene pronte le cure.",
                 "Spell_Fire_SelfDestruct",
             },
             { 1293228, "Combust", "heal", "Brucia un giocatore a caso: curalo subito." },
         },
         [261311] = {
-            "Ha un solo colpo, ma ti può lanciare in mezzo ad altri nemici.",
+            "Spinge chi è vicino e carica un giocatore a caso: combatti lontano dagli altri nemici.",
             "wall",
-            { 10101, "Knock Away", "tank", "Combatti in un angolo già libero, con le spalle al muro." },
+            {
+                10101,
+                "Knock Away",
+                "tank",
+                "Tank con le spalle al muro, in una zona libera. Healer e tiratori lontani.",
+            },
         },
         [261319] = {
             "Uccidi prima i Looter, poi i due golem uno alla volta, infine il boss.",
@@ -161,7 +166,7 @@ add("wailingCaverns", {
         {
             "Druid of the Fang",
             "interrupt",
-            "Addormenta il guaritore e si cura. Affrontatene uno alla volta e interrompete il sonno.",
+            "Addormenta l'healer e si cura. Affrontatene uno alla volta e interrompete il sonno.",
             8040,
         },
     },
@@ -169,7 +174,7 @@ add("wailingCaverns", {
         [3669] = {
             "Elimina prima i tre pitoni. A metà scontro diventa un serpente e colpisce più forte.",
             "interrupt",
-            { 8040, "Druid's Slumber", "interrupt", "La priorità: non deve addormentare il guaritore." },
+            { 8040, "Druid's Slumber", "interrupt", "La priorità: non deve addormentare l'healer." },
             { 5187, "Healing Touch", "interrupt", "Interrompi anche la cura." },
             { 7965, "Cobrahn Serpent Form", "tank", "Da serpente fa molti più danni al tank." },
         },
@@ -218,7 +223,7 @@ add("wailingCaverns", {
             "range",
             { 8150, "Thundercrack", "range", "Danno forte a chi è vicino. A distanza stai al massimo." },
             { 7399, "Terrify", "watch", "Un giocatore scappa: libera la zona prima dell'evento." },
-            { 7967, "Naralex's Nightmare", "dispel", "Addormenta: svegliate prima il guaritore." },
+            { 7967, "Naralex's Nightmare", "dispel", "Addormenta: svegliate prima l'healer." },
         },
         [5912] = {
             "Raro, con altri nemici attorno. Blocca un druido e uccidi l'altro prima del drago.",
@@ -239,7 +244,7 @@ add("ruinsOfLordaeron", {
         "Witherfang pattuglia King's Alley, vicino all'ingresso.",
         "The Baron è in fondo al corridoio a sud-est.",
         "A sud-ovest accendi il fuoco nel camino della casa in rovina: arriva Viktor.",
-        "A ovest attiva la statua con gli occhi rossi: arriva The Abandoned.",
+        "A ovest attiva la statua con gli occhi accesi: arriva The Abandoned.",
         "Bjork è nel corridoio a nord-ovest, Rath'mael al centro.",
         "Con tutti i boss morti può comparire il Lordaeron Captain, a ovest.",
     },
@@ -297,7 +302,7 @@ add("ruinsOfLordaeron", {
                 0,
                 "Ondate di scheletri",
                 "heal",
-                "Il guaritore finisce il mana: usate pozioni e bende.",
+                "L'healer finisce il mana: usate pozioni e bende.",
                 "Spell_Shadow_RaiseDead",
             },
             { 3358, "Leech Poison", "dispel", "Togli il veleno e lascia al tank il tempo di prenderlo." },
@@ -452,7 +457,7 @@ add("shadowfangKeep", {
             "Per 10 secondi ignora la magia: colpiscilo con le armi.",
             24021,
         },
-        { "Wailing Guardsman", "range", "Zittisce entro 5 metri: il guaritore stia lontano.", 7074 },
+        { "Wailing Guardsman", "range", "Zittisce entro 5 metri: l'healer stia lontano.", 7074 },
     },
     bosses = {
         [3914] = {
@@ -463,7 +468,7 @@ add("shadowfangKeep", {
         [3864] = {
             "Tirandone uno arrivano tutti e tre. Blocca un cavallo e uccidi gli altri in ordine.",
             "control",
-            { 7139, "Fel Stomp", "heal", "Colpisce fortissimo: guaritore pronto dal primo secondo." },
+            { 7139, "Fel Stomp", "heal", "Colpisce fortissimo: healer pronto dal primo secondo." },
         },
         [3886] = {
             "Libera la stanza e aspetta la pattuglia prima di tirarlo.",
@@ -471,7 +476,7 @@ add("shadowfangKeep", {
             { 7485, "Butcher Drain", "heal", "Prosciuga il tank: poco danno." },
         },
         [3887] = {
-            "Rende quasi inutili le cure sul tank: aiutate il guaritore.",
+            "Rende quasi inutili le cure sul tank: aiutate l'healer.",
             "simple",
             { 7068, "Veil of Shadow", "dispel", "Cure ridotte del 75%. Toglila subito: è una maledizione." },
         },
@@ -507,7 +512,7 @@ add("shadowfangKeep", {
             "interrupt",
             { 22709, "Void Bolt", "interrupt", "Il suo colpo più forte: interrompilo o cura subito." },
             { 7621, "Arugal's Curse", "dispel", "Trasforma un compagno in un Worg ostile." },
-            { 7587, "Shadow Port", "watch", "Non inseguirlo verso il guaritore: aspetta che torni." },
+            { 7587, "Shadow Port", "watch", "Non inseguirlo verso l'healer: aspetta che torni." },
             { 7803, "Thundershock", "range", "Colpisce chi gli sta vicino." },
         },
         [4627] = {
@@ -535,14 +540,14 @@ add("blackfathomDeeps", {
         "La porta si apre su Aku'mai.",
     },
     tips = {
-        "Accendi un braciere alla volta, solo quando il guaritore ha mana.",
+        "Accendi un braciere alla volta, solo quando l'healer ha mana.",
         "L'ondata delle tartarughe è la più dura: un secondo giocatore ne tiene una.",
     },
     mobs = {
         {
             "Fallenroot Hellcaller",
             "interrupt",
-            "Brucia il mana del guaritore: interrompilo e uccidilo per primo.",
+            "Brucia il mana dell'healer: interrompilo e uccidilo per primo.",
             20817,
         },
         {
@@ -592,13 +597,13 @@ add("blackfathomDeeps", {
             { 0, "Respiro", "watch", "Risali prima che la barra finisca.", "Spell_Shadow_DemonBreath" },
         },
         [4832] = {
-            "Poco pericoloso, se il guaritore resta sveglio.",
+            "Poco pericoloso, se l'healer resta sveglio.",
             "interrupt",
             { 8399, "Sleep", "interrupt", "Addormenta: tieni il tank a vita alta." },
             { 15587, "Mind Blast", "heal", "Danno d'ombra su un giocatore." },
         },
         [4829] = {
-            "Colpisce forte il tank. Spostati dalle nubi, così il guaritore pensa solo a lui.",
+            "Colpisce forte il tank. Spostati dalle nubi, così l'healer pensa solo a lui.",
             "move",
             { 3815, "Poison Cloud", "move", "Nube che resta a terra: esci subito." },
             { 3490, "Frenzied Rage", "tank", "Attacca molto più in fretta per 5 secondi." },
@@ -697,7 +702,7 @@ add("scarletGraveyard", {
         [6489] = {
             "Raro. Una nube di veleno fa danni a tutti.",
             "move",
-            { 3815, "Poison Cloud", "move", "Esci dalla nube, il guaritore controlla il gruppo." },
+            { 3815, "Poison Cloud", "move", "Esci dalla nube, l'healer controlla il gruppo." },
             { 21007, "Curse of Weakness", "dispel", "Riduce i danni fisici." },
         },
         [4543] = {
@@ -743,7 +748,7 @@ add("scarletLibrary", {
             tank = "Tienilo al centro. Quando prepara Detonation corri ai bordi o dietro un pilastro.",
             { 9435, "Detonation", "move", "Danno enorme al centro: corri ai bordi o dietro un pilastro." },
             { 13323, "Polymorph", "dispel", "Trasforma un compagno: liberalo." },
-            { 8988, "Silence", "range", "Zittisce chi è vicino: il guaritore resti ai bordi." },
+            { 8988, "Silence", "range", "Zittisce chi è vicino: l'healer resti ai bordi." },
             { 9433, "Arcane Explosion", "heal", "Danno ad area da curare." },
         },
     },

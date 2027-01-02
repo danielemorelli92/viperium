@@ -34,6 +34,7 @@ Model.styles = { 1, 2, 3 }
 
 Model.roleBits = { TANK = 1, HEALER = 2, DAMAGER = 4 }
 local all = 7
+Model.anyRole = all
 
 --- One spelling for a character: the client writes "Name Surname" or
 --- "Name-Surname". Nil for anything that is not a name.

@@ -205,7 +205,7 @@ addon.DungeonWalkData.scholomance = {
             during = { "tarren", "rattlegore" },
             bosses = { { 10503, 2804, name = "Jandice Barov" } },
             way = join({
-                "Attraversa la sala, in fondo a destra",
+                "Attraversa la sala, in fondo a sinistra",
                 [summoning] = "In fondo a sinistra, poi scale a destra",
             }, entryWay),
             path = join({
@@ -251,7 +251,7 @@ addon.DungeonWalkData.scholomance = {
             title = "Death Knight Darkreaver",
             level = "rattlegore",
             floors = join({ [ossuary] = "classes" }, entryFloors),
-            needs = { 8258 },
+            needs = { 8258, 97185 },
             bosses = { { 14516, name = "Death Knight Darkreaver" } },
             way = join({
                 "Nella sala di Rattlegore, dopo di lui",
@@ -261,7 +261,10 @@ addon.DungeonWalkData.scholomance = {
                 way("355,558 355,602 282,602 282,540 283,500 300,456 318,428"),
                 [ossuary] = way("360,386 360,410 362,520 366,530 366,628 298,628 298,590"),
             }, entryPath),
-            quests = { { 8258, "usa qui il Divination Scryer" } },
+            quests = {
+                { 8258, "usa qui il Divination Scryer" },
+                { 97185, "usa qui il Divination Scryer: un sigillo per ogni ondata" },
+            },
             tip = "Arrivano ondate di spiriti: uccideteli tutti, poi appare lui.",
         },
         {
@@ -330,7 +333,7 @@ addon.DungeonWalkData.scholomance = {
             title = "Kormok",
             level = "lab",
             floors = join({ [viewing] = "classes" }, ossuaryFloors),
-            needs = { 8969 },
+            needs = { 8969, 8992 },
             bosses = { { 16118, 3055, name = "Kormok" } },
             way = join({
                 "Nella sala di Ras Frostwhisper",
@@ -340,7 +343,10 @@ addon.DungeonWalkData.scholomance = {
                 way("462,400 412,400 402,410 402,450 405,543"),
                 [viewing] = way("540,392 540,440 520,500 481,544 481,594 424,594"),
             }, ossuaryPath),
-            quests = { { 8969, "usa qui il Brazier of Beckoning" } },
+            quests = {
+                { 8969, "usa qui il Brazier of Beckoning" },
+                { 8992, "usa qui il Brazier of Beckoning" },
+            },
             tip = "Prima uccidete Ras e liberate la sala.",
         },
         chamber({

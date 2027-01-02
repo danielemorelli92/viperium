@@ -71,9 +71,7 @@ end
 function View:buildEntry(index)
     local entry = CreateFrame("Button", nil, self.sideBody)
     entry:SetHeight(60)
-    local hover = Theme.rectangle(entry, colors.hover, "HIGHLIGHT")
-    hover:SetAllPoints()
-    entry:SetHighlightTexture(hover, "BLEND")
+    entry:SetHighlightTexture(Theme.roundHover(entry), "BLEND")
     entry.rule = Theme.line(entry, "BOTTOM", colors.divider)
     entry.time = bold(Theme.text(entry, "body", colors.text), 14)
     entry.time:SetPoint("TOPLEFT", 0, -10)
@@ -95,7 +93,7 @@ function View:buildEntry(index)
     entry.action = Theme.actionButton(entry, "secondary", L.calendarDetails, 90, function()
         local row = self.sideVisible and self.sideVisible[index]
         if row and row.join then
-            self:result(self.service:respond(row.record, "C", row.join))
+            self:respond(row.record, "C", row.join)
         elseif row then
             self:openRow(row)
         end
@@ -374,6 +372,11 @@ function View:refreshSide(day, at, height)
     self.sidePrev:SetShown(#starts > 1)
     self.sideNext:SetShown(#starts > 1)
     self.sideTitle:SetPoint("RIGHT", #starts > 1 and -64 or -10, 0)
+    -- Beside the two arrows a narrow panel has room for the short date only.
+    local room = (self.side:GetWidth() or 0) - 14 - (#starts > 1 and 64 or 10)
+    if room > 0 and Theme.textWidth(self.sideTitle, 9) > room then
+        Theme.setText(self.sideTitle, Words.sentence(Words.shortDate(day, at)))
+    end
     self.sidePrev:SetEnabled(self.sidePage > 1)
     self.sideNext:SetEnabled(self.sidePage < #starts)
     self:drawEntries(views, starts[self.sidePage], (starts[self.sidePage + 1] or #views + 1) - 1)
