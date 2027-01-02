@@ -77,6 +77,8 @@ def problems(sources: dict[str, str], known: set[str], reviewed: dict[str, dict]
             result.append(f"{file} makes a menu of the client: use addon.ChoiceList.dropdown")
         if ":SetFocus(" in text and file != "ThemeControls.lua":
             result.append(f"{file} takes the keyboard by itself: use Theme.focus")
+        if re.search(r"\b(?:UISpecialFrames|SlashCmdList|SLASH_\w+)\b", text) and file != "GameWindows.lua":
+            result.append(f"{file} adds to a list that the client reads: use GameWindows.closeOnEscape or .commands")
     return result
 
 

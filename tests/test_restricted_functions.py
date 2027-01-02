@@ -32,6 +32,11 @@ class RestrictedFunctionsTests(unittest.TestCase):
         self.assertEqual(3, len(CHECK.problems(sources, KNOWN, reviewed)))
         self.assertEqual([], CHECK.problems({"Old.lua": "TargetUnit()"}, KNOWN, reviewed))
 
+    def test_the_lists_of_escape_and_of_the_commands_are_only_in_one_file(self):
+        sources = {"Page.lua": "local special = _G.UISpecialFrames", "Main.lua": "SlashCmdList.X = run"}
+        self.assertEqual(2, len(CHECK.problems(sources, KNOWN, {})))
+        self.assertEqual([], CHECK.problems({"GameWindows.lua": "api.UISpecialFrames = 1"}, KNOWN, {}))
+
 
 if __name__ == "__main__":
     unittest.main()

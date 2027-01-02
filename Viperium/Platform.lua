@@ -265,6 +265,7 @@ function Platform:inviteToParty(target, seats)
     if type(invite) ~= "function" then
         return false, "calendarInviteClient"
     end
+    addon.GameWindows.did(self, "invite")
     local called, result = pcall(invite, target)
     return called and result ~= false, "calendarInviteClient"
 end
@@ -295,6 +296,7 @@ function Platform:wear(piece, slot)
             return false
         end
     end
+    addon.GameWindows.did(self, "wear")
     return (pcall(call, piece, place))
 end
 

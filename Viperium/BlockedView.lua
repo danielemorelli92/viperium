@@ -40,6 +40,15 @@ function View.new(core, parent)
     return self
 end
 
+-- With the place in the code of the client, when it was told.
+local function detail(row)
+    local text = addon.ReportList.blocked(row.method, row.event, row.page, row.after, row.gamepad)
+    local near = type(row.events) == "string" and L.blockedHappened[row.events:match("^%a+")]
+    text = near and L.blockedEvents:format(text, near) or text
+    local from = type(row.from) == "string" and row.from:match("^[^,]+")
+    return from and L.blockedFrom:format(text, from) or text
+end
+
 function View:rows()
     local rows = {}
     for _, row in ipairs(self.sweep and self.sweep.rows or {}) do
@@ -61,7 +70,7 @@ function View:rows()
         if row.version == nil or row.version == addon.version then
             rows[#rows + 1] = {
                 at and row.at and addon.CalendarWords.shortMoment(row.at, at) or "",
-                addon.ReportList.blocked(row.method, row.event, row.page, row.after, row.gamepad),
+                detail(row),
                 state = "error",
                 chip = (row.count or 1) == 1 and L.blockedOnce or L.blockedTimes:format(row.count),
             }

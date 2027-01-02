@@ -159,10 +159,10 @@ end
 --- The large map in a window of its own, over the main one or without it.
 --- `onOpen(how, map)` opens the game's map.
 function View.window(platform, onOpen)
-    local special, name = _G.UISpecialFrames, "ViperiumSourceMapFrame"
+    local name = "ViperiumSourceMapFrame"
     local frame = CreateFrame("Frame", not _G[name] and name or nil, UIParent)
-    if type(special) == "table" and _G[name] == frame then
-        special[#special + 1] = name
+    if _G[name] == frame then
+        addon.GameWindows.closeOnEscape(name)
     end
     frame:Hide()
     frame:SetFrameStrata("DIALOG")
