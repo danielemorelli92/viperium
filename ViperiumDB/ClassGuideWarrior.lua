@@ -689,7 +689,12 @@ local protection = {
         },
         { spells.clap, "Difesa", "Il nemico attacca più piano. Su gruppi, sempre." },
         { spells.stand, "Emergenza", "30% di vita in più per 20 secondi.", from = 20 },
-        { spells.wall, "Emergenza", "60% di danni in meno per 12 secondi, ogni 4 minuti.", from = 28 },
+        {
+            spells.wall,
+            "Emergenza",
+            "60% di danni in meno per 12 secondi, ogni 4 minuti con i talenti.",
+            from = 28,
+        },
     },
     layouts = {
         { "Raid e Dungeon", text = "04-05050005-050530120301021351" },

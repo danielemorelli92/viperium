@@ -13,7 +13,7 @@ local Facts = {}
 Facts.__index = Facts
 addon.PadFacts = Facts
 
-local factHeight, rowHeight, titleHeight, nameShare, gap = 36, 46, 46, 0.32, 20
+local factHeight, rowHeight, titleHeight, nameShare, gap = 42, 53, 52, 0.32, 20
 
 local function take(pool, index, make)
     pool[index] = pool[index] or make()
@@ -42,7 +42,7 @@ local function partRow(front)
     row.around = Theme.pictureEdge(row, row.picture, colors.frame, 32)
     row.title = line(row, "padBody", colors.text)
     row.text = line(row, "padNote", colors.secondary)
-    row.text:SetPoint("TOPLEFT", 42, -25)
+    row.text:SetPoint("TOPLEFT", 42, -29)
     return row
 end
 

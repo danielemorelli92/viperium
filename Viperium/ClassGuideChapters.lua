@@ -371,7 +371,10 @@ end
 
 function draw.rotation(self, build)
     local blocks = self.blocks
-    self:choiceTitle(L.classGuideFight, build.rotations, "rotation")
+    -- Under the head of the joystick the chapter is already called so.
+    if not self.covered or #build.rotations > 1 then
+        self:choiceTitle(L.classGuideFight, build.rotations, "rotation")
+    end
     local pane = blocks:block("player", function(parent)
         local player = addon.RotationPlayer.new(parent)
         player.pane.player = player
@@ -380,7 +383,9 @@ function draw.rotation(self, build)
     self.player = pane.player
     local rotation = build.rotations[self.rotation][2]
     blocks.y = blocks.y + pane.player:set(self.core.platform, rotation, blocks.width) + 8
-    blocks:text(L.classGuidePhasesHint, true)
+    if not self.covered then
+        blocks:text(L.classGuidePhasesHint, true)
+    end
     self:heading(L.classGuidePriority)
     -- What each ability does is said once: its label on its first place in the
     -- order, the words when the mouse is on it. The list under is of the others.

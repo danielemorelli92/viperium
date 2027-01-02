@@ -515,7 +515,7 @@ local enhancement = {
             "Il fulmine o l’Earth Shock dopo fa il 20% in più.",
         },
         { spells.bolt, "Solo con Maelstrom a 5", "Prima di allora Lightning Bolt ti ferma in mischia." },
-        { spells.windTotem, "Windfury Totem", "Vale più del tuo danno: mettilo vicino alla mischia." },
+        { spells.windTotem, "Windfury Totem", "Aiuta la mischia di tutto il Raid, entro 30 metri." },
     },
     spells = {
         { spells.storm, "Colpo principale", "E ti fa tornare mana.", from = 25 },

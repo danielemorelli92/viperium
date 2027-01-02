@@ -10,7 +10,7 @@ local colors = Theme.colors
 -- Everything that says how large it is stands here. Lengths in units of the
 -- window: the screen is always `height` of them high, whatever its pixels.
 local Stage = {
-    height = 680,
+    height = 790,
     top = 10, -- over the bar
     foot = 52, -- the line of the buttons
     margin = 44, -- left and right of a page
