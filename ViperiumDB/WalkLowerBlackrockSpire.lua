@@ -38,10 +38,12 @@ addon.DungeonWalkData.lowerBlackrockSpire = {
             tip = "Volete Urok? Servono la testa di Omokk e la picca nella sala degli ogre.",
             bosses = { { 9196, 267, name = "Highlord Omokk" } },
             rooms = { mokdoom },
-            way = { "Fai il giro della sala, poi il ponte" },
+            way = { "A metà sala a destra, giù, poi ponte" },
+            -- The whole way: it is long, and the group starts at its other end.
+            zoom = 442,
             path = {
                 way(
-                    "369,282 380,282 386,292 386,310 402,304 440,303 474,294 500,274 522,248 536,262 552,284 655,284 662,300 662,345 655,410 590,410 575,386 498,386 440,384 386,392"
+                    "268,256 367,256 369,284 385,290 386,320 398,321 406,314 410,304 440,303 474,294 500,274 522,248 536,262 552,284 655,284 662,300 662,345 655,410 590,410 575,386 498,386 440,384 386,392"
                 ),
             },
         },
@@ -138,6 +140,7 @@ addon.DungeonWalkData.lowerBlackrockSpire = {
             id = "zigris",
             title = "Quartermaster Zigris",
             level = "worgs",
+            zoom = 344,
             bosses = { { 9736, 272, name = "Quartermaster Zigris" } },
             rooms = { storehouse },
             way = {

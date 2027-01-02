@@ -333,6 +333,9 @@ test("The dots of a way flow to its end without a leap", function()
             SetAlpha = function(self, alpha)
                 self.alpha = alpha
             end,
+            SetRotation = function(self, turn)
+                self.turn = turn
+            end,
         }
     end
     -- 30 to the right, then 20 down.
@@ -345,8 +348,8 @@ test("The dots of a way flow to its end without a leap", function()
             length = 50,
             count = 3,
             legs = {
-                { x = 0, y = 0, dx = 30, dy = 0, length = 30, till = 30 },
-                { x = 30, y = 0, dx = 0, dy = 20, length = 20, till = 50 },
+                { x = 0, y = 0, dx = 30, dy = 0, length = 30, till = 30, turn = -1 },
+                { x = 30, y = 0, dx = 0, dy = 20, length = 20, till = 50, turn = 2 },
             },
         },
     }
@@ -354,6 +357,7 @@ test("The dots of a way flow to its end without a leap", function()
     equal(drawn.dots[1].alpha, 0, "born at the start")
     equal(drawn.dots[2].x, 25)
     equal(drawn.dots[3].x .. " " .. drawn.dots[3].y, "35 -10")
+    equal(drawn.dots[2].turn .. " " .. drawn.dots[3].turn, "-1 2", "each points along its stretch")
     drawn.phase = 5
     Diagram.layTrail(drawn)
     equal(drawn.dots[1].x, 10)

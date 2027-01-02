@@ -409,19 +409,21 @@ function Window.placeActions(card, controls, left, top, width, primary)
             words, longest = words + control.need, math.max(longest, control.need)
         end
     end
-    local own = longest > each and words <= rest and (rest - words) / wide
+    -- Where not even that is there, each gives up the same part of its own.
+    local own = longest > each
     local x = left
     for _, control in ipairs(controls) do
         control:ClearAllPoints()
         control:SetPoint("TOPLEFT", card, "TOPLEFT", x, -top)
-        local size = control.square and 26 or own and math.floor(control.need + own) or each
+        local size = control.square and 26
+            or own and math.floor(
+                words <= rest and control.need + (rest - words) / wide or control.need * rest / words
+            )
+            or each
         control:SetSize(size, 26)
         if not control.square then
             Theme.styleButton(control, control == primary and "primary" or "secondary", true)
-            Theme.buttonFont(
-                control,
-                Theme.fitText(control.label, control.label:GetText(), "meta", size - 10)
-            )
+            Theme.buttonFont(control, Theme.fitText(control.label, control.label:GetText(), "meta", size - 6))
         end
         control:Show()
         x = x + size + GAP

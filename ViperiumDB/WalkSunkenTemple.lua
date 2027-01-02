@@ -24,7 +24,8 @@ local _, addon = ...
 --   path     the way on the map of the level from each room: x, y, x, y...
 --   signs    more shapes on that map for a room; [1] for everywhere else
 --   ramps    ramps drawn on the map: { foot x, y, top x, y, width }; close: their tokens there
---   zoom     the width of the close view in pixels of the client's map, on a small floor
+--   zoom     the width of the close view in pixels of the client's map, on a small floor; that
+--            of the whole floor for a step that needs all of its way
 --   stay     the room of its floor: after the kill the group is still there, also
 --            where the client gives another name
 --   floors   the level to show instead, for the rooms that are on another floor

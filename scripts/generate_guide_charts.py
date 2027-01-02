@@ -67,6 +67,7 @@ FILES = {
     250: "447662 447666 447667 447668 447669 447670 447671 447672 447673 447663 447664 447665",
     251: "447674 447678 447679 447680 447681 447682 447683 447684 447685 447675 447676 447677",
     252: "447686 447690 447691 447692 447693 447694 447695 447696 447697 447687 447688 447689",
+    253: "447698 447702 447703 447704 447705 447706 447707 447708 447709 447699 447700 447701",
     254: "447710 447714 447715 447716 447717 447718 447719 447720 447721 447711 447712 447713",
     255: "447722 447726 447727 447728 447729 447730 447731 447732 447733 447723 447724 447725",
     279: "448454 448458 448459 448460 448461 448462 448463 448464 448465 448455 448456 448457",
@@ -93,6 +94,18 @@ FILES = {
     318: "448334 448338 448339 448340 448341 448342 448343 448344 448345 448335 448336 448337",
     "stadium": "447734 447738 447739 447740 447741 447742 447743 447744 447745 447735 447736 447737",
 }
+# Floors one over the other that a way crosses in one drawing: the rectangles (left, top, right, bottom, in pixels) to
+# take from another map, so that each stretch lies in its own rooms.
+PATCHES = {
+    ("lowerBlackrockSpire", 1): [(253, 0, 0, 542, 335)],
+    ("lowerBlackrockSpire", 4): [
+        (253, 413, 345, 472, 442),
+        (253, 413, 442, 441, 522),
+        (252, 441, 442, 508, 502),
+        (251, 508, 488, 592, 530),
+        (251, 592, 440, 672, 530),
+    ],
+}
 # The drawings in yards: where the map of the client starts, from the west and from the north, and its pixels for a yard.
 # Measured by laying the ways on the light ground of the maps.
 YARDS = {
@@ -117,6 +130,10 @@ FILES}
 local yards = {
 YARDS}
 
+-- Rectangles of a drawing that come from the map of another floor (MapArt.chart).
+local patches = {
+PATCHES}
+
 local function chart(key, map, ...)
     for _, place in ipairs({ ... }) do
         local drawing = guides[key] and (guides[key].parts or {})[place]
@@ -127,13 +144,15 @@ local function chart(key, map, ...)
         local left, top, width, height = unpack(drawing.area)
         local west, north, scale = unpack(yards[map] or { 0, 0, 1 })
         left, top = left - west, top - north
+        local other = patches[key .. " " .. place]
         drawing.chart = {
             left * scale / 1002,
             (left + width) * scale / 1002,
             top * scale / 668,
             (top + height) * scale / 668,
-            map = map,
+            map = other and key .. " " .. place or map,
             files = files[map],
+            patches = other,
         }
     end
 end
@@ -150,7 +169,13 @@ def main():
     ]
     frames = "".join(f"    [{map_}] = {{ {', '.join(map(str, frame))} }},\n" for map_, frame in YARDS.items())
     pictures = "".join(f"    {'stadium' if map_ == 'stadium' else f'[{map_}]'} = \"{row}\",\n" for map_, row in FILES.items())
-    head = HEAD.replace("YARDS", frames).replace("FILES", pictures)
+    patches = "".join(
+        f'    ["{key} {place}"] = {{\n'
+        + "".join(f"        {{ files[{row[0]}], {', '.join(map(str, row[1:]))} }},\n" for row in rows)
+        + "    },\n"
+        for (key, place), rows in PATCHES.items()
+    )
+    head = HEAD.replace("PATCHES", patches).replace("YARDS", frames).replace("FILES", pictures)
     (ROOT / "ViperiumDB/GuideCharts.lua").write_text(head + "".join(lines), encoding="utf-8")
 
 

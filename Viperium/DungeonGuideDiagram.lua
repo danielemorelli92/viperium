@@ -259,6 +259,7 @@ Diagram.canvas = { canvasWidth, canvasHeight }
 -- The dots of a way: the space between them, how far they go in a second, and the
 -- seconds between two moves.
 local trailGap, trailSpeed, trailStep = 24, 26, 1 / 30
+local arrowSize, pointer = 17, "Interface\\AddOns\\Viperium\\Pointer.tga"
 
 local function newToken(parent, size)
     local token = CreateFrame("Frame", nil, parent)
@@ -354,6 +355,10 @@ function Diagram:layTrail()
             self.left + leg.x + leg.dx * part,
             -(leg.y + leg.dy * part)
         )
+        if dot.leg ~= leg then
+            dot.leg = leg
+            dot:SetRotation(leg.turn)
+        end
         dot:SetAlpha(math.max(0, math.min(1, at / trail.gap * 2, (trail.length - at) / trail.gap * 2)))
         at = at + trail.gap
     end
@@ -415,7 +420,7 @@ function Diagram:drawNorth(corner)
     end
 end
 
--- The way to go: a line of dots that flow towards its end. It moves only while the
+-- The way to go: a line of arrows that flow towards its end. It moves only while the
 -- drawing is on screen, a few times a second, and moves the same textures.
 function Diagram:drawTrail(row)
     local path, color = row and row.path or {}, row and row.color
@@ -425,7 +430,8 @@ function Diagram:drawTrail(row)
         local dx, dy = path[index + 2] * self.width - x, path[index + 3] * self.height - y
         local own = math.sqrt(dx * dx + dy * dy)
         length = length + own
-        legs[#legs + 1] = { x = x, y = y, dx = dx, dy = dy, length = own, till = length }
+        legs[#legs + 1] =
+            { x = x, y = y, dx = dx, dy = dy, length = own, till = length, turn = math.atan2(-dx, -dy) }
     end
     local count = length > 0 and math.ceil(length / gap) or 0
     for index = 1, count do
@@ -434,8 +440,10 @@ function Diagram:drawTrail(row)
             dot = self.middle:CreateTexture(nil, "OVERLAY")
             self.dots[index] = dot
         end
-        dot:SetColorTexture(color[1], color[2], color[3], 1)
-        dot:SetSize(11 * self.scale, 11 * self.scale)
+        dot:SetTexture(pointer)
+        dot:SetVertexColor(color[1], color[2], color[3], 1)
+        dot:SetSize(arrowSize * self.scale, arrowSize * self.scale)
+        dot.leg = nil
         dot:ClearAllPoints()
         dot:Show()
     end
@@ -460,8 +468,6 @@ function Diagram:drawTrail(row)
         end
     end)
 end
-
-local pointer = "Interface\\AddOns\\Viperium\\Pointer.tga"
 
 --- A small arrow over a darker one that makes it readable on any floor.
 function Diagram.arrow(parent, size)

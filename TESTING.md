@@ -1754,6 +1754,16 @@ Automated tests: `tests/dungeon_walk_data.lua`, `tests/map_art.lua`. **NOT RUN**
 3. Upper Blackrock Spire: do the seven rooms of the runes and the Rookery lie on the right floor?
 4. Wailing Caverns, the tunnel to Pythas and Skum: does the map show it?
 
+## The way through Lower Blackrock Spire (2027-01-02)
+
+No new file. **NOT RUN** on Forever.
+
+1. At the portal: does the map start from the west of the great hall, as the minimap, and is the passage to the right halfway through it?
+2. Do the two floors of the first map join without a visible break, and do the stairs come where the sign is?
+3. After Mother Smolderweb: does the way to Urok and Zigris run inside lit rooms?
+4. In **Larga** at Omokk: is «Strategia» whole? Do the arrows move towards the boss, without jerks?
+5. In Upper Blackrock Spire: is the passage to the left the one of the door?
+
 ## The size of the window of Guidami in a dungeon (2027-01-01)
 
 One new file: close and open the game again. Automated tests: `tests/dungeon_walk_sizes.lua`, `tests/gamepad_boards.lua`. **NOT RUN** on Forever.
