@@ -34,6 +34,33 @@ L.releaseBlocked =
 -- is in CHANGELOG.md.
 L.releaseChanges = {
     {
+        version = "3.162.0",
+        {
+            "addon",
+            "better",
+            "Indietro sempre in alto",
+            "In alto a sinistra in ogni pagina interna: riporta alla pagina da cui sei arrivato.",
+        },
+        {
+            "addon",
+            "better",
+            "Percorso in alto",
+            "I nomi in oro portano alla loro pagina, la freccetta apre l'elenco.",
+        },
+        {
+            "upgrades",
+            "better",
+            "Nemici comuni e bauli",
+            "I pezzi che vengono da lì dicono cosa fare.",
+        },
+        {
+            "addon",
+            "fixed",
+            "Moduli col joystick",
+            "Un modulo lasciato a metà ritrova ciò che avevi scritto.",
+        },
+    },
+    {
         version = "3.161.0",
         {
             "dungeonLoot",

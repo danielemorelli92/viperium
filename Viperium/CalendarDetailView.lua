@@ -28,9 +28,9 @@ end
 function View:buildDetail()
     local detail = frame(self.pane)
     self.detail = detail
-    self.detailBack = Theme.backLink(detail, L.calendarBack, function()
+    self.detailBack = Theme.pageBack(detail, L.calendarBack, function()
         self:openBoard()
-    end)
+    end, 34)
     self.detailBack:SetPoint("TOPLEFT")
     local card = self:buildFacts(detail)
     local signup = Theme.panel(detail, "")
@@ -240,6 +240,8 @@ function View:drawDetailHead(event, at, dates, width)
     self.detailCover:set(
         addon.Art.eventSubject(event.kind, (event.location or "") .. " " .. (event.title or ""))
     )
+    -- The tabs of a raid stand beside the title.
+    Theme.liftBack(self.detailBack, event.kind ~= "raid" and 34 or nil)
     Theme.setTrail(self.detailBack, display(event.title))
     local kind, state, away, series = unpack(self.detailChips)
     Theme.setChip(kind, "gold", L.calendarKinds[event.kind])

@@ -63,7 +63,8 @@ end
 
 function View:compose(record)
     self.editing, self.composing, self.message = record, true, nil
-    self.text:SetText(record and record.text or "")
+    local kept = Pad.unsent(self, { text = self.text }, not record)
+    self.text:SetText(record and record.text or kept.text or "")
     self:refresh()
     self.form:begin()
 end
@@ -78,6 +79,7 @@ function View:publish()
     local text = self.text:GetText():gsub("%s*[\r\n]+%s*", " ")
     self.message = self.core.announcements:save(text, self.lasts, self.editing)
     if self.message == "announcementSaved" then
+        Pad.sent(self)
         self.editing, self.composing = nil, nil
     end
     self:refresh()

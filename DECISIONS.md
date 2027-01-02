@@ -2796,3 +2796,19 @@ The owner asked whether Missioni says what to abandon, and said yes to having it
 - **The start of the fight** closes the roads to that boss and the things to do in his `proves`, never another boss. They are noted as guessed, and «Indietro» opens them again. An item closes them only when it is found during the run.
 - **A pylon left behind** is passed over, not done: the steps show it, and the advice at Immol'thar says to look there when he cannot be hit.
 - **Still by hand**: what is really to be done where no boss follows or a quest asks for it (Annora, the prisoners of Blackrock Depths, the eggs of the Rookery, the chest of the tribute).
+
+## One «Indietro» for every inner page (owner, 2027-01-02)
+
+Owner, from the page of a map: "Comunque da qui come vado indietro?". The picture before and after was approved the same day. It replaces "One way back" of the eleven refinements.
+
+- **One place**: the start of the bar, with words and a border. The links of the single pages (`Theme.pageBack`) are hidden in the window while the bar stands for them, and come back with the joystick and in the window of the rehearsals, which have no such button. Where the page repeats the title of the link, it moves up into that row. A card that covers a list only in a small window keeps its link, and the button does the same.
+- **Where it leads**: first to the page one came from, when nothing else was opened inside the new one since; then out of what is open, by the link of the page; then a step up the path. It is the rule B of the joystick already had, with the same memory (`GamepadTrail`).
+- **What is no step**: the menu and the tabs are a new beginning. Going up the path or to a page already walked goes back to it and forgets what came after, so Guida and Bottino never make the way longer. A page holds one thing at a time: what it had before is not there to go back to.
+- **The path**: gold is what leads to a page. The name and its list are two buttons, so the entry "Vai a" of the list is gone.
+- **The tab of the open page** works while something is open inside: who came from Panoramica straight to an event would otherwise have no way to the calendar.
+
+## Words of a form left with B (joystick, 2027-01-02)
+
+- B goes one step back and must not ask, so a form left with B forgets nothing: `Form.unsent` keeps the words of a **new** form until `Form.sent`, for the session only and never saved.
+- Only what was typed comes back (title, description, prize, notes). Days and numbers start from now, because an old hour would be wrong. An order gets its notes back only for the same item.
+- A form opened from a button that already says what it is for (a dungeon, a guild raid) keeps its own title. What is being changed has the words of its record.

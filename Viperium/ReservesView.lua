@@ -127,7 +127,7 @@ end
 function View:buildReserves()
     local page = frame(self.pane)
     self.reserves = page
-    page.back = Theme.backLink(page, L.calendarBack, function()
+    page.back = Theme.pageBack(page, L.calendarBack, function()
         self:openBoard()
     end)
     page.back:SetPoint("TOPLEFT")

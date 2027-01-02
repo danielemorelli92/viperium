@@ -203,7 +203,7 @@ function View:buildForm()
     local form = CreateFrame("Frame", nil, self.pane)
     form:SetAllPoints()
     self.form = form
-    self.formBack = Theme.backLink(form, L.calendarBack, function()
+    self.formBack = Theme.pageBack(form, L.calendarBack, function()
         self:open()
     end)
     self.formBack:SetPoint("TOPLEFT", 0, 0)

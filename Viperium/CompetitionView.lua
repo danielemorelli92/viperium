@@ -163,7 +163,7 @@ function View:open(key)
 end
 
 function View:back(parent, screen)
-    local link = Theme.backLink(parent, L.calendarBack, function()
+    local link = Theme.pageBack(parent, L.calendarBack, function()
         self:show(screen)
     end)
     link:SetPoint("TOPLEFT")

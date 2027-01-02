@@ -130,6 +130,8 @@ end
 
 -- The parts of the window that belong to the mouse.
 local function dress(ui, staged)
+    -- What was walked with the other one is no way back for this one.
+    addon.GamepadTrail.clear()
     local parts = ui.stageParts
     -- Over the picture of the page, which begins at the top of the screen.
     ui.titleBar:SetFrameLevel((ui.frame:GetFrameLevel() or 1) + (staged and 12 or 1))

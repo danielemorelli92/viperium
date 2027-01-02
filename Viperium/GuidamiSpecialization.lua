@@ -123,7 +123,12 @@ function View:specializationState(skill)
             craftStep(self, state, step, skill)
         end
         if not state.facts and step.meta then
+            local map = state.gather and state.gather.map
+            local zone = map and addon.NameCatalog.zoneName(self.core.platform, map)
             state.facts = { Names.prose(step.meta) }
+            if zone then
+                table.insert(state.facts, 1, { L.guidamiFacts.zone, display(zone) })
+            end
         end
     end
     for after = index + 1, guide.total do

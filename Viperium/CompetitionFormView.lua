@@ -13,7 +13,7 @@ local teamCounts = { 0, 2, 3, 4 }
 function View:buildForm()
     local frame = panel(self.pane)
     self.form = frame
-    self.formBack = Theme.backLink(frame, L.calendarBack, function()
+    self.formBack = Theme.pageBack(frame, L.calendarBack, function()
         self:show(self.editing and "detail" or "board")
     end)
     self.formBack:SetPoint("TOPLEFT")

@@ -13,7 +13,7 @@ local historyRowHeight = PageParts.rowHeight + 8
 function View:buildHistory()
     local frame = panel(self.pane)
     self.history = frame
-    self.historyBack = Theme.backLink(frame, L.calendarBack, function()
+    self.historyBack = Theme.pageBack(frame, L.calendarBack, function()
         if self.historyEntry then
             self.historyEntry = nil
             self:show("history")

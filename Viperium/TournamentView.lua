@@ -201,7 +201,7 @@ end
 -- The tournament banner: kicker, title, then chips and prizes over the
 -- picture of the cup; the actions on the right.
 function View:buildHeader(frame)
-    self.backButton = Theme.backLink(frame, L.calendarBack, function()
+    self.backButton = Theme.pageBack(frame, L.calendarBack, function()
         self:back()
     end)
     self.backButton:SetPoint("TOPLEFT")
@@ -433,7 +433,7 @@ function View:placeBand()
     self.header:SetPoint("TOPLEFT", 0, bannerTop)
     self.header:SetPoint("TOPRIGHT", 0, bannerTop)
     self.header:SetShown(not listed)
-    self.backButton:SetShown(not listed)
+    Theme.showBack(self.backButton, not listed)
     self.backButton.trail:SetShown(not listed and not beside)
     self.filters:SetShown(board)
     self.filters:ClearAllPoints()

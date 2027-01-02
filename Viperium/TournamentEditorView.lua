@@ -44,9 +44,9 @@ end
 function View:buildEditor()
     local frame = panel(self.pane)
     self.editor = frame
-    self.editorBack = Theme.backLink(frame, L.calendarBack, function()
+    self.editorBack = Theme.pageBack(frame, L.calendarBack, function()
         self:back()
-    end)
+    end, 34)
     self.editorBack:SetPoint("TOPLEFT")
     local card = Theme.panel(frame, "")
     self.editorCard = card

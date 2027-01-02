@@ -206,9 +206,27 @@ function Theme.setLink(control, caption)
     control:SetWidth(math.ceil(Theme.textWidth(control.label, 7)) + 4)
 end
 
+--- The ways back that pages show (ShellBack.lua), and what is told when one of
+--- them comes or goes.
+Theme.backLinks, Theme.backChanged = {}, nil
+
+function Theme.leadsBack(control, page)
+    local function tell()
+        if Theme.backChanged then
+            Theme.backChanged()
+        end
+    end
+    control.leadsBack = "link"
+    table.insert(Theme.backLinks, control)
+    local watched = page or control
+    watched:HookScript("OnShow", tell)
+    watched:HookScript("OnHide", tell)
+    return control
+end
+
 --- A breadcrumb: a gold back link with an arrow glyph, then "/ title".
 --- The link keeps `caption` as its text; set the trail with setText.
-function Theme.backLink(parent, caption, onClick)
+function Theme.backLink(parent, caption, onClick, page)
     local link = Theme.button(parent, caption, 90, 24, onClick)
     link.fill:SetColorTexture(0, 0, 0, 0)
     link.edge:Hide()
@@ -220,15 +238,69 @@ function Theme.backLink(parent, caption, onClick)
     Theme.buttonFont(link, "body")
     link.label:SetTextColor(unpack(colors.goldTitle))
     link:SetWidth(math.ceil(Theme.textWidth(link.label, 7)) + 20)
-    link.leadsBack = "link"
+    link.page = page
+    Theme.leadsBack(link, page and parent)
     link.trail = Theme.text(parent, "body", colors.text)
     link.trail:SetPoint("LEFT", link, "RIGHT", 6, 0)
     link.trail:SetWordWrap(false)
     return link
 end
 
+local function drawTrail(link)
+    local title = link.title or ""
+    Theme.setText(link.trail, (title == "" or link.barred) and title or "|cffb3bfb0/|r  " .. title)
+end
+
 function Theme.setTrail(link, title)
-    Theme.setText(link.trail, title and title ~= "" and "|cffb3bfb0/|r  " .. title or "")
+    link.title = title
+    drawTrail(link)
+end
+
+--- The link back of a whole page. In the window "Indietro" of the bar takes its
+--- place and only the title is left. Where the page has the same title under it, the
+--- page moves up by `lift` into its row; `top` is where it stands without the bar.
+function Theme.pageBack(parent, caption, onClick, lift, top)
+    local link = Theme.backLink(parent, caption, onClick, true)
+    link.lift, link.top = lift, top or 0
+    return link
+end
+
+-- The link, its title and its page as the bar leaves them.
+local function placeBack(link)
+    local barred, lifted = link.barred or false, link.barred and link.lift
+    link:SetShown(not barred and not link.off)
+    if lifted or link.raised then
+        link:GetParent():SetPoint("TOPLEFT", 0, link.top + (lifted or 0))
+        link.raised = lifted
+    end
+    link.trail:SetShown(not lifted)
+    link.trail:ClearAllPoints()
+    link.trail:SetPoint("LEFT", link, barred and "LEFT" or "RIGHT", barred and 0 or 6, 0)
+    drawTrail(link)
+end
+
+--- A page whose first look has no way back turns its link off there.
+function Theme.showBack(link, shown)
+    link.off = not shown
+    link:SetShown(shown and not link.barred)
+    if Theme.backChanged then
+        Theme.backChanged()
+    end
+end
+
+--- How much the page moves up now: none where the row of the link holds more.
+function Theme.liftBack(link, lift)
+    if link.lift ~= lift then
+        link.lift = lift
+        placeBack(link)
+    end
+end
+
+function Theme.hideBack(link, barred)
+    if (link.barred or false) ~= barred then
+        link.barred = barred
+        placeBack(link)
+    end
 end
 
 -- Fields -------------------------------------------------------------------

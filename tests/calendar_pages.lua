@@ -29,7 +29,9 @@ local function page(name, run)
         ui:navigate("overview")
         ui.calendar, ui.announcements = nil, nil
         core.settings.calendarMode = nil
-        ui:navigate("calendar")
+        ui:beginAt(function()
+            ui:navigate("calendar")
+        end)
         client.settle()
         local ok, problem = xpcall(function()
             run(core, ui, ui.calendar)
@@ -742,7 +744,7 @@ page(
     end
 )
 
-page("the organizer moves and invites who takes part from the page", function(core, _, view)
+page("the organizer moves and invites who takes part from the page", function(core, ui, view)
     local key = create(core, { capacity = 20 })
     local record, at = core.calendar:get(key), core.platform:serverTime()
     local first
@@ -787,7 +789,7 @@ page("the organizer moves and invites who takes part from the page", function(co
     equal(view.invite:IsEnabled(), true)
     stage.press(view.memberPager.next)
     equal(#texts(view.members, "label"), total - 10)
-    stage.press(view.lineupBack)
+    stage.press(ui.backButton)
     equal(view.screen, "detail")
 end)
 
@@ -1090,7 +1092,7 @@ page("the page of a dungeon opens its event", function(core, ui)
     ui:navigate("goals", nil, "hyjalSummit")
     stage.press(ui.goals.main)
     equal(ui.calendar.form.place, "hyjalSummit")
-    stage.press(ui.calendar.form.back)
+    stage.press(ui.backButton)
     equal(ui.page .. " " .. ui.goals.raid, "goals hyjalSummit")
     -- A new event of the calendar goes back to the calendar.
     ui:navigate("calendar")

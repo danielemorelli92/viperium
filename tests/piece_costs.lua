@@ -546,3 +546,21 @@ test("piece costs: a recipe without an item of its own says where it is learned"
     Gear.profession = profession
     assert(found)
 end)
+
+test("a piece of no boss says the common enemies, one of a chest says to look for it", function()
+    local core = character(1)
+    local seen = {}
+    for _, dungeon in ipairs(addon.DungeonCatalogue.journal()) do
+        for id, groups in pairs(addon.DungeonCatalogue.lootGroups(dungeon.key).sources) do
+            local kind = groups[1].kind
+            if not groups[2] and not Costs.raidPiece(id) and not seen[kind] then
+                local source = addon.RewardEquipmentReader.dungeonSources(dungeon.key, id, "unknown")[1]
+                local steps = Steps.build(core, id, { kind = "dungeon", data = source })
+                seen[kind] = steps[#steps - 1].title
+            end
+        end
+    end
+    equal(seen.zone, L.itemStepTrash)
+    assert(seen.container:find("^" .. L.itemStepOpen:format("")), seen.container)
+    assert(seen.boss:find("^" .. L.itemStepDefeat:format("")), seen.boss)
+end)

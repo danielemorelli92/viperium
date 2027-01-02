@@ -242,6 +242,7 @@ function UI:navigate(page, card, target)
         -- A map over the whole page would hide the one chosen in the wheel or in a notice.
         addon.PadMap.close()
     end
+    local from = self:leaving()
     self.page = page
     if (card or target) and not self:onScreen() then
         -- A hidden window draws nothing: a link from outside it needs the
@@ -266,6 +267,7 @@ function UI:navigate(page, card, target)
     if view and act then
         act(view, target, card)
     end
+    self:walked(from)
 end
 
 --- Back to a page as it was left, without a target.
@@ -442,9 +444,11 @@ function UI:openComparison(guid)
     if not addon.pageAvailable("upgrades") then
         return
     end
+    local from = self:leaving()
     self.page = "upgrades"
     self:refresh()
     if self.page == "upgrades" then
+        self:walked(from)
         local member = guid and self.core.roster and self.core.roster.members[guid]
         local recipient = member and guid ~= self.core.character and { guid = guid, member = member.target }
             or nil
@@ -457,9 +461,11 @@ function UI:openUpgrade(row)
     if not addon.pageAvailable("upgrades") then
         return
     end
+    local from = self:leaving()
     self.page = "upgrades"
     self:refresh()
     if self.page == "upgrades" then
+        self:walked(from)
         self.upgrades:compare(tostring(row.item), row)
     end
 end

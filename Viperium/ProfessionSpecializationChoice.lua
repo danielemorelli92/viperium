@@ -30,7 +30,7 @@ function Choice.new(parent, core, act)
         act.back()
     end, 30)
     -- B of the joystick goes back to the guide too.
-    self.back.leadsBack = "link"
+    Theme.leadsBack(self.back)
     return self
 end
 
