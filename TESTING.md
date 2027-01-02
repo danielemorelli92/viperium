@@ -1861,7 +1861,11 @@ Automated tests (`tests/sounds.lua`, the preview pages `impostazioni-suoni*`) co
 Automated tests (`tests/group_offers.lua`, `tests/group_calls.lua`, `tests/rehearsals.lua`, the preview pages `gruppo-rapido*` and `gruppo-proposta*`) cover who is called, the answers, the silence, being busy, the pulse, the sound, the panel and the joystick. Alone, from Diagnostica › Prove: **Due ricerche mentre sei occupato**, **Riquadro rapido**, **Dungeon che ti serve**. **NOT RUN** on Forever:
 
 1. The button with the two heads is beside the minimap without any search, and covers neither the one of Viperium nor those of the game. Opzioni › Generali › "Cerca gruppo accanto alla minimappa" takes it away.
-2. Click it: the panel opens beside it. Choose a Dungeon and a role, press **Cerca gruppo**: the search starts and the panel closes. Stop it and click again: that Dungeon is the first, with "Ultimo cercato". Drag the panel by its title: it opens there from now on. Escape closes it.
+2. Click it: the window opens beside it, whole on the screen. The emblems of the roles are sharp, and a click ticks one or more. Choose a Dungeon, press **Cerca gruppo**: the search starts and the window closes. Stop it and click again: that Dungeon is the first and already chosen. Drag the window by its title: it opens there from now on. Escape closes it.
+   - **Tutti**: the list scrolls with the wheel and holds the dungeons of every level, red those too high and grey those too low. Is any without a picture, or with the wrong levels?
+   - No line is cut off, and each can be read over its picture.
+   - **Missioni, bg, altro** opens Compagni.
+   - A guildmate searches: they are in "Cercano adesso" with the places taken, and the gold button says **Mi interessa**. Keep the pointer on the window while another starts: nothing moves until it is away.
 3. With a guildmate (A searches, B reads): B hears one sound, the button pulses with "1", the card stays. Leave it for five minutes: it is still there and silent. **Mi interessa**: A gets "Vuole unirsi al tuo gruppo".
 4. B fights when A searches: no card and no sound, the number without the pulse. Some seconds after the fight the card comes with "Mentre eri occupato". The same in a Dungeon, a battleground and in a group with somebody else.
 5. A withdraws the search while B is busy: nothing comes afterwards, and the number goes.

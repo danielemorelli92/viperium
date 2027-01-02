@@ -2715,6 +2715,17 @@ The owner asked to check the other wings of Dire Maul, then every other dungeon 
 - `FlashClientIcon` only asks Windows for attention and does nothing when the game is in front.
 - **NOT RUN** on Forever.
 
+## The quick group search as a Looking for Group (owner, 2027-01-02)
+
+- Owner, on a screenshot: "«Tutti i dungeon» e «Altre ricerche» non sembrano cliccabili", larger if needed, and "dev'essere una sorta di looking for group". Approved on a before and after image. It supersedes the look and the three rows of the entry above, not its rules.
+- **The shape is the one of the game's own window** (458 by 535 on Forever): the roles large on top with a box to tick, a list with name and levels, the large button at the foot on the right. Ours is 420 wide and about 500 high.
+- **Every Dungeon is in the list**, so there is no link to a longer one: "Del tuo livello" and "Tutti" choose what it holds. The order is as before: the last one searched, those with something for the player, the closest to the level.
+- **The searches of the guild stand apart**, two at most: among the dungeons a request for a quest looked like a dungeon, and there the gold button does something else. What is left of the list gets shorter, so the window hardly grows.
+- **Nothing moves under the pointer**: while it is on the window a new search shows on the row of its Dungeon, and finds its place in "Cercano adesso" once the pointer is away.
+- **A word that does something has a box.** Two gold words side by side read as titles. The link that ends the silence is a button too.
+- A Dungeon that the client lists as one while we have its wings takes the picture of one of them.
+- **NOT RUN** on Forever.
+
 ## One name for the guide: Guidami (owner, 2027-01-01)
 
 - Owner: "ogni ricorrenza di Seguimi chiamiamola Guidami". The player never reads "Seguimi" again, in the older notes of Novità too.
