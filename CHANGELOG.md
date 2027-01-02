@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **With the joystick the text is a little smaller and the pages breathe**, on every page: more fits on the screen and the rows stay as high as before. In Classe › Rotazione the whole rotation is seen without scrolling, and the cross begins from «Avanti».
+
 ## 3.157.0
 
 - **Artigianato, the cancelled orders go away**: three days after it was cancelled an order leaves **Da fare**, **Richiesti da me** and **Tutti**, and their numbers, unless something is still to be given back. Nothing is deleted.
