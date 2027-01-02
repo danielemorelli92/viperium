@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.165.0
+
 - **Raid di gilda, «Chi può entrare»**: with a date, how many of the roster can enter that evening, who lacks the amulet of Onyxia, how many have the Brooch for The Barrow Deeps, and who has already begun that Raid with another group. Who began it with the guild is not busy. Each role says how many come and how many are missing. Who has an earlier version is counted apart, never among those who cannot.
 - **At the door of a Raid with another group**, when the guild goes there in the same week: a window says so once for each event, before a boss falls. It does nothing to the group. In «Prima del raid» the row **La tua settimana** says a Raid already begun.
 - **Dungeon › Accessi da sbloccare, who in the guild is where**: at your same step, at the others, and who has the key. **Cerca insieme** opens the group search with that step already chosen.

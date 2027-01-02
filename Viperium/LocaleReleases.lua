@@ -34,6 +34,69 @@ L.releaseBlocked =
 -- is in CHANGELOG.md.
 L.releaseChanges = {
     {
+        version = "3.165.0",
+        {
+            "goals",
+            "new",
+            "Roster dei Raid",
+            "Un ufficiale crea un roster per un Raid o per i Dungeon al 60, tu premi Mi propongo e gli ufficiali accettano.",
+        },
+        {
+            "goals",
+            "new",
+            "Le tue sere",
+            "Scegli in quali dei prossimi sette giorni sei libero e a che ora. Vale per tutti i roster.",
+        },
+        {
+            "goals",
+            "new",
+            "Quando ci siamo",
+            "Le tre sere in cui siete di più. L'ufficiale ne sceglie una e la mette in calendario.",
+        },
+        {
+            "goals",
+            "new",
+            "Chi può entrare",
+            "Chi può entrare quella sera, chi non ha l'accesso, chi è già impegnato e chi è pronto per un Raid da 10.",
+        },
+        {
+            "calendar",
+            "new",
+            "Resoconto della serata",
+            "Dopo il Raid: boss, tentativi, presenti e bottino.",
+        },
+        {
+            "calendar",
+            "new",
+            "Prima del Raid",
+            "Pozioni, cibo e riparazioni, con un avviso mezz'ora prima a chi manca qualcosa.",
+        },
+        {
+            "calendar",
+            "new",
+            "Due eventi alla stessa ora",
+            "Se dici Ci sono a tutti e due, l'addon chiede quale tieni.",
+        },
+        {
+            "calendar",
+            "new",
+            "Raid con altri",
+            "Un avviso se stai per entrare con altri in un Raid che la gilda ha in calendario.",
+        },
+        {
+            "rewardAccess",
+            "new",
+            "Chi è al tuo stesso passo",
+            "Chi in gilda è al tuo stesso passo e chi ha già la chiave. Cerca insieme apre la ricerca già pronta.",
+        },
+        {
+            "addon",
+            "new",
+            "Tasti del controller",
+            "In Opzioni scegli il tasto della ruota e quello della finestra.",
+        },
+    },
+    {
         version = "3.164.0",
         {
             "crafting",
