@@ -1553,12 +1553,12 @@ New files: close and open the game again. Simulated only, **NOT RUN** on Forever
 9. Who begins Engineering again: at 225 the book in Tanaris offers the choice. Blacksmithing: Krathok does.
 10. After an update of the game, whether Leatherworking can be changed: then take `[165]` out of `Data.fixed` and put it in `Data.book.professions`.
 11. Blacksmithing and Mining together: from Panoramica Smelt Dark Iron opens its own card. In Cerca, **specializzazione** and the name of a path open the chapter.
-12. Guidami on a piece to make: with a recipe just learned at the trainer the step becomes the crafting at once, with its materials; with the pattern bought and still in the bags it says to use it; on a character whose profession was never opened it asks to open it. With Mining, **Mappa** on Mithril Bar opens where to farm.
 12. **Scegli questa** opens the guide of that path; **Cambia scelta** goes back to the comparison and **Torna alla guida** to the steps. The choice stays after /reload.
 13. Guidami, started on that profession: the window says SPECIALIZZAZIONE with the same step as the page. Take the quest, loot one of the things asked for, hand it in: the window moves on within a second or two, without opening Viperium. **Portami qui** leads to the person, the merchant or the enemies.
 14. With a step that needs a higher rank, Guidami shows the ranks; at that rank the specialization comes back.
 15. Hand in the last quest: the card says **È la tua** and Guidami goes on with the ranks.
 16. With the joystick: LB RB change the chapter, A on a path chooses it, X starts Guidami on it.
+17. Guidami on a piece to make: with a recipe just learned at the trainer the step becomes the crafting at once, with its materials; with the pattern bought and still in the bags it says to use it; on a character whose profession was never opened it asks to open it. With Mining, **Mappa** on Mithril Bar opens where to farm.
 
 ## Rounded corners (owner, 2027-01-01)
 
